@@ -6,6 +6,7 @@ members = [
     "crates/phoenix-permission",
     "crates/phoenix-store",
     "crates/phoenix-testkit",
+    "crates/phoenixd",
     "tests/guvenlik",
     "spikes/s0-1-claude",
     "spikes/s0-2-codex",

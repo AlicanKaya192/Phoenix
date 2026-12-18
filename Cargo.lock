@@ -878,8 +878,13 @@ dependencies = [
 name = "phoenix-security-tests"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "phoenix-protocol",
  "phoenix-store",
+ "phoenixd",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]
@@ -904,6 +909,19 @@ dependencies = [
  "phoenix-protocol",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "phoenixd"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "getrandom",
+ "phoenix-protocol",
+ "serde_json",
+ "subtle",
+ "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]
