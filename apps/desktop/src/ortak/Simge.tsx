@@ -1,0 +1,88 @@
+import { createElement } from "react";
+
+type Sekil = readonly [etiket: "path" | "circle" | "rect", oznitelikler: Record<string, string>];
+
+const yol = (d: string): Sekil => ["path", { d }];
+const daire = (cx: string, cy: string, r: string): Sekil => ["circle", { cx, cy, r }];
+const kutu = (x: string, y: string, width: string, height: string, rx: string): Sekil => [
+  "rect",
+  { x, y, width, height, rx },
+];
+
+// The design's 24-unit stroke icons, drawn as elements rather than injected markup.
+const SIMGELER = {
+  plus: [yol("M12 5v14M5 12h14")],
+  search: [daire("11", "11", "7"), yol("m20 20-3.5-3.5")],
+  chat: [yol("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z")],
+  folder: [yol("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z")],
+  bot: [kutu("4", "8", "16", "12", "3"), yol("M12 4v4M9 14h.01M15 14h.01")],
+  key: [daire("8", "15", "4"), yol("m11 12 9-9M17 6l3 3")],
+  chev: [yol("m6 9 6 6 6-6")],
+  chevr: [yol("m9 6 6 6-6 6")],
+  branch: [
+    daire("6", "5", "2"),
+    daire("6", "19", "2"),
+    daire("18", "8", "2"),
+    yol("M6 7v10M18 10c0 4-6 3-12 7"),
+  ],
+  phone: [kutu("7", "2", "10", "20", "2.5"), yol("M11 18h2")],
+  grid: [
+    kutu("3", "3", "7", "9", "1.5"),
+    kutu("14", "3", "7", "5", "1.5"),
+    kutu("14", "12", "7", "9", "1.5"),
+    kutu("3", "16", "7", "5", "1.5"),
+  ],
+  file: [yol("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"), yol("M14 3v5h5")],
+  term: [yol("m5 8 4 4-4 4M12 17h7")],
+  edit: [yol("M4 20h4L19 9l-4-4L4 16Z")],
+  arrow: [yol("M5 12h14M13 6l6 6-6 6")],
+  up: [yol("M12 19V5M6 11l6-6 6 6")],
+  sliders: [
+    yol("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"),
+    daire("16", "6", "2"),
+    daire("10", "12", "2"),
+    daire("18", "18", "2"),
+  ],
+  shield: [yol("M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4Z")],
+  gear: [
+    daire("12", "12", "3"),
+    yol(
+      "M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1",
+    ),
+  ],
+  dots: [daire("5", "12", "1"), daire("12", "12", "1"), daire("19", "12", "1")],
+  lock: [kutu("5", "11", "14", "10", "2"), yol("M8 11V7a4 4 0 0 1 8 0v4")],
+  info: [daire("12", "12", "9"), yol("M12 11v5M12 8h.01")],
+  globe: [daire("12", "12", "9"), yol("M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18")],
+  alert: [yol("M12 4 2.5 20h19Z"), yol("M12 10v4M12 17h.01")],
+} satisfies Record<string, readonly Sekil[]>;
+
+export type SimgeAdi = keyof typeof SIMGELER;
+
+interface SimgeProps {
+  ad: SimgeAdi;
+  boyut?: number;
+  kalinlik?: number;
+  renk?: string;
+}
+
+/** A decorative icon; whatever it sits in carries the accessible name. */
+export function Simge({ ad, boyut = 16, kalinlik = 1.8, renk = "currentColor" }: SimgeProps) {
+  return (
+    <svg
+      width={boyut}
+      height={boyut}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={renk}
+      strokeWidth={kalinlik}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {SIMGELER[ad].map(([etiket, oznitelikler]) =>
+        createElement(etiket, { key: Object.values(oznitelikler).join(" "), ...oznitelikler }),
+      )}
+    </svg>
+  );
+}
