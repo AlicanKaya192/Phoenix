@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["spikes/s0-1-claude", "spikes/s0-2-codex", "spikes/s0-3-cekirdek"]
+members = ["spikes/s0-1-claude", "spikes/s0-2-codex", "spikes/s0-3-cekirdek", "spikes/s0-5-mesaj"]
 # The Tauri spikes keep their own lock file so the workspace build stays free of
 # WebView system libraries.
 exclude = ["spikes/s0-3-kabuk", "spikes/s0-6-ada"]
