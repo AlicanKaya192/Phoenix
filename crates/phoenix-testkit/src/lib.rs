@@ -41,11 +41,18 @@ pub fn cassette_path(relative: &str) -> PathBuf {
         .join(relative)
 }
 
-/// Installs a copy of the stand-in CLI as `claude` in `dir`, reporting
+/// Installs the stand-in CLI as `claude` in `dir`, reporting
 /// `version_line` when one is given, and returns the installed program.
+///
+/// A hard link, not a copy: a copy is written through an open file, and on
+/// Linux a process another test thread forks meanwhile inherits that file
+/// and makes running it fail with "text file busy". A copy is the fallback
+/// where links are not possible.
 pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) -> PathBuf {
     let program = dir.join(format!("claude{EXE_SUFFIX}"));
-    fs::copy(fake, &program).expect("stand-in CLI is copied");
+    if fs::hard_link(fake, &program).is_err() {
+        fs::copy(fake, &program).expect("stand-in CLI is copied");
+    }
     if let Some(version_line) = version_line {
         fs::write(dir.join(VERSION_FILE), version_line).expect("version file is written");
     }
