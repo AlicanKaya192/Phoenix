@@ -1,0 +1,146 @@
+//! Phoenix's desktop shell: one window, the core (`phoenixd`) as a child
+//! process, and a tray icon that keeps the app alive while agents work.
+
+// A packaged build is a window app; without this Windows also opens a console.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod core_process;
+mod links;
+mod tray;
+
+use crate::core_process::{CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT};
+use std::env;
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+/// The start itself gives up after `READY_TIMEOUT`; the margin covers
+/// launching the process before that clock starts.
+const CONNECTION_WAIT: Duration = READY_TIMEOUT.saturating_add(Duration::from_secs(5));
+
+#[tauri::command]
+async fn core_connection(link: State<'_, Arc<CoreLink>>) -> Result<CoreConnection, String> {
+    let link = Arc::clone(&link);
+    tauri::async_runtime::spawn_blocking(move || link.wait(CONNECTION_WAIT))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// The dialog blocks until the user answers, so it runs off the main thread.
+#[tauri::command]
+async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Klasör seç")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    picked
+        .map(|folder| folder.into_path().map_err(|error| error.to_string()))
+        .transpose()
+}
+
+#[tauri::command]
+fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    let url = links::external_url(&url)?;
+    app.opener()
+        .open_url(url.as_str(), None::<&str>)
+        .map_err(|error| format!("Adres açılamadı: {error}"))
+}
+
+#[tauri::command]
+fn autostart_enabled(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|error| format!("Açılışta başlatma ayarı okunamadı: {error}"))
+}
+
+#[tauri::command]
+fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let autostart = app.autolaunch();
+    let changed = if enabled {
+        autostart.enable()
+    } else {
+        autostart.disable()
+    };
+    changed.map_err(|error| format!("Açılışta başlatma ayarı değiştirilemedi: {error}"))
+}
+
+/// Where the core is and what it is told. In development the page comes from
+/// the Vite server, whose origin the core must also accept.
+fn core_command(app: &AppHandle) -> Result<(PathBuf, Vec<OsString>), String> {
+    let app_executable =
+        env::current_exe().map_err(|error| format!("Uygulamanın yeri bulunamadı: {error}"))?;
+    let program = core_process::core_program(env::var_os(CORE_PATH_VARIABLE), &app_executable);
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("Veri klasörü bulunamadı: {error}"))?;
+    let dev_url = tauri::is_dev()
+        .then(|| app.config().build.dev_url.clone())
+        .flatten();
+    Ok((
+        program,
+        core_process::core_arguments(&data_dir, dev_url.as_ref()),
+    ))
+}
+
+/// Starts the core in the background, so the window opens even when the core
+/// cannot start; the window learns the outcome from `core_connection`.
+fn start_core(app: &AppHandle) {
+    let link = Arc::new(CoreLink::default());
+    app.manage(Arc::clone(&link));
+    let command = core_command(app);
+    thread::spawn(move || {
+        let started = command.and_then(|(program, arguments)| {
+            core_process::start(&program, &arguments, READY_TIMEOUT)
+        });
+        link.settle(started);
+    });
+}
+
+fn main() {
+    tauri::Builder::default()
+        // First, so a second launch hands over to the running app before
+        // anything else starts, a second core included.
+        .plugin(tauri_plugin_single_instance::init(
+            |app, _arguments, _cwd| {
+                tray::show_main_window(app);
+            },
+        ))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            start_core(app.handle());
+            tray::install(app.handle())?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                // Agents keep running; the tray brings the window back or quits.
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            core_connection,
+            pick_folder,
+            open_external,
+            autostart_enabled,
+            set_autostart
+        ])
+        .run(tauri::generate_context!())
+        .expect("the Phoenix window runs");
+}
