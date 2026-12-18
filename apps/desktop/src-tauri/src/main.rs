@@ -79,7 +79,12 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
 fn core_command(app: &AppHandle) -> Result<(PathBuf, Vec<OsString>), String> {
     let app_executable =
         env::current_exe().map_err(|error| format!("Uygulamanın yeri bulunamadı: {error}"))?;
-    let program = core_process::core_program(env::var_os(CORE_PATH_VARIABLE), &app_executable);
+    // Only a development build may run a core from elsewhere: in the packaged
+    // app the window's token must always go to the core shipped with it.
+    let override_path = cfg!(debug_assertions)
+        .then(|| env::var_os(CORE_PATH_VARIABLE))
+        .flatten();
+    let program = core_process::core_program(override_path, &app_executable);
     let data_dir = app
         .path()
         .app_data_dir()
