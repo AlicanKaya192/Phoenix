@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the main window may call: Phoenix's own commands and nothing else. The plugins are used from Rust only, so none of their commands is open to the page.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-core-connection",
+    "allow-pick-folder",
+    "allow-open-external",
+    "allow-autostart-enabled",
+    "allow-set-autostart"
+  ]
+}

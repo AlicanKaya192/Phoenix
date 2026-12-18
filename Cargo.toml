@@ -16,9 +16,9 @@ members = [
     "spikes/s0-3-cekirdek",
     "spikes/s0-5-mesaj",
 ]
-# The Tauri spikes keep their own lock file so the workspace build stays free of
-# WebView system libraries.
-exclude = ["spikes/s0-3-kabuk", "spikes/s0-6-ada"]
+# The Tauri shell and spikes keep their own lock files so the workspace build
+# stays free of WebView system libraries.
+exclude = ["apps/desktop/src-tauri", "spikes/s0-3-kabuk", "spikes/s0-6-ada"]
 
 [workspace.package]
 edition = "2024"

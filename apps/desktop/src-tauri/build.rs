@@ -1,0 +1,18 @@
+/// Every command the window may call. Listing them makes Tauri generate one
+/// `allow-<command>` permission each, so the capability file can grant them
+/// one by one instead of opening every command to the page.
+const COMMANDS: &[&str] = &[
+    "core_connection",
+    "pick_folder",
+    "open_external",
+    "autostart_enabled",
+    "set_autostart",
+];
+
+fn main() {
+    tauri_build::try_build(
+        tauri_build::Attributes::new()
+            .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
+    )
+    .expect("the Tauri build step runs");
+}

@@ -68,6 +68,35 @@ jobs:
       - run: npm run lint
       - run: npm test
 
+  desktop-shell:
+    name: Desktop shell (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/desktop/src-tauri/target
+          key: cargo-shell-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'apps/desktop/src-tauri/Cargo.lock') }}
+      # The WebView, the tray and the menus link against these on Linux.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+      # The shell is outside the workspace; the toolchain still comes from the
+      # root's rust-toolchain.toml because the commands run from the root.
+      - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+
   dependencies:
     name: Advisories and licenses
     runs-on: ubuntu-latest
@@ -77,6 +106,8 @@ jobs:
           persist-credentials: false
       - run: cargo install cargo-deny --locked
       - run: cargo deny check
-      # The window spikes sit outside the workspace and have their own lock files.
+      # The desktop shell and the window spikes sit outside the workspace and
+      # have their own lock files.
+      - run: cargo deny --manifest-path apps/desktop/src-tauri/Cargo.toml check
       - run: cargo deny --manifest-path spikes/s0-3-kabuk/Cargo.toml check
       - run: cargo deny --manifest-path spikes/s0-6-ada/Cargo.toml check
