@@ -1,0 +1,22 @@
+# Build output
+/target/
+node_modules/
+dist/
+
+# Local working material (not part of the product)
+/arastirma/
+/tasarim/uretec/
+/tasarim/onizleme/
+/tasarim/karsilastirma/
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
