@@ -1,0 +1,14 @@
+//! The permission broker's rules: what is refused, what is allowed and
+//! what a person must be asked, and how an answer is bound to its request.
+//!
+//! Nothing here talks to an agent or a screen; the core wires it up.
+
+mod approvals;
+mod command;
+mod policy;
+mod rule;
+
+pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket};
+pub use command::{is_destructive, is_on_safe_list};
+pub use policy::{DenyReason, FileMode, Policy, ShellMode, ToolCall, Verdict};
+pub use rule::{CommandRule, RuleDecision, RuleError};

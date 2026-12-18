@@ -1,0 +1,220 @@
+//! One running `claude` process: started with the permission broker wired
+//! in, fed user messages, read as normalised events.
+
+use crate::cli::ClaudeCli;
+use crate::translate::{StreamError, StreamTranslator};
+use phoenix_protocol::{AgentState, EventKind};
+use serde_json::json;
+use std::io;
+use std::path::PathBuf;
+use std::process::Stdio;
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, Command};
+use tokio::sync::mpsc;
+
+/// Name of the MCP server and tool the CLI asks for permission.
+pub const BROKER_SERVER: &str = "phoenix";
+pub const APPROVE_TOOL: &str = "approve";
+const OUTPUT_BUFFER: usize = 256;
+
+#[derive(Debug, thiserror::Error)]
+pub enum AdapterError {
+    /// The CLI is missing or too old; no process was started.
+    #[error("the claude CLI cannot be driven: {0:?}")]
+    NotReady(AgentState),
+    #[error("the claude process could not be started: {0}")]
+    Spawn(#[source] io::Error),
+    #[error("the claude process no longer accepts input: {0}")]
+    Input(#[source] io::Error),
+}
+
+/// The CLI's own permission modes that Phoenix offers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PermissionMode {
+    Manual,
+    AcceptEdits,
+    Plan,
+}
+
+impl PermissionMode {
+    fn as_flag(self) -> &'static str {
+        match self {
+            Self::Manual => "manual",
+            Self::AcceptEdits => "acceptEdits",
+            Self::Plan => "plan",
+        }
+    }
+}
+
+/// The helper program through which the CLI reaches the permission broker.
+///
+/// The CLI starts it twice: as a `PreToolUse` hook that sees every tool
+/// call, and as the MCP server whose tool answers permission prompts.
+#[derive(Debug, Clone)]
+pub struct BrokerLink {
+    pub program: PathBuf,
+    /// How the helper finds the core. The agent's own tools inherit these
+    /// too, so they must only allow asking, never answering.
+    pub environment: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SessionConfig {
+    pub cwd: PathBuf,
+    pub model: Option<String>,
+    pub permission_mode: PermissionMode,
+    /// The CLI's own session id, to continue an earlier session.
+    pub resume: Option<String>,
+    pub broker: BrokerLink,
+}
+
+#[derive(Debug)]
+pub enum SessionOutput {
+    Event(EventKind),
+    /// The stream can no longer be trusted; the process has been stopped.
+    Halted(StreamError),
+    /// Text the CLI wrote outside its event stream, for the journal.
+    Diagnostic(String),
+}
+
+pub struct ClaudeSession {
+    child: Child,
+    stdin: ChildStdin,
+    output: mpsc::Receiver<SessionOutput>,
+    agent_state: AgentState,
+}
+
+impl ClaudeSession {
+    /// Starts the CLI unless its version gate refuses.
+    pub async fn start(cli: &ClaudeCli, config: &SessionConfig) -> Result<Self, AdapterError> {
+        let agent_state = cli.state().await;
+        if !matches!(
+            agent_state,
+            AgentState::Ready | AgentState::VersionUntested { .. }
+        ) {
+            return Err(AdapterError::NotReady(agent_state));
+        }
+        let mut child = command(cli, config).spawn().map_err(AdapterError::Spawn)?;
+        let stdin = child.stdin.take().expect("stdin is piped");
+        let stdout = child.stdout.take().expect("stdout is piped");
+        let stderr = child.stderr.take().expect("stderr is piped");
+        let (sender, output) = mpsc::channel(OUTPUT_BUFFER);
+        tokio::spawn(forward_events(stdout, sender.clone()));
+        tokio::spawn(forward_diagnostics(stderr, sender));
+        Ok(Self {
+            child,
+            stdin,
+            output,
+            agent_state,
+        })
+    }
+
+    /// `Ready`, or `VersionUntested` when the CLI is newer than tested.
+    pub fn agent_state(&self) -> &AgentState {
+        &self.agent_state
+    }
+
+    pub async fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
+        let message = json!({ "type": "user", "message": { "role": "user", "content": text } });
+        self.stdin
+            .write_all(format!("{message}\n").as_bytes())
+            .await
+            .map_err(AdapterError::Input)
+    }
+
+    /// The next thing the CLI reported; `None` once it has exited. After a
+    /// `Halted` the process is stopped before this returns.
+    pub async fn next_output(&mut self) -> Option<SessionOutput> {
+        let output = self.output.recv().await;
+        if matches!(output, Some(SessionOutput::Halted(_))) {
+            self.stop().await;
+        }
+        output
+    }
+
+    /// Stops the process this session started; a process that has already
+    /// exited is left alone.
+    pub async fn stop(&mut self) {
+        // Failure here means the process is already gone.
+        let _ = self.child.kill().await;
+    }
+}
+
+fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
+    let broker = &config.broker;
+    let mcp_config = json!({ "mcpServers": { BROKER_SERVER: {
+        "command": broker.program,
+        "args": ["mcp"],
+    }}});
+    let hook_command = format!(
+        "\"{}\" hook",
+        broker.program.display().to_string().replace('\\', "/")
+    );
+    // Passed inline so that nothing is written to the user's settings file.
+    let settings = json!({ "hooks": { "PreToolUse": [{
+        "matcher": "*",
+        "hooks": [{ "type": "command", "command": hook_command }]
+    }]}});
+
+    let mut command = Command::new(cli.program());
+    command
+        .args(["-p", "--verbose"])
+        .args([
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "stream-json",
+        ])
+        .args(["--permission-mode", config.permission_mode.as_flag()])
+        .args(["--mcp-config", &mcp_config.to_string()])
+        .args([
+            "--permission-prompt-tool",
+            &format!("mcp__{BROKER_SERVER}__{APPROVE_TOOL}"),
+        ])
+        .args(["--settings", &settings.to_string()]);
+    if let Some(model) = &config.model {
+        command.args(["--model", model]);
+    }
+    if let Some(session) = &config.resume {
+        command.args(["--resume", session]);
+    }
+    command
+        .current_dir(&config.cwd)
+        .envs(broker.environment.iter().map(|(name, value)| (name, value)))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    command
+}
+
+async fn forward_events(stdout: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
+    let mut translator = StreamTranslator::new();
+    let mut lines = BufReader::new(stdout).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let outputs = match translator.translate(&line) {
+            Ok(events) => events.into_iter().map(SessionOutput::Event).collect(),
+            // Not part of the event stream; worth a journal line, nothing more.
+            Err(StreamError::Malformed(_)) => vec![SessionOutput::Diagnostic(line)],
+            Err(halt) => {
+                // The receiver stops the process when it sees this.
+                let _ = sender.send(SessionOutput::Halted(halt)).await;
+                return;
+            }
+        };
+        for output in outputs {
+            if sender.send(output).await.is_err() {
+                return;
+            }
+        }
+    }
+}
+
+async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
+    let mut lines = BufReader::new(stderr).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
+            return;
+        }
+    }
+}

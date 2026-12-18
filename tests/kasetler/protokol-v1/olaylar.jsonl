@@ -1,4 +1,4 @@
-{"seq":1,"session_id":"s-1","at_ms":1797612000000,"type":"session_started","agent":"claude","model":"claude-haiku-5-5","cli_version":"2.1.332","cwd":"C:/projeler/örnek ığüşöç"}
+{"seq":1,"session_id":"s-1","at_ms":1797612000000,"type":"session_started","agent":"claude","agent_session_id":"91ab9d91-771e-4c0d-9a09-5b8a75d1327e","model":"claude-haiku-5-5","cli_version":"2.1.332","cwd":"C:/projeler/örnek ığüşöç"}
 {"seq":2,"session_id":"s-1","at_ms":1797612000100,"type":"user_message","text":"izin-testi.txt dosyasına merhaba yaz"}
 {"seq":3,"session_id":"s-1","at_ms":1797612001000,"type":"assistant_text","text":"Dosyayı yazıyorum."}
 {"seq":4,"session_id":"s-1","at_ms":1797612001100,"type":"tool_started","tool_use_id":"toolu_01","tool":"Write","input":{"file_path":"izin-testi.txt","content":"merhaba"}}

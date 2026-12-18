@@ -1,0 +1,13 @@
+[package]
+name = "phoenix-security-tests"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+phoenix-protocol = { path = "../../crates/phoenix-protocol" }
+phoenix-store = { path = "../../crates/phoenix-store" }
+
+[lints]
+workspace = true

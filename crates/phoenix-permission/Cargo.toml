@@ -1,0 +1,20 @@
+[package]
+name = "phoenix-permission"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+getrandom = "0.4.4"
+phoenix-protocol = { path = "../phoenix-protocol" }
+regex.workspace = true
+serde_json.workspace = true
+thiserror = "2.0.21"
+tokio = { workspace = true, features = ["sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+
+[lints]
+workspace = true

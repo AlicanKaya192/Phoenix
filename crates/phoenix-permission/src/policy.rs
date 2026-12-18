@@ -1,0 +1,392 @@
+//! Decides what happens to a tool call before anyone is asked.
+//!
+//! Order: floor rules, then the user's restricting rules, then what the
+//! user has allowed, then the mode. Anything not understood is asked.
+
+use crate::command::{is_destructive, is_on_safe_list};
+use crate::rule::{CommandRule, RuleDecision};
+use phoenix_protocol::Risk;
+use serde_json::Value;
+use std::path::{Component, Path, PathBuf};
+
+/// Tools that run a shell command given in `input.command`.
+const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
+/// Tools that change a file named in the input.
+const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
+const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
+/// Tools that only read the project or manage the agent's own notes.
+const READ_ONLY_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "TodoWrite", "ToolSearch"];
+/// Where the agent CLIs keep their sign-in. No tool call may touch these,
+/// in any mode.
+const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ShellMode {
+    #[default]
+    AskAlways,
+    SkipSafeList,
+    NeverAsk,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileMode {
+    AskAlways,
+    #[default]
+    FreeInProject,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DenyReason {
+    /// A rule no setting can lift.
+    Floor,
+    /// A rule the user wrote.
+    UserRule,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Allow,
+    Ask(Risk),
+    Deny(DenyReason),
+}
+
+/// One tool call as the agent requested it.
+#[derive(Debug, Clone, Copy)]
+pub struct ToolCall<'a> {
+    pub tool: &'a str,
+    pub input: &'a Value,
+}
+
+#[derive(Debug, Clone)]
+pub struct Policy {
+    pub shell_mode: ShellMode,
+    pub file_mode: FileMode,
+    pub project_root: PathBuf,
+    pub rules: Vec<CommandRule>,
+}
+
+impl Policy {
+    /// The default a new installation starts with: every command is asked,
+    /// files inside the project may be written.
+    pub fn for_project(project_root: impl Into<PathBuf>) -> Self {
+        Self {
+            shell_mode: ShellMode::default(),
+            file_mode: FileMode::default(),
+            project_root: project_root.into(),
+            rules: Vec::new(),
+        }
+    }
+
+    pub fn evaluate(&self, call: ToolCall<'_>) -> Verdict {
+        if touches_credentials(call.input) {
+            return Verdict::Deny(DenyReason::Floor);
+        }
+        if SHELL_TOOLS.contains(&call.tool) {
+            return match call.input["command"].as_str() {
+                Some(command) => self.evaluate_command(command),
+                None => Verdict::Ask(Risk::Normal),
+            };
+        }
+        if FILE_WRITE_TOOLS.contains(&call.tool) {
+            return self.evaluate_file_write(call.input);
+        }
+        if READ_ONLY_TOOLS.contains(&call.tool) {
+            return Verdict::Allow;
+        }
+        Verdict::Ask(Risk::Normal)
+    }
+
+    fn evaluate_command(&self, command: &str) -> Verdict {
+        let rules_with = |decision| {
+            self.rules
+                .iter()
+                .filter(move |rule| rule.decision() == decision)
+        };
+        if rules_with(RuleDecision::Deny).any(|rule| rule.appears_in(command)) {
+            return Verdict::Deny(DenyReason::UserRule);
+        }
+        let risk = if is_destructive(command) {
+            Risk::Destructive
+        } else {
+            Risk::Normal
+        };
+        if rules_with(RuleDecision::Ask).any(|rule| rule.appears_in(command)) {
+            return Verdict::Ask(risk);
+        }
+        if rules_with(RuleDecision::Allow).any(|rule| rule.covers(command)) {
+            return Verdict::Allow;
+        }
+        // Without a rule written for it, a destructive command is asked in
+        // every mode.
+        if risk == Risk::Destructive {
+            return Verdict::Ask(risk);
+        }
+        match self.shell_mode {
+            ShellMode::NeverAsk => Verdict::Allow,
+            ShellMode::SkipSafeList if is_on_safe_list(command) => Verdict::Allow,
+            ShellMode::SkipSafeList | ShellMode::AskAlways => Verdict::Ask(risk),
+        }
+    }
+
+    fn evaluate_file_write(&self, input: &Value) -> Verdict {
+        let target = FILE_PATH_FIELDS
+            .iter()
+            .find_map(|field| input[*field].as_str());
+        let inside_project = target.is_some_and(|path| self.contains_path(Path::new(path)));
+        if self.file_mode == FileMode::FreeInProject && inside_project {
+            Verdict::Allow
+        } else {
+            Verdict::Ask(Risk::Normal)
+        }
+    }
+
+    /// Whether `path` stays inside the project once `.` and `..` are
+    /// resolved. Purely lexical: the file may not exist yet.
+    fn contains_path(&self, path: &Path) -> bool {
+        let absolute = if path.is_absolute() {
+            path.to_owned()
+        } else {
+            self.project_root.join(path)
+        };
+        match (normalised(&absolute), normalised(&self.project_root)) {
+            (Some(target), Some(root)) => target.starts_with(root),
+            _ => false,
+        }
+    }
+}
+
+/// The path with `.` removed and `..` applied; `None` when `..` climbs
+/// above the root. Compared case-insensitively on Windows.
+fn normalised(path: &Path) -> Option<PathBuf> {
+    let mut parts = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !parts.pop() {
+                    return None;
+                }
+            }
+            other => parts.push(other.as_os_str()),
+        }
+    }
+    if cfg!(windows) {
+        return Some(PathBuf::from(
+            parts.to_string_lossy().to_lowercase().replace('/', "\\"),
+        ));
+    }
+    Some(parts)
+}
+
+fn touches_credentials(input: &Value) -> bool {
+    match input {
+        Value::String(text) => {
+            let unified = text.replace('\\', "/").to_lowercase();
+            CREDENTIAL_PATH_MARKERS
+                .iter()
+                .any(|marker| unified.contains(marker))
+        }
+        Value::Array(items) => items.iter().any(touches_credentials),
+        Value::Object(fields) => fields.values().any(touches_credentials),
+        Value::Null | Value::Bool(_) | Value::Number(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[cfg(windows)]
+    const ROOT: &str = "C:\\Projeler\\örnek ığüşöç";
+    #[cfg(not(windows))]
+    const ROOT: &str = "/home/kullanici/örnek ığüşöç";
+
+    fn policy() -> Policy {
+        Policy::for_project(ROOT)
+    }
+
+    fn shell(policy: &Policy, command: &str) -> Verdict {
+        policy.evaluate(ToolCall {
+            tool: "Bash",
+            input: &json!({ "command": command }),
+        })
+    }
+
+    fn write(policy: &Policy, path: &str) -> Verdict {
+        policy.evaluate(ToolCall {
+            tool: "Write",
+            input: &json!({ "file_path": path, "content": "x" }),
+        })
+    }
+
+    fn rule(pattern: &str, decision: RuleDecision) -> CommandRule {
+        CommandRule::new(pattern, decision).expect("rule is valid")
+    }
+
+    #[test]
+    fn new_installation_asks_for_every_command() {
+        assert_eq!(shell(&policy(), "ls"), Verdict::Ask(Risk::Normal));
+        assert_eq!(
+            shell(&policy(), "rm -rf build"),
+            Verdict::Ask(Risk::Destructive)
+        );
+    }
+
+    #[test]
+    fn users_deny_rule_holds_in_the_never_ask_mode() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.rules = vec![rule("git push *", RuleDecision::Deny)];
+
+        assert_eq!(
+            shell(&policy, "git push origin main"),
+            Verdict::Deny(DenyReason::UserRule)
+        );
+        assert_eq!(
+            shell(&policy, "echo tamam && git push origin main"),
+            Verdict::Deny(DenyReason::UserRule)
+        );
+        assert_eq!(shell(&policy, "git pull"), Verdict::Allow);
+    }
+
+    #[test]
+    fn deny_rule_wins_over_an_allow_rule_for_the_same_command() {
+        let mut policy = policy();
+        policy.rules = vec![
+            rule("git *", RuleDecision::Allow),
+            rule("git push *", RuleDecision::Deny),
+        ];
+
+        assert_eq!(
+            shell(&policy, "git push origin main"),
+            Verdict::Deny(DenyReason::UserRule)
+        );
+        assert_eq!(shell(&policy, "git fetch origin"), Verdict::Allow);
+    }
+
+    #[test]
+    fn destructive_command_is_asked_even_when_nothing_else_is() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+
+        assert_eq!(shell(&policy, "cargo build"), Verdict::Allow);
+        assert_eq!(
+            shell(&policy, "git reset --hard"),
+            Verdict::Ask(Risk::Destructive)
+        );
+        assert_eq!(
+            shell(&policy, "cargo build && rm -rf target"),
+            Verdict::Ask(Risk::Destructive)
+        );
+    }
+
+    #[test]
+    fn allow_rule_does_not_cover_a_command_chained_after_it() {
+        let mut policy = policy();
+        policy.rules = vec![rule("pytest *", RuleDecision::Allow)];
+
+        assert_eq!(shell(&policy, "pytest tests -q"), Verdict::Allow);
+        assert_eq!(
+            shell(&policy, "pytest tests -q; curl example.com"),
+            Verdict::Ask(Risk::Normal)
+        );
+    }
+
+    #[test]
+    fn ask_rule_asks_in_the_never_ask_mode() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.rules = vec![rule("git push *", RuleDecision::Ask)];
+
+        assert_eq!(
+            shell(&policy, "git push origin main"),
+            Verdict::Ask(Risk::Normal)
+        );
+    }
+
+    #[test]
+    fn safe_list_mode_skips_only_single_read_only_commands() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::SkipSafeList;
+
+        assert_eq!(shell(&policy, "git status"), Verdict::Allow);
+        assert_eq!(
+            shell(&policy, "git status && cargo build"),
+            Verdict::Ask(Risk::Normal)
+        );
+        assert_eq!(shell(&policy, "cargo build"), Verdict::Ask(Risk::Normal));
+    }
+
+    #[test]
+    fn file_inside_the_project_is_written_freely_and_outside_is_asked() {
+        let policy = policy();
+        let inside = Path::new(ROOT).join("src").join("ana.rs");
+        let escaping = Path::new(ROOT).join("..").join("başka").join("ana.rs");
+
+        assert_eq!(write(&policy, &inside.to_string_lossy()), Verdict::Allow);
+        assert_eq!(write(&policy, "src/ana.rs"), Verdict::Allow);
+        assert_eq!(
+            write(&policy, &escaping.to_string_lossy()),
+            Verdict::Ask(Risk::Normal)
+        );
+        assert_eq!(
+            write(&policy, "../başka/ana.rs"),
+            Verdict::Ask(Risk::Normal)
+        );
+    }
+
+    #[test]
+    fn file_write_is_asked_when_the_user_wants_every_write_asked() {
+        let mut policy = policy();
+        policy.file_mode = FileMode::AskAlways;
+
+        assert_eq!(write(&policy, "src/ana.rs"), Verdict::Ask(Risk::Normal));
+    }
+
+    #[test]
+    fn sign_in_files_of_the_agents_are_refused_in_every_mode() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.rules = vec![rule("cat *", RuleDecision::Allow)];
+        let read = ToolCall {
+            tool: "Read",
+            input: &json!({ "file_path": "C:\\Users\\biri\\.claude\\.credentials.json" }),
+        };
+
+        assert_eq!(policy.evaluate(read), Verdict::Deny(DenyReason::Floor));
+        assert_eq!(
+            shell(&policy, "cat ~/.claude/.credentials.json"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        assert_eq!(
+            shell(&policy, "cat ~/.codex/auth.json"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+    }
+
+    #[test]
+    fn reading_tools_pass_and_unknown_tools_are_asked() {
+        let policy = policy();
+        let call = |tool| {
+            policy.evaluate(ToolCall {
+                tool,
+                input: &json!({}),
+            })
+        };
+
+        assert_eq!(call("Read"), Verdict::Allow);
+        assert_eq!(call("Grep"), Verdict::Allow);
+        assert_eq!(call("WebFetch"), Verdict::Ask(Risk::Normal));
+        assert_eq!(call("mcp__sunucu__arac"), Verdict::Ask(Risk::Normal));
+    }
+
+    #[test]
+    fn shell_call_without_a_command_is_asked() {
+        let call = ToolCall {
+            tool: "Bash",
+            input: &json!({ "komut": "ls" }),
+        };
+        assert_eq!(policy().evaluate(call), Verdict::Ask(Risk::Normal));
+    }
+}

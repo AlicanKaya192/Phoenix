@@ -1,0 +1,162 @@
+//! Turns lines of the CLI's stream-json output into normalised events.
+
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use serde_json::Value;
+
+const MILLIS_PER_SECOND: u64 = 1000;
+const PERCENT: f64 = 100.0;
+
+#[derive(Debug, thiserror::Error)]
+pub enum StreamError {
+    #[error("the CLI wrote a line that is not a JSON object: {0}")]
+    Malformed(#[from] serde_json::Error),
+    /// The CLI is asking for a decision in a way this adapter does not
+    /// know. Carrying on could let a tool run unasked, so the session stops.
+    #[error("the CLI sent a permission message this version does not understand: {kind}")]
+    UnrecognisedPermissionMessage { kind: String },
+}
+
+/// Translates one session's stream; keeps what later lines refer back to.
+#[derive(Debug, Default)]
+pub struct StreamTranslator {
+    model: Option<String>,
+}
+
+impl StreamTranslator {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The events one line stands for. Lines that carry nothing a client
+    /// shows (hook traces, summaries, token estimates) yield no event.
+    pub fn translate(&mut self, line: &str) -> Result<Vec<EventKind>, StreamError> {
+        let message: Value = serde_json::from_str(line)?;
+        let kind = message["type"].as_str().unwrap_or_default();
+        let subtype = message["subtype"].as_str().unwrap_or_default();
+        Ok(match (kind, subtype) {
+            ("system", "init") => vec![self.session_started(&message)],
+            ("assistant", _) => content_blocks(&message)
+                .filter_map(assistant_block)
+                .collect(),
+            ("user", _) => content_blocks(&message).filter_map(tool_result).collect(),
+            ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
+            ("result", _) => vec![self.turn_finished(&message)],
+            _ if asks_for_permission(kind, subtype) => {
+                return Err(StreamError::UnrecognisedPermissionMessage {
+                    kind: format!("{kind}/{subtype}"),
+                });
+            }
+            _ => Vec::new(),
+        })
+    }
+
+    fn session_started(&mut self, init: &Value) -> EventKind {
+        self.model = text(&init["model"]);
+        EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: text(&init["session_id"]),
+            model: self.model.clone(),
+            cli_version: text(&init["claude_code_version"]),
+            cwd: text(&init["cwd"]).unwrap_or_default(),
+        }
+    }
+
+    fn turn_finished(&self, result: &Value) -> EventKind {
+        EventKind::TurnFinished {
+            is_error: result["is_error"].as_bool().unwrap_or(true),
+            context: self.context_usage(result),
+        }
+    }
+
+    /// Tokens the last model call had in its context, against the model's
+    /// window. Absent when the CLI did not report either number.
+    fn context_usage(&self, result: &Value) -> Option<ContextUsage> {
+        let last_call = result["usage"]["iterations"].as_array()?.last()?;
+        let used_tokens = [
+            "input_tokens",
+            "cache_read_input_tokens",
+            "cache_creation_input_tokens",
+        ]
+        .iter()
+        .map(|field| last_call[*field].as_u64())
+        .sum::<Option<u64>>()?;
+        let model = self.model.as_deref()?;
+        let window_tokens = result["modelUsage"][model]["contextWindow"].as_u64()?;
+        Some(ContextUsage {
+            used_tokens,
+            window_tokens,
+        })
+    }
+}
+
+fn content_blocks(message: &Value) -> impl Iterator<Item = &Value> {
+    message["message"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+}
+
+fn assistant_block(block: &Value) -> Option<EventKind> {
+    match block["type"].as_str()? {
+        "text" => Some(EventKind::AssistantText {
+            text: text(&block["text"])?,
+        }),
+        "tool_use" => Some(EventKind::ToolStarted {
+            tool_use_id: text(&block["id"])?,
+            tool: text(&block["name"])?,
+            input: block["input"].clone(),
+        }),
+        _ => None,
+    }
+}
+
+fn tool_result(block: &Value) -> Option<EventKind> {
+    if block["type"] != "tool_result" {
+        return None;
+    }
+    Some(EventKind::ToolFinished {
+        tool_use_id: text(&block["tool_use_id"])?,
+        is_error: block["is_error"].as_bool().unwrap_or(false),
+        output: result_text(&block["content"]),
+    })
+}
+
+/// A tool result is either plain text or a list of blocks; only the text
+/// blocks are kept.
+fn result_text(content: &Value) -> String {
+    match content {
+        Value::String(plain) => plain.clone(),
+        Value::Array(blocks) => blocks
+            .iter()
+            .filter_map(|block| block["text"].as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => String::new(),
+    }
+}
+
+fn quota_updated(info: &Value) -> EventKind {
+    let windows = info["unifiedWindows"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, window)| QuotaWindow {
+            name: name.clone(),
+            // The CLI reports a share of 1 and a reset time in seconds.
+            utilization: window["utilization"].as_f64().unwrap_or(0.0) * PERCENT,
+            resets_at_ms: window["resetsAt"].as_u64().unwrap_or(0) * MILLIS_PER_SECOND,
+        })
+        .collect();
+    EventKind::QuotaUpdated { windows }
+}
+
+fn asks_for_permission(kind: &str, subtype: &str) -> bool {
+    kind == "control_request"
+        || [kind, subtype]
+            .iter()
+            .any(|name| name.contains("permission"))
+}
+
+fn text(value: &Value) -> Option<String> {
+    value.as_str().map(str::to_owned)
+}

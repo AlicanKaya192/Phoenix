@@ -1,0 +1,15 @@
+//! Drives the `claude` CLI as a child process and reports what it does as
+//! normalised events.
+
+mod cli;
+mod session;
+mod translate;
+mod version;
+
+pub use cli::ClaudeCli;
+pub use session::{
+    APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, PermissionMode,
+    SessionConfig, SessionOutput,
+};
+pub use translate::{StreamError, StreamTranslator};
+pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

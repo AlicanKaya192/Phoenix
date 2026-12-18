@@ -1,0 +1,18 @@
+[package]
+name = "phoenix-adapter-claude"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+phoenix-protocol = { path = "../phoenix-protocol" }
+serde_json.workspace = true
+thiserror = "2.0.21"
+tokio = { workspace = true, features = ["io-util", "process", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros"] }
+
+[lints]
+workspace = true

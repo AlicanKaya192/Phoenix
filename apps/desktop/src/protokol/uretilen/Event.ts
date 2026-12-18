@@ -19,7 +19,11 @@ seq: number, session_id: string,
 /**
  * Milliseconds since the Unix epoch.
  */
-at_ms: number, } & ({ "type": "session_started", agent: AgentKind, model: string | null, cli_version: string | null, cwd: string, } | { "type": "user_message", text: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
+at_ms: number, } & ({ "type": "session_started", agent: AgentKind, 
+/**
+ * The agent's own id for the session; needed to resume it later.
+ */
+agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "user_message", text: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */

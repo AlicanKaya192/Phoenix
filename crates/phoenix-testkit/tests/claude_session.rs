@@ -1,0 +1,263 @@
+//! The Claude adapter driving a stand-in CLI process end to end.
+
+use phoenix_adapter_claude::{
+    AdapterError, BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig,
+    SessionOutput, StreamError,
+};
+use phoenix_protocol::{AgentState, EventKind};
+use phoenix_testkit::{
+    ARGV_LOG_VARIABLE, CASSETTE_VARIABLE, cassette_path, fresh_dir, install_fake_claude,
+};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const FAKE_CLI: &str = env!("CARGO_BIN_EXE_fake-claude");
+const STEP_TIMEOUT: Duration = Duration::from_secs(20);
+
+struct Scenario {
+    work_dir: PathBuf,
+    argv_log: PathBuf,
+    cli: ClaudeCli,
+    config: SessionConfig,
+}
+
+/// A stand-in CLI installed in its own folder, found through a search path
+/// like the real one, and a session configuration that steers it.
+fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario {
+    let work_dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), name);
+    let argv_log = work_dir.join("argv.jsonl");
+    install_fake_claude(Path::new(FAKE_CLI), &work_dir, version_line);
+    let cli =
+        ClaudeCli::locate_in(&work_dir.clone().into_os_string()).expect("installed CLI is found");
+    let config = SessionConfig {
+        cwd: work_dir.clone(),
+        model: None,
+        permission_mode: PermissionMode::Manual,
+        resume: None,
+        broker: BrokerLink {
+            program: PathBuf::from("C:/Program Files/Phoenix/phoenix-broker.exe"),
+            environment: vec![
+                (
+                    CASSETTE_VARIABLE.to_owned(),
+                    cassette_path(cassette).display().to_string(),
+                ),
+                (ARGV_LOG_VARIABLE.to_owned(), argv_log.display().to_string()),
+            ],
+        },
+    };
+    Scenario {
+        work_dir,
+        argv_log,
+        cli,
+        config,
+    }
+}
+
+async fn next(session: &mut ClaudeSession) -> Option<SessionOutput> {
+    tokio::time::timeout(STEP_TIMEOUT, session.next_output())
+        .await
+        .expect("the CLI answers in time")
+}
+
+async fn events_until_turn_end(session: &mut ClaudeSession) -> Vec<EventKind> {
+    let mut events = Vec::new();
+    while let Some(output) = next(session).await {
+        if let SessionOutput::Event(event) = output {
+            let finished = matches!(event, EventKind::TurnFinished { .. });
+            events.push(event);
+            if finished {
+                break;
+            }
+        }
+    }
+    events
+}
+
+fn logged_arguments(argv_log: &Path) -> Vec<String> {
+    let text = fs::read_to_string(argv_log).expect("the CLI logged its arguments");
+    serde_json::from_str(text.lines().next().expect("one start is logged"))
+        .expect("arguments are a JSON array")
+}
+
+fn value_after<'a>(arguments: &'a [String], flag: &str) -> &'a str {
+    let position = arguments
+        .iter()
+        .position(|argument| argument == flag)
+        .unwrap_or_else(|| panic!("{flag} is passed"));
+    &arguments[position + 1]
+}
+
+#[tokio::test]
+async fn recorded_session_is_replayed_as_events_from_a_folder_with_spaces_and_turkish_letters() {
+    let scenario = scenario("replay", "claude-2.1.332/izin-kabul.jsonl", None);
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+
+    session
+        .send_user_message("izin-testi.txt dosyasına merhaba yaz")
+        .await
+        .expect("message is sent");
+    let events = events_until_turn_end(&mut session).await;
+    session.stop().await;
+
+    assert_eq!(*session.agent_state(), AgentState::Ready);
+    assert_eq!(events.len(), 6, "{events:#?}");
+    assert!(matches!(events[0], EventKind::SessionStarted { .. }));
+    assert!(matches!(
+        events[5],
+        EventKind::TurnFinished {
+            is_error: false,
+            ..
+        }
+    ));
+    assert!(scenario.work_dir.to_string_lossy().contains(" ığüşöç"));
+}
+
+#[tokio::test]
+async fn cli_is_started_with_inline_settings_and_the_broker_wired_in() {
+    let mut scenario = scenario("arguments", "claude-2.1.332/izin-kabul.jsonl", None);
+    scenario.config.resume = Some("1aac1bdb-2cd5-494e-ba4c-55e03a42b782".to_owned());
+    scenario.config.permission_mode = PermissionMode::AcceptEdits;
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+    session
+        .send_user_message("merhaba")
+        .await
+        .expect("message is sent");
+    events_until_turn_end(&mut session).await;
+    session.stop().await;
+
+    let arguments = logged_arguments(&scenario.argv_log);
+
+    assert_eq!(value_after(&arguments, "--input-format"), "stream-json");
+    assert_eq!(value_after(&arguments, "--output-format"), "stream-json");
+    assert_eq!(value_after(&arguments, "--permission-mode"), "acceptEdits");
+    assert_eq!(
+        value_after(&arguments, "--permission-prompt-tool"),
+        "mcp__phoenix__approve"
+    );
+    assert_eq!(
+        value_after(&arguments, "--resume"),
+        "1aac1bdb-2cd5-494e-ba4c-55e03a42b782"
+    );
+    let settings: serde_json::Value = serde_json::from_str(value_after(&arguments, "--settings"))
+        .expect("settings are inline JSON");
+    assert_eq!(
+        settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
+        "\"C:/Program Files/Phoenix/phoenix-broker.exe\" hook"
+    );
+    assert_eq!(settings["hooks"]["PreToolUse"][0]["matcher"], "*");
+    let mcp: serde_json::Value = serde_json::from_str(value_after(&arguments, "--mcp-config"))
+        .expect("MCP config is inline JSON");
+    assert_eq!(mcp["mcpServers"]["phoenix"]["args"][0], "mcp");
+    // Bypassing prompts or dropping the user's own settings is never requested.
+    for forbidden in [
+        "--dangerously-skip-permissions",
+        "--setting-sources",
+        "--strict-mcp-config",
+    ] {
+        assert!(
+            !arguments.iter().any(|argument| argument == forbidden),
+            "{forbidden}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn unrecognised_permission_message_halts_the_session_before_later_output() {
+    let scenario = scenario("halt", "sentetik/taninmayan-izin-iletisi.jsonl", None);
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+    session
+        .send_user_message("merhaba")
+        .await
+        .expect("message is sent");
+
+    let first = next(&mut session).await;
+    let second = next(&mut session).await;
+    let third = next(&mut session).await;
+
+    assert!(matches!(
+        first,
+        Some(SessionOutput::Event(EventKind::SessionStarted { .. }))
+    ));
+    assert!(matches!(
+        second,
+        Some(SessionOutput::Halted(
+            StreamError::UnrecognisedPermissionMessage { .. }
+        ))
+    ));
+    assert!(
+        third.is_none(),
+        "nothing is delivered after the halt: {third:?}"
+    );
+}
+
+#[tokio::test]
+async fn missing_cli_is_reported_without_starting_anything() {
+    let scenario = scenario("missing", "claude-2.1.332/izin-kabul.jsonl", None);
+    let missing = ClaudeCli::at(scenario.work_dir.join("yok").join("claude.exe"));
+
+    let outcome = ClaudeSession::start(&missing, &scenario.config).await;
+
+    assert!(matches!(
+        outcome,
+        Err(AdapterError::NotReady(AgentState::CliMissing))
+    ));
+    assert!(!scenario.argv_log.exists());
+}
+
+#[tokio::test]
+async fn cli_older_than_the_first_supported_version_is_refused_without_a_session() {
+    let scenario = scenario(
+        "old",
+        "claude-2.1.332/izin-kabul.jsonl",
+        Some("2.0.9 (Claude Code)"),
+    );
+
+    let outcome = ClaudeSession::start(&scenario.cli, &scenario.config).await;
+
+    let Err(AdapterError::NotReady(state)) = outcome else {
+        panic!("an old CLI must not be driven");
+    };
+    assert_eq!(
+        state,
+        AgentState::VersionUnsupported {
+            installed: "2.0.9".to_owned(),
+            minimum: "2.1.332".to_owned(),
+        }
+    );
+    assert!(!scenario.argv_log.exists());
+}
+
+#[tokio::test]
+async fn cli_newer_than_the_tested_version_is_driven_with_a_warning_state() {
+    let scenario = scenario(
+        "new",
+        "claude-2.1.332/izin-kabul.jsonl",
+        Some("2.9.0 (Claude Code)"),
+    );
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("a newer CLI is still driven");
+
+    session
+        .send_user_message("merhaba")
+        .await
+        .expect("message is sent");
+    let events = events_until_turn_end(&mut session).await;
+    session.stop().await;
+
+    assert_eq!(
+        *session.agent_state(),
+        AgentState::VersionUntested {
+            installed: "2.9.0".to_owned(),
+            newest_known: "2.1.332".to_owned(),
+        }
+    );
+    assert_eq!(events.len(), 6);
+}

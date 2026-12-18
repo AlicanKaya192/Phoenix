@@ -21,6 +21,8 @@ pub struct Event {
 pub enum EventKind {
     SessionStarted {
         agent: AgentKind,
+        /// The agent's own id for the session; needed to resume it later.
+        agent_session_id: Option<String>,
         model: Option<String>,
         cli_version: Option<String>,
         cwd: String,

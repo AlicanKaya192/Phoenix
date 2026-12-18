@@ -2,6 +2,11 @@
 resolver = "3"
 members = [
     "crates/phoenix-protocol",
+    "crates/phoenix-adapter-claude",
+    "crates/phoenix-permission",
+    "crates/phoenix-store",
+    "crates/phoenix-testkit",
+    "tests/guvenlik",
     "spikes/s0-1-claude",
     "spikes/s0-2-codex",
     "spikes/s0-3-cekirdek",

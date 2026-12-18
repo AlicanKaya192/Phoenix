@@ -1,0 +1,46 @@
+//! Test doubles shared by the product crates' tests.
+//!
+//! The `fake-claude` binary stands in for the real CLI: it answers
+//! `--version`, records how it was started and replays a cassette for every
+//! message it receives.
+
+use std::env::consts::EXE_SUFFIX;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// A file next to the `fake-claude` executable holding the version line it
+/// reports; without it the supported version is reported.
+pub const VERSION_FILE: &str = "fake-claude-version.txt";
+/// Environment variables that steer a `fake-claude` session.
+pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
+pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
+
+static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
+
+/// A fresh directory under `root`. The name carries a space and non-ASCII
+/// letters on purpose: paths like this must work.
+pub fn fresh_dir(root: &str, name: &str) -> PathBuf {
+    let unique = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
+    let dir = PathBuf::from(root).join(format!("{name}-{}-{unique} ığüşöç", std::process::id()));
+    fs::create_dir_all(&dir).expect("test directory is created");
+    dir
+}
+
+/// A cassette recorded from the real CLI, by its path under `tests/kasetler`.
+pub fn cassette_path(relative: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/kasetler")
+        .join(relative)
+}
+
+/// Installs a copy of the stand-in CLI as `claude` in `dir`, reporting
+/// `version_line` when one is given, and returns the installed program.
+pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) -> PathBuf {
+    let program = dir.join(format!("claude{EXE_SUFFIX}"));
+    fs::copy(fake, &program).expect("stand-in CLI is copied");
+    if let Some(version_line) = version_line {
+        fs::write(dir.join(VERSION_FILE), version_line).expect("version file is written");
+    }
+    program
+}
