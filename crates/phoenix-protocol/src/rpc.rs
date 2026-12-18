@@ -50,6 +50,9 @@ pub enum Request {
         session_id: String,
         after_seq: u64,
     },
+    /// Whether the agent CLI is installed, signed in and a supported
+    /// version; starts nothing.
+    AgentStatus,
     /// The agent CLI's own earlier sessions, read where they are.
     ListAgentHistory,
     ReadAgentHistory {
@@ -96,6 +99,7 @@ pub enum ResponseBody {
     Sessions { sessions: Vec<SessionSummary> },
     Events { events: Vec<Event> },
     PermissionDecision { allow: bool, message: String },
+    AgentStatus { agent: AgentKind, state: AgentState },
     AgentHistory { entries: Vec<AgentHistoryEntry> },
     AgentTranscript { events: Vec<EventKind> },
 }

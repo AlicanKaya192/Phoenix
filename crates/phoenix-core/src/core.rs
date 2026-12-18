@@ -101,6 +101,11 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
+    /// Whether a session could be started now, and if not, why.
+    pub async fn agent_status(&self) -> AgentState {
+        self.launcher.status().await
+    }
+
     pub fn set_permission_settings(&self, settings: PermissionSettings) {
         *lock(&self.settings) = settings;
     }

@@ -127,6 +127,10 @@ impl<L: AgentLauncher> CoreService<L> {
                     .events_after(&session_id, after_seq)
                     .map_err(core_error)?,
             }),
+            Request::AgentStatus => Ok(ResponseBody::AgentStatus {
+                agent: AgentKind::Claude,
+                state: self.core.agent_status().await,
+            }),
             Request::ListAgentHistory => self.list_agent_history().await,
             Request::ReadAgentHistory {
                 agent: AgentKind::Claude,

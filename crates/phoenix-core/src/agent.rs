@@ -35,6 +35,9 @@ pub trait AgentSession: Send + 'static {
 pub trait AgentLauncher: Send + Sync + 'static {
     type Session: AgentSession;
 
+    /// Whether an agent could be started now; starts nothing.
+    fn status(&self) -> impl Future<Output = AgentState> + Send;
+
     /// Starts an agent, or says why it cannot be started.
     fn launch(
         &self,
@@ -53,6 +56,13 @@ pub struct ClaudeLauncher {
 
 impl AgentLauncher for ClaudeLauncher {
     type Session = ClaudeSession;
+
+    async fn status(&self) -> AgentState {
+        match ClaudeCli::locate() {
+            Some(cli) => cli.state().await,
+            None => AgentState::CliMissing,
+        }
+    }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;

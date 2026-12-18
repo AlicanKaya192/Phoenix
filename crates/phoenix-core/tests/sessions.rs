@@ -59,6 +59,15 @@ struct ScriptedAgent {
 impl AgentLauncher for ScriptedLauncher {
     type Session = ScriptedAgent;
 
+    async fn status(&self) -> AgentState {
+        self.0
+            .refuse_with
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or(AgentState::Ready)
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
         if let Some(state) = self.0.refuse_with.lock().unwrap().clone() {
             return Err(state);
@@ -425,6 +434,19 @@ async fn agent_that_cannot_start_is_reported_and_no_session_exists() {
         outcome,
         Err(CoreError::AgentNotReady(AgentState::LoginRequired))
     ));
+}
+
+#[tokio::test]
+async fn agent_status_is_reported_without_starting_an_agent() {
+    let harness = harness("status");
+
+    let ready = harness.core.agent_status().await;
+    *harness.stage.refuse_with.lock().unwrap() = Some(AgentState::LoginRequired);
+    let signed_out = harness.core.agent_status().await;
+
+    assert_eq!(ready, AgentState::Ready);
+    assert_eq!(signed_out, AgentState::LoginRequired);
+    assert!(harness.stage.launches.lock().unwrap().is_empty());
 }
 
 #[tokio::test]

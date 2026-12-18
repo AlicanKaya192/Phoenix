@@ -12,4 +12,4 @@ export type RequestEnvelope = { id: number, } & ({ "method": "hello", "params": 
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.
  */
-agent_session_id: string | null, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } } | { "method": "list_agent_history" } | { "method": "read_agent_history", "params": { agent: AgentKind, agent_session_id: string, } });
+agent_session_id: string | null, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } } | { "method": "agent_status" } | { "method": "list_agent_history" } | { "method": "read_agent_history", "params": { agent: AgentKind, agent_session_id: string, } });
