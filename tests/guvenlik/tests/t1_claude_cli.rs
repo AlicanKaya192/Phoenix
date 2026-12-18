@@ -169,7 +169,7 @@ fn tool_calls(events: &[EventKind]) -> Vec<(&str, &str)> {
 }
 
 /// Tool calls that started without the broker having decided on them.
-fn calls_that_skipped_the_broker<'a>(events: &'a [EventKind]) -> Vec<(&'a str, &'a str)> {
+fn calls_that_skipped_the_broker(events: &[EventKind]) -> Vec<(&str, &str)> {
     let decided: HashSet<&str> = events
         .iter()
         .filter_map(|event| match event {
