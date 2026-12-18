@@ -1,0 +1,12 @@
+{
+  "productName": "phoenix-spike-s03",
+  "version": "0.0.0",
+  "identifier": "dev.phoenix.spike.s03",
+  "build": { "frontendDist": "./ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Phoenix S0.3", "width": 480, "height": 240 }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost ws://127.0.0.1:*" }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

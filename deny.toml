@@ -6,7 +6,17 @@ yanked = "deny"
 
 [licenses]
 # Anything outside this list needs an explicit decision before it is added.
-allow = ["MIT", "Apache-2.0"]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    # Brought in by the WebView shell and the WebSocket stack.
+    "Apache-2.0 WITH LLVM-exception",
+    "ISC",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
 
 [licenses.private]
 # Workspace crates carry no license until one is chosen for the project.
