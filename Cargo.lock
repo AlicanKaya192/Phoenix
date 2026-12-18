@@ -171,6 +171,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spike-s0-2-codex"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "spike-s0-1-claude",
+ "tokio",
+]
+
+[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
