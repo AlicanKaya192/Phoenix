@@ -25,6 +25,36 @@ function isKnownEventType(type: unknown): type is EventType {
   return typeof type === "string" && Object.hasOwn(KNOWN_EVENT_TYPES, type);
 }
 
+/** Where an event sits in its session's log, and the event if it is known. */
+export interface EventEnvelope {
+  seq: number;
+  session_id: string;
+  /** `null` for an event type this version does not know. */
+  event: Event | null;
+}
+
+/**
+ * Reads one decoded event.
+ *
+ * An unknown event type still has a place in the log, so a reader that keeps
+ * track of sequence numbers can move past it. A value that is not an event
+ * at all throws.
+ */
+export function readEvent(value: unknown): EventEnvelope {
+  if (typeof value !== "object" || value === null) {
+    throw new TypeError("event is not a JSON object");
+  }
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.seq !== "number" || typeof candidate.session_id !== "string") {
+    throw new TypeError("event has no sequence number or session");
+  }
+  return {
+    seq: candidate.seq,
+    session_id: candidate.session_id,
+    event: isKnownEventType(candidate.type) ? (value as Event) : null,
+  };
+}
+
 /**
  * Reads one line of an event stream.
  *
@@ -33,13 +63,5 @@ function isKnownEventType(type: unknown): type is EventType {
  * at all throws.
  */
 export function readEventLine(line: string): Event | null {
-  const parsed: unknown = JSON.parse(line);
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new TypeError("event line is not a JSON object");
-  }
-  const candidate = parsed as Record<string, unknown>;
-  if (typeof candidate.seq !== "number" || typeof candidate.session_id !== "string") {
-    throw new TypeError("event line has no sequence number or session");
-  }
-  return isKnownEventType(candidate.type) ? (parsed as Event) : null;
+  return readEvent(JSON.parse(line)).event;
 }
