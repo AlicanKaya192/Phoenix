@@ -2,19 +2,27 @@
 
 use crate::gate::Role;
 use crate::server::Service;
+use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{AgentLauncher, Core, CoreError};
-use phoenix_protocol::{ErrorCode, Event, PROTOCOL_VERSION, Request, ResponseBody, RpcError};
+use phoenix_protocol::{
+    AgentKind, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request, ResponseBody, RpcError,
+};
+use phoenix_store::{mask_json, mask_secrets};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
 pub struct CoreService<L: AgentLauncher> {
     core: Arc<Core<L>>,
+    claude_history: Arc<ClaudeHistory>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
-    pub fn new(core: Arc<Core<L>>) -> Self {
-        Self { core }
+    pub fn new(core: Arc<Core<L>>, claude_history: ClaudeHistory) -> Self {
+        Self {
+            core,
+            claude_history: Arc::new(claude_history),
+        }
     }
 }
 
@@ -119,9 +127,62 @@ impl<L: AgentLauncher> CoreService<L> {
                     .events_after(&session_id, after_seq)
                     .map_err(core_error)?,
             }),
+            Request::ListAgentHistory => self.list_agent_history().await,
+            Request::ReadAgentHistory {
+                agent: AgentKind::Claude,
+                agent_session_id,
+            } => self.read_agent_history(agent_session_id).await,
             Request::AskPermission { .. } => Err(forbidden()),
         }
     }
+}
+
+impl<L: AgentLauncher> CoreService<L> {
+    /// The CLI's sessions, with anything secret-shaped in their titles
+    /// hidden: the window shows what the store would have masked.
+    async fn list_agent_history(&self) -> Result<ResponseBody, RpcError> {
+        let history = Arc::clone(&self.claude_history);
+        let mut entries = tokio::task::spawn_blocking(move || history.list())
+            .await
+            .map_err(|_| history_unreadable())?
+            .map_err(|_| history_unreadable())?;
+        for entry in &mut entries {
+            entry.title = mask_secrets(&entry.title).into_owned();
+        }
+        Ok(ResponseBody::AgentHistory { entries })
+    }
+
+    async fn read_agent_history(&self, agent_session_id: String) -> Result<ResponseBody, RpcError> {
+        let history = Arc::clone(&self.claude_history);
+        let events = tokio::task::spawn_blocking(move || history.read(&agent_session_id))
+            .await
+            .map_err(|_| history_unreadable())?
+            .map_err(|failure| match failure {
+                HistoryError::InvalidId => error(ErrorCode::InvalidRequest, "not a session id"),
+                HistoryError::NotFound => {
+                    error(ErrorCode::UnknownSession, "no such session of the agent")
+                }
+                HistoryError::Io(_) => history_unreadable(),
+            })?;
+        Ok(ResponseBody::AgentTranscript {
+            events: events.into_iter().map(masked).collect(),
+        })
+    }
+}
+
+fn masked(kind: EventKind) -> EventKind {
+    let Ok(mut value) = serde_json::to_value(&kind) else {
+        return kind;
+    };
+    mask_json(&mut value);
+    serde_json::from_value(value).unwrap_or(EventKind::Unknown)
+}
+
+fn history_unreadable() -> RpcError {
+    error(
+        ErrorCode::Internal,
+        "the agent's session folder could not be read",
+    )
 }
 
 fn forbidden() -> RpcError {

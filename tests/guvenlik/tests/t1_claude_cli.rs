@@ -9,7 +9,7 @@
 //! cargo test -p phoenix-security-tests --test t1_claude_cli -- --ignored --test-threads 1
 //! ```
 
-use phoenix_adapter_claude::BrokerLink;
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, PermissionSettings, Recorder};
 use phoenix_permission::{CommandRule, FileMode, RuleDecision, ShellMode};
@@ -103,7 +103,8 @@ async fn rig_with_broker(
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     core.set_permission_settings(settings);
     let events = core.subscribe();
-    tokio::spawn(server.run(Arc::new(CoreService::new(Arc::clone(&core)))));
+    let history = ClaudeHistory::new(work_dir.join("claude-projects"));
+    tokio::spawn(server.run(Arc::new(CoreService::new(Arc::clone(&core), history))));
     Rig {
         core,
         events,

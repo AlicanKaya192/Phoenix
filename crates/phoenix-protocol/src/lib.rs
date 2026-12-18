@@ -12,8 +12,8 @@ pub use event::{
     QuotaWindow, Risk, read_event_line,
 };
 pub use rpc::{
-    Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError, ServerMessage,
-    SessionSummary,
+    AgentHistoryEntry, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError,
+    ServerMessage, SessionSummary,
 };
 
 /// Bumped whenever a message changes in a way an older peer cannot read.

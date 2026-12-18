@@ -89,14 +89,14 @@ impl StreamTranslator {
     }
 }
 
-fn content_blocks(message: &Value) -> impl Iterator<Item = &Value> {
+pub(crate) fn content_blocks(message: &Value) -> impl Iterator<Item = &Value> {
     message["message"]["content"]
         .as_array()
         .into_iter()
         .flatten()
 }
 
-fn assistant_block(block: &Value) -> Option<EventKind> {
+pub(crate) fn assistant_block(block: &Value) -> Option<EventKind> {
     match block["type"].as_str()? {
         "text" => Some(EventKind::AssistantText {
             text: text(&block["text"])?,
@@ -110,7 +110,7 @@ fn assistant_block(block: &Value) -> Option<EventKind> {
     }
 }
 
-fn tool_result(block: &Value) -> Option<EventKind> {
+pub(crate) fn tool_result(block: &Value) -> Option<EventKind> {
     if block["type"] != "tool_result" {
         return None;
     }

@@ -848,6 +848,7 @@ name = "phoenix-adapter-claude"
 version = "0.1.0"
 dependencies = [
  "phoenix-protocol",
+ "phoenix-testkit",
  "serde_json",
  "thiserror",
  "tokio",

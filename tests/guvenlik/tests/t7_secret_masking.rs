@@ -1,10 +1,14 @@
 //! T7: a secret that passes through an agent's output never reaches the
-//! disk, a search result or the journal in readable form.
+//! disk, a search result, the journal or the window in readable form.
 
-use phoenix_protocol::EventKind;
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
+use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
+use phoenix_protocol::{AgentKind, EventKind, Request, ResponseBody};
 use phoenix_store::{DatabaseKey, Journal, KEY_LEN, MASK, Store};
+use phoenixd::{CoreService, Role, Service};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Key-shaped, not a real credential.
 const SECRET: &str = "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
@@ -66,4 +70,66 @@ fn secret_in_a_journal_line_is_masked_in_the_file() {
 
     assert!(!file_contains(&path, SECRET));
     assert!(file_contains(&path, MASK));
+}
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _active: bool) {}
+}
+
+#[tokio::test]
+async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
+    let dir = work_dir("history");
+    let projects = dir.join("projects");
+    fs::create_dir_all(projects.join("C--kod")).expect("folder is created");
+    let line = |text: &str| {
+        serde_json::json!({"type": "user", "cwd": "C:/kod", "message": {"content": text}})
+            .to_string()
+    };
+    fs::write(
+        projects.join("C--kod").join("aaaa-1111.jsonl"),
+        format!("{}\n", line(&format!("anahtar {SECRET} ile bağlan"))),
+    )
+    .expect("transcript is written");
+    let key = DatabaseKey::from_bytes(&[6; KEY_LEN]).expect("valid length");
+    let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
+    let launcher = ClaudeLauncher {
+        broker: BrokerLink {
+            program: dir.join("kullanilmaz"),
+            environment: Vec::new(),
+        },
+        model: None,
+        load_user_settings: false,
+    };
+    let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
+    let service = CoreService::new(core, ClaudeHistory::new(projects));
+
+    let listed = service
+        .call(Role::Client, Request::ListAgentHistory)
+        .await
+        .expect("history is listed");
+    let read = service
+        .call(
+            Role::Client,
+            Request::ReadAgentHistory {
+                agent: AgentKind::Claude,
+                agent_session_id: "aaaa-1111".to_owned(),
+            },
+        )
+        .await
+        .expect("transcript is read");
+
+    let ResponseBody::AgentHistory { entries } = listed else {
+        panic!("unexpected answer: {listed:?}");
+    };
+    assert_eq!(entries[0].title, format!("anahtar {MASK} ile bağlan"));
+    assert_eq!(
+        read,
+        ResponseBody::AgentTranscript {
+            events: vec![EventKind::UserMessage {
+                text: format!("anahtar {MASK} ile bağlan")
+            }]
+        }
+    );
 }

@@ -1,4 +1,4 @@
-use crate::event::{AgentState, Decision, Event};
+use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -50,6 +50,12 @@ pub enum Request {
         session_id: String,
         after_seq: u64,
     },
+    /// The agent CLI's own earlier sessions, read where they are.
+    ListAgentHistory,
+    ReadAgentHistory {
+        agent: AgentKind,
+        agent_session_id: String,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -90,6 +96,8 @@ pub enum ResponseBody {
     Sessions { sessions: Vec<SessionSummary> },
     Events { events: Vec<Event> },
     PermissionDecision { allow: bool, message: String },
+    AgentHistory { entries: Vec<AgentHistoryEntry> },
+    AgentTranscript { events: Vec<EventKind> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -100,6 +108,18 @@ pub struct SessionSummary {
     pub cwd: String,
     pub started_at_ms: u64,
     pub last_event_at_ms: u64,
+}
+
+/// A session the agent CLI keeps in its own folder. Phoenix lists it and
+/// shows it read-only; it is never copied into Phoenix's store.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentHistoryEntry {
+    pub agent: AgentKind,
+    pub agent_session_id: String,
+    pub title: String,
+    pub cwd: String,
+    pub last_active_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

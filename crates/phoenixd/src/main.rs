@@ -1,6 +1,7 @@
 //! The Phoenix core process.
 //!
 //! usage: phoenixd --data-dir <dir> [--origin <origin>]... [--vault-account <name>]
+//!                 [--claude-dir <dir>]
 //!        phoenixd usage --data-dir <dir> [--days <n>] [--claude-dir <dir>]
 //!
 //! The second form prints how many sessions were active in the last days
@@ -11,7 +12,7 @@
 //! its life to standard input means it cannot outlive the window that
 //! started it.
 
-use phoenix_adapter_claude::BrokerLink;
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_platform::SleepInhibitor;
@@ -115,19 +116,24 @@ fn open_store(options: &Options) -> Result<Store, Box<dyn Error>> {
 
 fn print_usage(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
-    let claude_projects_dir = match &options.claude_projects_dir {
-        Some(dir) => dir.clone(),
-        None => home_dir()?.join(".claude").join("projects"),
-    };
     let sessions = open_store(&options)?.sessions()?;
     let report = usage::report(
         &sessions,
-        &claude_projects_dir,
+        &claude_projects_dir(&options)?,
         options.usage_days,
         SystemTime::now(),
     )?;
     println!("{report}");
     Ok(())
+}
+
+/// Where the CLI keeps its transcripts: `--claude-dir`, or the CLI's own
+/// default under the home folder.
+fn claude_projects_dir(options: &Options) -> Result<PathBuf, String> {
+    match &options.claude_projects_dir {
+        Some(dir) => Ok(dir.clone()),
+        None => Ok(home_dir()?.join(".claude").join("projects")),
+    }
 }
 
 fn home_dir() -> Result<PathBuf, String> {
@@ -141,6 +147,7 @@ fn home_dir() -> Result<PathBuf, String> {
 async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
     let store = open_store(&options)?;
+    let claude_history = ClaudeHistory::new(claude_projects_dir(&options)?);
 
     let origins = WINDOW_ORIGINS
         .iter()
@@ -171,7 +178,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     let ready = json!({ "port": address.port(), "client_token": server.gate().client_token() });
     println!("{ready}");
 
-    let service = Arc::new(CoreService::new(Arc::clone(&core)));
+    let service = Arc::new(CoreService::new(Arc::clone(&core), claude_history));
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();

@@ -2,11 +2,13 @@
 //! normalised events.
 
 mod cli;
+mod history;
 mod session;
 mod translate;
 mod version;
 
 pub use cli::ClaudeCli;
+pub use history::{ClaudeHistory, HistoryError};
 pub use session::{
     APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, PermissionMode,
     SessionConfig, SessionOutput,
