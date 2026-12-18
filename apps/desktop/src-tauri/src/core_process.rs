@@ -13,7 +13,8 @@ use std::time::Duration;
 use tauri::Url;
 
 /// Points at a `phoenixd` outside the app's own folder; during development
-/// the core is built into the workspace's `target/debug`.
+/// the core is built into the workspace's `target/debug`. Read by development
+/// builds only.
 pub const CORE_PATH_VARIABLE: &str = "PHOENIX_CORE_PATH";
 /// How long the core may take to open its port before the window gives up.
 pub const READY_TIMEOUT: Duration = Duration::from_secs(15);
