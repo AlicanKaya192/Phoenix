@@ -1,0 +1,47 @@
+import { createContext, type MouseEvent, type ReactNode, useContext } from "react";
+import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+
+/** Opens a link outside the window; the shell provides it. */
+export const BaglantiAcBaglami = createContext<(adres: string) => void>(() => {});
+
+const DIS_BAGLANTI = /^(https?:|mailto:)/i;
+
+function Baglanti({ href, children }: { href?: string; children?: ReactNode }) {
+  const baglantiAc = useContext(BaglantiAcBaglami);
+  // Following a link inside the window would replace Phoenix itself.
+  const tikla = (olay: MouseEvent) => {
+    olay.preventDefault();
+    if (href && DIS_BAGLANTI.test(href)) {
+      baglantiAc(href);
+    }
+  };
+  return (
+    <a href={href} onClick={tikla}>
+      {children}
+    </a>
+  );
+}
+
+const BILESENLER: Components = {
+  a: ({ href, children }) => <Baglanti href={href}>{children}</Baglanti>,
+  // An image would be fetched from wherever the answer points, so only its
+  // description is shown.
+  img: ({ alt }) => <span>{alt}</span>,
+};
+
+/**
+ * An agent's answer as Markdown.
+ *
+ * Raw HTML in the answer stays text: react-markdown turns it into text nodes
+ * unless a raw-HTML plugin is added, and none is.
+ */
+export function AjanMesaji({ metin }: { metin: string }) {
+  return (
+    <div className="mdmetin">
+      <Markdown remarkPlugins={[remarkGfm]} components={BILESENLER}>
+        {metin}
+      </Markdown>
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+import { AjanAvatari } from "../ortak/Avatar";
+import type { AvatarTuru } from "../ortak/ajanlar";
+import { IkincilDugme } from "../ortak/Dugme";
+import { Simge } from "../ortak/Simge";
+import { useSohbetMetinleri } from "./metinler";
+
+interface UstSeritProps {
+  baslik: string;
+  /** The session's git branch; nothing reports one yet outside the sample data. */
+  dal: string | null;
+  /** The agents in the session; a new session shows none and no control room. */
+  ajanlar: AvatarTuru[];
+}
+
+/** The chat header. Its menu and the control room are drawn but not wired yet. */
+export function UstSerit({ baslik, dal, ajanlar }: UstSeritProps) {
+  const m = useSohbetMetinleri();
+  return (
+    <header className="top">
+      <button type="button" className="ttl">
+        <span>{baslik}</span>
+        <Simge ad="chev" boyut={14} />
+      </button>
+      {dal && (
+        <span className="meta mono">
+          <Simge ad="branch" boyut={14} /> {dal}
+        </span>
+      )}
+      <span className="sp" />
+      {ajanlar.length > 0 && (
+        <>
+          <span className="stack big">
+            {ajanlar.map((ajan) => (
+              <AjanAvatari key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
+            ))}
+          </span>
+          <IkincilDugme simge="grid">{m.kontrolOdasi}</IkincilDugme>
+        </>
+      )}
+    </header>
+  );
+}

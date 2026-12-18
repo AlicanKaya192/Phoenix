@@ -1,0 +1,93 @@
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { Baglam } from "../durum/sohbet";
+import { SimgeDugmesi } from "../ortak/Dugme";
+import { Halka } from "../ortak/Halka";
+import { Simge } from "../ortak/Simge";
+import { useSohbetMetinleri } from "./metinler";
+
+interface YazmaKutusuProps {
+  metin: string;
+  onMetin: (metin: string) => void;
+  /** Absent where nothing can be sent, such as a read-only session. */
+  onGonder?: () => void;
+  ipucu: string;
+  baglam: Baglam | null;
+  model: string;
+  /** The design's agent chip; nothing draws one outside the sample data yet. */
+  cip: ReactNode;
+}
+
+const BIN = 1_000;
+const MILYON = 1_000_000;
+
+/** Token counts as the design writes them: 82k, 1M. */
+function kisaSayi(sayi: number): string {
+  if (sayi >= MILYON) {
+    return `${Math.round((sayi / MILYON) * 10) / 10}M`;
+  }
+  return sayi >= BIN ? `${Math.round(sayi / BIN)}k` : String(sayi);
+}
+
+export function YazmaKutusu({
+  metin,
+  onMetin,
+  onGonder,
+  ipucu,
+  baglam,
+  model,
+  cip,
+}: YazmaKutusuProps) {
+  const m = useSohbetMetinleri();
+
+  const gonder = (olay?: FormEvent) => {
+    olay?.preventDefault();
+    if (onGonder && metin.trim() !== "") {
+      onGonder();
+    }
+  };
+
+  const tusaBas = (olay: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (olay.key === "Enter" && (olay.ctrlKey || olay.metaKey)) {
+      gonder(olay);
+    }
+  };
+
+  const ayrinti = baglam
+    ? `${kisaSayi(baglam.kullanilan)} / ${kisaSayi(baglam.pencere)}`
+    : m.bilinmiyor;
+
+  return (
+    <div className="compwrap">
+      <form className="comp" onSubmit={gonder}>
+        <textarea
+          className="ph"
+          rows={1}
+          aria-label={m.mesaj}
+          placeholder={m.yerTutucu}
+          value={metin}
+          disabled={!onGonder}
+          onChange={(olay) => onMetin(olay.target.value)}
+          onKeyDown={tusaBas}
+        />
+        <div className="cbar">
+          <SimgeDugmesi simge="plus" boyut={18} cesit="cerceveli" etiket={m.ekle} />
+          <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
+          {cip}
+          <span className="sp" />
+          <span className="ctx" title={m.baglamBaslik(ayrinti)}>
+            <Halka yuzde={baglam?.yuzde ?? 0} />
+            <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
+          </span>
+          <button type="button" className="model">
+            {model}
+            <Simge ad="chev" boyut={14} />
+          </button>
+          <button type="submit" className="send" aria-label={m.gonder} disabled={!onGonder}>
+            <Simge ad="up" boyut={18} kalinlik={2.2} />
+          </button>
+        </div>
+      </form>
+      <div className="hint">{ipucu}</div>
+    </div>
+  );
+}
