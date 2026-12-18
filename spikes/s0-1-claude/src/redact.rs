@@ -6,6 +6,16 @@ use serde_json::{Map, Value};
 
 const SECRET_MASK: &str = "<SECRET>";
 const IDENTIFIER_MASK: &str = "<ID>";
+const ACCOUNT_MASK: &str = "<ACCOUNT>";
+/// Fields that describe the recording user's account (plan, quota, credential
+/// lifetime). Everything below them is neutralized.
+const ACCOUNT_KEYS: [&str; 5] = [
+    "authMode",
+    "credential_expires_at",
+    "planType",
+    "rate_limit_info",
+    "rateLimits",
+];
 
 /// Order matters: secrets are masked before the looser address patterns.
 const PATTERNS: &[(&str, &str)] = &[
@@ -67,7 +77,14 @@ impl Redactor {
             Value::Object(fields) => Value::Object(
                 fields
                     .into_iter()
-                    .map(|(key, field)| (self.redact_text(&key), self.redact_value(field)))
+                    .map(|(key, field)| {
+                        let masked = if ACCOUNT_KEYS.contains(&key.as_str()) {
+                            neutralize(field)
+                        } else {
+                            self.redact_value(field)
+                        };
+                        (self.redact_text(&key), masked)
+                    })
                     .collect::<Map<_, _>>(),
             ),
             other => other,
@@ -80,6 +97,24 @@ impl Redactor {
             .fold(text.to_owned(), |masked, (pattern, mask)| {
                 pattern.replace_all(&masked, NoExpand(mask)).into_owned()
             })
+    }
+}
+
+/// Replaces every value with a neutral one of the same JSON type, so a
+/// cassette keeps its structure without the recorded account's data.
+fn neutralize(value: Value) -> Value {
+    match value {
+        Value::String(_) => Value::String(ACCOUNT_MASK.to_owned()),
+        Value::Number(_) => Value::from(0),
+        Value::Bool(_) => Value::Bool(false),
+        Value::Array(items) => items.into_iter().map(neutralize).collect(),
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(key, field)| (key, neutralize(field)))
+                .collect::<Map<_, _>>(),
+        ),
+        Value::Null => Value::Null,
     }
 }
 
@@ -166,5 +201,39 @@ mod tests {
         let key = format!("sk-{}", "Z".repeat(30));
         let out = Redactor::new(&[]).redact_line(&format!("not json {key}"));
         assert_eq!(out, "not json <SECRET>");
+    }
+
+    #[test]
+    fn neutralizes_account_values_but_keeps_their_shape() {
+        let out = redact_value(
+            &Redactor::new(&[]),
+            json!({
+                "session_id": "abc",
+                "credential_expires_at": "2030-01-01T00:00:00Z",
+                "rate_limit_info": {
+                    "status": "allowed",
+                    "resetsAt": 1797627600,
+                    "isUsingOverage": true,
+                    "note": null,
+                    "unifiedWindows": { "five_hour": { "utilization": 0.51 } }
+                },
+                "params": { "planType": "free", "authMode": "chatgpt", "rateLimits": { "primary": [{ "usedPercent": 12 }] } }
+            }),
+        );
+        assert_eq!(
+            out,
+            json!({
+                "session_id": "abc",
+                "credential_expires_at": "<ACCOUNT>",
+                "rate_limit_info": {
+                    "status": "<ACCOUNT>",
+                    "resetsAt": 0,
+                    "isUsingOverage": false,
+                    "note": null,
+                    "unifiedWindows": { "five_hour": { "utilization": 0 } }
+                },
+                "params": { "planType": "<ACCOUNT>", "authMode": "<ACCOUNT>", "rateLimits": { "primary": [{ "usedPercent": 0 }] } }
+            })
+        );
     }
 }
