@@ -128,6 +128,7 @@ export class Istemci {
   #sonrakiKimlik = 1;
   #bekleme = ILK_BEKLEME_MS;
   #kapatildi = false;
+  #basladi = false;
 
   constructor(baglantiAl: () => Promise<CekirdekBaglantisi>, soketAc: SoketAc = tarayiciSoketi) {
     this.#baglantiAl = baglantiAl;
@@ -136,7 +137,12 @@ export class Istemci {
 
   /** Connects; resolves once the core has accepted the protocol version. */
   baslat(): Promise<void> {
-    void this.#baglan();
+    // React's strict mode runs effects twice; a second start must not open
+    // a second connection.
+    if (!this.#basladi) {
+      this.#basladi = true;
+      void this.#baglan();
+    }
     return this.#hazirlik.promise;
   }
 

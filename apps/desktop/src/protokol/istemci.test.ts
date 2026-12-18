@@ -283,6 +283,15 @@ describe("Istemci", () => {
     expect(soket.kapatildi).toBe(true);
   });
 
+  it("opens one connection however often it is started", async () => {
+    const istemci = await bagliIstemci();
+
+    await istemci.baslat();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(soketler).toHaveLength(1);
+  });
+
   it("stops reconnecting once closed", async () => {
     const istemci = await bagliIstemci();
 

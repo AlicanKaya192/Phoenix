@@ -1,0 +1,27 @@
+import { THEMES, type Theme } from "../tema/tema";
+
+export const TASARIM_EKRANLARI = ["sohbet", "ilk-acilis", "ajan-durumlari"] as const;
+export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
+
+export interface TasarimKipi {
+  ekran: TasarimEkrani;
+  tema: Theme;
+}
+
+function birindenMi<T extends string>(liste: readonly T[], deger: string | null): deger is T {
+  return liste.some((oge) => oge === deger);
+}
+
+/**
+ * `?tasarim=<screen>&tema=<theme>` draws a screen with the design's sample
+ * data and no core, so it can be compared with the design side by side.
+ */
+export function tasarimKipi(arama: string): TasarimKipi | null {
+  const parametreler = new URLSearchParams(arama);
+  const ekran = parametreler.get("tasarim");
+  if (!birindenMi(TASARIM_EKRANLARI, ekran)) {
+    return null;
+  }
+  const tema = parametreler.get("tema");
+  return { ekran, tema: birindenMi(THEMES, tema) ? tema : "phoenix" };
+}
