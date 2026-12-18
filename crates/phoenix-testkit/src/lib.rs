@@ -8,6 +8,7 @@ use std::env::consts::EXE_SUFFIX;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// A file next to the `fake-claude` executable holding the version line it
 /// reports; without it the supported version is reported.
@@ -19,10 +20,16 @@ pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
 static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 
 /// A fresh directory under `root`. The name carries a space and non-ASCII
-/// letters on purpose: paths like this must work.
+/// letters on purpose: paths like this must work. It is unique across test
+/// runs too: process ids are reused, and a directory left by an earlier
+/// run must never be mistaken for a new one.
 pub fn fresh_dir(root: &str, name: &str) -> PathBuf {
     let unique = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let dir = PathBuf::from(root).join(format!("{name}-{}-{unique} ığüşöç", std::process::id()));
+    let started = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or_default();
+    let dir = PathBuf::from(root).join(format!("{name}-{started}-{unique} ığüşöç"));
     fs::create_dir_all(&dir).expect("test directory is created");
     dir
 }

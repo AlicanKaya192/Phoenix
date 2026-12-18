@@ -10,10 +10,7 @@ use std::path::PathBuf;
 const SECRET: &str = "sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
 
 fn work_dir(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("t7-{name}-{} ığüşöç", std::process::id()));
-    fs::create_dir_all(&dir).expect("work directory is created");
-    dir
+    phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("t7-{name}"))
 }
 
 fn file_contains(path: &PathBuf, needle: &str) -> bool {

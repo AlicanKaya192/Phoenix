@@ -106,15 +106,8 @@ struct Harness {
     cwd: PathBuf,
 }
 
-static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
-
 fn harness(name: &str) -> Harness {
-    let unique = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-    let cwd = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
-        "core-{name}-{}-{unique} ığüşöç",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&cwd).expect("work directory is created");
+    let cwd = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("core-{name}"));
     let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
     let store = Store::open(&cwd.join("phoenix.db"), &key).expect("store opens");
     let stage = Arc::new(Stage::default());
@@ -394,11 +387,6 @@ async fn stopping_a_session_stops_the_agent_and_lifts_the_sleep_inhibition() {
         .await;
     assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
     assert_eq!(*harness.awake.0.lock().unwrap(), [true, false]);
-    let late = harness
-        .core
-        .send_message(&session, "geç kaldı".to_owned(), Delivery::Queue)
-        .await;
-    assert!(matches!(late, Err(CoreError::UnknownSession)));
 }
 
 #[tokio::test]
@@ -644,4 +632,51 @@ async fn permission_tool_that_only_knows_the_tool_call_reaches_the_right_session
         .expect("waiting");
 
     assert!(asking.await.expect("ask completes").allow);
+}
+
+#[tokio::test]
+async fn message_to_a_stopped_session_resumes_it_under_the_same_id() {
+    let mut harness = harness("resume");
+    let session = harness.started_session().await;
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+
+    harness
+        .send(&session, "kaldığın yerden devam et", Delivery::Queue)
+        .await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "kaldığın yerden devam et"))
+        .await;
+    let launches = harness.stage.launches.lock().unwrap().clone();
+    assert_eq!(launches.len(), 2);
+    assert_eq!(launches[1].resume.as_deref(), Some(AGENT_SESSION));
+    assert_eq!(
+        launches[1].cwd,
+        PathBuf::from(harness.cwd.display().to_string())
+    );
+    let stored = harness
+        .core
+        .events_after(&session, 0)
+        .expect("events are stored");
+    assert!(matches!(
+        stored.last().map(|event| &event.kind),
+        Some(EventKind::UserMessage { .. })
+    ));
+}
+
+#[tokio::test]
+async fn message_to_a_session_that_never_existed_is_refused() {
+    let harness = harness("no-session");
+    let outcome = harness
+        .core
+        .send_message("yok", "merhaba".to_owned(), Delivery::Queue)
+        .await;
+    assert!(matches!(outcome, Err(CoreError::UnknownSession)));
 }

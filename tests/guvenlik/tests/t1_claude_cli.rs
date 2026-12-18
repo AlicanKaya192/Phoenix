@@ -73,9 +73,7 @@ async fn rig_with_broker(
     settings: PermissionSettings,
     alter: impl FnOnce(BrokerLink) -> BrokerLink,
 ) -> Rig {
-    let work_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("t1-{name}-{} ığüşöç", std::process::id()));
-    fs::create_dir_all(&work_dir).expect("work directory is created");
+    let work_dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("t1-{name}"));
     let key = DatabaseKey::from_bytes(&[2; KEY_LEN]).expect("valid length");
     let data_dir = work_dir.with_extension("veri");
     fs::create_dir_all(&data_dir).expect("data directory is created");

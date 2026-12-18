@@ -107,49 +107,87 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Starts an agent in `cwd` and hands it the first message.
     pub async fn start_session(&self, cwd: PathBuf, prompt: String) -> Result<String, CoreError> {
+        let session_id = new_id();
+        self.launch_session(&session_id, cwd, None, prompt).await?;
+        Ok(session_id)
+    }
+
+    /// Starts an agent for `session_id`, fresh or continuing the agent's
+    /// own earlier session, and hands it `prompt`.
+    async fn launch_session(
+        &self,
+        session_id: &str,
+        cwd: PathBuf,
+        resume: Option<String>,
+        prompt: String,
+    ) -> Result<(), CoreError> {
         let request = LaunchRequest {
             cwd: cwd.clone(),
-            resume: None,
+            resume,
         };
         let agent = self
             .launcher
             .launch(&request)
             .await
             .map_err(CoreError::AgentNotReady)?;
-        let session_id = new_id();
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let context = SessionContext {
-            session_id: session_id.clone(),
+            session_id: session_id.to_owned(),
             cwd: cwd.clone(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
             agent_ids: Arc::clone(&self.agent_ids),
         };
+        let task = tokio::spawn(run_session(context, agent, prompt, receiver));
         lock(&self.sessions).insert(
-            session_id.clone(),
+            session_id.to_owned(),
             SessionEntry {
                 commands,
-                task: None,
+                task: Some(task),
                 cwd,
                 granted_rules: Vec::new(),
                 granted_tools: HashSet::new(),
             },
         );
-        let task = tokio::spawn(run_session(context, agent, prompt, receiver));
-        if let Some(entry) = lock(&self.sessions).get_mut(&session_id) {
-            entry.task = Some(task);
-        }
-        Ok(session_id)
+        Ok(())
     }
 
+    /// Sends a message to a session. A session from the history that is
+    /// no longer running is continued where its agent left off.
     pub async fn send_message(
         &self,
         session_id: &str,
         text: String,
         delivery: Delivery,
     ) -> Result<(), CoreError> {
-        self.command(session_id, Command::Send { text, delivery })
+        let command = Command::Send {
+            text: text.clone(),
+            delivery,
+        };
+        match self.command(session_id, command).await {
+            Err(CoreError::UnknownSession) => self.resume_session(session_id, text).await,
+            outcome => outcome,
+        }
+    }
+
+    /// Continues a stored session: same folder, the agent's own session id.
+    async fn resume_session(&self, session_id: &str, text: String) -> Result<(), CoreError> {
+        let started = self
+            .recorder
+            .events_after(session_id, 0)?
+            .into_iter()
+            .rev()
+            .find_map(|event| match event.kind {
+                EventKind::SessionStarted {
+                    agent_session_id: Some(agent_session_id),
+                    cwd,
+                    ..
+                } => Some((agent_session_id, cwd)),
+                _ => None,
+            });
+        let (agent_session_id, cwd) = started.ok_or(CoreError::UnknownSession)?;
+        self.launch_session(session_id, PathBuf::from(cwd), Some(agent_session_id), text)
             .await
     }
 

@@ -101,22 +101,19 @@ mod tests {
     use super::*;
     use std::fs::File;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicU32, Ordering};
 
     const DAY: Duration = Duration::from_secs(SECONDS_PER_DAY);
-    static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 
     fn now() -> SystemTime {
         UNIX_EPOCH + Duration::from_secs(1_800_000_000)
     }
 
     fn projects_dir(name: &str) -> PathBuf {
-        let unique = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../target/test-data/phoenixd")
-            .join(format!("{name}-{}-{unique} ığüşöç", std::process::id()));
-        fs::create_dir_all(&dir).expect("test directory is created");
-        dir
+        let root = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/test-data/phoenixd"
+        );
+        phoenix_testkit::fresh_dir(root, name)
     }
 
     /// Creates an empty file last modified `age` before [`now`].

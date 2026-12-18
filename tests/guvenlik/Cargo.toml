@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dev-dependencies]
+phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }
 phoenix-broker = { path = "../../crates/phoenix-broker" }
 phoenix-core = { path = "../../crates/phoenix-core" }

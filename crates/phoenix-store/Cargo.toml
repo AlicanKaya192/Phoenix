@@ -15,5 +15,8 @@ serde_json.workspace = true
 thiserror = "2.0.21"
 zeroize = "1.9.2"
 
+[dev-dependencies]
+phoenix-testkit = { path = "../phoenix-testkit" }
+
 [lints]
 workspace = true
