@@ -1,0 +1,106 @@
+use crate::event::{Decision, Event};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// A client request; `id` is echoed in the matching response.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RequestEnvelope {
+    pub id: u32,
+    #[serde(flatten)]
+    pub request: Request,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "method", content = "params", rename_all = "snake_case")]
+#[ts(export)]
+pub enum Request {
+    Hello {
+        protocol_version: u32,
+    },
+    StartSession {
+        cwd: String,
+        prompt: String,
+    },
+    SendMessage {
+        session_id: String,
+        text: String,
+        delivery: Delivery,
+    },
+    AnswerPermission {
+        request_id: String,
+        decision: Decision,
+    },
+    ListSessions,
+    ReplayEvents {
+        session_id: String,
+        after_seq: u64,
+    },
+}
+
+/// What happens to a message sent while a turn is still running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Delivery {
+    /// Wait for the running turn to finish.
+    Queue,
+    /// Hand the message to the agent while it works.
+    Interject,
+    /// Stop the running turn, then send.
+    Interrupt,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ServerMessage {
+    /// Exactly one of `result` and `error` is set.
+    Response {
+        id: u32,
+        result: Option<ResponseBody>,
+        error: Option<RpcError>,
+    },
+    Event {
+        event: Event,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ResponseBody {
+    Hello { protocol_version: u32 },
+    SessionStarted { session_id: String },
+    Accepted,
+    Sessions { sessions: Vec<SessionSummary> },
+    Events { events: Vec<Event> },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SessionSummary {
+    pub session_id: String,
+    pub title: String,
+    pub cwd: String,
+    pub started_at_ms: u64,
+    pub last_event_at_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RpcError {
+    pub code: ErrorCode,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ErrorCode {
+    UnsupportedProtocol,
+    InvalidRequest,
+    UnknownSession,
+    UnknownPermissionRequest,
+    Internal,
+}

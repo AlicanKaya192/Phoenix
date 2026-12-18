@@ -1,0 +1,150 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+
+/// One entry of a session's append-only log.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Event {
+    /// Position in the log; assigned by the store when the event is written.
+    pub seq: u64,
+    pub session_id: String,
+    /// Milliseconds since the Unix epoch.
+    pub at_ms: u64,
+    #[serde(flatten)]
+    pub kind: EventKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum EventKind {
+    SessionStarted {
+        agent: AgentKind,
+        model: Option<String>,
+        cli_version: Option<String>,
+        cwd: String,
+    },
+    UserMessage {
+        text: String,
+    },
+    AssistantText {
+        text: String,
+    },
+    ToolStarted {
+        tool_use_id: String,
+        tool: String,
+        input: Value,
+    },
+    ToolFinished {
+        tool_use_id: String,
+        is_error: bool,
+        output: String,
+    },
+    PermissionRequested {
+        request_id: String,
+        tool_use_id: Option<String>,
+        tool: String,
+        input: Value,
+        risk: Risk,
+    },
+    PermissionResolved {
+        request_id: String,
+        decision: Decision,
+        source: DecisionSource,
+    },
+    QuotaUpdated {
+        windows: Vec<QuotaWindow>,
+    },
+    TurnFinished {
+        is_error: bool,
+        /// Absent when the agent did not report token usage.
+        context: Option<ContextUsage>,
+    },
+    AgentStateChanged {
+        agent: AgentKind,
+        state: AgentState,
+    },
+    /// An event type added by a newer protocol version. Never written; a
+    /// reader meets it only when the peer is ahead.
+    #[serde(other)]
+    #[ts(skip)]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AgentKind {
+    Claude,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Risk {
+    Normal,
+    Destructive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Decision {
+    AllowOnce,
+    AllowForSession,
+    Deny,
+}
+
+/// Who or what settled a permission request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DecisionSource {
+    Desktop,
+    Rule,
+    Timeout,
+    Error,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct QuotaWindow {
+    pub name: String,
+    /// Share of the window already used, in percent.
+    pub utilization: f64,
+    pub resets_at_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContextUsage {
+    pub used_tokens: u64,
+    pub window_tokens: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "status", rename_all = "snake_case")]
+#[ts(export)]
+pub enum AgentState {
+    Ready,
+    CliMissing,
+    LoginRequired,
+    VersionUnsupported {
+        installed: String,
+        minimum: String,
+    },
+    VersionUntested {
+        installed: String,
+        newest_known: String,
+    },
+}
+
+/// Reads one line of an event stream.
+///
+/// Returns `None` for an event type this version does not know, so a reader
+/// can skip it and carry on with the next line.
+pub fn read_event_line(line: &str) -> Result<Option<Event>, serde_json::Error> {
+    let event: Event = serde_json::from_str(line)?;
+    Ok((event.kind != EventKind::Unknown).then_some(event))
+}

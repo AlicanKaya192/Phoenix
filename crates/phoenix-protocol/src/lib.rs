@@ -1,0 +1,20 @@
+//! Normalised events and the versioned messages exchanged between the core
+//! and its clients.
+//!
+//! The TypeScript side of these types is generated from this crate by
+//! `cargo test`; see `.cargo/config.toml` for the output directory.
+
+mod event;
+mod rpc;
+
+pub use event::{
+    AgentKind, AgentState, ContextUsage, Decision, DecisionSource, Event, EventKind, QuotaWindow,
+    Risk, read_event_line,
+};
+pub use rpc::{
+    Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError, ServerMessage,
+    SessionSummary,
+};
+
+/// Bumped whenever a message changes in a way an older peer cannot read.
+pub const PROTOCOL_VERSION: u32 = 1;

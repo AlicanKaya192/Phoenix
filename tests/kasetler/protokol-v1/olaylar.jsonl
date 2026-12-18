@@ -1,0 +1,11 @@
+{"seq":1,"session_id":"s-1","at_ms":1797612000000,"type":"session_started","agent":"claude","model":"claude-haiku-5-5","cli_version":"2.1.332","cwd":"C:/projeler/örnek ığüşöç"}
+{"seq":2,"session_id":"s-1","at_ms":1797612000100,"type":"user_message","text":"izin-testi.txt dosyasına merhaba yaz"}
+{"seq":3,"session_id":"s-1","at_ms":1797612001000,"type":"assistant_text","text":"Dosyayı yazıyorum."}
+{"seq":4,"session_id":"s-1","at_ms":1797612001100,"type":"tool_started","tool_use_id":"toolu_01","tool":"Write","input":{"file_path":"izin-testi.txt","content":"merhaba"}}
+{"seq":5,"session_id":"s-1","at_ms":1797612001200,"type":"permission_requested","request_id":"p-1","tool_use_id":"toolu_01","tool":"Write","input":{"file_path":"izin-testi.txt","content":"merhaba"},"risk":"normal"}
+{"seq":6,"session_id":"s-1","at_ms":1797612001250,"type":"hologram_projected","beam":{"colour":"amber"},"note":"an event type this protocol version does not know"}
+{"seq":7,"session_id":"s-1","at_ms":1797612003000,"type":"permission_resolved","request_id":"p-1","decision":"allow_once","source":"desktop"}
+{"seq":8,"session_id":"s-1","at_ms":1797612003500,"type":"tool_finished","tool_use_id":"toolu_01","is_error":false,"output":"File created successfully"}
+{"seq":9,"session_id":"s-1","at_ms":1797612004000,"type":"quota_updated","windows":[{"name":"five_hour","utilization":12.5,"resets_at_ms":1797630000000}]}
+{"seq":10,"session_id":"s-1","at_ms":1797612005000,"type":"turn_finished","is_error":false,"context":{"used_tokens":46573,"window_tokens":1000000}}
+{"seq":11,"session_id":"s-1","at_ms":1797612006000,"type":"agent_state_changed","agent":"claude","state":{"status":"version_unsupported","installed":"2.0.9","minimum":"2.1.332"}}

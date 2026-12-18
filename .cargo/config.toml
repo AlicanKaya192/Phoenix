@@ -1,0 +1,5 @@
+[env]
+# Generated TypeScript bindings land next to the desktop UI that consumes them.
+TS_RS_EXPORT_DIR = { value = "apps/desktop/src/protokol/uretilen", relative = true }
+# Sequence numbers and timestamps stay far below 2^53, so plain numbers are safe.
+TS_RS_LARGE_INT = "number"
