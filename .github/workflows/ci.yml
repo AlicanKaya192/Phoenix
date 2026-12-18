@@ -41,5 +41,6 @@ jobs:
           persist-credentials: false
       - run: cargo install cargo-deny --locked
       - run: cargo deny check
-      # The window spike sits outside the workspace and has its own lock file.
+      # The window spikes sit outside the workspace and have their own lock files.
       - run: cargo deny --manifest-path spikes/s0-3-kabuk/Cargo.toml check
+      - run: cargo deny --manifest-path spikes/s0-6-ada/Cargo.toml check
