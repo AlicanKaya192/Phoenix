@@ -1,7 +1,7 @@
 //! Test doubles shared by the product crates' tests.
 //!
 //! The `fake-claude` binary stands in for the real CLI: it answers
-//! `--version`, records how it was started and replays a cassette for every
+//! `--version` and `auth status`, records how it was started and replays a cassette for every
 //! message it receives.
 
 use std::env::consts::EXE_SUFFIX;
@@ -13,6 +13,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// A file next to the `fake-claude` executable holding the version line it
 /// reports; without it the supported version is reported.
 pub const VERSION_FILE: &str = "fake-claude-version.txt";
+/// A file next to the `fake-claude` executable holding what it prints for
+/// `auth status`; without it the stand-in reports a signed-in user.
+pub const AUTH_FILE: &str = "fake-claude-auth.json";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";

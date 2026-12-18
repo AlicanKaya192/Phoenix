@@ -6,7 +6,7 @@ use phoenix_adapter_claude::{
 };
 use phoenix_protocol::{AgentState, EventKind};
 use phoenix_testkit::{
-    ARGV_LOG_VARIABLE, CASSETTE_VARIABLE, cassette_path, fresh_dir, install_fake_claude,
+    ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, cassette_path, fresh_dir, install_fake_claude,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -210,6 +210,37 @@ async fn missing_cli_is_reported_without_starting_anything() {
         Err(AdapterError::NotReady(AgentState::CliMissing))
     ));
     assert!(!scenario.argv_log.exists());
+}
+
+#[tokio::test]
+async fn signed_out_cli_is_refused_without_a_session() {
+    let scenario = scenario("signed-out", "claude-2.1.332/izin-kabul.jsonl", None);
+    fs::write(
+        scenario.work_dir.join(AUTH_FILE),
+        r#"{"loggedIn": false, "authMethod": "none"}"#,
+    )
+    .expect("auth answer is written");
+
+    let outcome = ClaudeSession::start(&scenario.cli, &scenario.config).await;
+
+    assert!(matches!(
+        outcome,
+        Err(AdapterError::NotReady(AgentState::LoginRequired))
+    ));
+    assert!(!scenario.argv_log.exists());
+}
+
+#[tokio::test]
+async fn unreadable_sign_in_answer_does_not_block_the_session() {
+    let scenario = scenario("auth-unreadable", "claude-2.1.332/izin-kabul.jsonl", None);
+    fs::write(scenario.work_dir.join(AUTH_FILE), "Logged in").expect("auth answer is written");
+
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("the CLI is driven; it reports sign-in problems itself");
+    session.stop().await;
+
+    assert_eq!(*session.agent_state(), AgentState::Ready);
 }
 
 #[tokio::test]

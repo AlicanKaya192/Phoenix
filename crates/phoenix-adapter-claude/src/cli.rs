@@ -2,6 +2,7 @@
 
 use crate::version::CliVersion;
 use phoenix_protocol::AgentState;
+use serde_json::Value;
 use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -48,20 +49,44 @@ impl ClaudeCli {
         &self.program
     }
 
-    /// Asks the program for its version and decides whether it can be
-    /// driven. A program that cannot be started counts as missing.
+    /// Asks the program for its version and sign-in and decides whether it
+    /// can be driven. A program that cannot be started counts as missing.
     pub async fn state(&self) -> AgentState {
+        let version = match self.run(&["--version"]).await {
+            Some(output) => CliVersion::parse(&output).map(|version| version.gate()),
+            None => None,
+        };
+        match version {
+            Some(AgentState::Ready | AgentState::VersionUntested { .. })
+                if self.signed_out().await =>
+            {
+                AgentState::LoginRequired
+            }
+            Some(state) => state,
+            None => AgentState::CliMissing,
+        }
+    }
+
+    /// Whether the CLI says plainly that nobody is signed in. Only that one
+    /// field is read; the answer also names the account, which Phoenix
+    /// neither needs nor keeps. An answer that cannot be read does not
+    /// block: the CLI then reports a sign-in problem itself.
+    async fn signed_out(&self) -> bool {
+        let Some(output) = self.run(&["auth", "status", "--json"]).await else {
+            return false;
+        };
+        serde_json::from_str::<Value>(&output)
+            .is_ok_and(|status| status["loggedIn"] == Value::Bool(false))
+    }
+
+    /// Standard output of a short command, or `None` when it cannot start.
+    async fn run(&self, arguments: &[&str]) -> Option<String> {
         let output = Command::new(&self.program)
-            .arg("--version")
+            .args(arguments)
             .stdin(Stdio::null())
             .output()
-            .await;
-        match output {
-            Ok(output) => match CliVersion::parse(&String::from_utf8_lossy(&output.stdout)) {
-                Some(version) => version.gate(),
-                None => AgentState::CliMissing,
-            },
-            Err(_) => AgentState::CliMissing,
-        }
+            .await
+            .ok()?;
+        Some(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 }
