@@ -1,0 +1,52 @@
+//! Writes events to the store and passes them on to whoever is listening.
+
+use phoenix_protocol::{Event, EventKind};
+use phoenix_store::{Store, StoreError};
+use std::sync::{Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
+use tokio::sync::broadcast;
+
+const LIVE_BUFFER: usize = 1024;
+
+pub struct Recorder {
+    store: Mutex<Store>,
+    live: broadcast::Sender<Event>,
+}
+
+impl Recorder {
+    pub fn new(store: Store) -> Self {
+        Self {
+            store: Mutex::new(store),
+            live: broadcast::Sender::new(LIVE_BUFFER),
+        }
+    }
+
+    /// Stores the event, then announces it as stored (masked, numbered).
+    pub fn record(&self, session_id: &str, kind: &EventKind) -> Result<Event, StoreError> {
+        let event = self.store().append(session_id, now_ms(), kind)?;
+        // Nobody listening is fine; the event is in the store.
+        let _ = self.live.send(event.clone());
+        Ok(event)
+    }
+
+    pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
+        self.store().events_after(session_id, after_seq)
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.live.subscribe()
+    }
+
+    fn store(&self) -> MutexGuard<'_, Store> {
+        self.store
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+fn now_ms() -> u64 {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    u64::try_from(since_epoch.as_millis()).unwrap_or(u64::MAX)
+}

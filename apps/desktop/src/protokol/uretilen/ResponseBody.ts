@@ -2,4 +2,4 @@
 import type { Event } from "./Event";
 import type { SessionSummary } from "./SessionSummary";
 
-export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, };
+export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, };

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import cassette from "../../../../tests/kasetler/protokol-v1/olaylar.jsonl?raw";
 import { readEventLine } from "./olayOku";
 
-const KNOWN_EVENTS_IN_CASSETTE = 10;
+const KNOWN_EVENTS_IN_CASSETTE = 14;
 const UNKNOWN_EVENT_SEQ = 6;
 
 const lines = cassette.split("\n").filter((line) => line.trim() !== "");

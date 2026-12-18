@@ -15,6 +15,10 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   quota_updated: true,
   turn_finished: true,
   agent_state_changed: true,
+  message_queued: true,
+  message_dequeued: true,
+  repeated_tool_call: true,
+  session_ended: true,
 };
 
 function isKnownEventType(type: unknown): type is EventType {

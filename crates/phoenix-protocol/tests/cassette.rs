@@ -5,7 +5,7 @@ use phoenix_protocol::{Event, EventKind, read_event_line};
 use std::fs;
 use std::path::PathBuf;
 
-const KNOWN_EVENTS_IN_CASSETTE: usize = 10;
+const KNOWN_EVENTS_IN_CASSETTE: usize = 14;
 const UNKNOWN_EVENT_SEQ: u64 = 6;
 
 fn cassette_lines() -> Vec<String> {

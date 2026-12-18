@@ -1,0 +1,311 @@
+//! The session manager: starts sessions, routes messages to them and
+//! settles the permission questions their agents raise.
+
+use crate::agent::{AgentLauncher, LaunchRequest};
+use crate::awake::{AwakeCounter, KeepAwake};
+use crate::recorder::Recorder;
+use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
+use phoenix_permission::{
+    AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
+    ShellMode, ToolCall, Verdict,
+};
+use phoenix_protocol::{AgentState, Decision, DecisionSource, Delivery, Event, EventKind, Risk};
+use phoenix_store::StoreError;
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{broadcast, mpsc};
+
+const COMMAND_BUFFER: usize = 64;
+/// A helper may ask before the session has seen the agent's first line.
+const SESSION_LOOKUP_ATTEMPTS: u32 = 20;
+const SESSION_LOOKUP_PAUSE: Duration = Duration::from_millis(100);
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoreError {
+    #[error("no session with this id is running")]
+    UnknownSession,
+    #[error("the agent cannot be started: {0:?}")]
+    AgentNotReady(AgentState),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}
+
+/// What the user has chosen in the security settings.
+#[derive(Debug, Clone, Default)]
+pub struct PermissionSettings {
+    pub shell_mode: ShellMode,
+    pub file_mode: FileMode,
+    pub rules: Vec<CommandRule>,
+}
+
+/// The answer the agent's helper gets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrokerAnswer {
+    pub allow: bool,
+    pub message: String,
+}
+
+impl BrokerAnswer {
+    fn allowed(message: &str) -> Self {
+        Self {
+            allow: true,
+            message: message.to_owned(),
+        }
+    }
+
+    fn denied(message: &str) -> Self {
+        Self {
+            allow: false,
+            message: message.to_owned(),
+        }
+    }
+}
+
+struct SessionEntry {
+    commands: mpsc::Sender<Command>,
+    cwd: PathBuf,
+    /// What the user allowed "for this session".
+    granted_rules: Vec<CommandRule>,
+    granted_tools: HashSet<String>,
+}
+
+pub struct Core<L: AgentLauncher> {
+    launcher: Arc<L>,
+    recorder: Arc<Recorder>,
+    awake: Arc<AwakeCounter>,
+    approvals: Approvals,
+    settings: Mutex<PermissionSettings>,
+    sessions: Mutex<HashMap<String, SessionEntry>>,
+    agent_ids: Arc<AgentIds>,
+}
+
+impl<L: AgentLauncher> Core<L> {
+    pub fn new(launcher: L, recorder: Recorder, keep_awake: impl KeepAwake) -> Self {
+        Self {
+            launcher: Arc::new(launcher),
+            recorder: Arc::new(recorder),
+            awake: Arc::new(AwakeCounter::new(keep_awake)),
+            approvals: Approvals::default(),
+            settings: Mutex::new(PermissionSettings::default()),
+            sessions: Mutex::new(HashMap::new()),
+            agent_ids: Arc::new(Mutex::new(HashMap::new())),
+        }
+    }
+
+    pub fn set_permission_settings(&self, settings: PermissionSettings) {
+        *lock(&self.settings) = settings;
+    }
+
+    /// Starts an agent in `cwd` and hands it the first message.
+    pub async fn start_session(&self, cwd: PathBuf, prompt: String) -> Result<String, CoreError> {
+        let request = LaunchRequest {
+            cwd: cwd.clone(),
+            resume: None,
+        };
+        let agent = self
+            .launcher
+            .launch(&request)
+            .await
+            .map_err(CoreError::AgentNotReady)?;
+        let session_id = new_id();
+        let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
+        let context = SessionContext {
+            session_id: session_id.clone(),
+            cwd: cwd.clone(),
+            launcher: Arc::clone(&self.launcher),
+            recorder: Arc::clone(&self.recorder),
+            awake: Arc::clone(&self.awake),
+            agent_ids: Arc::clone(&self.agent_ids),
+        };
+        lock(&self.sessions).insert(
+            session_id.clone(),
+            SessionEntry {
+                commands,
+                cwd,
+                granted_rules: Vec::new(),
+                granted_tools: HashSet::new(),
+            },
+        );
+        tokio::spawn(run_session(context, agent, prompt, receiver));
+        Ok(session_id)
+    }
+
+    pub async fn send_message(
+        &self,
+        session_id: &str,
+        text: String,
+        delivery: Delivery,
+    ) -> Result<(), CoreError> {
+        self.command(session_id, Command::Send { text, delivery })
+            .await
+    }
+
+    pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {
+        self.command(session_id, Command::Stop).await
+    }
+
+    async fn command(&self, session_id: &str, command: Command) -> Result<(), CoreError> {
+        let commands = lock(&self.sessions)
+            .get(session_id)
+            .map(|entry| entry.commands.clone())
+            .ok_or(CoreError::UnknownSession)?;
+        // A closed channel means the session has already ended.
+        commands
+            .send(command)
+            .await
+            .map_err(|_| CoreError::UnknownSession)
+    }
+
+    pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, CoreError> {
+        Ok(self.recorder.events_after(session_id, after_seq)?)
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Event> {
+        self.recorder.subscribe()
+    }
+
+    /// The user's answer to a permission request shown in the window.
+    pub fn answer_permission(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        decision: Decision,
+    ) -> Result<(), AnswerError> {
+        let resolution = Resolution {
+            decision,
+            source: DecisionSource::Desktop,
+        };
+        self.approvals.answer(request_id, fingerprint, resolution)
+    }
+
+    /// Decides one tool call for the agent's helper. Everything that is not
+    /// clearly allowed is either asked or refused; an unknown session, a
+    /// store that cannot record the question and an unanswered question
+    /// all end in a refusal.
+    pub async fn ask_permission(
+        &self,
+        agent_session_id: &str,
+        tool_use_id: Option<String>,
+        tool: &str,
+        input: &Value,
+    ) -> BrokerAnswer {
+        let Some(session_id) = self.session_of_agent(agent_session_id).await else {
+            return BrokerAnswer::denied("Phoenix does not know this session.");
+        };
+        let call = ToolCall { tool, input };
+        let request =
+            |request_id: String, fingerprint: String, risk| EventKind::PermissionRequested {
+                request_id,
+                fingerprint,
+                tool_use_id: tool_use_id.clone(),
+                tool: tool.to_owned(),
+                input: input.clone(),
+                risk,
+            };
+        match self.verdict(&session_id, call) {
+            Verdict::Allow => BrokerAnswer::allowed("Allowed by the user's settings."),
+            Verdict::Deny(reason) => {
+                let request_id = new_id();
+                let resolved = EventKind::PermissionResolved {
+                    request_id: request_id.clone(),
+                    decision: Decision::Deny,
+                    source: DecisionSource::Rule,
+                };
+                // Refused whether or not the refusal could be recorded.
+                let _ = self.recorder.record(
+                    &session_id,
+                    &request(request_id, String::new(), Risk::Normal),
+                );
+                let _ = self.recorder.record(&session_id, &resolved);
+                BrokerAnswer::denied(match reason {
+                    DenyReason::Floor => "Refused: agents may not touch sign-in files.",
+                    DenyReason::UserRule => "Refused by a rule the user wrote.",
+                })
+            }
+            Verdict::Ask(risk) => {
+                let ticket = self.approvals.open(tool, input);
+                let request_id = ticket.request_id.clone();
+                let asked = request(request_id.clone(), ticket.fingerprint.clone(), risk);
+                if self.recorder.record(&session_id, &asked).is_err() {
+                    return BrokerAnswer::denied("Refused: the question could not be recorded.");
+                }
+                let resolution = self.approvals.resolution(ticket).await;
+                let resolved = EventKind::PermissionResolved {
+                    request_id,
+                    decision: resolution.decision,
+                    source: resolution.source,
+                };
+                if self.recorder.record(&session_id, &resolved).is_err() {
+                    return BrokerAnswer::denied("Refused: the answer could not be recorded.");
+                }
+                if resolution.decision == Decision::AllowForSession && risk == Risk::Normal {
+                    self.grant_for_session(&session_id, call);
+                }
+                match (resolution.decision, resolution.source) {
+                    (Decision::Deny, DecisionSource::Timeout) => {
+                        BrokerAnswer::denied("Refused: nobody answered in time.")
+                    }
+                    (Decision::Deny, _) => BrokerAnswer::denied("The user said no."),
+                    (Decision::AllowOnce | Decision::AllowForSession, _) => {
+                        BrokerAnswer::allowed("The user said yes.")
+                    }
+                }
+            }
+        }
+    }
+
+    fn verdict(&self, session_id: &str, call: ToolCall<'_>) -> Verdict {
+        let settings = lock(&self.settings).clone();
+        let sessions = lock(&self.sessions);
+        let Some(entry) = sessions.get(session_id) else {
+            return Verdict::Ask(Risk::Normal);
+        };
+        let mut rules = settings.rules;
+        rules.extend(entry.granted_rules.iter().cloned());
+        let policy = Policy {
+            shell_mode: settings.shell_mode,
+            file_mode: settings.file_mode,
+            project_root: entry.cwd.clone(),
+            rules,
+        };
+        match policy.evaluate(call) {
+            Verdict::Ask(Risk::Normal) if entry.granted_tools.contains(call.tool) => Verdict::Allow,
+            verdict => verdict,
+        }
+    }
+
+    /// Remembers "yes, and don't ask again in this session": for a shell
+    /// command the program it starts with, for any other tool the tool.
+    fn grant_for_session(&self, session_id: &str, call: ToolCall<'_>) {
+        let mut sessions = lock(&self.sessions);
+        let Some(entry) = sessions.get_mut(session_id) else {
+            return;
+        };
+        match call.input["command"]
+            .as_str()
+            .and_then(|command| command.split_whitespace().next())
+        {
+            Some(program) => {
+                if let Ok(rule) = CommandRule::new(&format!("{program} *"), RuleDecision::Allow) {
+                    entry.granted_rules.push(rule);
+                }
+            }
+            None => {
+                entry.granted_tools.insert(call.tool.to_owned());
+            }
+        }
+    }
+
+    async fn session_of_agent(&self, agent_session_id: &str) -> Option<String> {
+        for _ in 0..SESSION_LOOKUP_ATTEMPTS {
+            if let Some(session_id) = lock(&self.agent_ids).get(agent_session_id).cloned() {
+                return Some(session_id);
+            }
+            tokio::time::sleep(SESSION_LOOKUP_PAUSE).await;
+        }
+        None
+    }
+}

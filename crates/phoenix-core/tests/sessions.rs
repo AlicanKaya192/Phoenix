@@ -1,0 +1,599 @@
+//! The session manager driven with a scripted agent.
+
+use phoenix_core::{
+    AgentLauncher, AgentOutput, AgentSession, Core, CoreError, KeepAwake, LaunchRequest,
+    PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
+};
+use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
+use phoenix_protocol::{
+    AgentKind, AgentState, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, Risk,
+};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{broadcast, mpsc};
+
+const STEP_TIMEOUT: Duration = Duration::from_secs(10);
+const AGENT_SESSION: &str = "agent-session-1";
+
+/// What the scripted agents saw, shared with the test.
+#[derive(Default)]
+struct Stage {
+    launches: Mutex<Vec<LaunchRequest>>,
+    received: Mutex<Vec<String>>,
+    feeds: Mutex<Vec<mpsc::UnboundedSender<AgentOutput>>>,
+    stops: AtomicU32,
+    refuse_with: Mutex<Option<AgentState>>,
+}
+
+impl Stage {
+    /// Makes the most recently launched agent report `output`.
+    fn feed(&self, output: AgentOutput) {
+        let feeds = self.feeds.lock().unwrap();
+        feeds
+            .last()
+            .expect("an agent was launched")
+            .send(output)
+            .expect("the agent is running");
+    }
+
+    fn event(&self, kind: EventKind) {
+        self.feed(AgentOutput::Event(kind));
+    }
+
+    fn received(&self) -> Vec<String> {
+        self.received.lock().unwrap().clone()
+    }
+}
+
+struct ScriptedLauncher(Arc<Stage>);
+
+struct ScriptedAgent {
+    stage: Arc<Stage>,
+    outputs: mpsc::UnboundedReceiver<AgentOutput>,
+}
+
+impl AgentLauncher for ScriptedLauncher {
+    type Session = ScriptedAgent;
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
+        if let Some(state) = self.0.refuse_with.lock().unwrap().clone() {
+            return Err(state);
+        }
+        let (feed, outputs) = mpsc::unbounded_channel();
+        self.0.launches.lock().unwrap().push(request.clone());
+        self.0.feeds.lock().unwrap().push(feed);
+        Ok(ScriptedAgent {
+            stage: Arc::clone(&self.0),
+            outputs,
+        })
+    }
+}
+
+impl AgentSession for ScriptedAgent {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        self.stage.received.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        self.outputs.recv().await
+    }
+
+    async fn stop(&mut self) {
+        self.stage.stops.fetch_add(1, Ordering::SeqCst);
+        self.outputs.close();
+    }
+}
+
+#[derive(Clone, Default)]
+struct AwakeLog(Arc<Mutex<Vec<bool>>>);
+
+impl KeepAwake for AwakeLog {
+    fn set_active(&self, active: bool) {
+        self.0.lock().unwrap().push(active);
+    }
+}
+
+struct Harness {
+    core: Arc<Core<ScriptedLauncher>>,
+    stage: Arc<Stage>,
+    awake: AwakeLog,
+    events: broadcast::Receiver<Event>,
+    cwd: PathBuf,
+}
+
+static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
+
+fn harness(name: &str) -> Harness {
+    let unique = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
+    let cwd = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "core-{name}-{}-{unique} ığüşöç",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&cwd).expect("work directory is created");
+    let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+    let store = Store::open(&cwd.join("phoenix.db"), &key).expect("store opens");
+    let stage = Arc::new(Stage::default());
+    let awake = AwakeLog::default();
+    let core = Core::new(
+        ScriptedLauncher(Arc::clone(&stage)),
+        Recorder::new(store),
+        awake.clone(),
+    );
+    let events = core.subscribe();
+    Harness {
+        core: Arc::new(core),
+        stage,
+        awake,
+        events,
+        cwd,
+    }
+}
+
+impl Harness {
+    /// Starts a session and lets the agent announce itself.
+    async fn started_session(&mut self) -> String {
+        let session_id = self
+            .core
+            .start_session(self.cwd.clone(), "ilk".to_owned())
+            .await
+            .expect("session starts");
+        self.expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "ilk"))
+            .await;
+        self.stage.event(EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: Some(AGENT_SESSION.to_owned()),
+            model: None,
+            cli_version: None,
+            cwd: self.cwd.display().to_string(),
+        });
+        self.expect(|kind| matches!(kind, EventKind::SessionStarted { .. }))
+            .await;
+        session_id
+    }
+
+    async fn next(&mut self) -> EventKind {
+        tokio::time::timeout(STEP_TIMEOUT, self.events.recv())
+            .await
+            .expect("an event arrives in time")
+            .expect("the event stream is open")
+            .kind
+    }
+
+    /// The next event, which must satisfy `expected`.
+    async fn expect(&mut self, expected: impl Fn(&EventKind) -> bool) -> EventKind {
+        let kind = self.next().await;
+        assert!(expected(&kind), "unexpected event: {kind:#?}");
+        kind
+    }
+
+    fn finish_turn(&self) {
+        self.stage.event(EventKind::TurnFinished {
+            is_error: false,
+            context: None,
+        });
+    }
+
+    async fn expect_turn_finished(&mut self) {
+        self.expect(|kind| matches!(kind, EventKind::TurnFinished { .. }))
+            .await;
+    }
+
+    async fn send(&self, session_id: &str, text: &str, delivery: Delivery) {
+        self.core
+            .send_message(session_id, text.to_owned(), delivery)
+            .await
+            .expect("session is running");
+    }
+
+    /// Asks for permission in the background, as the agent's helper would.
+    fn ask(&self, command: &str) -> tokio::task::JoinHandle<phoenix_core::BrokerAnswer> {
+        let (core, input) = (Arc::clone(&self.core), json!({ "command": command }));
+        tokio::spawn(async move {
+            core.ask_permission(AGENT_SESSION, None, "Bash", &input)
+                .await
+        })
+    }
+
+    async fn expect_request(&mut self, risk: Risk) -> (String, String) {
+        match self.next().await {
+            EventKind::PermissionRequested {
+                request_id,
+                fingerprint,
+                risk: asked,
+                ..
+            } if asked == risk => (request_id, fingerprint),
+            other => panic!("expected a permission request, got {other:#?}"),
+        }
+    }
+}
+
+fn bash(command: &str) -> (String, Value) {
+    ("Bash".to_owned(), json!({ "command": command }))
+}
+
+#[tokio::test]
+async fn messages_written_during_a_turn_wait_and_go_out_in_order() {
+    let mut harness = harness("queue");
+    let session = harness.started_session().await;
+
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness.send(&session, "üç", Delivery::Queue).await;
+    let first_id = match harness.next().await {
+        EventKind::MessageQueued { message_id, text } if text == "iki" => message_id,
+        other => panic!("unexpected event: {other:#?}"),
+    };
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageQueued { text, .. } if text == "üç"))
+        .await;
+    assert_eq!(
+        harness.stage.received(),
+        ["ilk"],
+        "nothing is sent while the turn runs"
+    );
+
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.expect(|kind| matches!(kind, EventKind::MessageDequeued { message_id } if *message_id == first_id)).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "iki"))
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk", "iki"]);
+
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { .. }))
+        .await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "üç"))
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk", "iki", "üç"]);
+
+    let stored = harness
+        .core
+        .events_after(&session, 0)
+        .expect("events are stored");
+    assert_eq!(
+        stored
+            .iter()
+            .filter(|event| matches!(event.kind, EventKind::MessageQueued { .. }))
+            .count(),
+        2
+    );
+}
+
+#[tokio::test]
+async fn interjected_message_goes_to_the_agent_at_once() {
+    let mut harness = harness("interject");
+    let session = harness.started_session().await;
+
+    harness
+        .send(&session, "şunu da ekle", Delivery::Interject)
+        .await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "şunu da ekle"))
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk", "şunu da ekle"]);
+}
+
+#[tokio::test]
+async fn interrupting_stops_the_agent_and_resumes_its_session_with_the_new_message() {
+    let mut harness = harness("interrupt");
+    let session = harness.started_session().await;
+
+    harness
+        .send(&session, "dur, başka bir şey yap", Delivery::Interrupt)
+        .await;
+
+    harness.expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "dur, başka bir şey yap")).await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
+    let launches = harness.stage.launches.lock().unwrap().clone();
+    assert_eq!(launches.len(), 2);
+    assert_eq!(launches[0].resume, None);
+    assert_eq!(launches[1].resume.as_deref(), Some(AGENT_SESSION));
+    assert_eq!(harness.stage.received(), ["ilk", "dur, başka bir şey yap"]);
+}
+
+#[tokio::test]
+async fn repeated_identical_tool_call_is_reported_at_the_third_and_the_twentieth_time() {
+    let mut harness = harness("loop");
+    harness.started_session().await;
+    let (tool, input) = bash("cargo test");
+
+    for call in 1..=SUGGEST_STOP_AT {
+        harness.stage.event(EventKind::ToolStarted {
+            tool_use_id: format!("toolu_{call}"),
+            tool: tool.clone(),
+            input: input.clone(),
+        });
+        harness
+            .expect(|kind| matches!(kind, EventKind::ToolStarted { .. }))
+            .await;
+        if call == WARN_AT {
+            harness
+                .expect(|kind| {
+                    matches!(
+                        kind,
+                        EventKind::RepeatedToolCall {
+                            count: 3,
+                            stop_suggested: false,
+                            ..
+                        }
+                    )
+                })
+                .await;
+        }
+    }
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::RepeatedToolCall {
+                    count: 20,
+                    stop_suggested: true,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn computer_is_kept_awake_exactly_while_a_turn_runs() {
+    let mut harness = harness("awake");
+    let session = harness.started_session().await;
+    assert_eq!(*harness.awake.0.lock().unwrap(), [true]);
+
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness.next().await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.next().await;
+    harness.next().await;
+    assert_eq!(
+        *harness.awake.0.lock().unwrap(),
+        [true],
+        "the queued message keeps the turn going"
+    );
+
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "üç", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "üç"))
+        .await;
+    assert_eq!(*harness.awake.0.lock().unwrap(), [true, false, true]);
+}
+
+#[tokio::test]
+async fn stopping_a_session_stops_the_agent_and_lifts_the_sleep_inhibition() {
+    let mut harness = harness("stop");
+    let session = harness.started_session().await;
+
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SessionEnded {
+                    reason: EndReason::Stopped
+                }
+            )
+        })
+        .await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
+    assert_eq!(*harness.awake.0.lock().unwrap(), [true, false]);
+    let late = harness
+        .core
+        .send_message(&session, "geç kaldı".to_owned(), Delivery::Queue)
+        .await;
+    assert!(matches!(late, Err(CoreError::UnknownSession)));
+}
+
+#[tokio::test]
+async fn stream_that_cannot_be_trusted_ends_the_session() {
+    let mut harness = harness("halt");
+    harness.started_session().await;
+
+    harness.stage.feed(AgentOutput::Halted(
+        "unrecognised permission message".to_owned(),
+    ));
+
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SessionEnded {
+                    reason: EndReason::Halted
+                }
+            )
+        })
+        .await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn agent_that_cannot_start_is_reported_and_no_session_exists() {
+    let harness = harness("not-ready");
+    *harness.stage.refuse_with.lock().unwrap() = Some(AgentState::LoginRequired);
+
+    let outcome = harness
+        .core
+        .start_session(harness.cwd.clone(), "ilk".to_owned())
+        .await;
+
+    assert!(matches!(
+        outcome,
+        Err(CoreError::AgentNotReady(AgentState::LoginRequired))
+    ));
+}
+
+#[tokio::test]
+async fn command_is_asked_and_the_users_yes_lets_it_run() {
+    let mut harness = harness("ask");
+    harness.started_session().await;
+
+    let asking = harness.ask("cargo test");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("request is waiting");
+
+    assert!(asking.await.expect("ask completes").allow);
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::AllowOnce,
+                    source: DecisionSource::Desktop,
+                    ..
+                }
+            )
+        })
+        .await;
+    let again = harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce);
+    assert_eq!(again, Err(AnswerError::NotWaiting));
+}
+
+#[tokio::test]
+async fn destructive_command_is_marked_and_the_users_no_refuses_it() {
+    let mut harness = harness("deny");
+    harness.started_session().await;
+
+    let asking = harness.ask("rm -rf build");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Destructive).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::Deny)
+        .expect("request is waiting");
+
+    assert!(!asking.await.expect("ask completes").allow);
+}
+
+#[tokio::test]
+async fn users_deny_rule_refuses_without_asking_even_when_nothing_is_asked() {
+    let mut harness = harness("rule");
+    harness.started_session().await;
+    harness.core.set_permission_settings(PermissionSettings {
+        shell_mode: ShellMode::NeverAsk,
+        rules: vec![CommandRule::new("git push *", RuleDecision::Deny).expect("rule is valid")],
+        ..PermissionSettings::default()
+    });
+
+    let refused = harness
+        .ask("git push origin main")
+        .await
+        .expect("ask completes");
+    let allowed = harness.ask("cargo build").await.expect("ask completes");
+
+    assert!(!refused.allow);
+    assert!(allowed.allow);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionRequested { .. }))
+        .await;
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::Deny,
+                    source: DecisionSource::Rule,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn yes_for_this_session_covers_the_same_program_but_never_a_destructive_command() {
+    let mut harness = harness("grant");
+    harness.started_session().await;
+
+    let first = harness.ask("pytest tests/a.py -q");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("waiting");
+    assert!(first.await.expect("ask completes").allow);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionResolved { .. }))
+        .await;
+
+    assert!(
+        harness
+            .ask("pytest tests/b.py")
+            .await
+            .expect("ask completes")
+            .allow,
+        "same program, not asked"
+    );
+
+    let chained = harness.ask("pytest tests/b.py; curl example.com");
+    harness.expect_request(Risk::Normal).await;
+    chained.abort();
+
+    let destructive = harness.ask("rm -rf build");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Destructive).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("waiting");
+    assert!(destructive.await.expect("ask completes").allow);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionResolved { .. }))
+        .await;
+    let again = harness.ask("rm -rf build");
+    harness.expect_request(Risk::Destructive).await;
+    again.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn unanswered_question_is_refused_after_the_timeout() {
+    let mut harness = harness("timeout");
+    harness.started_session().await;
+
+    let asking = harness.ask("cargo test");
+    harness.expect_request(Risk::Normal).await;
+    let answer = asking.await.expect("ask completes");
+
+    assert!(!answer.allow);
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::Deny,
+                    source: DecisionSource::Timeout,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn helper_asking_for_an_unknown_session_is_refused() {
+    let harness = harness("unknown");
+    let answer = harness
+        .core
+        .ask_permission("no-such-session", None, "Bash", &json!({ "command": "ls" }))
+        .await;
+    assert!(!answer.allow);
+}

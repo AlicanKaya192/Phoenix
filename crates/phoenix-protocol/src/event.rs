@@ -30,6 +30,16 @@ pub enum EventKind {
     UserMessage {
         text: String,
     },
+    /// A message written while a turn was running; it waits for the turn
+    /// to finish.
+    MessageQueued {
+        message_id: String,
+        text: String,
+    },
+    /// A waiting message left the queue: it is being sent or was withdrawn.
+    MessageDequeued {
+        message_id: String,
+    },
     AssistantText {
         text: String,
     },
@@ -45,6 +55,9 @@ pub enum EventKind {
     },
     PermissionRequested {
         request_id: String,
+        /// Echoed in the answer, so an answer can only settle the request
+        /// it was shown for.
+        fingerprint: String,
         tool_use_id: Option<String>,
         tool: String,
         input: Value,
@@ -66,6 +79,16 @@ pub enum EventKind {
     AgentStateChanged {
         agent: AgentKind,
         state: AgentState,
+    },
+    /// The agent called the same tool with the same input again and again.
+    RepeatedToolCall {
+        tool: String,
+        count: u32,
+        /// Set once the repetition is long enough to ask the user to stop.
+        stop_suggested: bool,
+    },
+    SessionEnded {
+        reason: EndReason,
     },
     /// An event type added by a newer protocol version. Never written; a
     /// reader meets it only when the peer is ahead.
@@ -96,6 +119,18 @@ pub enum Decision {
     AllowOnce,
     AllowForSession,
     Deny,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum EndReason {
+    /// The user stopped the session.
+    Stopped,
+    /// The agent process ended on its own.
+    AgentExited,
+    /// The agent's stream could no longer be trusted.
+    Halted,
 }
 
 /// Who or what settled a permission request.

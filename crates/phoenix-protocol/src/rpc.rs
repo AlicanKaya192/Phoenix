@@ -1,5 +1,6 @@
 use crate::event::{Decision, Event};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 
 /// A client request; `id` is echoed in the matching response.
@@ -29,7 +30,19 @@ pub enum Request {
     },
     AnswerPermission {
         request_id: String,
+        fingerprint: String,
         decision: Decision,
+    },
+    StopSession {
+        session_id: String,
+    },
+    /// Sent by the helper the agent CLI starts, never by the window.
+    AskPermission {
+        /// The agent's own id for the session the tool call belongs to.
+        agent_session_id: String,
+        tool_use_id: Option<String>,
+        tool: String,
+        input: Value,
     },
     ListSessions,
     ReplayEvents {
@@ -75,6 +88,7 @@ pub enum ResponseBody {
     Accepted,
     Sessions { sessions: Vec<SessionSummary> },
     Events { events: Vec<Event> },
+    PermissionDecision { allow: bool, message: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -102,5 +116,8 @@ pub enum ErrorCode {
     InvalidRequest,
     UnknownSession,
     UnknownPermissionRequest,
+    /// The connection's role does not allow this request.
+    Forbidden,
+    AgentNotReady,
     Internal,
 }

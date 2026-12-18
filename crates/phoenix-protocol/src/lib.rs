@@ -8,8 +8,8 @@ mod event;
 mod rpc;
 
 pub use event::{
-    AgentKind, AgentState, ContextUsage, Decision, DecisionSource, Event, EventKind, QuotaWindow,
-    Risk, read_event_line,
+    AgentKind, AgentState, ContextUsage, Decision, DecisionSource, EndReason, Event, EventKind,
+    QuotaWindow, Risk, read_event_line,
 };
 pub use rpc::{
     Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError, ServerMessage,

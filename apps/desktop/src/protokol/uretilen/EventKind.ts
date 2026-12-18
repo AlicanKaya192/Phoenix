@@ -4,6 +4,7 @@ import type { AgentState } from "./AgentState";
 import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
+import type { EndReason } from "./EndReason";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
 import type { JsonValue } from "./serde_json/JsonValue";
@@ -12,8 +13,17 @@ export type EventKind = { "type": "session_started", agent: AgentKind,
 /**
  * The agent's own id for the session; needed to resume it later.
  */
-agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "user_message", text: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
+agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "user_message", text: string, } | { "type": "message_queued", message_id: string, text: string, } | { "type": "message_dequeued", message_id: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, 
+/**
+ * Echoed in the answer, so an answer can only settle the request
+ * it was shown for.
+ */
+fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */
-context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, };
+context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, } | { "type": "repeated_tool_call", tool: string, count: number, 
+/**
+ * Set once the repetition is long enough to ask the user to stop.
+ */
+stop_suggested: boolean, } | { "type": "session_ended", reason: EndReason, };

@@ -123,11 +123,13 @@ impl ClaudeSession {
     }
 
     /// The next thing the CLI reported; `None` once it has exited. After a
-    /// `Halted` the process is stopped before this returns.
+    /// `Halted` the process is already being stopped. Safe to drop while it
+    /// waits: nothing is lost.
     pub async fn next_output(&mut self) -> Option<SessionOutput> {
         let output = self.output.recv().await;
         if matches!(output, Some(SessionOutput::Halted(_))) {
-            self.stop().await;
+            // Failure here means the process is already gone.
+            let _ = self.child.start_kill();
         }
         output
     }
