@@ -46,6 +46,9 @@ pub trait AgentLauncher: Send + Sync + 'static {
 /// may run unasked is decided by Phoenix's own policy, at the hook.
 pub struct ClaudeLauncher {
     pub broker: BrokerLink,
+    /// The model to ask for; `None` leaves the choice to the CLI.
+    pub model: Option<String>,
+    pub load_user_settings: bool,
 }
 
 impl AgentLauncher for ClaudeLauncher {
@@ -55,9 +58,10 @@ impl AgentLauncher for ClaudeLauncher {
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
         let config = SessionConfig {
             cwd: request.cwd.clone(),
-            model: None,
+            model: self.model.clone(),
             permission_mode: PermissionMode::Manual,
             resume: request.resume.clone(),
+            load_user_settings: self.load_user_settings,
             broker: self.broker.clone(),
         };
         ClaudeSession::start(&cli, &config)

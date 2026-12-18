@@ -18,3 +18,8 @@ pub use rpc::{
 
 /// Bumped whenever a message changes in a way an older peer cannot read.
 pub const PROTOCOL_VERSION: u32 = 1;
+
+/// The WebSocket sub-protocol every peer offers first. The peer's token
+/// travels as the second offered value, because browsers cannot set any
+/// other handshake header.
+pub const SUB_PROTOCOL: &str = "phoenix.v1";

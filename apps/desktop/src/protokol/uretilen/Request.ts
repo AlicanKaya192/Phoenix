@@ -6,5 +6,6 @@ import type { JsonValue } from "./serde_json/JsonValue";
 export type Request = { "method": "hello", "params": { protocol_version: number, } } | { "method": "start_session", "params": { cwd: string, prompt: string, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
+ * The hook knows it; the permission tool only knows the tool call.
  */
-agent_session_id: string, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } };
+agent_session_id: string | null, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } };

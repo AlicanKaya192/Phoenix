@@ -35,6 +35,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         model: None,
         permission_mode: PermissionMode::Manual,
         resume: None,
+        load_user_settings: true,
         broker: BrokerLink {
             program: PathBuf::from("C:/Program Files/Phoenix/phoenix-broker.exe"),
             environment: vec![

@@ -1,16 +1,17 @@
 //! The loopback WebSocket server: admits connections through the gate and
 //! hands their requests to a service.
 
-use crate::gate::{Gate, Handshake, Role, SUB_PROTOCOL};
+use crate::gate::{Gate, Handshake, Role};
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError, ServerMessage,
+    ErrorCode, Event, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL, ServerMessage,
 };
 use std::future::Future;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::broadcast;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{
     ErrorResponse, Request as Upgrade, Response,
@@ -24,6 +25,9 @@ pub trait Service: Send + Sync + 'static {
         role: Role,
         request: Request,
     ) -> impl Future<Output = Result<ResponseBody, RpcError>> + Send;
+
+    /// Events as they are recorded; forwarded to every window connection.
+    fn events(&self) -> broadcast::Receiver<Event>;
 }
 
 pub struct Server {
@@ -79,17 +83,37 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
         return;
     };
     let (mut outgoing, mut incoming) = socket.split();
-    while let Some(Ok(message)) = incoming.next().await {
-        let Message::Text(text) = message else {
-            continue;
+    // Only the window is told what happens; the helper just asks.
+    let mut events = (role == Role::Client).then(|| service.events());
+    loop {
+        let outgoing_message = tokio::select! {
+            message = incoming.next() => match message {
+                Some(Ok(Message::Text(text))) => answer(&*service, role, &text).await,
+                Some(Ok(_)) => continue,
+                Some(Err(_)) | None => return,
+            },
+            event = next_event(&mut events) => match event {
+                Ok(event) => ServerMessage::Event { event },
+                // The window fell too far behind; it reconnects and replays
+                // from the last sequence number it saw.
+                Err(_) => return,
+            },
         };
-        let reply = answer(&*service, role, &text).await;
-        let Ok(encoded) = serde_json::to_string(&reply) else {
+        let Ok(encoded) = serde_json::to_string(&outgoing_message) else {
             return;
         };
         if outgoing.send(Message::text(encoded)).await.is_err() {
             return;
         }
+    }
+}
+
+async fn next_event(
+    events: &mut Option<broadcast::Receiver<Event>>,
+) -> Result<Event, broadcast::error::RecvError> {
+    match events {
+        Some(events) => events.recv().await,
+        None => std::future::pending().await,
     }
 }
 
@@ -117,6 +141,7 @@ fn invalid(message: String) -> RpcError {
     RpcError {
         code: ErrorCode::InvalidRequest,
         message,
+        agent_state: None,
     }
 }
 

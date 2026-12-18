@@ -194,7 +194,7 @@ impl Harness {
     fn ask(&self, command: &str) -> tokio::task::JoinHandle<phoenix_core::BrokerAnswer> {
         let (core, input) = (Arc::clone(&self.core), json!({ "command": command }));
         tokio::spawn(async move {
-            core.ask_permission(AGENT_SESSION, None, "Bash", &input)
+            core.ask_permission(Some(AGENT_SESSION), None, "Bash", &input)
                 .await
         })
     }
@@ -544,6 +544,21 @@ async fn yes_for_this_session_covers_the_same_program_but_never_a_destructive_co
             .allow,
         "same program, not asked"
     );
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionRequested { fingerprint, .. } if fingerprint.is_empty()))
+        .await;
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::AllowOnce,
+                    source: DecisionSource::Rule,
+                    ..
+                }
+            )
+        })
+        .await;
 
     let chained = harness.ask("pytest tests/b.py; curl example.com");
     harness.expect_request(Risk::Normal).await;
@@ -593,7 +608,40 @@ async fn helper_asking_for_an_unknown_session_is_refused() {
     let harness = harness("unknown");
     let answer = harness
         .core
-        .ask_permission("no-such-session", None, "Bash", &json!({ "command": "ls" }))
+        .ask_permission(
+            Some("no-such-session"),
+            None,
+            "Bash",
+            &json!({ "command": "ls" }),
+        )
         .await;
     assert!(!answer.allow);
+}
+
+#[tokio::test]
+async fn permission_tool_that_only_knows_the_tool_call_reaches_the_right_session() {
+    let mut harness = harness("tool-use");
+    harness.started_session().await;
+    let (tool, input) = bash("cargo test");
+    harness.stage.event(EventKind::ToolStarted {
+        tool_use_id: "toolu_42".to_owned(),
+        tool,
+        input: input.clone(),
+    });
+    harness
+        .expect(|kind| matches!(kind, EventKind::ToolStarted { .. }))
+        .await;
+
+    let core = Arc::clone(&harness.core);
+    let asking = tokio::spawn(async move {
+        core.ask_permission(None, Some("toolu_42".to_owned()), "Bash", &input)
+            .await
+    });
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("waiting");
+
+    assert!(asking.await.expect("ask completes").allow);
 }

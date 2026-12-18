@@ -1,0 +1,15 @@
+[package]
+name = "phoenix-platform"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_Power"] }
+
+# The workspace forbids unsafe code. This crate is the one place that calls
+# the operating system directly, so it denies it instead and allows the
+# single call where it is made.
+[lints.rust]
+unsafe_code = "deny"

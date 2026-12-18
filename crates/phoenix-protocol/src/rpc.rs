@@ -1,4 +1,4 @@
-use crate::event::{Decision, Event};
+use crate::event::{AgentState, Decision, Event};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -39,7 +39,8 @@ pub enum Request {
     /// Sent by the helper the agent CLI starts, never by the window.
     AskPermission {
         /// The agent's own id for the session the tool call belongs to.
-        agent_session_id: String,
+        /// The hook knows it; the permission tool only knows the tool call.
+        agent_session_id: Option<String>,
         tool_use_id: Option<String>,
         tool: String,
         input: Value,
@@ -106,6 +107,8 @@ pub struct SessionSummary {
 pub struct RpcError {
     pub code: ErrorCode,
     pub message: String,
+    /// Why the agent cannot be started, with `ErrorCode::AgentNotReady`.
+    pub agent_state: Option<AgentState>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

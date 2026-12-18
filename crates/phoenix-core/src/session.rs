@@ -18,8 +18,13 @@ pub(crate) enum Command {
     Stop,
 }
 
-/// Which Phoenix session an agent's own session id belongs to.
-pub(crate) type AgentIds = Mutex<HashMap<String, String>>;
+/// Which Phoenix session an agent's own session id, or one of its running
+/// tool calls, belongs to. The agent's helper only knows these.
+#[derive(Default)]
+pub(crate) struct AgentIds {
+    pub sessions: HashMap<String, String>,
+    pub tool_uses: HashMap<String, String>,
+}
 
 pub(crate) struct SessionContext<L: AgentLauncher> {
     pub session_id: String,
@@ -27,7 +32,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
-    pub agent_ids: Arc<AgentIds>,
+    pub agent_ids: Arc<Mutex<AgentIds>>,
 }
 
 struct Queued {
@@ -61,9 +66,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     if turn.running {
         context.awake.turn_finished();
     }
-    if let Some(agent_session_id) = &turn.agent_session_id {
-        lock(&context.agent_ids).remove(agent_session_id);
-    }
+    forget_agent_ids(&context);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
     let _ = context
@@ -176,10 +179,22 @@ async fn on_event<L: AgentLauncher>(
             agent_session_id: Some(agent_session_id),
             ..
         } => {
-            lock(&context.agent_ids).insert(agent_session_id.clone(), context.session_id.clone());
+            lock(&context.agent_ids)
+                .sessions
+                .insert(agent_session_id.clone(), context.session_id.clone());
             turn.agent_session_id = Some(agent_session_id);
         }
-        EventKind::ToolStarted { tool, input, .. } => {
+        EventKind::ToolFinished { tool_use_id, .. } => {
+            lock(&context.agent_ids).tool_uses.remove(&tool_use_id);
+        }
+        EventKind::ToolStarted {
+            tool_use_id,
+            tool,
+            input,
+        } => {
+            lock(&context.agent_ids)
+                .tool_uses
+                .insert(tool_use_id, context.session_id.clone());
             if let Some(repetition) = turn.loop_guard.observe(&tool, &input) {
                 record(
                     context,
@@ -222,6 +237,14 @@ fn record<L: AgentLauncher>(
         .record(&context.session_id, kind)
         .map(|_| ())
         .map_err(|_| EndReason::Halted)
+}
+
+fn forget_agent_ids<L: AgentLauncher>(context: &SessionContext<L>) {
+    let mut ids = lock(&context.agent_ids);
+    ids.sessions
+        .retain(|_, session_id| *session_id != context.session_id);
+    ids.tool_uses
+        .retain(|_, session_id| *session_id != context.session_id);
 }
 
 pub(crate) fn new_id() -> String {

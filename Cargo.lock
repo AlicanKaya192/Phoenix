@@ -854,6 +854,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-broker"
+version = "0.1.0"
+dependencies = [
+ "phoenix-protocol",
+ "serde_json",
+ "tokio-tungstenite",
+]
+
+[[package]]
 name = "phoenix-core"
 version = "0.1.0"
 dependencies = [
@@ -880,6 +889,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-platform"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "phoenix-protocol"
 version = "0.1.0"
 dependencies = [
@@ -893,6 +909,10 @@ name = "phoenix-security-tests"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "phoenix-adapter-claude",
+ "phoenix-broker",
+ "phoenix-core",
+ "phoenix-permission",
  "phoenix-protocol",
  "phoenix-store",
  "phoenixd",
@@ -931,7 +951,12 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "getrandom",
+ "phoenix-adapter-claude",
+ "phoenix-broker",
+ "phoenix-core",
+ "phoenix-platform",
  "phoenix-protocol",
+ "phoenix-store",
  "serde_json",
  "subtle",
  "tokio",

@@ -1,6 +1,6 @@
 //! Writes events to the store and passes them on to whoever is listening.
 
-use phoenix_protocol::{Event, EventKind};
+use phoenix_protocol::{Event, EventKind, SessionSummary};
 use phoenix_store::{Store, StoreError};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -31,6 +31,10 @@ impl Recorder {
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
         self.store().events_after(session_id, after_seq)
+    }
+
+    pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
+        self.store().sessions()
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {

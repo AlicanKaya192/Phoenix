@@ -9,7 +9,9 @@ use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
     ShellMode, ToolCall, Verdict,
 };
-use phoenix_protocol::{AgentState, Decision, DecisionSource, Delivery, Event, EventKind, Risk};
+use phoenix_protocol::{
+    AgentState, Decision, DecisionSource, Delivery, Event, EventKind, Risk, SessionSummary,
+};
 use phoenix_store::StoreError;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -17,11 +19,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc};
+use tokio::task::JoinHandle;
 
 const COMMAND_BUFFER: usize = 64;
 /// A helper may ask before the session has seen the agent's first line.
 const SESSION_LOOKUP_ATTEMPTS: u32 = 20;
 const SESSION_LOOKUP_PAUSE: Duration = Duration::from_millis(100);
+/// How long stopping everything waits for one session's agent to go.
+const STOP_WAIT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -66,6 +71,7 @@ impl BrokerAnswer {
 
 struct SessionEntry {
     commands: mpsc::Sender<Command>,
+    task: Option<JoinHandle<()>>,
     cwd: PathBuf,
     /// What the user allowed "for this session".
     granted_rules: Vec<CommandRule>,
@@ -79,7 +85,7 @@ pub struct Core<L: AgentLauncher> {
     approvals: Approvals,
     settings: Mutex<PermissionSettings>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
-    agent_ids: Arc<AgentIds>,
+    agent_ids: Arc<Mutex<AgentIds>>,
 }
 
 impl<L: AgentLauncher> Core<L> {
@@ -91,7 +97,7 @@ impl<L: AgentLauncher> Core<L> {
             approvals: Approvals::default(),
             settings: Mutex::new(PermissionSettings::default()),
             sessions: Mutex::new(HashMap::new()),
-            agent_ids: Arc::new(Mutex::new(HashMap::new())),
+            agent_ids: Arc::new(Mutex::new(AgentIds::default())),
         }
     }
 
@@ -124,12 +130,16 @@ impl<L: AgentLauncher> Core<L> {
             session_id.clone(),
             SessionEntry {
                 commands,
+                task: None,
                 cwd,
                 granted_rules: Vec::new(),
                 granted_tools: HashSet::new(),
             },
         );
-        tokio::spawn(run_session(context, agent, prompt, receiver));
+        let task = tokio::spawn(run_session(context, agent, prompt, receiver));
+        if let Some(entry) = lock(&self.sessions).get_mut(&session_id) {
+            entry.task = Some(task);
+        }
         Ok(session_id)
     }
 
@@ -159,8 +169,28 @@ impl<L: AgentLauncher> Core<L> {
             .map_err(|_| CoreError::UnknownSession)
     }
 
+    /// Stops every session and waits until their agents are gone, so no
+    /// agent process outlives the core.
+    pub async fn stop_all_sessions(&self) {
+        let running: Vec<(mpsc::Sender<Command>, Option<JoinHandle<()>>)> = lock(&self.sessions)
+            .values_mut()
+            .map(|entry| (entry.commands.clone(), entry.task.take()))
+            .collect();
+        for (commands, task) in running {
+            // A closed channel means the session has already ended.
+            let _ = commands.send(Command::Stop).await;
+            if let Some(task) = task {
+                let _ = tokio::time::timeout(STOP_WAIT, task).await;
+            }
+        }
+    }
+
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, CoreError> {
         Ok(self.recorder.events_after(session_id, after_seq)?)
+    }
+
+    pub fn sessions(&self) -> Result<Vec<SessionSummary>, CoreError> {
+        Ok(self.recorder.sessions()?)
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
@@ -187,12 +217,15 @@ impl<L: AgentLauncher> Core<L> {
     /// all end in a refusal.
     pub async fn ask_permission(
         &self,
-        agent_session_id: &str,
+        agent_session_id: Option<&str>,
         tool_use_id: Option<String>,
         tool: &str,
         input: &Value,
     ) -> BrokerAnswer {
-        let Some(session_id) = self.session_of_agent(agent_session_id).await else {
+        let Some(session_id) = self
+            .session_of_agent(agent_session_id, tool_use_id.as_deref())
+            .await
+        else {
             return BrokerAnswer::denied("Phoenix does not know this session.");
         };
         let call = ToolCall { tool, input };
@@ -206,20 +239,19 @@ impl<L: AgentLauncher> Core<L> {
                 risk,
             };
         match self.verdict(&session_id, call) {
-            Verdict::Allow => BrokerAnswer::allowed("Allowed by the user's settings."),
+            Verdict::Allow => {
+                let asked = request(new_id(), String::new(), Risk::Normal);
+                // Nothing an agent does may go unrecorded, so a call that
+                // cannot be recorded does not run.
+                match self.record_rule_decision(&session_id, &asked, Decision::AllowOnce) {
+                    Ok(()) => BrokerAnswer::allowed("Allowed by the user's settings."),
+                    Err(_) => BrokerAnswer::denied("Refused: the decision could not be recorded."),
+                }
+            }
             Verdict::Deny(reason) => {
-                let request_id = new_id();
-                let resolved = EventKind::PermissionResolved {
-                    request_id: request_id.clone(),
-                    decision: Decision::Deny,
-                    source: DecisionSource::Rule,
-                };
+                let asked = request(new_id(), String::new(), Risk::Normal);
                 // Refused whether or not the refusal could be recorded.
-                let _ = self.recorder.record(
-                    &session_id,
-                    &request(request_id, String::new(), Risk::Normal),
-                );
-                let _ = self.recorder.record(&session_id, &resolved);
+                let _ = self.record_rule_decision(&session_id, &asked, Decision::Deny);
                 BrokerAnswer::denied(match reason {
                     DenyReason::Floor => "Refused: agents may not touch sign-in files.",
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
@@ -255,6 +287,27 @@ impl<L: AgentLauncher> Core<L> {
                 }
             }
         }
+    }
+
+    /// Records a decision made by the settings alone, as a request that was
+    /// settled at once.
+    fn record_rule_decision(
+        &self,
+        session_id: &str,
+        asked: &EventKind,
+        decision: Decision,
+    ) -> Result<(), StoreError> {
+        let EventKind::PermissionRequested { request_id, .. } = asked else {
+            return Ok(());
+        };
+        let resolved = EventKind::PermissionResolved {
+            request_id: request_id.clone(),
+            decision,
+            source: DecisionSource::Rule,
+        };
+        self.recorder.record(session_id, asked)?;
+        self.recorder.record(session_id, &resolved)?;
+        Ok(())
     }
 
     fn verdict(&self, session_id: &str, call: ToolCall<'_>) -> Verdict {
@@ -299,9 +352,22 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
-    async fn session_of_agent(&self, agent_session_id: &str) -> Option<String> {
+    /// Finds the session by the agent's own session id or, failing that,
+    /// by a tool call the agent has announced.
+    async fn session_of_agent(
+        &self,
+        agent_session_id: Option<&str>,
+        tool_use_id: Option<&str>,
+    ) -> Option<String> {
         for _ in 0..SESSION_LOOKUP_ATTEMPTS {
-            if let Some(session_id) = lock(&self.agent_ids).get(agent_session_id).cloned() {
+            let found = {
+                let ids = lock(&self.agent_ids);
+                agent_session_id
+                    .and_then(|id| ids.sessions.get(id))
+                    .or_else(|| tool_use_id.and_then(|id| ids.tool_uses.get(id)))
+                    .cloned()
+            };
+            if let Some(session_id) = found {
                 return Some(session_id);
             }
             tokio::time::sleep(SESSION_LOOKUP_PAUSE).await;

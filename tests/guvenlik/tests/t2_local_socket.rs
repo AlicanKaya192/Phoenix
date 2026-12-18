@@ -17,7 +17,10 @@ const WINDOW_ORIGIN: &str = "http://tauri.localhost";
 const FORBIDDEN: u16 = 403;
 
 /// Reports the role it was called with, so tests can see what the gate decided.
-struct RoleEcho;
+struct RoleEcho {
+    /// Never sends; it only keeps the windows' event streams open.
+    events: tokio::sync::broadcast::Sender<phoenix_protocol::Event>,
+}
 
 impl Service for RoleEcho {
     async fn call(&self, role: Role, _request: Request) -> Result<ResponseBody, RpcError> {
@@ -28,8 +31,13 @@ impl Service for RoleEcho {
             Role::Broker => Err(RpcError {
                 code: ErrorCode::InvalidRequest,
                 message: "broker".to_owned(),
+                agent_state: None,
             }),
         }
+    }
+
+    fn events(&self) -> tokio::sync::broadcast::Receiver<phoenix_protocol::Event> {
+        self.events.subscribe()
     }
 }
 
@@ -53,7 +61,10 @@ async fn start_server() -> Running {
         client_token: server.gate().client_token().to_owned(),
         broker_token: server.gate().broker_token().to_owned(),
     };
-    tokio::spawn(server.run(Arc::new(RoleEcho)));
+    let service = RoleEcho {
+        events: tokio::sync::broadcast::Sender::new(1),
+    };
+    tokio::spawn(server.run(Arc::new(service)));
     running
 }
 

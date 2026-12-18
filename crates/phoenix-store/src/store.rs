@@ -2,7 +2,7 @@ use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::mask::mask_json;
 use crate::schema::{MIGRATIONS, open_current};
-use phoenix_protocol::{Event, EventKind};
+use phoenix_protocol::{Event, EventKind, SessionSummary};
 use rusqlite::{Connection, Row, params};
 use std::path::Path;
 
@@ -59,6 +59,47 @@ impl Store {
              WHERE instr(payload, ?1) > 0 ORDER BY seq",
             params![needle],
         )
+    }
+
+    /// Every session in the log, most recently active first. The title is
+    /// the session's first user message.
+    pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
+        let first_field = |kind: &str, field: &str| {
+            format!(
+                "(SELECT json_extract(first.payload, '$.{field}') FROM events first
+                  WHERE first.session_id = events.session_id
+                    AND json_extract(first.payload, '$.type') = '{kind}'
+                  ORDER BY first.seq LIMIT 1)"
+            )
+        };
+        let sql = format!(
+            "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}
+             FROM events GROUP BY session_id ORDER BY max(seq) DESC",
+            title = first_field("user_message", "text"),
+            cwd = first_field("session_started", "cwd"),
+        );
+        let mut statement = self.connection.prepare(&sql)?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+            ))
+        })?;
+        let mut sessions = Vec::new();
+        for row in rows {
+            let (session_id, started, last, title, cwd) = row?;
+            sessions.push(SessionSummary {
+                session_id,
+                title: title.unwrap_or_default(),
+                cwd: cwd.unwrap_or_default(),
+                started_at_ms: from_sql_integer(started)?,
+                last_event_at_ms: from_sql_integer(last)?,
+            });
+        }
+        Ok(sessions)
     }
 
     fn select_events(
@@ -205,6 +246,55 @@ mod tests {
         assert_eq!(
             store.events_after("s-1", 0).expect("events are readable"),
             vec![known]
+        );
+    }
+
+    #[test]
+    fn sessions_are_listed_newest_first_with_their_first_message_and_folder() {
+        let (store, _) = open_store("sessions");
+        let started = EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: None,
+            model: None,
+            cli_version: None,
+            cwd: "C:/projeler/örnek".to_owned(),
+        };
+        store
+            .append("eski", 10, &user_message("ilk iş"))
+            .expect("event is written");
+        store
+            .append("eski", 11, &started)
+            .expect("event is written");
+        store
+            .append("yeni", 20, &user_message("ikinci iş"))
+            .expect("event is written");
+        store
+            .append("eski", 30, &user_message("devam"))
+            .expect("event is written");
+        store
+            .append("yeni", 40, &user_message("son"))
+            .expect("event is written");
+
+        let sessions = store.sessions().expect("sessions are readable");
+
+        assert_eq!(
+            sessions,
+            vec![
+                SessionSummary {
+                    session_id: "yeni".to_owned(),
+                    title: "ikinci iş".to_owned(),
+                    cwd: String::new(),
+                    started_at_ms: 20,
+                    last_event_at_ms: 40,
+                },
+                SessionSummary {
+                    session_id: "eski".to_owned(),
+                    title: "ilk iş".to_owned(),
+                    cwd: "C:/projeler/örnek".to_owned(),
+                    started_at_ms: 10,
+                    last_event_at_ms: 30,
+                },
+            ]
         );
     }
 

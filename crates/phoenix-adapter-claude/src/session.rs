@@ -16,6 +16,9 @@ use tokio::sync::mpsc;
 pub const BROKER_SERVER: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
 const OUTPUT_BUFFER: usize = 256;
+/// Longer than the broker waits for an answer, so the broker's refusal
+/// always arrives before the CLI gives up on the hook.
+const HOOK_TIMEOUT_SECONDS: u32 = 7 * 60;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {
@@ -65,6 +68,10 @@ pub struct SessionConfig {
     pub permission_mode: PermissionMode,
     /// The CLI's own session id, to continue an earlier session.
     pub resume: Option<String>,
+    /// Whether the user's own settings, hooks and instructions load, as
+    /// they do when the user runs the CLI directly. Off only for runs that
+    /// must not depend on, or write to, the user's setup.
+    pub load_user_settings: bool,
     pub broker: BrokerLink,
 }
 
@@ -155,7 +162,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     // Passed inline so that nothing is written to the user's settings file.
     let settings = json!({ "hooks": { "PreToolUse": [{
         "matcher": "*",
-        "hooks": [{ "type": "command", "command": hook_command }]
+        "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT_SECONDS }]
     }]}});
 
     let mut command = Command::new(cli.program());
@@ -179,6 +186,9 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     }
     if let Some(session) = &config.resume {
         command.args(["--resume", session]);
+    }
+    if !config.load_user_settings {
+        command.args(["--setting-sources", "project"]);
     }
     command
         .current_dir(&config.cwd)

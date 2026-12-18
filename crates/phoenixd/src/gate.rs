@@ -5,12 +5,10 @@
 //! therefore has to name the exact host, carry one of two tokens, and — if
 //! it comes from a page — come from Phoenix's own page.
 
+use phoenix_protocol::SUB_PROTOCOL;
 use std::io;
 use subtle::ConstantTimeEq;
 
-/// Offered first by every peer; the token travels as the second offered
-/// value because browsers cannot set any other handshake header.
-pub const SUB_PROTOCOL: &str = "phoenix.v1";
 const TOKEN_BYTES: usize = 32;
 
 /// What a connection is allowed to do.

@@ -3,6 +3,9 @@
 
 mod gate;
 mod server;
+mod service;
 
-pub use gate::{Gate, Handshake, Rejection, Role, SUB_PROTOCOL};
+pub use gate::{Gate, Handshake, Rejection, Role};
+pub use phoenix_protocol::SUB_PROTOCOL;
 pub use server::{Server, Service};
+pub use service::CoreService;
