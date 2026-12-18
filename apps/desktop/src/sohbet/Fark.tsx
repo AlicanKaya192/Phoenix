@@ -16,8 +16,8 @@ export function Fark({ fark }: { fark: FarkVerisi }) {
       <div className="dhead">
         <Simge ad="edit" boyut={14} />
         <span className="mono">{fark.dosya}</span>
-        <span className="okc">+{fark.eklenen}</span>
-        <span className="errc">−{fark.silinen}</span>
+        <span className="okc">{`+${fark.eklenen}`}</span>
+        <span className="errc">{`−${fark.silinen}`}</span>
         <span className="sp" />
         <button type="button" className="faint">
           {m.farkiAc}
