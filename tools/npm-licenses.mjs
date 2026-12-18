@@ -13,6 +13,9 @@ const ALLOWED = new Set([
   "Unicode-3.0",
   "Zlib",
   "OFL-1.1",
+  // Reached only through development tools; nothing with these ships.
+  "BSD-2-Clause",
+  "BlueOak-1.0.0",
 ]);
 
 function isAllowed(expression) {
