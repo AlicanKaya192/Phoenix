@@ -5,9 +5,7 @@ dist/
 
 # Local working material (not part of the product)
 /arastirma/
-/tasarim/uretec/
-/tasarim/onizleme/
-/tasarim/karsilastirma/
+/tasarim/
 
 # Editor and OS files
 .vscode/
