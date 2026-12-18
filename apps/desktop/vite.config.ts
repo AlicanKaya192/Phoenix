@@ -13,5 +13,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/test-kurulum.ts"],
+    // Tests read stylesheets as text; without this they would see empty files.
+    css: true,
   },
 });
