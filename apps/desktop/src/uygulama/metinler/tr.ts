@@ -1,0 +1,30 @@
+export const tr = {
+  kenarCubugu: "Kenar çubuğu",
+  menu: "Menü",
+  yeniOturum: "Yeni oturum",
+  kisayolYeni: "Ctrl N",
+  ara: "Ara",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Ajanlar",
+  hesaplar: "Hesaplar ve modeller",
+  projeSecilmedi: "Proje seçilmedi",
+  klasorSec: "Klasör seç",
+  oturumlar: "Oturumlar",
+  gruplar: {
+    sabit: "Sabitlenenler",
+    bugun: "Bugün",
+    dun: "Dün",
+    son7: "Önceki 7 gün",
+    eski: "Daha eski",
+  },
+  bosBaslik: "Henüz oturum yok",
+  bosAciklama: "İlk mesajını yazınca oturum burada görünür.",
+  onay: "onay",
+  calisiyor: "çalışıyor",
+  kullanici: "Kullanıcı",
+  telefon: "Telefon",
+  telefonBagli: "Telefon bağlı",
+  ayarlar: "Ayarlar",
+};
+
+export type UygulamaMetinleri = typeof tr;

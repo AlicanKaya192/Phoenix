@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const id: UygulamaMetinleri = {
+  kenarCubugu: "Bilah samping",
+  menu: "Menu",
+  yeniOturum: "Sesi baru",
+  kisayolYeni: "Ctrl N",
+  ara: "Cari",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Agen",
+  hesaplar: "Akun dan model",
+  projeSecilmedi: "Belum ada proyek dipilih",
+  klasorSec: "Pilih folder",
+  oturumlar: "Sesi",
+  gruplar: {
+    sabit: "Disematkan",
+    bugun: "Hari ini",
+    dun: "Kemarin",
+    son7: "7 hari terakhir",
+    eski: "Lebih lama",
+  },
+  bosBaslik: "Belum ada sesi",
+  bosAciklama: "Sesi akan muncul di sini setelah kamu menulis pesan pertama.",
+  onay: "persetujuan",
+  calisiyor: "berjalan",
+  kullanici: "Pengguna",
+  telefon: "Ponsel",
+  telefonBagli: "Ponsel terhubung",
+  ayarlar: "Pengaturan",
+};

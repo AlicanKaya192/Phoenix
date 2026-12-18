@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const ja: UygulamaMetinleri = {
+  kenarCubugu: "サイドバー",
+  menu: "メニュー",
+  yeniOturum: "新しいセッション",
+  kisayolYeni: "Ctrl N",
+  ara: "検索",
+  kisayolAra: "Ctrl K",
+  ajanlar: "エージェント",
+  hesaplar: "アカウントとモデル",
+  projeSecilmedi: "プロジェクト未選択",
+  klasorSec: "フォルダーを選択",
+  oturumlar: "セッション",
+  gruplar: {
+    sabit: "ピン留め",
+    bugun: "今日",
+    dun: "昨日",
+    son7: "過去 7 日間",
+    eski: "それ以前",
+  },
+  bosBaslik: "セッションはまだありません",
+  bosAciklama: "最初のメッセージを送ると、ここにセッションが表示されます。",
+  onay: "承認待ち",
+  calisiyor: "実行中",
+  kullanici: "ユーザー",
+  telefon: "スマートフォン",
+  telefonBagli: "スマートフォン接続済み",
+  ayarlar: "設定",
+};

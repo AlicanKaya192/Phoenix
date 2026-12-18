@@ -31,7 +31,7 @@ function arac(kimlik: string, ad = "Read"): Event[] {
 
 function ajanBlogu(olaylar: Event[]): AjanBlogu {
   const blok = sohbetDurumu(olaylar).ogeler.find((oge) => oge.tur === "ajan");
-  if (!blok || blok.tur !== "ajan") {
+  if (blok?.tur !== "ajan") {
     throw new Error("no agent block");
   }
   return blok;

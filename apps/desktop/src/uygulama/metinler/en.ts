@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const en: UygulamaMetinleri = {
+  kenarCubugu: "Sidebar",
+  menu: "Menu",
+  yeniOturum: "New session",
+  kisayolYeni: "Ctrl N",
+  ara: "Search",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Agents",
+  hesaplar: "Accounts and models",
+  projeSecilmedi: "No project selected",
+  klasorSec: "Choose folder",
+  oturumlar: "Sessions",
+  gruplar: {
+    sabit: "Pinned",
+    bugun: "Today",
+    dun: "Yesterday",
+    son7: "Previous 7 days",
+    eski: "Older",
+  },
+  bosBaslik: "No sessions yet",
+  bosAciklama: "Your session appears here once you write your first message.",
+  onay: "approval",
+  calisiyor: "running",
+  kullanici: "User",
+  telefon: "Phone",
+  telefonBagli: "Phone connected",
+  ayarlar: "Settings",
+};

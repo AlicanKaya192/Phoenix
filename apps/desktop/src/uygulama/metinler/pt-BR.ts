@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const ptBR: UygulamaMetinleri = {
+  kenarCubugu: "Barra lateral",
+  menu: "Menu",
+  yeniOturum: "Nova sessão",
+  kisayolYeni: "Ctrl N",
+  ara: "Pesquisar",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Agentes",
+  hesaplar: "Contas e modelos",
+  projeSecilmedi: "Nenhum projeto selecionado",
+  klasorSec: "Escolher pasta",
+  oturumlar: "Sessões",
+  gruplar: {
+    sabit: "Fixadas",
+    bugun: "Hoje",
+    dun: "Ontem",
+    son7: "Últimos 7 dias",
+    eski: "Mais antigas",
+  },
+  bosBaslik: "Nenhuma sessão ainda",
+  bosAciklama: "A sessão aparece aqui quando você escrever a primeira mensagem.",
+  onay: "aprovação",
+  calisiyor: "em execução",
+  kullanici: "Usuário",
+  telefon: "Celular",
+  telefonBagli: "Celular conectado",
+  ayarlar: "Configurações",
+};

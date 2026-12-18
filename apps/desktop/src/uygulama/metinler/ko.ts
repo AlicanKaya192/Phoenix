@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const ko: UygulamaMetinleri = {
+  kenarCubugu: "사이드바",
+  menu: "메뉴",
+  yeniOturum: "새 세션",
+  kisayolYeni: "Ctrl N",
+  ara: "검색",
+  kisayolAra: "Ctrl K",
+  ajanlar: "에이전트",
+  hesaplar: "계정 및 모델",
+  projeSecilmedi: "선택한 프로젝트 없음",
+  klasorSec: "폴더 선택",
+  oturumlar: "세션",
+  gruplar: {
+    sabit: "고정됨",
+    bugun: "오늘",
+    dun: "어제",
+    son7: "지난 7일",
+    eski: "이전",
+  },
+  bosBaslik: "아직 세션이 없습니다",
+  bosAciklama: "첫 메시지를 보내면 세션이 여기에 표시됩니다.",
+  onay: "승인",
+  calisiyor: "실행 중",
+  kullanici: "사용자",
+  telefon: "휴대폰",
+  telefonBagli: "휴대폰 연결됨",
+  ayarlar: "설정",
+};

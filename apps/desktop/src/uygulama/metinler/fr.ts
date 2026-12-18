@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const fr: UygulamaMetinleri = {
+  kenarCubugu: "Barre latérale",
+  menu: "Menu",
+  yeniOturum: "Nouvelle session",
+  kisayolYeni: "Ctrl N",
+  ara: "Rechercher",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Agents",
+  hesaplar: "Comptes et modèles",
+  projeSecilmedi: "Aucun projet choisi",
+  klasorSec: "Choisir un dossier",
+  oturumlar: "Sessions",
+  gruplar: {
+    sabit: "Épinglées",
+    bugun: "Aujourd’hui",
+    dun: "Hier",
+    son7: "7 derniers jours",
+    eski: "Plus anciennes",
+  },
+  bosBaslik: "Aucune session pour l’instant",
+  bosAciklama: "La session apparaît ici dès que vous écrivez votre premier message.",
+  onay: "validation",
+  calisiyor: "en cours",
+  kullanici: "Utilisateur",
+  telefon: "Téléphone",
+  telefonBagli: "Téléphone connecté",
+  ayarlar: "Réglages",
+};
