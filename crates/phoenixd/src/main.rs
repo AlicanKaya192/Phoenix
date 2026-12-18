@@ -1,8 +1,12 @@
 //! The Phoenix core process.
 //!
 //! usage: phoenixd --data-dir <dir> [--origin <origin>]... [--vault-account <name>]
+//!        phoenixd usage --data-dir <dir> [--days <n>] [--claude-dir <dir>]
 //!
-//! Prints one line of JSON with the port and the window's token, serves
+//! The second form prints how many sessions were active in the last days
+//! in Phoenix and in the CLI's own transcript folder, and exits.
+//!
+//! The first form prints one line of JSON with the port and the window's token, serves
 //! until standard input closes, then stops every agent and exits. Tying
 //! its life to standard input means it cannot outlive the window that
 //! started it.
@@ -12,7 +16,7 @@ use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{OsKeyVault, Store, load_or_create_key};
-use phoenixd::{CoreService, Server};
+use phoenixd::{CoreService, Server, usage};
 use serde_json::json;
 use std::env;
 use std::error::Error;
@@ -20,9 +24,13 @@ use std::io::Read;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 const DATABASE_FILE: &str = "phoenix.db";
 const VAULT_SERVICE: &str = "Phoenix";
+const USAGE_COMMAND: &str = "usage";
+/// The period the stage gate measures.
+const DEFAULT_USAGE_DAYS: u64 = 14;
 /// Origins of the packaged window on Windows and on macOS and Linux.
 const WINDOW_ORIGINS: &[&str] = &["http://tauri.localhost", "tauri://localhost"];
 
@@ -30,16 +38,19 @@ struct Options {
     data_dir: PathBuf,
     extra_origins: Vec<String>,
     vault_account: Option<String>,
+    usage_days: u64,
+    claude_projects_dir: Option<PathBuf>,
 }
 
 impl Options {
-    fn from_args() -> Result<Self, String> {
+    fn from_args(mut arguments: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut options = Self {
             data_dir: PathBuf::new(),
             extra_origins: Vec::new(),
             vault_account: None,
+            usage_days: DEFAULT_USAGE_DAYS,
+            claude_projects_dir: None,
         };
-        let mut arguments = env::args().skip(1);
         while let Some(flag) = arguments.next() {
             let value = arguments
                 .next()
@@ -48,6 +59,12 @@ impl Options {
                 "--data-dir" => options.data_dir = PathBuf::from(value),
                 "--origin" => options.extra_origins.push(value),
                 "--vault-account" => options.vault_account = Some(value),
+                "--days" => {
+                    options.usage_days = value
+                        .parse()
+                        .map_err(|_| format!("--days needs a whole number, got {value}"))?;
+                }
+                "--claude-dir" => options.claude_projects_dir = Some(PathBuf::from(value)),
                 _ => return Err(format!("unknown option {flag}")),
             }
         }
@@ -71,7 +88,13 @@ fn main() -> ExitCode {
         .enable_all()
         .build()
         .expect("runtime starts");
-    match runtime.block_on(run()) {
+    let mut arguments = env::args().skip(1).peekable();
+    let outcome = if arguments.peek().map(String::as_str) == Some(USAGE_COMMAND) {
+        print_usage(arguments.skip(1))
+    } else {
+        runtime.block_on(run(arguments))
+    };
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
             eprintln!("phoenixd: {failure}");
@@ -80,15 +103,44 @@ fn main() -> ExitCode {
     }
 }
 
-async fn run() -> Result<(), Box<dyn Error>> {
-    let options = Options::from_args()?;
+fn open_store(options: &Options) -> Result<Store, Box<dyn Error>> {
     std::fs::create_dir_all(&options.data_dir)?;
     let vault = match &options.vault_account {
         Some(account) => OsKeyVault::named(VAULT_SERVICE, account)?,
         None => OsKeyVault::for_application()?,
     };
     let key = load_or_create_key(&vault)?;
-    let store = Store::open(&options.data_dir.join(DATABASE_FILE), &key)?;
+    Ok(Store::open(&options.data_dir.join(DATABASE_FILE), &key)?)
+}
+
+fn print_usage(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
+    let options = Options::from_args(arguments)?;
+    let claude_projects_dir = match &options.claude_projects_dir {
+        Some(dir) => dir.clone(),
+        None => home_dir()?.join(".claude").join("projects"),
+    };
+    let sessions = open_store(&options)?.sessions()?;
+    let report = usage::report(
+        &sessions,
+        &claude_projects_dir,
+        options.usage_days,
+        SystemTime::now(),
+    )?;
+    println!("{report}");
+    Ok(())
+}
+
+fn home_dir() -> Result<PathBuf, String> {
+    ["USERPROFILE", "HOME"]
+        .into_iter()
+        .find_map(env::var_os)
+        .map(PathBuf::from)
+        .ok_or_else(|| "the home folder is not known; pass --claude-dir".to_owned())
+}
+
+async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
+    let options = Options::from_args(arguments)?;
+    let store = open_store(&options)?;
 
     let origins = WINDOW_ORIGINS
         .iter()
