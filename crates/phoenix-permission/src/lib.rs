@@ -10,5 +10,6 @@ mod rule;
 
 pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket};
 pub use command::{is_destructive, is_on_safe_list};
-pub use policy::{DenyReason, FileMode, Policy, ShellMode, ToolCall, Verdict};
-pub use rule::{CommandRule, RuleDecision, RuleError};
+pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
+pub use policy::{DenyReason, Policy, ToolCall, Verdict};
+pub use rule::{CommandRule, RuleError};

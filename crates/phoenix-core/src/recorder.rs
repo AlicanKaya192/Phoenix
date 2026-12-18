@@ -37,6 +37,14 @@ impl Recorder {
         self.store().sessions()
     }
 
+    pub fn setting(&self, name: &str) -> Result<Option<String>, StoreError> {
+        self.store().setting(name)
+    }
+
+    pub fn set_setting(&self, name: &str, value: &str) -> Result<(), StoreError> {
+        self.store().set_setting(name, value)
+    }
+
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
         self.live.subscribe()
     }

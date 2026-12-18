@@ -4,8 +4,9 @@
 //! user has allowed, then the mode. Anything not understood is asked.
 
 use crate::command::{is_destructive, is_on_safe_list};
-use crate::rule::{CommandRule, RuleDecision};
-use phoenix_protocol::Risk;
+use crate::rule::CommandRule;
+use phoenix_protocol::RuleDecision;
+use phoenix_protocol::{FileMode, Risk, ShellMode};
 use serde_json::Value;
 use std::path::{Component, Path, PathBuf};
 
@@ -19,21 +20,6 @@ const READ_ONLY_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "TodoWrite", "T
 /// Where the agent CLIs keep their sign-in. No tool call may touch these,
 /// in any mode.
 const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ShellMode {
-    #[default]
-    AskAlways,
-    SkipSafeList,
-    NeverAsk,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum FileMode {
-    AskAlways,
-    #[default]
-    FreeInProject,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DenyReason {

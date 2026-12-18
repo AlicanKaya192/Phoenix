@@ -1,6 +1,6 @@
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
-use crate::mask::mask_json;
+use crate::mask::{mask_json, mask_secrets};
 use crate::schema::{MIGRATIONS, open_current};
 use phoenix_protocol::{Event, EventKind, SessionSummary};
 use rusqlite::{Connection, Row, params};
@@ -59,6 +59,25 @@ impl Store {
              WHERE instr(payload, ?1) > 0 ORDER BY seq",
             params![needle],
         )
+    }
+
+    /// A saved setting, or `None` when it was never saved.
+    pub fn setting(&self, name: &str) -> Result<Option<String>, StoreError> {
+        let mut statement = self
+            .connection
+            .prepare("SELECT value FROM settings WHERE name = ?1")?;
+        let mut rows = statement.query_map(params![name], |row| row.get(0))?;
+        Ok(rows.next().transpose()?)
+    }
+
+    /// Saves a setting, replacing what was saved under the same name.
+    pub fn set_setting(&self, name: &str, value: &str) -> Result<(), StoreError> {
+        self.connection.execute(
+            "INSERT INTO settings (name, value) VALUES (?1, ?2)
+             ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+            params![name, mask_secrets(value).as_ref()],
+        )?;
+        Ok(())
     }
 
     /// Every session in the log, most recently active first. The title is
@@ -295,6 +314,34 @@ mod tests {
                     last_event_at_ms: 30,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn setting_is_kept_by_name_and_replaced_when_saved_again() {
+        let (store, path) = open_store("settings");
+
+        let before = store.setting("permissions").expect("settings are readable");
+        store
+            .set_setting("permissions", "birinci")
+            .expect("setting is written");
+        store
+            .set_setting("permissions", "ikinci")
+            .expect("setting is written");
+        drop(store);
+        let key = DatabaseKey::from_bytes(&[9; crate::KEY_LEN]).expect("valid length");
+        let reopened = Store::open(&path, &key).expect("store opens");
+
+        assert_eq!(before, None);
+        assert_eq!(
+            reopened
+                .setting("permissions")
+                .expect("settings are readable"),
+            Some("ikinci".to_owned())
+        );
+        assert_eq!(
+            reopened.setting("başka").expect("settings are readable"),
+            None
         );
     }
 

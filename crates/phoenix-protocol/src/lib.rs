@@ -6,6 +6,7 @@
 
 mod event;
 mod rpc;
+mod settings;
 
 pub use event::{
     AgentKind, AgentState, ContextUsage, Decision, DecisionSource, EndReason, Event, EventKind,
@@ -15,6 +16,8 @@ pub use rpc::{
     AgentHistoryEntry, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError,
     ServerMessage, SessionSummary,
 };
+
+pub use settings::{CommandRuleConfig, FileMode, PermissionConfig, RuleDecision, ShellMode};
 
 /// Bumped whenever a message changes in a way an older peer cannot read.
 pub const PROTOCOL_VERSION: u32 = 1;

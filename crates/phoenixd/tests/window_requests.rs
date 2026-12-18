@@ -1,9 +1,13 @@
-//! The agent CLI's own sessions, as the window and the helper may ask for
-//! them.
+//! Requests only the window may send: the agent CLI's own sessions and the
+//! permission settings. The helper's token is readable by the agent's
+//! tools, so it must get none of these.
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
-use phoenix_protocol::{AgentKind, ErrorCode, Request, ResponseBody};
+use phoenix_protocol::{
+    AgentKind, CommandRuleConfig, ErrorCode, PermissionConfig, Request, ResponseBody, RuleDecision,
+    ShellMode,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
 use std::fs;
@@ -102,4 +106,85 @@ async fn bad_or_unknown_session_id_is_an_error_the_window_can_show() {
 
     assert_eq!(invalid.code, ErrorCode::InvalidRequest);
     assert_eq!(unknown.code, ErrorCode::UnknownSession);
+}
+
+fn loosened() -> PermissionConfig {
+    PermissionConfig {
+        shell_mode: ShellMode::NeverAsk,
+        ..PermissionConfig::default()
+    }
+}
+
+async fn current_settings(service: &CoreService<ClaudeLauncher>) -> PermissionConfig {
+    match service
+        .call(Role::Client, Request::GetPermissionSettings)
+        .await
+        .expect("settings are readable")
+    {
+        ResponseBody::PermissionSettings { settings } => settings,
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn window_reads_and_saves_the_permission_settings() {
+    let (service, _) = service("settings");
+
+    let before = current_settings(&service).await;
+    let saved = service
+        .call(
+            Role::Client,
+            Request::SetPermissionSettings {
+                settings: loosened(),
+            },
+        )
+        .await
+        .expect("settings are saved");
+
+    assert_eq!(before, PermissionConfig::default());
+    assert_eq!(saved, ResponseBody::Accepted);
+    assert_eq!(current_settings(&service).await, loosened());
+}
+
+#[tokio::test]
+async fn helper_can_neither_read_nor_loosen_the_permission_settings() {
+    let (service, _) = service("settings-helper");
+
+    for request in [
+        Request::GetPermissionSettings,
+        Request::SetPermissionSettings {
+            settings: loosened(),
+        },
+    ] {
+        let refusal = service
+            .call(Role::Broker, request)
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden);
+    }
+    assert_eq!(
+        current_settings(&service).await,
+        PermissionConfig::default()
+    );
+}
+
+#[tokio::test]
+async fn rule_that_allows_everything_is_refused_with_a_reason() {
+    let (service, _) = service("settings-invalid");
+    let mut settings = PermissionConfig::default();
+    settings.rules.push(CommandRuleConfig {
+        pattern: "*".to_owned(),
+        decision: RuleDecision::Allow,
+    });
+
+    let refusal = service
+        .call(Role::Client, Request::SetPermissionSettings { settings })
+        .await
+        .expect_err("the rule is refused");
+
+    assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    assert_eq!(
+        current_settings(&service).await,
+        PermissionConfig::default()
+    );
 }

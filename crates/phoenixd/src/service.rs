@@ -131,6 +131,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent: AgentKind::Claude,
                 state: self.core.agent_status().await,
             }),
+            Request::GetPermissionSettings => Ok(ResponseBody::PermissionSettings {
+                settings: self.core.permission_config(),
+            }),
+            Request::SetPermissionSettings { settings } => self
+                .core
+                .save_permission_config(settings)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::ListAgentHistory => self.list_agent_history().await,
             Request::ReadAgentHistory {
                 agent: AgentKind::Claude,
@@ -212,6 +220,7 @@ fn core_error(failure: CoreError) -> RpcError {
             message: "the agent cannot be started".to_owned(),
             agent_state: Some(state),
         },
+        CoreError::InvalidRule(reason) => error(ErrorCode::InvalidRequest, &reason.to_string()),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }
 }

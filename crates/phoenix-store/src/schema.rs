@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 /// One entry per schema version, applied in order. Released entries never
 /// change; a schema change is a new entry.
-pub(crate) const MIGRATIONS: &[&str] = &["CREATE TABLE events (
+pub(crate) const MIGRATIONS: &[&str] = &[
+    "CREATE TABLE events (
          seq INTEGER PRIMARY KEY AUTOINCREMENT,
          session_id TEXT NOT NULL,
          at_ms INTEGER NOT NULL,
@@ -18,7 +19,14 @@ pub(crate) const MIGRATIONS: &[&str] = &["CREATE TABLE events (
      CREATE TRIGGER events_reject_update BEFORE UPDATE ON events
      BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
      CREATE TRIGGER events_reject_delete BEFORE DELETE ON events
-     BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;"];
+     BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;",
+    // Settings live in the encrypted file, not in a plain one an agent's
+    // file tools could edit to loosen its own permissions.
+    "CREATE TABLE settings (
+         name TEXT PRIMARY KEY,
+         value TEXT NOT NULL
+     ) STRICT;",
+];
 
 /// Opens the database at `path`, creating or upgrading it as needed.
 ///
@@ -120,6 +128,15 @@ mod tests {
             .expect("row is inserted");
     }
 
+    /// The current schema followed by one more migration.
+    fn with_one_more(extra: &'static str) -> Vec<&'static str> {
+        MIGRATIONS.iter().copied().chain([extra]).collect()
+    }
+
+    fn current() -> u32 {
+        u32::try_from(MIGRATIONS.len()).expect("migration count fits in u32")
+    }
+
     fn count(connection: &Connection, table: &str) -> rusqlite::Result<u32> {
         connection.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| {
             row.get(0)
@@ -132,8 +149,26 @@ mod tests {
 
         let connection = open_current(&path, &key(), MIGRATIONS).expect("store opens");
 
-        assert_eq!(schema_version(&connection).expect("version is readable"), 1);
+        assert_eq!(
+            schema_version(&connection).expect("version is readable"),
+            current()
+        );
         assert!(!backup_path(&path, 0).exists());
+    }
+
+    #[test]
+    fn file_of_the_first_schema_gains_the_settings_table_and_keeps_its_events() {
+        let path = test_dir("first-schema").join("phoenix.db");
+        insert_event(&open_current(&path, &key(), &MIGRATIONS[..1]).expect("store opens"));
+
+        let upgraded = open_current(&path, &key(), MIGRATIONS).expect("upgrade succeeds");
+
+        assert_eq!(count(&upgraded, "events").expect("events are readable"), 1);
+        assert_eq!(
+            count(&upgraded, "settings").expect("settings are readable"),
+            0
+        );
+        assert!(backup_path(&path, 1).exists());
     }
 
     #[test]
@@ -141,13 +176,13 @@ mod tests {
         let path = test_dir("rollback").join("phoenix.db");
         insert_event(&open_current(&path, &key(), MIGRATIONS).expect("store opens"));
 
-        let outcome = open_current(&path, &key(), &[MIGRATIONS[0], BROKEN_MIGRATION]);
+        let outcome = open_current(&path, &key(), &with_one_more(BROKEN_MIGRATION));
 
         assert!(matches!(
             outcome,
-            Err(StoreError::MigrationRolledBack { target: 2, .. })
+            Err(StoreError::MigrationRolledBack { target, .. }) if target == current() + 1
         ));
-        assert!(backup_path(&path, 1).exists());
+        assert!(backup_path(&path, current()).exists());
         let restored = open_current(&path, &key(), MIGRATIONS).expect("previous file still opens");
         assert_eq!(count(&restored, "events").expect("events are readable"), 1);
         assert!(count(&restored, "extra").is_err());
@@ -161,13 +196,16 @@ mod tests {
         let upgraded = open_current(
             &path,
             &key(),
-            &[MIGRATIONS[0], "CREATE TABLE extra (value TEXT);"],
+            &with_one_more("CREATE TABLE extra (value TEXT);"),
         )
         .expect("upgrade succeeds");
 
-        assert_eq!(schema_version(&upgraded).expect("version is readable"), 2);
+        assert_eq!(
+            schema_version(&upgraded).expect("version is readable"),
+            current() + 1
+        );
         assert_eq!(count(&upgraded, "events").expect("events are readable"), 1);
-        assert!(backup_path(&path, 1).exists());
+        assert!(backup_path(&path, current()).exists());
     }
 
     #[test]
@@ -176,17 +214,15 @@ mod tests {
         drop(open_current(
             &path,
             &key(),
-            &[MIGRATIONS[0], "CREATE TABLE extra (value TEXT);"],
+            &with_one_more("CREATE TABLE extra (value TEXT);"),
         ));
 
         let outcome = open_current(&path, &key(), MIGRATIONS);
 
         assert!(matches!(
             outcome,
-            Err(StoreError::SchemaTooNew {
-                found: 2,
-                supported: 1
-            })
+            Err(StoreError::SchemaTooNew { found, supported })
+                if found == current() + 1 && supported == current()
         ));
     }
 

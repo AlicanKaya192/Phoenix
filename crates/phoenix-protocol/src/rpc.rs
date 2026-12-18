@@ -1,4 +1,5 @@
 use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
+use crate::settings::PermissionConfig;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -53,6 +54,12 @@ pub enum Request {
     /// Whether the agent CLI is installed, signed in and a supported
     /// version; starts nothing.
     AgentStatus,
+    GetPermissionSettings,
+    /// Replaces the permission settings; refused whole if a rule is not
+    /// valid.
+    SetPermissionSettings {
+        settings: PermissionConfig,
+    },
     /// The agent CLI's own earlier sessions, read where they are.
     ListAgentHistory,
     ReadAgentHistory {
@@ -100,6 +107,7 @@ pub enum ResponseBody {
     Events { events: Vec<Event> },
     PermissionDecision { allow: bool, message: String },
     AgentStatus { agent: AgentKind, state: AgentState },
+    PermissionSettings { settings: PermissionConfig },
     AgentHistory { entries: Vec<AgentHistoryEntry> },
     AgentTranscript { events: Vec<EventKind> },
 }

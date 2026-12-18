@@ -1,14 +1,8 @@
 //! User-written command rules: a pattern with `*` wildcards and a decision.
 
 use crate::command::{nests_commands, segments};
+use phoenix_protocol::RuleDecision;
 use regex::Regex;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RuleDecision {
-    Allow,
-    Ask,
-    Deny,
-}
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum RuleError {

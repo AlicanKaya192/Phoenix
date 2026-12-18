@@ -7,10 +7,11 @@ use crate::recorder::Recorder;
 use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
-    ShellMode, ToolCall, Verdict,
+    RuleError, ShellMode, ToolCall, Verdict,
 };
 use phoenix_protocol::{
-    AgentState, Decision, DecisionSource, Delivery, Event, EventKind, Risk, SessionSummary,
+    AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind,
+    PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -27,6 +28,8 @@ const SESSION_LOOKUP_ATTEMPTS: u32 = 20;
 const SESSION_LOOKUP_PAUSE: Duration = Duration::from_millis(100);
 /// How long stopping everything waits for one session's agent to go.
 const STOP_WAIT: Duration = Duration::from_secs(5);
+/// The store's name for the permission settings.
+const PERMISSION_SETTINGS: &str = "permission_settings";
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -34,6 +37,8 @@ pub enum CoreError {
     UnknownSession,
     #[error("the agent cannot be started: {0:?}")]
     AgentNotReady(AgentState),
+    #[error("a command rule is not valid: {0}")]
+    InvalidRule(#[from] RuleError),
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -44,6 +49,49 @@ pub struct PermissionSettings {
     pub shell_mode: ShellMode,
     pub file_mode: FileMode,
     pub rules: Vec<CommandRule>,
+}
+
+impl PermissionSettings {
+    /// Compiles the rules; one invalid rule refuses the whole set.
+    fn from_config(config: &PermissionConfig) -> Result<Self, RuleError> {
+        let rules = config
+            .rules
+            .iter()
+            .map(|rule| CommandRule::new(&rule.pattern, rule.decision))
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            shell_mode: config.shell_mode,
+            file_mode: config.file_mode,
+            rules,
+        })
+    }
+
+    fn to_config(&self) -> PermissionConfig {
+        PermissionConfig {
+            shell_mode: self.shell_mode,
+            file_mode: self.file_mode,
+            rules: self
+                .rules
+                .iter()
+                .map(|rule| CommandRuleConfig {
+                    pattern: rule.pattern().to_owned(),
+                    decision: rule.decision(),
+                })
+                .collect(),
+        }
+    }
+
+    /// The saved settings. Settings that cannot be read fall back to the
+    /// defaults, which ask the most.
+    fn load(recorder: &Recorder) -> Self {
+        recorder
+            .setting(PERMISSION_SETTINGS)
+            .ok()
+            .flatten()
+            .and_then(|saved| serde_json::from_str::<PermissionConfig>(&saved).ok())
+            .and_then(|config| Self::from_config(&config).ok())
+            .unwrap_or_default()
+    }
 }
 
 /// The answer the agent's helper gets.
@@ -90,12 +138,13 @@ pub struct Core<L: AgentLauncher> {
 
 impl<L: AgentLauncher> Core<L> {
     pub fn new(launcher: L, recorder: Recorder, keep_awake: impl KeepAwake) -> Self {
+        let settings = PermissionSettings::load(&recorder);
         Self {
             launcher: Arc::new(launcher),
             recorder: Arc::new(recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             approvals: Approvals::default(),
-            settings: Mutex::new(PermissionSettings::default()),
+            settings: Mutex::new(settings),
             sessions: Mutex::new(HashMap::new()),
             agent_ids: Arc::new(Mutex::new(AgentIds::default())),
         }
@@ -106,8 +155,24 @@ impl<L: AgentLauncher> Core<L> {
         self.launcher.status().await
     }
 
+    /// Applies settings for this run only; nothing is saved.
     pub fn set_permission_settings(&self, settings: PermissionSettings) {
         *lock(&self.settings) = settings;
+    }
+
+    pub fn permission_config(&self) -> PermissionConfig {
+        lock(&self.settings).to_config()
+    }
+
+    /// Saves the settings, then applies them to the next tool call. Nothing
+    /// changes when a rule is not valid or the settings cannot be saved.
+    pub fn save_permission_config(&self, config: PermissionConfig) -> Result<(), CoreError> {
+        let settings = PermissionSettings::from_config(&config)?;
+        let saved =
+            serde_json::to_string(&settings.to_config()).expect("permission settings serialise");
+        self.recorder.set_setting(PERMISSION_SETTINGS, &saved)?;
+        *lock(&self.settings) = settings;
+        Ok(())
     }
 
     /// Starts an agent in `cwd` and hands it the first message.

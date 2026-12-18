@@ -4,6 +4,7 @@ import type { AgentKind } from "./AgentKind";
 import type { AgentState } from "./AgentState";
 import type { Event } from "./Event";
 import type { EventKind } from "./EventKind";
+import type { PermissionConfig } from "./PermissionConfig";
 import type { SessionSummary } from "./SessionSummary";
 
-export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "agent_status", agent: AgentKind, state: AgentState, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, };
+export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "agent_status", agent: AgentKind, state: AgentState, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, };

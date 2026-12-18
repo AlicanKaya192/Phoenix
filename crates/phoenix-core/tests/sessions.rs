@@ -6,7 +6,8 @@ use phoenix_core::{
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentKind, AgentState, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, Risk,
+    AgentKind, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event,
+    EventKind, FileMode, PermissionConfig, Risk,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use serde_json::{Value, json};
@@ -528,6 +529,79 @@ async fn users_deny_rule_refuses_without_asking_even_when_nothing_is_asked() {
             )
         })
         .await;
+}
+
+fn deny_push_config() -> PermissionConfig {
+    PermissionConfig {
+        shell_mode: ShellMode::NeverAsk,
+        file_mode: FileMode::AskAlways,
+        rules: vec![CommandRuleConfig {
+            pattern: "git push *".to_owned(),
+            decision: RuleDecision::Deny,
+        }],
+    }
+}
+
+/// A second core over the same event store, as after a restart.
+fn restarted(harness: &Harness) -> Core<ScriptedLauncher> {
+    let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+    let store = Store::open(&harness.cwd.join("phoenix.db"), &key).expect("store opens");
+    Core::new(
+        ScriptedLauncher(Arc::clone(&harness.stage)),
+        Recorder::new(store),
+        AwakeLog::default(),
+    )
+}
+
+#[tokio::test]
+async fn new_installation_starts_with_every_command_asked() {
+    let harness = harness("settings-default");
+
+    let config = harness.core.permission_config();
+
+    assert_eq!(config, PermissionConfig::default());
+    assert_eq!(config.shell_mode, ShellMode::AskAlways);
+    assert!(config.rules.is_empty());
+}
+
+#[tokio::test]
+async fn saved_permission_settings_apply_at_once_and_survive_a_restart() {
+    let mut harness = harness("settings-saved");
+    harness.started_session().await;
+
+    harness
+        .core
+        .save_permission_config(deny_push_config())
+        .expect("settings are saved");
+    let refused = harness
+        .ask("git push origin main")
+        .await
+        .expect("ask completes");
+
+    assert!(!refused.allow);
+    assert_eq!(restarted(&harness).permission_config(), deny_push_config());
+}
+
+#[tokio::test]
+async fn settings_with_an_invalid_rule_are_refused_whole() {
+    let harness = harness("settings-invalid");
+    let mut config = deny_push_config();
+    config.rules.push(CommandRuleConfig {
+        pattern: "*".to_owned(),
+        decision: RuleDecision::Allow,
+    });
+
+    let outcome = harness.core.save_permission_config(config);
+
+    assert!(matches!(outcome, Err(CoreError::InvalidRule(_))));
+    assert_eq!(
+        harness.core.permission_config(),
+        PermissionConfig::default()
+    );
+    assert_eq!(
+        restarted(&harness).permission_config(),
+        PermissionConfig::default()
+    );
 }
 
 #[tokio::test]
