@@ -20,3 +20,7 @@ Thumbs.db
 .env.*
 *.pem
 *.key
+
+# Spike scratch output (throwaway runs, never committed)
+/spikes/*/calisma/
+/spikes/*/çıktı*/
