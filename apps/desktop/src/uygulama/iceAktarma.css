@@ -55,6 +55,8 @@
   background: transparent;
   color: var(--fg);
   font: inherit;
+  /* Fields do not inherit letter spacing; the design's placeholder does. */
+  letter-spacing: inherit;
   outline: none;
 }
 
