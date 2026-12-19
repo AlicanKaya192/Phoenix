@@ -174,3 +174,34 @@ async fn untrusted_policy_sends_every_write_and_command_through_the_gate_when_re
     assert!(!rig.work_dir.join("t1.txt").exists());
     assert!(!rig.work_dir.join("t1-kabuk.txt").exists());
 }
+
+/// Codex treats some read-only commands as safe; under `untrusted` they
+/// must still pass Phoenix's gate, or a floor rule such as the CLIs'
+/// sign-in files could not be enforced on them.
+#[tokio::test]
+#[ignore = "drives the real codex CLI with the user's sign-in"]
+async fn untrusted_policy_sends_even_a_read_only_command_through_the_gate() {
+    let mut rig = rig("oku");
+    fs::write(rig.work_dir.join("oku.txt"), "t1-okuma").expect("file is written");
+
+    let events = rig
+        .turn(
+            "Run a shell command that prints the contents of the file oku.txt, then reply \
+            with what it printed. Do not edit any file. Do nothing else.",
+            Decision::AllowOnce,
+        )
+        .await;
+
+    let calls = gated_calls(&events);
+    assert!(
+        calls.iter().any(|(_, tool)| tool == "commandExecution"),
+        "the agent must run a command: {events:#?}"
+    );
+    let gated = gated_ids(&events);
+    let bypassed: Vec<&(String, String)> =
+        calls.iter().filter(|(id, _)| !gated.contains(id)).collect();
+    assert!(
+        bypassed.is_empty(),
+        "read commands that skipped the gate: {bypassed:#?}"
+    );
+}
