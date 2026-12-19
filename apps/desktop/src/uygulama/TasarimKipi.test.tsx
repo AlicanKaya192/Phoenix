@@ -81,4 +81,49 @@ describe("TasarimKipi", () => {
       "Listeye ekle",
     );
   });
+
+  it("draws the queue, the goal and a side question", () => {
+    render(<TasarimKipi ekran="kuyruk" />);
+
+    gorunur(
+      "Hedef",
+      "Derse dönünce oynatıcı kaldığı satırdan sürsün; testler geçmeden birleştirme yok.",
+      "2 araç kullandı",
+      "· 38 sn",
+      "yan soru",
+      "ana işi bölmeden soruldu",
+      "kaydirma alanı neden None gelebiliyor?",
+      "gpt-5-codex · test çalışıyor",
+      "Sırada 2 mesaj",
+      "Testler geçince farkı İnceleyici'ye gönder",
+      "CHANGELOG.md'ye 2.1.1 için tek satır ekle",
+      "Tur bitince sırayla gider",
+      "Kuyruğa al",
+      "Araya sok",
+      "Kes ve yeniden başlat",
+      "Odyssey · tur sürüyor · Ctrl Enter kuyruğa alır",
+    );
+    expect(screen.getByRole("textbox", { name: "Mesaj" }).getAttribute("placeholder")).toBe(
+      "Yazdığın mesaj kuyruğa girer",
+    );
+  });
+
+  it("draws the destructive command, the loop warning and the sleep indicator", () => {
+    render(<TasarimKipi ekran="uyarilar" />);
+
+    gorunur(
+      "Uyku engelleniyor",
+      "ajan çalışırken bilgisayar uyumaz",
+      "Dalı origin/main ile eşitle, sonra testleri yeniden çalıştır.",
+      "Yıkıcı komut",
+      "git reset --hard origin/main",
+      "Kaydedilmemiş değişiklikler geri gelmez.",
+      "Yıkıcı komutlar her seferinde sorulur",
+      "Codex aynı komutu 3 kez çalıştırdı",
+      "pytest tests/test_geri_tusu.py -q",
+      "test_kaydirma_yok",
+      "Devam etsin",
+      "Durdur",
+    );
+  });
 });

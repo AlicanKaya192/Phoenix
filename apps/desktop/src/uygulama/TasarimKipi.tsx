@@ -1,6 +1,9 @@
 import { AjanAvatari } from "../ortak/Avatar";
 import { Akis } from "../sohbet/Akis";
+import { HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
+import { GonderimSecici } from "../sohbet/GonderimSecici";
 import { IlkAcilis } from "../sohbet/IlkAcilis";
+import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
@@ -114,6 +117,53 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             onKapat={hicbirSey}
           />
         </>
+      );
+    case "kuyruk":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            ustAlt={<HedefSatiri hedef={veri.HEDEF} />}
+            yazmaKutusu={
+              <YazmaKutusu
+                metin=""
+                onMetin={hicbirSey}
+                onGonder={hicbirSey}
+                ipucu={m.ipucuTurSuruyor(veri.PROJE.ad, m.eylemKuyruk)}
+                yerTutucu={m.yerTutucuKuyruk}
+                baglam={veri.BAGLAM}
+                model={veri.MODEL}
+                cip={<GonderimSecici secili="queue" onSec={hicbirSey} />}
+                ust={
+                  <Kuyruk
+                    mesajlar={veri.KUYRUK}
+                    duzenleme={{ onDuzenle: hicbirSey, onKaldir: hicbirSey }}
+                  />
+                }
+              />
+            }
+          >
+            <Akis ogeler={veri.KUYRUK_SOHBETI} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "uyarilar":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={
+              <UstSerit
+                baslik={veri.BASLIK}
+                dal={veri.DAL}
+                ajanlar={["claude", "codex"]}
+                ek={<UykuGostergesi />}
+              />
+            }
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis ogeler={veri.UYARILAR} izinYanitla={hicbirSeyYapma} oturumuDurdur={hicbirSey} />
+          </SohbetEkrani>
+        </Cerceve>
       );
     case "ajan-durumlari":
       return (
