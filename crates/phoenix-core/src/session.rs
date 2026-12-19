@@ -1,8 +1,9 @@
 //! One session: an agent process, the turn it is working on and the
 //! messages waiting behind that turn.
 
-use crate::agent::{AgentLauncher, AgentOutput, AgentSession, LaunchRequest};
+use crate::agent::{AgentApproval, AgentLauncher, AgentOutput, AgentSession, LaunchRequest};
 use crate::awake::AwakeCounter;
+use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
 use crate::recorder::Recorder;
 use phoenix_protocol::{Delivery, EndReason, EventKind};
@@ -33,6 +34,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
     pub agent_ids: Arc<Mutex<AgentIds>>,
+    pub shared: Arc<Shared>,
 }
 
 struct Queued {
@@ -92,6 +94,10 @@ async fn drive<L: AgentLauncher>(
                 None => Err(EndReason::AgentExited),
                 Some(AgentOutput::Halted(_)) => Err(EndReason::Halted),
                 Some(AgentOutput::Diagnostic(_)) => Ok(()),
+                Some(AgentOutput::Approval(approval)) => {
+                    decide_in_background(context, approval);
+                    Ok(())
+                }
                 Some(AgentOutput::Event(event)) => on_event(context, agent, turn, event).await,
             },
         };
@@ -225,6 +231,25 @@ async fn on_event<L: AgentLauncher>(
         _ => {}
     }
     Ok(())
+}
+
+/// Settles an approval the agent asked for in its own stream, through the
+/// same path as a question from the helper. The session keeps running
+/// meanwhile, so the user can still stop it while the question waits.
+fn decide_in_background<L: AgentLauncher>(context: &SessionContext<L>, approval: AgentApproval) {
+    let shared = Arc::clone(&context.shared);
+    let session_id = context.session_id.clone();
+    tokio::spawn(async move {
+        let answer = shared
+            .decide(
+                &session_id,
+                approval.tool_use_id.clone(),
+                &approval.tool,
+                &approval.input,
+            )
+            .await;
+        approval.answer(answer.allow);
+    });
 }
 
 /// An event that cannot be stored ends the session: nothing an agent does

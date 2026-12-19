@@ -1,0 +1,254 @@
+//! One running `codex app-server` process: started on a thread with the
+//! chosen approval policy, fed user messages, read as normalised events.
+//! Every approval it asks for is handed out and answered by the caller.
+
+use crate::cli::CodexCli;
+use crate::protocol::{ApprovalRequest, Conversation, Inbound, StreamError, ThreadSettings};
+use phoenix_protocol::{AgentKind, AgentState, EventKind};
+use serde_json::Value;
+use std::io;
+use std::path::PathBuf;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex, MutexGuard};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::process::{Child, Command};
+use tokio::sync::mpsc;
+
+const OUTPUT_BUFFER: usize = 256;
+
+#[derive(Debug, thiserror::Error)]
+pub enum AdapterError {
+    /// The CLI is missing or too old; no process was started.
+    #[error("the codex CLI cannot be driven: {0:?}")]
+    NotReady(AgentState),
+    #[error("the codex process could not be started: {0}")]
+    Spawn(#[source] io::Error),
+    #[error("the codex process no longer accepts input")]
+    Input,
+}
+
+#[derive(Debug, Clone)]
+pub struct SessionConfig {
+    pub cwd: PathBuf,
+    pub thread: ThreadSettings,
+}
+
+/// An approval the CLI is waiting for. Dropping it unanswered declines it,
+/// so a request nobody handles never lets the call run.
+#[derive(Debug)]
+pub struct PendingApproval {
+    request: ApprovalRequest,
+    outgoing: Option<mpsc::UnboundedSender<Value>>,
+}
+
+impl PendingApproval {
+    pub fn tool_use_id(&self) -> &str {
+        &self.request.tool_use_id
+    }
+
+    pub fn tool(&self) -> &str {
+        &self.request.tool
+    }
+
+    pub fn input(&self) -> &Value {
+        &self.request.input
+    }
+
+    pub fn answer(mut self, allow: bool) {
+        self.send(allow);
+    }
+
+    fn send(&mut self, allow: bool) {
+        if let Some(outgoing) = self.outgoing.take() {
+            // A closed channel means the process is gone and runs nothing.
+            let _ = outgoing.send(self.request.reply(allow));
+        }
+    }
+}
+
+impl Drop for PendingApproval {
+    fn drop(&mut self) {
+        self.send(false);
+    }
+}
+
+#[derive(Debug)]
+pub enum SessionOutput {
+    Event(EventKind),
+    Approval(PendingApproval),
+    /// The stream can no longer be trusted; the process has been stopped.
+    Halted(StreamError),
+    /// Text the CLI wrote outside its protocol, for the journal.
+    Diagnostic(String),
+}
+
+pub struct CodexSession {
+    child: Child,
+    conversation: Arc<Mutex<Conversation>>,
+    outgoing: mpsc::UnboundedSender<Value>,
+    output: mpsc::Receiver<SessionOutput>,
+    agent_state: AgentState,
+}
+
+impl CodexSession {
+    /// Starts the app server unless the version gate refuses, and opens
+    /// the conversation. A newer version than tested is reported first.
+    pub async fn start(cli: &CodexCli, config: &SessionConfig) -> Result<Self, AdapterError> {
+        let agent_state = cli.state().await;
+        if !matches!(
+            agent_state,
+            AgentState::Ready | AgentState::VersionUntested { .. }
+        ) {
+            return Err(AdapterError::NotReady(agent_state));
+        }
+        let mut child = Command::new(cli.program())
+            .arg("app-server")
+            .current_dir(&config.cwd)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(AdapterError::Spawn)?;
+        let stdin = child.stdin.take().expect("stdin is piped");
+        let stdout = child.stdout.take().expect("stdout is piped");
+        let stderr = child.stderr.take().expect("stderr is piped");
+
+        let (sender, output) = mpsc::channel(OUTPUT_BUFFER);
+        if agent_state != AgentState::Ready {
+            let warning = EventKind::AgentStateChanged {
+                agent: AgentKind::Codex,
+                state: agent_state.clone(),
+            };
+            // The channel is new and empty, so this cannot fail.
+            let _ = sender.try_send(SessionOutput::Event(warning));
+        }
+        let (outgoing, to_write) = mpsc::unbounded_channel();
+        let mut conversation = Conversation::new(config.cwd.clone(), config.thread);
+        for message in conversation.opening() {
+            // The writer is not running yet; the channel keeps the message.
+            let _ = outgoing.send(message);
+        }
+        let conversation = Arc::new(Mutex::new(conversation));
+        tokio::spawn(write_messages(stdin, to_write));
+        tokio::spawn(read_messages(
+            stdout,
+            Arc::clone(&conversation),
+            outgoing.clone(),
+            sender.clone(),
+        ));
+        tokio::spawn(forward_diagnostics(stderr, sender));
+        Ok(Self {
+            child,
+            conversation,
+            outgoing,
+            output,
+            agent_state,
+        })
+    }
+
+    /// `Ready`, or `VersionUntested` when the CLI is newer than tested.
+    pub fn agent_state(&self) -> &AgentState {
+        &self.agent_state
+    }
+
+    /// Starts a turn with `text`; before the thread exists it waits for it.
+    pub fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
+        for message in lock(&self.conversation).user_message(text) {
+            self.outgoing
+                .send(message)
+                .map_err(|_| AdapterError::Input)?;
+        }
+        Ok(())
+    }
+
+    /// The next thing the CLI reported; `None` once it has exited. After a
+    /// `Halted` the process is already being stopped. Safe to drop while it
+    /// waits: nothing is lost.
+    pub async fn next_output(&mut self) -> Option<SessionOutput> {
+        let output = self.output.recv().await;
+        if matches!(output, Some(SessionOutput::Halted(_))) {
+            // Failure here means the process is already gone.
+            let _ = self.child.start_kill();
+        }
+        output
+    }
+
+    /// Stops the process this session started; a process that has already
+    /// exited is left alone.
+    pub async fn stop(&mut self) {
+        // Failure here means the process is already gone.
+        let _ = self.child.kill().await;
+    }
+}
+
+async fn write_messages(
+    mut stdin: impl AsyncWrite + Unpin,
+    mut messages: mpsc::UnboundedReceiver<Value>,
+) {
+    while let Some(message) = messages.recv().await {
+        let line = format!("{message}\n");
+        if stdin.write_all(line.as_bytes()).await.is_err() || stdin.flush().await.is_err() {
+            return;
+        }
+    }
+}
+
+async fn read_messages(
+    stdout: impl AsyncRead + Unpin,
+    conversation: Arc<Mutex<Conversation>>,
+    outgoing: mpsc::UnboundedSender<Value>,
+    sender: mpsc::Sender<SessionOutput>,
+) {
+    let mut lines = BufReader::new(stdout).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        let received = lock(&conversation).receive(&line);
+        let step = match received {
+            Ok(step) => step,
+            // Not part of the protocol; worth a journal line, nothing more.
+            Err(_) => {
+                if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
+                    return;
+                }
+                continue;
+            }
+        };
+        for message in step.outgoing {
+            // A closed channel means the process is gone.
+            let _ = outgoing.send(message);
+        }
+        for inbound in step.inbound {
+            let output = match inbound {
+                Inbound::Event(event) => SessionOutput::Event(event),
+                Inbound::Approval(request) => SessionOutput::Approval(PendingApproval {
+                    request,
+                    outgoing: Some(outgoing.clone()),
+                }),
+                Inbound::Diagnostic(text) => SessionOutput::Diagnostic(text),
+            };
+            if sender.send(output).await.is_err() {
+                return;
+            }
+        }
+        if let Some(halt) = step.halt {
+            // The receiver stops the process when it sees this.
+            let _ = sender.send(SessionOutput::Halted(halt)).await;
+            return;
+        }
+    }
+}
+
+async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
+    let mut lines = BufReader::new(stderr).lines();
+    while let Ok(Some(line)) = lines.next_line().await {
+        if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
+            return;
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}

@@ -855,6 +855,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-adapter-codex"
+version = "0.1.0"
+dependencies = [
+ "phoenix-protocol",
+ "phoenix-testkit",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "phoenix-broker"
 version = "0.1.0"
 dependencies = [
@@ -869,6 +880,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom",
  "phoenix-adapter-claude",
+ "phoenix-adapter-codex",
  "phoenix-permission",
  "phoenix-protocol",
  "phoenix-store",
@@ -944,7 +956,10 @@ name = "phoenix-testkit"
 version = "0.1.0"
 dependencies = [
  "phoenix-adapter-claude",
+ "phoenix-adapter-codex",
+ "phoenix-core",
  "phoenix-protocol",
+ "phoenix-store",
  "serde_json",
  "tokio",
 ]

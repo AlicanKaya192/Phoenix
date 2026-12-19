@@ -1,0 +1,465 @@
+//! The app-server conversation: what to send, and what each line means.
+//!
+//! One JSON object per line, without a `jsonrpc` field. The client sends
+//! `initialize`, then `initialized` and `thread/start`; every user message
+//! is a `turn/start` on that thread. The server answers with notifications
+//! and, for approvals, with requests of its own that wait for a decision.
+//! Message names and fields are those of the recorded `codex-cli` 0.179.0
+//! conversations; nothing else is assumed.
+
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+/// The tool names Phoenix uses for Codex's items, as Codex names them.
+pub const COMMAND_TOOL: &str = "commandExecution";
+pub const FILE_CHANGE_TOOL: &str = "fileChange";
+
+const COMMAND_APPROVAL: &str = "item/commandExecution/requestApproval";
+const FILE_CHANGE_APPROVAL: &str = "item/fileChange/requestApproval";
+/// Messages that carry nothing a client shows.
+const QUIET_METHODS: &[&str] = &[
+    "account/updated",
+    "item/agentMessage/delta",
+    "item/commandExecution/outputDelta",
+    "mcpServer/startupStatus/updated",
+    "remoteControl/status/changed",
+    "serverRequest/resolved",
+    "skills/changed",
+    "thread/started",
+    "thread/status/changed",
+    "turn/diff/updated",
+    "turn/started",
+];
+/// Items that are not tool calls: shown through their own messages or not
+/// at all.
+const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage"];
+const INITIALIZE_ID: u64 = 1;
+const THREAD_START_ID: u64 = 2;
+/// The JSON-RPC answer to a request the client does not handle.
+const METHOD_NOT_FOUND: i64 = -32601;
+const MILLIS_PER_SECOND: u64 = 1000;
+const QUOTA_WINDOWS: &[&str] = &["primary", "secondary"];
+
+#[derive(Debug, thiserror::Error)]
+pub enum StreamError {
+    #[error("the CLI wrote a line that is not JSON: {0}")]
+    Malformed(#[from] serde_json::Error),
+    /// The CLI asks for a decision in a way this adapter does not know.
+    /// Carrying on could let a call run that nobody saw, so it is refused
+    /// and the session stops.
+    #[error("the CLI sent an approval request this version does not understand: {method}")]
+    UnrecognisedApproval { method: String },
+    #[error("the CLI refused to start the conversation at {method}: {error}")]
+    StartFailed { method: String, error: String },
+}
+
+/// When Codex asks before it acts. Only `Untrusted` asked for every file
+/// change and command in the T1 measurement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ApprovalPolicy {
+    #[default]
+    Untrusted,
+    OnRequest,
+    Never,
+}
+
+impl ApprovalPolicy {
+    fn wire_name(self) -> &'static str {
+        match self {
+            Self::Untrusted => "untrusted",
+            Self::OnRequest => "on-request",
+            Self::Never => "never",
+        }
+    }
+}
+
+/// What Codex's own sandbox lets an approved call do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Sandbox {
+    ReadOnly,
+    #[default]
+    WorkspaceWrite,
+    DangerFullAccess,
+}
+
+impl Sandbox {
+    fn wire_name(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "read-only",
+            Self::WorkspaceWrite => "workspace-write",
+            Self::DangerFullAccess => "danger-full-access",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ThreadSettings {
+    pub approval_policy: ApprovalPolicy,
+    pub sandbox: Sandbox,
+}
+
+/// A call Codex will not make until it is answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ApprovalRequest {
+    /// The item the call belongs to, as in its tool events.
+    pub tool_use_id: String,
+    pub tool: String,
+    /// The same shape as the item's `ToolStarted` input.
+    pub input: Value,
+    request_id: Value,
+}
+
+impl ApprovalRequest {
+    /// The message that answers this request.
+    pub fn reply(&self, allow: bool) -> Value {
+        let decision = if allow { "accept" } else { "decline" };
+        json!({ "id": self.request_id, "result": { "decision": decision } })
+    }
+}
+
+#[derive(Debug)]
+pub enum Inbound {
+    Event(EventKind),
+    Approval(ApprovalRequest),
+    /// A message this version does not know, for the journal.
+    Diagnostic(String),
+}
+
+/// What one line from the server led to.
+#[derive(Debug, Default)]
+pub struct Step {
+    pub inbound: Vec<Inbound>,
+    /// Messages to send back, in order.
+    pub outgoing: Vec<Value>,
+    /// Set when the session must stop; sent after `outgoing`.
+    pub halt: Option<StreamError>,
+}
+
+/// One app-server conversation; keeps what later lines refer back to.
+#[derive(Debug)]
+pub struct Conversation {
+    cwd: PathBuf,
+    settings: ThreadSettings,
+    next_id: u64,
+    thread_id: Option<String>,
+    /// Messages written before the thread existed.
+    waiting: Vec<String>,
+    /// File changes by item id: their approval request names only the item.
+    file_changes: HashMap<String, Value>,
+    context: Option<ContextUsage>,
+}
+
+impl Conversation {
+    pub fn new(cwd: PathBuf, settings: ThreadSettings) -> Self {
+        Self {
+            cwd,
+            settings,
+            next_id: THREAD_START_ID + 1,
+            thread_id: None,
+            waiting: Vec::new(),
+            file_changes: HashMap::new(),
+            context: None,
+        }
+    }
+
+    /// The first message; the rest of the start follows its answer.
+    pub fn opening(&mut self) -> Vec<Value> {
+        let client = json!({
+            "name": "phoenix",
+            "title": "Phoenix",
+            "version": env!("CARGO_PKG_VERSION"),
+        });
+        vec![request(
+            INITIALIZE_ID,
+            "initialize",
+            json!({ "clientInfo": client }),
+        )]
+    }
+
+    /// Starts a turn with `text`, or keeps it until the thread exists.
+    pub fn user_message(&mut self, text: &str) -> Vec<Value> {
+        match self.thread_id.clone() {
+            Some(thread_id) => vec![self.turn_start(&thread_id, text)],
+            None => {
+                self.waiting.push(text.to_owned());
+                Vec::new()
+            }
+        }
+    }
+
+    pub fn receive(&mut self, line: &str) -> Result<Step, StreamError> {
+        let message: Value = serde_json::from_str(line)?;
+        let mut step = Step::default();
+        match (message.get("id"), message["method"].as_str()) {
+            (Some(id), Some(method)) => self.server_request(id, method, &message, &mut step),
+            (Some(id), None) => self.response(id, &message, &mut step),
+            (None, Some(method)) => self.notification(method, &message["params"], &mut step),
+            (None, None) => step.inbound.push(Inbound::Diagnostic(
+                "codex: a message without a method".into(),
+            )),
+        }
+        Ok(step)
+    }
+
+    fn turn_start(&mut self, thread_id: &str, text: &str) -> Value {
+        let id = self.next_id;
+        self.next_id += 1;
+        let input = json!([{ "type": "text", "text": text }]);
+        request(
+            id,
+            "turn/start",
+            json!({ "threadId": thread_id, "input": input }),
+        )
+    }
+
+    fn response(&mut self, id: &Value, message: &Value, step: &mut Step) {
+        let failure = message.get("error").map(Value::to_string);
+        match (id.as_u64(), failure) {
+            (Some(INITIALIZE_ID), Some(error)) => {
+                step.halt = Some(start_failed("initialize", error))
+            }
+            (Some(INITIALIZE_ID), None) => {
+                let thread = json!({
+                    "cwd": self.cwd,
+                    "approvalPolicy": self.settings.approval_policy.wire_name(),
+                    "sandbox": self.settings.sandbox.wire_name(),
+                });
+                step.outgoing.push(json!({ "method": "initialized" }));
+                step.outgoing
+                    .push(request(THREAD_START_ID, "thread/start", thread));
+            }
+            (Some(THREAD_START_ID), Some(error)) => {
+                step.halt = Some(start_failed("thread/start", error));
+            }
+            (Some(THREAD_START_ID), None) => self.thread_started(&message["result"], step),
+            // A turn that could not start never completes; end it here.
+            (_, Some(error)) => {
+                step.inbound.push(Inbound::Diagnostic(format!(
+                    "codex: request {id} failed: {error}"
+                )));
+                step.inbound.push(Inbound::Event(EventKind::TurnFinished {
+                    is_error: true,
+                    context: None,
+                }));
+            }
+            (_, None) => {}
+        }
+    }
+
+    fn thread_started(&mut self, result: &Value, step: &mut Step) {
+        let thread = &result["thread"];
+        let Some(thread_id) = text(&thread["id"]) else {
+            step.halt = Some(start_failed("thread/start", "no thread id".into()));
+            return;
+        };
+        step.inbound.push(Inbound::Event(EventKind::SessionStarted {
+            agent: AgentKind::Codex,
+            agent_session_id: Some(thread_id.clone()),
+            model: text(&result["model"]),
+            cli_version: text(&thread["cliVersion"]),
+            cwd: text(&thread["cwd"]).unwrap_or_default(),
+        }));
+        self.thread_id = Some(thread_id.clone());
+        for message in std::mem::take(&mut self.waiting) {
+            let turn = self.turn_start(&thread_id, &message);
+            step.outgoing.push(turn);
+        }
+    }
+
+    fn server_request(&mut self, id: &Value, method: &str, message: &Value, step: &mut Step) {
+        let params = &message["params"];
+        let approval = match method {
+            COMMAND_APPROVAL => command_approval(params),
+            FILE_CHANGE_APPROVAL => self.file_change_approval(params),
+            _ if looks_like_approval(method) => None,
+            // Not an approval: refuse it so the server does not wait.
+            _ => {
+                step.outgoing.push(not_handled(id));
+                step.inbound.push(Inbound::Diagnostic(format!(
+                    "codex: refused request {method}"
+                )));
+                return;
+            }
+        };
+        match approval {
+            Some((tool_use_id, tool, input)) => {
+                step.inbound.push(Inbound::Approval(ApprovalRequest {
+                    tool_use_id,
+                    tool: tool.to_owned(),
+                    input,
+                    request_id: id.clone(),
+                }))
+            }
+            None => {
+                step.outgoing.push(refusal(id, method));
+                step.halt = Some(StreamError::UnrecognisedApproval {
+                    method: method.to_owned(),
+                });
+            }
+        }
+    }
+
+    /// The file change the request names, as announced when its item
+    /// started. A request for an item never announced, or one that would
+    /// also widen the sandbox (`grantRoot`), is not passed on.
+    fn file_change_approval(&self, params: &Value) -> Option<(String, &'static str, Value)> {
+        if !params["grantRoot"].is_null() {
+            return None;
+        }
+        let item_id = text(&params["itemId"])?;
+        let changes = self.file_changes.get(&item_id)?.clone();
+        Some((item_id, FILE_CHANGE_TOOL, json!({ "changes": changes })))
+    }
+
+    fn notification(&mut self, method: &str, params: &Value, step: &mut Step) {
+        let event = match method {
+            "item/started" => self.item_started(&params["item"], step),
+            "item/completed" => self.item_completed(&params["item"], step),
+            "thread/tokenUsage/updated" => {
+                self.context = context_usage(&params["tokenUsage"]);
+                None
+            }
+            "account/rateLimits/updated" => Some(quota_updated(&params["rateLimits"])),
+            "turn/completed" => Some(EventKind::TurnFinished {
+                is_error: params["turn"]["status"] != "completed",
+                context: self.context.take(),
+            }),
+            _ if QUIET_METHODS.contains(&method) => None,
+            _ => {
+                step.inbound.push(Inbound::Diagnostic(format!(
+                    "codex: unrecognised message {method}"
+                )));
+                None
+            }
+        };
+        step.inbound.extend(event.map(Inbound::Event));
+    }
+
+    fn item_started(&mut self, item: &Value, step: &mut Step) -> Option<EventKind> {
+        let kind = item["type"].as_str().unwrap_or_default();
+        let tool_use_id = text(&item["id"])?;
+        let (tool, input) = match kind {
+            "commandExecution" => (COMMAND_TOOL, command_input(item)),
+            "fileChange" => {
+                self.file_changes
+                    .insert(tool_use_id.clone(), item["changes"].clone());
+                (FILE_CHANGE_TOOL, json!({ "changes": item["changes"] }))
+            }
+            _ => {
+                note_unknown_item(kind, step);
+                return None;
+            }
+        };
+        Some(EventKind::ToolStarted {
+            tool_use_id,
+            tool: tool.to_owned(),
+            input,
+        })
+    }
+
+    fn item_completed(&mut self, item: &Value, step: &mut Step) -> Option<EventKind> {
+        let kind = item["type"].as_str().unwrap_or_default();
+        match kind {
+            "agentMessage" => text(&item["text"])
+                .filter(|said| !said.is_empty())
+                .map(|said| EventKind::AssistantText { text: said }),
+            "commandExecution" | "fileChange" => {
+                let tool_use_id = text(&item["id"])?;
+                self.file_changes.remove(&tool_use_id);
+                Some(EventKind::ToolFinished {
+                    tool_use_id,
+                    is_error: item["status"] != "completed",
+                    output: text(&item["aggregatedOutput"]).unwrap_or_default(),
+                })
+            }
+            _ => {
+                note_unknown_item(kind, step);
+                None
+            }
+        }
+    }
+}
+
+fn request(id: u64, method: &str, params: Value) -> Value {
+    json!({ "id": id, "method": method, "params": params })
+}
+
+fn start_failed(method: &str, error: String) -> StreamError {
+    StreamError::StartFailed {
+        method: method.to_owned(),
+        error,
+    }
+}
+
+fn command_input(source: &Value) -> Value {
+    json!({ "command": source["command"], "cwd": source["cwd"] })
+}
+
+/// The command the request names; without one there is nothing to show.
+fn command_approval(params: &Value) -> Option<(String, &'static str, Value)> {
+    let item_id = text(&params["itemId"])?;
+    params["command"].as_str()?;
+    Some((item_id, COMMAND_TOOL, command_input(params)))
+}
+
+fn looks_like_approval(method: &str) -> bool {
+    let method = method.to_lowercase();
+    method.contains("approval") || method.contains("permission")
+}
+
+/// A known approval is declined; an unknown one gets an error, since the
+/// shape of its answer is not known.
+fn refusal(id: &Value, method: &str) -> Value {
+    if [COMMAND_APPROVAL, FILE_CHANGE_APPROVAL].contains(&method) {
+        json!({ "id": id, "result": { "decision": "decline" } })
+    } else {
+        not_handled(id)
+    }
+}
+
+fn not_handled(id: &Value) -> Value {
+    json!({ "id": id, "error": {
+        "code": METHOD_NOT_FOUND,
+        "message": "Phoenix does not handle this request",
+    }})
+}
+
+fn note_unknown_item(kind: &str, step: &mut Step) {
+    if !QUIET_ITEMS.contains(&kind) {
+        step.inbound.push(Inbound::Diagnostic(format!(
+            "codex: unrecognised item {kind}"
+        )));
+    }
+}
+
+/// Tokens in the context after the last model call, against the model's
+/// window. Absent when either number is missing.
+fn context_usage(usage: &Value) -> Option<ContextUsage> {
+    Some(ContextUsage {
+        used_tokens: usage["last"]["totalTokens"].as_u64()?,
+        window_tokens: usage["modelContextWindow"].as_u64()?,
+    })
+}
+
+/// The account's usage windows. Nothing else from the message is kept.
+fn quota_updated(limits: &Value) -> EventKind {
+    let windows = QUOTA_WINDOWS
+        .iter()
+        .filter(|name| limits[**name].is_object())
+        .map(|name| {
+            let window = &limits[*name];
+            QuotaWindow {
+                name: (*name).to_owned(),
+                utilization: window["usedPercent"].as_f64().unwrap_or(0.0),
+                resets_at_ms: window["resetsAt"].as_u64().unwrap_or(0) * MILLIS_PER_SECOND,
+            }
+        })
+        .collect();
+    EventKind::QuotaUpdated { windows }
+}
+
+fn text(value: &Value) -> Option<String> {
+    value.as_str().map(str::to_owned)
+}

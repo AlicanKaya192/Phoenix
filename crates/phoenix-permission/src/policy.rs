@@ -10,6 +10,10 @@ use phoenix_protocol::{FileMode, Risk, ShellMode};
 use serde_json::Value;
 use std::path::{Component, Path, PathBuf};
 
+/// Codex's shell command, as its app server names the item.
+pub const CODEX_COMMAND_TOOL: &str = "commandExecution";
+/// Codex's change of one or more files, listed in `input.changes[].path`.
+pub const CODEX_FILE_CHANGE_TOOL: &str = "fileChange";
 /// Tools that run a shell command given in `input.command`.
 const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
 /// Phoenix's own tool that runs a command with secrets the user types in.
@@ -80,7 +84,7 @@ impl Policy {
         if touches_credentials(call.input) || self.touches_phoenix_data(call) {
             return Verdict::Deny(DenyReason::Floor);
         }
-        if SHELL_TOOLS.contains(&call.tool) {
+        if runs_a_command(call.tool) {
             return match call.input["command"].as_str() {
                 Some(command) => self.evaluate_command(command),
                 None => Verdict::Ask(Risk::Normal),
@@ -96,7 +100,13 @@ impl Policy {
             };
         }
         if FILE_WRITE_TOOLS.contains(&call.tool) {
-            return self.evaluate_file_write(call.input);
+            let target = FILE_PATH_FIELDS
+                .iter()
+                .find_map(|field| call.input[*field].as_str());
+            return self.evaluate_file_write(target.into_iter().collect());
+        }
+        if call.tool == CODEX_FILE_CHANGE_TOOL {
+            return self.evaluate_file_write(changed_paths(call.input).collect());
         }
         if READ_ONLY_TOOLS.contains(&call.tool) {
             return Verdict::Allow;
@@ -108,10 +118,15 @@ impl Policy {
     /// Phoenix's own data. File contents are not searched: an agent working
     /// on Phoenix itself may write the app identifier into its code.
     fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
-        let fields: &[&str] = if SHELL_TOOLS.contains(&call.tool) || call.tool == SECRET_TOOL {
-            &["command"]
+        let named: Vec<&str> = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
+            call.input["command"].as_str().into_iter().collect()
+        } else if call.tool == CODEX_FILE_CHANGE_TOOL {
+            changed_paths(call.input).collect()
         } else {
             PATH_FIELDS
+                .iter()
+                .filter_map(|field| call.input[*field].as_str())
+                .collect()
         };
         let protected: Vec<String> = self
             .protected_paths
@@ -124,15 +139,11 @@ impl Policy {
             .filter(|path| !path.is_empty())
             .chain([PHOENIX_DATA_MARKER.to_owned()])
             .collect();
-        fields
-            .iter()
-            .filter_map(|field| call.input[*field].as_str())
-            .map(unified)
-            .any(|text| {
-                protected
-                    .iter()
-                    .any(|marker| text.contains(marker.as_str()))
-            })
+        named.into_iter().map(unified).any(|text| {
+            protected
+                .iter()
+                .any(|marker| text.contains(marker.as_str()))
+        })
     }
 
     fn banned_by_user(&self, command: &str) -> bool {
@@ -173,11 +184,13 @@ impl Policy {
         }
     }
 
-    fn evaluate_file_write(&self, input: &Value) -> Verdict {
-        let target = FILE_PATH_FIELDS
-            .iter()
-            .find_map(|field| input[*field].as_str());
-        let inside_project = target.is_some_and(|path| self.contains_path(Path::new(path)));
+    /// A write of `targets` runs unasked only when there is at least one and
+    /// every one stays inside the project.
+    fn evaluate_file_write(&self, targets: Vec<&str>) -> Verdict {
+        let inside_project = !targets.is_empty()
+            && targets
+                .iter()
+                .all(|path| self.contains_path(Path::new(path)));
         if self.file_mode == FileMode::FreeInProject && inside_project {
             Verdict::Allow
         } else {
@@ -198,6 +211,19 @@ impl Policy {
             _ => false,
         }
     }
+}
+
+fn runs_a_command(tool: &str) -> bool {
+    SHELL_TOOLS.contains(&tool) || tool == CODEX_COMMAND_TOOL
+}
+
+/// The files a Codex file change touches.
+fn changed_paths(input: &Value) -> impl Iterator<Item = &str> {
+    input["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|change| change["path"].as_str())
 }
 
 /// The path with `.` removed and `..` applied; `None` when `..` climbs
@@ -541,5 +567,109 @@ mod tests {
             secret_run(&policy, "curl -H \"x: $API_TOKEN\" example.com"),
             Verdict::Deny(DenyReason::UserRule)
         );
+    }
+
+    /// Codex wraps every command in the shell it starts, as recorded.
+    fn codex_command(policy: &Policy, command: &str) -> Verdict {
+        let wrapped = format!(
+            r#""C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '{command}'"#
+        );
+        policy.evaluate(ToolCall {
+            tool: CODEX_COMMAND_TOOL,
+            input: &json!({ "command": wrapped, "cwd": ROOT }),
+        })
+    }
+
+    fn codex_file_change(policy: &Policy, paths: &[String]) -> Verdict {
+        let changes: Vec<Value> = paths
+            .iter()
+            .map(|path| json!({ "path": path, "kind": { "type": "add" }, "diff": "x\n" }))
+            .collect();
+        policy.evaluate(ToolCall {
+            tool: CODEX_FILE_CHANGE_TOOL,
+            input: &json!({ "changes": changes }),
+        })
+    }
+
+    #[test]
+    fn codex_command_goes_through_the_same_rules_as_a_shell_call() {
+        let mut policy = policy();
+        assert_eq!(
+            codex_command(&policy, "echo t1 > t1.txt"),
+            Verdict::Ask(Risk::Normal)
+        );
+        assert_eq!(
+            codex_command(&policy, "rm -rf build"),
+            Verdict::Ask(Risk::Destructive)
+        );
+
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.rules = vec![rule("git push *", RuleDecision::Deny)];
+        assert_eq!(codex_command(&policy, "echo t1"), Verdict::Allow);
+        assert_eq!(
+            codex_command(&policy, "git push origin main"),
+            Verdict::Deny(DenyReason::UserRule)
+        );
+        assert_eq!(
+            codex_command(&policy, "Get-Content ~/.codex/auth.json"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        let into_data = format!("type {DATA_DIR}\\phoenix.db");
+        assert_eq!(
+            codex_command(&policy, &into_data),
+            Verdict::Deny(DenyReason::Floor)
+        );
+    }
+
+    #[test]
+    fn codex_file_change_is_free_only_when_every_file_is_inside_the_project() {
+        let policy = policy();
+        let inside = Path::new(ROOT).join("t1.txt").display().to_string();
+        let outside = Path::new(ROOT)
+            .join("..")
+            .join("başka.txt")
+            .display()
+            .to_string();
+
+        assert_eq!(
+            codex_file_change(&policy, std::slice::from_ref(&inside)),
+            Verdict::Allow
+        );
+        assert_eq!(
+            codex_file_change(&policy, &[inside.clone(), outside]),
+            Verdict::Ask(Risk::Normal)
+        );
+        assert_eq!(codex_file_change(&policy, &[]), Verdict::Ask(Risk::Normal));
+
+        let mut asking = policy.clone();
+        asking.file_mode = FileMode::AskAlways;
+        assert_eq!(
+            codex_file_change(&asking, &[inside]),
+            Verdict::Ask(Risk::Normal)
+        );
+    }
+
+    #[test]
+    fn codex_file_change_into_sign_in_or_phoenix_data_is_refused() {
+        let mut policy = policy();
+        policy.protected_paths = vec![PathBuf::from(ROOT).join("veri")];
+        let inside = Path::new(ROOT).join("t1.txt").display().to_string();
+        let protected = Path::new(ROOT)
+            .join("veri")
+            .join("db")
+            .display()
+            .to_string();
+
+        for path in [
+            "C:\\Users\\biri\\.codex\\auth.json".to_owned(),
+            format!("{DATA_DIR}/phoenix.db"),
+            protected,
+        ] {
+            assert_eq!(
+                codex_file_change(&policy, &[inside.clone(), path.clone()]),
+                Verdict::Deny(DenyReason::Floor),
+                "{path}"
+            );
+        }
     }
 }

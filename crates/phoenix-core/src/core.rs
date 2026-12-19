@@ -8,8 +8,8 @@ use crate::secret;
 use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
-    AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
-    RuleError, ShellMode, ToolCall, Unanswered, Verdict,
+    AnswerError, Approvals, CODEX_COMMAND_TOOL, CommandRule, DenyReason, FileMode, Policy,
+    Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict,
 };
 use phoenix_protocol::{
     AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind,
@@ -159,39 +159,54 @@ pub struct Core<L: AgentLauncher> {
     launcher: Arc<L>,
     recorder: Arc<Recorder>,
     awake: Arc<AwakeCounter>,
-    approvals: Approvals,
+    shared: Arc<Shared>,
     secrets: Approvals<SecretAnswer>,
-    settings: Mutex<PermissionSettings>,
-    sessions: Mutex<HashMap<String, SessionEntry>>,
-    agent_ids: Arc<Mutex<AgentIds>>,
-    /// Phoenix's own folders, closed to every tool in every mode.
-    protected_paths: Vec<PathBuf>,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
 }
 
+/// What the core shares with its running sessions: the sessions and the
+/// permission questions their agents raise. An agent that asks in its own
+/// stream (Codex) is answered from the session, through the same path as
+/// a question from the helper.
+pub(crate) struct Shared {
+    recorder: Arc<Recorder>,
+    approvals: Approvals,
+    settings: Mutex<PermissionSettings>,
+    sessions: Mutex<HashMap<String, SessionEntry>>,
+    agent_ids: Arc<Mutex<AgentIds>>,
+    /// Phoenix's own folders, closed to every tool in every mode.
+    protected_paths: Vec<PathBuf>,
+}
+
 impl<L: AgentLauncher> Core<L> {
     pub fn new(launcher: L, recorder: Recorder, keep_awake: impl KeepAwake) -> Self {
         let settings = PermissionSettings::load(&recorder);
+        let recorder = Arc::new(recorder);
         Self {
             launcher: Arc::new(launcher),
-            recorder: Arc::new(recorder),
+            recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
-            approvals: Approvals::default(),
+            shared: Arc::new(Shared {
+                recorder,
+                approvals: Approvals::default(),
+                settings: Mutex::new(settings),
+                sessions: Mutex::new(HashMap::new()),
+                agent_ids: Arc::new(Mutex::new(AgentIds::default())),
+                protected_paths: Vec::new(),
+            }),
             secrets: Approvals::default(),
-            settings: Mutex::new(settings),
-            sessions: Mutex::new(HashMap::new()),
-            agent_ids: Arc::new(Mutex::new(AgentIds::default())),
-            protected_paths: Vec::new(),
             listing: Mutex::new(()),
         }
     }
 
     /// Closes `paths` (Phoenix's data folder) to every tool, whatever the
-    /// settings say.
+    /// settings say. Called before any session starts.
     pub fn protecting(mut self, paths: Vec<PathBuf>) -> Self {
-        self.protected_paths = paths;
+        Arc::get_mut(&mut self.shared)
+            .expect("protected paths are set before any session starts")
+            .protected_paths = paths;
         self
     }
 
@@ -202,11 +217,11 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Applies settings for this run only; nothing is saved.
     pub fn set_permission_settings(&self, settings: PermissionSettings) {
-        *lock(&self.settings) = settings;
+        *lock(&self.shared.settings) = settings;
     }
 
     pub fn permission_config(&self) -> PermissionConfig {
-        lock(&self.settings).to_config()
+        lock(&self.shared.settings).to_config()
     }
 
     /// Saves the settings, then applies them to the next tool call. Nothing
@@ -216,7 +231,7 @@ impl<L: AgentLauncher> Core<L> {
         let saved =
             serde_json::to_string(&settings.to_config()).expect("permission settings serialise");
         self.recorder.set_setting(PERMISSION_SETTINGS, &saved)?;
-        *lock(&self.settings) = settings;
+        *lock(&self.shared.settings) = settings;
         Ok(())
     }
 
@@ -253,10 +268,11 @@ impl<L: AgentLauncher> Core<L> {
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
-            agent_ids: Arc::clone(&self.agent_ids),
+            agent_ids: Arc::clone(&self.shared.agent_ids),
+            shared: Arc::clone(&self.shared),
         };
         let task = tokio::spawn(run_session(context, agent, prompt, receiver));
-        lock(&self.sessions).insert(
+        lock(&self.shared.sessions).insert(
             session_id.to_owned(),
             SessionEntry {
                 commands,
@@ -312,7 +328,7 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     async fn command(&self, session_id: &str, command: Command) -> Result<(), CoreError> {
-        let commands = lock(&self.sessions)
+        let commands = lock(&self.shared.sessions)
             .get(session_id)
             .map(|entry| entry.commands.clone())
             .ok_or(CoreError::UnknownSession)?;
@@ -326,10 +342,11 @@ impl<L: AgentLauncher> Core<L> {
     /// Stops every session and waits until their agents are gone, so no
     /// agent process outlives the core.
     pub async fn stop_all_sessions(&self) {
-        let running: Vec<(mpsc::Sender<Command>, Option<JoinHandle<()>>)> = lock(&self.sessions)
-            .values_mut()
-            .map(|entry| (entry.commands.clone(), entry.task.take()))
-            .collect();
+        let running: Vec<(mpsc::Sender<Command>, Option<JoinHandle<()>>)> =
+            lock(&self.shared.sessions)
+                .values_mut()
+                .map(|entry| (entry.commands.clone(), entry.task.take()))
+                .collect();
         for (commands, task) in running {
             // A closed channel means the session has already ended.
             let _ = commands.send(Command::Stop).await;
@@ -384,7 +401,9 @@ impl<L: AgentLauncher> Core<L> {
             decision,
             source: DecisionSource::Desktop,
         };
-        self.approvals.answer(request_id, fingerprint, resolution)
+        self.shared
+            .approvals
+            .answer(request_id, fingerprint, resolution)
     }
 
     /// Runs `command` in the session's folder with secret values the user
@@ -398,7 +417,7 @@ impl<L: AgentLauncher> Core<L> {
         if names.is_empty() || !names.iter().all(|name| secret::is_variable_name(name)) {
             return SecretRun::not_run("Refused: secret names must be environment variable names.");
         }
-        let Some(cwd) = lock(&self.sessions)
+        let Some(cwd) = lock(&self.shared.sessions)
             .get(session_id)
             .map(|entry| entry.cwd.clone())
         else {
@@ -472,12 +491,38 @@ impl<L: AgentLauncher> Core<L> {
         tool: &str,
         input: &Value,
     ) -> BrokerAnswer {
+        self.shared
+            .ask_permission(agent_session_id, tool_use_id, tool, input)
+            .await
+    }
+}
+
+impl Shared {
+    async fn ask_permission(
+        &self,
+        agent_session_id: Option<&str>,
+        tool_use_id: Option<String>,
+        tool: &str,
+        input: &Value,
+    ) -> BrokerAnswer {
         let Some(session_id) = self
             .session_of_agent(agent_session_id, tool_use_id.as_deref())
             .await
         else {
             return BrokerAnswer::denied("Phoenix does not know this session.");
         };
+        self.decide(&session_id, tool_use_id, tool, input).await
+    }
+
+    /// Decides one tool call of a known session: by the settings, or by
+    /// asking the user and waiting for the answer or the timeout.
+    pub(crate) async fn decide(
+        &self,
+        session_id: &str,
+        tool_use_id: Option<String>,
+        tool: &str,
+        input: &Value,
+    ) -> BrokerAnswer {
         let call = ToolCall { tool, input };
         let request =
             |request_id: String, fingerprint: String, risk| EventKind::PermissionRequested {
@@ -488,12 +533,12 @@ impl<L: AgentLauncher> Core<L> {
                 input: input.clone(),
                 risk,
             };
-        match self.verdict(&session_id, call) {
+        match self.verdict(session_id, call) {
             Verdict::Allow => {
                 let asked = request(new_id(), String::new(), Risk::Normal);
                 // Nothing an agent does may go unrecorded, so a call that
                 // cannot be recorded does not run.
-                match self.record_rule_decision(&session_id, &asked, Decision::AllowOnce) {
+                match self.record_rule_decision(session_id, &asked, Decision::AllowOnce) {
                     Ok(()) => BrokerAnswer::allowed("Allowed by the user's settings."),
                     Err(_) => BrokerAnswer::denied("Refused: the decision could not be recorded."),
                 }
@@ -501,7 +546,7 @@ impl<L: AgentLauncher> Core<L> {
             Verdict::Deny(reason) => {
                 let asked = request(new_id(), String::new(), Risk::Normal);
                 // Refused whether or not the refusal could be recorded.
-                let _ = self.record_rule_decision(&session_id, &asked, Decision::Deny);
+                let _ = self.record_rule_decision(session_id, &asked, Decision::Deny);
                 BrokerAnswer::denied(match reason {
                     DenyReason::Floor => "Refused: agents may not touch sign-in files.",
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
@@ -511,7 +556,7 @@ impl<L: AgentLauncher> Core<L> {
                 let ticket = self.approvals.open(tool, input);
                 let request_id = ticket.request_id.clone();
                 let asked = request(request_id.clone(), ticket.fingerprint.clone(), risk);
-                if self.recorder.record(&session_id, &asked).is_err() {
+                if self.recorder.record(session_id, &asked).is_err() {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
                 let resolution = self.approvals.resolution(ticket).await;
@@ -520,11 +565,11 @@ impl<L: AgentLauncher> Core<L> {
                     decision: resolution.decision,
                     source: resolution.source,
                 };
-                if self.recorder.record(&session_id, &resolved).is_err() {
+                if self.recorder.record(session_id, &resolved).is_err() {
                     return BrokerAnswer::denied("Refused: the answer could not be recorded.");
                 }
                 if resolution.decision == Decision::AllowForSession && risk == Risk::Normal {
-                    self.grant_for_session(&session_id, call);
+                    self.grant_for_session(session_id, call);
                 }
                 match (resolution.decision, resolution.source) {
                     (Decision::Deny, DecisionSource::Timeout) => {
@@ -583,7 +628,12 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Remembers "yes, and don't ask again in this session": for a shell
     /// command the program it starts with, for any other tool the tool.
+    /// Codex starts every command through the same shell, so its first word
+    /// would allow every later command: there the answer counts once.
     fn grant_for_session(&self, session_id: &str, call: ToolCall<'_>) {
+        if call.tool == CODEX_COMMAND_TOOL {
+            return;
+        }
         let mut sessions = lock(&self.sessions);
         let Some(entry) = sessions.get_mut(session_id) else {
             return;

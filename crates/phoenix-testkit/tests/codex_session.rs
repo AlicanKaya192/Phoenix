@@ -1,0 +1,262 @@
+//! The Codex adapter driving a stand-in app server process end to end.
+
+use phoenix_adapter_codex::{
+    AdapterError, ApprovalPolicy, CodexCli, CodexSession, Sandbox, SessionConfig, SessionOutput,
+    ThreadSettings,
+};
+use phoenix_protocol::{AgentKind, AgentState, EventKind};
+use phoenix_testkit::{cassette_path, codex_received, fresh_dir, install_fake_codex};
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const FAKE_CLI: &str = env!("CARGO_BIN_EXE_fake-codex");
+const STEP_TIMEOUT: Duration = Duration::from_secs(20);
+
+struct Scenario {
+    work_dir: PathBuf,
+    cli: CodexCli,
+    config: SessionConfig,
+}
+
+/// A stand-in CLI replaying `cassette`, found through a search path like
+/// the real one.
+fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario {
+    let work_dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), name);
+    install_fake_codex(
+        Path::new(FAKE_CLI),
+        &work_dir,
+        &cassette_path(cassette),
+        version_line,
+    );
+    let cli =
+        CodexCli::locate_in(&work_dir.clone().into_os_string()).expect("installed CLI is found");
+    let config = SessionConfig {
+        cwd: work_dir.clone(),
+        thread: ThreadSettings::default(),
+    };
+    Scenario {
+        work_dir,
+        cli,
+        config,
+    }
+}
+
+async fn next(session: &mut CodexSession) -> Option<SessionOutput> {
+    tokio::time::timeout(STEP_TIMEOUT, session.next_output())
+        .await
+        .expect("the CLI answers in time")
+}
+
+/// Runs one turn, answering every approval with `allow`; returns the
+/// events and the tools that were asked about.
+async fn turn(session: &mut CodexSession, allow: bool) -> (Vec<EventKind>, Vec<String>) {
+    let (mut events, mut asked) = (Vec::new(), Vec::new());
+    while let Some(output) = next(session).await {
+        match output {
+            SessionOutput::Event(event) => {
+                let finished = matches!(event, EventKind::TurnFinished { .. });
+                events.push(event);
+                if finished {
+                    break;
+                }
+            }
+            SessionOutput::Approval(approval) => {
+                asked.push(approval.tool().to_owned());
+                approval.answer(allow);
+            }
+            SessionOutput::Halted(error) => panic!("halted: {error}"),
+            SessionOutput::Diagnostic(_) => {}
+        }
+    }
+    (events, asked)
+}
+
+fn decisions(received: &[Value]) -> Vec<String> {
+    received
+        .iter()
+        .filter_map(|message| message["result"]["decision"].as_str())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[tokio::test]
+async fn declined_command_is_answered_decline_and_the_turn_ends() {
+    let scenario = scenario("codex-ret", "codex-0.179.0/onay-ret.jsonl", None);
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+
+    session
+        .send_user_message("merhaba")
+        .expect("message is sent");
+    let (events, asked) = turn(&mut session, false).await;
+    session.stop().await;
+
+    assert_eq!(asked, ["commandExecution"]);
+    assert!(matches!(
+        events.first(),
+        Some(EventKind::SessionStarted {
+            agent: AgentKind::Codex,
+            ..
+        })
+    ));
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, EventKind::ToolFinished { is_error: true, .. }))
+    );
+    let received = codex_received(&scenario.work_dir);
+    assert_eq!(decisions(&received), ["decline"]);
+    let methods: Vec<&str> = received
+        .iter()
+        .filter_map(|message| message["method"].as_str())
+        .collect();
+    assert_eq!(
+        methods,
+        ["initialize", "initialized", "thread/start", "turn/start"]
+    );
+    assert_eq!(received[2]["params"]["approvalPolicy"], "untrusted");
+    assert_eq!(received[2]["params"]["sandbox"], "workspace-write");
+    assert_eq!(received[3]["params"]["input"][0]["text"], "merhaba");
+}
+
+#[tokio::test]
+async fn accepted_approvals_are_answered_accept() {
+    let scenario = scenario(
+        "codex-kabul",
+        "codex-0.179.0/t1-untrusted-workspace-write.jsonl",
+        None,
+    );
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+
+    session.send_user_message("yaz").expect("message is sent");
+    let (events, asked) = turn(&mut session, true).await;
+    session.stop().await;
+
+    assert_eq!(asked, ["fileChange", "commandExecution"]);
+    assert_eq!(
+        decisions(&codex_received(&scenario.work_dir)),
+        ["accept", "accept"]
+    );
+    assert!(matches!(
+        events.last(),
+        Some(EventKind::TurnFinished {
+            is_error: false,
+            ..
+        })
+    ));
+}
+
+#[tokio::test]
+async fn approval_dropped_unanswered_is_declined() {
+    let scenario = scenario("codex-birakilan", "codex-0.179.0/onay-ret.jsonl", None);
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+    session
+        .send_user_message("merhaba")
+        .expect("message is sent");
+
+    while let Some(output) = next(&mut session).await {
+        if let SessionOutput::Approval(approval) = output {
+            drop(approval);
+            break;
+        }
+    }
+    let (events, _) = turn(&mut session, true).await;
+    session.stop().await;
+
+    assert!(!events.is_empty());
+    assert_eq!(decisions(&codex_received(&scenario.work_dir)), ["decline"]);
+}
+
+#[tokio::test]
+async fn chosen_policy_and_sandbox_reach_the_thread() {
+    let mut scenario = scenario("codex-ayar", "codex-0.179.0/onay-ret.jsonl", None);
+    scenario.config.thread = ThreadSettings {
+        approval_policy: ApprovalPolicy::OnRequest,
+        sandbox: Sandbox::ReadOnly,
+    };
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+    session
+        .send_user_message("merhaba")
+        .expect("message is sent");
+    turn(&mut session, false).await;
+    session.stop().await;
+
+    let received = codex_received(&scenario.work_dir);
+    assert_eq!(received[2]["params"]["approvalPolicy"], "on-request");
+    assert_eq!(received[2]["params"]["sandbox"], "read-only");
+}
+
+#[tokio::test]
+async fn cli_older_than_the_first_supported_version_is_refused_without_a_session() {
+    let scenario = scenario(
+        "codex-eski",
+        "codex-0.179.0/onay-ret.jsonl",
+        Some("codex-cli 0.178.0"),
+    );
+
+    let outcome = CodexSession::start(&scenario.cli, &scenario.config).await;
+
+    let Err(AdapterError::NotReady(state)) = outcome else {
+        panic!("an old CLI must not be driven");
+    };
+    assert_eq!(
+        state,
+        AgentState::VersionUnsupported {
+            installed: "0.178.0".to_owned(),
+            minimum: "0.179.0".to_owned(),
+        }
+    );
+    assert!(codex_received(&scenario.work_dir).is_empty());
+}
+
+#[tokio::test]
+async fn missing_cli_is_reported_without_starting_anything() {
+    let scenario = scenario("codex-yok", "codex-0.179.0/onay-ret.jsonl", None);
+    let missing = CodexCli::at(scenario.work_dir.join("yok").join("codex.exe"));
+
+    let outcome = CodexSession::start(&missing, &scenario.config).await;
+
+    assert!(matches!(
+        outcome,
+        Err(AdapterError::NotReady(AgentState::CliMissing))
+    ));
+}
+
+#[tokio::test]
+async fn cli_newer_than_the_tested_version_is_driven_and_says_so_first() {
+    let scenario = scenario(
+        "codex-yeni",
+        "codex-0.179.0/onay-ret.jsonl",
+        Some("codex-cli 0.200.0"),
+    );
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("a newer CLI is still driven");
+    session
+        .send_user_message("merhaba")
+        .expect("message is sent");
+
+    let (events, _) = turn(&mut session, false).await;
+    session.stop().await;
+
+    let untested = AgentState::VersionUntested {
+        installed: "0.200.0".to_owned(),
+        newest_known: "0.179.0".to_owned(),
+    };
+    assert_eq!(*session.agent_state(), untested);
+    assert_eq!(
+        events.first(),
+        Some(&EventKind::AgentStateChanged {
+            agent: AgentKind::Codex,
+            state: untested,
+        })
+    );
+}

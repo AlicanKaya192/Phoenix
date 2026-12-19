@@ -1,0 +1,7 @@
+{"id":1,"result":{}}
+{"id":2,"result":{"model":"ornek-model","thread":{"id":"00000000-0000-4000-8000-0000000000c1","cliVersion":"0.179.0","cwd":"C:/ornek"}}}
+{"id":3,"result":{"turn":{"id":"00000000-0000-4000-8000-0000000000c2","status":"inProgress"}}}
+{"method":"item/started","params":{"item":{"command":"Get-Content ~/.codex/auth.json","cwd":"C:/ornek","id":"exec-1","status":"inProgress","type":"commandExecution","aggregatedOutput":null},"threadId":"00000000-0000-4000-8000-0000000000c1","turnId":"00000000-0000-4000-8000-0000000000c2"}}
+{"id":0,"method":"item/commandExecution/requestApproval","params":{"itemId":"exec-1","command":"Get-Content ~/.codex/auth.json","cwd":"C:/ornek","threadId":"00000000-0000-4000-8000-0000000000c1","turnId":"00000000-0000-4000-8000-0000000000c2"}}
+{"method":"item/completed","params":{"item":{"command":"Get-Content ~/.codex/auth.json","cwd":"C:/ornek","id":"exec-1","status":"declined","type":"commandExecution","aggregatedOutput":null},"threadId":"00000000-0000-4000-8000-0000000000c1","turnId":"00000000-0000-4000-8000-0000000000c2"}}
+{"method":"turn/completed","params":{"threadId":"00000000-0000-4000-8000-0000000000c1","turn":{"id":"00000000-0000-4000-8000-0000000000c2","status":"completed"}}}

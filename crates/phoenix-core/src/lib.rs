@@ -8,7 +8,10 @@ mod recorder;
 mod secret;
 mod session;
 
-pub use agent::{AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, LaunchRequest};
+pub use agent::{
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,
+    LaunchRequest,
+};
 pub use awake::KeepAwake;
 pub use core::{BrokerAnswer, Core, CoreError, PermissionSettings, SecretRun};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};

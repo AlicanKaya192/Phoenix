@@ -3,6 +3,11 @@
 //! The `fake-claude` binary stands in for the real CLI: it answers
 //! `--version` and `auth status`, records how it was started and replays a cassette for every
 //! message it receives.
+//!
+//! The `fake-codex` binary stands in for `codex app-server`: it answers
+//! `--version`, logs every message it receives and replays a cassette,
+//! waiting for the client's request before each recorded answer and for
+//! the client's answer after each recorded approval request.
 
 use std::env::consts::EXE_SUFFIX;
 use std::fs;
@@ -19,6 +24,13 @@ pub const AUTH_FILE: &str = "fake-claude-auth.json";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
+
+/// Files next to the `fake-codex` executable: the version line it reports
+/// (default: the supported version), the path of the cassette it replays,
+/// and the log of every message it received.
+pub const CODEX_VERSION_FILE: &str = "fake-codex-version.txt";
+pub const CODEX_CASSETTE_FILE: &str = "fake-codex-cassette.txt";
+pub const CODEX_RECEIVED_FILE: &str = "fake-codex-received.jsonl";
 
 static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 
@@ -60,4 +72,37 @@ pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) 
         fs::write(dir.join(VERSION_FILE), version_line).expect("version file is written");
     }
     program
+}
+
+/// Installs the stand-in Codex CLI as `codex` in `dir`, replaying
+/// `cassette`, and returns the installed program. Linked like
+/// [`install_fake_claude`].
+pub fn install_fake_codex(
+    fake: &Path,
+    dir: &Path,
+    cassette: &Path,
+    version_line: Option<&str>,
+) -> PathBuf {
+    let program = dir.join(format!("codex{EXE_SUFFIX}"));
+    if fs::hard_link(fake, &program).is_err() {
+        fs::copy(fake, &program).expect("stand-in CLI is copied");
+    }
+    fs::write(
+        dir.join(CODEX_CASSETTE_FILE),
+        cassette.display().to_string(),
+    )
+    .expect("cassette file is written");
+    if let Some(version_line) = version_line {
+        fs::write(dir.join(CODEX_VERSION_FILE), version_line).expect("version file is written");
+    }
+    program
+}
+
+/// Every message the stand-in Codex CLI installed in `dir` received.
+pub fn codex_received(dir: &Path) -> Vec<serde_json::Value> {
+    fs::read_to_string(dir.join(CODEX_RECEIVED_FILE))
+        .unwrap_or_default()
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("the stand-in logs JSON lines"))
+        .collect()
 }

@@ -117,6 +117,7 @@ pub enum EventKind {
 #[ts(export)]
 pub enum AgentKind {
     Claude,
+    Codex,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

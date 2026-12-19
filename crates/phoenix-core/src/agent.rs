@@ -3,7 +3,10 @@
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig, SessionOutput,
 };
+use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
 use phoenix_protocol::{AgentState, EventKind, SESSION_VARIABLE};
+use serde_json::Value;
+use std::fmt;
 use std::future::Future;
 use std::path::PathBuf;
 
@@ -19,10 +22,54 @@ pub struct LaunchRequest {
 #[derive(Debug)]
 pub enum AgentOutput {
     Event(EventKind),
+    /// The agent asks in its own stream whether a tool call may run, and
+    /// waits for the answer.
+    Approval(AgentApproval),
     /// The agent's stream can no longer be trusted.
     Halted(String),
     /// Text for the journal.
     Diagnostic(String),
+}
+
+/// A tool call the agent is waiting on. Dropping it unanswered must refuse
+/// the call.
+pub struct AgentApproval {
+    pub tool_use_id: Option<String>,
+    pub tool: String,
+    pub input: Value,
+    reply: Box<dyn FnOnce(bool) + Send>,
+}
+
+impl AgentApproval {
+    /// `reply` hands the decision to the agent.
+    pub fn new(
+        tool_use_id: Option<String>,
+        tool: String,
+        input: Value,
+        reply: impl FnOnce(bool) + Send + 'static,
+    ) -> Self {
+        Self {
+            tool_use_id,
+            tool,
+            input,
+            reply: Box::new(reply),
+        }
+    }
+
+    pub fn answer(self, allow: bool) {
+        (self.reply)(allow);
+    }
+}
+
+impl fmt::Debug for AgentApproval {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AgentApproval")
+            .field("tool_use_id", &self.tool_use_id)
+            .field("tool", &self.tool)
+            .field("input", &self.input)
+            .finish_non_exhaustive()
+    }
 }
 
 /// One running agent process.
@@ -112,6 +159,78 @@ impl AgentSession for ClaudeSession {
 
     async fn stop(&mut self) {
         ClaudeSession::stop(self).await;
+    }
+}
+
+/// Launches `codex app-server`. Codex asks for its approvals in its own
+/// stream; each one is decided by Phoenix's policy like a Claude tool call.
+/// The approval policy defaults to `untrusted`, the only one under which
+/// every file change and command was seen to ask (T1).
+#[derive(Debug, Clone, Default)]
+pub struct CodexLauncher {
+    pub thread: ThreadSettings,
+    /// The program to run; `None` looks for `codex` in `PATH`.
+    pub program: Option<PathBuf>,
+}
+
+impl CodexLauncher {
+    fn cli(&self) -> Option<CodexCli> {
+        match &self.program {
+            Some(program) => Some(CodexCli::at(program)),
+            None => CodexCli::locate(),
+        }
+    }
+}
+
+impl AgentLauncher for CodexLauncher {
+    type Session = CodexSession;
+
+    async fn status(&self) -> AgentState {
+        match self.cli() {
+            Some(cli) => cli.state().await,
+            None => AgentState::CliMissing,
+        }
+    }
+
+    /// Continuing an earlier thread is not supported yet: a resumed session
+    /// starts a new thread.
+    async fn launch(&self, request: &LaunchRequest) -> Result<CodexSession, AgentState> {
+        let cli = self.cli().ok_or(AgentState::CliMissing)?;
+        let config = phoenix_adapter_codex::SessionConfig {
+            cwd: request.cwd.clone(),
+            thread: self.thread,
+        };
+        CodexSession::start(&cli, &config)
+            .await
+            .map_err(|error| match error {
+                phoenix_adapter_codex::AdapterError::NotReady(state) => state,
+                _ => AgentState::CliMissing,
+            })
+    }
+}
+
+impl AgentSession for CodexSession {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        CodexSession::send_user_message(self, text).map_err(|error| error.to_string())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        use phoenix_adapter_codex::SessionOutput as Output;
+        Some(match CodexSession::next_output(self).await? {
+            Output::Event(event) => AgentOutput::Event(event),
+            Output::Approval(pending) => AgentOutput::Approval(AgentApproval::new(
+                Some(pending.tool_use_id().to_owned()),
+                pending.tool().to_owned(),
+                pending.input().clone(),
+                move |allow| pending.answer(allow),
+            )),
+            Output::Halted(error) => AgentOutput::Halted(error.to_string()),
+            Output::Diagnostic(line) => AgentOutput::Diagnostic(line),
+        })
+    }
+
+    async fn stop(&mut self) {
+        CodexSession::stop(self).await;
     }
 }
 

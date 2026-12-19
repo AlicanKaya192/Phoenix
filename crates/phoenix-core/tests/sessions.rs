@@ -1,8 +1,8 @@
 //! The session manager driven with a scripted agent.
 
 use phoenix_core::{
-    AgentLauncher, AgentOutput, AgentSession, Core, CoreError, KeepAwake, LaunchRequest,
-    PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, CodexLauncher, Core, CoreError,
+    KeepAwake, LaunchRequest, PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, oneshot};
 
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
 const AGENT_SESSION: &str = "agent-session-1";
@@ -979,4 +979,202 @@ async fn secret_name_that_is_not_a_variable_name_or_an_unknown_session_is_refuse
         .expect("events are readable")
         .len();
     assert_eq!(before, after);
+}
+
+/// Codex wraps every command in the shell it starts, as recorded.
+fn codex_command(command: &str) -> Value {
+    json!({
+        "command": format!(r#""C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command '{command}'"#),
+        "cwd": "C:/ornek",
+    })
+}
+
+impl Harness {
+    /// Makes the agent ask in its own stream, as Codex does; the receiver
+    /// gets the answer the agent would.
+    fn approve_in_stream(&self, item_id: &str, input: Value) -> oneshot::Receiver<bool> {
+        let (reply, answer) = oneshot::channel();
+        self.stage.feed(AgentOutput::Approval(AgentApproval::new(
+            Some(item_id.to_owned()),
+            "commandExecution".to_owned(),
+            input,
+            move |allow| {
+                let _ = reply.send(allow);
+            },
+        )));
+        answer
+    }
+}
+
+async fn agent_heard(answer: oneshot::Receiver<bool>) -> bool {
+    tokio::time::timeout(STEP_TIMEOUT, answer)
+        .await
+        .expect("the agent hears back in time")
+        .expect("the approval was answered or dropped with an answer")
+}
+
+#[tokio::test]
+async fn approval_asked_in_the_agents_stream_is_shown_and_answered_like_the_helpers() {
+    let mut harness = harness("stream-approval");
+    harness.started_session().await;
+
+    let answer = harness.approve_in_stream("exec-1", codex_command("echo t1 > t1.txt"));
+    let (request_id, fingerprint) = match harness.next().await {
+        EventKind::PermissionRequested {
+            request_id,
+            fingerprint,
+            tool_use_id,
+            tool,
+            risk: Risk::Normal,
+            ..
+        } if tool_use_id.as_deref() == Some("exec-1") && tool == "commandExecution" => {
+            (request_id, fingerprint)
+        }
+        other => panic!("expected a permission request, got {other:#?}"),
+    };
+    assert!(!fingerprint.is_empty(), "the user is asked on a card");
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("request is waiting");
+
+    assert!(agent_heard(answer).await);
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::AllowOnce,
+                    source: DecisionSource::Desktop,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn users_no_to_an_in_stream_approval_reaches_the_agent() {
+    let mut harness = harness("stream-deny");
+    harness.started_session().await;
+
+    let answer = harness.approve_in_stream("exec-1", codex_command("rm -rf build"));
+    let (request_id, fingerprint) = harness.expect_request(Risk::Destructive).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::Deny)
+        .expect("request is waiting");
+
+    assert!(!agent_heard(answer).await);
+}
+
+#[tokio::test]
+async fn in_stream_approval_touching_sign_in_files_is_refused_unasked() {
+    let mut harness = harness("stream-floor");
+    harness.started_session().await;
+    harness.core.set_permission_settings(PermissionSettings {
+        shell_mode: ShellMode::NeverAsk,
+        ..PermissionSettings::default()
+    });
+
+    let answer =
+        harness.approve_in_stream("exec-1", codex_command("Get-Content ~/.codex/auth.json"));
+
+    assert!(!agent_heard(answer).await);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionRequested { fingerprint, .. } if fingerprint.is_empty()))
+        .await;
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::Deny,
+                    source: DecisionSource::Rule,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn unanswered_in_stream_approval_is_refused_after_the_timeout() {
+    let mut harness = harness("stream-timeout");
+    harness.started_session().await;
+
+    let answer = harness.approve_in_stream("exec-1", codex_command("cargo test"));
+    harness.expect_request(Risk::Normal).await;
+
+    assert!(!answer.await.expect("answered"));
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::Deny,
+                    source: DecisionSource::Timeout,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
+/// Every Codex command starts with the same shell, so remembering its
+/// first word would allow every later command.
+#[tokio::test]
+async fn yes_for_this_session_on_a_codex_command_counts_once() {
+    let mut harness = harness("stream-grant");
+    harness.started_session().await;
+
+    let first = harness.approve_in_stream("exec-1", codex_command("pytest a.py"));
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("waiting");
+    assert!(agent_heard(first).await);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionResolved { .. }))
+        .await;
+
+    let _second = harness.approve_in_stream("exec-2", codex_command("curl example.com"));
+    let (_, fingerprint) = harness.expect_request(Risk::Normal).await;
+    assert!(!fingerprint.is_empty(), "the next command is asked again");
+}
+
+#[tokio::test]
+async fn session_can_be_stopped_while_an_in_stream_approval_waits() {
+    let mut harness = harness("stream-stop");
+    let session = harness.started_session().await;
+
+    let _answer = harness.approve_in_stream("exec-1", codex_command("cargo test"));
+    harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SessionEnded {
+                    reason: EndReason::Stopped
+                }
+            )
+        })
+        .await;
+}
+
+#[test]
+fn codex_starts_with_the_policy_that_asks_for_everything() {
+    let launcher = CodexLauncher::default();
+    assert_eq!(
+        launcher.thread.approval_policy,
+        phoenix_adapter_codex::ApprovalPolicy::Untrusted
+    );
+    assert_eq!(launcher.program, None);
 }

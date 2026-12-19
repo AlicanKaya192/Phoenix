@@ -169,6 +169,17 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent: AgentKind::Claude,
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
+            Request::AddAgentSessions {
+                agent: AgentKind::Codex,
+                ..
+            }
+            | Request::ReadAgentHistory {
+                agent: AgentKind::Codex,
+                ..
+            } => Err(error(
+                ErrorCode::InvalidRequest,
+                "Phoenix does not read this agent's history",
+            )),
             Request::AnswerSecret {
                 request_id,
                 fingerprint,
