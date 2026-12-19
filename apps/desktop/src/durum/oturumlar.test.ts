@@ -9,6 +9,7 @@ function oturum(kimlik: string, son: Date): SessionSummary {
     session_id: kimlik,
     title: `başlık ${kimlik}`,
     cwd: "C:/p",
+    agent: "claude",
     started_at_ms: son.getTime() - 60_000,
     last_event_at_ms: son.getTime(),
   };

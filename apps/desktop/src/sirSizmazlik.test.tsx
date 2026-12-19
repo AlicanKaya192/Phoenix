@@ -42,7 +42,10 @@ class SahteCekirdek implements Cekirdek {
       case "list_sessions":
         return { type: "sessions", sessions: [] };
       case "agent_status":
-        return { type: "agent_status", agent: "claude", state: { status: "ready" } };
+        return {
+          type: "agent_status",
+          agents: [{ agent: "claude", state: { status: "ready" }, version: null }],
+        };
       case "list_agent_history":
         return { type: "agent_history", entries: [] };
       case "start_session":

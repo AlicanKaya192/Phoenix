@@ -1,4 +1,4 @@
-/** The agents the interface can draw. Only Claude can be started today. */
+/** The agents the interface can draw and start. */
 export type AjanTuru = "claude" | "codex";
 
 /** What an avatar shows: agents, and local models in the design's sample data. */

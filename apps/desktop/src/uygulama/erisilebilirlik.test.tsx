@@ -100,7 +100,7 @@ describe("the live settings", () => {
       <Ayarlar
         cekirdek={cekirdek}
         kabuk={{ acilistaBaslat: async () => true, acilistaBaslatAyarla: async () => {} }}
-        ajanDurumu={{ status: "ready" }}
+        ajanRaporlari={[{ agent: "claude", state: { status: "ready" }, version: null }]}
         onYenidenTara={() => {}}
         tema="phoenix"
         onTema={() => {}}

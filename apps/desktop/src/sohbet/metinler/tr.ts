@@ -13,6 +13,8 @@ export const tr = {
   projeSecilmedi: "Proje seçilmedi",
   ekle: "Ekle",
   secenekler: "Seçenekler",
+  /** The composer's agent picker, for screen readers. */
+  ajan: "Ajan",
   gonder: "Gönder",
   baglamBaslik: (ayrinti: string) => `Bağlam: ${ayrinti}`,
   bilinmiyor: "bilinmiyor",

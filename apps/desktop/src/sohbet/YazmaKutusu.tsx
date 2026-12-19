@@ -1,5 +1,6 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import type { Baglam } from "../durum/sohbet";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
@@ -21,6 +22,14 @@ interface YazmaKutusuProps {
   ust?: ReactNode;
   /** Drawn inside the composer above the text: the files added to the message. */
   ekler?: ReactNode;
+  /** Before a session starts, the model chip picks the agent to start. */
+  ajanSecici?: AjanSecici;
+}
+
+export interface AjanSecici {
+  secili: AjanTuru;
+  secenekler: readonly AjanTuru[];
+  onSec: (ajan: AjanTuru) => void;
 }
 
 const BIN = 1_000;
@@ -45,6 +54,7 @@ export function YazmaKutusu({
   yerTutucu,
   ust,
   ekler,
+  ajanSecici,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
 
@@ -89,10 +99,29 @@ export function YazmaKutusu({
             <Halka yuzde={baglam?.yuzde ?? 0} />
             <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
           </span>
-          <button type="button" className="model">
-            {model}
-            <Simge ad="chev" boyut={14} />
-          </button>
+          {ajanSecici ? (
+            // The chip as the design draws it; the list it opens is the system's own.
+            <span className="model secici">
+              {AJAN_ADLARI[ajanSecici.secili].ad}
+              <Simge ad="chev" boyut={14} />
+              <select
+                aria-label={m.ajan}
+                value={ajanSecici.secili}
+                onChange={(olay) => ajanSecici.onSec(olay.target.value as AjanTuru)}
+              >
+                {ajanSecici.secenekler.map((ajan) => (
+                  <option key={ajan} value={ajan}>
+                    {AJAN_ADLARI[ajan].ad}
+                  </option>
+                ))}
+              </select>
+            </span>
+          ) : (
+            <button type="button" className="model">
+              {model}
+              <Simge ad="chev" boyut={14} />
+            </button>
+          )}
           <button type="submit" className="send" aria-label={m.gonder} disabled={!onGonder}>
             <Simge ad="up" boyut={18} kalinlik={2.2} />
           </button>

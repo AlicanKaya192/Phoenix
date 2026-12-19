@@ -11,6 +11,7 @@ export const zh: SohbetMetinleri = {
   projeSecilmedi: "未选择项目",
   ekle: "添加",
   secenekler: "选项",
+  ajan: "智能体",
   gonder: "发送",
   baglamBaslik: (ayrinti) => `上下文：${ayrinti}`,
   bilinmiyor: "未知",

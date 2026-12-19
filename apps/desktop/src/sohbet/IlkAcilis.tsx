@@ -3,7 +3,7 @@ import { AJAN_ADLARI, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
-import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { useSohbetMetinleri } from "./metinler";
 import type { SohbetMetinleri } from "./metinler/tr";
 
@@ -20,19 +20,21 @@ export interface AjanSatiri {
 }
 
 /**
- * Claude's row from what the core reports. No terminal button: the shell
+ * An agent's row from what the core reports. No terminal button: the shell
  * cannot open a terminal yet, and a button that does nothing is not drawn.
  */
-export function claudeSatiri(durum: AgentState, m: SohbetMetinleri): AjanSatiri {
+export function ajanSatiri(rapor: AgentReport, m: SohbetMetinleri): AjanSatiri {
   const ortak = {
-    harf: AVATAR_HARFI.claude,
-    renk: AVATAR_RENGI.claude,
-    ad: AJAN_ADLARI.claude.urun,
+    harf: AVATAR_HARFI[rapor.agent],
+    renk: AVATAR_RENGI[rapor.agent],
+    ad: AJAN_ADLARI[rapor.agent].urun,
     terminalDugmesi: null,
   };
+  const bulundu = rapor.version ? m.surumBulundu(rapor.version) : m.ajanBulundu;
+  const durum = rapor.state;
   switch (durum.status) {
     case "ready":
-      return { ...ortak, surum: m.ajanBulundu, durum: "ok", durumMetni: m.girisYapildi };
+      return { ...ortak, surum: bulundu, durum: "ok", durumMetni: m.girisYapildi };
     case "version_untested":
       return {
         ...ortak,
@@ -41,7 +43,7 @@ export function claudeSatiri(durum: AgentState, m: SohbetMetinleri): AjanSatiri 
         durumMetni: m.girisYapildi,
       };
     case "login_required":
-      return { ...ortak, surum: m.ajanBulundu, durum: "wait", durumMetni: m.girisGerekiyor };
+      return { ...ortak, surum: bulundu, durum: "wait", durumMetni: m.girisGerekiyor };
     case "version_unsupported":
       return {
         ...ortak,

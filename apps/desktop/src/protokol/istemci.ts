@@ -9,7 +9,7 @@ import type { ServerMessage } from "./uretilen/ServerMessage";
 
 /** The core accepts only this sub-protocol, followed by the window's token. */
 const ALT_PROTOKOL = "phoenix.v1";
-const PROTOKOL_SURUMU = 1;
+const PROTOKOL_SURUMU = 2;
 const ILK_BEKLEME_MS = 500;
 const EN_UZUN_BEKLEME_MS = 5_000;
 

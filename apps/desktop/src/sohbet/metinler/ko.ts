@@ -11,6 +11,7 @@ export const ko: SohbetMetinleri = {
   projeSecilmedi: "선택한 프로젝트 없음",
   ekle: "추가",
   secenekler: "옵션",
+  ajan: "에이전트",
   gonder: "보내기",
   baglamBaslik: (ayrinti) => `컨텍스트: ${ayrinti}`,
   bilinmiyor: "알 수 없음",

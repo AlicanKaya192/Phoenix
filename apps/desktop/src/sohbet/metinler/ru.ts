@@ -24,6 +24,7 @@ export const ru: SohbetMetinleri = {
   projeSecilmedi: "Проект не выбран",
   ekle: "Добавить",
   secenekler: "Параметры",
+  ajan: "Агент",
   gonder: "Отправить",
   baglamBaslik: (ayrinti) => `Контекст: ${ayrinti}`,
   bilinmiyor: "неизвестно",

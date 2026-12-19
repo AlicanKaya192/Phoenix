@@ -58,7 +58,7 @@ class SahteSoket implements SoketBaglantisi {
     this.ilet({
       kind: "response",
       id: this.sonIstek().id,
-      result: { type: "hello", protocol_version: 1 },
+      result: { type: "hello", protocol_version: 2 },
       error: null,
     });
   }
@@ -116,7 +116,7 @@ describe("Istemci", () => {
     const soket = sonSoket();
     expect(soket.adres).toBe(`ws://127.0.0.1:${PORT}/`);
     expect(soket.protokoller).toEqual(["phoenix.v1", TOKEN]);
-    expect(soket.giden[0]).toMatchObject({ method: "hello", params: { protocol_version: 1 } });
+    expect(soket.giden[0]).toMatchObject({ method: "hello", params: { protocol_version: 2 } });
   });
 
   it("matches each answer to its request by id", async () => {
@@ -149,7 +149,10 @@ describe("Istemci", () => {
     const istemci = await bagliIstemci();
     const soket = sonSoket();
 
-    const baslat = istemci.istek({ method: "start_session", params: { cwd: "C:/p", prompt: "x" } });
+    const baslat = istemci.istek({
+      method: "start_session",
+      params: { cwd: "C:/p", prompt: "x", agent: "claude" },
+    });
     await vi.advanceTimersByTimeAsync(0);
     soket.ilet({
       kind: "response",

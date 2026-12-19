@@ -22,6 +22,7 @@ class SahteCekirdek implements Cekirdek {
   kayitlar: Record<string, Event[]> = {};
   baslatmaHatasi: AgentState | null = null;
   ajanDurumu: AgentState = { status: "ready" };
+  codexDurumu: AgentState = { status: "ready" };
   gecmis: AgentHistoryEntry[] = [];
   dokumler: Record<string, EventKind[]> = {};
   #dinleyici: ((olay: Event) => void) | null = null;
@@ -34,7 +35,13 @@ class SahteCekirdek implements Cekirdek {
       case "list_sessions":
         return { type: "sessions", sessions: this.oturumlar };
       case "agent_status":
-        return { type: "agent_status", agent: "claude", state: this.ajanDurumu };
+        return {
+          type: "agent_status",
+          agents: [
+            { agent: "claude", state: this.ajanDurumu, version: null },
+            { agent: "codex", state: this.codexDurumu, version: "0.179.0" },
+          ],
+        };
       case "list_agent_history":
         return { type: "agent_history", entries: this.gecmis };
       case "get_permission_settings":
@@ -110,11 +117,17 @@ function olay(oturum: string, govde: Record<string, unknown>): Event {
   return { seq, session_id: oturum, at_ms: SIMDI.getTime(), ...govde } as Event;
 }
 
-function oturum(kimlik: string, baslik: string, son: Date): SessionSummary {
+function oturum(
+  kimlik: string,
+  baslik: string,
+  son: Date,
+  ajan: SessionSummary["agent"] = "claude",
+): SessionSummary {
   return {
     session_id: kimlik,
     title: baslik,
     cwd: PROJE,
+    agent: ajan,
     started_at_ms: son.getTime(),
     last_event_at_ms: son.getTime(),
   };
@@ -367,7 +380,10 @@ describe("CanliUygulama", () => {
 
     await waitFor(() =>
       expect(cekirdek.gonderilen("start_session")).toEqual([
-        { method: "start_session", params: { cwd: PROJE, prompt: "testleri çalıştır" } },
+        {
+          method: "start_session",
+          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "claude" },
+        },
       ]),
     );
     expect((yazmaKutusu() as HTMLTextAreaElement).value).toBe("");
@@ -801,5 +817,141 @@ describe("CanliUygulama: settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
 
     expect(screen.getByRole("button", { name: "Koyu" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("CanliUygulama: choosing the agent", () => {
+  const ajanSecici = () => screen.getByRole("combobox", { name: "Ajan" });
+
+  async function codexSec(): Promise<void> {
+    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(1));
+    await userEvent.selectOptions(ajanSecici(), "Codex");
+  }
+
+  it("lists Codex CLI with its version and state on the first screen", async () => {
+    cekirdek.codexDurumu = { status: "login_required" };
+    ac();
+
+    const liste = within(await screen.findByRole("region", { name: "Bağlı ajanlar" }));
+    const codex = within(liste.getByText("Codex CLI").closest(".acc") as HTMLElement);
+
+    expect(codex.getByText("0.179.0 · bulundu")).toBeTruthy();
+    expect(codex.getByText("Giriş gerekiyor")).toBeTruthy();
+  });
+
+  it("starts Claude unless another agent is picked, and shows the pick on the chip", async () => {
+    ac();
+    await projeSec();
+    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(1));
+
+    expect((ajanSecici() as HTMLSelectElement).value).toBe("claude");
+    await userEvent.selectOptions(ajanSecici(), "Codex");
+
+    expect(ajanSecici().closest(".model")?.textContent).toContain("Codex");
+  });
+
+  it("starts a Codex session when Codex is picked in the composer", async () => {
+    ac();
+    await projeSec();
+    await codexSec();
+
+    await yazVeGonder("testleri çalıştır");
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("start_session")).toEqual([
+        {
+          method: "start_session",
+          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "codex" },
+        },
+      ]),
+    );
+  });
+
+  it("asks on a card for a command Codex wants to run, naming Codex", async () => {
+    ac();
+    await projeSec();
+    await codexSec();
+    await yazVeGonder("testleri çalıştır");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "user_message", text: "testleri çalıştır" }),
+      olay("s-yeni", {
+        type: "permission_requested",
+        request_id: "p-1",
+        fingerprint: "00f1e2d3c4b5a697",
+        tool_use_id: "call_1",
+        tool: "commandExecution",
+        input: { command: "pytest -q", cwd: PROJE },
+        risk: "normal",
+      }),
+    );
+
+    const kart = within(
+      await screen.findByRole("group", { name: "Codex bir komut çalıştırmak istiyor" }),
+    );
+    expect(kart.getByText("pytest -q")).toBeTruthy();
+    expect(kart.getByRole("button", { name: /Hayır, Codex'e ne yapacağını söyle/ })).toBeTruthy();
+    await userEvent.click(kart.getByRole("button", { name: /Evet, bir kez/ }));
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("answer_permission")).toEqual([
+        {
+          method: "answer_permission",
+          params: { request_id: "p-1", fingerprint: "00f1e2d3c4b5a697", decision: "allow_once" },
+        },
+      ]),
+    );
+  });
+
+  it("names the file Codex wants to change on its card", async () => {
+    ac();
+    await projeSec();
+    await codexSec();
+    await yazVeGonder("yaz");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "user_message", text: "yaz" }),
+      olay("s-yeni", {
+        type: "permission_requested",
+        request_id: "p-2",
+        fingerprint: "1111222233334444",
+        tool_use_id: "call_2",
+        tool: "fileChange",
+        input: { changes: [{ path: "src/oynatici.py", kind: { type: "update" }, diff: "x" }] },
+        risk: "normal",
+      }),
+    );
+
+    const kart = within(await screen.findByRole("group", { name: /^Codex / }));
+    expect(kart.getByText("src/oynatici.py")).toBeTruthy();
+  });
+
+  it("names Codex when it cannot be started", async () => {
+    cekirdek.baslatmaHatasi = { status: "cli_missing" };
+    ac();
+    await projeSec();
+    await codexSec();
+
+    await yazVeGonder("başla");
+
+    expect(await screen.findByText("Codex CLI bu bilgisayarda bulunamadı")).toBeTruthy();
+  });
+
+  it("shows Codex's avatar on its sessions in the sidebar and no picker inside a session", async () => {
+    cekirdek.oturumlar = [oturum("s-1", "Codex işi", new Date(2026, 11, 18, 9), "codex")];
+    cekirdek.kayitlar["s-1"] = [
+      olay("s-1", { type: "user_message", text: "merhaba" }),
+      olay("s-1", { type: "assistant_text", text: "Selam." }),
+    ];
+    ac();
+
+    const satir = (await kenar().findByText("Codex işi")).closest("button") as HTMLElement;
+    expect(within(satir).getByText("Cx")).toBeTruthy();
+    await userEvent.click(satir);
+
+    expect(await screen.findByText("Selam.")).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Ajan" })).toBeNull();
+    expect(screen.getAllByText("Codex").length).toBeGreaterThan(0);
   });
 });

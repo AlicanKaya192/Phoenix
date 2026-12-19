@@ -182,6 +182,8 @@ export interface SohbetDurumu {
   turSuruyor: boolean;
   bitti: boolean;
   model: string | null;
+  /** The agent the session runs; its blocks carry its name. */
+  ajan: AjanTuru;
   kuyruk: SiradakiMesaj[];
 }
 
@@ -190,14 +192,18 @@ interface Bekleyen {
   girdi: JsonValue;
 }
 
-/** Builds what the chat shows from a session's events, oldest first. */
-export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
+/**
+ * Builds what the chat shows from a session's events, oldest first. `ajan`
+ * is the agent the window knows the session runs, until the session says so.
+ */
+export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude"): SohbetDurumu {
   const durum: SohbetDurumu = {
     ogeler: [],
     baglam: null,
     turSuruyor: false,
     bitti: false,
     model: null,
+    ajan,
     kuyruk: [],
   };
   // The last input of each tool, to show which command a repetition repeats.
@@ -210,6 +216,7 @@ export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
     switch (olay.type) {
       case "session_started":
         durum.model = olay.model;
+        durum.ajan = olay.agent;
         break;
       case "user_message":
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
@@ -338,7 +345,7 @@ function ajanBlogu(durum: SohbetDurumu, seq: number): AjanBlogu {
   const yeni: AjanBlogu = {
     tur: "ajan",
     kimlik: seq,
-    ajan: "claude",
+    ajan: durum.ajan,
     alt: durum.model,
     parcalar: [],
   };

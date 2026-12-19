@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
-import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
@@ -16,7 +16,7 @@ import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { Akis } from "../sohbet/Akis";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
-import { claudeSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
+import { ajanSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kim } from "../sohbet/Kim";
 import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -39,8 +39,11 @@ import type { Kabuk } from "./kabuk";
 /** The part of the client the window uses; tests pass a fake core. */
 export type Cekirdek = Pick<Istemci, "baslat" | "istek" | "olaylariDinle" | "olaylariTamamla">;
 
-/** Only Claude can be started today. */
-const AJAN = "claude";
+/** Started when the user picks no other agent. */
+const VARSAYILAN_AJAN: AjanTuru = "claude";
+
+/** Only Claude's own earlier sessions can be listed and read. */
+const GECMIS_AJANI: AjanTuru = "claude";
 
 /** Sidebar ids of the CLI's own sessions, kept apart from Phoenix's session ids. */
 const CLI_ONEKI = "cli:";
@@ -55,6 +58,7 @@ function ozet(girdi: AgentHistoryEntry): SessionSummary {
     session_id: CLI_ONEKI + girdi.agent_session_id,
     title: girdi.title,
     cwd: girdi.cwd,
+    agent: girdi.agent,
     started_at_ms: girdi.last_active_ms,
     last_event_at_ms: girdi.last_active_ms,
   };
@@ -96,7 +100,11 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [secili, setSecili] = useState<string | null>(null);
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
-  const [ajanDurumu, setAjanDurumu] = useState<AgentState | null>(null);
+  const [ajanRaporlari, setAjanRaporlari] = useState<AgentReport[] | null>(null);
+  const [secilenAjan, setSecilenAjan] = useState<AjanTuru>(VARSAYILAN_AJAN);
+  // The agent of each session this window started, until the core lists it.
+  const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
+  const [baslatilamayan, setBaslatilamayan] = useState<AjanTuru>(VARSAYILAN_AJAN);
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
   const [dokumler, setDokumler] = useState(new Map<string, EventKind[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
@@ -115,7 +123,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const ajanlariTara = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "agent_status" });
     if (cevap.type === "agent_status") {
-      setAjanDurumu(cevap.state);
+      setAjanRaporlari(cevap.agents);
     }
   }, [cekirdek]);
 
@@ -144,19 +152,26 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const seciliOlaylar = cliOturumuMu(secili)
     ? dokumOlaylari(secili, dokumler.get(secili) ?? [])
     : (canliOlaylar.get(secili ?? "") ?? []);
-  const durum = secili ? sohbetDurumu(seciliOlaylar) : null;
   const oturum = tumOturumlar.find((aday) => aday.session_id === secili);
+  const oturumAjani = (aday: SessionSummary): AjanTuru =>
+    aday.agent ?? baslatilanlar.get(aday.session_id) ?? VARSAYILAN_AJAN;
+  const seciliAjan = oturum
+    ? oturumAjani(oturum)
+    : (baslatilanlar.get(secili ?? "") ?? VARSAYILAN_AJAN);
+  const durum = secili ? sohbetDurumu(seciliOlaylar, seciliAjan) : null;
 
   const oturumBaslat = async (istem: string) => {
     if (!proje) {
       return;
     }
+    const ajan = secilenAjan;
     try {
       const cevap = await cekirdek.istek({
         method: "start_session",
-        params: { cwd: proje, prompt: istem },
+        params: { cwd: proje, prompt: istem, agent: ajan },
       });
       if (cevap.type === "session_started") {
+        setBaslatilanlar((onceki) => new Map(onceki).set(cevap.session_id, ajan));
         setSecili(cevap.session_id);
         setBaslatmaHatasi(null);
         setMetin("");
@@ -166,6 +181,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       if (!(hata instanceof IstekHatasi)) {
         throw hata;
       }
+      setBaslatilamayan(ajan);
       setBaslatmaHatasi(hata);
     }
   };
@@ -218,7 +234,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const cliOturumunuOku = async (kimlik: string) => {
     const cevap = await cekirdek.istek({
       method: "read_agent_history",
-      params: { agent: AJAN, agent_session_id: kimlik.slice(CLI_ONEKI.length) },
+      params: { agent: GECMIS_AJANI, agent_session_id: kimlik.slice(CLI_ONEKI.length) },
     });
     if (cevap.type === "agent_transcript") {
       setDokumler((onceki) => new Map(onceki).set(kimlik, cevap.events));
@@ -238,7 +254,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const listeyeEkle = async (kimlikler: string[]) => {
     await cekirdek.istek({
       method: "add_agent_sessions",
-      params: { agent: AJAN, agent_session_ids: kimlikler },
+      params: { agent: GECMIS_AJANI, agent_session_ids: kimlikler },
     });
     await gecmisiYenile();
     setIceAktarmaAcik(false);
@@ -255,7 +271,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     satirlar: grup.oturumlar.map((aday) => ({
       kimlik: aday.session_id,
       baslik: aday.title,
-      ajanlar: [AJAN],
+      ajanlar: [oturumAjani(aday)],
       rozet: null,
     })),
   }));
@@ -277,7 +293,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       <Ayarlar
         cekirdek={cekirdek}
         kabuk={kabuk}
-        ajanDurumu={ajanDurumu}
+        ajanRaporlari={ajanRaporlari}
         onYenidenTara={() => void ajanlariTara()}
         tema={tema}
         onTema={temaSec}
@@ -316,7 +332,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             <UstSerit
               baslik={oturum?.title ?? m.yeniOturum}
               dal={null}
-              ajanlar={secili ? [AJAN] : []}
+              ajanlar={secili ? [seciliAjan] : []}
             />
           }
           yazmaKutusu={
@@ -326,7 +342,16 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               onGonder={yazilabilir && (secili || proje) ? () => void gonder() : undefined}
               ipucu={ipucu}
               baglam={durum?.baglam ?? null}
-              model={durum?.model ?? AJAN_ADLARI[AJAN].ad}
+              model={durum?.model ?? AJAN_ADLARI[seciliAjan].ad}
+              ajanSecici={
+                secili === null
+                  ? {
+                      secili: secilenAjan,
+                      secenekler: ajanRaporlari?.map((rapor) => rapor.agent) ?? [VARSAYILAN_AJAN],
+                      onSec: setSecilenAjan,
+                    }
+                  : undefined
+              }
               cip={turSuruyor ? <GonderimSecici secili={gonderim} onSec={setGonderim} /> : null}
               yerTutucu={turSuruyor ? gonderimMetni[gonderim].yerTutucu : undefined}
               ust={durum && durum.kuyruk.length > 0 ? <Kuyruk mesajlar={durum.kuyruk} /> : null}
@@ -341,10 +366,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               oturumuDurdur={yazilabilir ? () => void oturumuDurdur() : undefined}
             />
           ) : baslatmaHatasi ? (
-            <BaslatmaHatasi hata={baslatmaHatasi} onYeniden={() => void oturumBaslat(metin)} />
+            <BaslatmaHatasi
+              ajan={baslatilamayan}
+              hata={baslatmaHatasi}
+              onYeniden={() => void oturumBaslat(metin)}
+            />
           ) : (
             <IlkAcilis
-              ajanlar={ajanDurumu ? [claudeSatiri(ajanDurumu, m)] : null}
+              ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m)) ?? null}
               onKlasorSec={() => void klasorSec()}
               onYenidenTara={() => void ajanlariTara()}
             />
@@ -363,14 +392,20 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   );
 }
 
-function BaslatmaHatasi({ hata, onYeniden }: { hata: IstekHatasi; onYeniden: () => void }) {
+interface BaslatmaHatasiProps {
+  ajan: AjanTuru;
+  hata: IstekHatasi;
+  onYeniden: () => void;
+}
+
+function BaslatmaHatasi({ ajan, hata, onYeniden }: BaslatmaHatasiProps) {
   const m = useSohbetMetinleri();
   const ajanDurumu = hata.ajanDurumu;
   return (
     <div className="amsg">
-      <Kim ajan={AJAN} alt={m.baslatilamadi} />
+      <Kim ajan={ajan} alt={m.baslatilamadi} />
       {ajanDurumu && hazirDegilMi(ajanDurumu) ? (
-        <AjanDurumuKarti ajan={AJAN} durum={ajanDurumu} onYeniden={onYeniden} />
+        <AjanDurumuKarti ajan={ajan} durum={ajanDurumu} onYeniden={onYeniden} />
       ) : (
         <div className="perm x4a-err" role="alert">
           <div className="phead">

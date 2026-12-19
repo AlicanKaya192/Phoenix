@@ -37,6 +37,38 @@ function ajanBlogu(olaylar: Event[]): AjanBlogu {
   return blok;
 }
 
+describe("sohbetDurumu: whose blocks", () => {
+  it("gives the agent blocks to the agent the session started", () => {
+    const blok = ajanBlogu([
+      olay({
+        type: "session_started",
+        agent: "codex",
+        agent_session_id: "t-1",
+        model: "gpt-5-codex",
+        cli_version: "0.179.0",
+        cwd: "C:/kod",
+      }),
+      olay({ type: "user_message", text: "merhaba" }),
+      olay({ type: "assistant_text", text: "Selam." }),
+    ]);
+
+    expect(blok.ajan).toBe("codex");
+    expect(blok.alt).toBe("gpt-5-codex");
+  });
+
+  it("uses the agent it is told about until the session announces one", () => {
+    const blok = sohbetDurumu(
+      [
+        olay({ type: "user_message", text: "merhaba" }),
+        olay({ type: "assistant_text", text: "x" }),
+      ],
+      "codex",
+    ).ogeler.find((oge) => oge.tur === "ajan");
+
+    expect(blok?.tur === "ajan" && blok.ajan).toBe("codex");
+  });
+});
+
 describe("sohbetDurumu with the recorded cassette", () => {
   const durum = sohbetDurumu(kasetOlaylari);
 

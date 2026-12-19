@@ -11,6 +11,7 @@ export const de: SohbetMetinleri = {
   projeSecilmedi: "Kein Projekt gewählt",
   ekle: "Hinzufügen",
   secenekler: "Optionen",
+  ajan: "Agent",
   gonder: "Senden",
   baglamBaslik: (ayrinti) => `Kontext: ${ayrinti}`,
   bilinmiyor: "unbekannt",

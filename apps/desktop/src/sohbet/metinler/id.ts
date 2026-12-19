@@ -11,6 +11,7 @@ export const id: SohbetMetinleri = {
   projeSecilmedi: "Belum ada proyek dipilih",
   ekle: "Tambah",
   secenekler: "Opsi",
+  ajan: "Agen",
   gonder: "Kirim",
   baglamBaslik: (ayrinti) => `Konteks: ${ayrinti}`,
   bilinmiyor: "tidak diketahui",

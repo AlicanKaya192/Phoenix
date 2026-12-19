@@ -5,7 +5,11 @@ import type { Delivery } from "./Delivery";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type Request = { "method": "hello", "params": { protocol_version: number, } } | { "method": "start_session", "params": { cwd: string, prompt: string, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_permission", "params": { 
+export type Request = { "method": "hello", "params": { protocol_version: number, } } | { "method": "start_session", "params": { cwd: string, prompt: string, 
+/**
+ * Claude when the request names none.
+ */
+agent: AgentKind, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

@@ -11,6 +11,7 @@ export const ptBR: SohbetMetinleri = {
   projeSecilmedi: "Nenhum projeto selecionado",
   ekle: "Adicionar",
   secenekler: "Opções",
+  ajan: "Agente",
   gonder: "Enviar",
   baglamBaslik: (ayrinti) => `Contexto: ${ayrinti}`,
   bilinmiyor: "desconhecido",

@@ -1,7 +1,8 @@
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
-const KOMUT_ARACI = "Bash";
+/** Claude's shell tool and Codex's command item. */
+const KOMUT_ARACLARI = new Set(["Bash", "commandExecution"]);
 
 // The input field that best says what a call touches, in order of preference.
 const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "pattern", "url", "query"];
@@ -16,10 +17,26 @@ const SIMGE: Record<string, SimgeAdi> = {
   Glob: "search",
   WebFetch: "globe",
   WebSearch: "globe",
+  commandExecution: "term",
+  fileChange: "edit",
 };
 
 export function komutMu(arac: string): boolean {
-  return arac === KOMUT_ARACI;
+  return KOMUT_ARACLARI.has(arac);
+}
+
+/** The files a Codex file change touches, as its `changes` list names them. */
+function degisenDosyalar(degisiklikler: JsonValue): string[] {
+  if (!Array.isArray(degisiklikler)) {
+    return [];
+  }
+  return degisiklikler.flatMap((degisiklik) => {
+    const yol =
+      typeof degisiklik === "object" && degisiklik !== null && !Array.isArray(degisiklik)
+        ? degisiklik.path
+        : undefined;
+    return typeof yol === "string" && yol !== "" ? [yol] : [];
+  });
 }
 
 /** What a call works on: the command, the file or the pattern; the tool's name otherwise. */
@@ -33,7 +50,8 @@ export function aracHedefi(arac: string, girdi: JsonValue): string {
       return deger;
     }
   }
-  return arac;
+  const dosyalar = degisenDosyalar(girdi.changes ?? null);
+  return dosyalar.length > 0 ? dosyalar.join(", ") : arac;
 }
 
 export function aracSimgesi(arac: string): SimgeAdi {

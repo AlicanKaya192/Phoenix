@@ -365,6 +365,19 @@
   font-weight: 500;
 }
 
+/* The picker lies unseen over the chip, so the chip looks as designed and the click opens it. */
+.model.secici {
+  position: relative;
+}
+
+.model.secici select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .send {
   display: inline-grid;
   place-items: center;

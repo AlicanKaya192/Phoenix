@@ -11,6 +11,7 @@ export const ja: SohbetMetinleri = {
   projeSecilmedi: "プロジェクト未選択",
   ekle: "追加",
   secenekler: "オプション",
+  ajan: "エージェント",
   gonder: "送信",
   baglamBaslik: (ayrinti) => `コンテキスト: ${ayrinti}`,
   bilinmiyor: "不明",

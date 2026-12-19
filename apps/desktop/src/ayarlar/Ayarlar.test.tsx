@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
 import { IstekHatasi } from "../protokol/istemci";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { Request } from "../protokol/uretilen/Request";
@@ -94,12 +95,16 @@ beforeEach(() => {
   onKapat.mockClear();
 });
 
-function ac(ajanDurumu: AgentState | null = { status: "ready" }) {
+function claude(state: AgentState): AgentReport {
+  return { agent: "claude", state, version: null };
+}
+
+function ac(ajanRaporlari: AgentReport[] | null = [claude({ status: "ready" })]) {
   return render(
     <Ayarlar
       cekirdek={cekirdek}
       kabuk={kabuk}
-      ajanDurumu={ajanDurumu}
+      ajanRaporlari={ajanRaporlari}
       onYenidenTara={onYenidenTara}
       tema={tema}
       onTema={onTema}
@@ -268,7 +273,7 @@ describe("Ayarlar: general", () => {
 
 describe("Ayarlar: accounts and models", () => {
   it("shows whether Claude Code is installed and signed in", async () => {
-    ac({ status: "login_required" });
+    ac([claude({ status: "login_required" })]);
     await sayfayaGit("Hesaplar ve modeller");
 
     const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
@@ -277,11 +282,24 @@ describe("Ayarlar: accounts and models", () => {
   });
 
   it("shows the version the core found", async () => {
-    ac({ status: "version_unsupported", installed: "1.0.3", minimum: "2.0.0" });
+    ac([claude({ status: "version_unsupported", installed: "1.0.3", minimum: "2.0.0" })]);
     await sayfayaGit("Hesaplar ve modeller");
 
     expect(screen.getByText("1.0.3 · bulundu")).toBeTruthy();
     expect(screen.getByText("Desteklenmiyor")).toBeTruthy();
+  });
+
+  it("lists Codex CLI beside Claude Code with the version it reported", async () => {
+    ac([
+      claude({ status: "ready" }),
+      { agent: "codex", state: { status: "ready" }, version: "0.179.0" },
+    ]);
+    await sayfayaGit("Hesaplar ve modeller");
+
+    const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
+    const codex = within(grup.getByText("Codex CLI").closest(".acc") as HTMLElement);
+    expect(codex.getByText("0.179.0 · bulundu")).toBeTruthy();
+    expect(codex.getByText("Giriş yapıldı")).toBeTruthy();
   });
 
   it("asks the core again when the user rescans", async () => {
@@ -307,7 +325,7 @@ describe("Ayarlar: appearance and about", () => {
       <Ayarlar
         cekirdek={cekirdek}
         kabuk={kabuk}
-        ajanDurumu={null}
+        ajanRaporlari={null}
         onYenidenTara={onYenidenTara}
         tema={tema}
         onTema={onTema}

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { version } from "../../package.json";
 import type { Istemci } from "../protokol/istemci";
-import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
-import { claudeSatiri } from "../sohbet/IlkAcilis";
+import { ajanSatiri } from "../sohbet/IlkAcilis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
@@ -38,8 +38,8 @@ interface Hata {
 interface AyarlarProps {
   cekirdek: AyarlarCekirdegi;
   kabuk: AyarlarKabuk;
-  /** What the core last said about Claude Code; `null` while it has not answered. */
-  ajanDurumu: AgentState | null;
+  /** What the core last said about each agent; `null` while it has not answered. */
+  ajanRaporlari: AgentReport[] | null;
   onYenidenTara: () => void;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
@@ -54,7 +54,7 @@ interface AyarlarProps {
 export function Ayarlar({
   cekirdek,
   kabuk,
-  ajanDurumu,
+  ajanRaporlari,
   onYenidenTara,
   tema,
   onTema,
@@ -150,7 +150,7 @@ export function Ayarlar({
       case "hesaplar":
         return (
           <HesaplarSayfasi
-            ajanlar={ajanDurumu ? [claudeSatiri(ajanDurumu, s)] : null}
+            ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, s)) ?? null}
             onYenidenTara={onYenidenTara}
             tumu={false}
           />
