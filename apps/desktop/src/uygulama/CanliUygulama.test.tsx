@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IstekHatasi } from "../protokol/istemci";
@@ -122,6 +122,8 @@ let cekirdek: SahteCekirdek;
 
 beforeEach(() => {
   cekirdek = new SahteCekirdek();
+  // The theme choice is kept between starts; each test starts afresh.
+  localStorage.clear();
 });
 
 function ac(kabuk: Kabuk = sahteKabuk()) {
@@ -783,5 +785,19 @@ describe("CanliUygulama: settings", () => {
     await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
     await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
     expect(screen.getByRole("button", { name: "Açık" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("starts with the theme picked before the window was last closed", async () => {
+    ac();
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
+    await userEvent.click(screen.getByRole("button", { name: "Koyu" }));
+    cleanup();
+
+    ac();
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
+
+    expect(screen.getByRole("button", { name: "Koyu" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

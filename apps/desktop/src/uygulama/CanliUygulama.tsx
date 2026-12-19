@@ -24,7 +24,13 @@ import type { SirDegerleri } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
-import { applyTheme, DEFAULT_THEME_CHOICE, resolveTheme, type ThemeChoice } from "../tema/tema";
+import {
+  applyTheme,
+  resolveTheme,
+  savedThemeChoice,
+  saveThemeChoice,
+  type ThemeChoice,
+} from "../tema/tema";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
@@ -97,7 +103,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [gonderim, setGonderim] = useState<Delivery>("queue");
   const [ayarlarAcik, setAyarlarAcik] = useState(false);
   // The choice lasts while the window is open; nothing stores it yet.
-  const [tema, setTema] = useState<ThemeChoice>(DEFAULT_THEME_CHOICE);
+  const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -240,6 +246,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
 
   const temaSec = (secim: ThemeChoice) => {
     setTema(secim);
+    saveThemeChoice(secim);
     applyTheme(resolveTheme(secim, sistemKoyuMu()));
   };
 

@@ -7,6 +7,33 @@ export type ThemeChoice = Theme | "sistem";
 
 export const DEFAULT_THEME_CHOICE: ThemeChoice = "phoenix";
 
+const STORAGE_KEY = "phoenix.tema";
+const CHOICES: readonly string[] = [...THEMES, "sistem"];
+
+function isThemeChoice(value: string | null): value is ThemeChoice {
+  return value !== null && CHOICES.includes(value);
+}
+
+/** The choice the user saved last; the default when there is none. */
+export function savedThemeChoice(storage: Storage = localStorage): ThemeChoice {
+  try {
+    const saved = storage.getItem(STORAGE_KEY);
+    return isThemeChoice(saved) ? saved : DEFAULT_THEME_CHOICE;
+  } catch {
+    // Storage can be turned off; the default theme still works.
+    return DEFAULT_THEME_CHOICE;
+  }
+}
+
+/** Keeps the choice for the next start; losing it only costs the choice. */
+export function saveThemeChoice(choice: ThemeChoice, storage: Storage = localStorage): void {
+  try {
+    storage.setItem(STORAGE_KEY, choice);
+  } catch {
+    // Without storage the choice lasts until the window closes.
+  }
+}
+
 /** The theme a choice stands for, given what the operating system prefers. */
 export function resolveTheme(choice: ThemeChoice, systemPrefersDark: boolean): Theme {
   if (choice !== "sistem") {

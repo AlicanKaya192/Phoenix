@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./tema/temel.css";
 import { DilBaglami, dilSec, KAYNAK_DIL } from "./dil/dil";
 import { Istemci } from "./protokol/istemci";
-import { applyTheme, DEFAULT_THEME_CHOICE, resolveTheme } from "./tema/tema";
+import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
 import { tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
 import type { Kabuk } from "./uygulama/kabuk";
@@ -26,7 +26,7 @@ async function canliUygulamayiAc(): Promise<void> {
   }
   const kabuk = await yukle();
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  applyTheme(resolveTheme(DEFAULT_THEME_CHOICE, systemPrefersDark));
+  applyTheme(resolveTheme(savedThemeChoice(), systemPrefersDark));
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
   kok.render(
     <StrictMode>
