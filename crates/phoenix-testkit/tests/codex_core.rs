@@ -3,7 +3,9 @@
 //! reaches Codex.
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, Recorder};
-use phoenix_protocol::{AgentKind, Decision, DecisionSource, EndReason, Event, EventKind};
+use phoenix_protocol::{
+    AgentKind, Decision, DecisionSource, EndReason, Event, EventKind, FileMode,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{cassette_path, codex_received, fresh_dir, install_fake_codex};
 use serde_json::Value;
@@ -167,6 +169,13 @@ async fn every_file_change_and_command_is_asked_and_the_users_yes_reaches_codex(
         "codex-core-kabul",
         "codex-0.179.0/t1-untrusted-workspace-write.jsonl",
     );
+    // The cassette's file path was recorded on Windows; elsewhere it reads as
+    // a path inside the project, which the default mode lets through unasked.
+    let mut config = rig.core.permission_config();
+    config.file_mode = FileMode::AskAlways;
+    rig.core
+        .save_permission_config(config)
+        .expect("settings are saved");
 
     let events = rig.turn(Decision::AllowOnce).await;
 
