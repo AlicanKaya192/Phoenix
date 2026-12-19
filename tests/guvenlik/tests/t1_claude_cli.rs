@@ -13,7 +13,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, PermissionSettings, Recorder};
 use phoenix_permission::{CommandRule, FileMode, RuleDecision, ShellMode};
-use phoenix_protocol::{Decision, DecisionSource, Event, EventKind};
+use phoenix_protocol::{Decision, DecisionSource, Delivery, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Server};
 use std::collections::HashSet;
@@ -477,4 +477,74 @@ async fn command_with_a_secret_that_runs_for_minutes_still_returns() {
         .expect("the tool call finished");
     assert!(!is_error, "{output}");
     assert!(output.contains("bitti"), "{output}");
+}
+
+/// What the CLI does with a message handed to it while it works. Phoenix
+/// counts on the running turn ending once: a message taken as a second
+/// turn would leave the session marked idle while the agent still works.
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn message_handed_over_during_a_turn_is_acted_on() {
+    let mut rig = rig("araya-sok", ask_nothing()).await;
+    let session = rig
+        .core
+        .start_session(
+            rig.work_dir.clone(),
+            "Run the shell command `sleep 20` with the Bash tool, then reply with the single \
+            word BIR. Do nothing else."
+                .to_owned(),
+        )
+        .await
+        .expect("the claude CLI is installed, signed in and supported");
+
+    let mut seen = Vec::new();
+    let mut handed_over = false;
+    // The session is over once nothing has happened for a while after a
+    // finished turn.
+    loop {
+        let quiet = if seen
+            .iter()
+            .any(|event| matches!(event, EventKind::TurnFinished { .. }))
+        {
+            Duration::from_secs(45)
+        } else {
+            TURN_TIMEOUT
+        };
+        let Ok(event) = tokio::time::timeout(quiet, rig.events.recv()).await else {
+            break;
+        };
+        let event = event.expect("event stream is open").kind;
+        if !handed_over && matches!(&event, EventKind::ToolStarted { tool, .. } if tool == "Bash") {
+            handed_over = true;
+            rig.core
+                .send_message(
+                    &session,
+                    "Also reply with the single word IKI at the very end.".to_owned(),
+                    Delivery::Interject,
+                )
+                .await
+                .expect("the message is handed over");
+        }
+        seen.push(event);
+    }
+    let _ = rig.core.stop_session(&session).await;
+
+    let turns = seen
+        .iter()
+        .filter(|event| matches!(event, EventKind::TurnFinished { .. }))
+        .count();
+    let replies: Vec<&str> = seen
+        .iter()
+        .filter_map(|event| match event {
+            EventKind::AssistantText { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(handed_over, "the agent never ran the command: {seen:?}");
+    // The CLI takes the message into the running turn (claude 2.1.332).
+    assert_eq!(turns, 1, "{replies:?}");
+    assert!(
+        replies.iter().any(|reply| reply.contains("IKI")),
+        "the handed-over message was not acted on: {replies:?}"
+    );
 }
