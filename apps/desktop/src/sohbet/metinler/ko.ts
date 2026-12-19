@@ -56,6 +56,13 @@ export const ko: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · 시험한 버전 ${denenen}`,
   tanitim:
     "컴퓨터에 있는 코딩 에이전트를 하나의 창에서 실행합니다. 모든 명령은 사용자의 승인을 거칩니다.",
+  ajanBulundu: "찾음",
+  surumBulundu: (surum) => `${surum} · 찾음`,
+  kuruluDegil: "설치되지 않음",
+  girisYapildi: "로그인됨",
+  girisGerekiyor: "로그인 필요",
+  bulunamadi: "찾을 수 없음",
+  desteklenmiyor: "지원되지 않음",
   bagliAjanlar: "연결된 에이전트",
   yenidenTara: "다시 검색",
   girisNotu:

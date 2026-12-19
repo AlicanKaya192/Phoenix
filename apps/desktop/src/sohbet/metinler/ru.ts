@@ -70,6 +70,13 @@ export const ru: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · проверена ${denenen}`,
   tanitim:
     "Запускает агентов-программистов вашего компьютера в одном окне; каждая команда проходит через ваше одобрение.",
+  ajanBulundu: "найден",
+  surumBulundu: (surum) => `${surum} · найден`,
+  kuruluDegil: "не установлен",
+  girisYapildi: "Вход выполнен",
+  girisGerekiyor: "Нужен вход",
+  bulunamadi: "Не найден",
+  desteklenmiyor: "Не поддерживается",
   bagliAjanlar: "Подключённые агенты",
   yenidenTara: "Проверить снова",
   girisNotu:

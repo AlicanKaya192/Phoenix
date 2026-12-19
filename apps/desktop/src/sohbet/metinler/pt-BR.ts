@@ -56,6 +56,13 @@ export const ptBR: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · testada ${denenen}`,
   tanitim:
     "Executa os agentes de programação do seu computador em uma só janela; todo comando passa pela sua aprovação.",
+  ajanBulundu: "encontrado",
+  surumBulundu: (surum) => `${surum} · encontrado`,
+  kuruluDegil: "não instalado",
+  girisYapildi: "Conectado",
+  girisGerekiyor: "Login necessário",
+  bulunamadi: "Não encontrado",
+  desteklenmiyor: "Não suportado",
   bagliAjanlar: "Agentes conectados",
   yenidenTara: "Verificar de novo",
   girisNotu: "O Phoenix não vê nem guarda seu login; você entra na própria tela de cada CLI.",

@@ -63,6 +63,13 @@ export const tr = {
   denenen: (kurulu: string, denenen: string) => `${kurulu} · denenen ${denenen}`,
   tanitim:
     "Bilgisayarındaki kodlama ajanlarını tek pencerede çalıştırır; her komut senin onayından geçer.",
+  ajanBulundu: "bulundu",
+  surumBulundu: (surum: string) => `${surum} · bulundu`,
+  kuruluDegil: "kurulu değil",
+  girisYapildi: "Giriş yapıldı",
+  girisGerekiyor: "Giriş gerekiyor",
+  bulunamadi: "Bulunamadı",
+  desteklenmiyor: "Desteklenmiyor",
   bagliAjanlar: "Bağlı ajanlar",
   yenidenTara: "Yeniden tara",
   girisNotu: "Phoenix giriş bilgini görmez ve saklamaz; giriş her CLI'ın kendi ekranında yapılır.",

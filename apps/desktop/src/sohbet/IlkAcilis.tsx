@@ -1,8 +1,11 @@
 import { Avatar } from "../ortak/Avatar";
+import { AJAN_ADLARI, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
+import type { AgentState } from "../protokol/uretilen/AgentState";
 import { useSohbetMetinleri } from "./metinler";
+import type { SohbetMetinleri } from "./metinler/tr";
 
 /** One row of the design's agent list. */
 export interface AjanSatiri {
@@ -16,16 +19,50 @@ export interface AjanSatiri {
   terminalDugmesi: string | null;
 }
 
-interface IlkAcilisProps {
-  /**
-   * The detected agents. The core has no request that reports them before a
-   * session starts, so only the design's sample data fills this list.
-   */
-  ajanlar: AjanSatiri[] | null;
-  onKlasorSec: () => void;
+/**
+ * Claude's row from what the core reports. No terminal button: the shell
+ * cannot open a terminal yet, and a button that does nothing is not drawn.
+ */
+export function claudeSatiri(durum: AgentState, m: SohbetMetinleri): AjanSatiri {
+  const ortak = {
+    harf: AVATAR_HARFI.claude,
+    renk: AVATAR_RENGI.claude,
+    ad: AJAN_ADLARI.claude.urun,
+    terminalDugmesi: null,
+  };
+  switch (durum.status) {
+    case "ready":
+      return { ...ortak, surum: m.ajanBulundu, durum: "ok", durumMetni: m.girisYapildi };
+    case "version_untested":
+      return {
+        ...ortak,
+        surum: m.surumBulundu(durum.installed),
+        durum: "ok",
+        durumMetni: m.girisYapildi,
+      };
+    case "login_required":
+      return { ...ortak, surum: m.ajanBulundu, durum: "wait", durumMetni: m.girisGerekiyor };
+    case "version_unsupported":
+      return {
+        ...ortak,
+        surum: m.surumBulundu(durum.installed),
+        durum: "wait",
+        durumMetni: m.desteklenmiyor,
+      };
+    case "cli_missing":
+      return { ...ortak, surum: m.kuruluDegil, durum: "idle", durumMetni: m.bulunamadi };
+  }
 }
 
-export function IlkAcilis({ ajanlar, onKlasorSec }: IlkAcilisProps) {
+interface IlkAcilisProps {
+  /** The detected agents; `null` while the core has not answered. */
+  ajanlar: AjanSatiri[] | null;
+  onKlasorSec: () => void;
+  /** Asks the core again which agents are installed and signed in. */
+  onYenidenTara?: () => void;
+}
+
+export function IlkAcilis({ ajanlar, onKlasorSec, onYenidenTara }: IlkAcilisProps) {
   const m = useSohbetMetinleri();
   return (
     <>
@@ -34,11 +71,11 @@ export function IlkAcilis({ ajanlar, onKlasorSec }: IlkAcilisProps) {
         <p>{m.tanitim}</p>
       </div>
       {ajanlar && (
-        <section className="sgrp">
+        <section className="sgrp" aria-label={m.bagliAjanlar}>
           <h3>
             {m.bagliAjanlar}
             <span className="sp" />
-            <button type="button" className="lnk">
+            <button type="button" className="lnk" onClick={onYenidenTara}>
               {m.yenidenTara}
             </button>
           </h3>

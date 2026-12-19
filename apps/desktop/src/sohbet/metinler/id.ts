@@ -56,6 +56,13 @@ export const id: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · diuji ${denenen}`,
   tanitim:
     "Menjalankan agen pemrograman di komputermu dalam satu jendela; setiap perintah melewati persetujuanmu.",
+  ajanBulundu: "ditemukan",
+  surumBulundu: (surum) => `${surum} · ditemukan`,
+  kuruluDegil: "tidak terpasang",
+  girisYapildi: "Sudah masuk",
+  girisGerekiyor: "Perlu masuk",
+  bulunamadi: "Tidak ditemukan",
+  desteklenmiyor: "Tidak didukung",
   bagliAjanlar: "Agen terhubung",
   yenidenTara: "Pindai lagi",
   girisNotu:

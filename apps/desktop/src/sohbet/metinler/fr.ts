@@ -56,6 +56,13 @@ export const fr: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · testée ${denenen}`,
   tanitim:
     "Fait tourner les agents de code de votre ordinateur dans une seule fenêtre ; chaque commande passe par votre accord.",
+  ajanBulundu: "trouvé",
+  surumBulundu: (surum) => `${surum} · trouvé`,
+  kuruluDegil: "non installé",
+  girisYapildi: "Connecté",
+  girisGerekiyor: "Connexion requise",
+  bulunamadi: "Introuvable",
+  desteklenmiyor: "Non pris en charge",
   bagliAjanlar: "Agents connectés",
   yenidenTara: "Analyser à nouveau",
   girisNotu:

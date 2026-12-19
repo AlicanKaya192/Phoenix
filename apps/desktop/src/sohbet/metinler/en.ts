@@ -56,6 +56,13 @@ export const en: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · tested ${denenen}`,
   tanitim:
     "Runs the coding agents on your computer in one window; every command goes through your approval.",
+  ajanBulundu: "found",
+  surumBulundu: (surum) => `${surum} · found`,
+  kuruluDegil: "not installed",
+  girisYapildi: "Signed in",
+  girisGerekiyor: "Sign-in needed",
+  bulunamadi: "Not found",
+  desteklenmiyor: "Not supported",
   bagliAjanlar: "Connected agents",
   yenidenTara: "Scan again",
   girisNotu: "Phoenix never sees or stores your sign-in; you sign in on each CLI’s own screen.",

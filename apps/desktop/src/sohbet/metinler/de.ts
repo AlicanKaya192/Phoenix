@@ -56,6 +56,13 @@ export const de: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · getestet ${denenen}`,
   tanitim:
     "Führt die Coding-Agenten auf deinem Computer in einem Fenster aus; jeder Befehl braucht deine Freigabe.",
+  ajanBulundu: "gefunden",
+  surumBulundu: (surum) => `${surum} · gefunden`,
+  kuruluDegil: "nicht installiert",
+  girisYapildi: "Angemeldet",
+  girisGerekiyor: "Anmeldung nötig",
+  bulunamadi: "Nicht gefunden",
+  desteklenmiyor: "Nicht unterstützt",
   bagliAjanlar: "Verbundene Agenten",
   yenidenTara: "Erneut suchen",
   girisNotu:

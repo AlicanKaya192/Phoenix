@@ -4,13 +4,14 @@ import { type Izin, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
+import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { Akis } from "../sohbet/Akis";
-import { IlkAcilis } from "../sohbet/IlkAcilis";
+import { claudeSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kim } from "../sohbet/Kim";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
@@ -54,6 +55,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [kendiOturumlari, setKendiOturumlari] = useState<ReadonlySet<string>>(new Set());
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
+  const [ajanDurumu, setAjanDurumu] = useState<AgentState | null>(null);
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -62,13 +64,21 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     }
   }, [cekirdek]);
 
+  const ajanlariTara = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "agent_status" });
+    if (cevap.type === "agent_status") {
+      setAjanDurumu(cevap.state);
+    }
+  }, [cekirdek]);
+
   useEffect(() => {
     const birak = cekirdek.olaylariDinle((olay) => setOlaylar((onceki) => olayEkle(onceki, olay)));
-    cekirdek.baslat().then(listeyiYenile, (hata: unknown) => {
+    const hazirla = () => Promise.all([listeyiYenile(), ajanlariTara()]);
+    cekirdek.baslat().then(hazirla, (hata: unknown) => {
       console.error("phoenix: could not connect to the core", hata);
     });
     return birak;
-  }, [cekirdek, listeyiYenile]);
+  }, [cekirdek, listeyiYenile, ajanlariTara]);
 
   const durum = secili ? sohbetDurumu(olaylar.get(secili) ?? []) : null;
   const oturum = oturumlar.find((aday) => aday.session_id === secili);
@@ -187,7 +197,11 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
           ) : baslatmaHatasi ? (
             <BaslatmaHatasi hata={baslatmaHatasi} onYeniden={() => void oturumBaslat(metin)} />
           ) : (
-            <IlkAcilis ajanlar={null} onKlasorSec={() => void klasorSec()} />
+            <IlkAcilis
+              ajanlar={ajanDurumu ? [claudeSatiri(ajanDurumu, m)] : null}
+              onKlasorSec={() => void klasorSec()}
+              onYenidenTara={() => void ajanlariTara()}
+            />
           )}
         </SohbetEkrani>
       </Cerceve>

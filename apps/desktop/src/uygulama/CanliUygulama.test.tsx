@@ -19,6 +19,7 @@ class SahteCekirdek implements Cekirdek {
   oturumlar: SessionSummary[] = [];
   kayitlar: Record<string, Event[]> = {};
   baslatmaHatasi: AgentState | null = null;
+  ajanDurumu: AgentState = { status: "ready" };
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = vi.fn(async () => {});
@@ -28,6 +29,8 @@ class SahteCekirdek implements Cekirdek {
     switch (istek.method) {
       case "list_sessions":
         return { type: "sessions", sessions: this.oturumlar };
+      case "agent_status":
+        return { type: "agent_status", agent: "claude", state: this.ajanDurumu };
       case "start_session":
         if (this.baslatmaHatasi) {
           throw new IstekHatasi({
@@ -115,6 +118,67 @@ async function yazVeGonder(metin: string): Promise<void> {
   await userEvent.type(yazmaKutusu(), metin);
   await userEvent.keyboard("{Control>}{Enter}{/Control}");
 }
+
+describe("CanliUygulama: connected agents on the first screen", () => {
+  const satir = async () => {
+    const liste = within(await screen.findByRole("region", { name: "Bağlı ajanlar" }));
+    return liste.getByText("Claude Code").closest(".acc") as HTMLElement;
+  };
+
+  it("shows Claude Code as signed in when the core reports it ready", async () => {
+    ac();
+
+    const claude = within(await satir());
+
+    expect(claude.getByText("Giriş yapıldı")).toBeTruthy();
+    expect(claude.getByText("bulundu")).toBeTruthy();
+    expect(cekirdek.gonderilen("agent_status")).toHaveLength(1);
+  });
+
+  it("shows a sign-in as needed, with no terminal button the shell cannot open", async () => {
+    cekirdek.ajanDurumu = { status: "login_required" };
+    ac();
+
+    const claude = within(await satir());
+
+    expect(claude.getByText("Giriş gerekiyor")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Giriş için terminali aç" })).toBeNull();
+  });
+
+  it("shows a missing CLI as not installed", async () => {
+    cekirdek.ajanDurumu = { status: "cli_missing" };
+    ac();
+
+    const claude = within(await satir());
+
+    expect(claude.getByText("Bulunamadı")).toBeTruthy();
+    expect(claude.getByText("kurulu değil")).toBeTruthy();
+  });
+
+  it("shows the installed version when it is not supported", async () => {
+    cekirdek.ajanDurumu = { status: "version_unsupported", installed: "2.0.9", minimum: "2.1.332" };
+    ac();
+
+    const claude = within(await satir());
+
+    expect(claude.getByText("Desteklenmiyor")).toBeTruthy();
+    expect(claude.getByText("2.0.9 · bulundu")).toBeTruthy();
+  });
+
+  it("asks the core again when the user scans again", async () => {
+    cekirdek.ajanDurumu = { status: "login_required" };
+    ac();
+    await satir();
+
+    cekirdek.ajanDurumu = { status: "ready" };
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden tara" }));
+
+    await waitFor(async () =>
+      expect(within(await satir()).getByText("Giriş yapıldı")).toBeTruthy(),
+    );
+    expect(cekirdek.gonderilen("agent_status")).toHaveLength(2);
+  });
+});
 
 describe("CanliUygulama", () => {
   it("connects and fills the sidebar from the session list, by date", async () => {

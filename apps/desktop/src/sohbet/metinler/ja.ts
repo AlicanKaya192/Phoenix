@@ -56,6 +56,13 @@ export const ja: SohbetMetinleri = {
   denenen: (kurulu, denenen) => `${kurulu} · 検証済み ${denenen}`,
   tanitim:
     "コンピューター上のコーディングエージェントを 1 つのウィンドウで動かします。すべてのコマンドはあなたの承認を経ます。",
+  ajanBulundu: "検出済み",
+  surumBulundu: (surum) => `${surum} · 検出済み`,
+  kuruluDegil: "未インストール",
+  girisYapildi: "ログイン済み",
+  girisGerekiyor: "ログインが必要",
+  bulunamadi: "見つかりません",
+  desteklenmiyor: "非対応",
   bagliAjanlar: "接続済みのエージェント",
   yenidenTara: "再スキャン",
   girisNotu:
