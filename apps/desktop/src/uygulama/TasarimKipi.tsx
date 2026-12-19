@@ -7,6 +7,7 @@ import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
+import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu } from "./KenarCubugu";
 import * as veri from "./tasarimVerisi";
 
@@ -100,6 +101,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             />
           </SohbetEkrani>
         </Cerceve>
+      );
+    case "ice-aktarma":
+      return (
+        <>
+          <TasarimKipi ekran="sohbet" />
+          <IceAktarma
+            girdiler={veri.ICE_AKTARMA}
+            simdi={veri.ICE_AKTARMA_SIMDI}
+            baslangicSecimi={veri.ICE_AKTARMA_SECILI}
+            onEkle={hicbirSey}
+            onKapat={hicbirSey}
+          />
+        </>
       );
     case "ajan-durumlari":
       return (

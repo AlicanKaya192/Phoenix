@@ -27,4 +27,24 @@ export const ru: UygulamaMetinleri = {
   telefon: "Телефон",
   telefonBagli: "Телефон подключён",
   ayarlar: "Настройки",
+  iceAktarBaslik: (urun) => `Сеансы ${urun}`,
+  aramaYerTutucu: "Поиск по названию и папке",
+  oturumSayisi: (sayi) => {
+    const onlar = sayi % 100;
+    const birler = sayi % 10;
+    if (birler === 1 && onlar !== 11) {
+      return `${sayi} сеанс`;
+    }
+    return birler >= 2 && birler <= 4 && (onlar < 12 || onlar > 14)
+      ? `${sayi} сеанса`
+      : `${sayi} сеансов`;
+  },
+  listede: "в списке",
+  iceAktarYardim: "Сеансы не копируются: они остаются на месте, только для чтения.",
+  seciliSayisi: (sayi) => `Выбрано: ${sayi}`,
+  vazgec: "Отмена",
+  listeyeEkle: "Добавить в список",
+  kapat: "Закрыть",
+  bugunSaat: (saat) => `Сегодня ${saat}`,
+  dunSaat: (saat) => `Вчера ${saat}`,
 };

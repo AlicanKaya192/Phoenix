@@ -42,9 +42,11 @@ describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
     expect(adsizlar).toEqual([]);
   });
 
-  it("reaches every button and the message box with the Tab key", async () => {
+  it("reaches every button, field and the message box with the Tab key", async () => {
     const { container } = render(<TasarimKipi ekran={ekran} />);
-    const hedefler = [...container.querySelectorAll("button:enabled, textarea:enabled")];
+    const hedefler = [
+      ...container.querySelectorAll("button:enabled, textarea:enabled, input:enabled"),
+    ];
 
     const ulasilan = new Set<Element>();
     for (let adim = 0; adim < hedefler.length + 1; adim += 1) {

@@ -18,6 +18,7 @@
 }
 
 [data-tema="phoenix"] {
+  --perde: rgba(0, 0, 0, 0.5);
   --bg: #120a07;
   --side: #0c0604;
   --surface: #1b110d;
@@ -50,6 +51,7 @@
 }
 
 [data-tema="koyu"] {
+  --perde: rgba(0, 0, 0, 0.5);
   --bg: #17181b;
   --side: #111214;
   --surface: #1e2024;
@@ -74,6 +76,7 @@
 }
 
 [data-tema="acik"] {
+  --perde: rgba(0, 0, 0, 0.28);
   --bg: #fbfaf8;
   --side: #f3f1ec;
   --surface: #ffffff;

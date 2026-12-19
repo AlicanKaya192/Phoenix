@@ -9,6 +9,7 @@ export const tr = {
   mesaj: "Mesaj",
   yerTutucu: "Phoenix'e yaz; bir ajana seslenmek için @ kullan",
   ipucu: (proje: string) => `${proje} · izin: her seferinde sor · Ctrl Enter gönderir`,
+  ipucuSaltOkunur: (proje: string) => `${proje} · salt okunur`,
   projeSecilmedi: "Proje seçilmedi",
   ekle: "Ekle",
   secenekler: "Seçenekler",

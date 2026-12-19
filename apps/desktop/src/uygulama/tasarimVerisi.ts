@@ -1,10 +1,11 @@
 /*
  * The design's sample data (ekranlar.py `chat`, `sidebar`; v4a.py `first_run`,
- * `agent_states`), shown only in the design-data mode so the screens can be
+ * `agent_states`, `import_sessions`), shown only in the design-data mode so the screens can be
  * compared with the design. It is sample content, not interface text, so it
  * stays in Turkish whatever the interface language is.
  */
 import type { AjanBlogu, Baglam, Oge } from "../durum/sohbet";
+import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
 import type { Proje, SatirGrubu } from "./KenarCubugu";
 
@@ -233,3 +234,60 @@ export const AJAN_DURUMLARI: AjanBlogu[] = [
     ],
   },
 ];
+
+/** The import dialog's sample: the design's day and its six sessions, two chosen. */
+export const ICE_AKTARMA_SIMDI = new Date(2026, 11, 18, 12, 0);
+const iceAktarmaGirdisi = (
+  kimlik: string,
+  title: string,
+  cwd: string,
+  an: Date,
+  in_list = false,
+): AgentHistoryEntry => ({
+  agent: "claude",
+  agent_session_id: kimlik,
+  title,
+  cwd,
+  last_active_ms: an.getTime(),
+  in_list,
+});
+export const ICE_AKTARMA: AgentHistoryEntry[] = [
+  iceAktarmaGirdisi(
+    "arama",
+    "Ders listesinde arama kutusu",
+    "~/code/odyssey",
+    new Date(2026, 11, 18, 11, 20),
+  ),
+  iceAktarmaGirdisi(
+    "sql",
+    "SQL dersleri için örnek veri",
+    "~/code/odyssey",
+    new Date(2026, 11, 17, 18, 5),
+  ),
+  iceAktarmaGirdisi(
+    "kopya",
+    "Kopya kâğıdım paneli",
+    "~/code/odyssey",
+    new Date(2026, 11, 15, 10),
+    true,
+  ),
+  iceAktarmaGirdisi(
+    "giris",
+    "Giriş ekranı erişilebilirlik denetimi",
+    "~/code/odyssey-web",
+    new Date(2026, 11, 14, 10),
+  ),
+  iceAktarmaGirdisi(
+    "readme",
+    "README kurulum bölümü",
+    "~/code/odyssey/docs",
+    new Date(2026, 11, 11, 10),
+  ),
+  iceAktarmaGirdisi(
+    "mac",
+    "Mac derlemesi imza hatası",
+    "~/code/odyssey",
+    new Date(2026, 11, 2, 10),
+  ),
+];
+export const ICE_AKTARMA_SECILI = ["arama", "sql"];

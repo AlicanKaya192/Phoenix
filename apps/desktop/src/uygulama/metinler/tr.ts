@@ -25,6 +25,17 @@ export const tr = {
   telefon: "Telefon",
   telefonBagli: "Telefon bağlı",
   ayarlar: "Ayarlar",
+  iceAktarBaslik: (urun: string) => `${urun} oturumlarını listele`,
+  aramaYerTutucu: "Başlık ya da klasörde ara",
+  oturumSayisi: (sayi: number) => `${sayi} oturum`,
+  listede: "listede",
+  iceAktarYardim: "Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.",
+  seciliSayisi: (sayi: number) => `${sayi} seçili`,
+  vazgec: "Vazgeç",
+  listeyeEkle: "Listeye ekle",
+  kapat: "Kapat",
+  bugunSaat: (saat: string) => `Bugün ${saat}`,
+  dunSaat: (saat: string) => `Dün ${saat}`,
 };
 
 export type UygulamaMetinleri = typeof tr;

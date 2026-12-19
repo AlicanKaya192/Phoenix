@@ -1,0 +1,146 @@
+/* The dialog that lists the agent CLI's own sessions, as the design draws it. */
+.x4a-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: var(--perde);
+}
+
+.x4a-modal {
+  width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.x4a-mhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.x4a-mhead h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.ssearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.ssearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+
+.ssearch input::placeholder {
+  color: var(--faint);
+}
+
+.x4a-list {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.x4a-irow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The real checkbox is read by assistive tools and drawn by .x4a-cb. */
+.x4a-cb-girdi {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.x4a-irow:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.x4a-irow:first-child {
+  border-top: 0;
+}
+
+.x4a-irow.on {
+  background: var(--accent-soft);
+}
+
+.x4a-irow.off {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.x4a-irow .faint {
+  font-size: 12.5px;
+  min-width: 80px;
+  text-align: right;
+}
+
+.x4a-cb {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+  color: var(--accent-fg);
+}
+
+.x4a-cb.on {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.x4a-mfoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.x4a-help {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

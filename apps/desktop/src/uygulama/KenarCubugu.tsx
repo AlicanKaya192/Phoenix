@@ -40,6 +40,8 @@ interface KenarCubuguProps {
   onProjeSec?: () => void;
   onOturumSec?: (kimlik: string) => void;
   onYeniOturum?: () => void;
+  /** The menu; for now it opens the list of the agent CLI's own sessions. */
+  onMenu?: () => void;
 }
 
 /**
@@ -56,6 +58,7 @@ export function KenarCubugu({
   onProjeSec,
   onOturumSec,
   onYeniOturum,
+  onMenu,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   return (
@@ -64,7 +67,7 @@ export function KenarCubugu({
         <Logo size={26} />
         <span className="word">{MARKA}</span>
         <span className="sp" />
-        <SimgeDugmesi simge="dots" etiket={m.menu} />
+        <SimgeDugmesi simge="dots" etiket={m.menu} onClick={onMenu} />
       </div>
       <button type="button" className="newbtn" onClick={onYeniOturum}>
         <Simge ad="plus" kalinlik={2} />

@@ -4,9 +4,11 @@ import { type Izin, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
+import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
+import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
@@ -18,6 +20,7 @@ import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
 import { Cerceve } from "./Cerceve";
+import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
 import type { Kabuk } from "./kabuk";
 
@@ -26,6 +29,29 @@ export type Cekirdek = Pick<Istemci, "baslat" | "istek" | "olaylariDinle" | "ola
 
 /** Only Claude can be started today. */
 const AJAN = "claude";
+
+/** Sidebar ids of the CLI's own sessions, kept apart from Phoenix's session ids. */
+const CLI_ONEKI = "cli:";
+
+function cliOturumuMu(kimlik: string | null): kimlik is string {
+  return kimlik?.startsWith(CLI_ONEKI) ?? false;
+}
+
+/** A CLI session as the sidebar lists Phoenix's own: by title, folder and last activity. */
+function ozet(girdi: AgentHistoryEntry): SessionSummary {
+  return {
+    session_id: CLI_ONEKI + girdi.agent_session_id,
+    title: girdi.title,
+    cwd: girdi.cwd,
+    started_at_ms: girdi.last_active_ms,
+    last_event_at_ms: girdi.last_active_ms,
+  };
+}
+
+/** A transcript read from the CLI, numbered the way the chat view reads events. */
+function dokumOlaylari(kimlik: string, dokum: readonly EventKind[]): Event[] {
+  return dokum.map((tur, sira) => ({ seq: sira + 1, session_id: kimlik, at_ms: 0, ...tur }));
+}
 
 interface CanliUygulamaProps {
   cekirdek: Cekirdek;
@@ -49,11 +75,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const m = useSohbetMetinleri();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
-  const [olaylar, setOlaylar] = useState(new Map<string, Event[]>());
+  const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
   const [secili, setSecili] = useState<string | null>(null);
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
   const [ajanDurumu, setAjanDurumu] = useState<AgentState | null>(null);
+  const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
+  const [dokumler, setDokumler] = useState(new Map<string, EventKind[]>());
+  const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -69,17 +98,33 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     }
   }, [cekirdek]);
 
+  const gecmisiYenile = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "list_agent_history" });
+    if (cevap.type === "agent_history") {
+      setGecmis(cevap.entries);
+    }
+  }, [cekirdek]);
+
   useEffect(() => {
-    const birak = cekirdek.olaylariDinle((olay) => setOlaylar((onceki) => olayEkle(onceki, olay)));
-    const hazirla = () => Promise.all([listeyiYenile(), ajanlariTara()]);
+    const birak = cekirdek.olaylariDinle((olay) =>
+      setCanliOlaylar((onceki) => olayEkle(onceki, olay)),
+    );
+    const hazirla = () => Promise.all([listeyiYenile(), ajanlariTara(), gecmisiYenile()]);
     cekirdek.baslat().then(hazirla, (hata: unknown) => {
       console.error("phoenix: could not connect to the core", hata);
     });
     return birak;
-  }, [cekirdek, listeyiYenile, ajanlariTara]);
+  }, [cekirdek, listeyiYenile, ajanlariTara, gecmisiYenile]);
 
-  const durum = secili ? sohbetDurumu(olaylar.get(secili) ?? []) : null;
-  const oturum = oturumlar.find((aday) => aday.session_id === secili);
+  // The CLI's own sessions are shown where the CLI keeps them, and only read.
+  const yazilabilir = !cliOturumuMu(secili);
+  const listedekiler = gecmis.filter((girdi) => girdi.in_list).map(ozet);
+  const tumOturumlar = [...oturumlar, ...listedekiler];
+  const seciliOlaylar = cliOturumuMu(secili)
+    ? dokumOlaylari(secili, dokumler.get(secili) ?? [])
+    : (canliOlaylar.get(secili ?? "") ?? []);
+  const durum = secili ? sohbetDurumu(seciliOlaylar) : null;
+  const oturum = tumOturumlar.find((aday) => aday.session_id === secili);
 
   const oturumBaslat = async (istem: string) => {
     if (!proje) {
@@ -132,13 +177,36 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     }
   };
 
+  const cliOturumunuOku = async (kimlik: string) => {
+    const cevap = await cekirdek.istek({
+      method: "read_agent_history",
+      params: { agent: AJAN, agent_session_id: kimlik.slice(CLI_ONEKI.length) },
+    });
+    if (cevap.type === "agent_transcript") {
+      setDokumler((onceki) => new Map(onceki).set(kimlik, cevap.events));
+    }
+  };
+
   const oturumSec = (kimlik: string) => {
     setSecili(kimlik);
     setBaslatmaHatasi(null);
-    void cekirdek.olaylariTamamla(kimlik);
+    if (cliOturumuMu(kimlik)) {
+      void cliOturumunuOku(kimlik);
+    } else {
+      void cekirdek.olaylariTamamla(kimlik);
+    }
   };
 
-  const gruplar: SatirGrubu[] = oturumGruplari(oturumlar, simdi()).map((grup) => ({
+  const listeyeEkle = async (kimlikler: string[]) => {
+    await cekirdek.istek({
+      method: "add_agent_sessions",
+      params: { agent: AJAN, agent_session_ids: kimlikler },
+    });
+    await gecmisiYenile();
+    setIceAktarmaAcik(false);
+  };
+
+  const gruplar: SatirGrubu[] = oturumGruplari(tumOturumlar, simdi()).map((grup) => ({
     grup: grup.grup,
     satirlar: grup.oturumlar.map((aday) => ({
       kimlik: aday.session_id,
@@ -166,6 +234,10 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               setSecili(null);
               setBaslatmaHatasi(null);
             }}
+            onMenu={() => {
+              void gecmisiYenile();
+              setIceAktarmaAcik(true);
+            }}
           />
         }
       >
@@ -181,8 +253,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             <YazmaKutusu
               metin={metin}
               onMetin={setMetin}
-              onGonder={secili || proje ? () => void gonder() : undefined}
-              ipucu={m.ipucu(projeAdi)}
+              onGonder={yazilabilir && (secili || proje) ? () => void gonder() : undefined}
+              ipucu={yazilabilir ? m.ipucu(projeAdi) : m.ipucuSaltOkunur(projeAdi)}
               baglam={durum?.baglam ?? null}
               model={durum?.model ?? AJAN_ADLARI[AJAN].ad}
               cip={null}
@@ -190,7 +262,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
           }
         >
           {durum ? (
-            <Akis ogeler={durum.ogeler} izinYanitla={izinYanitla} />
+            <Akis ogeler={durum.ogeler} izinYanitla={yazilabilir ? izinYanitla : undefined} />
           ) : baslatmaHatasi ? (
             <BaslatmaHatasi hata={baslatmaHatasi} onYeniden={() => void oturumBaslat(metin)} />
           ) : (
@@ -202,6 +274,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
           )}
         </SohbetEkrani>
       </Cerceve>
+      {iceAktarmaAcik && (
+        <IceAktarma
+          girdiler={gecmis}
+          simdi={simdi()}
+          onEkle={(kimlikler) => void listeyeEkle(kimlikler)}
+          onKapat={() => setIceAktarmaAcik(false)}
+        />
+      )}
     </BaglantiAcBaglami>
   );
 }

@@ -7,6 +7,7 @@ export const ko: SohbetMetinleri = {
   mesaj: "메시지",
   yerTutucu: "Phoenix에 메시지를 쓰세요. 에이전트를 부르려면 @를 사용하세요",
   ipucu: (proje) => `${proje} · 권한: 매번 묻기 · Ctrl Enter로 보내기`,
+  ipucuSaltOkunur: (proje) => `${proje} · 읽기 전용`,
   projeSecilmedi: "선택한 프로젝트 없음",
   ekle: "추가",
   secenekler: "옵션",

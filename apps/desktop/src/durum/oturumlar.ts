@@ -13,7 +13,7 @@ const GUN_MS = 86_400_000;
 const HAFTA_GUN = 7;
 
 /** Calendar days between two moments in local time; daylight saving does not shift it. */
-function gunFarki(once: Date, sonra: Date): number {
+export function gunFarki(once: Date, sonra: Date): number {
   const gun = (an: Date) => Date.UTC(an.getFullYear(), an.getMonth(), an.getDate());
   return Math.round((gun(sonra) - gun(once)) / GUN_MS);
 }

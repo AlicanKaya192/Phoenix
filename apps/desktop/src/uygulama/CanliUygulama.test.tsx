@@ -2,8 +2,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IstekHatasi } from "../protokol/istemci";
+import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Event } from "../protokol/uretilen/Event";
+import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -20,6 +22,8 @@ class SahteCekirdek implements Cekirdek {
   kayitlar: Record<string, Event[]> = {};
   baslatmaHatasi: AgentState | null = null;
   ajanDurumu: AgentState = { status: "ready" };
+  gecmis: AgentHistoryEntry[] = [];
+  dokumler: Record<string, EventKind[]> = {};
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = vi.fn(async () => {});
@@ -31,6 +35,20 @@ class SahteCekirdek implements Cekirdek {
         return { type: "sessions", sessions: this.oturumlar };
       case "agent_status":
         return { type: "agent_status", agent: "claude", state: this.ajanDurumu };
+      case "list_agent_history":
+        return { type: "agent_history", entries: this.gecmis };
+      case "read_agent_history":
+        return {
+          type: "agent_transcript",
+          events: this.dokumler[istek.params.agent_session_id] ?? [],
+        };
+      case "add_agent_sessions":
+        this.gecmis = this.gecmis.map((girdi) =>
+          istek.params.agent_session_ids.includes(girdi.agent_session_id)
+            ? { ...girdi, in_list: true }
+            : girdi,
+        );
+        return { type: "accepted" };
       case "start_session":
         if (this.baslatmaHatasi) {
           throw new IstekHatasi({
@@ -118,6 +136,107 @@ async function yazVeGonder(metin: string): Promise<void> {
   await userEvent.type(yazmaKutusu(), metin);
   await userEvent.keyboard("{Control>}{Enter}{/Control}");
 }
+
+function gecmisGirdisi(kimlik: string, baslik: string, cwd: string, listede = false) {
+  return {
+    agent: "claude",
+    agent_session_id: kimlik,
+    title: baslik,
+    cwd,
+    last_active_ms: new Date(2026, 11, 18, 9).getTime(),
+    in_list: listede,
+  } satisfies AgentHistoryEntry;
+}
+
+describe("CanliUygulama: the CLI's own sessions", () => {
+  const pencere = () =>
+    within(screen.getByRole("dialog", { name: "Claude Code oturumlarını listele" }));
+
+  async function pencereyiAc(): Promise<void> {
+    await userEvent.click(await kenar().findByRole("button", { name: "Menü" }));
+    await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
+  }
+
+  beforeEach(() => {
+    cekirdek.gecmis = [
+      gecmisGirdisi("aaaa-1111", "Ders listesinde arama kutusu", "C:/kod/odyssey"),
+      gecmisGirdisi("bbbb-2222", "Giriş ekranı denetimi", "C:/kod/odyssey-web"),
+      gecmisGirdisi("cccc-3333", "Kopya kâğıdım paneli", "C:/kod/odyssey", true),
+    ];
+  });
+
+  it("opens the list from the sidebar menu with every session and marks the listed ones", async () => {
+    ac();
+
+    await pencereyiAc();
+
+    expect(pencere().getByText("3 oturum")).toBeTruthy();
+    expect(pencere().getByRole("checkbox", { name: "Ders listesinde arama kutusu" })).toBeTruthy();
+    const listede = pencere().getByRole("checkbox", { name: "Kopya kâğıdım paneli" });
+    expect((listede as HTMLInputElement).disabled).toBe(true);
+    expect(within(listede.closest("label") as HTMLElement).getByText("listede")).toBeTruthy();
+    expect(pencere().getByText("Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.")).toBeTruthy();
+  });
+
+  it("finds sessions by title or folder", async () => {
+    ac();
+    await pencereyiAc();
+
+    await userEvent.type(pencere().getByRole("searchbox"), "WEB");
+
+    expect(pencere().queryByRole("checkbox", { name: "Ders listesinde arama kutusu" })).toBeNull();
+    expect(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" })).toBeTruthy();
+  });
+
+  it("adds the chosen sessions to the list and shows them in the sidebar", async () => {
+    ac();
+    await pencereyiAc();
+
+    await userEvent.click(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" }));
+    expect(pencere().getByText("1 seçili")).toBeTruthy();
+    await userEvent.click(pencere().getByRole("button", { name: "Listeye ekle" }));
+
+    expect(cekirdek.gonderilen("add_agent_sessions")).toEqual([
+      {
+        method: "add_agent_sessions",
+        params: { agent: "claude", agent_session_ids: ["bbbb-2222"] },
+      },
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await kenar().findByText("Giriş ekranı denetimi")).toBeTruthy();
+  });
+
+  it("closes without adding when the user cancels", async () => {
+    ac();
+    await pencereyiAc();
+
+    await userEvent.click(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" }));
+    await userEvent.click(pencere().getByRole("button", { name: "Vazgeç" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(cekirdek.gonderilen("add_agent_sessions")).toEqual([]);
+  });
+
+  it("shows a listed session read-only, read where the CLI keeps it", async () => {
+    cekirdek.dokumler["cccc-3333"] = [
+      { type: "user_message", text: "paneli yap" },
+      { type: "assistant_text", text: "Paneli ekledim." },
+    ];
+    ac();
+
+    await userEvent.click(await kenar().findByText("Kopya kâğıdım paneli"));
+
+    expect(await screen.findByText("Paneli ekledim.")).toBeTruthy();
+    expect(cekirdek.gonderilen("read_agent_history")).toEqual([
+      {
+        method: "read_agent_history",
+        params: { agent: "claude", agent_session_id: "cccc-3333" },
+      },
+    ]);
+    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getByText("odyssey · salt okunur")).toBeTruthy();
+  });
+});
 
 describe("CanliUygulama: connected agents on the first screen", () => {
   const satir = async () => {

@@ -1,6 +1,6 @@
 import { THEMES, type Theme } from "../tema/tema";
 
-export const TASARIM_EKRANLARI = ["sohbet", "ilk-acilis", "ajan-durumlari"] as const;
+export const TASARIM_EKRANLARI = ["sohbet", "ilk-acilis", "ajan-durumlari", "ice-aktarma"] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 
 export interface TasarimKipi {

@@ -42,17 +42,25 @@ interface IkincilDugmeProps {
   cesit?: "normal" | "birincil";
   onClick?: () => void;
   children: ReactNode;
+  /** Drawn but not clickable, as when nothing is chosen yet. */
+  devreDisi?: boolean;
 }
 
 export function IkincilDugme({
   simge,
   simgeBoyutu = 15,
   cesit = "normal",
+  devreDisi = false,
   onClick,
   children,
 }: IkincilDugmeProps) {
   return (
-    <button type="button" className={cesit === "birincil" ? "btn2 pri" : "btn2"} onClick={onClick}>
+    <button
+      type="button"
+      className={cesit === "birincil" ? "btn2 pri" : "btn2"}
+      disabled={devreDisi}
+      onClick={onClick}
+    >
       {simge && <Simge ad={simge} boyut={simgeBoyutu} />}
       {children}
     </button>

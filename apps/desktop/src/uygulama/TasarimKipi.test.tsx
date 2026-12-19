@@ -64,4 +64,21 @@ describe("TasarimKipi", () => {
       "gpt-5-codex · uyarıyla çalışıyor",
     );
   });
+
+  it("draws the import dialog over the chat screen with the design's sample", () => {
+    render(<TasarimKipi ekran="ice-aktarma" />);
+
+    gorunur(
+      "Claude Code oturumlarını listele",
+      "Ders listesinde arama kutusu",
+      "~/code/odyssey-web",
+      "Bugün 11:20",
+      "Dün 18:05",
+      "15 Ara",
+      "listede",
+      "2 seçili",
+      "Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.",
+      "Listeye ekle",
+    );
+  });
 });
