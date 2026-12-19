@@ -42,11 +42,12 @@ interface KenarCubuguProps {
   onYeniOturum?: () => void;
   /** The menu; for now it opens the list of the agent CLI's own sessions. */
   onMenu?: () => void;
+  onAyarlar?: () => void;
 }
 
 /**
- * The sidebar. Search, agents, accounts, the menu, phone and settings are
- * drawn as the design has them but do nothing yet.
+ * The sidebar. Search, agents, accounts and phone are drawn as the design
+ * has them but do nothing yet.
  */
 export function KenarCubugu({
   proje,
@@ -59,6 +60,7 @@ export function KenarCubugu({
   onOturumSec,
   onYeniOturum,
   onMenu,
+  onAyarlar,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   return (
@@ -129,7 +131,7 @@ export function KenarCubugu({
         <SimgeDugmesi simge="phone" etiket={telefonBagli ? m.telefonBagli : m.telefon}>
           {telefonBagli && <i className="dot okd" />}
         </SimgeDugmesi>
-        <SimgeDugmesi simge="gear" etiket={m.ayarlar} />
+        <SimgeDugmesi simge="gear" etiket={m.ayarlar} onClick={onAyarlar} />
       </div>
     </aside>
   );

@@ -72,6 +72,17 @@ const SIMGELER = {
   info: [daire("12", "12", "9"), yol("M12 11v5M12 8h.01")],
   globe: [daire("12", "12", "9"), yol("M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18")],
   alert: [yol("M12 4 2.5 20h19Z"), yol("M12 10v4M12 17h.01")],
+  book: [yol("M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z"), yol("M4 19V5")],
+  mic: [kutu("9", "3", "6", "12", "3"), yol("M5 11a7 7 0 0 0 14 0M12 18v3")],
+  island: [kutu("5", "4", "14", "6", "3"), yol("M3 20h18")],
+  note: [yol("M6 3h9l4 4v14H6Z"), yol("M9 12h7M9 16h5")],
+  palette: [
+    yol("M12 3a9 9 0 1 0 0 18c1 0 2-1 2-2s-1-2 0-3h3a4 4 0 0 0 4-4c0-5-4-9-9-9Z"),
+    daire("7.5", "11", "1"),
+    daire("10", "7", "1"),
+    daire("15", "7.5", "1"),
+  ],
+  kbd: [kutu("2", "6", "20", "12", "2"), yol("M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

@@ -1,0 +1,143 @@
+import type { ReactNode } from "react";
+import { Simge } from "../ortak/Simge";
+
+// The settings pages' building blocks (v3.py `group`, `row`, `toggle`, `seg`).
+// Controls of the design-data mode get no handler and do nothing when pressed.
+
+interface GrupProps {
+  baslik: string;
+  /** Drawn after the title, such as the design's "Yeniden tara" link. */
+  ek?: ReactNode;
+  children: ReactNode;
+}
+
+export function Grup({ baslik, ek, children }: GrupProps) {
+  return (
+    <section className="sgrp" aria-label={baslik}>
+      <h3>
+        {baslik}
+        {ek}
+      </h3>
+      <div className="sgbox">{children}</div>
+    </section>
+  );
+}
+
+interface SatirProps {
+  ad: string;
+  /** The design draws an empty line when a row has no description. */
+  aciklama?: string;
+  /** Drawn after the name, such as the mark of a loosened setting. */
+  isaret?: ReactNode;
+  children?: ReactNode;
+}
+
+export function Satir({ ad, aciklama = "", isaret, children }: SatirProps) {
+  return (
+    <div className="srow2">
+      <div className="lbl">
+        <b>
+          {ad}
+          {isaret}
+        </b>
+        <span>{aciklama}</span>
+      </div>
+      <div className="ctl">{children}</div>
+    </div>
+  );
+}
+
+interface GecisSatiriProps {
+  ad: string;
+  aciklama?: string;
+  onClick?: () => void;
+}
+
+/** A row that opens another view, with the design's chevron. */
+export function GecisSatiri({ ad, aciklama = "", onClick }: GecisSatiriProps) {
+  return (
+    <button type="button" className="srow2 ay-gecis" onClick={onClick}>
+      <span className="lbl">
+        <b>{ad}</b>
+        <span>{aciklama}</span>
+      </span>
+      <span className="ctl">
+        <Simge ad="chevr" boyut={16} />
+      </span>
+    </button>
+  );
+}
+
+interface AnahtarProps {
+  acik: boolean;
+  etiket: string;
+}
+
+export function Anahtar({ acik, etiket }: AnahtarProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={acik}
+      aria-label={etiket}
+      className={acik ? "tg on" : "tg"}
+    >
+      <i />
+    </button>
+  );
+}
+
+export interface Secenek<T extends string> {
+  deger: T;
+  ad: string;
+}
+
+interface SecimProps<T extends string> {
+  etiket: string;
+  secenekler: readonly Secenek<T>[];
+  secili: T;
+  onSec?: (deger: T) => void;
+  /** While a choice is being saved, the others wait. */
+  bekliyor?: boolean;
+}
+
+/** The design's segmented control; one choice at a time. */
+export function Secim<T extends string>({
+  etiket,
+  secenekler,
+  secili,
+  onSec,
+  bekliyor = false,
+}: SecimProps<T>) {
+  return (
+    <fieldset className="seg" aria-label={etiket} aria-busy={bekliyor || undefined}>
+      {secenekler.map((secenek) => (
+        <button
+          key={secenek.deger}
+          type="button"
+          className={secenek.deger === secili ? "on" : undefined}
+          aria-pressed={secenek.deger === secili}
+          disabled={bekliyor}
+          onClick={() => onSec?.(secenek.deger)}
+        >
+          {secenek.ad}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+interface AcilirProps {
+  deger: string;
+  mono?: boolean;
+}
+
+/** The design's drop-down field, closed; it is named by the value it shows. */
+export function Acilir({ deger, mono = false }: AcilirProps) {
+  return (
+    <button type="button" className={mono ? "select mono" : "select"} aria-haspopup="listbox">
+      {deger}
+      <Simge ad="chev" boyut={14} />
+    </button>
+  );
+}

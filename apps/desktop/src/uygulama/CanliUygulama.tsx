@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Ayarlar } from "../ayarlar/Ayarlar";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
@@ -23,6 +24,7 @@ import type { SirDegerleri } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { applyTheme, DEFAULT_THEME_CHOICE, resolveTheme, type ThemeChoice } from "../tema/tema";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
@@ -68,6 +70,11 @@ function klasorAdi(yol: string): string {
   return yol.split(/[\\/]/).filter(Boolean).at(-1) ?? yol;
 }
 
+/** Whether the system prefers dark colours; a page without the media query counts as dark. */
+function sistemKoyuMu(): boolean {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
+}
+
 function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[]> {
   const sonraki = new Map(onceki);
   sonraki.set(olay.session_id, [...(onceki.get(olay.session_id) ?? []), olay]);
@@ -88,6 +95,9 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [dokumler, setDokumler] = useState(new Map<string, EventKind[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [gonderim, setGonderim] = useState<Delivery>("queue");
+  const [ayarlarAcik, setAyarlarAcik] = useState(false);
+  // The choice lasts while the window is open; nothing stores it yet.
+  const [tema, setTema] = useState<ThemeChoice>(DEFAULT_THEME_CHOICE);
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -228,6 +238,11 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     setIceAktarmaAcik(false);
   };
 
+  const temaSec = (secim: ThemeChoice) => {
+    setTema(secim);
+    applyTheme(resolveTheme(secim, sistemKoyuMu()));
+  };
+
   const gruplar: SatirGrubu[] = oturumGruplari(tumOturumlar, simdi()).map((grup) => ({
     grup: grup.grup,
     satirlar: grup.oturumlar.map((aday) => ({
@@ -250,6 +265,19 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[gonderim].eylem)
       : m.ipucu(projeAdi);
 
+  if (ayarlarAcik) {
+    return (
+      <Ayarlar
+        cekirdek={cekirdek}
+        ajanDurumu={ajanDurumu}
+        onYenidenTara={() => void ajanlariTara()}
+        tema={tema}
+        onTema={temaSec}
+        onKapat={() => setAyarlarAcik(false)}
+      />
+    );
+  }
+
   return (
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
       <Cerceve
@@ -271,6 +299,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               void gecmisiYenile();
               setIceAktarmaAcik(true);
             }}
+            onAyarlar={() => setAyarlarAcik(true)}
           />
         }
       >

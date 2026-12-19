@@ -1,0 +1,175 @@
+import { useCallback, useEffect, useState } from "react";
+import { version } from "../../package.json";
+import type { Istemci } from "../protokol/istemci";
+import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
+import { claudeSatiri } from "../sohbet/IlkAcilis";
+import { useSohbetMetinleri } from "../sohbet/metinler";
+import type { ThemeChoice } from "../tema/tema";
+import { type AyarSayfasi, AyarlarKabugu } from "./AyarlarKabugu";
+import { GorunumSayfasi } from "./GorunumSayfasi";
+import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
+import { HakkindaSayfasi } from "./HakkindaSayfasi";
+import { HesaplarSayfasi } from "./HesaplarSayfasi";
+import { KomutKurallari } from "./KomutKurallari";
+import { useAyarMetinleri } from "./metinler";
+
+/** The part of the core client the settings use; tests pass a fake. */
+export type AyarlarCekirdegi = Pick<Istemci, "istek">;
+
+/** The pages with something that works today, in the design's menu order. */
+const CANLI_SAYFALAR = ["hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
+type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
+
+function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
+  return CANLI_SAYFALAR.some((canli) => canli === sayfa);
+}
+
+interface Hata {
+  baslik: string;
+  neden: string;
+}
+
+interface AyarlarProps {
+  cekirdek: AyarlarCekirdegi;
+  /** What the core last said about Claude Code; `null` while it has not answered. */
+  ajanDurumu: AgentState | null;
+  onYenidenTara: () => void;
+  tema: ThemeChoice;
+  onTema: (secim: ThemeChoice) => void;
+  onKapat: () => void;
+}
+
+/**
+ * The settings in the live app. Only what the core supports today is shown;
+ * every permission change goes to the core when the user picks it, and the
+ * page shows the settings the core holds afterwards, never the unsaved choice.
+ */
+export function Ayarlar({
+  cekirdek,
+  ajanDurumu,
+  onYenidenTara,
+  tema,
+  onTema,
+  onKapat,
+}: AyarlarProps) {
+  const m = useAyarMetinleri();
+  const s = useSohbetMetinleri();
+  const [sayfa, setSayfa] = useState<CanliSayfa>(CANLI_SAYFALAR[0]);
+  const [kurallarAcik, setKurallarAcik] = useState(false);
+  const [ayar, setAyar] = useState<PermissionConfig | null>(null);
+  const [hata, setHata] = useState<Hata | null>(null);
+  const [bekliyor, setBekliyor] = useState(false);
+
+  const oku = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "get_permission_settings" });
+    if (cevap.type === "permission_settings") {
+      setAyar(cevap.settings);
+    }
+  }, [cekirdek]);
+
+  const okumayiDene = useCallback(() => {
+    oku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
+  }, [oku, m.okunamadi]);
+
+  useEffect(okumayiDene, [okumayiDene]);
+
+  /** Sends the whole configuration; resolves to whether the core took it. */
+  const kaydet = async (yeni: PermissionConfig): Promise<boolean> => {
+    setBekliyor(true);
+    try {
+      await cekirdek.istek({ method: "set_permission_settings", params: { settings: yeni } });
+      setHata(null);
+      await oku();
+      return true;
+    } catch (sorun) {
+      setHata({ baslik: m.kaydedilemedi, neden: neden(sorun) });
+      return false;
+    } finally {
+      setBekliyor(false);
+    }
+  };
+
+  const sec = (yeni: AyarSayfasi) => {
+    if (!canliMi(yeni)) {
+      return;
+    }
+    setSayfa(yeni);
+    setKurallarAcik(false);
+    setHata(null);
+    if (yeni === "guvenlik" && !ayar) {
+      okumayiDene();
+    }
+  };
+
+  const hataKarti = hata && <KayitHatasi baslik={hata.baslik} neden={hata.neden} />;
+
+  const govde = () => {
+    switch (sayfa) {
+      case "hesaplar":
+        return (
+          <HesaplarSayfasi
+            ajanlar={ajanDurumu ? [claudeSatiri(ajanDurumu, s)] : null}
+            onYenidenTara={onYenidenTara}
+            tumu={false}
+          />
+        );
+      case "gorunum":
+        return <GorunumSayfasi secili={tema} onSec={onTema} tumu={false} />;
+      case "guvenlik":
+        if (!ayar) {
+          return hataKarti;
+        }
+        return kurallarAcik ? (
+          <KomutKurallari
+            kurallar={ayar.rules}
+            onKaydet={(kurallar) => kaydet({ ...ayar, rules: kurallar })}
+            bekliyor={bekliyor}
+            hata={hataKarti}
+            tumu={false}
+          />
+        ) : (
+          <GuvenlikSayfasi
+            kabuk={ayar.shell_mode}
+            dosya={ayar.file_mode}
+            onKabuk={(kip) => {
+              if (kip !== ayar.shell_mode) {
+                void kaydet({ ...ayar, shell_mode: kip });
+              }
+            }}
+            onDosya={(kip) => {
+              if (kip !== ayar.file_mode) {
+                void kaydet({ ...ayar, file_mode: kip });
+              }
+            }}
+            bekliyor={bekliyor}
+            onKomutKurallari={() => {
+              setKurallarAcik(true);
+              setHata(null);
+            }}
+            hata={hataKarti}
+            tumu={false}
+          />
+        );
+      case "hakkinda":
+        return <HakkindaSayfasi surum={version} tumu={false} />;
+    }
+  };
+
+  return (
+    <AyarlarKabugu
+      sayfalar={CANLI_SAYFALAR}
+      aktif={sayfa}
+      tasarim={false}
+      onSec={sec}
+      onKapat={onKapat}
+    >
+      {govde()}
+    </AyarlarKabugu>
+  );
+}
+
+/** The core's own reason (`IstekHatasi`), or the error's message when the request never reached it. */
+function neden(sorun: unknown): string {
+  return sorun instanceof Error ? sorun.message : String(sorun);
+}

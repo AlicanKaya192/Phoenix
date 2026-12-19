@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { AjanAvatari } from "../ortak/Avatar";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
@@ -62,9 +63,22 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
 /** Draws a screen with the design's sample data, without connecting to the core. */
 export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const m = useSohbetMetinleri();
+
   const ust = <UstSerit baslik={veri.BASLIK} dal={veri.DAL} ajanlar={["claude", "codex"]} />;
 
   switch (ekran) {
+    case "ayarlar-genel":
+      return <AyarlarTasarimi ekran="genel" />;
+    case "ayarlar-gorunum":
+      return <AyarlarTasarimi ekran="gorunum" />;
+    case "ayarlar-hesaplar":
+      return <AyarlarTasarimi ekran="hesaplar" />;
+    case "ayarlar-guvenlik":
+      return <AyarlarTasarimi ekran="guvenlik" />;
+    case "ayarlar-komut-kurallari":
+      return <AyarlarTasarimi ekran="komut-kurallari" />;
+    case "ayarlar-hakkinda":
+      return <AyarlarTasarimi ekran="hakkinda" />;
     case "sohbet":
       return (
         <Cerceve kenar={<SohbetKenari />}>

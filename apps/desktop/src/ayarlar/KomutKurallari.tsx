@@ -1,0 +1,230 @@
+import { type ReactNode, useState } from "react";
+import { SimgeDugmesi } from "../ortak/Dugme";
+import { Simge } from "../ortak/Simge";
+import type { CommandRuleConfig } from "../protokol/uretilen/CommandRuleConfig";
+import type { RuleDecision } from "../protokol/uretilen/RuleDecision";
+import { useAyarMetinleri } from "./metinler";
+import * as ornek from "./ornekVeri";
+import { Grup, Secim } from "./parcalar";
+
+const KARARLAR: readonly RuleDecision[] = ["allow", "ask", "deny"];
+const KARAR_SINIFI: Record<RuleDecision, string> = {
+  allow: "x4b-ok",
+  ask: "x4b-warn",
+  deny: "x4b-err",
+};
+
+/** A rule as the table shows it; the design's sample also names a project. */
+export interface KuralSatiri extends CommandRuleConfig {
+  kapsam?: string;
+}
+
+interface KomutKurallariProps {
+  kurallar: readonly KuralSatiri[];
+  /**
+   * Saves the rule list with a change. Resolves to whether the core took it;
+   * the table shows the core's list, so a refused change never appears in it.
+   */
+  onKaydet?: (kurallar: CommandRuleConfig[]) => Promise<boolean>;
+  bekliyor?: boolean;
+  /** Why the last change was not saved. */
+  hata?: ReactNode;
+  /** Trying a rule needs the core's matcher, which the window cannot ask yet. */
+  tumu: boolean;
+}
+
+/** The command rule table (v4b.py `komut_kurallari`). */
+export function KomutKurallari({
+  kurallar,
+  onKaydet,
+  bekliyor = false,
+  hata,
+  tumu,
+}: KomutKurallariProps) {
+  const m = useAyarMetinleri();
+  const [taslak, setTaslak] = useState<CommandRuleConfig | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
+  const duz = (): CommandRuleConfig[] =>
+    kurallar.map(({ pattern, decision }) => ({ pattern, decision }));
+
+  const taslagiKaydet = async () => {
+    if (!taslak || !onKaydet) {
+      return;
+    }
+    if (await onKaydet([...duz(), taslak])) {
+      setTaslak(null);
+    }
+  };
+
+  const kararVer = (sira: number, karar: RuleDecision) => {
+    setMenu(null);
+    void onKaydet?.(duz().map((kural, i) => (i === sira ? { ...kural, decision: karar } : kural)));
+  };
+
+  const kaldir = (sira: number) => {
+    setMenu(null);
+    void onKaydet?.(duz().filter((_, i) => i !== sira));
+  };
+
+  return (
+    <>
+      <div className="x4b-sechead">
+        <div>
+          <h2>{m.komutKurallari}</h2>
+          <p>{m.komutKurallariAciklama}</p>
+        </div>
+        <span className="sp" />
+        <button
+          type="button"
+          className="btn2 pri"
+          onClick={() => setTaslak((onceki) => onceki ?? { pattern: "", decision: "ask" })}
+        >
+          <Simge ad="plus" boyut={15} kalinlik={2} />
+          {m.kuralEkle}
+        </button>
+      </div>
+      {hata}
+      <div className="sgbox x4b-tbl" role="table" aria-label={m.komutKurallari}>
+        <div className="x4b-tr x4b-th" role="row">
+          <span role="columnheader">{m.kalip}</span>
+          <span role="columnheader">{m.karar}</span>
+          <span role="columnheader">{m.kapsam}</span>
+          <span role="columnheader" />
+        </div>
+        {kurallar.map((kural, sira) => (
+          <div className="x4b-tr" role="row" key={`${sira}-${kural.pattern}`}>
+            <span className="mono" role="cell">
+              {kural.pattern}
+            </span>
+            <span className="ay-hucre" role="cell">
+              <span className={`pill ${KARAR_SINIFI[kural.decision]}`}>
+                {m.kararlar[kural.decision]}
+              </span>
+            </span>
+            <span className="x4b-sc" role="cell">
+              {kural.kapsam ?? m.tumProjeler}
+            </span>
+            <span className="ay-hucre" role="cell">
+              <SimgeDugmesi
+                simge="dots"
+                boyut={15}
+                etiket={m.kuralSecenekleri(kural.pattern)}
+                onClick={onKaydet ? () => setMenu(menu === sira ? null : sira) : undefined}
+              />
+              {menu === sira && (
+                <KuralMenusu
+                  karar={kural.decision}
+                  bekliyor={bekliyor}
+                  onKarar={(karar) => kararVer(sira, karar)}
+                  onKaldir={() => kaldir(sira)}
+                  onKapat={() => setMenu(null)}
+                />
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+      {taslak && (
+        <div className="sgbox ay-taslak">
+          <div className="field">
+            <span className="flbl">{m.kalip}</span>
+            <input
+              className="inp mono"
+              aria-label={m.kalip}
+              value={taslak.pattern}
+              onChange={(olay) => setTaslak({ ...taslak, pattern: olay.target.value })}
+            />
+          </div>
+          <div className="field">
+            <span className="flbl">{m.karar}</span>
+            <Secim
+              etiket={m.karar}
+              secenekler={KARARLAR.map((karar) => ({ deger: karar, ad: m.kararlar[karar] }))}
+              secili={taslak.decision}
+              onSec={(karar) => setTaslak({ ...taslak, decision: karar })}
+            />
+          </div>
+          <div className="x4b-btns">
+            <button type="button" className="btn2" onClick={() => setTaslak(null)}>
+              {m.vazgec}
+            </button>
+            <button
+              type="button"
+              className="btn2 pri"
+              disabled={bekliyor || taslak.pattern.trim() === ""}
+              onClick={() => void taslagiKaydet()}
+            >
+              {m.kaydet}
+            </button>
+          </div>
+        </div>
+      )}
+      {tumu && (
+        <Grup baslik={m.kuraliDene}>
+          <div className="x4b-try">
+            <span className="flbl">{m.komut}</span>
+            <div className="inp mono">{ornek.DENENEN_KOMUT}</div>
+            <div className="x4b-res">
+              <Simge ad="check" boyut={14} />
+              <span>{m.eslesenKural}</span>
+              <span className="mono">{ornek.ESLESEN_KALIP}</span>
+              <span className="faint">·</span>
+              <span className={`pill ${KARAR_SINIFI.ask}`}>{m.kararlar.ask}</span>
+            </div>
+          </div>
+        </Grup>
+      )}
+      <div className="note2">
+        <Simge ad="shield" boyut={14} />
+        {m.kuralNotu}
+      </div>
+    </>
+  );
+}
+
+interface KuralMenusuProps {
+  karar: RuleDecision;
+  bekliyor: boolean;
+  onKarar: (karar: RuleDecision) => void;
+  onKaldir: () => void;
+  onKapat: () => void;
+}
+
+/** A rule's decisions and its removal; not drawn in the design, which shows only the "⋯" button. */
+function KuralMenusu({ karar, bekliyor, onKarar, onKaldir, onKapat }: KuralMenusuProps) {
+  const m = useAyarMetinleri();
+  return (
+    <div
+      className="ay-menu"
+      role="menu"
+      onKeyDown={(olay) => {
+        if (olay.key === "Escape") {
+          onKapat();
+        }
+      }}
+    >
+      {KARARLAR.map((secenek) => (
+        <button
+          key={secenek}
+          type="button"
+          role="menuitemradio"
+          aria-checked={secenek === karar}
+          disabled={bekliyor}
+          onClick={() => onKarar(secenek)}
+        >
+          <span className={`pill ${KARAR_SINIFI[secenek]}`}>{m.kararlar[secenek]}</span>
+          {secenek === karar && <Simge ad="check" boyut={14} />}
+        </button>
+      ))}
+      <button
+        type="button"
+        role="menuitem"
+        className="ay-kaldir"
+        disabled={bekliyor}
+        onClick={onKaldir}
+      >
+        {m.kaldir}
+      </button>
+    </div>
+  );
+}

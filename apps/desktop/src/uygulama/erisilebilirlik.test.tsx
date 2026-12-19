@@ -1,6 +1,9 @@
-import { render } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { Ayarlar } from "../ayarlar/Ayarlar";
+import type { Request } from "../protokol/uretilen/Request";
+import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { TASARIM_EKRANLARI } from "./adres";
 import { TasarimKipi } from "./TasarimKipi";
 
@@ -18,10 +21,27 @@ const BASILAN = [
   ".model",
   ".send",
   ".lnk",
+  ".snav",
+  ".back",
+  ".tg",
+  ".tcard",
+  ".select",
 ].join(",");
 
 function erisilebilirAd(oge: Element): string {
   return (oge.getAttribute("aria-label") ?? oge.textContent ?? "").trim();
+}
+
+async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
+  const hedefler = [...kok.querySelectorAll("button:enabled, textarea:enabled, input:enabled")];
+  const ulasilan = new Set<Element>();
+  for (let adim = 0; adim < hedefler.length + 1; adim += 1) {
+    await userEvent.tab();
+    if (document.activeElement) {
+      ulasilan.add(document.activeElement);
+    }
+  }
+  return hedefler.filter((hedef) => !ulasilan.has(hedef));
 }
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
@@ -57,5 +77,62 @@ describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
     }
 
     expect(hedefler.filter((hedef) => !ulasilan.has(hedef))).toEqual([]);
+  });
+});
+
+describe("the live settings", () => {
+  const cekirdek = {
+    istek: async (istek: Request): Promise<ResponseBody> =>
+      istek.method === "get_permission_settings"
+        ? {
+            type: "permission_settings",
+            settings: {
+              shell_mode: "never_ask",
+              file_mode: "free_in_project",
+              rules: [{ pattern: "git push *", decision: "ask" }],
+            },
+          }
+        : { type: "accepted" },
+  };
+
+  function ac() {
+    return render(
+      <Ayarlar
+        cekirdek={cekirdek}
+        ajanDurumu={{ status: "ready" }}
+        onYenidenTara={() => {}}
+        tema="phoenix"
+        onTema={() => {}}
+        onKapat={() => {}}
+      />,
+    );
+  }
+
+  const sayfalar: [string, string | null][] = [
+    ["Hesaplar ve modeller", null],
+    ["Görünüm", null],
+    ["Güvenlik ve izinler", null],
+    ["Güvenlik ve izinler", "Komut kuralları"],
+    ["Hakkında", null],
+  ];
+
+  it.each(sayfalar)("names and reaches every control on %s %s", async (sayfa, alt) => {
+    const { container } = ac();
+    await userEvent.click(screen.getByRole("button", { name: sayfa }));
+    if (alt) {
+      await userEvent.click(await screen.findByRole("button", { name: new RegExp(alt) }));
+      await userEvent.click(screen.getByRole("button", { name: "Kural ekle" }));
+      await userEvent.click(screen.getByRole("button", { name: "git push * için seçenekler" }));
+    }
+    await waitFor(() => expect(container.querySelector(".sbody")?.children.length).toBeGreaterThan(0));
+
+    const basilanlar = [...container.querySelectorAll(BASILAN)];
+    expect(basilanlar.filter((oge) => oge.tagName !== "BUTTON")).toEqual([]);
+    const adsizlar = [...container.querySelectorAll("button, input")].filter(
+      (oge) => erisilebilirAd(oge) === "" && !oge.getAttribute("aria-labelledby"),
+    );
+    expect(adsizlar).toEqual([]);
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(await tablaUlasilmayanlar(container)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TasarimKipi } from "./TasarimKipi";
 
@@ -167,5 +167,210 @@ describe("TasarimKipi", () => {
       "Ekran görüntüsündeki hatayı da incele",
     );
     expect(screen.getAllByRole("button", { name: "Eki kaldır" })).toHaveLength(2);
+  });
+  const AYAR_MENUSU = [
+    "Genel",
+    "Ajanlar",
+    "Kurallar",
+    "Hesaplar ve modeller",
+    "Ses",
+    "Telefon ve eşleşme",
+    "Ada penceresi",
+    "Vault",
+    "Görünüm",
+    "Güvenlik ve izinler",
+    "Kısayollar",
+    "Hakkında",
+  ];
+
+  function ayarKabugu(secili: string): void {
+    const menu = within(screen.getByRole("navigation"));
+    expect(menu.getAllByRole("button").map((dugme) => dugme.textContent)).toEqual(AYAR_MENUSU);
+    expect(menu.getByRole("button", { name: secili }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByPlaceholderText("Ayarlarda ara")).toBeTruthy();
+    gorunur("Ayarlar", "Ctrl ,", "Sohbete dön");
+  }
+
+  it("draws the general settings page", () => {
+    render(<TasarimKipi ekran="ayarlar-genel" />);
+
+    ayarKabugu("Genel");
+    gorunur(
+      "Uygulamanın temel davranışı.",
+      "Uygulama",
+      "Arayüz dili",
+      "Türkçe",
+      "English",
+      "Bilgisayar açılınca başlat",
+      "Pencere kapanınca ajanlar çalışmaya devam etsin",
+      "Phoenix sistem tepsisinde kalır.",
+      "Güncellemeler",
+      "İmzası doğrulanmadan kurulmaz.",
+      "Sor, sonra kur",
+      "Oturumlar",
+      "Her ajan görevi ayrı çalışma kopyasında (worktree)",
+      "Ajanlar ana dalı doğrudan değiştirmez.",
+      "Varsayılan izin kipi",
+      "Düzenlemeleri kabul et",
+      "Plan",
+      "Oturum geçmişi",
+      "Bu bilgisayarda, şifreli saklanır.",
+      "Dışa aktar",
+      "Temizle",
+      "Gizlilik",
+      "Kullanım verisi gönder",
+      "Kapalıyken Phoenix hiçbir veriyi dışarı göndermez.",
+      "Çökme raporu gönder",
+    );
+    expect(
+      screen.getAllByRole("switch").map((anahtar) => anahtar.getAttribute("aria-checked")),
+    ).toEqual(["false", "true", "true", "false", "false"]);
+  });
+
+  it("draws the appearance page", () => {
+    render(<TasarimKipi ekran="ayarlar-gorunum" />);
+
+    ayarKabugu("Görünüm");
+    gorunur(
+      "Tema, yazı ve hareket.",
+      "Tema",
+      "Koyu",
+      "Açık",
+      "Sisteme uy",
+      "Yazı ve yoğunluk",
+      "Yazı boyutu",
+      "Ferah",
+      "Dengeli",
+      "Sıkı",
+      "Kod yazı tipi",
+      "JetBrains Mono",
+      "Akıcı geçişler",
+      "Paneller ve kartlar yay hareketiyle açılır.",
+      "Kor efekti",
+      "Phoenix temasında başlık altındaki ince ışık ve alttaki sıcak parıltı.",
+      "Hareketi azalt",
+      "Sistem ayarına uyar.",
+    );
+    expect(screen.getByRole("button", { name: "Phoenix" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("draws the accounts and models page", () => {
+    render(<TasarimKipi ekran="ayarlar-hesaplar" />);
+
+    ayarKabugu("Hesaplar ve modeller");
+    gorunur(
+      "Bağlı ajan CLI'ları, API anahtarları ve bilgisayarda bulunan yerel modeller.",
+      "Bağlı ajanlar",
+      "Claude Code",
+      "2.1.x · resmî CLI",
+      "CLI girişi · Max",
+      "Codex CLI",
+      "ChatGPT girişi",
+      "Gemini CLI",
+      "kurulu değil",
+      "ACP ile bağlanır",
+      "Giriş yapıldı",
+      "Kur",
+      "Phoenix aboneliğinin giriş bilgisini görmez ve saklamaz: giriş her CLI'ın kendi ekranında yapılır. API anahtarı eklersen işletim sisteminin anahtarlığında durur.",
+      "Yerel modeller",
+      "Yeniden tara",
+      "Bilgisayardaki modelleri otomatik bul",
+      "qwen3-coder:30b",
+      "Ollama · 127.0.0.1:11434",
+      "18 GB",
+      "deepseek-r1-distill:14b",
+      "Kullanım sınırları",
+      "Aynı anda en çok çalışan ajan",
+      "Abonelik kullanım koşullarına uymak için önerilen 4.",
+      "Devir zinciri için en çok adım",
+      "Ajanlar birbirine iş devrederken sonsuz döngüyü önler.",
+    );
+    expect(screen.getAllByRole("button", { name: "Yönet" })).toHaveLength(3);
+  });
+
+  it("draws the security and permissions page", () => {
+    render(<TasarimKipi ekran="ayarlar-guvenlik" />);
+
+    ayarKabugu("Güvenlik ve izinler");
+    gorunur(
+      "Ajanların neye izinsiz dokunamayacağını sen belirlersin.",
+      "İzinler",
+      "Kabuk komutları",
+      "Güvenli listeyi geç",
+      "Sorma",
+      "Dosya yazma",
+      "Proje içinde serbest",
+      "Ağ erişimi",
+      "Ajanların internete çıkması.",
+      "Telefondan başlayan işler sıkı kipte çalışsın",
+      "Kapatılamaz.",
+      "her zaman açık",
+      "Ajanlar arası iş devri onay istesin",
+      "Veri",
+      "Sırları maskele",
+      "Geçmişi şifreli sakla",
+      "Gizli dosyaları ajanlardan sakla",
+      'Bağlantılar',
+      "Uzaktan erişim",
+      "Aktarma sunucusu",
+      "Uzak model sunucuları",
+      "Güvenlik ayarları açık, veriyi dışarı gönderen ayarlar kapalı gelir. Bir ayarı gevşettiğinde burada sarı işaretle görünür.",
+    );
+    // The design's own rows only; the live entry to the rule table is not drawn here.
+    expect(screen.queryByRole("button", { name: /Komut kuralları/ })).toBeNull();
+    expect(screen.queryByRole("img", { name: "Gevşetildi" })).toBeNull();
+  });
+
+  it("draws the command rules", () => {
+    render(<TasarimKipi ekran="ayarlar-komut-kurallari" />);
+
+    ayarKabugu("Güvenlik ve izinler");
+    gorunur(
+      "Komut kuralları",
+      "Ajanların çalıştırmak istediği komutlar bu kurallara göre sorulur, geçer ya da durur.",
+      "Kural ekle",
+      "Kalıp",
+      "Karar",
+      "Kapsam",
+      "pytest *",
+      "İzin ver",
+      "Odyssey",
+      "git reset --hard *",
+      "Yasakla",
+      "Tüm projeler",
+      "Remove-Item -Recurse *",
+      "npm run *",
+      "Kuralı dene",
+      "Komut",
+      "git push origin main",
+      "Eşleşen kural:",
+      'Yasak kuralları her kipten önce uygulanır; "Sorma" kipi bile aşamaz. Her şeye izin veren bir kural kaydedilmez.',
+    );
+    expect(screen.getAllByRole("row")).toHaveLength(6);
+  });
+
+  it("draws the about page", () => {
+    render(<TasarimKipi ekran="ayarlar-hakkinda" />);
+
+    ayarKabugu("Hakkında");
+    gorunur(
+      "Sürüm, güncelleme ve lisans bilgisi.",
+      "Phoenix 0.4.0",
+      "Güncelleme",
+      "Son denetim: bugün 14:20",
+      "Güncellemeleri denetle",
+      "Açılışta denetle",
+      "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",
+      "Phoenix hakkında",
+      "Claude Code ve Codex ile çalışır; Anthropic ve OpenAI ile bağlantısı yoktur.",
+      "Sürüm notları",
+      "Kaynak kodu",
+      "Açık kaynak bildirimleri",
+      "Gizlilik",
+      "Phoenix hiçbir veriyi dışarı göndermez.",
+      "Tek ağ isteği güncelleme denetimidir; yalnızca okur.",
+    );
   });
 });

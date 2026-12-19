@@ -1,0 +1,535 @@
+/* The settings window (v3.py CSS3 "ayarlar", v3b.py CSS4 and v4b.py CSS_EK). */
+
+.ayarlar {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg);
+  background-image: var(--glow);
+}
+
+.sside {
+  width: 260px;
+  flex: none;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sside .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 14px;
+}
+
+.sside .ssearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--faint);
+  margin-bottom: 10px;
+}
+
+.sside .ssearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+
+.sside .ssearch input::placeholder {
+  color: var(--faint);
+}
+
+.snavs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+
+.snav.on {
+  background: var(--raised);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
+  border-radius: 10px;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  color: var(--muted);
+}
+
+.smain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shead {
+  padding: 30px 48px 18px;
+}
+
+.shead h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.shead p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+/* The window scrolls the page; the design's frame grows with it instead. */
+.sbody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 48px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ayarlar.tasarim {
+  height: auto;
+  min-height: 100vh;
+}
+
+.ayarlar.tasarim .sbody {
+  overflow: visible;
+}
+
+.srow2 {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.sgbox > .srow2:first-child {
+  border-top: 0;
+}
+
+.lbl {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lbl span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ctl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tg {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.tg i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.tg.on {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.tg.on i {
+  left: 19px;
+  background: var(--accent-fg);
+}
+
+.select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.slider {
+  position: relative;
+  width: 220px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--raised);
+}
+
+.slider i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.slider b {
+  position: absolute;
+  top: -7px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 1px 4px var(--golge-orta);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.stepper button,
+.stepper b {
+  width: 34px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+
+.stepper button {
+  color: var(--muted);
+}
+
+.btn2.danger {
+  color: var(--err);
+}
+
+.flbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  margin-bottom: 6px;
+  display: block;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.vhero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* Appearance: the theme cards. */
+.tcards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.tcard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+  /* The ring keeps the window's accent; the preview inside takes another theme's tokens. */
+  --halka: var(--accent);
+}
+
+.tcard.on {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* A preview's colours come from the tokens of the theme it shows (`data-tema`). */
+.tprev {
+  position: relative;
+  height: 110px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.tcard.on .tprev {
+  box-shadow: 0 0 0 2px var(--halka);
+}
+
+.tprev i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 26%;
+  background: var(--side);
+}
+
+.tprev b {
+  position: absolute;
+  left: 34%;
+  right: 10%;
+  bottom: 12px;
+  height: 26px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tprev u {
+  position: absolute;
+  right: 13%;
+  bottom: 17px;
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  background: var(--send);
+}
+
+/* "Sisteme uy": the light theme's background beside the dark one's. */
+.ay-sys {
+  position: absolute;
+  inset: 0;
+  --sys-acik: var(--bg);
+}
+
+.ay-sys > span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, var(--sys-acik) 50%, var(--bg) 50%);
+}
+
+/* Security: the loosened mark and the core's refusal. */
+.ay-gevsek {
+  margin-left: 8px;
+  vertical-align: middle;
+  background: var(--warn);
+}
+
+.ay-hata {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+}
+
+.ay-hata > svg {
+  color: var(--err);
+  margin-top: 2px;
+}
+
+.ay-hata .pcol span {
+  font-size: 13px;
+  white-space: normal;
+}
+
+.ay-gecis {
+  width: 100%;
+  text-align: start;
+}
+
+/* Command rules (v4b.py `komut_kurallari`). */
+.x4b-sechead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.x4b-sechead h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.x4b-sechead p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.x4b-tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 180px 30px;
+  align-items: center;
+  gap: 16px;
+  height: 46px;
+  padding: 0 12px 0 18px;
+  border-top: 1px solid var(--line);
+}
+
+.x4b-tbl > .x4b-tr:first-child {
+  border-top: 0;
+}
+
+.x4b-th {
+  height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.x4b-sc {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.x4b-ok {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+
+.x4b-warn {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
+.x4b-err {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+
+.x4b-try {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+}
+
+.x4b-try .inp,
+.ay-taslak .inp {
+  width: 100%;
+  max-width: 520px;
+}
+
+.x4b-res {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.x4b-res svg {
+  color: var(--ok);
+}
+
+.x4b-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.x4b-ver {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+/* A cell holding a pill or a button, centred as the design's grid item is. */
+.ay-hucre {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Not in the design: a rule's menu and the form of a new rule. */
+.ay-menu {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  z-index: 2;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.ay-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.ay-menu button:hover {
+  background: var(--raised);
+}
+
+.ay-menu .ay-kaldir {
+  color: var(--err);
+}
+
+.ay-taslak {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 18px;
+}

@@ -14,6 +14,7 @@
   /* Text on an agent's coloured avatar. */
   --avatar-fg: #140b07;
   --golge: rgba(0, 0, 0, 0.18);
+  --golge-orta: rgba(0, 0, 0, 0.3);
   --golge-koyu: rgba(0, 0, 0, 0.45);
 }
 

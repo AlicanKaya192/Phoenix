@@ -37,6 +37,11 @@ class SahteCekirdek implements Cekirdek {
         return { type: "agent_status", agent: "claude", state: this.ajanDurumu };
       case "list_agent_history":
         return { type: "agent_history", entries: this.gecmis };
+      case "get_permission_settings":
+        return {
+          type: "permission_settings",
+          settings: { shell_mode: "ask_always", file_mode: "free_in_project", rules: [] },
+        };
       case "read_agent_history":
         return {
           type: "agent_transcript",
@@ -751,5 +756,32 @@ describe("CanliUygulama: a value the agent asks for", () => {
         .getAllByRole("button")
         .every((dugme) => (dugme as HTMLButtonElement).disabled),
     ).toBe(true);
+  });
+});
+
+describe("CanliUygulama: settings", () => {
+  it("opens the settings from the sidebar's gear and goes back to the chat", async () => {
+    ac();
+
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+
+    expect(await screen.findByRole("heading", { name: "Hesaplar ve modeller" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Mesaj" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+    expect(yazmaKutusu()).toBeTruthy();
+  });
+
+  it("applies the picked theme to the whole window and keeps it after the settings close", async () => {
+    ac();
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Açık" }));
+
+    expect(document.documentElement.dataset.tema).toBe("acik");
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
+    expect(screen.getByRole("button", { name: "Açık" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
