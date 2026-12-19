@@ -11,6 +11,15 @@ describe("Logo", () => {
     expect(logo.querySelectorAll("path")).toHaveLength(3);
   });
 
+  it("keeps the brand file's even-odd fill, so the eye stays open", () => {
+    render(<Logo size={48} />);
+
+    const rules = [...screen.getByRole("img").querySelectorAll("path")].map((path) =>
+      path.getAttribute("fill-rule"),
+    );
+    expect(rules).toEqual(["evenodd", null, null]);
+  });
+
   it("gives each instance its own gradient, so several can share a page", () => {
     render(
       <>

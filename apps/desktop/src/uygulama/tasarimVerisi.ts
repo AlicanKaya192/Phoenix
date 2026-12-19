@@ -1,0 +1,235 @@
+/*
+ * The design's sample data (ekranlar.py `chat`, `sidebar`; v4a.py `first_run`,
+ * `agent_states`), shown only in the design-data mode so the screens can be
+ * compared with the design. It is sample content, not interface text, so it
+ * stays in Turkish whatever the interface language is.
+ */
+import type { AjanBlogu, Baglam, Oge } from "../durum/sohbet";
+import type { AjanSatiri } from "../sohbet/IlkAcilis";
+import type { Proje, SatirGrubu } from "./KenarCubugu";
+
+export const BASLIK = "Geri tuşu derse dönerken konumu kaybediyor";
+export const DAL = "fix/derse-don-konumu";
+export const PROJE: Proje = { ad: "Odyssey", yol: "~/code/odyssey" };
+export const MODEL = "Claude Opus 5.5";
+export const BAGLAM: Baglam = { yuzde: 41, kullanilan: 82_000, pencere: 200_000 };
+export const AJAN_OZETI = "3 etkin";
+export const KULLANICI_OZETI = "2 hesap · 1 yerel sunucu";
+export const ILK_ACILIS_AJAN_OZETI = "1 hazır";
+export const ILK_ACILIS_KULLANICI_OZETI = "1 ajan hazır";
+export const CIP = "@codex";
+
+const SECILI = "geri-tusu";
+export const SECILI_OTURUM = SECILI;
+
+export const OTURUM_GRUPLARI: SatirGrubu[] = [
+  {
+    grup: "sabit",
+    satirlar: [
+      {
+        kimlik: "asama-0",
+        baslik: "Phoenix: Aşama 0 denemeleri",
+        ajanlar: ["claude"],
+        rozet: null,
+      },
+    ],
+  },
+  {
+    grup: "bugun",
+    satirlar: [
+      { kimlik: SECILI, baslik: BASLIK, ajanlar: ["claude", "codex"], rozet: "onay" },
+      {
+        kimlik: "sql",
+        baslik: "Canlı şema: SQL dersleri",
+        ajanlar: ["claude"],
+        rozet: "calisiyor",
+      },
+      {
+        kimlik: "changelog",
+        baslik: "CHANGELOG 2.1.1 taslağı",
+        ajanlar: ["claude"],
+        rozet: "calisiyor",
+      },
+    ],
+  },
+  {
+    grup: "dun",
+    satirlar: [
+      { kimlik: "surum", baslik: "2.1.0 sürüm notu ve etiket", ajanlar: ["codex"], rozet: null },
+      { kimlik: "soru", baslik: "Soru kalitesi denetimi", ajanlar: ["yerel"], rozet: null },
+    ],
+  },
+  {
+    grup: "son7",
+    satirlar: [
+      {
+        kimlik: "mac",
+        baslik: "Mac derlemesi CI'da düşüyor",
+        ajanlar: ["claude", "codex"],
+        rozet: null,
+      },
+      { kimlik: "kopya", baslik: "Kopya kâğıdım paneli", ajanlar: ["claude"], rozet: null },
+    ],
+  },
+];
+
+export const SOHBET: Oge[] = [
+  {
+    tur: "kullanici",
+    kimlik: 1,
+    metin:
+      "Menüden açılan ekranlardan derse dönünce oynatıcı başa sarıyor. Codex düzeltsin, Claude incelesin; testler geçmeden birleştirme yok.",
+  },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "claude",
+    alt: "Opus 5.5 · planlıyor",
+    parcalar: [
+      {
+        tur: "araclar",
+        araclar: [
+          // The design hides this call; its content is never drawn.
+          {
+            kimlik: "t1",
+            ad: "Glob",
+            girdi: { pattern: "app/ders/**" },
+            bitti: true,
+            hatali: false,
+            ozet: null,
+          },
+          {
+            kimlik: "t2",
+            ad: "Read",
+            girdi: { file_path: "app/ders/oynatici.py" },
+            bitti: true,
+            hatali: false,
+            ozet: "214 satır okundu",
+          },
+          {
+            kimlik: "t3",
+            ad: "Grep",
+            girdi: { pattern: "konum_kaydet" },
+            bitti: true,
+            hatali: false,
+            ozet: "6 eşleşme",
+          },
+        ],
+        sureMs: 4_000,
+      },
+      {
+        tur: "metin",
+        metin:
+          "Sorun `DersOynatici.geri_yukle()` içinde: konum yalnızca adım numarası olarak saklanıyor, satır ve kaydırma kayboluyor. Düzeltmeyi Codex'e devrediyorum; farkı ben inceleyeceğim.",
+      },
+    ],
+  },
+  { tur: "devir", kimlik: 3, kimden: "claude", kime: "codex", saat: "14:52" },
+  {
+    tur: "ajan",
+    kimlik: 4,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyguluyor",
+    parcalar: [
+      {
+        tur: "fark",
+        dosya: "app/ders/oynatici.py",
+        eklenen: 9,
+        silinen: 2,
+        satirlar: [
+          { no: 86, isaret: " ", metin: "def geri_yukle(self, kayit):" },
+          { no: 88, isaret: "-", metin: "    self.konum = kayit.adim" },
+          {
+            no: 88,
+            isaret: "+",
+            metin: "    self.konum = Konum(kayit.adim, kayit.satir, kayit.kaydirma or 0)",
+          },
+          { no: 89, isaret: "+", metin: "    self._durum.kaydet(self.konum)" },
+        ],
+      },
+      {
+        tur: "izin",
+        istekKimligi: "tasarim",
+        parmakIzi: "tasarim",
+        arac: "Bash",
+        girdi: { command: "pytest tests/test_geri_tusu.py -q" },
+        risk: "normal",
+        karar: null,
+        kaynak: null,
+        telefonaGitti: true,
+      },
+    ],
+  },
+];
+
+export const ILK_ACILIS_AJANLARI: Omit<AjanSatiri, "terminalDugmesi">[] = [
+  {
+    harf: "C",
+    renk: "var(--claude)",
+    ad: "Claude Code",
+    surum: "2.1.x · bulundu",
+    durum: "ok",
+    durumMetni: "Giriş yapıldı",
+  },
+  {
+    harf: "Cx",
+    renk: "var(--codex)",
+    ad: "Codex CLI",
+    surum: "0.13x · bulundu",
+    durum: "wait",
+    durumMetni: "Giriş gerekiyor",
+  },
+  {
+    harf: "G",
+    renk: "var(--muted)",
+    ad: "Gemini CLI",
+    surum: "kurulu değil",
+    durum: "idle",
+    durumMetni: "Bulunamadı",
+  },
+];
+
+/** Codex CLI is the row that waits for a sign-in in the design. */
+export const GIRIS_BEKLEYEN = "Codex CLI";
+
+/** The agent-state blocks; an empty `alt` is the interface's own "başlatılamadı". */
+export const AJAN_DURUMLARI: AjanBlogu[] = [
+  {
+    tur: "ajan",
+    kimlik: 1,
+    ajan: "codex",
+    alt: null,
+    parcalar: [{ tur: "ajanDurumu", durum: { status: "cli_missing" } }],
+  },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "claude",
+    alt: null,
+    parcalar: [{ tur: "ajanDurumu", durum: { status: "login_required" } }],
+  },
+  {
+    tur: "ajan",
+    kimlik: 3,
+    ajan: "codex",
+    alt: null,
+    parcalar: [
+      {
+        tur: "ajanDurumu",
+        durum: { status: "version_unsupported", installed: "0.118.4", minimum: "0.130.0" },
+      },
+    ],
+  },
+  {
+    tur: "ajan",
+    kimlik: 4,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyarıyla çalışıyor",
+    parcalar: [
+      {
+        tur: "ajanDurumu",
+        durum: { status: "version_untested", installed: "0.141.0", newest_known: "0.136.2" },
+      },
+    ],
+  },
+];

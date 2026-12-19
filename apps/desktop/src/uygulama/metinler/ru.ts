@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const ru: UygulamaMetinleri = {
+  kenarCubugu: "Боковая панель",
+  menu: "Меню",
+  yeniOturum: "Новый сеанс",
+  kisayolYeni: "Ctrl N",
+  ara: "Поиск",
+  kisayolAra: "Ctrl K",
+  ajanlar: "Агенты",
+  hesaplar: "Аккаунты и модели",
+  projeSecilmedi: "Проект не выбран",
+  klasorSec: "Выбрать папку",
+  oturumlar: "Сеансы",
+  gruplar: {
+    sabit: "Закреплённые",
+    bugun: "Сегодня",
+    dun: "Вчера",
+    son7: "Последние 7 дней",
+    eski: "Ранее",
+  },
+  bosBaslik: "Сеансов пока нет",
+  bosAciklama: "Сеанс появится здесь, когда вы напишете первое сообщение.",
+  onay: "одобрение",
+  calisiyor: "работает",
+  kullanici: "Пользователь",
+  telefon: "Телефон",
+  telefonBagli: "Телефон подключён",
+  ayarlar: "Настройки",
+};

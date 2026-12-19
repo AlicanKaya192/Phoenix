@@ -1,0 +1,173 @@
+/* The frame: sidebar and main area (ekranlar.py `.chatf`, `.side`, `.main`). */
+
+.cerceve {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.side {
+  width: 280px;
+  flex: none;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 14px;
+}
+
+.newbtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 550;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 10px 0 14px;
+}
+
+.nitem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.nitem .cnt {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.proj {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.pdot {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  flex: none;
+}
+
+.slist {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.grp {
+  font-size: 12px;
+  color: var(--faint);
+  padding: 14px 10px 6px;
+  font-weight: 500;
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.srow.on {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.stitle {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 6px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.me-av {
+  width: 30px;
+  height: 30px;
+  background: var(--raised);
+  color: var(--fg);
+  font-size: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  background-image: var(--glow);
+}
+
+/* v4a: the empty session list. */
+.x4a-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 36px 10px 0;
+  color: var(--faint);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.x4a-empty b {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 4px;
+}

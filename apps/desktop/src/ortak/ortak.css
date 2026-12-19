@@ -1,0 +1,198 @@
+/* Shared pieces of the design (ekranlar.py CSS, with v3 and v3b overrides). */
+
+.faint {
+  color: var(--faint);
+}
+
+.sp {
+  flex: 1;
+}
+
+svg {
+  flex: none;
+}
+
+.av {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--avatar-fg);
+  font-weight: 700;
+  flex: none;
+  letter-spacing: -0.02em;
+}
+
+.stack {
+  display: inline-flex;
+}
+
+.stack .av + .av {
+  margin-left: -6px;
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.okd {
+  background: var(--ok);
+}
+
+.word {
+  font-weight: 650;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.kbd {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 5px;
+  line-height: 18px;
+}
+
+.ibtn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--muted);
+  position: relative;
+}
+
+.ibtn .dot {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+}
+
+.ibtn.b {
+  border: 1px solid var(--line);
+}
+
+.btn2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-weight: 500;
+  font-size: 13px;
+  background: var(--surface);
+}
+
+.btn2.pri {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: transparent;
+}
+
+.pill {
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.warnp {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pcol {
+  display: flex;
+  flex-direction: column;
+  line-height: 17px;
+  min-width: 0;
+}
+
+.pcol b {
+  color: var(--fg);
+}
+
+.pcol span {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.st i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.st-ok {
+  color: var(--ok);
+}
+
+.st-wait {
+  color: var(--warn);
+}
+
+.st-idle {
+  color: var(--faint);
+}
+
+.note2 {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.lnk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.help {
+  font-size: 12.5px;
+  color: var(--faint);
+  line-height: 18px;
+}
+
+.dev {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--muted);
+}

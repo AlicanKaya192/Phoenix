@@ -1,0 +1,110 @@
+import type { ReactNode } from "react";
+import { birlestir } from "../dil/dil";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { IkincilDugme } from "../ortak/Dugme";
+import { Simge, type SimgeAdi } from "../ortak/Simge";
+import type { AgentState } from "../protokol/uretilen/AgentState";
+import { useSohbetMetinleri } from "./metinler";
+
+/** Every state but `ready`, which needs no card. */
+export type HazirOlmayanDurum = Exclude<AgentState, { status: "ready" }>;
+
+export function hazirDegilMi(durum: AgentState): durum is HazirOlmayanDurum {
+  return durum.status !== "ready";
+}
+
+interface KartProps {
+  cesit: "hata" | "uyari";
+  simge: SimgeAdi;
+  baslik: string;
+  sag?: ReactNode;
+  children: ReactNode;
+}
+
+function Kart({ cesit, simge, baslik, sag, children }: KartProps) {
+  const renk = cesit === "hata" ? "var(--err)" : "var(--warn)";
+  return (
+    <div className={cesit === "hata" ? "perm x4a-err" : "perm x4a-warn"} role="alert">
+      <div className="phead">
+        <Simge ad={simge} boyut={16} renk={renk} />
+        <b>{baslik}</b>
+        <span className="sp" />
+        {sag}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+interface AjanDurumuKartiProps {
+  ajan: AjanTuru;
+  durum: HazirOlmayanDurum;
+  /** Tries to start the agent again. */
+  onYeniden?: () => void;
+}
+
+/**
+ * Why an agent cannot run, with the design's texts and buttons.
+ *
+ * The install page, terminal and update guide buttons are drawn but not
+ * wired yet: the shell has no way to open a terminal, and no page is fixed.
+ */
+export function AjanDurumuKarti({ ajan, durum, onYeniden }: AjanDurumuKartiProps) {
+  const m = useSohbetMetinleri();
+  const { ad, urun, komut } = AJAN_ADLARI[ajan];
+
+  switch (durum.status) {
+    case "cli_missing":
+      return (
+        <Kart cesit="hata" simge="alert" baslik={m.cliYok(urun)}>
+          <div className="x4a-act">
+            <span>{birlestir(m.cliYokAciklama(komut, (metin) => <code>{metin}</code>))}</span>
+            <IkincilDugme onClick={onYeniden}>{m.yenidenAra}</IkincilDugme>
+            <IkincilDugme simge="globe">{m.kurulumSayfasi}</IkincilDugme>
+          </div>
+        </Kart>
+      );
+    case "login_required":
+      return (
+        <Kart cesit="uyari" simge="key" baslik={m.girisYok(urun)}>
+          <div className="x4a-act">
+            <span>{m.girisAciklama(urun)}</span>
+            <IkincilDugme onClick={onYeniden}>{m.yenidenDene}</IkincilDugme>
+            <IkincilDugme simge="term">{m.terminaliAc}</IkincilDugme>
+          </div>
+        </Kart>
+      );
+    case "version_unsupported":
+      return (
+        <Kart
+          cesit="hata"
+          simge="alert"
+          baslik={m.surumDesteklenmiyor(urun)}
+          sag={<span className="pill">{m.oturumBaslatilmadi}</span>}
+        >
+          <div className="x4a-act">
+            <span className="x4a-ver">
+              <span className="faint">{m.kurulu}</span>
+              <b className="mono">{durum.installed}</b>
+              <span className="faint">{m.ilkSurum}</span>
+              <b className="mono">{durum.minimum}</b>
+            </span>
+            <IkincilDugme>{m.nasilGuncellerim}</IkincilDugme>
+          </div>
+        </Kart>
+      );
+    case "version_untested":
+      return (
+        <Kart
+          cesit="uyari"
+          simge="info"
+          baslik={m.surumTaninmiyor(ad)}
+          sag={<span className="faint mono">{m.denenen(durum.installed, durum.newest_known)}</span>}
+        >
+          <div className="x4a-act">
+            <span>{m.surumTaninmiyorAciklama(ad)}</span>
+          </div>
+        </Kart>
+      );
+  }
+}

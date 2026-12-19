@@ -1,0 +1,135 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { Izin } from "../durum/sohbet";
+import { IzinKarti } from "./IzinKarti";
+
+function izin(ek: Partial<Izin> = {}): Izin {
+  return {
+    tur: "izin",
+    istekKimligi: "p-1",
+    parmakIzi: "f1",
+    arac: "Bash",
+    girdi: { command: "pytest tests/test_geri_tusu.py -q" },
+    risk: "normal",
+    karar: null,
+    kaynak: null,
+    telefonaGitti: false,
+    ...ek,
+  };
+}
+
+function secenekler(): string[] {
+  return within(screen.getByRole("group"))
+    .getAllByRole("button")
+    .map((dugme) => dugme.textContent ?? "");
+}
+
+describe("IzinKarti", () => {
+  it("offers the design's three numbered choices in its order", () => {
+    render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={vi.fn()} />);
+
+    expect(screen.getByText("Claude bir komut çalıştırmak istiyor")).toBeTruthy();
+    expect(screen.getByText("pytest tests/test_geri_tusu.py -q")).toBeTruthy();
+    expect(secenekler()).toEqual([
+      "1Evet, bir kez",
+      "2Evet, bu oturumda pytest için sorma",
+      "3Hayır, Claude'a ne yapacağını söyle",
+    ]);
+  });
+
+  it("answers with the decision of the clicked choice", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />);
+
+    await userEvent.click(screen.getByText("Evet, bu oturumda pytest için sorma"));
+
+    expect(onYanit).toHaveBeenCalledWith("allow_for_session");
+  });
+
+  it.each([
+    ["1", "allow_once"],
+    ["2", "allow_for_session"],
+    ["3", "deny"],
+  ])("answers key %s with %s", async (tus, karar) => {
+    const onYanit = vi.fn(async () => {});
+    render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />);
+
+    await userEvent.keyboard(tus);
+
+    expect(onYanit).toHaveBeenCalledWith(karar);
+  });
+
+  it("leaves digits typed into a text field alone", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(
+      <>
+        <textarea aria-label="mesaj" />
+        <IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />
+      </>,
+    );
+
+    await userEvent.type(screen.getByLabelText("mesaj"), "1");
+
+    expect(onYanit).not.toHaveBeenCalled();
+  });
+
+  it("ignores keys when another card is the one waiting", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(<IzinKarti izin={izin()} ajan="claude" etkin={false} onYanit={onYanit} />);
+
+    await userEvent.keyboard("1");
+
+    expect(onYanit).not.toHaveBeenCalled();
+  });
+
+  it("marks a destructive call and does not offer to stop asking", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(
+      <IzinKarti
+        izin={izin({ risk: "destructive", girdi: { command: "git reset --hard" } })}
+        ajan="claude"
+        etkin
+        onYanit={onYanit}
+      />,
+    );
+
+    expect(screen.getByText("Yıkıcı komut")).toBeTruthy();
+    expect(secenekler()).toEqual(["1Evet, bir kez", "2Hayır, Claude'a ne yapacağını söyle"]);
+    await userEvent.keyboard("2");
+    expect(onYanit).toHaveBeenCalledWith("deny");
+  });
+
+  it("names the tool for a call that is not a command", () => {
+    render(
+      <IzinKarti
+        izin={izin({ arac: "Write", girdi: { file_path: "izin-testi.txt", content: "merhaba" } })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Claude Write aracını kullanmak istiyor")).toBeTruthy();
+    expect(screen.getByText("izin-testi.txt")).toBeTruthy();
+    expect(secenekler()[1]).toBe("2Evet, bu oturumda Write için sorma");
+  });
+
+  it("shows a resolved request with its decision and takes no more answers", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(
+      <IzinKarti
+        izin={izin({ karar: "deny", kaynak: "desktop" })}
+        ajan="claude"
+        etkin
+        onYanit={onYanit}
+      />,
+    );
+
+    const dugmeler = within(screen.getByRole("group")).getAllByRole("button");
+    expect(dugmeler.every((dugme) => (dugme as HTMLButtonElement).disabled)).toBe(true);
+    expect(dugmeler[2]?.className).toContain("sel");
+    await userEvent.keyboard("1");
+    expect(onYanit).not.toHaveBeenCalled();
+  });
+});

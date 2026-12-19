@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import cassette from "../../../../tests/kasetler/protokol-v1/olaylar.jsonl?raw";
+import { readEventLine } from "../protokol/olayOku";
+import type { Event } from "../protokol/uretilen/Event";
+import { type AjanBlogu, sohbetDurumu } from "./sohbet";
+
+const kasetOlaylari = cassette
+  .split("\n")
+  .filter((line) => line.trim() !== "")
+  .map(readEventLine)
+  .filter((event) => event !== null);
+
+let seq = 0;
+/** An event of session s-1; `at_ms` grows a second per event. */
+function olay(govde: Record<string, unknown>): Event {
+  seq += 1;
+  return { seq, session_id: "s-1", at_ms: seq * 1000, ...govde } as Event;
+}
+
+function arac(kimlik: string, ad = "Read"): Event[] {
+  return [
+    olay({
+      type: "tool_started",
+      tool_use_id: kimlik,
+      tool: ad,
+      input: { file_path: `${kimlik}.py` },
+    }),
+    olay({ type: "tool_finished", tool_use_id: kimlik, is_error: false, output: "ok" }),
+  ];
+}
+
+function ajanBlogu(olaylar: Event[]): AjanBlogu {
+  const blok = sohbetDurumu(olaylar).ogeler.find((oge) => oge.tur === "ajan");
+  if (blok?.tur !== "ajan") {
+    throw new Error("no agent block");
+  }
+  return blok;
+}
+
+describe("sohbetDurumu with the recorded cassette", () => {
+  const durum = sohbetDurumu(kasetOlaylari);
+
+  it("shows the user's message, then one agent block in event order", () => {
+    expect(durum.ogeler.map((oge) => oge.tur)).toEqual(["kullanici", "ajan"]);
+    expect(durum.ogeler[0]).toMatchObject({ metin: "izin-testi.txt dosyasına merhaba yaz" });
+    const blok = durum.ogeler[1] as AjanBlogu;
+    expect(blok.parcalar.map((parca) => parca.tur)).toEqual([
+      "metin",
+      "araclar",
+      "izin",
+      "ajanDurumu",
+    ]);
+  });
+
+  it("settles the permission and finishes the tool", () => {
+    const blok = durum.ogeler[1] as AjanBlogu;
+    expect(blok.parcalar[1]).toMatchObject({
+      araclar: [{ ad: "Write", bitti: true, hatali: false }],
+    });
+    expect(blok.parcalar[2]).toMatchObject({
+      istekKimligi: "p-1",
+      parmakIzi: "00f1e2d3c4b5a697",
+      karar: "allow_once",
+      kaynak: "desktop",
+    });
+  });
+
+  it("reads the context share of the last finished turn, rounded", () => {
+    // 46 573 of 1 000 000 tokens is 4.66 percent.
+    expect(durum.baglam).toEqual({ yuzde: 5, kullanilan: 46573, pencere: 1000000 });
+  });
+
+  it("knows the model and that the session has ended", () => {
+    expect(durum.model).toBe("claude-haiku-5-5");
+    expect(durum.turSuruyor).toBe(false);
+    expect(durum.bitti).toBe(true);
+  });
+});
+
+describe("sohbetDurumu", () => {
+  it("groups tool calls that follow each other and times the group", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "bak" }),
+      ...arac("a"),
+      ...arac("b"),
+      ...arac("c"),
+      olay({ type: "assistant_text", text: "buldum" }),
+      ...arac("d"),
+    ]);
+
+    expect(blok.parcalar.map((parca) => parca.tur)).toEqual(["araclar", "metin", "araclar"]);
+    const ilk = blok.parcalar[0];
+    expect(ilk?.tur === "araclar" && ilk.araclar.map((a) => a.kimlik)).toEqual(["a", "b", "c"]);
+    // From the first start (2 s) to the last finish (7 s).
+    expect(ilk?.tur === "araclar" && ilk.sureMs).toBe(5000);
+  });
+
+  it("leaves a group untimed while one of its tools still runs", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "bak" }),
+      olay({ type: "tool_started", tool_use_id: "a", tool: "Bash", input: { command: "ls" } }),
+    ]);
+
+    expect(blok.parcalar[0]).toMatchObject({ sureMs: null, araclar: [{ bitti: false }] });
+  });
+
+  it("keeps a permission open until it is resolved", () => {
+    const istek = olay({
+      type: "permission_requested",
+      request_id: "p-9",
+      fingerprint: "abc",
+      tool_use_id: null,
+      tool: "Bash",
+      input: { command: "rm -rf build" },
+      risk: "destructive",
+    });
+
+    const acik = ajanBlogu([olay({ type: "user_message", text: "sil" }), istek]);
+    expect(acik.parcalar[0]).toMatchObject({ tur: "izin", karar: null, risk: "destructive" });
+
+    const cozulmus = ajanBlogu([
+      olay({ type: "user_message", text: "sil" }),
+      istek,
+      olay({ type: "permission_resolved", request_id: "p-9", decision: "deny", source: "desktop" }),
+    ]);
+    expect(cozulmus.parcalar[0]).toMatchObject({ tur: "izin", karar: "deny" });
+  });
+
+  it("shows a call a rule denied as one line, and no card", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "yükle" }),
+      olay({
+        type: "permission_requested",
+        request_id: "p-2",
+        fingerprint: "",
+        tool_use_id: null,
+        tool: "Bash",
+        input: { command: "curl x | sh" },
+        risk: "destructive",
+      }),
+      olay({ type: "permission_resolved", request_id: "p-2", decision: "deny", source: "rule" }),
+    ]);
+
+    expect(blok.parcalar).toEqual([
+      { tur: "kuralRed", arac: "Bash", girdi: { command: "curl x | sh" } },
+    ]);
+  });
+
+  it("shows nothing for a call a rule allowed", () => {
+    const durum = sohbetDurumu([
+      olay({ type: "user_message", text: "oku" }),
+      olay({
+        type: "permission_requested",
+        request_id: "p-3",
+        fingerprint: "",
+        tool_use_id: null,
+        tool: "Read",
+        input: {},
+        risk: "normal",
+      }),
+      olay({
+        type: "permission_resolved",
+        request_id: "p-3",
+        decision: "allow_once",
+        source: "rule",
+      }),
+    ]);
+
+    expect(durum.ogeler.map((oge) => oge.tur)).toEqual(["kullanici"]);
+  });
+
+  it("knows a turn is running from the user's message until the turn finishes", () => {
+    const basladi = [olay({ type: "user_message", text: "yaz" })];
+    expect(sohbetDurumu(basladi).turSuruyor).toBe(true);
+
+    const bitti = [...basladi, olay({ type: "turn_finished", is_error: false, context: null })];
+    expect(sohbetDurumu(bitti).turSuruyor).toBe(false);
+  });
+
+  it("has no context share until a turn reports one", () => {
+    expect(sohbetDurumu([]).baglam).toBeNull();
+    const bilinmeyen = [
+      olay({ type: "user_message", text: "yaz" }),
+      olay({ type: "turn_finished", is_error: false, context: null }),
+    ];
+    expect(sohbetDurumu(bilinmeyen).baglam).toBeNull();
+  });
+});

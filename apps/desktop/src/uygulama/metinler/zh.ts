@@ -1,0 +1,30 @@
+import type { UygulamaMetinleri } from "./tr";
+
+export const zh: UygulamaMetinleri = {
+  kenarCubugu: "侧边栏",
+  menu: "菜单",
+  yeniOturum: "新会话",
+  kisayolYeni: "Ctrl N",
+  ara: "搜索",
+  kisayolAra: "Ctrl K",
+  ajanlar: "智能体",
+  hesaplar: "账户和模型",
+  projeSecilmedi: "未选择项目",
+  klasorSec: "选择文件夹",
+  oturumlar: "会话",
+  gruplar: {
+    sabit: "已固定",
+    bugun: "今天",
+    dun: "昨天",
+    son7: "过去 7 天",
+    eski: "更早",
+  },
+  bosBaslik: "还没有会话",
+  bosAciklama: "写下第一条消息后，会话会显示在这里。",
+  onay: "待批准",
+  calisiyor: "运行中",
+  kullanici: "用户",
+  telefon: "手机",
+  telefonBagli: "手机已连接",
+  ayarlar: "设置",
+};

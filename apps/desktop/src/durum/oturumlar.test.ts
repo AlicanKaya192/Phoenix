@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { oturumGruplari } from "./oturumlar";
+
+const SIMDI = new Date(2026, 11, 18, 9, 30);
+
+function oturum(kimlik: string, son: Date): SessionSummary {
+  return {
+    session_id: kimlik,
+    title: `başlık ${kimlik}`,
+    cwd: "C:/p",
+    started_at_ms: son.getTime() - 60_000,
+    last_event_at_ms: son.getTime(),
+  };
+}
+
+describe("oturumGruplari", () => {
+  it("sorts sessions into the design's date groups by their last event, newest first", () => {
+    const gruplar = oturumGruplari(
+      [
+        oturum("eski", new Date(2026, 10, 1)),
+        oturum("dun", new Date(2026, 11, 17, 23, 59)),
+        oturum("bugun-erken", new Date(2026, 11, 18, 0, 1)),
+        oturum("hafta", new Date(2026, 11, 11, 12)),
+        oturum("bugun-gec", new Date(2026, 11, 18, 9)),
+      ],
+      SIMDI,
+    );
+
+    expect(gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.session_id)])).toEqual([
+      ["bugun", ["bugun-gec", "bugun-erken"]],
+      ["dun", ["dun"]],
+      ["son7", ["hafta"]],
+      ["eski", ["eski"]],
+    ]);
+  });
+
+  it("leaves out empty groups", () => {
+    expect(oturumGruplari([], SIMDI)).toEqual([]);
+  });
+});
