@@ -7,7 +7,6 @@ export const zh: SohbetMetinleri = {
   mesaj: "消息",
   yerTutucu: "给 Phoenix 写消息；用 @ 指定智能体",
   ipucu: (proje) => `${proje} · 权限：每次询问 · Ctrl Enter 发送`,
-  ipucuSaltOkunur: (proje) => `${proje} · 只读`,
   projeSecilmedi: "未选择项目",
   ekle: "添加",
   secenekler: "选项",

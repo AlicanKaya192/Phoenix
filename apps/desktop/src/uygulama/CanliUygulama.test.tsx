@@ -195,20 +195,30 @@ describe("CanliUygulama", () => {
     expect(kenar().getByText("Dünkü iş")).toBeTruthy();
   });
 
-  it("loads a past session's events when it is clicked and shows it read-only", async () => {
+  it("loads a past session's events when it is clicked and lets the user continue it", async () => {
     cekirdek.oturumlar = [oturum("s-1", "İzin testi", new Date(2026, 11, 18, 9))];
     cekirdek.kayitlar["s-1"] = [
       olay("s-1", { type: "user_message", text: "dosyaya merhaba yaz" }),
       olay("s-1", { type: "assistant_text", text: "Dosyayı yazıyorum." }),
+      olay("s-1", { type: "session_ended", reason: "agent_exited" }),
     ];
     ac();
 
     await userEvent.click(await kenar().findByText("İzin testi"));
+    expect(await screen.findByText("Dosyayı yazıyorum.")).toBeTruthy();
+    await userEvent.type(yazmaKutusu(), "şimdi testleri de yaz");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
 
     expect(cekirdek.olaylariTamamla).toHaveBeenCalledWith("s-1");
-    expect(await screen.findByText("Dosyayı yazıyorum.")).toBeTruthy();
-    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(true);
-    expect(screen.getByText("odyssey · salt okunur")).toBeTruthy();
+    expect(screen.queryByText("odyssey · salt okunur")).toBeNull();
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("send_message")).toEqual([
+        {
+          method: "send_message",
+          params: { session_id: "s-1", text: "şimdi testleri de yaz", delivery: "queue" },
+        },
+      ]),
+    );
   });
 
   it("asks the shell for a folder and shows the chosen one in the sidebar", async () => {

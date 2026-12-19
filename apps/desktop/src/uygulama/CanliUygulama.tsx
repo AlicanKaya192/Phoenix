@@ -51,8 +51,6 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
   const [olaylar, setOlaylar] = useState(new Map<string, Event[]>());
   const [secili, setSecili] = useState<string | null>(null);
-  // Sessions started from this window can be written to; older ones are only read.
-  const [kendiOturumlari, setKendiOturumlari] = useState<ReadonlySet<string>>(new Set());
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
   const [ajanDurumu, setAjanDurumu] = useState<AgentState | null>(null);
@@ -82,7 +80,6 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
 
   const durum = secili ? sohbetDurumu(olaylar.get(secili) ?? []) : null;
   const oturum = oturumlar.find((aday) => aday.session_id === secili);
-  const yazilabilir = secili === null || (kendiOturumlari.has(secili) && !durum?.bitti);
 
   const oturumBaslat = async (istem: string) => {
     if (!proje) {
@@ -94,7 +91,6 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
         params: { cwd: proje, prompt: istem },
       });
       if (cevap.type === "session_started") {
-        setKendiOturumlari((onceki) => new Set(onceki).add(cevap.session_id));
         setSecili(cevap.session_id);
         setBaslatmaHatasi(null);
         setMetin("");
@@ -113,7 +109,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       await oturumBaslat(metin);
       return;
     }
-    // A message written while a turn runs waits for it; an idle session takes it at once.
+    // A message written while a turn runs waits for it; an idle session takes it at
+    // once, and a session that has ended is continued by the core where its agent left off.
     await cekirdek.istek({
       method: "send_message",
       params: { session_id: secili, text: metin, delivery: "queue" },
@@ -184,8 +181,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             <YazmaKutusu
               metin={metin}
               onMetin={setMetin}
-              onGonder={yazilabilir && (secili || proje) ? () => void gonder() : undefined}
-              ipucu={yazilabilir ? m.ipucu(projeAdi) : m.ipucuSaltOkunur(projeAdi)}
+              onGonder={secili || proje ? () => void gonder() : undefined}
+              ipucu={m.ipucu(projeAdi)}
               baglam={durum?.baglam ?? null}
               model={durum?.model ?? AJAN_ADLARI[AJAN].ad}
               cip={null}
@@ -193,7 +190,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
           }
         >
           {durum ? (
-            <Akis ogeler={durum.ogeler} izinYanitla={yazilabilir ? izinYanitla : undefined} />
+            <Akis ogeler={durum.ogeler} izinYanitla={izinYanitla} />
           ) : baslatmaHatasi ? (
             <BaslatmaHatasi hata={baslatmaHatasi} onYeniden={() => void oturumBaslat(metin)} />
           ) : (

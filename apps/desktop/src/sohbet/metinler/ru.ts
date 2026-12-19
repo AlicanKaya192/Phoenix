@@ -20,7 +20,6 @@ export const ru: SohbetMetinleri = {
   mesaj: "Сообщение",
   yerTutucu: "Напишите Phoenix; чтобы обратиться к агенту, используйте @",
   ipucu: (proje) => `${proje} · разрешения: спрашивать каждый раз · Ctrl Enter отправляет`,
-  ipucuSaltOkunur: (proje) => `${proje} · только чтение`,
   projeSecilmedi: "Проект не выбран",
   ekle: "Добавить",
   secenekler: "Параметры",

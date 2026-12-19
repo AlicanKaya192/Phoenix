@@ -7,7 +7,6 @@ export const ja: SohbetMetinleri = {
   mesaj: "メッセージ",
   yerTutucu: "Phoenix に入力。エージェントを呼ぶには @ を使います",
   ipucu: (proje) => `${proje} · 権限: 毎回確認 · Ctrl Enter で送信`,
-  ipucuSaltOkunur: (proje) => `${proje} · 読み取り専用`,
   projeSecilmedi: "プロジェクト未選択",
   ekle: "追加",
   secenekler: "オプション",
