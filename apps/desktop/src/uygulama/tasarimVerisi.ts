@@ -4,7 +4,7 @@
  * compared with the design. It is sample content, not interface text, so it
  * stays in Turkish whatever the interface language is.
  */
-import type { AjanBlogu, Baglam, Oge } from "../durum/sohbet";
+import type { AjanBlogu, Baglam, Oge, SiradakiMesaj } from "../durum/sohbet";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
 import type { Proje, SatirGrubu } from "./KenarCubugu";
@@ -74,12 +74,14 @@ export const OTURUM_GRUPLARI: SatirGrubu[] = [
   },
 ];
 
+const ILK_MESAJ =
+  "Menüden açılan ekranlardan derse dönünce oynatıcı başa sarıyor. Codex düzeltsin, Claude incelesin; testler geçmeden birleştirme yok.";
+
 export const SOHBET: Oge[] = [
   {
     tur: "kullanici",
     kimlik: 1,
-    metin:
-      "Menüden açılan ekranlardan derse dönünce oynatıcı başa sarıyor. Codex düzeltsin, Claude incelesin; testler geçmeden birleştirme yok.",
+    metin: ILK_MESAJ,
   },
   {
     tur: "ajan",
@@ -291,3 +293,104 @@ export const ICE_AKTARMA: AgentHistoryEntry[] = [
   ),
 ];
 export const ICE_AKTARMA_SECILI = ["arama", "sql"];
+
+/** v4a `queue_goal`: a running turn, a side question and two waiting messages. */
+export const HEDEF =
+  "Derse dönünce oynatıcı kaldığı satırdan sürsün; testler geçmeden birleştirme yok.";
+
+export const KUYRUK_SOHBETI: Oge[] = [
+  { tur: "kullanici", kimlik: 1, metin: ILK_MESAJ },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyguluyor",
+    parcalar: [
+      {
+        tur: "araclar",
+        araclar: [
+          {
+            kimlik: "k1",
+            ad: "Edit",
+            girdi: { file_path: "app/ders/oynatici.py" },
+            bitti: true,
+            hatali: false,
+            ozet: "+9 −2",
+          },
+          {
+            kimlik: "k2",
+            ad: "Bash",
+            girdi: { command: "pytest -q" },
+            bitti: true,
+            hatali: false,
+            ozet: "7 / 12",
+          },
+        ],
+        sureMs: 38_000,
+      },
+    ],
+  },
+  {
+    tur: "yanSoru",
+    kimlik: 3,
+    soru: "kaydirma alanı neden None gelebiliyor?",
+    ajan: "claude",
+    cevap:
+      "Eski kayıtlarda bu alan yok; 2.0 öncesinde kaydedilen dersler kaydırmasız geliyor. Düzeltme bu durumda 0 kullanıyor.",
+  },
+  { tur: "ajan", kimlik: 4, ajan: "codex", alt: "gpt-5-codex · test çalışıyor", parcalar: [] },
+];
+
+export const KUYRUK: SiradakiMesaj[] = [
+  { kimlik: "q1", metin: "Testler geçince farkı İnceleyici'ye gönder" },
+  { kimlik: "q2", metin: "CHANGELOG.md'ye 2.1.1 için tek satır ekle" },
+];
+
+/** v4a `warnings`: a destructive command and a command run again and again. */
+export const UYARILAR: Oge[] = [
+  {
+    tur: "kullanici",
+    kimlik: 1,
+    metin: "Dalı origin/main ile eşitle, sonra testleri yeniden çalıştır.",
+  },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyguluyor",
+    parcalar: [
+      {
+        tur: "izin",
+        istekKimligi: "tasarim-yikici",
+        parmakIzi: "tasarim",
+        arac: "Bash",
+        girdi: { command: "git reset --hard origin/main" },
+        risk: "destructive",
+        karar: null,
+        kaynak: null,
+        telefonaGitti: false,
+        aciklama: "Kaydedilmemiş değişiklikler geri gelmez.",
+      },
+    ],
+  },
+  {
+    tur: "ajan",
+    kimlik: 3,
+    ajan: "codex",
+    alt: "gpt-5-codex · test çalıştırıyor",
+    parcalar: [
+      {
+        tur: "tekrar",
+        arac: "Bash",
+        girdi: { command: "pytest tests/test_geri_tusu.py -q" },
+        sayi: 3,
+        durdurOner: true,
+        ozet: [
+          { metin: "Üçü de aynı hatayla bitti: ", kod: false },
+          { metin: "test_kaydirma_yok", kod: true },
+          { metin: ".", kod: false },
+        ],
+      },
+    ],
+  },
+];

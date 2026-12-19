@@ -13,8 +13,12 @@ interface YazmaKutusuProps {
   ipucu: string;
   baglam: Baglam | null;
   model: string;
-  /** The design's agent chip; nothing draws one outside the sample data yet. */
+  /** The design's agent chip, or the delivery picker while a turn runs. */
   cip: ReactNode;
+  /** Replaces the usual placeholder, as while a turn runs. */
+  yerTutucu?: string;
+  /** Drawn above the composer: the messages waiting behind the turn. */
+  ust?: ReactNode;
 }
 
 const BIN = 1_000;
@@ -36,6 +40,8 @@ export function YazmaKutusu({
   baglam,
   model,
   cip,
+  yerTutucu,
+  ust,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
 
@@ -58,12 +64,13 @@ export function YazmaKutusu({
 
   return (
     <div className="compwrap">
+      {ust}
       <form className="comp" onSubmit={gonder}>
         <textarea
           className="ph"
           rows={1}
           aria-label={m.mesaj}
-          placeholder={m.yerTutucu}
+          placeholder={yerTutucu ?? m.yerTutucu}
           value={metin}
           disabled={!onGonder}
           onChange={(olay) => onMetin(olay.target.value)}

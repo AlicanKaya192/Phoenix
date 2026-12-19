@@ -44,7 +44,8 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         ]),
     { karar: "deny", metin: m.hayir(ajanAdi) },
   ];
-  const [vurgu, setVurgu] = useState(0);
+  // For a destructive call the refusal is the answer the keyboard starts on.
+  const [vurgu, setVurgu] = useState(yikici ? secenekler.length - 1 : 0);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const yanitlanabilir = onYanit !== undefined && izin.karar === null && !gonderiliyor;
 
@@ -105,6 +106,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {komutMu(izin.arac) && <span className="faint">$ </span>}
         {aracHedefi(izin.arac, izin.girdi)}
       </div>
+      {izin.aciklama && <div className="x4a-desc">{izin.aciklama}</div>}
       <div className="opts">
         {secenekler.map((secenek, sira) => (
           <button

@@ -8,10 +8,12 @@ import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
 import { aracHedefi } from "./arac";
+import { YanSoru } from "./Ekler";
 import { Fark } from "./Fark";
 import { IzinKarti } from "./IzinKarti";
 import { Kim } from "./Kim";
 import { useSohbetMetinleri } from "./metinler";
+import { TekrarKarti } from "./TekrarKarti";
 
 type IzinYanitla = (izin: Izin, karar: Decision) => Promise<void>;
 
@@ -19,6 +21,8 @@ interface AkisProps {
   ogeler: Oge[];
   /** Absent for a session that cannot be answered from, such as a read-only one. */
   izinYanitla?: IzinYanitla;
+  /** Stops the session; absent where it cannot be stopped from here. */
+  oturumuDurdur?: () => void;
 }
 
 /** The newest request still waiting; only it answers the number keys. */
@@ -29,7 +33,7 @@ function etkinIzin(ogeler: Oge[]): Izin | undefined {
     .at(-1);
 }
 
-export function Akis({ ogeler, izinYanitla }: AkisProps) {
+export function Akis({ ogeler, izinYanitla, oturumuDurdur }: AkisProps) {
   const etkin = etkinIzin(ogeler);
   return (
     <>
@@ -39,6 +43,7 @@ export function Akis({ ogeler, izinYanitla }: AkisProps) {
           oge={oge}
           etkin={etkin}
           izinYanitla={izinYanitla}
+          oturumuDurdur={oturumuDurdur}
         />
       ))}
     </>
@@ -49,16 +54,26 @@ interface OgeGorunumuProps {
   oge: Oge;
   etkin: Izin | undefined;
   izinYanitla?: IzinYanitla;
+  oturumuDurdur?: () => void;
 }
 
-function OgeGorunumu({ oge, etkin, izinYanitla }: OgeGorunumuProps) {
+function OgeGorunumu({ oge, etkin, izinYanitla, oturumuDurdur }: OgeGorunumuProps) {
   switch (oge.tur) {
     case "kullanici":
       return <div className="umsg">{oge.metin}</div>;
     case "ajan":
-      return <AjanBlok blok={oge} etkin={etkin} izinYanitla={izinYanitla} />;
+      return (
+        <AjanBlok
+          blok={oge}
+          etkin={etkin}
+          izinYanitla={izinYanitla}
+          oturumuDurdur={oturumuDurdur}
+        />
+      );
     case "devir":
       return <DevirSatiri devir={oge} />;
+    case "yanSoru":
+      return <YanSoru yanSoru={oge} />;
   }
 }
 
@@ -66,9 +81,10 @@ interface AjanBlokProps {
   blok: AjanBlogu;
   etkin: Izin | undefined;
   izinYanitla?: IzinYanitla;
+  oturumuDurdur?: () => void;
 }
 
-function AjanBlok({ blok, etkin, izinYanitla }: AjanBlokProps) {
+function AjanBlok({ blok, etkin, izinYanitla, oturumuDurdur }: AjanBlokProps) {
   return (
     <div className="amsg">
       <Kim ajan={blok.ajan} alt={blok.alt} />
@@ -81,6 +97,7 @@ function AjanBlok({ blok, etkin, izinYanitla }: AjanBlokProps) {
           ajan={blok.ajan}
           etkin={parca === etkin}
           izinYanitla={izinYanitla}
+          oturumuDurdur={oturumuDurdur}
         />
       ))}
     </div>
@@ -92,9 +109,10 @@ interface ParcaGorunumuProps {
   ajan: AjanTuru;
   etkin: boolean;
   izinYanitla?: IzinYanitla;
+  oturumuDurdur?: () => void;
 }
 
-function ParcaGorunumu({ parca, ajan, etkin, izinYanitla }: ParcaGorunumuProps) {
+function ParcaGorunumu({ parca, ajan, etkin, izinYanitla, oturumuDurdur }: ParcaGorunumuProps) {
   const m = useSohbetMetinleri();
   switch (parca.tur) {
     case "metin":
@@ -122,6 +140,8 @@ function ParcaGorunumu({ parca, ajan, etkin, izinYanitla }: ParcaGorunumuProps) 
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":
       return <Fark fark={parca} />;
+    case "tekrar":
+      return <TekrarKarti tekrar={parca} ajan={ajan} onDurdur={oturumuDurdur} />;
   }
 }
 
