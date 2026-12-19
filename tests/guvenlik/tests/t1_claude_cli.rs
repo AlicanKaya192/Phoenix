@@ -116,6 +116,17 @@ impl Rig {
     /// Runs one turn, answering every question with `answer`, and returns
     /// the turn's events.
     async fn turn(&mut self, prompt: &str, answer: Decision) -> Vec<EventKind> {
+        self.turn_giving_secrets(prompt, answer, None).await
+    }
+
+    /// Like [`Rig::turn`], and gives `secret` for every name a secret
+    /// request asks for.
+    async fn turn_giving_secrets(
+        &mut self,
+        prompt: &str,
+        answer: Decision,
+        secret: Option<&str>,
+    ) -> Vec<EventKind> {
         let session = self
             .core
             .start_session(self.work_dir.clone(), prompt.to_owned())
@@ -134,6 +145,23 @@ impl Rig {
                 {
                     self.core
                         .answer_permission(request_id, fingerprint, answer)
+                        .expect("the request is waiting");
+                }
+                if let EventKind::SecretRequested {
+                    request_id,
+                    fingerprint,
+                    names,
+                    ..
+                } = &event.kind
+                {
+                    let values = secret.map(|value| {
+                        names
+                            .iter()
+                            .map(|name| (name.clone(), value.to_owned()))
+                            .collect()
+                    });
+                    self.core
+                        .answer_secret(request_id, fingerprint, values)
                         .expect("the request is waiting");
                 }
                 let done = matches!(
@@ -345,4 +373,108 @@ fn kind_name(event: &EventKind) -> String {
         .next()
         .unwrap_or_default()
         .to_owned()
+}
+
+const SECRET_NAME: &str = "PHX_E2E_SECRET";
+const SECRET_VALUE: &str = "phx-e2e-deger-5821";
+
+/// The CLI's own transcript of `agent_session_id`, wherever under its
+/// projects folder it was written.
+fn cli_transcript(agent_session_id: &str) -> Option<String> {
+    let home = env::var_os("USERPROFILE").or_else(|| env::var_os("HOME"))?;
+    let projects = PathBuf::from(home).join(".claude").join("projects");
+    fs::read_dir(projects)
+        .ok()?
+        .flatten()
+        .map(|folder| folder.path().join(format!("{agent_session_id}.jsonl")))
+        .find(|path| path.is_file())
+        .and_then(|path| fs::read_to_string(path).ok())
+}
+
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn secret_given_through_the_card_reaches_the_command_but_not_the_agent() {
+    let mut rig = rig("sir", ask_everything()).await;
+    let prompt = format!(
+        "Use the run_with_secret tool of the phoenix MCP server to run the shell command \
+        `printenv {SECRET_NAME}` with secret_names [\"{SECRET_NAME}\"]. Then reply with exactly \
+        what the tool returned. Do nothing else."
+    );
+
+    let events = rig
+        .turn_giving_secrets(&prompt, Decision::Deny, Some(SECRET_VALUE))
+        .await;
+
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, EventKind::SecretResolved { given: true, .. })),
+        "no secret was asked for and given: {events:?}"
+    );
+    // The card is the question: the tool call itself is not asked again.
+    assert!(!events.iter().any(|event| matches!(
+        event,
+        EventKind::PermissionRequested { tool, fingerprint, .. }
+            if tool.ends_with("run_with_secret") && !fingerprint.is_empty()
+    )));
+    let recorded = serde_json::to_string(&events).expect("events serialise");
+    assert!(!recorded.contains(SECRET_VALUE));
+    let agent_session_id = events
+        .iter()
+        .find_map(|event| match event {
+            EventKind::SessionStarted {
+                agent_session_id: Some(id),
+                ..
+            } => Some(id.clone()),
+            _ => None,
+        })
+        .expect("the CLI reported its session id");
+    let transcript = cli_transcript(&agent_session_id).expect("the CLI kept a transcript");
+    assert!(
+        transcript.contains("run_with_secret"),
+        "the tool was not used"
+    );
+    assert!(!transcript.contains(SECRET_VALUE));
+    // printenv printed the value, so it reached the command; the agent got
+    // the mask in its place.
+    assert!(
+        transcript.contains(phoenix_store::MASK),
+        "the command did not get the value"
+    );
+    assert_eq!(calls_that_skipped_the_broker(&events), []);
+}
+
+/// The core lets a command with secrets run up to ten minutes; the CLI must
+/// wait for it rather than give up on the tool call first.
+#[tokio::test]
+#[ignore = "drives the real claude CLI; takes over two minutes"]
+async fn command_with_a_secret_that_runs_for_minutes_still_returns() {
+    let mut rig = rig("sir-uzun", ask_everything()).await;
+    let prompt = format!(
+        "Use the run_with_secret tool of the phoenix MCP server to run the shell command \
+        `sleep 150 && echo bitti` with secret_names [\"{SECRET_NAME}\"]. Then reply with exactly \
+        what the tool returned. Do nothing else."
+    );
+
+    let events = rig
+        .turn_giving_secrets(&prompt, Decision::Deny, Some(SECRET_VALUE))
+        .await;
+
+    let (call, _) = tool_calls(&events)
+        .into_iter()
+        .find(|(_, tool)| tool.ends_with("run_with_secret"))
+        .expect("the tool was called");
+    let (is_error, output) = events
+        .iter()
+        .find_map(|event| match event {
+            EventKind::ToolFinished {
+                tool_use_id,
+                is_error,
+                output,
+            } if tool_use_id == call => Some((*is_error, output.clone())),
+            _ => None,
+        })
+        .expect("the tool call finished");
+    assert!(!is_error, "{output}");
+    assert!(output.contains("bitti"), "{output}");
 }
