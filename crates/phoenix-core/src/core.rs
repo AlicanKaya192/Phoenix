@@ -4,11 +4,12 @@
 use crate::agent::{AgentLauncher, LaunchRequest};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::recorder::Recorder;
+use crate::secret;
 use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
-    RuleError, ShellMode, ToolCall, Verdict,
+    RuleError, ShellMode, ToolCall, Unanswered, Verdict,
 };
 use phoenix_protocol::{
     AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind,
@@ -16,7 +17,7 @@ use phoenix_protocol::{
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -99,6 +100,29 @@ impl PermissionSettings {
     }
 }
 
+/// What became of a command that asked for secrets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecretRun {
+    pub ran: bool,
+    /// The command's output with the values masked, or why it did not run.
+    pub output: String,
+}
+
+impl SecretRun {
+    fn not_run(reason: &str) -> Self {
+        Self {
+            ran: false,
+            output: reason.to_owned(),
+        }
+    }
+}
+
+/// What a secret request's fingerprint is taken over, beside its input.
+const SECRET_REQUEST: &str = "run_with_secret";
+
+/// The values the user gives for one secret request; `None` declines it.
+type SecretAnswer = Option<BTreeMap<String, String>>;
+
 /// The answer the agent's helper gets.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrokerAnswer {
@@ -136,6 +160,7 @@ pub struct Core<L: AgentLauncher> {
     recorder: Arc<Recorder>,
     awake: Arc<AwakeCounter>,
     approvals: Approvals,
+    secrets: Approvals<SecretAnswer>,
     settings: Mutex<PermissionSettings>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
@@ -154,6 +179,7 @@ impl<L: AgentLauncher> Core<L> {
             recorder: Arc::new(recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             approvals: Approvals::default(),
+            secrets: Approvals::default(),
             settings: Mutex::new(settings),
             sessions: Mutex::new(HashMap::new()),
             agent_ids: Arc::new(Mutex::new(AgentIds::default())),
@@ -211,6 +237,7 @@ impl<L: AgentLauncher> Core<L> {
         prompt: String,
     ) -> Result<(), CoreError> {
         let request = LaunchRequest {
+            session_id: session_id.to_owned(),
             cwd: cwd.clone(),
             resume,
         };
@@ -358,6 +385,80 @@ impl<L: AgentLauncher> Core<L> {
             source: DecisionSource::Desktop,
         };
         self.approvals.answer(request_id, fingerprint, resolution)
+    }
+
+    /// Runs `command` in the session's folder with secret values the user
+    /// gives under `names`. The values reach that command's process only.
+    pub async fn run_with_secret(
+        &self,
+        session_id: &str,
+        command: &str,
+        names: &[String],
+    ) -> SecretRun {
+        if names.is_empty() || !names.iter().all(|name| secret::is_variable_name(name)) {
+            return SecretRun::not_run("Refused: secret names must be environment variable names.");
+        }
+        let Some(cwd) = lock(&self.sessions)
+            .get(session_id)
+            .map(|entry| entry.cwd.clone())
+        else {
+            return SecretRun::not_run("Refused: no such running session.");
+        };
+        let ticket = self.secrets.open(
+            SECRET_REQUEST,
+            &serde_json::json!({ "command": command, "names": names }),
+        );
+        let request_id = ticket.request_id.clone();
+        let asked = EventKind::SecretRequested {
+            request_id: request_id.clone(),
+            fingerprint: ticket.fingerprint.clone(),
+            command: command.to_owned(),
+            names: names.to_vec(),
+        };
+        if self.recorder.record(session_id, &asked).is_err() {
+            return SecretRun::not_run("Refused: the request could not be recorded.");
+        }
+        let (values, source) = match self.secrets.wait(ticket).await {
+            Ok(values) => (values, DecisionSource::Desktop),
+            Err(Unanswered::TimedOut) => (None, DecisionSource::Timeout),
+            Err(Unanswered::Dropped) => (None, DecisionSource::Error),
+        };
+        // Every name must have a value; a partial answer is not an answer.
+        // Only the names asked for reach the command: another name, such as
+        // PATH, would change what the command runs.
+        let values = values
+            .filter(|values| names.iter().all(|name| values.contains_key(name)))
+            .map(|mut values| {
+                values.retain(|name, _| names.contains(name));
+                values
+            });
+        let resolved = EventKind::SecretResolved {
+            request_id,
+            given: values.is_some(),
+            source,
+        };
+        if self.recorder.record(session_id, &resolved).is_err() {
+            return SecretRun::not_run("Refused: the answer could not be recorded.");
+        }
+        match values {
+            Some(values) => SecretRun {
+                ran: true,
+                output: secret::run(&cwd, command, &values).await,
+            },
+            None => {
+                SecretRun::not_run("The user did not give the secret; the command did not run.")
+            }
+        }
+    }
+
+    /// The window's answer to a secret request; `None` declines it.
+    pub fn answer_secret(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        values: Option<BTreeMap<String, String>>,
+    ) -> Result<(), AnswerError> {
+        self.secrets.answer(request_id, fingerprint, values)
     }
 
     /// Decides one tool call for the agent's helper. Everything that is not

@@ -1,6 +1,7 @@
 //! usage: phoenix-broker hook | mcp
 
-use phoenix_broker::{ask_core, hook, mcp};
+use phoenix_broker::{ask_core, call_core, hook, mcp};
+use phoenix_protocol::SESSION_VARIABLE;
 use std::io::{self, BufRead, Read, Write};
 use std::panic;
 use std::process::ExitCode;
@@ -36,12 +37,13 @@ fn run_hook() -> Result<(), String> {
 }
 
 fn serve_mcp() -> io::Result<()> {
+    let session_id = std::env::var(SESSION_VARIABLE).ok();
     let mut output = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(message) = serde_json::from_str(&line?) else {
             continue;
         };
-        if let Some(reply) = mcp::handle(&message, ask_core) {
+        if let Some(reply) = mcp::handle(&message, session_id.as_deref(), call_core) {
             writeln!(output, "{reply}")?;
             output.flush()?;
         }

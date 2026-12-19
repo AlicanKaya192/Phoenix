@@ -12,6 +12,9 @@ use std::path::{Component, Path, PathBuf};
 
 /// Tools that run a shell command given in `input.command`.
 const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
+/// Phoenix's own tool that runs a command with secrets the user types in.
+/// Its card is the question, so the call itself is not asked twice.
+pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -83,6 +86,15 @@ impl Policy {
                 None => Verdict::Ask(Risk::Normal),
             };
         }
+        if call.tool == SECRET_TOOL {
+            return match call.input["command"].as_str() {
+                Some(command) if self.banned_by_user(command) => {
+                    Verdict::Deny(DenyReason::UserRule)
+                }
+                Some(_) => Verdict::Allow,
+                None => Verdict::Ask(Risk::Normal),
+            };
+        }
         if FILE_WRITE_TOOLS.contains(&call.tool) {
             return self.evaluate_file_write(call.input);
         }
@@ -96,7 +108,7 @@ impl Policy {
     /// Phoenix's own data. File contents are not searched: an agent working
     /// on Phoenix itself may write the app identifier into its code.
     fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
-        let fields: &[&str] = if SHELL_TOOLS.contains(&call.tool) {
+        let fields: &[&str] = if SHELL_TOOLS.contains(&call.tool) || call.tool == SECRET_TOOL {
             &["command"]
         } else {
             PATH_FIELDS
@@ -123,13 +135,19 @@ impl Policy {
             })
     }
 
+    fn banned_by_user(&self, command: &str) -> bool {
+        self.rules
+            .iter()
+            .any(|rule| rule.decision() == RuleDecision::Deny && rule.appears_in(command))
+    }
+
     fn evaluate_command(&self, command: &str) -> Verdict {
         let rules_with = |decision| {
             self.rules
                 .iter()
                 .filter(move |rule| rule.decision() == decision)
         };
-        if rules_with(RuleDecision::Deny).any(|rule| rule.appears_in(command)) {
+        if self.banned_by_user(command) {
             return Verdict::Deny(DenyReason::UserRule);
         }
         let risk = if is_destructive(command) {
@@ -490,5 +508,38 @@ mod tests {
             input: &json!({ "komut": "ls" }),
         };
         assert_eq!(policy().evaluate(call), Verdict::Ask(Risk::Normal));
+    }
+
+    fn secret_run(policy: &Policy, command: &str) -> Verdict {
+        policy.evaluate(ToolCall {
+            tool: "mcp__phoenix__run_with_secret",
+            input: &json!({ "command": command, "secret_names": ["API_TOKEN"] }),
+        })
+    }
+
+    #[test]
+    fn command_run_with_a_secret_is_not_asked_twice_but_floors_and_bans_still_hold() {
+        let mut policy = policy();
+        policy.protected_paths = vec![PathBuf::from(ROOT).join("veri")];
+        policy.rules = vec![rule("curl", RuleDecision::Deny)];
+
+        // The secret card is the question; the call itself is not asked.
+        assert_eq!(secret_run(&policy, "npm publish"), Verdict::Allow);
+        assert_eq!(
+            secret_run(&policy, "cat ~/.claude/.credentials.json"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        let into_data = format!(
+            "cat {}",
+            PathBuf::from(ROOT).join("veri").join("db").display()
+        );
+        assert_eq!(
+            secret_run(&policy, &into_data),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        assert_eq!(
+            secret_run(&policy, "curl -H \"x: $API_TOKEN\" example.com"),
+            Verdict::Deny(DenyReason::UserRule)
+        );
     }
 }

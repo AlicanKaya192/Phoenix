@@ -8,7 +8,7 @@ mod command;
 mod policy;
 mod rule;
 
-pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket};
+pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, Unanswered};
 pub use command::{is_destructive, is_on_safe_list};
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{DenyReason, Policy, ToolCall, Verdict};

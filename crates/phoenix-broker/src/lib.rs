@@ -1,7 +1,7 @@
 //! The helper the agent CLI starts to ask Phoenix whether a tool call may
 //! run. It is started in two ways: as a `PreToolUse` hook, which sees every
-//! tool call, and as the MCP server whose tool answers the CLI's own
-//! permission prompts.
+//! tool call, and as the MCP server whose tools answer the CLI's own
+//! permission prompts and run commands with secrets the user types in.
 //!
 //! Whatever goes wrong here must end in a refusal, never in a tool call
 //! that runs unasked.
@@ -23,6 +23,9 @@ pub const TOKEN_VARIABLE: &str = "PHOENIX_BROKER_TOKEN";
 /// Longer than the core's own answer timeout, so the core's refusal
 /// arrives before this gives up.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(6 * 60);
+/// The core's answer timeout and its limit on the command's run, with room
+/// to spare, for the same reason.
+const SECRET_TIMEOUT: Duration = Duration::from_secs(16 * 60);
 
 /// The core's decision on one tool call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,9 +34,26 @@ pub struct Decision {
     pub message: String,
 }
 
-/// Asks the core. Any failure is an error for the caller to turn into a
-/// refusal.
+/// Asks the core for a decision. Any failure is an error for the caller to
+/// turn into a refusal.
 pub fn ask_core(request: Request) -> Result<Decision, String> {
+    call_core(request).and_then(decision_from)
+}
+
+/// The decision in the core's reply.
+pub fn decision_from(body: ResponseBody) -> Result<Decision, String> {
+    match body {
+        ResponseBody::PermissionDecision { allow, message } => Ok(Decision { allow, message }),
+        _ => Err("the core sent an unexpected reply".to_owned()),
+    }
+}
+
+/// Sends one request to the core and waits for its reply.
+pub fn call_core(request: Request) -> Result<ResponseBody, String> {
+    let timeout = match request {
+        Request::RunWithSecret { .. } => SECRET_TIMEOUT,
+        _ => ANSWER_TIMEOUT,
+    };
     let address =
         env::var(ADDRESS_VARIABLE).map_err(|_| format!("{ADDRESS_VARIABLE} is not set"))?;
     let token = env::var(TOKEN_VARIABLE).map_err(|_| format!("{TOKEN_VARIABLE} is not set"))?;
@@ -46,7 +66,7 @@ pub fn ask_core(request: Request) -> Result<Decision, String> {
     let stream =
         TcpStream::connect(&address).map_err(|error| format!("cannot reach the core: {error}"))?;
     stream
-        .set_read_timeout(Some(ANSWER_TIMEOUT))
+        .set_read_timeout(Some(timeout))
         .map_err(|error| error.to_string())?;
     let (mut socket, _) = tungstenite::client(handshake, stream)
         .map_err(|error| format!("the core refused the connection: {error}"))?;
@@ -65,9 +85,8 @@ pub fn ask_core(request: Request) -> Result<Decision, String> {
         };
         return match serde_json::from_str(&text).map_err(|error| error.to_string())? {
             ServerMessage::Response {
-                result: Some(ResponseBody::PermissionDecision { allow, message }),
-                ..
-            } => Ok(Decision { allow, message }),
+                result: Some(body), ..
+            } => Ok(body),
             ServerMessage::Response {
                 error: Some(error), ..
             } => Err(error.message),

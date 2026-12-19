@@ -30,7 +30,7 @@ impl<L: AgentLauncher> Service for CoreService<L> {
     async fn call(&self, role: Role, request: Request) -> Result<ResponseBody, RpcError> {
         match (role, request) {
             // The helper's token is readable by the agent's own tools, so it
-            // opens exactly one door.
+            // may only ask: for a decision, or for a secret the user types.
             (
                 Role::Broker,
                 Request::AskPermission {
@@ -49,7 +49,24 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     message: answer.message,
                 })
             }
-            (Role::Broker, _) | (Role::Client, Request::AskPermission { .. }) => Err(forbidden()),
+            (
+                Role::Broker,
+                Request::RunWithSecret {
+                    session_id,
+                    command,
+                    names,
+                },
+            ) => {
+                let run = self
+                    .core
+                    .run_with_secret(&session_id, &command, &names)
+                    .await;
+                Ok(ResponseBody::SecretCommand {
+                    ran: run.ran,
+                    output: run.output,
+                })
+            }
+            (Role::Broker, _) => Err(forbidden()),
             (Role::Client, request) => self.call_from_window(request).await,
         }
     }
@@ -152,7 +169,18 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent: AgentKind::Claude,
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
-            Request::AskPermission { .. } => Err(forbidden()),
+            Request::AnswerSecret {
+                request_id,
+                fingerprint,
+                values,
+            } => self
+                .core
+                .answer_secret(&request_id, &fingerprint, values)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(|refusal| {
+                    error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
+                }),
+            Request::AskPermission { .. } | Request::RunWithSecret { .. } => Err(forbidden()),
         }
     }
 }

@@ -18,7 +18,15 @@ agent_session_id: string | null, model: string | null, cli_version: string | nul
  * Echoed in the answer, so an answer can only settle the request
  * it was shown for.
  */
-fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
+fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "secret_requested", request_id: string, fingerprint: string, 
+/**
+ * The command that would receive the values, as the agent wrote it.
+ */
+command: string, 
+/**
+ * Environment variable names the values are given under.
+ */
+names: Array<string>, } | { "type": "secret_resolved", request_id: string, given: boolean, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */

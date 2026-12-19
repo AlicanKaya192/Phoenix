@@ -130,6 +130,7 @@ async fn accept<L: AgentLauncher>(
         Delivery::Interrupt => {
             agent.stop().await;
             let request = LaunchRequest {
+                session_id: context.session_id.clone(),
                 cwd: context.cwd.clone(),
                 resume: turn.agent_session_id.clone(),
             };

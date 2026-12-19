@@ -12,6 +12,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   tool_finished: true,
   permission_requested: true,
   permission_resolved: true,
+  secret_requested: true,
+  secret_resolved: true,
   quota_updated: true,
   turn_finished: true,
   agent_state_changed: true,

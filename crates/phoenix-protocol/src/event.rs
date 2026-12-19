@@ -68,6 +68,21 @@ pub enum EventKind {
         decision: Decision,
         source: DecisionSource,
     },
+    /// The agent asked for secret values to run one command. The values
+    /// themselves never appear in any event.
+    SecretRequested {
+        request_id: String,
+        fingerprint: String,
+        /// The command that would receive the values, as the agent wrote it.
+        command: String,
+        /// Environment variable names the values are given under.
+        names: Vec<String>,
+    },
+    SecretResolved {
+        request_id: String,
+        given: bool,
+        source: DecisionSource,
+    },
     QuotaUpdated {
         windows: Vec<QuotaWindow>,
     },

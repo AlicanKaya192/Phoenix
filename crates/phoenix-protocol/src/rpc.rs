@@ -2,6 +2,7 @@ use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
 use crate::settings::PermissionConfig;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use ts_rs::TS;
 
 /// A client request; `id` is echoed in the matching response.
@@ -45,6 +46,20 @@ pub enum Request {
         tool_use_id: Option<String>,
         tool: String,
         input: Value,
+    },
+    /// Sent by the helper: run one command with secret values the user
+    /// gives. Never sent by the window.
+    RunWithSecret {
+        /// Phoenix's session id, as the helper received it at launch.
+        session_id: String,
+        command: String,
+        names: Vec<String>,
+    },
+    /// The user's answer to a secret request; `None` means "do not give".
+    AnswerSecret {
+        request_id: String,
+        fingerprint: String,
+        values: Option<BTreeMap<String, String>>,
     },
     ListSessions,
     ReplayEvents {
@@ -106,16 +121,42 @@ pub enum ServerMessage {
 #[serde(tag = "type", rename_all = "snake_case")]
 #[ts(export)]
 pub enum ResponseBody {
-    Hello { protocol_version: u32 },
-    SessionStarted { session_id: String },
+    Hello {
+        protocol_version: u32,
+    },
+    SessionStarted {
+        session_id: String,
+    },
     Accepted,
-    Sessions { sessions: Vec<SessionSummary> },
-    Events { events: Vec<Event> },
-    PermissionDecision { allow: bool, message: String },
-    AgentStatus { agent: AgentKind, state: AgentState },
-    PermissionSettings { settings: PermissionConfig },
-    AgentHistory { entries: Vec<AgentHistoryEntry> },
-    AgentTranscript { events: Vec<EventKind> },
+    Sessions {
+        sessions: Vec<SessionSummary>,
+    },
+    Events {
+        events: Vec<Event>,
+    },
+    PermissionDecision {
+        allow: bool,
+        message: String,
+    },
+    /// What became of a command that asked for secrets: whether it ran, and
+    /// its output with the values masked.
+    SecretCommand {
+        ran: bool,
+        output: String,
+    },
+    AgentStatus {
+        agent: AgentKind,
+        state: AgentState,
+    },
+    PermissionSettings {
+        settings: PermissionConfig,
+    },
+    AgentHistory {
+        entries: Vec<AgentHistoryEntry>,
+    },
+    AgentTranscript {
+        events: Vec<EventKind>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

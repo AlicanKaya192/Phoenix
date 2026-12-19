@@ -26,3 +26,7 @@ pub const PROTOCOL_VERSION: u32 = 1;
 /// travels as the second offered value, because browsers cannot set any
 /// other handshake header.
 pub const SUB_PROTOCOL: &str = "phoenix.v1";
+
+/// Set in the agent CLI's environment to the Phoenix session it runs for,
+/// so the helper it starts can say whose request it carries.
+pub const SESSION_VARIABLE: &str = "PHOENIX_SESSION_ID";

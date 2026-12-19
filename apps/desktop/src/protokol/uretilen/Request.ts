@@ -10,4 +10,8 @@ export type Request = { "method": "hello", "params": { protocol_version: number,
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.
  */
-agent_session_id: string | null, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } } | { "method": "agent_status" } | { "method": "get_permission_settings" } | { "method": "set_permission_settings", "params": { settings: PermissionConfig, } } | { "method": "list_agent_history" } | { "method": "read_agent_history", "params": { agent: AgentKind, agent_session_id: string, } } | { "method": "add_agent_sessions", "params": { agent: AgentKind, agent_session_ids: Array<string>, } };
+agent_session_id: string | null, tool_use_id: string | null, tool: string, input: JsonValue, } } | { "method": "run_with_secret", "params": { 
+/**
+ * Phoenix's session id, as the helper received it at launch.
+ */
+session_id: string, command: string, names: Array<string>, } } | { "method": "answer_secret", "params": { request_id: string, fingerprint: string, values: { [key in string]: string } | null, } } | { "method": "list_sessions" } | { "method": "replay_events", "params": { session_id: string, after_seq: number, } } | { "method": "agent_status" } | { "method": "get_permission_settings" } | { "method": "set_permission_settings", "params": { settings: PermissionConfig, } } | { "method": "list_agent_history" } | { "method": "read_agent_history", "params": { agent: AgentKind, agent_session_id: string, } } | { "method": "add_agent_sessions", "params": { agent: AgentKind, agent_session_ids: Array<string>, } };

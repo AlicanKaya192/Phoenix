@@ -290,3 +290,56 @@ async fn helper_cannot_add_and_a_path_is_not_an_id() {
     assert_eq!(helper.code, ErrorCode::Forbidden);
     assert_eq!(path.code, ErrorCode::InvalidRequest);
 }
+
+fn secret_request(session_id: &str) -> Request {
+    Request::RunWithSecret {
+        session_id: session_id.to_owned(),
+        command: "printenv API_TOKEN".to_owned(),
+        names: vec!["API_TOKEN".to_owned()],
+    }
+}
+
+fn secret_answer() -> Request {
+    Request::AnswerSecret {
+        request_id: "yok".to_owned(),
+        fingerprint: "yok".to_owned(),
+        values: Some([("API_TOKEN".to_owned(), "deger".to_owned())].into()),
+    }
+}
+
+#[tokio::test]
+async fn only_the_helper_asks_for_a_secret_and_only_the_window_gives_one() {
+    let (service, _) = service("secret-roles");
+
+    let window_asks = service
+        .call(Role::Client, secret_request("yok"))
+        .await
+        .expect_err("the window does not ask for secrets");
+    let helper_answers = service
+        .call(Role::Broker, secret_answer())
+        .await
+        .expect_err("the helper's token is readable by the agent");
+
+    assert_eq!(window_asks.code, ErrorCode::Forbidden);
+    assert_eq!(helper_answers.code, ErrorCode::Forbidden);
+}
+
+#[tokio::test]
+async fn secret_for_an_unknown_session_runs_nothing_and_a_stale_answer_is_refused() {
+    let (service, _) = service("secret-unknown");
+
+    let asked = service
+        .call(Role::Broker, secret_request("yok"))
+        .await
+        .expect("the helper gets an answer");
+    let answered = service
+        .call(Role::Client, secret_answer())
+        .await
+        .expect_err("nothing waits for this answer");
+
+    assert!(matches!(
+        asked,
+        ResponseBody::SecretCommand { ran: false, .. }
+    ));
+    assert_eq!(answered.code, ErrorCode::UnknownPermissionRequest);
+}

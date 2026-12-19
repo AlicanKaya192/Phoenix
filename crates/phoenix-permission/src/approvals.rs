@@ -1,4 +1,5 @@
-//! Permission requests that are waiting for a person.
+//! Requests that are waiting for a person: permission questions, and
+//! requests for a secret.
 //!
 //! A request is settled exactly once: by the first answer that names both
 //! its id and the fingerprint of what was shown, or by the timeout. Every
@@ -42,34 +43,42 @@ pub enum AnswerError {
     FingerprintMismatch,
 }
 
-/// A request that has been opened and is waiting for its answer.
+/// A request that has been opened and is waiting for its answer `A`.
 #[derive(Debug)]
-pub struct Ticket {
+pub struct Ticket<A = Resolution> {
     pub request_id: String,
     /// Identifies the tool call the request is about; an answer must echo it.
     pub fingerprint: String,
-    answer: oneshot::Receiver<Resolution>,
+    answer: oneshot::Receiver<A>,
 }
 
-struct Waiting {
+/// Why a request ended without an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unanswered {
+    TimedOut,
+    /// The asker went away.
+    Dropped,
+}
+
+struct Waiting<A> {
     fingerprint: String,
-    answer: oneshot::Sender<Resolution>,
+    answer: oneshot::Sender<A>,
 }
 
-pub struct Approvals {
-    waiting: Mutex<HashMap<String, Waiting>>,
+pub struct Approvals<A = Resolution> {
+    waiting: Mutex<HashMap<String, Waiting<A>>>,
     /// Keyed per process, so a fingerprint cannot be computed from outside.
     fingerprint_key: RandomState,
     timeout: Duration,
 }
 
-impl Default for Approvals {
+impl<A> Default for Approvals<A> {
     fn default() -> Self {
         Self::with_timeout(ANSWER_TIMEOUT)
     }
 }
 
-impl Approvals {
+impl<A> Approvals<A> {
     pub fn with_timeout(timeout: Duration) -> Self {
         Self {
             waiting: Mutex::new(HashMap::new()),
@@ -79,7 +88,7 @@ impl Approvals {
     }
 
     /// Registers a request for one tool call.
-    pub fn open(&self, tool: &str, input: &Value) -> Ticket {
+    pub fn open(&self, tool: &str, input: &Value) -> Ticket<A> {
         let (sender, receiver) = oneshot::channel();
         let request_id = new_request_id();
         let fingerprint = format!(
@@ -106,7 +115,7 @@ impl Approvals {
         &self,
         request_id: &str,
         fingerprint: &str,
-        resolution: Resolution,
+        resolution: A,
     ) -> Result<(), AnswerError> {
         let mut waiting = self.lock();
         let request = waiting.get(request_id).ok_or(AnswerError::NotWaiting)?;
@@ -119,23 +128,34 @@ impl Approvals {
         Ok(())
     }
 
-    /// Waits for the answer to `ticket`. No answer in time, or a broker
-    /// that went away, is a denial.
-    pub async fn resolution(&self, ticket: Ticket) -> Resolution {
+    /// Waits for the answer to `ticket`, or says why none came.
+    pub async fn wait(&self, ticket: Ticket<A>) -> Result<A, Unanswered> {
         match tokio::time::timeout(self.timeout, ticket.answer).await {
-            Ok(Ok(resolution)) => resolution,
-            Ok(Err(_)) => Resolution::denied_by(DecisionSource::Error),
+            Ok(Ok(answer)) => Ok(answer),
+            Ok(Err(_)) => Err(Unanswered::Dropped),
             Err(_) => {
                 self.lock().remove(&ticket.request_id);
-                Resolution::denied_by(DecisionSource::Timeout)
+                Err(Unanswered::TimedOut)
             }
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<String, Waiting>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, Waiting<A>>> {
         self.waiting
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+impl Approvals<Resolution> {
+    /// Waits for the answer to a permission question. No answer in time, or
+    /// a broker that went away, is a denial.
+    pub async fn resolution(&self, ticket: Ticket) -> Resolution {
+        match self.wait(ticket).await {
+            Ok(resolution) => resolution,
+            Err(Unanswered::Dropped) => Resolution::denied_by(DecisionSource::Error),
+            Err(Unanswered::TimedOut) => Resolution::denied_by(DecisionSource::Timeout),
+        }
     }
 }
 

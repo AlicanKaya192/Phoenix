@@ -1,18 +1,23 @@
-//! The MCP server whose one tool answers the CLI's permission prompts.
+//! The MCP server the agent CLI starts: one tool answers the CLI's
+//! permission prompts, the other runs a command with secrets the user
+//! types into Phoenix.
 
 use crate::Decision;
-use phoenix_protocol::Request;
+use phoenix_protocol::{Request, ResponseBody};
 use serde_json::{Value, json};
 
 pub const SERVER_NAME: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
+pub const SECRET_TOOL: &str = "run_with_secret";
 const METHOD_NOT_FOUND: i32 = -32601;
 
-/// Answers one JSON-RPC message; `None` for a notification. `ask` is how a
-/// permission question reaches the core; its failure is a refusal.
+/// Answers one JSON-RPC message; `None` for a notification. `call` is how a
+/// request reaches the core; its failure is a refusal. `session_id` is the
+/// Phoenix session the CLI runs for.
 pub fn handle(
     message: &Value,
-    ask: impl FnOnce(Request) -> Result<Decision, String>,
+    session_id: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
 ) -> Option<Value> {
     let id = message.get("id")?;
     let outcome = match message["method"].as_str() {
@@ -21,8 +26,8 @@ pub fn handle(
             "capabilities": { "tools": {} },
             "serverInfo": { "name": SERVER_NAME, "version": env!("CARGO_PKG_VERSION") },
         })),
-        Some("tools/list") => Ok(json!({ "tools": [approve_tool()] })),
-        Some("tools/call") => Ok(call_tool(&message["params"], ask)),
+        Some("tools/list") => Ok(json!({ "tools": [approve_tool(), secret_tool()] })),
+        Some("tools/call") => Ok(call_tool(&message["params"], session_id, call)),
         _ => Err(json!({ "code": METHOD_NOT_FOUND, "message": "method not found" })),
     };
     Some(match outcome {
@@ -43,18 +48,54 @@ fn approve_tool() -> Value {
     })
 }
 
-fn call_tool(params: &Value, ask: impl FnOnce(Request) -> Result<Decision, String>) -> Value {
-    if params["name"] != APPROVE_TOOL {
-        return json!({ "isError": true, "content": [{ "type": "text", "text": "unknown tool" }] });
+fn secret_tool() -> Value {
+    json!({
+        "name": SECRET_TOOL,
+        "description": "Runs a shell command that needs a secret such as an API key, a token or a \
+            password. Phoenix asks the user for each value and hands it to the command as an \
+            environment variable; neither you nor the conversation sees it. Never ask the user \
+            to type a secret into the chat: use this tool and refer to each secret as $NAME in \
+            the command. The output comes back with the values masked.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "command": { "type": "string", "description": "The shell command to run in the project folder." },
+                "secret_names": {
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                    "description": "The environment variable names the command reads its secrets from.",
+                },
+            },
+            "required": ["command", "secret_names"],
+        },
+    })
+}
+
+fn call_tool(
+    params: &Value,
+    session_id: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    match params["name"].as_str() {
+        Some(APPROVE_TOOL) => approve(&params["arguments"], call),
+        Some(SECRET_TOOL) => run_with_secret(&params["arguments"], session_id, call),
+        _ => tool_result(true, "unknown tool"),
     }
-    let arguments = &params["arguments"];
+}
+
+fn tool_result(is_error: bool, text: &str) -> Value {
+    json!({ "isError": is_error, "content": [{ "type": "text", "text": text }] })
+}
+
+fn approve(arguments: &Value, call: impl FnOnce(Request) -> Result<ResponseBody, String>) -> Value {
     let decision = match arguments["tool_name"].as_str() {
-        Some(tool) => ask(Request::AskPermission {
+        Some(tool) => call(Request::AskPermission {
             agent_session_id: None,
             tool_use_id: arguments["tool_use_id"].as_str().map(str::to_owned),
             tool: tool.to_owned(),
             input: arguments["input"].clone(),
-        }),
+        })
+        .and_then(crate::decision_from),
         None => Err("the prompt names no tool".to_owned()),
     };
     let body = match decision {
@@ -72,16 +113,47 @@ fn call_tool(params: &Value, ask: impl FnOnce(Request) -> Result<Decision, Strin
     json!({ "content": [{ "type": "text", "text": body.to_string() }] })
 }
 
+fn run_with_secret(
+    arguments: &Value,
+    session_id: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let Some(session_id) = session_id else {
+        return tool_result(true, "Phoenix does not know which session this is.");
+    };
+    let names: Option<Vec<String>> = arguments["secret_names"].as_array().and_then(|names| {
+        names
+            .iter()
+            .map(|name| name.as_str().map(str::to_owned))
+            .collect()
+    });
+    let (Some(command), Some(names)) = (arguments["command"].as_str(), names) else {
+        return tool_result(true, "Give a command and a list of secret names.");
+    };
+    let request = Request::RunWithSecret {
+        session_id: session_id.to_owned(),
+        command: command.to_owned(),
+        names,
+    };
+    match call(request) {
+        Ok(ResponseBody::SecretCommand { ran, output }) => tool_result(!ran, &output),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not run the command: {error}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn call(decision: Result<Decision, String>) -> Value {
+        let decision = decision
+            .map(|Decision { allow, message }| ResponseBody::PermissionDecision { allow, message });
         let message = json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
             "name": APPROVE_TOOL,
             "arguments": { "tool_name": "Write", "tool_use_id": "toolu_01", "input": { "file_path": "a.txt" } },
         }});
-        let reply = handle(&message, |request| {
+        let reply = handle(&message, None, |request| {
             assert_eq!(
                 request,
                 Request::AskPermission {
@@ -102,7 +174,7 @@ mod tests {
         .expect("body is JSON")
     }
 
-    fn never_asked(_: Request) -> Result<Decision, String> {
+    fn never_asked(_: Request) -> Result<ResponseBody, String> {
         panic!("the core must not be asked")
     }
 
@@ -140,21 +212,104 @@ mod tests {
     fn handshake_and_tool_list_are_answered_without_the_core() {
         let initialize = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": { "protocolVersion": "2025-06-18" } });
-        let reply = handle(&initialize, never_asked).expect("reply");
+        let reply = handle(&initialize, None, never_asked).expect("reply");
         assert_eq!(reply["result"]["protocolVersion"], "2025-06-18");
 
         let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
-        let reply = handle(&list, never_asked).expect("reply");
+        let reply = handle(&list, None, never_asked).expect("reply");
         assert_eq!(reply["result"]["tools"][0]["name"], APPROVE_TOOL);
+        assert_eq!(reply["result"]["tools"][1]["name"], SECRET_TOOL);
     }
 
     #[test]
     fn notification_gets_no_reply_and_unknown_method_gets_an_error() {
         let notification = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
-        assert!(handle(&notification, never_asked).is_none());
+        assert!(handle(&notification, None, never_asked).is_none());
 
         let unknown = json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list" });
-        let reply = handle(&unknown, never_asked).expect("reply");
+        let reply = handle(&unknown, None, never_asked).expect("reply");
         assert_eq!(reply["error"]["code"], METHOD_NOT_FOUND);
+    }
+
+    fn secret_call(arguments: Value) -> Value {
+        json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {
+            "name": SECRET_TOOL, "arguments": arguments,
+        }})
+    }
+
+    fn secret_arguments() -> Value {
+        json!({ "command": "npm publish", "secret_names": ["NPM_TOKEN"] })
+    }
+
+    #[test]
+    fn secret_request_names_the_session_and_returns_the_masked_output() {
+        let reply = handle(
+            &secret_call(secret_arguments()),
+            Some("oturum-1"),
+            |request| {
+                assert_eq!(
+                    request,
+                    Request::RunWithSecret {
+                        session_id: "oturum-1".to_owned(),
+                        command: "npm publish".to_owned(),
+                        names: vec!["NPM_TOKEN".to_owned()],
+                    }
+                );
+                Ok(ResponseBody::SecretCommand {
+                    ran: true,
+                    output: "+ paket@1.0.0".to_owned(),
+                })
+            },
+        )
+        .expect("reply");
+
+        assert_eq!(reply["result"]["isError"], false);
+        assert_eq!(reply["result"]["content"][0]["text"], "+ paket@1.0.0");
+    }
+
+    #[test]
+    fn command_that_did_not_run_is_an_error_with_the_reason() {
+        let reply = handle(&secret_call(secret_arguments()), Some("oturum-1"), |_| {
+            Ok(ResponseBody::SecretCommand {
+                ran: false,
+                output: "The user did not give the secret.".to_owned(),
+            })
+        })
+        .expect("reply");
+
+        assert_eq!(reply["result"]["isError"], true);
+        assert_eq!(
+            reply["result"]["content"][0]["text"],
+            "The user did not give the secret."
+        );
+    }
+
+    #[test]
+    fn secret_request_without_a_session_or_with_bad_arguments_asks_nobody() {
+        let no_session = handle(&secret_call(secret_arguments()), None, never_asked);
+        let no_names = handle(
+            &secret_call(json!({ "command": "ls" })),
+            Some("oturum-1"),
+            never_asked,
+        );
+        let not_text = handle(
+            &secret_call(json!({ "command": "ls", "secret_names": [1] })),
+            Some("oturum-1"),
+            never_asked,
+        );
+
+        for reply in [no_session, no_names, not_text] {
+            assert_eq!(reply.expect("reply")["result"]["isError"], true);
+        }
+    }
+
+    #[test]
+    fn secret_request_the_core_cannot_answer_is_an_error() {
+        let reply = handle(&secret_call(secret_arguments()), Some("oturum-1"), |_| {
+            Err("cannot reach the core".to_owned())
+        })
+        .expect("reply");
+
+        assert_eq!(reply["result"]["isError"], true);
     }
 }

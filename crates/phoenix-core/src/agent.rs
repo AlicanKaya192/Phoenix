@@ -3,12 +3,14 @@
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig, SessionOutput,
 };
-use phoenix_protocol::{AgentState, EventKind};
+use phoenix_protocol::{AgentState, EventKind, SESSION_VARIABLE};
 use std::future::Future;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
+    /// The Phoenix session the agent runs for.
+    pub session_id: String,
     pub cwd: PathBuf,
     /// The agent's own session id, to continue an earlier session.
     pub resume: Option<String>,
@@ -54,6 +56,16 @@ pub struct ClaudeLauncher {
     pub load_user_settings: bool,
 }
 
+impl ClaudeLauncher {
+    fn broker_for(&self, session_id: &str) -> BrokerLink {
+        let mut broker = self.broker.clone();
+        broker
+            .environment
+            .push((SESSION_VARIABLE.to_owned(), session_id.to_owned()));
+        broker
+    }
+}
+
 impl AgentLauncher for ClaudeLauncher {
     type Session = ClaudeSession;
 
@@ -72,7 +84,7 @@ impl AgentLauncher for ClaudeLauncher {
             permission_mode: PermissionMode::Manual,
             resume: request.resume.clone(),
             load_user_settings: self.load_user_settings,
-            broker: self.broker.clone(),
+            broker: self.broker_for(&request.session_id),
         };
         ClaudeSession::start(&cli, &config)
             .await
@@ -100,5 +112,38 @@ impl AgentSession for ClaudeSession {
 
     async fn stop(&mut self) {
         ClaudeSession::stop(self).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helper_learns_the_session_it_speaks_for_and_keeps_its_way_to_the_core() {
+        let launcher = ClaudeLauncher {
+            broker: BrokerLink {
+                program: PathBuf::from("phoenix-broker"),
+                environment: vec![(
+                    "PHOENIX_BROKER_ADDRESS".to_owned(),
+                    "127.0.0.1:1".to_owned(),
+                )],
+            },
+            model: None,
+            load_user_settings: false,
+        };
+
+        let broker = launcher.broker_for("oturum-1");
+
+        assert_eq!(
+            broker.environment,
+            [
+                (
+                    "PHOENIX_BROKER_ADDRESS".to_owned(),
+                    "127.0.0.1:1".to_owned()
+                ),
+                (SESSION_VARIABLE.to_owned(), "oturum-1".to_owned()),
+            ]
+        );
     }
 }

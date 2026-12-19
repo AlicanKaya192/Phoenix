@@ -13,7 +13,7 @@ phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }
 serde_json.workspace = true
 thiserror = "2.0.21"
-tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["macros", "process", "rt", "sync", "time"] }
 
 [dev-dependencies]
 phoenix-testkit = { path = "../phoenix-testkit" }

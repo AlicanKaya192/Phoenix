@@ -9,8 +9,9 @@ use phoenix_protocol::{
     AgentKind, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event,
     EventKind, FileMode, PermissionConfig, Risk,
 };
-use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -305,6 +306,8 @@ async fn interrupting_stops_the_agent_and_resumes_its_session_with_the_new_messa
     assert_eq!(launches.len(), 2);
     assert_eq!(launches[0].resume, None);
     assert_eq!(launches[1].resume.as_deref(), Some(AGENT_SESSION));
+    // The helper the agent starts names this session when it asks.
+    assert!(launches.iter().all(|launch| launch.session_id == session));
     assert_eq!(harness.stage.received(), ["ilk", "dur, başka bir şey yap"]);
 }
 
@@ -781,6 +784,7 @@ async fn message_to_a_stopped_session_resumes_it_under_the_same_id() {
     let launches = harness.stage.launches.lock().unwrap().clone();
     assert_eq!(launches.len(), 2);
     assert_eq!(launches[1].resume.as_deref(), Some(AGENT_SESSION));
+    assert_eq!(launches[1].session_id, session);
     assert_eq!(
         launches[1].cwd,
         PathBuf::from(harness.cwd.display().to_string())
@@ -803,4 +807,176 @@ async fn message_to_a_session_that_never_existed_is_refused() {
         .send_message("yok", "merhaba".to_owned(), Delivery::Queue)
         .await;
     assert!(matches!(outcome, Err(CoreError::UnknownSession)));
+}
+
+const SECRET_NAME: &str = "PHX_TEST_SECRET";
+const SECRET_VALUE: &str = "gizli-deger-3141";
+
+fn secret_values() -> Option<BTreeMap<String, String>> {
+    Some(BTreeMap::from([(
+        SECRET_NAME.to_owned(),
+        SECRET_VALUE.to_owned(),
+    )]))
+}
+
+/// Asks to run `command` with the test secret, as the helper would.
+fn run_with_secret(
+    harness: &Harness,
+    session_id: &str,
+    command: &str,
+) -> tokio::task::JoinHandle<phoenix_core::SecretRun> {
+    let (core, session_id, command) = (
+        Arc::clone(&harness.core),
+        session_id.to_owned(),
+        command.to_owned(),
+    );
+    tokio::spawn(async move {
+        core.run_with_secret(&session_id, &command, &[SECRET_NAME.to_owned()])
+            .await
+    })
+}
+
+async fn expect_secret_request(harness: &mut Harness, command: &str) -> (String, String) {
+    match harness.next().await {
+        EventKind::SecretRequested {
+            request_id,
+            fingerprint,
+            command: asked,
+            names,
+        } => {
+            assert_eq!(asked, command);
+            assert_eq!(names, vec![SECRET_NAME.to_owned()]);
+            (request_id, fingerprint)
+        }
+        other => panic!("expected a secret request, got {other:#?}"),
+    }
+}
+
+#[tokio::test]
+async fn secret_reaches_only_the_command_and_never_the_record() {
+    let mut harness = harness("secret-given");
+    let session_id = harness.started_session().await;
+    let command = format!("printenv {SECRET_NAME}");
+
+    let running = run_with_secret(&harness, &session_id, &command);
+    let (request_id, fingerprint) = expect_secret_request(&mut harness, &command).await;
+    harness
+        .core
+        .answer_secret(&request_id, &fingerprint, secret_values())
+        .expect("the request is waiting");
+    let run = running.await.expect("the run completes");
+
+    assert!(run.ran, "{}", run.output);
+    assert!(!run.output.contains(SECRET_VALUE), "{}", run.output);
+    assert!(run.output.contains(MASK), "{}", run.output);
+    harness
+        .expect(|kind| matches!(kind, EventKind::SecretResolved { given: true, .. }))
+        .await;
+    let stored = serde_json::to_string(
+        &harness
+            .core
+            .events_after(&session_id, 0)
+            .expect("events are readable"),
+    )
+    .expect("events serialise");
+    assert!(!stored.contains(SECRET_VALUE));
+    // The value went to the command's process only, never to Phoenix's own.
+    assert!(std::env::var(SECRET_NAME).is_err());
+}
+
+#[tokio::test]
+async fn only_the_names_asked_for_reach_the_command() {
+    let mut harness = harness("secret-extra");
+    let session_id = harness.started_session().await;
+    // Says whether the variable is set without printing it, since printed
+    // values are masked either way.
+    let command = "printenv PHX_TEST_EXTRA > /dev/null && echo var || echo yok".to_owned();
+
+    let running = run_with_secret(&harness, &session_id, &command);
+    let (request_id, fingerprint) = expect_secret_request(&mut harness, &command).await;
+    let mut values = secret_values().expect("values");
+    values.insert("PHX_TEST_EXTRA".to_owned(), "fazladan-deger".to_owned());
+    harness
+        .core
+        .answer_secret(&request_id, &fingerprint, Some(values))
+        .expect("the request is waiting");
+    let run = running.await.expect("the run completes");
+
+    assert!(run.ran, "{}", run.output);
+    assert!(run.output.starts_with("yok"), "{}", run.output);
+}
+
+#[tokio::test]
+async fn refused_secret_means_the_command_never_runs() {
+    let mut harness = harness("secret-refused");
+    let session_id = harness.started_session().await;
+    let command = "echo ran > ran.txt".to_owned();
+
+    let running = run_with_secret(&harness, &session_id, &command);
+    let (request_id, fingerprint) = expect_secret_request(&mut harness, &command).await;
+    harness
+        .core
+        .answer_secret(&request_id, &fingerprint, None)
+        .expect("the request is waiting");
+    let run = running.await.expect("the run completes");
+
+    assert!(!run.ran);
+    assert!(!harness.cwd.join("ran.txt").exists());
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SecretResolved {
+                    given: false,
+                    source: DecisionSource::Desktop,
+                    ..
+                }
+            )
+        })
+        .await;
+    let again = harness
+        .core
+        .answer_secret(&request_id, &fingerprint, secret_values());
+    assert_eq!(again, Err(AnswerError::NotWaiting));
+}
+
+/// A refusal that waited for an answer would hang for the whole approval
+/// timeout; the bound makes such a regression fail at once instead.
+async fn unasked<F: std::future::Future>(call: F) -> F::Output {
+    tokio::time::timeout(STEP_TIMEOUT, call)
+        .await
+        .expect("an invalid request is refused without waiting for an answer")
+}
+
+#[tokio::test]
+async fn secret_name_that_is_not_a_variable_name_or_an_unknown_session_is_refused_unasked() {
+    let mut harness = harness("secret-invalid");
+    let session_id = harness.started_session().await;
+    let before = harness
+        .core
+        .events_after(&session_id, 0)
+        .expect("events are readable")
+        .len();
+
+    let bad_name = unasked(harness.core.run_with_secret(
+        &session_id,
+        "printenv",
+        &["../x".to_owned()],
+    ))
+    .await;
+    let no_names = unasked(harness.core.run_with_secret(&session_id, "printenv", &[])).await;
+    let unknown = unasked(harness.core.run_with_secret(
+        "yok",
+        "printenv",
+        &[SECRET_NAME.to_owned()],
+    ))
+    .await;
+
+    assert!(!bad_name.ran && !no_names.ran && !unknown.ran);
+    let after = harness
+        .core
+        .events_after(&session_id, 0)
+        .expect("events are readable")
+        .len();
+    assert_eq!(before, after);
 }
