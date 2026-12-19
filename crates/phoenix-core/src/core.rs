@@ -12,8 +12,8 @@ use phoenix_permission::{
     Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict,
 };
 use phoenix_protocol::{
-    AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind,
-    PermissionConfig, Risk, SessionSummary,
+    AgentKind, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery,
+    Event, EventKind, PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -210,8 +210,9 @@ impl<L: AgentLauncher> Core<L> {
         self
     }
 
-    /// Whether a session could be started now, and if not, why.
-    pub async fn agent_status(&self) -> AgentState {
+    /// Whether a session of each agent could be started now, and if not,
+    /// why.
+    pub async fn agent_status(&self) -> Vec<AgentReport> {
         self.launcher.status().await
     }
 
@@ -235,10 +236,16 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
-    /// Starts an agent in `cwd` and hands it the first message.
-    pub async fn start_session(&self, cwd: PathBuf, prompt: String) -> Result<String, CoreError> {
+    /// Starts `agent` in `cwd` and hands it the first message.
+    pub async fn start_session(
+        &self,
+        agent: AgentKind,
+        cwd: PathBuf,
+        prompt: String,
+    ) -> Result<String, CoreError> {
         let session_id = new_id();
-        self.launch_session(&session_id, cwd, None, prompt).await?;
+        self.launch_session(agent, &session_id, cwd, None, prompt)
+            .await?;
         Ok(session_id)
     }
 
@@ -246,23 +253,26 @@ impl<L: AgentLauncher> Core<L> {
     /// own earlier session, and hands it `prompt`.
     async fn launch_session(
         &self,
+        agent: AgentKind,
         session_id: &str,
         cwd: PathBuf,
         resume: Option<String>,
         prompt: String,
     ) -> Result<(), CoreError> {
         let request = LaunchRequest {
+            agent,
             session_id: session_id.to_owned(),
             cwd: cwd.clone(),
             resume,
         };
-        let agent = self
+        let process = self
             .launcher
             .launch(&request)
             .await
             .map_err(CoreError::AgentNotReady)?;
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let context = SessionContext {
+            agent,
             session_id: session_id.to_owned(),
             cwd: cwd.clone(),
             launcher: Arc::clone(&self.launcher),
@@ -271,7 +281,7 @@ impl<L: AgentLauncher> Core<L> {
             agent_ids: Arc::clone(&self.shared.agent_ids),
             shared: Arc::clone(&self.shared),
         };
-        let task = tokio::spawn(run_session(context, agent, prompt, receiver));
+        let task = tokio::spawn(run_session(context, process, prompt, receiver));
         lock(&self.shared.sessions).insert(
             session_id.to_owned(),
             SessionEntry {
@@ -303,7 +313,8 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
-    /// Continues a stored session: same folder, the agent's own session id.
+    /// Continues a stored session: same agent, same folder, the agent's
+    /// own session id.
     async fn resume_session(&self, session_id: &str, text: String) -> Result<(), CoreError> {
         let started = self
             .recorder
@@ -312,15 +323,22 @@ impl<L: AgentLauncher> Core<L> {
             .rev()
             .find_map(|event| match event.kind {
                 EventKind::SessionStarted {
+                    agent,
                     agent_session_id: Some(agent_session_id),
                     cwd,
                     ..
-                } => Some((agent_session_id, cwd)),
+                } => Some((agent, agent_session_id, cwd)),
                 _ => None,
             });
-        let (agent_session_id, cwd) = started.ok_or(CoreError::UnknownSession)?;
-        self.launch_session(session_id, PathBuf::from(cwd), Some(agent_session_id), text)
-            .await
+        let (agent, agent_session_id, cwd) = started.ok_or(CoreError::UnknownSession)?;
+        self.launch_session(
+            agent,
+            session_id,
+            PathBuf::from(cwd),
+            Some(agent_session_id),
+            text,
+        )
+        .await
     }
 
     pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {

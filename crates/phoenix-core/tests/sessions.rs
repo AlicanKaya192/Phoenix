@@ -2,12 +2,12 @@
 
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, CodexLauncher, Core, CoreError,
-    KeepAwake, LaunchRequest, PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
+    KeepAwake, LaunchRequest, Launchers, PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentKind, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event,
-    EventKind, FileMode, PermissionConfig, Risk,
+    AgentKind, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery,
+    EndReason, Event, EventKind, FileMode, PermissionConfig, Risk,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -51,7 +51,9 @@ impl Stage {
     }
 }
 
-struct ScriptedLauncher(Arc<Stage>);
+/// Starts scripted agents; reports itself as `kind`, but starts whichever
+/// agent the core asks for, so the test can see which one that was.
+struct ScriptedLauncher(Arc<Stage>, AgentKind);
 
 struct ScriptedAgent {
     stage: Arc<Stage>,
@@ -61,13 +63,19 @@ struct ScriptedAgent {
 impl AgentLauncher for ScriptedLauncher {
     type Session = ScriptedAgent;
 
-    async fn status(&self) -> AgentState {
-        self.0
+    async fn status(&self) -> Vec<AgentReport> {
+        let state = self
+            .0
             .refuse_with
             .lock()
             .unwrap()
             .clone()
-            .unwrap_or(AgentState::Ready)
+            .unwrap_or(AgentState::Ready);
+        vec![AgentReport {
+            agent: self.1,
+            state,
+            version: None,
+        }]
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
@@ -128,7 +136,7 @@ fn harness_protecting(name: &str, protected: Vec<PathBuf>) -> Harness {
     let stage = Arc::new(Stage::default());
     let awake = AwakeLog::default();
     let core = Core::new(
-        ScriptedLauncher(Arc::clone(&stage)),
+        ScriptedLauncher(Arc::clone(&stage), AgentKind::Claude),
         Recorder::new(store),
         awake.clone(),
     )
@@ -144,17 +152,22 @@ fn harness_protecting(name: &str, protected: Vec<PathBuf>) -> Harness {
 }
 
 impl Harness {
-    /// Starts a session and lets the agent announce itself.
+    /// Starts a Claude session and lets the agent announce itself.
     async fn started_session(&mut self) -> String {
+        self.started_session_of(AgentKind::Claude).await
+    }
+
+    /// Starts a session of `agent` and lets the agent announce itself.
+    async fn started_session_of(&mut self, agent: AgentKind) -> String {
         let session_id = self
             .core
-            .start_session(self.cwd.clone(), "ilk".to_owned())
+            .start_session(agent, self.cwd.clone(), "ilk".to_owned())
             .await
             .expect("session starts");
         self.expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "ilk"))
             .await;
         self.stage.event(EventKind::SessionStarted {
-            agent: AgentKind::Claude,
+            agent,
             agent_session_id: Some(AGENT_SESSION.to_owned()),
             model: None,
             cli_version: None,
@@ -436,7 +449,7 @@ async fn agent_that_cannot_start_is_reported_and_no_session_exists() {
 
     let outcome = harness
         .core
-        .start_session(harness.cwd.clone(), "ilk".to_owned())
+        .start_session(AgentKind::Claude, harness.cwd.clone(), "ilk".to_owned())
         .await;
 
     assert!(matches!(
@@ -453,8 +466,17 @@ async fn agent_status_is_reported_without_starting_an_agent() {
     *harness.stage.refuse_with.lock().unwrap() = Some(AgentState::LoginRequired);
     let signed_out = harness.core.agent_status().await;
 
-    assert_eq!(ready, AgentState::Ready);
-    assert_eq!(signed_out, AgentState::LoginRequired);
+    let states = |reports: Vec<AgentReport>| -> Vec<(AgentKind, AgentState)> {
+        reports
+            .into_iter()
+            .map(|report| (report.agent, report.state))
+            .collect()
+    };
+    assert_eq!(states(ready), [(AgentKind::Claude, AgentState::Ready)]);
+    assert_eq!(
+        states(signed_out),
+        [(AgentKind::Claude, AgentState::LoginRequired)]
+    );
     assert!(harness.stage.launches.lock().unwrap().is_empty());
 }
 
@@ -555,7 +577,7 @@ fn restarted(harness: &Harness) -> Core<ScriptedLauncher> {
     let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
     let store = Store::open(&harness.cwd.join("phoenix.db"), &key).expect("store opens");
     Core::new(
-        ScriptedLauncher(Arc::clone(&harness.stage)),
+        ScriptedLauncher(Arc::clone(&harness.stage), AgentKind::Claude),
         Recorder::new(store),
         AwakeLog::default(),
     )
@@ -1177,4 +1199,86 @@ fn codex_starts_with_the_policy_that_asks_for_everything() {
         phoenix_adapter_codex::ApprovalPolicy::Untrusted
     );
     assert_eq!(launcher.program, None);
+}
+
+#[tokio::test]
+async fn session_runs_the_agent_the_window_picked_and_keeps_it_when_restarted() {
+    let mut harness = harness("picked-agent");
+    let session = harness.started_session_of(AgentKind::Codex).await;
+
+    harness.send(&session, "dur", Delivery::Interrupt).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "dur"))
+        .await;
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "devam"))
+        .await;
+
+    let agents: Vec<AgentKind> = harness
+        .stage
+        .launches
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|launch| launch.agent)
+        .collect();
+    assert_eq!(agents, [AgentKind::Codex; 3]);
+}
+
+#[tokio::test]
+async fn each_agent_is_started_by_its_own_launcher_and_both_are_reported() {
+    let cwd = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "core-two-agents");
+    let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+    let store = Store::open(&cwd.join("phoenix.db"), &key).expect("store opens");
+    let (claude, codex) = (Arc::new(Stage::default()), Arc::new(Stage::default()));
+    let core = Core::new(
+        Launchers {
+            claude: ScriptedLauncher(Arc::clone(&claude), AgentKind::Claude),
+            codex: ScriptedLauncher(Arc::clone(&codex), AgentKind::Codex),
+        },
+        Recorder::new(store),
+        AwakeLog::default(),
+    );
+    *codex.refuse_with.lock().unwrap() = Some(AgentState::LoginRequired);
+
+    let reports = core.agent_status().await;
+    *codex.refuse_with.lock().unwrap() = None;
+    core.start_session(AgentKind::Codex, cwd.clone(), "ilk".to_owned())
+        .await
+        .expect("Codex starts");
+
+    assert_eq!(
+        reports,
+        [
+            AgentReport {
+                agent: AgentKind::Claude,
+                state: AgentState::Ready,
+                version: None,
+            },
+            AgentReport {
+                agent: AgentKind::Codex,
+                state: AgentState::LoginRequired,
+                version: None,
+            },
+        ]
+    );
+    assert!(claude.launches.lock().unwrap().is_empty());
+    let started: Vec<AgentKind> = codex
+        .launches
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|launch| launch.agent)
+        .collect();
+    assert_eq!(started, [AgentKind::Codex]);
+    core.stop_all_sessions().await;
 }

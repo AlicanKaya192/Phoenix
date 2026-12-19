@@ -4,7 +4,7 @@ use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig, SessionOutput,
 };
 use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
-use phoenix_protocol::{AgentState, EventKind, SESSION_VARIABLE};
+use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind, SESSION_VARIABLE};
 use serde_json::Value;
 use std::fmt;
 use std::future::Future;
@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
+    pub agent: AgentKind,
     /// The Phoenix session the agent runs for.
     pub session_id: String,
     pub cwd: PathBuf,
@@ -84,10 +85,12 @@ pub trait AgentSession: Send + 'static {
 pub trait AgentLauncher: Send + Sync + 'static {
     type Session: AgentSession;
 
-    /// Whether an agent could be started now; starts nothing.
-    fn status(&self) -> impl Future<Output = AgentState> + Send;
+    /// Whether each agent this launcher starts could be started now;
+    /// starts nothing.
+    fn status(&self) -> impl Future<Output = Vec<AgentReport>> + Send;
 
-    /// Starts an agent, or says why it cannot be started.
+    /// Starts the agent the request names, or says why it cannot be
+    /// started. An agent this launcher does not start counts as missing.
     fn launch(
         &self,
         request: &LaunchRequest,
@@ -116,14 +119,17 @@ impl ClaudeLauncher {
 impl AgentLauncher for ClaudeLauncher {
     type Session = ClaudeSession;
 
-    async fn status(&self) -> AgentState {
-        match ClaudeCli::locate() {
-            Some(cli) => cli.state().await,
-            None => AgentState::CliMissing,
-        }
+    async fn status(&self) -> Vec<AgentReport> {
+        vec![match ClaudeCli::locate() {
+            Some(cli) => cli.report().await,
+            None => missing(AgentKind::Claude),
+        }]
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
+        if request.agent != AgentKind::Claude {
+            return Err(AgentState::CliMissing);
+        }
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
         let config = SessionConfig {
             cwd: request.cwd.clone(),
@@ -185,16 +191,19 @@ impl CodexLauncher {
 impl AgentLauncher for CodexLauncher {
     type Session = CodexSession;
 
-    async fn status(&self) -> AgentState {
-        match self.cli() {
-            Some(cli) => cli.state().await,
-            None => AgentState::CliMissing,
-        }
+    async fn status(&self) -> Vec<AgentReport> {
+        vec![match self.cli() {
+            Some(cli) => cli.report().await,
+            None => missing(AgentKind::Codex),
+        }]
     }
 
     /// Continuing an earlier thread is not supported yet: a resumed session
     /// starts a new thread.
     async fn launch(&self, request: &LaunchRequest) -> Result<CodexSession, AgentState> {
+        if request.agent != AgentKind::Codex {
+            return Err(AgentState::CliMissing);
+        }
         let cli = self.cli().ok_or(AgentState::CliMissing)?;
         let config = phoenix_adapter_codex::SessionConfig {
             cwd: request.cwd.clone(),
@@ -234,9 +243,100 @@ impl AgentSession for CodexSession {
     }
 }
 
+fn missing(agent: AgentKind) -> AgentReport {
+    AgentReport {
+        agent,
+        state: AgentState::CliMissing,
+        version: None,
+    }
+}
+
+/// Starts Claude with one launcher and Codex with the other.
+pub struct Launchers<C, X> {
+    pub claude: C,
+    pub codex: X,
+}
+
+/// A session of either launcher of [`Launchers`].
+pub enum EitherSession<C, X> {
+    Claude(C),
+    Codex(X),
+}
+
+impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
+    type Session = EitherSession<C::Session, X::Session>;
+
+    /// Both agents are asked at once; Claude is reported first.
+    async fn status(&self) -> Vec<AgentReport> {
+        let (claude, codex) = tokio::join!(self.claude.status(), self.codex.status());
+        claude.into_iter().chain(codex).collect()
+    }
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<Self::Session, AgentState> {
+        match request.agent {
+            AgentKind::Claude => self.claude.launch(request).await.map(EitherSession::Claude),
+            AgentKind::Codex => self.codex.launch(request).await.map(EitherSession::Codex),
+        }
+    }
+}
+
+impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.send_user_message(text).await,
+            Self::Codex(session) => session.send_user_message(text).await,
+        }
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        match self {
+            Self::Claude(session) => session.next_output().await,
+            Self::Codex(session) => session.next_output().await,
+        }
+    }
+
+    async fn stop(&mut self) {
+        match self {
+            Self::Claude(session) => session.stop().await,
+            Self::Codex(session) => session.stop().await,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn request(agent: AgentKind) -> LaunchRequest {
+        LaunchRequest {
+            agent,
+            session_id: "oturum-1".to_owned(),
+            cwd: PathBuf::from("."),
+            resume: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn launcher_does_not_start_an_agent_it_is_not_for() {
+        let claude = ClaudeLauncher {
+            broker: BrokerLink {
+                program: PathBuf::from("phoenix-broker"),
+                environment: Vec::new(),
+            },
+            model: None,
+            load_user_settings: false,
+        };
+        let codex = CodexLauncher {
+            program: Some(PathBuf::from("kullanilmaz")),
+            ..CodexLauncher::default()
+        };
+
+        let codex_by_claude = claude.launch(&request(AgentKind::Codex)).await;
+        let claude_by_codex = codex.launch(&request(AgentKind::Claude)).await;
+
+        assert!(matches!(codex_by_claude, Err(AgentState::CliMissing)));
+        assert!(matches!(claude_by_codex, Err(AgentState::CliMissing)));
+    }
 
     #[test]
     fn helper_learns_the_session_it_speaks_for_and_keeps_its_way_to_the_core() {

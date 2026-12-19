@@ -4,9 +4,12 @@ use phoenix_adapter_codex::{
     AdapterError, ApprovalPolicy, CodexCli, CodexSession, Sandbox, SessionConfig, SessionOutput,
     ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, AgentState, EventKind};
-use phoenix_testkit::{cassette_path, codex_received, fresh_dir, install_fake_codex};
+use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind};
+use phoenix_testkit::{
+    CODEX_LOGIN_FILE, cassette_path, codex_received, fresh_dir, install_fake_codex,
+};
 use serde_json::Value;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -258,5 +261,82 @@ async fn cli_newer_than_the_tested_version_is_driven_and_says_so_first() {
             agent: AgentKind::Codex,
             state: untested,
         })
+    );
+}
+
+#[tokio::test]
+async fn signed_out_codex_is_refused_without_starting_the_app_server() {
+    let scenario = scenario("codex-giris-yok", "codex-0.179.0/onay-ret.jsonl", None);
+    fs::write(scenario.work_dir.join(CODEX_LOGIN_FILE), "Not logged in\n")
+        .expect("sign-in answer is written");
+
+    let outcome = CodexSession::start(&scenario.cli, &scenario.config).await;
+
+    assert!(matches!(
+        outcome,
+        Err(AdapterError::NotReady(AgentState::LoginRequired))
+    ));
+    assert!(codex_received(&scenario.work_dir).is_empty());
+}
+
+#[tokio::test]
+async fn unreadable_sign_in_answer_does_not_block_the_session() {
+    let scenario = scenario(
+        "codex-giris-okunamadi",
+        "codex-0.179.0/onay-ret.jsonl",
+        None,
+    );
+    fs::write(
+        scenario.work_dir.join(CODEX_LOGIN_FILE),
+        "Error checking login status: kayıt okunamadı\n",
+    )
+    .expect("sign-in answer is written");
+
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("the CLI is driven; it reports sign-in problems itself");
+    session.stop().await;
+
+    assert_eq!(*session.agent_state(), AgentState::Ready);
+}
+
+#[tokio::test]
+async fn report_names_the_installed_version_and_the_sign_in() {
+    let signed_in = scenario("codex-rapor", "codex-0.179.0/onay-ret.jsonl", None);
+    let signed_out = scenario(
+        "codex-rapor-giris-yok",
+        "codex-0.179.0/onay-ret.jsonl",
+        Some("codex-cli 0.180.1"),
+    );
+    fs::write(
+        signed_out.work_dir.join(CODEX_LOGIN_FILE),
+        "Not logged in\n",
+    )
+    .expect("sign-in answer is written");
+    let missing = CodexCli::at(signed_in.work_dir.join("yok").join("codex.exe"));
+
+    assert_eq!(
+        signed_in.cli.report().await,
+        AgentReport {
+            agent: AgentKind::Codex,
+            state: AgentState::Ready,
+            version: Some("0.179.0".to_owned()),
+        }
+    );
+    assert_eq!(
+        signed_out.cli.report().await,
+        AgentReport {
+            agent: AgentKind::Codex,
+            state: AgentState::LoginRequired,
+            version: Some("0.180.1".to_owned()),
+        }
+    );
+    assert_eq!(
+        missing.report().await,
+        AgentReport {
+            agent: AgentKind::Codex,
+            state: AgentState::CliMissing,
+            version: None,
+        }
     );
 }

@@ -112,10 +112,12 @@ pub enum EventKind {
     Unknown,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum AgentKind {
+    /// Started when a request names no agent.
+    #[default]
     Claude,
     Codex,
 }

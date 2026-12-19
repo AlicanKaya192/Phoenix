@@ -5,7 +5,7 @@
 //! message it receives.
 //!
 //! The `fake-codex` binary stands in for `codex app-server`: it answers
-//! `--version`, logs every message it receives and replays a cassette,
+//! `--version` and `login status`, logs every message it receives and replays a cassette,
 //! waiting for the client's request before each recorded answer and for
 //! the client's answer after each recorded approval request.
 
@@ -31,6 +31,10 @@ pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
 pub const CODEX_VERSION_FILE: &str = "fake-codex-version.txt";
 pub const CODEX_CASSETTE_FILE: &str = "fake-codex-cassette.txt";
 pub const CODEX_RECEIVED_FILE: &str = "fake-codex-received.jsonl";
+/// A file next to the `fake-codex` executable holding what it says, and
+/// fails with, for `login status`; without it the stand-in reports a
+/// signed-in user.
+pub const CODEX_LOGIN_FILE: &str = "fake-codex-login.txt";
 
 static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 

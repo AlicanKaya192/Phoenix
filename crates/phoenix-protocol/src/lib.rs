@@ -13,14 +13,14 @@ pub use event::{
     QuotaWindow, Risk, read_event_line,
 };
 pub use rpc::{
-    AgentHistoryEntry, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody, RpcError,
-    ServerMessage, SessionSummary,
+    AgentHistoryEntry, AgentReport, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody,
+    RpcError, ServerMessage, SessionSummary,
 };
 
 pub use settings::{CommandRuleConfig, FileMode, PermissionConfig, RuleDecision, ShellMode};
 
 /// Bumped whenever a message changes in a way an older peer cannot read.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 /// The WebSocket sub-protocol every peer offers first. The peer's token
 /// travels as the second offered value, because browsers cannot set any

@@ -10,7 +10,7 @@ mod session;
 
 pub use agent::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,
-    LaunchRequest,
+    EitherSession, LaunchRequest, Launchers,
 };
 pub use awake::KeepAwake;
 pub use core::{BrokerAnswer, Core, CoreError, PermissionSettings, SecretRun};

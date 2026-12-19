@@ -4,7 +4,7 @@ use phoenix_adapter_claude::{
     AdapterError, BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig,
     SessionOutput, StreamError,
 };
-use phoenix_protocol::{AgentState, EventKind};
+use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind};
 use phoenix_testkit::{
     ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, cassette_path, fresh_dir, install_fake_claude,
 };
@@ -292,4 +292,18 @@ async fn cli_newer_than_the_tested_version_is_driven_with_a_warning_state() {
         }
     );
     assert_eq!(events.len(), 6);
+}
+
+#[tokio::test]
+async fn report_names_the_installed_version() {
+    let scenario = scenario("report", "claude-2.1.332/izin-kabul.jsonl", None);
+
+    assert_eq!(
+        scenario.cli.report().await,
+        AgentReport {
+            agent: AgentKind::Claude,
+            state: AgentState::Ready,
+            version: Some("2.1.332".to_owned()),
+        }
+    );
 }

@@ -24,6 +24,9 @@ pub enum Request {
     StartSession {
         cwd: String,
         prompt: String,
+        /// Claude when the request names none.
+        #[serde(default)]
+        agent: AgentKind,
     },
     SendMessage {
         session_id: String,
@@ -66,7 +69,7 @@ pub enum Request {
         session_id: String,
         after_seq: u64,
     },
-    /// Whether the agent CLI is installed, signed in and a supported
+    /// Whether each agent CLI is installed, signed in and a supported
     /// version; starts nothing.
     AgentStatus,
     GetPermissionSettings,
@@ -145,8 +148,7 @@ pub enum ResponseBody {
         output: String,
     },
     AgentStatus {
-        agent: AgentKind,
-        state: AgentState,
+        agents: Vec<AgentReport>,
     },
     PermissionSettings {
         settings: PermissionConfig,
@@ -159,12 +161,27 @@ pub enum ResponseBody {
     },
 }
 
+/// Whether one agent CLI could be started now, and which version is
+/// installed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentReport {
+    pub agent: AgentKind,
+    pub state: AgentState,
+    /// The version the CLI reported; `None` when it is missing or gave no
+    /// version.
+    pub version: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SessionSummary {
     pub session_id: String,
     pub title: String,
     pub cwd: String,
+    /// The agent the session runs; `None` until the agent has announced
+    /// itself.
+    pub agent: Option<AgentKind>,
     pub started_at_ms: u64,
     pub last_event_at_ms: u64,
 }

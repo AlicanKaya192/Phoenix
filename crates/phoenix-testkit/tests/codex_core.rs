@@ -3,7 +3,7 @@
 //! reaches Codex.
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, Recorder};
-use phoenix_protocol::{Decision, DecisionSource, EndReason, Event, EventKind};
+use phoenix_protocol::{AgentKind, Decision, DecisionSource, EndReason, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{cassette_path, codex_received, fresh_dir, install_fake_codex};
 use serde_json::Value;
@@ -57,7 +57,11 @@ impl Rig {
     /// turn's events.
     async fn turn(&mut self, answer: Decision) -> Vec<EventKind> {
         self.core
-            .start_session(self.work_dir.clone(), "merhaba".to_owned())
+            .start_session(
+                AgentKind::Codex,
+                self.work_dir.clone(),
+                "merhaba".to_owned(),
+            )
             .await
             .expect("the stand-in is driven");
         let mut seen = Vec::new();

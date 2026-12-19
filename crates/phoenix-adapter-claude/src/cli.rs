@@ -1,7 +1,7 @@
 //! Finding the `claude` program and asking it which version it is.
 
 use crate::version::CliVersion;
-use phoenix_protocol::AgentState;
+use phoenix_protocol::{AgentKind, AgentReport, AgentState};
 use serde_json::Value;
 use std::env;
 use std::ffi::OsString;
@@ -52,11 +52,16 @@ impl ClaudeCli {
     /// Asks the program for its version and sign-in and decides whether it
     /// can be driven. A program that cannot be started counts as missing.
     pub async fn state(&self) -> AgentState {
+        self.report().await.state
+    }
+
+    /// The state, with the version the program reported.
+    pub async fn report(&self) -> AgentReport {
         let version = match self.run(&["--version"]).await {
-            Some(output) => CliVersion::parse(&output).map(|version| version.gate()),
+            Some(output) => CliVersion::parse(&output),
             None => None,
         };
-        match version {
+        let state = match version.map(CliVersion::gate) {
             Some(AgentState::Ready | AgentState::VersionUntested { .. })
                 if self.signed_out().await =>
             {
@@ -64,6 +69,11 @@ impl ClaudeCli {
             }
             Some(state) => state,
             None => AgentState::CliMissing,
+        };
+        AgentReport {
+            agent: AgentKind::Claude,
+            state,
+            version: version.map(|version| version.to_string()),
         }
     }
 

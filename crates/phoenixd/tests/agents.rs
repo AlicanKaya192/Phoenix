@@ -1,0 +1,139 @@
+//! The window picks which agent a session runs, and asks about all of them.
+
+use phoenix_adapter_claude::ClaudeHistory;
+use phoenix_core::{
+    AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, Recorder,
+};
+use phoenix_protocol::{AgentKind, AgentReport, AgentState, ErrorCode, Request, ResponseBody};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenixd::{CoreService, Role, Service};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _active: bool) {}
+}
+
+/// Reports two agents and refuses every start, noting which agent it was
+/// asked for.
+#[derive(Clone, Default)]
+struct RefusingLauncher(Arc<Mutex<Vec<AgentKind>>>);
+
+struct NeverStarted;
+
+impl AgentSession for NeverStarted {
+    async fn send_user_message(&mut self, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        None
+    }
+
+    async fn stop(&mut self) {}
+}
+
+impl AgentLauncher for RefusingLauncher {
+    type Session = NeverStarted;
+
+    async fn status(&self) -> Vec<AgentReport> {
+        vec![
+            AgentReport {
+                agent: AgentKind::Claude,
+                state: AgentState::Ready,
+                version: Some("2.1.332".to_owned()),
+            },
+            AgentReport {
+                agent: AgentKind::Codex,
+                state: AgentState::LoginRequired,
+                version: Some("0.179.0".to_owned()),
+            },
+        ]
+    }
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<NeverStarted, AgentState> {
+        self.0.lock().unwrap().push(request.agent);
+        Err(AgentState::LoginRequired)
+    }
+}
+
+fn service(name: &str) -> (CoreService<RefusingLauncher>, RefusingLauncher, PathBuf) {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("agents-{name}"));
+    let key = DatabaseKey::from_bytes(&[5; KEY_LEN]).expect("valid length");
+    let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
+    let launcher = RefusingLauncher::default();
+    let core = Arc::new(Core::new(
+        launcher.clone(),
+        Recorder::new(store),
+        NoSleepControl,
+    ));
+    let service = CoreService::new(core, ClaudeHistory::new(dir.join("projects")));
+    (service, launcher, dir)
+}
+
+fn start(cwd: &Path, agent: AgentKind) -> Request {
+    Request::StartSession {
+        cwd: cwd.display().to_string(),
+        prompt: "merhaba".to_owned(),
+        agent,
+    }
+}
+
+#[tokio::test]
+async fn session_starts_the_agent_the_window_names() {
+    let (service, launcher, dir) = service("start");
+
+    for agent in [AgentKind::Codex, AgentKind::Claude] {
+        let refusal = service
+            .call(Role::Client, start(&dir, agent))
+            .await
+            .expect_err("the stand-in refuses to start");
+        assert_eq!(refusal.code, ErrorCode::AgentNotReady);
+        assert_eq!(refusal.agent_state, Some(AgentState::LoginRequired));
+    }
+
+    assert_eq!(
+        *launcher.0.lock().unwrap(),
+        [AgentKind::Codex, AgentKind::Claude]
+    );
+}
+
+#[tokio::test]
+async fn status_reports_every_agent_with_its_version() {
+    let (service, _, _) = service("status");
+
+    let answer = service
+        .call(Role::Client, Request::AgentStatus)
+        .await
+        .expect("status is answered");
+
+    let ResponseBody::AgentStatus { agents } = answer else {
+        panic!("unexpected answer: {answer:?}");
+    };
+    let named: Vec<(AgentKind, Option<&str>)> = agents
+        .iter()
+        .map(|report| (report.agent, report.version.as_deref()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (AgentKind::Claude, Some("2.1.332")),
+            (AgentKind::Codex, Some("0.179.0"))
+        ]
+    );
+}
+
+#[tokio::test]
+async fn helper_may_not_start_a_session() {
+    let (service, launcher, dir) = service("helper");
+
+    let refusal = service
+        .call(Role::Broker, start(&dir, AgentKind::Codex))
+        .await
+        .expect_err("the helper is refused");
+
+    assert_eq!(refusal.code, ErrorCode::Forbidden);
+    assert!(launcher.0.lock().unwrap().is_empty());
+}

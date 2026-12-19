@@ -10,7 +10,7 @@
 //! ```
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, PermissionSettings, Recorder};
-use phoenix_protocol::{Decision, Event, EventKind};
+use phoenix_protocol::{AgentKind, Decision, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::collections::HashSet;
 use std::fs;
@@ -71,7 +71,7 @@ impl Rig {
     /// the turn's events.
     async fn turn(&mut self, prompt: &str, answer: Decision) -> Vec<EventKind> {
         self.core
-            .start_session(self.work_dir.clone(), prompt.to_owned())
+            .start_session(AgentKind::Codex, self.work_dir.clone(), prompt.to_owned())
             .await
             .expect("the codex CLI is installed, signed in and supported");
         let mut seen = Vec::new();

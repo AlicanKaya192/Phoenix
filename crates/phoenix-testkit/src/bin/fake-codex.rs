@@ -1,6 +1,8 @@
 //! A stand-in for the `codex` CLI; see the crate documentation.
 
-use phoenix_testkit::{CODEX_CASSETTE_FILE, CODEX_RECEIVED_FILE, CODEX_VERSION_FILE};
+use phoenix_testkit::{
+    CODEX_CASSETTE_FILE, CODEX_LOGIN_FILE, CODEX_RECEIVED_FILE, CODEX_VERSION_FILE,
+};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::env;
@@ -10,6 +12,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const DEFAULT_VERSION: &str = "codex-cli 0.179.0";
+const SIGNED_IN_ANSWER: &str = "Logged in using ChatGPT";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = env::args().skip(1).collect();
@@ -20,8 +23,11 @@ fn main() -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
+    if arguments == ["login", "status"] {
+        return login_status();
+    }
     if arguments.first().map(String::as_str) != Some("app-server") {
-        eprintln!("fake-codex: only --version and app-server are known");
+        eprintln!("fake-codex: only --version, login status and app-server are known");
         return ExitCode::FAILURE;
     }
     match serve() {
@@ -29,6 +35,20 @@ fn main() -> ExitCode {
         Err(error) => {
             eprintln!("fake-codex: {error}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+/// Says what the login file holds and fails, or reports a signed-in user.
+fn login_status() -> ExitCode {
+    match next_to_executable(CODEX_LOGIN_FILE) {
+        Some(answer) => {
+            eprint!("{answer}");
+            ExitCode::FAILURE
+        }
+        None => {
+            eprintln!("{SIGNED_IN_ANSWER}");
+            ExitCode::SUCCESS
         }
     }
 }

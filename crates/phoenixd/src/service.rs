@@ -88,7 +88,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 ErrorCode::UnsupportedProtocol,
                 "the window and the core are different versions",
             )),
-            Request::StartSession { cwd, prompt } => {
+            Request::StartSession { cwd, prompt, agent } => {
                 let cwd = PathBuf::from(cwd);
                 if !cwd.is_dir() {
                     return Err(error(
@@ -98,7 +98,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 }
                 let session_id = self
                     .core
-                    .start_session(cwd, prompt)
+                    .start_session(agent, cwd, prompt)
                     .await
                     .map_err(core_error)?;
                 Ok(ResponseBody::SessionStarted { session_id })
@@ -145,8 +145,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(core_error)?,
             }),
             Request::AgentStatus => Ok(ResponseBody::AgentStatus {
-                agent: AgentKind::Claude,
-                state: self.core.agent_status().await,
+                agents: self.core.agent_status().await,
             }),
             Request::GetPermissionSettings => Ok(ResponseBody::PermissionSettings {
                 settings: self.core.permission_config(),

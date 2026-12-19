@@ -92,10 +92,11 @@ impl Store {
             )
         };
         let sql = format!(
-            "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}
+            "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}, {agent}
              FROM events GROUP BY session_id ORDER BY max(seq) DESC",
             title = first_field("user_message", "text"),
             cwd = first_field("session_started", "cwd"),
+            agent = first_field("session_started", "agent"),
         );
         let mut statement = self.connection.prepare(&sql)?;
         let rows = statement.query_map([], |row| {
@@ -105,15 +106,18 @@ impl Store {
                 row.get::<_, i64>(2)?,
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
+                row.get::<_, Option<String>>(5)?,
             ))
         })?;
         let mut sessions = Vec::new();
         for row in rows {
-            let (session_id, started, last, title, cwd) = row?;
+            let (session_id, started, last, title, cwd, agent) = row?;
             sessions.push(SessionSummary {
                 session_id,
                 title: title.unwrap_or_default(),
                 cwd: cwd.unwrap_or_default(),
+                // A name a newer version wrote reads as unknown.
+                agent: agent.and_then(|name| serde_json::from_value(name.into()).ok()),
                 started_at_ms: from_sql_integer(started)?,
                 last_event_at_ms: from_sql_integer(last)?,
             });
@@ -269,10 +273,10 @@ mod tests {
     }
 
     #[test]
-    fn sessions_are_listed_newest_first_with_their_first_message_and_folder() {
+    fn sessions_are_listed_newest_first_with_their_first_message_folder_and_agent() {
         let (store, _) = open_store("sessions");
         let started = EventKind::SessionStarted {
-            agent: AgentKind::Claude,
+            agent: AgentKind::Codex,
             agent_session_id: None,
             model: None,
             cli_version: None,
@@ -303,6 +307,7 @@ mod tests {
                     session_id: "yeni".to_owned(),
                     title: "ikinci iş".to_owned(),
                     cwd: String::new(),
+                    agent: None,
                     started_at_ms: 20,
                     last_event_at_ms: 40,
                 },
@@ -310,6 +315,7 @@ mod tests {
                     session_id: "eski".to_owned(),
                     title: "ilk iş".to_owned(),
                     cwd: "C:/projeler/örnek".to_owned(),
+                    agent: Some(AgentKind::Codex),
                     started_at_ms: 10,
                     last_event_at_ms: 30,
                 },

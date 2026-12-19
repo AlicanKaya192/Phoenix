@@ -6,7 +6,7 @@ use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
 use crate::recorder::Recorder;
-use phoenix_protocol::{Delivery, EndReason, EventKind};
+use phoenix_protocol::{AgentKind, Delivery, EndReason, EventKind};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -28,6 +28,7 @@ pub(crate) struct AgentIds {
 }
 
 pub(crate) struct SessionContext<L: AgentLauncher> {
+    pub agent: AgentKind,
     pub session_id: String,
     pub cwd: PathBuf,
     pub launcher: Arc<L>,
@@ -136,6 +137,7 @@ async fn accept<L: AgentLauncher>(
         Delivery::Interrupt => {
             agent.stop().await;
             let request = LaunchRequest {
+                agent: context.agent,
                 session_id: context.session_id.clone(),
                 cwd: context.cwd.clone(),
                 resume: turn.agent_session_id.clone(),

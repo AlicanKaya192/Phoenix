@@ -13,7 +13,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, PermissionSettings, Recorder};
 use phoenix_permission::{CommandRule, FileMode, RuleDecision, ShellMode};
-use phoenix_protocol::{Decision, DecisionSource, Delivery, Event, EventKind};
+use phoenix_protocol::{AgentKind, Decision, DecisionSource, Delivery, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Server};
 use std::collections::HashSet;
@@ -151,7 +151,7 @@ impl Rig {
     ) -> Vec<EventKind> {
         let session = self
             .core
-            .start_session(self.work_dir.clone(), prompt.to_owned())
+            .start_session(AgentKind::Claude, self.work_dir.clone(), prompt.to_owned())
             .await
             .expect("the claude CLI is installed, signed in and supported");
         let mut seen = Vec::new();
@@ -537,6 +537,7 @@ async fn message_handed_over_during_a_turn_is_acted_on() {
     let session = rig
         .core
         .start_session(
+            AgentKind::Claude,
             rig.work_dir.clone(),
             "Run the shell command `sleep 20` with the Bash tool, then reply with the single \
             word BIR. Do nothing else."

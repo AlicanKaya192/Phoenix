@@ -14,7 +14,7 @@
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
-use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
+use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Recorder};
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{OsKeyVault, Store, load_or_create_key};
 use phoenixd::{CoreService, Server, usage};
@@ -171,10 +171,14 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     };
     let core = Arc::new(
         Core::new(
-            ClaudeLauncher {
-                broker,
-                model: None,
-                load_user_settings: true,
+            Launchers {
+                claude: ClaudeLauncher {
+                    broker,
+                    model: None,
+                    load_user_settings: true,
+                },
+                // Codex asks for every approval under its strictest policy.
+                codex: CodexLauncher::default(),
             },
             Recorder::new(store),
             Awake(SleepInhibitor::start()),
