@@ -102,6 +102,16 @@ export const tr = {
   yanSoruAciklama: "ana işi bölmeden soruldu",
   uykuEngelleniyor: "Uyku engelleniyor",
   uykuAciklama: "ajan çalışırken bilgisayar uyumaz",
+  degerIstiyor: (ajan: string) => `${ajan} bir değer istiyor`,
+  verme: "Verme",
+  ver: "Ver",
+  sirYardim: "Değer sohbete ve kayda yazılmaz; yalnızca bu komutun sürecine verilir.",
+  verildi: "verildi",
+  verilmedi: "verilmedi",
+  soruyor: (ajan: string) => `${ajan} soruyor`,
+  soruAraci: (ajan: string) => `${ajan} · soru aracı`,
+  baskaBirSey: "Başka bir şey yaz",
+  ekiKaldir: "Eki kaldır",
 };
 
 export type SohbetMetinleri = typeof tr;

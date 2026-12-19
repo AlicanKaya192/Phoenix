@@ -19,6 +19,8 @@ interface YazmaKutusuProps {
   yerTutucu?: string;
   /** Drawn above the composer: the messages waiting behind the turn. */
   ust?: ReactNode;
+  /** Drawn inside the composer above the text: the files added to the message. */
+  ekler?: ReactNode;
 }
 
 const BIN = 1_000;
@@ -42,6 +44,7 @@ export function YazmaKutusu({
   cip,
   yerTutucu,
   ust,
+  ekler,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
 
@@ -66,6 +69,7 @@ export function YazmaKutusu({
     <div className="compwrap">
       {ust}
       <form className="comp" onSubmit={gonder}>
+        {ekler}
         <textarea
           className="ph"
           rows={1}

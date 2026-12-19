@@ -94,4 +94,15 @@ export const en: SohbetMetinleri = {
   yanSoruAciklama: "asked without interrupting the main work",
   uykuEngelleniyor: "Sleep blocked",
   uykuAciklama: "the computer stays awake while an agent works",
+  degerIstiyor: (ajan) => `${ajan} is asking for a value`,
+  verme: "Don’t give",
+  ver: "Give",
+  sirYardim:
+    "The value is not written to the chat or the log; it goes only to this command’s process.",
+  verildi: "given",
+  verilmedi: "not given",
+  soruyor: (ajan) => `${ajan} is asking`,
+  soruAraci: (ajan) => `${ajan} · question tool`,
+  baskaBirSey: "Write something else",
+  ekiKaldir: "Remove attachment",
 };

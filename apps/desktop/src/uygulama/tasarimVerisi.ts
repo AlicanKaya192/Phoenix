@@ -1,11 +1,12 @@
 /*
  * The design's sample data (ekranlar.py `chat`, `sidebar`; v4a.py `first_run`,
- * `agent_states`, `import_sessions`), shown only in the design-data mode so the screens can be
- * compared with the design. It is sample content, not interface text, so it
+ * `agent_states`, `import_sessions`, `ask_secret`), shown only in the design-data mode so
+ * the screens can be compared with the design. It is sample content, not interface text, so it
  * stays in Turkish whatever the interface language is.
  */
-import type { AjanBlogu, Baglam, Oge, SiradakiMesaj } from "../durum/sohbet";
+import type { AjanBlogu, Baglam, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { Ek } from "../sohbet/Ekler";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
 import type { Proje, SatirGrubu } from "./KenarCubugu";
 
@@ -393,4 +394,54 @@ export const UYARILAR: Oge[] = [
       },
     ],
   },
+];
+
+/** v4a `ask_secret`: a question with choices and a request for a value, both by a role. */
+const UYGULAYICI: Rol = { ad: "Uygulayıcı", harf: "U" };
+
+export const SORU_SIR: Oge[] = [
+  { tur: "kullanici", kimlik: 1, metin: "Oynatıcının uçtan uca testini de çalıştır." },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "codex",
+    rol: UYGULAYICI,
+    alt: "gpt-5-codex · soru soruyor",
+    parcalar: [
+      {
+        tur: "soru",
+        soru: "Kayıtta kaydırma değeri yoksa oynatıcı nereye dönsün?",
+        secenekler: ["Adımın başına", "Son okunan satıra", "Dersin başına"],
+        secili: 0,
+      },
+    ],
+  },
+  {
+    tur: "ajan",
+    kimlik: 3,
+    ajan: "codex",
+    rol: UYGULAYICI,
+    alt: "gpt-5-codex · komut hazırlıyor",
+    parcalar: [
+      {
+        tur: "sir",
+        istekKimligi: "tasarim-sir",
+        parmakIzi: "tasarim",
+        komut: "npm run e2e",
+        adlar: ["ODYSSEY_E2E_TOKEN"],
+        verildi: null,
+        kaynak: null,
+      },
+    ],
+  },
+];
+
+/** A made-up value of the design's length (fourteen marks), so the field looks typed in. */
+export const SIR_ORNEGI = "test-degeri-00";
+
+export const SORU_SIR_YAZILAN = "Ekran görüntüsündeki hatayı da incele";
+
+export const SORU_SIR_EKLERI: Ek[] = [
+  { tur: "gorsel" },
+  { tur: "dosya", ad: "hata-kaydi.txt", boyut: "4,8 KB" },
 ];

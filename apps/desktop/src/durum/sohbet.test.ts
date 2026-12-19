@@ -231,3 +231,54 @@ describe("sohbetDurumu repeated calls", () => {
     ]);
   });
 });
+
+describe("sohbetDurumu secret requests", () => {
+  const istek = () =>
+    olay({
+      type: "secret_requested",
+      request_id: "s-7",
+      fingerprint: "f7",
+      command: "npm run e2e",
+      names: ["ODYSSEY_E2E_TOKEN", "ODYSSEY_E2E_USER"],
+    });
+
+  it("opens a waiting card in the agent's block with the command and the names", () => {
+    const blok = ajanBlogu([olay({ type: "user_message", text: "test" }), istek()]);
+
+    expect(blok.parcalar).toEqual([
+      {
+        tur: "sir",
+        istekKimligi: "s-7",
+        parmakIzi: "f7",
+        komut: "npm run e2e",
+        adlar: ["ODYSSEY_E2E_TOKEN", "ODYSSEY_E2E_USER"],
+        verildi: null,
+        kaynak: null,
+      },
+    ]);
+  });
+
+  it.each([
+    [true, "desktop"],
+    [false, "desktop"],
+    [false, "timeout"],
+  ] as const)("settles the card as given %s by %s", (given, source) => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "test" }),
+      istek(),
+      olay({ type: "secret_resolved", request_id: "s-7", given, source }),
+    ]);
+
+    expect(blok.parcalar[0]).toMatchObject({ tur: "sir", verildi: given, kaynak: source });
+  });
+
+  it("leaves another request's card waiting", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "test" }),
+      istek(),
+      olay({ type: "secret_resolved", request_id: "s-8", given: true, source: "desktop" }),
+    ]);
+
+    expect(blok.parcalar[0]).toMatchObject({ verildi: null, kaynak: null });
+  });
+});

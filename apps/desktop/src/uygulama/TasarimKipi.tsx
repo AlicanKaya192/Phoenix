@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
 import { AjanAvatari } from "../ortak/Avatar";
 import { Akis } from "../sohbet/Akis";
-import { HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
+import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
 import { IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { SirOrnegiBaglami } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
@@ -31,10 +33,17 @@ function SohbetKenari() {
   );
 }
 
-function SohbetYazmaKutusu({ ipucu }: { ipucu: string }) {
+interface SohbetYazmaKutusuProps {
+  ipucu: string;
+  metin?: string;
+  ekler?: ReactNode;
+}
+
+function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps) {
   return (
     <YazmaKutusu
-      metin=""
+      metin={metin}
+      ekler={ekler}
       onMetin={hicbirSey}
       onGonder={hicbirSey}
       ipucu={ipucu}
@@ -162,6 +171,25 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
           >
             <Akis ogeler={veri.UYARILAR} izinYanitla={hicbirSeyYapma} oturumuDurdur={hicbirSey} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "soru-sir":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={
+              <SohbetYazmaKutusu
+                ipucu={m.ipucu(veri.PROJE.ad)}
+                metin={veri.SORU_SIR_YAZILAN}
+                ekler={<EkListesi ekler={veri.SORU_SIR_EKLERI} />}
+              />
+            }
+          >
+            <SirOrnegiBaglami value={veri.SIR_ORNEGI}>
+              <Akis ogeler={veri.SORU_SIR} sirYanitla={hicbirSeyYapma} />
+            </SirOrnegiBaglami>
           </SohbetEkrani>
         </Cerceve>
       );

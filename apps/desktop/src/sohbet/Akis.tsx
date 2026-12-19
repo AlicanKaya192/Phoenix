@@ -1,5 +1,5 @@
 import { birlestir } from "../dil/dil";
-import type { AjanBlogu, Devir, Izin, Oge, Parca } from "../durum/sohbet";
+import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -8,19 +8,23 @@ import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
 import { aracHedefi } from "./arac";
-import { YanSoru } from "./Ekler";
+import { SoruKarti, YanSoru } from "./Ekler";
 import { Fark } from "./Fark";
 import { IzinKarti } from "./IzinKarti";
 import { Kim } from "./Kim";
 import { useSohbetMetinleri } from "./metinler";
+import { type SirDegerleri, SirKarti } from "./SirKarti";
 import { TekrarKarti } from "./TekrarKarti";
 
 type IzinYanitla = (izin: Izin, karar: Decision) => Promise<void>;
+type SirYanitla = (sir: Sir, degerler: SirDegerleri) => Promise<void>;
 
 interface AkisProps {
   ogeler: Oge[];
   /** Absent for a session that cannot be answered from, such as a read-only one. */
   izinYanitla?: IzinYanitla;
+  /** Absent for a session that cannot be answered from, such as a read-only one. */
+  sirYanitla?: SirYanitla;
   /** Stops the session; absent where it cannot be stopped from here. */
   oturumuDurdur?: () => void;
 }
@@ -33,7 +37,7 @@ function etkinIzin(ogeler: Oge[]): Izin | undefined {
     .at(-1);
 }
 
-export function Akis({ ogeler, izinYanitla, oturumuDurdur }: AkisProps) {
+export function Akis({ ogeler, izinYanitla, sirYanitla, oturumuDurdur }: AkisProps) {
   const etkin = etkinIzin(ogeler);
   return (
     <>
@@ -43,6 +47,7 @@ export function Akis({ ogeler, izinYanitla, oturumuDurdur }: AkisProps) {
           oge={oge}
           etkin={etkin}
           izinYanitla={izinYanitla}
+          sirYanitla={sirYanitla}
           oturumuDurdur={oturumuDurdur}
         />
       ))}
@@ -54,10 +59,11 @@ interface OgeGorunumuProps {
   oge: Oge;
   etkin: Izin | undefined;
   izinYanitla?: IzinYanitla;
+  sirYanitla?: SirYanitla;
   oturumuDurdur?: () => void;
 }
 
-function OgeGorunumu({ oge, etkin, izinYanitla, oturumuDurdur }: OgeGorunumuProps) {
+function OgeGorunumu({ oge, etkin, izinYanitla, sirYanitla, oturumuDurdur }: OgeGorunumuProps) {
   switch (oge.tur) {
     case "kullanici":
       return <div className="umsg">{oge.metin}</div>;
@@ -67,6 +73,7 @@ function OgeGorunumu({ oge, etkin, izinYanitla, oturumuDurdur }: OgeGorunumuProp
           blok={oge}
           etkin={etkin}
           izinYanitla={izinYanitla}
+          sirYanitla={sirYanitla}
           oturumuDurdur={oturumuDurdur}
         />
       );
@@ -81,13 +88,14 @@ interface AjanBlokProps {
   blok: AjanBlogu;
   etkin: Izin | undefined;
   izinYanitla?: IzinYanitla;
+  sirYanitla?: SirYanitla;
   oturumuDurdur?: () => void;
 }
 
-function AjanBlok({ blok, etkin, izinYanitla, oturumuDurdur }: AjanBlokProps) {
+function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur }: AjanBlokProps) {
   return (
     <div className="amsg">
-      <Kim ajan={blok.ajan} alt={blok.alt} />
+      <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} />
       {blok.parcalar.map((parca, sira) => (
         <ParcaGorunumu
           // Parts never move or vanish within a block, so their place is a stable key.
@@ -95,8 +103,10 @@ function AjanBlok({ blok, etkin, izinYanitla, oturumuDurdur }: AjanBlokProps) {
           key={sira}
           parca={parca}
           ajan={blok.ajan}
+          ajanAdi={blok.rol?.ad ?? AJAN_ADLARI[blok.ajan].ad}
           etkin={parca === etkin}
           izinYanitla={izinYanitla}
+          sirYanitla={sirYanitla}
           oturumuDurdur={oturumuDurdur}
         />
       ))}
@@ -107,12 +117,23 @@ function AjanBlok({ blok, etkin, izinYanitla, oturumuDurdur }: AjanBlokProps) {
 interface ParcaGorunumuProps {
   parca: Parca;
   ajan: AjanTuru;
+  /** The name the block shows: the agent's, or the role it plays. */
+  ajanAdi: string;
   etkin: boolean;
   izinYanitla?: IzinYanitla;
+  sirYanitla?: SirYanitla;
   oturumuDurdur?: () => void;
 }
 
-function ParcaGorunumu({ parca, ajan, etkin, izinYanitla, oturumuDurdur }: ParcaGorunumuProps) {
+function ParcaGorunumu({
+  parca,
+  ajan,
+  ajanAdi,
+  etkin,
+  izinYanitla,
+  sirYanitla,
+  oturumuDurdur,
+}: ParcaGorunumuProps) {
   const m = useSohbetMetinleri();
   switch (parca.tur) {
     case "metin":
@@ -128,6 +149,16 @@ function ParcaGorunumu({ parca, ajan, etkin, izinYanitla, oturumuDurdur }: Parca
           onYanit={izinYanitla && ((karar) => izinYanitla(parca, karar))}
         />
       );
+    case "sir":
+      return (
+        <SirKarti
+          sir={parca}
+          ajanAdi={ajanAdi}
+          onYanit={sirYanitla && ((degerler) => sirYanitla(parca, degerler))}
+        />
+      );
+    case "soru":
+      return <SoruKarti soru={parca} ajanAdi={ajanAdi} urun={AJAN_ADLARI[ajan].ad} />;
     case "kuralRed":
       return (
         <div className="tline kural">

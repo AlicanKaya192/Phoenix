@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { oturumGruplari } from "../durum/oturumlar";
-import { type Izin, sohbetDurumu } from "../durum/sohbet";
+import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
@@ -19,6 +19,7 @@ import { claudeSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kim } from "../sohbet/Kim";
 import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import type { SirDegerleri } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
@@ -177,6 +178,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     });
   };
 
+  // The values go straight to the core; nothing here keeps or logs them.
+  const sirYanitla = async (sir: Sir, degerler: SirDegerleri) => {
+    await cekirdek.istek({
+      method: "answer_secret",
+      params: { request_id: sir.istekKimligi, fingerprint: sir.parmakIzi, values: degerler },
+    });
+  };
+
   const oturumuDurdur = async () => {
     if (secili) {
       await cekirdek.istek({ method: "stop_session", params: { session_id: secili } });
@@ -291,6 +300,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             <Akis
               ogeler={durum.ogeler}
               izinYanitla={yazilabilir ? izinYanitla : undefined}
+              sirYanitla={yazilabilir ? sirYanitla : undefined}
               oturumuDurdur={yazilabilir ? () => void oturumuDurdur() : undefined}
             />
           ) : baslatmaHatasi ? (

@@ -674,3 +674,81 @@
   color: var(--muted);
   padding-right: 4px;
 }
+
+/* v4a ask_secret: a question with choices, a request for a value and attachments. */
+.x4a-x {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.x4a-att {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+
+.x4a-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.x4a-thumb .x4a-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+.x4a-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 10px;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.x4a-file .mono {
+  color: var(--fg);
+}
+
+.perm.x4a-nt {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.x4a-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.x4a-sec > .mono:first-child {
+  color: var(--muted);
+}
+
+.inp.x4a-mask {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  /* A field centres its text a pixel lower than the design's box does. */
+  padding-bottom: 1px;
+}
