@@ -126,4 +126,46 @@ describe("TasarimKipi", () => {
       "Durdur",
     );
   });
+
+  it("draws a question, a request for a value and a composer with attachments", () => {
+    render(<TasarimKipi ekran="soru-sir" />);
+
+    gorunur(
+      "Oynatıcının uçtan uca testini de çalıştır.",
+      "Uygulayıcı",
+      "gpt-5-codex · soru soruyor",
+      "gpt-5-codex · komut hazırlıyor",
+      "Uygulayıcı soruyor",
+      "Codex · soru aracı",
+      "Kayıtta kaydırma değeri yoksa oynatıcı nereye dönsün?",
+      "Adımın başına",
+      "Son okunan satıra",
+      "Dersin başına",
+      "Başka bir şey yaz",
+      "Uygulayıcı bir değer istiyor",
+      "npm run e2e",
+      "ODYSSEY_E2E_TOKEN",
+      "Değer sohbete ve kayda yazılmaz; yalnızca bu komutun sürecine verilir.",
+      "hata-kaydi.txt",
+      "4,8 KB",
+      "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
+    );
+    expect(screen.getAllByRole("group", { name: "Uygulayıcı soruyor" })).toHaveLength(1);
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter((dugme) => dugme.className.startsWith("opt"))
+        .map((dugme) => dugme.className),
+    ).toEqual(["opt sel", "opt", "opt", "opt"]);
+    // The design draws the field filled in, fourteen marks long.
+    const alan = screen.getByLabelText("ODYSSEY_E2E_TOKEN") as HTMLInputElement;
+    expect(alan.type).toBe("password");
+    expect(alan.value).toHaveLength(14);
+    expect((screen.getByRole("button", { name: "Ver" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Verme" })).toBeTruthy();
+    expect((screen.getByRole("textbox", { name: "Mesaj" }) as HTMLTextAreaElement).value).toBe(
+      "Ekran görüntüsündeki hatayı da incele",
+    );
+    expect(screen.getAllByRole("button", { name: "Eki kaldır" })).toHaveLength(2);
+  });
 });

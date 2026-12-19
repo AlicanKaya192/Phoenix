@@ -95,4 +95,15 @@ export const fr: SohbetMetinleri = {
   yanSoruAciklama: "posée sans interrompre le travail principal",
   uykuEngelleniyor: "Veille bloquée",
   uykuAciklama: "l’ordinateur ne se met pas en veille pendant qu’un agent travaille",
+  degerIstiyor: (ajan) => `${ajan} demande une valeur`,
+  verme: "Ne pas donner",
+  ver: "Donner",
+  sirYardim:
+    "La valeur n’est écrite ni dans la discussion ni dans le journal ; elle va seulement au processus de cette commande.",
+  verildi: "donnée",
+  verilmedi: "non donnée",
+  soruyor: (ajan) => `${ajan} pose une question`,
+  soruAraci: (ajan) => `${ajan} · outil de question`,
+  baskaBirSey: "Écrire autre chose",
+  ekiKaldir: "Retirer la pièce jointe",
 };

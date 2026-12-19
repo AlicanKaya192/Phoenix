@@ -40,6 +40,31 @@ export interface Izin {
   aciklama?: string;
 }
 
+/**
+ * The agent asked for values to run one command with. The values themselves
+ * never come here: they go from the card straight to the core.
+ */
+export interface Sir {
+  tur: "sir";
+  istekKimligi: string;
+  parmakIzi: string;
+  komut: string;
+  /** The names of the environment variables the command gets. */
+  adlar: string[];
+  /** `null` while the request waits for an answer. */
+  verildi: boolean | null;
+  kaynak: DecisionSource | null;
+}
+
+/** A question the agent asked with choices; only the design's sample data has one. */
+export interface Soru {
+  tur: "soru";
+  soru: string;
+  secenekler: string[];
+  /** The highlighted choice. */
+  secili: number;
+}
+
 /** A piece of a short note; `kod` pieces are drawn as code. */
 export interface OzetParcasi {
   metin: string;
@@ -91,7 +116,8 @@ export interface Fark {
   satirlar: FarkSatiri[];
 }
 
-export type Parca = AjanMetni | AracGrubu | Izin | KuralRed | AjanDurumuParcasi | Fark | Tekrar;
+export type Parca =
+  AjanMetni | AracGrubu | Izin | Sir | Soru | KuralRed | AjanDurumuParcasi | Fark | Tekrar;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -106,6 +132,14 @@ export interface AjanBlogu {
   /** Shown after the agent's name: the model, and in the design what it is doing. */
   alt: string | null;
   parcalar: Parca[];
+  /** A role the agent plays under its own name; only the design's sample data has one. */
+  rol?: Rol;
+}
+
+export interface Rol {
+  ad: string;
+  /** The letter its avatar shows. */
+  harf: string;
 }
 
 /** One agent handing the work to another; only the design's sample data has one. */
@@ -224,6 +258,25 @@ export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
         izniCoz(durum, olay.request_id, olay.decision, olay.source);
         break;
       }
+      case "secret_requested":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "sir",
+          istekKimligi: olay.request_id,
+          parmakIzi: olay.fingerprint,
+          komut: olay.command,
+          adlar: olay.names,
+          verildi: null,
+          kaynak: null,
+        });
+        break;
+      case "secret_resolved":
+        for (const parca of parcalar(durum)) {
+          if (parca.tur === "sir" && parca.istekKimligi === olay.request_id) {
+            parca.verildi = olay.given;
+            parca.kaynak = olay.source;
+          }
+        }
+        break;
       case "turn_finished":
         durum.turSuruyor = false;
         durum.baglam = olay.context && {

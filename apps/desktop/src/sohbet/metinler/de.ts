@@ -97,4 +97,15 @@ export const de: SohbetMetinleri = {
   yanSoruAciklama: "gestellt, ohne die Hauptarbeit zu unterbrechen",
   uykuEngelleniyor: "Ruhezustand blockiert",
   uykuAciklama: "der Computer schläft nicht, solange ein Agent arbeitet",
+  degerIstiyor: (ajan) => `${ajan} bittet um einen Wert`,
+  verme: "Nicht geben",
+  ver: "Geben",
+  sirYardim:
+    "Der Wert wird weder in den Chat noch ins Protokoll geschrieben; er geht nur an den Prozess dieses Befehls.",
+  verildi: "gegeben",
+  verilmedi: "nicht gegeben",
+  soruyor: (ajan) => `${ajan} fragt`,
+  soruAraci: (ajan) => `${ajan} · Fragewerkzeug`,
+  baskaBirSey: "Etwas anderes schreiben",
+  ekiKaldir: "Anhang entfernen",
 };

@@ -109,4 +109,15 @@ export const ru: SohbetMetinleri = {
   yanSoruAciklama: "задан, не прерывая основную работу",
   uykuEngelleniyor: "Сон заблокирован",
   uykuAciklama: "компьютер не уснёт, пока агент работает",
+  degerIstiyor: (ajan) => `${ajan} просит значение`,
+  verme: "Не давать",
+  ver: "Дать",
+  sirYardim:
+    "Значение не записывается ни в чат, ни в журнал; оно передаётся только процессу этой команды.",
+  verildi: "передано",
+  verilmedi: "не передано",
+  soruyor: (ajan) => `${ajan} спрашивает`,
+  soruAraci: (ajan) => `${ajan} · инструмент вопросов`,
+  baskaBirSey: "Написать другое",
+  ekiKaldir: "Удалить вложение",
 };

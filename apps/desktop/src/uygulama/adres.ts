@@ -7,6 +7,7 @@ export const TASARIM_EKRANLARI = [
   "ice-aktarma",
   "kuyruk",
   "uyarilar",
+  "soru-sir",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

@@ -634,3 +634,122 @@ describe("CanliUygulama: repeated calls", () => {
     expect(cekirdek.gonderilen("stop_session")).toEqual([]);
   });
 });
+
+describe("CanliUygulama: a value the agent asks for", () => {
+  const BASLIK = "Claude bir değer istiyor";
+  const kart = () => within(screen.getByRole("form", { name: BASLIK }));
+  const alan = () => kart().getByLabelText("ODYSSEY_E2E_TOKEN") as HTMLInputElement;
+
+  async function sirIstensin(): Promise<void> {
+    ac();
+    await projeSec();
+    await yazVeGonder("testi çalıştır");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "user_message", text: "testi çalıştır" }),
+      olay("s-yeni", {
+        type: "secret_requested",
+        request_id: "sr-1",
+        fingerprint: "0a1b2c3d4e5f6071",
+        command: "npm run e2e",
+        names: ["ODYSSEY_E2E_TOKEN"],
+      }),
+    );
+    await screen.findByRole("form", { name: BASLIK });
+  }
+
+  it("shows a card with a lock in the agent's block", async () => {
+    await sirIstensin();
+
+    const form = screen.getByRole("form", { name: BASLIK });
+    const blok = form.closest(".amsg") as HTMLElement;
+    expect(within(blok).getByText("Claude")).toBeTruthy();
+    // The design's lock: its body is the rectangle at (5, 11).
+    expect(form.querySelector('.phead svg rect[x="5"][y="11"]')).not.toBeNull();
+    expect(kart().getByText("npm run e2e")).toBeTruthy();
+    expect(alan().type).toBe("password");
+  });
+
+  it("gives the typed value to the core with the request's id and fingerprint", async () => {
+    await sirIstensin();
+
+    await userEvent.type(alan(), "test-degeri");
+    await userEvent.click(kart().getByRole("button", { name: "Ver" }));
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("answer_secret")).toEqual([
+        {
+          method: "answer_secret",
+          params: {
+            request_id: "sr-1",
+            fingerprint: "0a1b2c3d4e5f6071",
+            values: { ODYSSEY_E2E_TOKEN: "test-degeri" },
+          },
+        },
+      ]),
+    );
+  });
+
+  it("refuses with no values", async () => {
+    await sirIstensin();
+
+    await userEvent.click(kart().getByRole("button", { name: "Verme" }));
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("answer_secret")).toEqual([
+        {
+          method: "answer_secret",
+          params: { request_id: "sr-1", fingerprint: "0a1b2c3d4e5f6071", values: null },
+        },
+      ]),
+    );
+  });
+
+  it("closes the card with its outcome once the core settles it", async () => {
+    await sirIstensin();
+    await userEvent.type(alan(), "test-degeri{Enter}");
+    await waitFor(() => expect(cekirdek.gonderilen("answer_secret")).toHaveLength(1));
+
+    cekirdek.yayinla(
+      olay("s-yeni", {
+        type: "secret_resolved",
+        request_id: "sr-1",
+        given: true,
+        source: "desktop",
+      }),
+    );
+
+    expect(kart().getByText("verildi")).toBeTruthy();
+    expect(alan().disabled).toBe(true);
+    expect(
+      kart()
+        .getAllByRole("button")
+        .every((dugme) => (dugme as HTMLButtonElement).disabled),
+    ).toBe(true);
+  });
+
+  it("cannot answer the card of a read-only session", async () => {
+    cekirdek.gecmis = [gecmisGirdisi("cccc-3333", "Kopya kâğıdım paneli", PROJE, true)];
+    cekirdek.dokumler["cccc-3333"] = [
+      { type: "user_message", text: "testi çalıştır" },
+      {
+        type: "secret_requested",
+        request_id: "sr-2",
+        fingerprint: "f2",
+        command: "npm run e2e",
+        names: ["ODYSSEY_E2E_TOKEN"],
+      },
+    ];
+    ac();
+
+    await userEvent.click(await kenar().findByText("Kopya kâğıdım paneli"));
+    await screen.findByRole("form", { name: BASLIK });
+
+    expect(alan().disabled).toBe(true);
+    expect(
+      kart()
+        .getAllByRole("button")
+        .every((dugme) => (dugme as HTMLButtonElement).disabled),
+    ).toBe(true);
+  });
+});

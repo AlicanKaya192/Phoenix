@@ -9,6 +9,10 @@ describe("tasarimKipi", () => {
     });
   });
 
+  it("knows the question and secret screen", () => {
+    expect(tasarimKipi("?tasarim=soru-sir&tema=koyu")).toEqual({ ekran: "soru-sir", tema: "koyu" });
+  });
+
   it("uses the Phoenix theme when none or an unknown one is given", () => {
     expect(tasarimKipi("?tasarim=sohbet")).toEqual({ ekran: "sohbet", tema: "phoenix" });
     expect(tasarimKipi("?tasarim=sohbet&tema=mor")).toEqual({ ekran: "sohbet", tema: "phoenix" });
