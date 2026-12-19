@@ -49,6 +49,7 @@ describe("sohbetDurumu with the recorded cassette", () => {
       "araclar",
       "izin",
       "ajanDurumu",
+      "tekrar",
     ]);
   });
 
@@ -184,5 +185,49 @@ describe("sohbetDurumu", () => {
       olay({ type: "turn_finished", is_error: false, context: null }),
     ];
     expect(sohbetDurumu(bilinmeyen).baglam).toBeNull();
+  });
+});
+
+describe("sohbetDurumu queue", () => {
+  it("lists messages waiting behind the turn until they leave the queue", () => {
+    const sirada = [
+      olay({ type: "user_message", text: "başla" }),
+      olay({ type: "message_queued", message_id: "m-1", text: "testleri de çalıştır" }),
+      olay({ type: "message_queued", message_id: "m-2", text: "sonra özetle" }),
+    ];
+    expect(sohbetDurumu(sirada).kuyruk).toEqual([
+      { kimlik: "m-1", metin: "testleri de çalıştır" },
+      { kimlik: "m-2", metin: "sonra özetle" },
+    ]);
+
+    const biri = [...sirada, olay({ type: "message_dequeued", message_id: "m-1" })];
+    expect(sohbetDurumu(biri).kuyruk).toEqual([{ kimlik: "m-2", metin: "sonra özetle" }]);
+  });
+});
+
+describe("sohbetDurumu repeated calls", () => {
+  it("shows one warning per run of repeats, with the command it repeats", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "test" }),
+      olay({
+        type: "tool_started",
+        tool_use_id: "a",
+        tool: "Bash",
+        input: { command: "pytest -q" },
+      }),
+      olay({ type: "repeated_tool_call", tool: "Bash", count: 3, stop_suggested: false }),
+      olay({ type: "repeated_tool_call", tool: "Bash", count: 5, stop_suggested: true }),
+    ]);
+
+    expect(blok.parcalar.filter((parca) => parca.tur === "tekrar")).toEqual([
+      {
+        tur: "tekrar",
+        arac: "Bash",
+        girdi: { command: "pytest -q" },
+        sayi: 5,
+        durdurOner: true,
+        ozet: null,
+      },
+    ]);
   });
 });

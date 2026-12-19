@@ -36,6 +36,27 @@ export interface Izin {
   kaynak: DecisionSource | null;
   /** Only the design's sample data: the request also went to the phone. */
   telefonaGitti: boolean;
+  /** What the command would do; only the design's sample data has one. */
+  aciklama?: string;
+}
+
+/** A piece of a short note; `kod` pieces are drawn as code. */
+export interface OzetParcasi {
+  metin: string;
+  kod: boolean;
+}
+
+/** The agent called the same tool with the same input again and again. */
+export interface Tekrar {
+  tur: "tekrar";
+  arac: string;
+  /** The input of the last call of that tool, when one was seen. */
+  girdi: JsonValue | null;
+  sayi: number;
+  /** The core thinks the repetition is long enough to suggest stopping. */
+  durdurOner: boolean;
+  /** How the calls ended; only the design's sample data has one. */
+  ozet: OzetParcasi[] | null;
 }
 
 /** A call a permission rule turned down without asking. */
@@ -70,7 +91,7 @@ export interface Fark {
   satirlar: FarkSatiri[];
 }
 
-export type Parca = AjanMetni | AracGrubu | Izin | KuralRed | AjanDurumuParcasi | Fark;
+export type Parca = AjanMetni | AracGrubu | Izin | KuralRed | AjanDurumuParcasi | Fark | Tekrar;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -96,7 +117,22 @@ export interface Devir {
   saat: string;
 }
 
-export type Oge = KullaniciMesaji | AjanBlogu | Devir;
+/** A question asked beside the main work; only the design's sample data has one. */
+export interface YanSoru {
+  tur: "yanSoru";
+  kimlik: number;
+  soru: string;
+  ajan: AjanTuru;
+  cevap: string;
+}
+
+export type Oge = KullaniciMesaji | AjanBlogu | Devir | YanSoru;
+
+/** A message written while a turn ran, waiting for the turn to finish. */
+export interface SiradakiMesaj {
+  kimlik: string;
+  metin: string;
+}
 
 export interface Baglam {
   /** Share of the context window in use, rounded to a whole percent. */
@@ -112,6 +148,7 @@ export interface SohbetDurumu {
   turSuruyor: boolean;
   bitti: boolean;
   model: string | null;
+  kuyruk: SiradakiMesaj[];
 }
 
 interface Bekleyen {
@@ -127,7 +164,10 @@ export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
     turSuruyor: false,
     bitti: false,
     model: null,
+    kuyruk: [],
   };
+  // The last input of each tool, to show which command a repetition repeats.
+  const sonGirdiler = new Map<string, JsonValue>();
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
@@ -145,6 +185,7 @@ export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });
         break;
       case "tool_started":
+        sonGirdiler.set(olay.tool, olay.input);
         aracGrubu(durum, olay.seq, olay.at_ms).araclar.push({
           kimlik: olay.tool_use_id,
           ad: olay.tool,
@@ -200,15 +241,39 @@ export function sohbetDurumu(olaylar: readonly Event[]): SohbetDurumu {
         durum.turSuruyor = false;
         durum.bitti = true;
         break;
-      // The queue, quota and loop warnings belong to screens not built yet.
       case "message_queued":
+        durum.kuyruk.push({ kimlik: olay.message_id, metin: olay.text });
+        break;
       case "message_dequeued":
-      case "quota_updated":
+        durum.kuyruk = durum.kuyruk.filter((mesaj) => mesaj.kimlik !== olay.message_id);
+        break;
       case "repeated_tool_call":
+        tekrarla(durum, olay.seq, {
+          tur: "tekrar",
+          arac: olay.tool,
+          girdi: sonGirdiler.get(olay.tool) ?? null,
+          sayi: olay.count,
+          durdurOner: olay.stop_suggested,
+          ozet: null,
+        });
+        break;
+      // Quota belongs to a screen not built yet.
+      case "quota_updated":
         break;
     }
   }
   return durum;
+}
+
+/** A repetition that goes on updates its warning instead of adding another. */
+function tekrarla(durum: SohbetDurumu, seq: number, tekrar: Tekrar): void {
+  const parcalar = ajanBlogu(durum, seq).parcalar;
+  const son = parcalar.at(-1);
+  if (son?.tur === "tekrar" && son.arac === tekrar.arac) {
+    parcalar[parcalar.length - 1] = tekrar;
+    return;
+  }
+  parcalar.push(tekrar);
 }
 
 /** The agent block the next part goes into; opens one after a user message. */
