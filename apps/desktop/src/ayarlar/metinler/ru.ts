@@ -160,8 +160,7 @@ export const ru: AyarMetinleri = {
   acilistaDenetleAciklama:
     "Только проверяет, есть ли новая версия. Без проверенной подписи ничего не устанавливается.",
   phoenixHakkinda: "О Phoenix",
-  baglantisizlik:
-    "Работает с Claude Code и Codex; не связан с Anthropic и OpenAI.",
+  baglantisizlik: "Работает с Claude Code и Codex; не связан с Anthropic и OpenAI.",
   surumNotlari: "Примечания к выпуску",
   kaynakKodu: "Исходный код",
   acikKaynak: "Уведомления об открытом ПО",

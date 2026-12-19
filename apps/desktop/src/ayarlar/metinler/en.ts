@@ -69,7 +69,8 @@ export const en: AyarMetinleri = {
   akiciGecisler: "Smooth transitions",
   akiciGecislerAciklama: "Panels and cards open with a spring motion.",
   korEfekti: "Ember effect",
-  korEfektiAciklama: "In the Phoenix theme, the thin light under the header and the warm glow below.",
+  korEfektiAciklama:
+    "In the Phoenix theme, the thin light under the header and the warm glow below.",
   hareketiAzalt: "Reduce motion",
   sistemAyarinaUyar: "Follows the system setting.",
 
@@ -160,8 +161,7 @@ export const en: AyarMetinleri = {
   acilistaDenetleAciklama:
     "Only looks for a new version. Nothing is installed until its signature is verified.",
   phoenixHakkinda: "About Phoenix",
-  baglantisizlik:
-    "Works with Claude Code and Codex; not affiliated with Anthropic or OpenAI.",
+  baglantisizlik: "Works with Claude Code and Codex; not affiliated with Anthropic or OpenAI.",
   surumNotlari: "Release notes",
   kaynakKodu: "Source code",
   acikKaynak: "Open source notices",

@@ -21,7 +21,8 @@ export const ptBR: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "O comportamento básico do aplicativo.",
-    hesaplar: "CLIs de agentes conectadas, chaves de API e modelos locais encontrados neste computador.",
+    hesaplar:
+      "CLIs de agentes conectadas, chaves de API e modelos locais encontrados neste computador.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide no que os agentes não podem mexer sem pedir.",
     hakkinda: "Versão, atualizações e licenças.",
@@ -112,7 +113,8 @@ export const ptBR: AyarMetinleri = {
   isDevriAciklama: "Aprovação com um clique ao repassar para um agente que pode gravar.",
   veri: "Dados",
   sirlariMaskele: "Mascarar segredos",
-  sirlariMaskeleAciklama: "Chaves e senhas são ocultadas antes de irem para o registro ou o celular.",
+  sirlariMaskeleAciklama:
+    "Chaves e senhas são ocultadas antes de irem para o registro ou o celular.",
   gecmisiSifrele: "Guardar o histórico com criptografia",
   gecmisiSifreleAciklama: "A chave fica no chaveiro do sistema operacional.",
   gizliDosyalar: "Esconder arquivos secretos dos agentes",

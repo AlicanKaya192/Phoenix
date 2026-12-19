@@ -69,7 +69,8 @@ export const id: AyarMetinleri = {
   akiciGecisler: "Transisi halus",
   akiciGecislerAciklama: "Panel dan kartu terbuka dengan gerakan pegas.",
   korEfekti: "Efek bara",
-  korEfektiAciklama: "Di tema Phoenix, cahaya tipis di bawah kepala halaman dan pendar hangat di bawah.",
+  korEfektiAciklama:
+    "Di tema Phoenix, cahaya tipis di bawah kepala halaman dan pendar hangat di bawah.",
   hareketiAzalt: "Kurangi gerakan",
   sistemAyarinaUyar: "Mengikuti pengaturan sistem.",
 

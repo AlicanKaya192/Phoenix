@@ -124,7 +124,9 @@ describe("the live settings", () => {
       await userEvent.click(screen.getByRole("button", { name: "Kural ekle" }));
       await userEvent.click(screen.getByRole("button", { name: "git push * için seçenekler" }));
     }
-    await waitFor(() => expect(container.querySelector(".sbody")?.children.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(container.querySelector(".sbody")?.children.length).toBeGreaterThan(0),
+    );
 
     const basilanlar = [...container.querySelectorAll(BASILAN)];
     expect(basilanlar.filter((oge) => oge.tagName !== "BUTTON")).toEqual([]);

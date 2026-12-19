@@ -118,7 +118,7 @@ export const fr: AyarMetinleri = {
   gecmisiSifrele: "Conserver l’historique chiffré",
   gecmisiSifreleAciklama: "La clé est dans le trousseau du système.",
   gizliDosyalar: "Cacher les fichiers secrets aux agents",
-  gizliDosyalarAciklama: 'Pour les fichiers .env, *.pem et id_*, seul « modifié » est affiché.',
+  gizliDosyalarAciklama: "Pour les fichiers .env, *.pem et id_*, seul « modifié » est affiché.",
   baglantilar: "Connexions",
   uzaktanErisim: "Accès à distance",
   uzaktanErisimAciklama: "Téléphone et autres ordinateurs.",
@@ -162,8 +162,7 @@ export const fr: AyarMetinleri = {
   acilistaDenetleAciklama:
     "Vérifie seulement s’il existe une nouvelle version. Rien n’est installé sans signature vérifiée.",
   phoenixHakkinda: "À propos de Phoenix",
-  baglantisizlik:
-    "Fonctionne avec Claude Code et Codex ; sans lien avec Anthropic ni OpenAI.",
+  baglantisizlik: "Fonctionne avec Claude Code et Codex ; sans lien avec Anthropic ni OpenAI.",
   surumNotlari: "Notes de version",
   kaynakKodu: "Code source",
   acikKaynak: "Mentions open source",

@@ -8,12 +8,7 @@ import { KomutKurallari } from "./KomutKurallari";
 import * as ornek from "./ornekVeri";
 
 export type AyarEkrani =
-  | "genel"
-  | "gorunum"
-  | "hesaplar"
-  | "guvenlik"
-  | "komut-kurallari"
-  | "hakkinda";
+  "genel" | "gorunum" | "hesaplar" | "guvenlik" | "komut-kurallari" | "hakkinda";
 
 /** A settings page exactly as the design draws it, sample data and unsupported controls included. */
 export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {

@@ -6,7 +6,7 @@ import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import { claudeSatiri } from "../sohbet/IlkAcilis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import type { ThemeChoice } from "../tema/tema";
-import { type AyarSayfasi, AyarlarKabugu } from "./AyarlarKabugu";
+import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";

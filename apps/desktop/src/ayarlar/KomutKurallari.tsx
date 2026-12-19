@@ -84,46 +84,46 @@ export function KomutKurallari({
         </button>
       </div>
       {hata}
-      <div className="sgbox x4b-tbl" role="table" aria-label={m.komutKurallari}>
-        <div className="x4b-tr x4b-th" role="row">
-          <span role="columnheader">{m.kalip}</span>
-          <span role="columnheader">{m.karar}</span>
-          <span role="columnheader">{m.kapsam}</span>
-          <span role="columnheader" />
-        </div>
-        {kurallar.map((kural, sira) => (
-          <div className="x4b-tr" role="row" key={`${sira}-${kural.pattern}`}>
-            <span className="mono" role="cell">
-              {kural.pattern}
-            </span>
-            <span className="ay-hucre" role="cell">
-              <span className={`pill ${KARAR_SINIFI[kural.decision]}`}>
-                {m.kararlar[kural.decision]}
-              </span>
-            </span>
-            <span className="x4b-sc" role="cell">
-              {kural.kapsam ?? m.tumProjeler}
-            </span>
-            <span className="ay-hucre" role="cell">
-              <SimgeDugmesi
-                simge="dots"
-                boyut={15}
-                etiket={m.kuralSecenekleri(kural.pattern)}
-                onClick={onKaydet ? () => setMenu(menu === sira ? null : sira) : undefined}
-              />
-              {menu === sira && (
-                <KuralMenusu
-                  karar={kural.decision}
-                  bekliyor={bekliyor}
-                  onKarar={(karar) => kararVer(sira, karar)}
-                  onKaldir={() => kaldir(sira)}
-                  onKapat={() => setMenu(null)}
+      <table className="sgbox x4b-tbl" aria-label={m.komutKurallari}>
+        <thead>
+          <tr className="x4b-tr x4b-th">
+            <th scope="col">{m.kalip}</th>
+            <th scope="col">{m.karar}</th>
+            <th scope="col">{m.kapsam}</th>
+            <th scope="col" />
+          </tr>
+        </thead>
+        <tbody>
+          {kurallar.map((kural, sira) => (
+            <tr className="x4b-tr" key={`${kural.decision} ${kural.pattern}`}>
+              <td className="mono">{kural.pattern}</td>
+              <td className="ay-hucre">
+                <span className={`pill ${KARAR_SINIFI[kural.decision]}`}>
+                  {m.kararlar[kural.decision]}
+                </span>
+              </td>
+              <td className="x4b-sc">{kural.kapsam ?? m.tumProjeler}</td>
+              <td className="ay-hucre">
+                <SimgeDugmesi
+                  simge="dots"
+                  boyut={15}
+                  etiket={m.kuralSecenekleri(kural.pattern)}
+                  onClick={onKaydet ? () => setMenu(menu === sira ? null : sira) : undefined}
                 />
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
+                {menu === sira && (
+                  <KuralMenusu
+                    karar={kural.decision}
+                    bekliyor={bekliyor}
+                    onKarar={(karar) => kararVer(sira, karar)}
+                    onKaldir={() => kaldir(sira)}
+                    onKapat={() => setMenu(null)}
+                  />
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {taslak && (
         <div className="sgbox ay-taslak">
           <div className="field">

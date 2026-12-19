@@ -21,7 +21,8 @@ export const de: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "Das grundlegende Verhalten der App.",
-    hesaplar: "Verbundene Agenten-CLIs, API-Schlüssel und auf diesem Computer gefundene lokale Modelle.",
+    hesaplar:
+      "Verbundene Agenten-CLIs, API-Schlüssel und auf diesem Computer gefundene lokale Modelle.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, was Agenten nicht ohne Erlaubnis anfassen dürfen.",
     hakkinda: "Version, Updates und Lizenzinformationen.",
@@ -69,7 +70,8 @@ export const de: AyarMetinleri = {
   akiciGecisler: "Fließende Übergänge",
   akiciGecislerAciklama: "Bereiche und Karten öffnen sich mit Federbewegung.",
   korEfekti: "Gluteffekt",
-  korEfektiAciklama: "Im Phoenix-Design das feine Licht unter der Kopfzeile und das warme Leuchten unten.",
+  korEfektiAciklama:
+    "Im Phoenix-Design das feine Licht unter der Kopfzeile und das warme Leuchten unten.",
   hareketiAzalt: "Bewegung reduzieren",
   sistemAyarinaUyar: "Folgt der Systemeinstellung.",
 
@@ -112,7 +114,8 @@ export const de: AyarMetinleri = {
   isDevriAciklama: "Bestätigung mit einem Klick bei Übergabe an einen Agenten mit Schreibrecht.",
   veri: "Daten",
   sirlariMaskele: "Geheimnisse maskieren",
-  sirlariMaskeleAciklama: "Schlüssel und Passwörter werden verborgen, bevor sie ins Protokoll oder aufs Telefon gelangen.",
+  sirlariMaskeleAciklama:
+    "Schlüssel und Passwörter werden verborgen, bevor sie ins Protokoll oder aufs Telefon gelangen.",
   gecmisiSifrele: "Verlauf verschlüsselt speichern",
   gecmisiSifreleAciklama: "Der Schlüssel liegt im Schlüsselbund des Betriebssystems.",
   gizliDosyalar: "Geheime Dateien vor Agenten verbergen",

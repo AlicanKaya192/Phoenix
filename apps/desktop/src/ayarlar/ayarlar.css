@@ -164,37 +164,6 @@
   gap: 6px;
 }
 
-.tg {
-  width: 38px;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line);
-  position: relative;
-  display: inline-block;
-  flex: none;
-}
-
-.tg i {
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.tg.on {
-  background: var(--accent);
-  box-shadow: none;
-}
-
-.tg.on i {
-  left: 19px;
-  background: var(--accent-fg);
-}
-
 .select {
   display: inline-flex;
   align-items: center;
@@ -417,11 +386,26 @@
   border-top: 1px solid var(--line);
 }
 
-.x4b-tbl > .x4b-tr:first-child {
-  border-top: 0;
+/* A real table, laid out as the design's grid rows. */
+.x4b-tbl {
+  display: block;
+  border-spacing: 0;
+}
+
+.x4b-tbl thead,
+.x4b-tbl tbody {
+  display: contents;
+}
+
+/* `:where` keeps the reset weaker than every class rule. */
+:where(.x4b-tbl th, .x4b-tbl td) {
+  padding: 0;
+  font: inherit;
+  text-align: start;
 }
 
 .x4b-th {
+  border-top: 0;
   height: 36px;
   font-size: 12px;
   font-weight: 600;
@@ -532,4 +516,36 @@
   flex-direction: column;
   gap: 16px;
   padding: 14px 18px;
+}
+
+/* After the other `i` rules, so the more specific ones also come later. */
+.tg {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.tg i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.tg.on {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.tg.on i {
+  left: 19px;
+  background: var(--accent-fg);
 }

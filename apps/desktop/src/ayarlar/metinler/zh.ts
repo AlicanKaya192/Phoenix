@@ -78,7 +78,8 @@ export const zh: AyarMetinleri = {
     "Phoenix 看不到也不保存你的订阅登录信息：登录在各个 CLI 自己的界面中完成。如果你添加 API 密钥，它会保存在操作系统的钥匙串中。",
   yerelModeller: "本地模型",
   otomatikBul: "自动查找这台电脑上的模型",
-  otomatikBulAciklama: "只在这台电脑（127.0.0.1）上查找 Ollama、LM Studio、llama.cpp、vLLM 和 Jan。",
+  otomatikBulAciklama:
+    "只在这台电脑（127.0.0.1）上查找 Ollama、LM Studio、llama.cpp、vLLM 和 Jan。",
   kullanimSinirlari: "使用限制",
   ayniAnda: "同时运行的智能体上限",
   ayniAndaAciklama: "为遵守订阅使用条款，建议为 4。",

@@ -312,7 +312,7 @@ describe("TasarimKipi", () => {
       "Sırları maskele",
       "Geçmişi şifreli sakla",
       "Gizli dosyaları ajanlardan sakla",
-      'Bağlantılar',
+      "Bağlantılar",
       "Uzaktan erişim",
       "Aktarma sunucusu",
       "Uzak model sunucuları",

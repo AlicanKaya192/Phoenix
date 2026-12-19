@@ -131,7 +131,8 @@ export const ko: AyarMetinleri = {
   okunamadi: "설정을 읽지 못했습니다",
 
   komutKurallari: "명령 규칙",
-  komutKurallariAciklama: "에이전트가 실행하려는 명령은 이 규칙에 따라 묻거나, 통과하거나, 멈춥니다.",
+  komutKurallariAciklama:
+    "에이전트가 실행하려는 명령은 이 규칙에 따라 묻거나, 통과하거나, 멈춥니다.",
   kuralEkle: "규칙 추가",
   kalip: "패턴",
   karar: "결정",
@@ -156,7 +157,8 @@ export const ko: AyarMetinleri = {
   sonDenetim: (zaman) => `마지막 확인: ${zaman}`,
   guncellemeleriDenetle: "업데이트 확인",
   acilistaDenetle: "시작할 때 확인",
-  acilistaDenetleAciklama: "새 버전이 있는지만 확인합니다. 서명이 확인되기 전에는 설치하지 않습니다.",
+  acilistaDenetleAciklama:
+    "새 버전이 있는지만 확인합니다. 서명이 확인되기 전에는 설치하지 않습니다.",
   phoenixHakkinda: "Phoenix 정보",
   baglantisizlik: "Claude Code 및 Codex와 함께 작동하며 Anthropic, OpenAI와는 관련이 없습니다.",
   surumNotlari: "릴리스 노트",
