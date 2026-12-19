@@ -99,6 +99,7 @@ describe("the live settings", () => {
     return render(
       <Ayarlar
         cekirdek={cekirdek}
+        kabuk={{ acilistaBaslat: async () => true, acilistaBaslatAyarla: async () => {} }}
         ajanDurumu={{ status: "ready" }}
         onYenidenTara={() => {}}
         tema="phoenix"
@@ -109,6 +110,7 @@ describe("the live settings", () => {
   }
 
   const sayfalar: [string, string | null][] = [
+    ["Genel", null],
     ["Hesaplar ve modeller", null],
     ["Görünüm", null],
     ["Güvenlik ve izinler", null],

@@ -6,7 +6,9 @@ import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import { claudeSatiri } from "../sohbet/IlkAcilis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import type { ThemeChoice } from "../tema/tema";
+import type { Kabuk } from "../uygulama/kabuk";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
+import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";
@@ -17,8 +19,11 @@ import { useAyarMetinleri } from "./metinler";
 /** The part of the core client the settings use; tests pass a fake. */
 export type AyarlarCekirdegi = Pick<Istemci, "istek">;
 
+/** The part of the desktop shell the settings use; tests pass a fake. */
+export type AyarlarKabuk = Pick<Kabuk, "acilistaBaslat" | "acilistaBaslatAyarla">;
+
 /** The pages with something that works today, in the design's menu order. */
-const CANLI_SAYFALAR = ["hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
+const CANLI_SAYFALAR = ["genel", "hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
 type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
 
 function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
@@ -32,6 +37,7 @@ interface Hata {
 
 interface AyarlarProps {
   cekirdek: AyarlarCekirdegi;
+  kabuk: AyarlarKabuk;
   /** What the core last said about Claude Code; `null` while it has not answered. */
   ajanDurumu: AgentState | null;
   onYenidenTara: () => void;
@@ -41,12 +47,13 @@ interface AyarlarProps {
 }
 
 /**
- * The settings in the live app. Only what the core supports today is shown;
- * every permission change goes to the core when the user picks it, and the
- * page shows the settings the core holds afterwards, never the unsaved choice.
+ * The settings in the live app. Only what the core and the shell support today
+ * is shown; every change goes to them when the user picks it, and the page
+ * shows what they hold afterwards, never the unsaved choice.
  */
 export function Ayarlar({
   cekirdek,
+  kabuk,
   ajanDurumu,
   onYenidenTara,
   tema,
@@ -57,28 +64,37 @@ export function Ayarlar({
   const s = useSohbetMetinleri();
   const [sayfa, setSayfa] = useState<CanliSayfa>(CANLI_SAYFALAR[0]);
   const [kurallarAcik, setKurallarAcik] = useState(false);
+  const [acilis, setAcilis] = useState<boolean | null>(null);
   const [ayar, setAyar] = useState<PermissionConfig | null>(null);
   const [hata, setHata] = useState<Hata | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
-  const oku = useCallback(async () => {
+  const acilisiOku = useCallback(async () => {
+    setAcilis(await kabuk.acilistaBaslat());
+  }, [kabuk]);
+
+  const ayariOku = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "get_permission_settings" });
     if (cevap.type === "permission_settings") {
       setAyar(cevap.settings);
     }
   }, [cekirdek]);
 
-  const okumayiDene = useCallback(() => {
-    oku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
-  }, [oku, m.okunamadi]);
+  const okumayiDene = useCallback(
+    (oku: () => Promise<void>) => {
+      oku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
+    },
+    [m.okunamadi],
+  );
 
-  useEffect(okumayiDene, [okumayiDene]);
+  // The first page is the general one; each other page reads its settings when opened.
+  useEffect(() => okumayiDene(acilisiOku), [okumayiDene, acilisiOku]);
 
-  /** Sends the whole configuration; resolves to whether the core took it. */
-  const kaydet = async (yeni: PermissionConfig): Promise<boolean> => {
+  /** Writes a change, then reads back what was kept; resolves to whether it was taken. */
+  const degistir = async (yaz: () => Promise<unknown>, oku: () => Promise<void>) => {
     setBekliyor(true);
     try {
-      await cekirdek.istek({ method: "set_permission_settings", params: { settings: yeni } });
+      await yaz();
       setHata(null);
       await oku();
       return true;
@@ -90,6 +106,13 @@ export function Ayarlar({
     }
   };
 
+  /** Sends the whole configuration to the core. */
+  const kaydet = (yeni: PermissionConfig) =>
+    degistir(
+      () => cekirdek.istek({ method: "set_permission_settings", params: { settings: yeni } }),
+      ayariOku,
+    );
+
   const sec = (yeni: AyarSayfasi) => {
     if (!canliMi(yeni)) {
       return;
@@ -97,8 +120,11 @@ export function Ayarlar({
     setSayfa(yeni);
     setKurallarAcik(false);
     setHata(null);
+    if (yeni === "genel" && acilis === null) {
+      okumayiDene(acilisiOku);
+    }
     if (yeni === "guvenlik" && !ayar) {
-      okumayiDene();
+      okumayiDene(ayariOku);
     }
   };
 
@@ -106,6 +132,21 @@ export function Ayarlar({
 
   const govde = () => {
     switch (sayfa) {
+      case "genel":
+        if (acilis === null) {
+          return hataKarti;
+        }
+        return (
+          <GenelSayfasi
+            acilistaBaslat={acilis}
+            onAcilistaBaslat={(acik) =>
+              void degistir(() => kabuk.acilistaBaslatAyarla(acik), acilisiOku)
+            }
+            bekliyor={bekliyor}
+            hata={hataKarti}
+            tumu={false}
+          />
+        );
       case "hesaplar":
         return (
           <HesaplarSayfasi

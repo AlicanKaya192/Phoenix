@@ -6,18 +6,25 @@ import "../ortak/ortak.css";
 import "../sohbet/sohbet.css";
 import "./ayarlar.css";
 
-/** The design's settings menu, in its order (v3.py `SET_NAV`). */
+/** The design's settings menu, in its order (v5_parti3.py `AYAR_MENUSU`). */
 export const AYAR_SAYFALARI = [
   "genel",
   "ajanlar",
   "kurallar",
+  "komutlar",
   "hesaplar",
+  "mcp",
+  "eklentiler",
   "ses",
   "telefon",
+  "cihazlar",
   "ada",
   "vault",
+  "hafiza",
   "gorunum",
   "guvenlik",
+  "tetikleyiciler",
+  "yedek",
   "kisayollar",
   "hakkinda",
 ] as const;
@@ -30,13 +37,20 @@ const SIMGE: Record<AyarSayfasi, SimgeAdi> = {
   genel: "gear",
   ajanlar: "bot",
   kurallar: "book",
+  komutlar: "term",
   hesaplar: "key",
+  mcp: "fis",
+  eklentiler: "parca",
   ses: "mic",
   telefon: "phone",
+  cihazlar: "monitor",
   ada: "island",
   vault: "note",
+  hafiza: "hafiza",
   gorunum: "palette",
   guvenlik: "lock",
+  tetikleyiciler: "simsek",
+  yedek: "yedek",
   kisayollar: "kbd",
   hakkinda: "info",
 };

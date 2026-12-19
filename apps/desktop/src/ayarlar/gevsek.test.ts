@@ -8,8 +8,8 @@ describe("a loosened setting", () => {
     expect(kabukGevsekMi("never_ask")).toBe(true);
   });
 
-  it("is never the file mode, whose default is already free inside the project", () => {
-    expect(dosyaGevsekMi("free_in_project")).toBe(false);
+  it("is a file mode that writes without asking, as the design's security audit counts it", () => {
+    expect(dosyaGevsekMi("free_in_project")).toBe(true);
     expect(dosyaGevsekMi("ask_always")).toBe(false);
   });
 });

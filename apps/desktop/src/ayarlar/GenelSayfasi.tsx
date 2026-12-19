@@ -1,12 +1,28 @@
+import type { ReactNode } from "react";
 import { useAyarMetinleri } from "./metinler";
 import * as ornek from "./ornekVeri";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
 
-/**
- * The general page (v3b.py `general_page`). The core supports none of it yet,
- * so only the design-data mode draws it.
- */
-export function GenelSayfasi() {
+interface GenelSayfasiProps {
+  /** Whether Phoenix starts with the computer. */
+  acilistaBaslat: boolean;
+  onAcilistaBaslat?: (acik: boolean) => void;
+  /** A change is being saved; the switch waits for the shell's answer. */
+  bekliyor?: boolean;
+  /** Why the last change was not saved, shown above the settings. */
+  hata?: ReactNode;
+  /** The rows nothing supports yet are drawn only in the design-data mode. */
+  tumu: boolean;
+}
+
+/** The general page (v3b.py `general_page`); the live app has only its start-with-the-computer row. */
+export function GenelSayfasi({
+  acilistaBaslat,
+  onAcilistaBaslat,
+  bekliyor = false,
+  hata,
+  tumu,
+}: GenelSayfasiProps) {
   const m = useAyarMetinleri();
   const izinKipleri = [
     { deger: "sor", ad: m.kabukKipleri.ask_always },
@@ -15,44 +31,60 @@ export function GenelSayfasi() {
   ] as const;
   return (
     <>
+      {hata}
       <Grup baslik={m.uygulama}>
-        <Satir ad={m.dil} aciklama={m.arayuzDili}>
-          <Secim etiket={m.dil} secenekler={ornek.DILLER} secili="tr" />
-        </Satir>
+        {tumu && (
+          <Satir ad={m.dil} aciklama={m.arayuzDili}>
+            <Secim etiket={m.dil} secenekler={ornek.DILLER} secili="tr" />
+          </Satir>
+        )}
         <Satir ad={m.acilistaBaslat}>
-          <Anahtar acik={false} etiket={m.acilistaBaslat} />
+          <Anahtar
+            acik={acilistaBaslat}
+            etiket={m.acilistaBaslat}
+            onDegistir={onAcilistaBaslat}
+            bekliyor={bekliyor}
+          />
         </Satir>
-        <Satir ad={m.arkaPlanda} aciklama={m.arkaPlandaAciklama}>
-          <Anahtar acik etiket={m.arkaPlanda} />
-        </Satir>
-        <Satir ad={m.guncellemeler} aciklama={m.imzaAciklama}>
-          <Acilir deger={m.sorSonraKur} />
-        </Satir>
+        {tumu && (
+          <>
+            <Satir ad={m.arkaPlanda} aciklama={m.arkaPlandaAciklama}>
+              <Anahtar acik etiket={m.arkaPlanda} />
+            </Satir>
+            <Satir ad={m.guncellemeler} aciklama={m.imzaAciklama}>
+              <Acilir deger={m.sorSonraKur} />
+            </Satir>
+          </>
+        )}
       </Grup>
-      <Grup baslik={m.oturumlar}>
-        <Satir ad={m.worktree} aciklama={m.worktreeAciklama}>
-          <Anahtar acik etiket={m.worktree} />
-        </Satir>
-        <Satir ad={m.varsayilanIzinKipi}>
-          <Secim etiket={m.varsayilanIzinKipi} secenekler={izinKipleri} secili="sor" />
-        </Satir>
-        <Satir ad={m.oturumGecmisi} aciklama={m.oturumGecmisiAciklama}>
-          <button type="button" className="btn2">
-            {m.disaAktar}
-          </button>
-          <button type="button" className="btn2 danger">
-            {m.temizle}
-          </button>
-        </Satir>
-      </Grup>
-      <Grup baslik={m.gizlilik}>
-        <Satir ad={m.kullanimVerisi} aciklama={m.kullanimVerisiAciklama}>
-          <Anahtar acik={false} etiket={m.kullanimVerisi} />
-        </Satir>
-        <Satir ad={m.cokmeRaporu}>
-          <Anahtar acik={false} etiket={m.cokmeRaporu} />
-        </Satir>
-      </Grup>
+      {tumu && (
+        <>
+          <Grup baslik={m.oturumlar}>
+            <Satir ad={m.worktree} aciklama={m.worktreeAciklama}>
+              <Anahtar acik etiket={m.worktree} />
+            </Satir>
+            <Satir ad={m.varsayilanIzinKipi}>
+              <Secim etiket={m.varsayilanIzinKipi} secenekler={izinKipleri} secili="sor" />
+            </Satir>
+            <Satir ad={m.oturumGecmisi} aciklama={m.oturumGecmisiAciklama}>
+              <button type="button" className="btn2">
+                {m.disaAktar}
+              </button>
+              <button type="button" className="btn2 danger">
+                {m.temizle}
+              </button>
+            </Satir>
+          </Grup>
+          <Grup baslik={m.gizlilik}>
+            <Satir ad={m.kullanimVerisi} aciklama={m.kullanimVerisiAciklama}>
+              <Anahtar acik={false} etiket={m.kullanimVerisi} />
+            </Satir>
+            <Satir ad={m.cokmeRaporu}>
+              <Anahtar acik={false} etiket={m.cokmeRaporu} />
+            </Satir>
+          </Grup>
+        </>
+      )}
     </>
   );
 }

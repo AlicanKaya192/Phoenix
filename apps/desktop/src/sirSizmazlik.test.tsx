@@ -102,6 +102,8 @@ async function degeriVer(): Promise<void> {
         cekirdekBaglantisi: async () => ({ port: 1, token: "t" }),
         klasorSec: async () => "C:/kod/odyssey",
         disaridaAc: async () => {},
+        acilistaBaslat: async () => false,
+        acilistaBaslatAyarla: async () => {},
       }}
     />,
   );

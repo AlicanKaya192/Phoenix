@@ -41,11 +41,13 @@ export function GuvenlikSayfasi({
     { deger: "sor", ad: m.sor },
     { deger: "acik", ad: m.acik },
   ] as const;
+  // The design's frame (v3b.py `security_page`) draws its sample modes unmarked.
+  const isaret = (gevsek: boolean) => !tumu && gevsek && <GevsekIsareti />;
   return (
     <>
       {hata}
       <Grup baslik={m.izinler}>
-        <Satir ad={m.kabukKomutlari} isaret={kabukGevsekMi(kabuk) && <GevsekIsareti />}>
+        <Satir ad={m.kabukKomutlari} isaret={isaret(kabukGevsekMi(kabuk))}>
           <Secim
             etiket={m.kabukKomutlari}
             secenekler={KABUK_KIPLERI.map((kip) => ({ deger: kip, ad: m.kabukKipleri[kip] }))}
@@ -54,7 +56,7 @@ export function GuvenlikSayfasi({
             bekliyor={bekliyor}
           />
         </Satir>
-        <Satir ad={m.dosyaYazma} isaret={dosyaGevsekMi(dosya) && <GevsekIsareti />}>
+        <Satir ad={m.dosyaYazma} isaret={isaret(dosyaGevsekMi(dosya))}>
           <Secim
             etiket={m.dosyaYazma}
             secenekler={DOSYA_KIPLERI.map((kip) => ({ deger: kip, ad: m.dosyaKipleri[kip] }))}

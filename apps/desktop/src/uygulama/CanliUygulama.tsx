@@ -276,6 +276,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     return (
       <Ayarlar
         cekirdek={cekirdek}
+        kabuk={kabuk}
         ajanDurumu={ajanDurumu}
         onYenidenTara={() => void ajanlariTara()}
         tema={tema}

@@ -1,23 +1,21 @@
 import type { FileMode } from "../protokol/uretilen/FileMode";
 import type { ShellMode } from "../protokol/uretilen/ShellMode";
 
-// Each mode from the strictest to the loosest, and the one the core starts with
-// (`PermissionConfig::default()`: every command asked, files free inside the project).
+// Each shell mode from the strictest to the loosest, and the one the core starts with
+// (`PermissionConfig::default()`: every command asked).
 const KABUK_SIRASI: readonly ShellMode[] = ["ask_always", "skip_safe_list", "never_ask"];
 const KABUK_VARSAYILANI: ShellMode = "ask_always";
-const DOSYA_SIRASI: readonly FileMode[] = ["ask_always", "free_in_project"];
-const DOSYA_VARSAYILANI: FileMode = "free_in_project";
-
-function varsayilandanGevsek<T>(sira: readonly T[], varsayilan: T, deger: T): boolean {
-  return sira.indexOf(deger) > sira.indexOf(varsayilan);
-}
 
 /** The shell mode asks less than a new installation does. */
 export function kabukGevsekMi(kip: ShellMode): boolean {
-  return varsayilandanGevsek(KABUK_SIRASI, KABUK_VARSAYILANI, kip);
+  return KABUK_SIRASI.indexOf(kip) > KABUK_SIRASI.indexOf(KABUK_VARSAYILANI);
 }
 
-/** The file mode allows more than a new installation does. */
+/**
+ * The file mode writes without asking. The core starts free inside the project,
+ * yet the design's security audit (v4d.py `denetim_tanilama`) still counts it
+ * as a loosened setting.
+ */
 export function dosyaGevsekMi(kip: FileMode): boolean {
-  return varsayilandanGevsek(DOSYA_SIRASI, DOSYA_VARSAYILANI, kip);
+  return kip !== "ask_always";
 }

@@ -1,9 +1,16 @@
 import { createElement } from "react";
 
-type Sekil = readonly [etiket: "path" | "circle" | "rect", oznitelikler: Record<string, string>];
+type Sekil = readonly [
+  etiket: "path" | "circle" | "ellipse" | "rect",
+  oznitelikler: Record<string, string>,
+];
 
 const yol = (d: string): Sekil => ["path", { d }];
 const daire = (cx: string, cy: string, r: string): Sekil => ["circle", { cx, cy, r }];
+const elips = (cx: string, cy: string, rx: string, ry: string): Sekil => [
+  "ellipse",
+  { cx, cy, rx, ry },
+];
 const kutu = (x: string, y: string, width: string, height: string, rx: string): Sekil => [
   "rect",
   { x, y, width, height, rx },
@@ -83,6 +90,16 @@ const SIMGELER = {
     daire("15", "7.5", "1"),
   ],
   kbd: [kutu("2", "6", "20", "12", "2"), yol("M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10")],
+  monitor: [kutu("3", "4", "18", "12", "2"), yol("M8 20h8M12 16v4")],
+  // The settings pages v5 adds to the menu (v5a.py, v5c.py, v5f.py).
+  fis: [yol("M9 3v5M15 3v5"), yol("M6 8h12v3a6 6 0 0 1-12 0Z"), yol("M12 17v4")],
+  parca: [yol("M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v4H5v-4a2 2 0 1 0 0-4Z")],
+  hafiza: [
+    elips("12", "6", "7", "3"),
+    yol("M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"),
+  ],
+  simsek: [yol("M13 3 5 14h6l-1 7 8-11h-6Z")],
+  yedek: [kutu("3", "4", "18", "5", "1.5"), yol("M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

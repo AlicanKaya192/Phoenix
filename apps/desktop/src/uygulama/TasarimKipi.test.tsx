@@ -168,17 +168,25 @@ describe("TasarimKipi", () => {
     );
     expect(screen.getAllByRole("button", { name: "Eki kaldır" })).toHaveLength(2);
   });
+  // v5_parti3.py `AYAR_MENUSU`: the twelve pages of v3 and the seven v5 adds.
   const AYAR_MENUSU = [
     "Genel",
     "Ajanlar",
     "Kurallar",
+    "Komutlar ve beceriler",
     "Hesaplar ve modeller",
+    "MCP sunucuları",
+    "Eklentiler",
     "Ses",
     "Telefon ve eşleşme",
+    "Cihazlar",
     "Ada penceresi",
     "Vault",
+    "Hafıza",
     "Görünüm",
     "Güvenlik ve izinler",
+    "Tetikleyiciler",
+    "Yedek ve anlık görüntü",
     "Kısayollar",
     "Hakkında",
   ];

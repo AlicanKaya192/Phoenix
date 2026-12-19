@@ -71,16 +71,22 @@ export function GecisSatiri({ ad, aciklama = "", onClick }: GecisSatiriProps) {
 interface AnahtarProps {
   acik: boolean;
   etiket: string;
+  onDegistir?: (acik: boolean) => void;
+  /** While a change is being saved, the switch waits. */
+  bekliyor?: boolean;
 }
 
-export function Anahtar({ acik, etiket }: AnahtarProps) {
+export function Anahtar({ acik, etiket, onDegistir, bekliyor = false }: AnahtarProps) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={acik}
       aria-label={etiket}
+      aria-busy={bekliyor || undefined}
       className={acik ? "tg on" : "tg"}
+      disabled={bekliyor}
+      onClick={() => onDegistir?.(!acik)}
     >
       <i />
     </button>

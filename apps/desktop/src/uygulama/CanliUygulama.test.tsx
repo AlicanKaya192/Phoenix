@@ -99,6 +99,8 @@ function sahteKabuk(secilecek: string | null = PROJE): Kabuk {
     cekirdekBaglantisi: vi.fn(async () => ({ port: 1, token: "t" })),
     klasorSec: vi.fn(async () => secilecek),
     disaridaAc: vi.fn(async () => {}),
+    acilistaBaslat: vi.fn(async () => false),
+    acilistaBaslatAyarla: vi.fn(async () => {}),
   };
 }
 
@@ -767,7 +769,7 @@ describe("CanliUygulama: settings", () => {
 
     await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
 
-    expect(await screen.findByRole("heading", { name: "Hesaplar ve modeller" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Genel" })).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Mesaj" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
     expect(yazmaKutusu()).toBeTruthy();

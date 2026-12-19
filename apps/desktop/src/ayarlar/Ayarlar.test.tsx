@@ -8,7 +8,7 @@ import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { ThemeChoice } from "../tema/tema";
-import { Ayarlar, type AyarlarCekirdegi } from "./Ayarlar";
+import { Ayarlar, type AyarlarCekirdegi, type AyarlarKabuk } from "./Ayarlar";
 
 /** The core's answers about permissions, checked the way the core checks them. */
 class SahteCekirdek implements AyarlarCekirdegi {
@@ -51,7 +51,33 @@ class SahteCekirdek implements AyarlarCekirdegi {
   }
 }
 
+/** The desktop shell's start-with-the-computer setting, without touching the real system. */
+class SahteKabuk implements AyarlarKabuk {
+  acik = false;
+  /** Reading the setting fails with this, as the shell's rejected command does. */
+  okumaHatasi: string | null = null;
+  /** The next change fails with this. */
+  ayarHatasi: string | null = null;
+  readonly ayarlar: boolean[] = [];
+
+  acilistaBaslat = vi.fn(async (): Promise<boolean> => {
+    if (this.okumaHatasi) {
+      throw this.okumaHatasi;
+    }
+    return this.acik;
+  });
+
+  acilistaBaslatAyarla = vi.fn(async (acik: boolean): Promise<void> => {
+    this.ayarlar.push(acik);
+    if (this.ayarHatasi) {
+      throw this.ayarHatasi;
+    }
+    this.acik = acik;
+  });
+}
+
 let cekirdek: SahteCekirdek;
+let kabuk: SahteKabuk;
 let tema: ThemeChoice;
 const onTema = vi.fn((secim: ThemeChoice) => {
   tema = secim;
@@ -61,6 +87,7 @@ const onKapat = vi.fn();
 
 beforeEach(() => {
   cekirdek = new SahteCekirdek();
+  kabuk = new SahteKabuk();
   tema = "phoenix";
   onTema.mockClear();
   onYenidenTara.mockClear();
@@ -71,6 +98,7 @@ function ac(ajanDurumu: AgentState | null = { status: "ready" }) {
   return render(
     <Ayarlar
       cekirdek={cekirdek}
+      kabuk={kabuk}
       ajanDurumu={ajanDurumu}
       onYenidenTara={onYenidenTara}
       tema={tema}
@@ -110,7 +138,13 @@ describe("Ayarlar: what is shown in the live app", () => {
     const adlar = gezinme()
       .getAllByRole("button")
       .map((dugme) => dugme.textContent);
-    expect(adlar).toEqual(["Hesaplar ve modeller", "Görünüm", "Güvenlik ve izinler", "Hakkında"]);
+    expect(adlar).toEqual([
+      "Genel",
+      "Hesaplar ve modeller",
+      "Görünüm",
+      "Güvenlik ve izinler",
+      "Hakkında",
+    ]);
     expect(screen.queryByText("Ayarlarda ara")).toBeNull();
     expect(screen.queryByPlaceholderText("Ayarlarda ara")).toBeNull();
   });
@@ -133,7 +167,13 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Phoenix hiçbir veriyi dışarı göndermez.",
       "Kuralı dene",
       "Dil",
-      "Bilgisayar açılınca başlat",
+      "Pencere kapanınca ajanlar çalışmaya devam etsin",
+      "Güncellemeler",
+      "Oturumlar",
+      "Varsayılan izin kipi",
+      "Oturum geçmişi",
+      "Kullanım verisi gönder",
+      "Çökme raporu gönder",
     ];
     const bak = () => {
       for (const metin of desteklenmeyen) {
@@ -141,6 +181,8 @@ describe("Ayarlar: what is shown in the live app", () => {
       }
     };
 
+    bak();
+    await sayfayaGit("Hesaplar ve modeller");
     bak();
     await sayfayaGit("Görünüm");
     bak();
@@ -161,17 +203,82 @@ describe("Ayarlar: what is shown in the live app", () => {
   });
 });
 
+describe("Ayarlar: general", () => {
+  const anahtar = () => screen.getByRole("switch", { name: "Bilgisayar açılınca başlat" });
+
+  it("opens on the general page with only the start-with-the-computer switch", async () => {
+    ac();
+
+    expect(screen.getByRole("heading", { name: "Genel" })).toBeTruthy();
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(kabuk.acilistaBaslatAyarla).not.toHaveBeenCalled();
+  });
+
+  it("shows the shell's real setting", async () => {
+    kabuk.acik = true;
+    ac();
+
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("true"));
+  });
+
+  it("changes the setting through the shell and shows what the shell then holds", async () => {
+    ac();
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
+
+    await userEvent.click(anahtar());
+
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("true"));
+    expect(kabuk.ayarlar).toEqual([true]);
+
+    await userEvent.click(anahtar());
+
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
+    expect(kabuk.ayarlar).toEqual([true, false]);
+  });
+
+  it("keeps the old value and shows the shell's reason when the change fails", async () => {
+    kabuk.ayarHatasi = "Açılışta başlatma ayarı değiştirilemedi: erişim reddedildi";
+    ac();
+    await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
+
+    await userEvent.click(anahtar());
+
+    const uyari = await screen.findByRole("alert");
+    expect(within(uyari).getByText("Kaydedilemedi")).toBeTruthy();
+    expect(
+      within(uyari).getByText("Açılışta başlatma ayarı değiştirilemedi: erişim reddedildi"),
+    ).toBeTruthy();
+    expect(anahtar().getAttribute("aria-checked")).toBe("false");
+    expect(kabuk.acik).toBe(false);
+  });
+
+  it("shows the shell's reason and no switch when the setting cannot be read", async () => {
+    kabuk.okumaHatasi = "Açılışta başlatma ayarı okunamadı: erişim reddedildi";
+    ac();
+
+    const uyari = await screen.findByRole("alert");
+    expect(within(uyari).getByText("Ayarlar okunamadı")).toBeTruthy();
+    expect(
+      within(uyari).getByText("Açılışta başlatma ayarı okunamadı: erişim reddedildi"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+});
+
 describe("Ayarlar: accounts and models", () => {
-  it("shows whether Claude Code is installed and signed in", () => {
+  it("shows whether Claude Code is installed and signed in", async () => {
     ac({ status: "login_required" });
+    await sayfayaGit("Hesaplar ve modeller");
 
     const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
     expect(grup.getByText("Claude Code")).toBeTruthy();
     expect(grup.getByText("Giriş gerekiyor")).toBeTruthy();
   });
 
-  it("shows the version the core found", () => {
+  it("shows the version the core found", async () => {
     ac({ status: "version_unsupported", installed: "1.0.3", minimum: "2.0.0" });
+    await sayfayaGit("Hesaplar ve modeller");
 
     expect(screen.getByText("1.0.3 · bulundu")).toBeTruthy();
     expect(screen.getByText("Desteklenmiyor")).toBeTruthy();
@@ -179,6 +286,7 @@ describe("Ayarlar: accounts and models", () => {
 
   it("asks the core again when the user rescans", async () => {
     ac();
+    await sayfayaGit("Hesaplar ve modeller");
 
     await userEvent.click(screen.getByRole("button", { name: "Yeniden tara" }));
 
@@ -198,6 +306,7 @@ describe("Ayarlar: appearance and about", () => {
     rerender(
       <Ayarlar
         cekirdek={cekirdek}
+        kabuk={kabuk}
         ajanDurumu={null}
         onYenidenTara={onYenidenTara}
         tema={tema}
@@ -263,17 +372,36 @@ describe("Ayarlar: security and permissions", () => {
     expect(secili(secenek("Kabuk komutları", "Her seferinde sor"))).toBe("true");
   });
 
-  it("marks a loosened shell mode and nothing at the defaults", async () => {
+  const isaretliSatirlar = () =>
+    screen
+      .queryAllByRole("img", { name: "Gevşetildi" })
+      .map((isaret) => isaret.closest(".srow2")?.querySelector("b")?.textContent);
+
+  it("marks file writing free inside the project, the core's own default", async () => {
     ac();
     await guvenligiAc();
 
-    expect(screen.queryByRole("img", { name: "Gevşetildi" })).toBeNull();
+    expect(isaretliSatirlar()).toEqual(["Dosya yazma"]);
+  });
+
+  it("marks nothing when both modes ask every time", async () => {
+    cekirdek.ayar = { shell_mode: "ask_always", file_mode: "ask_always", rules: [] };
+    ac();
+    await guvenligiAc();
+
+    expect(isaretliSatirlar()).toEqual([]);
+  });
+
+  it("marks each mode the user loosens", async () => {
+    cekirdek.ayar = { shell_mode: "ask_always", file_mode: "ask_always", rules: [] };
+    ac();
+    await guvenligiAc();
 
     await userEvent.click(secenek("Kabuk komutları", "Sorma"));
+    await waitFor(() => expect(isaretliSatirlar()).toEqual(["Kabuk komutları"]));
 
-    const isaret = await screen.findByRole("img", { name: "Gevşetildi" });
-    expect(isaret.closest(".srow2")?.textContent).toContain("Kabuk komutları");
-    expect(screen.getAllByRole("img", { name: "Gevşetildi" })).toHaveLength(1);
+    await userEvent.click(secenek("Dosya yazma", "Proje içinde serbest"));
+    await waitFor(() => expect(isaretliSatirlar()).toEqual(["Kabuk komutları", "Dosya yazma"]));
   });
 });
 

@@ -26,7 +26,7 @@ export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {
 function Govde({ ekran }: { ekran: AyarEkrani }) {
   switch (ekran) {
     case "genel":
-      return <GenelSayfasi />;
+      return <GenelSayfasi acilistaBaslat={false} tumu />;
     case "gorunum":
       return <GorunumSayfasi secili="phoenix" tumu />;
     case "hesaplar":
