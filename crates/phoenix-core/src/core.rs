@@ -5,6 +5,7 @@ use crate::agent::{AgentLauncher, LaunchRequest};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::recorder::Recorder;
 use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
+use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleDecision,
     RuleError, ShellMode, ToolCall, Verdict,
@@ -15,7 +16,7 @@ use phoenix_protocol::{
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -30,6 +31,8 @@ const SESSION_LOOKUP_PAUSE: Duration = Duration::from_millis(100);
 const STOP_WAIT: Duration = Duration::from_secs(5);
 /// The store's name for the permission settings.
 const PERMISSION_SETTINGS: &str = "permission_settings";
+/// The store's name for the agent CLI's sessions the user put in the list.
+const LISTED_AGENT_SESSIONS: &str = "listed_agent_sessions";
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -39,6 +42,8 @@ pub enum CoreError {
     AgentNotReady(AgentState),
     #[error("a command rule is not valid: {0}")]
     InvalidRule(#[from] RuleError),
+    #[error("not a session id the agent CLI would give")]
+    InvalidAgentSessionId,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -136,6 +141,9 @@ pub struct Core<L: AgentLauncher> {
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
+    /// Held while the listed sessions are read and written back, so two
+    /// additions at once cannot lose one.
+    listing: Mutex<()>,
 }
 
 impl<L: AgentLauncher> Core<L> {
@@ -150,6 +158,7 @@ impl<L: AgentLauncher> Core<L> {
             sessions: Mutex::new(HashMap::new()),
             agent_ids: Arc::new(Mutex::new(AgentIds::default())),
             protected_paths: Vec::new(),
+            listing: Mutex::new(()),
         }
     }
 
@@ -301,6 +310,28 @@ impl<L: AgentLauncher> Core<L> {
                 let _ = tokio::time::timeout(STOP_WAIT, task).await;
             }
         }
+    }
+
+    /// The agent CLI's sessions the user put in Phoenix's list.
+    pub fn listed_agent_sessions(&self) -> Result<BTreeSet<String>, CoreError> {
+        Ok(self
+            .recorder
+            .setting(LISTED_AGENT_SESSIONS)?
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default())
+    }
+
+    /// Adds sessions to the list; what was listed before stays.
+    pub fn add_listed_agent_sessions(&self, ids: &[String]) -> Result<(), CoreError> {
+        if !ids.iter().all(|id| is_session_id(id)) {
+            return Err(CoreError::InvalidAgentSessionId);
+        }
+        let _listing = lock(&self.listing);
+        let mut listed = self.listed_agent_sessions()?;
+        listed.extend(ids.iter().cloned());
+        let saved = serde_json::to_string(&listed).expect("session ids serialise");
+        self.recorder.set_setting(LISTED_AGENT_SESSIONS, &saved)?;
+        Ok(())
     }
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, CoreError> {

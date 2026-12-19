@@ -8,7 +8,7 @@ mod translate;
 mod version;
 
 pub use cli::ClaudeCli;
-pub use history::{ClaudeHistory, HistoryError};
+pub use history::{ClaudeHistory, HistoryError, is_session_id};
 pub use session::{
     APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, PermissionMode,
     SessionConfig, SessionOutput,

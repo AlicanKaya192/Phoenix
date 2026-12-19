@@ -140,6 +140,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
             Request::ListAgentHistory => self.list_agent_history().await,
+            Request::AddAgentSessions {
+                agent: AgentKind::Claude,
+                agent_session_ids,
+            } => self
+                .core
+                .add_listed_agent_sessions(&agent_session_ids)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::ReadAgentHistory {
                 agent: AgentKind::Claude,
                 agent_session_id,
@@ -158,8 +166,10 @@ impl<L: AgentLauncher> CoreService<L> {
             .await
             .map_err(|_| history_unreadable())?
             .map_err(|_| history_unreadable())?;
+        let listed = self.core.listed_agent_sessions().map_err(core_error)?;
         for entry in &mut entries {
             entry.title = mask_secrets(&entry.title).into_owned();
+            entry.in_list = listed.contains(&entry.agent_session_id);
         }
         Ok(ResponseBody::AgentHistory { entries })
     }
@@ -221,6 +231,7 @@ fn core_error(failure: CoreError) -> RpcError {
             agent_state: Some(state),
         },
         CoreError::InvalidRule(reason) => error(ErrorCode::InvalidRequest, &reason.to_string()),
+        CoreError::InvalidAgentSessionId => error(ErrorCode::InvalidRequest, "not a session id"),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }
 }

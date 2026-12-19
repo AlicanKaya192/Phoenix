@@ -66,6 +66,12 @@ pub enum Request {
         agent: AgentKind,
         agent_session_id: String,
     },
+    /// Puts sessions of the agent CLI into Phoenix's list. Only their ids are
+    /// kept; the sessions stay where the CLI keeps them.
+    AddAgentSessions {
+        agent: AgentKind,
+        agent_session_ids: Vec<String>,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -132,6 +138,8 @@ pub struct AgentHistoryEntry {
     pub title: String,
     pub cwd: String,
     pub last_active_ms: u64,
+    /// Whether the user added it to Phoenix's session list.
+    pub in_list: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

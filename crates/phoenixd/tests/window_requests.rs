@@ -22,6 +22,12 @@ impl KeepAwake for NoSleepControl {
 
 fn service(name: &str) -> (CoreService<ClaudeLauncher>, PathBuf) {
     let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("history-{name}"));
+    service_in(&dir)
+}
+
+/// A service over the store and transcript folder in `dir`; a second call
+/// is the same data after a restart.
+fn service_in(dir: &Path) -> (CoreService<ClaudeLauncher>, PathBuf) {
     let projects = dir.join("projects");
     let key = DatabaseKey::from_bytes(&[4; KEY_LEN]).expect("valid length");
     let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
@@ -187,4 +193,100 @@ async fn rule_that_allows_everything_is_refused_with_a_reason() {
         current_settings(&service).await,
         PermissionConfig::default()
     );
+}
+
+fn add_request(ids: &[&str]) -> Request {
+    Request::AddAgentSessions {
+        agent: AgentKind::Claude,
+        agent_session_ids: ids.iter().map(|id| (*id).to_owned()).collect(),
+    }
+}
+
+async fn listed(service: &CoreService<ClaudeLauncher>) -> Vec<(String, bool)> {
+    match service
+        .call(Role::Client, Request::ListAgentHistory)
+        .await
+        .expect("history is listed")
+    {
+        ResponseBody::AgentHistory { entries } => {
+            let mut pairs: Vec<(String, bool)> = entries
+                .into_iter()
+                .map(|entry| (entry.agent_session_id, entry.in_list))
+                .collect();
+            pairs.sort();
+            pairs
+        }
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn cli_sessions_added_to_the_list_stay_listed_after_a_restart() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "history-listed");
+    let (service, projects) = service_in(&dir);
+    write_transcript(&projects, "aaaa-1111", "birinci");
+    write_transcript(&projects, "bbbb-2222", "ikinci");
+
+    let before = listed(&service).await;
+    let added = service
+        .call(Role::Client, add_request(&["aaaa-1111"]))
+        .await
+        .expect("sessions are added");
+    drop(service);
+    let (restarted, _) = service_in(&dir);
+
+    assert_eq!(
+        before,
+        vec![
+            ("aaaa-1111".to_owned(), false),
+            ("bbbb-2222".to_owned(), false)
+        ]
+    );
+    assert_eq!(added, ResponseBody::Accepted);
+    assert_eq!(
+        listed(&restarted).await,
+        vec![
+            ("aaaa-1111".to_owned(), true),
+            ("bbbb-2222".to_owned(), false)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn adding_keeps_what_was_listed_before() {
+    let (service, projects) = service("listed-twice");
+    write_transcript(&projects, "aaaa-1111", "birinci");
+    write_transcript(&projects, "bbbb-2222", "ikinci");
+
+    for ids in [["aaaa-1111"], ["bbbb-2222"]] {
+        service
+            .call(Role::Client, add_request(&ids))
+            .await
+            .expect("sessions are added");
+    }
+
+    assert_eq!(
+        listed(&service).await,
+        vec![
+            ("aaaa-1111".to_owned(), true),
+            ("bbbb-2222".to_owned(), true)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn helper_cannot_add_and_a_path_is_not_an_id() {
+    let (service, _) = service("listed-refused");
+
+    let helper = service
+        .call(Role::Broker, add_request(&["aaaa-1111"]))
+        .await
+        .expect_err("the helper is refused");
+    let path = service
+        .call(Role::Client, add_request(&["../aaaa-1111"]))
+        .await
+        .expect_err("a path is refused");
+
+    assert_eq!(helper.code, ErrorCode::Forbidden);
+    assert_eq!(path.code, ErrorCode::InvalidRequest);
 }

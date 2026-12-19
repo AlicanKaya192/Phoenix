@@ -5,4 +5,8 @@ import type { AgentKind } from "./AgentKind";
  * A session the agent CLI keeps in its own folder. Phoenix lists it and
  * shows it read-only; it is never copied into Phoenix's store.
  */
-export type AgentHistoryEntry = { agent: AgentKind, agent_session_id: string, title: string, cwd: string, last_active_ms: number, };
+export type AgentHistoryEntry = { agent: AgentKind, agent_session_id: string, title: string, cwd: string, last_active_ms: number, 
+/**
+ * Whether the user added it to Phoenix's session list.
+ */
+in_list: boolean, };

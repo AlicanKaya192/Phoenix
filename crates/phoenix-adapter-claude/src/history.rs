@@ -48,6 +48,7 @@ impl ClaudeHistory {
                 title: summary.title(),
                 cwd: summary.cwd.unwrap_or_default(),
                 last_active_ms: millis_since_epoch(modified),
+                in_list: false,
             });
         }
         entries.sort_by_key(|entry| std::cmp::Reverse(entry.last_active_ms));
@@ -196,7 +197,7 @@ fn conversation_events(line: &Value) -> Vec<EventKind> {
 
 /// Session ids the CLI gives are letters, digits and dashes; anything else
 /// could name a path outside the transcript folder.
-fn is_session_id(id: &str) -> bool {
+pub fn is_session_id(id: &str) -> bool {
     !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
