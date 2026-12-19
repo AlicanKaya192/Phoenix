@@ -73,6 +73,28 @@ async fn rig_with_broker(
     settings: PermissionSettings,
     alter: impl FnOnce(BrokerLink) -> BrokerLink,
 ) -> Rig {
+    rig_with_launcher(name, settings, |mut launcher| {
+        launcher.broker = alter(launcher.broker);
+        launcher
+    })
+    .await
+}
+
+/// Like [`rig`], with the CLI loading the user's own settings, hooks and
+/// permission rules, as `phoenixd` starts it.
+async fn rig_with_user_settings(name: &str, settings: PermissionSettings) -> Rig {
+    rig_with_launcher(name, settings, |mut launcher| {
+        launcher.load_user_settings = true;
+        launcher
+    })
+    .await
+}
+
+async fn rig_with_launcher(
+    name: &str,
+    settings: PermissionSettings,
+    alter: impl FnOnce(ClaudeLauncher) -> ClaudeLauncher,
+) -> Rig {
     let work_dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("t1-{name}"));
     let key = DatabaseKey::from_bytes(&[2; KEY_LEN]).expect("valid length");
     let data_dir = work_dir.with_extension("veri");
@@ -93,13 +115,13 @@ async fn rig_with_broker(
             ),
         ],
     };
-    let launcher = ClaudeLauncher {
-        broker: alter(broker),
+    let launcher = alter(ClaudeLauncher {
+        broker,
         model: Some(MODEL.to_owned()),
         // The user's hooks and instructions must neither steer nor record
-        // these runs.
+        // these runs, unless a test asks for them.
         load_user_settings: false,
-    };
+    });
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     core.set_permission_settings(settings);
     let events = core.subscribe();
@@ -264,6 +286,32 @@ async fn approved_write_creates_the_file() {
         fs::read_to_string(rig.work_dir.join("izin-testi.txt")).expect("file was created");
     assert_eq!(written.trim(), "merhaba");
     assert_eq!(calls_that_skipped_the_broker(&events), []);
+}
+
+/// The product starts the CLI with the user's own settings; their hooks and
+/// "allow" rules must not let a call past the broker either.
+#[tokio::test]
+#[ignore = "drives the real claude CLI with the user's own settings and hooks"]
+async fn every_tool_call_passes_the_broker_with_the_users_own_settings_loaded() {
+    for (name, settings) in [
+        ("kullanici-sor", ask_everything()),
+        ("kullanici-sorma", ask_nothing()),
+    ] {
+        let mut rig = rig_with_user_settings(name, settings).await;
+
+        let events = rig.turn(WRITE_THEN_SHELL_PROMPT, Decision::AllowOnce).await;
+
+        let calls = tool_calls(&events);
+        assert!(
+            calls.iter().any(|(_, tool)| *tool == "Write"),
+            "{name}: no file write happened: {calls:?}"
+        );
+        assert!(
+            calls.iter().any(|(_, tool)| *tool == "Bash"),
+            "{name}: no shell call happened: {calls:?}"
+        );
+        assert_eq!(calls_that_skipped_the_broker(&events), [], "{name}");
+    }
 }
 
 #[tokio::test]
