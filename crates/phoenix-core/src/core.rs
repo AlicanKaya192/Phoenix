@@ -134,6 +134,8 @@ pub struct Core<L: AgentLauncher> {
     settings: Mutex<PermissionSettings>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
+    /// Phoenix's own folders, closed to every tool in every mode.
+    protected_paths: Vec<PathBuf>,
 }
 
 impl<L: AgentLauncher> Core<L> {
@@ -147,7 +149,15 @@ impl<L: AgentLauncher> Core<L> {
             settings: Mutex::new(settings),
             sessions: Mutex::new(HashMap::new()),
             agent_ids: Arc::new(Mutex::new(AgentIds::default())),
+            protected_paths: Vec::new(),
         }
+    }
+
+    /// Closes `paths` (Phoenix's data folder) to every tool, whatever the
+    /// settings say.
+    pub fn protecting(mut self, paths: Vec<PathBuf>) -> Self {
+        self.protected_paths = paths;
+        self
     }
 
     /// Whether a session could be started now, and if not, why.
@@ -431,6 +441,7 @@ impl<L: AgentLauncher> Core<L> {
             file_mode: settings.file_mode,
             project_root: entry.cwd.clone(),
             rules,
+            protected_paths: self.protected_paths.clone(),
         };
         match policy.evaluate(call) {
             Verdict::Ask(Risk::Normal) if entry.granted_tools.contains(call.tool) => Verdict::Allow,

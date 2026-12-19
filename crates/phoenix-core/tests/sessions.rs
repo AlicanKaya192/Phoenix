@@ -117,6 +117,10 @@ struct Harness {
 }
 
 fn harness(name: &str) -> Harness {
+    harness_protecting(name, Vec::new())
+}
+
+fn harness_protecting(name: &str, protected: Vec<PathBuf>) -> Harness {
     let cwd = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("core-{name}"));
     let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
     let store = Store::open(&cwd.join("phoenix.db"), &key).expect("store opens");
@@ -126,7 +130,8 @@ fn harness(name: &str) -> Harness {
         ScriptedLauncher(Arc::clone(&stage)),
         Recorder::new(store),
         awake.clone(),
-    );
+    )
+    .protecting(protected);
     let events = core.subscribe();
     Harness {
         core: Arc::new(core),
@@ -551,6 +556,29 @@ fn restarted(harness: &Harness) -> Core<ScriptedLauncher> {
         Recorder::new(store),
         AwakeLog::default(),
     )
+}
+
+#[tokio::test]
+async fn phoenix_data_folder_is_refused_even_when_nothing_is_asked() {
+    let data_dir = PathBuf::from("D:/Phoenix Verisi");
+    let mut harness = harness_protecting("protected", vec![data_dir]);
+    harness.started_session().await;
+    harness
+        .core
+        .save_permission_config(PermissionConfig {
+            shell_mode: ShellMode::NeverAsk,
+            ..PermissionConfig::default()
+        })
+        .expect("settings are saved");
+
+    let refused = harness
+        .ask(r"type D:\Phoenix Verisi\phoenix.db")
+        .await
+        .expect("ask completes");
+    let allowed = harness.ask("cargo build").await.expect("ask completes");
+
+    assert!(!refused.allow);
+    assert!(allowed.allow);
 }
 
 #[tokio::test]

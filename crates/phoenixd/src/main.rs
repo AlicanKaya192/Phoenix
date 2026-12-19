@@ -148,6 +148,9 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     let options = Options::from_args(arguments)?;
     let store = open_store(&options)?;
     let claude_history = ClaudeHistory::new(claude_projects_dir(&options)?);
+    // Agents may never read or change Phoenix's own data, whatever the
+    // settings say.
+    let data_dir = std::path::absolute(&options.data_dir)?;
 
     let origins = WINDOW_ORIGINS
         .iter()
@@ -166,15 +169,18 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             ),
         ],
     };
-    let core = Arc::new(Core::new(
-        ClaudeLauncher {
-            broker,
-            model: None,
-            load_user_settings: true,
-        },
-        Recorder::new(store),
-        Awake(SleepInhibitor::start()),
-    ));
+    let core = Arc::new(
+        Core::new(
+            ClaudeLauncher {
+                broker,
+                model: None,
+                load_user_settings: true,
+            },
+            Recorder::new(store),
+            Awake(SleepInhibitor::start()),
+        )
+        .protecting(vec![data_dir]),
+    );
     let ready = json!({ "port": address.port(), "client_token": server.gate().client_token() });
     println!("{ready}");
 

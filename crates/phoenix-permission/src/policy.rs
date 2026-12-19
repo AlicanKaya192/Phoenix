@@ -20,6 +20,12 @@ const READ_ONLY_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "TodoWrite", "T
 /// Where the agent CLIs keep their sign-in. No tool call may touch these,
 /// in any mode.
 const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
+/// The packaged app's data folder (the app identifier) as a path part:
+/// `%APPDATA%\app.phoenix.desktop`, `~/.local/share/app.phoenix.desktop`.
+/// The leading separator keeps a bare mention, as in a search, allowed.
+const PHOENIX_DATA_MARKER: &str = "/app.phoenix.desktop";
+/// Input fields that name a file or folder.
+const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DenyReason {
@@ -49,6 +55,9 @@ pub struct Policy {
     pub file_mode: FileMode,
     pub project_root: PathBuf,
     pub rules: Vec<CommandRule>,
+    /// Folders of Phoenix's own no tool may touch, beside the packaged
+    /// app's data folder, which is always protected.
+    pub protected_paths: Vec<PathBuf>,
 }
 
 impl Policy {
@@ -60,11 +69,12 @@ impl Policy {
             file_mode: FileMode::default(),
             project_root: project_root.into(),
             rules: Vec::new(),
+            protected_paths: Vec::new(),
         }
     }
 
     pub fn evaluate(&self, call: ToolCall<'_>) -> Verdict {
-        if touches_credentials(call.input) {
+        if touches_credentials(call.input) || self.touches_phoenix_data(call) {
             return Verdict::Deny(DenyReason::Floor);
         }
         if SHELL_TOOLS.contains(&call.tool) {
@@ -80,6 +90,37 @@ impl Policy {
             return Verdict::Allow;
         }
         Verdict::Ask(Risk::Normal)
+    }
+
+    /// Whether a path the call names, or its shell command, reaches into
+    /// Phoenix's own data. File contents are not searched: an agent working
+    /// on Phoenix itself may write the app identifier into its code.
+    fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
+        let fields: &[&str] = if SHELL_TOOLS.contains(&call.tool) {
+            &["command"]
+        } else {
+            PATH_FIELDS
+        };
+        let protected: Vec<String> = self
+            .protected_paths
+            .iter()
+            .map(|path| {
+                unified(&path.to_string_lossy())
+                    .trim_end_matches('/')
+                    .to_owned()
+            })
+            .filter(|path| !path.is_empty())
+            .chain([PHOENIX_DATA_MARKER.to_owned()])
+            .collect();
+        fields
+            .iter()
+            .filter_map(|field| call.input[*field].as_str())
+            .map(unified)
+            .any(|text| {
+                protected
+                    .iter()
+                    .any(|marker| text.contains(marker.as_str()))
+            })
     }
 
     fn evaluate_command(&self, command: &str) -> Verdict {
@@ -164,10 +205,16 @@ fn normalised(path: &Path) -> Option<PathBuf> {
     Some(parts)
 }
 
+/// Separators as `/` and letters in lower case, so a path matches however
+/// it is written.
+fn unified(text: &str) -> String {
+    text.replace('\\', "/").to_lowercase()
+}
+
 fn touches_credentials(input: &Value) -> bool {
     match input {
         Value::String(text) => {
-            let unified = text.replace('\\', "/").to_lowercase();
+            let unified = unified(text);
             CREDENTIAL_PATH_MARKERS
                 .iter()
                 .any(|marker| unified.contains(marker))
@@ -348,6 +395,75 @@ mod tests {
         assert_eq!(
             shell(&policy, "cat ~/.codex/auth.json"),
             Verdict::Deny(DenyReason::Floor)
+        );
+    }
+
+    #[cfg(windows)]
+    const DATA_DIR: &str = "C:\\Users\\biri\\AppData\\Roaming\\app.phoenix.desktop";
+    #[cfg(not(windows))]
+    const DATA_DIR: &str = "/home/biri/.local/share/app.phoenix.desktop";
+
+    fn read(policy: &Policy, path: &str) -> Verdict {
+        policy.evaluate(ToolCall {
+            tool: "Read",
+            input: &json!({ "file_path": path }),
+        })
+    }
+
+    #[test]
+    fn phoenix_data_folder_is_refused_in_every_mode() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.rules = vec![rule("cat *", RuleDecision::Allow)];
+        let database = format!("{DATA_DIR}/phoenix.db");
+
+        assert_eq!(read(&policy, &database), Verdict::Deny(DenyReason::Floor));
+        assert_eq!(write(&policy, &database), Verdict::Deny(DenyReason::Floor));
+        assert_eq!(
+            shell(
+                &policy,
+                r#"type "%APPDATA%\app.phoenix.desktop\phoenix.db""#
+            ),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        assert_eq!(
+            shell(&policy, "rm -rf ~/.local/share/app.phoenix.desktop"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+    }
+
+    #[test]
+    fn data_folder_given_at_start_is_refused_whatever_its_name() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.protected_paths = vec![PathBuf::from("D:\\Veri\\Phoenix Deneme")];
+
+        assert_eq!(
+            write(&policy, "d:/veri/phoenix deneme/phoenix.db"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        assert_eq!(
+            shell(&policy, r"del D:\Veri\Phoenix Deneme\phoenix.db"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+        assert_eq!(shell(&policy, "ls D:/Veri"), Verdict::Allow);
+    }
+
+    #[test]
+    fn mentioning_the_app_id_outside_a_path_is_not_refused() {
+        let policy = policy();
+        let edit = ToolCall {
+            tool: "Write",
+            input: &json!({
+                "file_path": "tauri.conf.json",
+                "content": "{ \"identifier\": \"app.phoenix.desktop\" }"
+            }),
+        };
+
+        assert_eq!(policy.evaluate(edit), Verdict::Allow);
+        assert_eq!(
+            shell(&policy, "grep -rn app.phoenix.desktop src"),
+            Verdict::Ask(Risk::Normal)
         );
     }
 
