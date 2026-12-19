@@ -511,3 +511,166 @@
   display: block;
   padding: 9px 12px;
 }
+
+/* v4a queue_goal: the delivery picker, the queue, the goal and side questions. */
+.seg {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--raised);
+  gap: 2px;
+}
+
+.seg button {
+  height: 28px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.seg .on {
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 3px var(--golge);
+}
+
+.tag {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--muted);
+  line-height: 17px;
+  margin-left: 4px;
+}
+
+.x4a-goal {
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.x4a-goal b {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.x4a-goal-metin {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.x4a-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-left: 2px solid var(--line);
+  padding: 2px 0 2px 14px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.x4a-sh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.x4a-sh .tag {
+  margin-left: 0;
+}
+
+.x4a-sq {
+  color: var(--fg);
+}
+
+.x4a-sa {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.x4a-queue {
+  width: 740px;
+  margin: 0 auto 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.x4a-qhead,
+.x4a-qfoot {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.x4a-qhead b {
+  color: var(--muted);
+}
+
+.x4a-qfoot {
+  border-top: 1px solid var(--line);
+}
+
+.x4a-qlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.x4a-qrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 6px 0 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.x4a-qt {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* v4a warnings: what a destructive command does, and the sleep indicator. */
+.x4a-desc {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.x4a-awake {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  padding-right: 4px;
+}

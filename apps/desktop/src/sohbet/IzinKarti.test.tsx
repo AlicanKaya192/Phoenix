@@ -133,3 +133,19 @@ describe("IzinKarti", () => {
     expect(onYanit).not.toHaveBeenCalled();
   });
 });
+
+describe("IzinKarti on a destructive call", () => {
+  it("highlights the refusal first, as the safer answer", () => {
+    render(
+      <IzinKarti
+        izin={izin({ risk: "destructive", girdi: { command: "git reset --hard" } })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    const dugmeler = within(screen.getByRole("group")).getAllByRole("button");
+    expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt", "opt sel"]);
+  });
+});

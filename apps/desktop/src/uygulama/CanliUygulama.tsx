@@ -7,14 +7,17 @@ import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Decision } from "../protokol/uretilen/Decision";
+import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { Akis } from "../sohbet/Akis";
+import { GonderimSecici } from "../sohbet/GonderimSecici";
 import { claudeSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kim } from "../sohbet/Kim";
+import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
@@ -83,6 +86,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
   const [dokumler, setDokumler] = useState(new Map<string, EventKind[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
+  const [gonderim, setGonderim] = useState<Delivery>("queue");
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -154,13 +158,16 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       await oturumBaslat(metin);
       return;
     }
-    // A message written while a turn runs waits for it; an idle session takes it at
-    // once, and a session that has ended is continued by the core where its agent left off.
+    // A message written while a turn runs is delivered as the user picked; an idle
+    // session takes it at once, and a session that has ended is continued by the core
+    // where its agent left off.
     await cekirdek.istek({
       method: "send_message",
-      params: { session_id: secili, text: metin, delivery: "queue" },
+      params: { session_id: secili, text: metin, delivery: gonderim },
     });
     setMetin("");
+    // Interrupting is a strong choice; it applies to one message only.
+    setGonderim("queue");
   };
 
   const izinYanitla = async (izin: Izin, karar: Decision) => {
@@ -168,6 +175,12 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       method: "answer_permission",
       params: { request_id: izin.istekKimligi, fingerprint: izin.parmakIzi, decision: karar },
     });
+  };
+
+  const oturumuDurdur = async () => {
+    if (secili) {
+      await cekirdek.istek({ method: "stop_session", params: { session_id: secili } });
+    }
   };
 
   const klasorSec = async () => {
@@ -216,6 +229,17 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     })),
   }));
   const projeAdi = oturum ? klasorAdi(oturum.cwd) : proje ? klasorAdi(proje) : m.projeSecilmedi;
+  const turSuruyor = yazilabilir && durum?.turSuruyor === true;
+  const gonderimMetni: Record<Delivery, { yerTutucu: string; eylem: string }> = {
+    queue: { yerTutucu: m.yerTutucuKuyruk, eylem: m.eylemKuyruk },
+    interject: { yerTutucu: m.yerTutucuAraya, eylem: m.eylemAraya },
+    interrupt: { yerTutucu: m.yerTutucuKes, eylem: m.eylemKes },
+  };
+  const ipucu = !yazilabilir
+    ? m.ipucuSaltOkunur(projeAdi)
+    : turSuruyor
+      ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[gonderim].eylem)
+      : m.ipucu(projeAdi);
 
   return (
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
@@ -254,15 +278,21 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               metin={metin}
               onMetin={setMetin}
               onGonder={yazilabilir && (secili || proje) ? () => void gonder() : undefined}
-              ipucu={yazilabilir ? m.ipucu(projeAdi) : m.ipucuSaltOkunur(projeAdi)}
+              ipucu={ipucu}
               baglam={durum?.baglam ?? null}
               model={durum?.model ?? AJAN_ADLARI[AJAN].ad}
-              cip={null}
+              cip={turSuruyor ? <GonderimSecici secili={gonderim} onSec={setGonderim} /> : null}
+              yerTutucu={turSuruyor ? gonderimMetni[gonderim].yerTutucu : undefined}
+              ust={durum && durum.kuyruk.length > 0 ? <Kuyruk mesajlar={durum.kuyruk} /> : null}
             />
           }
         >
           {durum ? (
-            <Akis ogeler={durum.ogeler} izinYanitla={yazilabilir ? izinYanitla : undefined} />
+            <Akis
+              ogeler={durum.ogeler}
+              izinYanitla={yazilabilir ? izinYanitla : undefined}
+              oturumuDurdur={yazilabilir ? () => void oturumuDurdur() : undefined}
+            />
           ) : baslatmaHatasi ? (
             <BaslatmaHatasi hata={baslatmaHatasi} onYeniden={() => void oturumBaslat(metin)} />
           ) : (

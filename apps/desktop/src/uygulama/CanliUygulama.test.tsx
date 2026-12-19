@@ -494,7 +494,7 @@ describe("CanliUygulama", () => {
       }),
     );
 
-    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("group", { name: /istiyor/ })).toBeNull();
     expect(screen.getByText("Bir kural Bash çağrısını reddetti")).toBeTruthy();
   });
 
@@ -515,5 +515,122 @@ describe("CanliUygulama", () => {
     );
 
     expect(screen.getByText("5%")).toBeTruthy();
+  });
+});
+
+/** Starts a session in the project and puts a running turn on it. */
+async function turSuruyor(): Promise<void> {
+  ac();
+  await projeSec();
+  await yazVeGonder("başla");
+  await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+  cekirdek.yayinla(olay("s-yeni", { type: "user_message", text: "başla" }));
+}
+
+describe("CanliUygulama: a message written while a turn runs", () => {
+  it("offers the three deliveries while the turn runs, queueing by default", async () => {
+    await turSuruyor();
+
+    const secici = screen.getByRole("group", { name: "Gönderim biçimi" });
+    expect(
+      within(secici)
+        .getAllByRole("button")
+        .map((dugme) => [dugme.textContent, dugme.getAttribute("aria-pressed")]),
+    ).toEqual([
+      ["Kuyruğa al", "true"],
+      ["Araya sok", "false"],
+      ["Kes ve yeniden başlat", "false"],
+    ]);
+    expect(screen.getByText("odyssey · tur sürüyor · Ctrl Enter kuyruğa alır")).toBeTruthy();
+    expect(yazmaKutusu().getAttribute("placeholder")).toBe("Yazdığın mesaj kuyruğa girer");
+  });
+
+  it.each([
+    ["Araya sok", "interject"],
+    ["Kes ve yeniden başlat", "interrupt"],
+  ])("sends with %s as %s, then goes back to queueing", async (secenek, teslim) => {
+    await turSuruyor();
+
+    await userEvent.click(screen.getByRole("button", { name: secenek }));
+    await yazVeGonder("şimdi bunu yap");
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("send_message")).toEqual([
+        {
+          method: "send_message",
+          params: { session_id: "s-yeni", text: "şimdi bunu yap", delivery: teslim },
+        },
+      ]),
+    );
+    expect(screen.getByRole("button", { name: "Kuyruğa al" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("does not offer deliveries when no turn runs", async () => {
+    ac();
+    await projeSec();
+
+    expect(screen.queryByRole("group", { name: "Gönderim biçimi" })).toBeNull();
+  });
+
+  it("shows the queued messages above the composer until they leave the queue", async () => {
+    await turSuruyor();
+
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "message_queued", message_id: "m-1", text: "testleri de çalıştır" }),
+    );
+    expect(screen.getByText("Sırada 1 mesaj")).toBeTruthy();
+    expect(screen.getByText("testleri de çalıştır")).toBeTruthy();
+    expect(screen.getByText("Tur bitince sırayla gider")).toBeTruthy();
+
+    cekirdek.yayinla(olay("s-yeni", { type: "message_dequeued", message_id: "m-1" }));
+    expect(screen.queryByText("Sırada 1 mesaj")).toBeNull();
+  });
+});
+
+describe("CanliUygulama: repeated calls", () => {
+  it("warns about a repeated command and stops the session when asked", async () => {
+    await turSuruyor();
+    cekirdek.yayinla(
+      olay("s-yeni", {
+        type: "tool_started",
+        tool_use_id: "t-1",
+        tool: "Bash",
+        input: { command: "pytest -q" },
+      }),
+      olay("s-yeni", { type: "repeated_tool_call", tool: "Bash", count: 5, stop_suggested: true }),
+    );
+
+    expect(screen.getByText("Claude aynı komutu 5 kez çalıştırdı")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Durdur" }));
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("stop_session")).toEqual([
+        { method: "stop_session", params: { session_id: "s-yeni" } },
+      ]),
+    );
+  });
+
+  it("only warns while the core does not yet suggest stopping", async () => {
+    await turSuruyor();
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "repeated_tool_call", tool: "Bash", count: 3, stop_suggested: false }),
+    );
+
+    expect(screen.getByText("Claude aynı komutu 3 kez çalıştırdı")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
+  });
+
+  it("hides the stop suggestion when the user lets the agent continue", async () => {
+    await turSuruyor();
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "repeated_tool_call", tool: "Bash", count: 5, stop_suggested: true }),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Devam etsin" }));
+
+    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
+    expect(cekirdek.gonderilen("stop_session")).toEqual([]);
   });
 });

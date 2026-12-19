@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
@@ -10,10 +11,12 @@ interface UstSeritProps {
   dal: string | null;
   /** The agents in the session; a new session shows none and no control room. */
   ajanlar: AvatarTuru[];
+  /** Shown before the agents, such as the sleep indicator of the sample data. */
+  ek?: ReactNode;
 }
 
 /** The chat header. Its menu and the control room are drawn but not wired yet. */
-export function UstSerit({ baslik, dal, ajanlar }: UstSeritProps) {
+export function UstSerit({ baslik, dal, ajanlar, ek }: UstSeritProps) {
   const m = useSohbetMetinleri();
   return (
     <header className="top">
@@ -27,6 +30,7 @@ export function UstSerit({ baslik, dal, ajanlar }: UstSeritProps) {
         </span>
       )}
       <span className="sp" />
+      {ek}
       {ajanlar.length > 0 && (
         <>
           <span className="stack big">
