@@ -21,8 +21,10 @@ pub const BROKER_SERVER: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
 const OUTPUT_BUFFER: usize = 256;
 /// Longer than the broker waits for an answer, so the broker's refusal
-/// always arrives before the CLI gives up on the hook.
-pub const HOOK_TIMEOUT: Duration = Duration::from_secs(7 * 60);
+/// always arrives before the CLI gives up on the hook. The time runs on
+/// while the CLI is suspended, so it also bounds how long that may last.
+/// The broker keeps its own, much shorter limit on an unanswered call.
+pub const HOOK_TIMEOUT: Duration = Duration::from_secs(24 * 60 * 60);
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {

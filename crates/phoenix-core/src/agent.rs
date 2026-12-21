@@ -222,10 +222,11 @@ impl AgentSession for ClaudeSession {
         ClaudeSession::resume(self).map_err(|error| error.to_string())
     }
 
-    /// The hook's time runs on while the CLI is suspended. What it does with
-    /// a call whose hook ran out of time is not known to be a refusal, so
-    /// Phoenix's answer, at the latest after its own timeout, must be in
-    /// time however late in the hook the suspension came.
+    /// The hook's time runs on while the CLI is suspended, and a call whose
+    /// hook ran out of time runs unasked if the user's own settings allow
+    /// it (seen with 2.1.332). So Phoenix's answer, at the latest after its
+    /// own timeout, must be in time however late in the hook the suspension
+    /// came.
     fn suspension_limit(&self) -> Option<Duration> {
         Some(CLAUDE_SUSPENSION_LIMIT)
     }
@@ -495,7 +496,13 @@ mod tests {
     /// answer time has passed; the hook must still wait then.
     #[test]
     fn claudes_suspension_limit_leaves_time_for_the_latest_answer() {
-        assert!(CLAUDE_SUSPENSION_LIMIT > Duration::ZERO);
         assert!(CLAUDE_SUSPENSION_LIMIT + ANSWER_TIMEOUT <= HOOK_TIMEOUT);
+    }
+
+    /// An agent paused in the evening goes on in the morning.
+    #[test]
+    fn claude_may_stay_suspended_overnight() {
+        const NIGHT: Duration = Duration::from_secs(16 * 60 * 60);
+        assert!(CLAUDE_SUSPENSION_LIMIT > NIGHT);
     }
 }
