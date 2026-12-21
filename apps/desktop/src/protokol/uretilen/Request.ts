@@ -10,7 +10,7 @@ export type Request = { "method": "hello", "params": { protocol_version: number,
 /**
  * Claude when the request names none.
  */
-agent: AgentKind, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_permission", "params": { 
+agent: AgentKind, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

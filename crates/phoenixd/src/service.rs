@@ -114,6 +114,18 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(core_error)?;
                 Ok(ResponseBody::Accepted)
             }
+            Request::HandOff {
+                from_session_id,
+                to_session_id,
+                note,
+            } => {
+                let handoff_id = self
+                    .core
+                    .hand_off(&from_session_id, &to_session_id, note)
+                    .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::HandedOff { handoff_id })
+            }
             Request::StopSession { session_id } => {
                 self.core
                     .stop_session(&session_id)
@@ -290,6 +302,10 @@ fn core_error(failure: CoreError) -> RpcError {
         CoreError::InvalidLimit => error(
             ErrorCode::InvalidRequest,
             "at least one agent must be allowed to work",
+        ),
+        CoreError::InvalidHandoff => error(
+            ErrorCode::InvalidRequest,
+            "work can be handed only to another session, with a note or a reply to carry",
         ),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }

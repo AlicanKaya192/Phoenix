@@ -3,6 +3,7 @@
 mod agent;
 mod awake;
 mod core;
+mod handoff;
 mod loop_guard;
 mod recorder;
 mod secret;

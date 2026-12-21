@@ -3,9 +3,10 @@
 
 use crate::agent::{AgentLauncher, LaunchRequest};
 use crate::awake::{AwakeCounter, KeepAwake};
+use crate::handoff;
 use crate::recorder::Recorder;
 use crate::secret;
-use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
+use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
 use crate::slots::TurnSlots;
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
@@ -56,6 +57,8 @@ pub enum CoreError {
     InvalidAgentSessionId,
     #[error("at least one agent must be allowed to work")]
     InvalidLimit,
+    #[error("work can be handed only to another session, with a note or a reply to carry")]
+    InvalidHandoff,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -188,6 +191,9 @@ pub struct Core<L: AgentLauncher> {
     listing: Mutex<()>,
     limits: Mutex<AgentLimits>,
     slots: Arc<TurnSlots>,
+    /// Held while a stopped session is continued, so two messages at once
+    /// start one agent between them.
+    resuming: tokio::sync::Mutex<()>,
 }
 
 /// What the core shares with its running sessions: the sessions and the
@@ -251,6 +257,7 @@ impl<L: AgentLauncher> Core<L> {
             listing: Mutex::new(()),
             slots: TurnSlots::new(limits.max_running_turns),
             limits: Mutex::new(limits),
+            resuming: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -347,7 +354,7 @@ impl<L: AgentLauncher> Core<L> {
         prompt: String,
     ) -> Result<String, CoreError> {
         let session_id = new_id();
-        self.launch_session(agent, &session_id, cwd, None, prompt)
+        self.launch_session(agent, &session_id, cwd, None, Message::from_user(prompt))
             .await?;
         Ok(session_id)
     }
@@ -360,7 +367,7 @@ impl<L: AgentLauncher> Core<L> {
         session_id: &str,
         cwd: PathBuf,
         resume: Option<String>,
-        prompt: String,
+        first: Message,
     ) -> Result<(), CoreError> {
         let request = LaunchRequest {
             agent,
@@ -385,7 +392,7 @@ impl<L: AgentLauncher> Core<L> {
             agent_ids: Arc::clone(&self.shared.agent_ids),
             shared: Arc::clone(&self.shared),
         };
-        let task = tokio::spawn(run_session(context, process, prompt, receiver));
+        let task = tokio::spawn(run_session(context, process, first, receiver));
         lock(&self.shared.sessions).insert(
             session_id.to_owned(),
             SessionEntry {
@@ -407,19 +414,53 @@ impl<L: AgentLauncher> Core<L> {
         text: String,
         delivery: Delivery,
     ) -> Result<(), CoreError> {
-        let command = Command::Send {
-            text: text.clone(),
-            delivery,
+        self.send(session_id, Message::from_user(text), delivery)
+            .await
+    }
+
+    async fn send(
+        &self,
+        session_id: &str,
+        message: Message,
+        delivery: Delivery,
+    ) -> Result<(), CoreError> {
+        let Err(message) = self.try_send(session_id, message, delivery).await else {
+            return Ok(());
         };
-        match self.command(session_id, command).await {
-            Err(CoreError::UnknownSession) => self.resume_session(session_id, text).await,
-            outcome => outcome,
-        }
+        let _resuming = self.resuming.lock().await;
+        // Another message may have continued the session meanwhile.
+        let Err(message) = self.try_send(session_id, message, delivery).await else {
+            return Ok(());
+        };
+        self.resume_session(session_id, message).await
+    }
+
+    /// Hands `message` to the running session; gives it back when none runs.
+    async fn try_send(
+        &self,
+        session_id: &str,
+        message: Message,
+        delivery: Delivery,
+    ) -> Result<(), Message> {
+        let Some(commands) = lock(&self.shared.sessions)
+            .get(session_id)
+            .map(|entry| entry.commands.clone())
+        else {
+            return Err(message);
+        };
+        // Sending fails only when the session has ended.
+        commands
+            .send(Command::Send { message, delivery })
+            .await
+            .map_err(|refused| match refused.0 {
+                Command::Send { message, .. } => message,
+                _ => unreachable!("only a message was sent"),
+            })
     }
 
     /// Continues a stored session: same agent, same folder, the agent's
     /// own session id.
-    async fn resume_session(&self, session_id: &str, text: String) -> Result<(), CoreError> {
+    async fn resume_session(&self, session_id: &str, message: Message) -> Result<(), CoreError> {
         let started = self
             .recorder
             .events_after(session_id, 0)?
@@ -440,9 +481,70 @@ impl<L: AgentLauncher> Core<L> {
             session_id,
             PathBuf::from(cwd),
             Some(agent_session_id),
-            text,
+            message,
         )
         .await
+    }
+
+    /// Hands the work of `from` to `to`, recorded in both before it goes.
+    pub async fn hand_off(
+        &self,
+        from_session_id: &str,
+        to_session_id: &str,
+        note: String,
+    ) -> Result<String, CoreError> {
+        if from_session_id == to_session_id {
+            return Err(CoreError::InvalidHandoff);
+        }
+        let sender = self.recorder.events_after(from_session_id, 0)?;
+        let from_agent = handoff::started_agent(&sender).ok_or(CoreError::UnknownSession)?;
+        let shared = handoff::last_reply(&sender);
+        if note.trim().is_empty() && shared.is_none() {
+            return Err(CoreError::InvalidHandoff);
+        }
+        let receiver = self.recorder.events_after(to_session_id, 0)?;
+        let to_agent = handoff::started_agent(&receiver).ok_or(CoreError::UnknownSession)?;
+        if !self.running(to_session_id) && !handoff::resumable(&receiver) {
+            return Err(CoreError::UnknownSession);
+        }
+        let handoff_id = new_id();
+        self.recorder.record(
+            from_session_id,
+            &EventKind::HandoffSent {
+                handoff_id: handoff_id.clone(),
+                to_session_id: to_session_id.to_owned(),
+                to_agent,
+            },
+        )?;
+        self.recorder.record(
+            to_session_id,
+            &EventKind::HandoffReceived {
+                handoff_id: handoff_id.clone(),
+                from_session_id: from_session_id.to_owned(),
+                from_agent,
+                note: note.clone(),
+                shared: shared.clone(),
+            },
+        )?;
+        let message = Message {
+            text: handoff::framed(from_agent, from_session_id, &note, shared.as_deref()),
+            handoff_id: Some(handoff_id.clone()),
+        };
+        if let Err(error) = self.send(to_session_id, message, Delivery::Queue).await {
+            let failed = EventKind::HandoffFailed {
+                handoff_id: handoff_id.clone(),
+            };
+            // The caller learns of the failure either way.
+            let _ = self.recorder.record(to_session_id, &failed);
+            return Err(error);
+        }
+        Ok(handoff_id)
+    }
+
+    fn running(&self, session_id: &str) -> bool {
+        lock(&self.shared.sessions)
+            .get(session_id)
+            .is_some_and(|entry| !entry.commands.is_closed())
     }
 
     pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {

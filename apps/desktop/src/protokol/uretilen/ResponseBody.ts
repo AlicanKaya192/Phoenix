@@ -7,7 +7,7 @@ import type { EventKind } from "./EventKind";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { SessionSummary } from "./SessionSummary";
 
-export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
+export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "handed_off", handoff_id: string, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */

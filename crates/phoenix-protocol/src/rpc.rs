@@ -41,6 +41,13 @@ pub enum Request {
     StopSession {
         session_id: String,
     },
+    /// The user hands one session's work to another; the receiver gets it
+    /// when its running turn ends.
+    HandOff {
+        from_session_id: String,
+        to_session_id: String,
+        note: String,
+    },
     /// Sent by the helper the agent CLI starts, never by the window.
     AskPermission {
         /// The agent's own id for the session the tool call belongs to.
@@ -139,6 +146,9 @@ pub enum ResponseBody {
         session_id: String,
     },
     Accepted,
+    HandedOff {
+        handoff_id: String,
+    },
     Sessions {
         sessions: Vec<SessionSummary>,
     },

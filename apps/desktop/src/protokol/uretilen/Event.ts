@@ -50,4 +50,12 @@ stop_suggested: boolean, } | { "type": "agent_quiet", quiet_secs: number,
 /**
  * The tool the agent was running when it went quiet, if any.
  */
-open_tool: string | null, } | { "type": "agent_suspended" } | { "type": "agent_resumed" } | { "type": "session_ended", reason: EndReason, });
+open_tool: string | null, } | { "type": "agent_suspended" } | { "type": "agent_resumed" } | { "type": "handoff_sent", handoff_id: string, to_session_id: string, to_agent: AgentKind, } | { "type": "handoff_received", handoff_id: string, from_session_id: string, from_agent: AgentKind, 
+/**
+ * What the user wrote with the handoff.
+ */
+note: string, 
+/**
+ * The sender's last reply, carried to the receiver as data.
+ */
+shared: string | null, } | { "type": "handoff_delivered", handoff_id: string, } | { "type": "handoff_failed", handoff_id: string, } | { "type": "session_ended", reason: EndReason, });

@@ -120,6 +120,32 @@ pub enum EventKind {
     /// "Pause all" suspended the agent and everything it started.
     AgentSuspended,
     AgentResumed,
+    /// The user handed this session's work to another session. Written by
+    /// the core before anything reaches the receiver.
+    HandoffSent {
+        handoff_id: String,
+        to_session_id: String,
+        to_agent: AgentKind,
+    },
+    /// Work handed over from another session. The sender is what the core
+    /// recorded for that session, never what any text claims.
+    HandoffReceived {
+        handoff_id: String,
+        from_session_id: String,
+        from_agent: AgentKind,
+        /// What the user wrote with the handoff.
+        note: String,
+        /// The sender's last reply, carried to the receiver as data.
+        shared: Option<String>,
+    },
+    /// The handed-over work reached the receiving agent.
+    HandoffDelivered {
+        handoff_id: String,
+    },
+    /// The handed-over work never reached the receiving agent.
+    HandoffFailed {
+        handoff_id: String,
+    },
     SessionEnded {
         reason: EndReason,
     },

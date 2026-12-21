@@ -24,6 +24,10 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   agent_quiet: true,
   agent_suspended: true,
   agent_resumed: true,
+  handoff_sent: true,
+  handoff_received: true,
+  handoff_delivered: true,
+  handoff_failed: true,
   session_ended: true,
 };
 

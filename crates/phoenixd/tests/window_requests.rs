@@ -343,3 +343,33 @@ async fn secret_for_an_unknown_session_runs_nothing_and_a_stale_answer_is_refuse
     ));
     assert_eq!(answered.code, ErrorCode::UnknownPermissionRequest);
 }
+
+fn handoff_request(from: &str, to: &str) -> Request {
+    Request::HandOff {
+        from_session_id: from.to_owned(),
+        to_session_id: to.to_owned(),
+        note: "devral".to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_show() {
+    let (service, _) = service("handoff");
+
+    let helper = service
+        .call(Role::Broker, handoff_request("aaaa", "bbbb"))
+        .await
+        .expect_err("the helper is refused");
+    let unknown = service
+        .call(Role::Client, handoff_request("aaaa", "bbbb"))
+        .await
+        .expect_err("unknown sessions are refused");
+    let itself = service
+        .call(Role::Client, handoff_request("aaaa", "aaaa"))
+        .await
+        .expect_err("a session cannot hand work to itself");
+
+    assert_eq!(helper.code, ErrorCode::Forbidden);
+    assert_eq!(unknown.code, ErrorCode::UnknownSession);
+    assert_eq!(itself.code, ErrorCode::InvalidRequest);
+}

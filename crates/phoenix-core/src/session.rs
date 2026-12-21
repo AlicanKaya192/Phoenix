@@ -17,13 +17,47 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
 const ID_BYTES: usize = 16;
+/// Work handed over that the session ended before delivering is recorded
+/// as failed, so neither side believes it arrived.
+fn record_undelivered_handoffs<L: AgentLauncher>(context: &SessionContext<L>, turn: Turn) {
+    let waiting = turn.waiting.into_iter().map(|queued| queued.message);
+    let pending = turn.pending.map(|pending| pending.message);
+    for handoff_id in pending
+        .into_iter()
+        .chain(waiting)
+        .filter_map(|m| m.handoff_id)
+    {
+        // The session is over; a store that cannot take this has ended it.
+        let _ = context.recorder.record(
+            &context.session_id,
+            &EventKind::HandoffFailed { handoff_id },
+        );
+    }
+}
+
 /// How long a turn may produce nothing before the user is told it may be
 /// stuck, while no card waits for them.
 const QUIET_AFTER: Duration = Duration::from_secs(300);
 
+/// What goes to the agent: the user's own words, or work another session
+/// handed over.
+pub(crate) struct Message {
+    pub text: String,
+    pub handoff_id: Option<String>,
+}
+
+impl Message {
+    pub fn from_user(text: String) -> Self {
+        Self {
+            text,
+            handoff_id: None,
+        }
+    }
+}
+
 pub(crate) enum Command {
     Send {
-        text: String,
+        message: Message,
         delivery: Delivery,
     },
     Stop,
@@ -54,7 +88,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
 
 struct Queued {
     message_id: String,
-    text: String,
+    message: Message,
 }
 
 #[derive(Default)]
@@ -78,7 +112,7 @@ struct Turn {
 }
 
 struct PendingTurn {
-    text: String,
+    message: Message,
     slot: oneshot::Receiver<TurnSlot>,
 }
 
@@ -96,11 +130,11 @@ enum Input {
 pub(crate) async fn run_session<L: AgentLauncher>(
     context: SessionContext<L>,
     mut agent: L::Session,
-    first_prompt: String,
+    first: Message,
     mut commands: mpsc::Receiver<Command>,
 ) {
     let mut turn = Turn::default();
-    let reason = match begin_turn(&context, &mut agent, &mut turn, first_prompt).await {
+    let reason = match begin_turn(&context, &mut agent, &mut turn, first).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
     };
@@ -110,6 +144,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     }
     forget_agent_ids(&context);
     context.shared.forget_cards(&context.session_id);
+    record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
     let _ = context
@@ -138,8 +173,8 @@ async fn drive<L: AgentLauncher>(
         }
         let step = match input {
             Input::Command(None | Some(Command::Stop)) => Err(EndReason::Stopped),
-            Input::Command(Some(Command::Send { text, delivery })) => {
-                accept(context, agent, turn, text, delivery).await
+            Input::Command(Some(Command::Send { message, delivery })) => {
+                accept(context, agent, turn, message, delivery).await
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
@@ -158,7 +193,7 @@ async fn drive<L: AgentLauncher>(
                     .pending
                     .take()
                     .expect("a slot comes only for a waiting turn");
-                start_turn(context, agent, turn, slot, &waited.text).await
+                start_turn(context, agent, turn, slot, &waited.message).await
             }
             // The slots live as long as the core; a closed queue means it is gone.
             Input::Slot(Err(_)) => Err(EndReason::Halted),
@@ -270,10 +305,10 @@ async fn begin_turn<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
     turn: &mut Turn,
-    text: String,
+    message: Message,
 ) -> Result<(), EndReason> {
     if let Some(slot) = context.slots.try_take() {
-        return start_turn(context, agent, turn, slot, &text).await;
+        return start_turn(context, agent, turn, slot, &message).await;
     }
     let reason = if context.slots.paused() {
         WaitReason::Paused
@@ -283,12 +318,12 @@ async fn begin_turn<L: AgentLauncher>(
     record(
         context,
         &EventKind::TurnWaiting {
-            text: text.clone(),
+            text: message.text.clone(),
             reason,
         },
     )?;
     turn.pending = Some(PendingTurn {
-        text,
+        message,
         slot: context.slots.wait(),
     });
     Ok(())
@@ -299,10 +334,10 @@ async fn start_turn<L: AgentLauncher>(
     agent: &mut L::Session,
     turn: &mut Turn,
     slot: TurnSlot,
-    text: &str,
+    message: &Message,
 ) -> Result<(), EndReason> {
     turn.slot = Some(slot);
-    deliver(context, agent, turn, text).await
+    deliver(context, agent, turn, message).await
 }
 
 /// Gives the slot back; the session is idle until its next message.
@@ -318,17 +353,20 @@ fn end_turn<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
 fn queue_message<L: AgentLauncher>(
     context: &SessionContext<L>,
     turn: &mut Turn,
-    text: String,
+    message: Message,
 ) -> Result<(), EndReason> {
     let message_id = new_id();
     record(
         context,
         &EventKind::MessageQueued {
             message_id: message_id.clone(),
-            text: text.clone(),
+            text: message.text.clone(),
         },
     )?;
-    turn.waiting.push_back(Queued { message_id, text });
+    turn.waiting.push_back(Queued {
+        message_id,
+        message,
+    });
     Ok(())
 }
 
@@ -338,20 +376,20 @@ async fn accept<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
     turn: &mut Turn,
-    text: String,
+    message: Message,
     delivery: Delivery,
 ) -> Result<(), EndReason> {
     // A turn waiting for its slot has not reached the agent, so there is
     // nothing yet to interject into or interrupt.
     if turn.pending.is_some() {
-        return queue_message(context, turn, text);
+        return queue_message(context, turn, message);
     }
     if !turn.running {
-        return begin_turn(context, agent, turn, text).await;
+        return begin_turn(context, agent, turn, message).await;
     }
     match delivery {
-        Delivery::Queue => queue_message(context, turn, text),
-        Delivery::Interject => deliver(context, agent, turn, &text).await,
+        Delivery::Queue => queue_message(context, turn, message),
+        Delivery::Interject => deliver(context, agent, turn, &message).await,
         Delivery::Interrupt => {
             agent.stop().await;
             let request = LaunchRequest {
@@ -366,7 +404,7 @@ async fn accept<L: AgentLauncher>(
                 .await
                 .map_err(|_| EndReason::AgentExited)?;
             turn.open_tools.clear();
-            deliver(context, agent, turn, &text).await
+            deliver(context, agent, turn, &message).await
         }
     }
 }
@@ -375,17 +413,20 @@ async fn deliver<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
     turn: &mut Turn,
-    text: &str,
+    message: &Message,
 ) -> Result<(), EndReason> {
-    record(
-        context,
-        &EventKind::UserMessage {
-            text: text.to_owned(),
+    let delivered = match &message.handoff_id {
+        Some(handoff_id) => EventKind::HandoffDelivered {
+            handoff_id: handoff_id.clone(),
         },
-    )?;
+        None => EventKind::UserMessage {
+            text: message.text.clone(),
+        },
+    };
+    record(context, &delivered)?;
     turn.loop_guard.reset();
     agent
-        .send_user_message(text)
+        .send_user_message(&message.text)
         .await
         .map_err(|_| EndReason::AgentExited)?;
     if !turn.running {
@@ -456,9 +497,9 @@ async fn on_event<L: AgentLauncher>(
                     || context.slots.over_limit()
                 {
                     end_turn(context, turn);
-                    begin_turn(context, agent, turn, next.text).await?;
+                    begin_turn(context, agent, turn, next.message).await?;
                 } else {
-                    deliver(context, agent, turn, &next.text).await?;
+                    deliver(context, agent, turn, &next.message).await?;
                 }
             }
             None => end_turn(context, turn),
