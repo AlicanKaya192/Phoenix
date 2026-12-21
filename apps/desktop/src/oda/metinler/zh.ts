@@ -30,7 +30,7 @@ export const zh: OdaMetinleri = {
     aradi: "搜索了",
     kullandi: "使用了",
     izinIstedi: "请求许可",
-    devretti: "交接给",
+    devretti: "交接",
   },
   hepsiniDurdur: "全部停止",
   surdur: "继续",

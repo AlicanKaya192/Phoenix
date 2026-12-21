@@ -6,7 +6,7 @@ import { IkincilDugme } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
-import { kisaSayi } from "../ortak/sayi";
+import { kisaSayiOndalikli } from "../ortak/sayi";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { useOdaMetinleri } from "./metinler";
 import type { AjanHali, Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
@@ -67,7 +67,7 @@ export function KontrolOdasi({
         <span className="word">{MARKA}</span>
         <span className="sep" />
         <h1>{m.kontrolOdasi}</h1>
-        {proje && <span className="faint">{proje}</span>}
+        {proje && <span className="faint now">{proje}</span>}
         <span className="sp" />
         <span className={durduruldu ? "live x4c-held" : "live"}>
           <i />
@@ -223,7 +223,7 @@ function BaglamHucreleri({ ajan }: { ajan: OdaAjani }) {
         <Halka yuzde={ajan.baglam.yuzde} boyut={22} renk={renk} />
         <span className="mono">{yuzde(ajan.baglam.yuzde)}</span>
       </span>
-      <span className="mono faint r">{kisaSayi(ajan.baglam.kullanilan)}</span>
+      <span className="mono faint r">{kisaSayiOndalikli(ajan.baglam.kullanilan)}</span>
     </>
   );
 }

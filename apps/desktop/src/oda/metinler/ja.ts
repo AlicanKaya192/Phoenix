@@ -30,7 +30,7 @@ export const ja: OdaMetinleri = {
     aradi: "検索",
     kullandi: "使用",
     izinIstedi: "許可を要求",
-    devretti: "引き継ぎ先",
+    devretti: "引き継ぎ済み",
   },
   hepsiniDurdur: "すべて停止",
   surdur: "再開",

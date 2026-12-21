@@ -30,7 +30,7 @@ export const ptBR: OdaMetinleri = {
     aradi: "pesquisou",
     kullandi: "usou",
     izinIstedi: "pediu permissão",
-    devretti: "repassou para",
+    devretti: "repassou",
   },
   hepsiniDurdur: "Parar tudo",
   surdur: "Retomar",

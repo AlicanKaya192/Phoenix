@@ -227,7 +227,7 @@ describe("the activity", () => {
     const liste = etkinlikler([oturum("s-1")], new Map([["s-1", olaylar]]));
 
     expect(liste.map(({ eylem, hedef }) => [eylem, hedef])).toEqual([
-      ["devretti", "Codex"],
+      ["devretti", "→ Codex"],
       ["izinIstedi", "pytest -q"],
       ["okudu", "a.py"],
     ]);

@@ -30,7 +30,7 @@ export const ko: OdaMetinleri = {
     aradi: "검색함",
     kullandi: "사용함",
     izinIstedi: "허가 요청",
-    devretti: "인계 대상",
+    devretti: "인계함",
   },
   hepsiniDurdur: "모두 중지",
   surdur: "계속",

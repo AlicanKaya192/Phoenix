@@ -100,7 +100,7 @@ export const ETKINLIKLER: Etkinlik[] = [
     ad: null,
     simge: "arrow",
     eylem: "devretti",
-    hedef: "Codex",
+    hedef: "→ Codex",
   },
   {
     kimlik: "e-4",

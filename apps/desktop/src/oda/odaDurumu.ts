@@ -278,7 +278,7 @@ function oturumEtkinlikleri(kayit: readonly Event[]): IsimsizEtkinlik[] {
     } else if (olay.type === "permission_requested" && olay.fingerprint !== "") {
       ekle(olay, "shield", "izinIstedi", aracHedefi(olay.tool, olay.input));
     } else if (olay.type === "handoff_sent") {
-      ekle(olay, "arrow", "devretti", AJAN_ADLARI[olay.to_agent].ad);
+      ekle(olay, "arrow", "devretti", `→ ${AJAN_ADLARI[olay.to_agent].ad}`);
     }
   }
   return liste;

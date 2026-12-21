@@ -137,6 +137,8 @@ describe("TasarimKipi", () => {
       "5 dk'dır olay yok · takılmış olabilir",
       "41%",
       "14:52:07",
+      "82.4k",
+      "→ Codex",
     );
     unmount();
 

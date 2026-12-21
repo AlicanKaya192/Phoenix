@@ -30,7 +30,7 @@ export const id: OdaMetinleri = {
     aradi: "mencari",
     kullandi: "memakai",
     izinIstedi: "meminta izin",
-    devretti: "menyerahkan ke",
+    devretti: "menyerahkan",
   },
   hepsiniDurdur: "Hentikan semua",
   surdur: "Lanjutkan",

@@ -30,7 +30,7 @@ export const fr: OdaMetinleri = {
     aradi: "a cherché",
     kullandi: "a utilisé",
     izinIstedi: "a demandé une autorisation",
-    devretti: "a transmis à",
+    devretti: "a transmis",
   },
   hepsiniDurdur: "Tout arrêter",
   surdur: "Reprendre",

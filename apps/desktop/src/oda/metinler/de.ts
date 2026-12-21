@@ -30,7 +30,7 @@ export const de: OdaMetinleri = {
     aradi: "suchte",
     kullandi: "nutzte",
     izinIstedi: "bat um Freigabe",
-    devretti: "übergab an",
+    devretti: "übergab",
   },
   hepsiniDurdur: "Alle anhalten",
   surdur: "Fortsetzen",

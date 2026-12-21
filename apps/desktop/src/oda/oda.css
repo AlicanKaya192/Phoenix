@@ -44,6 +44,10 @@
   font-weight: 600;
 }
 
+.oda .rtop > * {
+  white-space: nowrap;
+}
+
 .oda .sep {
   width: 1px;
   height: 20px;
@@ -113,6 +117,8 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 .oda .agents {
@@ -137,7 +143,7 @@
 
 .oda .arow {
   display: grid;
-  grid-template-columns: 200px 150px 150px minmax(0, 1fr) 96px 56px;
+  grid-template-columns: 200px 150px 160px minmax(0, 1fr) 116px 56px;
   align-items: center;
   gap: 12px;
   height: 56px;

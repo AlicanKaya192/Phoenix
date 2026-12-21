@@ -30,7 +30,7 @@ export const ru: OdaMetinleri = {
     aradi: "искал",
     kullandi: "использовал",
     izinIstedi: "запросил разрешение",
-    devretti: "передал работу:",
+    devretti: "передал работу",
   },
   hepsiniDurdur: "Остановить всё",
   surdur: "Продолжить",
