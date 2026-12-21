@@ -106,3 +106,38 @@ pub struct AgentDefinition {
     pub name: String,
     pub permissions: AgentPermissions,
 }
+
+/// Advice the agent reads with its instructions. Unlike a permission it is
+/// not enforced: a model may fail to follow it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Guideline {
+    pub id: String,
+    /// One line.
+    pub text: String,
+    /// For the user's own overview, such as "git"; the agent does not see it.
+    pub label: String,
+    pub scope: GuidelineScope,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum GuidelineScope {
+    /// Every project; only the named agents when any is named.
+    General { definition_ids: Vec<String> },
+    /// Every agent that works in this folder.
+    Project { folder: String },
+    /// One agent of the user's, in every project.
+    Agent { definition_id: String },
+}
+
+/// A line of a file that could become a guideline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GuidelineCandidate {
+    pub text: String,
+    /// The text with every invisible character written out as its code;
+    /// `None` when it has none.
+    pub revealed: Option<String>,
+}

@@ -240,10 +240,15 @@ impl Policy {
         } else {
             self.project_root.join(path)
         };
-        match (normalised(&absolute), normalised(&self.project_root)) {
-            (Some(target), Some(root)) => target.starts_with(root),
-            _ => false,
-        }
+        is_inside(&absolute, &self.project_root)
+    }
+}
+
+/// Whether `path` is `folder` or below it, compared by name only.
+pub fn is_inside(path: &Path, folder: &Path) -> bool {
+    match (normalised(path), normalised(folder)) {
+        (Some(path), Some(folder)) => path.starts_with(folder),
+        _ => false,
     }
 }
 

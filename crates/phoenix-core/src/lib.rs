@@ -3,6 +3,7 @@
 mod agent;
 mod awake;
 mod core;
+mod guidelines;
 mod handoff;
 mod loop_guard;
 mod recorder;
@@ -15,6 +16,8 @@ pub use agent::{
     EitherSession, LaunchRequest, Launchers, ModelsError,
 };
 pub use awake::KeepAwake;
-pub use core::{BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun};
+pub use core::{
+    BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
+};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use recorder::Recorder;

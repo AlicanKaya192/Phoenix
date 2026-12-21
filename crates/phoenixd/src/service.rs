@@ -3,12 +3,12 @@
 use crate::gate::Role;
 use crate::server::Service;
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
-use phoenix_core::{AgentLauncher, Core, CoreError, NewSession};
+use phoenix_core::{AgentLauncher, Core, CoreError, NewSession, guideline_candidates};
 use phoenix_protocol::{
     AgentKind, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request, ResponseBody, RpcError,
 };
 use phoenix_store::{mask_json, mask_secrets};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
@@ -184,6 +184,34 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::GetGuidelines => Ok(ResponseBody::Guidelines {
+                guidelines: self.core.guidelines().map_err(core_error)?,
+            }),
+            Request::SetGuidelines { guidelines } => self
+                .core
+                .save_guidelines(&guidelines)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::ReadGuidelineFile { path } => Ok(ResponseBody::GuidelineFile {
+                candidates: guideline_candidates(Path::new(&path)).map_err(core_error)?,
+            }),
+            Request::ImportGuidelines {
+                path,
+                project,
+                texts,
+            } => Ok(ResponseBody::Guidelines {
+                guidelines: self
+                    .core
+                    .import_guidelines(Path::new(&path), &project, &texts)
+                    .map_err(core_error)?,
+            }),
+            Request::PreviewInstructions { definition_id, cwd } => {
+                let text = self
+                    .core
+                    .instructions(definition_id.as_deref(), Path::new(&cwd))
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Instructions { text })
+            }
             Request::GetPermissionSettings => Ok(ResponseBody::PermissionSettings {
                 settings: self.core.permission_config(),
             }),
@@ -336,6 +364,9 @@ fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::InvalidRequest,
             "every agent needs an id of its own and a name",
         ),
+        CoreError::InvalidGuideline | CoreError::UnreadableFile | CoreError::FileChanged => {
+            error(ErrorCode::InvalidRequest, &failure.to_string())
+        }
         CoreError::PermissionNotEnforceable => error(
             ErrorCode::PermissionNotEnforceable,
             "this agent CLI cannot be held to the definition's permissions",

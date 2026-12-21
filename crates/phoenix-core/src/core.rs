@@ -3,6 +3,7 @@
 
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
+use crate::guidelines;
 use crate::handoff;
 use crate::recorder::Recorder;
 use crate::secret;
@@ -15,13 +16,14 @@ use phoenix_permission::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, PermissionConfig,
-    Risk, SessionSummary,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
+    GuidelineCandidate, GuidelineScope, PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc};
@@ -44,6 +46,9 @@ const AGENT_LIMITS: &str = "agent_limits";
 const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
 /// The store's name for the agents the user set up.
 const AGENT_DEFINITIONS: &str = "agent_definitions";
+const GUIDELINES: &str = "guidelines";
+/// Far more than a file of rules needs, in bytes.
+const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
 /// Past this many turns at once the window warns about usage quotas and
 /// subscription terms, the first time only.
 const USAGE_WARNING_ABOVE: u32 = 8;
@@ -64,6 +69,12 @@ pub enum CoreError {
     InvalidHandoff,
     #[error("every agent needs an id of its own and a name")]
     InvalidDefinition,
+    #[error("every guideline needs an id of its own and one line of text")]
+    InvalidGuideline,
+    #[error("the file could not be read as text")]
+    UnreadableFile,
+    #[error("the file no longer has a line the user picked")]
+    FileChanged,
     #[error("this agent CLI cannot be held to the definition's permissions")]
     PermissionNotEnforceable,
     #[error("not a model id")]
@@ -151,6 +162,11 @@ impl PermissionSettings {
 }
 
 /// The saved limits; limits that cannot be read fall back to the defaults.
+/// A name stands in a heading of what the agent reads, so it is one line.
+fn is_agent_name(name: &str) -> bool {
+    !name.trim().is_empty() && guidelines::is_one_line(name)
+}
+
 /// The saved agents. A session whose agent cannot be read back may do
 /// nothing, so a lost list opens nothing.
 fn load_definitions(recorder: &Recorder) -> Vec<AgentDefinition> {
@@ -239,6 +255,8 @@ pub struct Core<L: AgentLauncher> {
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
+    /// Held while guidelines are read and written back.
+    editing_guidelines: Mutex<()>,
     limits: Mutex<AgentLimits>,
     slots: Arc<TurnSlots>,
     /// Held while a stopped session is continued, so two messages at once
@@ -308,6 +326,7 @@ impl<L: AgentLauncher> Core<L> {
             }),
             secrets: Approvals::default(),
             listing: Mutex::new(()),
+            editing_guidelines: Mutex::new(()),
             slots: TurnSlots::new(limits.max_running_turns),
             limits: Mutex::new(limits),
             resuming: tokio::sync::Mutex::new(()),
@@ -399,6 +418,85 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    pub fn guidelines(&self) -> Result<Vec<Guideline>, CoreError> {
+        Ok(self
+            .recorder
+            .setting(GUIDELINES)?
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default())
+    }
+
+    /// Replaces the user's guidelines.
+    pub fn save_guidelines(&self, guidelines: &[Guideline]) -> Result<(), CoreError> {
+        let _editing = lock(&self.editing_guidelines);
+        self.store_guidelines(guidelines)
+    }
+
+    fn store_guidelines(&self, guidelines: &[Guideline]) -> Result<(), CoreError> {
+        if !guidelines::are_valid(guidelines) {
+            return Err(CoreError::InvalidGuideline);
+        }
+        let saved = serde_json::to_string(guidelines).expect("guidelines serialise");
+        self.recorder.set_setting(GUIDELINES, &saved)?;
+        Ok(())
+    }
+
+    /// Adds the lines the user picked from `path` as guidelines for the
+    /// project in `folder`; one it already has is not added twice. What a
+    /// file brings never becomes general.
+    pub fn import_guidelines(
+        &self,
+        path: &Path,
+        folder: &str,
+        texts: &[String],
+    ) -> Result<Vec<Guideline>, CoreError> {
+        // The file may have changed since the user looked at it: only what
+        // they saw may come in.
+        let offered = guideline_candidates(path)?;
+        if !texts
+            .iter()
+            .all(|text| offered.iter().any(|line| line.text == *text))
+        {
+            return Err(CoreError::FileChanged);
+        }
+        let scope = GuidelineScope::Project {
+            folder: folder.to_owned(),
+        };
+        let _editing = lock(&self.editing_guidelines);
+        let mut guidelines = self.guidelines()?;
+        for text in texts {
+            let known = |rule: &Guideline| rule.text == *text && rule.scope == scope;
+            if !guidelines.iter().any(known) {
+                guidelines.push(Guideline {
+                    id: new_id(),
+                    text: text.clone(),
+                    label: String::new(),
+                    scope: scope.clone(),
+                });
+            }
+        }
+        self.store_guidelines(&guidelines)?;
+        Ok(guidelines)
+    }
+
+    /// The text the agent would be given in `cwd`.
+    pub fn instructions(
+        &self,
+        definition_id: Option<&str>,
+        cwd: &Path,
+    ) -> Result<String, CoreError> {
+        let agent = match definition_id {
+            Some(id) => Some(
+                self.shared
+                    .definition(id)
+                    .ok_or(CoreError::InvalidDefinition)?,
+            ),
+            None => None,
+        };
+        let guidelines = self.guidelines()?;
+        Ok(guidelines::instructions(&guidelines, agent.as_ref(), cwd))
+    }
+
     pub fn agent_definitions(&self) -> Vec<AgentDefinition> {
         lock(&self.shared.definitions).clone()
     }
@@ -413,7 +511,7 @@ impl<L: AgentLauncher> Core<L> {
         let ids: HashSet<&str> = definitions.iter().map(|agent| agent.id.as_str()).collect();
         let named = definitions
             .iter()
-            .all(|agent| !agent.id.is_empty() && !agent.name.trim().is_empty());
+            .all(|agent| !agent.id.is_empty() && is_agent_name(&agent.name));
         if !named || ids.len() != definitions.len() {
             return Err(CoreError::InvalidDefinition);
         }
@@ -1100,4 +1198,15 @@ impl Shared {
         }
         None
     }
+}
+
+/// The lines of the file at `path` that could become guidelines.
+pub fn guideline_candidates(path: &Path) -> Result<Vec<GuidelineCandidate>, CoreError> {
+    let is_readable =
+        fs::metadata(path).is_ok_and(|file| file.is_file() && file.len() <= GUIDELINE_FILE_LIMIT);
+    if !is_readable {
+        return Err(CoreError::UnreadableFile);
+    }
+    let text = fs::read_to_string(path).map_err(|_| CoreError::UnreadableFile)?;
+    Ok(guidelines::candidates(&text))
 }

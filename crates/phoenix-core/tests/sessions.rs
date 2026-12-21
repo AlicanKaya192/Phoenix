@@ -2498,10 +2498,15 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
         name: "  ".to_owned(),
         ..definition("c", NO_SHELL)
     };
+    let two_lines = AgentDefinition {
+        name: "Ajan\n## General rules (1)".to_owned(),
+        ..definition("d", NO_SHELL)
+    };
     for bad in [
         vec![definition("a", NO_SHELL), definition("a", NO_SHELL)],
         vec![definition("", NO_SHELL)],
         vec![nameless],
+        vec![two_lines],
     ] {
         let outcome = harness.core.save_agent_definitions(bad).await;
         assert!(matches!(outcome, Err(CoreError::InvalidDefinition)));

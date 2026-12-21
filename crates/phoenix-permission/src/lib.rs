@@ -13,5 +13,6 @@ pub use command::{is_destructive, is_on_safe_list};
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
     CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, Verdict, can_enforce,
+    is_inside,
 };
 pub use rule::{CommandRule, RuleError};

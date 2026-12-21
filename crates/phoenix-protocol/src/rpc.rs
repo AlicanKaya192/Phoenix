@@ -1,5 +1,7 @@
 use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
-use crate::settings::{AgentDefinition, AgentLimits, PermissionConfig};
+use crate::settings::{
+    AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -96,6 +98,27 @@ pub enum Request {
     SetAgentDefinitions {
         definitions: Vec<AgentDefinition>,
     },
+    GetGuidelines,
+    /// Replaces the user's guidelines; refused whole if one is not valid.
+    SetGuidelines {
+        guidelines: Vec<Guideline>,
+    },
+    /// The lines of a file that could become guidelines; stores nothing.
+    ReadGuidelineFile {
+        path: String,
+    },
+    /// Adds the lines the user picked from the file, for one project only.
+    /// Refused whole if one is no longer in the file.
+    ImportGuidelines {
+        path: String,
+        project: String,
+        texts: Vec<String>,
+    },
+    /// The text an agent would be given in this folder.
+    PreviewInstructions {
+        definition_id: Option<String>,
+        cwd: String,
+    },
     GetPermissionSettings,
     /// Replaces the permission settings; refused whole if a rule is not
     /// valid.
@@ -190,6 +213,15 @@ pub enum ResponseBody {
     },
     AgentDefinitions {
         definitions: Vec<AgentDefinition>,
+    },
+    Guidelines {
+        guidelines: Vec<Guideline>,
+    },
+    GuidelineFile {
+        candidates: Vec<GuidelineCandidate>,
+    },
+    Instructions {
+        text: String,
     },
     PermissionSettings {
         settings: PermissionConfig,

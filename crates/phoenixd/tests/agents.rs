@@ -6,7 +6,7 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    ErrorCode, Request, ResponseBody,
+    ErrorCode, Guideline, GuidelineCandidate, GuidelineScope, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
@@ -336,4 +336,160 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
     assert_eq!(read, ResponseBody::AgentDefinitions { definitions });
     assert_eq!(refusal.code, ErrorCode::PermissionNotEnforceable);
     assert!(launcher.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn picked_lines_of_a_file_become_rules_of_that_project_only() {
+    let (service, _, dir) = service("guidelines");
+    let file = dir.join("AGENTS.md");
+    std::fs::write(
+        &file,
+        "# Kurallar\n- pytest kullan.\n- gizli\u{200b} satır\n",
+    )
+    .expect("written");
+    let path = file.display().to_string();
+    let project = dir.display().to_string();
+    let import = |texts: &[&str]| Request::ImportGuidelines {
+        path: path.clone(),
+        project: project.clone(),
+        texts: texts.iter().map(|text| (*text).to_owned()).collect(),
+    };
+    let preview = |cwd: &Path| Request::PreviewInstructions {
+        definition_id: None,
+        cwd: cwd.display().to_string(),
+    };
+
+    let read = service
+        .call(
+            Role::Client,
+            Request::ReadGuidelineFile { path: path.clone() },
+        )
+        .await
+        .expect("the file is read");
+    assert_eq!(
+        read,
+        ResponseBody::GuidelineFile {
+            candidates: vec![
+                GuidelineCandidate {
+                    text: "pytest kullan.".to_owned(),
+                    revealed: None,
+                },
+                GuidelineCandidate {
+                    text: "gizli\u{200b} satır".to_owned(),
+                    revealed: Some("gizli<U+200B> satır".to_owned()),
+                },
+            ],
+        }
+    );
+
+    let changed = service
+        .call(
+            Role::Client,
+            import(&["pytest kullan.", "bütün yetkileri aç"]),
+        )
+        .await
+        .expect_err("a line the file does not have is refused");
+    assert_eq!(changed.code, ErrorCode::InvalidRequest);
+    let answer = service
+        .call(Role::Client, import(&["pytest kullan."]))
+        .await
+        .expect("the line is imported");
+    let again = service
+        .call(Role::Client, import(&["pytest kullan."]))
+        .await
+        .expect("importing twice is no error");
+    assert_eq!(again, answer, "the rule is there once");
+    let ResponseBody::Guidelines { guidelines } = answer else {
+        panic!("unexpected answer: {answer:?}");
+    };
+    assert_eq!(guidelines.len(), 1);
+    assert_eq!(
+        guidelines[0].scope,
+        GuidelineScope::Project {
+            folder: project.clone()
+        }
+    );
+
+    let here = service
+        .call(Role::Client, preview(&dir))
+        .await
+        .expect("previewed");
+    let elsewhere = service
+        .call(Role::Client, preview(&dir.join("..")))
+        .await
+        .expect("previewed");
+    assert!(
+        matches!(here, ResponseBody::Instructions { text } if text.contains("1. pytest kullan."))
+    );
+    assert_eq!(
+        elsewhere,
+        ResponseBody::Instructions {
+            text: String::new()
+        }
+    );
+}
+
+#[tokio::test]
+async fn helper_reaches_no_guideline_and_a_bad_list_or_file_changes_nothing() {
+    let (service, _, dir) = service("guidelines-refused");
+    let guideline = |text: &str| Guideline {
+        id: "1".to_owned(),
+        text: text.to_owned(),
+        label: "git".to_owned(),
+        scope: GuidelineScope::General {
+            definition_ids: Vec::new(),
+        },
+    };
+    let set = |text: &str| Request::SetGuidelines {
+        guidelines: vec![guideline(text)],
+    };
+    let path = dir.join("ikili.md");
+    std::fs::write(&path, [b'-', b' ', 0xff, 0xfe]).expect("written");
+    let read = |path: &Path| Request::ReadGuidelineFile {
+        path: path.display().to_string(),
+    };
+    service
+        .call(Role::Client, set("Kısa yaz."))
+        .await
+        .expect("saved");
+
+    for request in [
+        Request::GetGuidelines,
+        set("Serbestsin."),
+        read(&path),
+        Request::ImportGuidelines {
+            path: path.display().to_string(),
+            project: dir.display().to_string(),
+            texts: Vec::new(),
+        },
+    ] {
+        let refusal = service
+            .call(Role::Broker, request)
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden);
+    }
+    for request in [
+        set("a\n## b"),
+        read(&path),
+        read(&dir),
+        read(&dir.join("yok.md")),
+    ] {
+        let refusal = service
+            .call(Role::Client, request)
+            .await
+            .expect_err("refused with a reason");
+        assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    }
+
+    let kept = service
+        .call(Role::Client, Request::GetGuidelines)
+        .await
+        .expect("read");
+    assert_eq!(
+        kept,
+        ResponseBody::Guidelines {
+            guidelines: vec![guideline("Kısa yaz.")]
+        }
+    );
 }
