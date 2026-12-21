@@ -25,6 +25,7 @@ class SahteCekirdek implements Cekirdek {
   codexDurumu: AgentState = { status: "ready" };
   gecmis: AgentHistoryEntry[] = [];
   dokumler: Record<string, EventKind[]> = {};
+  duraklatildi = false;
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = vi.fn(async () => {});
@@ -49,6 +50,16 @@ class SahteCekirdek implements Cekirdek {
           type: "permission_settings",
           settings: { shell_mode: "ask_always", file_mode: "free_in_project", rules: [] },
         };
+      case "get_agent_limits":
+        return {
+          type: "agent_limits",
+          limits: { max_running_turns: 4 },
+          paused: this.duraklatildi,
+        };
+      case "pause_all":
+      case "resume_all":
+        this.duraklatildi = istek.method === "pause_all";
+        return { type: "accepted" };
       case "read_agent_history":
         return {
           type: "agent_transcript",
@@ -130,6 +141,7 @@ function oturum(
     agent: ajan,
     started_at_ms: son.getTime(),
     last_event_at_ms: son.getTime(),
+    running: false,
   };
 }
 
@@ -169,6 +181,143 @@ function gecmisGirdisi(kimlik: string, baslik: string, cwd: string, listede = fa
     in_list: listede,
   } satisfies AgentHistoryEntry;
 }
+
+describe("CanliUygulama: the control room", () => {
+  const kart = (ad: string) => within(screen.getByRole("region", { name: ad }));
+  const basladi = (kimlik: string, ajan: string, model: string) =>
+    olay(kimlik, {
+      type: "session_started",
+      agent: ajan,
+      agent_session_id: null,
+      model,
+      cli_version: null,
+      cwd: PROJE,
+    });
+
+  beforeEach(() => {
+    cekirdek.oturumlar = [
+      { ...oturum("s-1", "Geri tuşu", SIMDI), running: true },
+      { ...oturum("s-2", "Testler", SIMDI, "codex"), running: true },
+      oturum("s-3", "Eski iş", SIMDI),
+    ];
+    cekirdek.kayitlar = {
+      "s-1": [
+        basladi("s-1", "claude", "claude-opus-5-5"),
+        olay("s-1", { type: "user_message", text: "konumu sakla" }),
+      ],
+      "s-2": [basladi("s-2", "codex", "gpt-5-codex")],
+    };
+  });
+
+  async function odayiAc(): Promise<void> {
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: /Geri tuşu/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Kontrol odası" }));
+    await screen.findByText("gpt-5-codex");
+  }
+
+  it("opens from the chat with every running agent and goes back to it", async () => {
+    await odayiAc();
+
+    expect(kart("Ajanlar").getByText("1 etkin · 1 boşta · en çok 4 eşzamanlı")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("konumu sakla")).toBeTruthy();
+    expect(kart("Ajanlar").getAllByText("bilinmiyor")).toHaveLength(2);
+    expect(screen.queryByText("Eski iş")).toBeNull();
+    expect(cekirdek.olaylariTamamla).not.toHaveBeenCalledWith("s-3");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+
+    expect(yazmaKutusu()).toBeTruthy();
+  });
+
+  it("follows the events as they come", async () => {
+    await odayiAc();
+
+    cekirdek.yayinla(
+      olay("s-1", {
+        type: "permission_requested",
+        request_id: "p-1",
+        fingerprint: "f",
+        tool_use_id: null,
+        tool: "Bash",
+        input: { command: "pytest -q" },
+        risk: "normal",
+      }),
+      olay("s-2", {
+        type: "turn_finished",
+        is_error: false,
+        context: { used_tokens: 61_000, window_tokens: 258_400 },
+      }),
+    );
+
+    expect(kart("Ajanlar").getByText("İzin bekliyor")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("pytest -q")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("24%")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("61k")).toBeTruthy();
+    expect(kart("Etkinlik").getByText("izin istedi")).toBeTruthy();
+  });
+
+  it("warns about an agent that may be stuck", async () => {
+    await odayiAc();
+
+    cekirdek.yayinla(olay("s-1", { type: "agent_quiet", quiet_secs: 300, open_tool: null }));
+
+    expect(kart("Ajanlar").getByText("5 dk'dır olay yok · takılmış olabilir")).toBeTruthy();
+  });
+
+  it("stops everything and goes on", async () => {
+    await odayiAc();
+
+    await userEvent.click(screen.getByRole("button", { name: "Hepsini durdur" }));
+    cekirdek.yayinla(olay("s-1", { type: "agent_suspended" }));
+
+    expect(cekirdek.gonderilen("pause_all")).toHaveLength(1);
+    expect(await screen.findByText("Hepsi durduruldu")).toBeTruthy();
+    expect(screen.getByText("yeni tur başlamıyor, 1 ajan askıda")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("Askıda")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Sürdür" }));
+
+    expect(cekirdek.gonderilen("resume_all")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByText("Hepsi durduruldu")).toBeNull());
+  });
+
+  it("shows that everything was stopped before it was opened", async () => {
+    cekirdek.duraklatildi = true;
+    await odayiAc();
+
+    expect(await screen.findByText("Hepsi durduruldu")).toBeTruthy();
+  });
+
+  it("shows an agent that starts while it is open", async () => {
+    await odayiAc();
+    cekirdek.oturumlar = [
+      ...cekirdek.oturumlar,
+      { ...oturum("s-4", "Telefondan gelen iş", SIMDI), running: true },
+    ];
+
+    cekirdek.yayinla(basladi("s-4", "claude", "claude-haiku-5-5"));
+
+    expect(await kart("Ajanlar").findByText("claude-haiku-5-5")).toBeTruthy();
+  });
+
+  it("shows what one agent handed to another", async () => {
+    await odayiAc();
+
+    cekirdek.yayinla(
+      olay("s-2", {
+        type: "handoff_received",
+        handoff_id: "h-1",
+        from_session_id: "s-1",
+        from_agent: "claude",
+        note: "testleri sen koş",
+        shared: null,
+      }),
+    );
+
+    expect(kart("Ajanlar arası").getByText("testleri sen koş")).toBeTruthy();
+  });
+});
 
 describe("CanliUygulama: the CLI's own sessions", () => {
   const pencere = () =>

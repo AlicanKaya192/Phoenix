@@ -44,12 +44,15 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   return hedefler.filter((hedef) => !ulasilan.has(hedef));
 }
 
+/** The control room is there to look at; it has few buttons. */
+const EN_AZ_BASILAN = (ekran: string) => (ekran.startsWith("kontrol-odasi") ? 2 : 11);
+
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
   it("makes everything pressable a real button", () => {
     const { container } = render(<TasarimKipi ekran={ekran} />);
 
     const basilanlar = [...container.querySelectorAll(BASILAN)];
-    expect(basilanlar.length).toBeGreaterThan(10);
+    expect(basilanlar.length).toBeGreaterThanOrEqual(EN_AZ_BASILAN(ekran));
     expect(basilanlar.filter((oge) => oge.tagName !== "BUTTON")).toEqual([]);
   });
 

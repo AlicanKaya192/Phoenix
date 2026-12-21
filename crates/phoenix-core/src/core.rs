@@ -850,7 +850,15 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, CoreError> {
-        Ok(self.recorder.sessions()?)
+        let mut listed = self.recorder.sessions()?;
+        let entries = lock(&self.shared.sessions);
+        for session in &mut listed {
+            // An ended session keeps its entry, with nobody taking commands.
+            session.running = entries
+                .get(&session.session_id)
+                .is_some_and(|entry| !entry.commands.is_closed());
+        }
+        Ok(listed)
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {

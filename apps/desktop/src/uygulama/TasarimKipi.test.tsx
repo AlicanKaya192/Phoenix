@@ -127,6 +127,27 @@ describe("TasarimKipi", () => {
     );
   });
 
+  it("draws the control room, running and stopped", () => {
+    const { unmount } = render(<TasarimKipi ekran="kontrol-odasi" />);
+    gorunur(
+      "canlı · 3 ajan çalışıyor",
+      "3 etkin · 1 boşta · en çok 4 eşzamanlı",
+      "Belgeci",
+      "Sıra bekliyor",
+      "5 dk'dır olay yok · takılmış olabilir",
+      "41%",
+      "14:52:07",
+    );
+    unmount();
+
+    render(<TasarimKipi ekran="kontrol-odasi-durduruldu" />);
+    gorunur(
+      "durduruldu · 3 ajan askıda",
+      "yeni tur başlamıyor, 3 ajan askıda",
+      "Yalnızca Phoenix'in başlattığı süreçler askıya alınır.",
+    );
+  });
+
   it("draws a question, a request for a value and a composer with attachments", () => {
     render(<TasarimKipi ekran="soru-sir" />);
 

@@ -6,4 +6,8 @@ export type SessionSummary = { session_id: string, title: string, cwd: string,
  * The agent the session runs; `None` until the agent has announced
  * itself.
  */
-agent: AgentKind | null, started_at_ms: number, last_event_at_ms: number, };
+agent: AgentKind | null, started_at_ms: number, last_event_at_ms: number, 
+/**
+ * Whether Phoenix runs the session now, its agent working or idle.
+ */
+running: boolean, };

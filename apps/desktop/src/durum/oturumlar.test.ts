@@ -12,6 +12,7 @@ function oturum(kimlik: string, son: Date): SessionSummary {
     agent: "claude",
     started_at_ms: son.getTime() - 60_000,
     last_event_at_ms: son.getTime(),
+    running: false,
   };
 }
 

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
+import { KontrolOdasi } from "../oda/KontrolOdasi";
+import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
@@ -60,6 +62,27 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
   );
 }
 
+function OdaTasarimi({ durduruldu }: { durduruldu: boolean }) {
+  const ajanlar = oda.AJANLAR.map((ajan) =>
+    durduruldu && ajan.durum !== "bosta"
+      ? { ...ajan, durum: "askida" as const, sessizDakika: null }
+      : ajan,
+  );
+  return (
+    <KontrolOdasi
+      proje={oda.PROJE}
+      ajanlar={ajanlar}
+      mesajlar={oda.MESAJLAR}
+      etkinlikler={oda.ETKINLIKLER}
+      sinir={oda.SINIR}
+      durduruldu={durduruldu}
+      onHepsiniDurdur={hicbirSey}
+      onSurdur={hicbirSey}
+      onKapat={hicbirSey}
+    />
+  );
+}
+
 /** Draws a screen with the design's sample data, without connecting to the core. */
 export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const m = useSohbetMetinleri();
@@ -67,6 +90,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const ust = <UstSerit baslik={veri.BASLIK} dal={veri.DAL} ajanlar={["claude", "codex"]} />;
 
   switch (ekran) {
+    case "kontrol-odasi":
+      return <OdaTasarimi durduruldu={false} />;
+    case "kontrol-odasi-durduruldu":
+      return <OdaTasarimi durduruldu={true} />;
     case "ayarlar-genel":
       return <AyarlarTasarimi ekran="genel" />;
     case "ayarlar-gorunum":

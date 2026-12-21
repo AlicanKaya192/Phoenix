@@ -91,6 +91,10 @@ const SIMGELER = {
   ],
   kbd: [kutu("2", "6", "20", "12", "2"), yol("M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10")],
   monitor: [kutu("3", "4", "18", "12", "2"), yol("M8 20h8M12 16v4")],
+  // The control room's stop, pause and go on (v4c.py).
+  stop: [kutu("6", "6", "12", "12", "2")],
+  pause: [yol("M9 5v14M15 5v14")],
+  play: [yol("M7 5v14l11-7Z")],
   // The settings pages v5 adds to the menu (v5a.py, v5c.py, v5f.py).
   fis: [yol("M9 3v5M15 3v5"), yol("M6 8h12v3a6 6 0 0 1-12 0Z"), yol("M12 17v4")],
   parca: [yol("M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v4H5v-4a2 2 0 1 0 0-4Z")],

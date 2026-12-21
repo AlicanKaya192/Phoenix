@@ -120,6 +120,8 @@ impl Store {
                 agent: agent.and_then(|name| serde_json::from_value(name.into()).ok()),
                 started_at_ms: from_sql_integer(started)?,
                 last_event_at_ms: from_sql_integer(last)?,
+                // The record does not know; the core fills it in.
+                running: false,
             });
         }
         Ok(sessions)
@@ -310,6 +312,7 @@ mod tests {
                     agent: None,
                     started_at_ms: 20,
                     last_event_at_ms: 40,
+                    running: false,
                 },
                 SessionSummary {
                     session_id: "eski".to_owned(),
@@ -318,6 +321,7 @@ mod tests {
                     agent: Some(AgentKind::Codex),
                     started_at_ms: 10,
                     last_event_at_ms: 30,
+                    running: false,
                 },
             ]
         );

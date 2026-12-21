@@ -4,6 +4,7 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
+import { kisaSayi } from "../ortak/sayi";
 import { useSohbetMetinleri } from "./metinler";
 
 interface YazmaKutusuProps {
@@ -30,17 +31,6 @@ export interface AjanSecici {
   secili: AjanTuru;
   secenekler: readonly AjanTuru[];
   onSec: (ajan: AjanTuru) => void;
-}
-
-const BIN = 1_000;
-const MILYON = 1_000_000;
-
-/** Token counts as the design writes them: 82k, 1M. */
-function kisaSayi(sayi: number): string {
-  if (sayi >= MILYON) {
-    return `${Math.round((sayi / MILYON) * 10) / 10}M`;
-  }
-  return sayi >= BIN ? `${Math.round(sayi / BIN)}k` : String(sayi);
 }
 
 export function YazmaKutusu({

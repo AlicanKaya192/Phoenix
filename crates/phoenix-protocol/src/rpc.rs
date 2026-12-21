@@ -279,6 +279,8 @@ pub struct SessionSummary {
     pub agent: Option<AgentKind>,
     pub started_at_ms: u64,
     pub last_event_at_ms: u64,
+    /// Whether Phoenix runs the session now, its agent working or idle.
+    pub running: bool,
 }
 
 /// A session the agent CLI keeps in its own folder. Phoenix lists it and

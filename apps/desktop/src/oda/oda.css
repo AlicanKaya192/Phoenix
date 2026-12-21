@@ -1,0 +1,253 @@
+/*
+ * The control room (ekranlar.py `.roomf` and what follows it, v4c.py for the
+ * stopped and stuck states). Everything is under `.oda`: the design's short
+ * class names mean other things elsewhere.
+ */
+
+.oda {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  background-image: var(--glow);
+}
+
+.oda .rtop {
+  height: 56px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  background: var(--side);
+}
+
+/* The thin ember line under the header; `none` outside the Phoenix theme. */
+.oda .rtop::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--kor-cizgi);
+}
+
+.oda h1,
+.oda h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.oda .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 4px;
+}
+
+.oda .live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.oda .live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.oda .live.x4c-held i {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
+.oda .x4c-stop {
+  color: var(--err);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--err) 55%, var(--line));
+}
+
+.oda .x4c-band {
+  height: 38px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  font-size: 13px;
+}
+
+.oda .x4c-band > span {
+  color: var(--muted);
+}
+
+.oda .rgrid {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, auto) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.oda .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.oda .agents {
+  grid-column: span 2;
+  max-height: 55vh;
+}
+
+.oda .ch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  flex: none;
+  font-size: 12.5px;
+}
+
+.oda .oda-bos {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.oda .arow {
+  display: grid;
+  grid-template-columns: 200px 150px 150px minmax(0, 1fr) 96px 56px;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  flex: none;
+  border-top: 1px solid var(--line);
+}
+
+.oda .x4c-stuck {
+  margin: 0 -16px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+.oda .x4c-warnt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.oda .x4c-warnt span,
+.oda .now {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .x4c-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.oda .acell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.oda .st-acc {
+  color: var(--accent);
+}
+
+.oda .ctxc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oda .r {
+  text-align: right;
+}
+
+.oda .mrow {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oda .mh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.oda .mh b {
+  color: var(--fg);
+}
+
+.oda .tag {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--muted);
+  line-height: 17px;
+  margin-left: 4px;
+}
+
+.oda .mt {
+  padding-left: 24px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.oda .frow {
+  display: grid;
+  grid-template-columns: 64px 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oda .fi {
+  padding-top: 2px;
+}
+
+.oda .fmetin {
+  overflow-wrap: anywhere;
+}

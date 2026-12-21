@@ -1,0 +1,276 @@
+import { type ReactNode, useContext, useId } from "react";
+import { DilBaglami } from "../dil/dil";
+import { AjanAvatari, Avatar } from "../ortak/Avatar";
+import { AJAN_ADLARI, AVATAR_RENGI, type AvatarTuru } from "../ortak/ajanlar";
+import { IkincilDugme } from "../ortak/Dugme";
+import { Halka } from "../ortak/Halka";
+import { Logo } from "../ortak/Logo";
+import { Simge } from "../ortak/Simge";
+import { kisaSayi } from "../ortak/sayi";
+import { useSohbetMetinleri } from "../sohbet/metinler";
+import { useOdaMetinleri } from "./metinler";
+import type { AjanHali, Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
+import "../ortak/ortak.css";
+import "./oda.css";
+
+const MARKA = "Phoenix";
+const YUZEY = "var(--surface)";
+/** The design turns the ring to the accent colour from half the window on. */
+const DOLUYOR_YUZDE = 50;
+
+const HAL_RENGI: Record<AjanHali, string> = {
+  calisiyor: "ok",
+  izin: "acc",
+  sirada: "wait",
+  askida: "wait",
+  sessiz: "wait",
+  bosta: "idle",
+};
+
+interface KontrolOdasiProps {
+  /** The project of the chat the room was opened from. */
+  proje: string | null;
+  ajanlar: readonly OdaAjani[];
+  mesajlar: readonly OdaMesaji[];
+  etkinlikler: readonly Etkinlik[];
+  /** How many agents may work at once; `null` until the core says. */
+  sinir: number | null;
+  durduruldu: boolean;
+  onHepsiniDurdur: () => void;
+  onSurdur: () => void;
+  onKapat: () => void;
+}
+
+/**
+ * The control room. The design's computer and files cards, and the token
+ * graph, are left out until something reports what they show.
+ */
+export function KontrolOdasi({
+  proje,
+  ajanlar,
+  mesajlar,
+  etkinlikler,
+  sinir,
+  durduruldu,
+  onHepsiniDurdur,
+  onSurdur,
+  onKapat,
+}: KontrolOdasiProps) {
+  const m = useOdaMetinleri();
+  const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
+  const askida = ajanlar.filter((ajan) => ajan.durum === "askida").length;
+  const ozet = m.ozet(etkin, ajanlar.length - etkin);
+  return (
+    <main className="oda">
+      <header className="rtop">
+        <Logo size={22} />
+        <span className="word">{MARKA}</span>
+        <span className="sep" />
+        <h1>{m.kontrolOdasi}</h1>
+        {proje && <span className="faint">{proje}</span>}
+        <span className="sp" />
+        <span className={durduruldu ? "live x4c-held" : "live"}>
+          <i />
+          {durduruldu ? m.askidaAjan(askida) : m.canliAjan(etkin)}
+        </span>
+        {durduruldu ? (
+          <IkincilDugme simge="play" simgeBoyutu={14} onClick={onSurdur}>
+            {m.surdur}
+          </IkincilDugme>
+        ) : (
+          <button type="button" className="btn2 x4c-stop" onClick={onHepsiniDurdur}>
+            <Simge ad="stop" boyut={14} />
+            {m.hepsiniDurdur}
+          </button>
+        )}
+        <IkincilDugme simge="chat" cesit="birincil" onClick={onKapat}>
+          {m.sohbeteDon}
+        </IkincilDugme>
+      </header>
+      {durduruldu && (
+        <div className="x4c-band" role="status">
+          <Simge ad="pause" boyut={15} renk="var(--warn)" />
+          <b>{m.hepsiDurduruldu}</b>
+          <span>{m.durdurulduAciklama(askida)}</span>
+        </div>
+      )}
+      <div className="rgrid">
+        <Kart
+          sinif="agents"
+          baslik={m.ajanlar}
+          alt={sinir === null ? ozet : `${ozet} · ${m.sinir(sinir)}`}
+          bos={ajanlar.length === 0 ? m.ajanYok : null}
+        >
+          {ajanlar.map((ajan) => (
+            <AjanSatiri key={ajan.kimlik} ajan={ajan} />
+          ))}
+          {durduruldu && (
+            <div className="help x4c-foot">
+              <Simge ad="info" boyut={13} />
+              {m.yalnizcaPhoenix}
+            </div>
+          )}
+        </Kart>
+        <Kart sinif="msgs" baslik={m.ajanlarArasi} bos={mesajlar.length === 0 ? m.mesajYok : null}>
+          {mesajlar.map((mesaj) => (
+            <MesajSatiri key={mesaj.kimlik} mesaj={mesaj} />
+          ))}
+        </Kart>
+        <Kart
+          sinif="feed"
+          baslik={m.etkinlik}
+          sag={
+            <span className="live">
+              <i />
+              {m.canli}
+            </span>
+          }
+          bos={etkinlikler.length === 0 ? m.etkinlikYok : null}
+        >
+          {etkinlikler.map((etkinlik) => (
+            <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
+          ))}
+        </Kart>
+      </div>
+    </main>
+  );
+}
+
+interface KartProps {
+  sinif: string;
+  baslik: string;
+  alt?: string;
+  sag?: ReactNode;
+  /** Said instead of the rows when there are none. */
+  bos: string | null;
+  children: ReactNode;
+}
+
+function Kart({ sinif, baslik, alt, sag, bos, children }: KartProps) {
+  const kimlik = useId();
+  return (
+    <section className={`card ${sinif}`} aria-labelledby={kimlik}>
+      <div className="ch">
+        <h2 id={kimlik}>{baslik}</h2>
+        {alt && <span className="faint">{alt}</span>}
+        <span className="sp" />
+        {sag}
+      </div>
+      {bos && <p className="help oda-bos">{bos}</p>}
+      {children}
+    </section>
+  );
+}
+
+function ajanAdi(ajan: AvatarTuru, ad: string | null): string {
+  return ad ?? (ajan === "yerel" ? ajan : AJAN_ADLARI[ajan].ad);
+}
+
+/** A user's own agent shows its name's first letter in its CLI's colour. */
+function OdaAvatari({ ajan, ad, boyut }: { ajan: AvatarTuru; ad: string | null; boyut: number }) {
+  return ad === null ? (
+    <AjanAvatari tur={ajan} boyut={boyut} halka={YUZEY} />
+  ) : (
+    <Avatar harf={ad.charAt(0)} renk={AVATAR_RENGI[ajan]} boyut={boyut} halka={YUZEY} />
+  );
+}
+
+function AjanSatiri({ ajan }: { ajan: OdaAjani }) {
+  const m = useOdaMetinleri();
+  const sessiz = ajan.sessizDakika !== null;
+  return (
+    <div className={sessiz ? "arow x4c-stuck" : "arow"}>
+      <span className="acell">
+        <OdaAvatari ajan={ajan.ajan} ad={ajan.ad} boyut={28} />
+        <span className="pcol">
+          <b>{ajanAdi(ajan.ajan, ajan.ad)}</b>
+          <span>{ajan.alt}</span>
+        </span>
+      </span>
+      <span className="mono faint now">{ajan.model ?? m.bilinmiyor}</span>
+      <span className={`st st-${HAL_RENGI[ajan.durum]}`}>
+        <i />
+        {m.haller[ajan.durum]}
+      </span>
+      {ajan.sessizDakika === null ? (
+        <span className="mono now">{ajan.simdi}</span>
+      ) : (
+        <span className="x4c-warnt">
+          <Simge ad="alert" boyut={14} />
+          <span>{m.olayYok(ajan.sessizDakika)}</span>
+        </span>
+      )}
+      <BaglamHucreleri ajan={ajan} />
+    </div>
+  );
+}
+
+function BaglamHucreleri({ ajan }: { ajan: OdaAjani }) {
+  const m = useOdaMetinleri();
+  const { yuzde } = useSohbetMetinleri();
+  if (!ajan.baglam) {
+    return (
+      <>
+        <span className="ctxc mono faint">{m.bilinmiyor}</span>
+        <span className="mono faint r">—</span>
+      </>
+    );
+  }
+  const renk = ajan.baglam.yuzde < DOLUYOR_YUZDE ? "var(--warn)" : "var(--accent)";
+  return (
+    <>
+      <span className="ctxc">
+        <Halka yuzde={ajan.baglam.yuzde} boyut={22} renk={renk} />
+        <span className="mono">{yuzde(ajan.baglam.yuzde)}</span>
+      </span>
+      <span className="mono faint r">{kisaSayi(ajan.baglam.kullanilan)}</span>
+    </>
+  );
+}
+
+function Saat({ anMs }: { anMs: number }) {
+  const saat = new Intl.DateTimeFormat(useContext(DilBaglami), {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  return <span className="mono faint">{saat.format(new Date(anMs))}</span>;
+}
+
+function MesajSatiri({ mesaj }: { mesaj: OdaMesaji }) {
+  const m = useOdaMetinleri();
+  return (
+    <div className="mrow">
+      <div className="mh">
+        <AjanAvatari tur={mesaj.kimden} boyut={18} halka={YUZEY} />
+        <b>{AJAN_ADLARI[mesaj.kimden].ad}</b>
+        <Simge ad="arrow" boyut={12} />
+        <AjanAvatari tur={mesaj.kime} boyut={18} halka={YUZEY} />
+        <b>{AJAN_ADLARI[mesaj.kime].ad}</b>
+        <span className="tag">{m.devir}</span>
+        <span className="sp" />
+        <Saat anMs={mesaj.anMs} />
+      </div>
+      <div className="mt">{mesaj.metin}</div>
+    </div>
+  );
+}
+
+function EtkinlikSatiri({ etkinlik }: { etkinlik: Etkinlik }) {
+  const m = useOdaMetinleri();
+  const renk = etkinlik.eylem === "izinIstedi" ? "var(--accent)" : AVATAR_RENGI[etkinlik.ajan];
+  return (
+    <div className="frow">
+      <Saat anMs={etkinlik.anMs} />
+      <span className="fi">
+        <Simge ad={etkinlik.simge} boyut={14} renk={renk} />
+      </span>
+      <span className="fmetin">
+        <b>{ajanAdi(etkinlik.ajan, etkinlik.ad)}</b>{" "}
+        <span className="faint">{m.eylemler[etkinlik.eylem]}</span>{" "}
+        <span className="mono">{etkinlik.hedef}</span>
+      </span>
+    </div>
+  );
+}

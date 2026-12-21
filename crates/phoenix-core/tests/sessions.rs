@@ -514,6 +514,41 @@ async fn stopping_a_session_stops_the_agent_and_lifts_the_sleep_inhibition() {
 }
 
 #[tokio::test]
+async fn session_list_says_which_sessions_run_now() {
+    let mut harness = harness("list-running");
+    let stopped = harness.started_session().await;
+    harness
+        .core
+        .stop_session(&stopped)
+        .await
+        .expect("session is running");
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+    let running = harness.start("ikinci iş").await;
+    harness.until(&running, user_message("ikinci iş")).await;
+
+    let listed = || -> Vec<(String, bool)> {
+        harness
+            .core
+            .sessions()
+            .expect("sessions are readable")
+            .into_iter()
+            .map(|session| (session.session_id, session.running))
+            .collect()
+    };
+    let expected = [(running, true), (stopped, false)];
+    // The session's task ends just after it has recorded the end.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while listed() != expected {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("listed: {:?}", listed()));
+}
+
+#[tokio::test]
 async fn stream_that_cannot_be_trusted_ends_the_session() {
     let mut harness = harness("halt");
     harness.started_session().await;

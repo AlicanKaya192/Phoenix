@@ -13,10 +13,11 @@ interface UstSeritProps {
   ajanlar: AvatarTuru[];
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
+  onKontrolOdasi?: () => void;
 }
 
-/** The chat header. Its menu and the control room are drawn but not wired yet. */
-export function UstSerit({ baslik, dal, ajanlar, ek }: UstSeritProps) {
+/** The chat header. Its menu is drawn but not wired yet. */
+export function UstSerit({ baslik, dal, ajanlar, ek, onKontrolOdasi }: UstSeritProps) {
   const m = useSohbetMetinleri();
   return (
     <header className="top">
@@ -38,7 +39,9 @@ export function UstSerit({ baslik, dal, ajanlar, ek }: UstSeritProps) {
               <AjanAvatari key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
             ))}
           </span>
-          <IkincilDugme simge="grid">{m.kontrolOdasi}</IkincilDugme>
+          <IkincilDugme simge="grid" onClick={onKontrolOdasi}>
+            {m.kontrolOdasi}
+          </IkincilDugme>
         </>
       )}
     </header>

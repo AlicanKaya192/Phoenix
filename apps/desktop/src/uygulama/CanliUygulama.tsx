@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
+import { CanliOda } from "../oda/CanliOda";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
@@ -61,6 +62,7 @@ function ozet(girdi: AgentHistoryEntry): SessionSummary {
     agent: girdi.agent,
     started_at_ms: girdi.last_active_ms,
     last_event_at_ms: girdi.last_active_ms,
+    running: false,
   };
 }
 
@@ -110,6 +112,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [gonderim, setGonderim] = useState<Delivery>("queue");
   const [ayarlarAcik, setAyarlarAcik] = useState(false);
+  const [odaAcik, setOdaAcik] = useState(false);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
 
@@ -304,6 +307,19 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     );
   }
 
+  if (odaAcik) {
+    return (
+      <CanliOda
+        cekirdek={cekirdek}
+        proje={projeAdi}
+        oturumlar={oturumlar}
+        olaylar={canliOlaylar}
+        onListeyiYenile={listeyiYenile}
+        onKapat={() => setOdaAcik(false)}
+      />
+    );
+  }
+
   return (
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
       <Cerceve
@@ -335,6 +351,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               baslik={oturum?.title ?? m.yeniOturum}
               dal={null}
               ajanlar={secili ? [seciliAjan] : []}
+              onKontrolOdasi={() => setOdaAcik(true)}
             />
           }
           yazmaKutusu={
