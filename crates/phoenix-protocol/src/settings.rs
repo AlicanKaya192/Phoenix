@@ -104,6 +104,9 @@ pub struct AgentDefinition {
     /// Chosen by the window; stays the same when the agent is renamed.
     pub id: String,
     pub name: String,
+    /// One sentence the agent is introduced to its work with; may be empty.
+    #[serde(default)]
+    pub role: String,
     pub permissions: AgentPermissions,
 }
 

@@ -9,4 +9,8 @@ export type AgentDefinition = {
 /**
  * Chosen by the window; stays the same when the agent is renamed.
  */
-id: string, name: string, permissions: AgentPermissions, };
+id: string, name: string, 
+/**
+ * One sentence the agent is introduced to its work with; may be empty.
+ */
+role: string, permissions: AgentPermissions, };

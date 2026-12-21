@@ -2,6 +2,7 @@
 //! in, fed user messages, read as normalised events.
 
 use crate::cli::ClaudeCli;
+use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
 use crate::translate::{StreamError, StreamTranslator};
 use phoenix_platform::ProcessGroup;
@@ -30,6 +31,9 @@ pub enum AdapterError {
     NotReady(AgentState),
     #[error("the claude process could not be started: {0}")]
     Spawn(#[source] io::Error),
+    /// The CLI is not started without the rules it was to follow.
+    #[error("the agent's instructions could not be written: {0}")]
+    Instructions(#[source] io::Error),
     #[error("the claude process no longer accepts input: {0}")]
     Input(#[source] io::Error),
 }
@@ -75,7 +79,16 @@ pub struct SessionConfig {
     /// they do when the user runs the CLI directly. Off only for runs that
     /// must not depend on, or write to, the user's setup.
     pub load_user_settings: bool,
+    /// Added to the CLI's own system prompt.
+    pub instructions: Option<Instructions>,
     pub broker: BrokerLink,
+}
+
+#[derive(Debug, Clone)]
+pub struct Instructions {
+    pub text: String,
+    /// A folder no agent may touch; the text stays there while the CLI runs.
+    pub folder: PathBuf,
 }
 
 #[derive(Debug)]
@@ -95,6 +108,8 @@ pub struct ClaudeSession {
     stdin: ChildStdin,
     output: mpsc::Receiver<SessionOutput>,
     agent_state: AgentState,
+    /// Kept for as long as the CLI may read it.
+    _instructions: Option<InstructionFile>,
 }
 
 impl ClaudeSession {
@@ -107,7 +122,17 @@ impl ClaudeSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let mut child = command(cli, config).spawn().map_err(AdapterError::Spawn)?;
+        let instructions = config
+            .instructions
+            .as_ref()
+            .map(|given| InstructionFile::write(&given.folder, &given.text))
+            .transpose()
+            .map_err(AdapterError::Instructions)?;
+        let mut command = command(cli, config);
+        if let Some(file) = &instructions {
+            command.arg("--append-system-prompt-file").arg(file.path());
+        }
+        let mut child = command.spawn().map_err(AdapterError::Spawn)?;
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr = child.stderr.take().expect("stderr is piped");
@@ -120,6 +145,7 @@ impl ClaudeSession {
             stdin,
             output,
             agent_state,
+            _instructions: instructions,
         })
     }
 

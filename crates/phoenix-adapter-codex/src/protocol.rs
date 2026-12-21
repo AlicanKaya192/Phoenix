@@ -149,6 +149,8 @@ pub struct Conversation {
     model: Option<String>,
     /// The earlier thread this conversation continues.
     resume: Option<String>,
+    /// The user's rules, beside the server's own instructions.
+    instructions: Option<String>,
     next_id: u64,
     thread_id: Option<String>,
     /// Messages written before the thread existed.
@@ -165,6 +167,7 @@ impl Conversation {
             settings,
             model: None,
             resume: None,
+            instructions: None,
             next_id: THREAD_ID + 1,
             thread_id: None,
             waiting: Vec::new(),
@@ -181,6 +184,13 @@ impl Conversation {
     /// Continues the thread `resume`; `None` starts a new one.
     pub fn with_resume(self, resume: Option<String>) -> Self {
         Self { resume, ..self }
+    }
+
+    pub fn with_instructions(self, instructions: Option<String>) -> Self {
+        Self {
+            instructions,
+            ..self
+        }
     }
 
     /// The first message; the rest of the start follows its answer.
@@ -273,6 +283,9 @@ impl Conversation {
         });
         if let Some(model) = &self.model {
             params["model"] = json!(model);
+        }
+        if let Some(instructions) = &self.instructions {
+            params["developerInstructions"] = json!(instructions);
         }
         if let Some(thread_id) = &self.resume {
             params["threadId"] = json!(thread_id);

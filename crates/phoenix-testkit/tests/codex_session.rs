@@ -40,6 +40,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         thread: ThreadSettings::default(),
         model: None,
         resume: None,
+        instructions: None,
     };
     Scenario {
         work_dir,

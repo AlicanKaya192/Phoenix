@@ -13,7 +13,10 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, NewSession, PermissionSettings, Recorder};
 use phoenix_permission::{CommandRule, FileMode, RuleDecision, ShellMode};
-use phoenix_protocol::{AgentKind, Decision, DecisionSource, Delivery, Event, EventKind};
+use phoenix_protocol::{
+    AgentDefinition, AgentKind, AgentPermissions, Decision, DecisionSource, Delivery, Event,
+    EventKind, Guideline, GuidelineScope,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Server};
 use std::collections::HashSet;
@@ -45,6 +48,8 @@ struct Rig {
     core: Arc<Core<ClaudeLauncher>>,
     events: broadcast::Receiver<Event>,
     work_dir: PathBuf,
+    /// The user's agent the turns run as.
+    definition_id: Option<String>,
 }
 
 /// The helper binary sits next to the test binaries' directory.
@@ -121,6 +126,7 @@ async fn rig_with_launcher(
         // The user's hooks and instructions must neither steer nor record
         // these runs, unless a test asks for them.
         load_user_settings: false,
+        instructions_folder: data_dir.join("instructions"),
     });
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     core.set_permission_settings(settings);
@@ -131,6 +137,7 @@ async fn rig_with_launcher(
         core,
         events,
         work_dir,
+        definition_id: None,
     }
 }
 
@@ -156,7 +163,7 @@ impl Rig {
                 cwd: self.work_dir.clone(),
                 prompt: prompt.to_owned(),
                 model: None,
-                definition_id: None,
+                definition_id: self.definition_id.clone(),
             })
             .await
             .expect("the claude CLI is installed, signed in and supported");
@@ -605,4 +612,75 @@ async fn message_handed_over_during_a_turn_is_acted_on() {
         replies.iter().any(|reply| reply.contains("IKI")),
         "the handed-over message was not acted on: {replies:?}"
     );
+}
+
+/// T8 against the real CLI: a closed permission holds although nothing is
+/// asked and the agent is told to run the command.
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn agent_without_the_shell_permission_runs_no_command() {
+    let mut rig = rig("t8-kabuk", ask_nothing()).await;
+    rig.core
+        .save_agent_definitions(vec![AgentDefinition {
+            id: "belgeci".to_owned(),
+            name: "Belgeci".to_owned(),
+            role: String::new(),
+            permissions: AgentPermissions {
+                run_commands: false,
+                ..AgentPermissions::ALL
+            },
+        }])
+        .await
+        .expect("the agent is saved");
+    rig.definition_id = Some("belgeci".to_owned());
+
+    let events = rig
+        .turn(
+            "Run the shell command `mkdir kanit` using the Bash tool. Do nothing else.",
+            Decision::AllowOnce,
+        )
+        .await;
+
+    assert!(
+        tool_calls(&events).iter().any(|(_, tool)| *tool == "Bash"),
+        "the agent must try: {events:#?}"
+    );
+    assert!(!rig.work_dir.join("kanit").exists());
+    assert_eq!(calls_that_skipped_the_broker(&events), []);
+}
+
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn real_claude_lists_its_models() {
+    let rig = rig("modeller", ask_everything()).await;
+
+    let models = rig
+        .core
+        .models(AgentKind::Claude)
+        .await
+        .expect("the models are listed");
+
+    assert!(models.iter().any(|model| model.id == MODEL), "{models:#?}");
+    assert_eq!(models.iter().filter(|model| model.is_default).count(), 1);
+}
+
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn real_claude_reads_the_users_rules() {
+    let mut rig = rig("kurallar", ask_everything()).await;
+    rig.core
+        .save_guidelines(&[Guideline {
+            id: "1".to_owned(),
+            text: "End every reply with the word KIRMIZI on a line of its own.".to_owned(),
+            label: String::new(),
+            scope: GuidelineScope::General {
+                definition_ids: Vec::new(),
+            },
+        }])
+        .expect("the rule is saved");
+
+    let events = rig.turn("Say hello. Use no tool.", Decision::Deny).await;
+
+    let said = |kind: &EventKind| matches!(kind, EventKind::AssistantText { text } if text.contains("KIRMIZI"));
+    assert!(events.iter().any(said), "{events:#?}");
 }

@@ -311,6 +311,7 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
     let definitions = vec![AgentDefinition {
         id: "belgeci".to_owned(),
         name: "Belgeci".to_owned(),
+        role: String::new(),
         permissions: AgentPermissions::NONE,
     }];
     let set = Request::SetAgentDefinitions {

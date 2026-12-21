@@ -1,8 +1,8 @@
 //! The Claude adapter driving a stand-in CLI process end to end.
 
 use phoenix_adapter_claude::{
-    AdapterError, BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig,
-    SessionOutput, StreamError,
+    AdapterError, BrokerLink, ClaudeCli, ClaudeSession, Instructions, PermissionMode,
+    SessionConfig, SessionOutput, StreamError,
 };
 use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, EventKind};
 use phoenix_testkit::{
@@ -37,6 +37,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         permission_mode: PermissionMode::Manual,
         resume: None,
         load_user_settings: true,
+        instructions: None,
         broker: BrokerLink {
             program: PathBuf::from("C:/Program Files/Phoenix/phoenix-broker.exe"),
             environment: vec![
@@ -376,4 +377,43 @@ async fn cli_is_left_to_its_own_default_when_the_default_entry_is_chosen() {
     let starts: Vec<&str> = log.lines().collect();
     assert!(!starts[0].contains("\"--model\""));
     assert!(starts[1].contains("\"--model\",\"sonnet\""));
+}
+
+#[tokio::test]
+async fn instructions_wait_in_a_file_and_never_stand_on_the_command_line() {
+    const TEXT: &str = "1. Cevaplar Türkçe.";
+    let mut scenario = scenario("instructions", "claude-2.1.332/izin-kabul.jsonl", None);
+    let folder = scenario.work_dir.join("veri");
+    scenario.config.instructions = Some(Instructions {
+        text: TEXT.to_owned(),
+        folder: folder.clone(),
+    });
+    let files = || -> Vec<PathBuf> {
+        fs::read_dir(&folder)
+            .expect("the folder is there")
+            .map(|entry| entry.expect("readable").path())
+            .collect()
+    };
+
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+    session.send_user_message("merhaba").await.expect("sent");
+    events_until_turn_end(&mut session).await;
+
+    let written = files();
+    assert_eq!(written.len(), 1);
+    assert_eq!(fs::read_to_string(&written[0]).expect("readable"), TEXT);
+    let log = fs::read_to_string(&scenario.argv_log).expect("arguments are logged");
+    let arguments: Vec<String> = serde_json::from_str(log.trim()).expect("JSON");
+    let flag = arguments
+        .iter()
+        .position(|argument| argument == "--append-system-prompt-file")
+        .expect("the file is named");
+    assert_eq!(PathBuf::from(&arguments[flag + 1]), written[0]);
+    assert!(!log.contains("Cevaplar"));
+
+    session.stop().await;
+    drop(session);
+    assert!(files().is_empty(), "it goes with the session");
 }

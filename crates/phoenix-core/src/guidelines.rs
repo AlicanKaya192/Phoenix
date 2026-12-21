@@ -154,8 +154,8 @@ fn is_invisible(char: char) -> bool {
         )
 }
 
-/// The rules that hold for `agent` in `cwd`, as the agent reads them; empty
-/// when there are none.
+/// Who `agent` is and the rules that hold for it in `cwd`, as it reads them;
+/// empty when there is nothing to tell.
 pub(crate) fn instructions(
     guidelines: &[Guideline],
     agent: Option<&AgentDefinition>,
@@ -192,10 +192,18 @@ pub(crate) fn instructions(
     .filter(|(_, rules)| !rules.is_empty())
     .map(|(heading, rules)| section(heading, &rules))
     .collect();
-    if sections.is_empty() {
-        return String::new();
-    }
-    format!("{PREAMBLE}\n\n{}", sections.join("\n\n"))
+    let introduction = agent.map(|agent| {
+        format!("In Phoenix you work as {}. {}", agent.name, agent.role)
+            .trim_end()
+            .to_owned()
+    });
+    let preamble = (!sections.is_empty()).then(|| PREAMBLE.to_owned());
+    introduction
+        .into_iter()
+        .chain(preamble)
+        .chain(sections)
+        .collect::<Vec<_>>()
+        .join("\n\n")
 }
 
 fn section(heading: &str, rules: &[&Guideline]) -> String {
@@ -305,6 +313,7 @@ mod tests {
         let writer = AgentDefinition {
             id: "yazar".to_owned(),
             name: "Belgeci".to_owned(),
+            role: "Belgeleri yazar.".to_owned(),
             permissions: AgentPermissions::NONE,
         };
         let project = |folder: &str| GuidelineScope::Project {
@@ -333,13 +342,18 @@ mod tests {
 
         assert_eq!(
             given,
-            "These are the user's rules. Where two conflict, the earlier section wins.\n\n\
+            "In Phoenix you work as Belgeci. Belgeleri yazar.\n\n\
+             These are the user's rules. Where two conflict, the earlier section wins.\n\n\
              ## General rules (2)\n1. Cevaplar Türkçe.\n2. İmza yok.\n\n\
              ## Rules of this project (1)\n1. pytest kullan.\n\n\
              ## Rules for Belgeci (1)\n1. Sürüm notu yaz."
         );
         assert!(nameless.ends_with("## General rules (1)\n1. Cevaplar Türkçe."));
-        assert_eq!(instructions(&[], Some(&writer), Path::new("C:/kod")), "");
+        assert_eq!(
+            instructions(&[], Some(&writer), Path::new("C:/kod")),
+            "In Phoenix you work as Belgeci. Belgeleri yazar."
+        );
+        assert_eq!(instructions(&[], None, Path::new("C:/kod")), "");
     }
 
     #[test]

@@ -572,7 +572,8 @@ fn thread_answer(policy: &str, reviewer: &str) -> String {
 fn resuming() -> Conversation {
     let mut conversation = Conversation::new(cwd(), ThreadSettings::default())
         .with_model(Some("gpt-6-luna".to_owned()))
-        .with_resume(Some(THREAD.to_owned()));
+        .with_resume(Some(THREAD.to_owned()))
+        .with_instructions(Some("1. Kısa yaz.".to_owned()));
     conversation.opening();
     conversation
 }
@@ -594,7 +595,8 @@ fn earlier_thread_is_continued_with_todays_settings_before_the_prompt_goes_out()
         json!({ "id": 2, "method": "thread/resume", "params": {
             "threadId": THREAD, "excludeTurns": true, "cwd": cwd(),
             "approvalPolicy": "untrusted", "approvalsReviewer": "user",
-            "sandbox": "workspace-write", "model": "gpt-6-luna"
+            "sandbox": "workspace-write", "model": "gpt-6-luna",
+            "developerInstructions": "1. Kısa yaz."
         }})
     );
     assert!(matches!(

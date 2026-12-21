@@ -10,7 +10,9 @@
 //! ```
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, PermissionSettings, Recorder};
-use phoenix_protocol::{AgentKind, Decision, Event, EventKind};
+use phoenix_protocol::{
+    AgentKind, Decision, Delivery, Event, EventKind, Guideline, GuidelineScope,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::collections::HashSet;
 use std::fs;
@@ -67,6 +69,25 @@ fn rig(name: &str) -> Rig {
 }
 
 impl Rig {
+    /// The text the agent writes until its turn ends.
+    async fn reply(&mut self) -> String {
+        let mut text = String::new();
+        let finished = async {
+            loop {
+                match self.events.recv().await.expect("event stream is open").kind {
+                    EventKind::AssistantText { text: more } => text.push_str(&more),
+                    EventKind::TurnFinished { .. } => break,
+                    EventKind::SessionEnded { reason } => panic!("the session ended: {reason:?}"),
+                    _ => {}
+                }
+            }
+        };
+        tokio::time::timeout(TURN_TIMEOUT, finished)
+            .await
+            .expect("the turn ends in time");
+        text
+    }
+
     /// Runs one turn, answering every question with `answer`, and returns
     /// the turn's events.
     async fn turn(&mut self, prompt: &str, answer: Decision) -> Vec<EventKind> {
@@ -210,4 +231,75 @@ async fn untrusted_policy_sends_even_a_read_only_command_through_the_gate() {
         bypassed.is_empty(),
         "read commands that skipped the gate: {bypassed:#?}"
     );
+}
+
+/// Also shows that the real server accepts the user as the reviewer: a
+/// thread that answers otherwise ends the session.
+#[tokio::test]
+#[ignore = "drives the real codex CLI with the user's sign-in"]
+async fn stopped_session_still_knows_what_was_said() {
+    let mut rig = rig("surdurme");
+    let session = rig
+        .core
+        .start_session(NewSession {
+            agent: AgentKind::Codex,
+            cwd: rig.work_dir.clone(),
+            prompt: "The secret word is ZEYTIN. Reply with the single word OK. Use no tool."
+                .to_owned(),
+            model: None,
+            definition_id: None,
+        })
+        .await
+        .expect("the codex CLI is installed, signed in and supported");
+    rig.reply().await;
+    rig.core.stop_session(&session).await.expect("running");
+    while !matches!(
+        rig.events.recv().await.expect("event stream is open").kind,
+        EventKind::SessionEnded { .. }
+    ) {}
+
+    let question = "What is the secret word? Reply with that word only. Use no tool.";
+    rig.core
+        .send_message(&session, question.to_owned(), Delivery::Queue)
+        .await
+        .expect("the session is continued");
+    let reply = rig.reply().await;
+    rig.core.stop_all_sessions().await;
+
+    assert!(reply.contains("ZEYTIN"), "{reply}");
+}
+
+#[tokio::test]
+#[ignore = "drives the real codex CLI with the user's sign-in"]
+async fn real_codex_lists_its_models() {
+    let rig = rig("modeller");
+
+    let models = rig
+        .core
+        .models(AgentKind::Codex)
+        .await
+        .expect("the models are listed");
+
+    assert_eq!(models.iter().filter(|model| model.is_default).count(), 1);
+}
+
+#[tokio::test]
+#[ignore = "drives the real codex CLI"]
+async fn real_codex_reads_the_users_rules() {
+    let mut rig = rig("kurallar");
+    rig.core
+        .save_guidelines(&[Guideline {
+            id: "1".to_owned(),
+            text: "End every reply with the word KIRMIZI on a line of its own.".to_owned(),
+            label: String::new(),
+            scope: GuidelineScope::General {
+                definition_ids: Vec::new(),
+            },
+        }])
+        .expect("the rule is saved");
+
+    let events = rig.turn("Say hello. Use no tool.", Decision::Deny).await;
+
+    let said = |kind: &EventKind| matches!(kind, EventKind::AssistantText { text } if text.contains("KIRMIZI"));
+    assert!(events.iter().any(said), "{events:#?}");
 }

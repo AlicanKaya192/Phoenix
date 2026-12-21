@@ -1,8 +1,8 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
 use phoenix_adapter_claude::{
-    BrokerLink, ClaudeCli, ClaudeSession, HOOK_TIMEOUT, PermissionMode, SessionConfig,
-    SessionOutput,
+    BrokerLink, ClaudeCli, ClaudeSession, HOOK_TIMEOUT, Instructions, PermissionMode,
+    SessionConfig, SessionOutput,
 };
 use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
 use phoenix_permission::ANSWER_TIMEOUT;
@@ -25,6 +25,8 @@ pub struct LaunchRequest {
     pub resume: Option<String>,
     /// The model the user chose; `None` leaves the choice to the CLI.
     pub model: Option<String>,
+    /// The user's rules, read by the agent with its system prompt.
+    pub instructions: Option<String>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -134,6 +136,9 @@ pub struct ClaudeLauncher {
     /// The model to ask for; `None` leaves the choice to the CLI.
     pub model: Option<String>,
     pub load_user_settings: bool,
+    /// Where the text of the instructions waits for the CLI to read it;
+    /// inside a folder closed to agents.
+    pub instructions_folder: PathBuf,
 }
 
 impl ClaudeLauncher {
@@ -175,6 +180,10 @@ impl AgentLauncher for ClaudeLauncher {
             permission_mode: PermissionMode::Manual,
             resume: request.resume.clone(),
             load_user_settings: self.load_user_settings,
+            instructions: request.instructions.clone().map(|text| Instructions {
+                text,
+                folder: self.instructions_folder.clone(),
+            }),
             broker: self.broker_for(&request.session_id),
         };
         ClaudeSession::start(&cli, &config)
@@ -271,6 +280,7 @@ impl AgentLauncher for CodexLauncher {
             thread: self.thread,
             model: request.model.clone(),
             resume: request.resume.clone(),
+            instructions: request.instructions.clone(),
         };
         CodexSession::start(&cli, &config)
             .await
@@ -425,6 +435,7 @@ mod tests {
             cwd: PathBuf::from("."),
             resume: None,
             model: None,
+            instructions: None,
         }
     }
 
@@ -437,6 +448,7 @@ mod tests {
             },
             model: None,
             load_user_settings: false,
+            instructions_folder: PathBuf::from("kullanilmaz"),
         };
         let codex = CodexLauncher {
             program: Some(PathBuf::from("kullanilmaz")),
@@ -462,6 +474,7 @@ mod tests {
             },
             model: None,
             load_user_settings: false,
+            instructions_folder: PathBuf::from("kullanilmaz"),
         };
 
         let broker = launcher.broker_for("oturum-1");

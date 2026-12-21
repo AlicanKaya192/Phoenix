@@ -81,6 +81,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub cwd: PathBuf,
     /// The model the user chose; an agent started again keeps it.
     pub model: Option<String>,
+    /// The user's agent the session runs as.
+    pub definition_id: Option<String>,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -403,12 +405,17 @@ async fn accept<L: AgentLauncher>(
         Delivery::Interject => deliver(context, agent, turn, &message).await,
         Delivery::Interrupt => {
             agent.stop().await;
+            let instructions = context
+                .shared
+                .instructions(context.definition_id.as_deref(), &context.cwd)
+                .map_err(|_| EndReason::Halted)?;
             let request = LaunchRequest {
                 agent: context.agent,
                 session_id: context.session_id.clone(),
                 cwd: context.cwd.clone(),
                 resume: turn.agent_session_id.clone(),
                 model: context.model.clone(),
+                instructions,
             };
             *agent = context
                 .launcher

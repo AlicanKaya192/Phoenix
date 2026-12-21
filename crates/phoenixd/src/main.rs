@@ -176,6 +176,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                     broker,
                     model: None,
                     load_user_settings: true,
+                    instructions_folder: data_dir.join("instructions"),
                 },
                 // Codex asks for every approval under its strictest policy.
                 codex: CodexLauncher::default(),

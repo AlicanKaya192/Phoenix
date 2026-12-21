@@ -3,6 +3,7 @@
 
 mod cli;
 mod history;
+mod instructions;
 mod models;
 mod session;
 mod translate;
@@ -12,7 +13,7 @@ pub use cli::ClaudeCli;
 pub use history::{ClaudeHistory, HistoryError, is_session_id};
 pub use session::{
     APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, HOOK_TIMEOUT,
-    PermissionMode, SessionConfig, SessionOutput,
+    Instructions, PermissionMode, SessionConfig, SessionOutput,
 };
 pub use translate::{StreamError, StreamTranslator};
 pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

@@ -419,11 +419,7 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     pub fn guidelines(&self) -> Result<Vec<Guideline>, CoreError> {
-        Ok(self
-            .recorder
-            .setting(GUIDELINES)?
-            .and_then(|saved| serde_json::from_str(&saved).ok())
-            .unwrap_or_default())
+        Ok(self.shared.guidelines()?)
     }
 
     /// Replaces the user's guidelines.
@@ -485,16 +481,11 @@ impl<L: AgentLauncher> Core<L> {
         definition_id: Option<&str>,
         cwd: &Path,
     ) -> Result<String, CoreError> {
-        let agent = match definition_id {
-            Some(id) => Some(
-                self.shared
-                    .definition(id)
-                    .ok_or(CoreError::InvalidDefinition)?,
-            ),
-            None => None,
-        };
-        let guidelines = self.guidelines()?;
-        Ok(guidelines::instructions(&guidelines, agent.as_ref(), cwd))
+        if definition_id.is_some_and(|id| self.shared.definition(id).is_none()) {
+            return Err(CoreError::InvalidDefinition);
+        }
+        let given = self.shared.instructions(definition_id, cwd)?;
+        Ok(given.unwrap_or_default())
     }
 
     pub fn agent_definitions(&self) -> Vec<AgentDefinition> {
@@ -509,9 +500,11 @@ impl<L: AgentLauncher> Core<L> {
         definitions: Vec<AgentDefinition>,
     ) -> Result<(), CoreError> {
         let ids: HashSet<&str> = definitions.iter().map(|agent| agent.id.as_str()).collect();
-        let named = definitions
-            .iter()
-            .all(|agent| !agent.id.is_empty() && is_agent_name(&agent.name));
+        let named = definitions.iter().all(|agent| {
+            !agent.id.is_empty()
+                && is_agent_name(&agent.name)
+                && guidelines::is_one_line(&agent.role)
+        });
         if !named || ids.len() != definitions.len() {
             return Err(CoreError::InvalidDefinition);
         }
@@ -564,6 +557,7 @@ impl<L: AgentLauncher> Core<L> {
             cwd: new.cwd,
             resume: None,
             model: new.model,
+            instructions: None,
         };
         let session_id = request.session_id.clone();
         self.launch_session(request, new.definition_id, Message::from_user(new.prompt))
@@ -575,7 +569,7 @@ impl<L: AgentLauncher> Core<L> {
     /// earlier session, and hands it `first`.
     async fn launch_session(
         &self,
-        request: LaunchRequest,
+        mut request: LaunchRequest,
         definition_id: Option<String>,
         first: Message,
     ) -> Result<(), CoreError> {
@@ -584,6 +578,9 @@ impl<L: AgentLauncher> Core<L> {
         if !can_enforce(agent, permissions) {
             return Err(CoreError::PermissionNotEnforceable);
         }
+        request.instructions = self
+            .shared
+            .instructions(definition_id.as_deref(), &request.cwd)?;
         let process = self
             .launcher
             .launch(&request)
@@ -602,6 +599,7 @@ impl<L: AgentLauncher> Core<L> {
             session_id: request.session_id,
             cwd: request.cwd,
             model: request.model,
+            definition_id: definition_id.clone(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
@@ -726,6 +724,7 @@ impl<L: AgentLauncher> Core<L> {
             cwd: PathBuf::from(cwd),
             resume: Some(agent_session_id),
             model,
+            instructions: None,
         };
         self.launch_session(request, definition_id, message).await
     }
@@ -978,6 +977,25 @@ impl Shared {
             .iter()
             .find(|definition| definition.id == id)
             .cloned()
+    }
+
+    fn guidelines(&self) -> Result<Vec<Guideline>, StoreError> {
+        Ok(self
+            .recorder
+            .setting(GUIDELINES)?
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default())
+    }
+
+    /// What an agent started now in `cwd` is given with its system prompt.
+    pub(crate) fn instructions(
+        &self,
+        definition_id: Option<&str>,
+        cwd: &Path,
+    ) -> Result<Option<String>, StoreError> {
+        let agent = definition_id.and_then(|id| self.definition(id));
+        let text = guidelines::instructions(&self.guidelines()?, agent.as_ref(), cwd);
+        Ok((!text.is_empty()).then_some(text))
     }
 
     /// What a session running as `definition_id` may do now: everything

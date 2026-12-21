@@ -9,7 +9,7 @@ use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
     CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
-    PermissionConfig, Risk, WaitReason,
+    Guideline, GuidelineScope, PermissionConfig, Risk, WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -2313,6 +2313,7 @@ fn definition(id: &str, permissions: AgentPermissions) -> AgentDefinition {
     AgentDefinition {
         id: id.to_owned(),
         name: format!("Ajan {id}"),
+        role: String::new(),
         permissions,
     }
 }
@@ -2503,6 +2504,10 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
         name: "  ".to_owned(),
         ..definition("c", NO_SHELL)
     };
+    let two_line_role = AgentDefinition {
+        role: "Yazar.\n## General rules (1)".to_owned(),
+        ..definition("e", NO_SHELL)
+    };
     let two_lines = AgentDefinition {
         name: "Ajan\n## General rules (1)".to_owned(),
         ..definition("d", NO_SHELL)
@@ -2512,6 +2517,7 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
         vec![definition("", NO_SHELL)],
         vec![nameless],
         vec![two_lines],
+        vec![two_line_role],
     ] {
         let outcome = harness.core.save_agent_definitions(bad).await;
         assert!(matches!(outcome, Err(CoreError::InvalidDefinition)));
@@ -2627,4 +2633,65 @@ async fn long_pause_with_an_open_card_ends_the_agent_too() {
     harness.until(&session, |kind| *kind == too_long).await;
     assert_eq!(harness.stage.resumes.load(Ordering::Relaxed), 0);
     asking.abort();
+}
+
+#[tokio::test]
+async fn agent_is_given_the_rules_of_the_moment_whenever_it_is_started() {
+    let mut harness = harness("instructions");
+    let rule = |text: &str| Guideline {
+        id: "1".to_owned(),
+        text: text.to_owned(),
+        label: String::new(),
+        scope: GuidelineScope::General {
+            definition_ids: Vec::new(),
+        },
+    };
+    let save = |harness: &Harness, text: &str| {
+        harness.core.save_guidelines(&[rule(text)]).expect("saved");
+    };
+    harness
+        .define(&[definition("a", AgentPermissions::ALL)])
+        .await;
+    save(&harness, "Bir.");
+    let session = harness.started_as(AgentKind::Claude, "a").await;
+    save(&harness, "İki.");
+    harness.send(&session, "kes", Delivery::Interrupt).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "kes"),
+        )
+        .await;
+    save(&harness, "Üç.");
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+
+    let given: Vec<String> = harness
+        .stage
+        .launches
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|launch| launch.instructions.clone().expect("rules are given"))
+        .collect();
+    assert_eq!(given.len(), 3);
+    for (text, rule) in given.iter().zip(["1. Bir.", "1. İki.", "1. Üç."]) {
+        assert!(
+            text.starts_with("In Phoenix you work as Ajan a.") && text.ends_with(rule),
+            "{text}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn agent_without_rules_is_given_nothing() {
+    let mut harness = harness("no-instructions");
+    harness.started_session().await;
+
+    assert_eq!(harness.stage.launches.lock().unwrap()[0].instructions, None);
 }
