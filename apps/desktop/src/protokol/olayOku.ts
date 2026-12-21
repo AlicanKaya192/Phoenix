@@ -22,6 +22,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   repeated_tool_call: true,
   turn_waiting: true,
   agent_quiet: true,
+  agent_suspended: true,
+  agent_resumed: true,
   session_ended: true,
 };
 

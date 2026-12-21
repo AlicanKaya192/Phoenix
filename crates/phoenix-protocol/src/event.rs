@@ -117,6 +117,9 @@ pub enum EventKind {
         /// The tool the agent was running when it went quiet, if any.
         open_tool: Option<String>,
     },
+    /// "Pause all" suspended the agent and everything it started.
+    AgentSuspended,
+    AgentResumed,
     SessionEnded {
         reason: EndReason,
     },
@@ -175,6 +178,8 @@ pub enum EndReason {
     AgentExited,
     /// The agent's stream could no longer be trusted.
     Halted,
+    /// "Pause all" could not suspend the agent, so it was stopped instead.
+    NotSuspended,
 }
 
 /// Who or what settled a permission request.

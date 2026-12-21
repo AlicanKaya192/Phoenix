@@ -35,6 +35,14 @@ impl AgentSession for NeverStarted {
     }
 
     async fn stop(&mut self) {}
+
+    fn suspend(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 impl AgentLauncher for RefusingLauncher {

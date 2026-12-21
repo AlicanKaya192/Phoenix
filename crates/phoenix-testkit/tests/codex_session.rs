@@ -340,3 +340,19 @@ async fn report_names_the_installed_version_and_the_sign_in() {
         }
     );
 }
+
+#[cfg(windows)]
+#[tokio::test]
+async fn running_app_server_and_what_it_starts_can_be_suspended_and_resumed() {
+    let scenario = scenario("codex-askiya", "codex-0.179.0/onay-ret.jsonl", None);
+    let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+
+    let suspended = session.suspend();
+    let resumed = session.resume();
+    session.stop().await;
+
+    suspended.expect("the app server is suspended");
+    resumed.expect("the app server is resumed");
+}

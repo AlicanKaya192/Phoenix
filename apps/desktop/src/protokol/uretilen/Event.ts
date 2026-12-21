@@ -50,4 +50,4 @@ stop_suggested: boolean, } | { "type": "agent_quiet", quiet_secs: number,
 /**
  * The tool the agent was running when it went quiet, if any.
  */
-open_tool: string | null, } | { "type": "session_ended", reason: EndReason, });
+open_tool: string | null, } | { "type": "agent_suspended" } | { "type": "agent_resumed" } | { "type": "session_ended", reason: EndReason, });

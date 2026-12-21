@@ -307,3 +307,19 @@ async fn report_names_the_installed_version() {
         }
     );
 }
+
+#[cfg(windows)]
+#[tokio::test]
+async fn running_cli_and_what_it_starts_can_be_suspended_and_resumed() {
+    let scenario = scenario("suspend", "claude-2.1.332/izin-kabul.jsonl", None);
+    let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+        .await
+        .expect("session starts");
+
+    let suspended = session.suspend();
+    let resumed = session.resume();
+    session.stop().await;
+
+    suspended.expect("the CLI is suspended");
+    resumed.expect("the CLI is resumed");
+}

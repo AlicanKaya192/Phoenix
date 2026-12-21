@@ -165,11 +165,11 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map(|warn_about_usage| ResponseBody::AgentLimitsSaved { warn_about_usage })
                 .map_err(core_error),
             Request::PauseAll => {
-                self.core.pause_all();
+                self.core.pause_all().await;
                 Ok(ResponseBody::Accepted)
             }
             Request::ResumeAll => {
-                self.core.resume_all();
+                self.core.resume_all().await;
                 Ok(ResponseBody::Accepted)
             }
             Request::ListAgentHistory => self.list_agent_history().await,

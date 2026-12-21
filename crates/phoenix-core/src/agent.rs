@@ -80,6 +80,9 @@ pub trait AgentSession: Send + 'static {
     /// drop while it waits.
     fn next_output(&mut self) -> impl Future<Output = Option<AgentOutput>> + Send;
     fn stop(&mut self) -> impl Future<Output = ()> + Send;
+    /// Suspends the agent and everything it started, until `resume`.
+    fn suspend(&mut self) -> Result<(), String>;
+    fn resume(&mut self) -> Result<(), String>;
 }
 
 pub trait AgentLauncher: Send + Sync + 'static {
@@ -166,6 +169,14 @@ impl AgentSession for ClaudeSession {
     async fn stop(&mut self) {
         ClaudeSession::stop(self).await;
     }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        ClaudeSession::suspend(self).map_err(|error| error.to_string())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        ClaudeSession::resume(self).map_err(|error| error.to_string())
+    }
 }
 
 /// Launches `codex app-server`. Codex asks for its approvals in its own
@@ -241,6 +252,14 @@ impl AgentSession for CodexSession {
     async fn stop(&mut self) {
         CodexSession::stop(self).await;
     }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        CodexSession::suspend(self).map_err(|error| error.to_string())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        CodexSession::resume(self).map_err(|error| error.to_string())
+    }
 }
 
 fn missing(agent: AgentKind) -> AgentReport {
@@ -299,6 +318,20 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.stop().await,
             Self::Codex(session) => session.stop().await,
+        }
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.suspend(),
+            Self::Codex(session) => session.suspend(),
+        }
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.resume(),
+            Self::Codex(session) => session.resume(),
         }
     }
 }

@@ -22,8 +22,14 @@ const ID_BYTES: usize = 16;
 const QUIET_AFTER: Duration = Duration::from_secs(300);
 
 pub(crate) enum Command {
-    Send { text: String, delivery: Delivery },
+    Send {
+        text: String,
+        delivery: Delivery,
+    },
     Stop,
+    /// "Pause all": a running turn's agent is suspended until `Resume`.
+    Suspend,
+    Resume,
 }
 
 /// Which Phoenix session an agent's own session id, or one of its running
@@ -67,6 +73,8 @@ struct Turn {
     quiet_reported: bool,
     /// Tools started and not finished, oldest first.
     open_tools: Vec<(String, String)>,
+    /// Whether "pause all" suspended the agent.
+    suspended: bool,
 }
 
 struct PendingTurn {
@@ -133,6 +141,8 @@ async fn drive<L: AgentLauncher>(
             Input::Command(Some(Command::Send { text, delivery })) => {
                 accept(context, agent, turn, text, delivery).await
             }
+            Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
+            Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
             Input::Output(None) => Err(EndReason::AgentExited),
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
@@ -212,6 +222,37 @@ fn report_silence<L: AgentLauncher>(
             open_tool: turn.open_tools.last().map(|(_, tool)| tool.clone()),
         },
     )
+}
+
+/// Suspends the agent while its turn runs; an idle agent does nothing to
+/// pause. An agent that cannot be suspended ends the session.
+fn suspend<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    if !turn.running || turn.suspended {
+        return Ok(());
+    }
+    agent.suspend().map_err(|_| EndReason::NotSuspended)?;
+    turn.suspended = true;
+    record(context, &EventKind::AgentSuspended)
+}
+
+fn resume<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    if !turn.suspended {
+        return Ok(());
+    }
+    // An agent left suspended can do nothing more; stop it rather than
+    // keep a session that never moves.
+    agent.resume().map_err(|_| EndReason::NotSuspended)?;
+    turn.suspended = false;
+    note_activity(turn);
+    record(context, &EventKind::AgentResumed)
 }
 
 /// The slot for the waiting turn, once it is handed out; never, when no

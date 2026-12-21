@@ -292,13 +292,27 @@ impl<L: AgentLauncher> Core<L> {
         Ok(warn)
     }
 
-    /// Holds back every new turn until `resume_all`; running turns go on.
-    pub fn pause_all(&self) {
+    /// Holds back every new turn until `resume_all`, and suspends the
+    /// agents whose turn runs. An agent that cannot be suspended is stopped.
+    pub async fn pause_all(&self) {
         self.slots.set_paused(true);
+        self.tell_all(|| Command::Suspend).await;
     }
 
-    pub fn resume_all(&self) {
+    pub async fn resume_all(&self) {
+        self.tell_all(|| Command::Resume).await;
         self.slots.set_paused(false);
+    }
+
+    async fn tell_all(&self, command: impl Fn() -> Command) {
+        let sessions: Vec<mpsc::Sender<Command>> = lock(&self.shared.sessions)
+            .values()
+            .map(|entry| entry.commands.clone())
+            .collect();
+        for session in sessions {
+            // A closed channel means the session has already ended.
+            let _ = session.send(command()).await;
+        }
     }
 
     pub fn paused(&self) -> bool {

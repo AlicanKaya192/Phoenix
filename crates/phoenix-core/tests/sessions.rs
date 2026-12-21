@@ -13,7 +13,7 @@ use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
@@ -29,6 +29,9 @@ struct Stage {
     feeds: Mutex<Vec<mpsc::UnboundedSender<AgentOutput>>>,
     stops: AtomicU32,
     refuse_with: Mutex<Option<AgentState>>,
+    suspends: AtomicU32,
+    resumes: AtomicU32,
+    refuse_suspend: AtomicBool,
 }
 
 impl Stage {
@@ -112,6 +115,19 @@ impl AgentSession for ScriptedAgent {
     async fn stop(&mut self) {
         self.stage.stops.fetch_add(1, Ordering::SeqCst);
         self.outputs.close();
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        if self.stage.refuse_suspend.load(Ordering::SeqCst) {
+            return Err("the stand-in cannot be suspended".to_owned());
+        }
+        self.stage.suspends.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        self.stage.resumes.fetch_add(1, Ordering::SeqCst);
+        Ok(())
     }
 }
 
@@ -1728,7 +1744,7 @@ async fn nothing_new_starts_while_paused_and_waiting_turns_go_on_when_resumed() 
     let running = harness.start("bir").await;
     harness.until(&running, user_message("bir")).await;
 
-    harness.core.pause_all();
+    harness.core.pause_all().await;
     let held = harness.start("iki").await;
     harness
         .until(&held, waiting("iki", WaitReason::Paused))
@@ -1736,7 +1752,7 @@ async fn nothing_new_starts_while_paused_and_waiting_turns_go_on_when_resumed() 
     harness.send(&running, "ara", Delivery::Interject).await;
     harness.until(&running, user_message("ara")).await;
     assert!(harness.core.paused());
-    harness.core.resume_all();
+    harness.core.resume_all().await;
 
     harness.until(&held, user_message("iki")).await;
     assert!(!harness.core.paused());
@@ -1755,7 +1771,7 @@ async fn queued_message_of_a_running_session_waits_while_paused() {
         })
         .await;
 
-    harness.core.pause_all();
+    harness.core.pause_all().await;
     harness.finish_turn_of(0);
 
     harness
@@ -1768,7 +1784,7 @@ async fn queued_message_of_a_running_session_waits_while_paused() {
 async fn silence_is_not_reported_while_paused() {
     let mut harness = harness("quiet-paused");
     let session = harness.started_session().await;
-    harness.core.pause_all();
+    harness.core.pause_all().await;
 
     tokio::time::advance(QUIET_FOR).await;
     settle().await;
@@ -1861,4 +1877,57 @@ async fn a_second_turn_end_while_waiting_loses_no_queued_message() {
 
     harness.until(&busy, user_message("x")).await;
     assert_eq!(harness.stage.received(), ["bir", "iki", "x"]);
+}
+
+#[tokio::test]
+async fn pausing_suspends_agents_whose_turn_runs_and_resuming_resumes_them() {
+    let mut harness = harness("suspend");
+    let idle = harness.start("bir").await;
+    harness.until(&idle, user_message("bir")).await;
+    harness.finish_turn_of(0);
+    harness
+        .until(&idle, |kind| matches!(kind, EventKind::TurnFinished { .. }))
+        .await;
+    let busy = harness.start("iki").await;
+    harness.until(&busy, user_message("iki")).await;
+
+    harness.core.pause_all().await;
+    harness
+        .until(&busy, |kind| matches!(kind, EventKind::AgentSuspended))
+        .await;
+    harness.core.resume_all().await;
+    harness
+        .until(&busy, |kind| matches!(kind, EventKind::AgentResumed))
+        .await;
+
+    assert_eq!(harness.stage.suspends.load(Ordering::SeqCst), 1);
+    assert_eq!(harness.stage.resumes.load(Ordering::SeqCst), 1);
+    assert!(
+        !harness
+            .stored(&idle)
+            .iter()
+            .any(|kind| matches!(kind, EventKind::AgentSuspended))
+    );
+}
+
+#[tokio::test]
+async fn agent_that_cannot_be_suspended_is_stopped_and_the_reason_says_so() {
+    let mut harness = harness("suspend-refused");
+    let session = harness.start("bir").await;
+    harness.until(&session, user_message("bir")).await;
+    harness.stage.refuse_suspend.store(true, Ordering::SeqCst);
+
+    harness.core.pause_all().await;
+
+    harness
+        .until(&session, |kind| {
+            matches!(
+                kind,
+                EventKind::SessionEnded {
+                    reason: EndReason::NotSuspended
+                }
+            )
+        })
+        .await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
 }

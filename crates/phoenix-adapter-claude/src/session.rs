@@ -3,6 +3,7 @@
 
 use crate::cli::ClaudeCli;
 use crate::translate::{StreamError, StreamTranslator};
+use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentState, EventKind};
 use serde_json::json;
 use std::io;
@@ -86,6 +87,9 @@ pub enum SessionOutput {
 
 pub struct ClaudeSession {
     child: Child,
+    /// The CLI and what it starts, to suspend them together; `None` where
+    /// that is not possible.
+    group: Option<ProcessGroup>,
     stdin: ChildStdin,
     output: mpsc::Receiver<SessionOutput>,
     agent_state: AgentState,
@@ -109,6 +113,7 @@ impl ClaudeSession {
         tokio::spawn(forward_events(stdout, sender.clone()));
         tokio::spawn(forward_diagnostics(stderr, sender));
         Ok(Self {
+            group: child.id().and_then(|pid| ProcessGroup::holding(pid).ok()),
             child,
             stdin,
             output,
@@ -141,11 +146,33 @@ impl ClaudeSession {
         output
     }
 
-    /// Stops the process this session started; a process that has already
-    /// exited is left alone.
+    /// Stops the process this session started and everything it started,
+    /// suspended or not; a process that has already exited is left alone.
     pub async fn stop(&mut self) {
+        if let Some(group) = &self.group {
+            // Failure here means the processes are already gone.
+            let _ = group.terminate();
+        }
         // Failure here means the process is already gone.
         let _ = self.child.kill().await;
+    }
+
+    /// Suspends the CLI and every process it started, until `resume`.
+    pub fn suspend(&self) -> io::Result<()> {
+        self.group()?.suspend()
+    }
+
+    pub fn resume(&self) -> io::Result<()> {
+        self.group()?.resume()
+    }
+
+    fn group(&self) -> io::Result<&ProcessGroup> {
+        self.group.as_ref().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::Unsupported,
+                "this CLI's processes cannot be suspended here",
+            )
+        })
     }
 }
 

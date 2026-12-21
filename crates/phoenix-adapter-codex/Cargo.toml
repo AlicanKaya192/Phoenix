@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+phoenix-platform = { path = "../phoenix-platform" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 serde_json.workspace = true
 thiserror = "2.0.21"
