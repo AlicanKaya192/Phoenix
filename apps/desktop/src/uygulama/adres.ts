@@ -10,6 +10,7 @@ export const TASARIM_EKRANLARI = [
   "soru-sir",
   "kontrol-odasi",
   "kontrol-odasi-durduruldu",
+  "kontrol-odasi-ekip",
   "ayarlar-genel",
   "ayarlar-gorunum",
   "ayarlar-hesaplar",

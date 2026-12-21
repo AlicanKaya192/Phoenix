@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { EkipVerisi } from "./EkipGrafigi";
+import { bekleyenKartlar, ekipKenarlari, sonMesajlar } from "./ekip";
 import { KontrolOdasi } from "./KontrolOdasi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
 
-interface CanliOdaProps {
+interface CanliOdaProps extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "simdi"> {
   cekirdek: Pick<Istemci, "istek" | "olaylariTamamla">;
   proje: string | null;
   /** Phoenix's own sessions, as the core listed them last. */
@@ -22,6 +24,7 @@ export function CanliOda({
   olaylar,
   onListeyiYenile,
   onKapat,
+  ...eylemler
 }: CanliOdaProps) {
   const [sinir, setSinir] = useState<number | null>(null);
   const [durduruldu, setDurduruldu] = useState(false);
@@ -65,10 +68,24 @@ export function CanliOda({
     await sinirlariOku();
   };
 
+  const ajanlar = ajanSatirlari(oturumlar, olaylar);
+  const ekip: EkipVerisi = {
+    ...eylemler,
+    kenarlar: ekipKenarlari(
+      ajanlar.map((ajan) => ajan.kimlik),
+      olaylar,
+    ),
+    ayrinti: (kimlik) => ({
+      mesajlar: sonMesajlar(kimlik, oturumlar, olaylar),
+      kartlar: bekleyenKartlar(olaylar.get(kimlik) ?? [], "claude"),
+    }),
+  };
+
   return (
     <KontrolOdasi
       proje={proje}
-      ajanlar={ajanSatirlari(oturumlar, olaylar)}
+      ajanlar={ajanlar}
+      ekip={ekip}
       mesajlar={ajanlarArasi(oturumlar, olaylar)}
       etkinlikler={etkinlikler(oturumlar, olaylar)}
       sinir={sinir}

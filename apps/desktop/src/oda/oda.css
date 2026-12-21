@@ -37,8 +37,8 @@
   background: var(--kor-cizgi);
 }
 
-.oda h1,
-.oda h2 {
+.oda h2,
+.oda h3 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
@@ -256,4 +256,297 @@
 
 .oda .fmetin {
   overflow-wrap: anywhere;
+}
+
+.oda .tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.oda .tabs button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.oda .tabs .on {
+  background: var(--raised);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* The team graph (v3.py `graph_room`). Places are in percent, so it fits any window. */
+
+.oda .gwrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
+  gap: 16px;
+  padding: 16px;
+}
+
+.oda .gcanvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--fg) 10%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 22px 22px;
+}
+
+.oda .gtitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 0;
+}
+
+.oda .lg {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.oda .lgnokta {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.oda .gbos {
+  margin: 0;
+  flex: 1;
+  padding: 16px 20px;
+}
+
+.oda .insp .gbos {
+  flex: none;
+  padding: 0;
+}
+
+.oda .gkaydir {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.oda .gsahne {
+  position: relative;
+  height: 100%;
+  min-width: 700px;
+}
+
+.oda .gsvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.oda .gsvg path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg) 18%, transparent);
+  stroke-width: 1.6;
+}
+
+.oda .gkenar {
+  position: absolute;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.oda .gnokta {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.oda .gkenar span {
+  position: absolute;
+  left: 8px;
+  bottom: 2px;
+}
+
+.oda .gnode {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  text-align: left;
+}
+
+.oda .gav {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--avatar-fg);
+  box-shadow: 0 0 0 6px var(--surface);
+}
+
+.oda .gnode.glow .gav {
+  box-shadow:
+    0 0 0 6px var(--surface),
+    0 0 32px 6px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.oda .grg {
+  position: absolute;
+  inset: 0;
+}
+
+.oda .glab {
+  position: absolute;
+  left: 72px;
+  top: 6px;
+  max-width: 128px;
+  display: flex;
+  flex-direction: column;
+  line-height: 16px;
+  font-size: 12.5px;
+}
+
+.oda .glab > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .glab span {
+  color: var(--muted);
+}
+
+.oda .glab .faint {
+  color: var(--faint);
+}
+
+.oda .gnode.on b {
+  color: var(--accent);
+}
+
+.oda .gstat {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0 20px 16px;
+}
+
+.oda .gstat div,
+.oda .istats div {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  min-width: 96px;
+}
+
+.oda dd {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.oda .insp {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.oda .insp > * {
+  flex: none;
+}
+
+.oda .ihead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oda .ihead .st {
+  flex: none;
+}
+
+.oda .istats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.oda .istats div {
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.oda .istats dd {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.oda .flbl {
+  font-size: 12.5px;
+  color: var(--faint);
+}
+
+.oda .imsg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 13px;
+}
+
+/* A long reply is read in the chat; here it only says what it is about. */
+.oda .imsg span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* The chat's card in a narrower column: a long answer takes a second line. */
+.oda .insp .opt {
+  height: auto;
+  min-height: 30px;
+  text-align: left;
 }

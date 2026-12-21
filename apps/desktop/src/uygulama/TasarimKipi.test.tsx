@@ -150,6 +150,21 @@ describe("TasarimKipi", () => {
     );
   });
 
+  it("draws the team graph with the agent that waits for an approval chosen", () => {
+    render(<TasarimKipi ekran="kontrol-odasi-ekip" />);
+
+    gorunur(
+      "Ekip akışı",
+      "görev",
+      "devir ×3",
+      "1 bekliyor",
+      "gpt-5-codex · Codex CLI",
+      "2 dk 14 sn",
+      "Claude → Codex",
+      "Codex bir komut çalıştırmak istiyor",
+    );
+  });
+
   it("draws a question, a request for a value and a composer with attachments", () => {
     render(<TasarimKipi ekran="soru-sir" />);
 

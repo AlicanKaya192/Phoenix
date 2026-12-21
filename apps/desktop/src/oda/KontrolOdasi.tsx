@@ -1,38 +1,35 @@
-import { type ReactNode, useContext, useId } from "react";
+import { type ReactNode, useContext, useId, useState } from "react";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari, Avatar } from "../ortak/Avatar";
-import { AJAN_ADLARI, AVATAR_RENGI, type AvatarTuru } from "../ortak/ajanlar";
+import { AjanAvatari } from "../ortak/Avatar";
+import { AJAN_ADLARI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { kisaSayiOndalikli } from "../ortak/sayi";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { EkipGrafigi, type EkipVerisi } from "./EkipGrafigi";
 import { useOdaMetinleri } from "./metinler";
-import type { AjanHali, Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
+import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
+import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
 import "../ortak/ortak.css";
 import "./oda.css";
 
 const MARKA = "Phoenix";
-const YUZEY = "var(--surface)";
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
-const HAL_RENGI: Record<AjanHali, string> = {
-  calisiyor: "ok",
-  izin: "acc",
-  sirada: "wait",
-  askida: "wait",
-  sessiz: "wait",
-  bosta: "idle",
-};
+/** The design's files, system and later tabs come with what they show. */
+export type OdaSekmesi = "ekip" | "ajanlar";
 
 interface KontrolOdasiProps {
+  ilkSekme?: OdaSekmesi;
   /** The project of the chat the room was opened from. */
   proje: string | null;
   ajanlar: readonly OdaAjani[];
   mesajlar: readonly OdaMesaji[];
   etkinlikler: readonly Etkinlik[];
+  ekip: EkipVerisi;
   /** How many agents may work at once; `null` until the core says. */
   sinir: number | null;
   durduruldu: boolean;
@@ -46,10 +43,12 @@ interface KontrolOdasiProps {
  * graph, are left out until something reports what they show.
  */
 export function KontrolOdasi({
+  ilkSekme = "ajanlar",
   proje,
   ajanlar,
   mesajlar,
   etkinlikler,
+  ekip,
   sinir,
   durduruldu,
   onHepsiniDurdur,
@@ -57,16 +56,33 @@ export function KontrolOdasi({
   onKapat,
 }: KontrolOdasiProps) {
   const m = useOdaMetinleri();
+  const [sekme, setSekme] = useState(ilkSekme);
+  const sekmeler: [OdaSekmesi, string][] = [
+    ["ekip", m.ekip],
+    ["ajanlar", m.ajanlar],
+  ];
   const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
   const askida = ajanlar.filter((ajan) => ajan.durum === "askida").length;
   const ozet = m.ozet(etkin, ajanlar.length - etkin);
   return (
-    <main className="oda">
+    <main className="oda" aria-label={m.kontrolOdasi}>
       <header className="rtop">
         <Logo size={22} />
         <span className="word">{MARKA}</span>
         <span className="sep" />
-        <h1>{m.kontrolOdasi}</h1>
+        <nav className="tabs" aria-label={m.kontrolOdasi}>
+          {sekmeler.map(([ad, metin]) => (
+            <button
+              key={ad}
+              type="button"
+              className={ad === sekme ? "on" : undefined}
+              aria-current={ad === sekme ? "page" : undefined}
+              onClick={() => setSekme(ad)}
+            >
+              {metin}
+            </button>
+          ))}
+        </nav>
         {proje && <span className="faint now">{proje}</span>}
         <span className="sp" />
         <span className={durduruldu ? "live x4c-held" : "live"}>
@@ -94,44 +110,52 @@ export function KontrolOdasi({
           <span>{m.durdurulduAciklama(askida)}</span>
         </div>
       )}
-      <div className="rgrid">
-        <Kart
-          sinif="agents"
-          baslik={m.ajanlar}
-          alt={sinir === null ? ozet : `${ozet} · ${m.sinir(sinir)}`}
-          bos={ajanlar.length === 0 ? m.ajanYok : null}
-        >
-          {ajanlar.map((ajan) => (
-            <AjanSatiri key={ajan.kimlik} ajan={ajan} />
-          ))}
-          {durduruldu && (
-            <div className="help x4c-foot">
-              <Simge ad="info" boyut={13} />
-              {m.yalnizcaPhoenix}
-            </div>
-          )}
-        </Kart>
-        <Kart sinif="msgs" baslik={m.ajanlarArasi} bos={mesajlar.length === 0 ? m.mesajYok : null}>
-          {mesajlar.map((mesaj) => (
-            <MesajSatiri key={mesaj.kimlik} mesaj={mesaj} />
-          ))}
-        </Kart>
-        <Kart
-          sinif="feed"
-          baslik={m.etkinlik}
-          sag={
-            <span className="live">
-              <i />
-              {m.canli}
-            </span>
-          }
-          bos={etkinlikler.length === 0 ? m.etkinlikYok : null}
-        >
-          {etkinlikler.map((etkinlik) => (
-            <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
-          ))}
-        </Kart>
-      </div>
+      {sekme === "ekip" ? (
+        <EkipGrafigi proje={proje} ajanlar={ajanlar} {...ekip} />
+      ) : (
+        <div className="rgrid">
+          <Kart
+            sinif="agents"
+            baslik={m.ajanlar}
+            alt={sinir === null ? ozet : `${ozet} · ${m.sinir(sinir)}`}
+            bos={ajanlar.length === 0 ? m.ajanYok : null}
+          >
+            {ajanlar.map((ajan) => (
+              <AjanSatiri key={ajan.kimlik} ajan={ajan} />
+            ))}
+            {durduruldu && (
+              <div className="help x4c-foot">
+                <Simge ad="info" boyut={13} />
+                {m.yalnizcaPhoenix}
+              </div>
+            )}
+          </Kart>
+          <Kart
+            sinif="msgs"
+            baslik={m.ajanlarArasi}
+            bos={mesajlar.length === 0 ? m.mesajYok : null}
+          >
+            {mesajlar.map((mesaj) => (
+              <MesajSatiri key={mesaj.kimlik} mesaj={mesaj} />
+            ))}
+          </Kart>
+          <Kart
+            sinif="feed"
+            baslik={m.etkinlik}
+            sag={
+              <span className="live">
+                <i />
+                {m.canli}
+              </span>
+            }
+            bos={etkinlikler.length === 0 ? m.etkinlikYok : null}
+          >
+            {etkinlikler.map((etkinlik) => (
+              <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
+            ))}
+          </Kart>
+        </div>
+      )}
     </main>
   );
 }
@@ -159,19 +183,6 @@ function Kart({ sinif, baslik, alt, sag, bos, children }: KartProps) {
       {bos && <p className="help oda-bos">{bos}</p>}
       {children}
     </section>
-  );
-}
-
-function ajanAdi(ajan: AvatarTuru, ad: string | null): string {
-  return ad ?? (ajan === "yerel" ? ajan : AJAN_ADLARI[ajan].ad);
-}
-
-/** A user's own agent shows its name's first letter in its CLI's colour. */
-function OdaAvatari({ ajan, ad, boyut }: { ajan: AvatarTuru; ad: string | null; boyut: number }) {
-  return ad === null ? (
-    <AjanAvatari tur={ajan} boyut={boyut} halka={YUZEY} />
-  ) : (
-    <Avatar harf={ad.charAt(0)} renk={AVATAR_RENGI[ajan]} boyut={boyut} halka={YUZEY} />
   );
 }
 

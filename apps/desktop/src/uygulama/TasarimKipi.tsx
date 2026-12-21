@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
-import { KontrolOdasi } from "../oda/KontrolOdasi";
+import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { Akis } from "../sohbet/Akis";
@@ -62,7 +62,7 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
   );
 }
 
-function OdaTasarimi({ durduruldu }: { durduruldu: boolean }) {
+function OdaTasarimi({ durduruldu, sekme }: { durduruldu: boolean; sekme?: OdaSekmesi }) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
     durduruldu && ajan.durum !== "bosta"
       ? { ...ajan, durum: "askida" as const, sessizDakika: null }
@@ -70,6 +70,8 @@ function OdaTasarimi({ durduruldu }: { durduruldu: boolean }) {
   );
   return (
     <KontrolOdasi
+      ilkSekme={sekme}
+      ekip={oda.EKIP}
       proje={oda.PROJE}
       ajanlar={ajanlar}
       mesajlar={oda.MESAJLAR}
@@ -92,6 +94,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   switch (ekran) {
     case "kontrol-odasi":
       return <OdaTasarimi durduruldu={false} />;
+    case "kontrol-odasi-ekip":
+      return <OdaTasarimi durduruldu={false} sekme="ekip" />;
     case "kontrol-odasi-durduruldu":
       return <OdaTasarimi durduruldu={true} />;
     case "ayarlar-genel":

@@ -93,9 +93,15 @@ class SahteCekirdek implements Cekirdek {
     };
   }
 
+  readonly #verilenler = new Set<Event>();
+
+  // Like the client, it hands over each event of the record once.
   olaylariTamamla = vi.fn(async (oturum: string) => {
     for (const olay of this.kayitlar[oturum] ?? []) {
-      this.#dinleyici?.(olay);
+      if (!this.#verilenler.has(olay)) {
+        this.#verilenler.add(olay);
+        this.#dinleyici?.(olay);
+      }
     }
   });
 
@@ -299,6 +305,55 @@ describe("CanliUygulama: the control room", () => {
     cekirdek.yayinla(basladi("s-4", "claude", "claude-haiku-5-5"));
 
     expect(await kart("Ajanlar").findByText("claude-haiku-5-5")).toBeTruthy();
+  });
+
+  it("draws the team and answers the chosen agent's approval", async () => {
+    await odayiAc();
+    await userEvent.click(screen.getByRole("button", { name: "Ekip" }));
+    cekirdek.yayinla(
+      olay("s-1", {
+        type: "handoff_sent",
+        handoff_id: "h-1",
+        to_session_id: "s-2",
+        to_agent: "codex",
+      }),
+      olay("s-2", {
+        type: "handoff_received",
+        handoff_id: "h-1",
+        from_session_id: "s-1",
+        from_agent: "claude",
+        note: "testleri sen koş",
+        shared: null,
+      }),
+      olay("s-2", {
+        type: "permission_requested",
+        request_id: "p-9",
+        fingerprint: "abc",
+        tool_use_id: null,
+        tool: "commandExecution",
+        input: { command: "pytest -q" },
+        risk: "normal",
+      }),
+    );
+
+    const ayrinti = () => within(screen.getByRole("complementary"));
+    await userEvent.click(screen.getByRole("button", { name: /^Claude/ }));
+    expect(ayrinti().getByText("konumu sakla")).toBeTruthy();
+    expect(ayrinti().queryByText("pytest -q")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Codex/ }));
+    expect(ayrinti().getByText("Claude → Codex")).toBeTruthy();
+    expect(ayrinti().getByText("testleri sen koş")).toBeTruthy();
+    expect(screen.getByText("devir ×1")).toBeTruthy();
+    expect(screen.getByText("1 bekliyor")).toBeTruthy();
+
+    await userEvent.click(ayrinti().getByRole("button", { name: /Evet, bir kez/ }));
+    expect(cekirdek.gonderilen("answer_permission")).toEqual([
+      {
+        method: "answer_permission",
+        params: { request_id: "p-9", fingerprint: "abc", decision: "allow_once" },
+      },
+    ]);
   });
 
   it("shows what one agent handed to another", async () => {

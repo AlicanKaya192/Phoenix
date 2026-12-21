@@ -133,6 +133,29 @@ describe("the control room's agents", () => {
     expect(satir(olaylar)).toMatchObject({ durum: "calisiyor" });
   });
 
+  it("works on what another agent handed to it", () => {
+    const olaylar = [
+      basladi(),
+      olay({
+        type: "handoff_received",
+        handoff_id: "h-1",
+        from_session_id: "s-2",
+        from_agent: "codex",
+        note: "testleri sen koş",
+        shared: null,
+      }),
+    ];
+    expect(satir(olaylar)).toMatchObject({ durum: "bosta" });
+
+    olaylar.push(olay({ type: "handoff_delivered", handoff_id: "h-1" }, "s-1", 500));
+    expect(satir(olaylar)).toMatchObject({
+      durum: "calisiyor",
+      simdi: "testleri sen koş",
+      turBasladiMs: 500,
+    });
+    expect(satir([...olaylar, turBitti()])).toMatchObject({ durum: "bosta", turBasladiMs: null });
+  });
+
   it("is quiet until it says something again", () => {
     const olaylar = [
       basladi(),

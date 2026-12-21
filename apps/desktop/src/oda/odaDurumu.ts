@@ -23,6 +23,8 @@ export interface OdaAjani {
   sessizDakika: number | null;
   /** `null` until a turn reports its token use. */
   baglam: Baglam | null;
+  /** When the running turn started. */
+  turBasladiMs: number | null;
 }
 
 export interface OdaMesaji {
@@ -79,7 +81,7 @@ interface OturumHali {
   ajan: AjanTuru | null;
   ad: string | null;
   model: string | null;
-  turSuruyor: boolean;
+  turBasladiMs: number | null;
   sirada: boolean;
   askida: boolean;
   sessizSn: number | null;
@@ -95,7 +97,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
     ajan: null,
     ad: null,
     model: null,
-    turSuruyor: false,
+    turBasladiMs: null,
     sirada: false,
     askida: false,
     sessizSn: null,
@@ -103,6 +105,8 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
     is: null,
     baglam: null,
   };
+  // What each handoff asked for, until it reaches the agent.
+  const devirler = new Map<string, string>();
   for (const olay of olaylar) {
     hal.sessizSn = olay.type === "agent_quiet" ? olay.quiet_secs : null;
     switch (olay.type) {
@@ -123,8 +127,17 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "user_message":
         hal.sirada = false;
-        hal.turSuruyor = true;
+        hal.turBasladiMs = olay.at_ms;
         hal.is = ilkSatir(olay.text);
+        break;
+      case "handoff_received":
+        devirler.set(olay.handoff_id, ilkSatir(olay.note));
+        break;
+      case "handoff_delivered":
+        // A turn on handed over work starts without a user message.
+        hal.sirada = false;
+        hal.turBasladiMs = olay.at_ms;
+        hal.is = devirler.get(olay.handoff_id) ?? null;
         break;
       case "tool_started":
         hal.is = aracHedefi(olay.tool, olay.input);
@@ -149,7 +162,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         hal.askida = false;
         break;
       case "turn_finished":
-        hal.turSuruyor = false;
+        hal.turBasladiMs = null;
         hal.baglam = olay.context && {
           yuzde: Math.round((olay.context.used_tokens / olay.context.window_tokens) * 100),
           kullanilan: olay.context.used_tokens,
@@ -158,7 +171,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "session_ended":
         hal.bitti = true;
-        hal.turSuruyor = false;
+        hal.turBasladiMs = null;
         hal.sirada = false;
         hal.askida = false;
         hal.acikKartlar.clear();
@@ -175,7 +188,7 @@ function ajanHali(hal: OturumHali): AjanHali {
   if (hal.acikKartlar.size > 0) {
     return "izin";
   }
-  if (hal.turSuruyor) {
+  if (hal.turBasladiMs !== null) {
     return hal.sessizSn === null ? "calisiyor" : "sessiz";
   }
   return hal.sirada ? "sirada" : "bosta";
@@ -207,6 +220,7 @@ export function ajanSatirlari(
         sessizDakika:
           durum === "sessiz" && hal.sessizSn !== null ? Math.floor(hal.sessizSn / DAKIKA_SN) : null,
         baglam: hal.baglam,
+        turBasladiMs: hal.turBasladiMs,
       },
     ];
   });

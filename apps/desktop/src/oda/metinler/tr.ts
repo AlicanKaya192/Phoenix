@@ -38,6 +38,19 @@ export const tr = {
   ajanYok: "Çalışan ajan yok.",
   mesajYok: "Ajanlar arasında mesaj yok.",
   etkinlikYok: "Henüz etkinlik yok.",
+  ekip: "Ekip",
+  ekipAkisi: "Ekip akışı",
+  sen: "Sen",
+  gorev: "görev",
+  devirler: "Devir",
+  onay: "Onay",
+  bekleyen: (n: number) => `${n} bekliyor`,
+  baglam: "Bağlam",
+  token: "Token",
+  sure: "Süre",
+  gecenSure: (dk: number, sn: number) => `${dk} dk ${sn} sn`,
+  sonMesajlar: "Son mesajlar",
+  mesajsiz: "Henüz mesaj yok.",
 };
 
 export type OdaMetinleri = typeof tr;

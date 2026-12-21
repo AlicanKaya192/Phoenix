@@ -316,6 +316,9 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
         olaylar={canliOlaylar}
         onListeyiYenile={listeyiYenile}
         onKapat={() => setOdaAcik(false)}
+        izinYanitla={izinYanitla}
+        sirYanitla={sirYanitla}
+        simdi={simdi}
       />
     );
   }

@@ -329,4 +329,12 @@ describe("sohbetDurumu secret requests", () => {
 
     expect(blok.parcalar[0]).toMatchObject({ verildi: null, kaynak: null });
   });
+
+  it("runs a turn on work another agent handed over", () => {
+    const durum = sohbetDurumu([
+      { seq: 1, session_id: "s", at_ms: 0, type: "handoff_delivered", handoff_id: "h-1" },
+    ]);
+
+    expect(durum.turSuruyor).toBe(true);
+  });
 });

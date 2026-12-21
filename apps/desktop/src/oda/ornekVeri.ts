@@ -2,6 +2,8 @@
  * The design's sample data for the control room (ekranlar.py `room`), shown
  * only in the design-data mode. Sample content stays in Turkish.
  */
+import type { EkipVerisi } from "./EkipGrafigi";
+import { KULLANICI } from "./ekip";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 
 const saat = (dakika: number, saniye: number) =>
@@ -21,6 +23,7 @@ export const AJANLAR: OdaAjani[] = [
     simdi: "Codex'in farkını inceleyecek",
     sessizDakika: null,
     baglam: { yuzde: 41, kullanilan: 82_400, pencere: 200_000 },
+    turBasladiMs: null,
   },
   {
     kimlik: "codex",
@@ -32,6 +35,7 @@ export const AJANLAR: OdaAjani[] = [
     simdi: "pytest tests/test_geri_tusu.py",
     sessizDakika: null,
     baglam: { yuzde: 23, kullanilan: 61_000, pencere: 258_400 },
+    turBasladiMs: saat(51, 51),
   },
   {
     kimlik: "belgeci",
@@ -43,6 +47,7 @@ export const AJANLAR: OdaAjani[] = [
     simdi: "CHANGELOG.md · 2.1.1 taslağı",
     sessizDakika: 5,
     baglam: { yuzde: 12, kullanilan: 24_100, pencere: 200_000 },
+    turBasladiMs: null,
   },
   {
     kimlik: "yerel",
@@ -54,6 +59,7 @@ export const AJANLAR: OdaAjani[] = [
     simdi: "Ollama · 127.0.0.1:11434",
     sessizDakika: null,
     baglam: null,
+    turBasladiMs: null,
   },
 ];
 
@@ -112,3 +118,38 @@ export const ETKINLIKLER: Etkinlik[] = [
     hedef: "app/ders/oynatici.py",
   },
 ];
+
+export const EKIP: EkipVerisi = {
+  simdi: () => new Date(saat(54, 5)),
+  kenarlar: [
+    { kimden: KULLANICI, kime: "claude", tur: "gorev", sayi: 1 },
+    { kimden: "claude", kime: "codex", tur: "devir", sayi: 3 },
+    { kimden: "codex", kime: "claude", tur: "devir", sayi: 2 },
+    { kimden: "claude", kime: "belgeci", tur: "devir", sayi: 1 },
+  ],
+  ayrinti: (kimlik) =>
+    kimlik === "codex"
+      ? {
+          mesajlar: MESAJLAR.map(({ metin }, sira) => ({
+            kimlik: sira,
+            kimden: sira === 0 ? "Claude" : "Codex",
+            kime: sira === 0 ? "Codex" : "Claude",
+            metin,
+          })),
+          kartlar: [
+            {
+              tur: "izin",
+              istekKimligi: "p-1",
+              parmakIzi: "ornek",
+              arac: "commandExecution",
+              girdi: { command: "pytest tests/test_geri_tusu.py -q" },
+              risk: "normal",
+              karar: null,
+              kaynak: null,
+              telefonaGitti: false,
+            },
+          ],
+        }
+      : { mesajlar: [], kartlar: [] },
+  izinYanitla: async () => {},
+};

@@ -226,6 +226,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
         durum.turSuruyor = true;
         break;
+      case "handoff_delivered":
+        // A turn on handed over work starts without a user message.
+        durum.turSuruyor = true;
+        break;
       case "turn_waiting":
         // Shown with the queued messages until it reaches the agent.
         durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
