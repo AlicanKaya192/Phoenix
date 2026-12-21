@@ -217,6 +217,9 @@ pub enum EndReason {
     Halted,
     /// "Pause all" could not suspend the agent, so it was stopped instead.
     NotSuspended,
+    /// Suspended in the middle of a call for so long that the agent might no
+    /// longer wait for Phoenix's answer; it was not let go on.
+    SuspendedTooLong,
 }
 
 /// Who or what settled a permission request.

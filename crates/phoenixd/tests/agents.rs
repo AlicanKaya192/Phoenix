@@ -12,6 +12,7 @@ use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 struct NoSleepControl;
 
@@ -43,6 +44,10 @@ impl AgentSession for NeverStarted {
 
     fn resume(&mut self) -> Result<(), String> {
         Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
     }
 }
 

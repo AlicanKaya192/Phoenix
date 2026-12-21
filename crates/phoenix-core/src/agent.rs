@@ -1,9 +1,11 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
 use phoenix_adapter_claude::{
-    BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig, SessionOutput,
+    BrokerLink, ClaudeCli, ClaudeSession, HOOK_TIMEOUT, PermissionMode, SessionConfig,
+    SessionOutput,
 };
 use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
+use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, EventKind, SESSION_VARIABLE,
 };
@@ -11,6 +13,7 @@ use serde_json::Value;
 use std::fmt;
 use std::future::Future;
 use std::path::PathBuf;
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
@@ -95,6 +98,9 @@ pub trait AgentSession: Send + 'static {
     /// Suspends the agent and everything it started, until `resume`.
     fn suspend(&mut self) -> Result<(), String>;
     fn resume(&mut self) -> Result<(), String>;
+    /// How long the agent may stay suspended in the middle of a call and
+    /// still wait for Phoenix's answer to it; `None` when it always waits.
+    fn suspension_limit(&self) -> Option<Duration>;
 }
 
 pub trait AgentLauncher: Send + Sync + 'static {
@@ -117,6 +123,9 @@ pub trait AgentLauncher: Send + Sync + 'static {
         request: &LaunchRequest,
     ) -> impl Future<Output = Result<Self::Session, AgentState>> + Send;
 }
+
+/// What is left of the hook's time after the longest wait for an answer.
+const CLAUDE_SUSPENSION_LIMIT: Duration = HOOK_TIMEOUT.saturating_sub(ANSWER_TIMEOUT);
 
 /// Launches the `claude` CLI. The CLI always runs in its manual mode: what
 /// may run unasked is decided by Phoenix's own policy, at the hook.
@@ -202,6 +211,14 @@ impl AgentSession for ClaudeSession {
 
     fn resume(&mut self) -> Result<(), String> {
         ClaudeSession::resume(self).map_err(|error| error.to_string())
+    }
+
+    /// The hook's time runs on while the CLI is suspended. What it does with
+    /// a call whose hook ran out of time is not known to be a refusal, so
+    /// Phoenix's answer, at the latest after its own timeout, must be in
+    /// time however late in the hook the suspension came.
+    fn suspension_limit(&self) -> Option<Duration> {
+        Some(CLAUDE_SUSPENSION_LIMIT)
     }
 }
 
@@ -295,6 +312,11 @@ impl AgentSession for CodexSession {
     fn resume(&mut self) -> Result<(), String> {
         CodexSession::resume(self).map_err(|error| error.to_string())
     }
+
+    /// Codex waits for the answer to its request without a limit.
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
 }
 
 fn ready(state: AgentState) -> Result<(), ModelsError> {
@@ -383,6 +405,13 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
             Self::Codex(session) => session.resume(),
         }
     }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        match self {
+            Self::Claude(session) => session.suspension_limit(),
+            Self::Codex(session) => session.suspension_limit(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -447,5 +476,13 @@ mod tests {
                 (SESSION_VARIABLE.to_owned(), "oturum-1".to_owned()),
             ]
         );
+    }
+
+    /// A call asked just before the suspension is answered when the whole
+    /// answer time has passed; the hook must still wait then.
+    #[test]
+    fn claudes_suspension_limit_leaves_time_for_the_latest_answer() {
+        assert!(CLAUDE_SUSPENSION_LIMIT > Duration::ZERO);
+        assert!(CLAUDE_SUSPENSION_LIMIT + ANSWER_TIMEOUT <= HOOK_TIMEOUT);
     }
 }

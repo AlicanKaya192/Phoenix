@@ -10,6 +10,7 @@ use serde_json::json;
 use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
@@ -20,7 +21,7 @@ pub const APPROVE_TOOL: &str = "approve";
 const OUTPUT_BUFFER: usize = 256;
 /// Longer than the broker waits for an answer, so the broker's refusal
 /// always arrives before the CLI gives up on the hook.
-const HOOK_TIMEOUT_SECONDS: u32 = 7 * 60;
+pub const HOOK_TIMEOUT: Duration = Duration::from_secs(7 * 60);
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {
@@ -190,7 +191,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     // Passed inline so that nothing is written to the user's settings file.
     let settings = json!({ "hooks": { "PreToolUse": [{
         "matcher": "*",
-        "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT_SECONDS }]
+        "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT.as_secs() }]
     }]}});
 
     let mut command = Command::new(cli.program());

@@ -11,8 +11,8 @@ mod version;
 pub use cli::ClaudeCli;
 pub use history::{ClaudeHistory, HistoryError, is_session_id};
 pub use session::{
-    APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, PermissionMode,
-    SessionConfig, SessionOutput,
+    APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, HOOK_TIMEOUT,
+    PermissionMode, SessionConfig, SessionOutput,
 };
 pub use translate::{StreamError, StreamTranslator};
 pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

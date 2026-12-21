@@ -34,6 +34,7 @@ struct Stage {
     suspends: AtomicU32,
     resumes: AtomicU32,
     refuse_suspend: AtomicBool,
+    suspension_limit: Mutex<Option<Duration>>,
 }
 
 impl Stage {
@@ -136,6 +137,10 @@ impl AgentSession for ScriptedAgent {
     fn resume(&mut self) -> Result<(), String> {
         self.stage.resumes.fetch_add(1, Ordering::SeqCst);
         Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        *self.stage.suspension_limit.lock().unwrap()
     }
 }
 
@@ -2528,4 +2533,98 @@ fn ask_nothing() -> PermissionSettings {
         shell_mode: ShellMode::NeverAsk,
         ..PermissionSettings::default()
     }
+}
+
+const LIMIT: Duration = Duration::from_secs(120);
+
+/// Pauses a session of an agent with `limit` for `pause`, with a call under
+/// way or not, and lets everything go on; how it went on.
+async fn after_a_pause(
+    name: &str,
+    limit: Option<Duration>,
+    pause: Duration,
+    call_under_way: bool,
+) -> (EventKind, u32) {
+    let mut harness = harness(name);
+    *harness.stage.suspension_limit.lock().unwrap() = limit;
+    let session = harness.started_session().await;
+    if call_under_way {
+        harness.stage.event(EventKind::ToolStarted {
+            tool_use_id: "call-1".to_owned(),
+            tool: "Bash".to_owned(),
+            input: json!({ "command": "cargo test" }),
+        });
+        harness
+            .until(&session, |kind| {
+                matches!(kind, EventKind::ToolStarted { .. })
+            })
+            .await;
+    }
+
+    harness.core.pause_all().await;
+    harness
+        .until(&session, |kind| matches!(kind, EventKind::AgentSuspended))
+        .await;
+    tokio::time::advance(pause).await;
+    harness.core.resume_all().await;
+
+    let went_on = harness
+        .until(&session, |kind| {
+            matches!(
+                kind,
+                EventKind::AgentResumed | EventKind::SessionEnded { .. }
+            )
+        })
+        .await;
+    (went_on, harness.stage.resumes.load(Ordering::Relaxed))
+}
+
+#[tokio::test(start_paused = true)]
+async fn agent_that_may_have_stopped_waiting_for_an_answer_is_not_let_go_on() {
+    let (went_on, resumes) = after_a_pause("pause-long", Some(LIMIT), LIMIT, true).await;
+
+    let too_long = EventKind::SessionEnded {
+        reason: EndReason::SuspendedTooLong,
+    };
+    assert_eq!(went_on, too_long);
+    assert_eq!(resumes, 0, "it is ended while still suspended");
+}
+
+#[tokio::test(start_paused = true)]
+async fn agent_goes_on_after_a_short_pause_between_calls_or_when_it_always_waits() {
+    let short = LIMIT - Duration::from_secs(1);
+    let long = LIMIT * 30;
+
+    for (name, limit, pause, call_under_way) in [
+        ("pause-short", Some(LIMIT), short, true),
+        ("pause-idle", Some(LIMIT), long, false),
+        ("pause-codex", None, long, true),
+    ] {
+        let (went_on, resumes) = after_a_pause(name, limit, pause, call_under_way).await;
+        assert_eq!((went_on, resumes), (EventKind::AgentResumed, 1), "{name}");
+    }
+}
+
+/// A helper agent's call may never show in the stream; its card does.
+#[tokio::test(start_paused = true)]
+async fn long_pause_with_an_open_card_ends_the_agent_too() {
+    let mut harness = harness("pause-card");
+    *harness.stage.suspension_limit.lock().unwrap() = Some(LIMIT);
+    let session = harness.started_session().await;
+    let asking = harness.ask("cargo test");
+    harness.expect_request(Risk::Normal).await;
+
+    harness.core.pause_all().await;
+    harness
+        .until(&session, |kind| matches!(kind, EventKind::AgentSuspended))
+        .await;
+    tokio::time::advance(LIMIT).await;
+    harness.core.resume_all().await;
+
+    let too_long = EventKind::SessionEnded {
+        reason: EndReason::SuspendedTooLong,
+    };
+    harness.until(&session, |kind| *kind == too_long).await;
+    assert_eq!(harness.stage.resumes.load(Ordering::Relaxed), 0);
+    asking.abort();
 }

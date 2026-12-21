@@ -109,8 +109,8 @@ struct Turn {
     quiet_reported: bool,
     /// Tools started and not finished, oldest first.
     open_tools: Vec<(String, String)>,
-    /// Whether "pause all" suspended the agent.
-    suspended: bool,
+    /// Since when "pause all" keeps the agent suspended.
+    suspended_since: Option<Instant>,
 }
 
 struct PendingTurn {
@@ -268,11 +268,11 @@ fn suspend<L: AgentLauncher>(
     agent: &mut L::Session,
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
-    if !turn.running || turn.suspended {
+    if !turn.running || turn.suspended_since.is_some() {
         return Ok(());
     }
     agent.suspend().map_err(|_| EndReason::NotSuspended)?;
-    turn.suspended = true;
+    turn.suspended_since = Some(Instant::now());
     record(context, &EventKind::AgentSuspended)
 }
 
@@ -281,13 +281,22 @@ fn resume<L: AgentLauncher>(
     agent: &mut L::Session,
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
-    if !turn.suspended {
+    let Some(since) = turn.suspended_since else {
         return Ok(());
+    };
+    let (card_open, _) = context.shared.cards_of(&context.session_id);
+    let in_a_call = card_open || !turn.open_tools.is_empty();
+    let too_long = agent
+        .suspension_limit()
+        .is_some_and(|limit| since.elapsed() >= limit);
+    if in_a_call && too_long {
+        // Ended as it is: let go on, it might make the call unasked.
+        return Err(EndReason::SuspendedTooLong);
     }
     // An agent left suspended can do nothing more; stop it rather than
     // keep a session that never moves.
     agent.resume().map_err(|_| EndReason::NotSuspended)?;
-    turn.suspended = false;
+    turn.suspended_since = None;
     note_activity(turn);
     record(context, &EventKind::AgentResumed)
 }
