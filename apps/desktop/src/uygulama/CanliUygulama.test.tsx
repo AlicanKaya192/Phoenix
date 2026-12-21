@@ -382,7 +382,7 @@ describe("CanliUygulama", () => {
       expect(cekirdek.gonderilen("start_session")).toEqual([
         {
           method: "start_session",
-          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "claude" },
+          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "claude", model: null },
         },
       ]),
     );
@@ -861,7 +861,7 @@ describe("CanliUygulama: choosing the agent", () => {
       expect(cekirdek.gonderilen("start_session")).toEqual([
         {
           method: "start_session",
-          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "codex" },
+          params: { cwd: PROJE, prompt: "testleri çalıştır", agent: "codex", model: null },
         },
       ]),
     );

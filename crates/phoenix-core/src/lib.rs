@@ -12,9 +12,9 @@ mod slots;
 
 pub use agent::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,
-    EitherSession, LaunchRequest, Launchers,
+    EitherSession, LaunchRequest, Launchers, ModelsError,
 };
 pub use awake::KeepAwake;
-pub use core::{BrokerAnswer, Core, CoreError, PermissionSettings, SecretRun};
+pub use core::{BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use recorder::Recorder;

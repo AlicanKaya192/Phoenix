@@ -13,8 +13,8 @@ pub use event::{
     QuotaWindow, Risk, WaitReason, read_event_line,
 };
 pub use rpc::{
-    AgentHistoryEntry, AgentReport, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody,
-    RpcError, ServerMessage, SessionSummary,
+    AgentHistoryEntry, AgentModel, AgentReport, Delivery, ErrorCode, Request, RequestEnvelope,
+    ResponseBody, RpcError, ServerMessage, SessionSummary,
 };
 
 pub use settings::{

@@ -2,6 +2,7 @@
 //! in, fed user messages, read as normalised events.
 
 use crate::cli::ClaudeCli;
+use crate::models::DEFAULT_MODEL;
 use crate::translate::{StreamError, StreamTranslator};
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentState, EventKind};
@@ -208,7 +209,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
             &format!("mcp__{BROKER_SERVER}__{APPROVE_TOOL}"),
         ])
         .args(["--settings", &settings.to_string()]);
-    if let Some(model) = &config.model {
+    if let Some(model) = config.model.as_deref().filter(|id| *id != DEFAULT_MODEL) {
         command.args(["--model", model]);
     }
     if let Some(session) = &config.resume {

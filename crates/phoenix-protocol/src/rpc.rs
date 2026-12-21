@@ -27,6 +27,10 @@ pub enum Request {
         /// Claude when the request names none.
         #[serde(default)]
         agent: AgentKind,
+        /// One of the ids `ListModels` gave; the agent's own default when
+        /// the request names none.
+        #[serde(default)]
+        model: Option<String>,
     },
     SendMessage {
         session_id: String,
@@ -79,6 +83,10 @@ pub enum Request {
     /// Whether each agent CLI is installed, signed in and a supported
     /// version; starts nothing.
     AgentStatus,
+    /// The models the agent CLI itself offers this account now.
+    ListModels {
+        agent: AgentKind,
+    },
     GetPermissionSettings,
     /// Replaces the permission settings; refused whole if a rule is not
     /// valid.
@@ -168,6 +176,9 @@ pub enum ResponseBody {
     AgentStatus {
         agents: Vec<AgentReport>,
     },
+    Models {
+        models: Vec<AgentModel>,
+    },
     PermissionSettings {
         settings: PermissionConfig,
     },
@@ -187,6 +198,18 @@ pub enum ResponseBody {
     AgentTranscript {
         events: Vec<EventKind>,
     },
+}
+
+/// A model as the agent CLI describes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentModel {
+    /// What `StartSession` takes.
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// The model the agent uses when none is chosen.
+    pub is_default: bool,
 }
 
 /// Whether one agent CLI could be started now, and which version is

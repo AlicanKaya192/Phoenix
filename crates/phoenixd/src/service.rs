@@ -3,7 +3,7 @@
 use crate::gate::Role;
 use crate::server::Service;
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
-use phoenix_core::{AgentLauncher, Core, CoreError};
+use phoenix_core::{AgentLauncher, Core, CoreError, NewSession};
 use phoenix_protocol::{
     AgentKind, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request, ResponseBody, RpcError,
 };
@@ -88,7 +88,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 ErrorCode::UnsupportedProtocol,
                 "the window and the core are different versions",
             )),
-            Request::StartSession { cwd, prompt, agent } => {
+            Request::StartSession {
+                cwd,
+                prompt,
+                agent,
+                model,
+            } => {
                 let cwd = PathBuf::from(cwd);
                 if !cwd.is_dir() {
                     return Err(error(
@@ -98,10 +103,19 @@ impl<L: AgentLauncher> CoreService<L> {
                 }
                 let session_id = self
                     .core
-                    .start_session(agent, cwd, prompt)
+                    .start_session(NewSession {
+                        agent,
+                        cwd,
+                        prompt,
+                        model,
+                    })
                     .await
                     .map_err(core_error)?;
                 Ok(ResponseBody::SessionStarted { session_id })
+            }
+            Request::ListModels { agent } => {
+                let models = self.core.models(agent).await.map_err(core_error)?;
+                Ok(ResponseBody::Models { models })
             }
             Request::SendMessage {
                 session_id,
@@ -306,6 +320,11 @@ fn core_error(failure: CoreError) -> RpcError {
         CoreError::InvalidHandoff => error(
             ErrorCode::InvalidRequest,
             "work can be handed only to another session, with a note or a reply to carry",
+        ),
+        CoreError::InvalidModel => error(ErrorCode::InvalidRequest, "not a model id"),
+        CoreError::ModelsUnavailable => error(
+            ErrorCode::Internal,
+            "the agent did not say which models it offers",
         ),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }

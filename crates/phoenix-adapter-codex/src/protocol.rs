@@ -35,7 +35,7 @@ const QUIET_METHODS: &[&str] = &[
 /// Items that are not tool calls: shown through their own messages or not
 /// at all.
 const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage"];
-const INITIALIZE_ID: u64 = 1;
+pub(crate) const INITIALIZE_ID: u64 = 1;
 const THREAD_START_ID: u64 = 2;
 /// The JSON-RPC answer to a request the client does not handle.
 const METHOD_NOT_FOUND: i64 = -32601;
@@ -142,6 +142,7 @@ pub struct Step {
 pub struct Conversation {
     cwd: PathBuf,
     settings: ThreadSettings,
+    model: Option<String>,
     next_id: u64,
     thread_id: Option<String>,
     /// Messages written before the thread existed.
@@ -156,6 +157,7 @@ impl Conversation {
         Self {
             cwd,
             settings,
+            model: None,
             next_id: THREAD_START_ID + 1,
             thread_id: None,
             waiting: Vec::new(),
@@ -164,18 +166,14 @@ impl Conversation {
         }
     }
 
+    /// Asks for `model`; `None` leaves the choice to the server.
+    pub fn with_model(self, model: Option<String>) -> Self {
+        Self { model, ..self }
+    }
+
     /// The first message; the rest of the start follows its answer.
     pub fn opening(&mut self) -> Vec<Value> {
-        let client = json!({
-            "name": "phoenix",
-            "title": "Phoenix",
-            "version": env!("CARGO_PKG_VERSION"),
-        });
-        vec![request(
-            INITIALIZE_ID,
-            "initialize",
-            json!({ "clientInfo": client }),
-        )]
+        vec![initialize_request()]
     }
 
     /// Starts a turn with `text`, or keeps it until the thread exists.
@@ -221,12 +219,15 @@ impl Conversation {
                 step.halt = Some(start_failed("initialize", error))
             }
             (Some(INITIALIZE_ID), None) => {
-                let thread = json!({
+                let mut thread = json!({
                     "cwd": self.cwd,
                     "approvalPolicy": self.settings.approval_policy.wire_name(),
                     "sandbox": self.settings.sandbox.wire_name(),
                 });
-                step.outgoing.push(json!({ "method": "initialized" }));
+                if let Some(model) = &self.model {
+                    thread["model"] = json!(model);
+                }
+                step.outgoing.push(initialized());
                 step.outgoing
                     .push(request(THREAD_START_ID, "thread/start", thread));
             }
@@ -382,7 +383,21 @@ impl Conversation {
     }
 }
 
-fn request(id: u64, method: &str, params: Value) -> Value {
+pub(crate) fn initialize_request() -> Value {
+    let client = json!({
+        "name": "phoenix",
+        "title": "Phoenix",
+        "version": env!("CARGO_PKG_VERSION"),
+    });
+    request(INITIALIZE_ID, "initialize", json!({ "clientInfo": client }))
+}
+
+/// Tells the server that its answer to `initialize` was read.
+pub(crate) fn initialized() -> Value {
+    json!({ "method": "initialized" })
+}
+
+pub(crate) fn request(id: u64, method: &str, params: Value) -> Value {
     json!({ "id": id, "method": method, "params": params })
 }
 

@@ -151,7 +151,7 @@ describe("Istemci", () => {
 
     const baslat = istemci.istek({
       method: "start_session",
-      params: { cwd: "C:/p", prompt: "x", agent: "claude" },
+      params: { cwd: "C:/p", prompt: "x", agent: "claude", model: null },
     });
     await vi.advanceTimersByTimeAsync(0);
     soket.ilet({

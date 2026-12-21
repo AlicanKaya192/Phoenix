@@ -79,6 +79,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub slots: Arc<TurnSlots>,
     pub session_id: String,
     pub cwd: PathBuf,
+    /// The model the user chose; an agent started again keeps it.
+    pub model: Option<String>,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -397,6 +399,7 @@ async fn accept<L: AgentLauncher>(
                 session_id: context.session_id.clone(),
                 cwd: context.cwd.clone(),
                 resume: turn.agent_session_id.clone(),
+                model: context.model.clone(),
             };
             *agent = context
                 .launcher

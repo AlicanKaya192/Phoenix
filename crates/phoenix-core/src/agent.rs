@@ -4,7 +4,9 @@ use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig, SessionOutput,
 };
 use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
-use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind, SESSION_VARIABLE};
+use phoenix_protocol::{
+    AgentKind, AgentModel, AgentReport, AgentState, EventKind, SESSION_VARIABLE,
+};
 use serde_json::Value;
 use std::fmt;
 use std::future::Future;
@@ -18,6 +20,16 @@ pub struct LaunchRequest {
     pub cwd: PathBuf,
     /// The agent's own session id, to continue an earlier session.
     pub resume: Option<String>,
+    /// The model the user chose; `None` leaves the choice to the CLI.
+    pub model: Option<String>,
+}
+
+/// Why an agent's models cannot be listed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModelsError {
+    NotReady(AgentState),
+    /// The CLI runs but gave no list Phoenix can read.
+    NoAnswer,
 }
 
 #[derive(Debug)]
@@ -92,6 +104,12 @@ pub trait AgentLauncher: Send + Sync + 'static {
     /// starts nothing.
     fn status(&self) -> impl Future<Output = Vec<AgentReport>> + Send;
 
+    /// The models `agent`'s own CLI offers now; no turn is started.
+    fn models(
+        &self,
+        agent: AgentKind,
+    ) -> impl Future<Output = Result<Vec<AgentModel>, ModelsError>> + Send;
+
     /// Starts the agent the request names, or says why it cannot be
     /// started. An agent this launcher does not start counts as missing.
     fn launch(
@@ -129,6 +147,14 @@ impl AgentLauncher for ClaudeLauncher {
         }]
     }
 
+    async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        let cli = ClaudeCli::locate()
+            .filter(|_| agent == AgentKind::Claude)
+            .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
+        ready(cli.state().await)?;
+        cli.models().await.ok_or(ModelsError::NoAnswer)
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
         if request.agent != AgentKind::Claude {
             return Err(AgentState::CliMissing);
@@ -136,7 +162,7 @@ impl AgentLauncher for ClaudeLauncher {
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
         let config = SessionConfig {
             cwd: request.cwd.clone(),
-            model: self.model.clone(),
+            model: request.model.clone().or_else(|| self.model.clone()),
             permission_mode: PermissionMode::Manual,
             resume: request.resume.clone(),
             load_user_settings: self.load_user_settings,
@@ -209,6 +235,15 @@ impl AgentLauncher for CodexLauncher {
         }]
     }
 
+    async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        let cli = self
+            .cli()
+            .filter(|_| agent == AgentKind::Codex)
+            .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
+        ready(cli.state().await)?;
+        cli.models().await.ok_or(ModelsError::NoAnswer)
+    }
+
     /// Continuing an earlier thread is not supported yet: a resumed session
     /// starts a new thread.
     async fn launch(&self, request: &LaunchRequest) -> Result<CodexSession, AgentState> {
@@ -219,6 +254,7 @@ impl AgentLauncher for CodexLauncher {
         let config = phoenix_adapter_codex::SessionConfig {
             cwd: request.cwd.clone(),
             thread: self.thread,
+            model: request.model.clone(),
         };
         CodexSession::start(&cli, &config)
             .await
@@ -262,6 +298,13 @@ impl AgentSession for CodexSession {
     }
 }
 
+fn ready(state: AgentState) -> Result<(), ModelsError> {
+    match state {
+        AgentState::Ready | AgentState::VersionUntested { .. } => Ok(()),
+        state => Err(ModelsError::NotReady(state)),
+    }
+}
+
 fn missing(agent: AgentKind) -> AgentReport {
     AgentReport {
         agent,
@@ -289,6 +332,13 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
     async fn status(&self) -> Vec<AgentReport> {
         let (claude, codex) = tokio::join!(self.claude.status(), self.codex.status());
         claude.into_iter().chain(codex).collect()
+    }
+
+    async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        match agent {
+            AgentKind::Claude => self.claude.models(agent).await,
+            AgentKind::Codex => self.codex.models(agent).await,
+        }
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<Self::Session, AgentState> {
@@ -346,6 +396,7 @@ mod tests {
             session_id: "oturum-1".to_owned(),
             cwd: PathBuf::from("."),
             resume: None,
+            model: None,
         }
     }
 

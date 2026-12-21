@@ -4,9 +4,10 @@ use phoenix_adapter_codex::{
     AdapterError, ApprovalPolicy, CodexCli, CodexSession, Sandbox, SessionConfig, SessionOutput,
     ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind};
+use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, EventKind};
 use phoenix_testkit::{
-    CODEX_LOGIN_FILE, cassette_path, codex_received, fresh_dir, install_fake_codex,
+    CODEX_CASSETTE_FILE, CODEX_LOGIN_FILE, cassette_path, codex_received, fresh_dir,
+    install_fake_codex,
 };
 use serde_json::Value;
 use std::fs;
@@ -37,6 +38,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
     let config = SessionConfig {
         cwd: work_dir.clone(),
         thread: ThreadSettings::default(),
+        model: None,
     };
     Scenario {
         work_dir,
@@ -354,4 +356,93 @@ async fn running_app_server_and_what_it_starts_can_be_suspended_and_resumed() {
 
     suspended.expect("the app server is suspended");
     resumed.expect("the app server is resumed");
+}
+
+/// A stand-in app server that answers with `lines`.
+fn answering(name: &str, lines: &[&str]) -> Scenario {
+    let scenario = scenario(name, "codex-0.179.0/onay-ret.jsonl", None);
+    let cassette = scenario.work_dir.join("cevaplar.jsonl");
+    fs::write(&cassette, lines.join("\n")).expect("cassette is written");
+    fs::write(
+        scenario.work_dir.join(CODEX_CASSETTE_FILE),
+        cassette.display().to_string(),
+    )
+    .expect("cassette is chosen");
+    scenario
+}
+
+#[tokio::test]
+async fn models_are_the_ones_the_app_server_lists_over_all_pages() {
+    let scenario = answering(
+        "codex-models",
+        &[
+            r#"{"id":1,"result":{}}"#,
+            r#"{"method":"account/updated","params":{}}"#,
+            r#"{"id":2,"result":{"nextCursor":"s2","data":[
+                {"id":"a","model":"gpt-6-luna","displayName":"GPT-6-Luna","description":"Yeni","isDefault":true,"hidden":false}]}}"#
+                .replace('\n', "")
+                .as_str(),
+            r#"{"id":3,"result":{"nextCursor":null,"data":[
+                {"id":"b","model":"gpt-5.6-luna","displayName":"GPT-5.6-Luna","description":"","isDefault":false,"hidden":false},
+                {"id":"c","model":"gizli","displayName":"Gizli","description":"","isDefault":false,"hidden":true}]}}"#
+                .replace('\n', "")
+                .as_str(),
+        ],
+    );
+
+    let models = scenario.cli.models().await;
+
+    let model = |id: &str, name: &str, description: &str, is_default| AgentModel {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        description: description.to_owned(),
+        is_default,
+    };
+    assert_eq!(
+        models,
+        Some(vec![
+            model("gpt-6-luna", "GPT-6-Luna", "Yeni", true),
+            model("gpt-5.6-luna", "GPT-5.6-Luna", "", false),
+        ])
+    );
+    let asked = codex_received(&scenario.work_dir);
+    assert_eq!(asked[1]["method"], "initialized");
+    assert_eq!(asked[3]["params"]["cursor"], "s2");
+}
+
+#[tokio::test]
+async fn app_server_that_refuses_to_list_its_models_gives_no_list() {
+    let scenario = answering(
+        "codex-no-models",
+        &[
+            r#"{"id":1,"result":{}}"#,
+            r#"{"id":2,"error":{"code":-32601,"message":"unknown"}}"#,
+        ],
+    );
+
+    assert_eq!(scenario.cli.models().await, None);
+}
+
+#[tokio::test]
+async fn thread_starts_with_the_chosen_model_and_names_none_otherwise() {
+    for (name, model) in [
+        ("codex-model", Some("gpt-6-luna")),
+        ("codex-no-model", None),
+    ] {
+        let mut scenario = scenario(name, "codex-0.179.0/onay-ret.jsonl", None);
+        scenario.config.model = model.map(str::to_owned);
+        let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+            .await
+            .expect("session starts");
+        session.send_user_message("merhaba").expect("sent");
+        turn(&mut session, false).await;
+        session.stop().await;
+
+        let sent = codex_received(&scenario.work_dir);
+        let thread = sent
+            .iter()
+            .find(|message| message["method"] == "thread/start")
+            .expect("a thread is started");
+        assert_eq!(thread["params"].get("model").and_then(Value::as_str), model);
+    }
 }

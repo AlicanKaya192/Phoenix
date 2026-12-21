@@ -3,6 +3,7 @@
 
 mod cli;
 mod history;
+mod models;
 mod session;
 mod translate;
 mod version;

@@ -28,6 +28,11 @@ pub enum EventKind {
         cwd: String,
     },
     /// The message reached the agent; its turn has started.
+    /// The user chose the model when starting the session; a continued
+    /// session keeps it.
+    ModelChosen {
+        model: String,
+    },
     UserMessage {
         text: String,
     },

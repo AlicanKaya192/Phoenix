@@ -2,7 +2,7 @@
 //! for goes through Phoenix's policy and permission card, and the answer
 //! reaches Codex.
 
-use phoenix_core::{CodexLauncher, Core, KeepAwake, Recorder};
+use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, Recorder};
 use phoenix_protocol::{
     AgentKind, Decision, DecisionSource, EndReason, Event, EventKind, FileMode,
 };
@@ -59,11 +59,12 @@ impl Rig {
     /// turn's events.
     async fn turn(&mut self, answer: Decision) -> Vec<EventKind> {
         self.core
-            .start_session(
-                AgentKind::Codex,
-                self.work_dir.clone(),
-                "merhaba".to_owned(),
-            )
+            .start_session(NewSession {
+                agent: AgentKind::Codex,
+                cwd: self.work_dir.clone(),
+                prompt: "merhaba".to_owned(),
+                model: None,
+            })
             .await
             .expect("the stand-in is driven");
         let mut seen = Vec::new();

@@ -4,9 +4,10 @@ use phoenix_adapter_claude::{
     AdapterError, BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig,
     SessionOutput, StreamError,
 };
-use phoenix_protocol::{AgentKind, AgentReport, AgentState, EventKind};
+use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, EventKind};
 use phoenix_testkit::{
-    ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, cassette_path, fresh_dir, install_fake_claude,
+    ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, INITIALIZE_FILE, cassette_path, fresh_dir,
+    install_fake_claude,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -321,4 +322,58 @@ async fn running_cli_and_what_it_starts_can_be_suspended_and_resumed() {
 
     suspended.expect("the CLI is suspended");
     resumed.expect("the CLI is resumed");
+}
+
+#[tokio::test]
+async fn models_are_the_ones_the_cli_lists_for_the_account() {
+    let scenario = scenario("models", "claude-2.1.332/izin-kabul.jsonl", None);
+    // The shape `claude` 2.1.332 answered with, without its other fields.
+    let answer = r#"{"commands": [], "models": [
+        {"value": "default", "resolvedModel": "claude-opus-5-5",
+         "displayName": "Default (recommended)", "description": "Opus 5.5"},
+        {"value": "sonnet", "displayName": "Sonnet 5.5", "description": "Routine tasks"},
+        {"displayName": "no value"}]}"#;
+    fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
+
+    let models = scenario.cli.models().await;
+
+    let model = |id: &str, name: &str, description: &str, is_default| AgentModel {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        description: description.to_owned(),
+        is_default,
+    };
+    assert_eq!(
+        models,
+        Some(vec![
+            model("default", "Default (recommended)", "Opus 5.5", true),
+            model("sonnet", "Sonnet 5.5", "Routine tasks", false),
+        ])
+    );
+}
+
+#[tokio::test]
+async fn cli_that_refuses_to_list_its_models_gives_no_list() {
+    let scenario = scenario("no-models", "claude-2.1.332/izin-kabul.jsonl", None);
+
+    assert_eq!(scenario.cli.models().await, None);
+}
+
+#[tokio::test]
+async fn cli_is_left_to_its_own_default_when_the_default_entry_is_chosen() {
+    let mut scenario = scenario("default-model", "claude-2.1.332/izin-kabul.jsonl", None);
+    for model in ["default", "sonnet"] {
+        scenario.config.model = Some(model.to_owned());
+        let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+            .await
+            .expect("session starts");
+        session.send_user_message("merhaba").await.expect("sent");
+        events_until_turn_end(&mut session).await;
+        session.stop().await;
+    }
+
+    let log = fs::read_to_string(&scenario.argv_log).expect("arguments are logged");
+    let starts: Vec<&str> = log.lines().collect();
+    assert!(!starts[0].contains("\"--model\""));
+    assert!(starts[1].contains("\"--model\",\"sonnet\""));
 }

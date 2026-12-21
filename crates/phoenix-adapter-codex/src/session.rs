@@ -32,6 +32,8 @@ pub enum AdapterError {
 pub struct SessionConfig {
     pub cwd: PathBuf,
     pub thread: ThreadSettings,
+    /// The model to ask for; `None` leaves the choice to the CLI.
+    pub model: Option<String>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -131,7 +133,8 @@ impl CodexSession {
             let _ = sender.try_send(SessionOutput::Event(warning));
         }
         let (outgoing, to_write) = mpsc::unbounded_channel();
-        let mut conversation = Conversation::new(config.cwd.clone(), config.thread);
+        let mut conversation =
+            Conversation::new(config.cwd.clone(), config.thread).with_model(config.model.clone());
         for message in conversation.opening() {
             // The writer is not running yet; the channel keeps the message.
             let _ = outgoing.send(message);

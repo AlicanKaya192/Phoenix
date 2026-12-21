@@ -19,6 +19,7 @@ fn session_request_that_names_no_agent_starts_claude() {
             cwd: "C:/kod".to_owned(),
             prompt: "merhaba".to_owned(),
             agent: AgentKind::Claude,
+            model: None,
         }
     );
 }

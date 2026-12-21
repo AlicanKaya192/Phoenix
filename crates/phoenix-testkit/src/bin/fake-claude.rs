@@ -1,6 +1,9 @@
 //! A stand-in for the `claude` CLI; see the crate documentation.
 
-use phoenix_testkit::{ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, VERSION_FILE};
+use phoenix_testkit::{
+    ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, INITIALIZE_FILE, VERSION_FILE,
+};
+use serde_json::{Value, json};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, Write};
@@ -41,20 +44,44 @@ fn next_to_executable(file_name: &str) -> Option<String> {
     fs::read_to_string(program.with_file_name(file_name)).ok()
 }
 
-/// Logs the arguments, then prints the cassette once per line of input.
+/// Logs the arguments, then prints the cassette once per message. Control
+/// requests are answered on their own and need no cassette.
 fn replay(arguments: &[String]) -> io::Result<()> {
     if let Ok(log) = env::var(ARGV_LOG_VARIABLE) {
         let mut file = OpenOptions::new().create(true).append(true).open(log)?;
         writeln!(file, "{}", serde_json::json!(arguments))?;
     }
-    let cassette = env::var(CASSETTE_VARIABLE)
-        .map_err(|_| io::Error::other(format!("{CASSETTE_VARIABLE} is not set")))?;
-    let recorded = fs::read_to_string(cassette)?;
     let mut output = io::stdout().lock();
     for message in io::stdin().lock().lines() {
-        message?;
-        output.write_all(recorded.as_bytes())?;
+        let message: Value = serde_json::from_str(&message?).map_err(io::Error::other)?;
+        if message["type"] == "control_request" {
+            writeln!(
+                output,
+                "{}",
+                json!({ "type": "system", "subtype": "status" })
+            )?;
+            writeln!(output, "{}", control_response(&message["request_id"])?)?;
+        } else {
+            output.write_all(recorded()?.as_bytes())?;
+        }
         output.flush()?;
     }
     Ok(())
+}
+
+fn recorded() -> io::Result<String> {
+    let cassette = env::var(CASSETTE_VARIABLE)
+        .map_err(|_| io::Error::other(format!("{CASSETTE_VARIABLE} is not set")))?;
+    fs::read_to_string(cassette)
+}
+
+fn control_response(request_id: &Value) -> io::Result<Value> {
+    let response = match next_to_executable(INITIALIZE_FILE) {
+        Some(answer) => {
+            let answer: Value = serde_json::from_str(&answer).map_err(io::Error::other)?;
+            json!({ "subtype": "success", "request_id": request_id, "response": answer })
+        }
+        None => json!({ "subtype": "error", "request_id": request_id, "error": "unknown" }),
+    };
+    Ok(json!({ "type": "control_response", "response": response }))
 }

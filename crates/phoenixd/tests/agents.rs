@@ -2,10 +2,10 @@
 
 use phoenix_adapter_claude::ClaudeHistory;
 use phoenix_core::{
-    AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, Recorder,
+    AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
 };
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentReport, AgentState, ErrorCode, Request, ResponseBody,
+    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, ErrorCode, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
@@ -63,6 +63,13 @@ impl AgentLauncher for RefusingLauncher {
         ]
     }
 
+    async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        match agent {
+            AgentKind::Claude => Ok(vec![opus()]),
+            AgentKind::Codex => Err(ModelsError::NotReady(AgentState::LoginRequired)),
+        }
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<NeverStarted, AgentState> {
         self.0.lock().unwrap().push(request.agent);
         Err(AgentState::LoginRequired)
@@ -88,6 +95,7 @@ fn start(cwd: &Path, agent: AgentKind) -> Request {
         cwd: cwd.display().to_string(),
         prompt: "merhaba".to_owned(),
         agent,
+        model: None,
     }
 }
 
@@ -233,4 +241,59 @@ async fn helper_may_neither_read_nor_change_the_limits_nor_pause() {
         assert_eq!(refusal.code, ErrorCode::Forbidden);
     }
     assert_eq!(limits(&service).await, (AgentLimits::default(), false));
+}
+
+fn opus() -> AgentModel {
+    AgentModel {
+        id: "opus".to_owned(),
+        name: "Opus".to_owned(),
+        description: String::new(),
+        is_default: true,
+    }
+}
+
+#[tokio::test]
+async fn window_lists_an_agents_models_and_the_helper_may_not() {
+    let (service, _, _) = service("models");
+    let list = |agent| Request::ListModels { agent };
+
+    let listed = service
+        .call(Role::Client, list(AgentKind::Claude))
+        .await
+        .expect("the models are listed");
+    let signed_out = service
+        .call(Role::Client, list(AgentKind::Codex))
+        .await
+        .expect_err("nobody is signed in");
+    let helper = service
+        .call(Role::Broker, list(AgentKind::Claude))
+        .await
+        .expect_err("the helper is refused");
+
+    assert_eq!(
+        listed,
+        ResponseBody::Models {
+            models: vec![opus()]
+        }
+    );
+    assert_eq!(signed_out.code, ErrorCode::AgentNotReady);
+    assert_eq!(signed_out.agent_state, Some(AgentState::LoginRequired));
+    assert_eq!(helper.code, ErrorCode::Forbidden);
+}
+
+#[tokio::test]
+async fn start_that_names_something_else_than_a_model_is_refused() {
+    let (service, launcher, dir) = service("bad-model");
+    let mut request = start(&dir, AgentKind::Claude);
+    if let Request::StartSession { model, .. } = &mut request {
+        *model = Some("--dangerously-skip-permissions".to_owned());
+    }
+
+    let refusal = service
+        .call(Role::Client, request)
+        .await
+        .expect_err("an option is not a model");
+
+    assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    assert!(launcher.0.lock().unwrap().is_empty());
 }

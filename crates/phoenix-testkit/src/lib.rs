@@ -21,6 +21,9 @@ pub const VERSION_FILE: &str = "fake-claude-version.txt";
 /// A file next to the `fake-claude` executable holding what it prints for
 /// `auth status`; without it the stand-in reports a signed-in user.
 pub const AUTH_FILE: &str = "fake-claude-auth.json";
+/// A file next to the `fake-claude` executable holding what it answers to
+/// an `initialize` control request; without it the request is refused.
+pub const INITIALIZE_FILE: &str = "fake-claude-initialize.json";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";

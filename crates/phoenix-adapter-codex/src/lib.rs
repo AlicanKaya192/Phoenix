@@ -2,6 +2,7 @@
 //! normalised events and hands every approval it asks for to the caller.
 
 mod cli;
+mod models;
 mod protocol;
 mod session;
 mod version;

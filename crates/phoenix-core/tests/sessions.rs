@@ -2,17 +2,19 @@
 
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, CodexLauncher, Core, CoreError,
-    KeepAwake, LaunchRequest, Launchers, PermissionSettings, Recorder, SUGGEST_STOP_AT, WARN_AT,
+    KeepAwake, LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
+    SUGGEST_STOP_AT, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource,
-    Delivery, EndReason, Event, EventKind, FileMode, PermissionConfig, Risk, WaitReason,
+    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, CommandRuleConfig, Decision,
+    DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, PermissionConfig, Risk,
+    WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -88,6 +90,10 @@ impl AgentLauncher for ScriptedLauncher {
         }]
     }
 
+    async fn models(&self, _: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        Err(ModelsError::NoAnswer)
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
         // Starting a real CLI takes a while; others may act meanwhile.
         tokio::task::yield_now().await;
@@ -142,6 +148,16 @@ impl KeepAwake for AwakeLog {
     }
 }
 
+/// A session that leaves the model to the agent.
+fn new_session(agent: AgentKind, cwd: &Path, prompt: &str) -> NewSession {
+    NewSession {
+        agent,
+        cwd: cwd.to_owned(),
+        prompt: prompt.to_owned(),
+        model: None,
+    }
+}
+
 struct Harness {
     core: Arc<Core<ScriptedLauncher>>,
     stage: Arc<Stage>,
@@ -186,7 +202,7 @@ impl Harness {
     async fn started_session_of(&mut self, agent: AgentKind) -> String {
         let session_id = self
             .core
-            .start_session(agent, self.cwd.clone(), "ilk".to_owned())
+            .start_session(new_session(agent, &self.cwd, "ilk"))
             .await
             .expect("session starts");
         self.expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "ilk"))
@@ -227,7 +243,7 @@ impl Harness {
     /// Starts a session whose first message may wait for a turn slot.
     async fn start(&self, prompt: &str) -> String {
         self.core
-            .start_session(AgentKind::Claude, self.cwd.clone(), prompt.to_owned())
+            .start_session(new_session(AgentKind::Claude, &self.cwd, prompt))
             .await
             .expect("session starts")
     }
@@ -520,7 +536,7 @@ async fn agent_that_cannot_start_is_reported_and_no_session_exists() {
 
     let outcome = harness
         .core
-        .start_session(AgentKind::Claude, harness.cwd.clone(), "ilk".to_owned())
+        .start_session(new_session(AgentKind::Claude, &harness.cwd, "ilk"))
         .await;
 
     assert!(matches!(
@@ -1323,7 +1339,7 @@ async fn each_agent_is_started_by_its_own_launcher_and_both_are_reported() {
 
     let reports = core.agent_status().await;
     *codex.refuse_with.lock().unwrap() = None;
-    core.start_session(AgentKind::Codex, cwd.clone(), "ilk".to_owned())
+    core.start_session(new_session(AgentKind::Codex, &cwd, "ilk"))
         .await
         .expect("Codex starts");
 
@@ -2205,4 +2221,79 @@ async fn handoff_whose_receiver_cannot_be_started_stays_on_record_as_received_an
         "the handoff is on record before it is sent"
     );
     assert!(received < failed, "and its failure after it");
+}
+
+fn session_with_model(cwd: &Path, model: &str) -> NewSession {
+    NewSession {
+        model: Some(model.to_owned()),
+        ..new_session(AgentKind::Claude, cwd, "ilk")
+    }
+}
+
+#[tokio::test]
+async fn chosen_model_is_kept_when_the_session_is_interrupted_and_when_it_is_resumed() {
+    let mut harness = harness("model");
+    let session = harness
+        .core
+        .start_session(session_with_model(&harness.cwd, "claude-opus-5[1m]"))
+        .await
+        .expect("session starts");
+    harness
+        .expect(
+            |kind| matches!(kind, EventKind::ModelChosen { model } if model == "claude-opus-5[1m]"),
+        )
+        .await;
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+
+    harness.send(&session, "kes", Delivery::Interrupt).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "kes"),
+        )
+        .await;
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+
+    let models: Vec<Option<String>> = harness
+        .stage
+        .launches
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|launch| launch.model.clone())
+        .collect();
+    assert_eq!(models, vec![Some("claude-opus-5[1m]".to_owned()); 3]);
+}
+
+#[tokio::test]
+async fn text_that_is_no_model_id_never_reaches_the_agent() {
+    let harness = harness("bad-model");
+    let too_long = "a".repeat(300);
+
+    for model in ["", "--model", "opus --verbose", "opus\n", "a&b", &too_long] {
+        let outcome = harness
+            .core
+            .start_session(session_with_model(&harness.cwd, model))
+            .await;
+        assert!(matches!(outcome, Err(CoreError::InvalidModel)), "{model:?}");
+    }
+
+    assert!(harness.stage.launches.lock().unwrap().is_empty());
 }

@@ -9,7 +9,7 @@
 //! cargo test -p phoenix-security-tests --test t1_codex_cli -- --ignored --test-threads 1
 //! ```
 
-use phoenix_core::{CodexLauncher, Core, KeepAwake, PermissionSettings, Recorder};
+use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, PermissionSettings, Recorder};
 use phoenix_protocol::{AgentKind, Decision, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::collections::HashSet;
@@ -71,7 +71,12 @@ impl Rig {
     /// the turn's events.
     async fn turn(&mut self, prompt: &str, answer: Decision) -> Vec<EventKind> {
         self.core
-            .start_session(AgentKind::Codex, self.work_dir.clone(), prompt.to_owned())
+            .start_session(NewSession {
+                agent: AgentKind::Codex,
+                cwd: self.work_dir.clone(),
+                prompt: prompt.to_owned(),
+                model: None,
+            })
             .await
             .expect("the codex CLI is installed, signed in and supported");
         let mut seen = Vec::new();

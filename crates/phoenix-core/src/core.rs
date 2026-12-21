@@ -1,7 +1,7 @@
 //! The session manager: starts sessions, routes messages to them and
 //! settles the permission questions their agents raise.
 
-use crate::agent::{AgentLauncher, LaunchRequest};
+use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::handoff;
 use crate::recorder::Recorder;
@@ -14,8 +14,8 @@ use phoenix_permission::{
     Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict,
 };
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource,
-    Delivery, Event, EventKind, PermissionConfig, Risk, SessionSummary,
+    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, CommandRuleConfig, Decision,
+    DecisionSource, Delivery, Event, EventKind, PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -59,8 +59,35 @@ pub enum CoreError {
     InvalidLimit,
     #[error("work can be handed only to another session, with a note or a reply to carry")]
     InvalidHandoff,
+    #[error("not a model id")]
+    InvalidModel,
+    #[error("the agent did not say which models it offers")]
+    ModelsUnavailable,
     #[error(transparent)]
     Store(#[from] StoreError),
+}
+
+/// Longer than any model id, cloud ones included.
+const MODEL_ID_LIMIT: usize = 200;
+
+/// Whether `text` can be handed to an agent CLI as a model id: never empty,
+/// never readable as an option or as more than one argument.
+fn is_model_id(text: &str) -> bool {
+    text.len() <= MODEL_ID_LIMIT
+        && text.starts_with(|first: char| first.is_ascii_alphanumeric())
+        && text
+            .chars()
+            .all(|char| char.is_ascii_alphanumeric() || "-._:/@[]".contains(char))
+}
+
+/// What the user starts a session with.
+#[derive(Debug, Clone)]
+pub struct NewSession {
+    pub agent: AgentKind,
+    pub cwd: PathBuf,
+    pub prompt: String,
+    /// `None` leaves the choice to the agent.
+    pub model: Option<String>,
 }
 
 /// What the user has chosen in the security settings.
@@ -346,46 +373,61 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
-    /// Starts `agent` in `cwd` and hands it the first message.
-    pub async fn start_session(
-        &self,
-        agent: AgentKind,
-        cwd: PathBuf,
-        prompt: String,
-    ) -> Result<String, CoreError> {
-        let session_id = new_id();
-        self.launch_session(agent, &session_id, cwd, None, Message::from_user(prompt))
+    /// The models `agent` offers now.
+    pub async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, CoreError> {
+        self.launcher
+            .models(agent)
+            .await
+            .map_err(|failure| match failure {
+                ModelsError::NotReady(state) => CoreError::AgentNotReady(state),
+                ModelsError::NoAnswer => CoreError::ModelsUnavailable,
+            })
+    }
+
+    /// Starts the agent and hands it the first message.
+    pub async fn start_session(&self, new: NewSession) -> Result<String, CoreError> {
+        if !new.model.as_deref().is_none_or(is_model_id) {
+            return Err(CoreError::InvalidModel);
+        }
+        let request = LaunchRequest {
+            agent: new.agent,
+            session_id: new_id(),
+            cwd: new.cwd,
+            resume: None,
+            model: new.model,
+        };
+        let session_id = request.session_id.clone();
+        self.launch_session(request, Message::from_user(new.prompt))
             .await?;
         Ok(session_id)
     }
 
-    /// Starts an agent for `session_id`, fresh or continuing the agent's
-    /// own earlier session, and hands it `prompt`.
+    /// Starts the agent `request` names, fresh or continuing its own
+    /// earlier session, and hands it `first`.
     async fn launch_session(
         &self,
-        agent: AgentKind,
-        session_id: &str,
-        cwd: PathBuf,
-        resume: Option<String>,
+        request: LaunchRequest,
         first: Message,
     ) -> Result<(), CoreError> {
-        let request = LaunchRequest {
-            agent,
-            session_id: session_id.to_owned(),
-            cwd: cwd.clone(),
-            resume,
-        };
         let process = self
             .launcher
             .launch(&request)
             .await
             .map_err(CoreError::AgentNotReady)?;
+        if let (Some(model), None) = (&request.model, &request.resume) {
+            let chosen = EventKind::ModelChosen {
+                model: model.clone(),
+            };
+            self.recorder.record(&request.session_id, &chosen)?;
+        }
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
+        let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
         let context = SessionContext {
-            agent,
+            agent: request.agent,
             slots: Arc::clone(&self.slots),
-            session_id: session_id.to_owned(),
-            cwd: cwd.clone(),
+            session_id: request.session_id,
+            cwd: request.cwd,
+            model: request.model,
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
@@ -394,7 +436,7 @@ impl<L: AgentLauncher> Core<L> {
         };
         let task = tokio::spawn(run_session(context, process, first, receiver));
         lock(&self.shared.sessions).insert(
-            session_id.to_owned(),
+            session_id,
             SessionEntry {
                 commands,
                 task: Some(task),
@@ -461,29 +503,29 @@ impl<L: AgentLauncher> Core<L> {
     /// Continues a stored session: same agent, same folder, the agent's
     /// own session id.
     async fn resume_session(&self, session_id: &str, message: Message) -> Result<(), CoreError> {
-        let started = self
-            .recorder
-            .events_after(session_id, 0)?
-            .into_iter()
-            .rev()
-            .find_map(|event| match event.kind {
-                EventKind::SessionStarted {
-                    agent,
-                    agent_session_id: Some(agent_session_id),
-                    cwd,
-                    ..
-                } => Some((agent, agent_session_id, cwd)),
-                _ => None,
-            });
+        let events = self.recorder.events_after(session_id, 0)?;
+        let model = events.iter().find_map(|event| match &event.kind {
+            EventKind::ModelChosen { model } => Some(model.clone()),
+            _ => None,
+        });
+        let started = events.into_iter().rev().find_map(|event| match event.kind {
+            EventKind::SessionStarted {
+                agent,
+                agent_session_id: Some(agent_session_id),
+                cwd,
+                ..
+            } => Some((agent, agent_session_id, cwd)),
+            _ => None,
+        });
         let (agent, agent_session_id, cwd) = started.ok_or(CoreError::UnknownSession)?;
-        self.launch_session(
+        let request = LaunchRequest {
             agent,
-            session_id,
-            PathBuf::from(cwd),
-            Some(agent_session_id),
-            message,
-        )
-        .await
+            session_id: session_id.to_owned(),
+            cwd: PathBuf::from(cwd),
+            resume: Some(agent_session_id),
+            model,
+        };
+        self.launch_session(request, message).await
     }
 
     /// Hands the work of `from` to `to`, recorded in both before it goes.
