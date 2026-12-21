@@ -308,7 +308,6 @@ async fn report_names_the_installed_version() {
     );
 }
 
-#[cfg(windows)]
 #[tokio::test]
 async fn running_cli_and_what_it_starts_can_be_suspended_and_resumed() {
     let scenario = scenario("suspend", "claude-2.1.332/izin-kabul.jsonl", None);

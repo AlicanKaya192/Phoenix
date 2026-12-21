@@ -105,15 +105,18 @@ impl CodexSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let mut child = Command::new(cli.program())
+        let mut command = Command::new(cli.program());
+        command
             .arg("app-server")
             .current_dir(&config.cwd)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(AdapterError::Spawn)?;
+            .kill_on_drop(true);
+        // Its own process group, so "pause all" can suspend what it starts.
+        #[cfg(unix)]
+        command.process_group(0);
+        let mut child = command.spawn().map_err(AdapterError::Spawn)?;
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr = child.stderr.take().expect("stderr is piped");

@@ -1,6 +1,7 @@
 //! Holding an agent process and everything it starts, so that they can be
 //! suspended and resumed together ("pause all"). On Windows the processes
-//! share a job object; elsewhere suspension is not available yet.
+//! share a job object; on Unix they share a process group, which the agent
+//! process must lead (start it with `process_group(0)`).
 
 use std::io;
 
@@ -17,7 +18,9 @@ impl ProcessGroup {
         })
     }
 
-    /// A new group holding the running process `pid`.
+    /// A new group holding the running process `pid`. On Unix `pid` must be
+    /// a child of this process that leads its own process group and is not
+    /// waited for while the group is used, so the group id cannot be reused.
     pub fn holding(pid: u32) -> io::Result<Self> {
         let group = Self::new()?;
         group.add(pid)?;
@@ -280,7 +283,106 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
+mod platform {
+    use std::io;
+    use std::sync::Mutex;
+
+    /// Signal 0 checks that the group exists and sends nothing.
+    const PROBE: libc::c_int = 0;
+
+    pub struct Group {
+        /// The process that leads the group; its id is the group's id.
+        leader: Mutex<Option<libc::pid_t>>,
+    }
+
+    impl Group {
+        pub fn new() -> io::Result<Self> {
+            Ok(Self {
+                leader: Mutex::new(None),
+            })
+        }
+
+        /// The first process must lead its own group, so that Phoenix never
+        /// signals the group it runs in itself; later ones must already be
+        /// in that group.
+        pub fn add(&self, pid: u32) -> io::Result<()> {
+            let pid = libc::pid_t::try_from(pid)
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "not a process id"))?;
+            #[allow(unsafe_code)]
+            // SAFETY: getpgid only reads the process table.
+            let group = unsafe { libc::getpgid(pid) };
+            if group == -1 {
+                return Err(io::Error::last_os_error());
+            }
+            let mut leader = self.lock();
+            match *leader {
+                None if group == pid => {
+                    *leader = Some(pid);
+                    Ok(())
+                }
+                Some(leader) if group == leader => Ok(()),
+                _ => Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "the process does not lead its own process group",
+                )),
+            }
+        }
+
+        pub fn suspend(&self) -> io::Result<()> {
+            self.signal(libc::SIGSTOP)
+        }
+
+        pub fn resume(&self) -> io::Result<()> {
+            self.signal(libc::SIGCONT)
+        }
+
+        pub fn terminate(&self) -> io::Result<()> {
+            self.signal(libc::SIGKILL)
+        }
+
+        pub fn is_empty(&self) -> io::Result<bool> {
+            let Some(leader) = *self.lock() else {
+                return Ok(true);
+            };
+            match signal_group(leader, PROBE) {
+                Ok(()) => Ok(false),
+                Err(failure) if failure.raw_os_error() == Some(libc::ESRCH) => Ok(true),
+                Err(failure) => Err(failure),
+            }
+        }
+
+        /// A group whose processes have all ended has nothing to signal.
+        fn signal(&self, signal: libc::c_int) -> io::Result<()> {
+            let Some(leader) = *self.lock() else {
+                return Ok(());
+            };
+            match signal_group(leader, signal) {
+                Err(failure) if failure.raw_os_error() == Some(libc::ESRCH) => Ok(()),
+                outcome => outcome,
+            }
+        }
+
+        fn lock(&self) -> std::sync::MutexGuard<'_, Option<libc::pid_t>> {
+            self.leader
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+        }
+    }
+
+    fn signal_group(group: libc::pid_t, signal: libc::c_int) -> io::Result<()> {
+        #[allow(unsafe_code)]
+        // SAFETY: killpg takes plain integers; the group is one this process
+        // made and still holds the leader of.
+        let sent = unsafe { libc::killpg(group, signal) };
+        if sent == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(not(any(windows, unix)))]
 mod platform {
     use std::io;
 
@@ -290,7 +392,7 @@ mod platform {
         pub fn new() -> io::Result<Self> {
             Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "suspending agent processes is only available on Windows",
+                "suspending agent processes is not available here",
             ))
         }
 

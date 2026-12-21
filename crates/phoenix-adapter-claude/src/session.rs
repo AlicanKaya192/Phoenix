@@ -224,6 +224,9 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    // Its own process group, so "pause all" can suspend what it starts.
+    #[cfg(unix)]
+    command.process_group(0);
     command
 }
 
