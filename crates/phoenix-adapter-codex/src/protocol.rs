@@ -1,7 +1,8 @@
 //! The app-server conversation: what to send, and what each line means.
 //!
 //! One JSON object per line, without a `jsonrpc` field. The client sends
-//! `initialize`, then `initialized` and `thread/start`; every user message
+//! `initialize`, then `initialized` and `thread/start`, or `thread/resume`
+//! to carry an earlier conversation on; every user message
 //! is a `turn/start` on that thread. The server answers with notifications
 //! and, for approvals, with requests of its own that wait for a decision.
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
@@ -36,7 +37,10 @@ const QUIET_METHODS: &[&str] = &[
 /// at all.
 const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage"];
 pub(crate) const INITIALIZE_ID: u64 = 1;
-const THREAD_START_ID: u64 = 2;
+const THREAD_ID: u64 = 2;
+/// Who decides approvals. Codex may route them to an agent of its own on
+/// some accounts unless told that the user decides.
+const REVIEWER: &str = "user";
 /// The JSON-RPC answer to a request the client does not handle.
 const METHOD_NOT_FOUND: i64 = -32601;
 const MILLIS_PER_SECOND: u64 = 1000;
@@ -143,6 +147,8 @@ pub struct Conversation {
     cwd: PathBuf,
     settings: ThreadSettings,
     model: Option<String>,
+    /// The earlier thread this conversation continues.
+    resume: Option<String>,
     next_id: u64,
     thread_id: Option<String>,
     /// Messages written before the thread existed.
@@ -158,7 +164,8 @@ impl Conversation {
             cwd,
             settings,
             model: None,
-            next_id: THREAD_START_ID + 1,
+            resume: None,
+            next_id: THREAD_ID + 1,
             thread_id: None,
             waiting: Vec::new(),
             file_changes: HashMap::new(),
@@ -169,6 +176,11 @@ impl Conversation {
     /// Asks for `model`; `None` leaves the choice to the server.
     pub fn with_model(self, model: Option<String>) -> Self {
         Self { model, ..self }
+    }
+
+    /// Continues the thread `resume`; `None` starts a new one.
+    pub fn with_resume(self, resume: Option<String>) -> Self {
+        Self { resume, ..self }
     }
 
     /// The first message; the rest of the start follows its answer.
@@ -219,22 +231,17 @@ impl Conversation {
                 step.halt = Some(start_failed("initialize", error))
             }
             (Some(INITIALIZE_ID), None) => {
-                let mut thread = json!({
-                    "cwd": self.cwd,
-                    "approvalPolicy": self.settings.approval_policy.wire_name(),
-                    "sandbox": self.settings.sandbox.wire_name(),
-                });
-                if let Some(model) = &self.model {
-                    thread["model"] = json!(model);
-                }
                 step.outgoing.push(initialized());
-                step.outgoing
-                    .push(request(THREAD_START_ID, "thread/start", thread));
+                step.outgoing.push(request(
+                    THREAD_ID,
+                    self.thread_method(),
+                    self.thread_params(),
+                ));
             }
-            (Some(THREAD_START_ID), Some(error)) => {
-                step.halt = Some(start_failed("thread/start", error));
+            (Some(THREAD_ID), Some(error)) => {
+                step.halt = Some(start_failed(self.thread_method(), error));
             }
-            (Some(THREAD_START_ID), None) => self.thread_started(&message["result"], step),
+            (Some(THREAD_ID), None) => self.thread_started(&message["result"], step),
             // A turn that could not start never completes; end it here.
             (_, Some(error)) => {
                 step.inbound.push(Inbound::Diagnostic(format!(
@@ -249,12 +256,49 @@ impl Conversation {
         }
     }
 
+    fn thread_method(&self) -> &'static str {
+        match self.resume {
+            Some(_) => "thread/resume",
+            None => "thread/start",
+        }
+    }
+
+    /// The user's settings of today, for an earlier thread too.
+    fn thread_params(&self) -> Value {
+        let mut params = json!({
+            "cwd": self.cwd,
+            "approvalPolicy": self.settings.approval_policy.wire_name(),
+            "approvalsReviewer": REVIEWER,
+            "sandbox": self.settings.sandbox.wire_name(),
+        });
+        if let Some(model) = &self.model {
+            params["model"] = json!(model);
+        }
+        if let Some(thread_id) = &self.resume {
+            params["threadId"] = json!(thread_id);
+            // Phoenix has its own record of what was said.
+            params["excludeTurns"] = json!(true);
+        }
+        params
+    }
+
     fn thread_started(&mut self, result: &Value, step: &mut Step) {
         let thread = &result["thread"];
         let Some(thread_id) = text(&thread["id"]) else {
-            step.halt = Some(start_failed("thread/start", "no thread id".into()));
+            step.halt = Some(start_failed(self.thread_method(), "no thread id".into()));
             return;
         };
+        // The answer says what holds, whatever was asked for. Under another
+        // policy or reviewer calls would run that Phoenix never sees.
+        let policy = self.settings.approval_policy.wire_name();
+        if result["approvalPolicy"] != policy || result["approvalsReviewer"] != REVIEWER {
+            let error = format!(
+                "approvals follow {} and go to {}",
+                result["approvalPolicy"], result["approvalsReviewer"]
+            );
+            step.halt = Some(start_failed(self.thread_method(), error));
+            return;
+        }
         step.inbound.push(Inbound::Event(EventKind::SessionStarted {
             agent: AgentKind::Codex,
             agent_session_id: Some(thread_id.clone()),

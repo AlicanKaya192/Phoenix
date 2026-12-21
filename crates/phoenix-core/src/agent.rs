@@ -244,8 +244,6 @@ impl AgentLauncher for CodexLauncher {
         cli.models().await.ok_or(ModelsError::NoAnswer)
     }
 
-    /// Continuing an earlier thread is not supported yet: a resumed session
-    /// starts a new thread.
     async fn launch(&self, request: &LaunchRequest) -> Result<CodexSession, AgentState> {
         if request.agent != AgentKind::Codex {
             return Err(AgentState::CliMissing);
@@ -255,6 +253,7 @@ impl AgentLauncher for CodexLauncher {
             cwd: request.cwd.clone(),
             thread: self.thread,
             model: request.model.clone(),
+            resume: request.resume.clone(),
         };
         CodexSession::start(&cli, &config)
             .await

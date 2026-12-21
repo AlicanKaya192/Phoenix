@@ -4,11 +4,14 @@
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, Recorder};
 use phoenix_protocol::{
-    AgentKind, Decision, DecisionSource, EndReason, Event, EventKind, FileMode,
+    AgentKind, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
-use phoenix_testkit::{cassette_path, codex_received, fresh_dir, install_fake_codex};
-use serde_json::Value;
+use phoenix_testkit::{
+    CODEX_CASSETTE_FILE, cassette_path, codex_received, fresh_dir, install_fake_codex,
+};
+use serde_json::{Value, json};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -98,6 +101,19 @@ impl Rig {
             .expect("the turn ends in time");
         self.core.stop_all_sessions().await;
         seen
+    }
+
+    /// The ways a thread was opened, in order: the method and the thread.
+    fn threads(&self) -> Vec<(String, Option<String>)> {
+        codex_received(&self.work_dir)
+            .iter()
+            .filter_map(|message| {
+                let method = message["method"].as_str()?;
+                let thread = message["params"]["threadId"].as_str().map(str::to_owned);
+                (method == "thread/start" || method == "thread/resume")
+                    .then(|| (method.to_owned(), thread))
+            })
+            .collect()
     }
 
     fn decisions(&self) -> Vec<String> {
@@ -239,4 +255,62 @@ async fn unrecognised_codex_approval_halts_the_session_unasked() {
         "{events:#?}"
     );
     assert!(!rig.decisions().contains(&"accept".to_owned()));
+}
+
+#[tokio::test]
+async fn message_to_a_stopped_codex_session_continues_its_thread() {
+    let mut rig = rig("codex-resume", "codex-0.179.0/onay-ret.jsonl");
+    // Recorded in a folder this machine does not have.
+    let recorded = fs::read_to_string(cassette_path("codex-0.179.0/onay-ret.jsonl"))
+        .expect("cassette is readable");
+    let moved: Vec<String> = recorded
+        .lines()
+        .map(|line| {
+            let mut message: Value = serde_json::from_str(line).expect("JSON");
+            if message["id"] == 2 {
+                message["result"]["thread"]["cwd"] = json!(rig.work_dir);
+            }
+            message.to_string()
+        })
+        .collect();
+    let cassette = rig.work_dir.join("kaset.jsonl");
+    fs::write(&cassette, moved.join("\n")).expect("cassette is written");
+    fs::write(
+        rig.work_dir.join(CODEX_CASSETTE_FILE),
+        cassette.display().to_string(),
+    )
+    .expect("cassette is chosen");
+    let seen = rig.turn(Decision::Deny).await;
+    let thread = seen
+        .iter()
+        .find_map(|event| match event {
+            EventKind::SessionStarted {
+                agent_session_id, ..
+            } => agent_session_id.clone(),
+            _ => None,
+        })
+        .expect("the thread is known");
+    let session = rig.core.sessions().expect("listed")[0].session_id.clone();
+
+    rig.core
+        .send_message(&session, "devam".to_owned(), Delivery::Queue)
+        .await
+        .expect("the session is continued");
+    let continued = async {
+        while rig.threads().len() < 2 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::time::timeout(TURN_TIMEOUT, continued)
+        .await
+        .expect("a thread is opened again");
+    rig.core.stop_all_sessions().await;
+
+    assert_eq!(
+        rig.threads(),
+        [
+            ("thread/start".to_owned(), None),
+            ("thread/resume".to_owned(), Some(thread)),
+        ]
+    );
 }

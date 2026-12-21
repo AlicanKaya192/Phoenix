@@ -34,6 +34,8 @@ pub struct SessionConfig {
     pub thread: ThreadSettings,
     /// The model to ask for; `None` leaves the choice to the CLI.
     pub model: Option<String>,
+    /// The thread to continue; `None` starts a new one.
+    pub resume: Option<String>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -133,8 +135,9 @@ impl CodexSession {
             let _ = sender.try_send(SessionOutput::Event(warning));
         }
         let (outgoing, to_write) = mpsc::unbounded_channel();
-        let mut conversation =
-            Conversation::new(config.cwd.clone(), config.thread).with_model(config.model.clone());
+        let mut conversation = Conversation::new(config.cwd.clone(), config.thread)
+            .with_model(config.model.clone())
+            .with_resume(config.resume.clone());
         for message in conversation.opening() {
             // The writer is not running yet; the channel keeps the message.
             let _ = outgoing.send(message);

@@ -39,6 +39,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         cwd: work_dir.clone(),
         thread: ThreadSettings::default(),
         model: None,
+        resume: None,
     };
     Scenario {
         work_dir,
@@ -180,7 +181,11 @@ async fn approval_dropped_unanswered_is_declined() {
 
 #[tokio::test]
 async fn chosen_policy_and_sandbox_reach_the_thread() {
-    let mut scenario = scenario("codex-ayar", "codex-0.179.0/onay-ret.jsonl", None);
+    let mut scenario = scenario(
+        "codex-ayar",
+        "codex-0.179.0/t1-on-request-read-only.jsonl",
+        None,
+    );
     scenario.config.thread = ThreadSettings {
         approval_policy: ApprovalPolicy::OnRequest,
         sandbox: Sandbox::ReadOnly,

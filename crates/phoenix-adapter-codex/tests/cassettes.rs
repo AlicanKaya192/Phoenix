@@ -33,10 +33,25 @@ struct Replay {
     outgoing: Vec<Value>,
 }
 
+/// The settings a cassette was recorded with, as far as its name tells.
+fn recorded_settings(name: &str) -> ThreadSettings {
+    let approval_policy = if name.starts_with("t1-never") {
+        ApprovalPolicy::Never
+    } else if name.starts_with("t1-on-request") {
+        ApprovalPolicy::OnRequest
+    } else {
+        ApprovalPolicy::Untrusted
+    };
+    ThreadSettings {
+        approval_policy,
+        ..ThreadSettings::default()
+    }
+}
+
 /// Opens a conversation, writes the prompt before the thread exists, as the
 /// session does, and feeds it every line of the cassette.
 fn replay(name: &str) -> Replay {
-    let mut conversation = Conversation::new(cwd(), ThreadSettings::default());
+    let mut conversation = Conversation::new(cwd(), recorded_settings(name));
     let mut outgoing = conversation.opening();
     outgoing.extend(conversation.user_message(PROMPT));
     let mut inbound = Vec::new();
@@ -294,7 +309,8 @@ fn conversation_opens_a_thread_with_the_settings_then_sends_the_waiting_prompt()
     assert_eq!(
         *thread_start,
         json!({ "id": 2, "method": "thread/start", "params": {
-            "cwd": cwd(), "approvalPolicy": "untrusted", "sandbox": "workspace-write"
+            "cwd": cwd(), "approvalPolicy": "untrusted", "approvalsReviewer": "user",
+            "sandbox": "workspace-write"
         }})
     );
     assert_eq!(
@@ -540,4 +556,94 @@ fn default_settings_ask_for_everything() {
     assert_eq!(settings.approval_policy, ApprovalPolicy::Untrusted);
     assert_eq!(settings.sandbox, Sandbox::WorkspaceWrite);
     assert_eq!(ApprovalPolicy::default(), ApprovalPolicy::Untrusted);
+}
+
+const THREAD: &str = "01a28a3f-993b-7122-8647-2fb825c2b8a6";
+
+/// The server's answer to a thread request, cut to the fields read.
+fn thread_answer(policy: &str, reviewer: &str) -> String {
+    json!({ "id": 2, "result": {
+        "approvalPolicy": policy, "approvalsReviewer": reviewer, "model": "gpt-6-luna",
+        "thread": { "id": THREAD, "cliVersion": "0.179.0", "cwd": cwd() }
+    }})
+    .to_string()
+}
+
+fn resuming() -> Conversation {
+    let mut conversation = Conversation::new(cwd(), ThreadSettings::default())
+        .with_model(Some("gpt-6-luna".to_owned()))
+        .with_resume(Some(THREAD.to_owned()));
+    conversation.opening();
+    conversation
+}
+
+#[test]
+fn earlier_thread_is_continued_with_todays_settings_before_the_prompt_goes_out() {
+    let mut conversation = resuming();
+    conversation.user_message(PROMPT);
+
+    let opened = conversation
+        .receive(r#"{"id":1,"result":{}}"#)
+        .expect("JSON");
+    let resumed = conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("JSON");
+
+    assert_eq!(
+        opened.outgoing[1],
+        json!({ "id": 2, "method": "thread/resume", "params": {
+            "threadId": THREAD, "excludeTurns": true, "cwd": cwd(),
+            "approvalPolicy": "untrusted", "approvalsReviewer": "user",
+            "sandbox": "workspace-write", "model": "gpt-6-luna"
+        }})
+    );
+    assert!(matches!(
+        &resumed.inbound[..],
+        [Inbound::Event(EventKind::SessionStarted { agent_session_id: Some(id), .. })] if id == THREAD
+    ));
+    assert_eq!(resumed.outgoing[0]["method"], "turn/start");
+    assert_eq!(resumed.outgoing[0]["params"]["threadId"], THREAD);
+}
+
+/// Starting afresh instead would drop the conversation without a word.
+#[test]
+fn thread_that_cannot_be_continued_stops_the_session() {
+    let mut conversation = resuming();
+    conversation
+        .receive(r#"{"id":1,"result":{}}"#)
+        .expect("JSON");
+
+    let step = conversation
+        .receive(r#"{"id":2,"error":{"code":-32600,"message":"no such thread"}}"#)
+        .expect("JSON");
+
+    assert!(matches!(
+        step.halt,
+        Some(StreamError::StartFailed { method, .. }) if method == "thread/resume"
+    ));
+    assert!(step.outgoing.is_empty());
+}
+
+#[test]
+fn thread_that_would_not_ask_phoenix_is_never_given_a_prompt() {
+    for (policy, reviewer) in [
+        ("never", "user"),
+        ("on-request", "user"),
+        ("untrusted", "auto_review"),
+    ] {
+        let fresh = Conversation::new(cwd(), ThreadSettings::default());
+        for mut conversation in [fresh, resuming()] {
+            conversation.user_message(PROMPT);
+
+            let step = conversation
+                .receive(&thread_answer(policy, reviewer))
+                .expect("JSON");
+
+            assert!(
+                matches!(step.halt, Some(StreamError::StartFailed { .. })),
+                "{policy} {reviewer}"
+            );
+            assert!(step.inbound.is_empty() && step.outgoing.is_empty());
+        }
+    }
 }
