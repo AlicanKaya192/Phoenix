@@ -11,11 +11,12 @@ use crate::slots::TurnSlots;
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CODEX_COMMAND_TOOL, CommandRule, DenyReason, FileMode, Policy,
-    Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict,
+    Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict, can_enforce,
 };
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, CommandRuleConfig, Decision,
-    DecisionSource, Delivery, Event, EventKind, PermissionConfig, Risk, SessionSummary,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, PermissionConfig,
+    Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -41,6 +42,8 @@ const LISTED_AGENT_SESSIONS: &str = "listed_agent_sessions";
 /// been shown once.
 const AGENT_LIMITS: &str = "agent_limits";
 const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
+/// The store's name for the agents the user set up.
+const AGENT_DEFINITIONS: &str = "agent_definitions";
 /// Past this many turns at once the window warns about usage quotas and
 /// subscription terms, the first time only.
 const USAGE_WARNING_ABOVE: u32 = 8;
@@ -59,6 +62,10 @@ pub enum CoreError {
     InvalidLimit,
     #[error("work can be handed only to another session, with a note or a reply to carry")]
     InvalidHandoff,
+    #[error("every agent needs an id of its own and a name")]
+    InvalidDefinition,
+    #[error("this agent CLI cannot be held to the definition's permissions")]
+    PermissionNotEnforceable,
     #[error("not a model id")]
     InvalidModel,
     #[error("the agent did not say which models it offers")]
@@ -88,6 +95,8 @@ pub struct NewSession {
     pub prompt: String,
     /// `None` leaves the choice to the agent.
     pub model: Option<String>,
+    /// The user's agent the session runs as.
+    pub definition_id: Option<String>,
 }
 
 /// What the user has chosen in the security settings.
@@ -142,6 +151,17 @@ impl PermissionSettings {
 }
 
 /// The saved limits; limits that cannot be read fall back to the defaults.
+/// The saved agents. A session whose agent cannot be read back may do
+/// nothing, so a lost list opens nothing.
+fn load_definitions(recorder: &Recorder) -> Vec<AgentDefinition> {
+    recorder
+        .setting(AGENT_DEFINITIONS)
+        .ok()
+        .flatten()
+        .and_then(|saved| serde_json::from_str(&saved).ok())
+        .unwrap_or_default()
+}
+
 fn load_limits(recorder: &Recorder) -> AgentLimits {
     recorder
         .setting(AGENT_LIMITS)
@@ -199,6 +219,9 @@ impl BrokerAnswer {
 }
 
 struct SessionEntry {
+    agent: AgentKind,
+    /// The user's agent the session runs as.
+    definition_id: Option<String>,
     commands: mpsc::Sender<Command>,
     task: Option<JoinHandle<()>>,
     cwd: PathBuf,
@@ -231,6 +254,7 @@ pub(crate) struct Shared {
     recorder: Arc<Recorder>,
     approvals: Approvals,
     settings: Mutex<PermissionSettings>,
+    definitions: Mutex<Vec<AgentDefinition>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
@@ -266,6 +290,7 @@ impl<L: AgentLauncher> Core<L> {
     pub fn new(launcher: L, recorder: Recorder, keep_awake: impl KeepAwake) -> Self {
         let settings = PermissionSettings::load(&recorder);
         let limits = load_limits(&recorder);
+        let definitions = load_definitions(&recorder);
         let recorder = Arc::new(recorder);
         Self {
             launcher: Arc::new(launcher),
@@ -275,6 +300,7 @@ impl<L: AgentLauncher> Core<L> {
                 recorder,
                 approvals: Approvals::default(),
                 settings: Mutex::new(settings),
+                definitions: Mutex::new(definitions),
                 sessions: Mutex::new(HashMap::new()),
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
                 cards: Mutex::new(HashMap::new()),
@@ -373,6 +399,46 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    pub fn agent_definitions(&self) -> Vec<AgentDefinition> {
+        lock(&self.shared.definitions).clone()
+    }
+
+    /// Replaces the user's agents; what changed holds from the next tool
+    /// call on. A running session that can no longer be held to its
+    /// agent's permissions is stopped.
+    pub async fn save_agent_definitions(
+        &self,
+        definitions: Vec<AgentDefinition>,
+    ) -> Result<(), CoreError> {
+        let ids: HashSet<&str> = definitions.iter().map(|agent| agent.id.as_str()).collect();
+        let named = definitions
+            .iter()
+            .all(|agent| !agent.id.is_empty() && !agent.name.trim().is_empty());
+        if !named || ids.len() != definitions.len() {
+            return Err(CoreError::InvalidDefinition);
+        }
+        let saved = serde_json::to_string(&definitions).expect("definitions serialise");
+        self.recorder.set_setting(AGENT_DEFINITIONS, &saved)?;
+        *lock(&self.shared.definitions) = definitions;
+        self.stop_unenforceable_sessions().await;
+        Ok(())
+    }
+
+    async fn stop_unenforceable_sessions(&self) {
+        let loose: Vec<mpsc::Sender<Command>> = lock(&self.shared.sessions)
+            .values()
+            .filter(|entry| {
+                let permissions = self.shared.permissions_of(entry.definition_id.as_deref());
+                !can_enforce(entry.agent, permissions)
+            })
+            .map(|entry| entry.commands.clone())
+            .collect();
+        for commands in loose {
+            // A closed channel means the session has already ended.
+            let _ = commands.send(Command::Stop).await;
+        }
+    }
+
     /// The models `agent` offers now.
     pub async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, CoreError> {
         self.launcher
@@ -389,6 +455,11 @@ impl<L: AgentLauncher> Core<L> {
         if !new.model.as_deref().is_none_or(is_model_id) {
             return Err(CoreError::InvalidModel);
         }
+        if let Some(id) = &new.definition_id
+            && self.shared.definition(id).is_none()
+        {
+            return Err(CoreError::InvalidDefinition);
+        }
         let request = LaunchRequest {
             agent: new.agent,
             session_id: new_id(),
@@ -397,7 +468,7 @@ impl<L: AgentLauncher> Core<L> {
             model: new.model,
         };
         let session_id = request.session_id.clone();
-        self.launch_session(request, Message::from_user(new.prompt))
+        self.launch_session(request, new.definition_id, Message::from_user(new.prompt))
             .await?;
         Ok(session_id)
     }
@@ -407,18 +478,23 @@ impl<L: AgentLauncher> Core<L> {
     async fn launch_session(
         &self,
         request: LaunchRequest,
+        definition_id: Option<String>,
         first: Message,
     ) -> Result<(), CoreError> {
+        let agent = request.agent;
+        let permissions = self.shared.permissions_of(definition_id.as_deref());
+        if !can_enforce(agent, permissions) {
+            return Err(CoreError::PermissionNotEnforceable);
+        }
         let process = self
             .launcher
             .launch(&request)
             .await
             .map_err(CoreError::AgentNotReady)?;
-        if let (Some(model), None) = (&request.model, &request.resume) {
-            let chosen = EventKind::ModelChosen {
-                model: model.clone(),
-            };
-            self.recorder.record(&request.session_id, &chosen)?;
+        // On record before the agent hears anything: a continued session
+        // reads its choices back from here.
+        if request.resume.is_none() {
+            self.record_choices(&request, definition_id.as_deref())?;
         }
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
@@ -438,6 +514,8 @@ impl<L: AgentLauncher> Core<L> {
         lock(&self.shared.sessions).insert(
             session_id,
             SessionEntry {
+                agent,
+                definition_id,
                 commands,
                 task: Some(task),
                 cwd,
@@ -445,6 +523,28 @@ impl<L: AgentLauncher> Core<L> {
                 granted_tools: HashSet::new(),
             },
         );
+        Ok(())
+    }
+
+    fn record_choices(
+        &self,
+        request: &LaunchRequest,
+        definition_id: Option<&str>,
+    ) -> Result<(), CoreError> {
+        if let Some(id) = definition_id {
+            let name = self.shared.definition(id).map(|agent| agent.name);
+            let chosen = EventKind::DefinitionChosen {
+                definition_id: id.to_owned(),
+                name: name.unwrap_or_default(),
+            };
+            self.recorder.record(&request.session_id, &chosen)?;
+        }
+        if let Some(model) = &request.model {
+            let chosen = EventKind::ModelChosen {
+                model: model.clone(),
+            };
+            self.recorder.record(&request.session_id, &chosen)?;
+        }
         Ok(())
     }
 
@@ -508,6 +608,10 @@ impl<L: AgentLauncher> Core<L> {
             EventKind::ModelChosen { model } => Some(model.clone()),
             _ => None,
         });
+        let definition_id = events.iter().find_map(|event| match &event.kind {
+            EventKind::DefinitionChosen { definition_id, .. } => Some(definition_id.clone()),
+            _ => None,
+        });
         let started = events.into_iter().rev().find_map(|event| match event.kind {
             EventKind::SessionStarted {
                 agent,
@@ -525,7 +629,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: Some(agent_session_id),
             model,
         };
-        self.launch_session(request, message).await
+        self.launch_session(request, definition_id, message).await
     }
 
     /// Hands the work of `from` to `to`, recorded in both before it goes.
@@ -683,12 +787,16 @@ impl<L: AgentLauncher> Core<L> {
         if names.is_empty() || !names.iter().all(|name| secret::is_variable_name(name)) {
             return SecretRun::not_run("Refused: secret names must be environment variable names.");
         }
-        let Some(cwd) = lock(&self.shared.sessions)
+        let Some((cwd, definition_id)) = lock(&self.shared.sessions)
             .get(session_id)
-            .map(|entry| entry.cwd.clone())
+            .map(|entry| (entry.cwd.clone(), entry.definition_id.clone()))
         else {
             return SecretRun::not_run("Refused: no such running session.");
         };
+        let permissions = self.shared.permissions_of(definition_id.as_deref());
+        if !permissions.run_commands {
+            return SecretRun::not_run("Refused: this agent may not run commands.");
+        }
         let ticket = self.secrets.open(
             SECRET_REQUEST,
             &serde_json::json!({ "command": command, "names": names }),
@@ -767,6 +875,24 @@ impl<L: AgentLauncher> Core<L> {
 }
 
 impl Shared {
+    fn definition(&self, id: &str) -> Option<AgentDefinition> {
+        lock(&self.definitions)
+            .iter()
+            .find(|definition| definition.id == id)
+            .cloned()
+    }
+
+    /// What a session running as `definition_id` may do now: everything
+    /// without a definition, nothing once its definition is gone.
+    fn permissions_of(&self, definition_id: Option<&str>) -> AgentPermissions {
+        match definition_id {
+            None => AgentPermissions::ALL,
+            Some(id) => self
+                .definition(id)
+                .map_or(AgentPermissions::NONE, |definition| definition.permissions),
+        }
+    }
+
     pub(crate) fn card_opened(&self, session_id: &str) -> OpenCard<'_> {
         lock(&self.cards)
             .entry(session_id.to_owned())
@@ -841,6 +967,7 @@ impl Shared {
                 BrokerAnswer::denied(match reason {
                     DenyReason::Floor => "Refused: agents may not touch sign-in files.",
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
+                    DenyReason::Permission => "Refused: this agent may not do that.",
                 })
             }
             Verdict::Ask(risk) => {
@@ -912,9 +1039,14 @@ impl Shared {
             project_root: entry.cwd.clone(),
             rules,
             protected_paths: self.protected_paths.clone(),
+            permissions: self.permissions_of(entry.definition_id.as_deref()),
         };
         match policy.evaluate(call) {
-            Verdict::Ask(Risk::Normal) if entry.granted_tools.contains(call.tool) => Verdict::Allow,
+            Verdict::Ask(Risk::Normal)
+                if entry.granted_tools.contains(call.tool) && policy.may_be_remembered(call) =>
+            {
+                Verdict::Allow
+            }
             verdict => verdict,
         }
     }

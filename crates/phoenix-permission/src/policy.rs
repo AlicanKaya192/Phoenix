@@ -5,8 +5,7 @@
 
 use crate::command::{is_destructive, is_on_safe_list};
 use crate::rule::CommandRule;
-use phoenix_protocol::RuleDecision;
-use phoenix_protocol::{FileMode, Risk, ShellMode};
+use phoenix_protocol::{AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode};
 use serde_json::Value;
 use std::path::{Component, Path, PathBuf};
 
@@ -24,6 +23,11 @@ const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
 /// Tools that only read the project or manage the agent's own notes.
 const READ_ONLY_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "TodoWrite", "ToolSearch"];
+/// Tools that show the agent what is in files.
+const FILE_READ_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "NotebookRead"];
+const WEB_TOOLS: &[&str] = &["WebFetch", "WebSearch"];
+/// Tools that touch nothing but the agent's own notes.
+const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
 /// Where the agent CLIs keep their sign-in. No tool call may touch these,
 /// in any mode.
 const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
@@ -40,6 +44,8 @@ pub enum DenyReason {
     Floor,
     /// A rule the user wrote.
     UserRule,
+    /// The agent's definition closes what the call needs.
+    Permission,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +71,8 @@ pub struct Policy {
     /// Folders of Phoenix's own no tool may touch, beside the packaged
     /// app's data folder, which is always protected.
     pub protected_paths: Vec<PathBuf>,
+    /// What the agent the user set up may do at all.
+    pub permissions: AgentPermissions,
 }
 
 impl Policy {
@@ -77,13 +85,39 @@ impl Policy {
             project_root: project_root.into(),
             rules: Vec::new(),
             protected_paths: Vec::new(),
+            permissions: AgentPermissions::ALL,
         }
+    }
+
+    /// Whether "don't ask again in this session" may answer for `call`. A
+    /// tool Phoenix does not know may need what a restricted agent is
+    /// denied, so there every use is asked.
+    pub fn may_be_remembered(&self, call: ToolCall<'_>) -> bool {
+        !self.restricted() || need_of(call) != Need::Unknown
     }
 
     pub fn evaluate(&self, call: ToolCall<'_>) -> Verdict {
         if touches_credentials(call.input) || self.touches_phoenix_data(call) {
             return Verdict::Deny(DenyReason::Floor);
         }
+        if !permits(self.permissions, need_of(call)) {
+            return Verdict::Deny(DenyReason::Permission);
+        }
+        match self.evaluate_permitted(call) {
+            // A command can read, write and reach the web too, so while one
+            // of those is closed the user sees every command first.
+            Verdict::Allow if self.restricted() && runs_a_command(call.tool) => {
+                Verdict::Ask(Risk::Normal)
+            }
+            verdict => verdict,
+        }
+    }
+
+    fn restricted(&self) -> bool {
+        self.permissions != AgentPermissions::ALL
+    }
+
+    fn evaluate_permitted(&self, call: ToolCall<'_>) -> Verdict {
         if runs_a_command(call.tool) {
             return match call.input["command"].as_str() {
                 Some(command) => self.evaluate_command(command),
@@ -210,6 +244,59 @@ impl Policy {
             (Some(target), Some(root)) => target.starts_with(root),
             _ => false,
         }
+    }
+}
+
+/// Whether every call that needs a closed permission reaches Phoenix.
+/// Claude's hook sees every call. Codex asks before it changes files, but
+/// was not shown to ask before every command that only reads, and its web
+/// search is not asked at all.
+pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
+    match agent {
+        AgentKind::Claude => true,
+        AgentKind::Codex => {
+            permissions.read_files && permissions.run_commands && permissions.use_web
+        }
+    }
+}
+
+/// What a tool call needs the agent to be permitted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Need {
+    Nothing,
+    ReadFiles,
+    WriteFiles,
+    RunCommands,
+    UseWeb,
+    Unknown,
+}
+
+fn need_of(call: ToolCall<'_>) -> Need {
+    let tool = call.tool;
+    // Any tool that is handed a command counts as a shell, known or not.
+    if runs_a_command(tool) || tool == SECRET_TOOL || call.input["command"].is_string() {
+        Need::RunCommands
+    } else if FILE_WRITE_TOOLS.contains(&tool) || tool == CODEX_FILE_CHANGE_TOOL {
+        Need::WriteFiles
+    } else if FILE_READ_TOOLS.contains(&tool) {
+        Need::ReadFiles
+    } else if WEB_TOOLS.contains(&tool) {
+        Need::UseWeb
+    } else if HARMLESS_TOOLS.contains(&tool) {
+        Need::Nothing
+    } else {
+        Need::Unknown
+    }
+}
+
+/// An unknown need is left to the user, who is asked.
+fn permits(permissions: AgentPermissions, need: Need) -> bool {
+    match need {
+        Need::Nothing | Need::Unknown => true,
+        Need::ReadFiles => permissions.read_files,
+        Need::WriteFiles => permissions.write_files,
+        Need::RunCommands => permissions.run_commands,
+        Need::UseWeb => permissions.use_web,
     }
 }
 
@@ -671,5 +758,180 @@ mod tests {
                 "{path}"
             );
         }
+    }
+
+    fn restricted(permissions: AgentPermissions) -> Policy {
+        Policy {
+            shell_mode: ShellMode::NeverAsk,
+            rules: vec![CommandRule::new("cargo *", RuleDecision::Allow).expect("valid rule")],
+            permissions,
+            ..Policy::for_project("C:/kod/proje")
+        }
+    }
+
+    fn verdict(policy: &Policy, tool: &str, input: Value) -> Verdict {
+        policy.evaluate(ToolCall {
+            tool,
+            input: &input,
+        })
+    }
+
+    #[test]
+    fn closed_permission_refuses_its_tools_whatever_the_modes_and_rules_say() {
+        const CLOSED: Verdict = Verdict::Deny(DenyReason::Permission);
+        let all = AgentPermissions::ALL;
+
+        let shell = restricted(AgentPermissions {
+            run_commands: false,
+            ..all
+        });
+        for tool in [
+            "Bash",
+            "PowerShell",
+            CODEX_COMMAND_TOOL,
+            SECRET_TOOL,
+            "Monitor",
+        ] {
+            let input = json!({ "command": "cargo test" });
+            assert_eq!(verdict(&shell, tool, input), CLOSED, "{tool}");
+        }
+        assert_eq!(verdict(&shell, "Bash", json!({})), CLOSED);
+
+        let write = restricted(AgentPermissions {
+            write_files: false,
+            ..all
+        });
+        for tool in FILE_WRITE_TOOLS {
+            let input = json!({ "file_path": "src/a.rs", "notebook_path": "a.ipynb" });
+            assert_eq!(verdict(&write, tool, input), CLOSED, "{tool}");
+        }
+        let change = json!({ "changes": [{ "path": "src/a.rs" }] });
+        assert_eq!(verdict(&write, CODEX_FILE_CHANGE_TOOL, change), CLOSED);
+
+        let read = restricted(AgentPermissions {
+            read_files: false,
+            ..all
+        });
+        for tool in ["Read", "Glob", "Grep", "LS", "NotebookRead"] {
+            assert_eq!(
+                verdict(&read, tool, json!({ "path": "." })),
+                CLOSED,
+                "{tool}"
+            );
+        }
+
+        let web = restricted(AgentPermissions {
+            use_web: false,
+            ..all
+        });
+        for tool in ["WebFetch", "WebSearch"] {
+            assert_eq!(
+                verdict(&web, tool, json!({ "url": "https://example.com" })),
+                CLOSED,
+                "{tool}"
+            );
+        }
+    }
+
+    #[test]
+    fn open_permissions_still_work_as_the_settings_say() {
+        let no_shell = restricted(AgentPermissions {
+            run_commands: false,
+            ..AgentPermissions::ALL
+        });
+
+        assert_eq!(
+            verdict(&no_shell, "Read", json!({ "file_path": "a" })),
+            Verdict::Allow
+        );
+        assert_eq!(
+            verdict(&no_shell, "Write", json!({ "file_path": "a.rs" })),
+            Verdict::Allow
+        );
+        assert_eq!(verdict(&no_shell, "TodoWrite", json!({})), Verdict::Allow);
+        assert_eq!(
+            verdict(
+                &restricted(AgentPermissions::ALL),
+                "Bash",
+                json!({ "command": "cargo test" })
+            ),
+            Verdict::Allow
+        );
+    }
+
+    #[test]
+    fn every_command_is_asked_while_another_permission_is_closed() {
+        let no_write = restricted(AgentPermissions {
+            write_files: false,
+            ..AgentPermissions::ALL
+        });
+
+        for command in ["cargo test", "ls", "echo a > src/a.rs"] {
+            assert_eq!(
+                verdict(&no_write, "Bash", json!({ "command": command })),
+                Verdict::Ask(Risk::Normal),
+                "{command}"
+            );
+        }
+        assert_eq!(
+            verdict(&no_write, "Bash", json!({ "command": "rm -rf src" })),
+            Verdict::Ask(Risk::Destructive)
+        );
+    }
+
+    #[test]
+    fn answer_for_an_unknown_tool_is_not_remembered_for_a_restricted_agent() {
+        let input = json!({});
+        let unknown = ToolCall {
+            tool: "mcp__disk__save",
+            input: &input,
+        };
+        let write = ToolCall {
+            tool: "Write",
+            input: &input,
+        };
+        let no_shell = restricted(AgentPermissions {
+            run_commands: false,
+            ..AgentPermissions::ALL
+        });
+
+        assert!(!no_shell.may_be_remembered(unknown));
+        assert!(no_shell.may_be_remembered(write));
+        assert!(restricted(AgentPermissions::ALL).may_be_remembered(unknown));
+    }
+
+    #[test]
+    fn codex_is_not_trusted_to_ask_before_it_reads_runs_or_searches_the_web() {
+        let all = AgentPermissions::ALL;
+        let without = [
+            AgentPermissions {
+                read_files: false,
+                ..all
+            },
+            AgentPermissions {
+                run_commands: false,
+                ..all
+            },
+            AgentPermissions {
+                use_web: false,
+                ..all
+            },
+        ];
+
+        for permissions in without {
+            assert!(
+                !can_enforce(AgentKind::Codex, permissions),
+                "{permissions:?}"
+            );
+            assert!(can_enforce(AgentKind::Claude, permissions));
+        }
+        assert!(can_enforce(AgentKind::Codex, all));
+        assert!(can_enforce(
+            AgentKind::Codex,
+            AgentPermissions {
+                write_files: false,
+                ..all
+            }
+        ));
     }
 }

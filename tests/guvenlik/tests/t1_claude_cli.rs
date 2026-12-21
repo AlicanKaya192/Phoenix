@@ -156,6 +156,7 @@ impl Rig {
                 cwd: self.work_dir.clone(),
                 prompt: prompt.to_owned(),
                 model: None,
+                definition_id: None,
             })
             .await
             .expect("the claude CLI is installed, signed in and supported");
@@ -549,6 +550,7 @@ async fn message_handed_over_during_a_turn_is_acted_on() {
             word BIR. Do nothing else."
                     .to_owned(),
             model: None,
+            definition_id: None,
         })
         .await
         .expect("the claude CLI is installed, signed in and supported");

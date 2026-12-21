@@ -1,5 +1,5 @@
 use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
-use crate::settings::{AgentLimits, PermissionConfig};
+use crate::settings::{AgentDefinition, AgentLimits, PermissionConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -31,6 +31,10 @@ pub enum Request {
         /// the request names none.
         #[serde(default)]
         model: Option<String>,
+        /// The user's agent the session runs as; without one nothing but
+        /// the permission settings holds it back.
+        #[serde(default)]
+        definition_id: Option<String>,
     },
     SendMessage {
         session_id: String,
@@ -86,6 +90,11 @@ pub enum Request {
     /// The models the agent CLI itself offers this account now.
     ListModels {
         agent: AgentKind,
+    },
+    GetAgentDefinitions,
+    /// Replaces the user's agents; refused whole if one is not valid.
+    SetAgentDefinitions {
+        definitions: Vec<AgentDefinition>,
     },
     GetPermissionSettings,
     /// Replaces the permission settings; refused whole if a rule is not
@@ -179,6 +188,9 @@ pub enum ResponseBody {
     Models {
         models: Vec<AgentModel>,
     },
+    AgentDefinitions {
+        definitions: Vec<AgentDefinition>,
+    },
     PermissionSettings {
         settings: PermissionConfig,
     },
@@ -271,5 +283,8 @@ pub enum ErrorCode {
     /// The connection's role does not allow this request.
     Forbidden,
     AgentNotReady,
+    /// The CLI would run some calls Phoenix never sees, so what the
+    /// definition closes could not be kept closed; nothing was started.
+    PermissionNotEnforceable,
     Internal,
 }

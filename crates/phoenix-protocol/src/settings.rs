@@ -69,3 +69,40 @@ impl Default for AgentLimits {
         }
     }
 }
+
+/// What an agent may do at all, under "Agents · Permissions". Phoenix
+/// enforces it whatever the model, the rules and the modes say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentPermissions {
+    pub read_files: bool,
+    pub write_files: bool,
+    pub run_commands: bool,
+    pub use_web: bool,
+}
+
+impl AgentPermissions {
+    pub const ALL: Self = Self {
+        read_files: true,
+        write_files: true,
+        run_commands: true,
+        use_web: true,
+    };
+    pub const NONE: Self = Self {
+        read_files: false,
+        write_files: false,
+        run_commands: false,
+        use_web: false,
+    };
+}
+
+/// An agent the user set up. It names no model: the same name and
+/// permissions hold whichever model runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentDefinition {
+    /// Chosen by the window; stays the same when the agent is renamed.
+    pub id: String,
+    pub name: String,
+    pub permissions: AgentPermissions,
+}

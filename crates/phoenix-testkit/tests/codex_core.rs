@@ -64,6 +64,7 @@ impl Rig {
                 cwd: self.work_dir.clone(),
                 prompt: "merhaba".to_owned(),
                 model: None,
+                definition_id: None,
             })
             .await
             .expect("the stand-in is driven");

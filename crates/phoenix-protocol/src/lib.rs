@@ -18,7 +18,8 @@ pub use rpc::{
 };
 
 pub use settings::{
-    AgentLimits, CommandRuleConfig, FileMode, PermissionConfig, RuleDecision, ShellMode,
+    AgentDefinition, AgentLimits, AgentPermissions, CommandRuleConfig, FileMode, PermissionConfig,
+    RuleDecision, ShellMode,
 };
 
 /// Bumped whenever a message changes in a way an older peer cannot read.

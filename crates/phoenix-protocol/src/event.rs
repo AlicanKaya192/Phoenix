@@ -33,6 +33,12 @@ pub enum EventKind {
     ModelChosen {
         model: String,
     },
+    /// The session runs as this agent of the user's; its permissions hold
+    /// for as long as the session is continued.
+    DefinitionChosen {
+        definition_id: String,
+        name: String,
+    },
     UserMessage {
         text: String,
     },

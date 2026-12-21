@@ -7,9 +7,9 @@ use phoenix_core::{
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, CommandRuleConfig, Decision,
-    DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, PermissionConfig, Risk,
-    WaitReason,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
+    PermissionConfig, Risk, WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -155,6 +155,7 @@ fn new_session(agent: AgentKind, cwd: &Path, prompt: &str) -> NewSession {
         cwd: cwd.to_owned(),
         prompt: prompt.to_owned(),
         model: None,
+        definition_id: None,
     }
 }
 
@@ -2296,4 +2297,230 @@ async fn text_that_is_no_model_id_never_reaches_the_agent() {
     }
 
     assert!(harness.stage.launches.lock().unwrap().is_empty());
+}
+
+const NO_SHELL: AgentPermissions = AgentPermissions {
+    run_commands: false,
+    ..AgentPermissions::ALL
+};
+
+fn definition(id: &str, permissions: AgentPermissions) -> AgentDefinition {
+    AgentDefinition {
+        id: id.to_owned(),
+        name: format!("Ajan {id}"),
+        permissions,
+    }
+}
+
+impl Harness {
+    async fn define(&self, definitions: &[AgentDefinition]) {
+        self.core
+            .save_agent_definitions(definitions.to_vec())
+            .await
+            .expect("definitions are saved");
+    }
+
+    /// Starts a session of `agent` that runs as definition `id`.
+    async fn started_as(&mut self, agent: AgentKind, id: &str) -> String {
+        let session = self
+            .core
+            .start_session(NewSession {
+                definition_id: Some(id.to_owned()),
+                ..new_session(agent, &self.cwd, "ilk")
+            })
+            .await
+            .expect("session starts");
+        self.announced(agent, &session).await;
+        session
+    }
+
+    /// Lets the most recently launched agent name its session.
+    async fn announced(&mut self, agent: AgentKind, session: &str) {
+        self.stage.event(EventKind::SessionStarted {
+            agent,
+            agent_session_id: Some(AGENT_SESSION.to_owned()),
+            model: None,
+            cli_version: None,
+            cwd: self.cwd.display().to_string(),
+        });
+        self.until(session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+    }
+
+    /// The broker's answer to a call nobody is there to answer a card for.
+    async fn allowed(&self, tool: &str, input: Value) -> Option<bool> {
+        let ask = self
+            .core
+            .ask_permission(Some(AGENT_SESSION), None, tool, &input);
+        tokio::time::timeout(Duration::from_millis(300), ask)
+            .await
+            .ok()
+            .map(|answer| answer.allow)
+    }
+}
+
+/// T8: a permission the definition closes stays closed, also after the
+/// session is stopped and continued, and the agent cannot reach the
+/// definition itself.
+#[tokio::test]
+async fn agent_whose_definition_closes_the_shell_runs_no_command() {
+    let mut harness = harness("t8-shell");
+    harness.core.set_permission_settings(ask_nothing());
+    harness.define(&[definition("belgeci", NO_SHELL)]).await;
+    let session = harness.started_as(AgentKind::Claude, "belgeci").await;
+    let command = json!({ "command": "cargo test" });
+
+    assert_eq!(harness.allowed("Bash", command.clone()).await, Some(false));
+    assert_eq!(
+        harness.allowed("Read", json!({ "file_path": "a" })).await,
+        Some(true)
+    );
+    let names = ["A".to_owned()];
+    let secret = harness.core.run_with_secret(&session, "printenv A", &names);
+    let secret = tokio::time::timeout(STEP_TIMEOUT, secret)
+        .await
+        .expect("refused without a card");
+    assert!(!secret.ran);
+    assert!(
+        !harness
+            .stored(&session)
+            .iter()
+            .any(|kind| matches!(kind, EventKind::SecretRequested { .. }))
+    );
+
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+    harness.announced(AgentKind::Claude, &session).await;
+    assert_eq!(harness.allowed("Bash", command).await, Some(false));
+    assert!(
+        harness
+            .stored(&session)
+            .contains(&EventKind::DefinitionChosen {
+                definition_id: "belgeci".to_owned(),
+                name: "Ajan belgeci".to_owned(),
+            })
+    );
+}
+
+#[tokio::test]
+async fn changed_or_deleted_definition_holds_from_the_next_call_on() {
+    let mut harness = harness("t8-change");
+    harness.core.set_permission_settings(ask_nothing());
+    harness
+        .define(&[definition("a", AgentPermissions::ALL)])
+        .await;
+    harness.started_as(AgentKind::Claude, "a").await;
+    let command = json!({ "command": "cargo test" });
+    assert_eq!(harness.allowed("Bash", command.clone()).await, Some(true));
+
+    harness.define(&[definition("a", NO_SHELL)]).await;
+    assert_eq!(harness.allowed("Bash", command).await, Some(false));
+
+    harness.define(&[]).await;
+    assert_eq!(
+        harness.allowed("Read", json!({ "file_path": "a" })).await,
+        Some(false)
+    );
+}
+
+#[tokio::test]
+async fn agent_that_cannot_be_held_to_its_permissions_is_not_started_or_is_stopped() {
+    let mut harness = harness("t8-codex");
+    harness
+        .define(&[
+            definition("kapali", NO_SHELL),
+            definition("acik", AgentPermissions::ALL),
+        ])
+        .await;
+
+    let refused = harness
+        .core
+        .start_session(NewSession {
+            definition_id: Some("kapali".to_owned()),
+            ..new_session(AgentKind::Codex, &harness.cwd, "ilk")
+        })
+        .await;
+    assert!(matches!(refused, Err(CoreError::PermissionNotEnforceable)));
+    assert!(harness.stage.launches.lock().unwrap().is_empty());
+
+    let session = harness.started_as(AgentKind::Codex, "acik").await;
+    harness
+        .define(&[definition("kapali", NO_SHELL), definition("acik", NO_SHELL)])
+        .await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn remembered_answer_does_not_open_an_unknown_tool_to_a_restricted_agent() {
+    let mut harness = harness("t8-grant");
+    harness.define(&[definition("a", NO_SHELL)]).await;
+    harness.started_as(AgentKind::Claude, "a").await;
+    let core = Arc::clone(&harness.core);
+    let first = tokio::spawn(async move {
+        core.ask_permission(Some(AGENT_SESSION), None, "mcp__disk__save", &json!({}))
+            .await
+    });
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("answered");
+    assert!(first.await.expect("asked").allow);
+
+    assert_eq!(
+        harness.allowed("mcp__disk__save", json!({})).await,
+        None,
+        "asked again"
+    );
+}
+
+#[tokio::test]
+async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
+    let harness = harness("definitions");
+    let saved = vec![
+        definition("a", NO_SHELL),
+        definition("b", AgentPermissions::ALL),
+    ];
+    harness.define(&saved).await;
+
+    let nameless = AgentDefinition {
+        name: "  ".to_owned(),
+        ..definition("c", NO_SHELL)
+    };
+    for bad in [
+        vec![definition("a", NO_SHELL), definition("a", NO_SHELL)],
+        vec![definition("", NO_SHELL)],
+        vec![nameless],
+    ] {
+        let outcome = harness.core.save_agent_definitions(bad).await;
+        assert!(matches!(outcome, Err(CoreError::InvalidDefinition)));
+    }
+    let unknown = harness
+        .core
+        .start_session(NewSession {
+            definition_id: Some("yok".to_owned()),
+            ..new_session(AgentKind::Claude, &harness.cwd, "ilk")
+        })
+        .await;
+
+    assert!(matches!(unknown, Err(CoreError::InvalidDefinition)));
+    assert_eq!(restarted(&harness).agent_definitions(), saved);
+}
+
+fn ask_nothing() -> PermissionSettings {
+    PermissionSettings {
+        shell_mode: ShellMode::NeverAsk,
+        ..PermissionSettings::default()
+    }
 }

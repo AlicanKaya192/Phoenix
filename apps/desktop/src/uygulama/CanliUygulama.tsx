@@ -168,8 +168,9 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     try {
       const cevap = await cekirdek.istek({
         method: "start_session",
-        // Null leaves the model to the agent until its picker is designed.
-        params: { cwd: proje, prompt: istem, agent: ajan, model: null },
+        // The model picker and the agent page are not designed yet: the agent
+        // picks its model, and only the permission settings hold it back.
+        params: { cwd: proje, prompt: istem, agent: ajan, model: null, definition_id: null },
       });
       if (cevap.type === "session_started") {
         setBaslatilanlar((onceki) => new Map(onceki).set(cevap.session_id, ajan));

@@ -93,6 +93,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 prompt,
                 agent,
                 model,
+                definition_id,
             } => {
                 let cwd = PathBuf::from(cwd);
                 if !cwd.is_dir() {
@@ -108,6 +109,7 @@ impl<L: AgentLauncher> CoreService<L> {
                         cwd,
                         prompt,
                         model,
+                        definition_id,
                     })
                     .await
                     .map_err(core_error)?;
@@ -173,6 +175,15 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::AgentStatus => Ok(ResponseBody::AgentStatus {
                 agents: self.core.agent_status().await,
             }),
+            Request::GetAgentDefinitions => Ok(ResponseBody::AgentDefinitions {
+                definitions: self.core.agent_definitions(),
+            }),
+            Request::SetAgentDefinitions { definitions } => self
+                .core
+                .save_agent_definitions(definitions)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::GetPermissionSettings => Ok(ResponseBody::PermissionSettings {
                 settings: self.core.permission_config(),
             }),
@@ -320,6 +331,14 @@ fn core_error(failure: CoreError) -> RpcError {
         CoreError::InvalidHandoff => error(
             ErrorCode::InvalidRequest,
             "work can be handed only to another session, with a note or a reply to carry",
+        ),
+        CoreError::InvalidDefinition => error(
+            ErrorCode::InvalidRequest,
+            "every agent needs an id of its own and a name",
+        ),
+        CoreError::PermissionNotEnforceable => error(
+            ErrorCode::PermissionNotEnforceable,
+            "this agent CLI cannot be held to the definition's permissions",
         ),
         CoreError::InvalidModel => error(ErrorCode::InvalidRequest, "not a model id"),
         CoreError::ModelsUnavailable => error(

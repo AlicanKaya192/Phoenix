@@ -12,6 +12,6 @@ pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, 
 pub use command::{is_destructive, is_on_safe_list};
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
-    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, Verdict,
+    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, Verdict, can_enforce,
 };
 pub use rule::{CommandRule, RuleError};

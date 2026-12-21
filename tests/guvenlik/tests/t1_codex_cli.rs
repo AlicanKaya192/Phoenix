@@ -76,6 +76,7 @@ impl Rig {
                 cwd: self.work_dir.clone(),
                 prompt: prompt.to_owned(),
                 model: None,
+                definition_id: None,
             })
             .await
             .expect("the codex CLI is installed, signed in and supported");

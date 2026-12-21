@@ -5,7 +5,8 @@ use phoenix_core::{
     AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
 };
 use phoenix_protocol::{
-    AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, ErrorCode, Request, ResponseBody,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
+    ErrorCode, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
@@ -96,6 +97,7 @@ fn start(cwd: &Path, agent: AgentKind) -> Request {
         prompt: "merhaba".to_owned(),
         agent,
         model: None,
+        definition_id: None,
     }
 }
 
@@ -295,5 +297,43 @@ async fn start_that_names_something_else_than_a_model_is_refused() {
         .expect_err("an option is not a model");
 
     assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    assert!(launcher.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them() {
+    let (service, launcher, dir) = service("definitions");
+    let definitions = vec![AgentDefinition {
+        id: "belgeci".to_owned(),
+        name: "Belgeci".to_owned(),
+        permissions: AgentPermissions::NONE,
+    }];
+    let set = Request::SetAgentDefinitions {
+        definitions: definitions.clone(),
+    };
+
+    for request in [Request::GetAgentDefinitions, set.clone()] {
+        let refusal = service
+            .call(Role::Broker, request)
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden);
+    }
+    service.call(Role::Client, set).await.expect("saved");
+    let read = service
+        .call(Role::Client, Request::GetAgentDefinitions)
+        .await
+        .expect("read");
+    let mut request = start(&dir, AgentKind::Codex);
+    if let Request::StartSession { definition_id, .. } = &mut request {
+        *definition_id = Some("belgeci".to_owned());
+    }
+    let refusal = service
+        .call(Role::Client, request)
+        .await
+        .expect_err("Codex cannot be held to it");
+
+    assert_eq!(read, ResponseBody::AgentDefinitions { definitions });
+    assert_eq!(refusal.code, ErrorCode::PermissionNotEnforceable);
     assert!(launcher.0.lock().unwrap().is_empty());
 }
