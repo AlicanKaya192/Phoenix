@@ -192,6 +192,9 @@ interface Bekleyen {
   girdi: JsonValue;
 }
 
+/** Queue ids of a message waiting for a turn slot; the core's own ids are hex. */
+const BEKLEYEN_TUR = "tur-bekliyor:";
+
 /**
  * Builds what the chat shows from a session's events, oldest first. `ajan`
  * is the agent the window knows the session runs, until the session says so.
@@ -219,8 +222,13 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.ajan = olay.agent;
         break;
       case "user_message":
+        durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
         durum.turSuruyor = true;
+        break;
+      case "turn_waiting":
+        // Shown with the queued messages until it reaches the agent.
+        durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
         break;
       case "assistant_text":
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });

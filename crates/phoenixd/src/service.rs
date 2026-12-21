@@ -155,6 +155,23 @@ impl<L: AgentLauncher> CoreService<L> {
                 .save_permission_config(settings)
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
+                limits: self.core.agent_limits(),
+                paused: self.core.paused(),
+            }),
+            Request::SetAgentLimits { limits } => self
+                .core
+                .save_agent_limits(limits)
+                .map(|warn_about_usage| ResponseBody::AgentLimitsSaved { warn_about_usage })
+                .map_err(core_error),
+            Request::PauseAll => {
+                self.core.pause_all();
+                Ok(ResponseBody::Accepted)
+            }
+            Request::ResumeAll => {
+                self.core.resume_all();
+                Ok(ResponseBody::Accepted)
+            }
             Request::ListAgentHistory => self.list_agent_history().await,
             Request::AddAgentSessions {
                 agent: AgentKind::Claude,
@@ -270,6 +287,10 @@ fn core_error(failure: CoreError) -> RpcError {
         },
         CoreError::InvalidRule(reason) => error(ErrorCode::InvalidRequest, &reason.to_string()),
         CoreError::InvalidAgentSessionId => error(ErrorCode::InvalidRequest, "not a session id"),
+        CoreError::InvalidLimit => error(
+            ErrorCode::InvalidRequest,
+            "at least one agent must be allowed to work",
+        ),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }
 }

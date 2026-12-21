@@ -27,8 +27,16 @@ pub enum EventKind {
         cli_version: Option<String>,
         cwd: String,
     },
+    /// The message reached the agent; its turn has started.
     UserMessage {
         text: String,
+    },
+    /// The message waits for a turn to start: every turn slot is taken, or
+    /// the user paused all agents. It becomes a `UserMessage` once it reaches
+    /// the agent; a session that ends first never delivered it.
+    TurnWaiting {
+        text: String,
+        reason: WaitReason,
     },
     /// A message written while a turn was running; it waits for the turn
     /// to finish.
@@ -102,6 +110,13 @@ pub enum EventKind {
         /// Set once the repetition is long enough to ask the user to stop.
         stop_suggested: bool,
     },
+    /// The agent's turn has produced nothing for a while, though no card
+    /// waits for the user. Phoenix only says so; it restarts nothing.
+    AgentQuiet {
+        quiet_secs: u64,
+        /// The tool the agent was running when it went quiet, if any.
+        open_tool: Option<String>,
+    },
     SessionEnded {
         reason: EndReason,
     },
@@ -137,6 +152,17 @@ pub enum Decision {
     AllowOnce,
     AllowForSession,
     Deny,
+}
+
+/// Why a message waits before its turn starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum WaitReason {
+    /// As many turns run as the user allows at once.
+    Capacity,
+    /// The user paused all agents.
+    Paused,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

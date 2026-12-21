@@ -6,8 +6,8 @@ use phoenix_core::{
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentKind, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery,
-    EndReason, Event, EventKind, FileMode, PermissionConfig, Risk,
+    AgentKind, AgentLimits, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource,
+    Delivery, EndReason, Event, EventKind, FileMode, PermissionConfig, Risk, WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -44,6 +44,13 @@ impl Stage {
 
     fn event(&self, kind: EventKind) {
         self.feed(AgentOutput::Event(kind));
+    }
+
+    /// Makes the agent launched `nth` (from zero) report `kind`.
+    fn event_to(&self, nth: usize, kind: EventKind) {
+        self.feeds.lock().unwrap()[nth]
+            .send(AgentOutput::Event(kind))
+            .expect("the agent is running");
     }
 
     fn received(&self) -> Vec<String> {
@@ -179,11 +186,57 @@ impl Harness {
     }
 
     async fn next(&mut self) -> EventKind {
+        self.next_event().await.kind
+    }
+
+    async fn next_event(&mut self) -> Event {
         tokio::time::timeout(STEP_TIMEOUT, self.events.recv())
             .await
             .expect("an event arrives in time")
             .expect("the event stream is open")
-            .kind
+    }
+
+    /// Skips events until one of `session` satisfies `expected`.
+    async fn until(&mut self, session: &str, expected: impl Fn(&EventKind) -> bool) -> EventKind {
+        loop {
+            let event = self.next_event().await;
+            if event.session_id == session && expected(&event.kind) {
+                return event.kind;
+            }
+        }
+    }
+
+    /// Starts a session whose first message may wait for a turn slot.
+    async fn start(&self, prompt: &str) -> String {
+        self.core
+            .start_session(AgentKind::Claude, self.cwd.clone(), prompt.to_owned())
+            .await
+            .expect("session starts")
+    }
+
+    fn limit_turns(&self, max_running_turns: u32) {
+        self.core
+            .save_agent_limits(AgentLimits { max_running_turns })
+            .expect("limits are saved");
+    }
+
+    fn finish_turn_of(&self, nth: usize) {
+        self.stage.event_to(
+            nth,
+            EventKind::TurnFinished {
+                is_error: false,
+                context: None,
+            },
+        );
+    }
+
+    fn stored(&self, session: &str) -> Vec<EventKind> {
+        self.core
+            .events_after(session, 0)
+            .expect("events are stored")
+            .into_iter()
+            .map(|event| event.kind)
+            .collect()
     }
 
     /// The next event, which must satisfy `expected`.
@@ -1281,4 +1334,531 @@ async fn each_agent_is_started_by_its_own_launcher_and_both_are_reported() {
         .collect();
     assert_eq!(started, [AgentKind::Codex]);
     core.stop_all_sessions().await;
+}
+
+fn user_message(text: &str) -> impl Fn(&EventKind) -> bool + '_ {
+    move |kind| matches!(kind, EventKind::UserMessage { text: said } if said == text)
+}
+
+fn waiting(text: &str, why: WaitReason) -> impl Fn(&EventKind) -> bool + '_ {
+    move |kind| matches!(kind, EventKind::TurnWaiting { text: said, reason } if said == text && *reason == why)
+}
+
+#[tokio::test]
+async fn turn_past_the_limit_waits_and_starts_when_a_slot_frees() {
+    let mut harness = harness("limit-waits");
+    harness.limit_turns(2);
+    let first = harness.start("bir").await;
+    harness.until(&first, user_message("bir")).await;
+    let second = harness.start("iki").await;
+    harness.until(&second, user_message("iki")).await;
+
+    let third = harness.start("üç").await;
+    harness
+        .until(&third, waiting("üç", WaitReason::Capacity))
+        .await;
+    assert_eq!(harness.stage.received(), ["bir", "iki"]);
+    harness.finish_turn_of(0);
+
+    harness.until(&third, user_message("üç")).await;
+    assert_eq!(harness.stage.received(), ["bir", "iki", "üç"]);
+}
+
+#[tokio::test]
+async fn waiting_turns_start_in_the_order_they_came() {
+    let mut harness = harness("limit-order");
+    harness.limit_turns(1);
+    let running = harness.start("bir").await;
+    harness.until(&running, user_message("bir")).await;
+    let earlier = harness.start("iki").await;
+    harness
+        .until(&earlier, waiting("iki", WaitReason::Capacity))
+        .await;
+    let later = harness.start("üç").await;
+    harness
+        .until(&later, waiting("üç", WaitReason::Capacity))
+        .await;
+
+    harness.finish_turn_of(0);
+
+    harness.until(&earlier, user_message("iki")).await;
+    assert_eq!(harness.stage.received(), ["bir", "iki"]);
+}
+
+#[tokio::test]
+async fn stopping_a_waiting_session_ends_it_undelivered_and_frees_its_place() {
+    let mut harness = harness("limit-stop");
+    harness.limit_turns(1);
+    let running = harness.start("bir").await;
+    harness.until(&running, user_message("bir")).await;
+    let stopped = harness.start("iki").await;
+    harness
+        .until(&stopped, waiting("iki", WaitReason::Capacity))
+        .await;
+    let later = harness.start("üç").await;
+    harness
+        .until(&later, waiting("üç", WaitReason::Capacity))
+        .await;
+
+    harness
+        .core
+        .stop_session(&stopped)
+        .await
+        .expect("the waiting session is running");
+    harness
+        .until(&stopped, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.finish_turn_of(0);
+
+    harness.until(&later, user_message("üç")).await;
+    assert!(
+        !harness
+            .stored(&stopped)
+            .iter()
+            .any(|kind| matches!(kind, EventKind::UserMessage { .. }))
+    );
+    assert_eq!(harness.stage.received(), ["bir", "üç"]);
+}
+
+#[tokio::test]
+async fn queued_message_goes_on_at_once_when_nobody_waits() {
+    let mut harness = harness("limit-fast-path");
+    harness.limit_turns(2);
+    let session = harness.start("bir").await;
+    harness.until(&session, user_message("bir")).await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::MessageQueued { .. })
+        })
+        .await;
+
+    harness.finish_turn_of(0);
+
+    harness.until(&session, user_message("iki")).await;
+    assert!(
+        !harness
+            .stored(&session)
+            .iter()
+            .any(|kind| matches!(kind, EventKind::TurnWaiting { .. }))
+    );
+    assert_eq!(*harness.awake.0.lock().unwrap(), [true]);
+}
+
+#[tokio::test]
+async fn finished_turn_lets_a_waiting_session_go_before_its_own_queue() {
+    let mut harness = harness("limit-fair");
+    harness.limit_turns(1);
+    let busy = harness.start("bir").await;
+    harness.until(&busy, user_message("bir")).await;
+    harness.send(&busy, "bir daha", Delivery::Queue).await;
+    let other = harness.start("iki").await;
+    harness
+        .until(&other, waiting("iki", WaitReason::Capacity))
+        .await;
+
+    harness.finish_turn_of(0);
+
+    harness.until(&other, user_message("iki")).await;
+    assert!(
+        harness
+            .stored(&busy)
+            .iter()
+            .any(waiting("bir daha", WaitReason::Capacity))
+    );
+    assert_eq!(harness.stage.received(), ["bir", "iki"]);
+}
+
+#[tokio::test]
+async fn agent_output_is_read_while_the_turn_waits() {
+    let mut harness = harness("limit-reads");
+    harness.limit_turns(1);
+    let running = harness.start("bir").await;
+    harness.until(&running, user_message("bir")).await;
+    let other = harness.start("iki").await;
+    harness
+        .until(&other, waiting("iki", WaitReason::Capacity))
+        .await;
+
+    harness.stage.event_to(
+        1,
+        EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: Some("bekleyen".to_owned()),
+            model: None,
+            cli_version: None,
+            cwd: harness.cwd.display().to_string(),
+        },
+    );
+
+    harness
+        .until(&other, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+    assert_eq!(harness.stage.received(), ["bir"]);
+}
+
+#[tokio::test]
+async fn messages_written_while_waiting_queue_behind_the_waiting_one() {
+    let mut harness = harness("limit-queue-while-waiting");
+    harness.limit_turns(1);
+    let running = harness.start("bir").await;
+    harness.until(&running, user_message("bir")).await;
+    let other = harness.start("iki").await;
+    harness
+        .until(&other, waiting("iki", WaitReason::Capacity))
+        .await;
+
+    harness.send(&other, "hemen", Delivery::Interrupt).await;
+    harness
+        .until(
+            &other,
+            |kind| matches!(kind, EventKind::MessageQueued { text, .. } if text == "hemen"),
+        )
+        .await;
+    harness.finish_turn_of(0);
+
+    harness.until(&other, user_message("iki")).await;
+    assert_eq!(harness.stage.received(), ["bir", "iki"]);
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn limits_are_kept_and_a_limit_of_zero_is_refused() {
+    let harness = harness("limits-saved");
+    let untouched = self::harness("limits-default").core.agent_limits();
+
+    let refused = harness.core.save_agent_limits(AgentLimits {
+        max_running_turns: 0,
+    });
+    harness
+        .core
+        .save_agent_limits(AgentLimits {
+            max_running_turns: 6,
+        })
+        .expect("limits are saved");
+    let after_restart = restarted(&harness).agent_limits();
+
+    assert_eq!(
+        untouched,
+        AgentLimits {
+            max_running_turns: 4
+        }
+    );
+    assert!(matches!(refused, Err(CoreError::InvalidLimit)));
+    assert_eq!(
+        after_restart,
+        AgentLimits {
+            max_running_turns: 6
+        }
+    );
+}
+
+#[test]
+fn usage_warning_is_asked_for_once_the_first_time_the_limit_passes_eight() {
+    let harness = harness("limits-warning");
+    let save = |turns| {
+        harness
+            .core
+            .save_agent_limits(AgentLimits {
+                max_running_turns: turns,
+            })
+            .expect("limits are saved")
+    };
+
+    let at_eight = save(8);
+    let past_eight = save(9);
+    let again = save(12);
+    let after_restart = restarted(&harness)
+        .save_agent_limits(AgentLimits {
+            max_running_turns: 10,
+        })
+        .expect("limits are saved");
+
+    assert_eq!(
+        [at_eight, past_eight, again, after_restart],
+        [false, true, false, false]
+    );
+}
+
+/// Past the time after which a silent turn is reported.
+const QUIET_FOR: Duration = Duration::from_secs(301);
+
+fn quiet_warnings(harness: &Harness, session: &str) -> Vec<Option<String>> {
+    harness
+        .stored(session)
+        .into_iter()
+        .filter_map(|kind| match kind {
+            EventKind::AgentQuiet { open_tool, .. } => Some(open_tool),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Lets every task run up to the point where it waits again.
+async fn settle() {
+    for _ in 0..50 {
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn silent_turn_is_reported_once_and_nothing_is_restarted() {
+    let mut harness = harness("quiet-once");
+    let session = harness.started_session().await;
+
+    tokio::time::advance(QUIET_FOR).await;
+    let warning = harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AgentQuiet { .. })
+        })
+        .await;
+    tokio::time::advance(QUIET_FOR).await;
+    settle().await;
+
+    assert!(matches!(
+        warning,
+        EventKind::AgentQuiet { quiet_secs, open_tool: None } if quiet_secs >= 300
+    ));
+    assert_eq!(quiet_warnings(&harness, &session), [None]);
+    assert_eq!(harness.stage.launches.lock().unwrap().len(), 1);
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn agent_output_restarts_the_silence_count() {
+    let mut harness = harness("quiet-reset");
+    let session = harness.started_session().await;
+
+    tokio::time::advance(Duration::from_secs(200)).await;
+    harness.stage.event(EventKind::AssistantText {
+        text: "çalışıyorum".to_owned(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AssistantText { .. })
+        })
+        .await;
+    tokio::time::advance(Duration::from_secs(200)).await;
+    settle().await;
+    let before = quiet_warnings(&harness, &session);
+    tokio::time::advance(Duration::from_secs(101)).await;
+
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AgentQuiet { .. })
+        })
+        .await;
+    assert!(before.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn open_card_is_not_silence_and_the_count_restarts_when_it_closes() {
+    let mut harness = harness("quiet-card");
+    let session = harness.started_session().await;
+    let _asking = harness.ask("cargo test");
+    harness.expect_request(Risk::Normal).await;
+
+    // The card times out unanswered after five minutes.
+    tokio::time::advance(QUIET_FOR).await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::PermissionResolved { .. })
+        })
+        .await;
+    settle().await;
+    let while_asked = quiet_warnings(&harness, &session);
+    tokio::time::advance(QUIET_FOR).await;
+
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AgentQuiet { .. })
+        })
+        .await;
+    assert!(while_asked.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn silence_names_the_tool_left_running() {
+    let mut harness = harness("quiet-tool");
+    let session = harness.started_session().await;
+    harness.stage.event(EventKind::ToolStarted {
+        tool_use_id: "araç-1".to_owned(),
+        tool: "Bash".to_owned(),
+        input: json!({ "command": "cargo test" }),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::ToolStarted { .. })
+        })
+        .await;
+
+    tokio::time::advance(QUIET_FOR).await;
+
+    let warning = harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AgentQuiet { .. })
+        })
+        .await;
+    assert!(matches!(
+        warning,
+        EventKind::AgentQuiet { open_tool: Some(tool), .. } if tool == "Bash"
+    ));
+}
+
+#[tokio::test(start_paused = true)]
+async fn idle_session_is_never_reported_silent() {
+    let mut harness = harness("quiet-idle");
+    let session = harness.started_session().await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+
+    tokio::time::advance(QUIET_FOR).await;
+    settle().await;
+
+    assert!(quiet_warnings(&harness, &session).is_empty());
+}
+
+#[tokio::test]
+async fn nothing_new_starts_while_paused_and_waiting_turns_go_on_when_resumed() {
+    let mut harness = harness("paused");
+    let running = harness.start("bir").await;
+    harness.until(&running, user_message("bir")).await;
+
+    harness.core.pause_all();
+    let held = harness.start("iki").await;
+    harness
+        .until(&held, waiting("iki", WaitReason::Paused))
+        .await;
+    harness.send(&running, "ara", Delivery::Interject).await;
+    harness.until(&running, user_message("ara")).await;
+    assert!(harness.core.paused());
+    harness.core.resume_all();
+
+    harness.until(&held, user_message("iki")).await;
+    assert!(!harness.core.paused());
+    assert_eq!(harness.stage.received(), ["bir", "ara", "iki"]);
+}
+
+#[tokio::test]
+async fn queued_message_of_a_running_session_waits_while_paused() {
+    let mut harness = harness("paused-queue");
+    let session = harness.start("bir").await;
+    harness.until(&session, user_message("bir")).await;
+    harness.send(&session, "sonra", Delivery::Queue).await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::MessageQueued { .. })
+        })
+        .await;
+
+    harness.core.pause_all();
+    harness.finish_turn_of(0);
+
+    harness
+        .until(&session, waiting("sonra", WaitReason::Paused))
+        .await;
+    assert_eq!(harness.stage.received(), ["bir"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn silence_is_not_reported_while_paused() {
+    let mut harness = harness("quiet-paused");
+    let session = harness.started_session().await;
+    harness.core.pause_all();
+
+    tokio::time::advance(QUIET_FOR).await;
+    settle().await;
+
+    assert!(quiet_warnings(&harness, &session).is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn silence_is_counted_from_the_users_answer_not_from_before_the_card() {
+    let mut harness = harness("quiet-answer");
+    let session = harness.started_session().await;
+    let asking = harness.ask("cargo test");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+
+    tokio::time::advance(Duration::from_secs(200)).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("the card is answered");
+    asking.await.expect("the helper gets its answer");
+    tokio::time::advance(Duration::from_secs(101)).await;
+    settle().await;
+    let soon_after = quiet_warnings(&harness, &session);
+    tokio::time::advance(Duration::from_secs(200)).await;
+
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AgentQuiet { .. })
+        })
+        .await;
+    assert!(soon_after.is_empty());
+}
+
+#[tokio::test]
+async fn queued_message_waits_when_the_limit_went_below_the_running_turns() {
+    let mut harness = harness("limit-lowered");
+    harness.limit_turns(3);
+    let busy = harness.start("bir").await;
+    harness.until(&busy, user_message("bir")).await;
+    for (prompt, nth) in [("iki", 1), ("üç", 2)] {
+        let other = harness.start(prompt).await;
+        harness.until(&other, user_message(prompt)).await;
+        assert_eq!(harness.stage.launches.lock().unwrap().len(), nth + 1);
+    }
+    harness.send(&busy, "bir daha", Delivery::Queue).await;
+    harness
+        .until(&busy, |kind| {
+            matches!(kind, EventKind::MessageQueued { .. })
+        })
+        .await;
+
+    harness.limit_turns(2);
+    harness.finish_turn_of(0);
+
+    harness
+        .until(&busy, waiting("bir daha", WaitReason::Capacity))
+        .await;
+    assert_eq!(harness.stage.received(), ["bir", "iki", "üç"]);
+}
+
+#[tokio::test]
+async fn a_second_turn_end_while_waiting_loses_no_queued_message() {
+    let mut harness = harness("limit-double-finish");
+    harness.limit_turns(1);
+    let busy = harness.start("bir").await;
+    harness.until(&busy, user_message("bir")).await;
+    for text in ["x", "y"] {
+        harness.send(&busy, text, Delivery::Queue).await;
+        harness
+            .until(
+                &busy,
+                |kind| matches!(kind, EventKind::MessageQueued { text: said, .. } if said == text),
+            )
+            .await;
+    }
+    let other = harness.start("iki").await;
+    harness
+        .until(&other, waiting("iki", WaitReason::Capacity))
+        .await;
+
+    harness.finish_turn_of(0);
+    harness
+        .until(&busy, waiting("x", WaitReason::Capacity))
+        .await;
+    harness.finish_turn_of(0);
+    harness
+        .until(&busy, |kind| matches!(kind, EventKind::TurnFinished { .. }))
+        .await;
+    harness.finish_turn_of(1);
+
+    harness.until(&busy, user_message("x")).await;
+    assert_eq!(harness.stage.received(), ["bir", "iki", "x"]);
 }

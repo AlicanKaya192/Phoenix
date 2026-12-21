@@ -7,6 +7,7 @@ mod loop_guard;
 mod recorder;
 mod secret;
 mod session;
+mod slots;
 
 pub use agent::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,

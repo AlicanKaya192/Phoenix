@@ -10,14 +10,16 @@ mod settings;
 
 pub use event::{
     AgentKind, AgentState, ContextUsage, Decision, DecisionSource, EndReason, Event, EventKind,
-    QuotaWindow, Risk, read_event_line,
+    QuotaWindow, Risk, WaitReason, read_event_line,
 };
 pub use rpc::{
     AgentHistoryEntry, AgentReport, Delivery, ErrorCode, Request, RequestEnvelope, ResponseBody,
     RpcError, ServerMessage, SessionSummary,
 };
 
-pub use settings::{CommandRuleConfig, FileMode, PermissionConfig, RuleDecision, ShellMode};
+pub use settings::{
+    AgentLimits, CommandRuleConfig, FileMode, PermissionConfig, RuleDecision, ShellMode,
+};
 
 /// Bumped whenever a message changes in a way an older peer cannot read.
 pub const PROTOCOL_VERSION: u32 = 2;

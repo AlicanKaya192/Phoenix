@@ -4,7 +4,9 @@ use phoenix_adapter_claude::ClaudeHistory;
 use phoenix_core::{
     AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, Recorder,
 };
-use phoenix_protocol::{AgentKind, AgentReport, AgentState, ErrorCode, Request, ResponseBody};
+use phoenix_protocol::{
+    AgentKind, AgentLimits, AgentReport, AgentState, ErrorCode, Request, ResponseBody,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service};
 use std::path::{Path, PathBuf};
@@ -136,4 +138,91 @@ async fn helper_may_not_start_a_session() {
 
     assert_eq!(refusal.code, ErrorCode::Forbidden);
     assert!(launcher.0.lock().unwrap().is_empty());
+}
+
+async fn limits(service: &CoreService<RefusingLauncher>) -> (AgentLimits, bool) {
+    match service
+        .call(Role::Client, Request::GetAgentLimits)
+        .await
+        .expect("limits are read")
+    {
+        ResponseBody::AgentLimits { limits, paused } => (limits, paused),
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+fn set_limit(max_running_turns: u32) -> Request {
+    Request::SetAgentLimits {
+        limits: AgentLimits { max_running_turns },
+    }
+}
+
+#[tokio::test]
+async fn window_reads_and_saves_the_limit_and_pauses_everything() {
+    let (service, _, _) = service("limits");
+
+    let before = limits(&service).await;
+    let zero = service
+        .call(Role::Client, set_limit(0))
+        .await
+        .expect_err("a limit of zero is refused");
+    let past_eight = service
+        .call(Role::Client, set_limit(9))
+        .await
+        .expect("the limit is saved");
+    service
+        .call(Role::Client, Request::PauseAll)
+        .await
+        .expect("everything pauses");
+    let paused = limits(&service).await;
+    service
+        .call(Role::Client, Request::ResumeAll)
+        .await
+        .expect("everything resumes");
+
+    assert_eq!(
+        before,
+        (
+            AgentLimits {
+                max_running_turns: 4
+            },
+            false
+        )
+    );
+    assert_eq!(zero.code, ErrorCode::InvalidRequest);
+    assert_eq!(
+        past_eight,
+        ResponseBody::AgentLimitsSaved {
+            warn_about_usage: true
+        }
+    );
+    assert_eq!(
+        paused,
+        (
+            AgentLimits {
+                max_running_turns: 9
+            },
+            true
+        )
+    );
+    assert!(!limits(&service).await.1);
+}
+
+#[tokio::test]
+async fn helper_may_neither_read_nor_change_the_limits_nor_pause() {
+    let (service, _, _) = service("limits-helper");
+
+    for request in [
+        Request::GetAgentLimits,
+        set_limit(100),
+        Request::PauseAll,
+        Request::ResumeAll,
+    ] {
+        let refusal = service
+            .call(Role::Broker, request)
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden);
+    }
+    assert_eq!(limits(&service).await, (AgentLimits::default(), false));
 }

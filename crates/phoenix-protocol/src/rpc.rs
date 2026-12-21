@@ -1,5 +1,5 @@
 use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
-use crate::settings::PermissionConfig;
+use crate::settings::{AgentLimits, PermissionConfig};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -78,6 +78,14 @@ pub enum Request {
     SetPermissionSettings {
         settings: PermissionConfig,
     },
+    GetAgentLimits,
+    /// Replaces the limits; refused if a limit is not valid.
+    SetAgentLimits {
+        limits: AgentLimits,
+    },
+    /// No new turn starts until `ResumeAll`; running turns go on.
+    PauseAll,
+    ResumeAll,
     /// The agent CLI's own earlier sessions, read where they are.
     ListAgentHistory,
     ReadAgentHistory {
@@ -152,6 +160,16 @@ pub enum ResponseBody {
     },
     PermissionSettings {
         settings: PermissionConfig,
+    },
+    AgentLimits {
+        limits: AgentLimits,
+        /// Whether new turns are held back by `PauseAll`.
+        paused: bool,
+    },
+    AgentLimitsSaved {
+        /// Set once, the first time the limit goes past eight: the window
+        /// warns about usage quotas and terms then.
+        warn_about_usage: bool,
     },
     AgentHistory {
         entries: Vec<AgentHistoryEntry>,

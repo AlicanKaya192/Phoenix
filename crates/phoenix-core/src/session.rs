@@ -6,13 +6,20 @@ use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
 use crate::recorder::Recorder;
-use phoenix_protocol::{AgentKind, Delivery, EndReason, EventKind};
+use crate::slots::{TurnSlot, TurnSlots};
+use phoenix_protocol::{AgentKind, Delivery, EndReason, EventKind, WaitReason};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tokio::sync::mpsc;
+use std::time::Duration;
+use tokio::sync::oneshot::error::RecvError;
+use tokio::sync::{mpsc, oneshot};
+use tokio::time::Instant;
 
 const ID_BYTES: usize = 16;
+/// How long a turn may produce nothing before the user is told it may be
+/// stuck, while no card waits for them.
+const QUIET_AFTER: Duration = Duration::from_secs(300);
 
 pub(crate) enum Command {
     Send { text: String, delivery: Delivery },
@@ -29,6 +36,7 @@ pub(crate) struct AgentIds {
 
 pub(crate) struct SessionContext<L: AgentLauncher> {
     pub agent: AgentKind,
+    pub slots: Arc<TurnSlots>,
     pub session_id: String,
     pub cwd: PathBuf,
     pub launcher: Arc<L>,
@@ -49,6 +57,29 @@ struct Turn {
     waiting: VecDeque<Queued>,
     loop_guard: LoopGuard,
     agent_session_id: Option<String>,
+    /// The slot the running turn holds; given back when the turn ends.
+    slot: Option<TurnSlot>,
+    /// A message that waits for a slot before its turn can start.
+    pending: Option<PendingTurn>,
+    /// When the agent last showed life during the running turn.
+    last_activity: Option<Instant>,
+    /// Set once the running turn's silence has been reported.
+    quiet_reported: bool,
+    /// Tools started and not finished, oldest first.
+    open_tools: Vec<(String, String)>,
+}
+
+struct PendingTurn {
+    text: String,
+    slot: oneshot::Receiver<TurnSlot>,
+}
+
+/// What woke the session up.
+enum Input {
+    Command(Option<Command>),
+    Output(Option<AgentOutput>),
+    Slot(Result<TurnSlot, RecvError>),
+    Quiet,
 }
 
 /// Runs the session until it is stopped, the agent exits or its stream can
@@ -61,7 +92,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     mut commands: mpsc::Receiver<Command>,
 ) {
     let mut turn = Turn::default();
-    let reason = match deliver(&context, &mut agent, &mut turn, &first_prompt).await {
+    let reason = match begin_turn(&context, &mut agent, &mut turn, first_prompt).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
     };
@@ -70,6 +101,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         context.awake.turn_finished();
     }
     forget_agent_ids(&context);
+    context.shared.forget_cards(&context.session_id);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
     let _ = context
@@ -84,28 +116,179 @@ async fn drive<L: AgentLauncher>(
     commands: &mut mpsc::Receiver<Command>,
 ) -> EndReason {
     loop {
-        let step = tokio::select! {
-            command = commands.recv() => match command {
-                None | Some(Command::Stop) => Err(EndReason::Stopped),
-                Some(Command::Send { text, delivery }) => {
-                    accept(context, agent, turn, text, delivery).await
-                }
-            },
-            output = agent.next_output() => match output {
-                None => Err(EndReason::AgentExited),
-                Some(AgentOutput::Halted(_)) => Err(EndReason::Halted),
-                Some(AgentOutput::Diagnostic(_)) => Ok(()),
-                Some(AgentOutput::Approval(approval)) => {
-                    decide_in_background(context, approval);
-                    Ok(())
-                }
-                Some(AgentOutput::Event(event)) => on_event(context, agent, turn, event).await,
-            },
+        // The agent's output is read while a turn waits for its slot too: an
+        // agent whose stream is not read stops in its tracks.
+        let quiet_at = quiet_deadline(context, turn);
+        let input = tokio::select! {
+            command = commands.recv() => Input::Command(command),
+            output = agent.next_output() => Input::Output(output),
+            slot = slot_granted(&mut turn.pending) => Input::Slot(slot),
+            () = sleep_until(quiet_at) => Input::Quiet,
+        };
+        if let Input::Output(Some(_)) = input {
+            note_activity(turn);
+        }
+        let step = match input {
+            Input::Command(None | Some(Command::Stop)) => Err(EndReason::Stopped),
+            Input::Command(Some(Command::Send { text, delivery })) => {
+                accept(context, agent, turn, text, delivery).await
+            }
+            Input::Output(None) => Err(EndReason::AgentExited),
+            Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
+            Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
+            Input::Output(Some(AgentOutput::Approval(approval))) => {
+                decide_in_background(context, approval);
+                Ok(())
+            }
+            Input::Output(Some(AgentOutput::Event(event))) => {
+                on_event(context, agent, turn, event).await
+            }
+            Input::Slot(Ok(slot)) => {
+                let waited = turn
+                    .pending
+                    .take()
+                    .expect("a slot comes only for a waiting turn");
+                start_turn(context, agent, turn, slot, &waited.text).await
+            }
+            // The slots live as long as the core; a closed queue means it is gone.
+            Input::Slot(Err(_)) => Err(EndReason::Halted),
+            Input::Quiet => report_silence(context, turn),
         };
         if let Err(reason) = step {
             return reason;
         }
     }
+}
+
+/// When the running turn's silence is due to be reported: the quiet time
+/// after the agent's last sign of life or the user's last answer. Never,
+/// when no turn runs or its silence was already reported.
+fn quiet_deadline<L: AgentLauncher>(context: &SessionContext<L>, turn: &Turn) -> Option<Instant> {
+    if !turn.running || turn.quiet_reported {
+        return None;
+    }
+    let (_, last_card_closed) = context.shared.cards_of(&context.session_id);
+    let since = turn
+        .last_activity
+        .into_iter()
+        .chain(last_card_closed)
+        .max()?;
+    Some(since + QUIET_AFTER)
+}
+
+async fn sleep_until(deadline: Option<Instant>) {
+    match deadline {
+        Some(deadline) => tokio::time::sleep_until(deadline).await,
+        None => std::future::pending().await,
+    }
+}
+
+fn note_activity(turn: &mut Turn) {
+    turn.last_activity = Some(Instant::now());
+    turn.quiet_reported = false;
+}
+
+/// Tells the user the turn may be stuck, unless it waits for them or every
+/// agent is paused; then the count starts again. Phoenix restarts nothing.
+fn report_silence<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    // The deadline was set before the wait; a card answered meanwhile
+    // moves it on.
+    if quiet_deadline(context, turn).is_some_and(|due| Instant::now() < due) {
+        return Ok(());
+    }
+    let (card_open, _) = context.shared.cards_of(&context.session_id);
+    if card_open || context.slots.paused() {
+        note_activity(turn);
+        return Ok(());
+    }
+    turn.quiet_reported = true;
+    record(
+        context,
+        &EventKind::AgentQuiet {
+            quiet_secs: QUIET_AFTER.as_secs(),
+            open_tool: turn.open_tools.last().map(|(_, tool)| tool.clone()),
+        },
+    )
+}
+
+/// The slot for the waiting turn, once it is handed out; never, when no
+/// turn waits.
+async fn slot_granted(pending: &mut Option<PendingTurn>) -> Result<TurnSlot, RecvError> {
+    match pending {
+        Some(waiting) => (&mut waiting.slot).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Starts a turn with `text` if a slot is free; otherwise the message waits
+/// for one, and says why.
+async fn begin_turn<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+    text: String,
+) -> Result<(), EndReason> {
+    if let Some(slot) = context.slots.try_take() {
+        return start_turn(context, agent, turn, slot, &text).await;
+    }
+    let reason = if context.slots.paused() {
+        WaitReason::Paused
+    } else {
+        WaitReason::Capacity
+    };
+    record(
+        context,
+        &EventKind::TurnWaiting {
+            text: text.clone(),
+            reason,
+        },
+    )?;
+    turn.pending = Some(PendingTurn {
+        text,
+        slot: context.slots.wait(),
+    });
+    Ok(())
+}
+
+async fn start_turn<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+    slot: TurnSlot,
+    text: &str,
+) -> Result<(), EndReason> {
+    turn.slot = Some(slot);
+    deliver(context, agent, turn, text).await
+}
+
+/// Gives the slot back; the session is idle until its next message.
+fn end_turn<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
+    turn.slot = None;
+    turn.open_tools.clear();
+    if turn.running {
+        turn.running = false;
+        context.awake.turn_finished();
+    }
+}
+
+fn queue_message<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+    text: String,
+) -> Result<(), EndReason> {
+    let message_id = new_id();
+    record(
+        context,
+        &EventKind::MessageQueued {
+            message_id: message_id.clone(),
+            text: text.clone(),
+        },
+    )?;
+    turn.waiting.push_back(Queued { message_id, text });
+    Ok(())
 }
 
 /// A message from the user. While a turn runs it waits its turn unless the
@@ -117,22 +300,16 @@ async fn accept<L: AgentLauncher>(
     text: String,
     delivery: Delivery,
 ) -> Result<(), EndReason> {
+    // A turn waiting for its slot has not reached the agent, so there is
+    // nothing yet to interject into or interrupt.
+    if turn.pending.is_some() {
+        return queue_message(context, turn, text);
+    }
     if !turn.running {
-        return deliver(context, agent, turn, &text).await;
+        return begin_turn(context, agent, turn, text).await;
     }
     match delivery {
-        Delivery::Queue => {
-            let message_id = new_id();
-            record(
-                context,
-                &EventKind::MessageQueued {
-                    message_id: message_id.clone(),
-                    text: text.clone(),
-                },
-            )?;
-            turn.waiting.push_back(Queued { message_id, text });
-            Ok(())
-        }
+        Delivery::Queue => queue_message(context, turn, text),
         Delivery::Interject => deliver(context, agent, turn, &text).await,
         Delivery::Interrupt => {
             agent.stop().await;
@@ -147,6 +324,7 @@ async fn accept<L: AgentLauncher>(
                 .launch(&request)
                 .await
                 .map_err(|_| EndReason::AgentExited)?;
+            turn.open_tools.clear();
             deliver(context, agent, turn, &text).await
         }
     }
@@ -173,6 +351,7 @@ async fn deliver<L: AgentLauncher>(
         turn.running = true;
         context.awake.turn_started();
     }
+    note_activity(turn);
     Ok(())
 }
 
@@ -195,6 +374,7 @@ async fn on_event<L: AgentLauncher>(
         }
         EventKind::ToolFinished { tool_use_id, .. } => {
             lock(&context.agent_ids).tool_uses.remove(&tool_use_id);
+            turn.open_tools.retain(|(id, _)| *id != tool_use_id);
         }
         EventKind::ToolStarted {
             tool_use_id,
@@ -203,7 +383,8 @@ async fn on_event<L: AgentLauncher>(
         } => {
             lock(&context.agent_ids)
                 .tool_uses
-                .insert(tool_use_id, context.session_id.clone());
+                .insert(tool_use_id.clone(), context.session_id.clone());
+            turn.open_tools.push((tool_use_id, tool.clone()));
             if let Some(repetition) = turn.loop_guard.observe(&tool, &input) {
                 record(
                     context,
@@ -215,6 +396,9 @@ async fn on_event<L: AgentLauncher>(
                 )?;
             }
         }
+        // A turn that already ended, or never reached the agent, has no turn
+        // to end: a stray end must not start the queued messages twice.
+        EventKind::TurnFinished { .. } if !turn.running || turn.pending.is_some() => {}
         EventKind::TurnFinished { .. } => match turn.waiting.pop_front() {
             Some(next) => {
                 record(
@@ -223,12 +407,20 @@ async fn on_event<L: AgentLauncher>(
                         message_id: next.message_id,
                     },
                 )?;
-                deliver(context, agent, turn, &next.text).await?;
+                // With nobody waiting the next message keeps the slot; else
+                // it queues behind the others, so no session holds a slot
+                // for good.
+                if context.slots.has_waiters()
+                    || context.slots.paused()
+                    || context.slots.over_limit()
+                {
+                    end_turn(context, turn);
+                    begin_turn(context, agent, turn, next.text).await?;
+                } else {
+                    deliver(context, agent, turn, &next.text).await?;
+                }
             }
-            None => {
-                turn.running = false;
-                context.awake.turn_finished();
-            }
+            None => end_turn(context, turn),
         },
         _ => {}
     }

@@ -1,4 +1,4 @@
-//! The permission settings as the window shows and edits them.
+//! The settings the window shows and edits.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -50,4 +50,22 @@ pub struct PermissionConfig {
     pub shell_mode: ShellMode,
     pub file_mode: FileMode,
     pub rules: Vec<CommandRuleConfig>,
+}
+
+/// How many agents may work at once, under "Accounts and models · Usage
+/// limits". A turn that would go past the limit waits for one to finish.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentLimits {
+    /// At least one; there is no upper bound.
+    pub max_running_turns: u32,
+}
+
+impl Default for AgentLimits {
+    /// The design's suggestion, to stay within subscription terms.
+    fn default() -> Self {
+        Self {
+            max_running_turns: 4,
+        }
+    }
 }

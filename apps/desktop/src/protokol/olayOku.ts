@@ -20,6 +20,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   message_queued: true,
   message_dequeued: true,
   repeated_tool_call: true,
+  turn_waiting: true,
+  agent_quiet: true,
   session_ended: true,
 };
 

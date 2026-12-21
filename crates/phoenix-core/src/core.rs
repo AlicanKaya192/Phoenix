@@ -6,14 +6,15 @@ use crate::awake::{AwakeCounter, KeepAwake};
 use crate::recorder::Recorder;
 use crate::secret;
 use crate::session::{AgentIds, Command, SessionContext, lock, new_id, run_session};
+use crate::slots::TurnSlots;
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CODEX_COMMAND_TOOL, CommandRule, DenyReason, FileMode, Policy,
     Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict,
 };
 use phoenix_protocol::{
-    AgentKind, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery,
-    Event, EventKind, PermissionConfig, Risk, SessionSummary,
+    AgentKind, AgentLimits, AgentReport, AgentState, CommandRuleConfig, Decision, DecisionSource,
+    Delivery, Event, EventKind, PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -23,6 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
+use tokio::time::Instant;
 
 const COMMAND_BUFFER: usize = 64;
 /// A helper may ask before the session has seen the agent's first line.
@@ -34,6 +36,13 @@ const STOP_WAIT: Duration = Duration::from_secs(5);
 const PERMISSION_SETTINGS: &str = "permission_settings";
 /// The store's name for the agent CLI's sessions the user put in the list.
 const LISTED_AGENT_SESSIONS: &str = "listed_agent_sessions";
+/// The store's names for the agent limits, and for the usage warning having
+/// been shown once.
+const AGENT_LIMITS: &str = "agent_limits";
+const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
+/// Past this many turns at once the window warns about usage quotas and
+/// subscription terms, the first time only.
+const USAGE_WARNING_ABOVE: u32 = 8;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -45,6 +54,8 @@ pub enum CoreError {
     InvalidRule(#[from] RuleError),
     #[error("not a session id the agent CLI would give")]
     InvalidAgentSessionId,
+    #[error("at least one agent must be allowed to work")]
+    InvalidLimit,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -98,6 +109,17 @@ impl PermissionSettings {
             .and_then(|config| Self::from_config(&config).ok())
             .unwrap_or_default()
     }
+}
+
+/// The saved limits; limits that cannot be read fall back to the defaults.
+fn load_limits(recorder: &Recorder) -> AgentLimits {
+    recorder
+        .setting(AGENT_LIMITS)
+        .ok()
+        .flatten()
+        .and_then(|saved| serde_json::from_str::<AgentLimits>(&saved).ok())
+        .filter(|limits| limits.max_running_turns > 0)
+        .unwrap_or_default()
 }
 
 /// What became of a command that asked for secrets.
@@ -164,6 +186,8 @@ pub struct Core<L: AgentLauncher> {
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
+    limits: Mutex<AgentLimits>,
+    slots: Arc<TurnSlots>,
 }
 
 /// What the core shares with its running sessions: the sessions and the
@@ -178,11 +202,37 @@ pub(crate) struct Shared {
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
+    /// The cards each session waits on the user for; a turn that waits for
+    /// the user is not silent.
+    cards: Mutex<HashMap<String, OpenCards>>,
+}
+
+#[derive(Default)]
+struct OpenCards {
+    open: u32,
+    last_closed: Option<Instant>,
+}
+
+/// A card of a session waiting for the user; closed when dropped.
+pub(crate) struct OpenCard<'a> {
+    shared: &'a Shared,
+    session_id: String,
+}
+
+impl Drop for OpenCard<'_> {
+    fn drop(&mut self) {
+        // A session that has ended is forgotten; nothing to count for it.
+        if let Some(count) = lock(&self.shared.cards).get_mut(&self.session_id) {
+            count.open = count.open.saturating_sub(1);
+            count.last_closed = Some(Instant::now());
+        }
+    }
 }
 
 impl<L: AgentLauncher> Core<L> {
     pub fn new(launcher: L, recorder: Recorder, keep_awake: impl KeepAwake) -> Self {
         let settings = PermissionSettings::load(&recorder);
+        let limits = load_limits(&recorder);
         let recorder = Arc::new(recorder);
         Self {
             launcher: Arc::new(launcher),
@@ -194,10 +244,13 @@ impl<L: AgentLauncher> Core<L> {
                 settings: Mutex::new(settings),
                 sessions: Mutex::new(HashMap::new()),
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
+                cards: Mutex::new(HashMap::new()),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
             listing: Mutex::new(()),
+            slots: TurnSlots::new(limits.max_running_turns),
+            limits: Mutex::new(limits),
         }
     }
 
@@ -214,6 +267,42 @@ impl<L: AgentLauncher> Core<L> {
     /// why.
     pub async fn agent_status(&self) -> Vec<AgentReport> {
         self.launcher.status().await
+    }
+
+    pub fn agent_limits(&self) -> AgentLimits {
+        *lock(&self.limits)
+    }
+
+    /// Saves the limits and applies them to the next turn; running turns go
+    /// on. Answers whether the window should now warn about usage: the
+    /// first time the limit goes past eight, and never again.
+    pub fn save_agent_limits(&self, limits: AgentLimits) -> Result<bool, CoreError> {
+        if limits.max_running_turns == 0 {
+            return Err(CoreError::InvalidLimit);
+        }
+        let saved = serde_json::to_string(&limits).expect("agent limits serialise");
+        self.recorder.set_setting(AGENT_LIMITS, &saved)?;
+        *lock(&self.limits) = limits;
+        self.slots.set_limit(limits.max_running_turns);
+        let warn = limits.max_running_turns > USAGE_WARNING_ABOVE
+            && self.recorder.setting(USAGE_WARNING_SHOWN)?.is_none();
+        if warn {
+            self.recorder.set_setting(USAGE_WARNING_SHOWN, "true")?;
+        }
+        Ok(warn)
+    }
+
+    /// Holds back every new turn until `resume_all`; running turns go on.
+    pub fn pause_all(&self) {
+        self.slots.set_paused(true);
+    }
+
+    pub fn resume_all(&self) {
+        self.slots.set_paused(false);
+    }
+
+    pub fn paused(&self) -> bool {
+        self.slots.paused()
     }
 
     /// Applies settings for this run only; nothing is saved.
@@ -273,6 +362,7 @@ impl<L: AgentLauncher> Core<L> {
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let context = SessionContext {
             agent,
+            slots: Arc::clone(&self.slots),
             session_id: session_id.to_owned(),
             cwd: cwd.clone(),
             launcher: Arc::clone(&self.launcher),
@@ -455,7 +545,10 @@ impl<L: AgentLauncher> Core<L> {
         if self.recorder.record(session_id, &asked).is_err() {
             return SecretRun::not_run("Refused: the request could not be recorded.");
         }
-        let (values, source) = match self.secrets.wait(ticket).await {
+        let card = self.shared.card_opened(session_id);
+        let answer = self.secrets.wait(ticket).await;
+        drop(card);
+        let (values, source) = match answer {
             Ok(values) => (values, DecisionSource::Desktop),
             Err(Unanswered::TimedOut) => (None, DecisionSource::Timeout),
             Err(Unanswered::Dropped) => (None, DecisionSource::Error),
@@ -516,6 +609,28 @@ impl<L: AgentLauncher> Core<L> {
 }
 
 impl Shared {
+    pub(crate) fn card_opened(&self, session_id: &str) -> OpenCard<'_> {
+        lock(&self.cards)
+            .entry(session_id.to_owned())
+            .or_default()
+            .open += 1;
+        OpenCard {
+            shared: self,
+            session_id: session_id.to_owned(),
+        }
+    }
+
+    pub(crate) fn forget_cards(&self, session_id: &str) {
+        lock(&self.cards).remove(session_id);
+    }
+
+    /// Whether the session waits on a card, and when its last card closed.
+    pub(crate) fn cards_of(&self, session_id: &str) -> (bool, Option<Instant>) {
+        lock(&self.cards)
+            .get(session_id)
+            .map_or((false, None), |count| (count.open > 0, count.last_closed))
+    }
+
     async fn ask_permission(
         &self,
         agent_session_id: Option<&str>,
@@ -577,7 +692,9 @@ impl Shared {
                 if self.recorder.record(session_id, &asked).is_err() {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
+                let card = self.card_opened(session_id);
                 let resolution = self.approvals.resolution(ticket).await;
+                drop(card);
                 let resolved = EventKind::PermissionResolved {
                     request_id,
                     decision: resolution.decision,

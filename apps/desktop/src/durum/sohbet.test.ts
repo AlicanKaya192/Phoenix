@@ -37,6 +37,22 @@ function ajanBlogu(olaylar: Event[]): AjanBlogu {
   return blok;
 }
 
+describe("sohbetDurumu: a turn waiting for its slot", () => {
+  it("shows the waiting message in the queue until it reaches the agent", () => {
+    const bekliyor = [
+      olay({ type: "turn_waiting", text: "testleri çalıştır", reason: "capacity" }),
+    ];
+    const ulasti = [...bekliyor, olay({ type: "user_message", text: "testleri çalıştır" })];
+
+    expect(sohbetDurumu(bekliyor).kuyruk.map((mesaj) => mesaj.metin)).toEqual([
+      "testleri çalıştır",
+    ]);
+    expect(sohbetDurumu(bekliyor).ogeler).toEqual([]);
+    expect(sohbetDurumu(ulasti).kuyruk).toEqual([]);
+    expect(sohbetDurumu(ulasti).ogeler.map((oge) => oge.tur)).toEqual(["kullanici"]);
+  });
+});
+
 describe("sohbetDurumu: whose blocks", () => {
   it("gives the agent blocks to the agent the session started", () => {
     const blok = ajanBlogu([
