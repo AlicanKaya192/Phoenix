@@ -1334,6 +1334,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spike-s2-2-askiya"
+version = "0.0.0"
+dependencies = [
+ "phoenix-adapter-claude",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "sqlcipher-src"
 version = "421.0.0+sqlcipher-4.21.0-sqlite-3.54.1-libtomcrypt-1.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

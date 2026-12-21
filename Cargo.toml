@@ -16,6 +16,7 @@ members = [
     "spikes/s0-2-codex",
     "spikes/s0-3-cekirdek",
     "spikes/s0-5-mesaj",
+    "spikes/s2-2-askiya",
 ]
 # The Tauri shell and spikes keep their own lock files so the workspace build
 # stays free of WebView system libraries.
