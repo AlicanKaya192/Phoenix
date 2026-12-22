@@ -102,6 +102,11 @@ pub enum Request {
     AgentStatus,
     /// The usage quota each agent's CLI last reported.
     AgentQuota,
+    /// What this computer and the running agents use now; `folder` names
+    /// the disk to measure.
+    ComputerUsage {
+        folder: Option<String>,
+    },
     /// The models the agent CLI itself offers this account now.
     ListModels {
         agent: AgentKind,
@@ -231,6 +236,9 @@ pub enum ResponseBody {
     AgentQuota {
         quotas: Vec<AgentQuota>,
     },
+    ComputerUsage {
+        usage: ComputerUsage,
+    },
     Models {
         models: Vec<AgentModel>,
     },
@@ -265,6 +273,45 @@ pub enum ResponseBody {
     AgentTranscript {
         events: Vec<EventKind>,
     },
+}
+
+/// This computer at one moment. What the system does not tell is absent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ComputerUsage {
+    /// All processors together, 0 to 100.
+    pub cpu_percent: Option<f64>,
+    pub cores: Option<u32>,
+    pub memory: Option<AmountUsed>,
+    pub disk: Option<AmountUsed>,
+    pub gpus: Vec<GpuUse>,
+    pub agents: Vec<AgentUse>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AmountUsed {
+    pub used_bytes: u64,
+    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GpuUse {
+    pub name: String,
+    pub percent: Option<f64>,
+}
+
+/// An agent's process with everything it started.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentUse {
+    pub session_id: String,
+    /// Of all processors together, on the computer's own scale.
+    pub cpu_percent: Option<f64>,
+    pub memory_bytes: u64,
+    pub processes: u32,
+    pub running_for_ms: u64,
 }
 
 /// The newest message of one session that matched a search.

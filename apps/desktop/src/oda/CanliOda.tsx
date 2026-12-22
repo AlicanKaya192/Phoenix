@@ -4,10 +4,13 @@ import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./ekip";
 import { KontrolOdasi } from "./KontrolOdasi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
+import { useBilgisayar } from "./useBilgisayar";
 
 interface CanliOdaProps extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "simdi"> {
   cekirdek: Pick<Istemci, "istek" | "olaylariTamamla">;
   proje: string | null;
+  /** The project's folder; its disk is the one measured. */
+  klasor: string | null;
   /** Phoenix's own sessions, as the core listed them last. */
   oturumlar: readonly SessionSummary[];
   olaylar: OturumOlaylari;
@@ -19,6 +22,7 @@ interface CanliOdaProps extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | 
 export function CanliOda({
   cekirdek,
   proje,
+  klasor,
   oturumlar,
   olaylar,
   onListeyiYenile,
@@ -27,6 +31,7 @@ export function CanliOda({
 }: CanliOdaProps) {
   const [sinir, setSinir] = useState<number | null>(null);
   const [durduruldu, setDurduruldu] = useState(false);
+  const olcumler = useBilgisayar(cekirdek, klasor);
 
   const sinirlariOku = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "get_agent_limits" });
@@ -86,6 +91,7 @@ export function CanliOda({
       proje={proje}
       ajanlar={ajanlar}
       ekip={ekip}
+      olcumler={olcumler}
       mesajlar={ajanlarArasi(oturumlar, olaylar)}
       etkinlikler={etkinlikler(oturumlar, olaylar)}
       sinir={sinir}

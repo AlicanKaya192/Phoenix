@@ -96,7 +96,7 @@
   min-height: 0;
   padding: 16px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: minmax(0, auto) minmax(0, 1fr);
   gap: 14px;
 }
@@ -114,8 +114,17 @@
   scrollbar-color: var(--line) transparent;
 }
 
+.oda .sys {
+  grid-column: span 3;
+}
+
+.oda .msgs,
+.oda .feed {
+  grid-column: span 6;
+}
+
 .oda .agents {
-  grid-column: span 2;
+  grid-column: span 9;
   max-height: 55vh;
 }
 
@@ -300,4 +309,148 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
+}
+
+/* This computer: the card beside the agents and the system tab (v4b.py). */
+.sis-cizgi {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 64px;
+}
+
+.sis-cizgi polygon {
+  fill: var(--accent-soft);
+}
+
+.sis-cizgi polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.oda .srm {
+  display: grid;
+  grid-template-columns: minmax(56px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 13px;
+}
+
+.oda .srm .mono {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sis-cubuk {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.sis-dolu {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.sis-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px;
+}
+
+.sis-tam {
+  grid-column: 1 / -1;
+}
+
+.oda .sis-olcu {
+  gap: 8px;
+}
+
+.sis-deger {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sis-sayi {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.sis-deger .faint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sis-tablo {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.sis-tablo th {
+  height: 34px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sis-tablo th:first-child {
+  width: 34%;
+}
+
+.sis-tablo td {
+  height: 56px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.oda .sis-uyku {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sis-uyku-ad {
+  color: var(--fg);
+}
+
+/* The agents' columns do not fit beside the computer in a narrow window. */
+@media (max-width: 1240px) {
+  .oda .rgrid {
+    grid-template-rows: none;
+    overflow-y: auto;
+  }
+
+  .oda .agents,
+  .oda .sys {
+    grid-column: span 12;
+  }
+
+  .sis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

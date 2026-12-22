@@ -23,6 +23,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
 const AGENT_SESSION: &str = "agent-session-1";
+/// The scripted agents' process ids count up from here.
+const FIRST_PROCESS: u32 = 7000;
 
 /// What the scripted agents saw, shared with the test.
 #[derive(Default)]
@@ -70,6 +72,7 @@ impl Stage {
 struct ScriptedLauncher(Arc<Stage>, AgentKind);
 
 struct ScriptedAgent {
+    process: u32,
     stage: Arc<Stage>,
     outputs: mpsc::UnboundedReceiver<AgentOutput>,
 }
@@ -105,7 +108,9 @@ impl AgentLauncher for ScriptedLauncher {
         let (feed, outputs) = mpsc::unbounded_channel();
         self.0.launches.lock().unwrap().push(request.clone());
         self.0.feeds.lock().unwrap().push(feed);
+        let launched = self.0.launches.lock().unwrap().len();
         Ok(ScriptedAgent {
+            process: FIRST_PROCESS + u32::try_from(launched).expect("few agents"),
             stage: Arc::clone(&self.0),
             outputs,
         })
@@ -125,6 +130,10 @@ impl AgentSession for ScriptedAgent {
     async fn stop(&mut self) {
         self.stage.stops.fetch_add(1, Ordering::SeqCst);
         self.outputs.close();
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        Some(self.process)
     }
 
     fn suspend(&mut self) -> Result<(), String> {
@@ -2521,6 +2530,33 @@ async fn handoff_waiting_for_a_turn_slot_is_told_from_the_users_own_message() {
             matches!(kind, EventKind::TurnWaiting { handoff_id: Some(id), .. } if *id == handoff_id)
         })
         .await;
+}
+
+#[tokio::test]
+async fn agents_process_is_known_while_it_runs_and_follows_a_restart() {
+    let mut harness = harness("processes");
+    let session = harness.started_session().await;
+    assert_eq!(
+        harness.core.agent_processes(),
+        [(session.clone(), FIRST_PROCESS + 1)]
+    );
+
+    harness
+        .send(&session, "dur, baştan", Delivery::Interrupt)
+        .await;
+    harness.until(&session, user_message("dur, baştan")).await;
+    assert_eq!(
+        harness.core.agent_processes(),
+        [(session.clone(), FIRST_PROCESS + 2)]
+    );
+
+    harness.core.stop_session(&session).await.expect("it stops");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    assert_eq!(harness.core.agent_processes(), []);
 }
 
 /// The gate of stage 2 (ADR-002): ten handoffs written beforehand, half of

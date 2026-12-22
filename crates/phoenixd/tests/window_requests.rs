@@ -442,3 +442,33 @@ async fn helper_may_not_search() {
 
     assert_eq!(refusal.code, ErrorCode::Forbidden);
 }
+
+#[tokio::test]
+async fn window_reads_what_the_computer_uses_and_the_helper_may_not() {
+    let (service, projects) = service("computer");
+    let request = |folder: &Path| Request::ComputerUsage {
+        folder: Some(folder.display().to_string()),
+    };
+    fs::create_dir_all(&projects).expect("folder is created");
+
+    let answer = service
+        .call(Role::Client, request(&projects))
+        .await
+        .expect("the computer is measured");
+    let refusal = service
+        .call(Role::Broker, request(&projects))
+        .await
+        .expect_err("the helper is refused");
+
+    let ResponseBody::ComputerUsage { usage } = answer else {
+        panic!("unexpected answer: {answer:?}");
+    };
+    let cpu = usage.cpu_percent.expect("known from the first answer on");
+    assert!((0.0..=100.0).contains(&cpu), "{cpu}");
+    for amount in [usage.memory, usage.disk] {
+        let amount = amount.expect("measured on this system");
+        assert!(amount.used_bytes > 0 && amount.used_bytes < amount.total_bytes);
+    }
+    assert_eq!(usage.agents, []);
+    assert_eq!(refusal.code, ErrorCode::Forbidden);
+}

@@ -42,6 +42,7 @@ it("keeps the texts where they were while only the view tilts", () => {
       ajanlar={HARITA_AJANLARI}
       mesajlar={[]}
       etkinlikler={[]}
+      olcumler={[]}
       ekip={HARITA_EKIBI}
       sinir={4}
       durduruldu={false}

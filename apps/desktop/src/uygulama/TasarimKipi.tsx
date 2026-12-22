@@ -86,7 +86,7 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
   );
 }
 
-function OdaTasarimi({ durduruldu, sekme }: { durduruldu: boolean; sekme?: OdaSekmesi }) {
+function OdaTasarimi({ durduruldu = false, sekme }: { durduruldu?: boolean; sekme?: OdaSekmesi }) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
     durduruldu && ajan.durum !== "bosta"
       ? { ...ajan, durum: "askida" as const, sessizDakika: null }
@@ -96,6 +96,7 @@ function OdaTasarimi({ durduruldu, sekme }: { durduruldu: boolean; sekme?: OdaSe
     <KontrolOdasi
       ilkSekme={sekme}
       ekip={oda.EKIP}
+      olcumler={oda.OLCUMLER}
       proje={oda.PROJE}
       ajanlar={ajanlar}
       mesajlar={oda.MESAJLAR}
@@ -116,6 +117,7 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
       ilkSekme="ekip"
       ilkSecim={secim}
       ekip={bos ? { ...harita.HARITA_EKIBI, kenarlar: [] } : harita.HARITA_EKIBI}
+      olcumler={oda.OLCUMLER}
       proje={oda.PROJE}
       ajanlar={bos ? [] : harita.HARITA_AJANLARI}
       mesajlar={oda.MESAJLAR}
@@ -316,6 +318,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   switch (ekran) {
     case "kontrol-odasi":
       return <OdaTasarimi durduruldu={false} />;
+    case "kontrol-odasi-sistem":
+      return <OdaTasarimi sekme="sistem" />;
     case "kontrol-odasi-ekip":
       return <OdaTasarimi durduruldu={false} sekme="ekip" />;
     case "kontrol-odasi-durduruldu":

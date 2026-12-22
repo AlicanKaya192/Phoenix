@@ -51,6 +51,24 @@ export const tr = {
   gecenSure: (dk: number, sn: number) => `${dk} dk ${sn} sn`,
   sonMesajlar: "Son mesajlar",
   mesajsiz: "Henüz mesaj yok.",
+  bilgisayar: "Bu bilgisayar",
+  son60: "son 60 sn",
+  olculer: {
+    islemci: "İşlemci",
+    bellek: "Bellek",
+    disk: "Disk",
+    gpu: "GPU",
+  },
+  cekirdek: (n: number) => `${n} çekirdek`,
+  olculuyor: "Ölçülüyor…",
+  sistem: "Sistem",
+  ajanSurecleri: "Ajan süreçleri",
+  surec: (n: number) => `${n} süreç`,
+  surecYok: "Çalışan ajan süreci yok.",
+  ajan: "Ajan",
+  durum: "Durum",
+  uykuEngelleniyor: "Uyku engelleniyor",
+  calisanAjan: (n: number) => `${n} ajan çalışıyor`,
 };
 
 export type OdaMetinleri = typeof tr;

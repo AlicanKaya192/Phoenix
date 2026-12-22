@@ -792,6 +792,7 @@ function CanliEkranlar({
       <CanliOda
         cekirdek={cekirdek}
         proje={projeAdi}
+        klasor={oturum?.cwd ?? proje}
         oturumlar={oturumlar}
         olaylar={canliOlaylar}
         onListeyiYenile={async () => void (await listeyiYenile())}

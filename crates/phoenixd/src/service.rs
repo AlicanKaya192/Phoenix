@@ -1,5 +1,6 @@
 //! The requests of admitted connections, answered by the session manager.
 
+use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
@@ -16,6 +17,7 @@ use tokio::sync::broadcast;
 pub struct CoreService<L: AgentLauncher> {
     core: Arc<Core<L>>,
     claude_history: Arc<ClaudeHistory>,
+    computer: Arc<Computer>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -23,6 +25,7 @@ impl<L: AgentLauncher> CoreService<L> {
         Self {
             core,
             claude_history: Arc::new(claude_history),
+            computer: Arc::default(),
         }
     }
 }
@@ -182,6 +185,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::ListSessions => Ok(ResponseBody::Sessions {
                 sessions: self.core.sessions().map_err(core_error)?,
             }),
+            Request::ComputerUsage { folder } => self.computer_usage(folder).await,
             Request::SearchSessions { query } => self.search(&query).await,
             Request::ReplayEvents {
                 session_id,
@@ -316,6 +320,21 @@ impl<L: AgentLauncher> CoreService<L> {
             entry.in_list = listed.contains(&entry.agent_session_id);
         }
         Ok(ResponseBody::AgentHistory { entries })
+    }
+
+    async fn computer_usage(&self, folder: Option<String>) -> Result<ResponseBody, RpcError> {
+        let computer = Arc::clone(&self.computer);
+        let agents = self.core.agent_processes();
+        // Without a project, the disk the user's own files are on.
+        let disk_of = folder
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_absolute())
+            .or_else(std::env::home_dir)
+            .unwrap_or_default();
+        tokio::task::spawn_blocking(move || computer.usage(&agents, &disk_of))
+            .await
+            .map(|usage| ResponseBody::ComputerUsage { usage })
+            .map_err(|_| error(ErrorCode::Internal, "the computer could not be measured"))
     }
 
     async fn search(&self, query: &str) -> Result<ResponseBody, RpcError> {

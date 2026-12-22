@@ -2,6 +2,8 @@
  * The design's sample data for the control room (ekranlar.py `room`), shown
  * only in the design-data mode. Sample content stays in Turkish.
  */
+
+import type { ComputerUsage } from "../protokol/uretilen/ComputerUsage";
 import { type EkipVerisi, KULLANICI } from "./ekip";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 
@@ -174,3 +176,35 @@ export const EKIP: EkipVerisi = {
       : { mesajlar: [], kartlar: [] },
   izinYanitla: async () => {},
 };
+
+const GB = 1024 ** 3;
+const surec = (kimlik: string, islemci: number, bellekGb: number, dk: number, sn: number) => ({
+  session_id: kimlik,
+  cpu_percent: islemci,
+  memory_bytes: bellekGb * GB,
+  processes: 1,
+  running_for_ms: (dk * 60 + sn) * 1000,
+});
+
+/** v4b.py `oda_sistem`: a point every five seconds, drawn as a second-by-second line. */
+const ISLEMCI = [22, 26, 24, 35, 41, 30, 28, 33, 38, 29, 27, 34, 31];
+const GPU = [8, 10, 9, 14, 22, 18, 12, 16, 24, 20, 15, 17, 18];
+const ADIM_SN = 5;
+const arada = (degerler: number[], sn: number) => {
+  const sira = Math.floor(sn / ADIM_SN);
+  const bas = degerler[sira] ?? 0;
+  return bas + (((degerler[sira + 1] ?? bas) - bas) * (sn % ADIM_SN)) / ADIM_SN;
+};
+export const OLCUMLER: ComputerUsage[] = Array.from({ length: 61 }, (_, sn) => ({
+  cpu_percent: arada(ISLEMCI, sn),
+  cores: 12,
+  memory: { used_bytes: 13.7 * GB, total_bytes: 32 * GB },
+  disk: { used_bytes: 612 * GB, total_bytes: 1024 * GB },
+  gpus: [{ name: "NVIDIA GeForce RTX 5070", percent: arada(GPU, sn) }],
+  agents: [
+    surec("claude", 4, 0.4, 2, 36),
+    surec("codex", 9, 0.3, 2, 14),
+    surec("belgeci", 6, 0.3, 1, 8),
+    surec("yerel", 0, 0.2, 41, 0),
+  ],
+}));

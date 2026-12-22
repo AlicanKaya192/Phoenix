@@ -53,6 +53,7 @@ describe("the live team map", () => {
           olaylariTamamla: async () => {},
         }}
         proje="odyssey"
+        klasor={null}
         oturumlar={[
           oturum("s-1", "C:\\kod\\odyssey"),
           oturum("s-2", "C:/kod/tez"),

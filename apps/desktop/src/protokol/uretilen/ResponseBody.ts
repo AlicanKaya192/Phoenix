@@ -5,6 +5,7 @@ import type { AgentLimits } from "./AgentLimits";
 import type { AgentModel } from "./AgentModel";
 import type { AgentQuota } from "./AgentQuota";
 import type { AgentReport } from "./AgentReport";
+import type { ComputerUsage } from "./ComputerUsage";
 import type { Event } from "./Event";
 import type { EventKind } from "./EventKind";
 import type { Guideline } from "./Guideline";
@@ -18,7 +19,7 @@ export type ResponseBody = { "type": "hello", protocol_version: number, } | { "t
  * The same for the listed sessions of the agent CLI, under the
  * CLI's own ids; `seq` counts the transcript's events from one.
  */
-in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
+in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */

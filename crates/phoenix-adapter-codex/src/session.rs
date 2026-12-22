@@ -205,6 +205,11 @@ impl CodexSession {
         let _ = self.child.kill().await;
     }
 
+    /// The CLI's process; `None` once it has exited.
+    pub fn process_id(&self) -> Option<u32> {
+        self.child.id()
+    }
+
     /// Suspends the CLI and every process it started, until `resume`.
     pub fn suspend(&self) -> io::Result<()> {
         self.group()?.suspend()

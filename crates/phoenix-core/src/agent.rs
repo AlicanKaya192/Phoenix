@@ -104,6 +104,8 @@ pub trait AgentSession: Send + 'static {
     /// drop while it waits.
     fn next_output(&mut self) -> impl Future<Output = Option<AgentOutput>> + Send;
     fn stop(&mut self) -> impl Future<Output = ()> + Send;
+    /// The agent's process; `None` when it has exited or is none.
+    fn process_id(&self) -> Option<u32>;
     /// Suspends the agent and everything it started, until `resume`.
     fn suspend(&mut self) -> Result<(), String>;
     fn resume(&mut self) -> Result<(), String>;
@@ -236,6 +238,10 @@ impl AgentSession for ClaudeSession {
         ClaudeSession::stop(self).await;
     }
 
+    fn process_id(&self) -> Option<u32> {
+        ClaudeSession::process_id(self)
+    }
+
     fn suspend(&mut self) -> Result<(), String> {
         ClaudeSession::suspend(self).map_err(|error| error.to_string())
     }
@@ -352,6 +358,10 @@ impl AgentSession for CodexSession {
         CodexSession::stop(self).await;
     }
 
+    fn process_id(&self) -> Option<u32> {
+        CodexSession::process_id(self)
+    }
+
     fn suspend(&mut self) -> Result<(), String> {
         CodexSession::suspend(self).map_err(|error| error.to_string())
     }
@@ -436,6 +446,13 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.stop().await,
             Self::Codex(session) => session.stop().await,
+        }
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        match self {
+            Self::Claude(session) => session.process_id(),
+            Self::Codex(session) => session.process_id(),
         }
     }
 

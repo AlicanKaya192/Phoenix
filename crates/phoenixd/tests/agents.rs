@@ -38,6 +38,10 @@ impl AgentSession for NeverStarted {
 
     async fn stop(&mut self) {}
 
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+
     fn suspend(&mut self) -> Result<(), String> {
         Ok(())
     }

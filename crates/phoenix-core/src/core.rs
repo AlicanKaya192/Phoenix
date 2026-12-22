@@ -288,6 +288,8 @@ pub(crate) struct Shared {
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
+    /// The agent process of each session that has one.
+    processes: Mutex<HashMap<String, u32>>,
 }
 
 #[derive(Default)]
@@ -330,6 +332,7 @@ impl<L: AgentLauncher> Core<L> {
                 sessions: Mutex::new(HashMap::new()),
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
                 cards: Mutex::new(HashMap::new()),
+                processes: Mutex::new(HashMap::new()),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
@@ -908,6 +911,14 @@ impl<L: AgentLauncher> Core<L> {
         Ok(self.recorder.search(words, SEARCH_LIMIT)?)
     }
 
+    /// The running agent process of each session.
+    pub fn agent_processes(&self) -> Vec<(String, u32)> {
+        lock(&self.shared.processes)
+            .iter()
+            .map(|(session_id, process)| (session_id.clone(), *process))
+            .collect()
+    }
+
     /// The usage quota each agent's CLI last reported, in any session.
     pub fn agent_quotas(&self) -> Result<Vec<AgentQuota>, CoreError> {
         Ok(self.recorder.latest_quotas()?)
@@ -1032,6 +1043,14 @@ impl<L: AgentLauncher> Core<L> {
 }
 
 impl Shared {
+    pub(crate) fn set_process(&self, session_id: &str, process: Option<u32>) {
+        let mut processes = lock(&self.processes);
+        match process {
+            Some(process) => processes.insert(session_id.to_owned(), process),
+            None => processes.remove(session_id),
+        };
+    }
+
     fn definition(&self, id: &str) -> Option<AgentDefinition> {
         lock(&self.definitions)
             .iter()

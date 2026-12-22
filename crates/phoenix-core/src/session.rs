@@ -153,10 +153,13 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         codex: context.codex,
         ..Turn::default()
     };
+    note_process(&context, agent.process_id());
     let reason = match begin_turn(&context, &mut agent, &mut turn, first).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
     };
+    // Before the process ends: its id may then pass to another one.
+    note_process(&context, None);
     agent.stop().await;
     if turn.running {
         context.awake.turn_finished();
@@ -404,6 +407,11 @@ fn codex_access<L: AgentLauncher>(context: &SessionContext<L>) -> CodexAccess {
         .codex_access(context.agent, context.definition_id.as_deref())
 }
 
+/// Keeps which process the session's agent is, for whoever measures it.
+fn note_process<L: AgentLauncher>(context: &SessionContext<L>, process: Option<u32>) {
+    context.shared.set_process(&context.session_id, process);
+}
+
 /// Stops the agent and starts it again where it left off, under the
 /// settings that hold now.
 async fn restart<L: AgentLauncher>(
@@ -411,6 +419,7 @@ async fn restart<L: AgentLauncher>(
     agent: &mut L::Session,
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
+    note_process(context, None);
     agent.stop().await;
     let instructions = context
         .shared
@@ -431,6 +440,7 @@ async fn restart<L: AgentLauncher>(
         .launch(&request)
         .await
         .map_err(|_| EndReason::AgentExited)?;
+    note_process(context, agent.process_id());
     turn.codex = request.codex;
     turn.open_tools.clear();
     Ok(())

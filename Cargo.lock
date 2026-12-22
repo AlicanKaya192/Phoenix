@@ -990,6 +990,7 @@ dependencies = [
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-store",
+ "phoenix-telemetry",
  "phoenix-testkit",
  "serde_json",
  "subtle",

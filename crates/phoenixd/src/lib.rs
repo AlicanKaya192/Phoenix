@@ -1,6 +1,7 @@
 //! The Phoenix core process: a loopback server in front of the session
 //! manager.
 
+mod computer;
 mod gate;
 mod server;
 mod service;

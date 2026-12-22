@@ -8,19 +8,21 @@ import { Simge } from "../ortak/Simge";
 import { kisaSayiOndalikli } from "../ortak/sayi";
 import { Pencere } from "../pencere/Pencere";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { BilgisayarKarti, SistemSekmesi } from "./Bilgisayar";
 import type { EkipVerisi } from "./ekip";
 import { EkipHaritasi } from "./harita/EkipHaritasi";
 import { useOdaMetinleri } from "./metinler";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
+import type { Olcumler } from "./useBilgisayar";
 import "../ortak/ortak.css";
 import "./oda.css";
 
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
-/** The design's files, system and later tabs come with what they show. */
-export type OdaSekmesi = "ekip" | "ajanlar";
+/** The design's files, usage and task tabs come with what they show. */
+export type OdaSekmesi = "ekip" | "ajanlar" | "sistem";
 
 interface KontrolOdasiProps {
   ilkSekme?: OdaSekmesi;
@@ -30,6 +32,8 @@ interface KontrolOdasiProps {
   mesajlar: readonly OdaMesaji[];
   etkinlikler: readonly Etkinlik[];
   ekip: EkipVerisi;
+  /** The last minute's measurements of this computer. */
+  olcumler: Olcumler;
   /** The agent the team map opens with; only the sample screens choose one. */
   ilkSecim?: string;
   /** How many agents may work at once; `null` until the core says. */
@@ -41,8 +45,8 @@ interface KontrolOdasiProps {
 }
 
 /**
- * The control room. The design's computer and files cards, and the token
- * graph, are left out until something reports what they show.
+ * The control room. The design's files card and the token graph are left out
+ * until something reports what they show.
  */
 export function KontrolOdasi({
   ilkSekme = "ajanlar",
@@ -51,6 +55,7 @@ export function KontrolOdasi({
   mesajlar,
   etkinlikler,
   ekip,
+  olcumler,
   ilkSecim,
   sinir,
   durduruldu,
@@ -63,6 +68,7 @@ export function KontrolOdasi({
   const sekmeler: [OdaSekmesi, string][] = [
     ["ekip", m.ekip],
     ["ajanlar", m.ajanlar],
+    ["sistem", m.sistem],
   ];
   const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
   const calisan = ajanlar.filter((ajan) => ajan.durum === "calisiyor").length;
@@ -121,6 +127,8 @@ export function KontrolOdasi({
             onSurdur={onSurdur}
             ilkSecim={ilkSecim}
           />
+        ) : sekme === "sistem" ? (
+          <SistemSekmesi olcumler={olcumler} ajanlar={ajanlar} />
         ) : (
           <div className="rgrid">
             <Kart
@@ -138,6 +146,14 @@ export function KontrolOdasi({
                   {m.yalnizcaPhoenix}
                 </div>
               )}
+            </Kart>
+            <Kart
+              sinif="sys"
+              baslik={m.bilgisayar}
+              sag={<span className="faint">{m.son60}</span>}
+              bos={null}
+            >
+              <BilgisayarKarti olcumler={olcumler} />
             </Kart>
             <Kart
               sinif="msgs"
