@@ -6,6 +6,7 @@
  */
 
 import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import type { Kart } from "../baglanti/BaglantiKartlari";
 import type { AjanBlogu, Baglam, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -151,6 +152,12 @@ export const OTURUM_GRUPLARI: SatirGrubu[] = [
   },
 ];
 
+/** The same sessions with nothing running or waiting, as when no agent is connected. */
+export const KOPUK_GRUPLAR: SatirGrubu[] = OTURUM_GRUPLARI.map((grup) => ({
+  ...grup,
+  satirlar: grup.satirlar.map((satir) => ({ ...satir, rozet: null })),
+}));
+
 const ILK_MESAJ =
   "Menüden açılan ekranlardan derse dönünce oynatıcı başa sarıyor. Codex düzeltsin, Claude incelesin; testler geçmeden birleştirme yok.";
 
@@ -269,6 +276,45 @@ export const ILK_ACILIS_AJANLARI: Omit<AjanSatiri, "terminalDugmesi">[] = [
     durumMetni: "Bulunamadı",
   },
 ];
+
+/** v6a.py `ilk_acilis`: a sign-in to do and a missing CLI; then an old version instead. */
+const GIRIS_GEREKEN: AgentReport = {
+  agent: "claude",
+  state: { status: "login_required" },
+  version: "2.1.332",
+};
+export const BAGLANTI_RAPORLARI: AgentReport[] = [
+  GIRIS_GEREKEN,
+  { agent: "codex", state: { status: "cli_missing" }, version: null },
+];
+export const KOPUK_RAPORLARI: AgentReport[] = [
+  GIRIS_GEREKEN,
+  {
+    agent: "codex",
+    state: { status: "version_unsupported", installed: "0.118.4", minimum: "0.179.0" },
+    version: "0.118.4",
+  },
+];
+/** v6a.py `kart_panosu`: the two states the other two screens do not have. */
+export const KALAN_DURUMLAR: AgentReport[] = [
+  { agent: "claude", state: { status: "ready" }, version: "2.1.332" },
+  {
+    agent: "codex",
+    state: { status: "version_untested", installed: "0.184.0", newest_known: "0.179.0" },
+    version: "0.184.0",
+  },
+];
+/** Nothing looks for local model servers yet, so only the design's sample has this card. */
+export const YEREL_KART: Kart = {
+  harf: "Q",
+  renk: "var(--local)",
+  ad: "Yerel modeller",
+  surum: "127.0.0.1",
+  hal: "bulunamadi",
+  durumMetni: "Bulunamadı",
+  metin: "Ollama ya da LM Studio çalışmıyor. Yalnızca bu bilgisayardaki sunuculara bakılır.",
+  dugme: { metin: "Yeniden tara", simge: "yenile" },
+};
 
 /** Codex CLI is the row that waits for a sign-in in the design. */
 export const GIRIS_BEKLEYEN = "Codex CLI";

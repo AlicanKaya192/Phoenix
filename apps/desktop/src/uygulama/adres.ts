@@ -3,6 +3,9 @@ import { THEMES, type Theme } from "../tema/tema";
 export const TASARIM_EKRANLARI = [
   "sohbet",
   "ilk-acilis",
+  "baglanti-kartlari",
+  "baglanti-koptu",
+  "baglanti-durumlari",
   "ajan-menusu",
   "ajan-durumlari",
   "ice-aktarma",

@@ -2,12 +2,15 @@ import { type ReactNode, useState } from "react";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
+import { BaglantiKartlari, type Kart } from "../baglanti/BaglantiKartlari";
+import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -151,6 +154,63 @@ function AjanMenusuTasarimi() {
   );
 }
 
+interface BaglantiTasarimiProps {
+  raporlar: AgentReport[];
+  ekKartlar?: Kart[];
+  /** Whether the sample's project and sessions are there, or it is the first run. */
+  oturumVar: boolean;
+}
+
+function BaglantiTasarimi({ raporlar, ekKartlar, oturumVar }: BaglantiTasarimiProps) {
+  const m = useSohbetMetinleri();
+  const baglanti = useBaglantiMetinleri();
+  const ajanYok = raporlar.every((rapor) => rapor.state.status !== "ready");
+  const projeAdi = oturumVar ? veri.PROJE.ad : m.projeSecilmedi;
+  return (
+    <Cerceve
+      kenar={
+        <KenarCubugu
+          proje={oturumVar ? veri.PROJE : null}
+          gruplar={oturumVar ? veri.KOPUK_GRUPLAR : []}
+          seciliKimlik={null}
+          ajanOzeti={ajanYok ? baglanti.hazirYok : null}
+          kullaniciOzeti={ajanYok ? baglanti.bagliAjanYok : null}
+          telefonBagli={oturumVar}
+          kullanim={<Kullanim raporlar={raporlar} kotalar={new Map()} />}
+        />
+      }
+    >
+      <SohbetEkrani
+        ust={<UstSerit baslik={m.yeniOturum} dal={null} ajanlar={[]} />}
+        yazmaKutusu={
+          <YazmaKutusu
+            metin=""
+            onMetin={hicbirSey}
+            onGonder={ajanYok ? undefined : hicbirSey}
+            ipucu={ajanYok ? baglanti.ipucu(projeAdi) : m.ipucu(projeAdi)}
+            yerTutucu={ajanYok ? baglanti.yerTutucu : undefined}
+            baglam={null}
+            model={ajanYok ? baglanti.ajanBagliDegil : veri.MODEL}
+            cip={null}
+            kapali={ajanYok}
+          />
+        }
+      >
+        <BaglantiKartlari
+          raporlar={raporlar}
+          ekKartlar={ekKartlar}
+          oturumVar={oturumVar}
+          onGiris={hicbirSey}
+          onSayfaAc={hicbirSey}
+          onBasla={hicbirSey}
+          onYenidenTara={hicbirSey}
+          onKlasorSec={hicbirSey}
+        />
+      </SohbetEkrani>
+    </Cerceve>
+  );
+}
+
 /** Draws a screen with the design's sample data, without connecting to the core. */
 export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const m = useSohbetMetinleri();
@@ -225,6 +285,24 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           </SohbetEkrani>
         </Cerceve>
       );
+    case "baglanti-kartlari":
+      return (
+        <BaglantiTasarimi
+          raporlar={veri.BAGLANTI_RAPORLARI}
+          ekKartlar={[veri.YEREL_KART]}
+          oturumVar={false}
+        />
+      );
+    case "baglanti-koptu":
+      return (
+        <BaglantiTasarimi
+          raporlar={veri.KOPUK_RAPORLARI}
+          ekKartlar={[veri.YEREL_KART]}
+          oturumVar={true}
+        />
+      );
+    case "baglanti-durumlari":
+      return <BaglantiTasarimi raporlar={veri.KALAN_DURUMLAR} oturumVar={true} />;
     case "ajan-menusu":
       return <AjanMenusuTasarimi />;
     case "ice-aktarma":

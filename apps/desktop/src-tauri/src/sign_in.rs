@@ -1,0 +1,227 @@
+//! Opens an agent CLI's own sign-in in a terminal window. Phoenix only starts
+//! it: what the user types there goes to the CLI, never through Phoenix.
+
+use serde::Deserialize;
+use std::env;
+use std::ffi::{OsStr, OsString};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// The agents whose sign-in can be opened. The window names one of these and
+/// nothing else, so it cannot make the shell start another program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Agent {
+    Claude,
+    Codex,
+}
+
+impl Agent {
+    fn program_name(self) -> &'static str {
+        match self {
+            Agent::Claude => "claude",
+            Agent::Codex => "codex",
+        }
+    }
+
+    fn sign_in_arguments(self) -> &'static [&'static str] {
+        match self {
+            Agent::Claude => &["auth", "login"],
+            Agent::Codex => &["login"],
+        }
+    }
+}
+
+/// Tried in order in every directory of `PATH`, as the core looks for them.
+#[cfg(windows)]
+const EXECUTABLE_SUFFIXES: &[&str] = &[".exe", ".cmd"];
+#[cfg(not(windows))]
+const EXECUTABLE_SUFFIXES: &[&str] = &[""];
+
+/// Terminals of the Linux desktops, with the option before the command to run.
+const LINUX_TERMINALS: &[(&str, &str)] = &[
+    ("x-terminal-emulator", "-e"),
+    ("gnome-terminal", "--"),
+    ("konsole", "-e"),
+    ("xterm", "-e"),
+];
+
+/// Quotes the program itself, whose path may hold any character; the second
+/// argument is one of the fixed sign-in commands above.
+const MACOS_SCRIPT: &[&str] = &[
+    "on run argv",
+    "tell application \"Terminal\" to do script (quoted form of item 1 of argv) & \" \" & item 2 of argv",
+    "tell application \"Terminal\" to activate",
+    "end run",
+];
+
+/// A program and its arguments.
+type Launch = (OsString, Vec<OsString>);
+
+/// Opens the sign-in and waits until its window closes. On macOS, and with a
+/// Linux terminal that hands over to one already open, it returns at once.
+pub fn open(agent: Agent) -> Result<(), String> {
+    open_from(agent, &env::var_os("PATH").unwrap_or_default())
+}
+
+fn open_from(agent: Agent, search_path: &OsStr) -> Result<(), String> {
+    let program = locate(agent, search_path)
+        .ok_or_else(|| format!("{} PATH içinde bulunamadı.", agent.program_name()))?;
+    let failed = |error: io::Error| format!("Giriş terminali açılamadı: {error}");
+    let mut last_error = io::Error::from(io::ErrorKind::NotFound);
+    for (terminal, arguments) in launches(env::consts::OS, &program, agent.sign_in_arguments()) {
+        let mut command = Command::new(terminal);
+        command.args(arguments);
+        if let Some(home) = env::home_dir() {
+            command.current_dir(home);
+        }
+        own_console(&mut command);
+        match command.spawn() {
+            // How the sign-in ended is asked from the CLI afterwards.
+            Ok(mut window) => return window.wait().map(drop).map_err(failed),
+            Err(error) => last_error = error,
+        }
+    }
+    Err(failed(last_error))
+}
+
+fn locate(agent: Agent, search_path: &OsStr) -> Option<PathBuf> {
+    env::split_paths(search_path)
+        .flat_map(|dir| {
+            EXECUTABLE_SUFFIXES
+                .iter()
+                .map(move |suffix| dir.join(format!("{}{suffix}", agent.program_name())))
+        })
+        .find(|candidate| candidate.is_file())
+}
+
+/// The commands that open `program` in a terminal on `os`, tried in order.
+fn launches(os: &str, program: &Path, arguments: &[&str]) -> Vec<Launch> {
+    let sign_in = || arguments.iter().map(OsString::from);
+    match os {
+        // The CLI is a console program; Windows gives it a window of its own.
+        "windows" => vec![(program.into(), sign_in().collect())],
+        "macos" => {
+            let script = MACOS_SCRIPT
+                .iter()
+                .flat_map(|line| ["-e".into(), OsString::from(line)]);
+            let values = [program.into(), arguments.join(" ").into()];
+            vec![("osascript".into(), script.chain(values).collect())]
+        }
+        _ => LINUX_TERMINALS
+            .iter()
+            .map(|(terminal, option)| {
+                let command = [option.into(), program.into()];
+                (
+                    terminal.into(),
+                    command.into_iter().chain(sign_in()).collect(),
+                )
+            })
+            .collect(),
+    }
+}
+
+#[cfg(windows)]
+fn own_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+    command.creation_flags(CREATE_NEW_CONSOLE);
+}
+
+#[cfg(not(windows))]
+fn own_console(_command: &mut Command) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn only_the_known_agents_can_be_named() {
+        let agent = |name: &str| serde_json::from_str::<Agent>(&format!("\"{name}\""));
+
+        assert_eq!(agent("claude").unwrap(), Agent::Claude);
+        assert_eq!(agent("codex").unwrap(), Agent::Codex);
+        assert!(agent("cmd").is_err());
+        assert!(agent("claude & calc").is_err());
+    }
+
+    #[test]
+    fn program_is_found_by_its_full_path() {
+        let folder = env::temp_dir().join(format!("phoenix-sign-in-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let program = folder.join(format!("codex{}", EXECUTABLE_SUFFIXES.last().unwrap()));
+        fs::write(&program, "").unwrap();
+        let search_path = env::join_paths([folder.join("missing"), folder]).unwrap();
+
+        assert_eq!(locate(Agent::Codex, &search_path), Some(program));
+        assert_eq!(locate(Agent::Claude, &search_path), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn sign_in_runs_in_its_own_window_and_is_waited_for() {
+        let folder = env::temp_dir().join(format!("phoenix-sign-in-run-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            folder.join("claude.cmd"),
+            "@echo %* > \"%~dp0arguments.txt\"\r\n",
+        )
+        .unwrap();
+
+        open_from(Agent::Claude, folder.as_os_str()).unwrap();
+
+        let arguments = fs::read_to_string(folder.join("arguments.txt")).unwrap();
+        assert_eq!(arguments.trim(), "auth login");
+    }
+
+    #[test]
+    fn missing_cli_is_an_error() {
+        let error = open_from(Agent::Codex, OsStr::new("")).unwrap_err();
+        assert!(error.contains("codex"), "{error}");
+    }
+
+    #[test]
+    fn windows_starts_the_cli_itself() {
+        let program = Path::new("C:/bin/claude.exe");
+
+        assert_eq!(
+            launches("windows", program, Agent::Claude.sign_in_arguments()),
+            [(program.into(), vec!["auth".into(), "login".into()])]
+        );
+    }
+
+    #[test]
+    fn macos_passes_the_path_as_a_value_and_never_inside_the_script() {
+        let program = Path::new("/Users/a b/\"; rm x/codex");
+        let opened = launches("macos", program, Agent::Codex.sign_in_arguments());
+
+        let (terminal, arguments) = &opened[0];
+        assert_eq!(terminal, "osascript");
+        assert_eq!(
+            arguments[arguments.len() - 2..],
+            [OsString::from(program), "login".into()]
+        );
+        let (script, _) = arguments.split_at(arguments.len() - 2);
+        assert!(
+            script
+                .iter()
+                .all(|line| !line.to_string_lossy().contains("rm x"))
+        );
+    }
+
+    #[test]
+    fn linux_tries_the_terminals_in_order() {
+        let opened = launches("linux", Path::new("/usr/bin/codex"), &["login"]);
+
+        assert_eq!(opened.len(), LINUX_TERMINALS.len());
+        assert_eq!(
+            opened[0],
+            (
+                "x-terminal-emulator".into(),
+                vec!["-e".into(), "/usr/bin/codex".into(), "login".into()]
+            )
+        );
+    }
+}

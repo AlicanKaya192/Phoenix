@@ -109,6 +109,7 @@ async function degeriVer(): Promise<void> {
         disaridaAc: async () => {},
         acilistaBaslat: async () => false,
         acilistaBaslatAyarla: async () => {},
+        girisTerminaliAc: async () => {},
       }}
     />,
   );

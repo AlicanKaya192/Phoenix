@@ -139,6 +139,7 @@ function sahteKabuk(secilecek: string | null = PROJE): Kabuk {
     disaridaAc: vi.fn(async () => {}),
     acilistaBaslat: vi.fn(async () => false),
     acilistaBaslatAyarla: vi.fn(async () => {}),
+    girisTerminaliAc: vi.fn(async () => {}),
   };
 }
 
@@ -1253,6 +1254,130 @@ describe("CanliUygulama: choosing the agent", () => {
   });
 });
 
+describe("CanliUygulama: no agent is connected", () => {
+  const kart = async (ad: string) => within(await screen.findByRole("article", { name: ad }));
+
+  beforeEach(() => {
+    cekirdek.ajanDurumu = { status: "login_required" };
+    cekirdek.codexDurumu = { status: "cli_missing" };
+  });
+
+  it("shows the cards, and nothing can be written until an agent is connected", async () => {
+    ac();
+    await kart("Claude Code");
+
+    expect(screen.queryByRole("region", { name: "Bağlı ajanlar" })).toBeNull();
+    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(true);
+    expect(yazmaKutusu().getAttribute("placeholder")).toBe("Yazmak için önce bir ajan bağla");
+    expect(screen.getByText("Ajan bağlı değil")).toBeTruthy();
+    expect(screen.getByText("Proje seçilmedi · izin: her seferinde sor")).toBeTruthy();
+    expect(kenar().getByText("0 hazır")).toBeTruthy();
+    expect(kenar().getByText("bağlı ajan yok")).toBeTruthy();
+  });
+
+  it("does not show the cards while one agent is ready", async () => {
+    cekirdek.codexDurumu = { status: "ready" };
+    ac();
+
+    expect(await screen.findByRole("region", { name: "Bağlı ajanlar" })).toBeTruthy();
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(kenar().queryByText("0 hazır")).toBeNull();
+  });
+
+  it("opens the CLI's sign-in and lights the card once that is done", async () => {
+    let kapat = () => {};
+    const kabuk = sahteKabuk();
+    vi.mocked(kabuk.girisTerminaliAc).mockReturnValue(
+      new Promise((coz) => {
+        kapat = coz;
+      }),
+    );
+    ac(kabuk);
+    const claude = await kart("Claude Code");
+    await userEvent.click(claude.getByRole("button", { name: /Giriş için terminali aç/ }));
+    expect(kabuk.girisTerminaliAc).toHaveBeenCalledWith("claude");
+    expect(cekirdek.gonderilen("agent_status")).toHaveLength(1);
+
+    cekirdek.ajanDurumu = { status: "ready" };
+    kapat();
+
+    expect(await claude.findByText("Hazır")).toBeTruthy();
+    expect((yazmaKutusu() as HTMLTextAreaElement).placeholder).not.toContain("ajan bağla");
+  });
+
+  it("looks again when the user comes back to the window", async () => {
+    ac();
+    const claude = await kart("Claude Code");
+
+    cekirdek.ajanDurumu = { status: "ready" };
+    window.dispatchEvent(new Event("focus"));
+
+    expect(await claude.findByText("Hazır")).toBeTruthy();
+  });
+
+  it("does not look again on return once the cards are gone", async () => {
+    cekirdek.ajanDurumu = { status: "ready" };
+    ac();
+    await screen.findByRole("region", { name: "Bağlı ajanlar" });
+
+    window.dispatchEvent(new Event("focus"));
+
+    expect(cekirdek.gonderilen("agent_status")).toHaveLength(1);
+  });
+
+  it("starts with the agent whose card was used, and the cards close", async () => {
+    cekirdek.codexDurumu = {
+      status: "version_untested",
+      installed: "0.184.0",
+      newest_known: "0.179.0",
+    };
+    ac();
+    const codex = await kart("Codex CLI");
+
+    await userEvent.click(codex.getByRole("button", { name: /Uyarıyla bağlan/ }));
+
+    expect(screen.queryByRole("article")).toBeNull();
+    await projeSec();
+    await yazVeGonder("Testleri çalıştır");
+    expect(cekirdek.gonderilen("start_session")).toMatchObject([
+      { params: { agent: "codex", prompt: "Testleri çalıştır" } },
+    ]);
+  });
+
+  it("keeps an accepted warning when the agents are scanned again", async () => {
+    cekirdek.codexDurumu = {
+      status: "version_untested",
+      installed: "0.184.0",
+      newest_known: "0.179.0",
+    };
+    ac();
+    const codex = await kart("Codex CLI");
+    await userEvent.click(codex.getByRole("button", { name: /Uyarıyla bağlan/ }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden tara" }));
+
+    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(2));
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("opens the install page in the browser", async () => {
+    const kabuk = ac();
+    const codex = await kart("Codex CLI");
+
+    await userEvent.click(codex.getByRole("button", { name: /Kurulum sayfasını aç/ }));
+
+    expect(kabuk.disaridaAc).toHaveBeenCalledWith("https://developers.openai.com/codex/cli");
+  });
+
+  it("says the sessions are kept when there are some", async () => {
+    cekirdek.oturumlar = [oturum("s-1", "İzin testi", SIMDI)];
+    ac();
+
+    expect(await screen.findByText("Şu an bağlı ajan yok")).toBeTruthy();
+    expect(kenar().getByText("İzin testi")).toBeTruthy();
+  });
+});
+
 describe("CanliUygulama: usage", () => {
   const pencere = (utilization: number) => ({
     name: "five_hour",
@@ -1281,15 +1406,15 @@ describe("CanliUygulama: usage", () => {
     expect(satir(/^Codex/).textContent).toContain("bilinmiyor");
   });
 
-  it("leads from an agent that is not connected to the first screen", async () => {
+  it("leads from an agent that is not connected to its card", async () => {
     cekirdek.codexDurumu = { status: "login_required" };
     cekirdek.oturumlar = [oturum("s-1", "İzin testi", SIMDI)];
     ac();
     await userEvent.click(await screen.findByRole("button", { name: /İzin testi/ }));
-    expect(screen.queryByRole("region", { name: "Bağlı ajanlar" })).toBeNull();
+    expect(screen.queryByRole("article", { name: "Codex CLI" })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Codex: Bağla" }));
 
-    expect(screen.getByRole("region", { name: "Bağlı ajanlar" })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "Codex CLI" })).toBeTruthy();
   });
 });

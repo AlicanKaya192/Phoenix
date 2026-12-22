@@ -2,6 +2,7 @@
 // these typed functions instead of naming Rust commands itself. When the shell
 // answers with an error, the promise rejects with the shell's message text.
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import type { AjanTuru } from "../ortak/ajanlar";
 
 export interface CekirdekBaglantisi {
   port: number;
@@ -36,6 +37,11 @@ export function klasorSec(): Promise<string | null> {
 /** Opens an https address in the default browser; the shell refuses any other scheme. */
 export function disaridaAc(url: string): Promise<void> {
   return cagir("open_external", { url });
+}
+
+/** Opens the agent CLI's own sign-in in a terminal; see `Kabuk`. */
+export function girisTerminaliAc(ajan: AjanTuru): Promise<void> {
+  return cagir("open_sign_in_terminal", { agent: ajan });
 }
 
 export function acilistaBaslat(): Promise<boolean> {

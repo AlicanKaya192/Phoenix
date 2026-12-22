@@ -8,6 +8,7 @@ import {
   acilistaBaslatAyarla,
   cekirdekBaglantisi,
   disaridaAc,
+  girisTerminaliAc,
   KabukYokHatasi,
   klasorSec,
 } from "./kabuk";
@@ -49,6 +50,13 @@ describe("uygulamanın içinde", () => {
 
     await disaridaAc("https://example.com");
     expect(tauri.invoke).toHaveBeenCalledWith("open_external", { url: "https://example.com" });
+  });
+
+  it("ajanın giriş ekranını terminalde açtırır", async () => {
+    tauri.invoke.mockResolvedValue(null);
+
+    await girisTerminaliAc("codex");
+    expect(tauri.invoke).toHaveBeenCalledWith("open_sign_in_terminal", { agent: "codex" });
   });
 
   it("açılışta başlatma durumunu okur", async () => {

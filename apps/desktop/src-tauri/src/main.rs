@@ -6,6 +6,7 @@
 
 mod core_process;
 mod links;
+mod sign_in;
 mod tray;
 
 use crate::core_process::{CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT};
@@ -54,6 +55,14 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
     app.opener()
         .open_url(url.as_str(), None::<&str>)
         .map_err(|error| format!("Adres açılamadı: {error}"))
+}
+
+/// Waits as long as the user takes to sign in, so it runs off the main thread.
+#[tauri::command]
+async fn open_sign_in_terminal(agent: sign_in::Agent) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || sign_in::open(agent))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -143,6 +152,7 @@ fn main() {
             core_connection,
             pick_folder,
             open_external,
+            open_sign_in_terminal,
             autostart_enabled,
             set_autostart
         ])

@@ -5,6 +5,7 @@ const COMMANDS: &[&str] = &[
     "core_connection",
     "pick_folder",
     "open_external",
+    "open_sign_in_terminal",
     "autostart_enabled",
     "set_autostart",
 ];

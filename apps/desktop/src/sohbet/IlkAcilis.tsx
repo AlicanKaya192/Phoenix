@@ -68,10 +68,7 @@ export function IlkAcilis({ ajanlar, onKlasorSec, onYenidenTara }: IlkAcilisProp
   const m = useSohbetMetinleri();
   return (
     <>
-      <div className="x4a-hello">
-        <Logo size={44} />
-        <p>{m.tanitim}</p>
-      </div>
+      <Tanitim />
       {ajanlar && (
         <section className="sgrp" aria-label={m.bagliAjanlar}>
           <h3>
@@ -102,23 +99,55 @@ export function IlkAcilis({ ajanlar, onKlasorSec, onYenidenTara }: IlkAcilisProp
           </div>
         </section>
       )}
-      <div className="note2">
-        <Simge ad="lock" boyut={14} />
-        {m.girisNotu}
-      </div>
-      <div className="x4a-proj">
-        <span className="dev">
-          <Simge ad="folder" boyut={18} />
-        </span>
-        <div className="pcol">
-          <b>{m.projeKlasoru}</b>
-          <span>{m.projeAciklama}</span>
-        </div>
-        <span className="sp" />
-        <IkincilDugme simge="folder" cesit="birincil" onClick={onKlasorSec}>
-          {m.klasorSec}
-        </IkincilDugme>
-      </div>
+      <GirisNotu />
+      <ProjeKlasoru cesit="birincil" onKlasorSec={onKlasorSec} />
     </>
+  );
+}
+
+/** What Phoenix is, for someone who opens it for the first time. */
+export function Tanitim() {
+  const m = useSohbetMetinleri();
+  return (
+    <div className="x4a-hello">
+      <Logo size={44} />
+      <p>{m.tanitim}</p>
+    </div>
+  );
+}
+
+/** That Phoenix never sees the sign-in, next to anything that asks for one. */
+export function GirisNotu() {
+  const m = useSohbetMetinleri();
+  return (
+    <div className="note2">
+      <Simge ad="lock" boyut={14} />
+      {m.girisNotu}
+    </div>
+  );
+}
+
+interface ProjeKlasoruProps {
+  /** The main button of the page, unless an agent has to be connected first. */
+  cesit?: "normal" | "birincil";
+  onKlasorSec: () => void;
+}
+
+export function ProjeKlasoru({ cesit, onKlasorSec }: ProjeKlasoruProps) {
+  const m = useSohbetMetinleri();
+  return (
+    <div className="x4a-proj">
+      <span className="dev">
+        <Simge ad="folder" boyut={18} />
+      </span>
+      <div className="pcol">
+        <b>{m.projeKlasoru}</b>
+        <span>{m.projeAciklama}</span>
+      </div>
+      <span className="sp" />
+      <IkincilDugme simge="folder" cesit={cesit} onClick={onKlasorSec}>
+        {m.klasorSec}
+      </IkincilDugme>
+    </div>
   );
 }

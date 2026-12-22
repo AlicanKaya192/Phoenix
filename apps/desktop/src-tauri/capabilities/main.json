@@ -7,6 +7,7 @@
     "allow-core-connection",
     "allow-pick-folder",
     "allow-open-external",
+    "allow-open-sign-in-terminal",
     "allow-autostart-enabled",
     "allow-set-autostart"
   ]

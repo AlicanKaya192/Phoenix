@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
+import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
+import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
@@ -103,6 +105,7 @@ function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[
 export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
   const secimMetni = useSecimMetinleri();
+  const baglantiMetni = useBaglantiMetinleri();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
   const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
@@ -110,6 +113,9 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
   const [ajanRaporlari, setAjanRaporlari] = useState<AgentReport[] | null>(null);
+  // Agents newer than any tested one, which the user chose to use anyway.
+  const [kabulEdilenler, setKabulEdilenler] = useState<ReadonlySet<AjanTuru>>(new Set());
+  const [kartlarAcik, setKartlarAcik] = useState(false);
   const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   const [secilenAjan, setSecilenAjan] = useState<AjanTuru>(VARSAYILAN_AJAN);
   // An agent without an entry picks its own model.
@@ -186,6 +192,32 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     });
     return birak;
   }, [cekirdek, listeyiYenile, ajanlariTara, gecmisiYenile, kotalariYenile]);
+
+  const ajanYok =
+    ajanRaporlari !== null &&
+    !ajanRaporlari.some(
+      ({ agent, state }) =>
+        state.status === "ready" ||
+        (state.status === "version_untested" && kabulEdilenler.has(agent)),
+    );
+  // They stay when an agent gets connected, so its card is seen to light up.
+  useEffect(() => {
+    if (ajanYok) {
+      setKartlarAcik(true);
+    }
+  }, [ajanYok]);
+
+  const kartlarGorunur =
+    ajanRaporlari !== null && secili === null && !baslatmaHatasi && (ajanYok || kartlarAcik);
+  // The user installs, updates and signs in elsewhere and then comes back here.
+  useEffect(() => {
+    if (!kartlarGorunur) {
+      return;
+    }
+    const tara = () => void ajanlariTara();
+    window.addEventListener("focus", tara);
+    return () => window.removeEventListener("focus", tara);
+  }, [kartlarGorunur, ajanlariTara]);
 
   // The CLI's own sessions are shown where the CLI keeps them, and only read.
   const yazilabilir = !cliOturumuMu(secili);
@@ -298,6 +330,23 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const yeniOturumEkrani = () => {
     setSecili(null);
     setBaslatmaHatasi(null);
+    setKartlarAcik(false);
+  };
+
+  const kartlariAc = () => {
+    yeniOturumEkrani();
+    setKartlarAcik(true);
+  };
+
+  const ajanlaBasla = (ajan: AjanTuru) => {
+    setKabulEdilenler((onceki) => new Set(onceki).add(ajan));
+    setSecilenAjan(ajan);
+    setKartlarAcik(false);
+  };
+
+  const girisYap = async (ajan: AjanTuru) => {
+    await kabuk.girisTerminaliAc(ajan);
+    await ajanlariTara();
   };
 
   const oturumSec = (kimlik: string) => {
@@ -341,11 +390,19 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     interject: { yerTutucu: m.yerTutucuAraya, eylem: m.eylemAraya },
     interrupt: { yerTutucu: m.yerTutucuKes, eylem: m.eylemKes },
   };
-  const ipucu = !yazilabilir
-    ? m.ipucuSaltOkunur(projeAdi)
+  const yazmaKapali = ajanYok && kartlarGorunur;
+  const ipucu = yazmaKapali
+    ? baglantiMetni.ipucu(projeAdi)
+    : !yazilabilir
+      ? m.ipucuSaltOkunur(projeAdi)
+      : turSuruyor
+        ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[gonderim].eylem)
+        : m.ipucu(projeAdi);
+  const yerTutucu = yazmaKapali
+    ? baglantiMetni.yerTutucu
     : turSuruyor
-      ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[gonderim].eylem)
-      : m.ipucu(projeAdi);
+      ? gonderimMetni[gonderim].yerTutucu
+      : undefined;
 
   const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
     setSecilenAjan(ajan);
@@ -399,14 +456,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
             gruplar={gruplar}
             seciliKimlik={secili}
-            ajanOzeti={null}
-            kullaniciOzeti={null}
+            ajanOzeti={ajanYok ? baglantiMetni.hazirYok : null}
+            kullaniciOzeti={ajanYok ? baglantiMetni.bagliAjanYok : null}
             telefonBagli={false}
             kullanim={
               <Kullanim
                 raporlar={ajanRaporlari ?? []}
                 kotalar={enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan)}
-                onBagla={yeniOturumEkrani}
+                onBagla={kartlariAc}
                 simdi={simdi}
               />
             }
@@ -434,16 +491,19 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             <YazmaKutusu
               metin={metin}
               onMetin={setMetin}
-              onGonder={yazilabilir && (secili || proje) ? () => void gonder() : undefined}
+              onGonder={
+                yazilabilir && !yazmaKapali && (secili || proje) ? () => void gonder() : undefined
+              }
               ipucu={ipucu}
               baglam={durum?.baglam ?? null}
               model={durum?.model ?? AJAN_ADLARI[seciliAjan].ad}
               ajanSecici={
                 secili === null && ajanRaporlari
                   ? {
-                      etiket:
-                        secilenModeller.get(secilenAjan)?.name ??
-                        secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad),
+                      etiket: yazmaKapali
+                        ? baglantiMetni.ajanBagliDegil
+                        : (secilenModeller.get(secilenAjan)?.name ??
+                          secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad)),
                       menu: (kapat) => (
                         <AjanModelMenusu
                           raporlar={ajanRaporlari}
@@ -464,7 +524,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
                   : undefined
               }
               cip={turSuruyor ? <GonderimSecici secili={gonderim} onSec={setGonderim} /> : null}
-              yerTutucu={turSuruyor ? gonderimMetni[gonderim].yerTutucu : undefined}
+              yerTutucu={yerTutucu}
+              kapali={yazmaKapali}
               ust={durum && durum.kuyruk.length > 0 ? <Kuyruk mesajlar={durum.kuyruk} /> : null}
             />
           }
@@ -481,6 +542,16 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               ajan={baslatilamayan}
               hata={baslatmaHatasi}
               onYeniden={() => void oturumBaslat(metin)}
+            />
+          ) : kartlarGorunur ? (
+            <BaglantiKartlari
+              raporlar={ajanRaporlari}
+              oturumVar={tumOturumlar.length > 0}
+              onGiris={(ajan) => void girisYap(ajan)}
+              onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
+              onBasla={ajanlaBasla}
+              onYenidenTara={() => void ajanlariTara()}
+              onKlasorSec={() => void klasorSec()}
             />
           ) : (
             <IlkAcilis

@@ -57,6 +57,46 @@ describe("TasarimKipi", () => {
     expect(screen.queryByText("Kontrol odası")).toBeNull();
   });
 
+  it("draws the connection cards of the first run", () => {
+    render(<TasarimKipi ekran="baglanti-kartlari" />);
+
+    gorunur(
+      "Başlamak için bir ajan bağla",
+      "2.1.332 · bulundu",
+      "Kurulu değil",
+      "Yerel modeller",
+      "Ollama ya da LM Studio çalışmıyor. Yalnızca bu bilgisayardaki sunuculara bakılır.",
+      "Proje klasörü",
+      "Ajan bağlı değil",
+      "Proje seçilmedi · izin: her seferinde sor",
+      "0 hazır",
+      "bağlı ajan yok",
+      "Henüz oturum yok",
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /: Bağla$/ })).toHaveLength(2);
+  });
+
+  it("draws the connection cards after the agents were lost", () => {
+    render(<TasarimKipi ekran="baglanti-koptu" />);
+
+    gorunur(
+      "Bir ajan bağla",
+      "Şu an bağlı ajan yok",
+      "Kurulu 0.118.4, gereken en az 0.179.0. CLI güncellenmeden oturum başlatılmaz.",
+      "Odyssey · izin: her seferinde sor",
+      "Geri tuşu derse dönerken konumu kaybediyor",
+    );
+    expect(screen.queryByText("Proje klasörü")).toBeNull();
+  });
+
+  it("draws the card of a connected agent and of an untested version", () => {
+    render(<TasarimKipi ekran="baglanti-durumlari" />);
+
+    gorunur("Hazır", "Claude ile başla", "Sürüm denenmemiş", "Uyarıyla bağlan");
+    expect(screen.queryByText("Şu an bağlı ajan yok")).toBeNull();
+  });
+
   it("opens the agent and model menu and shows the pick on the chip", async () => {
     render(<TasarimKipi ekran="ajan-menusu" />);
 

@@ -44,6 +44,8 @@ interface IkincilDugmeProps {
   children: ReactNode;
   /** Drawn but not clickable, as when nothing is chosen yet. */
   devreDisi?: boolean;
+  /** The accessible name, where the same words stand on more than one button. */
+  etiket?: string;
 }
 
 export function IkincilDugme({
@@ -51,6 +53,7 @@ export function IkincilDugme({
   simgeBoyutu = 15,
   cesit = "normal",
   devreDisi = false,
+  etiket,
   onClick,
   children,
 }: IkincilDugmeProps) {
@@ -59,6 +62,7 @@ export function IkincilDugme({
       type="button"
       className={cesit === "birincil" ? "btn2 pri" : "btn2"}
       disabled={devreDisi}
+      aria-label={etiket}
       onClick={onClick}
     >
       {simge && <Simge ad={simge} boyut={simgeBoyutu} />}

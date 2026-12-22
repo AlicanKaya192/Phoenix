@@ -26,6 +26,8 @@ interface YazmaKutusuProps {
   ekler?: ReactNode;
   /** Before a session starts, the model chip picks the agent and model to start. */
   ajanSecici?: AjanSecici;
+  /** No agent is connected: drawn faded, with no context to show. */
+  kapali?: boolean;
 }
 
 export interface AjanSecici {
@@ -47,6 +49,7 @@ export function YazmaKutusu({
   ust,
   ekler,
   ajanSecici,
+  kapali = false,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
@@ -70,7 +73,7 @@ export function YazmaKutusu({
     : m.bilinmiyor;
 
   return (
-    <div className="compwrap">
+    <div className={kapali ? "compwrap kapali" : "compwrap"}>
       {ust}
       {ajanSecici && secici.acik && (
         <div ref={secici.menu} className="sec-yer">
@@ -94,10 +97,12 @@ export function YazmaKutusu({
           <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
           {cip}
           <span className="sp" />
-          <span className="ctx" title={m.baglamBaslik(ayrinti)}>
-            <Halka yuzde={baglam?.yuzde ?? 0} />
-            <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
-          </span>
+          {!kapali && (
+            <span className="ctx" title={m.baglamBaslik(ayrinti)}>
+              <Halka yuzde={baglam?.yuzde ?? 0} />
+              <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
+            </span>
+          )}
           {ajanSecici ? (
             <button
               ref={secici.dugme}
