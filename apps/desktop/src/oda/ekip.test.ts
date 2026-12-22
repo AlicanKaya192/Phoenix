@@ -168,7 +168,8 @@ describe("the nodes' places", () => {
       expect(yer.y).toBeLessThan(90);
       for (const oteki of yerler.slice(sira + 1)) {
         const yanYana = Math.abs(yer.x - oteki.x) >= 18;
-        const altAlta = Math.abs(yer.y - oteki.y) * satir >= 60;
+        // A node with its name below it needs this much of its row.
+        const altAlta = Math.abs(yer.y - oteki.y) * satir >= 76;
         expect(yanYana || altAlta, `${sira}`).toBe(true);
       }
     }

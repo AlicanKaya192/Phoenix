@@ -41,8 +41,8 @@ const TASARIM_YERLERI: readonly Yer[] = [
 ];
 const TEK_AJAN_YERI: Yer = { x: 50, y: 50 };
 const SUTUNLAR = [36, 56, 76];
-const UST_BOSLUK = 16;
-const YUKSEKLIK = 64;
+const UST_BOSLUK = 8;
+const YUKSEKLIK = 80;
 /** The middle column sits lower, so lines do not run through its neighbours. */
 const ORTA_KAYMA = 0.25;
 

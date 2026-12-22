@@ -339,6 +339,7 @@
 }
 
 .oda .gkaydir {
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -349,7 +350,7 @@
 .oda .gsahne {
   position: relative;
   height: 100%;
-  min-width: 700px;
+  min-width: 560px;
 }
 
 .oda .gsvg {
@@ -383,10 +384,14 @@
   background: var(--accent);
 }
 
+/* The words cover the lines that run behind them. */
 .oda .gkenar span {
   position: absolute;
-  left: 8px;
-  bottom: 2px;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface);
 }
 
 .oda .gnode {
@@ -423,13 +428,27 @@
 
 .oda .glab {
   position: absolute;
-  left: 72px;
+  left: 68px;
   top: 6px;
-  max-width: 128px;
+  max-width: 136px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   line-height: 16px;
   font-size: 12.5px;
+}
+
+/* No room beside the nodes on the right: every name goes under its node. */
+@container (max-width: 760px) {
+  .oda .glab {
+    left: 50%;
+    top: 68px;
+    max-width: 110px;
+    transform: translateX(-50%);
+    text-align: center;
+  }
 }
 
 .oda .glab > * {
@@ -503,20 +522,21 @@
 }
 
 .oda .istats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 0;
 }
 
 .oda .istats div {
+  flex: 1 1 auto;
   min-width: 0;
   padding: 10px 12px;
 }
 
 .oda .istats dd {
   font-size: 15px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .oda .flbl {

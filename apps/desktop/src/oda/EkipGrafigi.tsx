@@ -23,10 +23,14 @@ const SANIYE_MS = 1_000;
 const DAKIKA_SN = 60;
 /** Below this share the design draws a node's ring in the warning colour. */
 const AZ_DOLU_YUZDE = 20;
-/** How far a line bows out, in percent of the canvas. */
-const KAVIS = 8;
-/** The canvas grows by this much for each row of agents. */
-const SATIR_PX = 150;
+/** How far a line bows out, up or down, in percent of the canvas. */
+const KAVIS = { yukari: 8, asagi: 8 };
+/** A line this long passes a whole column; it bows around the agents there. */
+const UZUN_CIZGI = 38;
+/** More room downwards, where the middle column sits lower. */
+const UZUN_KAVIS = { yukari: 20, asagi: 34 };
+/** The canvas grows by this much for each row: a node, its name below it and a gap. */
+const SATIR_PX = 170;
 
 export interface EkipAyrintisi {
   mesajlar: EkipMesaji[];
@@ -135,8 +139,12 @@ interface Cizgi {
 
 function cizgi(kenar: Kenar, bas: Yer, son: Yer): Cizgi {
   // The two directions between a pair bow to opposite sides.
-  const yon = kenar.kimden === KULLANICI || kenar.kimden < kenar.kime ? -1 : 1;
-  const tepe = { x: (bas.x + son.x) / 2, y: (bas.y + son.y) / 2 + yon * KAVIS };
+  const yukari = kenar.kimden === KULLANICI || kenar.kimden < kenar.kime;
+  const kavis = Math.abs(son.x - bas.x) > UZUN_CIZGI ? UZUN_KAVIS : KAVIS;
+  const tepe = {
+    x: (bas.x + son.x) / 2,
+    y: (bas.y + son.y) / 2 + (yukari ? -kavis.yukari : kavis.asagi),
+  };
   const orta = {
     x: (bas.x + 2 * tepe.x + son.x) / 4,
     y: (bas.y + 2 * tepe.y + son.y) / 4,
