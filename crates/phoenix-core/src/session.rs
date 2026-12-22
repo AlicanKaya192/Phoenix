@@ -333,6 +333,7 @@ async fn begin_turn<L: AgentLauncher>(
         &EventKind::TurnWaiting {
             text: message.text.clone(),
             reason,
+            handoff_id: message.handoff_id.clone(),
         },
     )?;
     turn.pending = Some(PendingTurn {
@@ -374,6 +375,7 @@ fn queue_message<L: AgentLauncher>(
         &EventKind::MessageQueued {
             message_id: message_id.clone(),
             text: message.text.clone(),
+            handoff_id: message.handoff_id.clone(),
         },
     )?;
     turn.waiting.push_back(Queued {

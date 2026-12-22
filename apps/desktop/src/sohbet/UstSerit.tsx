@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useDevirMetinleri } from "../devir/metinler";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
@@ -14,11 +15,14 @@ interface UstSeritProps {
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
   onKontrolOdasi?: () => void;
+  /** Hands the session's work to another; absent where there is nothing to hand over. */
+  onDevret?: () => void;
 }
 
 /** The chat header. Its menu is drawn but not wired yet. */
-export function UstSerit({ baslik, dal, ajanlar, ek, onKontrolOdasi }: UstSeritProps) {
+export function UstSerit({ baslik, dal, ajanlar, ek, onKontrolOdasi, onDevret }: UstSeritProps) {
   const m = useSohbetMetinleri();
+  const devir = useDevirMetinleri();
   return (
     <header className="top">
       <button type="button" className="ttl">
@@ -33,6 +37,11 @@ export function UstSerit({ baslik, dal, ajanlar, ek, onKontrolOdasi }: UstSeritP
       )}
       <span className="sp" />
       {ek}
+      {onDevret && (
+        <IkincilDugme simge="devret" onClick={onDevret}>
+          {devir.devret}
+        </IkincilDugme>
+      )}
       {ajanlar.length > 0 && (
         <>
           <span className="stack big">

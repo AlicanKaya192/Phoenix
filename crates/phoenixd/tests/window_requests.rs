@@ -361,6 +361,17 @@ async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_sh
         .call(Role::Broker, handoff_request("aaaa", "bbbb"))
         .await
         .expect_err("the helper is refused");
+    let helper_to_new = service
+        .call(
+            Role::Broker,
+            Request::HandOffToNew {
+                from_session_id: "aaaa".to_owned(),
+                agent: AgentKind::Codex,
+                note: "devral".to_owned(),
+            },
+        )
+        .await
+        .expect_err("the helper is refused");
     let unknown = service
         .call(Role::Client, handoff_request("aaaa", "bbbb"))
         .await
@@ -371,6 +382,7 @@ async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_sh
         .expect_err("a session cannot hand work to itself");
 
     assert_eq!(helper.code, ErrorCode::Forbidden);
+    assert_eq!(helper_to_new.code, ErrorCode::Forbidden);
     assert_eq!(unknown.code, ErrorCode::UnknownSession);
     assert_eq!(itself.code, ErrorCode::InvalidRequest);
 }

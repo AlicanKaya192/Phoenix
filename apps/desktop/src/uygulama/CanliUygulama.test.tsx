@@ -31,6 +31,7 @@ class SahteCekirdek implements Cekirdek {
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
+  devirHatasi: "unknown" | "not_ready" | null = null;
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = vi.fn(async () => {});
@@ -95,6 +96,20 @@ class SahteCekirdek implements Cekirdek {
           });
         }
         return { type: "session_started", session_id: "s-yeni" };
+      case "hand_off":
+      case "hand_off_to_new":
+        if (this.devirHatasi) {
+          throw new IstekHatasi({
+            code: this.devirHatasi === "unknown" ? "unknown_session" : "agent_not_ready",
+            message: "refused",
+            agent_state: this.devirHatasi === "unknown" ? null : { status: "login_required" },
+          });
+        }
+        return {
+          type: "handed_off",
+          handoff_id: "h-1",
+          to_session_id: istek.method === "hand_off" ? istek.params.to_session_id : "s-devredilen",
+        };
       default:
         return { type: "accepted" };
     }
@@ -1432,6 +1447,169 @@ describe("CanliUygulama: no agent is connected", () => {
 
     expect(await screen.findByText("Şu an bağlı ajan yok")).toBeTruthy();
     expect(kenar().getByText("İzin testi")).toBeTruthy();
+  });
+});
+
+describe("CanliUygulama: handing work over", () => {
+  const GONDEREN = "Geri tuşu";
+  const ALICI = "Sürüm notu";
+  const gonderenKaydi = () => [
+    olay("s-1", { type: "session_started", agent: "claude", cwd: PROJE, model: null }),
+    olay("s-1", { type: "user_message", text: GONDEREN }),
+    olay("s-1", { type: "assistant_text", text: "Düzeltme tamam." }),
+    olay("s-1", { type: "turn_finished", is_error: false, context: null }),
+  ];
+  const giden = () =>
+    olay("s-1", {
+      type: "handoff_sent",
+      handoff_id: "h-1",
+      to_session_id: "s-2",
+      to_agent: "codex",
+    });
+  const alinan = () =>
+    olay("s-2", {
+      type: "handoff_received",
+      handoff_id: "h-1",
+      from_session_id: "s-1",
+      from_agent: "claude",
+      note: "Nota ekle",
+      shared: "Düzeltme tamam.",
+    });
+  const oturumuAc = async (ad: string) => {
+    await userEvent.click(await kenar().findByRole("button", { name: new RegExp(`^${ad}`) }));
+  };
+  const pencere = () => within(screen.getByRole("dialog", { name: "İşi devret" }));
+
+  beforeEach(() => {
+    cekirdek.oturumlar = [
+      oturum("s-1", GONDEREN, SIMDI),
+      oturum("s-2", ALICI, SIMDI, "codex"),
+      { ...oturum("s-3", "Başka proje", SIMDI), cwd: "C:/kod/baska" },
+    ];
+    cekirdek.kayitlar = { "s-1": gonderenKaydi() };
+  });
+
+  it("hands the last reply and a note to another session of the project", async () => {
+    ac();
+    await oturumuAc(GONDEREN);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Devret" }))[1] as Element);
+
+    expect(pencere().queryByRole("radio", { name: /Başka proje/ })).toBeNull();
+    await userEvent.type(pencere().getByRole("textbox", { name: "Not" }), "Nota ekle");
+    await userEvent.click(pencere().getByRole("button", { name: "Codex'e devret" }));
+
+    expect(cekirdek.gonderilen("hand_off")).toEqual([
+      {
+        method: "hand_off",
+        params: { from_session_id: "s-1", to_session_id: "s-2", note: "Nota ekle" },
+      },
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("opens a session for the work and lists it with its agent", async () => {
+    ac();
+    await oturumuAc(GONDEREN);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Devret" }))[0] as Element);
+    await userEvent.click(pencere().getByRole("button", { name: "Alıcı ajan: Claude" }));
+    await userEvent.click(pencere().getByRole("button", { name: "Codex" }));
+    cekirdek.oturumlar = [
+      { ...oturum("s-devredilen", "", SIMDI), agent: null },
+      ...cekirdek.oturumlar,
+    ];
+    await userEvent.click(pencere().getByRole("button", { name: "Codex'e devret" }));
+
+    expect(cekirdek.gonderilen("hand_off_to_new")).toEqual([
+      {
+        method: "hand_off_to_new",
+        params: { from_session_id: "s-1", agent: "codex", note: "" },
+      },
+    ]);
+    const yeni = await within(kenar().getByRole("navigation", { name: "Oturumlar" })).findByRole(
+      "button",
+      { name: /^Yeni oturum/ },
+    );
+    // The core learns the agent's name later; the window already knows it.
+    expect(yeni.textContent).toBe("Yeni oturumCx");
+  });
+
+  it("keeps the dialog and says so when nothing was sent", async () => {
+    cekirdek.devirHatasi = "unknown";
+    ac();
+    await oturumuAc(GONDEREN);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Devret" }))[0] as Element);
+    await userEvent.click(pencere().getByRole("button", { name: "Codex'e devret" }));
+
+    expect((await pencere().findByRole("alert")).textContent).toContain("Devir gönderilemedi");
+  });
+
+  it("closes the dialog when the chat already shows the failure", async () => {
+    cekirdek.devirHatasi = "not_ready";
+    ac();
+    await oturumuAc(GONDEREN);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Devret" }))[0] as Element);
+    await userEvent.click(pencere().getByRole("button", { name: "Codex'e devret" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("follows the handoff in the sender's chat, read from the receiver's record", async () => {
+    cekirdek.kayitlar = { "s-1": [...gonderenKaydi(), giden()], "s-2": [alinan()] };
+    ac();
+    await oturumuAc(GONDEREN);
+
+    expect(await screen.findByText("bekliyor")).toBeTruthy();
+    expect(screen.getByText("Nota ekle")).toBeTruthy();
+    cekirdek.yayinla(olay("s-2", { type: "handoff_delivered", handoff_id: "h-1" }));
+
+    expect(screen.getByText("teslim edildi")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Alıcının sohbetini aç" }));
+    expect(await screen.findByRole("region", { name: "Claude'dan devir" })).toBeTruthy();
+  });
+
+  it("hands the same note over again after a failure", async () => {
+    cekirdek.kayitlar = {
+      "s-1": [...gonderenKaydi(), giden()],
+      "s-2": [alinan(), olay("s-2", { type: "handoff_failed", handoff_id: "h-1" })],
+    };
+    ac();
+    await oturumuAc(GONDEREN);
+    await userEvent.click(await screen.findByRole("button", { name: "Yeniden devret" }));
+
+    expect(cekirdek.gonderilen("hand_off")).toMatchObject([
+      { params: { to_session_id: "s-2", note: "Nota ekle" } },
+    ]);
+  });
+
+  it("shows work waiting for a busy receiver above its composer, not as the user's message", async () => {
+    cekirdek.kayitlar = {
+      "s-2": [
+        olay("s-2", { type: "user_message", text: "sürümü yükselt" }),
+        alinan(),
+        olay("s-2", {
+          type: "message_queued",
+          message_id: "m-1",
+          text: "[Phoenix] Your teammate Claude…",
+          handoff_id: "h-1",
+        }),
+      ],
+    };
+    ac();
+    await oturumuAc(ALICI);
+
+    const sira = within(await screen.findByRole("region", { name: "Sırada 1 devir" }));
+    expect(sira.getByText("Nota ekle")).toBeTruthy();
+    expect(screen.queryByText(/Your teammate/)).toBeNull();
+    expect(screen.queryByText("Kopyala")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Devret" })).toBeNull();
+  });
+
+  it("offers nothing to hand over from a session that is only read", async () => {
+    cekirdek.gecmis = [gecmisGirdisi("cli-1", "Eski sohbet", PROJE, true)];
+    ac();
+    await oturumuAc("Eski sohbet");
+
+    expect(screen.queryByRole("button", { name: "Devret" })).toBeNull();
   });
 });
 

@@ -81,7 +81,7 @@ impl Store {
     }
 
     /// Every session in the log, most recently active first. The title is
-    /// the session's first user message.
+    /// the session's first user message, or the note it was handed work with.
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         let first_field = |kind: &str, field: &str| {
             format!(
@@ -91,10 +91,16 @@ impl Store {
                   ORDER BY first.seq LIMIT 1)"
             )
         };
+        let title = "(SELECT coalesce(json_extract(first.payload, '$.text'),
+                                      json_extract(first.payload, '$.note'))
+                      FROM events first
+                      WHERE first.session_id = events.session_id
+                        AND json_extract(first.payload, '$.type')
+                            IN ('user_message', 'handoff_received')
+                      ORDER BY first.seq LIMIT 1)";
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}, {agent}
              FROM events GROUP BY session_id ORDER BY max(seq) DESC",
-            title = first_field("user_message", "text"),
             cwd = first_field("session_started", "cwd"),
             agent = first_field("session_started", "agent"),
         );
@@ -379,6 +385,35 @@ mod tests {
             store.events_after("s-1", 0).expect("events are readable"),
             vec![known]
         );
+    }
+
+    #[test]
+    fn session_that_began_with_handed_over_work_is_named_after_the_note() {
+        let (store, _) = open_store("handoff-title");
+        let received = |note: &str| EventKind::HandoffReceived {
+            handoff_id: "h".to_owned(),
+            from_session_id: "gönderen".to_owned(),
+            from_agent: AgentKind::Claude,
+            note: note.to_owned(),
+            shared: None,
+        };
+        for (session, kind) in [
+            ("devirle", received("sürüm notunu yaz")),
+            ("devirle", user_message("devam")),
+            ("mesajla", user_message("ilk iş")),
+            ("mesajla", received("ek iş")),
+        ] {
+            store.append(session, 10, &kind).expect("event is written");
+        }
+
+        let titles: Vec<String> = store
+            .sessions()
+            .expect("sessions are readable")
+            .into_iter()
+            .map(|session| session.title)
+            .collect();
+
+        assert_eq!(titles, ["ilk iş", "sürüm notunu yaz"]);
     }
 
     #[test]

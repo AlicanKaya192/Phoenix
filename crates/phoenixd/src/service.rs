@@ -140,7 +140,25 @@ impl<L: AgentLauncher> CoreService<L> {
                     .hand_off(&from_session_id, &to_session_id, note)
                     .await
                     .map_err(core_error)?;
-                Ok(ResponseBody::HandedOff { handoff_id })
+                Ok(ResponseBody::HandedOff {
+                    handoff_id,
+                    to_session_id,
+                })
+            }
+            Request::HandOffToNew {
+                from_session_id,
+                agent,
+                note,
+            } => {
+                let (handoff_id, to_session_id) = self
+                    .core
+                    .hand_off_to_new(&from_session_id, agent, note)
+                    .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::HandedOff {
+                    handoff_id,
+                    to_session_id,
+                })
             }
             Request::StopSession { session_id } => {
                 self.core

@@ -33,6 +33,10 @@ function erisilebilirAd(oge: Element): string {
   return (oge.getAttribute("aria-label") ?? oge.textContent ?? "").trim();
 }
 
+function radyoGrubu(oge: Element): string | null {
+  return oge instanceof HTMLInputElement && oge.type === "radio" ? oge.name : null;
+}
+
 async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const hedefler = [...kok.querySelectorAll("button:enabled, textarea:enabled, input:enabled")];
   const ulasilan = new Set<Element>();
@@ -42,7 +46,12 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
       ulasilan.add(document.activeElement);
     }
   }
-  return hedefler.filter((hedef) => !ulasilan.has(hedef));
+  // Radio buttons of one name are a single stop; the arrow keys move between them.
+  const ulasilanGruplar = new Set([...ulasilan].map(radyoGrubu));
+  return hedefler.filter((hedef) => {
+    const grup = radyoGrubu(hedef);
+    return !ulasilan.has(hedef) && (grup === null || !ulasilanGruplar.has(grup));
+  });
 }
 
 /** The control room is there to look at; it has few buttons. */
@@ -68,19 +77,8 @@ describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
 
   it("reaches every button, field and the message box with the Tab key", async () => {
     const { container } = render(<TasarimKipi ekran={ekran} />);
-    const hedefler = [
-      ...container.querySelectorAll("button:enabled, textarea:enabled, input:enabled"),
-    ];
 
-    const ulasilan = new Set<Element>();
-    for (let adim = 0; adim < hedefler.length + 1; adim += 1) {
-      await userEvent.tab();
-      if (document.activeElement) {
-        ulasilan.add(document.activeElement);
-      }
-    }
-
-    expect(hedefler.filter((hedef) => !ulasilan.has(hedef))).toEqual([]);
+    expect(await tablaUlasilmayanlar(container)).toEqual([]);
   });
 });
 

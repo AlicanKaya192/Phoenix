@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
@@ -27,6 +29,8 @@ interface AkisProps {
   sirYanitla?: SirYanitla;
   /** Stops the session; absent where it cannot be stopped from here. */
   oturumuDurdur?: () => void;
+  /** What can be done with the last reply; drawn when an agent's block ends the chat. */
+  cevapEylemleri?: ReactNode;
 }
 
 /** The newest request still waiting; only it answers the number keys. */
@@ -37,7 +41,13 @@ function etkinIzin(ogeler: Oge[]): Izin | undefined {
     .at(-1);
 }
 
-export function Akis({ ogeler, izinYanitla, sirYanitla, oturumuDurdur }: AkisProps) {
+export function Akis({
+  ogeler,
+  izinYanitla,
+  sirYanitla,
+  oturumuDurdur,
+  cevapEylemleri,
+}: AkisProps) {
   const etkin = etkinIzin(ogeler);
   return (
     <>
@@ -49,6 +59,7 @@ export function Akis({ ogeler, izinYanitla, sirYanitla, oturumuDurdur }: AkisPro
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
           oturumuDurdur={oturumuDurdur}
+          altinda={oge === ogeler.at(-1) ? cevapEylemleri : undefined}
         />
       ))}
     </>
@@ -61,9 +72,17 @@ interface OgeGorunumuProps {
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
   oturumuDurdur?: () => void;
+  altinda?: ReactNode;
 }
 
-function OgeGorunumu({ oge, etkin, izinYanitla, sirYanitla, oturumuDurdur }: OgeGorunumuProps) {
+function OgeGorunumu({
+  oge,
+  etkin,
+  izinYanitla,
+  sirYanitla,
+  oturumuDurdur,
+  altinda,
+}: OgeGorunumuProps) {
   switch (oge.tur) {
     case "kullanici":
       return <div className="umsg">{oge.metin}</div>;
@@ -75,10 +94,15 @@ function OgeGorunumu({ oge, etkin, izinYanitla, sirYanitla, oturumuDurdur }: Oge
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
           oturumuDurdur={oturumuDurdur}
+          altinda={altinda}
         />
       );
     case "devir":
       return <DevirSatiri devir={oge} />;
+    case "gidenDevir":
+      return <GidenDevirSatiri devir={oge} />;
+    case "gelenDevir":
+      return <GelenDevirKarti devir={oge} />;
     case "yanSoru":
       return <YanSoru yanSoru={oge} />;
   }
@@ -90,9 +114,11 @@ interface AjanBlokProps {
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
   oturumuDurdur?: () => void;
+  /** Drawn at the end of the block. */
+  altinda?: ReactNode;
 }
 
-function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur }: AjanBlokProps) {
+function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur, altinda }: AjanBlokProps) {
   return (
     <div className="amsg">
       <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} />
@@ -110,6 +136,7 @@ function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur }: AjanB
           oturumuDurdur={oturumuDurdur}
         />
       ))}
+      {altinda}
     </div>
   );
 }

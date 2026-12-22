@@ -4,6 +4,11 @@ import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { BaglantiKartlari, type Kart } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
+import { CevapEylemleri } from "../devir/CevapEylemleri";
+import { DevirPenceresi } from "../devir/DevirPenceresi";
+import { BekleyenDevirler } from "../devir/DevirSatirlari";
+import type { Oge } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
@@ -152,6 +157,74 @@ function AjanMenusuTasarimi() {
         />
       </SohbetEkrani>
     </Cerceve>
+  );
+}
+
+function devirBasligi(kimlik: string): string | null {
+  const satirlar = veri.OTURUM_GRUPLARI.flatMap((grup) => grup.satirlar);
+  return satirlar.find((satir) => satir.kimlik === kimlik)?.baslik ?? null;
+}
+
+const ORNEK_DEVIR: DevirIslevleri = {
+  sonuc: (devir) => veri.DEVIR_SONUCLARI[devir.devirKimligi] ?? null,
+  baslik: devirBasligi,
+  onAc: hicbirSey,
+  onYenidenDevret: hicbirSey,
+  simdi: veri.DEVIR_SIMDI,
+};
+
+interface DevirTasarimiProps {
+  ogeler: Oge[];
+  /** The receiver's chat rather than the sender's. */
+  alici?: boolean;
+  sirada?: boolean;
+  eylemler?: boolean;
+}
+
+function DevirTasarimi({
+  ogeler,
+  alici = false,
+  sirada = false,
+  eylemler = false,
+}: DevirTasarimiProps) {
+  const m = useSohbetMetinleri();
+  return (
+    <DevirBaglami value={ORNEK_DEVIR}>
+      <Cerceve kenar={<SohbetKenari secili={alici ? "surum" : veri.SECILI_OTURUM} />}>
+        <SohbetEkrani
+          ust={
+            <UstSerit
+              baslik={alici ? veri.DEVIR_ALICISI : veri.BASLIK}
+              dal={alici ? "release/2.1" : veri.DAL}
+              ajanlar={[alici ? "codex" : "claude"]}
+              onDevret={alici ? undefined : hicbirSey}
+            />
+          }
+          yazmaKutusu={
+            <YazmaKutusu
+              metin=""
+              onMetin={hicbirSey}
+              onGonder={hicbirSey}
+              ipucu={
+                sirada ? m.ipucuTurSuruyor(veri.PROJE.ad, m.eylemKuyruk) : m.ipucu(veri.PROJE.ad)
+              }
+              yerTutucu={sirada ? m.yerTutucuKuyruk : undefined}
+              baglam={alici ? { yuzde: 12, kullanilan: 24_000, pencere: 200_000 } : veri.BAGLAM}
+              model={alici ? "gpt-5-codex" : veri.MODEL}
+              cip={sirada ? <GonderimSecici secili="queue" onSec={hicbirSey} /> : null}
+              ust={sirada ? <BekleyenDevirler isler={[veri.DEVREDILEN]} /> : null}
+            />
+          }
+        >
+          <Akis
+            ogeler={ogeler}
+            cevapEylemleri={
+              eylemler && <CevapEylemleri onKopyala={hicbirSey} onDevret={hicbirSey} />
+            }
+          />
+        </SohbetEkrani>
+      </Cerceve>
+    </DevirBaglami>
   );
 }
 
@@ -399,6 +472,31 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           </SohbetEkrani>
         </Cerceve>
       );
+    case "devir-eylem":
+      return <DevirTasarimi ogeler={veri.DEVIR_SOHBETI} eylemler />;
+    case "devir-penceresi":
+      return (
+        <>
+          <TasarimKipi ekran="devir-eylem" />
+          <DevirPenceresi
+            proje={veri.PROJE.ad}
+            gonderen="claude"
+            cevap={veri.DEVIR_CEVABI}
+            alicilar={veri.DEVIR_ALICILARI}
+            yeniAjanlar={["codex", "claude"]}
+            gonderilemedi={false}
+            onDevret={hicbirSey}
+            onKapat={hicbirSey}
+            ilkNot={veri.DEVIR_NOTU}
+          />
+        </>
+      );
+    case "devir-gonderen":
+      return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
+    case "devir-alici":
+      return <DevirTasarimi ogeler={veri.DEVIR_ALICI_SOHBETI} alici />;
+    case "devir-sirada":
+      return <DevirTasarimi ogeler={veri.DEVIR_SIRADA_SOHBETI} alici sirada />;
     case "ajan-durumlari":
       return (
         <Cerceve kenar={<SohbetKenari />}>

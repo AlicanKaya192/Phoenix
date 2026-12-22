@@ -4,6 +4,11 @@ import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
+import { CanliDevir } from "../devir/CanliDevir";
+import { CevapEylemleri } from "../devir/CevapEylemleri";
+import { BekleyenDevirler } from "../devir/DevirSatirlari";
+import { devirSonucu, sonBitenCevap } from "../durum/devir";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
@@ -96,6 +101,11 @@ function sistemKoyuMu(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
 }
 
+/** Whether the core would start the agent; an untested newer version runs with a warning. */
+function kullanilabilir({ state }: AgentReport): boolean {
+  return state.status === "ready" || state.status === "version_untested";
+}
+
 function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[]> {
   const sonraki = new Map(onceki);
   sonraki.set(olay.session_id, [...(onceki.get(olay.session_id) ?? []), olay]);
@@ -139,6 +149,7 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
   const [gonderim, setGonderim] = useState<Delivery>("queue");
   const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
   const [odaAcik, setOdaAcik] = useState(false);
+  const [devirAcik, setDevirAcik] = useState(false);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
 
@@ -205,9 +216,9 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
   const ajanYok =
     ajanRaporlari !== null &&
     !ajanRaporlari.some(
-      ({ agent, state }) =>
-        state.status === "ready" ||
-        (state.status === "version_untested" && kabulEdilenler.has(agent)),
+      (rapor) =>
+        rapor.state.status === "ready" ||
+        (kullanilabilir(rapor) && kabulEdilenler.has(rapor.agent)),
     );
   // They stay when an agent gets connected, so its card is seen to light up.
   useEffect(() => {
@@ -247,6 +258,17 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
     ? oturumAjani(oturum)
     : (baslatilanlar.get(secili ?? "") ?? VARSAYILAN_AJAN);
   const durum = secili ? sohbetDurumu(seciliOlaylar, seciliAjan) : null;
+  const oturumBasligi = (aday: SessionSummary): string => aday.title || m.yeniOturum;
+
+  // How a handoff went is in the receiver's record.
+  const devirAlicilari = (durum?.ogeler ?? [])
+    .flatMap((oge) => (oge.tur === "gidenDevir" ? [oge.alici] : []))
+    .join(" ");
+  useEffect(() => {
+    for (const kimlik of new Set(devirAlicilari.split(" ").filter(Boolean))) {
+      void cekirdek.olaylariTamamla(kimlik);
+    }
+  }, [cekirdek, devirAlicilari]);
 
   const oturumBaslat = async (istem: string) => {
     if (!proje) {
@@ -336,6 +358,23 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
     }
   };
 
+  const yenidenDevret: DevirIslevleri["onYenidenDevret"] = async (devir, note) => {
+    if (!secili) {
+      return;
+    }
+    try {
+      await cekirdek.istek({
+        method: "hand_off",
+        params: { from_session_id: secili, to_session_id: devir.alici, note },
+      });
+    } catch (hata) {
+      // The chat shows the new attempt as not delivered too.
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+    }
+  };
+
   const yeniOturumEkrani = () => {
     setSecili(null);
     setBaslatmaHatasi(null);
@@ -387,7 +426,7 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
     grup: grup.grup,
     satirlar: grup.oturumlar.map((aday) => ({
       kimlik: aday.session_id,
-      baslik: aday.title,
+      baslik: oturumBasligi(aday),
       ajanlar: [oturumAjani(aday)],
       rozet: null,
     })),
@@ -424,6 +463,24 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
       }
       return sonraki;
     });
+  };
+
+  // A running turn has no finished work to hand over yet.
+  const devredilebilir = secili !== null && yazilabilir && durum?.turSuruyor === false;
+  const sonCevap = devredilebilir ? sonBitenCevap(seciliOlaylar) : null;
+  const devirIslevleri: DevirIslevleri = {
+    sonuc: (devir) => devirSonucu(canliOlaylar.get(devir.alici) ?? [], devir.devirKimligi),
+    baslik: (kimlik) => {
+      const bulunan = oturumlar.find((aday) => aday.session_id === kimlik);
+      return bulunan ? oturumBasligi(bulunan) : null;
+    },
+    onAc: oturumSec,
+    onYenidenDevret: yenidenDevret,
+    simdi: simdi(),
+  };
+  const devriAc = () => {
+    setDevirAcik(true);
+    void listeyiYenile();
   };
 
   const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
@@ -496,10 +553,11 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
         <SohbetEkrani
           ust={
             <UstSerit
-              baslik={oturum?.title ?? m.yeniOturum}
+              baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
               dal={null}
               ajanlar={secili ? [seciliAjan] : []}
               onKontrolOdasi={() => setOdaAcik(true)}
+              onDevret={devredilebilir ? devriAc : undefined}
             />
           }
           yazmaKutusu={
@@ -541,17 +599,36 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
               cip={turSuruyor ? <GonderimSecici secili={gonderim} onSec={setGonderim} /> : null}
               yerTutucu={yerTutucu}
               kapali={yazmaKapali}
-              ust={durum && durum.kuyruk.length > 0 ? <Kuyruk mesajlar={durum.kuyruk} /> : null}
+              ust={
+                durum && (
+                  <>
+                    {durum.bekleyenDevirler.length > 0 && (
+                      <BekleyenDevirler isler={durum.bekleyenDevirler} />
+                    )}
+                    {durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                  </>
+                )
+              }
             />
           }
         >
           {durum ? (
-            <Akis
-              ogeler={durum.ogeler}
-              izinYanitla={yazilabilir ? izinYanitla : undefined}
-              sirYanitla={yazilabilir ? sirYanitla : undefined}
-              oturumuDurdur={yazilabilir ? () => void oturumuDurdur() : undefined}
-            />
+            <DevirBaglami value={devirIslevleri}>
+              <Akis
+                ogeler={durum.ogeler}
+                izinYanitla={yazilabilir ? izinYanitla : undefined}
+                sirYanitla={yazilabilir ? sirYanitla : undefined}
+                oturumuDurdur={yazilabilir ? () => void oturumuDurdur() : undefined}
+                cevapEylemleri={
+                  sonCevap !== null && (
+                    <CevapEylemleri
+                      onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
+                      onDevret={devriAc}
+                    />
+                  )
+                }
+              />
+            </DevirBaglami>
           ) : baslatmaHatasi ? (
             <BaslatmaHatasi
               ajan={baslatilamayan}
@@ -579,6 +656,28 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
           )}
         </SohbetEkrani>
       </Cerceve>
+      {devirAcik && secili && oturum && (
+        <CanliDevir
+          cekirdek={cekirdek}
+          gonderen={{ kimlik: secili, ajan: seciliAjan, cevap: sonCevap }}
+          proje={projeAdi}
+          adaylar={oturumlar.filter(
+            (aday) => aday.session_id !== secili && aday.cwd === oturum.cwd && aday.agent !== null,
+          )}
+          olaylar={canliOlaylar}
+          oturumAjani={oturumAjani}
+          oturumBasligi={oturumBasligi}
+          yeniAjanlar={(ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent)}
+          onGonderildi={(yeni) => {
+            setDevirAcik(false);
+            if (yeni) {
+              setBaslatilanlar((onceki) => new Map(onceki).set(yeni.kimlik, yeni.ajan));
+            }
+            void listeyiYenile();
+          }}
+          onKapat={() => setDevirAcik(false)}
+        />
+      )}
       {iceAktarmaAcik && (
         <IceAktarma
           girdiler={gecmis}

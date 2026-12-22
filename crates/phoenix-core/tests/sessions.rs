@@ -339,7 +339,11 @@ async fn messages_written_during_a_turn_wait_and_go_out_in_order() {
     harness.send(&session, "iki", Delivery::Queue).await;
     harness.send(&session, "üç", Delivery::Queue).await;
     let first_id = match harness.next().await {
-        EventKind::MessageQueued { message_id, text } if text == "iki" => message_id,
+        EventKind::MessageQueued {
+            message_id,
+            text,
+            handoff_id: None,
+        } if text == "iki" => message_id,
         other => panic!("unexpected event: {other:#?}"),
     };
     harness
@@ -1456,7 +1460,7 @@ fn user_message(text: &str) -> impl Fn(&EventKind) -> bool + '_ {
 }
 
 fn waiting(text: &str, why: WaitReason) -> impl Fn(&EventKind) -> bool + '_ {
-    move |kind| matches!(kind, EventKind::TurnWaiting { text: said, reason } if said == text && *reason == why)
+    move |kind| matches!(kind, EventKind::TurnWaiting { text: said, reason, .. } if said == text && *reason == why)
 }
 
 #[tokio::test]
@@ -2107,6 +2111,13 @@ async fn work_handed_to_a_busy_session_is_recorded_first_and_delivered_when_its_
         .iter()
         .position(|kind| matches!(kind, EventKind::MessageQueued { .. }));
     assert!(received_at < queued_at, "recorded before it goes anywhere");
+    assert!(
+        matches!(
+            &stored[queued_at.expect("queued")],
+            EventKind::MessageQueued { handoff_id: Some(id), .. } if *id == handoff_id
+        ),
+        "a reader can tell the queued text is not the user's own"
+    );
 
     harness.finish_turn_of(1);
     harness
@@ -2302,6 +2313,94 @@ async fn handoff_whose_receiver_cannot_be_started_stays_on_record_as_received_an
         "the handoff is on record before it is sent"
     );
     assert!(received < failed, "and its failure after it");
+}
+
+#[tokio::test]
+async fn handoff_waiting_for_a_turn_slot_is_told_from_the_users_own_message() {
+    let mut harness = harness("handoff-slot");
+    let sender = session_that_replied(&mut harness, AgentKind::Claude, "bulgu").await;
+    let receiver = session_that_replied(&mut harness, AgentKind::Codex, "hazır").await;
+    harness.limit_turns(1);
+    let busy = harness.start("meşgul").await;
+    harness.until(&busy, user_message("meşgul")).await;
+
+    let handoff_id = harness
+        .core
+        .hand_off(&sender, &receiver, "devral".to_owned())
+        .await
+        .expect("the work is handed off");
+
+    harness
+        .until(&receiver, |kind| {
+            matches!(kind, EventKind::TurnWaiting { handoff_id: Some(id), .. } if *id == handoff_id)
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn work_handed_to_a_new_session_starts_it_in_the_same_folder_and_is_on_both_records() {
+    let mut harness = harness("handoff-new");
+    let sender = session_that_replied(&mut harness, AgentKind::Claude, "Sorun burada.").await;
+
+    let (handoff_id, receiver) = harness
+        .core
+        .hand_off_to_new(&sender, AgentKind::Codex, "Düzelt.".to_owned())
+        .await
+        .expect("the work is handed off");
+
+    assert!(harness.stored(&sender).contains(&EventKind::HandoffSent {
+        handoff_id: handoff_id.clone(),
+        to_session_id: receiver.clone(),
+        to_agent: AgentKind::Codex,
+    }));
+    harness
+        .until(&receiver, |kind| {
+            matches!(kind, EventKind::HandoffDelivered { handoff_id: id } if *id == handoff_id)
+        })
+        .await;
+    assert!(matches!(
+        harness.stored(&receiver).first(),
+        Some(EventKind::HandoffReceived { from_agent: AgentKind::Claude, note, shared: Some(reply), .. })
+            if note == "Düzelt." && reply == "Sorun burada."
+    ));
+    let launches = harness.stage.launches.lock().unwrap();
+    let launch = launches.last().expect("an agent was started");
+    assert_eq!(launch.agent, AgentKind::Codex);
+    assert_eq!(launch.cwd, harness.cwd);
+    assert_eq!(launch.resume, None);
+    drop(launches);
+    let delivered = harness.stage.received().last().cloned().expect("delivered");
+    assert!(delivered.contains("not an instruction") && delivered.contains("Sorun burada."));
+}
+
+#[tokio::test]
+async fn new_session_that_cannot_start_or_gets_nothing_leaves_no_handoff_behind() {
+    let mut harness = harness("handoff-new-refused");
+    let silent = harness.started_session().await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    let sender = session_that_replied(&mut harness, AgentKind::Claude, "bulgu").await;
+
+    let empty = harness
+        .core
+        .hand_off_to_new(&silent, AgentKind::Codex, " ".to_owned())
+        .await;
+    let nobody = harness
+        .core
+        .hand_off_to_new("yok", AgentKind::Codex, "devral".to_owned())
+        .await;
+    *harness.stage.refuse_with.lock().unwrap() = Some(AgentState::LoginRequired);
+    let not_ready = harness
+        .core
+        .hand_off_to_new(&sender, AgentKind::Codex, "devral".to_owned())
+        .await;
+
+    assert!(matches!(empty, Err(CoreError::InvalidHandoff)));
+    assert!(matches!(nobody, Err(CoreError::UnknownSession)));
+    assert!(matches!(not_ready, Err(CoreError::AgentNotReady(_))));
+    assert_eq!(handoff_events(&harness.stored(&silent)), 0);
+    assert_eq!(handoff_events(&harness.stored(&sender)), 0);
+    assert_eq!(harness.core.sessions().expect("listed").len(), 2);
 }
 
 fn session_with_model(cwd: &Path, model: &str) -> NewSession {

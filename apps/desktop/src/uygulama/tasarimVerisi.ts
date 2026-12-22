@@ -7,7 +7,17 @@
 
 import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import type { Kart } from "../baglanti/BaglantiKartlari";
-import type { AjanBlogu, Baglam, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
+import type { Alici } from "../devir/DevirPenceresi";
+import type { DevirSonucu } from "../durum/devir";
+import type {
+  AjanBlogu,
+  Arac,
+  Baglam,
+  DevredilenIs,
+  Oge,
+  Rol,
+  SiradakiMesaj,
+} from "../durum/sohbet";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
@@ -568,4 +578,186 @@ export const SORU_SIR_YAZILAN = "Ekran görüntüsündeki hatayı da incele";
 export const SORU_SIR_EKLERI: Ek[] = [
   { tur: "gorsel" },
   { tur: "dosya", ad: "hata-kaydi.txt", boyut: "4,8 KB" },
+];
+
+/*
+ * v6b.py `devir`. The design also hands work to a local model; the core
+ * runs none yet, so Codex stands in for it.
+ */
+export const DEVIR_SIMDI = new Date(2026, 11, 22, 15, 0);
+const devirAni = (saat: number, dakika: number) => new Date(2026, 11, 22, saat, dakika).getTime();
+export const DEVIR_NOTU =
+  "Geri tuşu düzeltmesini 2.1.1 sürüm notuna tek satır olarak ekle, sonra etiketi hazırla.";
+export const DEVIR_CEVABI =
+  "Düzeltme tamam. `DersOynatici.geri_yukle()` artık konumu adım, satır ve kaydırmayla birlikte saklıyor; `tests/test_geri_tusu.py` içindeki 12 test geçti.";
+export const DEVIR_ALICISI = "2.1.0 sürüm notu ve etiket";
+
+const ornekArac = (kimlik: string, ad: string, girdi: Arac["girdi"], ozet: string): Arac => ({
+  kimlik,
+  ad,
+  girdi,
+  bitti: true,
+  hatali: false,
+  ozet,
+});
+
+const BITEN_CEVAP: AjanBlogu = {
+  tur: "ajan",
+  kimlik: 2,
+  ajan: "claude",
+  alt: "Opus 5.5 · turu bitirdi",
+  parcalar: [{ tur: "metin", metin: DEVIR_CEVABI }],
+};
+
+export const DEVIR_SOHBETI: Oge[] = [
+  {
+    tur: "kullanici",
+    kimlik: 1,
+    metin:
+      "Menüden açılan ekranlardan derse dönünce oynatıcı başa sarıyor. Düzelt ve testleri çalıştır.",
+  },
+  {
+    ...BITEN_CEVAP,
+    parcalar: [
+      {
+        tur: "araclar",
+        araclar: [
+          ornekArac("d1", "Edit", { file_path: "app/ders/oynatici.py" }, "+9 −2"),
+          ornekArac("d2", "Bash", { command: "pytest -q" }, "12 / 12"),
+        ],
+        sureMs: 134_000,
+      },
+      ...BITEN_CEVAP.parcalar,
+    ],
+  },
+];
+
+export const DEVIR_ALICILARI: Alici[] = [
+  {
+    kimlik: "surum",
+    baslik: DEVIR_ALICISI,
+    ajan: "codex",
+    model: "gpt-5-codex",
+    hal: "durmus",
+  },
+  {
+    kimlik: "changelog",
+    baslik: "CHANGELOG 2.1.1 taslağı",
+    ajan: "claude",
+    model: "Sonnet 5.5",
+    hal: "calisiyor",
+  },
+  {
+    kimlik: "sql",
+    baslik: "Canlı şema: SQL dersleri",
+    ajan: "claude",
+    model: "Opus 5.5",
+    hal: "calisiyor",
+  },
+];
+
+const gidenDevir = (
+  kimlik: number,
+  devirKimligi: string,
+  kime: AjanTuru,
+  alici: string,
+  anMs: number,
+): Oge => ({ tur: "gidenDevir", kimlik, devirKimligi, kimden: "claude", kime, alici, anMs });
+
+export const DEVIR_GONDEREN_SOHBETI: Oge[] = [
+  BITEN_CEVAP,
+  gidenDevir(3, "teslim", "codex", "surum", devirAni(14, 52)),
+  gidenDevir(4, "hata", "codex", "soru", devirAni(14, 55)),
+  gidenDevir(5, "bekliyor", "claude", "changelog", devirAni(14, 57)),
+];
+
+export const DEVIR_SONUCLARI: Record<string, DevirSonucu> = {
+  teslim: {
+    durum: "teslim",
+    not: DEVIR_NOTU,
+    teslimMs: devirAni(14, 52),
+    surduruldu: true,
+  },
+  hata: {
+    durum: "hata",
+    not: "Geri tuşu testlerinin açıklamalarını sade Türkçeyle yeniden yaz.",
+    teslimMs: null,
+    surduruldu: true,
+  },
+  bekliyor: {
+    durum: "bekliyor",
+    not: "2.1.1 başlığının altına bu düzeltmenin tek cümlelik özetini ekle.",
+    teslimMs: null,
+    surduruldu: false,
+  },
+};
+
+export const DEVREDILEN: DevredilenIs = {
+  devirKimligi: "teslim",
+  kimden: "claude",
+  kime: "codex",
+  gonderen: SECILI,
+  not: DEVIR_NOTU,
+  cevap: DEVIR_CEVABI,
+};
+
+export const DEVIR_ALICI_SOHBETI: Oge[] = [
+  {
+    tur: "ajan",
+    kimlik: 1,
+    ajan: "codex",
+    alt: "gpt-5-codex · dün 17:42",
+    parcalar: [
+      {
+        tur: "metin",
+        metin: "2.1.0 sürüm notu `CHANGELOG.md` dosyasına eklendi, `v2.1.0` etiketi atıldı.",
+      },
+    ],
+  },
+  { tur: "gelenDevir", kimlik: 2, anMs: devirAni(14, 52), ...DEVREDILEN },
+  {
+    tur: "ajan",
+    kimlik: 3,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyguluyor",
+    parcalar: [
+      {
+        tur: "araclar",
+        araclar: [
+          ornekArac("a1", "Read", { file_path: "CHANGELOG.md" }, "64 satır okundu"),
+          ornekArac("a2", "Edit", { file_path: "CHANGELOG.md" }, "+1"),
+        ],
+        sureMs: 18_000,
+      },
+      {
+        tur: "metin",
+        metin:
+          "2.1.1 bölümüne düzeltmeyi tek satır olarak ekledim. Etiketten önce sürüm numarasını güncelliyorum.",
+      },
+    ],
+  },
+];
+
+export const DEVIR_SIRADA_SOHBETI: Oge[] = [
+  {
+    tur: "kullanici",
+    kimlik: 1,
+    metin: "2.1.1 için sürüm numarasını pyproject.toml ve __init__.py içinde güncelle.",
+  },
+  {
+    tur: "ajan",
+    kimlik: 2,
+    ajan: "codex",
+    alt: "gpt-5-codex · uyguluyor",
+    parcalar: [
+      {
+        tur: "araclar",
+        araclar: [
+          ornekArac("s1", "Edit", { file_path: "pyproject.toml" }, "+1 −1"),
+          ornekArac("s2", "Bash", { command: "pytest -q" }, "7 / 12"),
+        ],
+        sureMs: 41_000,
+      },
+    ],
+  },
 ];

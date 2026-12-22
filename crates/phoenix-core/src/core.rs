@@ -559,18 +559,21 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
         };
         let session_id = request.session_id.clone();
-        self.launch_session(request, new.definition_id, Message::from_user(new.prompt))
+        let first = Message::from_user(new.prompt);
+        self.launch_session(request, new.definition_id, first, || Ok(()))
             .await?;
         Ok(session_id)
     }
 
     /// Starts the agent `request` names, fresh or continuing its own
-    /// earlier session, and hands it `first`.
+    /// earlier session, and hands it `first`. `on_ready` runs once the agent
+    /// is up, before it hears anything.
     async fn launch_session(
         &self,
         mut request: LaunchRequest,
         definition_id: Option<String>,
         first: Message,
+        on_ready: impl FnOnce() -> Result<(), CoreError>,
     ) -> Result<(), CoreError> {
         let agent = request.agent;
         let permissions = self.shared.permissions_of(definition_id.as_deref());
@@ -590,6 +593,7 @@ impl<L: AgentLauncher> Core<L> {
         if request.resume.is_none() {
             self.record_choices(&request, definition_id.as_deref())?;
         }
+        on_ready()?;
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
         let context = SessionContext {
@@ -724,7 +728,8 @@ impl<L: AgentLauncher> Core<L> {
             model,
             instructions: None,
         };
-        self.launch_session(request, definition_id, message).await
+        self.launch_session(request, definition_id, message, || Ok(()))
+            .await
     }
 
     /// Hands the work of `from` to `to`, recorded in both before it goes.
@@ -738,48 +743,65 @@ impl<L: AgentLauncher> Core<L> {
             return Err(CoreError::InvalidHandoff);
         }
         let sender = self.recorder.events_after(from_session_id, 0)?;
-        let from_agent = handoff::started_agent(&sender).ok_or(CoreError::UnknownSession)?;
-        let shared = handoff::last_reply(&sender);
-        if note.trim().is_empty() && shared.is_none() {
-            return Err(CoreError::InvalidHandoff);
-        }
+        let work = handoff::Work::from_record(from_session_id, &sender, note)?;
         let receiver = self.recorder.events_after(to_session_id, 0)?;
         let to_agent = handoff::started_agent(&receiver).ok_or(CoreError::UnknownSession)?;
         if !self.running(to_session_id) && !handoff::resumable(&receiver) {
             return Err(CoreError::UnknownSession);
         }
-        let handoff_id = new_id();
-        self.recorder.record(
-            from_session_id,
-            &EventKind::HandoffSent {
-                handoff_id: handoff_id.clone(),
-                to_session_id: to_session_id.to_owned(),
-                to_agent,
-            },
-        )?;
-        self.recorder.record(
-            to_session_id,
-            &EventKind::HandoffReceived {
-                handoff_id: handoff_id.clone(),
-                from_session_id: from_session_id.to_owned(),
-                from_agent,
-                note: note.clone(),
-                shared: shared.clone(),
-            },
-        )?;
-        let message = Message {
-            text: handoff::framed(from_agent, from_session_id, &note, shared.as_deref()),
-            handoff_id: Some(handoff_id.clone()),
-        };
-        if let Err(error) = self.send(to_session_id, message, Delivery::Queue).await {
+        self.record_handoff(&work, to_session_id, to_agent)?;
+        if let Err(error) = self
+            .send(to_session_id, work.message(), Delivery::Queue)
+            .await
+        {
             let failed = EventKind::HandoffFailed {
-                handoff_id: handoff_id.clone(),
+                handoff_id: work.id,
             };
             // The caller learns of the failure either way.
             let _ = self.recorder.record(to_session_id, &failed);
             return Err(error);
         }
-        Ok(handoff_id)
+        Ok(work.id)
+    }
+
+    /// Hands the work of `from` to a session of `agent` that starts with it,
+    /// in the same folder, and gives the ids of the handoff and the session.
+    /// An agent that cannot start leaves no record.
+    pub async fn hand_off_to_new(
+        &self,
+        from_session_id: &str,
+        agent: AgentKind,
+        note: String,
+    ) -> Result<(String, String), CoreError> {
+        let sender = self.recorder.events_after(from_session_id, 0)?;
+        let work = handoff::Work::from_record(from_session_id, &sender, note)?;
+        let request = LaunchRequest {
+            agent,
+            session_id: new_id(),
+            cwd: handoff::folder(&sender).ok_or(CoreError::UnknownSession)?,
+            resume: None,
+            model: None,
+            instructions: None,
+        };
+        let to_session_id = request.session_id.clone();
+        self.launch_session(request, None, work.message(), || {
+            self.record_handoff(&work, &to_session_id, agent)
+        })
+        .await?;
+        Ok((work.id, to_session_id))
+    }
+
+    /// On both records before anything reaches the receiver.
+    fn record_handoff(
+        &self,
+        work: &handoff::Work,
+        to_session_id: &str,
+        to_agent: AgentKind,
+    ) -> Result<(), CoreError> {
+        self.recorder
+            .record(&work.from_session_id, &work.sent(to_session_id, to_agent))?;
+        self.recorder.record(to_session_id, &work.received())?;
+        Ok(())
     }
 
     fn running(&self, session_id: &str) -> bool {

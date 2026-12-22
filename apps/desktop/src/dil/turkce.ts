@@ -30,6 +30,15 @@ export function yonelmeEki(ad: string): string {
   return unluyleBiter(kelime) ? `'y${unlu}` : `'${unlu}`;
 }
 
+const SERT_UNSUZLER = "çfhkpsşt";
+
+/** Ablative ending of a name: Claude'dan, Codex'ten. */
+export function ayrilmaEki(ad: string): string {
+  const kelime = okunus(ad);
+  const unlu = KALIN.includes(sonUnlu(kelime)) ? "a" : "e";
+  return `'${SERT_UNSUZLER.includes(kelime.at(-1) ?? "") ? "t" : "d"}${unlu}n`;
+}
+
 /** Genitive ending of a name: Claude Code'un, Codex'in, Kimi'nin. */
 export function ilgiEki(ad: string): string {
   const kelime = okunus(ad);

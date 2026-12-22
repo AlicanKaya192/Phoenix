@@ -108,6 +108,13 @@ const SIMGELER = {
   saat: [daire("12", "12", "9"), yol("M12 7v5l3 2")],
   yenile: [yol("M20 12a8 8 0 1 1-2.6-5.9"), yol("M20 4v5h-5")],
   indir: [yol("M12 4v11M7 10l5 5 5-5M5 20h14")],
+  // Handing work over (v3.py, v6b.py).
+  copy: [
+    kutu("8", "8", "12", "12", "2"),
+    yol("M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"),
+  ],
+  devret: [yol("M4 19v-3a5 5 0 0 1 5-5h11"), yol("m15 6 5 5-5 5")],
+  dis: [yol("M14 5h5v5M19 5l-8 8M11 7H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5")],
   // The window's own buttons (v6a.py).
   kucult: [yol("M6 12h12")],
   kapla: [kutu("6.5", "6.5", "11", "11", "1")],

@@ -123,7 +123,8 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "turn_waiting":
         hal.sirada = true;
-        hal.is = ilkSatir(olay.text);
+        // The text of handed over work is framed for the agent; its note says what it is.
+        hal.is = olay.handoff_id ? (devirler.get(olay.handoff_id) ?? null) : ilkSatir(olay.text);
         break;
       case "user_message":
         hal.sirada = false;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belirtmeEki, bulunmaEki, ilgiEki, yonelmeEki } from "./turkce";
+import { ayrilmaEki, belirtmeEki, bulunmaEki, ilgiEki, yonelmeEki } from "./turkce";
 
 describe("Turkish suffixes", () => {
   it("follow how agent names are read, not how they are spelled", () => {
@@ -59,5 +59,13 @@ describe("Turkish suffixes", () => {
     for (const [sayi, ek] of Object.entries(beklenen)) {
       expect(bulunmaEki(Number(sayi)), sayi).toBe(ek);
     }
+  });
+
+  it("gives names the ablative ending, hard after a voiceless consonant", () => {
+    expect(["Claude", "Codex", "Gemini"].map((ad) => ad + ayrilmaEki(ad))).toEqual([
+      "Claude'dan",
+      "Codex'ten",
+      "Gemini'den",
+    ]);
   });
 });

@@ -153,6 +153,37 @@ export interface Devir {
   saat: string;
 }
 
+/** Work this session handed to another; how it went is in the receiver's record. */
+export interface GidenDevir {
+  tur: "gidenDevir";
+  kimlik: number;
+  devirKimligi: string;
+  kimden: AjanTuru;
+  kime: AjanTuru;
+  /** The receiving session. */
+  alici: string;
+  anMs: number;
+}
+
+/** Work another session handed to this one. */
+export interface DevredilenIs {
+  devirKimligi: string;
+  kimden: AjanTuru;
+  kime: AjanTuru;
+  /** The session it came from. */
+  gonderen: string;
+  /** What the user wrote with it; may be empty. */
+  not: string;
+  /** The sender's last reply, which came along as data. */
+  cevap: string | null;
+}
+
+export interface GelenDevir extends DevredilenIs {
+  tur: "gelenDevir";
+  kimlik: number;
+  anMs: number;
+}
+
 /** A question asked beside the main work; only the design's sample data has one. */
 export interface YanSoru {
   tur: "yanSoru";
@@ -162,7 +193,7 @@ export interface YanSoru {
   cevap: string;
 }
 
-export type Oge = KullaniciMesaji | AjanBlogu | Devir | YanSoru;
+export type Oge = KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru;
 
 /** A message written while a turn ran, waiting for the turn to finish. */
 export interface SiradakiMesaj {
@@ -187,6 +218,8 @@ export interface SohbetDurumu {
   /** The agent the session runs; its blocks carry its name. */
   ajan: AjanTuru;
   kuyruk: SiradakiMesaj[];
+  /** Work handed to this session that has not reached its agent yet. */
+  bekleyenDevirler: DevredilenIs[];
 }
 
 interface Bekleyen {
@@ -210,6 +243,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     model: null,
     ajan,
     kuyruk: [],
+    bekleyenDevirler: [],
   };
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
@@ -228,13 +262,45 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
         durum.turSuruyor = true;
         break;
-      case "handoff_delivered":
+      case "handoff_sent":
+        durum.ogeler.push({
+          tur: "gidenDevir",
+          kimlik: olay.seq,
+          devirKimligi: olay.handoff_id,
+          kimden: durum.ajan,
+          kime: olay.to_agent,
+          alici: olay.to_session_id,
+          anMs: olay.at_ms,
+        });
+        break;
+      case "handoff_received":
+        durum.bekleyenDevirler.push({
+          devirKimligi: olay.handoff_id,
+          kimden: olay.from_agent,
+          kime: durum.ajan,
+          gonderen: olay.from_session_id,
+          not: olay.note,
+          cevap: olay.shared,
+        });
+        break;
+      case "handoff_delivered": {
+        const is = devriAl(durum, olay.handoff_id);
+        if (is) {
+          durum.ogeler.push({ tur: "gelenDevir", kimlik: olay.seq, anMs: olay.at_ms, ...is });
+        }
         // A turn on handed over work starts without a user message.
         durum.turSuruyor = true;
         break;
+      }
+      case "handoff_failed":
+        devriAl(durum, olay.handoff_id);
+        break;
       case "turn_waiting":
-        // Shown with the queued messages until it reaches the agent.
-        durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
+        // Shown with the queued messages until it reaches the agent; the text
+        // of handed over work is framed for the agent, so its own row stands for it.
+        if (!olay.handoff_id) {
+          durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
+        }
         break;
       case "assistant_text":
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });
@@ -318,7 +384,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.bitti = true;
         break;
       case "message_queued":
-        durum.kuyruk.push({ kimlik: olay.message_id, metin: olay.text });
+        if (!olay.handoff_id) {
+          durum.kuyruk.push({ kimlik: olay.message_id, metin: olay.text });
+        }
         break;
       case "message_dequeued":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => mesaj.kimlik !== olay.message_id);
@@ -339,6 +407,13 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     }
   }
   return durum;
+}
+
+/** Takes waiting work out of the line; it arrived, or never will. */
+function devriAl(durum: SohbetDurumu, kimlik: string): DevredilenIs | undefined {
+  const is = durum.bekleyenDevirler.find((aday) => aday.devirKimligi === kimlik);
+  durum.bekleyenDevirler = durum.bekleyenDevirler.filter((aday) => aday !== is);
+  return is;
 }
 
 /** A repetition that goes on updates its warning instead of adding another. */

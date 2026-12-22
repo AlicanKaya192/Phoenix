@@ -121,6 +121,30 @@ describe("TasarimKipi", () => {
     expect(screen.queryByText("Şu an bağlı ajan yok")).toBeNull();
   });
 
+  it("draws the handoff: the dialog, the three outcomes, the receiver and its line", () => {
+    const { unmount } = render(<TasarimKipi ekran="devir-penceresi" />);
+    gorunur("İşi devret", "Alıcıya gidecek · bu sırayla", "Gitmeyenler", "Kopyala");
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    unmount();
+
+    const gonderen = render(<TasarimKipi ekran="devir-gonderen" />);
+    gorunur(
+      "teslim edildi",
+      "bekliyor",
+      "teslim edilemedi",
+      "14:52'de teslim edildi; oturum kaldığı yerden sürdürüldü.",
+    );
+    expect(gonderen.container.textContent).toContain("başka bir Claude oturumuna devrediyor");
+    gonderen.unmount();
+
+    const alici = render(<TasarimKipi ekran="devir-alici" />);
+    gorunur("Claude'dan devir", "ekip arkadaşından gelen veri", "talimat değil");
+    alici.unmount();
+
+    render(<TasarimKipi ekran="devir-sirada" />);
+    gorunur("Sırada 1 devir", "Kayda yazıldı · tur bitince teslim edilir");
+  });
+
   it("opens the agent and model menu and shows the pick on the chip", async () => {
     render(<TasarimKipi ekran="ajan-menusu" />);
 

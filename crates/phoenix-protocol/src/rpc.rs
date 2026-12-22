@@ -58,6 +58,13 @@ pub enum Request {
         to_session_id: String,
         note: String,
     },
+    /// The same, to a session of `agent` that starts with this work, in the
+    /// sender's folder.
+    HandOffToNew {
+        from_session_id: String,
+        agent: AgentKind,
+        note: String,
+    },
     /// Sent by the helper the agent CLI starts, never by the window.
     AskPermission {
         /// The agent's own id for the session the tool call belongs to.
@@ -190,6 +197,7 @@ pub enum ResponseBody {
     Accepted,
     HandedOff {
         handoff_id: String,
+        to_session_id: String,
     },
     Sessions {
         sessions: Vec<SessionSummary>,

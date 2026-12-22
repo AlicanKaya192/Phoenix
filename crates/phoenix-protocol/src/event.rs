@@ -48,12 +48,22 @@ pub enum EventKind {
     TurnWaiting {
         text: String,
         reason: WaitReason,
+        /// Set when the text is work another session handed over, framed for
+        /// the agent; its `HandoffReceived` holds what a person reads.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        handoff_id: Option<String>,
     },
     /// A message written while a turn was running; it waits for the turn
     /// to finish.
     MessageQueued {
         message_id: String,
         text: String,
+        /// Set when the text is work another session handed over, framed for
+        /// the agent; its `HandoffReceived` holds what a person reads.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        handoff_id: Option<String>,
     },
     /// A waiting message left the queue: it is being sent or was withdrawn.
     MessageDequeued {

@@ -25,7 +25,17 @@ at_ms: number, } & ({ "type": "session_started", agent: AgentKind,
 /**
  * The agent's own id for the session; needed to resume it later.
  */
-agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "model_chosen", model: string, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "turn_waiting", text: string, reason: WaitReason, } | { "type": "message_queued", message_id: string, text: string, } | { "type": "message_dequeued", message_id: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, 
+agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "model_chosen", model: string, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "turn_waiting", text: string, reason: WaitReason, 
+/**
+ * Set when the text is work another session handed over, framed for
+ * the agent; its `HandoffReceived` holds what a person reads.
+ */
+handoff_id?: string, } | { "type": "message_queued", message_id: string, text: string, 
+/**
+ * Set when the text is work another session handed over, framed for
+ * the agent; its `HandoffReceived` holds what a person reads.
+ */
+handoff_id?: string, } | { "type": "message_dequeued", message_id: string, } | { "type": "assistant_text", text: string, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, 
 /**
  * Echoed in the answer, so an answer can only settle the request
  * it was shown for.

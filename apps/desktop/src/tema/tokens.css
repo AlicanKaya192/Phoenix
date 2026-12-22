@@ -23,6 +23,7 @@
   --surface: #1b110d;
   --raised: #251610;
   --line: #34211a;
+  --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
   --fg: #f5e9de;
   --muted: #b89c8b;
   --faint: #997c6f;
@@ -58,6 +59,7 @@
   --surface: #1e2024;
   --raised: #272a2f;
   --line: #2f3238;
+  --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
   --fg: #eceae6;
   --muted: #a6a29c;
   --faint: #95918c;
@@ -84,6 +86,7 @@
   --surface: #ffffff;
   --raised: #f5f3ef;
   --line: #e3dfd7;
+  --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
   --fg: #1d1c1a;
   --muted: #615d56;
   --faint: #716d65;
