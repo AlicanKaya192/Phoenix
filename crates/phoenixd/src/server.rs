@@ -146,6 +146,7 @@ fn is_slow_look(request: &Request) -> bool {
             | Request::ListAgentHistory
             | Request::ReadAgentHistory { .. }
             | Request::SearchSessions { .. }
+            | Request::ListLibrary
     )
 }
 

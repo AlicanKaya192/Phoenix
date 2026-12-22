@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CanliVault, type VaultCikisi } from "./CanliVault";
+import type { Cikis } from "../ortak/cikis";
+import { CanliVault } from "./CanliVault";
 import { SahteVault } from "./sahteVault";
 
 const KARAR = "kararlar/ADR-001 Rust.md";
@@ -17,7 +18,7 @@ const doluVault = () =>
 function ac(vault: SahteVault) {
   const onSohbeteDon = vi.fn();
   const onAyarlar = vi.fn();
-  const cikis: { current: VaultCikisi | null } = { current: null };
+  const cikis: { current: Cikis | null } = { current: null };
   render(
     <CanliVault
       cekirdek={vault}

@@ -54,4 +54,12 @@ input: JsonValue, } } | { "method": "answer_secret", "params": { request_id: str
 /**
  * The version the text was made from; `None` for a new note.
  */
-based_on: string | null, } } | { "method": "remove_vault_note", "params": { path: string, version: string, } } | { "method": "list_vault_versions" } | { "method": "restore_vault_version", "params": { id: string, } });
+based_on: string | null, } } | { "method": "remove_vault_note", "params": { path: string, version: string, } } | { "method": "list_vault_versions" } | { "method": "restore_vault_version", "params": { id: string, } } | { "method": "list_library" } | { "method": "open_library_file", "params": { id: string, } } | { "method": "preview_library_file", "params": { id: string, text: string, 
+/**
+ * The version the text was made from.
+ */
+version: string, } } | { "method": "save_library_file", "params": { id: string, text: string, version: string, 
+/**
+ * The preview's.
+ */
+fingerprint: string, } });

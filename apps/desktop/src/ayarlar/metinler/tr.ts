@@ -26,6 +26,7 @@ export const tr = {
   aciklamalar: {
     ada: "Phoenix'in ekranın üstündeki küçük penceresi.",
     genel: "Uygulamanın temel davranışı.",
+    komutlar: "Bu bilgisayardaki komut ve beceri dosyaları.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
     gorunum: "Tema, yazı ve hareket.",

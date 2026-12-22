@@ -422,7 +422,7 @@ fn write(
 }
 
 /// `2026-12-22T14:05:09Z`
-fn utc(at_ms: u64) -> String {
+pub(crate) fn utc(at_ms: u64) -> String {
     let seconds = at_ms / 1000;
     let (year, month, day) = date_of(seconds / 86_400);
     format!(

@@ -17,6 +17,37 @@ const KEY_FOLDERS: &[&str] = &[".ssh", ".gnupg", ".aws", ".azure", ".kube", ".do
 /// Where the agent CLIs keep their sign-in, below the home folder.
 const SIGN_IN_FILES: &[&str] = &[".claude/.credentials.json", ".codex/auth.json"];
 
+/// Where the agent CLIs look for what the user taught their agents, in the
+/// home folder and in a project.
+const AGENT_FOLDERS: &[&str] = &[".claude", ".codex", ".agents"];
+/// The folders in them that hold commands, skills and agents.
+const DEFINITION_FOLDERS: &[&str] = &["commands", "skills", "agents", "prompts"];
+
+/// An agent CLI's folder in a command, and any of its definition folders.
+static NAMES_AGENT_FOLDER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\.(claude|codex|agents)([^\w-]|$)").expect("pattern compiles"));
+static NAMES_DEFINITION_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(commands|skills|agents|prompts)\b").expect("pattern compiles")
+});
+/// What an agent CLI or git runs by itself: the agents' settings with their
+/// hooks and servers, and the hooks of a commit. `hooks` and `plugins` count
+/// only right below the agent's folder, as projects have folders of that name.
+static NAMES_WHAT_STARTS_ITSELF: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"\.(claude|codex)[./]*/(hooks|plugins)\b|\.mcp\.json\b|\.git[./]*/(hooks|config)\b|\.husky\b",
+    )
+    .expect("pattern compiles")
+});
+static NAMES_AGENT_SETTINGS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(settings(\.local)?\.json|config\.toml)\b").expect("pattern compiles")
+});
+/// The whole folder, or a part of it the text does not spell out: files
+/// put there may land among the definitions.
+static NAMES_ALL_OF_AGENT_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\.(claude|codex|agents)([./]*([^\w./-]|$)|/+[\w.-]*[*?\[{$%])")
+        .expect("pattern compiles")
+});
+
 /// The short name Windows gives a long one, such as `GIT~1`.
 static SHORT_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"~\d").expect("short name pattern compiles"));
@@ -125,12 +156,7 @@ pub(crate) fn needs_a_look_every_time(path: &Path, project: &Path, access: Acces
     let (Some(path), Some(project)) = (normalised(path), normalised(project)) else {
         return true;
     };
-    let judged = path.strip_prefix(&project).unwrap_or(&path);
-    let names: Vec<String> = judged
-        .components()
-        .filter(|part| matches!(part, Component::Normal(_)))
-        .map(|part| part.as_os_str().to_string_lossy().to_lowercase())
-        .collect();
+    let names = names_in(path.strip_prefix(&project).unwrap_or(&path));
     let has_one_of = |list: &[&str]| names.iter().any(|name| list.contains(&name.as_str()));
     let runs_code = has_one_of(CODE_RUNNING_FOLDERS)
         || has_one_of(CODE_RUNNING_FILES)
@@ -138,7 +164,55 @@ pub(crate) fn needs_a_look_every_time(path: &Path, project: &Path, access: Acces
             .windows(2)
             .any(|pair| pair[0] == ".github" && pair[1] == "workflows");
     let is_shortened = cfg!(windows) && names.iter().any(|name| SHORT_NAME.is_match(name));
-    has_one_of(KEY_FOLDERS) || is_shortened || (access == Access::Write && runs_code)
+    // Also where the project itself is such a folder, as when the user works
+    // on a skill: whoever changes it changes what agents do elsewhere.
+    let changes_an_agent = is_agent_folder(&project) || lies_in_definitions(&names_in(&path));
+    has_one_of(KEY_FOLDERS)
+        || is_shortened
+        || (access == Access::Write && (runs_code || changes_an_agent))
+}
+
+fn names_in(path: &Path) -> Vec<String> {
+    path.components()
+        .filter(|part| matches!(part, Component::Normal(_)))
+        .map(|part| part.as_os_str().to_string_lossy().to_lowercase())
+        .collect()
+}
+
+fn lies_in_definitions(names: &[String]) -> bool {
+    names.windows(2).any(|pair| {
+        AGENT_FOLDERS.contains(&pair[0].as_str()) && DEFINITION_FOLDERS.contains(&pair[1].as_str())
+    })
+}
+
+/// Whether `text`, a command or a path, names a place where an agent CLI
+/// finds its commands, skills, agents or settings, a folder that holds them
+/// all, or something else that starts by itself.
+/// A backslash separates names in PowerShell and disappears in a POSIX
+/// shell, so either reading counts.
+pub(crate) fn names_agent_definitions(text: &str) -> bool {
+    let unquoted = text.replace(['"', '\''], "").to_lowercase();
+    [unquoted.replace('\\', "/"), unquoted.replace('\\', "")]
+        .iter()
+        .any(|text| {
+            NAMES_ALL_OF_AGENT_FOLDER.is_match(text)
+                || NAMES_WHAT_STARTS_ITSELF.is_match(text)
+                || (NAMES_AGENT_FOLDER.is_match(text)
+                    && (NAMES_DEFINITION_FOLDER.is_match(text)
+                        || NAMES_AGENT_SETTINGS.is_match(text)))
+        })
+}
+
+/// Whether what is done in `folder` lands among an agent CLI's definitions
+/// without naming them.
+pub(crate) fn is_agent_folder(folder: &Path) -> bool {
+    normalised(folder).is_none_or(|folder| {
+        let names = names_in(&folder);
+        lies_in_definitions(&names)
+            || names
+                .last()
+                .is_some_and(|name| AGENT_FOLDERS.contains(&name.as_str()))
+    })
 }
 
 /// The texts of `call`'s fields that name a file, folder or file pattern.

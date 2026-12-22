@@ -1,6 +1,9 @@
 import type { ComponentProps } from "react";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { BeceriDuzenleyici } from "../beceriler/BeceriDuzenleyici";
+import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
+import * as ornekBeceri from "../beceriler/ornekVeri";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
@@ -34,6 +37,8 @@ export type AyarEkrani =
   | "ada"
   | "hesaplar"
   | "hesaplar-uyari"
+  | "komutlar"
+  | "komutlar-duzenle"
   | "vault"
   | "vault-cop"
   | "guvenlik"
@@ -98,6 +103,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (camMi(ekran)) {
     return "gorunum";
+  }
+  if (ekran === "komutlar-duzenle") {
+    return "komutlar";
   }
   if (ekran === "vault-cop") {
     return "vault";
@@ -185,6 +193,25 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <OrnekHesaplar kotalar={ornek.KOTALAR} sinir={ornek.AYNI_ANDA} uyari={false} />;
     case "hesaplar-uyari":
       return <OrnekHesaplar kotalar={ornek.DOLAN_KOTALAR} sinir={ornek.COK_AJAN} uyari />;
+    case "komutlar":
+      return (
+        <BecerilerSayfasi
+          liste={ornekBeceri.LISTE}
+          tur="skill"
+          secili={ornekBeceri.SECILI}
+          simdi={ornekBeceri.SIMDI}
+        />
+      );
+    case "komutlar-duzenle":
+      return (
+        <BeceriDuzenleyici
+          ad={ornekBeceri.SECILI}
+          yol={ornekBeceri.YOL}
+          metin={ornekBeceri.METIN}
+          fark={ornekBeceri.FARK}
+          degisti
+        />
+      );
     case "vault":
       return <VaultSayfasi ayar={ornekVault.AYAR} klasor={ornekVault.KLASOR} tumu />;
     case "vault-cop":

@@ -105,13 +105,13 @@ fn list_item(line: &str) -> Option<&str> {
     (rest.is_empty() || rest.starts_with([' ', '\t'])).then_some(rest)
 }
 
-fn single_spaced(text: &str) -> String {
+pub(crate) fn single_spaced(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// `text` with every invisible character written out as its code; `None`
 /// when all of it can be seen.
-fn revealed(text: &str) -> Option<String> {
+pub(crate) fn revealed(text: &str) -> Option<String> {
     let mut shown = String::new();
     let mut previous = None;
     let mut found = false;

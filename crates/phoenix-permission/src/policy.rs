@@ -3,11 +3,11 @@
 //! Order: floor rules, then the user's restricting rules, then what the
 //! user has allowed, then the mode. Anything not understood is asked.
 
-use crate::command::{arguments, is_destructive, is_on_safe_list};
+use crate::command::{arguments, is_destructive, is_on_safe_list, only_reads};
 use crate::grants::{Access, SessionGrant};
 use crate::paths::{
-    is_inside, needs_a_look_every_time, normalised, resolved, searched_folder, sign_in_files,
-    text_fields, unified,
+    is_agent_folder, is_inside, names_agent_definitions, needs_a_look_every_time, normalised,
+    resolved, searched_folder, sign_in_files, text_fields, unified,
 };
 use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
@@ -136,7 +136,10 @@ impl Policy {
                 return None;
             }
             let command = call.input["command"].as_str()?;
-            if is_destructive(command) || self.has_rule_against(command) {
+            if is_destructive(command)
+                || self.has_rule_against(command)
+                || self.may_change_an_agent(command)
+            {
                 return None;
             }
             return SessionGrant::for_command(command);
@@ -205,11 +208,12 @@ impl Policy {
 
     /// Whether one answer may stand for every use of the tool. Not when it
     /// is handed a command, nor when Phoenix does not know it and the agent
-    /// is denied something the tool may need.
+    /// is denied something the tool may need, or the call names an agent's
+    /// commands or skills: it may write there.
     fn may_open_tool(&self, call: ToolCall<'_>) -> bool {
         match need_of(call) {
             Need::RunCommands => false,
-            Need::Unknown => !self.restricted(),
+            Need::Unknown => !self.restricted() && !any_text(call.input, names_agent_definitions),
             _ => true,
         }
     }
@@ -433,12 +437,16 @@ impl Policy {
         if rules_with(RuleDecision::Ask).any(|rule| rule.appears_in(command)) {
             return Verdict::Ask(risk);
         }
-        if rules_with(RuleDecision::Allow).any(|rule| rule.covers(command)) {
+        let changes_an_agent = self.may_change_an_agent(command);
+        if rules_with(RuleDecision::Allow).any(|rule| {
+            rule.covers(command) && (!changes_an_agent || names_agent_definitions(rule.pattern()))
+        }) {
             return Verdict::Allow;
         }
-        // Without a rule written for it, a destructive command is asked in
-        // every mode, whatever was allowed for the session.
-        if risk == Risk::Destructive {
+        // Without a rule written for it, a destructive command and one that
+        // may change what agents are told are asked in every mode, whatever
+        // was allowed for the session.
+        if risk == Risk::Destructive || changes_an_agent {
             return Verdict::Ask(risk);
         }
         let is_granted = self
@@ -457,6 +465,14 @@ impl Policy {
             }
             ShellMode::SkipSafeList | ShellMode::AskAlways => Verdict::Ask(risk),
         }
+    }
+
+    /// Whether the command may write where an agent CLI finds its commands,
+    /// skills and agents. Like everything read off a command's text, this
+    /// does not see through a script or a name that is put together.
+    fn may_change_an_agent(&self, command: &str) -> bool {
+        (names_agent_definitions(command) || is_agent_folder(&self.project_root))
+            && !only_reads(command)
     }
 
     /// Whether every file a safe-listed command may name lies in the
@@ -650,15 +666,20 @@ fn changed_paths(input: &Value) -> impl Iterator<Item = &str> {
 }
 
 fn mentions_credentials(input: &Value) -> bool {
+    any_text(input, |text| {
+        let unified = unified(text);
+        CREDENTIAL_PATH_MARKERS
+            .iter()
+            .any(|marker| unified.contains(marker))
+    })
+}
+
+/// Whether `is_meant` holds for a text anywhere in `input`.
+fn any_text(input: &Value, is_meant: impl Fn(&str) -> bool + Copy) -> bool {
     match input {
-        Value::String(text) => {
-            let unified = unified(text);
-            CREDENTIAL_PATH_MARKERS
-                .iter()
-                .any(|marker| unified.contains(marker))
-        }
-        Value::Array(items) => items.iter().any(mentions_credentials),
-        Value::Object(fields) => fields.values().any(mentions_credentials),
+        Value::String(text) => is_meant(text),
+        Value::Array(items) => items.iter().any(|item| any_text(item, is_meant)),
+        Value::Object(fields) => fields.values().any(|field| any_text(field, is_meant)),
         Value::Null | Value::Bool(_) | Value::Number(_) => false,
     }
 }

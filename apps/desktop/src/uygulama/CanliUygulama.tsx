@@ -25,6 +25,7 @@ import { CanliNoktalar } from "../noktalar/CanliNoktalar";
 import { CanliOda } from "../oda/CanliOda";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { type Cikis, cikarken } from "../ortak/cikis";
 import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
@@ -56,7 +57,7 @@ import {
   saveThemeChoice,
   type ThemeChoice,
 } from "../tema/tema";
-import { CanliVault, type VaultCikisi } from "../vault/CanliVault";
+import { CanliVault } from "../vault/CanliVault";
 import { type BolmeYeri, BosBolmeCercevesi, OturumBolmesi } from "../yanYana/Bolme";
 import { BolmeIzgarasi } from "../yanYana/BolmeIzgarasi";
 import { BolmeSekmeleri } from "../yanYana/BolmeSekmeleri";
@@ -269,7 +270,7 @@ function CanliEkranlar({
   const [odaAcik, setOdaAcik] = useState(false);
   const [vaultVar, setVaultVar] = useState(false);
   const [vaultAcik, setVaultAcik] = useState(false);
-  const vaultCikisi = useRef<VaultCikisi | null>(null);
+  const ekranCikisi = useRef<Cikis | null>(null);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
   // Whether the user lets chats move between providers, and the one about to.
@@ -905,8 +906,8 @@ function CanliEkranlar({
   // The same work as the buttons and menu entries, for the palette and the shortcuts. What
   // answers a card is not here and cannot be: `komutlar.ts` has no place for it.
   const ekranEngeli = acikAyar !== null || odaAcik || vaultAcik ? "sohbeteDon" : undefined;
-  // The vault may hold a text that is not saved; it asks about it before anything takes its place.
-  const ekranDegistir = (is: () => void) => (vaultCikisi.current ?? ((hemen) => hemen()))(is);
+  // A screen may hold a text that is not saved; it asks about it before anything takes its place.
+  const ekranDegistir = (is: () => void) => cikarken(ekranCikisi, is);
   const oturumEngeli =
     ekranEngeli ?? (acik === null ? "oturumYok" : klasor === null ? "klasorYok" : undefined);
   const bolmeEngeli = ekranEngeli ?? (bolmeli ? undefined : "tekBolme");
@@ -1011,6 +1012,7 @@ function CanliEkranlar({
       engel: oturumEngeli ?? (turSuruyor ? "turSuruyor" : undefined),
     },
     "ayar-hesaplar": ayarSayfasi("hesaplar"),
+    "ayar-komutlar": ayarSayfasi("komutlar"),
     "ayar-ada": { ...ayarSayfasi("ada"), engel: adaVar ? undefined : "gizli" },
     "ayar-vault": ayarSayfasi("vault"),
     "ayar-gorunum": ayarSayfasi("gorunum"),
@@ -1035,6 +1037,7 @@ function CanliEkranlar({
         tema={tema}
         onTema={temaSec}
         ilkSayfa={acikAyar}
+        cikis={ekranCikisi}
         onKapat={() => setAcikAyar(null)}
         onVaultAc={() => {
           setAcikAyar(null);
@@ -1052,7 +1055,7 @@ function CanliEkranlar({
           cekirdek={cekirdek}
           onSohbeteDon={() => setVaultAcik(false)}
           onAyarlar={() => setAcikAyar("vault")}
-          cikis={vaultCikisi}
+          cikis={ekranCikisi}
           simdi={simdi}
         />
       </BaglantiAcBaglami>

@@ -1,11 +1,13 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
+import { type Cikis, type CikisYeri, cikarken } from "../ortak/cikis";
 import type { Istemci } from "../protokol/istemci";
 import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -43,6 +45,7 @@ export type AyarlarKabuk = Pick<
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = [
   "genel",
+  "komutlar",
   "hesaplar",
   "ada",
   "vault",
@@ -82,6 +85,8 @@ interface AyarlarProps {
   onKapat: () => void;
   /** Leaves the settings for the vault's screen. */
   onVaultAc?: () => void;
+  /** Where a page with text that is not saved leaves its way out, for the window's commands. */
+  cikis?: CikisYeri;
   simdi?: () => Date;
 }
 
@@ -108,10 +113,13 @@ export function Ayarlar({
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
   onVaultAc,
+  cikis,
   simdi,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
+  const kendiCikisi = useRef<Cikis | null>(null);
+  const cikisYeri = cikis ?? kendiCikisi;
   const adaVar = useContext(AdaBaglami) !== null;
   const sayfalar = CANLI_SAYFALAR.filter((aday) => aday !== "ada" || adaVar);
   const [kurallarAcik, setKurallarAcik] = useState(false);
@@ -217,9 +225,13 @@ export function Ayarlar({
     }, sinirlariOku);
 
   const sec = (yeni: AyarSayfasi) => {
-    if (!canliMi(yeni)) {
-      return;
+    if (yeni === sayfa) {
+      sayfayaGec(yeni);
+    } else if (canliMi(yeni)) {
+      cikarken(cikisYeri, () => sayfayaGec(yeni));
     }
+  };
+  const sayfayaGec = (yeni: CanliSayfa) => {
     setSayfa(yeni);
     setKurallarAcik(false);
     setHata(null);
@@ -302,6 +314,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "komutlar":
+        return <CanliBeceriler cekirdek={cekirdek} cikis={cikisYeri} simdi={simdi} />;
       case "ada":
         return (
           <>
@@ -379,7 +393,13 @@ export function Ayarlar({
   };
 
   return (
-    <AyarlarKabugu sayfalar={sayfalar} aktif={sayfa} tasarim={false} onSec={sec} onKapat={onKapat}>
+    <AyarlarKabugu
+      sayfalar={sayfalar}
+      aktif={sayfa}
+      tasarim={false}
+      onSec={sec}
+      onKapat={() => cikarken(cikisYeri, onKapat)}
+    >
       {govde()}
     </AyarlarKabugu>
   );

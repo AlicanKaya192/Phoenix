@@ -6,6 +6,7 @@
 
 mod audit;
 mod event;
+mod library;
 mod local;
 mod rpc;
 mod settings;
@@ -17,6 +18,10 @@ pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
     EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, TurnTiming,
     WaitReason, read_event_line,
+};
+pub use library::{
+    LibraryEntry, LibraryFolder, LibraryKind, LibraryListing, LibraryOpening, LibraryPreview,
+    LibraryProblem, LibrarySave,
 };
 pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
 pub use rpc::{

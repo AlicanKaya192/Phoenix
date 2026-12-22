@@ -28,6 +28,7 @@ export const de: AyarMetinleri = {
   aciklamalar: {
     ada: "Das kleine Fenster von Phoenix am oberen Bildschirmrand.",
     genel: "Das grundlegende Verhalten der App.",
+    komutlar: "Die Befehls- und Skill-Dateien auf diesem Computer.",
     hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     vault: "Ein Gedächtnis für deine Notizen, Entscheidungen und Agenten, wenn du es möchtest.",
     gorunum: "Design, Schrift und Bewegung.",

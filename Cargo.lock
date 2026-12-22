@@ -883,6 +883,7 @@ dependencies = [
  "getrandom",
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
+ "phoenix-git",
  "phoenix-local",
  "phoenix-permission",
  "phoenix-platform",

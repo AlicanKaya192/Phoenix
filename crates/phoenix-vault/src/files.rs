@@ -4,7 +4,7 @@
 use crate::name::{NotePath, file_key};
 use crate::vault::VaultError;
 use phoenix_git::{look, true_path};
-use std::fs::{self, File, Metadata, OpenOptions};
+use std::fs::{self, File, Metadata, OpenOptions, Permissions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -122,16 +122,19 @@ fn entry(folder: &Path, name: &str) -> io::Result<Option<(String, Metadata)>> {
 }
 
 /// The file's bytes; `None` when it is longer than `limit`.
-pub(crate) fn read_within(file: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
+pub fn read_within(file: &Path, limit: u64) -> io::Result<Option<Vec<u8>>> {
     let mut bytes = Vec::new();
     File::open(file)?.take(limit + 1).read_to_end(&mut bytes)?;
     let fits = u64::try_from(bytes.len()).is_ok_and(|length| length <= limit);
     Ok(fits.then_some(bytes))
 }
 
+/// Not the vault's alone: whatever Phoenix writes for the user goes in place
+/// this way.
+///
 /// A whole file beside the place it is meant for. Gone when dropped before
 /// it was put there.
-pub(crate) struct Draft(PathBuf);
+pub struct Draft(PathBuf);
 
 impl Draft {
     pub fn write(target: &Path, bytes: &[u8]) -> io::Result<Self> {
@@ -151,6 +154,11 @@ impl Draft {
             }
         }
         Err(io::ErrorKind::AlreadyExists.into())
+    }
+
+    /// Lets the same people read and write it as the file it is to replace.
+    pub fn open_to_the_same(&self, permissions: Permissions) -> io::Result<()> {
+        fs::set_permissions(&self.0, permissions)
     }
 
     /// Takes the place of what is at `target`.

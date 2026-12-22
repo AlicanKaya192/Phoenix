@@ -4,10 +4,10 @@ use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
-use crate::workspace::{Workspace, WorkspaceError, worktree_info};
+use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, Core, CoreError, DoorError, NewSession, VaultDoor, guideline_candidates,
+    AgentLauncher, Core, CoreError, DoorError, Library, NewSession, VaultDoor, guideline_candidates,
 };
 use phoenix_git::Worktree;
 use phoenix_protocol::{
@@ -30,6 +30,7 @@ pub struct CoreService<L: AgentLauncher> {
     computer: Arc<Computer>,
     workspace: Arc<Workspace>,
     audit_sources: Option<AuditSources>,
+    library: Option<Arc<Library>>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -44,6 +45,15 @@ impl<L: AgentLauncher> CoreService<L> {
             computer: Arc::default(),
             workspace,
             audit_sources: None,
+            library: None,
+        }
+    }
+
+    /// Lets the window look through the user's commands and skills.
+    pub fn with_library(self, library: Library) -> Self {
+        Self {
+            library: Some(Arc::new(library)),
+            ..self
         }
     }
 
@@ -473,6 +483,29 @@ impl<L: AgentLauncher> CoreService<L> {
                 .at_vault(move |door| Ok(door.open()?.restore(&id)?))
                 .await
                 .map(|path| ResponseBody::VaultRestore { path }),
+            Request::ListLibrary => {
+                let projects = self.projects()?;
+                self.in_library(move |library| library.look(&projects))
+                    .await
+                    .map(|listing| ResponseBody::Library { listing })
+            }
+            Request::OpenLibraryFile { id } => self
+                .in_library(move |library| library.open(&id))
+                .await
+                .map(|opening| ResponseBody::LibraryFile { opening }),
+            Request::PreviewLibraryFile { id, text, version } => self
+                .in_library(move |library| library.preview(&id, &text, &version))
+                .await
+                .map(|preview| ResponseBody::LibraryPreview { preview }),
+            Request::SaveLibraryFile {
+                id,
+                text,
+                version,
+                fingerprint,
+            } => self
+                .in_library(move |library| library.save(&id, &text, &version, &fingerprint))
+                .await
+                .map(|save| ResponseBody::LibrarySave { save }),
             Request::AskPermission { .. }
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. } => Err(forbidden()),
@@ -491,6 +524,32 @@ impl<L: AgentLauncher> CoreService<L> {
             .await
             .map_err(|_| error(ErrorCode::Internal, "the work on the notes was interrupted"))?
             .map_err(vault_error)
+    }
+
+    /// Commands and skills are files too.
+    async fn in_library<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Library) -> T + Send + 'static,
+    ) -> Result<T, RpcError> {
+        let unavailable = |what| error(ErrorCode::Internal, what);
+        let library = self.library.clone();
+        let library = library.ok_or_else(|| unavailable("this core has no library"))?;
+        tokio::task::spawn_blocking(move || work(&library))
+            .await
+            .map_err(|_| unavailable("the work on the files was interrupted"))
+    }
+
+    /// The folders of the listed sessions, the last used first. A worktree
+    /// of Phoenix's stands for its repository.
+    fn projects(&self) -> Result<Vec<PathBuf>, RpcError> {
+        let mut projects = Vec::new();
+        for session in self.core.sessions().map_err(core_error)? {
+            let project = repository_of(Path::new(&session.cwd)).to_path_buf();
+            if !session.removed && project.is_absolute() && !projects.contains(&project) {
+                projects.push(project);
+            }
+        }
+        Ok(projects)
     }
 
     /// Git work waits on other programs, so it runs beside the server.

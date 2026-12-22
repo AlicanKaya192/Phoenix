@@ -28,6 +28,7 @@ export const ja: AyarMetinleri = {
   aciklamalar: {
     ada: "画面の上端に出る Phoenix の小さなウィンドウ。",
     genel: "アプリの基本的な動作。",
+    komutlar: "このコンピューターにあるコマンドとスキルのファイル。",
     hesaplar: "接続中のエージェント CLI、使用量、このコンピューターで見つかったローカルモデル。",
     vault: "ノート、決定、エージェントのための記憶。必要なときだけ使えます。",
     gorunum: "テーマ、文字、動き。",

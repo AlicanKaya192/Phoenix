@@ -48,6 +48,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "tasi-codex": tasima.baslik(AJAN_ADLARI.codex.ad),
     "listeden-kaldir": sohbet.listedenKaldir,
     "ayar-hesaplar": ayar.sayfalar.hesaplar,
+    "ayar-komutlar": ayar.sayfalar.komutlar,
     "ayar-ada": ayar.sayfalar.ada,
     // The vault itself is a command too, and its page has the same name.
     "ayar-vault": vaultAyarlari,

@@ -1,7 +1,8 @@
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { neden } from "../ayarlar/neden";
 import { ondePencereVarMi } from "../komutlar/onde";
+import { type CikisYeri, useCikis } from "../ortak/cikis";
 import { IkincilDugme } from "../ortak/Dugme";
 import type { VaultHit } from "../protokol/uretilen/VaultHit";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
@@ -22,16 +23,13 @@ import {
 /** A pause this long in the typing starts a search. */
 const ARAMA_BEKLEME_MS = 150;
 
-/** Does what leaves the vault: at once, or after the user said what becomes of the changes. */
-export type VaultCikisi = (is: () => void) => void;
-
 interface CanliVaultProps {
   cekirdek: VaultCekirdegi;
   onSohbeteDon: () => void;
   /** Opens the settings on the vault's page. */
   onAyarlar: () => void;
   /** Where the window finds the way out, for its shortcuts and its palette. */
-  cikis?: RefObject<VaultCikisi | null>;
+  cikis?: CikisYeri;
   simdi: () => Date;
 }
 
@@ -125,14 +123,7 @@ export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, cikis, simdi }: 
       is();
     }
   };
-  useLayoutEffect(() => {
-    if (cikis) {
-      cikis.current = koru;
-      return () => {
-        cikis.current = null;
-      };
-    }
-  });
+  useCikis(cikis, koru);
   const ac = (yol: string) => {
     setBildiri(null);
     setSekme("notlar");

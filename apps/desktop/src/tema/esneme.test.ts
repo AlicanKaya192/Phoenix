@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import css from "./temel.css?raw";
+import ham from "./temel.css?raw";
+
+// Git may write the lines of a working copy with either ending.
+const css = ham.replaceAll("\r\n", "\n");
 
 // A touchpad pulled the whole page down inside the window, as a browser lets it.
 it("the page stands still in its window, however it is scrolled", () => {

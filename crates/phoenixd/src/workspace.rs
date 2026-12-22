@@ -216,7 +216,7 @@ impl Place {
 
 /// The repository a worktree of Phoenix's belongs to; any other root is its
 /// own.
-fn repository_of(root: &Path) -> &Path {
+pub(crate) fn repository_of(root: &Path) -> &Path {
     root.parent()
         .filter(|pool| pool.ends_with(POOL))
         .and_then(Path::parent)

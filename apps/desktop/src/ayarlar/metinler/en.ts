@@ -28,6 +28,7 @@ export const en: AyarMetinleri = {
   aciklamalar: {
     ada: "Phoenix's small window at the top of the screen.",
     genel: "How the app behaves.",
+    komutlar: "The command and skill files on this computer.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
     gorunum: "Theme, text and motion.",

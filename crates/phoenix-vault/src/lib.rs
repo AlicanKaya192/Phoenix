@@ -12,6 +12,7 @@ mod name;
 mod trash;
 mod vault;
 
+pub use files::{Draft, read_within};
 pub use markdown::{ForgedAuthor, stamped};
 pub use name::NotePath;
 pub use vault::{NOTE_LIMIT, Vault, VaultError};
