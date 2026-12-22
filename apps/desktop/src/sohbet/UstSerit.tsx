@@ -27,7 +27,8 @@ export function UstSerit({ baslik, dal, ajanlar, ek, onKontrolOdasi }: UstSeritP
       </button>
       {dal && (
         <span className="meta mono">
-          <Simge ad="branch" boyut={14} /> {dal}
+          <Simge ad="branch" boyut={14} />
+          <span>{dal}</span>
         </span>
       )}
       <span className="sp" />
