@@ -30,6 +30,7 @@ export const en: AyarMetinleri = {
     genel: "How the app behaves.",
     komutlar: "The command and skill files on this computer.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
+    mcp: "Tool servers the agents use: add, import, try.",
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents have to ask permission for.",

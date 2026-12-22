@@ -139,7 +139,7 @@ static INVISIBLE: LazyLock<Regex> = LazyLock::new(|| {
         .expect("the pattern of invisible characters compiles")
 });
 
-fn is_invisible(char: char) -> bool {
+pub(crate) fn is_invisible(char: char) -> bool {
     INVISIBLE.is_match(char.encode_utf8(&mut [0; 4]))
 }
 

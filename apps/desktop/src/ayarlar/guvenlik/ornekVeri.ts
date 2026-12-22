@@ -42,6 +42,8 @@ const VAULT: AuditFinding = {
   state: "passed",
 };
 
+const MCP: AuditFinding = { check: "mcp_servers", count: 0, state: "passed" };
+
 export const YENI_KURULUM_DENETIMI: SecurityAudit = {
   at_ms: DENETIM_ANI,
   findings: [
@@ -56,6 +58,7 @@ export const YENI_KURULUM_DENETIMI: SecurityAudit = {
     KAYIT,
     TASIMA,
     VAULT,
+    MCP,
   ],
 };
 
@@ -73,5 +76,6 @@ export const GEVSEK_DENETIM: SecurityAudit = {
     KAYIT,
     TASIMA,
     VAULT,
+    MCP,
   ],
 };

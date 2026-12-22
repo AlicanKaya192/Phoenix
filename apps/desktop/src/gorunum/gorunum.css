@@ -31,6 +31,7 @@
   :is(
     .sec-menu,
     .acilir-kutu,
+    .mcp-pencere,
     .ay-menu,
     .ara-pencere,
     .pal-pencere,
@@ -67,7 +68,8 @@
     .x4a-modal,
     .dos-pencere,
     .tas-pencere,
-    .tas-acma
+    .tas-acma,
+    .mcp-pencere
   ) {
   animation-name: yay-pencere;
 }

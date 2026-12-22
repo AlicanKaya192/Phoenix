@@ -134,6 +134,12 @@ export interface YerelBildirimi {
   bildirim: LocalNotice;
 }
 
+/** MCP servers the agent has to do without, as its CLI reported. */
+export interface AcilmayanSunucular {
+  tur: "acilmayanSunucular";
+  adlar: string[];
+}
+
 export type Parca =
   | AjanMetni
   | AracGrubu
@@ -144,7 +150,8 @@ export type Parca =
   | AjanDurumuParcasi
   | Fark
   | Tekrar
-  | YerelBildirimi;
+  | YerelBildirimi
+  | AcilmayanSunucular;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -361,6 +368,12 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "local_reply_notice":
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "yerelBildirim", bildirim: olay.notice });
+        break;
+      case "mcp_servers_failed":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "acilmayanSunucular",
+          adlar: olay.names,
+        });
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);

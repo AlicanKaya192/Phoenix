@@ -5,6 +5,7 @@ use crate::event::{
 };
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
+use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
@@ -117,6 +118,17 @@ pub enum Request {
         command: String,
         names: Vec<String>,
     },
+    /// Sent by the helper the CLI started for one of the MCP servers this
+    /// session was given: what it is to run. Never sent by the window.
+    StartMcpServer {
+        session_id: String,
+        name: String,
+    },
+    /// Sent by the helper: the headers of such a server at an address.
+    McpHeaders {
+        session_id: String,
+        name: String,
+    },
     /// Sent by the helper: one call of a tool for the user's vault. Never
     /// sent by the window.
     UseVault {
@@ -180,6 +192,10 @@ pub enum Request {
     SetLocalModelEnabled {
         id: String,
         enabled: bool,
+    },
+    /// The MCP servers the agents may use.
+    Mcp {
+        request: McpRequest,
     },
     GetAgentDefinitions,
     /// Replaces the user's agents; refused whole if one is not valid.
@@ -436,6 +452,18 @@ pub enum ResponseBody {
     },
     LocalModels {
         local: LocalModels,
+    },
+    Mcp {
+        reply: McpReply,
+    },
+    /// For the helper only.
+    McpLaunch {
+        launch: McpLaunch,
+    },
+    /// For the helper only.
+    McpHeaders {
+        #[ts(type = "Record<string, string>")]
+        headers: BTreeMap<String, SecretText>,
     },
     AgentDefinitions {
         definitions: Vec<AgentDefinition>,

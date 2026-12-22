@@ -111,6 +111,8 @@ export class SahteCekirdek implements Cekirdek {
         };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
+      case "mcp":
+        return { type: "mcp", reply: { kind: "servers", servers: [] } };
       case "list_checkpoints":
         return { type: "checkpoints", checkpoints: [] };
       case "project_changes":

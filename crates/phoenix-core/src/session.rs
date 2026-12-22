@@ -168,6 +168,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     }
     forget_agent_ids(&context);
     context.shared.forget_cards(&context.session_id);
+    context.shared.mcp.forget_session(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -463,6 +464,10 @@ async fn restart<L: AgentLauncher>(
             &context.session_id,
             context.definition_id.as_deref(),
         ),
+        tool_servers: context
+            .shared
+            .mcp
+            .give_to(&context.session_id, context.agent),
     };
     *agent = context
         .launcher

@@ -4,6 +4,7 @@
 use crate::cli::ClaudeCli;
 use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
+use crate::servers::{ToolServer, mcp_config, shell_command};
 use crate::translate::{StreamError, StreamTranslator};
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentState, EventKind};
@@ -84,6 +85,8 @@ pub struct SessionConfig {
     /// Added to the CLI's own system prompt.
     pub instructions: Option<Instructions>,
     pub broker: BrokerLink,
+    /// Given to the session beside `broker`.
+    pub tool_servers: Vec<ToolServer>,
 }
 
 #[derive(Debug, Clone)]
@@ -217,16 +220,10 @@ impl ClaudeSession {
 
 fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     let broker = &config.broker;
-    let mcp_config = json!({ "mcpServers": { BROKER_SERVER: {
-        "command": broker.program,
-        "args": ["mcp"],
-    }}});
+    let mcp_config = mcp_config(broker, &config.tool_servers);
     // The CLI blocks a call only on exit code 2. After any other failure, a
     // missing helper included, its own rules would decide.
-    let hook_command = format!(
-        "\"{}\" hook || exit 2",
-        broker.program.display().to_string().replace('\\', "/")
-    );
+    let hook_command = format!("{} || exit 2", shell_command(broker, &["hook".to_owned()]));
     // Passed inline so that nothing is written to the user's settings file.
     // Inline settings win over the files the CLI loads, so a settings file in
     // the project, which an agent may write, cannot switch the hook off.

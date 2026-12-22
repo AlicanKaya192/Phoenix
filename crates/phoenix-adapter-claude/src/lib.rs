@@ -5,12 +5,14 @@ mod cli;
 mod history;
 mod instructions;
 mod models;
+mod servers;
 mod session;
 mod translate;
 mod version;
 
 pub use cli::ClaudeCli;
 pub use history::{ClaudeHistory, HistoryError, is_session_id};
+pub use servers::{ServerReach, ToolServer};
 pub use session::{
     APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, HOOK_TIMEOUT,
     Instructions, PermissionMode, SessionConfig, SessionOutput,

@@ -36,6 +36,7 @@ export type CizilenSayfa =
   | "genel"
   | "komutlar"
   | "hesaplar"
+  | "mcp"
   | "ada"
   | "vault"
   | "gorunum"

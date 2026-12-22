@@ -30,6 +30,7 @@ export const zh: AyarMetinleri = {
     genel: "应用的基本行为。",
     komutlar: "这台电脑上的命令与技能文件。",
     hesaplar: "已连接的智能体 CLI、用量以及在这台电脑上找到的本地模型。",
+    mcp: "智能体使用的工具服务器：添加、导入、试用。",
     vault: "保存笔记、决定和智能体记忆的地方，需要时再启用。",
     gorunum: "主题、文字和动效。",
     guvenlik: "由你决定智能体在哪些事情上需要请求许可。",

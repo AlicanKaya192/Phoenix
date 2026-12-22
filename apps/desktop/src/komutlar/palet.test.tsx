@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type KisayolKaydi, kisayollariKaydet } from "./kisayolAyari";
 import {
   ISTEK_SINIFI,
+  istekSinifi,
   KOMUT_KIMLIKLERI,
   KOMUTLAR,
   type KomutKimligi,
@@ -298,6 +299,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "listeden-kaldir": () => ogesi(BASLIK, "Listeden kaldır"),
   "ayar-hesaplar": () => ayarSayfasi("Hesaplar ve modeller"),
   "ayar-komutlar": () => ayarSayfasi("Komutlar ve beceriler"),
+  "ayar-mcp": () => ayarSayfasi("MCP sunucuları"),
   "ayar-ada": () => ayarSayfasi("Ada penceresi"),
   "ayar-vault": () => ayarSayfasi("Vault"),
   "ayar-gorunum": () => ayarSayfasi("Görünüm"),
@@ -380,6 +382,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   "listeden-kaldir": "Listeden kaldır",
   "ayar-hesaplar": "Hesaplar ve modeller",
   "ayar-komutlar": "Komutlar ve beceriler",
+  "ayar-mcp": "MCP sunucuları",
   "ayar-ada": "Ada penceresi",
   "ayar-vault": "Vault ayarlarını aç",
   "ayar-gorunum": "Görünüm",
@@ -422,8 +425,8 @@ describe("approvals", () => {
   const degistirenler = (cekirdek: SahteCekirdek, once: number) =>
     cekirdek.istekler
       .slice(once)
-      .map(({ method }) => method)
-      .filter((method) => ISTEK_SINIFI[method] !== "okur");
+      .filter((istek) => istekSinifi(istek) !== "okur")
+      .map(({ method }) => method);
 
   // Every command gets keys of its own, so that those without a default are tried too.
   const tuslari = (kimlik: KomutKimligi): Kisayol => ({
@@ -457,6 +460,12 @@ describe("approvals", () => {
     expect(ISTEK_SINIFI.answer_secret).toBe("onay");
     expect(ISTEK_SINIFI.answer_question).toBe("onay");
     expect(ISTEK_SINIFI.set_permission_settings).toBe("onay");
+    // Reading the list of servers is no approval; opening or running one is.
+    expect(istekSinifi({ method: "mcp", params: { request: { kind: "list" } } })).toBe("okur");
+    for (const kind of ["switch_on", "try"] as const) {
+      const request = { kind, id: "s", fingerprint: "f" };
+      expect(istekSinifi({ method: "mcp", params: { request } })).toBe("onay");
+    }
     for (const kimlik of KOMUT_KIMLIKLERI) {
       for (const istek of komutTanimi(kimlik).degistirir ?? []) {
         expect(ISTEK_SINIFI[istek]).toBe("degistirir");

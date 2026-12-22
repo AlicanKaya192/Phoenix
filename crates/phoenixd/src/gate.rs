@@ -16,8 +16,9 @@ const TOKEN_BYTES: usize = 32;
 pub enum Role {
     /// The desktop window: full access.
     Client,
-    /// The helper the agent CLI starts. It may ask for a permission decision
-    /// and nothing else, because the agent's own tools can read its token.
+    /// The helper the agent CLI starts. It may ask for a permission decision,
+    /// for a secret and for what its session was given, and nothing else:
+    /// the agent's own tools can read its token.
     Broker,
 }
 

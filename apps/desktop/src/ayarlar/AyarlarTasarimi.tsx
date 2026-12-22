@@ -9,6 +9,7 @@ import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
+import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { SesOrnegi } from "../sesler/SesOrnegi";
 import * as ornekVault from "../vault/ornekVault";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
@@ -51,7 +52,8 @@ export type AyarEkrani =
   | "sesler-acik"
   | DenetimEkrani
   | CodexEkrani
-  | CamEkrani;
+  | CamEkrani
+  | McpEkrani;
 
 /** The frames of the glass: off, over a calm picture, and over a hard one with the file gone. */
 const CAM_EKRANLARI = {
@@ -90,6 +92,10 @@ function denetimMi(ekran: AyarEkrani): ekran is DenetimEkrani {
   return ekran in DENETIM_EKRANLARI;
 }
 
+function mcpMi(ekran: AyarEkrani): ekran is McpEkrani {
+  return MCP_EKRANLARI.some((mcp) => mcp === ekran);
+}
+
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "kayitli-izinler" || denetimMi(ekran)) {
@@ -106,6 +112,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "komutlar-duzenle") {
     return "komutlar";
+  }
+  if (mcpMi(ekran)) {
+    return "mcp";
   }
   if (ekran === "vault-cop") {
     return "vault";
@@ -150,6 +159,9 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
         {ekran === "cam-kapali" ? <OrnekGorunum /> : <GorunumSayfasi secili="phoenix" />}
       </CamOrnegi>
     );
+  }
+  if (mcpMi(ekran)) {
+    return <McpTasarimi ekran={ekran} />;
   }
   if (denetimMi(ekran)) {
     return (

@@ -1,6 +1,7 @@
-//! The helper as a program: `phoenix-broker hook | mcp`.
+//! The helper as a program:
+//! `phoenix-broker hook | mcp | server <name> | headers <name>`.
 
-use crate::{ask_core, call_core, hook, mcp};
+use crate::{ask_core, call_core, hook, mcp, server};
 use phoenix_protocol::{SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE};
 use std::io::{self, BufRead, Read, Write};
 use std::panic;
@@ -11,11 +12,17 @@ const BLOCK: u8 = 2;
 
 /// Does what the first argument says.
 pub fn run() -> ExitCode {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if let [task, name] = arguments.as_slice()
+        && matches!(task.as_str(), "server" | "headers")
+    {
+        return stand_in(task, name);
+    }
     // A panic must block the tool call like any other failure.
-    let outcome = panic::catch_unwind(|| match std::env::args().nth(1).as_deref() {
+    let outcome = panic::catch_unwind(|| match arguments.first().map(String::as_str) {
         Some("hook") => run_hook(),
         Some("mcp") => serve_mcp().map_err(|error| error.to_string()),
-        _ => Err("usage: phoenix-broker hook | mcp".to_owned()),
+        _ => Err("usage: phoenix-broker hook | mcp | server <name> | headers <name>".to_owned()),
     });
     match outcome {
         Ok(Ok(())) => ExitCode::SUCCESS,
@@ -24,6 +31,26 @@ pub fn run() -> ExitCode {
             ExitCode::from(BLOCK)
         }
         Err(_) => ExitCode::from(BLOCK),
+    }
+}
+
+/// Does for one of the user's MCP servers what `task` asks.
+fn stand_in(task: &str, name: &str) -> ExitCode {
+    let session_id = std::env::var(SESSION_VARIABLE).ok();
+    let outcome = if task == "headers" {
+        server::headers_for(session_id.as_deref(), name, &call_core).map(|headers| {
+            println!("{headers}");
+            0
+        })
+    } else {
+        server::command_for(session_id.as_deref(), name, &call_core).and_then(server::become_server)
+    };
+    match outcome {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!("Phoenix did not open the MCP server {name}: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 

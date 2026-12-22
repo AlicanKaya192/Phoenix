@@ -4,10 +4,12 @@ mod full_screen;
 mod group;
 #[cfg(windows)]
 mod overlay;
+mod program;
 mod sleep;
 
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
 #[cfg(windows)]
 pub use overlay::{hide_window, is_in_front, let_clicks_through, pointer, show_in_front};
+pub use program::{OWN_VARIABLES, ProgramError, names_a_program, program};
 pub use sleep::SleepInhibitor;

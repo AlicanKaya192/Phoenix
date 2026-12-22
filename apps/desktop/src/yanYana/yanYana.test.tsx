@@ -813,6 +813,17 @@ describe("side by side: the next start", () => {
     await waitFor(() => expect(bolmeAdlari()).toEqual(["1. bölme: Alfa işi", "2. bölme: boş"]));
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("does not open a session again that was taken off the list", async () => {
+    cekirdek.oturumlar = cekirdek.oturumlar.map((aday) =>
+      aday.session_id === "s-b" ? { ...aday, removed: true } : aday,
+    );
+    localStorage.setItem("phoenix.bolmeler", '{"oturumlar":["s-a","s-b"],"odak":1}');
+    await ac();
+
+    await waitFor(() => expect(bolmeAdlari()).toEqual(["1. bölme: Alfa işi", "2. bölme: boş"]));
+    expect(screen.queryByText("Beta işi")).toBeNull();
+  });
 });
 
 describe("side by side: the CLI's own session", () => {

@@ -1,4 +1,5 @@
 import type { SimgeAdi } from "../ortak/Simge";
+import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import { type Kisayol, RAKAM } from "./tus";
 
@@ -15,6 +16,8 @@ export const ONAY_EYLEMLERI = [
   "hepsini-onayla",
 ] as const;
 export type OnayEylemi = (typeof ONAY_EYLEMLERI)[number];
+
+type IstekSinifi = "okur" | "degistirir" | "yerinde" | "onay";
 
 /**
  * What each request to the core means for a command:
@@ -86,6 +89,11 @@ export const ISTEK_SINIFI = {
   use_vault: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
+  // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
+  mcp: "onay",
+  // The helper makes these for the CLI of a session.
+  start_mcp_server: "onay",
+  mcp_headers: "onay",
   set_agent_definitions: "yerinde",
   set_guidelines: "yerinde",
   import_guidelines: "yerinde",
@@ -100,7 +108,27 @@ export const ISTEK_SINIFI = {
   write_vault_note: "yerinde",
   remove_vault_note: "yerinde",
   restore_vault_version: "yerinde",
-} as const satisfies Record<Request["method"], "okur" | "degistirir" | "yerinde" | "onay">;
+} as const satisfies Record<Request["method"], IstekSinifi>;
+
+/** The same for what one `mcp` request holds. */
+export const MCP_ISTEK_SINIFI = {
+  list: "okur",
+  // It opens files of other programs, and only when the user asks for it.
+  read_cli_files: "yerinde",
+  import: "yerinde",
+  remove: "yerinde",
+  switch_off: "yerinde",
+  // It carries the values.
+  save: "onay",
+  switch_on: "onay",
+  try: "onay",
+} as const satisfies Record<McpRequest["kind"], IstekSinifi>;
+
+export function istekSinifi(istek: Request): IstekSinifi {
+  return istek.method === "mcp"
+    ? MCP_ISTEK_SINIFI[istek.params.request.kind]
+    : ISTEK_SINIFI[istek.method];
+}
 
 type Siniflar = typeof ISTEK_SINIFI;
 /** The requests that change something and that a command may still make. */
@@ -180,6 +208,7 @@ export const KOMUTLAR = komutlariKaydet({
 
   "ayar-hesaplar": { grup: "ayarlar", simge: "key", yer: "ayarlar" },
   "ayar-komutlar": { grup: "ayarlar", simge: "term", yer: "ayarlar" },
+  "ayar-mcp": { grup: "ayarlar", simge: "fis", yer: "ayarlar" },
   "ayar-ada": { grup: "ayarlar", simge: "island", yer: "ayarlar" },
   "ayar-vault": { grup: "ayarlar", simge: "note", yer: "ayarlar" },
   "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },

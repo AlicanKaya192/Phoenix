@@ -49,6 +49,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.extend(settings(&core.permission_config(), count));
     findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     findings.push(vault_for_agents(&core.vault().settings()));
+    findings.push(mcp_servers(core.mcp().switched_on()));
     Ok(SecurityAudit {
         at_ms: now_ms(),
         findings,
@@ -100,6 +101,20 @@ fn vault_for_agents(settings: &VaultSettings) -> AuditFinding {
             write: read && settings.agents_write,
         },
         state: if read {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Each one is a program of somebody else's beside the agents.
+fn mcp_servers(switched_on: usize) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::McpServers {
+            count: u32::try_from(switched_on).unwrap_or(u32::MAX),
+        },
+        state: if switched_on > 0 {
             AuditState::Loosened
         } else {
             AuditState::Passed

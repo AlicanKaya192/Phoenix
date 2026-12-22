@@ -30,6 +30,7 @@ export const id: AyarMetinleri = {
     genel: "Perilaku dasar aplikasi.",
     komutlar: "File perintah dan keterampilan di komputer ini.",
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
+    mcp: "Server alat yang dipakai agen: tambah, impor, coba.",
     vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",

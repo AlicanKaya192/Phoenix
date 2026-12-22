@@ -34,6 +34,9 @@ pub const INITIALIZE_FILE: &str = "fake-claude-initialize.json";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
+/// Where `fake-claude-tools`, the stand-in that opens the MCP servers it is
+/// given, logs the headers it was handed for each server at an address.
+pub const HEADERS_LOG_VARIABLE: &str = "FAKE_CLAUDE_HEADERS_LOG";
 
 /// Files next to the `fake-codex` executable: the version line it reports
 /// (default: the supported version), the path of the cassette it replays,

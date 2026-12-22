@@ -402,9 +402,10 @@ function CanliEkranlar({
       const kayit = kayitliDuzen();
       if (kayit) {
         const acilabilirler = new Set(
-          [...liste, ...girdiler.filter((girdi) => girdi.in_list).map(ozet)].map(
-            (aday) => aday.session_id,
-          ),
+          [
+            ...liste.filter((aday) => !aday.removed),
+            ...girdiler.filter((girdi) => girdi.in_list).map(ozet),
+          ].map((aday) => aday.session_id),
         );
         const eski = geriYukle(kayit, (oturum) => acilabilirler.has(oturum));
         setDuzen((onceki) => (onceki === ILK_DUZEN ? eski : onceki));
@@ -1013,6 +1014,7 @@ function CanliEkranlar({
     },
     "ayar-hesaplar": ayarSayfasi("hesaplar"),
     "ayar-komutlar": ayarSayfasi("komutlar"),
+    "ayar-mcp": ayarSayfasi("mcp"),
     "ayar-ada": { ...ayarSayfasi("ada"), engel: adaVar ? undefined : "gizli" },
     "ayar-vault": ayarSayfasi("vault"),
     "ayar-gorunum": ayarSayfasi("gorunum"),

@@ -6,6 +6,7 @@ import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
+import { CanliMcp } from "../mcp/CanliMcp";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { type Cikis, type CikisYeri, cikarken } from "../ortak/cikis";
 import type { Istemci } from "../protokol/istemci";
@@ -47,6 +48,7 @@ const CANLI_SAYFALAR = [
   "genel",
   "komutlar",
   "hesaplar",
+  "mcp",
   "ada",
   "vault",
   "gorunum",
@@ -316,6 +318,8 @@ export function Ayarlar({
         );
       case "komutlar":
         return <CanliBeceriler cekirdek={cekirdek} cikis={cikisYeri} simdi={simdi} />;
+      case "mcp":
+        return <CanliMcp cekirdek={cekirdek} simdi={simdi} />;
       case "ada":
         return (
           <>

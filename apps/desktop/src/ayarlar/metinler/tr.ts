@@ -28,6 +28,7 @@ export const tr = {
     genel: "Uygulamanın temel davranışı.",
     komutlar: "Bu bilgisayardaki komut ve beceri dosyaları.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
+    mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",
     vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",

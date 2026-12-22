@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru } from "../durum/sohbet";
+import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -204,6 +205,8 @@ function ParcaGorunumu({
       return <AjanMesaji metin={parca.metin} seq={parca.seq} />;
     case "yerelBildirim":
       return <YerelBildirim bildirim={parca.bildirim} />;
+    case "acilmayanSunucular":
+      return <AcilmayanSunucular adlar={parca.adlar} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

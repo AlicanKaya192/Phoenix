@@ -871,6 +871,7 @@ dependencies = [
 name = "phoenix-broker"
 version = "0.1.0"
 dependencies = [
+ "phoenix-platform",
  "phoenix-protocol",
  "serde_json",
  "tokio-tungstenite",

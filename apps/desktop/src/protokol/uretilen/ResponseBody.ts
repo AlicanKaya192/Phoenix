@@ -19,6 +19,8 @@ import type { LibraryOpening } from "./LibraryOpening";
 import type { LibraryPreview } from "./LibraryPreview";
 import type { LibrarySave } from "./LibrarySave";
 import type { LocalModels } from "./LocalModels";
+import type { McpLaunch } from "./McpLaunch";
+import type { McpReply } from "./McpReply";
 import type { MovePreview } from "./MovePreview";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { ProjectChanges } from "./ProjectChanges";
@@ -49,7 +51,7 @@ in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Eve
 /**
  * What the tool is to run with instead of the input asked about.
  */
-updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
+updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */

@@ -5,8 +5,9 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
-    AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, PermissionConfig, Request,
-    ResponseBody, SavedRule, SecurityAudit, ShellMode, VaultSettings, WorkspaceSettings,
+    AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, McpEndpoint, McpReply,
+    McpRequest, McpServerDraft, PermissionConfig, Request, ResponseBody, SavedRule, SecurityAudit,
+    ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -217,6 +218,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 commands: false,
                 write: false
             },
+            AuditCheck::McpServers { count: 0 },
         ]
     );
     for finding in audit.findings {
@@ -336,6 +338,46 @@ async fn audit_says_how_far_the_vault_is_open_to_agents() {
         Some(AuditState::Passed),
         "a vault that is off is open to nobody"
     );
+}
+
+#[tokio::test]
+async fn audit_counts_the_mcp_servers_that_are_switched_on() {
+    let Setup { service, .. } = setup("mcp").await;
+    let mcp = |request| ask(&service, Request::Mcp { request });
+    assert_eq!(
+        state_of(&audit(&service).await, AuditCheck::McpServers { count: 0 }),
+        Some(AuditState::Passed)
+    );
+    for (name, count) in [("bir", 1), ("iki", 2)] {
+        let draft = McpServerDraft {
+            name: name.to_owned(),
+            endpoint: McpEndpoint::Command {
+                command: "db".to_owned(),
+                args: Vec::new(),
+            },
+            variables: Vec::new(),
+        };
+        let saved = mcp(McpRequest::Save { id: None, draft }).await;
+        // One that is only added does not count.
+        let before = AuditCheck::McpServers { count: count - 1 };
+        assert!(state_of(&audit(&service).await, before).is_some());
+        let ResponseBody::Mcp {
+            reply: McpReply::Servers { servers },
+        } = saved
+        else {
+            panic!("unexpected answer: {saved:?}");
+        };
+        let added = servers.last().expect("it was added").clone();
+        mcp(McpRequest::SwitchOn {
+            id: added.id,
+            fingerprint: added.fingerprint,
+        })
+        .await;
+        assert_eq!(
+            state_of(&audit(&service).await, AuditCheck::McpServers { count }),
+            Some(AuditState::Loosened)
+        );
+    }
 }
 
 #[tokio::test]

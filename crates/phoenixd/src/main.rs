@@ -14,9 +14,11 @@
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
-use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder};
+use phoenix_core::{
+    ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder, cli_files_in,
+};
 use phoenix_platform::SleepInhibitor;
-use phoenix_store::{OsKeyVault, Store, load_or_create_key};
+use phoenix_store::{OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
 use serde_json::json;
 use std::env;
@@ -190,7 +192,14 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             Recorder::new(store),
             Awake(SleepInhibitor::start()),
         )
-        .protecting(vec![data_dir.clone()]),
+        .protecting(vec![data_dir.clone()])
+        .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
+        // Read only when the user asks to import from them.
+        .importing_from(
+            home_dir()
+                .map(|home| cli_files_in(&home))
+                .unwrap_or_default(),
+        ),
     );
     let ready = json!({ "port": address.port(), "client_token": server.gate().client_token() });
     println!("{ready}");

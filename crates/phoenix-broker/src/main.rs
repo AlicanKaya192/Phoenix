@@ -1,4 +1,4 @@
-//! usage: phoenix-broker hook | mcp
+//! usage: phoenix-broker hook | mcp | server <name> | headers <name>
 
 use std::process::ExitCode;
 

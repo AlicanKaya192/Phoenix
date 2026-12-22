@@ -22,6 +22,9 @@ const OUTPUT_LIMIT: usize = 100_000;
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 /// Fewer characters than this turn up in ordinary text by chance.
 const SHORTEST_BASE64: usize = 4;
+/// A value of a server is a setting as often as a secret; below this many
+/// characters it is taken for one.
+const SHORTEST_HIDDEN: usize = 8;
 
 /// A name a value can be given under: an environment variable name.
 pub(crate) fn is_variable_name(name: &str) -> bool {
@@ -88,9 +91,22 @@ async fn run_within(
 fn mask(text: &str, values: &BTreeMap<String, String>) -> String {
     let mut masked = text.to_owned();
     for value in values.values().filter(|value| !value.is_empty()) {
-        masked = hide_in_base64(&hide_plain_or_in_address(&masked, value), value);
+        masked = hide(&masked, value);
     }
     mask_secrets(&masked).into_owned()
+}
+
+/// Hides `value` as it is and as tools may encode it.
+pub(crate) fn hide(text: &str, value: &str) -> String {
+    hide_in_base64(&hide_plain_or_in_address(text, value), value)
+}
+
+/// Hides those of `values` that are long enough not to stand in ordinary
+/// text by chance, such as `true` or a port would.
+pub(crate) fn hide_all<'a>(text: &str, values: impl Iterator<Item = &'a str>) -> String {
+    values
+        .filter(|value| value.chars().count() >= SHORTEST_HIDDEN)
+        .fold(text.to_owned(), |text, value| hide(&text, value))
 }
 
 /// Hides `value` as it is and as web addresses and forms write it, whichever

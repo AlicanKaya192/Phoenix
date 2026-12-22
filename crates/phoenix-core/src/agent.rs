@@ -3,7 +3,7 @@
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
-    PermissionMode, SessionConfig, SessionOutput,
+    PermissionMode, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
@@ -41,6 +41,9 @@ pub struct LaunchRequest {
     pub local: Option<ChatConfig>,
     /// Set when the agent may read the user's vault.
     pub vault: Option<VaultKey>,
+    /// The MCP servers the agent is given beside Phoenix's own; the core
+    /// fills them in.
+    pub tool_servers: Vec<ToolServer>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -191,6 +194,7 @@ impl ClaudeLauncher {
                 folder: self.instructions_folder.clone(),
             }),
             broker: self.broker_for(&request.session_id, request.vault.as_ref()),
+            tool_servers: request.tool_servers.clone(),
         }
     }
 
@@ -593,6 +597,7 @@ mod tests {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            tool_servers: Vec::new(),
         }
     }
 

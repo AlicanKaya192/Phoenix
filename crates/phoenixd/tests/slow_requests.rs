@@ -3,8 +3,8 @@
 
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Event, EventKind, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL,
-    ServerMessage,
+    ErrorCode, Event, EventKind, McpRequest, Request, RequestEnvelope, ResponseBody, RpcError,
+    SUB_PROTOCOL, ServerMessage,
 };
 use phoenixd::{Role, Server, Service};
 use std::sync::Arc;
@@ -17,7 +17,7 @@ use tokio_tungstenite::{WebSocketStream, client_async};
 const WINDOW_ORIGIN: &str = "http://tauri.localhost";
 const LONG_ENOUGH: Duration = Duration::from_secs(3);
 
-/// Reads the folder's changes only when the test lets it.
+/// Reads the folder's changes, and tries a server, only when the test lets it.
 struct SlowGit {
     let_read: Arc<Semaphore>,
     events: broadcast::Sender<Event>,
@@ -25,13 +25,20 @@ struct SlowGit {
 
 impl Service for SlowGit {
     async fn call(&self, _role: Role, request: Request) -> Result<ResponseBody, RpcError> {
-        if let Request::ProjectChanges { folder } = &request {
+        let waited_for = match &request {
+            Request::ProjectChanges { folder } => Some(folder),
+            Request::Mcp {
+                request: McpRequest::Try { id, .. },
+            } => Some(id),
+            _ => None,
+        };
+        if let Some(name) = waited_for {
             let permit = self.let_read.acquire().await.expect("it stays open");
             permit.forget();
             // The error only carries which request this answers.
             return Err(RpcError {
                 code: ErrorCode::InvalidRequest,
-                message: folder.clone(),
+                message: name.clone(),
                 agent_state: None,
             });
         }
@@ -128,6 +135,26 @@ async fn an_answer_to_a_card_does_not_wait_for_a_slow_look_at_the_folder() {
         .await;
 
     assert_eq!(window.answered().await, 2);
+    window.let_read.add_permits(1);
+    assert_eq!(window.answered().await, 1);
+}
+
+#[tokio::test]
+async fn an_answer_to_a_card_does_not_wait_for_the_trial_of_a_server() {
+    let mut window = Window::open().await;
+    let mcp = |request| Request::Mcp { request };
+
+    let trial = McpRequest::Try {
+        id: "sunucu".to_owned(),
+        fingerprint: String::new(),
+    };
+    window.ask(1, mcp(trial)).await;
+    window.ask(2, Request::PauseAll).await;
+    // What else is asked of the servers is quick, and stays in its order.
+    window.ask(3, mcp(McpRequest::List)).await;
+
+    assert_eq!(window.answered().await, 2);
+    assert_eq!(window.answered().await, 3);
     window.let_read.add_permits(1);
     assert_eq!(window.answered().await, 1);
 }

@@ -4,7 +4,8 @@
 use crate::gate::{Gate, Handshake, Role};
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Event, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL, ServerMessage,
+    ErrorCode, Event, McpRequest, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL,
+    ServerMessage,
 };
 use std::future::Future;
 use std::io;
@@ -91,7 +92,7 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
         let outgoing_message = tokio::select! {
             message = incoming.next() => match message {
                 Some(Ok(Message::Text(text))) => match read(&text) {
-                    Ok(envelope) if is_slow_look(&envelope.request) => {
+                    Ok(envelope) if is_slow(&envelope.request) => {
                         slow.take(envelope);
                         continue;
                     }
@@ -130,8 +131,9 @@ async fn next_event(
 }
 
 /// Requests that only look, at things outside the core: git, the processes,
-/// the CLIs and their files. They can take seconds on a large project.
-fn is_slow_look(request: &Request) -> bool {
+/// the CLIs and their files. They can take seconds on a large project. The
+/// trial of an MCP server can take a minute, and changes nothing but its mark.
+fn is_slow(request: &Request) -> bool {
     matches!(
         request,
         Request::ProjectChanges { .. }
@@ -147,6 +149,9 @@ fn is_slow_look(request: &Request) -> bool {
             | Request::ReadAgentHistory { .. }
             | Request::SearchSessions { .. }
             | Request::ListLibrary
+            | Request::Mcp {
+                request: McpRequest::Try { .. }
+            }
     )
 }
 

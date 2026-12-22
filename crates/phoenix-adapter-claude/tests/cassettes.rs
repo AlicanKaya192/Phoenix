@@ -238,6 +238,45 @@ fn unknown_message_type_is_ignored() {
     );
 }
 
+/// The CLI lists its servers at the start of every turn.
+#[test]
+fn server_phoenix_gave_and_the_cli_could_not_open_is_told_once() {
+    let init = |states: &[(&str, &str, &str)]| {
+        let servers: Vec<_> = states
+            .iter()
+            .map(|(name, source, status)| json!({"name": name, "source": source, "status": status}))
+            .collect();
+        json!({"type": "system", "subtype": "init", "mcp_servers": servers}).to_string()
+    };
+    let first = init(&[
+        ("phoenix", "dynamic", "connected"),
+        ("db", "dynamic", "failed"),
+        ("uzak", "dynamic", "needs-auth"),
+        ("yavas", "dynamic", "pending"),
+        ("kullanicinin", "user", "failed"),
+    ]);
+    let later = init(&[
+        ("db", "dynamic", "connected"),
+        ("yavas", "dynamic", "failed"),
+    ]);
+    let mut translator = StreamTranslator::new();
+    let mut told = |line: &str| -> Vec<Vec<String>> {
+        let events = translator.translate(line).expect("line translates");
+        assert!(matches!(events[0], EventKind::SessionStarted { .. }));
+        events
+            .into_iter()
+            .filter_map(|event| match event {
+                EventKind::McpServersFailed { names } => Some(names),
+                _ => None,
+            })
+            .collect()
+    };
+
+    assert_eq!(told(&first), [["db", "uzak"]]);
+    assert!(told(&first).is_empty());
+    assert_eq!(told(&later), [["yavas"]]);
+}
+
 #[test]
 fn unrecognised_permission_message_stops_the_stream() {
     let lines = [
