@@ -4,10 +4,12 @@
 //! The TypeScript side of these types is generated from this crate by
 //! `cargo test`; see `.cargo/config.toml` for the output directory.
 
+mod audit;
 mod event;
 mod rpc;
 mod settings;
 
+pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
     EventKind, ModelSpend, QuestionOption, QuotaWindow, Risk, WaitReason, read_event_line,
@@ -21,7 +23,7 @@ pub use rpc::{
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, FileMode, Guideline, GuidelineCandidate, GuidelineScope, PermissionConfig,
-    RuleDecision, ShellMode,
+    RuleDecision, SavedRule, ShellMode,
 };
 
 /// Bumped whenever a message changes in a way an older peer cannot read.

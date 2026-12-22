@@ -7,22 +7,28 @@ import type { Istemci } from "../protokol/istemci";
 import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
+import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
+import { GuvenlikEkleri } from "./guvenlik/GuvenlikEkleri";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
 import { useAyarMetinleri } from "./metinler";
+import { neden } from "./neden";
 
 /** The part of the core client the settings use; tests pass a fake. */
 export type AyarlarCekirdegi = Pick<Istemci, "istek">;
 
 /** The part of the desktop shell the settings use; tests pass a fake. */
-export type AyarlarKabuk = Pick<Kabuk, "acilistaBaslat" | "acilistaBaslatAyarla">;
+export type AyarlarKabuk = Pick<
+  Kabuk,
+  "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet"
+>;
 
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = ["genel", "hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
@@ -86,6 +92,7 @@ export function Ayarlar({
   const [ayar, setAyar] = useState<PermissionConfig | null>(null);
   const [sinirlar, setSinirlar] = useState<AgentLimits | null>(null);
   const [sinirUyarisi, setSinirUyarisi] = useState(false);
+  const [denetim, setDenetim] = useState<SecurityAudit | null>(null);
   const [hata, setHata] = useState<Hata | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
@@ -251,6 +258,18 @@ export function Ayarlar({
               setHata(null);
             }}
             hata={hataKarti}
+            ekler={
+              <GuvenlikEkleri
+                cekirdek={cekirdek}
+                tanilamaKaydet={kabuk.tanilamaKaydet}
+                kayitAcik={ayar.saved_rules_on}
+                onKayitAcik={(acik) => void kaydet({ ...ayar, saved_rules_on: acik })}
+                bekliyor={bekliyor}
+                denetim={denetim}
+                onDenetim={setDenetim}
+                simdi={simdi}
+              />
+            }
             tumu={false}
           />
         );
@@ -270,9 +289,4 @@ export function Ayarlar({
       {govde()}
     </AyarlarKabugu>
   );
-}
-
-/** The core's own reason (`IstekHatasi`), or the error's message when the request never reached it. */
-function neden(sorun: unknown): string {
-  return sorun instanceof Error ? sorun.message : String(sorun);
 }

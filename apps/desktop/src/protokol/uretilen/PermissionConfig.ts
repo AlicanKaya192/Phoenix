@@ -17,4 +17,9 @@ codex: CodexAccess,
 /**
  * The user asked not to be warned again before `WhenNeeded`.
  */
-codex_warning_hidden: boolean, };
+codex_warning_hidden: boolean, 
+/**
+ * Whether a card's answer may be kept as a rule for its project. While
+ * it is off, no kept rule is offered, looked at or applied.
+ */
+saved_rules_on: boolean, };

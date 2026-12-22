@@ -35,6 +35,10 @@ impl Recorder {
         self.store().events_after(session_id, after_seq)
     }
 
+    pub fn events_since(&self, from_ms: u64) -> Result<Vec<Event>, StoreError> {
+        self.store().events_since(from_ms)
+    }
+
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         self.store().sessions()
     }
@@ -81,7 +85,8 @@ impl Recorder {
     }
 }
 
-fn now_ms() -> u64 {
+/// Milliseconds since the Unix epoch, as events are dated.
+pub fn now_ms() -> u64 {
     let since_epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();

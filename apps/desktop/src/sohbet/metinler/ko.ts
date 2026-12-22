@@ -23,6 +23,7 @@ export const ko: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan}이(가) ${arac} 도구를 사용하려고 합니다`,
   birKez: "예, 이번 한 번만",
   oturumdaSorma: (konu) => `예, 이 세션에서 ${konu}은(는) 다시 묻지 않기`,
+  projedeSorma: (kalip) => `예, 이 프로젝트에서 24시간 동안 ${kalip}은(는) 묻지 않기`,
   hayir: (ajan) => `아니요, ${ajan}에게 대신 할 일을 알려 주기`,
   yikiciKomut: "파괴적인 명령",
   yikiciNot: "파괴적인 명령은 매번 확인합니다",

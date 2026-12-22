@@ -63,6 +63,7 @@ fn permission_settings_saved_before_codex_had_its_own_read_as_the_strictest() {
         }
     );
     assert!(!config.codex_warning_hidden);
+    assert!(!config.saved_rules_on);
 }
 
 #[test]

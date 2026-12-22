@@ -3,11 +3,13 @@
 mod agent;
 mod awake;
 mod core;
+mod diagnostics;
 mod guidelines;
 mod handoff;
 mod loop_guard;
 mod question;
 mod recorder;
+mod saved_rules;
 mod secret;
 mod session;
 mod slots;
@@ -21,4 +23,4 @@ pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
-pub use recorder::Recorder;
+pub use recorder::{Recorder, now_ms};

@@ -9,6 +9,7 @@ import { useYardimMetinleri } from "../yardim/metinler";
 import { YardimBalonu } from "../yardim/YardimBalonu";
 import { GevsetildiIsareti } from "./GevsetildiIsareti";
 import { dosyaGevsekMi, kabukGevsekMi } from "./gevsek";
+import { ayarKimligi } from "./guvenlik/ayarYeri";
 import { useAyarMetinleri } from "./metinler";
 import { Anahtar, GecisSatiri, Grup, Satir, Secim } from "./parcalar";
 
@@ -33,6 +34,8 @@ interface GuvenlikSayfasiProps {
   onKomutKurallari?: () => void;
   /** Why the last change was not saved, shown above the settings. */
   hata?: ReactNode;
+  /** The groups after the settings; see `GuvenlikEkleri`. */
+  ekler?: ReactNode;
   /** The rows the core does not support yet are drawn only in the design-data mode. */
   tumu: boolean;
 }
@@ -50,6 +53,7 @@ export function GuvenlikSayfasi({
   bekliyor = false,
   onKomutKurallari,
   hata,
+  ekler,
   tumu,
 }: GuvenlikSayfasiProps) {
   const m = useAyarMetinleri();
@@ -76,6 +80,7 @@ export function GuvenlikSayfasi({
             <YardimBalonu ad={m.kabukKomutlari} {...yardim.kabukKomutlari} ilkAcik={yardimAcik} />
           }
           isaret={isaret(kabukGevsekMi(kabuk) || codexGevsek)}
+          kimlik={ayarKimligi("kabuk")}
         >
           <Secim
             etiket={m.kabukKomutlari}
@@ -124,7 +129,14 @@ export function GuvenlikSayfasi({
         )}
       </Grup>
       {codex && (
-        <CodexIzinleri {...codex} onDegistir={onCodex} bekliyor={bekliyor} ilkSoru={codexSorusu} />
+        <div className="gd-yer" id={ayarKimligi("codex")}>
+          <CodexIzinleri
+            {...codex}
+            onDegistir={onCodex}
+            bekliyor={bekliyor}
+            ilkSoru={codexSorusu}
+          />
+        </div>
       )}
       {/* The design's frames of Codex's settings leave the other groups out. */}
       {tumu && !codex && (
@@ -157,6 +169,7 @@ export function GuvenlikSayfasi({
         <Simge ad="shield" boyut={14} />
         {m.guvenlikNotu}
       </div>
+      {ekler}
     </>
   );
 }

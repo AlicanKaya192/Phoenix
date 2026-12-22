@@ -23,6 +23,7 @@ export const zh: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} 想要使用 ${arac} 工具`,
   birKez: "是，仅此一次",
   oturumdaSorma: (konu) => `是，本会话中不再就 ${konu} 询问`,
+  projedeSorma: (kalip) => `是，24 小时内在本项目中不再就 ${kalip} 询问`,
   hayir: (ajan) => `否，并告诉 ${ajan} 该怎么做`,
   yikiciKomut: "破坏性命令",
   yikiciNot: "破坏性命令每次都会询问",

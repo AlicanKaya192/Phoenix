@@ -10,9 +10,10 @@ use crate::paths::{
     text_fields, unified,
 };
 use crate::rule::CommandRule;
+use crate::saved::SavedGrant;
 use crate::site::site_of;
 use phoenix_protocol::{AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
 
 /// Codex's shell command, as its app server names the item.
@@ -20,7 +21,7 @@ pub const CODEX_COMMAND_TOOL: &str = "commandExecution";
 /// Codex's change of one or more files, listed in `input.changes[].path`.
 pub const CODEX_FILE_CHANGE_TOOL: &str = "fileChange";
 /// Tools that run a shell command given in `input.command`.
-const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
+pub(crate) const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
 /// Phoenix's own tool that runs a command with secrets the user types in.
 /// Its card is the question, so the call itself is not asked twice.
 pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
@@ -90,6 +91,8 @@ pub struct Policy {
     pub permissions: AgentPermissions,
     /// What the user allowed "for this session".
     pub grants: Vec<SessionGrant>,
+    /// What the user allowed in this project for a while.
+    pub saved: Vec<SavedGrant>,
 }
 
 impl Policy {
@@ -104,6 +107,7 @@ impl Policy {
             protected_paths: Vec::new(),
             permissions: AgentPermissions::ALL,
             grants: Vec::new(),
+            saved: Vec::new(),
         }
     }
 
@@ -150,6 +154,38 @@ impl Policy {
             return opened_site(call).map(SessionGrant::Site);
         }
         Some(SessionGrant::Tool(call.tool.to_owned()))
+    }
+
+    /// The pattern "yes, and don't ask in this project for 24 hours" would
+    /// keep when it answers `call`. Offered for shell commands only, and
+    /// never where an answer for the session is not.
+    pub fn saved_pattern(&self, call: ToolCall<'_>) -> Option<String> {
+        if !SHELL_TOOLS.contains(&call.tool) {
+            return None;
+        }
+        SavedGrant::pattern_of(&self.session_grant(call)?)
+    }
+
+    /// Whether every kind of call that names a file in `folder` is refused,
+    /// found out by asking about each.
+    pub fn closes(&self, folder: &Path) -> bool {
+        let file = folder.join("settings").display().to_string();
+        let command = format!("cat \"{file}\"");
+        [
+            ("Read", json!({ "file_path": file })),
+            ("Write", json!({ "file_path": file, "content": "" })),
+            ("Grep", json!({ "pattern": "x", "path": folder })),
+            ("Bash", json!({ "command": command })),
+            (CODEX_COMMAND_TOOL, json!({ "command": command })),
+            (
+                CODEX_FILE_CHANGE_TOOL,
+                json!({ "changes": [{ "path": file }] }),
+            ),
+        ]
+        .iter()
+        .all(|(tool, input)| {
+            self.evaluate(ToolCall { tool, input }) == Verdict::Deny(DenyReason::Floor)
+        })
     }
 
     /// Whether one answer may stand for every use of the tool. Not when it
@@ -214,7 +250,7 @@ impl Policy {
     fn evaluate_permitted(&self, call: ToolCall<'_>) -> Verdict {
         if runs_a_command(call.tool) {
             return match call.input["command"].as_str() {
-                Some(command) => self.evaluate_command(command),
+                Some(command) => self.evaluate_command(call.tool, command),
                 None => Verdict::Ask(Risk::Normal),
             };
         }
@@ -351,7 +387,7 @@ impl Policy {
             .any(|rule| rule.decision() == RuleDecision::Deny && rule.appears_in(command))
     }
 
-    fn evaluate_command(&self, command: &str) -> Verdict {
+    fn evaluate_command(&self, tool: &str, command: &str) -> Verdict {
         let rules_with = |decision| {
             self.rules
                 .iter()
@@ -376,11 +412,11 @@ impl Policy {
         if risk == Risk::Destructive {
             return Verdict::Ask(risk);
         }
-        if self
+        let is_granted = self
             .grants
             .iter()
-            .any(|grant| grant.covers_command(command))
-        {
+            .any(|grant| grant.covers_command(command));
+        if is_granted || self.saved.iter().any(|saved| saved.covers(tool, command)) {
             return Verdict::Allow;
         }
         match self.shell_mode {

@@ -64,6 +64,36 @@ describe("IzinKarti", () => {
     expect(secenekler()).toHaveLength(3);
   });
 
+  it("offers 24 hours in the project where the core names a pattern, and shows that pattern", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(
+      <IzinKarti izin={izin({ projeKapsami: "pytest *" })} ajan="claude" etkin onYanit={onYanit} />,
+    );
+
+    expect(secenekler()).toEqual([
+      "1Evet, bir kez",
+      "2Evet, bu oturumda pytest için sorma",
+      "3Evet, bu projede 24 saat pytest * için sorma",
+      "4Hayır, Claude'a ne yapacağını söyle",
+    ]);
+    await userEvent.keyboard("3");
+    expect(onYanit).toHaveBeenCalledWith("allow_in_project");
+  });
+
+  it("shows a yes for the project as the answer that was given", () => {
+    render(
+      <IzinKarti
+        izin={izin({ projeKapsami: "pytest *", karar: "allow_in_project", kaynak: "desktop" })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    const dugmeler = within(screen.getByRole("group")).getAllByRole("button");
+    expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt", "opt", "opt sel", "opt"]);
+  });
+
   it("answers with the decision of the clicked choice", async () => {
     const onYanit = vi.fn(async () => {});
     render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />);

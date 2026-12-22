@@ -10,7 +10,7 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
     CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision, DecisionSource,
     Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, PermissionConfig,
-    Risk, WaitReason,
+    Risk, SavedRule, WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{broadcast, mpsc, oneshot};
 
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -899,6 +899,348 @@ async fn yes_for_this_session_to_a_program_leaves_its_destructive_commands_asked
         other => panic!("expected a question about a destructive command, got {other:#?}"),
     }
     destructive.abort();
+}
+
+const HOUR_MS: u64 = 60 * 60 * 1000;
+
+fn now_ms() -> u64 {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("the clock is past 1970");
+    u64::try_from(since_epoch.as_millis()).expect("fits")
+}
+
+impl Harness {
+    async fn turn_saved_rules(&self, on: bool) {
+        self.core
+            .save_permission_config(PermissionConfig {
+                saved_rules_on: on,
+                ..PermissionConfig::default()
+            })
+            .await
+            .expect("settings are saved");
+    }
+
+    /// Asks about `command` and answers the card; gives what the card
+    /// offered for the project and what the answer was recorded as.
+    async fn answered(&mut self, command: &str, decision: Decision) -> (Option<String>, Decision) {
+        let asking = self.ask(command);
+        let (request_id, fingerprint, offer) = match self.next().await {
+            EventKind::PermissionRequested {
+                request_id,
+                fingerprint,
+                project_scope,
+                ..
+            } if !fingerprint.is_empty() => (request_id, fingerprint, project_scope),
+            other => panic!("expected a card, got {other:#?}"),
+        };
+        self.core
+            .answer_permission(&request_id, &fingerprint, decision)
+            .expect("the card is waiting");
+        assert!(asking.await.expect("ask completes").allow);
+        match self.next().await {
+            EventKind::PermissionResolved { decision, .. } => (offer, decision),
+            other => panic!("expected the answer on record, got {other:#?}"),
+        }
+    }
+
+    /// Whether `command` runs without a card; one that opens is left open.
+    async fn runs_unasked(&mut self, command: &str) -> bool {
+        let asking = self.ask(command);
+        let (tool_fingerprint, asked) = match self.next().await {
+            EventKind::PermissionRequested { fingerprint, .. } => {
+                let asked = !fingerprint.is_empty();
+                (fingerprint, asked)
+            }
+            other => panic!("expected a request on record, got {other:#?}"),
+        };
+        if asked {
+            asking.abort();
+            assert!(!tool_fingerprint.is_empty());
+            return false;
+        }
+        self.expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    source: DecisionSource::Rule,
+                    ..
+                }
+            )
+        })
+        .await;
+        asking.await.expect("ask completes").allow
+    }
+
+    /// Writes the kept answers past the core, as an older run or a changed
+    /// file would have left them.
+    fn put_saved_rules(&self, rules: &[SavedRule]) {
+        let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+        let store = Store::open(&self.cwd.join("phoenix.db"), &key).expect("store opens");
+        let saved = serde_json::to_string(rules).expect("rules serialise");
+        store
+            .set_setting("saved_rules", &saved)
+            .expect("rules are written");
+    }
+
+    fn saved_rule(&self, pattern: &str, left_ms: u64) -> SavedRule {
+        SavedRule {
+            id: pattern.to_owned(),
+            project: self.cwd.display().to_string(),
+            tool: "Bash".to_owned(),
+            pattern: pattern.to_owned(),
+            expires_at_ms: now_ms() + left_ms,
+        }
+    }
+
+    fn saved_patterns(&self) -> Vec<String> {
+        let rules = self.core.saved_rules().expect("rules are readable");
+        rules.into_iter().map(|rule| rule.pattern).collect()
+    }
+}
+
+#[tokio::test]
+async fn answer_is_kept_for_a_project_only_after_the_user_turned_that_on() {
+    let mut harness = harness("saved-off");
+    harness.started_session().await;
+
+    let (offer, recorded) = harness
+        .answered("git status", Decision::AllowInProject)
+        .await;
+
+    assert_eq!(offer, None, "a new installation does not offer it");
+    assert_eq!(
+        recorded,
+        Decision::AllowOnce,
+        "an unoffered answer is a yes to one call"
+    );
+    assert!(harness.saved_patterns().is_empty());
+    assert!(!harness.runs_unasked("git status").await);
+}
+
+#[tokio::test]
+async fn yes_for_the_project_holds_for_24_hours_and_in_later_sessions() {
+    let mut harness = harness("saved-kept");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+
+    let before = now_ms();
+    let (offer, recorded) = harness
+        .answered("git status", Decision::AllowInProject)
+        .await;
+
+    assert_eq!(offer.as_deref(), Some("git *"));
+    assert_eq!(recorded, Decision::AllowInProject);
+    let rules = harness.core.saved_rules().expect("rules are readable");
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0].project, harness.cwd.display().to_string());
+    assert_eq!(
+        (rules[0].tool.as_str(), rules[0].pattern.as_str()),
+        ("Bash", "git *")
+    );
+    let lasts = rules[0].expires_at_ms - before;
+    assert!(
+        (24 * HOUR_MS..24 * HOUR_MS + 60_000).contains(&lasts),
+        "{lasts}"
+    );
+
+    assert!(harness.runs_unasked("git log").await);
+    assert_eq!(
+        restarted(&harness)
+            .saved_rules()
+            .expect("rules are readable"),
+        rules
+    );
+    harness.started_session().await;
+    assert!(harness.runs_unasked("git log").await);
+}
+
+#[tokio::test]
+async fn kept_answer_opens_neither_a_destructive_command_nor_what_the_user_forbade() {
+    let mut harness = harness_protecting("saved-limits", vec![PathBuf::from("D:/Phoenix Verisi")]);
+    harness
+        .core
+        .save_permission_config(PermissionConfig {
+            saved_rules_on: true,
+            rules: vec![
+                CommandRuleConfig {
+                    pattern: "git push *".to_owned(),
+                    decision: RuleDecision::Deny,
+                },
+                CommandRuleConfig {
+                    pattern: "git fetch *".to_owned(),
+                    decision: RuleDecision::Ask,
+                },
+            ],
+            ..PermissionConfig::default()
+        })
+        .await
+        .expect("settings are saved");
+    harness.started_session().await;
+    harness.put_saved_rules(&[
+        harness.saved_rule("git *", HOUR_MS),
+        harness.saved_rule("cat *", HOUR_MS),
+    ]);
+
+    assert!(harness.runs_unasked("git status").await);
+    assert!(harness.runs_unasked("cat notlar.txt").await);
+    assert!(!harness.runs_unasked("git reset --hard").await);
+    assert!(!harness.runs_unasked("git fetch origin").await);
+    for refused in [
+        "git push origin main",
+        "cat ~/.claude/.credentials.json",
+        r#"cat "D:\Phoenix Verisi\phoenix.db""#,
+    ] {
+        assert!(!harness.runs_unasked(refused).await, "{refused}");
+    }
+}
+
+#[tokio::test]
+async fn destructive_and_codex_commands_and_secrets_are_not_offered_to_be_kept() {
+    let mut harness = harness("saved-not-offered");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+
+    for command in [
+        "git reset --hard",
+        "python gonder.py --anahtar ghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+    ] {
+        let (offer, recorded) = harness.answered(command, Decision::AllowInProject).await;
+        assert_eq!((offer, recorded), (None, Decision::AllowOnce), "{command}");
+    }
+    let _waiting = harness.approve_in_stream("exec-1", codex_command("pytest a.py"));
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionRequested {
+                    project_scope: None,
+                    ..
+                }
+            )
+        })
+        .await;
+    assert!(harness.saved_patterns().is_empty());
+}
+
+#[tokio::test]
+async fn kept_answer_holds_in_its_own_folder_only() {
+    let mut harness = harness("saved-folder");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+    harness
+        .answered("git status", Decision::AllowInProject)
+        .await;
+    let project = harness.cwd.clone();
+
+    for other in [project.join("alt"), project.with_extension("kopya")] {
+        harness.cwd = other;
+        harness.started_session().await;
+        assert!(
+            !harness.runs_unasked("git status").await,
+            "{:?}",
+            harness.cwd
+        );
+    }
+
+    harness.cwd = project;
+    harness.started_session().await;
+    assert!(harness.runs_unasked("git status").await);
+}
+
+#[tokio::test]
+async fn removed_answer_is_asked_again_in_the_session_that_runs() {
+    let mut harness = harness("saved-removed");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+    harness
+        .answered("git status", Decision::AllowInProject)
+        .await;
+    harness
+        .answered("pytest a.py", Decision::AllowInProject)
+        .await;
+    let rules = harness.core.saved_rules().expect("rules are readable");
+    let git = rules
+        .iter()
+        .find(|rule| rule.pattern == "git *")
+        .expect("git is kept");
+
+    harness
+        .core
+        .remove_saved_rule(&git.id)
+        .expect("the rule is removed");
+
+    assert_eq!(harness.saved_patterns(), ["pytest *"]);
+    assert!(harness.runs_unasked("pytest a.py").await);
+    assert!(!harness.runs_unasked("git status").await);
+}
+
+#[tokio::test]
+async fn kept_answers_wait_unused_while_the_setting_is_off() {
+    let mut harness = harness("saved-turned-off");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+    harness
+        .answered("git status", Decision::AllowInProject)
+        .await;
+
+    harness.turn_saved_rules(false).await;
+    assert!(!harness.runs_unasked("git status").await);
+    assert_eq!(harness.saved_patterns(), ["git *"], "the record stays");
+
+    harness.turn_saved_rules(true).await;
+    assert!(harness.runs_unasked("git status").await);
+}
+
+#[tokio::test]
+async fn setting_turned_off_while_the_card_waits_keeps_nothing() {
+    let mut harness = harness("saved-off-meanwhile");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+    let asking = harness.ask("git status");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+
+    harness.turn_saved_rules(false).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowInProject)
+        .expect("the card is waiting");
+
+    assert!(asking.await.expect("ask completes").allow);
+    assert!(harness.saved_patterns().is_empty());
+}
+
+#[tokio::test]
+async fn rule_that_ran_out_or_allows_everything_is_neither_listed_nor_applied() {
+    let mut harness = harness("saved-invalid");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+    let mut ran_out = harness.saved_rule("npm *", 0);
+    ran_out.expires_at_ms = now_ms() - 1;
+    harness.put_saved_rules(&[
+        harness.saved_rule("git *", HOUR_MS),
+        ran_out,
+        // Longer than an answer is ever kept: the clock was set back.
+        harness.saved_rule("cargo *", 48 * HOUR_MS),
+        harness.saved_rule("*", HOUR_MS),
+        harness.saved_rule("bash *", HOUR_MS),
+    ]);
+
+    assert_eq!(harness.saved_patterns(), ["git *"]);
+    assert!(harness.runs_unasked("git status").await);
+    for command in ["npm test", "cargo test", "curl example.com", "bash a.sh"] {
+        assert!(!harness.runs_unasked(command).await, "{command}");
+    }
+}
+
+#[test]
+fn data_folder_is_closed_to_agents_only_while_it_is_protected() {
+    let data = PathBuf::from("D:/Phoenix Verisi");
+    let protecting = harness_protecting("closed", vec![data.clone()]);
+    let open = harness("not-closed");
+
+    assert!(protecting.core.is_closed_to_agents(&data));
+    assert!(!open.core.is_closed_to_agents(&data));
 }
 
 #[tokio::test(start_paused = true)]

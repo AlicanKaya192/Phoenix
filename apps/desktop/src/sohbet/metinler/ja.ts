@@ -23,6 +23,7 @@ export const ja: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} が ${arac} ツールを使おうとしています`,
   birKez: "はい、今回のみ",
   oturumdaSorma: (konu) => `はい、このセッションでは ${konu} について確認しない`,
+  projedeSorma: (kalip) => `はい、このプロジェクトでは 24 時間 ${kalip} について確認しない`,
   hayir: (ajan) => `いいえ、${ajan} に代わりの指示を伝える`,
   yikiciKomut: "破壊的なコマンド",
   yikiciNot: "破壊的なコマンドは毎回確認されます",

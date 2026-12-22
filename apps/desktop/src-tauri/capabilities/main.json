@@ -13,6 +13,7 @@
     "allow-autostart-enabled",
     "allow-set-autostart",
     "allow-set-discord-status",
+    "allow-save-diagnostics",
     "core:window:allow-is-decorated",
     "core:window:allow-is-maximized",
     "core:window:allow-minimize",

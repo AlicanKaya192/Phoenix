@@ -3,10 +3,12 @@
 
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
+use crate::diagnostics;
 use crate::guidelines;
 use crate::handoff;
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
-use crate::recorder::Recorder;
+use crate::recorder::{Recorder, now_ms};
+use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
 use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
 use crate::slots::TurnSlots;
@@ -19,7 +21,8 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
     Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, PermissionConfig, Risk, SearchResult, SessionSummary, TurnSpend, UserDecision,
+    GuidelineScope, PermissionConfig, Risk, SavedRule, SearchResult, SessionSummary, TurnSpend,
+    UserDecision,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -122,6 +125,7 @@ pub struct PermissionSettings {
     pub rules: Vec<CommandRule>,
     pub codex: CodexAccess,
     pub codex_warning_hidden: bool,
+    pub saved_rules_on: bool,
 }
 
 impl PermissionSettings {
@@ -138,6 +142,7 @@ impl PermissionSettings {
             rules,
             codex: config.codex,
             codex_warning_hidden: config.codex_warning_hidden,
+            saved_rules_on: config.saved_rules_on,
         })
     }
 
@@ -155,6 +160,7 @@ impl PermissionSettings {
                 .collect(),
             codex: self.codex,
             codex_warning_hidden: self.codex_warning_hidden,
+            saved_rules_on: self.saved_rules_on,
         }
     }
 
@@ -286,6 +292,7 @@ pub(crate) struct Shared {
     approvals: Approvals,
     questions: Approvals<Option<Answers>>,
     settings: Mutex<PermissionSettings>,
+    saved_rules: SavedRules,
     definitions: Mutex<Vec<AgentDefinition>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
@@ -331,6 +338,7 @@ impl<L: AgentLauncher> Core<L> {
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
+                saved_rules: SavedRules::new(Arc::clone(&recorder)),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
@@ -437,6 +445,41 @@ impl<L: AgentLauncher> Core<L> {
         *lock(&self.shared.settings) = settings;
         self.tell_all(|| Command::AccessChanged).await;
         Ok(())
+    }
+
+    /// The kept answers that have not run out, also while the setting that
+    /// applies them is off.
+    pub fn saved_rules(&self) -> Result<Vec<SavedRule>, CoreError> {
+        Ok(self.shared.saved_rules.valid()?)
+    }
+
+    pub fn remove_saved_rule(&self, id: &str) -> Result<(), CoreError> {
+        Ok(self.shared.saved_rules.remove(id)?)
+    }
+
+    /// Whether a session would be refused every call that names something in
+    /// `folder`, even one started there with nothing left to ask.
+    pub fn is_closed_to_agents(&self, folder: &Path) -> bool {
+        Policy {
+            shell_mode: ShellMode::NeverAsk,
+            protected_paths: self.shared.protected_paths.clone(),
+            ..Policy::for_project(folder)
+        }
+        .closes(folder)
+    }
+
+    /// The text of the file a user may attach to a bug report.
+    pub fn diagnostic_package(&self, agents: &[AgentReport]) -> Result<String, CoreError> {
+        let created_at_ms = now_ms();
+        let from_ms = created_at_ms.saturating_sub(diagnostics::PERIOD_MS);
+        Ok(diagnostics::package(&diagnostics::Facts {
+            created_at_ms,
+            agents,
+            settings: &self.permission_config(),
+            saved_rules: self.saved_rules()?.len(),
+            max_running_turns: self.agent_limits().max_running_turns,
+            events: &self.recorder.events_since(from_ms)?,
+        }))
     }
 
     pub fn guidelines(&self) -> Result<Vec<Guideline>, CoreError> {
@@ -1184,17 +1227,19 @@ impl Shared {
     ) -> BrokerAnswer {
         let call = ToolCall { tool, input };
         let policy = self.policy_for(session_id);
-        let request = |request_id: String, fingerprint: String, risk, session_scope| {
-            EventKind::PermissionRequested {
-                request_id,
-                fingerprint,
-                tool_use_id: tool_use_id.clone(),
-                tool: tool.to_owned(),
-                input: input.clone(),
-                risk,
-                session_scope,
-            }
-        };
+        let request =
+            |request_id: String, fingerprint: String, risk, session_scope, project_scope| {
+                EventKind::PermissionRequested {
+                    request_id,
+                    fingerprint,
+                    tool_use_id: tool_use_id.clone(),
+                    tool: tool.to_owned(),
+                    input: input.clone(),
+                    risk,
+                    session_scope,
+                    project_scope,
+                }
+            };
         let verdict = policy
             .as_ref()
             .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
@@ -1210,7 +1255,7 @@ impl Shared {
         }
         match verdict {
             Verdict::Allow => {
-                let asked = request(new_id(), String::new(), Risk::Normal, None);
+                let asked = request(new_id(), String::new(), Risk::Normal, None, None);
                 // Nothing an agent does may go unrecorded, so a call that
                 // cannot be recorded does not run.
                 match self.record_rule_decision(session_id, &asked, Decision::AllowOnce) {
@@ -1219,7 +1264,7 @@ impl Shared {
                 }
             }
             Verdict::Deny(reason) => {
-                let asked = request(new_id(), String::new(), Risk::Normal, None);
+                let asked = request(new_id(), String::new(), Risk::Normal, None, None);
                 // Refused whether or not the refusal could be recorded.
                 let _ = self.record_rule_decision(session_id, &asked, Decision::Deny);
                 BrokerAnswer::denied(match reason {
@@ -1231,12 +1276,18 @@ impl Shared {
             Verdict::Ask(risk) => {
                 let ticket = self.approvals.open(tool, input);
                 let request_id = ticket.request_id.clone();
-                let grant = policy.and_then(|policy| policy.session_grant(call));
+                let grant = policy
+                    .as_ref()
+                    .and_then(|policy| policy.session_grant(call));
+                let keep = policy.filter(|_| self.saved_rules_on()).and_then(|policy| {
+                    Some((offered_pattern(&policy, call)?, policy.project_root))
+                });
                 let asked = request(
                     request_id.clone(),
                     ticket.fingerprint.clone(),
                     risk,
                     grant.as_ref().map(SessionGrant::scope),
+                    keep.as_ref().map(|(pattern, _)| pattern.clone()),
                 );
                 if self.recorder.record(session_id, &asked).is_err() {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
@@ -1244,30 +1295,53 @@ impl Shared {
                 let card = self.card_opened(session_id);
                 let resolution = self.approvals.resolution(ticket).await;
                 drop(card);
+                let decision = match resolution.decision {
+                    Decision::AllowInProject => self.keep_answer(tool, keep),
+                    other => other,
+                };
                 let resolved = EventKind::PermissionResolved {
                     request_id,
-                    decision: resolution.decision,
+                    decision,
                     source: resolution.source,
                 };
                 if self.recorder.record(session_id, &resolved).is_err() {
                     return BrokerAnswer::denied("Refused: the answer could not be recorded.");
                 }
-                if resolution.decision == Decision::AllowForSession
+                if decision == Decision::AllowForSession
                     && let Some(grant) = grant
                     && let Some(entry) = lock(&self.sessions).get_mut(session_id)
                 {
                     entry.grants.push(grant);
                 }
-                match (resolution.decision, resolution.source) {
+                match (decision, resolution.source) {
                     (Decision::Deny, DecisionSource::Timeout) => {
                         BrokerAnswer::denied("Refused: nobody answered in time.")
                     }
                     (Decision::Deny, _) => BrokerAnswer::denied("The user said no."),
-                    (Decision::AllowOnce | Decision::AllowForSession, _) => {
-                        BrokerAnswer::allowed("The user said yes.")
-                    }
+                    (
+                        Decision::AllowOnce | Decision::AllowForSession | Decision::AllowInProject,
+                        _,
+                    ) => BrokerAnswer::allowed("The user said yes."),
                 }
             }
+        }
+    }
+
+    fn saved_rules_on(&self) -> bool {
+        lock(&self.settings).saved_rules_on
+    }
+
+    /// Keeps the user's yes for the project, and says what it then stands
+    /// for: this one call where nothing was offered, the setting was turned
+    /// off meanwhile, or it could not be saved.
+    fn keep_answer(&self, tool: &str, keep: Option<(String, PathBuf)>) -> Decision {
+        let kept = keep.is_some_and(|(pattern, folder)| {
+            self.saved_rules_on() && self.saved_rules.keep(&folder, tool, &pattern).is_ok()
+        });
+        if kept {
+            Decision::AllowInProject
+        } else {
+            Decision::AllowOnce
         }
     }
 
@@ -1357,6 +1431,11 @@ impl Shared {
             protected_paths: self.protected_paths.clone(),
             permissions,
             grants: entry.grants.clone(),
+            saved: if settings.saved_rules_on {
+                self.saved_rules.grants_in(&entry.cwd)
+            } else {
+                Vec::new()
+            },
         })
     }
 

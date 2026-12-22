@@ -31,12 +31,14 @@ interface SatirProps {
   yardim?: ReactNode;
   /** Drawn after the name, such as the mark of a loosened setting. */
   isaret?: ReactNode;
+  /** The element id, where something else on the page leads to the row. */
+  kimlik?: string;
   children?: ReactNode;
 }
 
-export function Satir({ ad, aciklama = "", yardim, isaret, children }: SatirProps) {
+export function Satir({ ad, aciklama = "", yardim, isaret, kimlik, children }: SatirProps) {
   return (
-    <div className="srow2">
+    <div className="srow2" id={kimlik}>
       <div className="lbl">
         <div className="ay-ad">
           <b>{ad}</b>

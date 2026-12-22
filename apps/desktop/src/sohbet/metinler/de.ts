@@ -23,6 +23,7 @@ export const de: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} möchte das Werkzeug ${arac} benutzen`,
   birKez: "Ja, einmal",
   oturumdaSorma: (konu) => `Ja, in dieser Sitzung für ${konu} nicht mehr fragen`,
+  projedeSorma: (kalip) => `Ja, in diesem Projekt 24 Stunden für ${kalip} nicht fragen`,
   hayir: (ajan) => `Nein, ${ajan} sagen, was stattdessen zu tun ist`,
   yikiciKomut: "Zerstörerischer Befehl",
   yikiciNot: "Zerstörerische Befehle werden jedes Mal abgefragt",

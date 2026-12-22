@@ -70,6 +70,11 @@ export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
   return cagir("set_discord_status", { status: durum });
 }
 
+/** Resolves to whether the file was written; the user may cancel the save dialog. */
+export function tanilamaKaydet(metin: string): Promise<boolean> {
+  return cagir("save_diagnostics", { text: metin });
+}
+
 /** See `CamKabugu`. */
 export function arkaPlanSec(): Promise<ArkaPlanSecimi> {
   return cagir("pick_background_image");

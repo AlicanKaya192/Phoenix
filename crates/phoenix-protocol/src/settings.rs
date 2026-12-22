@@ -97,6 +97,24 @@ pub struct PermissionConfig {
     /// The user asked not to be warned again before `WhenNeeded`.
     #[serde(default)]
     pub codex_warning_hidden: bool,
+    /// Whether a card's answer may be kept as a rule for its project. While
+    /// it is off, no kept rule is offered, looked at or applied.
+    #[serde(default)]
+    pub saved_rules_on: bool,
+}
+
+/// A yes to a command that was kept for its project until it runs out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SavedRule {
+    pub id: String,
+    /// The session's folder; the rule holds in no other.
+    pub project: String,
+    /// The shell tool the command was for.
+    pub tool: String,
+    /// `git *` for every command of one program, or one command as it was.
+    pub pattern: String,
+    pub expires_at_ms: u64,
 }
 
 /// How many agents may work at once, under "Accounts and models · Usage

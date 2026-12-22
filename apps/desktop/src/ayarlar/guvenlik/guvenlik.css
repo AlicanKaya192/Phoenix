@@ -1,0 +1,131 @@
+/* The security page's later groups: the kept permissions (v4d.py `kayitli_izinler`), the audit
+   and the diagnostic package (v6b.py `denetim_satiri`, `tanilama`). */
+
+/* The id and focus target around a group that has none of its own. */
+.gd-yer {
+  display: contents;
+}
+
+.ki-ornek {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--faint);
+}
+
+/* A real table, laid out as the design's grid rows. */
+.ki-tablo {
+  display: block;
+  border-spacing: 0;
+}
+
+.ki-tablo thead,
+.ki-tablo tbody {
+  display: contents;
+}
+
+/* `:where` keeps the reset weaker than every class rule. */
+:where(.ki-tablo th, .ki-tablo td) {
+  padding: 0;
+  font: inherit;
+  text-align: start;
+}
+
+.ki-satir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 140px 130px 80px;
+  align-items: center;
+  gap: 16px;
+  /* A long command wraps: the user must see all of what runs unasked. */
+  min-height: 48px;
+  padding: 6px 12px 6px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.ki-bas {
+  min-height: 36px;
+  padding-block: 0;
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.ki-kalip {
+  overflow-wrap: anywhere;
+}
+
+.ki-soluk {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ki-proje {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ki-eylem {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn2.ki-kaldir {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 1240px) {
+  .ki-satir {
+    grid-template-columns: minmax(0, 1fr) 76px 92px 96px 84px;
+    gap: 10px;
+  }
+}
+
+.gd-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gd-madde {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.gd-madde > svg {
+  color: var(--ok);
+}
+
+.gd-madde em {
+  margin-left: 8px;
+  font-size: 12.5px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.gd-madde .lnk {
+  flex: none;
+  margin-left: auto;
+}
+
+.gd-uyari > svg,
+.gd-uyari em {
+  color: var(--warn);
+}
+
+.gd-yok {
+  color: var(--muted);
+}
+
+.gd-yok > svg {
+  color: var(--faint);
+}

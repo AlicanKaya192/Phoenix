@@ -371,6 +371,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="komut-kurallari" />;
     case "ayarlar-hakkinda":
       return <AyarlarTasarimi ekran="hakkinda" />;
+    case "ayarlar-kayitli-izinler":
+      return <AyarlarTasarimi ekran="kayitli-izinler" />;
+    case "ayarlar-denetim":
+      return <AyarlarTasarimi ekran="denetim" />;
+    case "ayarlar-denetim-gevsek":
+      return <AyarlarTasarimi ekran="denetim-gevsek" />;
     case "ayarlar-cam-kapali":
       return <AyarlarTasarimi ekran="cam-kapali" />;
     case "ayarlar-cam-acik":

@@ -11,7 +11,9 @@ import type { EventKind } from "./EventKind";
 import type { Guideline } from "./Guideline";
 import type { GuidelineCandidate } from "./GuidelineCandidate";
 import type { PermissionConfig } from "./PermissionConfig";
+import type { SavedRule } from "./SavedRule";
 import type { SearchResult } from "./SearchResult";
+import type { SecurityAudit } from "./SecurityAudit";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
@@ -35,4 +37,4 @@ paused: boolean, } | { "type": "agent_limits_saved",
  * Set once, the first time the limit goes past eight: the window
  * warns about usage quotas and terms then.
  */
-warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, };
+warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, } | { "type": "saved_rules", rules: Array<SavedRule>, } | { "type": "security_audit", audit: SecurityAudit, } | { "type": "diagnostic_package", text: string, };
