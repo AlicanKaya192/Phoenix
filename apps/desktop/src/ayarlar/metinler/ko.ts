@@ -45,7 +45,7 @@ export const ko: AyarMetinleri = {
   sorSonraKur: "묻고 나서 설치",
   oturumlar: "세션",
   worktree: "에이전트 작업마다 별도의 작업 사본(worktree) 사용",
-  worktreeAciklama: "에이전트는 기본 브랜치를 직접 바꾸지 않습니다.",
+  worktreeAciklama: "git 저장소와 새 세션에만 적용됩니다. 변경 사항은 별도의 브랜치에 남습니다.",
   varsayilanIzinKipi: "기본 권한 모드",
   duzenlemeleriKabulEt: "편집 수락",
   plan: "계획",

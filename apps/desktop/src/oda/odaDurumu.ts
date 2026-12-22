@@ -82,7 +82,7 @@ const ARAC_EYLEMI: Record<string, Eylem> = {
   WebSearch: "aradi",
 };
 
-function aracEylemi(arac: string): Eylem {
+export function aracEylemi(arac: string): Eylem {
   return komutMu(arac) ? "calistirdi" : (ARAC_EYLEMI[arac] ?? "kullandi");
 }
 
@@ -91,7 +91,7 @@ function ilkSatir(metin: string): string {
 }
 
 /** The files a call names; a folder it searches or a command's words are not counted. */
-function aracDosyalari(girdi: JsonValue): string[] {
+export function aracDosyalari(girdi: JsonValue): string[] {
   if (typeof girdi !== "object" || girdi === null || Array.isArray(girdi)) {
     return [];
   }
@@ -353,6 +353,25 @@ function oturumEtkinlikleri(kayit: readonly Event[]): IsimsizEtkinlik[] {
     }
   }
   return liste;
+}
+
+/** Whose session it is and where it works; `null` for what neither list nor record says. */
+export function oturumKimi(
+  kimlik: string,
+  oturumlar: readonly SessionSummary[],
+  kayit: readonly Event[],
+): { ajan: AjanTuru | null; ad: string | null; klasor: string | null } {
+  const ozet = oturumlar.find((oturum) => oturum.session_id === kimlik);
+  const kim = { ajan: ozet?.agent ?? null, ad: null as string | null, klasor: ozet?.cwd ?? null };
+  for (const olay of kayit) {
+    if (olay.type === "session_started") {
+      kim.ajan = olay.agent;
+      kim.klasor = olay.cwd;
+    } else if (olay.type === "definition_chosen") {
+      kim.ad = olay.name;
+    }
+  }
+  return kim;
 }
 
 function ozetAjani(oturumlar: readonly SessionSummary[], kimlik: string): AjanTuru {

@@ -1,6 +1,7 @@
+import { klasorAdi, projeAnahtari, projeKlasoru } from "../../ortak/projeKlasoru";
 import type { OdaAjani } from "../odaDurumu";
 
-/** The agents that work in one folder. */
+/** The agents that work in one project, its worktrees included. */
 export interface HaritaProjesi {
   anahtar: string;
   ad: string;
@@ -8,28 +9,16 @@ export interface HaritaProjesi {
 }
 
 const SAAT_MS = 3_600_000;
-const WINDOWS_YOLU = /^[a-z]:|\\/i;
-
-/** The folder's last part, or the whole path when it is a root. */
-export function klasorAdi(yol: string): string {
-  return yol.split(/[\\/]/).filter(Boolean).at(-1) ?? yol;
-}
-
-/** One key for every way a folder can be written; Windows does not mind letter case. */
-export function klasorAnahtari(yol: string): string {
-  const duz = yol.replaceAll("\\", "/").replace(/(?<=.)\/+$/, "");
-  return WINDOWS_YOLU.test(yol) ? duz.toLowerCase() : duz;
-}
 
 export function projelereAyir(ajanlar: readonly OdaAjani[]): HaritaProjesi[] {
   const projeler = new Map<string, HaritaProjesi>();
   for (const ajan of ajanlar) {
-    const anahtar = klasorAnahtari(ajan.klasor);
+    const anahtar = projeAnahtari(ajan.klasor);
     const proje = projeler.get(anahtar);
     if (proje) {
       proje.ajanlar.push(ajan);
     } else {
-      projeler.set(anahtar, { anahtar, ad: klasorAdi(ajan.klasor), ajanlar: [ajan] });
+      projeler.set(anahtar, { anahtar, ad: klasorAdi(projeKlasoru(ajan.klasor)), ajanlar: [ajan] });
     }
   }
   return [...projeler.values()];

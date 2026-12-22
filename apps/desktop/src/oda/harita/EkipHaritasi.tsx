@@ -10,6 +10,7 @@ import {
 import { AVATAR_RENGI } from "../../ortak/ajanlar";
 import { IkincilDugme } from "../../ortak/Dugme";
 import { Logo } from "../../ortak/Logo";
+import { projeAnahtari } from "../../ortak/projeKlasoru";
 import { Simge } from "../../ortak/Simge";
 import type { Devir, EkipVerisi } from "../ekip";
 import { useOdaMetinleri } from "../metinler";
@@ -18,7 +19,7 @@ import { ajanAdi } from "../parcalar";
 import { Etiketler } from "./Etiketler";
 import { HalSimgesi } from "./HalSimgesi";
 import { AjanPaneli, EkipListesi } from "./HaritaPaneli";
-import { type HaritaProjesi, klasorAnahtari, projelereAyir, yogunluklar } from "./haritaVerisi";
+import { type HaritaProjesi, projelereAyir, yogunluklar } from "./haritaVerisi";
 import { useHaritaMetinleri } from "./metinler";
 import { HaritaSahnesi, type SahneGirdisi, type SahneOlaylari } from "./sahne";
 import { useAzHareket } from "./useAzHareket";
@@ -81,7 +82,7 @@ export function EkipHaritasi({
   const hareketKapali = hareketSecimi ?? azHareket;
 
   const secili = ajanlar.find((ajan) => ajan.kimlik === secim) ?? null;
-  const odak = useOdak(projeler, secili && cokProje ? klasorAnahtari(secili.klasor) : null);
+  const odak = useOdak(projeler, secili && cokProje ? projeAnahtari(secili.klasor) : null);
   const [kunyelerGorunur, setKunyelerGorunur] = useState(!odak.acik);
   const panelAcik = secili !== null || listeAcik;
 
@@ -92,7 +93,7 @@ export function EkipHaritasi({
     if (!ajan) {
       return;
     }
-    const proje = klasorAnahtari(ajan.klasor);
+    const proje = projeAnahtari(ajan.klasor);
     if (odak.odak !== proje || !odak.acik) {
       odak.projeAc(proje);
     }

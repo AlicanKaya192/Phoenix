@@ -45,7 +45,8 @@ export const en: AyarMetinleri = {
   sorSonraKur: "Ask, then install",
   oturumlar: "Sessions",
   worktree: "Run each agent task in its own working copy (worktree)",
-  worktreeAciklama: "Agents do not change the main branch directly.",
+  worktreeAciklama:
+    "Applies only to git repositories and new sessions. The changes stay on a branch of their own.",
   varsayilanIzinKipi: "Default permission mode",
   duzenlemeleriKabulEt: "Accept edits",
   plan: "Plan",

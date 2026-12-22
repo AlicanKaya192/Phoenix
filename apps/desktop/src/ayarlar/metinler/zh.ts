@@ -45,7 +45,7 @@ export const zh: AyarMetinleri = {
   sorSonraKur: "先询问，再安装",
   oturumlar: "会话",
   worktree: "每个智能体任务使用独立的工作副本（worktree）",
-  worktreeAciklama: "智能体不会直接修改主分支。",
+  worktreeAciklama: "只对 git 仓库和新会话有效。更改保留在各自的分支上。",
   varsayilanIzinKipi: "默认权限模式",
   duzenlemeleriKabulEt: "接受编辑",
   plan: "计划",

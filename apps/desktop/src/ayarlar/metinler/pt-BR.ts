@@ -45,7 +45,8 @@ export const ptBR: AyarMetinleri = {
   sorSonraKur: "Perguntar, depois instalar",
   oturumlar: "Sessões",
   worktree: "Cada tarefa de agente na própria cópia de trabalho (worktree)",
-  worktreeAciklama: "Os agentes não alteram o branch principal diretamente.",
+  worktreeAciklama:
+    "Vale apenas para repositórios git e novas sessões. As alterações ficam em um branch próprio.",
   varsayilanIzinKipi: "Modo de permissão padrão",
   duzenlemeleriKabulEt: "Aceitar edições",
   plan: "Plano",

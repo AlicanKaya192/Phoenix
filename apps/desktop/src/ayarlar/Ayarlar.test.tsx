@@ -55,6 +55,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
       }
+      case "get_workspace_settings":
+        return { type: "workspace_settings", settings: { worktree_per_session: false } };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
       case "set_agent_limits": {
@@ -216,7 +218,6 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Dil",
       "Pencere kapanınca ajanlar çalışmaya devam etsin",
       "Güncellemeler",
-      "Oturumlar",
       "Varsayılan izin modu",
       "Oturum geçmişi",
       "Kullanım verisi gönder",
@@ -253,12 +254,16 @@ describe("Ayarlar: what is shown in the live app", () => {
 describe("Ayarlar: general", () => {
   const anahtar = () => screen.getByRole("switch", { name: "Bilgisayar açılınca başlat" });
 
-  it("opens on the general page with only the start-with-the-computer switch", async () => {
+  it("opens on the general page with only the switches that work", async () => {
     ac();
 
     expect(screen.getByRole("heading", { name: "Genel" })).toBeTruthy();
     await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    // Starting with the computer and worktrees; both off.
+    expect(screen.getAllByRole("switch").map((acma) => acma.getAttribute("aria-checked"))).toEqual([
+      "false",
+      "false",
+    ]);
     expect(kabuk.acilistaBaslatAyarla).not.toHaveBeenCalled();
   });
 

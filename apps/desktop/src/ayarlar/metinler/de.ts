@@ -45,7 +45,8 @@ export const de: AyarMetinleri = {
   sorSonraKur: "Fragen, dann installieren",
   oturumlar: "Sitzungen",
   worktree: "Jede Agentenaufgabe in einer eigenen Arbeitskopie (Worktree)",
-  worktreeAciklama: "Agenten ändern den Hauptzweig nicht direkt.",
+  worktreeAciklama:
+    "Gilt nur für Git-Repositorys und neue Sitzungen. Die Änderungen bleiben auf einem eigenen Branch.",
   varsayilanIzinKipi: "Standardmodus für Berechtigungen",
   duzenlemeleriKabulEt: "Änderungen annehmen",
   plan: "Plan",

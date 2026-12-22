@@ -56,6 +56,8 @@ export const TASARIM_EKRANLARI = [
   "oda-harita-cark",
   "oda-harita-secili",
   "oda-harita-bos",
+  "kontrol-odasi-dosyalar",
+  "kontrol-odasi-worktree-kaldir",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

@@ -19,6 +19,7 @@ import { CanliOda } from "../oda/CanliOda";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { modelAdi } from "../ortak/modelAdi";
+import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
@@ -166,9 +167,9 @@ function aramaTusuMu(olay: KeyboardEvent): boolean {
   );
 }
 
-/** The last part of a folder path, as the sidebar names a project. */
-function klasorAdi(yol: string): string {
-  return yol.split(/[\\/]/).filter(Boolean).at(-1) ?? yol;
+/** What a session's project is called; one in a worktree belongs to the project it is of. */
+function oturumunProjesi({ cwd }: SessionSummary): string {
+  return klasorAdi(projeKlasoru(cwd));
 }
 
 /** Whether the system prefers dark colours; a page without the media query counts as dark. */
@@ -688,7 +689,7 @@ function CanliEkranlar({
       rozet: null,
     })),
   }));
-  const projeAdi = oturum ? klasorAdi(oturum.cwd) : proje ? klasorAdi(proje) : m.projeSecilmedi;
+  const projeAdi = oturum ? oturumunProjesi(oturum) : proje ? klasorAdi(proje) : m.projeSecilmedi;
   const turSuruyor = yazilabilir && durum?.turSuruyor === true;
   const gonderimMetni: Record<Delivery, { yerTutucu: string; eylem: string }> = {
     queue: { yerTutucu: m.yerTutucuKuyruk, eylem: m.eylemKuyruk },
@@ -1146,11 +1147,11 @@ function CanliEkranlar({
             ajan: devredenOturum.ajan,
             cevap: devredilecekCevap(devredenOturum),
           }}
-          proje={klasorAdi(devredenOzet.cwd)}
+          proje={oturumunProjesi(devredenOzet)}
           adaylar={oturumlar.filter(
             (aday) =>
               aday.session_id !== devredenOturum.kimlik &&
-              aday.cwd === devredenOzet.cwd &&
+              projeAnahtari(aday.cwd) === projeAnahtari(devredenOzet.cwd) &&
               aday.agent !== null,
           )}
           olaylar={canliOlaylar}
@@ -1177,12 +1178,12 @@ function CanliEkranlar({
                 kimlik: ozeti.session_id,
                 baslik: oturumBasligi(ozeti),
                 ajan: oturumAjani(ozeti),
-                cwd: ozeti.cwd,
+                cwd: projeAnahtari(ozeti.cwd),
                 sonOlayMs: ozeti.last_event_at_ms,
               }
             );
           }}
-          proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
+          proje={proje ? { ad: klasorAdi(proje), yol: projeAnahtari(proje) } : null}
           onAc={(kimlik, seq) => {
             setAramaAcik(false);
             oturumSec(kimlik);

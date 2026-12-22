@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { useDosyaVerisi } from "./dosyalar/useDosyaVerisi";
 import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./ekip";
 import { KontrolOdasi, type OdaSekmesi } from "./KontrolOdasi";
 import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
@@ -11,7 +12,7 @@ interface CanliOdaProps
   extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "soruYanitla" | "simdi"> {
   cekirdek: Pick<Istemci, "istek" | "olaylariTamamla">;
   proje: string | null;
-  /** The project's folder; its disk is the one measured. */
+  /** The chat's folder: its files are followed and its disk measured. */
   klasor: string | null;
   /** Phoenix's own sessions, as the core listed them last. */
   oturumlar: readonly SessionSummary[];
@@ -39,6 +40,13 @@ export function CanliOda({
     () => [...olaylar.values()].flat().filter((olay) => olay.type === "turn_finished").length,
     [olaylar],
   );
+  const dosyalar = useDosyaVerisi(cekirdek, {
+    klasor,
+    oturumlar,
+    olaylar,
+    gorunen: sekme === "dosyalar" ? "sekme" : sekme === null || sekme === "ajanlar" ? "kart" : null,
+    simdi: eylemler.simdi,
+  });
   const harcama = useHarcama(cekirdek, sekme === "kullanim", bitenTur, eylemler.simdi);
 
   const sinirlariOku = useCallback(async () => {
@@ -99,6 +107,7 @@ export function CanliOda({
       proje={proje}
       ajanlar={ajanlar}
       ekip={ekip}
+      dosyalar={dosyalar}
       olcumler={olcumler}
       kullanim={
         <KullanimSekmesi

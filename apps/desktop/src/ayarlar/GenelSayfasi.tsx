@@ -11,6 +11,8 @@ interface GenelSayfasiProps {
   onAcilistaBaslat?: (acik: boolean) => void;
   /** The language list is drawn open; the design's sample shows it. */
   dilAcik?: boolean;
+  /** Whether each new session gets a worktree; `null` until the core says. */
+  worktree?: { acik: boolean; onDegistir: (acik: boolean) => void } | null;
   /** Asked for after the design, which has no row for it. */
   discord?: DiscordAyari | null;
   /** A change is being saved; the switch waits for the shell's answer. */
@@ -26,6 +28,7 @@ export function GenelSayfasi({
   acilistaBaslat,
   onAcilistaBaslat,
   dilAcik,
+  worktree,
   discord,
   bekliyor = false,
   hata,
@@ -73,33 +76,42 @@ export function GenelSayfasi({
           </>
         )}
       </Grup>
+      {(tumu || worktree) && (
+        <Grup baslik={m.oturumlar}>
+          <Satir ad={m.worktree} aciklama={m.worktreeAciklama}>
+            <Anahtar
+              acik={worktree?.acik ?? true}
+              etiket={m.worktree}
+              onDegistir={worktree?.onDegistir}
+              bekliyor={bekliyor}
+            />
+          </Satir>
+          {tumu && (
+            <>
+              <Satir ad={m.varsayilanIzinKipi}>
+                <Secim etiket={m.varsayilanIzinKipi} secenekler={izinKipleri} secili="sor" />
+              </Satir>
+              <Satir ad={m.oturumGecmisi} aciklama={m.oturumGecmisiAciklama}>
+                <button type="button" className="btn2">
+                  {m.disaAktar}
+                </button>
+                <button type="button" className="btn2 danger">
+                  {m.temizle}
+                </button>
+              </Satir>
+            </>
+          )}
+        </Grup>
+      )}
       {tumu && (
-        <>
-          <Grup baslik={m.oturumlar}>
-            <Satir ad={m.worktree} aciklama={m.worktreeAciklama}>
-              <Anahtar acik etiket={m.worktree} />
-            </Satir>
-            <Satir ad={m.varsayilanIzinKipi}>
-              <Secim etiket={m.varsayilanIzinKipi} secenekler={izinKipleri} secili="sor" />
-            </Satir>
-            <Satir ad={m.oturumGecmisi} aciklama={m.oturumGecmisiAciklama}>
-              <button type="button" className="btn2">
-                {m.disaAktar}
-              </button>
-              <button type="button" className="btn2 danger">
-                {m.temizle}
-              </button>
-            </Satir>
-          </Grup>
-          <Grup baslik={m.gizlilik}>
-            <Satir ad={m.kullanimVerisi} aciklama={m.kullanimVerisiAciklama}>
-              <Anahtar acik={false} etiket={m.kullanimVerisi} />
-            </Satir>
-            <Satir ad={m.cokmeRaporu}>
-              <Anahtar acik={false} etiket={m.cokmeRaporu} />
-            </Satir>
-          </Grup>
-        </>
+        <Grup baslik={m.gizlilik}>
+          <Satir ad={m.kullanimVerisi} aciklama={m.kullanimVerisiAciklama}>
+            <Anahtar acik={false} etiket={m.kullanimVerisi} />
+          </Satir>
+          <Satir ad={m.cokmeRaporu}>
+            <Anahtar acik={false} etiket={m.cokmeRaporu} />
+          </Satir>
+        </Grup>
       )}
     </>
   );

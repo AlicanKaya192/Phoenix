@@ -50,6 +50,10 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   // Radio buttons of one name are a single stop; the arrow keys move between them.
   const ulasilanGruplar = new Set([...ulasilan].map(radyoGrubu));
   return hedefler.filter((hedef) => {
+    // What lies behind an open dialog is out of reach on purpose.
+    if (hedef.closest("[inert]")) {
+      return false;
+    }
     const grup = radyoGrubu(hedef);
     return !ulasilan.has(hedef) && (grup === null || !ulasilanGruplar.has(grup));
   });

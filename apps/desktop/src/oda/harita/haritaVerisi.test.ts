@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OdaAjani } from "../odaDurumu";
-import { klasorAdi, projelereAyir, yogunluklar } from "./haritaVerisi";
+import { projelereAyir, yogunluklar } from "./haritaVerisi";
 
 function ajan(kimlik: string, klasor: string): OdaAjani {
   return {
@@ -45,9 +45,17 @@ describe("the projects of the team map", () => {
     expect(projelereAyir([ajan("a", "/is/Web"), ajan("b", "/is/web")])).toHaveLength(2);
   });
 
-  it("name a drive's root by itself", () => {
-    expect(klasorAdi("C:\\")).toBe("C:");
-    expect(klasorAdi("/")).toBe("/");
+  it("hold the agents that work in the project's worktrees too", () => {
+    const projeler = projelereAyir([
+      ajan("a", "C:/kod/odyssey"),
+      ajan("b", "C:\\kod\\odyssey\\.wt\\geri-tusu"),
+      ajan("c", "C:\\kod\\tez\\.wt\\giris"),
+    ]);
+
+    expect(projeler.map((proje) => [proje.ad, proje.ajanlar.map((aday) => aday.kimlik)])).toEqual([
+      ["odyssey", ["a", "b"]],
+      ["tez", ["c"]],
+    ]);
   });
 });
 
