@@ -18,6 +18,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-genel",
   "ayarlar-gorunum",
   "ayarlar-hesaplar",
+  "ayarlar-hesaplar-uyari",
   "ayarlar-guvenlik",
   "ayarlar-komut-kurallari",
   "ayarlar-hakkinda",

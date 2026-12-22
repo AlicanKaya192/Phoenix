@@ -417,17 +417,23 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     });
   };
 
+  const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
+
   if (acikAyar) {
     return (
       <Ayarlar
         cekirdek={cekirdek}
         kabuk={kabuk}
         ajanRaporlari={ajanRaporlari}
+        kotalar={kotalar}
         onYenidenTara={() => void ajanlariTara()}
+        onGiris={(ajan) => void girisYap(ajan)}
+        onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
         tema={tema}
         onTema={temaSec}
         ilkSayfa={acikAyar}
         onKapat={() => setAcikAyar(null)}
+        simdi={simdi}
       />
     );
   }
@@ -462,7 +468,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             kullanim={
               <Kullanim
                 raporlar={ajanRaporlari ?? []}
-                kotalar={enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan)}
+                kotalar={kotalar}
                 onBagla={kartlariAc}
                 simdi={simdi}
               />

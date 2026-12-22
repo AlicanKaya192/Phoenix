@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { version } from "../../package.json";
+import type { Kota } from "../kullanim/kota";
+import type { AjanTuru } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
+import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
-import { ajanSatiri } from "../sohbet/IlkAcilis";
-import { useSohbetMetinleri } from "../sohbet/metinler";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
@@ -40,13 +41,21 @@ interface AyarlarProps {
   kabuk: AyarlarKabuk;
   /** What the core last said about each agent; `null` while it has not answered. */
   ajanRaporlari: AgentReport[] | null;
+  kotalar: ReadonlyMap<AjanTuru, Kota>;
   onYenidenTara: () => void;
+  /** Opens a CLI's own sign-in screen in a terminal. */
+  onGiris: (ajan: AjanTuru) => void;
+  onSayfaAc: (adres: string) => void;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
   /** The page it opens on; the general one unless something led to another. */
   ilkSayfa?: CanliSayfa;
   onKapat: () => void;
+  simdi?: () => Date;
 }
+
+/** The core warns when the limit goes past this; back at it, the warning no longer holds. */
+const UYARISIZ_SINIR = 8;
 
 /**
  * The settings in the live app. Only what the core and the shell support today
@@ -57,18 +66,23 @@ export function Ayarlar({
   cekirdek,
   kabuk,
   ajanRaporlari,
+  kotalar,
   onYenidenTara,
+  onGiris,
+  onSayfaAc,
   tema,
   onTema,
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
+  simdi,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
-  const s = useSohbetMetinleri();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
   const [kurallarAcik, setKurallarAcik] = useState(false);
   const [acilis, setAcilis] = useState<boolean | null>(null);
   const [ayar, setAyar] = useState<PermissionConfig | null>(null);
+  const [sinirlar, setSinirlar] = useState<AgentLimits | null>(null);
+  const [sinirUyarisi, setSinirUyarisi] = useState(false);
   const [hata, setHata] = useState<Hata | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
@@ -83,6 +97,13 @@ export function Ayarlar({
     }
   }, [cekirdek]);
 
+  const sinirlariOku = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "get_agent_limits" });
+    if (cevap.type === "agent_limits") {
+      setSinirlar(cevap.limits);
+    }
+  }, [cekirdek]);
+
   const okumayiDene = useCallback(
     (oku: () => Promise<void>) => {
       oku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
@@ -92,6 +113,12 @@ export function Ayarlar({
 
   // The first page is the general one; each other page reads its settings when opened.
   useEffect(() => okumayiDene(acilisiOku), [okumayiDene, acilisiOku]);
+  // The accounts page can also be the one it opens on.
+  useEffect(() => {
+    if (sayfa === "hesaplar") {
+      okumayiDene(sinirlariOku);
+    }
+  }, [sayfa, okumayiDene, sinirlariOku]);
 
   /** Writes a change, then reads back what was kept; resolves to whether it was taken. */
   const degistir = async (yaz: () => Promise<unknown>, oku: () => Promise<void>) => {
@@ -115,6 +142,17 @@ export function Ayarlar({
       () => cekirdek.istek({ method: "set_permission_settings", params: { settings: yeni } }),
       ayariOku,
     );
+
+  const siniriKaydet = (yeni: AgentLimits) =>
+    degistir(async () => {
+      const cevap = await cekirdek.istek({
+        method: "set_agent_limits",
+        params: { limits: yeni },
+      });
+      if (cevap.type === "agent_limits_saved" && cevap.warn_about_usage) {
+        setSinirUyarisi(true);
+      }
+    }, sinirlariOku);
 
   const sec = (yeni: AyarSayfasi) => {
     if (!canliMi(yeni)) {
@@ -153,8 +191,21 @@ export function Ayarlar({
       case "hesaplar":
         return (
           <HesaplarSayfasi
-            ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, s)) ?? null}
+            raporlar={ajanRaporlari}
+            kotalar={kotalar}
             onYenidenTara={onYenidenTara}
+            onGiris={onGiris}
+            onSayfaAc={onSayfaAc}
+            sinir={sinirlar?.max_running_turns ?? null}
+            onSinir={(sinir) => {
+              if (sinirlar && !bekliyor) {
+                void siniriKaydet({ ...sinirlar, max_running_turns: sinir });
+              }
+            }}
+            uyari={sinirUyarisi && sinirlar !== null && sinirlar.max_running_turns > UYARISIZ_SINIR}
+            onUyariOkundu={() => setSinirUyarisi(false)}
+            hata={hataKarti}
+            simdi={simdi}
             tumu={false}
           />
         );

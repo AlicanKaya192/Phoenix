@@ -85,17 +85,23 @@ describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
 
 describe("the live settings", () => {
   const cekirdek = {
-    istek: async (istek: Request): Promise<ResponseBody> =>
-      istek.method === "get_permission_settings"
-        ? {
+    istek: async (istek: Request): Promise<ResponseBody> => {
+      switch (istek.method) {
+        case "get_permission_settings":
+          return {
             type: "permission_settings",
             settings: {
               shell_mode: "never_ask",
               file_mode: "free_in_project",
               rules: [{ pattern: "git push *", decision: "ask" }],
             },
-          }
-        : { type: "accepted" },
+          };
+        case "get_agent_limits":
+          return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
+        default:
+          return { type: "accepted" };
+      }
+    },
   };
 
   function ac() {
@@ -104,7 +110,10 @@ describe("the live settings", () => {
         cekirdek={cekirdek}
         kabuk={{ acilistaBaslat: async () => true, acilistaBaslatAyarla: async () => {} }}
         ajanRaporlari={[{ agent: "claude", state: { status: "ready" }, version: null }]}
+        kotalar={new Map()}
         onYenidenTara={() => {}}
+        onGiris={() => {}}
+        onSayfaAc={() => {}}
         tema="phoenix"
         onTema={() => {}}
         onKapat={() => {}}

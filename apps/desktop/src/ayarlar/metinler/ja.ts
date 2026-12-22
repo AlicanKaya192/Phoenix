@@ -28,8 +28,7 @@ export const ja: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "アプリの基本的な動作。",
-    hesaplar:
-      "接続済みのエージェント CLI、API キー、このコンピューターで見つかったローカルモデル。",
+    hesaplar: "接続中のエージェント CLI、使用量、このコンピューターで見つかったローカルモデル。",
     gorunum: "テーマ、文字、動き。",
     guvenlik: "エージェントが確認なしで触れてはいけないものを決めます。",
     hakkinda: "バージョン、アップデート、ライセンス情報。",
@@ -83,8 +82,10 @@ export const ja: AyarMetinleri = {
   sistemAyarinaUyar: "システムの設定に従います。",
 
   yonet: "管理",
-  hesapNotu:
-    "Phoenix はサブスクリプションのログイン情報を見たり保存したりしません。ログインは各 CLI の画面で行います。API キーを追加した場合は OS のキーチェーンに保存されます。",
+  bagliAjanlarVeKullanim: "接続中のエージェントと使用量",
+  yuzdeNotu: "割合は使用済みの分 · CLI の報告値",
+  tahminNotu: "使用量は推定しません。CLI が報告していないときは「不明」と表示します。",
+  baglaninca: "接続すると使用量がここに表示されます。",
   yerelModeller: "ローカルモデル",
   otomatikBul: "このコンピューターのモデルを自動で見つける",
   otomatikBulAciklama:
@@ -96,6 +97,10 @@ export const ja: AyarMetinleri = {
   devirZinciriAciklama: "エージェント同士が作業を引き継ぐときの無限ループを防ぎます。",
   azalt: "減らす",
   artir: "増やす",
+  sinirUyariBasligi: "8 を超えるエージェントが同時に動きます。",
+  sinirUyarisi: (sinir) =>
+    `利用枠が早く埋まり、コンピューターが遅くなることがあります。上限を ${sinir} に保存しました。この警告は一度だけ表示されます。`,
+  anladim: "了解",
 
   izinler: "権限",
   kabukKomutlari: "シェルコマンド",

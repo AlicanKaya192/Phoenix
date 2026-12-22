@@ -177,12 +177,12 @@
   margin-top: -3px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--c) 58%, var(--fg));
-  box-shadow: 0 0 0 2px var(--side);
+  box-shadow: 0 0 0 2px var(--zemin, var(--side));
 }
 
 [data-tema="phoenix"] .kul-olcer i::after {
   box-shadow:
-    0 0 0 2px var(--side),
+    0 0 0 2px var(--zemin, var(--side)),
     0 0 10px 2px color-mix(in srgb, var(--c) 75%, transparent);
 }
 
@@ -264,6 +264,7 @@
 }
 
 .kul-balon {
+  --zemin: var(--surface);
   position: absolute;
   z-index: 20;
   left: calc(100% + 18px);

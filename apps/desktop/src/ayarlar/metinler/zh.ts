@@ -28,7 +28,7 @@ export const zh: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "应用的基本行为。",
-    hesaplar: "已连接的智能体 CLI、API 密钥以及在这台电脑上找到的本地模型。",
+    hesaplar: "已连接的智能体 CLI、用量以及在这台电脑上找到的本地模型。",
     gorunum: "主题、文字和动效。",
     guvenlik: "由你决定智能体未经询问不能碰什么。",
     hakkinda: "版本、更新和许可信息。",
@@ -81,8 +81,10 @@ export const zh: AyarMetinleri = {
   sistemAyarinaUyar: "跟随系统设置。",
 
   yonet: "管理",
-  hesapNotu:
-    "Phoenix 看不到也不保存你的订阅登录信息：登录在各个 CLI 自己的界面中完成。如果你添加 API 密钥，它会保存在操作系统的钥匙串中。",
+  bagliAjanlarVeKullanim: "已连接的智能体和用量",
+  yuzdeNotu: "百分比为已用份额 · 由 CLI 报告",
+  tahminNotu: "Phoenix 不估算用量；CLI 未报告时显示“未知”。",
+  baglaninca: "连接后会在这里显示用量。",
   yerelModeller: "本地模型",
   otomatikBul: "自动查找这台电脑上的模型",
   otomatikBulAciklama:
@@ -94,6 +96,10 @@ export const zh: AyarMetinleri = {
   devirZinciriAciklama: "防止智能体相互交接工作时陷入无限循环。",
   azalt: "减少",
   artir: "增加",
+  sinirUyariBasligi: "将有 8 个以上的智能体同时运行。",
+  sinirUyarisi: (sinir) =>
+    `你的用量额度会更快用完，电脑也可能变慢。上限已保存为 ${sinir}；此提醒只显示一次。`,
+  anladim: "知道了",
 
   izinler: "权限",
   kabukKomutlari: "Shell 命令",

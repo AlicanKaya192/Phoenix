@@ -28,8 +28,7 @@ export const ptBR: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "O comportamento básico do aplicativo.",
-    hesaplar:
-      "CLIs de agentes conectadas, chaves de API e modelos locais encontrados neste computador.",
+    hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide no que os agentes não podem mexer sem pedir.",
     hakkinda: "Versão, atualizações e licenças.",
@@ -83,8 +82,10 @@ export const ptBR: AyarMetinleri = {
   sistemAyarinaUyar: "Segue a configuração do sistema.",
 
   yonet: "Gerenciar",
-  hesapNotu:
-    "O Phoenix não vê nem guarda o login da sua assinatura: o login é feito na tela de cada CLI. Se você adicionar uma chave de API, ela fica no chaveiro do sistema operacional.",
+  bagliAjanlarVeKullanim: "Agentes conectados e uso",
+  yuzdeNotu: "as porcentagens são a parte usada · valor informado pela CLI",
+  tahminNotu: "Ele não estima o uso; mostra “desconhecido” quando a CLI não informou nada.",
+  baglaninca: "O uso aparece aqui depois de conectar.",
   yerelModeller: "Modelos locais",
   otomatikBul: "Encontrar modelos deste computador automaticamente",
   otomatikBulAciklama:
@@ -96,6 +97,10 @@ export const ptBR: AyarMetinleri = {
   devirZinciriAciklama: "Evita loops infinitos quando os agentes repassam trabalho entre si.",
   azalt: "Diminuir",
   artir: "Aumentar",
+  sinirUyariBasligi: "Mais de 8 agentes vão rodar ao mesmo tempo.",
+  sinirUyarisi: (sinir) =>
+    `Sua cota de uso acaba mais rápido e o computador pode ficar lento. O limite foi salvo como ${sinir}; este aviso aparece uma única vez.`,
+  anladim: "Entendi",
 
   izinler: "Permissões",
   kabukKomutlari: "Comandos de shell",

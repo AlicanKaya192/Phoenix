@@ -28,7 +28,7 @@ export const fr: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "Le comportement de base de l’application.",
-    hesaplar: "CLI d’agents connectées, clés d’API et modèles locaux trouvés sur cet ordinateur.",
+    hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     gorunum: "Thème, texte et animations.",
     guvenlik: "Tu décides à quoi les agents ne peuvent pas toucher sans demander.",
     hakkinda: "Version, mises à jour et licences.",
@@ -83,8 +83,10 @@ export const fr: AyarMetinleri = {
   sistemAyarinaUyar: "Suit le réglage du système.",
 
   yonet: "Gérer",
-  hesapNotu:
-    "Phoenix ne voit ni ne conserve la connexion de ton abonnement : tu te connectes dans l’écran propre à chaque CLI. Si tu ajoutes une clé d’API, elle reste dans le trousseau du système.",
+  bagliAjanlarVeKullanim: "Agents connectés et utilisation",
+  yuzdeNotu: "les pourcentages indiquent la part utilisée · valeur fournie par la CLI",
+  tahminNotu: "Il n’estime pas l’utilisation ; si la CLI n’a rien indiqué, il affiche « inconnu ».",
+  baglaninca: "Son utilisation s’affiche ici une fois connecté.",
   yerelModeller: "Modèles locaux",
   otomatikBul: "Trouver automatiquement les modèles de cet ordinateur",
   otomatikBulAciklama:
@@ -96,6 +98,10 @@ export const fr: AyarMetinleri = {
   devirZinciriAciklama: "Évite les boucles sans fin quand les agents se passent le travail.",
   azalt: "Diminuer",
   artir: "Augmenter",
+  sinirUyariBasligi: "Plus de 8 agents vont travailler en même temps.",
+  sinirUyarisi: (sinir) =>
+    `Ton quota d’utilisation se remplit plus vite et l’ordinateur peut ralentir. La limite est enregistrée à ${sinir} ; cet avertissement ne s’affiche qu’une fois.`,
+  anladim: "Compris",
 
   izinler: "Autorisations",
   kabukKomutlari: "Commandes shell",

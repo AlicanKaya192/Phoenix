@@ -2,19 +2,25 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
+import type { Kota } from "../kullanim/kota";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { IstekHatasi } from "../protokol/istemci";
+import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
+import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { ThemeChoice } from "../tema/tema";
-import { Ayarlar, type AyarlarCekirdegi, type AyarlarKabuk } from "./Ayarlar";
+import { Ayarlar, type AyarlarCekirdegi, type AyarlarKabuk, type CanliSayfa } from "./Ayarlar";
 
 /** The core's answers about permissions, checked the way the core checks them. */
 class SahteCekirdek implements AyarlarCekirdegi {
   readonly istekler: Request[] = [];
   ayar: PermissionConfig = { shell_mode: "ask_always", file_mode: "free_in_project", rules: [] };
+  sinirlar: AgentLimits = { max_running_turns: 4 };
+  private uyarildi = false;
   /** The next save fails with this, as a refused or lost request does. */
   kayitHatasi: Error | null = null;
 
@@ -39,6 +45,17 @@ class SahteCekirdek implements AyarlarCekirdegi {
         }
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
+      }
+      case "get_agent_limits":
+        return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
+      case "set_agent_limits": {
+        if (this.kayitHatasi) {
+          throw this.kayitHatasi;
+        }
+        this.sinirlar = { ...istek.params.limits };
+        const uyar = this.sinirlar.max_running_turns > 8 && !this.uyarildi;
+        this.uyarildi ||= uyar;
+        return { type: "agent_limits_saved", warn_about_usage: uyar };
       }
       default:
         throw new Error(`unexpected request ${istek.method}`);
@@ -83,14 +100,22 @@ let tema: ThemeChoice;
 const onTema = vi.fn((secim: ThemeChoice) => {
   tema = secim;
 });
+let kotalar: Map<AjanTuru, Kota>;
+let simdi: Date;
 const onYenidenTara = vi.fn();
+const onGiris = vi.fn();
+const onSayfaAc = vi.fn();
 const onKapat = vi.fn();
 
 beforeEach(() => {
   cekirdek = new SahteCekirdek();
   kabuk = new SahteKabuk();
   tema = "phoenix";
+  kotalar = new Map();
+  simdi = new Date();
   onTema.mockClear();
+  onGiris.mockClear();
+  onSayfaAc.mockClear();
   onYenidenTara.mockClear();
   onKapat.mockClear();
 });
@@ -99,13 +124,21 @@ function claude(state: AgentState): AgentReport {
   return { agent: "claude", state, version: null };
 }
 
-function ac(ajanRaporlari: AgentReport[] | null = [claude({ status: "ready" })]) {
+function ac(
+  ajanRaporlari: AgentReport[] | null = [claude({ status: "ready" })],
+  ilkSayfa?: CanliSayfa,
+) {
   return render(
     <Ayarlar
       cekirdek={cekirdek}
       kabuk={kabuk}
       ajanRaporlari={ajanRaporlari}
+      kotalar={kotalar}
       onYenidenTara={onYenidenTara}
+      onGiris={onGiris}
+      onSayfaAc={onSayfaAc}
+      ilkSayfa={ilkSayfa}
+      simdi={() => simdi}
       tema={tema}
       onTema={onTema}
       onKapat={onKapat}
@@ -159,7 +192,7 @@ describe("Ayarlar: what is shown in the live app", () => {
     const desteklenmeyen = [
       "Yönet",
       "Yerel modeller",
-      "Kullanım sınırları",
+      "Devir zinciri için en çok adım",
       "Yazı boyutu",
       "Yoğunluk",
       "Hareket",
@@ -272,43 +305,174 @@ describe("Ayarlar: general", () => {
 });
 
 describe("Ayarlar: accounts and models", () => {
-  it("shows whether Claude Code is installed and signed in", async () => {
-    ac([claude({ status: "login_required" })]);
+  const SIMDI = new Date(2026, 11, 22, 14, 54);
+  const codex = (state: AgentState, version: string | null = null): AgentReport => ({
+    agent: "codex",
+    state,
+    version,
+  });
+  const pencere = (utilization: number | null, dk: number, yenilenme: Date): QuotaWindow => ({
+    name: `pencere-${dk}`,
+    utilization,
+    resets_at_ms: yenilenme.getTime(),
+    duration_mins: dk,
+  });
+  const grup = () => within(screen.getByRole("region", { name: "Bağlı ajanlar ve kullanım" }));
+  const satir = (ad: string) => within(grup().getByRole("group", { name: ad }));
+  const sinirGrubu = () => screen.findByRole("group", { name: "Aynı anda en çok çalışan ajan" });
+  const hesaplariAc = async (...raporlar: AgentReport[]) => {
+    ac(raporlar);
     await sayfayaGit("Hesaplar ve modeller");
+  };
 
-    const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
-    expect(grup.getByText("Claude Code")).toBeTruthy();
-    expect(grup.getByText("Giriş gerekli")).toBeTruthy();
+  it("shows both windows of an agent that reported its usage, and how old they are", async () => {
+    kotalar.set("claude", {
+      anMs: SIMDI.getTime(),
+      pencereler: [
+        pencere(86, 300, new Date(2026, 11, 22, 15, 40)),
+        pencere(52, 10_080, new Date(2026, 11, 25, 9, 0)),
+      ],
+    });
+    simdi = SIMDI;
+    await hesaplariAc({ ...claude({ status: "ready" }), version: "2.1.332" });
+
+    const metin = grup().getByRole("group", { name: "Claude Code" }).textContent;
+    expect(metin).toContain("2.1.332 · Giriş yapıldı");
+    expect(metin).toContain("5 saatlik pencere%86kullanıldı");
+    expect(metin).toContain("15:40'ta yenilenir · 46 dk sonra");
+    expect(metin).toContain("Haftalık pencere%52kullanıldı");
+    expect(metin).toContain("az önce");
+    expect(metin).not.toContain("tek pencere");
   });
 
-  it("shows the version the core found", async () => {
-    ac([claude({ status: "version_unsupported", installed: "1.0.3", minimum: "2.0.0" })]);
-    await sayfayaGit("Hesaplar ve modeller");
+  it("says so when the CLI reported a single window", async () => {
+    kotalar.set("codex", {
+      anMs: SIMDI.getTime() - 2 * 3_600_000,
+      pencereler: [pencere(38, 10_080, new Date(2026, 11, 28, 10, 0))],
+    });
+    simdi = SIMDI;
+    await hesaplariAc(codex({ status: "ready" }));
 
-    expect(screen.getByText("1.0.3 · bulundu")).toBeTruthy();
-    expect(screen.getByText("Desteklenmiyor")).toBeTruthy();
+    const metin = grup().getByRole("group", { name: "Codex CLI" }).textContent;
+    expect(metin).toContain("%38");
+    expect(metin).toContain("CLI tek pencere bildirdi");
+    expect(metin).toContain("2 sa önce");
   });
 
-  it("lists Codex CLI beside Claude Code with the version it reported", async () => {
-    ac([
-      claude({ status: "ready" }),
-      { agent: "codex", state: { status: "ready" }, version: "0.179.0" },
-    ]);
-    await sayfayaGit("Hesaplar ve modeller");
+  it("does not show unknown usage as zero", async () => {
+    await hesaplariAc(codex({ status: "ready" }, "0.179.0"));
 
-    const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
-    const codex = within(grup.getByText("Codex CLI").closest(".acc") as HTMLElement);
-    expect(codex.getByText("0.179.0 · bulundu")).toBeTruthy();
-    expect(codex.getByText("Giriş yapıldı")).toBeTruthy();
+    const hesap = satir("Codex CLI");
+    expect(hesap.getByText("Henüz değer yok")).toBeTruthy();
+    expect(hesap.getByText("bilinmiyor")).toBeTruthy();
+    expect(hesap.getByText("bağlı")).toBeTruthy();
+    expect(hesap.queryByText("%0")).toBeNull();
   });
+
+  it.each([
+    [{ status: "login_required" }, "Giriş gerekli", "Giriş için terminali aç"],
+    [{ status: "cli_missing" }, "kurulu değil", "Kurulum sayfasını aç"],
+    [
+      { status: "version_unsupported", installed: "1.0.3", minimum: "2.0.0" },
+      "1.0.3 · Desteklenmiyor",
+      "Güncelleme adımları",
+    ],
+  ] satisfies [AgentState, string, string][])(
+    "offers what an agent that cannot be used needs: %o",
+    async (durum, alt, dugme) => {
+      await hesaplariAc(codex(durum));
+
+      const hesap = satir("Codex CLI");
+      expect(hesap.getByText(alt)).toBeTruthy();
+      expect(hesap.getByText("Bağlanınca kullanımı burada görünür.")).toBeTruthy();
+      await userEvent.click(hesap.getByRole("button", { name: `Codex CLI: ${dugme}` }));
+
+      if (durum.status === "login_required") {
+        expect(onGiris).toHaveBeenCalledWith("codex");
+      } else {
+        expect(onSayfaAc).toHaveBeenCalledWith("https://developers.openai.com/codex/cli");
+      }
+    },
+  );
 
   it("asks the core again when the user rescans", async () => {
-    ac();
-    await sayfayaGit("Hesaplar ve modeller");
+    await hesaplariAc(claude({ status: "ready" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Yeniden tara" }));
 
     expect(onYenidenTara).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes how many agents work at once and shows what the core kept", async () => {
+    await hesaplariAc(claude({ status: "ready" }));
+    const sayac = within(await sinirGrubu());
+    expect(sayac.getByText("4")).toBeTruthy();
+
+    await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
+    expect(await sayac.findByText("5")).toBeTruthy();
+    await userEvent.click(sayac.getByRole("button", { name: "Azalt" }));
+    expect(await sayac.findByText("4")).toBeTruthy();
+
+    expect(cekirdek.sinirlar.max_running_turns).toBe(4);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("does not go below one agent", async () => {
+    cekirdek.sinirlar = { max_running_turns: 1 };
+    await hesaplariAc(claude({ status: "ready" }));
+    const sayac = within(await sinirGrubu());
+
+    const azalt = sayac.getByRole("button", { name: "Azalt" });
+    expect(azalt.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(azalt);
+
+    expect(cekirdek.istekler.some((istek) => istek.method === "set_agent_limits")).toBe(false);
+  });
+
+  it("warns once when the limit goes past eight, until the user has read it", async () => {
+    cekirdek.sinirlar = { max_running_turns: 8 };
+    await hesaplariAc(claude({ status: "ready" }));
+    const sayac = within(await sinirGrubu());
+
+    await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
+    const uyari = await screen.findByRole("status");
+    expect(uyari.textContent).toContain("8'den çok ajan aynı anda çalışacak.");
+    expect(uyari.textContent).toContain("Sınır 9 olarak kaydedildi");
+
+    await userEvent.click(within(uyari).getByRole("button", { name: "Anladım" }));
+    expect(screen.queryByRole("status")).toBeNull();
+    await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
+    expect(await sayac.findByText("10")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("takes the warning back when the limit returns to eight", async () => {
+    cekirdek.sinirlar = { max_running_turns: 8 };
+    await hesaplariAc(claude({ status: "ready" }));
+    const sayac = within(await sinirGrubu());
+
+    await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
+    await screen.findByRole("status");
+    await userEvent.click(sayac.getByRole("button", { name: "Azalt" }));
+
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("keeps the old limit and gives the core's reason when it cannot be saved", async () => {
+    cekirdek.kayitHatasi = new Error("disk dolu");
+    await hesaplariAc(claude({ status: "ready" }));
+    const sayac = within(await sinirGrubu());
+
+    await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
+
+    expect(within(await screen.findByRole("alert")).getByText("disk dolu")).toBeTruthy();
+    expect(sayac.getByText("4")).toBeTruthy();
+  });
+
+  it("reads the limit when another page led straight to the accounts", async () => {
+    ac([claude({ status: "ready" })], "hesaplar");
+
+    expect(within(await sinirGrubu()).getByText("4")).toBeTruthy();
   });
 });
 
@@ -326,7 +490,10 @@ describe("Ayarlar: appearance and about", () => {
         cekirdek={cekirdek}
         kabuk={kabuk}
         ajanRaporlari={null}
+        kotalar={kotalar}
         onYenidenTara={onYenidenTara}
+        onGiris={onGiris}
+        onSayfaAc={onSayfaAc}
         tema={tema}
         onTema={onTema}
         onKapat={onKapat}

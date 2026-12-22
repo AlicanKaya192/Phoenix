@@ -26,7 +26,7 @@ export const tr = {
   },
   aciklamalar: {
     genel: "Uygulamanın temel davranışı.",
-    hesaplar: "Bağlı ajan CLI'ları, API anahtarları ve bilgisayarda bulunan yerel modeller.",
+    hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların neye izinsiz dokunamayacağını sen belirlersin.",
     hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",
@@ -80,8 +80,10 @@ export const tr = {
   sistemAyarinaUyar: "Sistem ayarına uyar.",
 
   yonet: "Yönet",
-  hesapNotu:
-    "Phoenix aboneliğinin giriş bilgisini görmez ve saklamaz: giriş her CLI'ın kendi ekranında yapılır. API anahtarı eklersen işletim sisteminin anahtarlığında durur.",
+  bagliAjanlarVeKullanim: "Bağlı ajanlar ve kullanım",
+  yuzdeNotu: "yüzdeler kullanılan paydır · CLI'ın bildirdiği değer",
+  tahminNotu: "Kullanımı tahmin etmez; CLI bildirmediyse “bilinmiyor” yazar.",
+  baglaninca: "Bağlanınca kullanımı burada görünür.",
   yerelModeller: "Yerel modeller",
   otomatikBul: "Bilgisayardaki modelleri otomatik bul",
   otomatikBulAciklama:
@@ -93,6 +95,10 @@ export const tr = {
   devirZinciriAciklama: "Ajanlar birbirine iş devrederken sonsuz döngüyü önler.",
   azalt: "Azalt",
   artir: "Artır",
+  sinirUyariBasligi: "8'den çok ajan aynı anda çalışacak.",
+  sinirUyarisi: (sinir: number) =>
+    `Kullanım hakkın daha hızlı dolar ve bilgisayar yavaşlayabilir. Sınır ${sinir} olarak kaydedildi; bu uyarı bir kez gösterilir.`,
+  anladim: "Anladım",
 
   izinler: "İzinler",
   kabukKomutlari: "Kabuk komutları",

@@ -368,33 +368,50 @@ describe("TasarimKipi", () => {
 
     ayarKabugu("Hesaplar ve modeller");
     gorunur(
-      "Bağlı ajan CLI'ları, API anahtarları ve bilgisayarda bulunan yerel modeller.",
-      "Bağlı ajanlar",
+      "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
+      "Bağlı ajanlar ve kullanım",
+      "yüzdeler kullanılan paydır · CLI'ın bildirdiği değer",
       "Claude Code",
-      "2.1.x · resmî CLI",
-      "CLI girişi · Max",
+      "2.1.332 · CLI girişi · Max",
+      "5 saatlik pencere",
+      "%45",
+      "Haftalık pencere",
+      "%31",
+      "az önce",
       "Codex CLI",
-      "ChatGPT girişi",
+      "0.179.0 · ChatGPT girişi",
+      "Henüz değer yok",
+      "bilinmiyor",
+      "bağlı",
       "Gemini CLI",
-      "kurulu değil",
-      "ACP ile bağlanır",
-      "Giriş yapıldı",
-      "Kur",
-      "Phoenix aboneliğinin giriş bilgisini görmez ve saklamaz: giriş her CLI'ın kendi ekranında yapılır. API anahtarı eklersen işletim sisteminin anahtarlığında durur.",
+      "kurulu değil · ACP ile bağlanır",
+      "Bağlanınca kullanımı burada görünür.",
+      "Phoenix giriş bilgini görmez ve saklamaz; giriş her CLI'ın kendi ekranında yapılır. Kullanımı tahmin etmez; CLI bildirmediyse “bilinmiyor” yazar.",
       "Yerel modeller",
       "Yeniden tara",
       "Bilgisayardaki modelleri otomatik bul",
       "qwen3-coder:30b",
       "Ollama · 127.0.0.1:11434",
       "18 GB",
-      "deepseek-r1-distill:14b",
+      "deepseek-r1-distill-qwen-14b",
       "Kullanım sınırları",
       "Aynı anda en çok çalışan ajan",
       "Abonelik kullanım koşullarına uymak için önerilen 4.",
       "Devir zinciri için en çok adım",
       "Ajanlar birbirine iş devrederken sonsuz döngüyü önler.",
     );
-    expect(screen.getAllByRole("button", { name: "Yönet" })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: "Yönet" })).toHaveLength(2);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("draws the warning about running more than eight agents", () => {
+    render(<TasarimKipi ekran="ayarlar-hesaplar-uyari" />);
+
+    ayarKabugu("Hesaplar ve modeller");
+    expect(screen.getByRole("status").textContent).toBe(
+      "8'den çok ajan aynı anda çalışacak. Kullanım hakkın daha hızlı dolar ve bilgisayar yavaşlayabilir. Sınır 9 olarak kaydedildi; bu uyarı bir kez gösterilir.Anladım",
+    );
+    gorunur("%86", "%52", "%38", "2 sa önce");
   });
 
   it("draws the security and permissions page", () => {

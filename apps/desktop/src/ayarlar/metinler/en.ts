@@ -28,7 +28,7 @@ export const en: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "How the app behaves.",
-    hesaplar: "Connected agent CLIs, API keys and local models found on this computer.",
+    hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents cannot touch without asking.",
     hakkinda: "Version, updates and licence information.",
@@ -83,8 +83,10 @@ export const en: AyarMetinleri = {
   sistemAyarinaUyar: "Follows the system setting.",
 
   yonet: "Manage",
-  hesapNotu:
-    "Phoenix does not see or store your subscription sign-in: you sign in on each CLI's own screen. If you add an API key, it stays in the operating system's keychain.",
+  bagliAjanlarVeKullanim: "Connected agents and usage",
+  yuzdeNotu: "percentages are the share used · as the CLI reports it",
+  tahminNotu: "It does not estimate usage; it says “unknown” when the CLI has not reported any.",
+  baglaninca: "Its usage appears here once it is connected.",
   yerelModeller: "Local models",
   otomatikBul: "Find models on this computer automatically",
   otomatikBulAciklama:
@@ -96,6 +98,10 @@ export const en: AyarMetinleri = {
   devirZinciriAciklama: "Stops endless loops when agents hand work to each other.",
   azalt: "Decrease",
   artir: "Increase",
+  sinirUyariBasligi: "More than 8 agents will run at once.",
+  sinirUyarisi: (sinir) =>
+    `Your usage allowance fills up faster and the computer may slow down. The limit is saved as ${sinir}; this warning is shown once.`,
+  anladim: "Got it",
 
   izinler: "Permissions",
   kabukKomutlari: "Shell commands",

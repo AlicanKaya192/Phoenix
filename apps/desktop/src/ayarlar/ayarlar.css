@@ -206,6 +206,9 @@
 .stepper {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -221,6 +224,11 @@
 
 .stepper button {
   color: var(--muted);
+}
+
+.stepper button[aria-disabled] {
+  color: var(--faint);
+  cursor: default;
 }
 
 .btn2.danger {
@@ -328,6 +336,132 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(105deg, var(--sys-acik) 50%, var(--bg) 50%);
+}
+
+/* Accounts: an agent's state and usage (v6a.py `hesap`). */
+.hes {
+  --zemin: var(--surface);
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 12px 22px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 18px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.sgbox > .hes:first-child {
+  border-top: 0;
+}
+
+/* The design's sample rows also end in a button. */
+.ayarlar.tasarim .hes {
+  grid-template-columns: 232px minmax(0, 1fr) 92px 132px;
+}
+
+.hes.hes-soluk,
+.ayarlar.tasarim .hes.hes-soluk {
+  grid-template-columns: 232px minmax(0, 1fr) auto;
+}
+
+.hes > .btn2 {
+  justify-self: end;
+}
+
+.hes-kim {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hes-pencereler {
+  display: grid;
+  gap: 12px 22px;
+  min-width: 0;
+}
+
+.hes-pencereler.hes-cok {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hes .kul-pencere {
+  color: var(--muted);
+}
+
+.hes-yas {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.hes-yok {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hes-not {
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.hes-soluk .pcol b {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.av.hes-hol {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+.hes-uyari {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--fg);
+}
+
+.hes-uyari > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* In a narrow window the bars take a line of their own. */
+@media (max-width: 1240px) {
+  .hes,
+  .hes.hes-soluk,
+  .ayarlar.tasarim .hes.hes-soluk {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ayarlar.tasarim .hes {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .hes-pencereler,
+  .hes-yok {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .acc > .hes-yok {
+    grid-area: auto;
+  }
 }
 
 /* Security: the loosened mark and the core's refusal. */

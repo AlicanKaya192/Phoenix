@@ -1,9 +1,12 @@
 /*
- * The settings pages' sample data (v3.py `accounts_page`, v3b.py `general_page` and
+ * The settings pages' sample data (v6a.py `hesaplar`, v3b.py `general_page` and
  * `look_page`, v4b.py `komut_kurallari` and `hakkinda`), shown only in the design-data
  * mode. It is sample content, not interface text, so it stays in Turkish.
  */
-import type { HesapSatiri } from "./HesaplarSayfasi";
+import type { Kota } from "../kullanim/kota";
+import type { AjanTuru } from "../ortak/ajanlar";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
 /** Language names are written in their own language, whatever the interface speaks. */
@@ -15,51 +18,75 @@ export const DILLER = [
 export const YAZI_BOYUTU = 40;
 export const KOD_YAZI_TIPI = "JetBrains Mono";
 
-export const HESAPLAR: HesapSatiri[] = [
-  {
-    harf: "C",
-    renk: "var(--claude)",
-    ad: "Claude Code",
-    surum: "2.1.x · resmî CLI",
-    giris: "CLI girişi · Max",
-    durum: "ok",
-    durumMetni: "Giriş yapıldı",
-    terminalDugmesi: null,
-  },
-  {
-    harf: "Cx",
-    renk: "var(--codex)",
-    ad: "Codex CLI",
-    surum: "0.13x · resmî CLI",
-    giris: "ChatGPT girişi",
-    durum: "ok",
-    durumMetni: "Giriş yapıldı",
-    terminalDugmesi: null,
-  },
-  {
-    harf: "G",
-    renk: "var(--muted)",
-    ad: "Gemini CLI",
-    surum: "kurulu değil",
-    giris: "ACP ile bağlanır",
-    durum: "idle",
-    durumMetni: "Kur",
-    terminalDugmesi: null,
-  },
+/** The moment the sample accounts are seen at. */
+export const HESAP_SIMDI = new Date(2026, 11, 22, 14, 54);
+const SAAT_MS = 3_600_000;
+
+export const HESAPLAR: Record<AjanTuru, string> = {
+  claude: "2.1.332 · CLI girişi · Max",
+  codex: "0.179.0 · ChatGPT girişi",
+};
+export const GEMINI = { harf: "G", ad: "Gemini CLI", alt: "kurulu değil · ACP ile bağlanır" };
+
+export const HESAP_RAPORLARI: AgentReport[] = [
+  { agent: "claude", state: { status: "ready" }, version: "2.1.332" },
+  { agent: "codex", state: { status: "ready" }, version: "0.179.0" },
 ];
+
+function pencere(name: string, utilization: number, dk: number, yenilenme: Date): QuotaWindow {
+  return { name, utilization, resets_at_ms: yenilenme.getTime(), duration_mins: dk };
+}
+
+const HAFTA_DK = 10_080;
+const CLAUDE_HAFTASI = new Date(2026, 11, 25, 9, 0);
+
+/** Codex has reported nothing yet. */
+export const KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
+  [
+    "claude",
+    {
+      anMs: HESAP_SIMDI.getTime(),
+      pencereler: [
+        pencere("five_hour", 45, 300, new Date(2026, 11, 22, 19, 40)),
+        pencere("seven_day", 31, HAFTA_DK, CLAUDE_HAFTASI),
+      ],
+    },
+  ],
+]);
+
+/** Claude is near its limit; Codex reported one window, a while ago. */
+export const DOLAN_KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
+  [
+    "claude",
+    {
+      anMs: HESAP_SIMDI.getTime(),
+      pencereler: [
+        pencere("five_hour", 86, 300, new Date(2026, 11, 22, 15, 40)),
+        pencere("seven_day", 52, HAFTA_DK, CLAUDE_HAFTASI),
+      ],
+    },
+  ],
+  [
+    "codex",
+    {
+      anMs: HESAP_SIMDI.getTime() - 2 * SAAT_MS,
+      pencereler: [pencere("primary", 38, HAFTA_DK, new Date(2026, 11, 28, 10, 0))],
+    },
+  ],
+]);
 
 export const YEREL_MODELLER = [
   { ad: "qwen3-coder:30b", kaynak: "Ollama · 127.0.0.1:11434", boyut: "18 GB", acik: true },
-  { ad: "llama3.3:8b", kaynak: "Ollama", boyut: "4.9 GB", acik: false },
   {
-    ad: "deepseek-r1-distill:14b",
+    ad: "deepseek-r1-distill-qwen-14b",
     kaynak: "LM Studio · 127.0.0.1:1234",
-    boyut: "9.0 GB",
-    acik: false,
+    boyut: "9,0 GB",
+    acik: true,
   },
 ];
 
 export const AYNI_ANDA = 4;
+export const COK_AJAN = 9;
 export const DEVIR_ADIMI = 8;
 
 export const KURALLAR: KuralSatiri[] = [

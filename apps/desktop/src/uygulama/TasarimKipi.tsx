@@ -230,6 +230,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="gorunum" />;
     case "ayarlar-hesaplar":
       return <AyarlarTasarimi ekran="hesaplar" />;
+    case "ayarlar-hesaplar-uyari":
+      return <AyarlarTasarimi ekran="hesaplar-uyari" />;
     case "ayarlar-guvenlik":
       return <AyarlarTasarimi ekran="guvenlik" />;
     case "ayarlar-komut-kurallari":

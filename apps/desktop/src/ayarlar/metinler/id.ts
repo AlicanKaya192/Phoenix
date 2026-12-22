@@ -28,7 +28,7 @@ export const id: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "Perilaku dasar aplikasi.",
-    hesaplar: "CLI agen yang terhubung, kunci API, dan model lokal yang ditemukan di komputer ini.",
+    hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan apa yang tidak boleh disentuh agen tanpa izin.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",
@@ -83,8 +83,11 @@ export const id: AyarMetinleri = {
   sistemAyarinaUyar: "Mengikuti pengaturan sistem.",
 
   yonet: "Kelola",
-  hesapNotu:
-    "Phoenix tidak melihat dan tidak menyimpan info masuk langgananmu: kamu masuk di layar milik masing-masing CLI. Jika kamu menambahkan kunci API, kunci itu disimpan di gantungan kunci sistem operasi.",
+  bagliAjanlarVeKullanim: "Agen yang terhubung dan pemakaian",
+  yuzdeNotu: "persentase adalah bagian yang terpakai · nilai dari CLI",
+  tahminNotu:
+    "Pemakaian tidak diperkirakan; jika CLI belum melaporkan, tertulis “tidak diketahui”.",
+  baglaninca: "Pemakaiannya muncul di sini setelah terhubung.",
   yerelModeller: "Model lokal",
   otomatikBul: "Temukan model di komputer ini secara otomatis",
   otomatikBulAciklama:
@@ -96,6 +99,10 @@ export const id: AyarMetinleri = {
   devirZinciriAciklama: "Mencegah putaran tanpa akhir saat agen saling menyerahkan pekerjaan.",
   azalt: "Kurangi",
   artir: "Tambah",
+  sinirUyariBasligi: "Lebih dari 8 agen akan berjalan bersamaan.",
+  sinirUyarisi: (sinir) =>
+    `Jatah pemakaianmu lebih cepat habis dan komputer bisa melambat. Batas disimpan sebagai ${sinir}; peringatan ini hanya muncul sekali.`,
+  anladim: "Mengerti",
 
   izinler: "Izin",
   kabukKomutlari: "Perintah shell",

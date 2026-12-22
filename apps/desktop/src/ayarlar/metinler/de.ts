@@ -28,8 +28,7 @@ export const de: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "Das grundlegende Verhalten der App.",
-    hesaplar:
-      "Verbundene Agenten-CLIs, API-Schlüssel und auf diesem Computer gefundene lokale Modelle.",
+    hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, was Agenten nicht ohne Erlaubnis anfassen dürfen.",
     hakkinda: "Version, Updates und Lizenzinformationen.",
@@ -84,8 +83,11 @@ export const de: AyarMetinleri = {
   sistemAyarinaUyar: "Folgt der Systemeinstellung.",
 
   yonet: "Verwalten",
-  hesapNotu:
-    "Phoenix sieht und speichert deine Abo-Anmeldung nicht: Du meldest dich im eigenen Fenster jeder CLI an. Wenn du einen API-Schlüssel hinzufügst, bleibt er im Schlüsselbund des Betriebssystems.",
+  bagliAjanlarVeKullanim: "Verbundene Agenten und Nutzung",
+  yuzdeNotu: "Prozentwerte zeigen den genutzten Anteil · von der CLI gemeldet",
+  tahminNotu:
+    "Die Nutzung wird nicht geschätzt; hat die CLI nichts gemeldet, steht dort „unbekannt“.",
+  baglaninca: "Nach dem Verbinden erscheint die Nutzung hier.",
   yerelModeller: "Lokale Modelle",
   otomatikBul: "Modelle auf diesem Computer automatisch finden",
   otomatikBulAciklama:
@@ -97,6 +99,10 @@ export const de: AyarMetinleri = {
   devirZinciriAciklama: "Verhindert Endlosschleifen, wenn Agenten sich Arbeit übergeben.",
   azalt: "Verringern",
   artir: "Erhöhen",
+  sinirUyariBasligi: "Mehr als 8 Agenten werden gleichzeitig laufen.",
+  sinirUyarisi: (sinir) =>
+    `Dein Nutzungskontingent ist schneller aufgebraucht und der Computer kann langsamer werden. Das Limit ist auf ${sinir} gespeichert; dieser Hinweis erscheint nur einmal.`,
+  anladim: "Verstanden",
 
   izinler: "Berechtigungen",
   kabukKomutlari: "Shell-Befehle",

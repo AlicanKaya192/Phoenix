@@ -34,7 +34,7 @@ function basHarfiBuyuk(metin: string, dil: string): string {
   return metin.charAt(0).toLocaleUpperCase(dil) + metin.slice(1);
 }
 
-function yasi(gecenMs: number, m: KullanimMetinleri): string {
+export function yasi(gecenMs: number, m: KullanimMetinleri): string {
   const dk = Math.floor(gecenMs / DAKIKA_MS);
   if (dk < 1) {
     return m.azOnce;
@@ -56,7 +56,7 @@ function kalan(ms: number, m: KullanimMetinleri): string {
 }
 
 /** The agent's colour, which a row's state may replace. */
-function ajanRengi(ajan: AjanTuru): CSSProperties {
+export function ajanRengi(ajan: AjanTuru): CSSProperties {
   return { "--ajan": AVATAR_RENGI[ajan] } as CSSProperties;
 }
 
@@ -66,7 +66,7 @@ function gecerliYuzde({ ana, hal }: KullanimDurumu): number | null {
 }
 
 /** The moment, at most a minute old, so ages and reset times stay true while nothing happens. */
-function useSimdi(simdi: () => Date): Date {
+export function useSimdi(simdi: () => Date): Date {
   const [, setTik] = useState(0);
   useEffect(() => {
     const zamanlayici = window.setInterval(() => setTik((tik) => tik + 1), DAKIKA_MS);
@@ -252,7 +252,7 @@ function MiniHalka({ yuzde }: { yuzde: number | null }) {
   );
 }
 
-function Olcer({ yuzde, ince = false }: { yuzde: number; ince?: boolean }) {
+export function Olcer({ yuzde, ince = false }: { yuzde: number; ince?: boolean }) {
   return (
     <span className={ince ? "kul-olcer ince" : "kul-olcer"}>
       <i style={{ width: `${yuzde}%` }} />
@@ -303,7 +303,15 @@ function KullanimBalonu({ kimlik, ajan, durum, an }: BalonProps) {
   );
 }
 
-function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
+interface PencereOlcerProps {
+  durum: PencereDurumu;
+  an: Date;
+  /** Said after the time the window renews. */
+  not?: string;
+}
+
+/** One quota window: its name, the share used and when it renews. */
+export function PencereOlcer({ durum, an, not }: PencereOlcerProps) {
   const m = useKullanimMetinleri();
   const { yuzde } = useSohbetMetinleri();
   const dil = useContext(DilBaglami);
@@ -322,6 +330,15 @@ function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
     return new Intl.DateTimeFormat(dil, bicim).format(tarih);
   };
 
+  const alt = [
+    yenilenme && hal !== "yenilendi" && m.yenilenir(zaman(yenilenme), yenilenme),
+    yenilenme &&
+      hal !== "yenilendi" &&
+      (hal === "doldu" || kalanMs < GUN_DK * DAKIKA_MS) &&
+      kalan(kalanMs, m),
+    not,
+  ].filter(Boolean);
+
   return (
     <div className={`kul-pencere kul-${hal}`}>
       <div className="kul-pbas">
@@ -338,12 +355,7 @@ function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
         )}
       </div>
       <Olcer yuzde={durum.yuzde ?? 0} />
-      {yenilenme && hal !== "yenilendi" && (
-        <div className="kul-palt">
-          {m.yenilenir(zaman(yenilenme), yenilenme)}
-          {(hal === "doldu" || kalanMs < GUN_DK * DAKIKA_MS) && ` · ${kalan(kalanMs, m)}`}
-        </div>
-      )}
+      {alt.length > 0 && <div className="kul-palt">{alt.join(" · ")}</div>}
     </div>
   );
 }

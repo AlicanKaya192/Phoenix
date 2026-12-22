@@ -28,7 +28,7 @@ export const ko: AyarMetinleri = {
   },
   aciklamalar: {
     genel: "앱의 기본 동작.",
-    hesaplar: "연결된 에이전트 CLI, API 키, 이 컴퓨터에서 찾은 로컬 모델.",
+    hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
     gorunum: "테마, 글자, 움직임.",
     guvenlik: "에이전트가 묻지 않고 건드릴 수 없는 것을 직접 정합니다.",
     hakkinda: "버전, 업데이트, 라이선스 정보.",
@@ -82,8 +82,10 @@ export const ko: AyarMetinleri = {
   sistemAyarinaUyar: "시스템 설정을 따릅니다.",
 
   yonet: "관리",
-  hesapNotu:
-    "Phoenix는 구독 로그인 정보를 보지도 저장하지도 않습니다. 로그인은 각 CLI의 화면에서 합니다. API 키를 추가하면 운영 체제의 키체인에 저장됩니다.",
+  bagliAjanlarVeKullanim: "연결된 에이전트와 사용량",
+  yuzdeNotu: "백분율은 사용한 비율 · CLI가 보고한 값",
+  tahminNotu: "사용량을 추정하지 않습니다. CLI가 보고하지 않으면 “알 수 없음”으로 표시합니다.",
+  baglaninca: "연결하면 사용량이 여기에 표시됩니다.",
   yerelModeller: "로컬 모델",
   otomatikBul: "이 컴퓨터의 모델 자동으로 찾기",
   otomatikBulAciklama:
@@ -95,6 +97,10 @@ export const ko: AyarMetinleri = {
   devirZinciriAciklama: "에이전트끼리 작업을 넘길 때 무한 반복을 막습니다.",
   azalt: "줄이기",
   artir: "늘리기",
+  sinirUyariBasligi: "8개가 넘는 에이전트가 동시에 실행됩니다.",
+  sinirUyarisi: (sinir) =>
+    `사용 한도가 더 빨리 차고 컴퓨터가 느려질 수 있습니다. 한도가 ${sinir}(으)로 저장되었습니다. 이 경고는 한 번만 표시됩니다.`,
+  anladim: "확인",
 
   izinler: "권한",
   kabukKomutlari: "셸 명령",
