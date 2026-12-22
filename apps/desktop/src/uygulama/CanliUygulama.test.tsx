@@ -757,6 +757,35 @@ describe("CanliUygulama", () => {
     },
   );
 
+  it("does not answer the request behind an open dialog with a number key", async () => {
+    ac();
+    await projeSec();
+    await yazVeGonder("yaz");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    cekirdek.yayinla(
+      olay("s-yeni", {
+        type: "permission_requested",
+        request_id: "p-1",
+        fingerprint: "00f1e2d3c4b5a697",
+        tool_use_id: "toolu_01",
+        tool: "Bash",
+        input: { command: "pytest -q" },
+        risk: "normal",
+      }),
+    );
+    await screen.findByText("Claude bir komut çalıştırmak istiyor");
+    await userEvent.click(screen.getByRole("button", { name: "Menü" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Claude Code oturumlarını listele" }),
+    );
+    await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+
+    await userEvent.keyboard("1");
+
+    expect(cekirdek.gonderilen("answer_permission")).toEqual([]);
+  });
+
   it("answers a permission request with its id, fingerprint and decision", async () => {
     ac();
     await projeSec();

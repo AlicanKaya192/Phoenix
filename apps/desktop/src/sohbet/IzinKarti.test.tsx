@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Izin } from "../durum/sohbet";
@@ -96,6 +96,33 @@ describe("IzinKarti", () => {
     );
 
     await userEvent.type(screen.getByLabelText("mesaj"), "1");
+
+    expect(onYanit).not.toHaveBeenCalled();
+  });
+
+  it.each(["dialog", "menu"])("ignores keys while a %s is open over it", async (rol) => {
+    const onYanit = vi.fn(async () => {});
+    const ekran = (acik: boolean) => (
+      <>
+        <IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />
+        {acik && <div role={rol} />}
+      </>
+    );
+    const { rerender } = render(ekran(true));
+
+    await userEvent.keyboard("1");
+    expect(onYanit).not.toHaveBeenCalled();
+
+    rerender(ekran(false));
+    await userEvent.keyboard("1");
+    expect(onYanit).toHaveBeenCalledOnce();
+  });
+
+  it("does not take a key held down since the card before it", () => {
+    const onYanit = vi.fn(async () => {});
+    render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />);
+
+    fireEvent.keyDown(document.body, { key: "1", repeat: true });
 
     expect(onYanit).not.toHaveBeenCalled();
   });

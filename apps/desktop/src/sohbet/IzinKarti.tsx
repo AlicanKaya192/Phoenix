@@ -27,6 +27,11 @@ function yaziAlanindaMi(hedef: EventTarget | null): boolean {
   );
 }
 
+/** Whether a dialog or a menu covers the card; the user then means that one. */
+function ortuluMu(): boolean {
+  return document.querySelector("[role=dialog], [role=menu]") !== null;
+}
+
 export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const m = useSohbetMetinleri();
   const ajanAdi = AJAN_ADLARI[ajan].ad;
@@ -70,6 +75,10 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
     }
     const tusaBas = (olay: KeyboardEvent) => {
       if (olay.ctrlKey || olay.altKey || olay.metaKey || yaziAlanindaMi(olay.target)) {
+        return;
+      }
+      // A key still held down from the card before must not answer this one.
+      if (olay.repeat || ortuluMu()) {
         return;
       }
       const secenek = secenekler[Number(olay.key) - 1];
