@@ -217,10 +217,15 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
         broker.program.display().to_string().replace('\\', "/")
     );
     // Passed inline so that nothing is written to the user's settings file.
-    let settings = json!({ "hooks": { "PreToolUse": [{
-        "matcher": "*",
-        "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT.as_secs() }]
-    }]}});
+    // Inline settings win over the files the CLI loads, so a settings file in
+    // the project, which an agent may write, cannot switch the hook off.
+    let settings = json!({
+        "disableAllHooks": false,
+        "hooks": { "PreToolUse": [{
+            "matcher": "*",
+            "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT.as_secs() }]
+        }]},
+    });
 
     let mut command = Command::new(cli.program());
     command

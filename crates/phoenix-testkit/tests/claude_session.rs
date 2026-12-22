@@ -153,6 +153,8 @@ async fn cli_is_started_with_inline_settings_and_the_broker_wired_in() {
         "\"C:/Program Files/Phoenix/phoenix-broker.exe\" hook"
     );
     assert_eq!(settings["hooks"]["PreToolUse"][0]["matcher"], "*");
+    // A settings file in the project must not be able to switch the hook off.
+    assert_eq!(settings["disableAllHooks"], false);
     let mcp: serde_json::Value = serde_json::from_str(value_after(&arguments, "--mcp-config"))
         .expect("MCP config is inline JSON");
     assert_eq!(mcp["mcpServers"]["phoenix"]["args"][0], "mcp");
