@@ -45,7 +45,8 @@ export const fr: AyarMetinleri = {
   sorSonraKur: "Demander, puis installer",
   oturumlar: "Sessions",
   worktree: "Chaque tâche d’agent dans sa propre copie de travail (worktree)",
-  worktreeAciklama: "Les agents ne modifient pas directement la branche principale.",
+  worktreeAciklama:
+    "Ne vaut que pour les dépôts git et les nouvelles sessions. Les changements restent sur leur propre branche.",
   varsayilanIzinKipi: "Mode d’autorisation par défaut",
   duzenlemeleriKabulEt: "Accepter les modifications",
   plan: "Plan",

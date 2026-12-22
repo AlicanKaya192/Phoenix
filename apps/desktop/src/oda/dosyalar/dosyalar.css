@@ -1,0 +1,479 @@
+/*
+ * The control room's files tab and card, and the dialog that removes a
+ * worktree (v4d.py `oda_worktree`, ekranlar.py `room`).
+ */
+
+.dos-izgara {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/*
+ * The two cards between the branch and the worktrees take what height is left.
+ * In a low window they keep enough for the history, and the whole tab scrolls.
+ */
+.dos-izgara:has(> .dos-liste) {
+  grid-template-rows: auto minmax(320px, 1fr);
+  grid-auto-rows: max-content;
+  align-content: stretch;
+}
+
+.dos-izgara:focus {
+  outline: none;
+}
+
+.dos-serit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.dos-serit > svg {
+  color: var(--faint);
+}
+
+.dos-ayrac {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+}
+
+.dos-eski {
+  color: var(--warn);
+}
+
+.dos-tam,
+.dos-wt {
+  grid-column: 1 / -1;
+}
+
+.oda .dos-tam.card {
+  padding: 14px 16px;
+}
+
+.dos-metin {
+  margin: 0;
+}
+
+.dos-ad {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dos-temel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The tree. Its rows reach a little past the text, as the card's padding allows. */
+.dos-kaydir {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.dos-agac,
+.dos-wliste,
+.dos-gecmis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dos-satir {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.dos-satir .dos-ad {
+  flex: 1;
+}
+
+.dos-dugme:hover {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+  color: var(--fg);
+}
+
+.dos-dugme.dos-secili {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+/* An outer ring would be cut off by the scrolling list. */
+.dos-dugme:focus-visible {
+  outline-offset: -2px;
+}
+
+.dos-degisti {
+  font-size: 13px;
+}
+
+.dos-harf {
+  width: 14px;
+  font-weight: 700;
+}
+
+.dos-modified,
+.dos-renamed {
+  color: var(--warn);
+}
+
+.dos-added {
+  color: var(--ok);
+}
+
+.dos-removed {
+  color: var(--err);
+}
+
+.dos-alt {
+  flex: none;
+  margin: auto 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* One file. A long difference scrolls inside its frame, above the history. */
+.dos-kim {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dos-fark h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .dos-fark > .dos-metin {
+  padding: 14px 0;
+}
+
+.dos-kutu {
+  flex: 0 1 auto;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+}
+
+.dos-kutu > .dhead {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dos-kutu > .dbody {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* The longest line sets the width, so each line's colour reaches its end. */
+.dos-satirlar {
+  width: max-content;
+  min-width: 100%;
+}
+
+.dos-satirlar .ln,
+.dos-satirlar .sg {
+  flex: none;
+}
+
+.dos-satirlar .ln {
+  width: 36px;
+}
+
+.dos-ac {
+  font-size: 13px;
+}
+
+.dos-not {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+.dos-not + .dbody,
+.dos-not + .dos-not {
+  border-top: 1px solid var(--line);
+}
+
+.oda .dos-etiket {
+  flex: none;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.dos-gecmis {
+  flex: 0 1 auto;
+  min-height: 72px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.oda .dos-gecmis .frow {
+  grid-template-columns: minmax(64px, auto) 18px minmax(0, 1fr);
+}
+
+/* The project's working folders. */
+.oda .dos-wt {
+  max-height: max(34vh, 270px);
+}
+
+.dos-wliste {
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.dos-wsatir {
+  display: grid;
+  /* The button's column is fixed, so the names above stay over their columns. */
+  grid-template-columns: minmax(0, 1fr) 108px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--line);
+}
+
+.dos-hucreler {
+  grid-column: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 200px) minmax(0, 1fr) 160px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.dos-wbas {
+  flex: none;
+  margin: 0 -8px;
+  min-height: 34px;
+  color: var(--faint);
+}
+
+.dos-wbas .dos-hucreler {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dos-klasor {
+  height: 45px;
+  border-radius: 10px;
+}
+
+.dos-klasor:focus-visible {
+  outline-offset: -2px;
+}
+
+.dos-klasor:hover {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+
+.dos-wsatir.dos-vurgulu {
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.dos-dal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dos-klasor .st {
+  white-space: nowrap;
+}
+
+.btn2.dos-kaldir {
+  justify-self: end;
+  height: 28px;
+  margin-right: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+.dos-kaldir:disabled,
+.dos-onay:disabled {
+  opacity: 0.4;
+}
+
+/* The card among the agents. */
+.oda .dos-kart {
+  grid-column: span 4;
+}
+
+.dos-git {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.dos-gitalt {
+  flex-basis: 100%;
+}
+
+.dos-gitalt:empty {
+  display: none;
+}
+
+/* The dialog. The title bar stays free: the window can still be moved and closed. */
+.dos-perde {
+  position: fixed;
+  inset: var(--serit-yukseklik) 0 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: var(--perde);
+}
+
+.dos-pencere {
+  width: 500px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - var(--serit-yukseklik) - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.dos-pbas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.oda .dos-pbas h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.dos-olacaklar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dos-olacak {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dos-olacak > svg {
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.dos-olacak.dos-uyari > svg {
+  color: var(--warn);
+}
+
+.dos-bilgi {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dos-engel {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--err) 12%, transparent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dos-engel p {
+  margin: 0;
+}
+
+.dos-engel ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.dos-dugmeler {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn2.dos-onay {
+  background: var(--err);
+  color: var(--accent-fg);
+  border-color: transparent;
+}
+
+@media (max-width: 1240px) {
+  .dos-izgara {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  }
+
+  .dos-hucreler {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1fr) 150px;
+  }
+
+  .oda .dos-kart {
+    grid-column: span 12;
+    max-height: 55vh;
+  }
+}

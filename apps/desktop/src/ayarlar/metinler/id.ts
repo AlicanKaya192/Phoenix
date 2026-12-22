@@ -45,7 +45,8 @@ export const id: AyarMetinleri = {
   sorSonraKur: "Tanya, lalu pasang",
   oturumlar: "Sesi",
   worktree: "Setiap tugas agen di salinan kerjanya sendiri (worktree)",
-  worktreeAciklama: "Agen tidak mengubah cabang utama secara langsung.",
+  worktreeAciklama:
+    "Hanya berlaku untuk repositori git dan sesi baru. Perubahannya tetap di cabang tersendiri.",
   varsayilanIzinKipi: "Mode izin bawaan",
   duzenlemeleriKabulEt: "Terima suntingan",
   plan: "Rencana",

@@ -12,7 +12,7 @@ export interface AranacakOturum {
   kimlik: string;
   baslik: string;
   ajan: AjanTuru;
-  /** The folder it works in. */
+  /** The key of the project it belongs to; a session in a worktree has its project's. */
   cwd: string;
   sonOlayMs: number;
 }

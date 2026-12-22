@@ -45,7 +45,8 @@ export const ja: AyarMetinleri = {
   sorSonraKur: "確認してからインストール",
   oturumlar: "セッション",
   worktree: "エージェントのタスクごとに別の作業コピー（worktree）を使う",
-  worktreeAciklama: "エージェントはメインブランチを直接変更しません。",
+  worktreeAciklama:
+    "git リポジトリと新しいセッションにのみ適用されます。変更は専用のブランチに残ります。",
   varsayilanIzinKipi: "既定の権限モード",
   duzenlemeleriKabulEt: "編集を承認",
   plan: "プラン",

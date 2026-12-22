@@ -9,6 +9,10 @@ import { kisaSayiOndalikli } from "../ortak/sayi";
 import { Pencere } from "../pencere/Pencere";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { BilgisayarKarti, SistemSekmesi } from "./Bilgisayar";
+import { DosyalarKarti } from "./dosyalar/DosyalarKarti";
+import { DosyalarSekmesi } from "./dosyalar/DosyalarSekmesi";
+import type { DosyaVerisi } from "./dosyalar/dosyaVerisi";
+import { useDosyaMetinleri } from "./dosyalar/metinler";
 import type { EkipVerisi } from "./ekip";
 import { EkipHaritasi } from "./harita/EkipHaritasi";
 import { useOdaMetinleri } from "./metinler";
@@ -21,8 +25,8 @@ import "./oda.css";
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
-/** The design's files and task tabs come with what they show. */
-export type OdaSekmesi = "ekip" | "ajanlar" | "sistem" | "kullanim";
+/** The design's task tab comes with what it shows. */
+export type OdaSekmesi = "ekip" | "ajanlar" | "dosyalar" | "sistem" | "kullanim";
 
 interface KontrolOdasiProps {
   ilkSekme?: OdaSekmesi;
@@ -32,6 +36,8 @@ interface KontrolOdasiProps {
   mesajlar: readonly OdaMesaji[];
   etkinlikler: readonly Etkinlik[];
   ekip: EkipVerisi;
+  /** The project's changed files, for their card and tab. */
+  dosyalar: DosyaVerisi;
   /** The last minute's measurements of this computer. */
   olcumler: Olcumler;
   /** What the usage tab shows; drawn only once it is open. */
@@ -47,10 +53,7 @@ interface KontrolOdasiProps {
   onKapat: () => void;
 }
 
-/**
- * The control room. The design's files card and the token graph are left out
- * until something reports what they show.
- */
+/** The control room. The design's token graph is left out until something reports it. */
 export function KontrolOdasi({
   ilkSekme = "ajanlar",
   proje,
@@ -58,6 +61,7 @@ export function KontrolOdasi({
   mesajlar,
   etkinlikler,
   ekip,
+  dosyalar,
   olcumler,
   kullanim,
   onSekme,
@@ -69,10 +73,16 @@ export function KontrolOdasi({
   onKapat,
 }: KontrolOdasiProps) {
   const m = useOdaMetinleri();
+  const dosyaMetni = useDosyaMetinleri();
   const [sekme, setSekme] = useState(ilkSekme);
+  const sekmeyeGec = (yeni: OdaSekmesi) => {
+    setSekme(yeni);
+    onSekme?.(yeni);
+  };
   const sekmeler: [OdaSekmesi, string][] = [
     ["ekip", m.ekip],
     ["ajanlar", m.ajanlar],
+    ["dosyalar", dosyaMetni.dosyalar],
     ["sistem", m.sistem],
     ["kullanim", m.kullanim],
   ];
@@ -83,7 +93,7 @@ export function KontrolOdasi({
   return (
     <Pencere yerlesim="oda">
       <main className="oda" aria-label={m.kontrolOdasi}>
-        <header className="rtop">
+        <header className="rtop" inert={dosyalar.kaldirma !== null}>
           <nav className="tabs" aria-label={m.kontrolOdasi}>
             {sekmeler.map(([ad, metin]) => (
               <button
@@ -91,10 +101,7 @@ export function KontrolOdasi({
                 type="button"
                 className={ad === sekme ? "on" : undefined}
                 aria-current={ad === sekme ? "page" : undefined}
-                onClick={() => {
-                  setSekme(ad);
-                  onSekme?.(ad);
-                }}
+                onClick={() => sekmeyeGec(ad)}
               >
                 {metin}
               </button>
@@ -136,6 +143,8 @@ export function KontrolOdasi({
             onSurdur={onSurdur}
             ilkSecim={ilkSecim}
           />
+        ) : sekme === "dosyalar" ? (
+          <DosyalarSekmesi {...dosyalar} />
         ) : sekme === "sistem" ? (
           <SistemSekmesi olcumler={olcumler} ajanlar={ajanlar} />
         ) : sekme === "kullanim" ? (
@@ -190,6 +199,13 @@ export function KontrolOdasi({
                 <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
               ))}
             </Kart>
+            <DosyalarKarti
+              {...dosyalar}
+              onDosya={(yol) => {
+                dosyalar.onDosya(yol);
+                sekmeyeGec("dosyalar");
+              }}
+            />
           </div>
         )}
       </main>

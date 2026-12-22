@@ -61,6 +61,8 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-kayitli-izinler",
   "ayarlar-denetim",
   "ayarlar-denetim-gevsek",
+  "kontrol-odasi-dosyalar",
+  "kontrol-odasi-worktree-kaldir",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

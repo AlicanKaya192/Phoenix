@@ -11,6 +11,8 @@ import { ayniYer, type FarkYorumu, yorumMesaji, yorumuYaz } from "./yorum";
 interface CanliFarkProps {
   cekirdek: Pick<Istemci, "istek">;
   klasor: string;
+  /** The file to begin with; otherwise the first one that has lines. */
+  ilkDosya?: string | null;
   degisiklikler: Degisiklikler;
   ajan: AjanTuru;
   /** Kept by the caller, so that they outlive the view. */
@@ -25,6 +27,7 @@ interface CanliFarkProps {
 export function CanliFark({
   cekirdek,
   klasor,
+  ilkDosya = null,
   degisiklikler,
   ajan,
   yorumlar,
@@ -34,7 +37,7 @@ export function CanliFark({
 }: CanliFarkProps) {
   const m = useFarkMetinleri();
   const saat = useTarihMetni(simdi());
-  const [istenen, setIstenen] = useState<string | null>(null);
+  const [istenen, setIstenen] = useState<string | null>(ilkDosya);
   const [fark, setFark] = useState<{ yol: string; icerik: FileDifference | null } | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [gonderilemedi, setGonderilemedi] = useState(false);

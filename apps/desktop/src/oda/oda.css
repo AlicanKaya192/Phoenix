@@ -120,7 +120,7 @@
 
 .oda .msgs,
 .oda .feed {
-  grid-column: span 6;
+  grid-column: span 4;
 }
 
 .oda .agents {
@@ -552,16 +552,32 @@
   background: var(--accent);
 }
 
+/* Five tabs in the longest language still leave room for the buttons. */
+@media (max-width: 1040px) {
+  .oda .tabs button {
+    padding: 0 8px;
+  }
+}
+
 /* The agents' columns do not fit beside the computer in a narrow window. */
 @media (max-width: 1240px) {
   .oda .rgrid {
     grid-template-rows: none;
+    /* Each card keeps its height; four of them would not share a low window. */
+    grid-auto-rows: max-content;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
   }
 
   .oda .agents,
   .oda .sys {
     grid-column: span 12;
+  }
+
+  .oda .msgs,
+  .oda .feed {
+    grid-column: span 6;
   }
 
   .sis-grid {

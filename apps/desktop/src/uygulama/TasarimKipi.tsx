@@ -16,6 +16,7 @@ import { ORNEK_DOSYALAR, ORNEK_FARK, ORNEK_YAZILAN, ORNEK_YORUMLAR } from "../fa
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
+import * as dosyalar from "../oda/dosyalar/ornekDosyalar";
 import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
@@ -93,7 +94,14 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
   );
 }
 
-function OdaTasarimi({ durduruldu = false, sekme }: { durduruldu?: boolean; sekme?: OdaSekmesi }) {
+interface OdaTasarimiProps {
+  durduruldu?: boolean;
+  sekme?: OdaSekmesi;
+  /** The dialog that asks whether to remove a worktree is open. */
+  kaldirma?: boolean;
+}
+
+function OdaTasarimi({ durduruldu = false, sekme, kaldirma = false }: OdaTasarimiProps) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
     durduruldu && ajan.durum !== "bosta"
       ? { ...ajan, durum: "askida" as const, sessizDakika: null }
@@ -103,6 +111,11 @@ function OdaTasarimi({ durduruldu = false, sekme }: { durduruldu?: boolean; sekm
     <KontrolOdasi
       ilkSekme={sekme}
       ekip={oda.EKIP}
+      dosyalar={
+        sekme === "dosyalar"
+          ? { ...dosyalar.DOSYALAR, kaldirma: kaldirma ? dosyalar.KALDIRMA : null }
+          : dosyalar.KART_DOSYALARI
+      }
       olcumler={oda.OLCUMLER}
       kullanim={
         <KullanimSekmesi
@@ -130,6 +143,7 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
     <KontrolOdasi
       ilkSekme="ekip"
       ilkSecim={secim}
+      dosyalar={dosyalar.KART_DOSYALARI}
       ekip={bos ? { ...harita.HARITA_EKIBI, kenarlar: [] } : harita.HARITA_EKIBI}
       olcumler={oda.OLCUMLER}
       kullanim={
@@ -409,6 +423,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <HaritaTasarimi secim={harita.HARITA_SECIMI} />;
     case "oda-harita-bos":
       return <HaritaTasarimi bos />;
+    case "kontrol-odasi-dosyalar":
+      return <OdaTasarimi sekme="dosyalar" />;
+    case "kontrol-odasi-worktree-kaldir":
+      return <OdaTasarimi sekme="dosyalar" kaldirma />;
     case "sohbet":
     case "pencere-menusu":
       return (

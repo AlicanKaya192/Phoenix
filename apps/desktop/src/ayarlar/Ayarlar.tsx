@@ -8,6 +8,7 @@ import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
+import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
@@ -89,6 +90,7 @@ export function Ayarlar({
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
   const [kurallarAcik, setKurallarAcik] = useState(false);
   const [acilis, setAcilis] = useState<boolean | null>(null);
+  const [calisma, setCalisma] = useState<WorkspaceSettings | null>(null);
   const [ayar, setAyar] = useState<PermissionConfig | null>(null);
   const [sinirlar, setSinirlar] = useState<AgentLimits | null>(null);
   const [sinirUyarisi, setSinirUyarisi] = useState(false);
@@ -99,6 +101,13 @@ export function Ayarlar({
   const acilisiOku = useCallback(async () => {
     setAcilis(await kabuk.acilistaBaslat());
   }, [kabuk]);
+
+  const calismayiOku = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "get_workspace_settings" });
+    if (cevap.type === "workspace_settings") {
+      setCalisma(cevap.settings);
+    }
+  }, [cekirdek]);
 
   const ayariOku = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "get_permission_settings" });
@@ -123,6 +132,7 @@ export function Ayarlar({
 
   // The first page is the general one; each other page reads its settings when opened.
   useEffect(() => okumayiDene(acilisiOku), [okumayiDene, acilisiOku]);
+  useEffect(() => okumayiDene(calismayiOku), [okumayiDene, calismayiOku]);
   // The accounts page can also be the one it opens on.
   useEffect(() => {
     if (sayfa === "hesaplar") {
@@ -153,6 +163,12 @@ export function Ayarlar({
       ayariOku,
     );
 
+  const calismayiKaydet = (yeni: WorkspaceSettings) =>
+    degistir(
+      () => cekirdek.istek({ method: "set_workspace_settings", params: { settings: yeni } }),
+      calismayiOku,
+    );
+
   const siniriKaydet = (yeni: AgentLimits) =>
     degistir(async () => {
       const cevap = await cekirdek.istek({
@@ -174,6 +190,9 @@ export function Ayarlar({
     if (yeni === "genel" && acilis === null) {
       okumayiDene(acilisiOku);
     }
+    if (yeni === "genel" && calisma === null) {
+      okumayiDene(calismayiOku);
+    }
     if (yeni === "guvenlik" && !ayar) {
       okumayiDene(ayariOku);
     }
@@ -192,6 +211,13 @@ export function Ayarlar({
             acilistaBaslat={acilis}
             onAcilistaBaslat={(acik) =>
               void degistir(() => kabuk.acilistaBaslatAyarla(acik), acilisiOku)
+            }
+            worktree={
+              calisma && {
+                acik: calisma.worktree_per_session,
+                onDegistir: (acik) =>
+                  void calismayiKaydet({ ...calisma, worktree_per_session: acik }),
+              }
             }
             discord={discord}
             bekliyor={bekliyor}

@@ -45,7 +45,8 @@ export const ru: AyarMetinleri = {
   sorSonraKur: "Спросить, затем установить",
   oturumlar: "Сеансы",
   worktree: "Каждая задача агента в отдельной рабочей копии (worktree)",
-  worktreeAciklama: "Агенты не меняют основную ветку напрямую.",
+  worktreeAciklama:
+    "Действует только для репозиториев git и новых сеансов. Изменения остаются в отдельной ветке.",
   varsayilanIzinKipi: "Режим разрешений по умолчанию",
   duzenlemeleriKabulEt: "Принимать правки",
   plan: "План",

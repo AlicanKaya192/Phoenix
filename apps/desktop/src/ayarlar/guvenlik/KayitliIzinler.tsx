@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { klasorAdi } from "../../ortak/projeKlasoru";
 import { Simge } from "../../ortak/Simge";
 import type { SavedRule } from "../../protokol/uretilen/SavedRule";
 import { GevsetildiIsareti } from "../GevsetildiIsareti";
@@ -13,10 +14,6 @@ const SAAT_MS = 60 * DAKIKA_MS;
 
 /** The agents' other shell tool goes by its own name, which says which shell it is. */
 const KABUK_ARACI = "Bash";
-
-function klasorAdi(yol: string): string {
-  return yol.split(/[\\/]/).filter(Boolean).at(-1) ?? yol;
-}
 
 /** Whole hours while there is at least one; the last hour in minutes, never "0 min". */
 function kalanSure(kalanMs: number, m: GuvenlikMetinleri): string {

@@ -43,7 +43,8 @@ export const tr = {
   sorSonraKur: "Sor, sonra kur",
   oturumlar: "Oturumlar",
   worktree: "Her ajan görevi ayrı çalışma kopyasında (worktree)",
-  worktreeAciklama: "Ajanlar ana dalı doğrudan değiştirmez.",
+  worktreeAciklama:
+    "Yalnızca git depolarında ve yeni oturumlarda geçerlidir. Değişiklikler kendi dalında kalır.",
   varsayilanIzinKipi: "Varsayılan izin modu",
   duzenlemeleriKabulEt: "Düzenlemeleri kabul et",
   plan: "Plan",

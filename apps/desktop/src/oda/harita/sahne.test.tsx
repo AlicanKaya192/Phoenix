@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DOSYALAR } from "../dosyalar/ornekDosyalar";
 import { KontrolOdasi } from "../KontrolOdasi";
 import { HARITA_AJANLARI, HARITA_EKIBI } from "./ornekHarita";
 import type { YerlesimGirdisi } from "./yerlesim";
@@ -45,6 +46,7 @@ it("keeps the texts where they were while only the view tilts", () => {
       olcumler={[]}
       kullanim={null}
       ekip={HARITA_EKIBI}
+      dosyalar={DOSYALAR}
       sinir={4}
       durduruldu={false}
       onHepsiniDurdur={() => {}}

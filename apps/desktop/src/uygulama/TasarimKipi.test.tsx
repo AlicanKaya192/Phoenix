@@ -256,6 +256,28 @@ describe("TasarimKipi", () => {
     );
   });
 
+  it("draws the changed files, their worktrees and the removal of one", () => {
+    const { unmount } = render(<TasarimKipi ekran="kontrol-odasi-dosyalar" />);
+    gorunur(
+      "Değişen dosyalar",
+      "5 dosya",
+      "← main",
+      "2 ileride · 0 geride",
+      "worktree: 2",
+      "CI geçti",
+      "Codex · 14:53",
+      "Dosyanın geçmişi",
+      "14:51:58",
+      "2 worktree · 1 oturum açık",
+      "Worktree bir sandbox değildir.",
+    );
+    unmount();
+
+    render(<TasarimKipi ekran="kontrol-odasi-worktree-kaldir" />);
+    expect(screen.getByRole("dialog", { name: "Worktree kaldırılsın mı?" })).toBeTruthy();
+    gorunur("Kaydedilmemiş 2 değişiklik var: önce kontrol noktası alınır");
+  });
+
   it("draws the team graph with the agent that waits for an approval chosen", () => {
     render(<TasarimKipi ekran="kontrol-odasi-ekip" />);
 
@@ -362,7 +384,7 @@ describe("TasarimKipi", () => {
       "Sor, sonra kur",
       "Oturumlar",
       "Her ajan görevi ayrı çalışma kopyasında (worktree)",
-      "Ajanlar ana dalı doğrudan değiştirmez.",
+      "Yalnızca git depolarında ve yeni oturumlarda geçerlidir. Değişiklikler kendi dalında kalır.",
       "Varsayılan izin modu",
       "Düzenlemeleri kabul et",
       "Plan",

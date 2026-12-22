@@ -1,0 +1,80 @@
+import type { DosyaMetinleri } from "./tr";
+
+export const en: DosyaMetinleri = {
+  dosyalar: "Files",
+  degisenDosyalar: "Changed files",
+  dosyaSayisi: (n) => (n === 1 ? "1 file" : `${n} files`),
+  degisiklikSayisi: (n) => (n === 1 ? "1 change" : `${n} changes`),
+  degisti: "changed",
+  turler: {
+    added: "added",
+    modified: "modified",
+    removed: "deleted",
+    renamed: "renamed or moved",
+  },
+  gizliNotu: "The contents of secret files are not shown.",
+  ilkDosyalar: (gosterilen, hepsi) => `Showing the first ${gosterilen} of ${hepsi} files.`,
+  dalsiz: "not on a branch",
+  ileride: (n) => `${n} ahead`,
+  geride: (n) => `${n} behind`,
+  commitOnde: (n) => (n === 1 ? "1 commit ahead" : `${n} commits ahead`),
+  worktreeSayisi: (n) => (n === 1 ? "1 worktree" : `${n} worktrees`),
+  worktreeAdedi: (n) => `worktree: ${n}`,
+  okunuyor: "Reading the changed files…",
+  projeYok: "Choose a project folder first to see its changed files.",
+  depoDegil:
+    "This folder is not a git repository. Changed files can only be shown for git repositories.",
+  okunamadi: "The changed files could not be read. Phoenix tries again in a few seconds.",
+  eskiOlabilir: "The last reading failed; what you see may be out of date.",
+  degisiklikYok: "No file has changed since the last commit.",
+  daldanBeriYok: (dal) => `No file has changed since this left ${dal}.`,
+  dosyaSec: "Choose a file to see its difference and history.",
+  farkOkunuyor: "Reading the difference…",
+  farkOkunamadi: "The difference could not be read. Phoenix tries again in a few seconds.",
+  artikDegismemis: "This file has no changes any more.",
+  ikili: "This file is not text, so its lines cannot be compared.",
+  uzun: "The difference is very long; only part of it is shown.",
+  satirYok: "There are no line changes to show.",
+  eskiYeri: (yol) => `Moved from: ${yol}`,
+  gecmis: "File history",
+  gecmisYok:
+    "No agent was seen opening or editing this file. Changes made by commands do not appear here.",
+  worktreeler: "Worktrees",
+  acikOturum: (n) => (n === 1 ? "1 session open" : `${n} sessions open`),
+  dal: "Branch",
+  ajan: "Agent",
+  yol: "Path",
+  durum: "Status",
+  projeKlasoru: "Project folder",
+  oturumAcik: "session open",
+  oturumYok: "no open session",
+  kaldir: "Remove",
+  worktreeKaldir: (ad) => `Remove: ${ad}`,
+  sandboxDegil: "A worktree is not a sandbox.",
+  kaldirilsinMi: "Remove this worktree?",
+  kapat: "Close",
+  dalKalir: { once: "The branch", sonra: "stays" },
+  dalYok: "This worktree is not on a branch",
+  kaydedilmemis: (n) =>
+    n === 1
+      ? "1 unsaved change: a checkpoint is taken first"
+      : `${n} unsaved changes: a checkpoint is taken first`,
+  kaydedilmemisBilinmiyor:
+    "Unsaved changes could not be counted; if there are any, a checkpoint is taken first",
+  acikKaldirilamaz: "A worktree with an open session cannot be removed.",
+  iptal: "Cancel",
+  kaldiriliyor: "Removing…",
+  engeller: {
+    in_use: "Not removed: a session is open in it. Stop the session first.",
+    unsaved_files:
+      "Not removed: files that no checkpoint holds would be lost. Move them somewhere else first:",
+    linked_folders:
+      "Not removed: it has links to other folders, whose contents could be deleted too. Remove these links first:",
+    loose_commits:
+      "Not removed: commits that are on no branch would be lost. Put them on a branch first.",
+  },
+  kaldirilamadi: (neden) => `The worktree could not be removed: ${neden}`,
+  dahaVar: (n) => `and ${n} more`,
+  ciGecti: "CI passed",
+  farkiAc: "Open difference",
+};
