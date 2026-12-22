@@ -6,6 +6,7 @@ members = [
     "crates/phoenix-adapter-codex",
     "crates/phoenix-broker",
     "crates/phoenix-core",
+    "crates/phoenix-git",
     "crates/phoenix-permission",
     "crates/phoenix-platform",
     "crates/phoenix-store",
