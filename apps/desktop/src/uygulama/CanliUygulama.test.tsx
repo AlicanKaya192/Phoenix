@@ -11,6 +11,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SearchResult } from "../protokol/uretilen/SearchResult";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
 import type { Kabuk } from "./kabuk";
@@ -30,6 +31,7 @@ class SahteCekirdek implements Cekirdek {
   /** Holds the answer to the history request back until it is settled. */
   gecmisBekler: Promise<void> = Promise.resolve();
   kotalar: AgentQuota[] = [];
+  aranan: { kendi: SearchResult[]; cli: SearchResult[] } = { kendi: [], cli: [] };
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
@@ -57,6 +59,16 @@ class SahteCekirdek implements Cekirdek {
           throw new IstekHatasi({ code: "internal", message: "no list", agent_state: null });
         }
         return { type: "models", models: modeller };
+      }
+      case "search_sessions": {
+        const aranan = istek.params.query;
+        const bul = (liste: SearchResult[]) =>
+          liste.filter((sonuc) => sonuc.snippet.some((parca) => parca.text.includes(aranan)));
+        return {
+          type: "search_results",
+          results: bul(this.aranan.kendi),
+          in_agent_history: bul(this.aranan.cli),
+        };
       }
       case "agent_quota":
         return { type: "agent_quota", quotas: this.kotalar };
@@ -1873,5 +1885,138 @@ describe("CanliUygulama: usage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Codex: Bağla" }));
 
     expect(screen.getByRole("article", { name: "Codex CLI" })).toBeTruthy();
+  });
+});
+
+describe("CanliUygulama: searching the chats", () => {
+  const sonuc = (kimlik: string, seq: number, metin: string, an = SIMDI): SearchResult => ({
+    session_id: kimlik,
+    seq,
+    at_ms: an.getTime(),
+    snippet: [
+      { text: "Önce ", hit: false },
+      { text: metin, hit: true },
+    ],
+  });
+  const pencere = () => within(screen.getByRole("dialog", { name: "Ara" }));
+  const alan = () => screen.getByRole("combobox", { name: "Sohbetlerde ara" });
+  const sonuclar = () =>
+    pencere()
+      .queryAllByRole("option")
+      .map((satir) => satir.querySelector("b")?.textContent);
+
+  beforeEach(() => {
+    cekirdek.oturumlar = [
+      oturum("s-1", "Geri tuşu", SIMDI),
+      { ...oturum("s-2", "Şema", SIMDI, "codex"), cwd: "C:/kod/baska" },
+    ];
+    cekirdek.gecmis = [gecmisGirdisi("cli-1", "Eski sohbet", PROJE, true)];
+    cekirdek.aranan = {
+      kendi: [
+        sonuc("s-1", 7002, "kaydırma"),
+        sonuc("s-2", 7003, "kaydırma"),
+        sonuc("listede-yok", 7004, "kaydırma"),
+      ],
+      cli: [sonuc("cli-1", 1, "kaydırma")],
+    };
+    cekirdek.kayitlar["s-1"] = [
+      { ...olay("s-1", { type: "user_message", text: "ilk mesaj" }), seq: 7001 },
+      { ...olay("s-1", { type: "assistant_text", text: "Önce kaydırma" }), seq: 7002 },
+    ];
+  });
+
+  it("opens with Ctrl+K or the sidebar and goes to the message that was chosen", async () => {
+    const gidilen: (string | undefined)[] = [];
+    const asil = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: HTMLElement) {
+      gidilen.push(this.dataset.seq);
+    };
+    ac();
+    await screen.findByText("Geri tuşu");
+    await userEvent.click(kenar().getByRole("button", { name: /^Ara/ }));
+    expect(alan()).toBe(document.activeElement);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Ara" })).toBeNull();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(alan(), "kaydırma");
+    await waitFor(() => expect(sonuclar()).toHaveLength(3));
+    expect(pencere().getByText("3 sonuç")).toBeTruthy();
+    await userEvent.click(pencere().getByText("Geri tuşu"));
+
+    expect(screen.queryByRole("dialog", { name: "Ara" })).toBeNull();
+    await waitFor(() => expect(gidilen).toContain("7002"));
+    Element.prototype.scrollIntoView = asil;
+  });
+
+  it("chooses with the arrows and Enter, going round at the ends", async () => {
+    ac();
+    await screen.findByText("Geri tuşu");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(alan(), "kaydırma");
+    await waitFor(() => expect(sonuclar()).toHaveLength(3));
+    const secili = () =>
+      pencere().getByRole("option", { selected: true }).querySelector("b")?.textContent;
+    const sira = sonuclar();
+
+    expect(secili()).toBe(sira[0]);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(secili()).toBe(sira[2]);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(secili()).toBe(sira[1]);
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.queryByRole("dialog", { name: "Ara" })).toBeNull();
+  });
+
+  it("narrows down to the open project and to one agent", async () => {
+    ac();
+    await projeSec();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(alan(), "kaydırma");
+    await waitFor(() => expect(sonuclar()).toHaveLength(3));
+
+    await userEvent.click(pencere().getByRole("button", { name: "odyssey" }));
+    expect([...sonuclar()].sort()).toEqual(["Eski sohbet", "Geri tuşu"]);
+    await userEvent.click(pencere().getByRole("button", { name: "Tüm projeler" }));
+    await userEvent.click(pencere().getByRole("button", { name: "Ajan: hepsi" }));
+    await userEvent.keyboard("{Escape}");
+    expect(pencere().queryByRole("menu")).toBeNull();
+    await userEvent.click(pencere().getByRole("button", { name: "Ajan: hepsi" }));
+    await userEvent.click(pencere().getByRole("menuitemradio", { name: "Codex" }));
+
+    expect(sonuclar()).toEqual(["Şema"]);
+  });
+
+  it("says when nothing is found and asks nothing for an empty field", async () => {
+    ac();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(alan(), "   ");
+    await userEvent.type(alan(), "yok böyle");
+
+    expect(await pencere().findByText("Bu sözcükleri içeren bir mesaj yok.")).toBeTruthy();
+    const sorulan = cekirdek
+      .gonderilen("search_sessions")
+      .map((istek) => istek.method === "search_sessions" && istek.params.query);
+    expect(sorulan.at(-1)).toBe("yok böyle");
+    expect(sorulan).not.toContain("");
+  });
+
+  it("does not open over the settings", async () => {
+    ac();
+    await userEvent.keyboard("{Control>},{/Control}");
+    await screen.findByRole("heading", { name: "Genel" });
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+
+    expect(screen.queryByRole("dialog", { name: "Ara" })).toBeNull();
+  });
+
+  it("opens a long session at its newest message", async () => {
+    ac();
+    await userEvent.click(await screen.findByText("Geri tuşu"));
+    await screen.findByText("ilk mesaj");
+
+    expect(document.querySelector(".scroll")?.classList.contains("sondan")).toBe(true);
   });
 });

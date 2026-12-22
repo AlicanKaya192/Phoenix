@@ -95,6 +95,8 @@ export interface KuralRed {
 
 export interface AjanMetni {
   tur: "metin";
+  /** The event it came with; the design's sample data has none. */
+  seq?: number;
   metin: string;
 }
 
@@ -303,7 +305,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         }
         break;
       case "assistant_text":
-        ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "metin",
+          seq: olay.seq,
+          metin: olay.text,
+        });
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);

@@ -8,7 +8,7 @@ use phoenix_protocol::{
     AgentKind, CommandRuleConfig, ErrorCode, PermissionConfig, Request, ResponseBody, RuleDecision,
     ShellMode,
 };
-use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -386,4 +386,59 @@ async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_sh
     assert_eq!(helper_to_new.code, ErrorCode::Forbidden);
     assert_eq!(unknown.code, ErrorCode::UnknownSession);
     assert_eq!(itself.code, ErrorCode::InvalidRequest);
+}
+
+#[tokio::test]
+async fn search_covers_the_listed_cli_sessions_alone_with_secrets_masked() {
+    let (service, projects) = service("search");
+    let secret = format!("sk-ant-{}", "a1B2".repeat(8));
+    write_transcript(&projects, "aaaa-1111", &format!("Kaydırma için {secret}"));
+    write_transcript(&projects, "bbbb-2222", "kaydırma, listede değil");
+    service
+        .call(Role::Client, add_request(&["aaaa-1111"]))
+        .await
+        .expect("the session is added");
+    let search = async |query: &str| {
+        let query = query.to_owned();
+        match service
+            .call(Role::Client, Request::SearchSessions { query })
+            .await
+        {
+            Ok(ResponseBody::SearchResults {
+                results,
+                in_agent_history,
+            }) => (results, in_agent_history),
+            other => panic!("unexpected answer: {other:?}"),
+        }
+    };
+
+    let (own, history) = search("kaydirma").await;
+
+    assert_eq!(own, []);
+    assert_eq!(history.len(), 1);
+    assert_eq!(
+        (history[0].session_id.as_str(), history[0].seq),
+        ("aaaa-1111", 1)
+    );
+    let shown: String = history[0]
+        .snippet
+        .iter()
+        .map(|part| part.text.as_str())
+        .collect();
+    assert_eq!(shown, format!("Kaydırma için {MASK}"));
+    assert_eq!(search(&secret).await, (Vec::new(), Vec::new()));
+    assert_eq!(search("   ").await, (Vec::new(), Vec::new()));
+}
+
+#[tokio::test]
+async fn helper_may_not_search() {
+    let (service, _) = service("search-refused");
+    let query = "x".to_owned();
+
+    let refusal = service
+        .call(Role::Broker, Request::SearchSessions { query })
+        .await
+        .expect_err("the helper is refused");
+
+    assert_eq!(refusal.code, ErrorCode::Forbidden);
 }

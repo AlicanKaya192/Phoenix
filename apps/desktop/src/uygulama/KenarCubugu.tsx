@@ -40,6 +40,7 @@ interface KenarCubuguProps {
   onOturumSec?: (kimlik: string) => void;
   onYeniOturum?: () => void;
   onAyarlar?: () => void;
+  onAra?: () => void;
   /** The number of the pane each open session is in, with more than one pane. */
   bolmeNumaralari?: ReadonlyMap<string, number>;
   /** A press on a session's row, which may become a drag. */
@@ -47,7 +48,7 @@ interface KenarCubuguProps {
 }
 
 /**
- * The sidebar. Search, agents, accounts and phone are drawn as the design
+ * The sidebar. Agents, accounts and phone are drawn as the design
  * has them but do nothing yet.
  */
 export function KenarCubugu({
@@ -61,6 +62,7 @@ export function KenarCubugu({
   onOturumSec,
   onYeniOturum,
   onAyarlar,
+  onAra,
   bolmeNumaralari,
   onOturumBasildi,
 }: KenarCubuguProps) {
@@ -73,7 +75,7 @@ export function KenarCubugu({
         <span className="kbd">{m.kisayolYeni}</span>
       </button>
       <nav className="nav">
-        <button type="button" className="nitem">
+        <button type="button" className="nitem" onClick={onAra}>
           <Simge ad="search" />
           <span>{m.ara}</span>
           <span className="kbd">{m.kisayolAra}</span>

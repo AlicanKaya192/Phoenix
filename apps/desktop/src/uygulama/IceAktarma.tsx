@@ -1,11 +1,11 @@
 import { useContext, useId, useState } from "react";
 import { DilBaglami } from "../dil/dil";
-import { gunFarki } from "../durum/oturumlar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import { useUygulamaMetinleri } from "./metinler";
+import { useTarihMetni } from "./tarihMetni";
 import "./iceAktarma.css";
 
 interface IceAktarmaProps {
@@ -34,6 +34,7 @@ export function IceAktarma({
 }: IceAktarmaProps) {
   const m = useUygulamaMetinleri();
   const dil = useContext(DilBaglami);
+  const tarih = useTarihMetni(simdi);
   const baslikKimligi = useId();
   const [arama, setArama] = useState("");
   const [secili, setSecili] = useState<ReadonlySet<string>>(new Set(baslangicSecimi));
@@ -53,20 +54,6 @@ export function IceAktarma({
       }
       return sonraki;
     });
-
-  const tarih = (ms: number): string => {
-    const an = new Date(ms);
-    const fark = gunFarki(an, simdi);
-    if (fark <= 1) {
-      const saat = new Intl.DateTimeFormat(dil, {
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }).format(an);
-      return fark <= 0 ? m.bugunSaat(saat) : m.dunSaat(saat);
-    }
-    return new Intl.DateTimeFormat(dil, { day: "numeric", month: "short" }).format(an);
-  };
 
   return (
     <div className="x4a-dim">

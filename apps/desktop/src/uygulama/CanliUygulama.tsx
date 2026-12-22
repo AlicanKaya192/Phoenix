@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { CanliArama } from "../arama/CanliArama";
+import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
@@ -153,6 +155,16 @@ interface CanliUygulamaProps {
   simdi?: () => Date;
 }
 
+/** Ctrl+K, or Cmd+K on a Mac. */
+function aramaTusuMu(olay: KeyboardEvent): boolean {
+  return (
+    (olay.ctrlKey || olay.metaKey) &&
+    !olay.altKey &&
+    !olay.shiftKey &&
+    olay.key.toLowerCase() === "k"
+  );
+}
+
 /** The last part of a folder path, as the sidebar names a project. */
 function klasorAdi(yol: string): string {
   return yol.split(/[\\/]/).filter(Boolean).at(-1) ?? yol;
@@ -218,6 +230,7 @@ function CanliEkranlar({
   const [gecmisOkunuyor, setGecmisOkunuyor] = useState(false);
   const [dokumler, setDokumler] = useState(new Map<string, Event[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
+  const [aramaAcik, setAramaAcik] = useState(false);
   const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
   const [odaAcik, setOdaAcik] = useState(false);
   // The session whose last reply the open dialog hands over.
@@ -356,6 +369,7 @@ function CanliEkranlar({
   const bolmeli = duzen.bolmeler.length > 1;
   const odak = odaktaki(duzen);
   const secili = odak.oturum;
+  const mesajaGit = useMesajaGit(secili);
   const odakSirasi = duzen.bolmeler.indexOf(odak);
   const yer = yerlesim(duzen.bolmeler.length, odakSirasi, genislik);
   const taslak = taslaklar.get(taslakAnahtari(odak)) ?? BOS_TASLAK;
@@ -712,7 +726,7 @@ function CanliEkranlar({
   const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
 
   // Behind a dialog or another screen the panes stay as they are.
-  const bolmelerOnde = !acikAyar && !odaAcik && devreden === null && !iceAktarmaAcik;
+  const bolmelerOnde = !acikAyar && !odaAcik && devreden === null && !iceAktarmaAcik && !aramaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if (olay.defaultPrevented) {
@@ -737,17 +751,21 @@ function CanliEkranlar({
     return () => window.removeEventListener("keydown", tus);
   });
 
-  // The menu shows this shortcut.
+  // The menu and the sidebar show these shortcuts. Another dialog in front keeps its place.
+  const aramaAcilabilir = !acikAyar && !odaAcik && devreden === null && !iceAktarmaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if ((olay.ctrlKey || olay.metaKey) && olay.key === ",") {
         olay.preventDefault();
         setAcikAyar("genel");
+      } else if (aramaTusuMu(olay) && !olay.repeat) {
+        olay.preventDefault();
+        setAramaAcik((acik) => acik || aramaAcilabilir);
       }
     };
     window.addEventListener("keydown", tus);
     return () => window.removeEventListener("keydown", tus);
-  }, []);
+  }, [aramaAcilabilir]);
 
   if (acikAyar) {
     return (
@@ -909,6 +927,7 @@ function CanliEkranlar({
       onOturumSec={oturumSec}
       onYeniOturum={yeniOturumEkrani}
       onAyarlar={() => setAcikAyar("genel")}
+      onAra={() => setAramaAcik(true)}
       bolmeNumaralari={bolmeli ? numaralar : undefined}
       onOturumBasildi={suruklemeyeBasla}
     />
@@ -937,6 +956,7 @@ function CanliEkranlar({
         }
       >
         <SohbetEkrani
+          sondan={Boolean(acik)}
           ust={
             <UstSerit
               baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
@@ -1126,6 +1146,31 @@ function CanliEkranlar({
             void listeyiYenile();
           }}
           onKapat={() => setDevreden(null)}
+        />
+      )}
+      {aramaAcik && (
+        <CanliArama
+          cekirdek={cekirdek}
+          oturumBul={(sonuc, cliOturumu) => {
+            const ozeti = oturumOzeti(cliOturumu ? CLI_ONEKI + sonuc.session_id : sonuc.session_id);
+            return (
+              ozeti && {
+                kimlik: ozeti.session_id,
+                baslik: oturumBasligi(ozeti),
+                ajan: oturumAjani(ozeti),
+                cwd: ozeti.cwd,
+                sonOlayMs: ozeti.last_event_at_ms,
+              }
+            );
+          }}
+          proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
+          onAc={(kimlik, seq) => {
+            setAramaAcik(false);
+            oturumSec(kimlik);
+            mesajaGit({ oturum: kimlik, seq });
+          }}
+          onKapat={() => setAramaAcik(false)}
+          simdi={simdi()}
         />
       )}
       {iceAktarmaAcik && (

@@ -85,7 +85,11 @@ function OgeGorunumu({
 }: OgeGorunumuProps) {
   switch (oge.tur) {
     case "kullanici":
-      return <div className="umsg">{oge.metin}</div>;
+      return (
+        <div className="umsg" data-seq={oge.kimlik}>
+          {oge.metin}
+        </div>
+      );
     case "ajan":
       return (
         <AjanBlok
@@ -164,7 +168,7 @@ function ParcaGorunumu({
   const m = useSohbetMetinleri();
   switch (parca.tur) {
     case "metin":
-      return <AjanMesaji metin={parca.metin} />;
+      return <AjanMesaji metin={parca.metin} seq={parca.seq} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

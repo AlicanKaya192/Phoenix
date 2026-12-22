@@ -1,7 +1,7 @@
 //! Writes events to the store and passes them on to whoever is listening.
 
-use phoenix_protocol::{AgentQuota, Event, EventKind, SessionSummary};
-use phoenix_store::{Store, StoreError};
+use phoenix_protocol::{AgentQuota, Event, EventKind, SearchResult, SessionSummary};
+use phoenix_store::{SearchWords, Store, StoreError};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
@@ -35,6 +35,14 @@ impl Recorder {
 
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         self.store().sessions()
+    }
+
+    pub fn search(
+        &self,
+        words: &SearchWords,
+        limit: usize,
+    ) -> Result<Vec<SearchResult>, StoreError> {
+        self.store().search(words, limit)
     }
 
     pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {

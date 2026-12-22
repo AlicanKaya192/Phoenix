@@ -18,9 +18,9 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
     DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
-    PermissionConfig, Risk, SessionSummary,
+    PermissionConfig, Risk, SearchResult, SessionSummary,
 };
-use phoenix_store::StoreError;
+use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -50,6 +50,8 @@ const AGENT_DEFINITIONS: &str = "agent_definitions";
 const GUIDELINES: &str = "guidelines";
 /// Far more than a file of rules needs, in bytes.
 const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
+/// More sessions than anyone reads through; the next word narrows it down.
+const SEARCH_LIMIT: usize = 100;
 /// Past this many turns at once the window warns about usage quotas and
 /// subscription terms, the first time only.
 const USAGE_WARNING_ABOVE: u32 = 8;
@@ -899,6 +901,11 @@ impl<L: AgentLauncher> Core<L> {
                 .is_some_and(|entry| !entry.commands.is_closed());
         }
         Ok(listed)
+    }
+
+    /// The newest message of each session that holds every word.
+    pub fn search(&self, words: &SearchWords) -> Result<Vec<SearchResult>, CoreError> {
+        Ok(self.recorder.search(words, SEARCH_LIMIT)?)
     }
 
     /// The usage quota each agent's CLI last reported, in any session.

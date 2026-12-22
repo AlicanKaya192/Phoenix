@@ -89,6 +89,10 @@ pub enum Request {
         values: Option<BTreeMap<String, String>>,
     },
     ListSessions,
+    /// The sessions with a message that holds every word of `query`.
+    SearchSessions {
+        query: String,
+    },
     ReplayEvents {
         session_id: String,
         after_seq: u64,
@@ -202,6 +206,12 @@ pub enum ResponseBody {
     Sessions {
         sessions: Vec<SessionSummary>,
     },
+    SearchResults {
+        results: Vec<SearchResult>,
+        /// The same for the listed sessions of the agent CLI, under the
+        /// CLI's own ids; `seq` counts the transcript's events from one.
+        in_agent_history: Vec<SearchResult>,
+    },
     Events {
         events: Vec<Event>,
     },
@@ -255,6 +265,25 @@ pub enum ResponseBody {
     AgentTranscript {
         events: Vec<EventKind>,
     },
+}
+
+/// The newest message of one session that matched a search.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SearchResult {
+    pub session_id: String,
+    /// The message's event, so the window can go to it.
+    pub seq: u64,
+    pub at_ms: u64,
+    pub snippet: Vec<SnippetPart>,
+}
+
+/// A piece of a message; `hit` where a searched word stands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SnippetPart {
+    pub text: String,
+    pub hit: bool,
 }
 
 /// A model as the agent CLI describes it.

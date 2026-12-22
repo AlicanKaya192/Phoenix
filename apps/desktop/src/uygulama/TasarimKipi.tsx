@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { BaglantiKartlari, type Kart } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
@@ -458,6 +459,21 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             simdi={veri.ICE_AKTARMA_SIMDI}
             baslangicSecimi={veri.ICE_AKTARMA_SECILI}
             onEkle={hicbirSey}
+            onKapat={hicbirSey}
+          />
+        </>
+      );
+    case "arama":
+      return (
+        <>
+          <TasarimKipi ekran="sohbet" />
+          <AramaPenceresi
+            {...veri.ARAMA}
+            onSorgu={hicbirSey}
+            onSecili={hicbirSey}
+            onYalnizProje={hicbirSey}
+            onAjan={hicbirSey}
+            onAc={hicbirSey}
             onKapat={hicbirSey}
           />
         </>

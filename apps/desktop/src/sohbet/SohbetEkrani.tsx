@@ -11,6 +11,8 @@ interface SohbetEkraniProps {
   izgara?: ReactNode;
   /** Drawn over the flow, such as where a dragged session can be dropped. */
   ortu?: ReactNode;
+  /** The flow is a session's: it opens at the newest message and stays there. */
+  sondan?: boolean;
   /** The flow of the one session shown. */
   children?: ReactNode;
 }
@@ -22,6 +24,7 @@ export function SohbetEkrani({
   yazmaKutusu,
   izgara,
   ortu,
+  sondan = false,
   children,
 }: SohbetEkraniProps) {
   const m = useSohbetMetinleri();
@@ -31,7 +34,7 @@ export function SohbetEkrani({
       {ustAlt}
       {izgara || (
         <div className="scroll-yer">
-          <section className="scroll" aria-label={m.akis}>
+          <section className={sondan ? "scroll sondan" : "scroll"} aria-label={m.akis}>
             <div className="col">{children}</div>
           </section>
           {ortu}

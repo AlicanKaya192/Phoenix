@@ -14,7 +14,8 @@ pub use event::{
 };
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, Delivery, ErrorCode, Request,
-    RequestEnvelope, ResponseBody, RpcError, ServerMessage, SessionSummary,
+    RequestEnvelope, ResponseBody, RpcError, SearchResult, ServerMessage, SessionSummary,
+    SnippetPart,
 };
 
 pub use settings::{

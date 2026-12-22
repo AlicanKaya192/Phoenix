@@ -6,8 +6,9 @@ use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{AgentLauncher, Core, CoreError, NewSession, guideline_candidates};
 use phoenix_protocol::{
     AgentKind, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request, ResponseBody, RpcError,
+    SearchResult,
 };
-use phoenix_store::{mask_json, mask_secrets};
+use phoenix_store::{SearchWords, mask_json, mask_secrets};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::broadcast;
@@ -181,6 +182,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::ListSessions => Ok(ResponseBody::Sessions {
                 sessions: self.core.sessions().map_err(core_error)?,
             }),
+            Request::SearchSessions { query } => self.search(&query).await,
             Request::ReplayEvents {
                 session_id,
                 after_seq,
@@ -316,6 +318,33 @@ impl<L: AgentLauncher> CoreService<L> {
         Ok(ResponseBody::AgentHistory { entries })
     }
 
+    async fn search(&self, query: &str) -> Result<ResponseBody, RpcError> {
+        let Some(words) = SearchWords::new(query) else {
+            return Ok(ResponseBody::SearchResults {
+                results: Vec::new(),
+                in_agent_history: Vec::new(),
+            });
+        };
+        let core = Arc::clone(&self.core);
+        let history = Arc::clone(&self.claude_history);
+        tokio::task::spawn_blocking(move || {
+            let results = core.search(&words).map_err(core_error)?;
+            let in_agent_history = core
+                .listed_agent_sessions()
+                .map_err(core_error)?
+                .iter()
+                // One the CLI has deleted since has nothing to find.
+                .filter_map(|id| found_in_transcript(&words, id, &history.read(id).ok()?))
+                .collect();
+            Ok(ResponseBody::SearchResults {
+                results,
+                in_agent_history,
+            })
+        })
+        .await
+        .map_err(|_| error(ErrorCode::Internal, "the search was interrupted"))?
+    }
+
     async fn read_agent_history(&self, agent_session_id: String) -> Result<ResponseBody, RpcError> {
         let history = Arc::clone(&self.claude_history);
         let events = tokio::task::spawn_blocking(move || history.read(&agent_session_id))
@@ -332,6 +361,27 @@ impl<L: AgentLauncher> CoreService<L> {
             events: events.into_iter().map(masked).collect(),
         })
     }
+}
+
+/// The newest message of a transcript that holds every word. The CLI keeps
+/// no time with it that Phoenix could trust, so the window dates it by the
+/// session.
+fn found_in_transcript(
+    words: &SearchWords,
+    agent_session_id: &str,
+    transcript: &[EventKind],
+) -> Option<SearchResult> {
+    transcript.iter().enumerate().rev().find_map(|(at, kind)| {
+        let (EventKind::UserMessage { text } | EventKind::AssistantText { text }) = kind else {
+            return None;
+        };
+        Some(SearchResult {
+            session_id: agent_session_id.to_owned(),
+            seq: u64::try_from(at).ok()? + 1,
+            at_ms: 0,
+            snippet: words.snippet(&mask_secrets(text))?,
+        })
+    })
 }
 
 fn masked(kind: EventKind) -> EventKind {

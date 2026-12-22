@@ -759,3 +759,70 @@ export const DEVIR_SIRADA_SOHBETI: Oge[] = [
     ],
   },
 ];
+
+/** v4d.py `sohbet_arama`; one agent for each session, as only one runs in it. */
+const ARAMA_BULUNAN = { text: "kaydırma", hit: true };
+const yazi = (text: string) => ({ text, hit: false });
+export const ARAMA = {
+  sorgu: "kaydırma",
+  durum: "hazir" as const,
+  secili: 0,
+  proje: PROJE.ad,
+  yalnizProje: true,
+  ajan: null,
+  simdi: new Date(2026, 11, 18, 15, 0),
+  sonuclar: [
+    {
+      kimlik: "1",
+      seq: 1,
+      baslik: BASLIK,
+      ajan: "claude" as const,
+      anMs: new Date(2026, 11, 18, 14, 53).getTime(),
+      parcalar: [
+        yazi("Test geçince farkı bana gönder. "),
+        ARAMA_BULUNAN,
+        yazi(" None gelebilir, kontrol et."),
+      ],
+    },
+    {
+      kimlik: "2",
+      seq: 2,
+      baslik: "Canlı şema: SQL dersleri",
+      ajan: "claude" as const,
+      anMs: new Date(2026, 11, 18, 11, 40).getTime(),
+      parcalar: [
+        yazi("Uzun tablolarda "),
+        ARAMA_BULUNAN,
+        yazi(" konumu sayfa yenilenince sıfırlanıyor."),
+      ],
+    },
+    {
+      kimlik: "3",
+      seq: 3,
+      baslik: "Soru kalitesi denetimi",
+      ajan: "codex" as const,
+      anMs: new Date(2026, 11, 17, 16, 12).getTime(),
+      parcalar: [yazi("Soru kartında uzun şıklar yatay "), ARAMA_BULUNAN, yazi(" çubuğu açıyor.")],
+    },
+    {
+      kimlik: "4",
+      seq: 4,
+      baslik: "Mac derlemesi CI'da düşüyor",
+      ajan: "codex" as const,
+      anMs: new Date(2026, 11, 12, 9, 5).getTime(),
+      parcalar: [
+        yazi("ODYSSEY_E2E_TOKEN=•••••••• ile "),
+        ARAMA_BULUNAN,
+        yazi(" testini yeniden çalıştırdım."),
+      ],
+    },
+    {
+      kimlik: "5",
+      seq: 5,
+      baslik: "Kopya kâğıdım paneli",
+      ajan: "claude" as const,
+      anMs: new Date(2026, 11, 10, 18, 20).getTime(),
+      parcalar: [yazi("Panelde "), ARAMA_BULUNAN, yazi(" çubuğu tema rengini almıyor.")],
+    },
+  ],
+};

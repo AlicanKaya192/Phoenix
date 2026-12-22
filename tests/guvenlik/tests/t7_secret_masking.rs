@@ -4,7 +4,7 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{AgentKind, EventKind, Request, ResponseBody};
-use phoenix_store::{DatabaseKey, Journal, KEY_LEN, MASK, Store};
+use phoenix_store::{DatabaseKey, Journal, KEY_LEN, MASK, SearchWords, Store};
 use phoenixd::{CoreService, Role, Service};
 use std::fs;
 use std::path::PathBuf;
@@ -46,12 +46,22 @@ fn secret_in_an_event_is_masked_on_disk_in_replay_and_in_search() {
     };
     assert_eq!(written.kind, expected);
     let replayed = store.events_after("s-1", 0).expect("events are readable");
-    assert_eq!(replayed, vec![written.clone()]);
-    assert!(store.search(SECRET).expect("search runs").is_empty());
-    assert_eq!(
-        store.search("olarak bulundu").expect("search runs"),
-        vec![written]
-    );
+    assert_eq!(replayed, vec![written]);
+    let told = EventKind::AssistantText {
+        text: format!("Anahtar: {SECRET} olarak bulundu"),
+    };
+    store.append("s-1", 2, &told).expect("event is written");
+    let search = |query: &str| {
+        let words = SearchWords::new(query).expect("a word");
+        store.search(&words, 9).expect("search runs")
+    };
+    assert!(search(SECRET).is_empty());
+    let shown: String = search("olarak bulundu")[0]
+        .snippet
+        .iter()
+        .map(|part| part.text.as_str())
+        .collect();
+    assert_eq!(shown, format!("Anahtar: {MASK} olarak bulundu"));
     drop(store);
     assert!(!file_contains(&path, SECRET));
 }

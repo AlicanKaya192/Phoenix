@@ -36,9 +36,9 @@ const BILESENLER: Components = {
  * Raw HTML in the answer stays text: react-markdown turns it into text nodes
  * unless a raw-HTML plugin is added, and none is.
  */
-export function AjanMesaji({ metin }: { metin: string }) {
+export function AjanMesaji({ metin, seq }: { metin: string; seq?: number }) {
   return (
-    <div className="mdmetin">
+    <div className="mdmetin" data-seq={seq}>
       <Markdown remarkPlugins={[remarkGfm]} components={BILESENLER}>
         {metin}
       </Markdown>

@@ -1,0 +1,186 @@
+/* The search over the chat (v4d.py `sohbet_arama`). */
+.ara-dim {
+  position: fixed;
+  /* The title bar stays free: the window can still be moved and closed. */
+  inset: var(--serit-yukseklik) 0 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: min(74px, 8vh) 20px 20px;
+  background: var(--perde);
+}
+
+.ara-pencere {
+  width: 680px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.ara-pencere > :not(.ara-liste) {
+  flex: none;
+}
+
+.ara-alan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.ara-alan .kbd {
+  margin-left: 0;
+}
+
+.ara-alan input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  caret-color: var(--accent);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: inherit;
+}
+
+.ara-alan input::placeholder {
+  color: var(--faint);
+}
+
+.ara-suzgec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+}
+
+.ara-suzgec .faint {
+  font-size: 12.5px;
+}
+
+.ara-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ara-cip.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.ara-ajan {
+  position: relative;
+}
+
+.ara-ajan-menusu {
+  width: 180px;
+}
+
+.ara-liste {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  padding: 0 8px 8px;
+}
+
+.ara-sonuc {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.ara-sonuc.on {
+  background: var(--raised);
+}
+
+.ara-ust {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.ara-ust b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ara-ust .faint {
+  flex: none;
+  font-size: 12px;
+}
+
+.ara-alt {
+  padding-left: 26px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ara-alt mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.ara-maske {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.ara-sonuc.on .ara-maske {
+  background: var(--surface);
+}
+
+.ara-yok {
+  margin: 0;
+  padding: 14px 18px 20px;
+  color: var(--muted);
+}
+
+.ara-ayak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
+}

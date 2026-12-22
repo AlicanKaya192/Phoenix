@@ -2,8 +2,10 @@ use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::mask::{mask_json, mask_secrets};
 use crate::schema::{MIGRATIONS, open_current};
-use phoenix_protocol::{AgentQuota, Event, EventKind, SessionSummary};
+use crate::search::SearchWords;
+use phoenix_protocol::{AgentQuota, Event, EventKind, SearchResult, SessionSummary};
 use rusqlite::{Connection, Row, params};
+use std::collections::HashSet;
 use std::path::Path;
 
 /// The encrypted, append-only event log.
@@ -51,14 +53,45 @@ impl Store {
         )
     }
 
-    /// Events whose content contains `needle`, oldest first.
-    // A full scan; the search index replaces it when history search lands.
-    pub fn search(&self, needle: &str) -> Result<Vec<Event>, StoreError> {
-        self.select_events(
-            "SELECT seq, session_id, at_ms, payload FROM events
-             WHERE instr(payload, ?1) > 0 ORDER BY seq",
-            params![needle],
-        )
+    /// The newest message of each session that holds every word, newest
+    /// session first, for at most `limit` sessions. Only what the user and
+    /// the agents wrote is searched, not the output of tools.
+    pub fn search(
+        &self,
+        words: &SearchWords,
+        limit: usize,
+    ) -> Result<Vec<SearchResult>, StoreError> {
+        let mut statement = self.connection.prepare(
+            "SELECT seq, session_id, at_ms,
+                    coalesce(json_extract(payload, '$.text'), json_extract(payload, '$.note'))
+             FROM events
+             WHERE json_extract(payload, '$.type')
+                   IN ('user_message', 'assistant_text', 'handoff_received')
+             ORDER BY seq DESC",
+        )?;
+        let mut rows = statement.query([])?;
+        let mut found_in = HashSet::new();
+        let mut results = Vec::new();
+        while let Some(row) = rows.next()? {
+            if results.len() == limit {
+                break;
+            }
+            let session_id: String = row.get(1)?;
+            if found_in.contains(&session_id) {
+                continue;
+            }
+            let text: String = row.get(3)?;
+            if let Some(snippet) = words.snippet(&text) {
+                found_in.insert(session_id.clone());
+                results.push(SearchResult {
+                    seq: from_sql_integer(row.get(0)?)?,
+                    session_id,
+                    at_ms: from_sql_integer(row.get(2)?)?,
+                    snippet,
+                });
+            }
+        }
+        Ok(results)
     }
 
     /// A saved setting, or `None` when it was never saved.
@@ -414,6 +447,40 @@ mod tests {
             .collect();
 
         assert_eq!(titles, ["ilk iş", "sürüm notunu yaz"]);
+    }
+
+    #[test]
+    fn search_gives_the_newest_message_of_each_session_and_never_a_tools_output() {
+        let (store, _) = open_store("search");
+        let answer = |text: &str| EventKind::AssistantText {
+            text: text.to_owned(),
+        };
+        let output = EventKind::ToolFinished {
+            tool_use_id: "t".to_owned(),
+            is_error: false,
+            output: "kaydırma çıktısı".to_owned(),
+        };
+        for (session, kind) in [
+            ("bir", user_message("kaydırma bozuk")),
+            ("iki", output),
+            ("üç", user_message("Kaydirma yavaş")),
+            ("bir", answer("KAYDIRMA düzeldi")),
+            ("bir", user_message("sağ ol")),
+        ] {
+            store.append(session, 10, &kind).expect("event is written");
+        }
+        let words = SearchWords::new("kaydırma").expect("a word");
+        let sessions = |limit| -> Vec<(String, u64)> {
+            store
+                .search(&words, limit)
+                .expect("search runs")
+                .into_iter()
+                .map(|result| (result.session_id, result.seq))
+                .collect()
+        };
+
+        assert_eq!(sessions(9), [("bir".to_owned(), 4), ("üç".to_owned(), 3)]);
+        assert_eq!(sessions(1), [("bir".to_owned(), 4)]);
     }
 
     #[test]

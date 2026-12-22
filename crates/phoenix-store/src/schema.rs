@@ -26,6 +26,9 @@ pub(crate) const MIGRATIONS: &[&str] = &[
          name TEXT PRIMARY KEY,
          value TEXT NOT NULL
      ) STRICT;",
+    // Lets a search read the messages alone: tools' output, by far the most
+    // of the log, stays unread on the disk.
+    "CREATE INDEX events_by_type ON events (json_extract(payload, '$.type'), seq);",
 ];
 
 /// Opens the database at `path`, creating or upgrading it as needed.

@@ -14,6 +14,7 @@ export const TASARIM_EKRANLARI = [
   "devir-alici",
   "devir-sirada",
   "ice-aktarma",
+  "arama",
   "pencere-kaplamis",
   "pencere-odak-disi",
   "kuyruk",
