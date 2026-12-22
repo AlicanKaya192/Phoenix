@@ -121,6 +121,7 @@ const SIMGELER = {
     kutu("8", "8", "12", "12", "2"),
     yol("M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"),
   ],
+  geri: [yol("M9 14 4 9l5-5"), yol("M4 9h10a6 6 0 0 1 0 12h-3")],
   devret: [yol("M4 19v-3a5 5 0 0 1 5-5h11"), yol("m15 6 5 5-5 5")],
   dis: [yol("M14 5h5v5M19 5l-8 8M11 7H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5")],
   // The window's own buttons (v6a.py).

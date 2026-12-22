@@ -7,8 +7,10 @@ import type { AgentKind } from "../protokol/uretilen/AgentKind";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { ChangedFile } from "../protokol/uretilen/ChangedFile";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
+import type { ProjectChanges } from "../protokol/uretilen/ProjectChanges";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SearchResult } from "../protokol/uretilen/SearchResult";
@@ -35,6 +37,7 @@ class SahteCekirdek implements Cekirdek {
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
+  degisiklikler: ProjectChanges | null = null;
   devirHatasi: "unknown" | "not_ready" | null = null;
   #dinleyici: ((olay: Event) => void) | null = null;
 
@@ -86,6 +89,28 @@ class SahteCekirdek implements Cekirdek {
             codex_warning_hidden: false,
           },
         };
+      case "project_changes":
+        return { type: "project_changes", changes: this.degisiklikler };
+      case "file_difference":
+        return {
+          type: "file_difference",
+          difference: {
+            file: this.degisiklikler?.files[0] as ChangedFile,
+            truncated: false,
+            hunks: [
+              {
+                old_start: 1,
+                old_count: 0,
+                new_start: 1,
+                new_count: 1,
+                heading: "",
+                lines: [{ old_line: null, new_line: 7, kind: "added", text: "yeni satır" }],
+              },
+            ],
+          },
+        };
+      case "list_checkpoints":
+        return { type: "checkpoints", checkpoints: [] };
       case "get_agent_limits":
         return {
           type: "agent_limits",
@@ -617,11 +642,17 @@ describe("CanliUygulama: connected agents on the first screen", () => {
 });
 
 describe("CanliUygulama", () => {
-  it("lists a session that was started elsewhere, by its first message", async () => {
+  it("lists a session that was started elsewhere, by its first message and folder", async () => {
     ac();
     await waitFor(() => expect(cekirdek.gonderilen("list_sessions")).toHaveLength(1));
 
-    cekirdek.oturumlar = [{ ...oturum("s-9", "", SIMDI), running: true }];
+    const yeni = { ...oturum("s-9", "Telefondan gelen iş", SIMDI), running: true };
+    cekirdek.oturumlar = [{ ...yeni, cwd: "" }];
+    cekirdek.yayinla(olay("s-9", { type: "user_message", text: "Telefondan gelen iş" }));
+    await userEvent.click(await kenar().findByText("Telefondan gelen iş"));
+    // The agent says where it works a moment later.
+    expect(screen.getByText(/^Proje seçilmedi · tur sürüyor/)).toBeTruthy();
+    cekirdek.oturumlar = [yeni];
     cekirdek.yayinla(
       olay("s-9", {
         type: "session_started",
@@ -632,11 +663,8 @@ describe("CanliUygulama", () => {
         cwd: PROJE,
       }),
     );
-    await waitFor(() => expect(cekirdek.gonderilen("list_sessions")).toHaveLength(2));
-    cekirdek.oturumlar = [{ ...oturum("s-9", "Telefondan gelen iş", SIMDI), running: true }];
-    cekirdek.yayinla(olay("s-9", { type: "user_message", text: "Telefondan gelen iş" }));
 
-    expect(await kenar().findByText("Telefondan gelen iş")).toBeTruthy();
+    expect(await screen.findByText(/^odyssey · tur sürüyor/)).toBeTruthy();
     cekirdek.yayinla(olay("s-9", { type: "user_message", text: "devam" }));
     expect(cekirdek.gonderilen("list_sessions")).toHaveLength(3);
   });
@@ -1056,6 +1084,95 @@ describe("CanliUygulama: repeated calls", () => {
 
     expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
     expect(cekirdek.gonderilen("stop_session")).toEqual([]);
+  });
+});
+
+describe("CanliUygulama: the session's folder", () => {
+  async function oturumuAc(degisiklikler: ProjectChanges | null): Promise<void> {
+    cekirdek.degisiklikler = degisiklikler;
+    cekirdek.oturumlar = [oturum("s-1", "Geri tuşu", SIMDI)];
+    ac();
+    await userEvent.click(await kenar().findByText("Geri tuşu"));
+  }
+
+  const DEGISIKLIK: ProjectChanges = {
+    root: PROJE,
+    branch: "fix/geri-tusu",
+    base: null,
+    ahead: null,
+    behind: null,
+    files: [
+      {
+        path: "ders.py",
+        old_path: null,
+        kind: "modified",
+        added: 1,
+        removed: 0,
+        binary: false,
+        hidden: false,
+      },
+    ],
+  };
+
+  const menudenAc = async (ad: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Geri tuşu", expanded: false }));
+    await userEvent.click(screen.getByRole("menuitem", { name: ad }));
+  };
+
+  it("names the branch only when the folder is a repository", async () => {
+    await oturumuAc(DEGISIKLIK);
+    expect(await screen.findByText("fix/geri-tusu")).toBeTruthy();
+    expect(cekirdek.gonderilen("project_changes")[0]).toEqual({
+      method: "project_changes",
+      params: { folder: PROJE },
+    });
+  });
+
+  it("looks at the folder again when a tool has finished", async () => {
+    await oturumuAc(DEGISIKLIK);
+    await waitFor(() => expect(cekirdek.gonderilen("project_changes")).toHaveLength(1));
+
+    cekirdek.yayinla(
+      olay("s-1", { type: "tool_finished", tool_use_id: "t", is_error: false, output: "" }),
+    );
+
+    await waitFor(() => expect(cekirdek.gonderilen("project_changes")).toHaveLength(2));
+  });
+
+  it("sends the comments on the changes behind the running turn and goes back to the chat", async () => {
+    await oturumuAc(DEGISIKLIK);
+    await menudenAc("Değişiklikler");
+    await userEvent.click(await screen.findByRole("button", { name: "7. satıra yorum yaz" }));
+    await userEvent.type(screen.getByRole("textbox"), "test ekle");
+    await userEvent.click(screen.getByRole("button", { name: "Yorumu ekle" }));
+    expect(screen.queryByRole("textbox", { name: "Mesaj" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Yorumları Claude'a gönder" }));
+
+    expect(await screen.findByRole("textbox", { name: "Mesaj" })).toBeTruthy();
+    expect(cekirdek.gonderilen("send_message")).toEqual([
+      {
+        method: "send_message",
+        params: {
+          session_id: "s-1",
+          text: 'Kullanıcı yorumu (değişen satırlara):\n\n"ders.py", 7. satır:\ntest ekle',
+          delivery: "queue",
+        },
+      },
+    ]);
+  });
+
+  it("goes back to the chat with its button and opens the checkpoints beside it", async () => {
+    await oturumuAc(DEGISIKLIK);
+    await menudenAc("Değişiklikler");
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+    await menudenAc("Kontrol noktaları");
+
+    const panel = within(screen.getByRole("complementary", { name: "Kontrol noktaları" }));
+    expect(await panel.findByText(/Henüz nokta yok/)).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Mesaj" })).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: "Kontrol noktalarını kapat" }));
+    expect(screen.queryByRole("complementary", { name: "Kontrol noktaları" })).toBeNull();
   });
 });
 

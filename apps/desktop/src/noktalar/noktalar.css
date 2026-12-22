@@ -1,0 +1,204 @@
+/* The checkpoints beside the chat (v4d.py `sohbet_noktalar`). */
+.nok {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 14px 12px;
+  border-left: 1px solid var(--line);
+  background: var(--side);
+}
+
+.nok-bas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 6px;
+  margin-bottom: 4px;
+}
+
+.nok-bos {
+  margin: 0;
+  padding: 8px 6px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.nok-liste {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.nok-liste > div + div {
+  margin-top: 2px;
+}
+
+.nok-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--muted);
+}
+
+.nok-satir:hover {
+  background: var(--raised);
+}
+
+.nok-satir:focus-visible {
+  outline-offset: -2px;
+}
+
+.nok-satir.on {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.nok-satir .pcol b {
+  font-weight: 550;
+}
+
+.nok-satir > .faint {
+  flex: none;
+  font-size: 12px;
+}
+
+.nok-isaret {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cizgi-guclu);
+}
+
+.nok-satir.on .nok-isaret {
+  background: var(--accent);
+}
+
+.nok-kim {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nok-kim .av {
+  color: var(--avatar-fg);
+}
+
+.nok-onizleme {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.nok-onizleme .flbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.nok-dosyalar {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.nok-dosya {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.nok-dosya + .nok-dosya {
+  border-top: 1px solid var(--line);
+}
+
+.nok-dosya > svg {
+  flex: none;
+}
+
+.nok-dosya .mono {
+  font-size: 12px;
+}
+
+/* The end of a path says more than its start. */
+.nok-dosya > .mono:not(.okc, .errc) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nok-not {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.nok-not > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.nok-dugmeler {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.nok-sonuc {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.nok-sonuc > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.nok-sonuc.uyari > svg {
+  color: var(--warn);
+}
+
+/* Beside it the chat would be too narrow to read. */
+@media (max-width: 1100px) {
+  .nok {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 6;
+    box-shadow: 0 22px 50px -14px var(--golge-koyu);
+  }
+}

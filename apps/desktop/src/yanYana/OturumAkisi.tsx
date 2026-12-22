@@ -14,6 +14,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import { Akis } from "../sohbet/Akis";
+import { dosyaYazarMi } from "../sohbet/arac";
 import type { SirDegerleri } from "../sohbet/SirKarti";
 import type { SoruYanitlari } from "../sohbet/SoruKarti";
 
@@ -34,6 +35,8 @@ export interface OturumEylemleri {
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   durdur: (oturum: string) => void;
+  /** Shows what changed in the session's folder. */
+  farkiAc: (oturum: string) => void;
   /** Opens the handoff dialog for the session's last reply. */
   devret: (oturum: string) => void;
   yenidenDevret: (oturum: string, devir: GidenDevir, not: string) => void;
@@ -64,6 +67,10 @@ export function devredilebilirMi({
   durum,
 }: Pick<AcikOturum, "yazilabilir" | "durum">): boolean {
   return yazilabilir && !durum.turSuruyor;
+}
+
+function dosyaDegistirdiMi(olaylar: readonly Event[]): boolean {
+  return olaylar.some((olay) => olay.type === "tool_started" && dosyaYazarMi(olay.tool));
 }
 
 interface OturumAkisiProps {
@@ -109,6 +116,9 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
             <CevapEylemleri
               onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
               onDevret={() => eylemler.devret(kimlik)}
+              onFark={
+                dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
+              }
             />
           )
         }

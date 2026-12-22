@@ -54,6 +54,11 @@ export function aracHedefi(arac: string, girdi: JsonValue): string {
   return dosyalar.length > 0 ? dosyalar.join(", ") : arac;
 }
 
+/** Whether the tool is one that writes files; a command may do it too, unseen. */
+export function dosyaYazarMi(arac: string): boolean {
+  return SIMGE[arac] === "edit";
+}
+
 export function aracSimgesi(arac: string): SimgeAdi {
   return SIMGE[arac] ?? "file";
 }

@@ -1,0 +1,31 @@
+import type { FarkMetinleri } from "./tr";
+
+export const zh: FarkMetinleri = {
+  degisiklikler: "更改",
+  sohbeteDon: "返回聊天",
+  farkiAc: "打开差异",
+  toplam: (dosya, satir) => `${dosya} 个文件 · ${satir}`,
+  tur: { added: "新增", modified: "已更改", removed: "已删除", renamed: "已移动" },
+  okunuyor: "正在读取更改…",
+  depoYok: "此文件夹不是 git 仓库，无法显示更改。",
+  okunamadi: "无法读取更改。git 是否已安装，文件夹是否还在？",
+  degisiklikYok: "自上次提交以来没有文件更改。",
+  gizli: "此文件可能包含密钥或密码，内容不予显示。",
+  ikili: "二进制文件，没有文本行。",
+  satirYok: "内容没有变化。",
+  kisaltildi: "差异太长，部分内容未显示。",
+  satiraYorum: (no, silinmis) => (silinmis ? `评论已删除的第 ${no} 行` : `评论第 ${no} 行`),
+  satiraYaz: "评论这一行",
+  vazgec: "取消",
+  ekle: "添加评论",
+  sen: "你",
+  duzenle: "编辑",
+  sil: "删除",
+  yorumSayisi: (sayi) => (sayi === 0 ? "没有评论" : `${sayi} 条评论`),
+  yalnizcaYorumlar: "只有你的评论会发给代理；差异内容始终只是数据。",
+  gonder: (ajan) => `将评论发送给 ${ajan}`,
+  gonderilemedi: "评论未能发送，仍保留在这里。",
+  mesajBasligi: "用户评论（针对更改的行）：",
+  mesajSatiri: (dosya, no, silinmis) =>
+    silinmis ? `${dosya}，已删除的第 ${no} 行：` : `${dosya}，第 ${no} 行：`,
+};

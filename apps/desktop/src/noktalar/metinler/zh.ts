@@ -1,0 +1,31 @@
+import type { NoktaMetinleri } from "./tr";
+
+export const zh: NoktaMetinleri = {
+  noktalar: "检查点",
+  sayi: (sayi) => `${sayi} 个检查点`,
+  kapat: "关闭检查点",
+  neden: {
+    prompt: "消息之后",
+    tool: "工具之后",
+    before_restore: "回退之前",
+    before_removal: "移除之前",
+    other: "手动",
+  },
+  phoenix: "Phoenix",
+  dosya: (sayi) => (sayi === 0 ? "没有更改" : `${sayi} 个文件`),
+  buNoktayaDon: "回到此检查点",
+  onizleniyor: "正在查看会有哪些更改…",
+  aynisi: "文件夹已经与此检查点一致。",
+  yeniNokta: "会先将当前状态保存为新的检查点；不会删除任何记录。",
+  gizliler: ".env 和密钥文件不会进入检查点。",
+  vazgec: "取消",
+  geriYukle: "恢复",
+  yukleniyor: "正在恢复…",
+  yuklendi: "已恢复。之前的状态保存在列表最上方的检查点中。",
+  dokunulmadi: (sayi) => `${sayi} 个文件未改动：其位置上有任何检查点都未保存的内容。`,
+  mesgul: "有代理正在此文件夹中工作。请在其回合结束或停止后重试。",
+  olmadi: "未能恢复。",
+  okunuyor: "正在读取检查点…",
+  okunamadi: "无法读取检查点。",
+  bos: "还没有检查点。在 git 仓库中，每条消息以及每个更改文件的工具之后都会创建一个。",
+};

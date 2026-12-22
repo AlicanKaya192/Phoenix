@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
 import { useDevirMetinleri } from "../devir/metinler";
+import { useFarkMetinleri } from "../fark/metinler";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useSohbetMetinleri } from "./metinler";
+import { OturumMenusu, type OturumMenusuIslevleri } from "./OturumMenusu";
 
 interface UstSeritProps {
   baslik: string;
-  /** The session's git branch; nothing reports one yet outside the sample data. */
+  /** What the title's menu opens; without it the title is only read. */
+  menu?: OturumMenusuIslevleri;
+  /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
   /** The agents in the session; a new session shows none and no control room. */
   ajanlar: AvatarTuru[];
@@ -21,20 +25,24 @@ interface UstSeritProps {
   bas?: ReactNode;
   /** How many panes stand side by side; absent where there is nothing to put there. */
   duzen?: ReactNode;
+  /** Leaves the view drawn in place of the chat; stands where the control room's button does. */
+  onSohbeteDon?: () => void;
   /** With more than one pane the control room stays, even while an empty one is focused. */
   bolmeli?: boolean;
   /** No room for the agents and the control room's name. */
   dar?: boolean;
 }
 
-/** The chat header. Its menu is drawn but not wired yet. */
+/** The chat header. */
 export function UstSerit({
   baslik,
+  menu,
   dal,
   ajanlar,
   ek,
   onKontrolOdasi,
   onDevret,
+  onSohbeteDon,
   bas,
   duzen,
   bolmeli = false,
@@ -42,13 +50,11 @@ export function UstSerit({
 }: UstSeritProps) {
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
+  const fark = useFarkMetinleri();
   return (
     <header className="top">
       {bas}
-      <button type="button" className="ttl">
-        <span>{baslik}</span>
-        <Simge ad="chev" boyut={14} />
-      </button>
+      <OturumMenusu baslik={baslik} islevler={menu} />
       {dal && (
         <span className="meta mono">
           <Simge ad="branch" boyut={14} />
@@ -70,7 +76,11 @@ export function UstSerit({
         </span>
       )}
       {duzen}
-      {dar ? (
+      {onSohbeteDon ? (
+        <IkincilDugme simge="chat" cesit="birincil" onClick={onSohbeteDon}>
+          {fark.sohbeteDon}
+        </IkincilDugme>
+      ) : dar ? (
         <SimgeDugmesi simge="grid" etiket={m.kontrolOdasi} onClick={onKontrolOdasi} />
       ) : (
         (ajanlar.length > 0 || bolmeli) && (

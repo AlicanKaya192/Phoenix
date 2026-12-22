@@ -11,7 +11,11 @@ import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { DevirPenceresi } from "../devir/DevirPenceresi";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
+import { FarkGorunumu } from "../fark/FarkGorunumu";
+import { ORNEK_DOSYALAR, ORNEK_FARK, ORNEK_YAZILAN, ORNEK_YORUMLAR } from "../fark/ornekFark";
 import { Kullanim } from "../kullanim/Kullanim";
+import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
+import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
 import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
@@ -40,6 +44,8 @@ import * as veri from "./tasarimVerisi";
 
 // The sample screens answer nothing; their controls look live but do nothing.
 const hicbirSey = () => {};
+const ETKISIZ_MENU = { onDegisiklikler: () => {}, onNoktalar: () => {} };
+
 const hicbirSeyYapma = async () => {};
 
 function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null }) {
@@ -328,7 +334,14 @@ function BaglantiTasarimi({ raporlar, ekKartlar, oturumVar }: BaglantiTasarimiPr
 export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const m = useSohbetMetinleri();
 
-  const ust = <UstSerit baslik={veri.BASLIK} dal={veri.DAL} ajanlar={["claude", "codex"]} />;
+  const ust = (
+    <UstSerit
+      baslik={veri.BASLIK}
+      menu={ETKISIZ_MENU}
+      dal={veri.DAL}
+      ajanlar={["claude", "codex"]}
+    />
+  );
 
   switch (ekran) {
     case "kontrol-odasi":
@@ -400,6 +413,52 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           >
             <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
           </SohbetEkrani>
+        </Cerceve>
+      );
+    case "sohbet-fark":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <main className="main">
+            <UstSerit
+              baslik={veri.BASLIK}
+              menu={ETKISIZ_MENU}
+              dal={veri.DAL}
+              ajanlar={["claude", "codex"]}
+              onSohbeteDon={hicbirSey}
+            />
+            <FarkGorunumu
+              dosyalar={ORNEK_DOSYALAR}
+              secili={ORNEK_DOSYALAR[0].path}
+              onSec={hicbirSey}
+              fark={ORNEK_FARK}
+              ajan="codex"
+              yorumlar={ORNEK_YORUMLAR}
+              ilkYer={ORNEK_YAZILAN}
+              onYorum={hicbirSey}
+              onGonder={hicbirSey}
+              saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
+            />
+          </main>
+        </Cerceve>
+      );
+    case "sohbet-noktalar":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
+          <KontrolNoktalari
+            noktalar={ORNEK_NOKTALAR}
+            secili={ORNEK_SECILI}
+            onSec={hicbirSey}
+            onizleme={ORNEK_ONIZLEME}
+            onGeriYukle={hicbirSey}
+            onKapat={hicbirSey}
+            simdi={veri.KULLANIM_SIMDI}
+          />
         </Cerceve>
       );
     case "ilk-acilis":
@@ -535,6 +594,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             ust={
               <UstSerit
                 baslik={veri.BASLIK}
+                menu={ETKISIZ_MENU}
                 dal={veri.DAL}
                 ajanlar={["claude", "codex"]}
                 ek={<UykuGostergesi />}

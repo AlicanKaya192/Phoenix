@@ -20,6 +20,8 @@ export const TASARIM_EKRANLARI = [
   "kuyruk",
   "uyarilar",
   "soru-sir",
+  "sohbet-fark",
+  "sohbet-noktalar",
   "pencere-menusu",
   "kontrol-odasi",
   "kontrol-odasi-durduruldu",

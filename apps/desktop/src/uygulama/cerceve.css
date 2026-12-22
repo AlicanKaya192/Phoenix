@@ -1,6 +1,7 @@
 /* The frame: sidebar and main area (ekranlar.py `.chatf`, `.side`, `.main`). */
 
 .cerceve {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
