@@ -9,6 +9,7 @@ members = [
     "crates/phoenix-permission",
     "crates/phoenix-platform",
     "crates/phoenix-store",
+    "crates/phoenix-telemetry",
     "crates/phoenix-testkit",
     "crates/phoenixd",
     "tests/guvenlik",
