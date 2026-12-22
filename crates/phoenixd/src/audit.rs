@@ -47,6 +47,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     }
     let count = u32::try_from(core.saved_rules()?.len()).unwrap_or(u32::MAX);
     findings.extend(settings(&core.permission_config(), count));
+    findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     Ok(SecurityAudit {
         at_ms: now_ms(),
         findings,
@@ -76,7 +77,18 @@ fn starts_plain(database: &Path) -> io::Result<bool> {
     Ok(header == *PLAIN_HEADER)
 }
 
-/// Each setting beside what a new installation has.
+fn moving_chats(on: bool) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::MovingChats { on },
+        state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Each permission setting beside what a new installation has.
 fn settings(config: &PermissionConfig, saved_rules: u32) -> [AuditFinding; 4] {
     [
         AuditFinding {

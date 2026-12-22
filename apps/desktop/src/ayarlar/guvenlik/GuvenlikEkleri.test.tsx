@@ -24,6 +24,7 @@ const SAGLAM: AuditFinding[] = [
     state: "passed",
   },
   { check: "saved_rules", on: false, count: 0, state: "passed" },
+  { check: "moving_chats", on: false, state: "passed" },
 ];
 
 function izin(pattern: string, kalanMs: number, ek: Partial<SavedRule> = {}): SavedRule {
@@ -229,7 +230,7 @@ describe("Güvenlik denetimi", () => {
 
     expect(await screen.findByText("Son denetim: bugün 14:20")).toBeTruthy();
     expect(cekirdek.sayisi("audit_security")).toBe(1);
-    expect(screen.getByText("7 madde · 0 uyarı")).toBeTruthy();
+    expect(screen.getByText("8 madde · 0 uyarı")).toBeTruthy();
     expect(maddeler()).toEqual([
       "Çekirdek yalnızca 127.0.0.1'i dinliyor",
       "Kayıt şifreli",
@@ -238,6 +239,7 @@ describe("Güvenlik denetimi", () => {
       "Dosya yazma: proje içinde serbestyeni kurulumdaki ayar",
       "Codex: her işlemde sor, proje klasörüne yazsınyeni kurulumdaki ayar",
       "Kayıtlı izinler: kapalıyeni kurulumdaki ayar",
+      "Sohbeti başka sağlayıcıya taşıma: kapalıyeni kurulumdaki ayar",
     ]);
   });
 
@@ -254,12 +256,13 @@ describe("Güvenlik denetimi", () => {
         state: "loosened",
       },
       { check: "saved_rules", on: true, count: 2, state: "loosened" },
+      { check: "moving_chats", on: true, state: "loosened" },
     ];
     await guvenligiAc();
 
     await userEvent.click(dugme("Şimdi denetle"));
 
-    expect(await screen.findByText("7 madde · 6 uyarı · 3 ayar gevşetildi")).toBeTruthy();
+    expect(await screen.findByText("8 madde · 7 uyarı · 4 ayar gevşetildi")).toBeTruthy();
     expect(maddeler()).toEqual([
       "Çekirdek başka bilgisayarların ulaşabileceği bir adresi dinliyor",
       "Kaydın şifreli olup olmadığına bakılamadı",
@@ -268,6 +271,7 @@ describe("Güvenlik denetimi", () => {
       "Dosya yazma: her seferinde soryeni kurulumdakinden sıkı",
       "Codex: hiç sorma, her yere yazsıngevşetildi · hiçbir işlem sorulmazAyara git",
       "Kayıtlı izinler: açıkgevşetildi · 2 geçerli izinAyara git",
+      "Sohbeti başka sağlayıcıya taşıma: açıkgevşetildi · Genel",
     ]);
   });
 

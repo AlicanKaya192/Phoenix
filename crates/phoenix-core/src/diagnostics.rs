@@ -236,6 +236,7 @@ mod tests {
             {"type": "agent_resumed"},
             {"type": "handoff_sent", "handoff_id": MARK, "to_session_id": MARK, "to_agent": "codex"},
             {"type": "handoff_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "note": MARK, "shared": MARK},
+            {"type": "conversation_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "title": MARK, "messages": [{"from": {"kind": "user"}, "text": MARK}], "left_out": 0},
             {"type": "handoff_delivered", "handoff_id": MARK},
             {"type": "handoff_failed", "handoff_id": MARK},
             {"type": "session_ended", "reason": "stopped"},

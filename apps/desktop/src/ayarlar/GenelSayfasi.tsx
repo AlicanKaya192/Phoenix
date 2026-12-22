@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { TasimaAyari } from "../tasima/TasimaAyari";
 import { DilSecici } from "./DilSecici";
 import { useAyarMetinleri } from "./metinler";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
@@ -13,6 +14,8 @@ interface GenelSayfasiProps {
   dilAcik?: boolean;
   /** Whether each new session gets a worktree; `null` until the core says. */
   worktree?: { acik: boolean; onDegistir: (acik: boolean) => void } | null;
+  /** Whether a chat may be moved to another provider; the design has no row for it. */
+  tasima?: { acik: boolean; onDegistir: (acik: boolean) => void; ilkSoru?: boolean } | null;
   /** Asked for after the design, which has no row for it. */
   discord?: DiscordAyari | null;
   /** A change is being saved; the switch waits for the shell's answer. */
@@ -29,6 +32,7 @@ export function GenelSayfasi({
   onAcilistaBaslat,
   dilAcik,
   worktree,
+  tasima,
   discord,
   bekliyor = false,
   hata,
@@ -86,6 +90,7 @@ export function GenelSayfasi({
               bekliyor={bekliyor}
             />
           </Satir>
+          {tasima && <TasimaAyari {...tasima} bekliyor={bekliyor} />}
           {tumu && (
             <>
               <Satir ad={m.varsayilanIzinKipi}>

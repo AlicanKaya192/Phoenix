@@ -59,7 +59,10 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "list_saved_rules":
         return { type: "saved_rules", rules: [] };
       case "get_workspace_settings":
-        return { type: "workspace_settings", settings: { worktree_per_session: false } };
+        return {
+          type: "workspace_settings",
+          settings: { worktree_per_session: false, moving_chats_on: false },
+        };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
       case "set_agent_limits": {
@@ -262,8 +265,9 @@ describe("Ayarlar: general", () => {
 
     expect(screen.getByRole("heading", { name: "Genel" })).toBeTruthy();
     await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
-    // Starting with the computer and worktrees; both off.
+    // Starting with the computer, worktrees and moving chats; all off.
     expect(screen.getAllByRole("switch").map((acma) => acma.getAttribute("aria-checked"))).toEqual([
+      "false",
       "false",
       "false",
     ]);

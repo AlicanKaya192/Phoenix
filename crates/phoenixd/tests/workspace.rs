@@ -184,6 +184,7 @@ impl Bench {
     async fn use_worktrees(&self) {
         let settings = WorkspaceSettings {
             worktree_per_session: true,
+            ..WorkspaceSettings::default()
         };
         self.ask(Request::SetWorkspaceSettings { settings }).await;
     }

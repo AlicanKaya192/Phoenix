@@ -4,6 +4,7 @@ import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
 import type { Event } from "../protokol/uretilen/Event";
+import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
 import type { Risk } from "../protokol/uretilen/Risk";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
@@ -184,6 +185,14 @@ export interface DevredilenIs {
   not: string;
   /** The sender's last reply, which came along as data. */
   cevap: string | null;
+  /** The whole conversation, when the user moved it here from another provider. */
+  tasinan?: TasinanSohbet;
+}
+
+export interface TasinanSohbet {
+  mesajlar: readonly MovedMessage[];
+  /** Older messages that stayed behind because of their length. */
+  disaridaKalan: number;
 }
 
 export interface GelenDevir extends DevredilenIs {
@@ -289,6 +298,17 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           gonderen: olay.from_session_id,
           not: olay.note,
           cevap: olay.shared,
+        });
+        break;
+      case "conversation_received":
+        durum.bekleyenDevirler.push({
+          devirKimligi: olay.handoff_id,
+          kimden: olay.from_agent,
+          kime: durum.ajan,
+          gonderen: olay.from_session_id,
+          not: olay.title,
+          cevap: null,
+          tasinan: { mesajlar: olay.messages, disaridaKalan: olay.left_out },
         });
         break;
       case "handoff_delivered": {

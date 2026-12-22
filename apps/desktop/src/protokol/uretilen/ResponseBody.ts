@@ -14,6 +14,7 @@ import type { EventKind } from "./EventKind";
 import type { FileDifference } from "./FileDifference";
 import type { Guideline } from "./Guideline";
 import type { GuidelineCandidate } from "./GuidelineCandidate";
+import type { MovePreview } from "./MovePreview";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { ProjectChanges } from "./ProjectChanges";
 import type { SavedRule } from "./SavedRule";
@@ -27,7 +28,7 @@ import type { WorktreeInfo } from "./WorktreeInfo";
 import type { WorktreeRemoval } from "./WorktreeRemoval";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
+export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "move_preview", preview: MovePreview, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
 /**
  * The same for the listed sessions of the agent CLI, under the
  * CLI's own ids; `seq` counts the transcript's events from one.

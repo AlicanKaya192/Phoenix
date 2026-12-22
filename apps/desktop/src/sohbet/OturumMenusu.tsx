@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { useTasimaMetinleri } from "../tasima/metinler";
 import "../ortak/ortak.css";
 
 const OGE = "[role=menuitem]";
@@ -10,6 +12,8 @@ const OGE = "[role=menuitem]";
 export interface OturumMenusuIslevleri {
   onDegisiklikler: () => void;
   onNoktalar: () => void;
+  /** The other providers' agents the chat can move to; absent while moving is off. */
+  tasima?: { hedefler: readonly AjanTuru[]; onTasi: (hedef: AjanTuru) => void };
 }
 
 interface OturumMenusuProps {
@@ -22,6 +26,7 @@ interface OturumMenusuProps {
 export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   const fark = useFarkMetinleri();
   const nokta = useNoktaMetinleri();
+  const tasima = useTasimaMetinleri();
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu();
 
   useEffect(() => {
@@ -39,6 +44,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   }
   const oge = (simge: SimgeAdi, ad: string, is: () => void) => (
     <button
+      key={ad}
       type="button"
       role="menuitem"
       className="acilir-oge"
@@ -74,6 +80,11 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
         >
           {oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
           {oge("saat", nokta.noktalar, islevler.onNoktalar)}
+          {islevler.tasima?.hedefler.map((hedef) =>
+            oge("arrow", tasima.baslik(AJAN_ADLARI[hedef].ad), () =>
+              islevler.tasima?.onTasi(hedef),
+            ),
+          )}
         </div>
       )}
     </span>

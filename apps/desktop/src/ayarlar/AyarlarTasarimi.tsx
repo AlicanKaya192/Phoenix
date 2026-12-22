@@ -24,6 +24,7 @@ export type AyarEkrani =
   | "genel"
   | "dil"
   | "dil-almanca"
+  | "tasima"
   | "gorunum"
   | "ada"
   | "hesaplar"
@@ -82,7 +83,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
     return "guvenlik";
   }
-  if (ekran === "dil" || ekran === "dil-almanca") {
+  if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima") {
     return "genel";
   }
   if (camMi(ekran)) {
@@ -147,6 +148,14 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
             <AdaAyarlari />
           </AdaBaglami>
         </GorunumBaglami>
+      );
+    case "tasima":
+      return (
+        <GenelSayfasi
+          acilistaBaslat={false}
+          tasima={{ acik: false, onDegistir: ETKISIZ, ilkSoru: true }}
+          tumu
+        />
       );
     case "gorunum":
       return <OrnekGorunum />;

@@ -170,7 +170,8 @@ impl Store {
     }
 
     /// Every session in the log, most recently active first. The title is
-    /// the session's first user message, or the note it was handed work with.
+    /// the session's first user message, the note it was handed work with, or
+    /// what the conversation moved to it started with.
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         let first_field = |kind: &str, field: &str| {
             format!(
@@ -181,11 +182,12 @@ impl Store {
             )
         };
         let title = "(SELECT coalesce(json_extract(first.payload, '$.text'),
-                                      json_extract(first.payload, '$.note'))
+                                      json_extract(first.payload, '$.note'),
+                                      json_extract(first.payload, '$.title'))
                       FROM events first
                       WHERE first.session_id = events.session_id
                         AND json_extract(first.payload, '$.type')
-                            IN ('user_message', 'handoff_received')
+                            IN ('user_message', 'handoff_received', 'conversation_received')
                       ORDER BY first.seq LIMIT 1)";
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}, {agent}

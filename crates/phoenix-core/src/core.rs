@@ -12,6 +12,7 @@ use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
 use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
 use crate::slots::{HeldTurns, TurnSlots};
+use crate::transfer::Transfer;
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
@@ -21,13 +22,14 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
     Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, PermissionConfig, Risk, SavedRule, SearchResult, SessionSummary, TurnSpend,
-    UserDecision, WorkspaceSettings,
+    GuidelineScope, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult, SessionSummary,
+    TurnSpend, UserDecision, WorkspaceSettings,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
+use std::hash::RandomState;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::sync::{Arc, Mutex};
@@ -76,6 +78,14 @@ pub enum CoreError {
     InvalidLimit,
     #[error("work can be handed only to another session, with a note or a reply to carry")]
     InvalidHandoff,
+    #[error("moving a chat to another provider is turned off")]
+    MovingIsOff,
+    #[error("a chat can be moved only to another provider's agent, with a message to carry")]
+    InvalidMove,
+    #[error("the chat is no longer the one the user saw")]
+    ConversationChanged,
+    #[error("the project folder does not exist")]
+    MissingFolder,
     #[error("every agent needs an id of its own and a name")]
     InvalidDefinition,
     #[error("every guideline needs an id of its own and one line of text")]
@@ -105,6 +115,14 @@ fn is_model_id(text: &str) -> bool {
         && text
             .chars()
             .all(|char| char.is_ascii_alphanumeric() || "-._:/@[]".contains(char))
+}
+
+/// The user's agent a session runs as.
+fn chosen_definition(events: &[Event]) -> Option<String> {
+    events.iter().find_map(|event| match &event.kind {
+        EventKind::DefinitionChosen { definition_id, .. } => Some(definition_id.clone()),
+        _ => None,
+    })
 }
 
 /// What the user starts a session with.
@@ -283,6 +301,9 @@ pub struct Core<L: AgentLauncher> {
     /// Held while a stopped session is continued, so two messages at once
     /// start one agent between them.
     resuming: tokio::sync::Mutex<()>,
+    /// What the texts of moved conversations are marked and named with. New
+    /// in each run, so nothing in a chat can guess either.
+    transfer_key: RandomState,
 }
 
 /// What the core shares with its running sessions: the sessions and the
@@ -362,6 +383,7 @@ impl<L: AgentLauncher> Core<L> {
             slots: TurnSlots::new(limits.max_running_turns),
             limits: Mutex::new(limits),
             resuming: tokio::sync::Mutex::new(()),
+            transfer_key: RandomState::new(),
         }
     }
 
@@ -785,10 +807,7 @@ impl<L: AgentLauncher> Core<L> {
             EventKind::ModelChosen { model } => Some(model.clone()),
             _ => None,
         });
-        let definition_id = events.iter().find_map(|event| match &event.kind {
-            EventKind::DefinitionChosen { definition_id, .. } => Some(definition_id.clone()),
-            _ => None,
-        });
+        let definition_id = chosen_definition(&events);
         let started = events.into_iter().rev().find_map(|event| match event.kind {
             EventKind::SessionStarted {
                 agent,
@@ -865,7 +884,7 @@ impl<L: AgentLauncher> Core<L> {
             codex: CodexAccess::default(),
         };
         let to_session_id = request.session_id.clone();
-        self.launch_session(request, None, work.message(), || {
+        self.launch_session(request, chosen_definition(&sender), work.message(), || {
             self.record_handoff(&work, &to_session_id, agent)
         })
         .await?;
@@ -883,6 +902,78 @@ impl<L: AgentLauncher> Core<L> {
             .record(&work.from_session_id, &work.sent(to_session_id, to_agent))?;
         self.recorder.record(to_session_id, &work.received())?;
         Ok(())
+    }
+
+    /// What would go to `agent` if the session's conversation moved to it.
+    pub fn preview_move(
+        &self,
+        session_id: &str,
+        agent: AgentKind,
+    ) -> Result<MovePreview, CoreError> {
+        let record = self.movable_record(session_id)?;
+        Ok(self.transfer(session_id, &record, agent)?.preview())
+    }
+
+    /// Starts a session of `agent` in the same folder with the conversation
+    /// the user saw under `fingerprint`, and gives its id. The session it
+    /// comes from stays as it is. The new one runs as the same agent of the
+    /// user's, so what that one may not do stays closed; no answer given in
+    /// the old session holds in it.
+    pub async fn move_session(
+        &self,
+        session_id: &str,
+        agent: AgentKind,
+        fingerprint: &str,
+    ) -> Result<String, CoreError> {
+        let record = self.movable_record(session_id)?;
+        let transfer = self.transfer(session_id, &record, agent)?;
+        if transfer.fingerprint != fingerprint {
+            return Err(CoreError::ConversationChanged);
+        }
+        let cwd = handoff::folder(&record).ok_or(CoreError::UnknownSession)?;
+        if !cwd.is_dir() {
+            return Err(CoreError::MissingFolder);
+        }
+        let request = LaunchRequest {
+            agent,
+            session_id: new_id(),
+            cwd,
+            resume: None,
+            model: None,
+            instructions: None,
+            codex: CodexAccess::default(),
+        };
+        let new_session_id = request.session_id.clone();
+        self.launch_session(
+            request,
+            chosen_definition(&record),
+            transfer.message(),
+            || {
+                self.recorder
+                    .record(&new_session_id, &transfer.received())?;
+                Ok(())
+            },
+        )
+        .await?;
+        Ok(new_session_id)
+    }
+
+    /// The record of a session the user may move, while the setting is on.
+    fn movable_record(&self, session_id: &str) -> Result<Vec<Event>, CoreError> {
+        if !self.workspace_settings().moving_chats_on {
+            return Err(CoreError::MovingIsOff);
+        }
+        Ok(self.recorder.events_after(session_id, 0)?)
+    }
+
+    fn transfer(
+        &self,
+        session_id: &str,
+        record: &[Event],
+        agent: AgentKind,
+    ) -> Result<Transfer, CoreError> {
+        let running = self.running(session_id);
+        Transfer::from_record(session_id, record, running, agent, &self.transfer_key)
     }
 
     fn running(&self, session_id: &str) -> bool {

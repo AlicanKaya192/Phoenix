@@ -37,6 +37,8 @@
     .dev-pencere,
     .x4a-modal,
     .dos-pencere,
+    .tas-pencere,
+    .tas-acma,
     .perm,
     .nok,
     .harita-panel
@@ -55,7 +57,8 @@
   transform-origin: bottom;
 }
 
-[data-gecis="akici"] :is(.ara-pencere, .cxi-pencere, .dev-pencere, .x4a-modal, .dos-pencere) {
+[data-gecis="akici"]
+  :is(.ara-pencere, .cxi-pencere, .dev-pencere, .x4a-modal, .dos-pencere, .tas-pencere, .tas-acma) {
   animation-name: yay-pencere;
 }
 

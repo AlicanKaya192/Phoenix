@@ -46,6 +46,10 @@ pub enum AuditCheck {
         on: bool,
         count: u32,
     },
+    /// Whether a chat may be moved to another provider's agent.
+    MovingChats {
+        on: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

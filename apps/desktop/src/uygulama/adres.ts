@@ -65,6 +65,10 @@ export const TASARIM_EKRANLARI = [
   "kontrol-odasi-worktree-kaldir",
   "ada-durumlar",
   "ayarlar-ada",
+  "sohbet-tasi",
+  "sohbet-tasi-metin",
+  "sohbet-tasindi",
+  "ayarlar-tasima",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

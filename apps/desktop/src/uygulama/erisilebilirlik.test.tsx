@@ -49,9 +49,10 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   }
   // Radio buttons of one name are a single stop; the arrow keys move between them.
   const ulasilanGruplar = new Set([...ulasilan].map(radyoGrubu));
+  const tutanPencere = kok.querySelector("[role=dialog][data-odak=icinde]");
   return hedefler.filter((hedef) => {
     // What lies behind an open dialog is out of reach on purpose.
-    if (hedef.closest("[inert]")) {
+    if (hedef.closest("[inert]") || (tutanPencere && !tutanPencere.contains(hedef))) {
       return false;
     }
     const grup = radyoGrubu(hedef);
@@ -59,15 +60,20 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   });
 }
 
-/** The control room is there to look at; it has few buttons. */
-const EN_AZ_BASILAN = (ekran: string) => (/^(kontrol-odasi|oda-harita)/.test(ekran) ? 2 : 11);
+/** The control room is there to look at; it has few buttons. The island has only its own. */
+function enAzBasilan(ekran: string): number {
+  if (ekran === "ada-durumlar") {
+    return 0;
+  }
+  return /^(kontrol-odasi|oda-harita)/.test(ekran) ? 2 : 11;
+}
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
   it("makes everything pressable a real button", () => {
     const { container } = render(<TasarimKipi ekran={ekran} />);
 
     const basilanlar = [...container.querySelectorAll(BASILAN)];
-    expect(basilanlar.length).toBeGreaterThanOrEqual(EN_AZ_BASILAN(ekran));
+    expect(basilanlar.length).toBeGreaterThanOrEqual(enAzBasilan(ekran));
     expect(basilanlar.filter((oge) => oge.tagName !== "BUTTON")).toEqual([]);
   });
 

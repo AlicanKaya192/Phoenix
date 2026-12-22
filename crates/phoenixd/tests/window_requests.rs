@@ -6,7 +6,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AgentKind, CommandRuleConfig, ErrorCode, PermissionConfig, Request, ResponseBody, RuleDecision,
-    ShellMode,
+    ShellMode, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -390,6 +390,44 @@ async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_sh
     assert_eq!(helper_to_new.code, ErrorCode::Forbidden);
     assert_eq!(unknown.code, ErrorCode::UnknownSession);
     assert_eq!(itself.code, ErrorCode::InvalidRequest);
+}
+
+#[tokio::test]
+async fn only_the_window_moves_a_chat_and_only_once_the_user_turned_it_on() {
+    let (service, _) = service("moving");
+    let preview = || Request::PreviewMove {
+        session_id: "aaaa".to_owned(),
+        agent: AgentKind::Codex,
+    };
+    let moving = || Request::MoveSession {
+        session_id: "aaaa".to_owned(),
+        agent: AgentKind::Codex,
+        fingerprint: "0".to_owned(),
+    };
+
+    for request in [preview(), moving()] {
+        let helper = service.call(Role::Broker, request).await;
+        assert_eq!(helper.expect_err("refused").code, ErrorCode::Forbidden);
+    }
+    for request in [preview(), moving()] {
+        let while_off = service.call(Role::Client, request).await;
+        let refusal = while_off.expect_err("refused");
+        assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+        assert!(refusal.message.contains("turned off"));
+    }
+    let settings = WorkspaceSettings {
+        moving_chats_on: true,
+        ..WorkspaceSettings::default()
+    };
+    service
+        .call(Role::Client, Request::SetWorkspaceSettings { settings })
+        .await
+        .expect("the setting is saved");
+    let once_on = service.call(Role::Client, preview()).await;
+    assert_eq!(
+        once_on.expect_err("no such session").code,
+        ErrorCode::UnknownSession
+    );
 }
 
 #[tokio::test]

@@ -13,12 +13,13 @@ mod workspace;
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
-    EventKind, ModelSpend, QuestionOption, QuotaWindow, Risk, WaitReason, read_event_line,
+    EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, WaitReason,
+    read_event_line,
 };
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
-    Delivery, ErrorCode, GpuUse, Request, RequestEnvelope, ResponseBody, RpcError, SearchResult,
-    ServerMessage, SessionSummary, SnippetPart, TurnSpend, UserDecision,
+    Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,
+    SearchResult, ServerMessage, SessionSummary, SnippetPart, TurnSpend, UserDecision,
 };
 
 pub use settings::{

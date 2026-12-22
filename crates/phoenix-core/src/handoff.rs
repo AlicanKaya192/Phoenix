@@ -160,7 +160,7 @@ fn fresh_mark(reply: &str) -> String {
     }
 }
 
-fn agent_name(agent: AgentKind) -> &'static str {
+pub(crate) fn agent_name(agent: AgentKind) -> &'static str {
     match agent {
         AgentKind::Claude => "Claude",
         AgentKind::Codex => "Codex",

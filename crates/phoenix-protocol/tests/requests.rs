@@ -2,7 +2,7 @@
 
 use phoenix_protocol::{
     AgentKind, CodexAccess, CodexApproval, CodexWriteScope, PermissionConfig, Request,
-    RequestEnvelope,
+    RequestEnvelope, WorkspaceSettings,
 };
 
 fn start_request(params: &str) -> Request {
@@ -64,6 +64,17 @@ fn permission_settings_saved_before_codex_had_its_own_read_as_the_strictest() {
     );
     assert!(!config.codex_warning_hidden);
     assert!(!config.saved_rules_on);
+}
+
+#[test]
+fn workspace_settings_saved_before_chats_could_be_moved_read_as_off() {
+    let saved = r#"{"worktree_per_session": true}"#;
+
+    let settings: WorkspaceSettings = serde_json::from_str(saved).expect("the settings are read");
+
+    assert!(settings.worktree_per_session);
+    assert!(!settings.moving_chats_on);
+    assert!(!WorkspaceSettings::default().moving_chats_on);
 }
 
 #[test]

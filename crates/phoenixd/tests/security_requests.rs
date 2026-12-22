@@ -6,7 +6,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, PermissionConfig, Request,
-    ResponseBody, SavedRule, SecurityAudit, ShellMode,
+    ResponseBody, SavedRule, SecurityAudit, ShellMode, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -211,6 +211,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 count: 0
             },
+            AuditCheck::MovingChats { on: false },
         ]
     );
     for finding in audit.findings {
@@ -267,6 +268,21 @@ async fn audit_fails_a_listener_that_others_could_reach() {
             "{address}"
         );
     }
+}
+
+#[tokio::test]
+async fn audit_says_that_chats_may_go_to_another_provider() {
+    let Setup { service, .. } = setup("moving").await;
+    let settings = WorkspaceSettings {
+        moving_chats_on: true,
+        ..WorkspaceSettings::default()
+    };
+    ask(&service, Request::SetWorkspaceSettings { settings }).await;
+
+    assert_eq!(
+        state_of(&audit(&service).await, AuditCheck::MovingChats { on: true }),
+        Some(AuditState::Loosened)
+    );
 }
 
 #[tokio::test]

@@ -33,6 +33,7 @@ const ORTAK: AuditFinding[] = [
 ];
 const DOSYA: AuditFinding = { check: "file_changes", mode: "free_in_project", state: "passed" };
 const KAYIT: AuditFinding = { check: "saved_rules", on: false, count: 0, state: "passed" };
+const TASIMA: AuditFinding = { check: "moving_chats", on: false, state: "passed" };
 
 export const YENI_KURULUM_DENETIMI: SecurityAudit = {
   at_ms: DENETIM_ANI,
@@ -46,6 +47,7 @@ export const YENI_KURULUM_DENETIMI: SecurityAudit = {
       state: "passed",
     },
     KAYIT,
+    TASIMA,
   ],
 };
 
@@ -61,5 +63,6 @@ export const GEVSEK_DENETIM: SecurityAudit = {
       state: "loosened",
     },
     KAYIT,
+    TASIMA,
   ],
 };

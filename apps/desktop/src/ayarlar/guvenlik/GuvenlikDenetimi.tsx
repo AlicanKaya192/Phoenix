@@ -5,6 +5,7 @@ import { Simge } from "../../ortak/Simge";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { AuditState } from "../../protokol/uretilen/AuditState";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
+import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useAyarMetinleri } from "../metinler";
 import { Grup, Satir } from "../parcalar";
@@ -35,6 +36,7 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
   const m = useGuvenlikMetinleri();
   const ayar = useAyarMetinleri();
   const codex = useCodexIzinMetinleri();
+  const tasima = useTasimaMetinleri();
   const kucuk = useKucukBaslat();
   const ayarHali = (state: AuditState): string => {
     switch (state) {
@@ -93,6 +95,11 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
           yer: "kayitli",
         };
       }
+      case "moving_chats":
+        return {
+          metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), bulgu.on && ayar.sayfalar.genel),
+        };
     }
   };
 }
