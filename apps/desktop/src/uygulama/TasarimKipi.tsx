@@ -28,6 +28,7 @@ import { SirOrnegiBaglami } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
@@ -528,6 +529,18 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <DevirTasarimi ogeler={veri.DEVIR_ALICI_SOHBETI} alici />;
     case "devir-sirada":
       return <DevirTasarimi ogeler={veri.DEVIR_SIRADA_SOHBETI} alici sirada />;
+    case "yan-yana-gecis":
+      return <YanYanaTasarimi ekran="gecis" />;
+    case "yan-yana-2":
+      return <YanYanaTasarimi ekran="2" />;
+    case "yan-yana-4":
+      return <YanYanaTasarimi ekran="4" />;
+    case "yan-yana-6":
+      return <YanYanaTasarimi ekran="6" />;
+    case "yan-yana-ekle":
+      return <YanYanaTasarimi ekran="ekle" />;
+    case "yan-yana-dar":
+      return <YanYanaTasarimi ekran="dar" />;
     case "ajan-durumlari":
       return (
         <Cerceve kenar={<SohbetKenari />}>

@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { useYanYanaMetinleri } from "../yanYana/metinler";
+import { BolmeNo } from "../yanYana/parcalar";
 import { useUygulamaMetinleri } from "./metinler";
 
 export interface OturumSatiri {
@@ -40,6 +42,10 @@ interface KenarCubuguProps {
   onOturumSec?: (kimlik: string) => void;
   onYeniOturum?: () => void;
   onAyarlar?: () => void;
+  /** The number of the pane each open session is in, with more than one pane. */
+  bolmeNumaralari?: ReadonlyMap<string, number>;
+  /** A press on a session's row, which may become a drag. */
+  onOturumBasildi?: (kimlik: string, olay: PointerEvent) => void;
 }
 
 /**
@@ -58,6 +64,8 @@ export function KenarCubugu({
   onOturumSec,
   onYeniOturum,
   onAyarlar,
+  bolmeNumaralari,
+  onOturumBasildi,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   return (
@@ -106,6 +114,8 @@ export function KenarCubugu({
               grup={grup}
               seciliKimlik={seciliKimlik}
               onOturumSec={onOturumSec}
+              bolmeNumaralari={bolmeNumaralari}
+              onOturumBasildi={onOturumBasildi}
             />
           ))
         )}
@@ -129,19 +139,29 @@ export function KenarCubugu({
   );
 }
 
-interface OturumGrubuProps {
+interface OturumGrubuProps
+  extends Pick<
+    KenarCubuguProps,
+    "seciliKimlik" | "onOturumSec" | "bolmeNumaralari" | "onOturumBasildi"
+  > {
   grup: SatirGrubu;
-  seciliKimlik: string | null;
-  onOturumSec?: (kimlik: string) => void;
 }
 
-function OturumGrubu({ grup, seciliKimlik, onOturumSec }: OturumGrubuProps) {
+function OturumGrubu({
+  grup,
+  seciliKimlik,
+  onOturumSec,
+  bolmeNumaralari,
+  onOturumBasildi,
+}: OturumGrubuProps) {
   const m = useUygulamaMetinleri();
+  const bolmeMetni = useYanYanaMetinleri();
   return (
     <>
       <div className="grp">{m.gruplar[grup.grup]}</div>
       {grup.satirlar.map((satir) => {
         const secili = satir.kimlik === seciliKimlik;
+        const bolme = bolmeNumaralari?.get(satir.kimlik);
         return (
           <button
             type="button"
@@ -149,7 +169,11 @@ function OturumGrubu({ grup, seciliKimlik, onOturumSec }: OturumGrubuProps) {
             className={secili ? "srow on" : "srow"}
             aria-current={secili ? "true" : undefined}
             onClick={() => onOturumSec?.(satir.kimlik)}
+            onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
           >
+            {bolme !== undefined && (
+              <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />
+            )}
             <span className="stitle">{satir.baslik}</span>
             {satir.rozet === "onay" && <span className="pill warnp">{m.onay}</span>}
             {satir.rozet === "calisiyor" && (

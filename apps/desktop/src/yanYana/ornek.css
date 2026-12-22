@@ -1,0 +1,124 @@
+/* Only the design's sample screens use these (v6e.py `.x6e-kart`, `.x6e-dframe`). */
+
+.yy-ornek-akis {
+  display: contents;
+}
+
+.yy-yaziyor::after,
+.yy-ornek-yaziyor .amsg:last-child .mdmetin:last-child p::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: -2px;
+}
+
+.yy-ornek-kart {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.yy-ornek-sira {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface));
+}
+
+.yy-ornek-kartbas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yy-ornek-kartbas svg {
+  color: var(--warn);
+}
+
+.yy-ornek-kart .lnk {
+  font-size: 12.5px;
+}
+
+.yy-ornek-satir {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 19px;
+}
+
+.yy-ornek-satir svg {
+  margin-top: 3px;
+  color: var(--ok);
+}
+
+.yy-ornek-imlec {
+  position: fixed;
+  z-index: 21;
+  color: var(--fg);
+  pointer-events: none;
+}
+
+.yy-ornek-imlec svg {
+  fill: var(--bg);
+}
+
+.yy-ornek-sayfa {
+  min-height: 100vh;
+  padding: 28px 32px;
+  background: var(--side);
+}
+
+.yy-ornek-sayfa h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.yy-ornek-sayfa > p {
+  margin: 4px 0 0;
+  max-width: 1180px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.yy-ornek-pencereler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  margin-top: 16px;
+}
+
+.yy-ornek-ad {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.yy-ornek-ad b {
+  font-size: 14px;
+  color: var(--fg);
+}
+
+.yy-ornek-pencere {
+  display: flex;
+  max-width: calc(100vw - 80px);
+  height: 728px;
+  border: 1px solid var(--cizgi-guclu);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 24px 60px -24px var(--golge-koyu);
+}

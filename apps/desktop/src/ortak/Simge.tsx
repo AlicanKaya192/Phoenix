@@ -125,6 +125,15 @@ const SIMGELER = {
   kapla: [kutu("6.5", "6.5", "11", "11", "1")],
   onceki: [kutu("6", "9", "9", "9", "1"), yol("M9 9V6h9v9h-3")],
   kapat: [yol("m6.5 6.5 11 11M17.5 6.5l-11 11")],
+  // The sessions side by side (v6e.py).
+  bolme1: [kutu("4", "5", "16", "14", "2")],
+  bolme2: [kutu("4", "5", "16", "14", "2"), yol("M12 5v14")],
+  bolme4: [kutu("4", "5", "16", "14", "2"), yol("M12 5v14M4 12h16")],
+  bolme6: [kutu("4", "5", "16", "14", "2"), yol("M9.3 5v14M14.7 5v14M4 12h16")],
+  panel: [kutu("3", "5", "18", "14", "2"), yol("M9 5v14")],
+  tekbasina: [yol("M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5")],
+  degis: [yol("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4")],
+  imlec: [yol("M5 3l14 7-6 2-2 6Z")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

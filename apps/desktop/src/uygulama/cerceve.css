@@ -212,3 +212,46 @@
   border: 0;
   background: var(--line);
 }
+
+/* The panes took the sidebar's place; it opens over them (v6e.py `dar_pencere`). */
+.kenarsiz {
+  position: relative;
+}
+
+.pencere:has(.kenarsiz) .pencere-sol {
+  width: auto;
+  gap: 8px;
+  border-right: 0;
+  background: none;
+}
+
+.cekmece {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 8;
+  display: flex;
+  box-shadow: 0 22px 50px -14px var(--golge-koyu);
+}
+
+/* Beside panes the composer uses the width it has, and the title gives way first. */
+.kenarsiz .comp,
+.kenarsiz .hint,
+.kenarsiz .x4a-queue,
+.kenarsiz .yy-hedef-satiri {
+  width: auto;
+  margin-left: 12px;
+  margin-right: 12px;
+}
+
+.kenarsiz .yy-hedef-satiri {
+  padding: 0 14px 0 24px;
+}
+
+.kenarsiz .top {
+  gap: 8px;
+  padding: 0 12px 0 8px;
+}
+
+.kenarsiz .top > .sp {
+  flex: 1 0 4px;
+}

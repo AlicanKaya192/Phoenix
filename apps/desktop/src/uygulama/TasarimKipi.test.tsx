@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { TasarimKipi } from "./TasarimKipi";
 
 function gorunur(...metinler: string[]): void {
@@ -624,5 +624,69 @@ describe("the glass in TasarimKipi", () => {
 
     expect(cam()).toBe("hepsi");
     gorunur("Codex bir komut çalıştırmak istiyor");
+  });
+});
+
+describe("the side-by-side screens in TasarimKipi", () => {
+  const bolmeler = () =>
+    screen.getAllByRole("region", { name: /^\d\. bölme:/ }).map((oge) => oge.ariaLabel);
+
+  beforeEach(() => {
+    window.innerWidth = 1440;
+  });
+
+  it("draws a session dragged over the open one", () => {
+    render(<TasarimKipi ekran="yan-yana-gecis" />);
+
+    gorunur(
+      "Açık oturum burada kalır",
+      "Buraya bırak: yan yana aç",
+      "Sürüklemeden de olur: başlıktaki düzen düğmeleri ya da boş bölmeden oturum seçmek.",
+    );
+    expect(screen.getByText(/2\. bölme olur ve yazı oraya geçer/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 bölme" }).ariaPressed).toBe("true");
+  });
+
+  it.each([
+    ["yan-yana-2", 2],
+    ["yan-yana-4", 4],
+    ["yan-yana-6", 6],
+  ] as const)("draws %s with the pane that is written to", (ekran, sayi) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    expect(bolmeler()).toHaveLength(sayi);
+    expect(screen.getByRole("button", { name: `${sayi} bölme` }).ariaPressed).toBe("true");
+    gorunur("bölmesine yazıyorsun", "buraya yazıyorsun", "Onay bekliyor", "Çalışıyor");
+    expect(screen.getByText(`1–${sayi}`)).toBeTruthy();
+    const kenar = within(screen.getByRole("complementary"));
+    expect(kenar.getByRole("img", { name: "2. bölme" })).toBeTruthy();
+  });
+
+  it("draws the empty pane and a pane's open menu", () => {
+    render(<TasarimKipi ekran="yan-yana-ekle" />);
+
+    expect(bolmeler().at(-1)).toBe("4. bölme: boş");
+    const menu = within(screen.getByRole("menu", { name: "Bölme menüsü" }));
+    expect(menu.getAllByRole("menuitem").map((oge) => oge.textContent)).toEqual([
+      "Tek başına aç",
+      "Başka oturumla değiştir",
+      "Bölmeyi kapatCtrl W",
+    ]);
+    expect(menu.getByText("Oturum kapanmaz; kenar çubuğunda çalışmayı sürdürür.")).toBeTruthy();
+    gorunur("yazarsan yeni oturum başlar", "CHANGELOG 2.1.1 taslağı", "Sıra bekliyor");
+  });
+
+  it("draws the two narrow windows with the panes that do not fit as tabs", () => {
+    render(<TasarimKipi ekran="yan-yana-dar" />);
+
+    expect(bolmeler()).toEqual([
+      "1. bölme: Geri tuşu derse dönerken konumu kaybediyor",
+      "2. bölme: Canlı şema: SQL dersleri",
+      "2. bölme: Canlı şema: SQL dersleri",
+    ]);
+    const [genis, dar] = screen.getAllByRole("navigation", { name: "Sekmedeki bölmeler" });
+    expect(within(genis as HTMLElement).getAllByRole("button")).toHaveLength(2);
+    expect(within(dar as HTMLElement).getAllByRole("button")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Bölme düzeni: 4 bölme" })).toBeTruthy();
   });
 });

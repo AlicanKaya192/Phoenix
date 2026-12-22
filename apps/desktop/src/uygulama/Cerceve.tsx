@@ -5,6 +5,8 @@ import "./cerceve.css";
 
 interface CerceveProps {
   kenar: ReactNode;
+  /** The sidebar gave its place to the panes; `kenar` is then only its drawer, or nothing. */
+  kenarGizli?: boolean;
   /** What the menu's entries do; without it the menu is the design's sample. */
   menu?: MenuIslevleri;
   /** The design's sample draws the menu open. */
@@ -19,13 +21,13 @@ const ETKISIZ: MenuIslevleri = {
 };
 
 /** Sidebar and main area under the title bar, filling the window as the design's frame does. */
-export function Cerceve({ kenar, menu, menuAcik, children }: CerceveProps) {
+export function Cerceve({ kenar, kenarGizli = false, menu, menuAcik, children }: CerceveProps) {
   return (
     <Pencere
       yerlesim="sohbet"
       ek={<PencereMenusu {...(menu ?? ETKISIZ)} tumu={!menu} ilkAcik={menuAcik} />}
     >
-      <div className="cerceve">
+      <div className={kenarGizli ? "cerceve kenarsiz" : "cerceve"}>
         {kenar}
         {children}
       </div>

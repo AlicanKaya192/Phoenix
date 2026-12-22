@@ -1,4 +1,4 @@
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import type { Baglam } from "../durum/sohbet";
 import { useAcilirMenu } from "../ortak/acilirMenu";
@@ -28,6 +28,10 @@ interface YazmaKutusuProps {
   ajanSecici?: AjanSecici;
   /** No agent is connected: drawn faded, with no context to show. */
   kapali?: boolean;
+  /** With more than one pane: on top of the composer, which one it writes to. */
+  hedef?: ReactNode;
+  /** The message field, for moving the focus to it. */
+  alan?: Ref<HTMLTextAreaElement>;
 }
 
 export interface AjanSecici {
@@ -50,6 +54,8 @@ export function YazmaKutusu({
   ekler,
   ajanSecici,
   kapali = false,
+  hedef,
+  alan,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
@@ -73,16 +79,20 @@ export function YazmaKutusu({
     : m.bilinmiyor;
 
   return (
-    <div className={kapali ? "compwrap kapali" : "compwrap"}>
+    <div
+      className={["compwrap", kapali && "kapali", hedef && "yy-hedefli"].filter(Boolean).join(" ")}
+    >
       {ust}
       {ajanSecici && secici.acik && (
         <div ref={secici.menu} className="sec-yer">
           {ajanSecici.menu(secici.kapat)}
         </div>
       )}
+      {hedef}
       <form className="comp" onSubmit={gonder}>
         {ekler}
         <textarea
+          ref={alan}
           className="ph"
           rows={1}
           aria-label={m.mesaj}

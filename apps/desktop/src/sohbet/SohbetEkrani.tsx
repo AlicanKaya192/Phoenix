@@ -7,19 +7,36 @@ interface SohbetEkraniProps {
   /** A band under the header, such as the goal of the sample data. */
   ustAlt?: ReactNode;
   yazmaKutusu: ReactNode;
-  children: ReactNode;
+  /** The sessions side by side, in place of the one flow. */
+  izgara?: ReactNode;
+  /** Drawn over the flow, such as where a dragged session can be dropped. */
+  ortu?: ReactNode;
+  /** The flow of the one session shown. */
+  children?: ReactNode;
 }
 
 /** The main area: header, the scrolling flow, and the composer under it. */
-export function SohbetEkrani({ ust, ustAlt, yazmaKutusu, children }: SohbetEkraniProps) {
+export function SohbetEkrani({
+  ust,
+  ustAlt,
+  yazmaKutusu,
+  izgara,
+  ortu,
+  children,
+}: SohbetEkraniProps) {
   const m = useSohbetMetinleri();
   return (
     <main className="main">
       {ust}
       {ustAlt}
-      <section className="scroll" aria-label={m.akis}>
-        <div className="col">{children}</div>
-      </section>
+      {izgara || (
+        <div className="scroll-yer">
+          <section className="scroll" aria-label={m.akis}>
+            <div className="col">{children}</div>
+          </section>
+          {ortu}
+        </div>
+      )}
       {yazmaKutusu}
     </main>
   );

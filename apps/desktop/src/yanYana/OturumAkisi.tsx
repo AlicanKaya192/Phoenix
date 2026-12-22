@@ -1,0 +1,114 @@
+import { useEffect } from "react";
+import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
+import { CevapEylemleri } from "../devir/CevapEylemleri";
+import { sonBitenCevap } from "../durum/devir";
+import {
+  type GidenDevir,
+  type Izin,
+  type Sir,
+  type SohbetDurumu,
+  sohbetDurumu,
+} from "../durum/sohbet";
+import type { AjanTuru } from "../ortak/ajanlar";
+import type { Decision } from "../protokol/uretilen/Decision";
+import type { Event } from "../protokol/uretilen/Event";
+import { Akis } from "../sohbet/Akis";
+import type { SirDegerleri } from "../sohbet/SirKarti";
+
+/** A session a pane shows, with what its events add up to. */
+export interface AcikOturum {
+  kimlik: string;
+  baslik: string;
+  ajan: AjanTuru;
+  olaylar: readonly Event[];
+  durum: SohbetDurumu;
+  /** Whether it can be written to and answered; the CLI's own sessions are only read. */
+  yazilabilir: boolean;
+}
+
+/** What a session's flow asks for; each names the session or the request it is about. */
+export interface OturumEylemleri {
+  izinYanitla: (izin: Izin, karar: Decision) => Promise<void>;
+  sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
+  durdur: (oturum: string) => void;
+  /** Opens the handoff dialog for the session's last reply. */
+  devret: (oturum: string) => void;
+  yenidenDevret: (oturum: string, devir: GidenDevir, not: string) => void;
+  /** Reads the record of a session the shown one handed work to. */
+  kaydiniOku: (oturum: string) => void;
+}
+
+const durumlar = new WeakMap<readonly Event[], { ajan: AjanTuru; durum: SohbetDurumu }>();
+
+/** `sohbetDurumu`, once per set of events: every key typed draws all the panes again. */
+export function oturumDurumu(olaylar: readonly Event[], ajan: AjanTuru): SohbetDurumu {
+  const bilinen = durumlar.get(olaylar);
+  if (bilinen?.ajan === ajan) {
+    return bilinen.durum;
+  }
+  const durum = sohbetDurumu(olaylar, ajan);
+  durumlar.set(olaylar, { ajan, durum });
+  return durum;
+}
+
+/** The reply that can be handed over; a running turn has no finished work yet. */
+export function devredilecekCevap({ yazilabilir, durum, olaylar }: AcikOturum): string | null {
+  return devredilebilirMi({ yazilabilir, durum }) ? sonBitenCevap(olaylar) : null;
+}
+
+export function devredilebilirMi({
+  yazilabilir,
+  durum,
+}: Pick<AcikOturum, "yazilabilir" | "durum">): boolean {
+  return yazilabilir && !durum.turSuruyor;
+}
+
+interface OturumAkisiProps {
+  oturum: AcikOturum;
+  eylemler: OturumEylemleri;
+  devirler: Omit<DevirIslevleri, "onYenidenDevret">;
+}
+
+/** One session's flow and everything that can be done in it; it knows no other session. */
+export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
+  const { kimlik, durum, yazilabilir } = oturum;
+  const { kaydiniOku } = eylemler;
+
+  // How a handoff went is in the receiver's record.
+  const alicilar = durum.ogeler
+    .flatMap((oge) => (oge.tur === "gidenDevir" ? [oge.alici] : []))
+    .join(" ");
+  useEffect(() => {
+    for (const alici of new Set(alicilar.split(" ").filter(Boolean))) {
+      kaydiniOku(alici);
+    }
+  }, [kaydiniOku, alicilar]);
+
+  const sonCevap = devredilecekCevap(oturum);
+  return (
+    <DevirBaglami
+      // Events are numbered alike in every session: without this a card would keep
+      // what was typed or pressed in it when another session's card takes its place.
+      key={kimlik}
+      value={{
+        ...devirler,
+        onYenidenDevret: (devir, not) => eylemler.yenidenDevret(kimlik, devir, not),
+      }}
+    >
+      <Akis
+        ogeler={durum.ogeler}
+        izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+        sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+        oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+        cevapEylemleri={
+          sonCevap !== null && (
+            <CevapEylemleri
+              onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
+              onDevret={() => eylemler.devret(kimlik)}
+            />
+          )
+        }
+      />
+    </DevirBaglami>
+  );
+}
