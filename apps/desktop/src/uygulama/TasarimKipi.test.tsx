@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TasarimKipi } from "./TasarimKipi";
 
@@ -54,6 +55,17 @@ describe("TasarimKipi", () => {
     );
     expect(screen.getAllByText("Klasör seç")).toHaveLength(2);
     expect(screen.queryByText("Kontrol odası")).toBeNull();
+  });
+
+  it("opens the agent and model menu and shows the pick on the chip", async () => {
+    render(<TasarimKipi ekran="ajan-menusu" />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model: / }));
+    await userEvent.click(screen.getByRole("button", { name: /^Codex CLI/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^gpt-5-mini/ }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    gorunur("gpt-5-mini");
   });
 
   it("draws the four agent state cards", () => {

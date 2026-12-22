@@ -41,11 +41,14 @@
 .scroll {
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   padding: 20px 0 0;
 }
 
+/* The column narrows with the window; the smallest one leaves it 680 pixels. */
 .col {
-  width: 740px;
+  width: min(740px, 100% - 40px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -293,7 +296,7 @@
 }
 
 .comp {
-  width: 740px;
+  width: min(740px, 100% - 40px);
   margin: 0 auto;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -376,7 +379,7 @@
 }
 
 .hint {
-  width: 740px;
+  width: min(740px, 100% - 40px);
   margin: 8px auto 0;
   text-align: center;
   font-size: 12px;
@@ -634,7 +637,7 @@
 }
 
 .x4a-queue {
-  width: 740px;
+  width: min(740px, 100% - 40px);
   margin: 0 auto 8px;
   background: var(--surface);
   border: 1px solid var(--line);

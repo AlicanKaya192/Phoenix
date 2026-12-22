@@ -4,10 +4,13 @@
  * the screens can be compared with the design. It is sample content, not interface text, so it
  * stays in Turkish whatever the interface language is.
  */
+
+import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import type { AjanBlogu, Baglam, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { Ek } from "../sohbet/Ekler";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
@@ -50,6 +53,47 @@ export const KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
         },
       ],
     },
+  ],
+]);
+
+function ornekModeller(...satirlar: [ad: string, aciklama: string][]): ModelListesi {
+  const modeller = satirlar.map(
+    ([ad, aciklama], sira): AgentModel => ({
+      // Claude names its models apart from their ids; Codex gives the id alone.
+      id: ad.includes(" ") ? ad.toLowerCase().replaceAll(" ", "-") : ad,
+      name: ad,
+      description: aciklama,
+      is_default: sira === 0,
+    }),
+  );
+  return { durum: "hazir", modeller };
+}
+
+/** v6b.py `CLAUDE_MODELLERI` and `CODEX_MODELLERI`; a real list comes from the CLI. */
+export const MODEL_LISTELERI: ReadonlyMap<AjanTuru, ModelListesi> = new Map([
+  [
+    "claude",
+    ornekModeller(
+      ["Claude Opus 5.5", "Most capable for complex work"],
+      ["Claude Sonnet 5.5", "Best for everyday tasks"],
+      ["Claude Haiku 5.5", "Fastest for quick answers"],
+      ["Claude Opus 5.5 (1M context)", "Long sessions · billed as extra usage"],
+    ),
+  ],
+  [
+    "codex",
+    ornekModeller(
+      ["gpt-5-codex", "Optimized for agentic coding"],
+      ["gpt-5-codex-mini", "Smaller and faster"],
+      ["gpt-5.1-codex", "Newer coding model"],
+      ["gpt-5.1-codex-mini", "Smaller and faster"],
+      ["gpt-5.1-codex-max", "Long-running tasks"],
+      ["gpt-5.1", "General purpose"],
+      ["gpt-5", "General purpose"],
+      ["gpt-5-mini", "Low cost"],
+      ["gpt-5-nano", "Lowest cost"],
+      ["gpt-4.1", "Previous generation"],
+    ),
   ],
 ]);
 

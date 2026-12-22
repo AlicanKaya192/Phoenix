@@ -71,8 +71,9 @@ describe("the usage section", () => {
     const balon = screen.getByRole("tooltip");
     expect(balon.textContent).toContain("5 saatlik pencere%45kullanıldı");
     expect(balon.textContent).toContain("19:40'ta yenilenir · 4 sa 46 dk sonra");
-    expect(balon.textContent).toContain("haftalık pencere%31kullanıldı");
-    expect(balon.textContent).toContain("09:00'da yenilenir · 2 gün 18 sa sonra");
+    expect(balon.textContent).toContain("Haftalık pencere%31kullanıldı");
+    expect(balon.textContent).toContain("25 Ara Cuma 09:00'da yenilenir");
+    expect(balon.textContent).not.toContain("2 gün");
     expect(balon.textContent).toContain("Son bilinen · 4 dk önce · Claude Code bildirdi");
     expect(satir(/^Claude/).getAttribute("aria-describedby")).toBe(balon.id);
   });
@@ -128,6 +129,20 @@ describe("the usage section", () => {
     expect(satir(/^Claude/).textContent).toContain("doldu%100");
     await userEvent.hover(satir(/^Claude/));
     expect(screen.getByRole("tooltip").textContent).toContain("Claude ek kullanımla sürebilir.");
+  });
+
+  it("says how long a full window takes, even days ahead", async () => {
+    render(
+      <Kullanim
+        raporlar={[CLAUDE]}
+        kotalar={kotalar([{ ...HAFTA, utilization: 100 }])}
+        simdi={() => SIMDI}
+      />,
+    );
+
+    await userEvent.hover(satir(/^Claude/));
+
+    expect(screen.getByRole("tooltip").textContent).toContain("yenilenir · 2 gün 18 sa sonra");
   });
 
   it("folds to one line that keeps the shares", async () => {

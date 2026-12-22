@@ -29,6 +29,11 @@ function pencereAdi(pencere: QuotaWindow, m: KullanimMetinleri): string {
   return dk % GUN_DK === 0 ? m.gunluk(dk / GUN_DK) : m.saatlik(Math.round(dk / SAAT_DK));
 }
 
+/** The balloon starts a line with the name that the row has in mid-sentence. */
+function basHarfiBuyuk(metin: string, dil: string): string {
+  return metin.charAt(0).toLocaleUpperCase(dil) + metin.slice(1);
+}
+
 function yasi(gecenMs: number, m: KullanimMetinleri): string {
   const dk = Math.floor(gecenMs / DAKIKA_MS);
   if (dk < 1) {
@@ -305,6 +310,9 @@ function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
   const { pencere, hal } = durum;
   const yenilenme = pencere.resets_at_ms === null ? null : new Date(pencere.resets_at_ms);
 
+  // Days ahead the date says enough, unless the window is full and the wait matters.
+  const kalanMs = yenilenme ? yenilenme.getTime() - an.getTime() : 0;
+
   const zaman = (tarih: Date) => {
     const saat = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
     const bicim =
@@ -317,7 +325,7 @@ function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
   return (
     <div className={`kul-pencere kul-${hal}`}>
       <div className="kul-pbas">
-        <span>{m.pencere(pencereAdi(pencere, m))}</span>
+        <span>{basHarfiBuyuk(m.pencere(pencereAdi(pencere, m)), dil)}</span>
         <span className="sp" />
         {durum.yuzde === null || hal === "yenilendi" ? (
           <span>{hal === "yenilendi" ? m.yenilendi : m.bilinmiyor}</span>
@@ -332,8 +340,8 @@ function PencereOlcer({ durum, an }: { durum: PencereDurumu; an: Date }) {
       <Olcer yuzde={durum.yuzde ?? 0} />
       {yenilenme && hal !== "yenilendi" && (
         <div className="kul-palt">
-          {m.yenilenir(zaman(yenilenme), yenilenme)} ·{" "}
-          {kalan(yenilenme.getTime() - an.getTime(), m)}
+          {m.yenilenir(zaman(yenilenme), yenilenme)}
+          {(hal === "doldu" || kalanMs < GUN_DK * DAKIKA_MS) && ` · ${kalan(kalanMs, m)}`}
         </div>
       )}
     </div>

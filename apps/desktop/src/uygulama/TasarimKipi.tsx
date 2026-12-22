@@ -1,13 +1,17 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
-import { IlkAcilis } from "../sohbet/IlkAcilis";
+import { ajanSatiri, IlkAcilis } from "../sohbet/IlkAcilis";
 import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SirOrnegiBaglami } from "../sohbet/SirKarti";
@@ -24,12 +28,12 @@ import * as veri from "./tasarimVerisi";
 const hicbirSey = () => {};
 const hicbirSeyYapma = async () => {};
 
-function SohbetKenari() {
+function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null }) {
   return (
     <KenarCubugu
       proje={veri.PROJE}
       gruplar={veri.OTURUM_GRUPLARI}
-      seciliKimlik={veri.SECILI_OTURUM}
+      seciliKimlik={secili}
       ajanOzeti={veri.AJAN_OZETI}
       kullaniciOzeti={veri.KULLANICI_OZETI}
       telefonBagli
@@ -90,6 +94,60 @@ function OdaTasarimi({ durduruldu, sekme }: { durduruldu: boolean; sekme?: OdaSe
       onSurdur={hicbirSey}
       onKapat={hicbirSey}
     />
+  );
+}
+
+/** A new session's composer; its menu opens and takes a choice, but starts nothing. */
+function AjanMenusuTasarimi() {
+  const m = useSohbetMetinleri();
+  const secim = useSecimMetinleri();
+  const [ajan, setAjan] = useState<AjanTuru>("claude");
+  const [model, setModel] = useState<AgentModel | null>(null);
+  return (
+    <Cerceve kenar={<SohbetKenari secili={null} />}>
+      <SohbetEkrani
+        ust={<UstSerit baslik={m.yeniOturum} dal={null} ajanlar={[]} />}
+        yazmaKutusu={
+          <YazmaKutusu
+            metin=""
+            onMetin={hicbirSey}
+            onGonder={hicbirSey}
+            ipucu={m.ipucu(veri.PROJE.ad)}
+            baglam={null}
+            model=""
+            cip={null}
+            ajanSecici={{
+              etiket: model?.name ?? secim.cipVarsayilan(AJAN_ADLARI[ajan].ad),
+              menu: (kapat) => (
+                <AjanModelMenusu
+                  raporlar={veri.KULLANIM_RAPORLARI}
+                  secilenAjan={ajan}
+                  secilenModel={model}
+                  listeler={veri.MODEL_LISTELERI}
+                  onAjan={(secilen) => {
+                    setAjan(secilen);
+                    setModel(null);
+                  }}
+                  onModel={(secilen, secilenModel) => {
+                    setAjan(secilen);
+                    setModel(secilenModel);
+                    kapat();
+                  }}
+                  onListele={hicbirSey}
+                  onYenidenTara={hicbirSey}
+                  onHesaplar={hicbirSey}
+                />
+              ),
+            }}
+          />
+        }
+      >
+        <IlkAcilis
+          ajanlar={veri.KULLANIM_RAPORLARI.map((rapor) => ajanSatiri(rapor, m))}
+          onKlasorSec={hicbirSey}
+        />
+      </SohbetEkrani>
+    </Cerceve>
   );
 }
 
@@ -167,6 +225,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           </SohbetEkrani>
         </Cerceve>
       );
+    case "ajan-menusu":
+      return <AjanMenusuTasarimi />;
     case "ice-aktarma":
       return (
         <>
