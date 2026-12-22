@@ -15,8 +15,8 @@ mod workspace;
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
-    EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, WaitReason,
-    read_event_line,
+    EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, TurnTiming,
+    WaitReason, read_event_line,
 };
 pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
 pub use rpc::{

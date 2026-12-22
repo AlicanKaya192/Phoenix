@@ -30,7 +30,7 @@ export const ko: AdaMetinleri = {
     ekran: "어느 화면에",
     ekranlar: { ana: "주 화면", fare: "마우스가 있는 화면" },
     uzerineGelince: "마우스를 올리면 열기",
-    uzerineGelinceAciklama: "0.5초 뒤에 커집니다.",
+    uzerineGelinceAciklama: "마우스를 올리면 커집니다.",
     onay: "아일랜드에서 허락하기",
     onayAciklama: "버튼은 1초 뒤에 켜지고 길게 눌러야 합니다. 실수로 누른 것은 허락이 아닙니다.",
     paylasim: "화면 공유와 녹화에서 숨기기",

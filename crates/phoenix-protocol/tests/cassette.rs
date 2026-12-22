@@ -92,3 +92,16 @@ fn a_line_that_is_not_an_event_is_an_error_not_a_skip() {
     assert!(read_event_line("{\"seq\":\"one\"}").is_err());
     assert!(read_event_line("not json").is_err());
 }
+
+/// Versions before the timing wrote what a turn used without it.
+#[test]
+fn a_record_of_a_turn_without_its_timing_is_still_read() {
+    let line = r#"{"seq":1,"session_id":"s-1","at_ms":1,"type":"tokens_spent","models":[]}"#;
+
+    let event = read_event_line(line).expect("valid JSON").expect("known");
+
+    let EventKind::TokensSpent { timing, .. } = event.kind else {
+        panic!("unexpected: {event:?}");
+    };
+    assert_eq!((timing.first_token_ms, timing.model_ms), (None, None));
+}

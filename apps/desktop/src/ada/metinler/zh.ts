@@ -30,7 +30,7 @@ export const zh: AdaMetinleri = {
     ekran: "在哪个屏幕",
     ekranlar: { ana: "主屏幕", fare: "鼠标所在的屏幕" },
     uzerineGelince: "悬停时展开",
-    uzerineGelinceAciklama: "停留 0.5 秒后变大。",
+    uzerineGelinceAciklama: "鼠标悬停时变大。",
     onay: "允许在岛形窗口上批准",
     onayAciklama: "按钮 1 秒后才可用，并且需要按住；误点不算批准。",
     paylasim: "共享屏幕和录制时隐藏",

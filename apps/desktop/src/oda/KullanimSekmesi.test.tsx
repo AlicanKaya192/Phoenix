@@ -5,7 +5,8 @@ import type { Istemci } from "../protokol/istemci";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
-import { HARCAMA, HARCAMA_SIMDI, harcayanAjan } from "./ornekVeri";
+import odaStili from "./oda.css?raw";
+import { HARCAMA, HARCAMA_SIMDI, HIZ_HARCAMASI, harcayanAjan, hizinAjani } from "./ornekVeri";
 
 const ac = (harcama = HARCAMA) =>
   render(<KullanimSekmesi harcama={harcama} oturumAjani={harcayanAjan} simdi={HARCAMA_SIMDI} />);
@@ -59,6 +60,61 @@ describe("KullanimSekmesi", () => {
     expect(screen.getByText("Yerel modeller ücretsizdir")).toBeTruthy();
     expect(screen.queryByText("tahmin")).toBeNull();
     expect(screen.queryByText(/\$/)).toBeNull();
+  });
+});
+
+// The test page lays nothing out, so the rule itself is read.
+it("lets the tab scroll in a low window instead of squeezing its cards", () => {
+  const bas = odaStili.indexOf(".kul-grid {");
+  expect(odaStili.slice(bas, odaStili.indexOf("}", bas))).toContain("grid-auto-rows: max-content");
+});
+
+describe("the speed", () => {
+  const hiziAc = async (harcama = HIZ_HARCAMASI) => {
+    render(<KullanimSekmesi harcama={harcama} oturumAjani={hizinAjani} simdi={HARCAMA_SIMDI} />);
+    await userEvent.click(screen.getByRole("button", { name: "Hız" }));
+  };
+  const satirlar = (tablo: string) =>
+    within(screen.getByRole("table", { name: tablo }))
+      .getAllByRole("row")
+      .map((satir) => [...satir.children].map((hucre) => hucre.textContent));
+
+  it("shows the medians and says in how many turns a value was missing", async () => {
+    await hiziAc();
+    const kart = (ad: string) => screen.getByRole("region", { name: ad }).textContent;
+    expect(kart("İlk token süresi")).toBe("İlk token süresi1,1 snmedyan2 turda değer yok");
+    expect(kart("Token/sn")).toBe("Token/sn55medyan2 turda değer yok");
+    expect(kart("Önbellek isabeti")).toBe("Önbellek isabeti%69medyan2 turda değer yok");
+  });
+
+  it("writes that a value was not told instead of a number", async () => {
+    await hiziAc();
+    expect(satirlar("Modellere göre")).toContainEqual([
+      "Cxgpt-5-codexCodex",
+      "yok",
+      "yok",
+      "%60",
+      "2",
+    ]);
+    expect(satirlar("Son turlar")[1]).toEqual(["14:54:05", "CxCodex", "yok", "yok", "%62", "3.2k"]);
+    expect(satirlar("Son turlar")).toHaveLength(8);
+  });
+
+  it("looks at the last hour first, and at today when asked", async () => {
+    await hiziAc({
+      ...HIZ_HARCAMASI,
+      turlar: HIZ_HARCAMASI.turlar.map((tur) => ({ ...tur, at_ms: tur.at_ms - 3 * 3_600_000 })),
+    });
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getAllByText("—")).toHaveLength(3);
+    await userEvent.click(screen.getByRole("button", { name: "Bugün" }));
+    expect(satirlar("Son turlar")).toHaveLength(8);
+  });
+
+  it("goes back to the tokens", async () => {
+    await hiziAc();
+    await userEvent.click(screen.getByRole("button", { name: "Token" }));
+    expect(screen.getByText("Kullanılan token")).toBeTruthy();
   });
 });
 

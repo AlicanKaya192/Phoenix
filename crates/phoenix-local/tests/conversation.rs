@@ -1,7 +1,7 @@
 //! A conversation with a stand-in model server on this computer.
 
 use phoenix_local::{ChatConfig, ChatMessage, ChatOutput, ChatSession, Endpoint, HISTORY_LIMIT};
-use phoenix_protocol::{ContextUsage, EventKind, LocalNotice, LocalServer, ModelSpend};
+use phoenix_protocol::{ContextUsage, EventKind, LocalNotice, LocalServer, ModelSpend, TurnTiming};
 use phoenix_testkit::{
     ModelServer, Step, reply, silent_port, stream_end, stream_event, stream_finish, stream_head,
     stream_text, whole,
@@ -345,7 +345,14 @@ async fn tokens_are_told_only_when_the_server_counted_them() {
     let mut session = talk_to(server.port, Vec::new());
     session.send_user_message("selam").expect("it is open");
 
-    let told = turn(&mut session).await;
+    let mut told = turn(&mut session).await;
+    // The clock is real, so only what must hold of the times is looked at.
+    let timing = match &mut told[1] {
+        EventKind::TokensSpent { timing, .. } => std::mem::take(timing),
+        other => panic!("unexpected event: {other:?}"),
+    };
+    assert!(timing.first_token_ms.is_some());
+    assert!(timing.first_token_ms <= timing.model_ms);
     let untold = turn_with(reply(&["a"])).await;
 
     assert_eq!(
@@ -360,7 +367,8 @@ async fn tokens_are_told_only_when_the_server_counted_them() {
                     cache_write_tokens: 0,
                     output_tokens: 5,
                     cost_micro_usd: None,
-                }]
+                }],
+                timing: TurnTiming::default(),
             },
             EventKind::TurnFinished {
                 is_error: false,

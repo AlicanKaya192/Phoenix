@@ -11,6 +11,7 @@ import type { ModelSpend } from "./ModelSpend";
 import type { MovedMessage } from "./MovedMessage";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
+import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { JsonValue } from "./serde_json/JsonValue";
 
@@ -73,7 +74,11 @@ tool_use_id: string | null, questions: Array<AskedQuestion>, } | { "type": "ques
  * The answer to each question, by its text; absent when the user
  * gave none.
  */
-answers: { [key in string]: string } | null, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, } | { "type": "turn_finished", is_error: boolean, 
+answers: { [key in string]: string } | null, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
+/**
+ * Not in the events of earlier versions.
+ */
+timing: TurnTiming, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */

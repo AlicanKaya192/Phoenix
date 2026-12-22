@@ -93,6 +93,28 @@ export const ja: OdaMetinleri = {
   kullanimYok: "この期間の使用記録はありません。",
   guneGore: "日別",
   sonGunler: (n) => `直近 ${n} 日 · トークン`,
+  hiz: {
+    gorunum: "表示",
+    hiz: "速度",
+    sonSaat: "直近 1 時間",
+    uzun: {
+      ilkToken: "最初のトークンまでの時間",
+      tokenSn: "トークン/秒",
+      onbellek: "キャッシュヒット率",
+    },
+    kisa: { ilkToken: "初回", tokenSn: "トークン/秒", onbellek: "キャッシュ" },
+    medyan: "中央値",
+    eksik: (n) => `${n} 件のターンで値なし`,
+    eksiksiz: "すべてのターンに値あり",
+    model: "モデル",
+    tur: "回数",
+    sonTurlar: "最近のターン",
+    turSayisi: (n) => `${n} ターン`,
+    saat: "時刻",
+    ajan: "エージェント",
+    yok: "なし",
+    not: "トークン/秒は、ターンの出力をモデルの稼働時間で割った値です。短い回答では低くなります。「なし」はエージェントが値を報告しなかったことを示します。Phoenix は足りない値を推測しません。",
+  },
   kullanimNotu:
     "Phoenix で実行したターンだけを数えます。キャッシュから再度読んだトークンは数に含めず、費用には含めます。データが外部に送られることはありません。",
 };

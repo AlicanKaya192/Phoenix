@@ -5,7 +5,7 @@ use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
     Sandbox, StreamError, ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs;
@@ -416,6 +416,7 @@ fn session_start_and_turn_end_carry_the_threads_details() {
                 output_tokens: 181,
                 cost_micro_usd: None,
             }],
+            timing: TurnTiming::default(),
         }
     );
     assert_eq!(

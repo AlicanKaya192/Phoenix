@@ -30,7 +30,7 @@ export const ja: AdaMetinleri = {
     ekran: "表示する画面",
     ekranlar: { ana: "メイン画面", fare: "マウスのある画面" },
     uzerineGelince: "マウスを重ねると開く",
-    uzerineGelinceAciklama: "0.5 秒で大きくなります。",
+    uzerineGelinceAciklama: "マウスを重ねると大きくなります。",
     onay: "アイランドから許可できるようにする",
     onayAciklama: "ボタンは 1 秒後に有効になり、長押しが必要です。誤クリックは許可になりません。",
     paylasim: "画面共有と録画では隠す",

@@ -239,6 +239,7 @@ const harcanan = (
       cost_micro_usd: dolar === null ? null : dolar * 1_000_000,
     },
   ],
+  timing: { first_token_ms: null, model_ms: null },
 });
 export const HARCAMA: Harcama = {
   turlar: [
@@ -252,4 +253,48 @@ export const HARCAMA: Harcama = {
     allowed: sira < 11,
   })),
 };
+/** The sample data of the design's speed figures (v5f.py `ISTEKLER`), newest first. */
+const HIZ_SATIRLARI: [
+  saat: [number, number, number],
+  oturum: "claude" | "codex" | "local",
+  model: string,
+  ilkToken: number | null,
+  tokenSn: number | null,
+  onbellek: number,
+  token: number,
+][] = [
+  [[14, 54, 5], "codex", "gpt-5-codex", null, null, 62, 3_200],
+  [[14, 54, 2], "local", "qwen3-coder:30b", 400, 38, 0, 1_100],
+  [[14, 53, 44], "claude", "claude-opus-5-5", 2_100, 58, 74, 6_800],
+  [[14, 53, 39], "codex", "gpt-5-codex", null, null, 58, 4_500],
+  [[14, 52, 7], "claude", "claude-opus-5-5", 2_400, 55, 81, 9_100],
+  [[14, 51, 58], "claude", "claude-sonnet-5-5", 1_100, 88, 69, 2_400],
+  [[14, 51, 40], "local", "qwen3-coder:30b", 500, 41, 0, 900],
+];
+export const HIZ_HARCAMASI: Harcama = {
+  turlar: HIZ_SATIRLARI.map(([saat, oturum, model, ilkToken, tokenSn, onbellek, token]) => {
+    const yazilan = token / 4;
+    const okunan = token - yazilan;
+    return {
+      session_id: oturum,
+      at_ms: new Date(2026, 11, 18, ...saat).getTime(),
+      models: [
+        {
+          model,
+          input_tokens: okunan,
+          cache_read_tokens: Math.round((okunan * onbellek) / (100 - onbellek)),
+          cache_write_tokens: 0,
+          output_tokens: yazilan,
+          cost_micro_usd: null,
+        },
+      ],
+      timing: {
+        first_token_ms: ilkToken,
+        model_ms: tokenSn === null ? null : Math.round((yazilan * 1_000) / tokenSn),
+      },
+    };
+  }),
+  kararlar: [],
+};
+export const hizinAjani = (oturum: string): AjanTuru => oturum as AjanTuru;
 export const harcayanAjan = (oturum: string): AjanTuru => (oturum === "codex" ? "codex" : "claude");

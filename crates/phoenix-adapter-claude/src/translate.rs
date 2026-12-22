@@ -1,6 +1,6 @@
 //! Turns lines of the CLI's stream-json output into normalised events.
 
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::Value;
 
 const MILLIS_PER_SECOND: u64 = 1000;
@@ -23,6 +23,8 @@ pub enum StreamError {
 #[derive(Debug, Default)]
 pub struct StreamTranslator {
     model: Option<String>,
+    /// What the CLI counted until the last turn's end.
+    model_ms_before: u64,
 }
 
 impl StreamTranslator {
@@ -43,10 +45,13 @@ impl StreamTranslator {
                 .collect(),
             ("user", _) => content_blocks(&message).filter_map(tool_result).collect(),
             ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
-            ("result", _) => tokens_spent(&message)
-                .into_iter()
-                .chain([self.turn_finished(&message)])
-                .collect(),
+            ("result", _) => {
+                let timing = self.turn_timing(&message);
+                tokens_spent(&message, timing)
+                    .into_iter()
+                    .chain([self.turn_finished(&message)])
+                    .collect()
+            }
             _ if asks_for_permission(kind, subtype) => {
                 return Err(StreamError::UnrecognisedPermissionMessage {
                     kind: format!("{kind}/{subtype}"),
@@ -64,6 +69,22 @@ impl StreamTranslator {
             model: self.model.clone(),
             cli_version: text(&init["claude_code_version"]),
             cwd: text(&init["cwd"]).unwrap_or_default(),
+        }
+    }
+
+    /// `duration_api_ms` counts on through the session, so the turn's own is
+    /// what it grew by. A share longer than the turn is not the turn's: it
+    /// holds what an earlier process counted, or calls made side by side.
+    fn turn_timing(&mut self, result: &Value) -> TurnTiming {
+        let model_ms = result["duration_api_ms"].as_u64().and_then(|counted| {
+            let own = counted.checked_sub(self.model_ms_before);
+            self.model_ms_before = counted;
+            let turn_ms = result["duration_ms"].as_u64()?;
+            own.filter(|own| (1..=turn_ms).contains(own))
+        });
+        TurnTiming {
+            first_token_ms: result["ttft_ms"].as_u64().filter(|ms| *ms > 0),
+            model_ms,
         }
     }
 
@@ -97,7 +118,7 @@ impl StreamTranslator {
 
 /// The turn's own share; `modelUsage` counts the whole session again and
 /// again. Absent when the CLI does not tell them apart.
-fn tokens_spent(result: &Value) -> Option<EventKind> {
+fn tokens_spent(result: &Value, timing: TurnTiming) -> Option<EventKind> {
     let models: Vec<ModelSpend> = result["model_usage_since_last_result"]
         .as_object()?
         .iter()
@@ -116,7 +137,7 @@ fn tokens_spent(result: &Value) -> Option<EventKind> {
             }
         })
         .collect();
-    (!models.is_empty()).then_some(EventKind::TokensSpent { models })
+    (!models.is_empty()).then_some(EventKind::TokensSpent { models, timing })
 }
 
 pub(crate) fn content_blocks(message: &Value) -> impl Iterator<Item = &Value> {

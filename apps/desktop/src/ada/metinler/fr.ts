@@ -39,7 +39,7 @@ export const fr: AdaMetinleri = {
     ekran: "Sur quel écran",
     ekranlar: { ana: "Écran principal", fare: "Écran où se trouve la souris" },
     uzerineGelince: "Ouvrir au survol",
-    uzerineGelinceAciklama: "Il s’agrandit après une demi-seconde.",
+    uzerineGelinceAciklama: "Il s’agrandit au passage du pointeur.",
     onay: "Autoriser depuis l’îlot",
     onayAciklama:
       "Le bouton s’active après 1 seconde et doit être maintenu ; un clic accidentel ne compte pas.",

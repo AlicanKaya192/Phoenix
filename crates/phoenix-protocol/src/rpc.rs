@@ -1,6 +1,7 @@
 use crate::audit::SecurityAudit;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
+    TurnTiming,
 };
 use crate::local::LocalModels;
 use crate::settings::{
@@ -516,6 +517,7 @@ pub struct TurnSpend {
     pub session_id: String,
     pub at_ms: u64,
     pub models: Vec<ModelSpend>,
+    pub timing: TurnTiming,
 }
 
 /// The user answered a card.

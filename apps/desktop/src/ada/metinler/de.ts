@@ -39,7 +39,7 @@ export const de: AdaMetinleri = {
     ekran: "Auf welchem Bildschirm",
     ekranlar: { ana: "Hauptbildschirm", fare: "Bildschirm mit dem Mauszeiger" },
     uzerineGelince: "Beim Darüberfahren öffnen",
-    uzerineGelinceAciklama: "Wird nach einer halben Sekunde größer.",
+    uzerineGelinceAciklama: "Wird größer, wenn der Mauszeiger darauf liegt.",
     onay: "Erlaubnis auf der Insel geben",
     onayAciklama:
       "Die Taste wird nach 1 Sekunde aktiv und muss gehalten werden; ein versehentlicher Klick zählt nicht.",

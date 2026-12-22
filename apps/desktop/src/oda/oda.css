@@ -463,6 +463,8 @@
   padding: 16px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* As high as the cards need: in a low window the tab scrolls, not each card. */
+  grid-auto-rows: max-content;
   align-content: start;
   gap: 14px;
 }

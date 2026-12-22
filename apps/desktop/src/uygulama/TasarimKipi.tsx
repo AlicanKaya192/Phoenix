@@ -119,9 +119,16 @@ interface OdaTasarimiProps {
   sekme?: OdaSekmesi;
   /** The dialog that asks whether to remove a worktree is open. */
   kaldirma?: boolean;
+  /** The usage tab shows the speed. */
+  hiz?: boolean;
 }
 
-function OdaTasarimi({ durduruldu = false, sekme, kaldirma = false }: OdaTasarimiProps) {
+function OdaTasarimi({
+  durduruldu = false,
+  sekme,
+  kaldirma = false,
+  hiz = false,
+}: OdaTasarimiProps) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
     durduruldu && ajan.durum !== "bosta"
       ? { ...ajan, durum: "askida" as const, sessizDakika: null }
@@ -139,8 +146,9 @@ function OdaTasarimi({ durduruldu = false, sekme, kaldirma = false }: OdaTasarim
       olcumler={oda.OLCUMLER}
       kullanim={
         <KullanimSekmesi
-          harcama={oda.HARCAMA}
-          oturumAjani={oda.harcayanAjan}
+          harcama={hiz ? oda.HIZ_HARCAMASI : oda.HARCAMA}
+          oturumAjani={hiz ? oda.hizinAjani : oda.harcayanAjan}
+          ilkGorunum={hiz ? "hiz" : "token"}
           simdi={oda.HARCAMA_SIMDI}
         />
       }
@@ -402,6 +410,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <OdaTasarimi durduruldu={false} />;
     case "kontrol-odasi-kullanim":
       return <OdaTasarimi sekme="kullanim" />;
+    case "kontrol-odasi-hiz":
+      return <OdaTasarimi sekme="kullanim" hiz />;
     case "kontrol-odasi-sistem":
       return <OdaTasarimi sekme="sistem" />;
     case "kontrol-odasi-ekip":
