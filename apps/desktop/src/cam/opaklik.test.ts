@@ -101,6 +101,13 @@ describe("with the glass on", () => {
     ["the title bar", ".pencere-serit"],
     ["the settings", ".ayarlar"],
     ["the control room", ".oda"],
+    ["a pane's header", ".yy-bas"],
+    ["the header of a pane that waits for approval", ".yy-onayli .yy-bas"],
+    ["a pane's footer", ".yy-alt"],
+    ["the tab of a pane that does not fit", ".yy-sekme"],
+    ["the place a session can be dropped", ".yy-birak"],
+    ["a dragged session", ".yy-tasinan"],
+    ["the sidebar opened over the panes", ".cekmece .side"],
   ])("%s is opaque", (_, secici) => {
     const deger = camdakiZemin(secici).replace("var(--accent-soft)", camdakiVurgu());
 
@@ -116,6 +123,9 @@ describe("with the glass on", () => {
       "[data-cam] .cerceve",
       "[data-cam] .side",
       '[data-cam="hepsi"] .main',
+      '[data-cam="hepsi"] :is(.yy-izgara, .yy-sekmeler)',
+      '[data-cam="hepsi"] .yy-bolme',
+      '[data-cam="hepsi"] .yy-odak',
     ]);
   });
 });

@@ -55,6 +55,28 @@
   background-color: color-mix(in srgb, var(--bg) var(--cam-ortu), transparent);
 }
 
+/*
+ * The chat's glass carries the panes; the one written to is a little denser. Their
+ * order matters: a focused pane that waits for approval keeps the focus's border.
+ */
+[data-cam="hepsi"] :is(.yy-izgara, .yy-sekmeler) {
+  background: transparent;
+}
+
+[data-cam="hepsi"] .yy-bolme {
+  border-color: color-mix(in srgb, var(--fg) 18%, transparent);
+  background: transparent;
+}
+
+[data-cam="hepsi"] .yy-onayli {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+[data-cam="hepsi"] .yy-odak {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+
 /* The panels stand apart from the edge now, so the bar over them is one piece. */
 [data-cam] .pencere-sohbet .pencere-sol {
   border-right-color: transparent;
@@ -67,6 +89,11 @@
  */
 [data-cam] :is(.side, .main) {
   --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--bg));
+}
+
+/* Opened over the panes it has their text behind it, which no cover is calculated for. */
+[data-cam] .cekmece .side {
+  background: var(--side);
 }
 
 [data-cam] .warnp {

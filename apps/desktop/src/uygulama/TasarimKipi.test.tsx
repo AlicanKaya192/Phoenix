@@ -662,6 +662,13 @@ describe("the side-by-side screens in TasarimKipi", () => {
     expect(kenar.getByRole("img", { name: "2. bölme" })).toBeTruthy();
   });
 
+  it("draws four panes on glass", () => {
+    render(<TasarimKipi ekran="yan-yana-cam" />);
+
+    expect(document.documentElement.dataset.cam).toBe("hepsi");
+    expect(bolmeler()).toHaveLength(4);
+  });
+
   it("draws the empty pane and a pane's open menu", () => {
     render(<TasarimKipi ekran="yan-yana-ekle" />);
 

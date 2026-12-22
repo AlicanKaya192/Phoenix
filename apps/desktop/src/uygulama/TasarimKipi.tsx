@@ -541,6 +541,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <YanYanaTasarimi ekran="ekle" />;
     case "yan-yana-dar":
       return <YanYanaTasarimi ekran="dar" />;
+    case "yan-yana-cam":
+      return (
+        <CamOrnegi ornek="zorlu">
+          <YanYanaTasarimi ekran="4" />
+        </CamOrnegi>
+      );
     case "ajan-durumlari":
       return (
         <Cerceve kenar={<SohbetKenari />}>
