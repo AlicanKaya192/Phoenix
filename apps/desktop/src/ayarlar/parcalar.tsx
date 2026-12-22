@@ -79,9 +79,17 @@ interface AnahtarProps {
   onDegistir?: (acik: boolean) => void;
   /** While a change is being saved, the switch waits. */
   bekliyor?: boolean;
+  /** Another setting has to be on first. */
+  kapali?: boolean;
 }
 
-export function Anahtar({ acik, etiket, onDegistir, bekliyor = false }: AnahtarProps) {
+export function Anahtar({
+  acik,
+  etiket,
+  onDegistir,
+  bekliyor = false,
+  kapali = false,
+}: AnahtarProps) {
   return (
     <button
       type="button"
@@ -90,7 +98,7 @@ export function Anahtar({ acik, etiket, onDegistir, bekliyor = false }: AnahtarP
       aria-label={etiket}
       aria-busy={bekliyor || undefined}
       className={acik ? "tg on" : "tg"}
-      disabled={bekliyor}
+      disabled={bekliyor || kapali}
       onClick={() => onDegistir?.(!acik)}
     >
       <i />

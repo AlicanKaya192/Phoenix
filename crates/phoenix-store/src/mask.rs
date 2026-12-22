@@ -63,6 +63,17 @@ pub fn mask_secrets(text: &str) -> Cow<'_, str> {
     replace_owned(masked, &ASSIGNMENT, keep_prefix)
 }
 
+/// Where the first secret-shaped part of `text` begins, in bytes; `None`
+/// exactly when [`mask_secrets`] would leave the text as it is.
+pub fn first_secret(text: &str) -> Option<usize> {
+    let token = TOKENS.find(text).map(|found| found.start());
+    // Their first group is the readable part before the secret.
+    let named = [&*BEARER, &*BASIC, &*ASSIGNMENT]
+        .into_iter()
+        .filter_map(|pattern| Some(pattern.captures(text)?.get(1)?.end()));
+    token.into_iter().chain(named).min()
+}
+
 /// Masks every string inside a JSON value, object keys included.
 pub fn mask_json(value: &mut Value) {
     match value {
@@ -124,6 +135,25 @@ mod tests {
                 "{secret}"
             );
         }
+    }
+
+    #[test]
+    fn first_secret_is_told_by_where_it_begins() {
+        for secret in SECRET_SAMPLES {
+            let text = format!("önce {secret} sonra {secret}");
+            assert_eq!(first_secret(&text), Some("önce ".len()), "{secret}");
+        }
+        for (text, before) in [
+            ("a\nparola:\n  hunter2hunter2", "a\nparola:\n  "),
+            (
+                "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
+                "Authorization: Bearer ",
+            ),
+            ("Authorization: Basic YWQ6cGFyb2xh", "Authorization: Basic "),
+        ] {
+            assert_eq!(first_secret(text), Some(before.len()), "{text}");
+        }
+        assert_eq!(first_secret("password reset page"), None);
     }
 
     #[test]

@@ -13,6 +13,7 @@ mod saved_rules;
 mod secret;
 mod session;
 mod slots;
+mod vault;
 
 pub use agent::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,
@@ -26,3 +27,4 @@ pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use phoenix_permission::may_change_files;
 pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;
+pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};

@@ -12,6 +12,7 @@ import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
+import { CanliVaultSayfasi } from "./CanliVaultSayfasi";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
@@ -29,10 +30,12 @@ export type AyarlarCekirdegi = Pick<Istemci, "istek">;
 export type AyarlarKabuk = Pick<
   Kabuk,
   "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet"
->;
+> &
+  // Where it is absent the vault stays in the folder it has.
+  Partial<Pick<Kabuk, "klasorSec">>;
 
 /** The pages with something that works today, in the design's menu order. */
-const CANLI_SAYFALAR = ["genel", "hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
+const CANLI_SAYFALAR = ["genel", "hesaplar", "vault", "gorunum", "guvenlik", "hakkinda"] as const;
 export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
 
 function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
@@ -60,6 +63,8 @@ interface AyarlarProps {
   /** The page it opens on; the general one unless something led to another. */
   ilkSayfa?: CanliSayfa;
   onKapat: () => void;
+  /** Leaves the settings for the vault's screen. */
+  onVaultAc?: () => void;
   simdi?: () => Date;
 }
 
@@ -84,6 +89,7 @@ export function Ayarlar({
   onTema,
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
+  onVaultAc,
   simdi,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
@@ -244,6 +250,15 @@ export function Ayarlar({
             hata={hataKarti}
             simdi={simdi}
             tumu={false}
+          />
+        );
+      case "vault":
+        return (
+          <CanliVaultSayfasi
+            cekirdek={cekirdek}
+            klasorSec={kabuk.klasorSec?.bind(kabuk)}
+            onVaultAc={onVaultAc}
+            simdi={simdi}
           />
         );
       case "gorunum":

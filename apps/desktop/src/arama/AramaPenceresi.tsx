@@ -283,7 +283,13 @@ function AjanSuzgeci({ ajan, onSec }: AjanSuzgeciProps) {
   );
 }
 
-function Parcalar({ parcalar, maskelendi }: { parcalar: SnippetPart[]; maskelendi: string }) {
+export function Parcalar({
+  parcalar,
+  maskelendi,
+}: {
+  parcalar: SnippetPart[];
+  maskelendi: string;
+}) {
   const dugumler = parcalar.flatMap((parca) =>
     parca.hit
       ? [<mark key="">{parca.text}</mark>]

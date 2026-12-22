@@ -8,6 +8,7 @@ mod audit;
 mod event;
 mod rpc;
 mod settings;
+mod vault;
 mod workspace;
 
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
@@ -27,6 +28,11 @@ pub use settings::{
     RuleDecision, SavedRule, ShellMode,
 };
 
+pub use vault::{
+    VaultAuthor, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry, VaultRemoval,
+    VaultSettings, VaultStructure, VaultTool, VaultVersion, VaultVersionReason, VaultWrite,
+};
+
 pub use workspace::{
     ChangeKind, ChangedFile, CheckpointInfo, CheckpointReason, CheckpointRestore, DiffHunk,
     DiffLine, DiffLineKind, FileDifference, ProjectChanges, WorkspaceSettings, WorktreeInfo,
@@ -44,3 +50,9 @@ pub const SUB_PROTOCOL: &str = "phoenix.v1";
 /// Set in the agent CLI's environment to the Phoenix session it runs for,
 /// so the helper it starts can say whose request it carries.
 pub const SESSION_VARIABLE: &str = "PHOENIX_SESSION_ID";
+
+/// Set to the session's key to the vault's tools, only while the user lets
+/// this agent read the vault.
+pub const VAULT_KEY_VARIABLE: &str = "PHOENIX_VAULT_KEY";
+/// Set beside it when the agent may also write.
+pub const VAULT_WRITE_VARIABLE: &str = "PHOENIX_VAULT_WRITE";

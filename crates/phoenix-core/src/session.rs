@@ -434,6 +434,11 @@ async fn restart<L: AgentLauncher>(
         model: context.model.clone(),
         instructions,
         codex: codex_access(context),
+        vault: context.shared.vault_key(
+            context.agent,
+            &context.session_id,
+            context.definition_id.as_deref(),
+        ),
     };
     *agent = context
         .launcher

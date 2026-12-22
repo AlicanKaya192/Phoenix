@@ -16,6 +16,7 @@ phoenix-platform = { path = "../phoenix-platform" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }
 phoenix-telemetry = { path = "../phoenix-telemetry" }
+phoenix-vault = { path = "../phoenix-vault" }
 serde_json.workspace = true
 subtle = "2.6.1"
 thiserror = "2.0.21"

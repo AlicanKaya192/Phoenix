@@ -1,0 +1,19 @@
+[package]
+name = "phoenix-vault"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+phoenix-git = { path = "../phoenix-git" }
+phoenix-protocol = { path = "../phoenix-protocol" }
+phoenix-store = { path = "../phoenix-store" }
+serde_json.workspace = true
+thiserror = "2.0.21"
+
+[dev-dependencies]
+phoenix-testkit = { path = "../phoenix-testkit" }
+
+[lints]
+workspace = true

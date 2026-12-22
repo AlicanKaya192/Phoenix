@@ -3,6 +3,7 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import * as ornekVault from "../vault/ornekVault";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -15,6 +16,7 @@ import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
 import * as ornek from "./ornekVeri";
+import { CopKutusu, VaultSayfasi } from "./VaultSayfasi";
 
 const ETKISIZ = () => {};
 
@@ -25,6 +27,8 @@ export type AyarEkrani =
   | "gorunum"
   | "hesaplar"
   | "hesaplar-uyari"
+  | "vault"
+  | "vault-cop"
   | "guvenlik"
   | "yardim"
   | "komut-kurallari"
@@ -85,6 +89,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (camMi(ekran)) {
     return "gorunum";
   }
+  if (ekran === "vault-cop") {
+    return "vault";
+  }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
 }
 
@@ -143,6 +150,10 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <OrnekHesaplar kotalar={ornek.KOTALAR} sinir={ornek.AYNI_ANDA} uyari={false} />;
     case "hesaplar-uyari":
       return <OrnekHesaplar kotalar={ornek.DOLAN_KOTALAR} sinir={ornek.COK_AJAN} uyari />;
+    case "vault":
+      return <VaultSayfasi ayar={ornekVault.AYAR} klasor={ornekVault.KLASOR} tumu />;
+    case "vault-cop":
+      return <CopKutusu surumler={ornekVault.SURUMLER} simdi={ornekVault.SIMDI} />;
     case "guvenlik":
       return <GuvenlikSayfasi kabuk="ask_always" dosya="free_in_project" tumu />;
     case "yardim":

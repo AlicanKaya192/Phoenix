@@ -3,7 +3,8 @@ import type { Izin } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { Decision } from "../protokol/uretilen/Decision";
-import { aracHedefi, komutMu } from "./arac";
+import { useVaultMetinleri } from "../vault/metinler";
+import { aracHedefi, komutMu, yazilacakNot } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
 import { useRakamTuslari } from "./useRakamTuslari";
 
@@ -23,7 +24,9 @@ interface Secenek {
 
 export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const m = useSohbetMetinleri();
+  const { izin: vaultMetni } = useVaultMetinleri();
   const ajanAdi = AJAN_ADLARI[ajan].ad;
+  const not = yazilacakNot(izin.arac, izin.girdi);
   const yikici = izin.risk === "destructive";
   // Codex starts every command from the same shell, so the core never remembers one.
   const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
@@ -35,7 +38,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
       : [
           {
             karar: "allow_for_session" as const,
-            metin: m.oturumdaSorma(izin.oturumKapsami),
+            metin: m.oturumdaSorma(not === null ? izin.oturumKapsami : vaultMetni.kapsam),
           },
         ]),
     ...(izin.projeKapsami
@@ -69,7 +72,12 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
     return secenek !== undefined;
   });
 
-  const baslik = komutMu(izin.arac) ? m.komutIstiyor(ajanAdi) : m.aracIstiyor(ajanAdi, izin.arac);
+  const baslik =
+    not !== null
+      ? vaultMetni.yazmak(ajanAdi)
+      : komutMu(izin.arac)
+        ? m.komutIstiyor(ajanAdi)
+        : m.aracIstiyor(ajanAdi, izin.arac);
   const secili = izin.karar ? secenekler.findIndex((s) => s.karar === izin.karar) : vurgu;
 
   return (
@@ -95,6 +103,12 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {komutMu(izin.arac) && <span className="faint">$ </span>}
         {aracHedefi(izin.arac, izin.girdi)}
       </div>
+      {not !== null && (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a long note is scrolled with the keyboard
+        <section className="cmd mono perm-not" aria-label={vaultMetni.metin} tabIndex={0}>
+          {not}
+        </section>
+      )}
       {izin.aciklama && <div className="x4a-desc">{izin.aciklama}</div>}
       <div className="opts">
         {secenekler.map((secenek, sira) => (

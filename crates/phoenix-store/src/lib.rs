@@ -15,6 +15,6 @@ mod test_support;
 pub use error::StoreError;
 pub use journal::Journal;
 pub use key::{DatabaseKey, KEY_LEN, KeyVault, OsKeyVault, load_or_create_key};
-pub use mask::{MASK, mask_json, mask_secrets};
+pub use mask::{MASK, first_secret, mask_json, mask_secrets};
 pub use search::SearchWords;
 pub use store::Store;

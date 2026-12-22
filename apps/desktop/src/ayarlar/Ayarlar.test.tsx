@@ -193,6 +193,7 @@ describe("Ayarlar: what is shown in the live app", () => {
     expect(adlar).toEqual([
       "Genel",
       "Hesaplar ve modeller",
+      "Vault",
       "Görünüm",
       "Güvenlik ve izinler",
       "Hakkında",

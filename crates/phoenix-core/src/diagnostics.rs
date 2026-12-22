@@ -46,6 +46,9 @@ const KNOWN_TOOLS: &[&str] = &[
     "WebSearch",
     "Write",
     "mcp__phoenix__run_with_secret",
+    "mcp__phoenix__vault_read",
+    "mcp__phoenix__vault_search",
+    "mcp__phoenix__vault_write",
 ];
 const MCP_PREFIX: &str = "mcp__";
 const SOME_MCP_TOOL: &str = "another MCP tool";

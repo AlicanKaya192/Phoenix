@@ -151,7 +151,8 @@ fn framed(
     parts.join("\n\n")
 }
 
-fn fresh_mark(reply: &str) -> String {
+/// A line that `reply` does not have in it.
+pub(crate) fn fresh_mark(reply: &str) -> String {
     loop {
         let mark = format!("phoenix-{}", new_id());
         if !reply.contains(&mark) {
@@ -160,7 +161,7 @@ fn fresh_mark(reply: &str) -> String {
     }
 }
 
-fn agent_name(agent: AgentKind) -> &'static str {
+pub(crate) fn agent_name(agent: AgentKind) -> &'static str {
     match agent {
         AgentKind::Claude => "Claude",
         AgentKind::Codex => "Codex",

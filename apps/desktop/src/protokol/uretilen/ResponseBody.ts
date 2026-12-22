@@ -22,6 +22,13 @@ import type { SecurityAudit } from "./SecurityAudit";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
+import type { VaultHit } from "./VaultHit";
+import type { VaultListing } from "./VaultListing";
+import type { VaultNote } from "./VaultNote";
+import type { VaultRemoval } from "./VaultRemoval";
+import type { VaultSettings } from "./VaultSettings";
+import type { VaultVersion } from "./VaultVersion";
+import type { VaultWrite } from "./VaultWrite";
 import type { WorkspaceSettings } from "./WorkspaceSettings";
 import type { WorktreeInfo } from "./WorktreeInfo";
 import type { WorktreeRemoval } from "./WorktreeRemoval";
@@ -36,7 +43,7 @@ in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Eve
 /**
  * What the tool is to run with instead of the input asked about.
  */
-updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
+updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */
@@ -53,4 +60,16 @@ changes: ProjectChanges | null, } | { "type": "file_difference",
 /**
  * `None` when the file has not changed any more.
  */
-difference: FileDifference | null, } | { "type": "worktrees", worktrees: Array<WorktreeInfo>, } | { "type": "worktree_removal", removal: WorktreeRemoval, } | { "type": "checkpoints", checkpoints: Array<CheckpointInfo>, } | { "type": "checkpoint_preview", changes: Array<ChangedFile>, } | { "type": "checkpoint_restore", restore: CheckpointRestore, } | { "type": "saved_rules", rules: Array<SavedRule>, } | { "type": "security_audit", audit: SecurityAudit, } | { "type": "diagnostic_package", text: string, };
+difference: FileDifference | null, } | { "type": "worktrees", worktrees: Array<WorktreeInfo>, } | { "type": "worktree_removal", removal: WorktreeRemoval, } | { "type": "checkpoints", checkpoints: Array<CheckpointInfo>, } | { "type": "checkpoint_preview", changes: Array<ChangedFile>, } | { "type": "checkpoint_restore", restore: CheckpointRestore, } | { "type": "saved_rules", rules: Array<SavedRule>, } | { "type": "security_audit", audit: SecurityAudit, } | { "type": "diagnostic_package", text: string, } | { "type": "vault_settings", settings: VaultSettings, 
+/**
+ * Where the notes are, or would be once the vault is on.
+ */
+folder: string, } | { "type": "vault_notes", listing: VaultListing, } | { "type": "vault_note", 
+/**
+ * `None` when there is no such note, or it is no text.
+ */
+note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | { "type": "vault_write", write: VaultWrite, } | { "type": "vault_removal", removal: VaultRemoval, } | { "type": "vault_versions", versions: Array<VaultVersion>, } | { "type": "vault_restore", 
+/**
+ * Where the note is now; `None` when there is no such version.
+ */
+path: string | null, };

@@ -37,6 +37,13 @@ function radyoGrubu(oge: Element): string | null {
   return oge instanceof HTMLInputElement && oge.type === "radio" ? oge.name : null;
 }
 
+/** Whether a narrow window's stylesheet leaves it out; its way in is then elsewhere. */
+function cizilmiyor(oge: Element): boolean {
+  const { display, visibility } = getComputedStyle(oge);
+  const ust = oge.parentElement;
+  return display === "none" || visibility === "hidden" || (ust !== null && cizilmiyor(ust));
+}
+
 async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const hedefler = [...kok.querySelectorAll("button:enabled, textarea:enabled, input:enabled")];
   // An open menu or dialog already holds the focus.
@@ -51,7 +58,12 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const ulasilanGruplar = new Set([...ulasilan].map(radyoGrubu));
   return hedefler.filter((hedef) => {
     // What lies behind an open dialog is out of reach on purpose.
-    if (hedef.closest("[inert]")) {
+    if (hedef.closest("[inert]") || cizilmiyor(hedef)) {
+      return false;
+    }
+    // The rows of a tree are a single stop too.
+    const agac = hedef.closest('[role="tree"]');
+    if (agac && [...ulasilan].some((oge) => agac.contains(oge))) {
       return false;
     }
     const grup = radyoGrubu(hedef);
@@ -59,8 +71,8 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   });
 }
 
-/** The control room is there to look at; it has few buttons. */
-const EN_AZ_BASILAN = (ekran: string) => (/^(kontrol-odasi|oda-harita)/.test(ekran) ? 2 : 11);
+/** The control room and the vault are there to look at; they have few buttons. */
+const EN_AZ_BASILAN = (ekran: string) => (/^(kontrol-odasi|oda-harita|vault)/.test(ekran) ? 2 : 11);
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
   it("makes everything pressable a real button", () => {
@@ -114,6 +126,19 @@ describe("the live settings", () => {
               expires_at_ms: Date.now() + 3_600_000,
             })),
           };
+        case "get_vault_settings":
+          return {
+            type: "vault_settings",
+            settings: {
+              on: true,
+              folder: null,
+              structure: "user",
+              agents_read: true,
+              shell_agents_read: false,
+              agents_write: false,
+            },
+            folder: "C:/kod/vault",
+          };
         case "get_agent_limits":
           return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
         default:
@@ -146,6 +171,7 @@ describe("the live settings", () => {
   const sayfalar: [string, string | null][] = [
     ["Genel", null],
     ["Hesaplar ve modeller", null],
+    ["Vault", null],
     ["Görünüm", null],
     ["Güvenlik ve izinler", null],
     ["Güvenlik ve izinler", "Komut kuralları"],

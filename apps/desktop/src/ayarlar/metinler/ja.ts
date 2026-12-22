@@ -29,6 +29,7 @@ export const ja: AyarMetinleri = {
   aciklamalar: {
     genel: "アプリの基本的な動作。",
     hesaplar: "接続中のエージェント CLI、使用量、このコンピューターで見つかったローカルモデル。",
+    vault: "ノート、決定、エージェントのための記憶。必要なときだけ使えます。",
     gorunum: "テーマ、文字、動き。",
     guvenlik: "エージェントが何について許可を求めるかを決めます。",
     hakkinda: "バージョン、アップデート、ライセンス情報。",

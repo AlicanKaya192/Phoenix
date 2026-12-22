@@ -12,7 +12,7 @@ const VERBATIM_SHARE: &str = r"\\?\UNC\";
 
 /// The one true path of something that exists, links followed, written the
 /// way other programs read it.
-pub(crate) fn true_path(path: &Path) -> io::Result<PathBuf> {
+pub fn true_path(path: &Path) -> io::Result<PathBuf> {
     let path = fs::canonicalize(path)?;
     if !cfg!(windows) {
         return Ok(path);
@@ -26,12 +26,12 @@ pub(crate) fn true_path(path: &Path) -> io::Result<PathBuf> {
 }
 
 /// Whether this is a symbolic link or, on Windows, a junction.
-pub(crate) fn is_link(metadata: &Metadata) -> bool {
+pub fn is_link(metadata: &Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
 
 /// What is at a path, or `None` when nothing is.
-pub(crate) fn look(path: &Path) -> io::Result<Option<Metadata>> {
+pub fn look(path: &Path) -> io::Result<Option<Metadata>> {
     match fs::symlink_metadata(path) {
         Ok(metadata) => Ok(Some(metadata)),
         // `a/b` where `a` is a file is reported as either.

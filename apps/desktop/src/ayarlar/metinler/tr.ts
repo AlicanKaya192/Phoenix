@@ -27,6 +27,7 @@ export const tr = {
   aciklamalar: {
     genel: "Uygulamanın temel davranışı.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
+    vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
     hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",
