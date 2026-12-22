@@ -104,7 +104,7 @@ impl Island {
 pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), String> {
     let main_in_front = app
         .get_webview_window(MAIN_WINDOW)
-        .is_some_and(|main| main.is_focused().unwrap_or(false));
+        .is_some_and(|main| is_in_front(&main));
     let before = {
         let island = app.state::<Island>();
         let mut state = island.lock();
@@ -207,22 +207,108 @@ fn apply(app: &AppHandle) -> tauri::Result<()> {
     };
     match (shown, screen) {
         (Some(size), Some(screen)) => place(&window, size, screen),
-        _ => window.hide(),
+        _ => hide(&window),
     }
 }
 
 fn place(window: &WebviewWindow, size: Size, screen: Screen) -> tauri::Result<()> {
     if let Some(monitor) = monitor(window, screen)? {
         let area = (*monitor.position(), monitor.size().width);
-        window.set_size(LogicalSize::new(size.width, size.height))?;
-        window.set_position(top_centre(area, size.width, monitor.scale_factor()))?;
+        fit(window, size, area, monitor.scale_factor())?;
     }
     if !window.is_visible()? {
-        window.show()?;
-        // Some systems put a window that is shown again behind the others.
-        window.set_always_on_top(true)?;
+        show(window)?;
     }
     Ok(())
+}
+
+/// Asked of the system itself: the window library says no while the page in
+/// the window has the focus, which is nearly always.
+#[cfg(windows)]
+fn is_in_front(window: &WebviewWindow) -> bool {
+    window
+        .hwnd()
+        .is_ok_and(|handle| phoenix_platform::is_in_front(handle.0 as isize))
+}
+
+#[cfg(not(windows))]
+fn is_in_front(window: &WebviewWindow) -> bool {
+    window.is_focused().unwrap_or(false)
+}
+
+/// Asked of the system itself: the window library keeps the focus away only
+/// the first time it shows a window, and would hand it to the island each
+/// time after that.
+#[cfg(windows)]
+fn show(window: &WebviewWindow) -> tauri::Result<()> {
+    Ok(phoenix_platform::show_in_front(window.hwnd()?.0 as isize)?)
+}
+
+/// The library does not know that `show` showed the window, and would not
+/// hide it.
+#[cfg(windows)]
+fn hide(window: &WebviewWindow) -> tauri::Result<()> {
+    Ok(phoenix_platform::hide_window(window.hwnd()?.0 as isize)?)
+}
+
+#[cfg(not(windows))]
+fn show(window: &WebviewWindow) -> tauri::Result<()> {
+    window.show()?;
+    // Some systems put a window that is shown again behind the others.
+    window.set_always_on_top(true)
+}
+
+#[cfg(not(windows))]
+fn hide(window: &WebviewWindow) -> tauri::Result<()> {
+    window.hide()
+}
+
+/// Gives the island `size` at the top of a screen. The window itself always
+/// stays as large as the design's space and only the part it needs is there:
+/// a window that changes its size is drawn a moment later than it moves,
+/// which shows as a flicker at every step of the agents.
+#[cfg(windows)]
+fn fit(
+    window: &WebviewWindow,
+    size: Size,
+    screen: (PhysicalPosition<i32>, u32),
+    scale: f64,
+) -> tauri::Result<()> {
+    let place = top_centre(screen, LARGEST.width, scale);
+    if window.outer_position()? != place {
+        window.set_position(place)?;
+    }
+    let room = LogicalSize::new(LARGEST.width, LARGEST.height).to_physical::<u32>(scale);
+    if window.inner_size()? != room {
+        window.set_size(room)?;
+    }
+    phoenix_platform::clip_window(window.hwnd()?.0 as isize, part(size, scale))?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn fit(
+    window: &WebviewWindow,
+    size: Size,
+    screen: (PhysicalPosition<i32>, u32),
+    scale: f64,
+) -> tauri::Result<()> {
+    window.set_size(LogicalSize::new(size.width, size.height))?;
+    window.set_position(top_centre(screen, size.width, scale))
+}
+
+/// The part of the window the island needs: `size` in the middle of its top
+/// edge, where the page draws it.
+#[cfg(windows)]
+#[allow(clippy::cast_possible_truncation)]
+fn part(size: Size, scale: f64) -> phoenix_platform::Area {
+    let beside = (LARGEST.width - size.width) / 2.0;
+    phoenix_platform::Area {
+        left: (beside * scale).floor() as i32,
+        top: 0,
+        right: ((beside + size.width) * scale).ceil() as i32,
+        bottom: (size.height * scale).ceil() as i32,
+    }
 }
 
 fn monitor(window: &WebviewWindow, screen: Screen) -> tauri::Result<Option<Monitor>> {
@@ -371,6 +457,18 @@ mod tests {
         ] {
             assert_eq!(size(width, height), None, "{width} x {height}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_the_middle_of_the_top_edge_of_its_window_is_there() {
+        let part = |width, height, scale| {
+            let area = part(Size { width, height }, scale);
+            (area.left, area.top, area.right, area.bottom)
+        };
+        assert_eq!(part(320.0, 78.0, 1.0), (200, 0, 520, 78));
+        assert_eq!(part(320.0, 78.0, 1.25), (250, 0, 650, 98));
+        assert_eq!(part(720.0, 320.0, 1.5), (0, 0, 1080, 480));
     }
 
     #[test]

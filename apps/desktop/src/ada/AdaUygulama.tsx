@@ -44,7 +44,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   const an = Math.max(simdiMs, ...[...olaylar.values()].map((kayit) => kayit.at(-1)?.at_ms ?? 0));
   const icerik = adaIcerigi(oturumlar, olaylar, an, ayar);
   const { gorunen, kapaniyor } = useKapanis(icerik, azHareket);
-  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null);
+  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null, kapaniyor);
   const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
   const alan = useRef<HTMLDivElement>(null);
 
@@ -198,17 +198,22 @@ function useKapanis(icerik: AdaIcerigi, azHareket: boolean) {
 }
 
 /** Whether the pointer is on the island, and has been long enough to open it. */
-function useUzerinde(acilir: boolean, gorunur: boolean) {
+function useUzerinde(acilir: boolean, gorunur: boolean, kapaniyor: boolean) {
   const [geldi, setGeldi] = useState(false);
   // What goes away under the pointer is never told that the pointer left.
   if (geldi && !gorunur) {
     setGeldi(false);
   }
   const [acik, setAcik] = useState(false);
+  // It goes as it stands: what slides away neither opens nor closes.
+  const duruyor = kapaniyor && gorunur;
   useEffect(() => {
+    if (duruyor) {
+      return;
+    }
     const zaman = setTimeout(() => setAcik(geldi && acilir), geldi ? ACILMA_MS : AYRILMA_MS);
     return () => clearTimeout(zaman);
-  }, [geldi, acilir]);
+  }, [geldi, acilir, duruyor]);
   return { geldi, acik, gel: () => setGeldi(true), git: () => setGeldi(false) };
 }
 

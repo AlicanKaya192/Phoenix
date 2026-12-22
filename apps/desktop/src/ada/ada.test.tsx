@@ -167,6 +167,22 @@ describe("the island's window", () => {
     expect(dugme("Sohbette aç")).toBeNull();
   });
 
+  it("does not open any more once it slides away", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+    olay({ type: "turn_finished", is_error: false, context: null });
+    await gecir(5800);
+    fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
+    kabuk.adaYerlestir.mockClear();
+
+    await gecir(500);
+    expect(document.querySelector(".kapaniyor")).toBeTruthy();
+    expect(document.querySelector(".ada-acik")).toBeNull();
+    await gecir(1000);
+
+    expect(kabuk.adaYerlestir.mock.calls).toEqual([[null]]);
+  });
+
   it("draws back to a strip when it always stands there and nothing happens", async () => {
     await ac({ neZaman: "her" });
     expect(ada()?.className).not.toContain("ada-serit");
