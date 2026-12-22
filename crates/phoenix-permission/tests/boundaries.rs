@@ -241,11 +241,82 @@ fn the_card_says_what_a_yes_for_the_session_covers() {
             &json!({ "url": "https://example.com" })
         )
         .as_deref(),
-        Some("WebFetch")
+        Some("example.com")
     );
     // Codex starts every command through the same shell.
     let codex = json!({ "command": "pytest a.py" });
     assert_eq!(scope(&policy(), CODEX_COMMAND_TOOL, &codex), None);
+}
+
+#[test]
+fn a_yes_for_a_page_opens_only_the_site_the_card_names() {
+    let page = |url: &str| json!({ "url": url, "prompt": "ozetle" });
+    let policy = after_yes(
+        policy(),
+        "WebFetch",
+        &page("https://Docs.Example.com/a?b=1"),
+    );
+
+    for url in [
+        "https://docs.example.com",
+        "https://docs.example.com/baska/sayfa#bolum",
+        "http://DOCS.example.com/",
+    ] {
+        assert_eq!(
+            verdict(&policy, "WebFetch", &page(url)),
+            Verdict::Allow,
+            "{url}"
+        );
+    }
+    for url in [
+        "https://example.com",
+        "https://a.docs.example.com",
+        "https://docs.example.com.evil.net/",
+        "https://docs.example.com@evil.net/",
+        "https://evil.net/https://docs.example.com",
+        "https://evil.net\\@docs.example.com/",
+        "https://docs.example.com:8443/",
+        "ftp://docs.example.com/",
+        "docs.example.com",
+    ] {
+        assert_eq!(verdict(&policy, "WebFetch", &page(url)), ASKED, "{url}");
+    }
+    assert_eq!(verdict(&policy, "WebFetch", &json!({})), ASKED);
+    assert_eq!(
+        verdict(&policy, "WebSearch", &json!({ "query": "x" })),
+        ASKED
+    );
+}
+
+#[test]
+fn a_page_on_this_computer_or_its_network_is_asked_every_time() {
+    for url in [
+        "http://localhost:3000/",
+        "http://localhost/",
+        "http://app.localhost/",
+        "http://127.0.0.1/",
+        "http://127.1/",
+        "http://2130706433/",
+        "http://0x7f.0.0.0x1/",
+        "http://[::1]/",
+        "http://192.168.1.1/",
+        "http://yazici/",
+        "http://yazici.local/",
+        "http://sunucu.internal/",
+        "http://modem.lan/",
+        "http://modem.home.arpa./",
+        "http://127.0.0.1./",
+        "https://ex\u{430}mple.com/",
+        "https://exa mple.com/",
+        "https://a..com/",
+        "",
+    ] {
+        assert_eq!(
+            scope(&policy(), "WebFetch", &json!({ "url": url })),
+            None,
+            "{url}"
+        );
+    }
 }
 
 #[test]

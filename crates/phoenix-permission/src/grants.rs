@@ -77,6 +77,8 @@ pub enum SessionGrant {
     Command(String),
     /// Files below a folder outside the project.
     Folder { access: Access, folder: PathBuf },
+    /// Pages of one web site.
+    Site(String),
     /// Every ordinary use of a tool.
     Tool(String),
 }
@@ -99,13 +101,13 @@ impl SessionGrant {
         can_be_named.then(|| Self::Command(command.to_owned()))
     }
 
-    /// The program, command, folder or tool, as the card names it.
+    /// The program, command, folder, site or tool, as the card names it.
     pub fn scope(&self) -> String {
         match self {
             Self::Program { name, .. } => name.clone(),
             Self::Command(command) => command.clone(),
             Self::Folder { folder, .. } => folder.display().to_string(),
-            Self::Tool(tool) => tool.clone(),
+            Self::Site(name) | Self::Tool(name) => name.clone(),
         }
     }
 
@@ -113,7 +115,7 @@ impl SessionGrant {
         match self {
             Self::Program { name, rule } => rule.covers(command) || name == command.trim(),
             Self::Command(allowed) => allowed == command.trim(),
-            Self::Folder { .. } | Self::Tool(_) => false,
+            Self::Folder { .. } | Self::Site(_) | Self::Tool(_) => false,
         }
     }
 
@@ -126,6 +128,10 @@ impl SessionGrant {
             }
             _ => false,
         }
+    }
+
+    pub(crate) fn covers_site(&self, site: &str) -> bool {
+        matches!(self, Self::Site(allowed) if allowed == site)
     }
 
     pub(crate) fn covers_tool(&self, tool: &str) -> bool {

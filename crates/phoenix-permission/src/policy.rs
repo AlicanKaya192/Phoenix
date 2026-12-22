@@ -10,6 +10,7 @@ use crate::paths::{
     text_fields, unified,
 };
 use crate::rule::CommandRule;
+use crate::site::site_of;
 use phoenix_protocol::{AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode};
 use serde_json::Value;
 use std::path::{Component, Path, PathBuf};
@@ -32,7 +33,9 @@ const FILE_READ_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "NotebookRead"]
 const CONTENT_SEARCH_TOOL: &str = "Grep";
 /// The tool that lists the files a pattern matches.
 const FILE_SEARCH_TOOL: &str = "Glob";
-const WEB_TOOLS: &[&str] = &["WebFetch", "WebSearch"];
+const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
+/// The tool that opens the web page in `input.url`.
+const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes.
 const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
@@ -140,8 +143,13 @@ impl Policy {
                 .collect::<Option<Vec<_>>>()?;
             return self.folder_grant(Access::Write, folders);
         }
-        self.may_open_tool(call)
-            .then(|| SessionGrant::Tool(call.tool.to_owned()))
+        if !self.may_open_tool(call) {
+            return None;
+        }
+        if call.tool == PAGE_TOOL {
+            return opened_site(call).map(SessionGrant::Site);
+        }
+        Some(SessionGrant::Tool(call.tool.to_owned()))
     }
 
     /// Whether one answer may stand for every use of the tool. Not when it
@@ -225,12 +233,21 @@ impl Policy {
         if FILE_READ_TOOLS.contains(&call.tool) {
             return self.evaluate_file_read(call);
         }
-        let is_open = self.may_open_tool(call)
-            && self.grants.iter().any(|grant| grant.covers_tool(call.tool));
+        let is_open = self.may_open_tool(call) && self.is_opened(call);
         if HARMLESS_TOOLS.contains(&call.tool) || is_open {
             return Verdict::Allow;
         }
         Verdict::Ask(Risk::Normal)
+    }
+
+    /// Whether an answer for the session covers a tool that is neither a
+    /// command nor about files.
+    fn is_opened(&self, call: ToolCall<'_>) -> bool {
+        if call.tool == PAGE_TOOL {
+            return opened_site(call)
+                .is_some_and(|site| self.grants.iter().any(|grant| grant.covers_site(&site)));
+        }
+        self.grants.iter().any(|grant| grant.covers_tool(call.tool))
     }
 
     /// Whether a path the call names, or its shell command, reaches into
@@ -488,6 +505,10 @@ enum Need {
     RunCommands,
     UseWeb,
     Unknown,
+}
+
+fn opened_site(call: ToolCall<'_>) -> Option<String> {
+    call.input["url"].as_str().and_then(site_of)
 }
 
 fn need_of(call: ToolCall<'_>) -> Need {
