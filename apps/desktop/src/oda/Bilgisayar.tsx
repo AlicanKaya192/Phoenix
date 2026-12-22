@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { Fragment, useContext } from "react";
 import { DilBaglami } from "../dil/dil";
 import { Simge } from "../ortak/Simge";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -15,7 +15,9 @@ const PAY = 4;
 const DAKIKA_SN = 60;
 /** Marketing around the model in the names drivers give. */
 const KART_ADI_FAZLASI =
-  /\b(NVIDIA|GeForce|AMD|Radeon|Intel\(R\)|\(TM\)|Laptop GPU)\b\s*|\(R\)|\(TM\)/g;
+  /\b(NVIDIA|GeForce|AMD|Radeon|Intel\(R\)|\(TM\)|Laptop GPU|Mobile|(Graphics )?Controller)\b\s*|\(R\)|\(TM\)/g;
+/** As much as fits beside the bar, such as "RTX 5070 · %18". */
+const SATIRA_SIGAN = 16;
 
 function useSayilar() {
   const dil = useContext(DilBaglami);
@@ -54,6 +56,8 @@ function Cizgi({ degerler }: { degerler: number[] }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
+      {/* The whole minute is there from the start, though the line has yet to fill it. */}
+      <path className="sis-kilavuz" d={`M0 ${BOY / 2}H${EN}M0 ${BOY - 0.5}H${EN}`} />
       <polygon points={`${bas},${BOY} ${noktalar.join(" ")} ${EN},${BOY}`} />
       <polyline points={noktalar.join(" ")} />
     </svg>
@@ -66,27 +70,37 @@ export function BilgisayarKarti({ olcumler }: { olcumler: Olcumler }) {
   const sayi = useSayilar();
   const satirlar = olculer(olcumler);
   const islemci = satirlar.find((olcu) => olcu.tur === "islemci");
+  const deger = ({ miktar, yuzde }: Olcu) =>
+    miktar ? sayi.miktar(miktar) : yuzde === null ? "" : sayi.yuzde(yuzde);
+  const adiyla = (olcu: Olcu) =>
+    [olcu.ad && kartAdi(olcu.ad), deger(olcu)].filter(Boolean).join(" · ");
   if (satirlar.length === 0) {
     return <p className="help oda-bos">{m.olculuyor}</p>;
   }
   return (
     <>
       <Cizgi degerler={islemci?.gecmis ?? []} />
-      {satirlar.map((olcu) => (
-        <div key={olcu.tur} className="srm">
-          <span className="faint">{m.olculer[olcu.tur]}</span>
-          <span className="sis-cubuk">
-            <i className="sis-dolu" style={{ width: `${olcu.yuzde ?? 0}%` }} />
-          </span>
-          <span className="mono">
-            {olcu.miktar
-              ? sayi.miktar(olcu.miktar)
-              : [olcu.ad && kartAdi(olcu.ad), olcu.yuzde !== null && sayi.yuzde(olcu.yuzde)]
-                  .filter(Boolean)
-                  .join(" · ")}
-          </span>
-        </div>
-      ))}
+      <div className="sis-satirlar">
+        {satirlar.map((olcu) => {
+          const sigar = adiyla(olcu).length <= SATIRA_SIGAN;
+          return (
+            <Fragment key={olcu.tur}>
+              <div className="srm">
+                <span className="faint">{m.olculer[olcu.tur]}</span>
+                <span className="sis-cubuk">
+                  <i className="sis-dolu" style={{ width: `${olcu.yuzde ?? 0}%` }} />
+                </span>
+                <span className="mono">{sigar ? adiyla(olcu) : deger(olcu)}</span>
+              </div>
+              {olcu.ad && !sigar && (
+                <span className="sis-ad faint" title={olcu.ad}>
+                  {kartAdi(olcu.ad)}
+                </span>
+              )}
+            </Fragment>
+          );
+        })}
+      </div>
     </>
   );
 }

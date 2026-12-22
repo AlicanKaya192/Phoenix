@@ -256,3 +256,9 @@ svg {
 .acilir-oge:focus-visible {
   outline-offset: -2px;
 }
+
+/* Nothing to do yet, or being done: it stays in its place but does not invite a press. */
+.btn2:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

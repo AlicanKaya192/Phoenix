@@ -53,6 +53,16 @@ describe("the computer in the control room", () => {
     }
   });
 
+  it("gives a graphics card's long name a line of its own, so the row stays in the card", () => {
+    const name = "Intel RaptorLake-S Mobile Graphics Controller";
+    render(<BilgisayarKarti olcumler={[olcum({ gpus: [{ name, percent: 3 }] })]} />);
+
+    expect(screen.getByText("GPU").parentElement?.textContent).toBe("GPU%3");
+    const ad = screen.getByText("Intel RaptorLake-S");
+    expect(ad.closest(".srm")).toBeNull();
+    expect(ad.title).toBe(name);
+  });
+
   it("lists each agent's process with its state", () => {
     render(<SistemSekmesi olcumler={OLCUMLER} ajanlar={AJANLAR} />);
 
