@@ -109,6 +109,7 @@ async function degeriVer(): Promise<void> {
         disaridaAc: async () => {},
         acilistaBaslat: async () => false,
         acilistaBaslatAyarla: async () => {},
+        discordDurumu: async () => {},
         girisTerminaliAc: async () => {},
         pencereDurumu: async () => ({ kendiCercevesi: true, kaplamis: false }),
         pencereyiKucult: async () => {},

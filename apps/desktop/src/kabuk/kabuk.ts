@@ -5,6 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
+import type { DiscordDurumu } from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
   port: number;
@@ -62,6 +63,11 @@ export function acilistaBaslat(): Promise<boolean> {
 
 export function acilistaBaslatAyarla(acik: boolean): Promise<void> {
   return cagir("set_autostart", { enabled: acik });
+}
+
+/** The shell takes only a numeric id and a line within Discord's limits. */
+export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
+  return cagir("set_discord_status", { status: durum });
 }
 
 export function pencereDurumu(): Promise<PencereDurumu> {

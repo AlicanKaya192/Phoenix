@@ -8,6 +8,7 @@ import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CanliDevir } from "../devir/CanliDevir";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
+import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu, sonBitenCevap } from "../durum/devir";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
@@ -88,6 +89,8 @@ function dokumOlaylari(kimlik: string, dokum: readonly EventKind[]): Event[] {
 interface CanliUygulamaProps {
   cekirdek: Cekirdek;
   kabuk: Kabuk;
+  /** The application the Discord profile shows; `null` when there is none. */
+  discordKimligi?: string | null;
   simdi?: () => Date;
 }
 
@@ -121,7 +124,12 @@ export function CanliUygulama(ozellikler: CanliUygulamaProps) {
   );
 }
 
-function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygulamaProps) {
+function CanliEkranlar({
+  cekirdek,
+  kabuk,
+  discordKimligi = DISCORD_KIMLIGI,
+  simdi = () => new Date(),
+}: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
   const secimMetni = useSecimMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
@@ -152,6 +160,7 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
   const [devirAcik, setDevirAcik] = useState(false);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
+  const discord = useDiscordDurumu(kabuk, discordKimligi, canliOlaylar);
 
   const listeyiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
@@ -495,6 +504,7 @@ function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygul
         onYenidenTara={() => void ajanlariTara()}
         onGiris={(ajan) => void girisYap(ajan)}
         onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
+        discord={discord}
         tema={tema}
         onTema={temaSec}
         ilkSayfa={acikAyar}

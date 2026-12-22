@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "open_sign_in_terminal",
     "autostart_enabled",
     "set_autostart",
+    "set_discord_status",
 ];
 
 fn main() {

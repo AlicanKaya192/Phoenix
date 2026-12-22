@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useDiscordMetinleri } from "../discord/metinler";
+import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { useAyarMetinleri } from "./metinler";
 import * as ornek from "./ornekVeri";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
@@ -7,6 +9,8 @@ interface GenelSayfasiProps {
   /** Whether Phoenix starts with the computer. */
   acilistaBaslat: boolean;
   onAcilistaBaslat?: (acik: boolean) => void;
+  /** Asked for after the design, which has no row for it. */
+  discord?: DiscordAyari | null;
   /** A change is being saved; the switch waits for the shell's answer. */
   bekliyor?: boolean;
   /** Why the last change was not saved, shown above the settings. */
@@ -15,15 +19,17 @@ interface GenelSayfasiProps {
   tumu: boolean;
 }
 
-/** The general page (v3b.py `general_page`); the live app has only its start-with-the-computer row. */
+/** The general page (v3b.py `general_page`); the live app has only the rows that work today. */
 export function GenelSayfasi({
   acilistaBaslat,
   onAcilistaBaslat,
+  discord,
   bekliyor = false,
   hata,
   tumu,
 }: GenelSayfasiProps) {
   const m = useAyarMetinleri();
+  const discordMetni = useDiscordMetinleri();
   const izinKipleri = [
     { deger: "sor", ad: m.kabukKipleri.ask_always },
     { deger: "duzenle", ad: m.duzenlemeleriKabulEt },
@@ -46,6 +52,15 @@ export function GenelSayfasi({
             bekliyor={bekliyor}
           />
         </Satir>
+        {discord && (
+          <Satir ad={discordMetni.goster} aciklama={discordMetni.gosterAciklama}>
+            <Anahtar
+              acik={discord.acik}
+              etiket={discordMetni.goster}
+              onDegistir={discord.onDegistir}
+            />
+          </Satir>
+        )}
         {tumu && (
           <>
             <Satir ad={m.arkaPlanda} aciklama={m.arkaPlandaAciklama}>

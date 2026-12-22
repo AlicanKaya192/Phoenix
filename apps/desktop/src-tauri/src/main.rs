@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod core_process;
+mod discord;
 mod links;
 mod sign_in;
 mod tray;
@@ -83,6 +84,15 @@ fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
     changed.map_err(|error| format!("Açılışta başlatma ayarı değiştirilemedi: {error}"))
 }
 
+/// Shows the status on the user's Discord profile; `None` takes it off.
+#[tauri::command]
+fn set_discord_status(
+    presence: State<'_, discord::Presence>,
+    status: Option<discord::Status>,
+) -> Result<(), String> {
+    presence.show(status)
+}
+
 /// Where the core is and what it is told. In development the page comes from
 /// the Vite server, whose origin the core must also accept.
 fn core_command(app: &AppHandle) -> Result<(PathBuf, Vec<OsString>), String> {
@@ -146,6 +156,7 @@ fn main() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(discord::Presence::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
@@ -164,7 +175,8 @@ fn main() {
             open_external,
             open_sign_in_terminal,
             autostart_enabled,
-            set_autostart
+            set_autostart,
+            set_discord_status
         ])
         .run(context)
         .expect("the Phoenix window runs");

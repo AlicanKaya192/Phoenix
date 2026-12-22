@@ -161,6 +161,7 @@ function sahteKabuk(secilecek: string | null = PROJE): Kabuk {
     acilistaBaslat: vi.fn(async () => false),
     acilistaBaslatAyarla: vi.fn(async () => {}),
     girisTerminaliAc: vi.fn(async () => {}),
+    discordDurumu: vi.fn(async () => {}),
     pencereDurumu: vi.fn(async () => ({ kendiCercevesi: true, kaplamis: false })),
     pencereyiKucult: vi.fn(async () => {}),
     pencereyiKapla: vi.fn(async () => {}),
@@ -1120,6 +1121,84 @@ describe("CanliUygulama: settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
 
     expect(screen.getByRole("button", { name: "Koyu" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("CanliUygulama: the Discord profile", () => {
+  const KIMLIK = "123456789";
+
+  function kimlikleAc(discordKimligi: string | null = KIMLIK) {
+    const kabuk = sahteKabuk();
+    const { unmount } = render(
+      <CanliUygulama
+        cekirdek={cekirdek}
+        kabuk={kabuk}
+        discordKimligi={discordKimligi}
+        simdi={() => SIMDI}
+      />,
+    );
+    const gosterilenler = () =>
+      vi.mocked(kabuk.discordDurumu).mock.calls.map(([durum]) => durum?.text ?? null);
+    return { kabuk, gosterilenler, unmount };
+  }
+
+  const anahtar = async () => {
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    return screen.findByRole("switch", { name: "Discord'da göster" });
+  };
+
+  it("shows nothing until the user turns it on, and remembers the choice", async () => {
+    const ilk = kimlikleAc();
+    const dugme = await anahtar();
+    expect(dugme.getAttribute("aria-checked")).toBe("false");
+    expect(ilk.gosterilenler()).toEqual([null]);
+
+    await userEvent.click(dugme);
+    expect(ilk.gosterilenler()).toEqual([null, "Ajanlar boşta"]);
+    ilk.unmount();
+
+    const sonraki = kimlikleAc();
+    expect(sonraki.gosterilenler()).toEqual(["Ajanlar boşta"]);
+    await userEvent.click(await anahtar());
+    expect(sonraki.gosterilenler()).toEqual(["Ajanlar boşta", null]);
+    sonraki.unmount();
+
+    expect(kimlikleAc().gosterilenler()).toEqual([null]);
+  });
+
+  it("says how many agents work and nothing about what they work on", async () => {
+    localStorage.setItem("phoenix.discord", "acik");
+    cekirdek.oturumlar = [oturum("s-1", "Gizli iş", SIMDI), oturum("s-2", "Öteki iş", SIMDI)];
+    const { kabuk, gosterilenler } = kimlikleAc();
+
+    cekirdek.yayinla(olay("s-1", { type: "user_message", text: "gizli istek" }));
+    cekirdek.yayinla(olay("s-2", { type: "handoff_delivered", handoff_id: "h-1" }));
+    cekirdek.yayinla(olay("s-1", { type: "assistant_text", text: "gizli cevap" }));
+    cekirdek.yayinla(olay("s-1", { type: "turn_finished", is_error: false, context: null }));
+    cekirdek.yayinla(olay("s-2", { type: "session_ended", reason: "stopped" }));
+
+    expect(gosterilenler()).toEqual([
+      "Ajanlar boşta",
+      "1 ajan çalışıyor",
+      "2 ajan çalışıyor",
+      "1 ajan çalışıyor",
+      "Ajanlar boşta",
+    ]);
+    for (const [durum] of vi.mocked(kabuk.discordDurumu).mock.calls) {
+      expect(Object.keys(durum ?? {}).sort()).toEqual(["client_id", "text"]);
+      expect(durum?.client_id).toBe(KIMLIK);
+    }
+  });
+
+  it("does not offer the setting without an application to show", async () => {
+    localStorage.setItem("phoenix.discord", "acik");
+    const { gosterilenler } = kimlikleAc(null);
+
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await screen.findByRole("switch", { name: "Bilgisayar açılınca başlat" });
+
+    expect(screen.queryByRole("switch", { name: "Discord'da göster" })).toBeNull();
+    expect(gosterilenler()).toEqual([]);
   });
 });
 

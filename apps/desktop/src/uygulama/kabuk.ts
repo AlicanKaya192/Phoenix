@@ -2,6 +2,11 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
 import type { CekirdekBaglantisi } from "../protokol/istemci";
 
+export interface DiscordDurumu {
+  client_id: string;
+  text: string;
+}
+
 /**
  * What the interface needs from the desktop shell. `src/kabuk/kabuk.ts`
  * provides it; tests pass a fake.
@@ -19,4 +24,6 @@ export interface Kabuk extends PencereKabugu {
   /** Whether Phoenix starts when the user signs in to the computer. */
   acilistaBaslat(): Promise<boolean>;
   acilistaBaslatAyarla(acik: boolean): Promise<void>;
+  /** Shows the line on the user's Discord profile while Discord runs; `null` takes it off. */
+  discordDurumu(durum: DiscordDurumu | null): Promise<void>;
 }

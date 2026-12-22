@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { version } from "../../package.json";
+import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
@@ -46,6 +47,7 @@ interface AyarlarProps {
   /** Opens a CLI's own sign-in screen in a terminal. */
   onGiris: (ajan: AjanTuru) => void;
   onSayfaAc: (adres: string) => void;
+  discord?: DiscordAyari | null;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
   /** The page it opens on; the general one unless something led to another. */
@@ -70,6 +72,7 @@ export function Ayarlar({
   onYenidenTara,
   onGiris,
   onSayfaAc,
+  discord,
   tema,
   onTema,
   ilkSayfa = CANLI_SAYFALAR[0],
@@ -183,6 +186,7 @@ export function Ayarlar({
             onAcilistaBaslat={(acik) =>
               void degistir(() => kabuk.acilistaBaslatAyarla(acik), acilisiOku)
             }
+            discord={discord}
             bekliyor={bekliyor}
             hata={hataKarti}
             tumu={false}
