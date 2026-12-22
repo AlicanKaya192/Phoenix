@@ -70,8 +70,6 @@
   /* The head, the search and the buttons stay; only the list scrolls. */
   min-height: 0;
   overflow: hidden auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   border: 1px solid var(--line);
   border-radius: 12px;
 }

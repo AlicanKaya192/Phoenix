@@ -12,8 +12,6 @@
   align-content: start;
   gap: 14px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 /*
@@ -89,8 +87,6 @@
 .dos-kaydir {
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .dos-agac,
@@ -196,8 +192,6 @@
 .dos-kutu > .dbody {
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 /* The longest line sets the width, so each line's colour reaches its end. */
@@ -242,8 +236,6 @@
   flex: 0 1 auto;
   min-height: 72px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .oda .dos-gecmis .frow {
@@ -259,8 +251,6 @@
   min-height: 0;
   overflow-y: auto;
   margin: 0 -8px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .dos-wsatir {

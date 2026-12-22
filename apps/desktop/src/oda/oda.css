@@ -110,8 +110,6 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .oda .sys {
@@ -362,8 +360,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding: 16px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -443,8 +439,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding: 16px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -566,8 +560,6 @@
     /* Each card keeps its height; four of them would not share a low window. */
     grid-auto-rows: max-content;
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
   }
 
   .oda .agents,
@@ -587,5 +579,12 @@
   .oda .kul-modeller,
   .oda .kul-gunler {
     grid-column: 1 / -1;
+  }
+}
+
+/* A small window with large text: the tabs and buttons stay, the count is on the agents' tab. */
+@media (max-width: 860px) {
+  .oda .rtop .live {
+    display: none;
   }
 }

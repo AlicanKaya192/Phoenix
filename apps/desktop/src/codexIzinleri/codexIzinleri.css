@@ -129,8 +129,6 @@
   margin: -6px;
   padding: 6px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .cxi-degisim {

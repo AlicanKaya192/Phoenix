@@ -187,8 +187,6 @@
   min-height: 0;
   padding: 6px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .sec-model {

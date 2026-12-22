@@ -6,6 +6,8 @@ const ARALIK = 10;
 const KENAR_CUBUGU = 280;
 /** Under this window width the panes take the sidebar's place. */
 const KENAR_SINIRI = 1100;
+/** One chat needs less; a window this narrow is a small one with large text. */
+const TEK_KENAR_SINIRI = 860;
 /** Under this one the header's buttons shrink to icons. */
 const DAR_SINIRI = 640;
 
@@ -21,7 +23,7 @@ export interface Yerlesim {
 
 /** Where the panes go in a window this wide; the focused one is always drawn. */
 export function yerlesim(bolmeSayisi: number, odakSirasi: number, genislik: number): Yerlesim {
-  const kenarGizli = bolmeSayisi > 1 && genislik < KENAR_SINIRI;
+  const kenarGizli = genislik < (bolmeSayisi > 1 ? KENAR_SINIRI : TEK_KENAR_SINIRI);
   const alan = genislik - (kenarGizli ? 0 : KENAR_CUBUGU) - ARALIK;
   const sigan = Math.max(1, Math.floor(alan / (EN_DAR_BOLME + ARALIK)));
   // Two panes stand side by side; more make two rows where there is room for them.

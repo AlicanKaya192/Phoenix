@@ -213,8 +213,6 @@
   display: flex;
   flex-direction: column-reverse;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding: 0 12px 10px;
   mask-image: linear-gradient(to bottom, transparent 0, black 26px);
 }
@@ -501,8 +499,6 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   display: flex;
   flex-direction: column;
   gap: 1px;

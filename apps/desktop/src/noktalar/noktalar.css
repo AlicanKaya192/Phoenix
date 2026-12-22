@@ -32,8 +32,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .nok-liste > div + div {
@@ -120,8 +118,6 @@
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
 }
 
 .nok-dosya {

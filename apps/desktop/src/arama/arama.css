@@ -101,8 +101,6 @@
 .ara-liste {
   min-height: 0;
   overflow: hidden auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding: 0 8px 8px;
 }
 
