@@ -1,0 +1,393 @@
+//! The text of the file a user may attach to a bug report.
+//!
+//! Nothing in it is copied from what a user, an agent or a tool wrote:
+//! every value is a number, one of Phoenix's own names, or a name from a
+//! list in this file. A new event type therefore shows by its name alone
+//! until someone adds what else is safe to tell about it.
+
+use crate::session::new_id;
+use phoenix_permission::{CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL};
+use phoenix_protocol::{AgentReport, Event, EventKind, PermissionConfig};
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+use std::env::consts;
+
+/// How far back the package looks.
+pub(crate) const PERIOD_MS: u64 = 60 * 60 * 1000;
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+/// Enough to tell the sessions of one hour apart.
+const ALIAS_LENGTH: usize = 12;
+/// Tools of the agents and of Phoenix; the name of any other may be the
+/// user's own, such as that of an MCP server.
+const KNOWN_TOOLS: &[&str] = &[
+    CODEX_COMMAND_TOOL,
+    CODEX_FILE_CHANGE_TOOL,
+    "Agent",
+    "AskUserQuestion",
+    "Bash",
+    "BashOutput",
+    "Edit",
+    "EnterPlanMode",
+    "ExitPlanMode",
+    "Glob",
+    "Grep",
+    "KillShell",
+    "LS",
+    "MultiEdit",
+    "NotebookEdit",
+    "NotebookRead",
+    "PowerShell",
+    "Read",
+    "Skill",
+    "Task",
+    "TodoWrite",
+    "ToolSearch",
+    "WebFetch",
+    "WebSearch",
+    "Write",
+    "mcp__phoenix__run_with_secret",
+];
+const MCP_PREFIX: &str = "mcp__";
+const SOME_MCP_TOOL: &str = "another MCP tool";
+const SOME_TOOL: &str = "another tool";
+
+/// What the package is made from.
+pub(crate) struct Facts<'a> {
+    pub created_at_ms: u64,
+    pub agents: &'a [AgentReport],
+    pub settings: &'a PermissionConfig,
+    pub saved_rules: usize,
+    pub max_running_turns: u32,
+    pub events: &'a [Event],
+}
+
+pub(crate) fn package(facts: &Facts<'_>) -> String {
+    let mut aliases = HashMap::new();
+    let events: Vec<Value> = facts
+        .events
+        .iter()
+        .map(|event| told(event, &mut aliases))
+        .collect();
+    let agents: Vec<Value> = facts
+        .agents
+        .iter()
+        .map(|report| {
+            json!({
+                "agent": report.agent,
+                "version": report.version.as_deref().and_then(version_number),
+                "state": tag(json!(report.state), "status"),
+            })
+        })
+        .collect();
+    let settings = facts.settings;
+    let package = json!({
+        "phoenix": env!("CARGO_PKG_VERSION"),
+        "system": consts::OS,
+        "architecture": consts::ARCH,
+        "created_at_ms": facts.created_at_ms,
+        "agents": agents,
+        "settings": {
+            "shell_mode": settings.shell_mode,
+            "file_mode": settings.file_mode,
+            "codex": settings.codex,
+            "command_rules": settings.rules.len(),
+            "saved_rules_on": settings.saved_rules_on,
+            "saved_rules": facts.saved_rules,
+            "max_running_turns": facts.max_running_turns,
+        },
+        "events": events,
+    });
+    serde_json::to_string_pretty(&package).expect("the package serialises")
+}
+
+/// What may be told about one event.
+fn told(event: &Event, aliases: &mut HashMap<String, String>) -> Value {
+    let alias = aliases
+        .entry(event.session_id.clone())
+        .or_insert_with(|| new_id()[..ALIAS_LENGTH].to_owned());
+    let mut told = Map::new();
+    let mut tell = |name: &str, value: Value| {
+        told.insert(name.to_owned(), value);
+    };
+    tell("time_utc", json!(time_of_day(event.at_ms)));
+    tell("session", json!(alias));
+    tell("event", tag(json!(event.kind), "type"));
+    match &event.kind {
+        EventKind::SessionStarted { agent, .. } => tell("agent", json!(agent)),
+        EventKind::TurnWaiting { reason, .. } => tell("reason", json!(reason)),
+        EventKind::ToolStarted { tool, .. } => tell("tool", json!(known_tool(tool))),
+        EventKind::ToolFinished { is_error, .. } | EventKind::TurnFinished { is_error, .. } => {
+            tell("is_error", json!(is_error));
+        }
+        EventKind::PermissionRequested { tool, risk, .. } => {
+            tell("tool", json!(known_tool(tool)));
+            tell("risk", json!(risk));
+        }
+        EventKind::PermissionResolved {
+            decision, source, ..
+        } => {
+            tell("decision", json!(decision));
+            tell("source", json!(source));
+        }
+        EventKind::SecretResolved { given, source, .. } => {
+            tell("given", json!(given));
+            tell("source", json!(source));
+        }
+        EventKind::QuestionAnswered {
+            answers, source, ..
+        } => {
+            tell("given", json!(answers.is_some()));
+            tell("source", json!(source));
+        }
+        EventKind::AgentStateChanged { agent, state } => {
+            tell("agent", json!(agent));
+            tell("state", tag(json!(state), "status"));
+        }
+        EventKind::RepeatedToolCall { tool, count, .. } => {
+            tell("tool", json!(known_tool(tool)));
+            tell("count", json!(count));
+        }
+        EventKind::AgentQuiet { quiet_secs, .. } => tell("quiet_secs", json!(quiet_secs)),
+        EventKind::SessionEnded { reason } => tell("reason", json!(reason)),
+        _ => {}
+    }
+    Value::Object(told)
+}
+
+/// The name Phoenix gives the variant, without what it holds.
+fn tag(mut value: Value, field: &str) -> Value {
+    value[field].take()
+}
+
+fn known_tool(tool: &str) -> &'static str {
+    let unknown = if tool.starts_with(MCP_PREFIX) {
+        SOME_MCP_TOOL
+    } else {
+        SOME_TOOL
+    };
+    KNOWN_TOOLS
+        .iter()
+        .find(|known| **known == tool)
+        .copied()
+        .unwrap_or(unknown)
+}
+
+/// The leading `2.1.332` of what a CLI calls its version; whatever follows
+/// is text of its own.
+fn version_number(version: &str) -> Option<&str> {
+    let end = version
+        .find(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(version.len());
+    let number = version[..end].trim_end_matches('.');
+    (!number.is_empty()).then_some(number)
+}
+
+fn time_of_day(at_ms: u64) -> String {
+    let seconds = at_ms % DAY_MS / 1000;
+    format!(
+        "{:02}:{:02}:{:02}.{:03}",
+        seconds / 3600,
+        seconds / 60 % 60,
+        seconds % 60,
+        at_ms % 1000
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use phoenix_protocol::{
+        AgentKind, AgentState, CodexAccess, CommandRuleConfig, RuleDecision, ShellMode,
+    };
+    use std::collections::BTreeSet;
+
+    /// Stands wherever a user, an agent or a tool could have written text.
+    const MARK: &str = "GIZLI-ISARET";
+    /// The window's own list of the event types, written from the protocol.
+    const EVENT_TYPES: &str =
+        include_str!("../../../apps/desktop/src/protokol/uretilen/EventKind.ts");
+
+    /// One event of every type. A new type needs its line here.
+    fn one_of_each() -> Vec<Event> {
+        let kinds = json!([
+            {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
+            {"type": "model_chosen", "model": MARK},
+            {"type": "definition_chosen", "definition_id": MARK, "name": MARK},
+            {"type": "user_message", "text": MARK},
+            {"type": "turn_waiting", "text": MARK, "reason": "capacity", "handoff_id": MARK},
+            {"type": "message_queued", "message_id": MARK, "text": MARK, "handoff_id": MARK},
+            {"type": "message_dequeued", "message_id": MARK},
+            {"type": "assistant_text", "text": MARK},
+            {"type": "tool_started", "tool_use_id": MARK, "tool": MARK, "input": {"command": MARK, MARK: [MARK]}},
+            {"type": "tool_finished", "tool_use_id": MARK, "is_error": true, "output": MARK},
+            {"type": "permission_requested", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "tool": format!("mcp__{MARK}__oku"), "input": {"file_path": MARK}, "risk": "destructive", "session_scope": MARK, "project_scope": MARK},
+            {"type": "permission_resolved", "request_id": MARK, "decision": "deny", "source": "desktop"},
+            {"type": "secret_requested", "request_id": MARK, "fingerprint": MARK, "command": MARK, "names": [MARK]},
+            {"type": "secret_resolved", "request_id": MARK, "given": true, "source": "desktop"},
+            {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}]},
+            {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
+            {"type": "quota_updated", "windows": [{"name": MARK, "utilization": 73.0, "resets_at_ms": 1, "duration_mins": 300}]},
+            {"type": "tokens_spent", "models": [{"model": MARK, "input_tokens": 1, "cache_read_tokens": 1, "cache_write_tokens": 1, "output_tokens": 1, "cost_micro_usd": 1}]},
+            {"type": "turn_finished", "is_error": false, "context": {"used_tokens": 1, "window_tokens": 2}},
+            {"type": "agent_state_changed", "agent": "codex", "state": {"status": "version_untested", "installed": MARK, "newest_known": MARK}},
+            {"type": "repeated_tool_call", "tool": MARK, "count": 3, "stop_suggested": false},
+            {"type": "agent_quiet", "quiet_secs": 90, "open_tool": MARK},
+            {"type": "agent_suspended"},
+            {"type": "agent_resumed"},
+            {"type": "handoff_sent", "handoff_id": MARK, "to_session_id": MARK, "to_agent": "codex"},
+            {"type": "handoff_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "note": MARK, "shared": MARK},
+            {"type": "handoff_delivered", "handoff_id": MARK},
+            {"type": "handoff_failed", "handoff_id": MARK},
+            {"type": "session_ended", "reason": "stopped"},
+        ]);
+        let kinds: Vec<EventKind> = serde_json::from_value(kinds).expect("every sample is read");
+        kinds.into_iter().map(|kind| event(MARK, 0, kind)).collect()
+    }
+
+    fn event(session: &str, at_ms: u64, kind: EventKind) -> Event {
+        Event {
+            seq: 1,
+            session_id: session.to_owned(),
+            at_ms,
+            kind,
+        }
+    }
+
+    fn tool_started(tool: &str) -> EventKind {
+        EventKind::ToolStarted {
+            tool_use_id: String::new(),
+            tool: tool.to_owned(),
+            input: Value::Null,
+        }
+    }
+
+    fn packed(events: &[Event], settings: &PermissionConfig, agents: &[AgentReport]) -> Value {
+        let text = package(&Facts {
+            created_at_ms: 1,
+            agents,
+            settings,
+            saved_rules: 2,
+            max_running_turns: 4,
+            events,
+        });
+        serde_json::from_str(&text).expect("the package is JSON")
+    }
+
+    #[test]
+    fn nothing_anyone_wrote_is_in_the_package_whatever_the_event() {
+        let samples = one_of_each();
+        let listed: BTreeSet<&str> = EVENT_TYPES
+            .split("\"type\": \"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+        let settings = PermissionConfig {
+            rules: vec![CommandRuleConfig {
+                pattern: format!("{MARK} *"),
+                decision: RuleDecision::Deny,
+            }],
+            ..PermissionConfig::default()
+        };
+        let agents = [AgentReport {
+            agent: AgentKind::Claude,
+            state: AgentState::VersionUnsupported {
+                installed: MARK.to_owned(),
+                minimum: MARK.to_owned(),
+            },
+            version: Some(format!("2.1.332 ({MARK})")),
+        }];
+
+        let package = packed(&samples, &settings, &agents);
+
+        let told: Vec<&Value> = package["events"]
+            .as_array()
+            .expect("events")
+            .iter()
+            .collect();
+        let types: BTreeSet<&str> = told
+            .iter()
+            .filter_map(|event| event["event"].as_str())
+            .collect();
+        assert_eq!(types, listed, "every event type has a sample");
+        assert!(!package.to_string().contains(MARK), "{package:#}");
+        assert_eq!(package["agents"][0]["version"], "2.1.332");
+        assert_eq!(package["agents"][0]["state"], "version_unsupported");
+        assert_eq!(package["settings"]["command_rules"], 1);
+    }
+
+    #[test]
+    fn event_tells_its_time_tool_decision_and_whether_it_failed() {
+        let at_ms = 20_000 * DAY_MS + 14 * 3_600_000 + 5 * 60_000 + 9_042;
+        let events = [
+            event("s-1", at_ms, tool_started("Bash")),
+            event("s-1", at_ms, tool_started("mcp__notlar__oku")),
+            event(
+                "s-1",
+                at_ms,
+                EventKind::ToolFinished {
+                    tool_use_id: String::new(),
+                    is_error: true,
+                    output: String::new(),
+                },
+            ),
+        ];
+
+        let package = packed(&events, &PermissionConfig::default(), &[]);
+
+        let told = &package["events"];
+        assert_eq!(told[0]["time_utc"], "14:05:09.042");
+        assert_eq!(told[0]["tool"], "Bash");
+        assert_eq!(told[1]["tool"], "another MCP tool");
+        assert_eq!(told[2]["is_error"], true);
+    }
+
+    #[test]
+    fn session_has_one_new_name_within_a_package_and_another_in_the_next() {
+        let kind = || EventKind::AgentSuspended;
+        let events = [
+            event("s-1", 0, kind()),
+            event("s-2", 0, kind()),
+            event("s-1", 0, kind()),
+        ];
+        let names = |package: &Value| -> Vec<String> {
+            let told = package["events"].as_array().expect("events");
+            told.iter()
+                .map(|event| event["session"].to_string())
+                .collect()
+        };
+
+        let first = names(&packed(&events, &PermissionConfig::default(), &[]));
+        let second = names(&packed(&events, &PermissionConfig::default(), &[]));
+
+        assert_eq!(first[0], first[2]);
+        assert_ne!(first[0], first[1]);
+        assert_ne!(first[0], second[0]);
+    }
+
+    #[test]
+    fn settings_are_told_as_modes_and_numbers() {
+        let settings = PermissionConfig {
+            shell_mode: ShellMode::NeverAsk,
+            codex: CodexAccess::default(),
+            saved_rules_on: true,
+            ..PermissionConfig::default()
+        };
+
+        let package = packed(&[], &settings, &[]);
+
+        assert_eq!(
+            package["settings"],
+            json!({
+                "shell_mode": "never_ask",
+                "file_mode": "free_in_project",
+                "codex": { "approval": "every_action", "write_scope": "project_folder" },
+                "command_rules": 0,
+                "saved_rules_on": true,
+                "saved_rules": 2,
+                "max_running_turns": 4,
+            })
+        );
+        assert_eq!(package["phoenix"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(package["system"], consts::OS);
+    }
+}

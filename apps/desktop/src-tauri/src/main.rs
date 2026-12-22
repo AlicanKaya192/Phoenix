@@ -6,6 +6,7 @@
 
 mod background;
 mod core_process;
+mod diagnostics;
 mod discord;
 mod links;
 mod sign_in;
@@ -127,6 +128,25 @@ fn set_discord_status(
     presence.show(status)
 }
 
+/// Asks the user where to put the diagnostic package and writes it there.
+/// Answers `false` when they cancel; the page learns no path.
+#[tauri::command]
+async fn save_diagnostics(app: AppHandle, text: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let place = app
+            .dialog()
+            .file()
+            .set_file_name(diagnostics::FILE_NAME)
+            .add_filter("JSON", &[diagnostics::EXTENSION])
+            .blocking_save_file()
+            .map(|file| file.into_path().map_err(|error| error.to_string()))
+            .transpose()?;
+        diagnostics::save(place, &text)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// Where the core is and what it is told. In development the page comes from
 /// the Vite server, whose origin the core must also accept.
 fn core_command(app: &AppHandle) -> Result<(PathBuf, Vec<OsString>), String> {
@@ -209,7 +229,8 @@ fn main() {
             open_sign_in_terminal,
             autostart_enabled,
             set_autostart,
-            set_discord_status
+            set_discord_status,
+            save_diagnostics
         ])
         .run(context)
         .expect("the Phoenix window runs");

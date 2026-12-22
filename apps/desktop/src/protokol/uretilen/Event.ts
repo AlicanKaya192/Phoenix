@@ -48,7 +48,12 @@ fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue,
  * program, a command, a folder or a tool. Absent when such a call
  * is asked every time.
  */
-session_scope?: string, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "secret_requested", request_id: string, fingerprint: string, 
+session_scope?: string, 
+/**
+ * What "yes, and don't ask in this project for 24 hours" would
+ * cover. Absent when that cannot be answered.
+ */
+project_scope?: string, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "secret_requested", request_id: string, fingerprint: string, 
 /**
  * The command that would receive the values, as the agent wrote it.
  */

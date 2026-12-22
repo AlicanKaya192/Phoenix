@@ -26,6 +26,11 @@ export interface Kabuk extends PencereKabugu {
   acilistaBaslatAyarla(acik: boolean): Promise<void>;
   /** Shows the line on the user's Discord profile while Discord runs; `null` takes it off. */
   discordDurumu(durum: DiscordDurumu | null): Promise<void>;
+  /**
+   * Asks the user where to put the diagnostic package and writes it there; `false` when they
+   * cancel. Where it is absent the package is not offered.
+   */
+  tanilamaKaydet?(metin: string): Promise<boolean>;
 }
 
 /** Why a picture cannot be shown; the user is told which. */

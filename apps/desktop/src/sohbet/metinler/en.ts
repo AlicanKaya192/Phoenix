@@ -23,6 +23,7 @@ export const en: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} wants to use the ${arac} tool`,
   birKez: "Yes, once",
   oturumdaSorma: (konu) => `Yes, and don’t ask again for ${konu} this session`,
+  projedeSorma: (kalip) => `Yes, and don’t ask for ${kalip} in this project for 24 hours`,
   hayir: (ajan) => `No, and tell ${ajan} what to do instead`,
   yikiciKomut: "Destructive command",
   yikiciNot: "Destructive commands are asked every time",

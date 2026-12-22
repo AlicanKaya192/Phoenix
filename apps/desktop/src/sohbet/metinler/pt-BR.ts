@@ -23,6 +23,7 @@ export const ptBR: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} quer usar a ferramenta ${arac}`,
   birKez: "Sim, só desta vez",
   oturumdaSorma: (konu) => `Sim, e não perguntar de novo sobre ${konu} nesta sessão`,
+  projedeSorma: (kalip) => `Sim, e não perguntar sobre ${kalip} neste projeto por 24 horas`,
   hayir: (ajan) => `Não, e dizer ao ${ajan} o que fazer`,
   yikiciKomut: "Comando destrutivo",
   yikiciNot: "Comandos destrutivos são perguntados toda vez",

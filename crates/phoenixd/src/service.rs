@@ -1,5 +1,6 @@
 //! The requests of admitted connections, answered by the session manager.
 
+use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
@@ -23,6 +24,7 @@ pub struct CoreService<L: AgentLauncher> {
     claude_history: Arc<ClaudeHistory>,
     computer: Arc<Computer>,
     workspace: Arc<Workspace>,
+    audit_sources: Option<AuditSources>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -36,6 +38,15 @@ impl<L: AgentLauncher> CoreService<L> {
             claude_history: Arc::new(claude_history),
             computer: Arc::default(),
             workspace,
+            audit_sources: None,
+        }
+    }
+
+    /// Tells the security audit where to look beside the settings.
+    pub fn auditing(self, sources: AuditSources) -> Self {
+        Self {
+            audit_sources: Some(sources),
+            ..self
         }
     }
 }
@@ -344,6 +355,18 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::RestoreCheckpoint { folder, id } => {
                 self.restore_checkpoint(PathBuf::from(folder), id).await
             }
+            Request::ListSavedRules => Ok(ResponseBody::SavedRules {
+                rules: self.core.saved_rules().map_err(core_error)?,
+            }),
+            Request::RemoveSavedRule { id } => self
+                .core
+                .remove_saved_rule(&id)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::AuditSecurity => Ok(ResponseBody::SecurityAudit {
+                audit: audit(&self.core, self.audit_sources.as_ref()).map_err(core_error)?,
+            }),
+            Request::DiagnosticPackage => self.diagnostic_package().await,
             Request::AskPermission { .. } | Request::RunWithSecret { .. } => Err(forbidden()),
         }
     }
@@ -474,6 +497,16 @@ impl<L: AgentLauncher> CoreService<L> {
             .await
             .map(|usage| ResponseBody::ComputerUsage { usage })
             .map_err(|_| error(ErrorCode::Internal, "the computer could not be measured"))
+    }
+
+    async fn diagnostic_package(&self) -> Result<ResponseBody, RpcError> {
+        let agents = self.core.agent_status().await;
+        let core = Arc::clone(&self.core);
+        tokio::task::spawn_blocking(move || core.diagnostic_package(&agents))
+            .await
+            .map_err(|_| error(ErrorCode::Internal, "the package could not be made"))?
+            .map(|text| ResponseBody::DiagnosticPackage { text })
+            .map_err(core_error)
     }
 
     async fn search(&self, query: &str) -> Result<ResponseBody, RpcError> {

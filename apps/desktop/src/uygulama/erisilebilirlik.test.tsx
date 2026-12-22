@@ -96,7 +96,19 @@ describe("the live settings", () => {
               rules: [{ pattern: "git push *", decision: "ask" }],
               codex: { approval: "when_needed", write_scope: "everywhere" },
               codex_warning_hidden: true,
+              saved_rules_on: true,
             },
+          };
+        case "list_saved_rules":
+          return {
+            type: "saved_rules",
+            rules: ["pytest *", "git *"].map((pattern) => ({
+              id: pattern,
+              project: "C:/kod/ornek",
+              tool: "Bash",
+              pattern,
+              expires_at_ms: Date.now() + 3_600_000,
+            })),
           };
         case "get_agent_limits":
           return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
@@ -110,7 +122,11 @@ describe("the live settings", () => {
     return render(
       <Ayarlar
         cekirdek={cekirdek}
-        kabuk={{ acilistaBaslat: async () => true, acilistaBaslatAyarla: async () => {} }}
+        kabuk={{
+          acilistaBaslat: async () => true,
+          acilistaBaslatAyarla: async () => {},
+          tanilamaKaydet: async () => true,
+        }}
         ajanRaporlari={[{ agent: "claude", state: { status: "ready" }, version: null }]}
         kotalar={new Map()}
         onYenidenTara={() => {}}

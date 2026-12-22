@@ -3,11 +3,13 @@
 mod agent;
 mod awake;
 mod core;
+mod diagnostics;
 mod guidelines;
 mod handoff;
 mod loop_guard;
 mod question;
 mod recorder;
+mod saved_rules;
 mod secret;
 mod session;
 mod slots;
@@ -22,5 +24,5 @@ pub use core::{
 };
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use phoenix_permission::may_change_files;
-pub use recorder::Recorder;
+pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;

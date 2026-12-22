@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "autostart_enabled",
     "set_autostart",
     "set_discord_status",
+    "save_diagnostics",
 ];
 
 fn main() {

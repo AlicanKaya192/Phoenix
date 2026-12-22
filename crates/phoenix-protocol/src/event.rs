@@ -98,6 +98,11 @@ pub enum EventKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         session_scope: Option<String>,
+        /// What "yes, and don't ask in this project for 24 hours" would
+        /// cover. Absent when that cannot be answered.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        project_scope: Option<String>,
     },
     PermissionResolved {
         request_id: String,
@@ -228,6 +233,8 @@ pub enum Decision {
     AllowOnce,
     AllowForSession,
     Deny,
+    /// Yes, and not asked again in this project for 24 hours.
+    AllowInProject,
 }
 
 /// Why a message waits before its turn starts.

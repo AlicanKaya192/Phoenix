@@ -10,6 +10,10 @@ pub enum RuleError {
     AllowsEverything,
     #[error("a rule needs a command to match")]
     Empty,
+    #[error("only an answer about a shell command can be kept")]
+    NotAShellCommand,
+    #[error("a kept rule names one program or one short command")]
+    NotOneCommand,
 }
 
 /// One row of the command rule table, e.g. `git push *` → ask.

@@ -566,6 +566,45 @@ describe("TasarimKipi", () => {
     expect(screen.getAllByRole("row")).toHaveLength(6);
   });
 
+  it("draws the kept permissions with the switch off, as they come", () => {
+    render(<TasarimKipi ekran="ayarlar-kayitli-izinler" />);
+
+    ayarKabugu("Güvenlik ve izinler");
+    const anahtar = screen.getByRole("switch", {
+      name: "İzin kartından kural kaydetmeye izin ver",
+    });
+    expect(anahtar.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText("Kayıtlı izinler · kapalı gelir")).toBeTruthy();
+    expect(screen.getByText("Kayıtlı 3 izin")).toBeTruthy();
+    expect(screen.getByText("örnek: anahtar açıkken")).toBeTruthy();
+    expect(screen.getAllByRole("row").map((satir) => satir.textContent)).toEqual([
+      "KalıpAraçProjeSüre",
+      "pytest *KabukOdyssey23 saat kaldıKaldır",
+      "npm run lintKabukOdyssey6 saat kaldıKaldır",
+      "cargo test *KabukPhoenix2 saat kaldıKaldır",
+    ]);
+  });
+
+  it.each([
+    ["ayarlar-denetim", "7 madde · 0 uyarı", 0],
+    ["ayarlar-denetim-gevsek", "7 madde · 2 uyarı · 2 ayar gevşetildi", 2],
+  ] as const)("draws the audit on %s", (ekran, ozet, ayaraGitler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    ayarKabugu("Güvenlik ve izinler");
+    gorunur(
+      "Güvenlik denetimi",
+      "Son denetim: bugün 14:20",
+      ozet,
+      "Şimdi denetle",
+      "Çekirdek yalnızca 127.0.0.1'i dinliyor",
+      "Tanılama paketi",
+      "Paketi oluştur",
+      "Sürüm ve ayar özeti",
+    );
+    expect(screen.queryAllByText("Ayara git")).toHaveLength(ayaraGitler);
+  });
+
   it("draws the about page", () => {
     render(<TasarimKipi ekran="ayarlar-hakkinda" />);
 

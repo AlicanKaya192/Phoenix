@@ -22,6 +22,7 @@ const YENI_KURULUM: PermissionConfig = {
   rules: [],
   codex: { approval: "every_action", write_scope: "project_folder" },
   codex_warning_hidden: false,
+  saved_rules_on: false,
 };
 
 /** The core's answers about permissions, checked the way the core checks them. */
@@ -55,6 +56,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
       }
+      case "list_saved_rules":
+        return { type: "saved_rules", rules: [] };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
       case "set_agent_limits": {

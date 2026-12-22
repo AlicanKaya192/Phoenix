@@ -1,0 +1,294 @@
+//! The security page's requests: the kept answers and the audit. The
+//! helper's token gets none of them. (The package for a bug report asks the
+//! agent CLIs for their versions, so its test is with the stand-in agents.)
+
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
+use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
+use phoenix_protocol::{
+    AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, PermissionConfig, Request,
+    ResponseBody, SavedRule, SecurityAudit, ShellMode,
+};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
+use std::fs;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const HOUR_MS: u64 = 60 * 60 * 1000;
+const PROJECT: &str = "C:/kod/proje";
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _active: bool) {}
+}
+
+struct Setup {
+    service: CoreService<ClaudeLauncher>,
+    database: PathBuf,
+}
+
+fn open_store(dir: &Path) -> Store {
+    let key = DatabaseKey::from_bytes(&[6; KEY_LEN]).expect("valid length");
+    Store::open(&dir.join("phoenix.db"), &key).expect("store opens")
+}
+
+/// A service whose core keeps agents out of its data folder, unless told
+/// not to, with a real listener's address.
+async fn setup_with(name: &str, protected: bool, database: Option<PathBuf>) -> Setup {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("security-{name}"));
+    let launcher = ClaudeLauncher {
+        broker: BrokerLink {
+            program: dir.join("kullanilmaz"),
+            environment: Vec::new(),
+        },
+        model: None,
+        load_user_settings: false,
+        instructions_folder: dir.join("instructions"),
+        history: ClaudeHistory::new(dir.join("projects")),
+    };
+    let closed = if protected {
+        vec![dir.clone()]
+    } else {
+        Vec::new()
+    };
+    let core = Core::new(launcher, Recorder::new(open_store(&dir)), NoSleepControl);
+    let server = Server::bind(Vec::new()).await.expect("a port is free");
+    let service = CoreService::new(
+        Arc::new(core.protecting(closed)),
+        ClaudeHistory::new(dir.join("projects")),
+        Arc::new(Workspace::new(dir.join("checkpoints"))),
+    )
+    .auditing(AuditSources {
+        address: server.local_addr().expect("the listener has an address"),
+        database: database.unwrap_or_else(|| dir.join("phoenix.db")),
+    });
+    Setup {
+        service,
+        database: dir.join("phoenix.db"),
+    }
+}
+
+async fn setup(name: &str) -> Setup {
+    setup_with(name, true, None).await
+}
+
+async fn ask(service: &CoreService<ClaudeLauncher>, request: Request) -> ResponseBody {
+    service
+        .call(Role::Client, request)
+        .await
+        .expect("the window is answered")
+}
+
+async fn audit(service: &CoreService<ClaudeLauncher>) -> SecurityAudit {
+    match ask(service, Request::AuditSecurity).await {
+        ResponseBody::SecurityAudit { audit } => audit,
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+fn state_of(audit: &SecurityAudit, check: AuditCheck) -> Option<AuditState> {
+    audit
+        .findings
+        .iter()
+        .find(|finding| finding.check == check)
+        .map(|finding| finding.state)
+}
+
+fn now_ms() -> u64 {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("the clock is past 1970");
+    u64::try_from(since_epoch.as_millis()).expect("fits")
+}
+
+/// Two kept answers, written as the core writes them.
+fn keep_two(database: &Path) {
+    let rule = |id: &str, pattern: &str, left_ms: u64| SavedRule {
+        id: id.to_owned(),
+        project: PROJECT.to_owned(),
+        tool: "Bash".to_owned(),
+        pattern: pattern.to_owned(),
+        expires_at_ms: now_ms() + left_ms,
+    };
+    let rules = [
+        rule("r-1", "npm *", 2 * HOUR_MS),
+        rule("r-2", "pytest *", 23 * HOUR_MS),
+    ];
+    open_store(database.parent().expect("the file is in a folder"))
+        .set_setting(
+            "saved_rules",
+            &serde_json::to_string(&rules).expect("rules serialise"),
+        )
+        .expect("rules are written");
+}
+
+async fn listed(service: &CoreService<ClaudeLauncher>) -> Vec<String> {
+    match ask(service, Request::ListSavedRules).await {
+        ResponseBody::SavedRules { rules } => rules.into_iter().map(|rule| rule.id).collect(),
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn window_lists_the_kept_answers_and_removes_one() {
+    let Setup { service, database } = setup("saved").await;
+    keep_two(&database);
+
+    assert_eq!(listed(&service).await, ["r-2", "r-1"]);
+    let removed = ask(
+        &service,
+        Request::RemoveSavedRule {
+            id: "r-2".to_owned(),
+        },
+    )
+    .await;
+
+    assert_eq!(removed, ResponseBody::Accepted);
+    assert_eq!(listed(&service).await, ["r-1"]);
+}
+
+#[tokio::test]
+async fn helper_neither_adds_removes_nor_reads_a_kept_answer() {
+    let Setup { service, database } = setup("helper").await;
+    keep_two(&database);
+
+    for request in [
+        Request::ListSavedRules,
+        Request::RemoveSavedRule {
+            id: "r-1".to_owned(),
+        },
+        Request::AnswerPermission {
+            request_id: "p-1".to_owned(),
+            fingerprint: "0".to_owned(),
+            decision: Decision::AllowInProject,
+        },
+        Request::SetPermissionSettings {
+            settings: PermissionConfig {
+                saved_rules_on: true,
+                ..PermissionConfig::default()
+            },
+        },
+        Request::AuditSecurity,
+        Request::DiagnosticPackage,
+    ] {
+        let refusal = service
+            .call(Role::Broker, request.clone())
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden, "{request:?}");
+    }
+    assert_eq!(listed(&service).await, ["r-2", "r-1"], "nothing changed");
+}
+
+#[tokio::test]
+async fn audit_of_a_new_installation_finds_nothing_wrong() {
+    let Setup { service, .. } = setup("audit").await;
+    let before = now_ms();
+
+    let audit = audit(&service).await;
+
+    assert!((before..=now_ms()).contains(&audit.at_ms));
+    let found: Vec<AuditCheck> = audit.findings.iter().map(|finding| finding.check).collect();
+    assert_eq!(
+        found,
+        [
+            AuditCheck::LoopbackOnly,
+            AuditCheck::StoreEncrypted,
+            AuditCheck::DataFolderClosed,
+            AuditCheck::ShellCommands {
+                mode: ShellMode::AskAlways
+            },
+            AuditCheck::FileChanges {
+                mode: FileMode::FreeInProject
+            },
+            AuditCheck::Codex {
+                access: CodexAccess::default()
+            },
+            AuditCheck::SavedRules {
+                on: false,
+                count: 0
+            },
+        ]
+    );
+    for finding in audit.findings {
+        assert_eq!(finding.state, AuditState::Passed, "{finding:?}");
+    }
+}
+
+#[tokio::test]
+async fn audit_tells_what_it_looks_at_when_something_is_wrong() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "security-plain");
+    let plain = dir.join("duz.db");
+    fs::write(&plain, b"SQLite format 3\0ve gerisi").expect("the file is written");
+    let Setup { service, .. } = setup_with("wrong", false, Some(plain)).await;
+
+    let audit = audit(&service).await;
+
+    assert_eq!(
+        state_of(&audit, AuditCheck::StoreEncrypted),
+        Some(AuditState::Failed)
+    );
+    assert_eq!(
+        state_of(&audit, AuditCheck::DataFolderClosed),
+        Some(AuditState::Failed)
+    );
+}
+
+#[tokio::test]
+async fn audit_says_so_when_the_file_cannot_be_looked_at() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "security-short");
+    let short = dir.join("bos.db");
+    fs::write(&short, b"").expect("the file is written");
+
+    for (name, file) in [("empty", short), ("missing", dir.join("yok.db"))] {
+        let Setup { service, .. } = setup_with(name, true, Some(file)).await;
+        assert_eq!(
+            state_of(&audit(&service).await, AuditCheck::StoreEncrypted),
+            Some(AuditState::Unchecked),
+            "{name}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn audit_fails_a_listener_that_others_could_reach() {
+    for address in ["0.0.0.0:4000", "192.168.1.20:4000", "[::]:4000"] {
+        let Setup { service, database } = setup("address").await;
+        let service = service.auditing(AuditSources {
+            address: address.parse::<SocketAddr>().expect("an address"),
+            database,
+        });
+        assert_eq!(
+            state_of(&audit(&service).await, AuditCheck::LoopbackOnly),
+            Some(AuditState::Failed),
+            "{address}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn audit_counts_the_kept_answers_and_changes_nothing() {
+    let Setup { service, database } = setup("count").await;
+    keep_two(&database);
+    let settings = PermissionConfig {
+        saved_rules_on: true,
+        ..PermissionConfig::default()
+    };
+    ask(&service, Request::SetPermissionSettings { settings }).await;
+    let stored = fs::read(&database).expect("the file is readable");
+
+    let audit = audit(&service).await;
+
+    assert_eq!(
+        state_of(&audit, AuditCheck::SavedRules { on: true, count: 2 }),
+        Some(AuditState::Loosened)
+    );
+    assert_eq!(
+        fs::read(&database).expect("the file is readable"),
+        stored,
+        "the audit only reads"
+    );
+}

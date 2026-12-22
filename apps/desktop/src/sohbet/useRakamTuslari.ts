@@ -12,7 +12,7 @@ function ortuluMu(): boolean {
   return document.querySelector("[role=dialog], [role=menu]") !== null;
 }
 
-/** Answers a waiting card with the 1, 2, 3 keys; `sec` says whether it has that choice. */
+/** Answers a waiting card with the number keys; `sec` says whether it has that choice. */
 export function useRakamTuslari(acik: boolean, sec: (sira: number) => boolean) {
   useEffect(() => {
     if (!acik) {

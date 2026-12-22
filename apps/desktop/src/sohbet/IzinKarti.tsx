@@ -38,6 +38,9 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
             metin: m.oturumdaSorma(izin.oturumKapsami),
           },
         ]),
+    ...(izin.projeKapsami
+      ? [{ karar: "allow_in_project" as const, metin: m.projedeSorma(izin.projeKapsami) }]
+      : []),
     { karar: "deny", metin: m.hayir(ajanAdi) },
   ];
   // For a destructive call the refusal is the answer the keyboard starts on.

@@ -16,7 +16,9 @@ import type { Guideline } from "./Guideline";
 import type { GuidelineCandidate } from "./GuidelineCandidate";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { ProjectChanges } from "./ProjectChanges";
+import type { SavedRule } from "./SavedRule";
 import type { SearchResult } from "./SearchResult";
+import type { SecurityAudit } from "./SecurityAudit";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
@@ -51,4 +53,4 @@ changes: ProjectChanges | null, } | { "type": "file_difference",
 /**
  * `None` when the file has not changed any more.
  */
-difference: FileDifference | null, } | { "type": "worktrees", worktrees: Array<WorktreeInfo>, } | { "type": "worktree_removal", removal: WorktreeRemoval, } | { "type": "checkpoints", checkpoints: Array<CheckpointInfo>, } | { "type": "checkpoint_preview", changes: Array<ChangedFile>, } | { "type": "checkpoint_restore", restore: CheckpointRestore, };
+difference: FileDifference | null, } | { "type": "worktrees", worktrees: Array<WorktreeInfo>, } | { "type": "worktree_removal", removal: WorktreeRemoval, } | { "type": "checkpoints", checkpoints: Array<CheckpointInfo>, } | { "type": "checkpoint_preview", changes: Array<ChangedFile>, } | { "type": "checkpoint_restore", restore: CheckpointRestore, } | { "type": "saved_rules", rules: Array<SavedRule>, } | { "type": "security_audit", audit: SecurityAudit, } | { "type": "diagnostic_package", text: string, };

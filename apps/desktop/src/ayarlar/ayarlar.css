@@ -166,6 +166,11 @@
   gap: 6px;
 }
 
+/* Long option names take a second line rather than widening the page. */
+.ctl > .seg {
+  flex-wrap: wrap;
+}
+
 .select {
   display: inline-flex;
   align-items: center;

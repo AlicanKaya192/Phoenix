@@ -17,7 +17,7 @@ use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Recorder};
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{OsKeyVault, Store, load_or_create_key};
-use phoenixd::{CoreService, Server, Workspace, keep_checkpoints, usage};
+use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
 use serde_json::json;
 use std::env;
 use std::error::Error;
@@ -188,7 +188,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             Recorder::new(store),
             Awake(SleepInhibitor::start()),
         )
-        .protecting(vec![data_dir]),
+        .protecting(vec![data_dir.clone()]),
     );
     let ready = json!({ "port": address.port(), "client_token": server.gate().client_token() });
     println!("{ready}");
@@ -198,11 +198,12 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         Arc::clone(&workspace),
         core.subscribe(),
     ));
-    let service = Arc::new(CoreService::new(
-        Arc::clone(&core),
-        claude_history,
-        workspace,
-    ));
+    let service = Arc::new(
+        CoreService::new(Arc::clone(&core), claude_history, workspace).auditing(AuditSources {
+            address,
+            database: data_dir.join(DATABASE_FILE),
+        }),
+    );
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();

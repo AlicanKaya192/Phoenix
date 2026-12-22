@@ -133,6 +133,15 @@ impl Store {
             .collect())
     }
 
+    /// Every event since `from_ms`, of all sessions, oldest first.
+    pub fn events_since(&self, from_ms: u64) -> Result<Vec<Event>, StoreError> {
+        self.select_events(
+            "SELECT seq, session_id, at_ms, payload FROM events
+             WHERE at_ms >= ?1 ORDER BY seq",
+            params![to_sql_integer(from_ms)?],
+        )
+    }
+
     fn events_of_type_since(&self, kind: &str, from_ms: u64) -> Result<Vec<Event>, StoreError> {
         self.select_events(
             "SELECT seq, session_id, at_ms, payload FROM events
@@ -390,6 +399,24 @@ mod tests {
 
         assert_eq!((first.seq, second.seq), (1, 2));
         assert_eq!(second.at_ms, 20);
+    }
+
+    #[test]
+    fn events_since_a_moment_are_those_of_every_session_from_it_on() {
+        let (store, _) = open_store("since");
+        for (session, at_ms, text) in [("s-1", 9, "eski"), ("s-1", 10, "bir"), ("s-2", 11, "iki")] {
+            store
+                .append(session, at_ms, &user_message(text))
+                .expect("event is written");
+        }
+
+        let events = store.events_since(10).expect("events are readable");
+
+        let read: Vec<_> = events
+            .iter()
+            .map(|event| (event.session_id.as_str(), event.at_ms))
+            .collect();
+        assert_eq!(read, [("s-1", 10), ("s-2", 11)]);
     }
 
     #[test]

@@ -6,6 +6,10 @@ import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi } from "./GuvenlikSayfasi";
+import { GuvenlikDenetimi } from "./guvenlik/GuvenlikDenetimi";
+import { KayitliIzinler } from "./guvenlik/KayitliIzinler";
+import * as guvenlikOrnegi from "./guvenlik/ornekVeri";
+import { TanilamaPaketi } from "./guvenlik/TanilamaPaketi";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
@@ -24,6 +28,8 @@ export type AyarEkrani =
   | "yardim"
   | "komut-kurallari"
   | "hakkinda"
+  | "kayitli-izinler"
+  | DenetimEkrani
   | CodexEkrani
   | CamEkrani;
 
@@ -53,8 +59,22 @@ function codexMi(ekran: AyarEkrani): ekran is CodexEkrani {
   return ekran in CODEX_EKRANLARI;
 }
 
+/** The frames of the audit: as a new installation is, and with settings loosened. */
+const DENETIM_EKRANLARI = {
+  denetim: guvenlikOrnegi.YENI_KURULUM_DENETIMI,
+  "denetim-gevsek": guvenlikOrnegi.GEVSEK_DENETIM,
+} as const;
+type DenetimEkrani = keyof typeof DENETIM_EKRANLARI;
+
+function denetimMi(ekran: AyarEkrani): ekran is DenetimEkrani {
+  return ekran in DENETIM_EKRANLARI;
+}
+
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
+  if (ekran === "kayitli-izinler" || denetimMi(ekran)) {
+    return "guvenlik";
+  }
   if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
     return "guvenlik";
   }
@@ -102,6 +122,14 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       </CamOrnegi>
     );
   }
+  if (denetimMi(ekran)) {
+    return (
+      <>
+        <GuvenlikDenetimi denetim={DENETIM_EKRANLARI[ekran]} simdi={guvenlikOrnegi.SIMDI} />
+        <TanilamaPaketi />
+      </>
+    );
+  }
   switch (ekran) {
     case "genel":
     case "dil-almanca":
@@ -120,6 +148,15 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <GuvenlikSayfasi kabuk="ask_always" dosya="free_in_project" yardimAcik tumu />;
     case "komut-kurallari":
       return <KomutKurallari kurallar={ornek.KURALLAR} tumu />;
+    case "kayitli-izinler":
+      return (
+        <KayitliIzinler
+          acik={false}
+          izinler={guvenlikOrnegi.KAYITLI_IZINLER}
+          simdi={guvenlikOrnegi.SIMDI}
+          ornek
+        />
+      );
     case "hakkinda":
       return <HakkindaSayfasi surum={ornek.SURUM} tumu />;
   }

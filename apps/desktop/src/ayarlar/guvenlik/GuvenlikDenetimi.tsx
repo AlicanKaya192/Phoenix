@@ -1,0 +1,189 @@
+import { type ReactNode, useContext } from "react";
+import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
+import { DilBaglami } from "../../dil/dil";
+import { Simge } from "../../ortak/Simge";
+import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
+import type { AuditState } from "../../protokol/uretilen/AuditState";
+import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
+import { useTarihMetni } from "../../uygulama/tarihMetni";
+import { useAyarMetinleri } from "../metinler";
+import { Grup, Satir } from "../parcalar";
+import type { AyarYeri } from "./ayarYeri";
+import { useGuvenlikMetinleri } from "./metinler";
+import "./guvenlik.css";
+
+/** What a finding says, and the setting it is about. */
+interface Madde {
+  metin: string;
+  ayrinti?: string;
+  yer?: AyarYeri;
+}
+
+const UYARILAR: readonly AuditState[] = ["loosened", "failed", "unchecked"];
+
+function uyariMi({ state }: AuditFinding): boolean {
+  return UYARILAR.includes(state);
+}
+
+/** The option names stand in a sentence here, after a colon. */
+function useKucukBaslat(): (metin: string) => string {
+  const dil = useContext(DilBaglami);
+  return (metin) => metin.charAt(0).toLocaleLowerCase(dil) + metin.slice(1);
+}
+
+function useMadde(): (bulgu: AuditFinding) => Madde {
+  const m = useGuvenlikMetinleri();
+  const ayar = useAyarMetinleri();
+  const codex = useCodexIzinMetinleri();
+  const kucuk = useKucukBaslat();
+  const ayarHali = (state: AuditState): string => {
+    switch (state) {
+      case "loosened":
+        return m.gevsetildi;
+      case "stricter":
+        return m.dahaSiki;
+      default:
+        return m.yeniKurulumdaki;
+    }
+  };
+  return (bulgu) => {
+    const { state } = bulgu;
+    switch (bulgu.check) {
+      case "loopback_only":
+        return { metin: state === "passed" ? m.yalnizBuBilgisayar : m.baskalariErisebilir };
+      case "store_encrypted":
+        if (state === "unchecked") {
+          return { metin: m.kayitBakilamadi };
+        }
+        return { metin: state === "passed" ? m.kayitSifreli : m.kayitSifresiz };
+      case "data_folder_closed":
+        return state === "passed"
+          ? { metin: m.klasorKapali, ayrinti: m.klasorKapaliAyrinti }
+          : { metin: m.klasorAcik };
+      case "shell_commands":
+        return {
+          metin: `${ayar.kabukKomutlari}: ${kucuk(ayar.kabukKipleri[bulgu.mode])}`,
+          ayrinti: ayarHali(state),
+          yer: "kabuk",
+        };
+      case "file_changes":
+        return {
+          metin: `${ayar.dosyaYazma}: ${kucuk(ayar.dosyaKipleri[bulgu.mode])}`,
+          ayrinti: ayarHali(state),
+        };
+      case "codex": {
+        const { approval, write_scope } = bulgu.access;
+        const sorulmayan = {
+          every_action: null,
+          when_needed: m.baziIslemlerSorulmaz,
+          never: m.hicbirIslemSorulmaz,
+        }[approval];
+        return {
+          metin: `Codex: ${kucuk(codex.onay[approval].ad)}, ${kucuk(codex.yazma[write_scope].ad)}`,
+          ayrinti: birlesik(ayarHali(state), sorulmayan),
+          yer: "codex",
+        };
+      }
+      case "saved_rules": {
+        const { on, count } = bulgu;
+        const sayi = on ? m.gecerliIzin(count) : count > 0 && m.uygulanmayanIzin(count);
+        return {
+          metin: `${m.kayitliIzinler}: ${on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), sayi),
+          yer: "kayitli",
+        };
+      }
+    }
+  };
+}
+
+function birlesik(...parcalar: (string | null | false)[]): string {
+  return parcalar.filter(Boolean).join(" · ");
+}
+
+interface GuvenlikDenetimiProps {
+  /** The last audit; `null` until the user asks for one. */
+  denetim: SecurityAudit | null;
+  simdi: Date;
+  onDenetle?: () => void;
+  onAyaraGit?: (yer: AyarYeri) => void;
+  bekliyor?: boolean;
+  /** Why the last audit could not be made. */
+  hata?: ReactNode;
+}
+
+/** What the core found about its own security when asked (v6b.py `guvenlik_denetimi`). */
+export function GuvenlikDenetimi({
+  denetim,
+  simdi,
+  onDenetle,
+  onAyaraGit,
+  bekliyor = false,
+  hata,
+}: GuvenlikDenetimiProps) {
+  const m = useGuvenlikMetinleri();
+  const tarih = useTarihMetni(simdi);
+  const kucuk = useKucukBaslat();
+  const madde = useMadde();
+  const bulgular = denetim?.findings ?? [];
+  const gevsek = bulgular.filter(({ state }) => state === "loosened").length;
+  const ozet = birlesik(
+    m.madde(bulgular.length),
+    m.uyari(bulgular.filter(uyariMi).length),
+    gevsek > 0 && m.ayarGevsetildi(gevsek),
+  );
+  return (
+    <>
+      {hata}
+      <Grup baslik={m.guvenlikDenetimi}>
+        <Satir
+          ad={denetim ? m.sonDenetim(kucuk(tarih(denetim.at_ms))) : m.henuzDenetlenmedi}
+          aciklama={denetim ? ozet : undefined}
+        >
+          <button
+            type="button"
+            className="btn2"
+            disabled={bekliyor}
+            aria-busy={bekliyor || undefined}
+            onClick={onDenetle}
+          >
+            <Simge ad="shield" boyut={14} />
+            {m.simdiDenetle}
+          </button>
+        </Satir>
+        {bulgular.length > 0 && (
+          <ul className="gd-liste" aria-label={m.guvenlikDenetimi}>
+            {bulgular.map((bulgu) => {
+              const { metin, ayrinti, yer } = madde(bulgu);
+              const uyari = uyariMi(bulgu);
+              return (
+                <li key={bulgu.check} className={uyari ? "gd-madde gd-uyari" : "gd-madde"}>
+                  <Simge
+                    ad={uyari ? "alert" : "check"}
+                    boyut={15}
+                    kalinlik={uyari ? undefined : 2}
+                  />
+                  <span>
+                    {metin}
+                    {ayrinti && <em>{ayrinti}</em>}
+                  </span>
+                  {bulgu.state === "loosened" && yer && (
+                    <button
+                      type="button"
+                      className="lnk"
+                      aria-label={`${m.ayaraGit}: ${metin}`}
+                      onClick={() => onAyaraGit?.(yer)}
+                    >
+                      {m.ayaraGit}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Grup>
+      <span className="help">{m.denetimNotu}</span>
+    </>
+  );
+}

@@ -1,6 +1,7 @@
+use crate::audit::SecurityAudit;
 use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, QuotaWindow};
 use crate::settings::{
-    AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig,
+    AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
@@ -213,6 +214,18 @@ pub enum Request {
         folder: String,
         id: String,
     },
+    /// The kept answers that have not run out.
+    ListSavedRules,
+    /// From the next tool call on, also in a session that runs now.
+    RemoveSavedRule {
+        id: String,
+    },
+    /// Looks at the security of this installation now; changes nothing and
+    /// keeps nothing.
+    AuditSecurity,
+    /// The text of a file the user may attach to a bug report; it goes
+    /// nowhere by itself.
+    DiagnosticPackage,
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -356,6 +369,15 @@ pub enum ResponseBody {
     },
     CheckpointRestore {
         restore: CheckpointRestore,
+    },
+    SavedRules {
+        rules: Vec<SavedRule>,
+    },
+    SecurityAudit {
+        audit: SecurityAudit,
+    },
+    DiagnosticPackage {
+        text: String,
     },
 }
 

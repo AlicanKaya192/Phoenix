@@ -89,15 +89,31 @@ impl SessionGrant {
     pub(crate) fn for_command(command: &str) -> Option<Self> {
         let command = command.trim();
         let name = command.split_whitespace().next()?;
-        if names_one_program(name)
-            && let Ok(rule) = CommandRule::new(&format!("{name} *"), RuleDecision::Allow)
-            && (rule.covers(command) || name == command)
+        if let Some(program) = Self::program(name)
+            && program.covers_command(command)
         {
-            let name = name.to_owned();
-            return Some(Self::Program { name, rule });
+            return Some(program);
         }
-        let can_be_named =
-            command.chars().count() <= LONGEST_NAMED_COMMAND && !command.contains(['\n', '\r']);
+        Self::exact(command)
+    }
+
+    /// Every command of the program; `None` for one that runs whatever it
+    /// is handed.
+    pub(crate) fn program(name: &str) -> Option<Self> {
+        if !names_one_program(name) {
+            return None;
+        }
+        let rule = CommandRule::new(&format!("{name} *"), RuleDecision::Allow).ok()?;
+        let name = name.to_owned();
+        Some(Self::Program { name, rule })
+    }
+
+    /// This command alone; `None` when it is empty or cannot be shown whole.
+    pub(crate) fn exact(command: &str) -> Option<Self> {
+        let command = command.trim();
+        let can_be_named = !command.is_empty()
+            && command.chars().count() <= LONGEST_NAMED_COMMAND
+            && !command.contains(['\n', '\r']);
         can_be_named.then(|| Self::Command(command.to_owned()))
     }
 

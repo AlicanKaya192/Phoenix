@@ -26,6 +26,7 @@ export const tr = {
   aracIstiyor: (ajan: string, arac: string) => `${ajan} ${arac} aracını kullanmak istiyor`,
   birKez: "Evet, bir kez",
   oturumdaSorma: (konu: string) => `Evet, bu oturumda ${konu} için sorma`,
+  projedeSorma: (kalip: string) => `Evet, bu projede 24 saat ${kalip} için sorma`,
   hayir: (ajan: string) => `Hayır, ${ajan}${yonelmeEki(ajan)} ne yapacağını söyle`,
   yikiciKomut: "Yıkıcı komut",
   yikiciNot: "Yıkıcı komutlar her seferinde sorulur",

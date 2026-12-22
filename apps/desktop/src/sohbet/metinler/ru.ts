@@ -37,6 +37,7 @@ export const ru: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} хочет использовать инструмент ${arac}`,
   birKez: "Да, один раз",
   oturumdaSorma: (konu) => `Да, и больше не спрашивать про ${konu} в этом сеансе`,
+  projedeSorma: (kalip) => `Да, и не спрашивать про ${kalip} в этом проекте 24 часа`,
   hayir: (ajan) => `Нет, и сказать ${ajan}, что делать вместо этого`,
   yikiciKomut: "Опасная команда",
   yikiciNot: "Об опасных командах спрашиваем каждый раз",

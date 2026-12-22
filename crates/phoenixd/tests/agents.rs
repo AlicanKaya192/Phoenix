@@ -6,13 +6,13 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    ErrorCode, Guideline, GuidelineCandidate, GuidelineScope, Request, ResponseBody,
+    ErrorCode, EventKind, Guideline, GuidelineCandidate, GuidelineScope, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 struct NoSleepControl;
 
@@ -131,6 +131,47 @@ async fn session_starts_the_agent_the_window_names() {
         *launcher.0.lock().unwrap(),
         [AgentKind::Codex, AgentKind::Claude]
     );
+}
+
+#[tokio::test]
+async fn package_for_a_bug_report_covers_the_last_hour_without_any_text_of_the_user() {
+    const HOUR_MS: u64 = 60 * 60 * 1000;
+    let (service, _, dir) = service("package");
+    let key = DatabaseKey::from_bytes(&[5; KEY_LEN]).expect("valid length");
+    let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("the clock is past 1970");
+    let now = u64::try_from(since_epoch.as_millis()).expect("fits");
+    for (session, at_ms) in [
+        ("eski-oturum", now - 2 * HOUR_MS),
+        ("yeni-oturum", now - HOUR_MS / 2),
+    ] {
+        let kind = EventKind::UserMessage {
+            text: "gizli proje planı".to_owned(),
+        };
+        store
+            .append(session, at_ms, &kind)
+            .expect("event is written");
+    }
+
+    let answer = service
+        .call(Role::Client, Request::DiagnosticPackage)
+        .await
+        .expect("the window is answered");
+
+    let ResponseBody::DiagnosticPackage { text } = answer else {
+        panic!("unexpected answer: {answer:?}");
+    };
+    let package: serde_json::Value = serde_json::from_str(&text).expect("the package is JSON");
+    let events = package["events"].as_array().expect("events");
+    assert_eq!(events.len(), 1, "only the last hour: {package:#}");
+    assert_eq!(events[0]["event"], "user_message");
+    assert_eq!(package["agents"][0]["version"], "2.1.332");
+    assert_eq!(package["agents"][1]["state"], "login_required");
+    for hidden in ["gizli", "yeni-oturum", "eski-oturum"] {
+        assert!(!text.contains(hidden), "{hidden}");
+    }
 }
 
 #[tokio::test]

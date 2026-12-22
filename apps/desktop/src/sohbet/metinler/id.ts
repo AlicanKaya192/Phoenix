@@ -23,6 +23,7 @@ export const id: SohbetMetinleri = {
   aracIstiyor: (ajan, arac) => `${ajan} ingin memakai alat ${arac}`,
   birKez: "Ya, sekali ini",
   oturumdaSorma: (konu) => `Ya, jangan tanya lagi soal ${konu} di sesi ini`,
+  projedeSorma: (kalip) => `Ya, jangan tanya soal ${kalip} di proyek ini selama 24 jam`,
   hayir: (ajan) => `Tidak, beri tahu ${ajan} apa yang harus dilakukan`,
   yikiciKomut: "Perintah destruktif",
   yikiciNot: "Perintah destruktif selalu ditanyakan",

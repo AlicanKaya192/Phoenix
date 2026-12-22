@@ -1,0 +1,182 @@
+//! "Check now": what can be found out about this installation's security at
+//! this moment. It only reads, and nothing of it is kept or sent.
+
+use phoenix_core::{AgentLauncher, Core, CoreError, now_ms};
+use phoenix_protocol::{
+    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, PermissionConfig, SecurityAudit,
+    ShellMode,
+};
+use std::fs::File;
+use std::io::{self, Read};
+use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
+
+/// How an SQLite file that is not encrypted begins.
+const PLAIN_HEADER: &[u8; 16] = b"SQLite format 3\0";
+
+/// Where the audit looks beside the settings.
+#[derive(Debug, Clone)]
+pub struct AuditSources {
+    /// The address the listener itself reports.
+    pub address: SocketAddr,
+    pub database: PathBuf,
+}
+
+/// Looks at everything it can. Without `sources` only the settings are
+/// there to look at, and what was not looked at is not mentioned.
+pub(crate) fn audit<L: AgentLauncher>(
+    core: &Core<L>,
+    sources: Option<&AuditSources>,
+) -> Result<SecurityAudit, CoreError> {
+    let mut findings = Vec::new();
+    if let Some(sources) = sources {
+        findings.push(AuditFinding {
+            check: AuditCheck::LoopbackOnly,
+            state: passed_if(sources.address.ip() == Ipv4Addr::LOCALHOST),
+        });
+        findings.push(AuditFinding {
+            check: AuditCheck::StoreEncrypted,
+            state: encryption(&sources.database),
+        });
+        if let Some(folder) = sources.database.parent() {
+            findings.push(AuditFinding {
+                check: AuditCheck::DataFolderClosed,
+                state: passed_if(core.is_closed_to_agents(folder)),
+            });
+        }
+    }
+    let count = u32::try_from(core.saved_rules()?.len()).unwrap_or(u32::MAX);
+    findings.extend(settings(&core.permission_config(), count));
+    Ok(SecurityAudit {
+        at_ms: now_ms(),
+        findings,
+    })
+}
+
+fn passed_if(holds: bool) -> AuditState {
+    if holds {
+        AuditState::Passed
+    } else {
+        AuditState::Failed
+    }
+}
+
+fn encryption(database: &Path) -> AuditState {
+    match starts_plain(database) {
+        Ok(is_plain) => passed_if(!is_plain),
+        Err(_) => AuditState::Unchecked,
+    }
+}
+
+/// An encrypted file begins with random bytes instead. One too short to
+/// hold a header is an error, not an encrypted file.
+fn starts_plain(database: &Path) -> io::Result<bool> {
+    let mut header = [0u8; PLAIN_HEADER.len()];
+    File::open(database)?.read_exact(&mut header)?;
+    Ok(header == *PLAIN_HEADER)
+}
+
+/// Each setting beside what a new installation has.
+fn settings(config: &PermissionConfig, saved_rules: u32) -> [AuditFinding; 4] {
+    [
+        AuditFinding {
+            check: AuditCheck::ShellCommands {
+                mode: config.shell_mode,
+            },
+            state: match config.shell_mode {
+                ShellMode::AskAlways => AuditState::Passed,
+                ShellMode::SkipSafeList | ShellMode::NeverAsk => AuditState::Loosened,
+            },
+        },
+        AuditFinding {
+            check: AuditCheck::FileChanges {
+                mode: config.file_mode,
+            },
+            state: match config.file_mode {
+                FileMode::FreeInProject => AuditState::Passed,
+                FileMode::AskAlways => AuditState::Stricter,
+            },
+        },
+        AuditFinding {
+            check: AuditCheck::Codex {
+                access: config.codex,
+            },
+            state: if config.codex.exceeds(CodexAccess::default()) {
+                AuditState::Loosened
+            } else if config.codex == CodexAccess::default() {
+                AuditState::Passed
+            } else {
+                AuditState::Stricter
+            },
+        },
+        AuditFinding {
+            check: AuditCheck::SavedRules {
+                on: config.saved_rules_on,
+                count: saved_rules,
+            },
+            state: if config.saved_rules_on {
+                AuditState::Loosened
+            } else {
+                AuditState::Passed
+            },
+        },
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use phoenix_protocol::{CodexApproval, CodexWriteScope};
+
+    fn states(config: &PermissionConfig) -> [AuditState; 4] {
+        settings(config, 0).map(|finding| finding.state)
+    }
+
+    #[test]
+    fn new_installation_has_nothing_loosened() {
+        assert_eq!(
+            states(&PermissionConfig::default()),
+            [AuditState::Passed; 4]
+        );
+    }
+
+    #[test]
+    fn setting_is_loosened_only_when_it_asks_less_than_a_new_installation() {
+        let loosened = PermissionConfig {
+            shell_mode: ShellMode::SkipSafeList,
+            codex: CodexAccess {
+                approval: CodexApproval::EveryAction,
+                write_scope: CodexWriteScope::Everywhere,
+            },
+            saved_rules_on: true,
+            ..PermissionConfig::default()
+        };
+        let stricter = PermissionConfig {
+            file_mode: FileMode::AskAlways,
+            codex: CodexAccess {
+                approval: CodexApproval::EveryAction,
+                write_scope: CodexWriteScope::ReadOnly,
+            },
+            ..PermissionConfig::default()
+        };
+
+        assert_eq!(
+            states(&loosened),
+            [
+                AuditState::Loosened,
+                AuditState::Passed,
+                AuditState::Loosened,
+                AuditState::Loosened
+            ]
+        );
+        assert_eq!(
+            states(&stricter),
+            [
+                AuditState::Passed,
+                AuditState::Stricter,
+                AuditState::Stricter,
+                AuditState::Passed
+            ]
+        );
+    }
+}

@@ -1,0 +1,64 @@
+//! What "Check now" on the security page answers: a code and a state for
+//! each thing looked at that moment. The window has the words.
+
+use crate::settings::{CodexAccess, FileMode, ShellMode};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SecurityAudit {
+    pub at_ms: u64,
+    pub findings: Vec<AuditFinding>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AuditFinding {
+    #[serde(flatten)]
+    pub check: AuditCheck,
+    pub state: AuditState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "check", rename_all = "snake_case")]
+#[ts(export)]
+pub enum AuditCheck {
+    /// The core listens on 127.0.0.1 and nowhere else.
+    LoopbackOnly,
+    /// The file that keeps the record and the settings is not a plain one.
+    StoreEncrypted,
+    /// A tool call that names the folder of the rules and settings is
+    /// refused.
+    DataFolderClosed,
+    ShellCommands {
+        mode: ShellMode,
+    },
+    FileChanges {
+        mode: FileMode,
+    },
+    Codex {
+        access: CodexAccess,
+    },
+    /// Whether answers may be kept as rules, and how many kept rules have
+    /// not run out.
+    SavedRules {
+        on: bool,
+        count: u32,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AuditState {
+    /// As it should be; for a setting, as a new installation has it.
+    Passed,
+    /// A setting that asks more or allows less than a new installation's.
+    Stricter,
+    /// A setting that asks less or allows more than a new installation's.
+    Loosened,
+    Failed,
+    /// It could not be looked at.
+    Unchecked,
+}

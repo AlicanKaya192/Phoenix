@@ -11,6 +11,7 @@ import {
   girisTerminaliAc,
   KabukYokHatasi,
   klasorSec,
+  tanilamaKaydet,
 } from "./kabuk";
 
 beforeEach(() => {
@@ -57,6 +58,13 @@ describe("uygulamanın içinde", () => {
 
     await girisTerminaliAc("codex");
     expect(tauri.invoke).toHaveBeenCalledWith("open_sign_in_terminal", { agent: "codex" });
+  });
+
+  it("tanılama paketini kabuğa verir ve kaydedilip kaydedilmediğini söyler", async () => {
+    tauri.invoke.mockResolvedValue(false);
+
+    await expect(tanilamaKaydet("{}")).resolves.toBe(false);
+    expect(tauri.invoke).toHaveBeenCalledWith("save_diagnostics", { text: "{}" });
   });
 
   it("açılışta başlatma durumunu okur", async () => {
