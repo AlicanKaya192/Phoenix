@@ -333,6 +333,12 @@
   gap: 10px;
 }
 
+/* Answered, wherever that was: it only tells what was said and asks for nothing. */
+.perm.cevaplandi {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
 .comp,
 .perm,
 .diff,
@@ -986,4 +992,9 @@
 
 .model.secici[aria-expanded="true"] > svg {
   transform: rotate(180deg);
+}
+
+.perm.cevaplandi .opt.sel .k {
+  background: none;
+  color: var(--faint);
 }

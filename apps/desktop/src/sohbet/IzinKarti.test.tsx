@@ -91,7 +91,8 @@ describe("IzinKarti", () => {
     );
 
     const dugmeler = within(screen.getByRole("group")).getAllByRole("button");
-    expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt", "opt", "opt sel", "opt"]);
+    expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt sel"]);
+    expect(dugmeler[0]?.textContent).toBe("3Evet, bu projede 24 saat pytest * için sorma");
   });
 
   it("answers with the decision of the clicked choice", async () => {
@@ -256,13 +257,35 @@ describe("IzinKarti", () => {
 
     const dugmeler = within(screen.getByRole("group")).getAllByRole("button");
     expect(dugmeler.every((dugme) => (dugme as HTMLButtonElement).disabled)).toBe(true);
-    expect(dugmeler[2]?.className).toContain("sel");
+    expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt sel"]);
     await userEvent.keyboard("1");
     expect(onYanit).not.toHaveBeenCalled();
   });
 });
 
 describe("IzinKarti on a destructive call", () => {
+  it("no longer looks like a waiting one, and keeps only the answer that was given", () => {
+    const { rerender } = render(
+      <IzinKarti izin={izin({})} ajan="claude" etkin onYanit={vi.fn()} />,
+    );
+    expect(screen.getByRole("group").className).toBe("perm");
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+
+    rerender(
+      <IzinKarti
+        izin={izin({ karar: "deny", kaynak: "desktop" })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("group").className).toBe("perm cevaplandi");
+    expect(screen.getAllByRole("button").map((dugme) => dugme.textContent)).toEqual([
+      "3Hayır, Claude'a ne yapacağını söyle",
+    ]);
+  });
+
   it("highlights the refusal first, as the safer answer", () => {
     render(
       <IzinKarti

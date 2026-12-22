@@ -70,12 +70,13 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   });
 
   const baslik = komutMu(izin.arac) ? m.komutIstiyor(ajanAdi) : m.aracIstiyor(ajanAdi, izin.arac);
+  const cevaplandi = izin.karar !== null;
   const secili = izin.karar ? secenekler.findIndex((s) => s.karar === izin.karar) : vurgu;
 
   return (
-    <fieldset className="perm" aria-label={baslik}>
+    <fieldset className={cevaplandi ? "perm cevaplandi" : "perm"} aria-label={baslik}>
       <div className="phead">
-        <Simge ad="shield" boyut={16} renk="var(--accent)" />
+        <Simge ad="shield" boyut={16} renk={cevaplandi ? undefined : "var(--accent)"} />
         <b>{baslik}</b>
         <span className="sp" />
         {yikici && (
@@ -97,21 +98,23 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
       </div>
       {izin.aciklama && <div className="x4a-desc">{izin.aciklama}</div>}
       <div className="opts">
-        {secenekler.map((secenek, sira) => (
-          <button
-            key={secenek.karar}
-            type="button"
-            className={sira === secili ? "opt sel" : "opt"}
-            disabled={!yanitlanabilir}
-            onClick={() => void yanitla(secenek.karar)}
-            onMouseEnter={() => setVurgu(sira)}
-            onFocus={() => setVurgu(sira)}
-          >
-            <span className="k">{sira + 1}</span>
-            {secenek.metin}
-          </button>
-        ))}
-        {(yikici || yalnizBuKomut) && (
+        {secenekler.map((secenek, sira) =>
+          cevaplandi && sira !== secili ? null : (
+            <button
+              key={secenek.karar}
+              type="button"
+              className={sira === secili ? "opt sel" : "opt"}
+              disabled={!yanitlanabilir}
+              onClick={() => void yanitla(secenek.karar)}
+              onMouseEnter={() => setVurgu(sira)}
+              onFocus={() => setVurgu(sira)}
+            >
+              <span className="k">{sira + 1}</span>
+              {secenek.metin}
+            </button>
+          ),
+        )}
+        {!cevaplandi && (yikici || yalnizBuKomut) && (
           <div className="x4a-note">
             <Simge ad="info" boyut={13} />
             {yikici ? m.yikiciNot : m.yalnizBuKomut}
