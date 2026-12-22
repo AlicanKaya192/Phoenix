@@ -9,17 +9,18 @@ use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::Recorder;
 use crate::secret;
 use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
-use crate::slots::TurnSlots;
+use crate::slots::{HeldTurns, TurnSlots};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
-    SessionGrant, ShellMode, ToolCall, Unanswered, Verdict, can_enforce,
+    SessionGrant, ShellMode, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
     Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
     GuidelineScope, PermissionConfig, Risk, SearchResult, SessionSummary, TurnSpend, UserDecision,
+    WorkspaceSettings,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -49,6 +50,7 @@ const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
 /// The store's name for the agents the user set up.
 const AGENT_DEFINITIONS: &str = "agent_definitions";
 const GUIDELINES: &str = "guidelines";
+const WORKSPACE_SETTINGS: &str = "workspace_settings";
 /// Far more than a file of rules needs, in bytes.
 const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
 /// More sessions than anyone reads through; the next word narrows it down.
@@ -840,6 +842,44 @@ impl<L: AgentLauncher> Core<L> {
         lock(&self.shared.sessions)
             .get(session_id)
             .is_some_and(|entry| !entry.commands.is_closed())
+    }
+
+    /// Keeps turns from starting while the caller changes `folder`; `None`
+    /// when an agent works there now.
+    pub fn hold_turns_in(&self, folder: &Path) -> Option<HeldTurns> {
+        self.slots.hold(folder)
+    }
+
+    /// The sessions with an agent process in `folder` or below it.
+    pub fn open_sessions_in(&self, folder: &Path) -> Vec<String> {
+        lock(&self.shared.sessions)
+            .iter()
+            .filter(|(_, entry)| !entry.commands.is_closed() && is_inside(&entry.cwd, folder))
+            .map(|(session_id, _)| session_id.clone())
+            .collect()
+    }
+
+    /// The agent and the folder of a session that has run since the start.
+    pub fn place_of(&self, session_id: &str) -> Option<(AgentKind, PathBuf)> {
+        lock(&self.shared.sessions)
+            .get(session_id)
+            .map(|entry| (entry.agent, entry.cwd.clone()))
+    }
+
+    /// What the user chose under "General"; settings that cannot be read
+    /// fall back to the defaults.
+    pub fn workspace_settings(&self) -> WorkspaceSettings {
+        self.recorder
+            .setting(WORKSPACE_SETTINGS)
+            .ok()
+            .flatten()
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save_workspace_settings(&self, settings: WorkspaceSettings) -> Result<(), CoreError> {
+        let saved = serde_json::to_string(&settings).expect("workspace settings serialise");
+        Ok(self.recorder.set_setting(WORKSPACE_SETTINGS, &saved)?)
     }
 
     pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {

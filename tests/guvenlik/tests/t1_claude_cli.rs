@@ -18,7 +18,7 @@ use phoenix_protocol::{
     EventKind, Guideline, GuidelineScope,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
-use phoenixd::{CoreService, Server};
+use phoenixd::{CoreService, Server, Workspace};
 use std::collections::HashSet;
 use std::env;
 use std::fs;
@@ -133,7 +133,11 @@ async fn rig_with_launcher(
     core.set_permission_settings(settings);
     let events = core.subscribe();
     let history = ClaudeHistory::new(work_dir.join("claude-projects"));
-    tokio::spawn(server.run(Arc::new(CoreService::new(Arc::clone(&core), history))));
+    tokio::spawn(server.run(Arc::new(CoreService::new(
+        Arc::clone(&core),
+        history,
+        Arc::new(Workspace::new(data_dir.join("checkpoints"))),
+    ))));
     Rig {
         core,
         events,

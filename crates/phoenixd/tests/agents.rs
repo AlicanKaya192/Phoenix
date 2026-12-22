@@ -9,7 +9,7 @@ use phoenix_protocol::{
     ErrorCode, Guideline, GuidelineCandidate, GuidelineScope, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
-use phoenixd::{CoreService, Role, Service};
+use phoenixd::{CoreService, Role, Service, Workspace};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -96,7 +96,11 @@ fn service(name: &str) -> (CoreService<RefusingLauncher>, RefusingLauncher, Path
         Recorder::new(store),
         NoSleepControl,
     ));
-    let service = CoreService::new(core, ClaudeHistory::new(dir.join("projects")));
+    let service = CoreService::new(
+        core,
+        ClaudeHistory::new(dir.join("projects")),
+        Arc::new(Workspace::new(dir.join("checkpoints"))),
+    );
     (service, launcher, dir)
 }
 

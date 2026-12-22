@@ -544,6 +544,12 @@ fn runs_a_command(tool: &str) -> bool {
     SHELL_TOOLS.contains(&tool) || tool == CODEX_COMMAND_TOOL
 }
 
+/// Whether files may differ after the tool ran. A tool nobody knows counts
+/// as one that changes them.
+pub fn may_change_files(tool: &str) -> bool {
+    !FILE_READ_TOOLS.contains(&tool) && !HARMLESS_TOOLS.contains(&tool)
+}
+
 fn writes_files(tool: &str) -> bool {
     FILE_WRITE_TOOLS.contains(&tool) || tool == CODEX_FILE_CHANGE_TOOL
 }

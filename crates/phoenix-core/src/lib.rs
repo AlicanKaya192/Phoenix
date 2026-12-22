@@ -21,4 +21,6 @@ pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
+pub use phoenix_permission::may_change_files;
 pub use recorder::Recorder;
+pub use slots::HeldTurns;

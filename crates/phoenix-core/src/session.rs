@@ -353,7 +353,7 @@ async fn begin_turn<L: AgentLauncher>(
     turn: &mut Turn,
     message: Message,
 ) -> Result<(), EndReason> {
-    if let Some(slot) = context.slots.try_take() {
+    if let Some(slot) = context.slots.try_take(&context.cwd) {
         return start_turn(context, agent, turn, slot, &message).await;
     }
     let reason = if context.slots.paused() {
@@ -371,7 +371,7 @@ async fn begin_turn<L: AgentLauncher>(
     )?;
     turn.pending = Some(PendingTurn {
         message,
-        slot: context.slots.wait(),
+        slot: context.slots.wait(&context.cwd),
     });
     Ok(())
 }

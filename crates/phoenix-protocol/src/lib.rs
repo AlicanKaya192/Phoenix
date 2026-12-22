@@ -7,6 +7,7 @@
 mod event;
 mod rpc;
 mod settings;
+mod workspace;
 
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
@@ -22,6 +23,12 @@ pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, FileMode, Guideline, GuidelineCandidate, GuidelineScope, PermissionConfig,
     RuleDecision, ShellMode,
+};
+
+pub use workspace::{
+    ChangeKind, ChangedFile, CheckpointInfo, CheckpointReason, CheckpointRestore, DiffHunk,
+    DiffLine, DiffLineKind, FileDifference, ProjectChanges, WorkspaceSettings, WorktreeInfo,
+    WorktreeRemoval,
 };
 
 /// Bumped whenever a message changes in a way an older peer cannot read.

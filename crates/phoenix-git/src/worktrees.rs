@@ -201,6 +201,15 @@ impl WorktreePool {
         self.take_away(&path, &["worktree", "remove"])
     }
 
+    /// Takes back an `open` nobody has worked in: the worktree and, unless it
+    /// has commits of its own, the branch.
+    pub fn close_unused(&self, worktree: &Worktree) -> Result<(), WorktreeError> {
+        self.remove(&worktree.path)?;
+        let delete = ["branch", "--quiet", "-d", "--", &worktree.branch];
+        Git::in_folder(&self.root)?.run(&delete)?;
+        Ok(())
+    }
+
     /// Removes a worktree with unsaved changes, if `checkpoint` has every
     /// one of them as it is now. A staged version of a file that differs
     /// from the file itself is not kept.

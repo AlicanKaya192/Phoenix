@@ -5,7 +5,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{AgentKind, EventKind, Request, ResponseBody};
 use phoenix_store::{DatabaseKey, Journal, KEY_LEN, MASK, SearchWords, Store};
-use phoenixd::{CoreService, Role, Service};
+use phoenixd::{CoreService, Role, Service, Workspace};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -115,7 +115,11 @@ async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
         history: ClaudeHistory::new(dir.join("projects")),
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
-    let service = CoreService::new(core, ClaudeHistory::new(projects));
+    let service = CoreService::new(
+        core,
+        ClaudeHistory::new(projects),
+        Arc::new(Workspace::new(dir.join("checkpoints"))),
+    );
 
     let listed = service
         .call(Role::Client, Request::ListAgentHistory)

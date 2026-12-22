@@ -995,6 +995,7 @@ dependencies = [
  "phoenix-adapter-claude",
  "phoenix-broker",
  "phoenix-core",
+ "phoenix-git",
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-store",
@@ -1002,6 +1003,7 @@ dependencies = [
  "phoenix-testkit",
  "serde_json",
  "subtle",
+ "thiserror",
  "tokio",
  "tokio-tungstenite",
 ]

@@ -2,6 +2,10 @@ use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, ModelSpend
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig,
 };
+use crate::workspace::{
+    ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
+    WorkspaceSettings, WorktreeInfo, WorktreeRemoval,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -174,6 +178,41 @@ pub enum Request {
         agent: AgentKind,
         agent_session_ids: Vec<String>,
     },
+    GetWorkspaceSettings,
+    SetWorkspaceSettings {
+        settings: WorkspaceSettings,
+    },
+    /// What changed in the repository or worktree around `folder`.
+    ProjectChanges {
+        folder: String,
+    },
+    /// The difference of one of those files, by its path below the root.
+    FileDifference {
+        folder: String,
+        path: String,
+    },
+    /// The worktrees Phoenix opened in the repository around `folder`.
+    ListWorktrees {
+        folder: String,
+    },
+    /// Unsaved changes are kept as a checkpoint first; the branch stays.
+    RemoveWorktree {
+        path: String,
+    },
+    /// The kept moments of a session's folder, the newest first.
+    ListCheckpoints {
+        folder: String,
+    },
+    /// What going back to a checkpoint would do to each file; does nothing.
+    PreviewCheckpoint {
+        folder: String,
+        id: String,
+    },
+    /// Goes back to a checkpoint, once what is there now is kept as another.
+    RestoreCheckpoint {
+        folder: String,
+        id: String,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -291,6 +330,32 @@ pub enum ResponseBody {
     },
     AgentTranscript {
         events: Vec<EventKind>,
+    },
+    WorkspaceSettings {
+        settings: WorkspaceSettings,
+    },
+    ProjectChanges {
+        /// `None` when the folder is in no repository.
+        changes: Option<ProjectChanges>,
+    },
+    FileDifference {
+        /// `None` when the file has not changed any more.
+        difference: Option<FileDifference>,
+    },
+    Worktrees {
+        worktrees: Vec<WorktreeInfo>,
+    },
+    WorktreeRemoval {
+        removal: WorktreeRemoval,
+    },
+    Checkpoints {
+        checkpoints: Vec<CheckpointInfo>,
+    },
+    CheckpointPreview {
+        changes: Vec<ChangedFile>,
+    },
+    CheckpointRestore {
+        restore: CheckpointRestore,
     },
 }
 

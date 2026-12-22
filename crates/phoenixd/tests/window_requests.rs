@@ -9,7 +9,7 @@ use phoenix_protocol::{
     ShellMode,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
-use phoenixd::{CoreService, Role, Service};
+use phoenixd::{CoreService, Role, Service, Workspace};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,7 +42,11 @@ fn service_in(dir: &Path) -> (CoreService<ClaudeLauncher>, PathBuf) {
         history: ClaudeHistory::new(dir.join("projects")),
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
-    let service = CoreService::new(core, ClaudeHistory::new(projects.clone()));
+    let service = CoreService::new(
+        core,
+        ClaudeHistory::new(projects.clone()),
+        Arc::new(Workspace::new(dir.join("checkpoints"))),
+    );
     (service, projects)
 }
 

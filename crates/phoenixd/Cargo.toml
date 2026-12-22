@@ -11,12 +11,14 @@ getrandom = "0.4.4"
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }
 phoenix-broker = { path = "../phoenix-broker" }
 phoenix-core = { path = "../phoenix-core" }
+phoenix-git = { path = "../phoenix-git" }
 phoenix-platform = { path = "../phoenix-platform" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }
 phoenix-telemetry = { path = "../phoenix-telemetry" }
 serde_json.workspace = true
 subtle = "2.6.1"
+thiserror = "2.0.21"
 tokio = { workspace = true, features = ["macros", "net", "rt", "rt-multi-thread", "sync"] }
 tokio-tungstenite = "0.30.0"
 

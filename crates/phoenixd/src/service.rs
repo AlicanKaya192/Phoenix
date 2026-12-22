@@ -3,29 +3,39 @@
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
+use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{AgentLauncher, Core, CoreError, NewSession, guideline_candidates};
+use phoenix_git::Worktree;
 use phoenix_protocol::{
-    AgentKind, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request, ResponseBody, RpcError,
-    SearchResult,
+    AgentKind, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request,
+    ResponseBody, RpcError, SearchResult, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, mask_json, mask_secrets};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
+const SHORT_ID_BYTES: usize = 3;
+
 pub struct CoreService<L: AgentLauncher> {
     core: Arc<Core<L>>,
     claude_history: Arc<ClaudeHistory>,
     computer: Arc<Computer>,
+    workspace: Arc<Workspace>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
-    pub fn new(core: Arc<Core<L>>, claude_history: ClaudeHistory) -> Self {
+    pub fn new(
+        core: Arc<Core<L>>,
+        claude_history: ClaudeHistory,
+        workspace: Arc<Workspace>,
+    ) -> Self {
         Self {
             core,
             claude_history: Arc::new(claude_history),
             computer: Arc::default(),
+            workspace,
         }
     }
 }
@@ -100,25 +110,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 model,
                 definition_id,
             } => {
-                let cwd = PathBuf::from(cwd);
-                if !cwd.is_dir() {
-                    return Err(error(
-                        ErrorCode::InvalidRequest,
-                        "the project folder does not exist",
-                    ));
-                }
-                let session_id = self
-                    .core
-                    .start_session(NewSession {
-                        agent,
-                        cwd,
-                        prompt,
-                        model,
-                        definition_id,
-                    })
-                    .await
-                    .map_err(core_error)?;
-                Ok(ResponseBody::SessionStarted { session_id })
+                let new = NewSession {
+                    agent,
+                    cwd: PathBuf::from(cwd),
+                    prompt,
+                    model,
+                    definition_id,
+                };
+                self.start_session(new).await
             }
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
@@ -316,12 +315,136 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(|refusal| {
                     error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
                 }),
+            Request::GetWorkspaceSettings => Ok(ResponseBody::WorkspaceSettings {
+                settings: self.core.workspace_settings(),
+            }),
+            Request::SetWorkspaceSettings { settings } => self
+                .core
+                .save_workspace_settings(settings)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::ProjectChanges { folder } => self
+                .in_workspace(move |work| work.changes(Path::new(&folder)))
+                .await
+                .map(|changes| ResponseBody::ProjectChanges { changes }),
+            Request::FileDifference { folder, path } => self
+                .in_workspace(move |work| work.difference(Path::new(&folder), &path))
+                .await
+                .map(|difference| ResponseBody::FileDifference { difference }),
+            Request::ListWorktrees { folder } => self.list_worktrees(folder).await,
+            Request::RemoveWorktree { path } => self.remove_worktree(PathBuf::from(path)).await,
+            Request::ListCheckpoints { folder } => self
+                .in_workspace(move |work| work.list_checkpoints(Path::new(&folder)))
+                .await
+                .map(|checkpoints| ResponseBody::Checkpoints { checkpoints }),
+            Request::PreviewCheckpoint { folder, id } => self
+                .in_workspace(move |work| work.preview(Path::new(&folder), &id))
+                .await
+                .map(|changes| ResponseBody::CheckpointPreview { changes }),
+            Request::RestoreCheckpoint { folder, id } => {
+                self.restore_checkpoint(PathBuf::from(folder), id).await
+            }
             Request::AskPermission { .. } | Request::RunWithSecret { .. } => Err(forbidden()),
         }
     }
 }
 
 impl<L: AgentLauncher> CoreService<L> {
+    /// Git work waits on other programs, so it runs beside the server.
+    async fn in_workspace<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Workspace) -> Result<T, WorkspaceError> + Send + 'static,
+    ) -> Result<T, RpcError> {
+        let workspace = Arc::clone(&self.workspace);
+        tokio::task::spawn_blocking(move || work(&workspace))
+            .await
+            .map_err(|_| error(ErrorCode::Internal, "the git work was interrupted"))?
+            .map_err(|failure| {
+                eprintln!("phoenixd: {failure}");
+                error(ErrorCode::Internal, "git could not do this")
+            })
+    }
+
+    async fn start_session(&self, mut new: NewSession) -> Result<ResponseBody, RpcError> {
+        if !new.cwd.is_dir() {
+            return Err(error(
+                ErrorCode::InvalidRequest,
+                "the project folder does not exist",
+            ));
+        }
+        let worktree = self.worktree_for(&new).await?;
+        if let Some(worktree) = &worktree {
+            new.cwd.clone_from(&worktree.path);
+        }
+        let started = self.core.start_session(new).await;
+        if started.is_err()
+            && let Some(worktree) = worktree
+        {
+            // The user hears why the agent did not start, not of this.
+            let _ = self
+                .in_workspace(move |work| work.close_unused(&worktree))
+                .await;
+        }
+        let session_id = started.map_err(core_error)?;
+        Ok(ResponseBody::SessionStarted { session_id })
+    }
+
+    /// A worktree of its own for a new session, when the user wants one and
+    /// its folder can have one.
+    async fn worktree_for(&self, new: &NewSession) -> Result<Option<Worktree>, RpcError> {
+        if !self.core.workspace_settings().worktree_per_session {
+            return Ok(None);
+        }
+        let (folder, prompt, unique) = (new.cwd.clone(), new.prompt.clone(), short_id()?);
+        self.in_workspace(move |work| work.open_for_session(&folder, &prompt, &unique))
+            .await
+    }
+
+    async fn list_worktrees(&self, folder: String) -> Result<ResponseBody, RpcError> {
+        let states = self
+            .in_workspace(move |work| work.worktrees(Path::new(&folder)))
+            .await?;
+        let worktrees = states
+            .into_iter()
+            .map(|state| {
+                let open = self.core.open_sessions_in(&state.path);
+                worktree_info(state, open)
+            })
+            .collect();
+        Ok(ResponseBody::Worktrees { worktrees })
+    }
+
+    async fn remove_worktree(&self, path: PathBuf) -> Result<ResponseBody, RpcError> {
+        let held = self.core.hold_turns_in(&path);
+        if held.is_none() || !self.core.open_sessions_in(&path).is_empty() {
+            return Ok(ResponseBody::WorktreeRemoval {
+                removal: WorktreeRemoval::InUse,
+            });
+        }
+        let removal = self
+            .in_workspace(move |work| work.remove_worktree(&path))
+            .await?;
+        drop(held);
+        Ok(ResponseBody::WorktreeRemoval { removal })
+    }
+
+    async fn restore_checkpoint(
+        &self,
+        folder: PathBuf,
+        id: String,
+    ) -> Result<ResponseBody, RpcError> {
+        let Some(held) = self.core.hold_turns_in(&folder) else {
+            return Ok(ResponseBody::CheckpointRestore {
+                restore: CheckpointRestore::Busy,
+            });
+        };
+        let restore = self
+            .in_workspace(move |work| work.restore(&folder, &id))
+            .await?;
+        drop(held);
+        Ok(ResponseBody::CheckpointRestore { restore })
+    }
+
     /// The CLI's sessions, with anything secret-shaped in their titles
     /// hidden: the window shows what the store would have masked.
     async fn list_agent_history(&self) -> Result<ResponseBody, RpcError> {
@@ -447,6 +570,14 @@ fn error(code: ErrorCode, message: &str) -> RpcError {
         message: message.to_owned(),
         agent_state: None,
     }
+}
+
+/// Tells the branches of two sessions with the same first words apart.
+fn short_id() -> Result<String, RpcError> {
+    let mut bytes = [0; SHORT_ID_BYTES];
+    getrandom::fill(&mut bytes)
+        .map_err(|_| error(ErrorCode::Internal, "no random number was available"))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 fn core_error(failure: CoreError) -> RpcError {

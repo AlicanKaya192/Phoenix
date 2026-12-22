@@ -5,16 +5,24 @@ import type { AgentLimits } from "./AgentLimits";
 import type { AgentModel } from "./AgentModel";
 import type { AgentQuota } from "./AgentQuota";
 import type { AgentReport } from "./AgentReport";
+import type { ChangedFile } from "./ChangedFile";
+import type { CheckpointInfo } from "./CheckpointInfo";
+import type { CheckpointRestore } from "./CheckpointRestore";
 import type { ComputerUsage } from "./ComputerUsage";
 import type { Event } from "./Event";
 import type { EventKind } from "./EventKind";
+import type { FileDifference } from "./FileDifference";
 import type { Guideline } from "./Guideline";
 import type { GuidelineCandidate } from "./GuidelineCandidate";
 import type { PermissionConfig } from "./PermissionConfig";
+import type { ProjectChanges } from "./ProjectChanges";
 import type { SearchResult } from "./SearchResult";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
+import type { WorkspaceSettings } from "./WorkspaceSettings";
+import type { WorktreeInfo } from "./WorktreeInfo";
+import type { WorktreeRemoval } from "./WorktreeRemoval";
 import type { JsonValue } from "./serde_json/JsonValue";
 
 export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
@@ -35,4 +43,12 @@ paused: boolean, } | { "type": "agent_limits_saved",
  * Set once, the first time the limit goes past eight: the window
  * warns about usage quotas and terms then.
  */
-warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, };
+warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, } | { "type": "workspace_settings", settings: WorkspaceSettings, } | { "type": "project_changes", 
+/**
+ * `None` when the folder is in no repository.
+ */
+changes: ProjectChanges | null, } | { "type": "file_difference", 
+/**
+ * `None` when the file has not changed any more.
+ */
+difference: FileDifference | null, } | { "type": "worktrees", worktrees: Array<WorktreeInfo>, } | { "type": "worktree_removal", removal: WorktreeRemoval, } | { "type": "checkpoints", checkpoints: Array<CheckpointInfo>, } | { "type": "checkpoint_preview", changes: Array<ChangedFile>, } | { "type": "checkpoint_restore", restore: CheckpointRestore, };
