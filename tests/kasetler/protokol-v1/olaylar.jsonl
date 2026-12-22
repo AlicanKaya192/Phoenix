@@ -6,7 +6,7 @@
 {"seq":6,"session_id":"s-1","at_ms":1797612001250,"type":"hologram_projected","beam":{"colour":"amber"},"note":"an event type this protocol version does not know"}
 {"seq":7,"session_id":"s-1","at_ms":1797612003000,"type":"permission_resolved","request_id":"p-1","decision":"allow_once","source":"desktop"}
 {"seq":8,"session_id":"s-1","at_ms":1797612003500,"type":"tool_finished","tool_use_id":"toolu_01","is_error":false,"output":"File created successfully"}
-{"seq":9,"session_id":"s-1","at_ms":1797612004000,"type":"quota_updated","windows":[{"name":"five_hour","utilization":12.5,"resets_at_ms":1797630000000}]}
+{"seq":9,"session_id":"s-1","at_ms":1797612004000,"type":"quota_updated","windows":[{"name":"five_hour","utilization":12.5,"resets_at_ms":1797630000000,"duration_mins":300}]}
 {"seq":10,"session_id":"s-1","at_ms":1797612005000,"type":"turn_finished","is_error":false,"context":{"used_tokens":46573,"window_tokens":1000000}}
 {"seq":11,"session_id":"s-1","at_ms":1797612006000,"type":"agent_state_changed","agent":"claude","state":{"status":"version_unsupported","installed":"2.0.9","minimum":"2.1.332"}}
 {"seq":12,"session_id":"s-1","at_ms":1797612007000,"type":"message_queued","message_id":"m-1","text":"testleri de çalıştır"}

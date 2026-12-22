@@ -5,6 +5,8 @@ use serde_json::Value;
 
 const MILLIS_PER_SECOND: u64 = 1000;
 const PERCENT: f64 = 100.0;
+const FIVE_HOURS_MINS: u64 = 5 * 60;
+const SEVEN_DAYS_MINS: u64 = 7 * 24 * 60;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StreamError {
@@ -143,11 +145,24 @@ fn quota_updated(info: &Value) -> EventKind {
         .map(|(name, window)| QuotaWindow {
             name: name.clone(),
             // The CLI reports a share of 1 and a reset time in seconds.
-            utilization: window["utilization"].as_f64().unwrap_or(0.0) * PERCENT,
-            resets_at_ms: window["resetsAt"].as_u64().unwrap_or(0) * MILLIS_PER_SECOND,
+            utilization: window["utilization"].as_f64().map(|share| share * PERCENT),
+            resets_at_ms: window["resetsAt"]
+                .as_u64()
+                .filter(|seconds| *seconds > 0)
+                .map(|seconds| seconds * MILLIS_PER_SECOND),
+            duration_mins: window_length(name),
         })
         .collect();
     EventKind::QuotaUpdated { windows }
+}
+
+/// The CLI tells a window's length only by its name.
+fn window_length(name: &str) -> Option<u64> {
+    match name {
+        "five_hour" => Some(FIVE_HOURS_MINS),
+        "seven_day" => Some(SEVEN_DAYS_MINS),
+        _ => None,
+    }
 }
 
 fn asks_for_permission(kind: &str, subtype: &str) -> bool {

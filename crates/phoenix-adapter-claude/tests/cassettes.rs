@@ -1,7 +1,7 @@
 //! The adapter must read every recorded session of the supported CLI version.
 
 use phoenix_adapter_claude::{StreamError, StreamTranslator};
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
 use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
@@ -119,9 +119,50 @@ fn quota_is_reported_in_percent_and_milliseconds() {
     let [EventKind::QuotaUpdated { windows }] = events.as_slice() else {
         panic!("unexpected events: {events:#?}");
     };
-    assert_eq!(windows[0].name, "five_hour");
-    assert_eq!(windows[0].utilization, 25.0);
-    assert_eq!(windows[0].resets_at_ms, 1_797_630_000_000);
+    assert_eq!(
+        *windows,
+        [QuotaWindow {
+            name: "five_hour".to_owned(),
+            utilization: Some(25.0),
+            resets_at_ms: Some(1_797_630_000_000),
+            duration_mins: Some(300),
+        }]
+    );
+}
+
+#[test]
+fn what_the_quota_message_leaves_out_is_unknown_and_not_zero() {
+    let line = json!({"type": "rate_limit_event", "rate_limit_info": {"unifiedWindows": {
+        "five_hour": {"utilization": 0, "resetsAt": 0},
+        "seven_day": {"status": "allowed"},
+        "yeni_pencere": {}
+    }}});
+
+    let events = StreamTranslator::new()
+        .translate(&line.to_string())
+        .expect("line translates");
+
+    let [EventKind::QuotaUpdated { windows }] = events.as_slice() else {
+        panic!("unexpected events: {events:#?}");
+    };
+    let read: Vec<_> = windows
+        .iter()
+        .map(|window| {
+            (
+                window.utilization,
+                window.resets_at_ms,
+                window.duration_mins,
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (Some(0.0), None, Some(300)),
+            (None, None, Some(10_080)),
+            (None, None, None),
+        ]
+    );
 }
 
 #[test]

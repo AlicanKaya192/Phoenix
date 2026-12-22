@@ -515,6 +515,11 @@ fn context_usage(usage: &Value) -> Option<ContextUsage> {
     })
 }
 
+/// A time or a length; zero means the CLI has none to tell.
+fn positive(value: &Value) -> Option<u64> {
+    value.as_u64().filter(|number| *number > 0)
+}
+
 /// The account's usage windows. Nothing else from the message is kept.
 fn quota_updated(limits: &Value) -> EventKind {
     let windows = QUOTA_WINDOWS
@@ -524,8 +529,10 @@ fn quota_updated(limits: &Value) -> EventKind {
             let window = &limits[*name];
             QuotaWindow {
                 name: (*name).to_owned(),
-                utilization: window["usedPercent"].as_f64().unwrap_or(0.0),
-                resets_at_ms: window["resetsAt"].as_u64().unwrap_or(0) * MILLIS_PER_SECOND,
+                utilization: window["usedPercent"].as_f64(),
+                resets_at_ms: positive(&window["resetsAt"])
+                    .map(|seconds| seconds * MILLIS_PER_SECOND),
+                duration_mins: positive(&window["windowDurationMins"]),
             }
         })
         .collect();

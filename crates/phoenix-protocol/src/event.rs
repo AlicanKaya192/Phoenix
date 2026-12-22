@@ -237,9 +237,13 @@ pub enum DecisionSource {
 #[ts(export)]
 pub struct QuotaWindow {
     pub name: String,
-    /// Share of the window already used, in percent.
-    pub utilization: f64,
-    pub resets_at_ms: u64,
+    /// Share of the window already used, in percent; `None` when the CLI
+    /// did not say. It is not zero then, but unknown.
+    pub utilization: Option<f64>,
+    pub resets_at_ms: Option<u64>,
+    /// How long the window is, such as 300 for five hours.
+    #[serde(default)]
+    pub duration_mins: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -46,6 +46,22 @@ fn known_events_survive_a_round_trip_unchanged() {
     }
 }
 
+/// Events recorded before windows carried their length are still in the
+/// user's store.
+#[test]
+fn quota_event_from_before_the_window_length_is_still_read() {
+    let line = r#"{"seq":1,"session_id":"s-1","at_ms":1,"type":"quota_updated","windows":[{"name":"five_hour","utilization":12.5,"resets_at_ms":5}]}"#;
+
+    let event = read_event_line(line).expect("valid JSON").expect("known");
+
+    let EventKind::QuotaUpdated { windows } = event.kind else {
+        panic!("unexpected: {event:?}");
+    };
+    assert_eq!(windows[0].utilization, Some(12.5));
+    assert_eq!(windows[0].resets_at_ms, Some(5));
+    assert_eq!(windows[0].duration_mins, None);
+}
+
 #[test]
 fn a_line_that_is_not_an_event_is_an_error_not_a_skip() {
     assert!(read_event_line("{\"seq\":\"one\"}").is_err());

@@ -5,7 +5,7 @@ use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
     Sandbox, StreamError, ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs;
@@ -411,10 +411,41 @@ fn quota_comes_from_the_rate_limit_message_only() {
     let [Inbound::Event(EventKind::QuotaUpdated { windows })] = step.inbound.as_slice() else {
         panic!("unexpected: {:#?}", step.inbound);
     };
-    assert_eq!(windows.len(), 1);
-    assert_eq!(windows[0].name, "primary");
-    assert_eq!(windows[0].utilization, 25.0);
-    assert_eq!(windows[0].resets_at_ms, 1_797_630_000_000);
+    assert_eq!(
+        *windows,
+        [QuotaWindow {
+            name: "primary".to_owned(),
+            utilization: Some(25.0),
+            resets_at_ms: Some(1_797_630_000_000),
+            duration_mins: Some(300),
+        }]
+    );
+}
+
+#[test]
+fn what_the_rate_limit_message_leaves_out_is_unknown_and_not_zero() {
+    let mut conversation = Conversation::new(cwd(), ThreadSettings::default());
+    let line = json!({ "method": "account/rateLimits/updated", "params": { "rateLimits": {
+        "primary": { "resetsAt": null, "usedPercent": 0, "windowDurationMins": 0 },
+        "secondary": {}
+    }}});
+
+    let step = conversation.receive(&line.to_string()).expect("JSON");
+
+    let [Inbound::Event(EventKind::QuotaUpdated { windows })] = step.inbound.as_slice() else {
+        panic!("unexpected: {:#?}", step.inbound);
+    };
+    let read: Vec<_> = windows
+        .iter()
+        .map(|window| {
+            (
+                window.utilization,
+                window.resets_at_ms,
+                window.duration_mins,
+            )
+        })
+        .collect();
+    assert_eq!(read, [(Some(0.0), None, None), (None, None, None)]);
 }
 
 #[test]

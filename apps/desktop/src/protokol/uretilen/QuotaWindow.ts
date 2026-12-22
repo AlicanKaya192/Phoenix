@@ -2,6 +2,11 @@
 
 export type QuotaWindow = { name: string, 
 /**
- * Share of the window already used, in percent.
+ * Share of the window already used, in percent; `None` when the CLI
+ * did not say. It is not zero then, but unknown.
  */
-utilization: number, resets_at_ms: number, };
+utilization: number | null, resets_at_ms: number | null, 
+/**
+ * How long the window is, such as 300 for five hours.
+ */
+duration_mins: number | null, };
