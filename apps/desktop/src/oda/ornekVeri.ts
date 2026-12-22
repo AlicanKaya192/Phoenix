@@ -2,8 +2,7 @@
  * The design's sample data for the control room (ekranlar.py `room`), shown
  * only in the design-data mode. Sample content stays in Turkish.
  */
-import type { EkipVerisi } from "./EkipGrafigi";
-import { KULLANICI } from "./ekip";
+import { type EkipVerisi, KULLANICI } from "./ekip";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 
 const saat = (dakika: number, saniye: number) =>
@@ -11,52 +10,71 @@ const saat = (dakika: number, saniye: number) =>
 
 export const PROJE = "Odyssey · fix/derse-don-konumu";
 export const SINIR = 4;
+const KLASOR = "C:/kod/Odyssey";
 
 export const AJANLAR: OdaAjani[] = [
   {
     kimlik: "claude",
+    klasor: KLASOR,
     ajan: "claude",
     ad: null,
     alt: "planlayıcı · inceleyici",
     model: "Opus 5.5",
     durum: "sirada",
     simdi: "Codex'in farkını inceleyecek",
+    arac: "file",
+    dosyalar: [{ yol: "app/ders/oynatici.py", eylem: "okudu", anMs: saat(51, 58) }],
     sessizDakika: null,
     baglam: { yuzde: 41, kullanilan: 82_400, pencere: 200_000 },
     turBasladiMs: null,
   },
   {
     kimlik: "codex",
+    klasor: KLASOR,
     ajan: "codex",
     ad: null,
     alt: "uygulayıcı",
     model: "gpt-5-codex",
     durum: "izin",
     simdi: "pytest tests/test_geri_tusu.py",
+    arac: "shield",
+    dosyalar: [
+      { yol: "tests/test_geri_tusu.py", eylem: "yazdi", anMs: saat(53, 30) },
+      { yol: "app/ders/konum.py", eylem: "duzenledi", anMs: saat(52, 40) },
+    ],
     sessizDakika: null,
     baglam: { yuzde: 23, kullanilan: 61_000, pencere: 258_400 },
     turBasladiMs: saat(51, 51),
   },
   {
     kimlik: "belgeci",
+    klasor: KLASOR,
     ajan: "claude",
     ad: "Belgeci",
     alt: "Claude",
     model: "Sonnet 5.5",
     durum: "sessiz",
     simdi: "CHANGELOG.md · 2.1.1 taslağı",
+    arac: "edit",
+    dosyalar: [
+      { yol: "CHANGELOG.md", eylem: "duzenledi", anMs: saat(54, 2) },
+      { yol: "README.md", eylem: "okudu", anMs: saat(50, 10) },
+    ],
     sessizDakika: 5,
     baglam: { yuzde: 12, kullanilan: 24_100, pencere: 200_000 },
     turBasladiMs: null,
   },
   {
     kimlik: "yerel",
+    klasor: KLASOR,
     ajan: "yerel",
     ad: "Yerel",
     alt: "sohbet",
     model: "qwen3-coder:30b",
     durum: "bosta",
     simdi: "Ollama · 127.0.0.1:11434",
+    arac: null,
+    dosyalar: [],
     sessizDakika: null,
     baglam: null,
     turBasladiMs: null,
@@ -121,11 +139,13 @@ export const ETKINLIKLER: Etkinlik[] = [
 
 export const EKIP: EkipVerisi = {
   simdi: () => new Date(saat(54, 5)),
+  olayAnlari: () => [],
   kenarlar: [
     { kimden: KULLANICI, kime: "claude", tur: "gorev", sayi: 1 },
-    { kimden: "claude", kime: "codex", tur: "devir", sayi: 3 },
-    { kimden: "codex", kime: "claude", tur: "devir", sayi: 2 },
-    { kimden: "claude", kime: "belgeci", tur: "devir", sayi: 1 },
+    { kimden: KULLANICI, kime: "codex", tur: "gorev", sayi: 1 },
+    { kimden: "claude", kime: "codex", tur: "devir", sayi: 3, hal: "teslim" },
+    { kimden: "codex", kime: "claude", tur: "devir", sayi: 2, hal: "teslim" },
+    { kimden: "claude", kime: "belgeci", tur: "devir", sayi: 1, hal: "yolda" },
   ],
   ayrinti: (kimlik) =>
     kimlik === "codex"

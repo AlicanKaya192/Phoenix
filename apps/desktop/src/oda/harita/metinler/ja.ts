@@ -1,0 +1,53 @@
+import type { HaritaMetinleri } from "./tr";
+
+export const ja: HaritaMetinleri = {
+  tumEkip: "チーム全体",
+  projeSayisi: (n: number) => `プロジェクト ${n} 件`,
+  ajanSayisi: (n: number) => `エージェント ${n} 件`,
+  calisanSayisi: (n: number) => `作業中 ${n}`,
+  devirSayisi: (n: number) => `引き継ぎ ${n}`,
+  onaySayisi: (n: number) => `許可待ち ${n}`,
+  sessizSayisi: (n: number) => `応答なし ${n}`,
+  siradaSayisi: (n: number) => `順番待ち ${n}`,
+  askidaSayisi: (n: number) => `一時停止 ${n}`,
+  hepsiBosta: "すべて待機中",
+  gizliAd: (n: number) => `非表示の名前 ${n} 件`,
+  haller: {
+    calisiyor: "作業中",
+    izin: "許可待ち",
+    sirada: "順番待ち",
+    askida: "一時停止",
+    sessiz: "応答なし",
+    bosta: "待機中",
+  },
+  hapEki: { izin: "許可待ち", sirada: "順番待ち", askida: "一時停止", bosta: "待機中" },
+  sesYok: (dk: number) => `${dk} 分応答なし`,
+  liste: "リスト",
+  hareketiDurdur: "動きを止める",
+  hareketiBaslat: "動きを始める",
+  nasilGezilir:
+    "矢印キーでエージェント間を移動し、Enter で詳細を開き、Esc で戻ります。同じ情報は「リスト」ボタンにもあります。",
+  ipucu: {
+    ajan: "エージェント",
+    ayrinti: "詳細",
+    geri: "戻る",
+    dilim: "扇形を押すとプロジェクトを開きます",
+  },
+  bosBaslik: "実行中のエージェントはありません",
+  bosAciklama: "新しいセッションを始めると、ここにエージェントが表示されます。",
+  yeniOturum: "新しいセッション",
+  projeyiAc: (ad: string) => `プロジェクト ${ad} を開く`,
+  devirHalleri: { yolda: "配達中", teslim: "配達済み", hata: "配達できませんでした" },
+  ayrintiyiKapat: "詳細を閉じる",
+  listeyiKapat: "リストを閉じる",
+  model: "モデル",
+  suAn: "現在",
+  sonDosyalar: "最近触れたファイル",
+  azOnce: "たった今",
+  dkOnce: (dk: number) => `${dk} 分`,
+  ayniAnda: (n: number) => `同時に作業できるのは最大 ${n} 件`,
+  siradaAciklama: (n: number) =>
+    `同時に作業できるのは最大 ${n} 件です。空きができしだい始まります。`,
+  askidaAciklama:
+    "新しいターンは始まりません。一時停止するのは Phoenix が起動したプロセスだけです。",
+};

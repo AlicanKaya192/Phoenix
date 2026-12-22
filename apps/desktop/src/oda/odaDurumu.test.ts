@@ -293,3 +293,64 @@ describe("the activity", () => {
     expect(etkinlikler([oturum("s-1")], new Map([["s-1", olaylar]]))[0]?.eylem).toBe(eylem);
   });
 });
+
+describe("what the team map reads of an agent", () => {
+  it("is the session's folder and the tool it used last", () => {
+    expect(satir([basladi()])).toMatchObject({ klasor: "C:/kod/odyssey", arac: null });
+
+    const olaylar = [basladi(), mesaj(), aracBasladi("t-1", "Bash", { command: "pytest" })];
+    expect(satir(olaylar)?.arac).toBe("term");
+
+    olaylar.push(izinIstendi());
+    expect(satir(olaylar)?.arac).toBe("shield");
+  });
+
+  it("is the files its tools named, the latest first and each once", () => {
+    const olaylar = [
+      basladi(),
+      mesaj(),
+      olay({ type: "tool_started", tool_use_id: "1", tool: "Read", input: { file_path: "a.py" } }),
+      olay({ type: "tool_started", tool_use_id: "2", tool: "Bash", input: { command: "ls b.py" } }),
+      olay({ type: "tool_started", tool_use_id: "3", tool: "Grep", input: { path: "src" } }),
+      olay({
+        type: "tool_started",
+        tool_use_id: "4",
+        tool: "fileChange",
+        input: { changes: [{ path: "c, d.py" }, { path: "e.py" }] },
+      }),
+      olay(
+        { type: "tool_started", tool_use_id: "5", tool: "Edit", input: { file_path: "a.py" } },
+        "s-1",
+        70,
+      ),
+    ];
+
+    expect(satir(olaylar)?.dosyalar).toEqual([
+      { yol: "a.py", eylem: "duzenledi", anMs: 70 },
+      { yol: "e.py", eylem: "duzenledi", anMs: 0 },
+      { yol: "c, d.py", eylem: "duzenledi", anMs: 0 },
+    ]);
+  });
+
+  it("names a file inside the session's folder by its short path", () => {
+    const oku = (yol: string) =>
+      satir([basladi(), mesaj(), aracBasladi("1", "Read", { file_path: yol })])?.dosyalar[0]?.yol;
+
+    expect(oku("C:\\kod\\odyssey\\app\\ana.py")).toBe("app/ana.py");
+    expect(oku("C:/kod/odyssey-web/ana.py")).toBe("C:/kod/odyssey-web/ana.py");
+  });
+
+  it("keeps the latest five files", () => {
+    const olaylar = [1, 2, 3, 4, 5, 6].map((n) =>
+      aracBasladi(`t-${n}`, "Read", { file_path: `${n}.py` }),
+    );
+
+    expect(satir([basladi(), ...olaylar])?.dosyalar.map((dosya) => dosya.yol)).toEqual([
+      "6.py",
+      "5.py",
+      "4.py",
+      "3.py",
+      "2.py",
+    ]);
+  });
+});

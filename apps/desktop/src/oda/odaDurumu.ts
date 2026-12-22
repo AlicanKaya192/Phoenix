@@ -3,13 +3,23 @@ import { AJAN_ADLARI, type AjanTuru, type AvatarTuru } from "../ortak/ajanlar";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 import { aracHedefi, aracSimgesi, komutMu } from "../sohbet/arac";
 
 /** `izin` waits for the user, `sirada` for a free place, `sessiz` may be stuck. */
 export type AjanHali = "calisiyor" | "izin" | "sirada" | "askida" | "sessiz" | "bosta";
 
+/** A file an agent's tool named. */
+export interface DokunulanDosya {
+  yol: string;
+  eylem: Eylem;
+  anMs: number;
+}
+
 export interface OdaAjani {
   kimlik: string;
+  /** The folder its session works in. */
+  klasor: string;
   ajan: AvatarTuru;
   /** The name of the user's agent definition; `null` for a plain agent. */
   ad: string | null;
@@ -19,6 +29,10 @@ export interface OdaAjani {
   durum: AjanHali;
   /** What it works on: a tool's target, the message it answers, or its session. */
   simdi: string;
+  /** What it used last, or a shield while it waits for the user. */
+  arac: SimgeAdi | null;
+  /** The files its tools named last, the latest first. */
+  dosyalar: DokunulanDosya[];
   /** How long it has been quiet, while it is. */
   sessizDakika: number | null;
   /** `null` until a turn reports its token use. */
@@ -54,6 +68,7 @@ const DAKIKA_SN = 60;
 // As many as the design's cards hold.
 const MESAJ_SAYISI = 4;
 const ETKINLIK_SAYISI = 8;
+const DOSYA_SAYISI = 5;
 
 const ARAC_EYLEMI: Record<string, Eylem> = {
   Read: "okudu",
@@ -75,6 +90,29 @@ function ilkSatir(metin: string): string {
   return metin.trim().split("\n", 1)[0] ?? "";
 }
 
+/** The files a call names; a folder it searches or a command's words are not counted. */
+function aracDosyalari(girdi: JsonValue): string[] {
+  if (typeof girdi !== "object" || girdi === null || Array.isArray(girdi)) {
+    return [];
+  }
+  const degisenler = Array.isArray(girdi.changes) ? girdi.changes : [];
+  const yollar = degisenler.map((degisen) =>
+    typeof degisen === "object" && degisen !== null && !Array.isArray(degisen)
+      ? degisen.path
+      : null,
+  );
+  return [girdi.file_path, girdi.notebook_path, ...yollar].filter(
+    (yol): yol is string => typeof yol === "string" && yol !== "",
+  );
+}
+
+/** A path inside the session's folder is read more easily without that folder. */
+function kisaYol(yol: string, klasor: string): string {
+  const duz = yol.replaceAll("\\", "/");
+  const kok = `${klasor.replaceAll("\\", "/").replace(/\/+$/, "")}/`;
+  return duz.toLowerCase().startsWith(kok.toLowerCase()) ? duz.slice(kok.length) : duz;
+}
+
 /** What one session's events add up to, whether or not it still runs. */
 interface OturumHali {
   bitti: boolean;
@@ -88,6 +126,8 @@ interface OturumHali {
   /** The target of each open approval or secret card. */
   acikKartlar: Map<string, string>;
   is: string | null;
+  arac: SimgeAdi | null;
+  dosyalar: DokunulanDosya[];
   baglam: Baglam | null;
 }
 
@@ -103,6 +143,8 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
     sessizSn: null,
     acikKartlar: new Map(),
     is: null,
+    arac: null,
+    dosyalar: [],
     baglam: null,
   };
   // What each handoff asked for, until it reaches the agent.
@@ -142,6 +184,11 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "tool_started":
         hal.is = aracHedefi(olay.tool, olay.input);
+        hal.arac = aracSimgesi(olay.tool);
+        for (const yol of aracDosyalari(olay.input)) {
+          const dosya = { yol, eylem: aracEylemi(olay.tool), anMs: olay.at_ms };
+          hal.dosyalar = [dosya, ...hal.dosyalar.filter((eski) => eski.yol !== yol)];
+        }
         break;
       case "permission_requested":
         // A request a rule settles carries no fingerprint; nobody is asked.
@@ -212,12 +259,17 @@ export function ajanSatirlari(
     return [
       {
         kimlik: oturum.session_id,
+        klasor: oturum.cwd,
         ajan,
         ad: hal.ad,
         alt: hal.ad === null ? oturum.title : AJAN_ADLARI[ajan].ad,
         model: hal.model,
         durum,
         simdi: durum === "bosta" ? oturum.title : (kart ?? hal.is ?? oturum.title),
+        arac: durum === "izin" ? "shield" : hal.arac,
+        dosyalar: hal.dosyalar
+          .slice(0, DOSYA_SAYISI)
+          .map((dosya) => ({ ...dosya, yol: kisaYol(dosya.yol, oturum.cwd) })),
         sessizDakika:
           durum === "sessiz" && hal.sessizSn !== null ? Math.floor(hal.sessizSn / DAKIKA_SN) : null,
         baglam: hal.baglam,

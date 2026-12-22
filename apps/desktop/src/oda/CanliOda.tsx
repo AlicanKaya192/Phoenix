@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import type { EkipVerisi } from "./EkipGrafigi";
-import { bekleyenKartlar, ekipKenarlari, sonMesajlar } from "./ekip";
+import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./ekip";
 import { KontrolOdasi } from "./KontrolOdasi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
 
@@ -79,6 +78,7 @@ export function CanliOda({
       mesajlar: sonMesajlar(kimlik, oturumlar, olaylar),
       kartlar: bekleyenKartlar(olaylar.get(kimlik) ?? [], "claude"),
     }),
+    olayAnlari: (kimlik) => (olaylar.get(kimlik) ?? []).map((olay) => olay.at_ms),
   };
 
   return (

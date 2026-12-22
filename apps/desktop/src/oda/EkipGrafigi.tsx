@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
-import type { Izin, Sir } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import { Halka } from "../ortak/Halka";
 import { kisaSayiOndalikli } from "../ortak/sayi";
-import type { Decision } from "../protokol/uretilen/Decision";
 import { IzinKarti } from "../sohbet/IzinKarti";
 import { useSohbetMetinleri } from "../sohbet/metinler";
-import { type SirDegerleri, SirKarti } from "../sohbet/SirKarti";
+import { SirKarti } from "../sohbet/SirKarti";
 import {
   dugumYerleri,
-  type EkipMesaji,
+  type EkipAyrintisi,
+  type EkipVerisi,
   type Kenar,
   KULLANICI,
   KULLANICI_YERI,
@@ -31,19 +30,6 @@ const UZUN_CIZGI = 38;
 const UZUN_KAVIS = { yukari: 20, asagi: 34 };
 /** The canvas grows by this much for each row: a node, its name below it and a gap. */
 const SATIR_PX = 170;
-
-export interface EkipAyrintisi {
-  mesajlar: EkipMesaji[];
-  kartlar: (Izin | Sir)[];
-}
-
-export interface EkipVerisi {
-  kenarlar: readonly Kenar[];
-  ayrinti: (kimlik: string) => EkipAyrintisi;
-  izinYanitla?: (izin: Izin, karar: Decision) => Promise<void>;
-  sirYanitla?: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
-  simdi: () => Date;
-}
 
 interface EkipGrafigiProps extends EkipVerisi {
   proje: string | null;

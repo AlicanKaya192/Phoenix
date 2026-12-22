@@ -8,7 +8,8 @@ import { Simge } from "../ortak/Simge";
 import { kisaSayiOndalikli } from "../ortak/sayi";
 import { Pencere } from "../pencere/Pencere";
 import { useSohbetMetinleri } from "../sohbet/metinler";
-import { EkipGrafigi, type EkipVerisi } from "./EkipGrafigi";
+import type { EkipVerisi } from "./ekip";
+import { EkipHaritasi } from "./harita/EkipHaritasi";
 import { useOdaMetinleri } from "./metinler";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
@@ -29,6 +30,8 @@ interface KontrolOdasiProps {
   mesajlar: readonly OdaMesaji[];
   etkinlikler: readonly Etkinlik[];
   ekip: EkipVerisi;
+  /** The agent the team map opens with; only the sample screens choose one. */
+  ilkSecim?: string;
   /** How many agents may work at once; `null` until the core says. */
   sinir: number | null;
   durduruldu: boolean;
@@ -48,6 +51,7 @@ export function KontrolOdasi({
   mesajlar,
   etkinlikler,
   ekip,
+  ilkSecim,
   sinir,
   durduruldu,
   onHepsiniDurdur,
@@ -108,7 +112,14 @@ export function KontrolOdasi({
           </div>
         )}
         {sekme === "ekip" ? (
-          <EkipGrafigi proje={proje} ajanlar={ajanlar} {...ekip} />
+          <EkipHaritasi
+            {...ekip}
+            ajanlar={ajanlar}
+            sinir={sinir}
+            durduruldu={durduruldu}
+            onSurdur={onSurdur}
+            ilkSecim={ilkSecim}
+          />
         ) : (
           <div className="rgrid">
             <Kart

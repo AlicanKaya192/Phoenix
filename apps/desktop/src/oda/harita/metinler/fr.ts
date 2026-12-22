@@ -1,0 +1,58 @@
+import type { HaritaMetinleri } from "./tr";
+
+export const fr: HaritaMetinleri = {
+  tumEkip: "Toute l'équipe",
+  projeSayisi: (n: number) => `projets : ${n}`,
+  ajanSayisi: (n: number) => `agents : ${n}`,
+  calisanSayisi: (n: number) => `au travail : ${n}`,
+  devirSayisi: (n: number) => `transferts : ${n}`,
+  onaySayisi: (n: number) => `en attente d'autorisation : ${n}`,
+  sessizSayisi: (n: number) => `silencieux : ${n}`,
+  siradaSayisi: (n: number) => `en file d'attente : ${n}`,
+  askidaSayisi: (n: number) => `suspendus : ${n}`,
+  hepsiBosta: "tous au repos",
+  gizliAd: (n: number) => `noms masqués : ${n}`,
+  haller: {
+    calisiyor: "Travaille",
+    izin: "Attend une autorisation",
+    sirada: "Attend son tour",
+    askida: "Suspendu",
+    sessiz: "Silencieux",
+    bosta: "Au repos",
+  },
+  hapEki: {
+    izin: "attend une autorisation",
+    sirada: "attend son tour",
+    askida: "suspendu",
+    bosta: "au repos",
+  },
+  sesYok: (dk: number) => `silencieux depuis ${dk} min`,
+  liste: "Liste",
+  hareketiDurdur: "Arrêter l'animation",
+  hareketiBaslat: "Lancer l'animation",
+  nasilGezilir:
+    "Passez d'un agent à l'autre avec les flèches, ouvrez les détails avec Entrée, revenez avec Échap. Le bouton Liste donne les mêmes informations.",
+  ipucu: {
+    ajan: "agent",
+    ayrinti: "détails",
+    geri: "retour",
+    dilim: "cliquez sur un secteur pour ouvrir son projet",
+  },
+  bosBaslik: "Aucun agent en cours",
+  bosAciklama: "Les agents apparaissent ici dès que vous démarrez une nouvelle session.",
+  yeniOturum: "Nouvelle session",
+  projeyiAc: (ad: string) => `Ouvrir le projet ${ad}`,
+  devirHalleri: { yolda: "en route", teslim: "remis", hata: "non remis" },
+  ayrintiyiKapat: "Fermer les détails",
+  listeyiKapat: "Fermer la liste",
+  model: "Modèle",
+  suAn: "En ce moment",
+  sonDosyalar: "Derniers fichiers touchés",
+  azOnce: "maintenant",
+  dkOnce: (dk: number) => `${dk} min`,
+  ayniAnda: (n: number) => `${n} agents au plus travaillent en même temps`,
+  siradaAciklama: (n: number) =>
+    `${n} agents au plus travaillent en même temps ; il démarre dès qu'une place se libère.`,
+  askidaAciklama:
+    "Aucun nouveau tour ne démarre. Seuls les processus lancés par Phoenix sont suspendus.",
+};

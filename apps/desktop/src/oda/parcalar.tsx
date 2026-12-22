@@ -13,8 +13,11 @@ export const HAL_RENGI: Record<AjanHali, string> = {
   bosta: "idle",
 };
 
+/** Local models are only in the design's sample data so far. */
+const YEREL_AD = "Yerel";
+
 export function ajanAdi(ajan: AvatarTuru, ad: string | null): string {
-  return ad ?? (ajan === "yerel" ? ajan : AJAN_ADLARI[ajan].ad);
+  return ad ?? (ajan === "yerel" ? YEREL_AD : AJAN_ADLARI[ajan].ad);
 }
 
 /** A user's own agent shows its name's first letter in its CLI's colour. */

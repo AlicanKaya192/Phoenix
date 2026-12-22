@@ -1,0 +1,58 @@
+import type { HaritaMetinleri } from "./tr";
+
+export const ru: HaritaMetinleri = {
+  tumEkip: "Вся команда",
+  projeSayisi: (n: number) => `проектов: ${n}`,
+  ajanSayisi: (n: number) => `агентов: ${n}`,
+  calisanSayisi: (n: number) => `работают: ${n}`,
+  devirSayisi: (n: number) => `передач: ${n}`,
+  onaySayisi: (n: number) => `ждут разрешения: ${n}`,
+  sessizSayisi: (n: number) => `молчат: ${n}`,
+  siradaSayisi: (n: number) => `в очереди: ${n}`,
+  askidaSayisi: (n: number) => `приостановлены: ${n}`,
+  hepsiBosta: "все свободны",
+  gizliAd: (n: number) => `скрыто имён: ${n}`,
+  haller: {
+    calisiyor: "Работает",
+    izin: "Ждёт разрешения",
+    sirada: "Ждёт очереди",
+    askida: "Приостановлен",
+    sessiz: "Молчит",
+    bosta: "Свободен",
+  },
+  hapEki: {
+    izin: "ждёт разрешения",
+    sirada: "в очереди",
+    askida: "приостановлен",
+    bosta: "свободен",
+  },
+  sesYok: (dk: number) => `молчит ${dk} мин`,
+  liste: "Список",
+  hareketiDurdur: "Остановить движение",
+  hareketiBaslat: "Запустить движение",
+  nasilGezilir:
+    "Переходите между агентами стрелками, открывайте подробности клавишей Enter, возвращайтесь клавишей Esc. То же самое показывает кнопка «Список».",
+  ipucu: {
+    ajan: "агент",
+    ayrinti: "подробности",
+    geri: "назад",
+    dilim: "нажмите на сектор, чтобы открыть проект",
+  },
+  bosBaslik: "Нет работающих агентов",
+  bosAciklama: "Агенты появятся здесь, когда вы начнёте новый сеанс.",
+  yeniOturum: "Новый сеанс",
+  projeyiAc: (ad: string) => `Открыть проект ${ad}`,
+  devirHalleri: { yolda: "в пути", teslim: "доставлено", hata: "не доставлено" },
+  ayrintiyiKapat: "Закрыть подробности",
+  listeyiKapat: "Закрыть список",
+  model: "Модель",
+  suAn: "Сейчас",
+  sonDosyalar: "Последние файлы",
+  azOnce: "сейчас",
+  dkOnce: (dk: number) => `${dk} мин`,
+  ayniAnda: (n: number) => `одновременно работают не более ${n}`,
+  siradaAciklama: (n: number) =>
+    `Одновременно работают не более ${n} агентов; этот начнёт, когда освободится место.`,
+  askidaAciklama:
+    "Новые ходы не начинаются. Приостанавливаются только процессы, запущенные Phoenix.",
+};

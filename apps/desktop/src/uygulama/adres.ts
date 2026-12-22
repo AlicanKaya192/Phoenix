@@ -50,6 +50,9 @@ export const TASARIM_EKRANLARI = [
   "yan-yana-ekle",
   "yan-yana-dar",
   "yan-yana-cam",
+  "oda-harita-cark",
+  "oda-harita-secili",
+  "oda-harita-bos",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

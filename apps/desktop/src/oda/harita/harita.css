@@ -1,0 +1,883 @@
+/*
+ * The team map (v6c-canli.html). The canvas draws lines and agents; the texts are
+ * elements above it that sahne.ts moves. Everything is under `.oda .harita`.
+ */
+
+.oda .harita {
+  --harita-dev: color-mix(in srgb, var(--accent) 56%, var(--surface));
+  --harita-cizgi: color-mix(in srgb, var(--fg) 18%, var(--surface));
+  --harita-sicak: var(--warn);
+  /* One ember tone per project. */
+  --harita-kor-1: var(--accent);
+  --harita-kor-2: var(--harita-sicak);
+  --harita-kor-3: var(--marka-alev);
+  --harita-kor-4: color-mix(in srgb, var(--accent), var(--harita-sicak));
+  --harita-kor-5: color-mix(in srgb, var(--accent) 72%, var(--fg));
+  --harita-kor-6: color-mix(in srgb, var(--accent) 76%, var(--surface));
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-tema="acik"] .oda .harita {
+  --harita-dev: color-mix(in srgb, var(--accent) 34%, var(--surface));
+  --harita-sicak: color-mix(in srgb, var(--accent), var(--marka-altin));
+}
+
+.oda .harita-arac {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 12px 16px 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.oda .yol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.oda .yol button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.oda .yol button:hover {
+  background: var(--raised);
+}
+
+.oda .geri-ok {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+
+.oda .yol b {
+  color: var(--fg);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .sayac {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.oda .sayac b {
+  color: var(--fg);
+}
+
+.oda .harita .uy {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.oda .gosterge {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.oda .gosterge span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.oda .harita-govde {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 12px 16px 16px;
+}
+
+.oda .harita-sahne {
+  position: relative;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+  user-select: none;
+}
+
+.oda .harita-sahne canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.oda .harita-sahne.basilir canvas {
+  cursor: pointer;
+}
+
+/* The open project's name, behind the lines and opaque. */
+.oda .devad {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--harita-dev);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.oda .etiketler {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Every text starts hidden; the scene places it. */
+.oda .harita .e {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.oda .harita .ik {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--harita-cizgi);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.oda .harita .ik-calisiyor {
+  color: var(--fg);
+}
+
+.oda .harita .ik-izin {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.oda .harita .hp {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid var(--harita-cizgi);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.oda .hp .ad {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .hp .ek {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.oda .hp-calisiyor,
+.oda .hp-sessiz,
+.oda .harita .dv {
+  color: var(--fg);
+}
+
+.oda .harita .hp-izin {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.oda .hp-izin .ek {
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.oda .harita .hp-sessiz {
+  border-color: color-mix(in srgb, var(--warn) 60%, var(--surface));
+}
+
+.oda .hp-sessiz svg,
+.oda .hp-sessiz .ek {
+  color: var(--warn);
+}
+
+.oda .harita .hp.sec {
+  border-color: var(--fg);
+  box-shadow: 0 0 0 1px var(--fg);
+}
+
+.oda .harita .hp:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.oda .harita .hp-izin:focus-visible {
+  outline-color: var(--fg);
+}
+
+.oda .harita .dv-teslim {
+  border-color: var(--ok);
+}
+
+.oda .dv-teslim svg {
+  color: var(--ok);
+}
+
+.oda .harita .dv-hata {
+  border-color: var(--err);
+}
+
+.oda .dv-hata svg,
+.oda .dv-hata .ek {
+  color: var(--err);
+}
+
+.oda .harita .et {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 210px;
+  text-align: center;
+}
+
+.oda .et .is {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 204px;
+  overflow: hidden;
+  padding: 0 3px;
+  background: var(--surface);
+  color: var(--fg);
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.oda .et .ky {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 204px;
+  padding: 0 3px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.oda .ky-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .renk-nokta {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.oda .harita .pb {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 200px;
+  padding: 2px 0;
+  border-radius: 6px;
+  color: var(--fg);
+}
+
+.oda .harita .pb.solda {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.oda .pb-sayi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.oda .pb-ton {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.oda .pb .a,
+.oda .pb .d {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oda .pb .a {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 21px;
+}
+
+.oda .pb .d {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.oda .pb:hover .a {
+  color: var(--accent);
+}
+
+.oda .harita .dosya-adi {
+  z-index: 5;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: 7px;
+  opacity: 1;
+  visibility: hidden;
+  background: var(--fg);
+  color: var(--surface);
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.oda .gobek-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.oda .gobek-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.oda .gobek-logo.kul {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.oda .gobek-yazisi {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  visibility: hidden;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.oda .gobek-yazisi b {
+  color: var(--fg);
+}
+
+.oda .harita-bos {
+  position: absolute;
+  left: 50%;
+  top: calc(46% + 74px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.oda .harita-bos > b {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.oda .harita-bos > span {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.oda .harita-bos .btn2 {
+  font-weight: 600;
+}
+
+.oda .tus-ipucu {
+  position: absolute;
+  left: 18px;
+  bottom: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  pointer-events: none;
+}
+
+.oda .tus-ipucu kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  box-shadow: inset 0 -1px 0 var(--line);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.oda .pbas .ibtn {
+  flex: none;
+  margin: -3px -4px 0 0;
+}
+
+.oda .harita-ust {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+/* The open panel covers the corner; its buttons move beside it. */
+.oda .harita-ust.panelli {
+  right: 376px;
+}
+
+.oda .harita-ust .ibtn {
+  grid-auto-flow: column;
+  gap: 6px;
+  width: auto;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.oda .pbas .ibtn:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.oda .harita-ust .ibtn:hover,
+.oda .harita-ust .ibtn[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.oda .harita-panel {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: 352px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--harita-cizgi);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: 0 18px 40px -20px var(--golge-koyu);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--harita-cizgi) transparent;
+  animation: harita-panel-gelir 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes harita-panel-gelir {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.oda .harita-panel > * {
+  flex: none;
+}
+
+.oda .harita-panel p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.oda .harita-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oda .pbas {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.oda .pyazi {
+  flex: 1;
+  min-width: 0;
+}
+
+.oda .pbas h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* The focus lands here so that a screen reader starts at the top; it is no control. */
+.oda .pbas h2:focus-visible {
+  outline: none;
+}
+
+.oda .harita-panel .as {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.oda .hal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.oda .hal-calisiyor {
+  color: var(--ok);
+}
+
+.oda .hal-izin {
+  color: var(--accent);
+}
+
+.oda .hal-sessiz {
+  color: var(--warn);
+}
+
+/* The chat's card in a narrower column: a long answer takes a second line. */
+.oda .harita-panel .opt {
+  height: auto;
+  min-height: 30px;
+  text-align: left;
+}
+
+.oda .kutu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--harita-cizgi);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.oda .kutu.wrn {
+  border-color: color-mix(in srgb, var(--warn) 60%, var(--surface));
+}
+
+.oda .bilgi {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.oda .bilgi > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  border-top: 1px solid var(--harita-cizgi);
+  font-size: 13px;
+}
+
+.oda .bilgi > div:first-child {
+  border-top: 0;
+}
+
+.oda .bilgi dt {
+  color: var(--muted);
+}
+
+.oda .ilk-buyuk::first-letter {
+  text-transform: uppercase;
+}
+
+.oda .bilgi dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oda .cub {
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.oda .cub-dolu {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.oda .harita-panel .flbl {
+  margin-bottom: -4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.oda .harita-panel > .cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.oda .harita-panel > .cmd span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oda .harita-panel > .cmd svg {
+  color: var(--muted);
+}
+
+.oda .harita-panel .zc {
+  display: flex;
+  flex-direction: column;
+}
+
+.oda .zc li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 0 0 10px 14px;
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.oda .zc li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--harita-cizgi);
+}
+
+.oda .zc li:last-child::before {
+  display: none;
+}
+
+.oda .zc li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--raised);
+}
+
+.oda .zc li:first-child::after {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.oda .zc .z {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.oda .zc .h {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.oda .harita-panel .imsg {
+  background: var(--surface);
+}
+
+.oda .harita-panel .grup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.oda .grup .gad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+}
+
+.oda .grup > span:not(.gad) {
+  flex: none;
+}
+
+.oda .grup .uy {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.oda .satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 9px;
+}
+
+.oda .satir:hover {
+  background: var(--surface);
+}
+
+.oda .satir .ad {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 17px;
+}
+
+.oda .satir .ad > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oda .satir .ad span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.oda .devirler li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+/* Read aloud, not shown. */
+.oda .harita-okur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .oda .gosterge {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oda .harita-panel {
+    animation: none;
+  }
+}

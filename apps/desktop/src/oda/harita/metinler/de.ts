@@ -1,0 +1,58 @@
+import type { HaritaMetinleri } from "./tr";
+
+export const de: HaritaMetinleri = {
+  tumEkip: "Ganzes Team",
+  projeSayisi: (n: number) => `Projekte: ${n}`,
+  ajanSayisi: (n: number) => `Agenten: ${n}`,
+  calisanSayisi: (n: number) => `in Arbeit: ${n}`,
+  devirSayisi: (n: number) => `Übergaben: ${n}`,
+  onaySayisi: (n: number) => `warten auf Freigabe: ${n}`,
+  sessizSayisi: (n: number) => `still: ${n}`,
+  siradaSayisi: (n: number) => `in der Warteschlange: ${n}`,
+  askidaSayisi: (n: number) => `pausiert: ${n}`,
+  hepsiBosta: "alle untätig",
+  gizliAd: (n: number) => `verborgene Namen: ${n}`,
+  haller: {
+    calisiyor: "Arbeitet",
+    izin: "Wartet auf Freigabe",
+    sirada: "Wartet auf Platz",
+    askida: "Pausiert",
+    sessiz: "Still",
+    bosta: "Untätig",
+  },
+  hapEki: {
+    izin: "wartet auf Freigabe",
+    sirada: "wartet auf Platz",
+    askida: "pausiert",
+    bosta: "untätig",
+  },
+  sesYok: (dk: number) => `seit ${dk} Min. still`,
+  liste: "Liste",
+  hareketiDurdur: "Bewegung anhalten",
+  hareketiBaslat: "Bewegung starten",
+  nasilGezilir:
+    "Mit den Pfeiltasten zwischen Agenten wechseln, mit Enter Details öffnen, mit Esc zurück. Dieselben Angaben stehen unter „Liste“.",
+  ipucu: {
+    ajan: "Agent",
+    ayrinti: "Details",
+    geri: "zurück",
+    dilim: "Segment anklicken: Projekt öffnen",
+  },
+  bosBaslik: "Kein Agent läuft",
+  bosAciklama: "Sobald du eine neue Sitzung startest, erscheinen die Agenten hier.",
+  yeniOturum: "Neue Sitzung",
+  projeyiAc: (ad: string) => `Projekt ${ad} öffnen`,
+  devirHalleri: { yolda: "unterwegs", teslim: "zugestellt", hata: "nicht zustellbar" },
+  ayrintiyiKapat: "Details schließen",
+  listeyiKapat: "Liste schließen",
+  model: "Modell",
+  suAn: "Gerade jetzt",
+  sonDosyalar: "Zuletzt berührte Dateien",
+  azOnce: "jetzt",
+  dkOnce: (dk: number) => `${dk} Min.`,
+  ayniAnda: (n: number) => `höchstens ${n} Agenten arbeiten gleichzeitig`,
+  siradaAciklama: (n: number) =>
+    `Höchstens ${n} Agenten arbeiten gleichzeitig; er beginnt, sobald ein Platz frei wird.`,
+  askidaAciklama:
+    "Es beginnt kein neuer Durchlauf. Nur von Phoenix gestartete Prozesse werden pausiert.",
+};

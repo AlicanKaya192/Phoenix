@@ -62,9 +62,24 @@ describe("the team graph's edges", () => {
 
     expect(ekipKenarlari(["a", "b", "c"], olaylar)).toEqual([
       { kimden: KULLANICI, kime: "a", tur: "gorev", sayi: 2 },
-      { kimden: "a", kime: "b", tur: "devir", sayi: 2 },
-      { kimden: "b", kime: "a", tur: "devir", sayi: 1 },
+      { kimden: "a", kime: "b", tur: "devir", sayi: 2, hal: "yolda" },
+      { kimden: "b", kime: "a", tur: "devir", sayi: 1, hal: "yolda" },
     ]);
+  });
+
+  it("say how the latest handoff between two agents went", () => {
+    const hal = (...olaylar: Event[]) =>
+      ekipKenarlari(["a", "b"], kayit(...olaylar)).map((kenar) =>
+        kenar.tur === "devir" ? kenar.hal : null,
+      );
+    const bitti = (type: "handoff_delivered" | "handoff_failed", handoff_id: string) =>
+      olay("b", 5, { type, handoff_id });
+    const ilk = devir("h1", "a", "b", 1, "yaz");
+    const ikinci = devir("h2", "a", "b", 6, "düzelt");
+
+    expect(hal(...ilk, bitti("handoff_delivered", "h1"))).toEqual(["teslim"]);
+    expect(hal(...ilk, bitti("handoff_failed", "h1"))).toEqual(["hata"]);
+    expect(hal(...ilk, bitti("handoff_delivered", "h1"), ...ikinci)).toEqual(["yolda"]);
   });
 
   it("leaves out handoffs with an agent that no longer runs", () => {

@@ -1,0 +1,93 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { Event } from "../protokol/uretilen/Event";
+import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { CanliOda } from "./CanliOda";
+
+const oturum = (kimlik: string, cwd: string): SessionSummary => ({
+  session_id: kimlik,
+  title: `iş ${kimlik}`,
+  cwd,
+  agent: "claude",
+  started_at_ms: 0,
+  last_event_at_ms: 0,
+  running: true,
+});
+
+let seq = 0;
+const olay = (kimlik: string, govde: Record<string, unknown>): Event => {
+  seq += 1;
+  return { seq, session_id: kimlik, at_ms: seq, ...govde } as Event;
+};
+
+const bekleyen = (kimlik: string, ad: string): [string, Event[]] => [
+  kimlik,
+  [
+    olay(kimlik, { type: "definition_chosen", definition_id: ad, name: ad }),
+    olay(kimlik, { type: "user_message", text: "başla" }),
+    olay(kimlik, {
+      type: "permission_requested",
+      request_id: `istek-${kimlik}`,
+      fingerprint: `iz-${kimlik}`,
+      tool_use_id: null,
+      tool: "Bash",
+      input: { command: `komut-${kimlik}` },
+      risk: "normal",
+    }),
+  ],
+];
+
+describe("the live team map", () => {
+  it("groups the sessions by folder and answers for the session on the map", async () => {
+    const izinYanitla = vi.fn(async () => {});
+    render(
+      <CanliOda
+        cekirdek={{
+          istek: async (): Promise<ResponseBody> => ({
+            type: "agent_limits",
+            limits: { max_running_turns: 4 },
+            paused: false,
+          }),
+          olaylariTamamla: async () => {},
+        }}
+        proje="odyssey"
+        oturumlar={[
+          oturum("s-1", "C:\\kod\\odyssey"),
+          oturum("s-2", "C:/kod/tez"),
+          oturum("s-3", "C:/kod/odyssey/"),
+        ]}
+        olaylar={
+          new Map([bekleyen("s-1", "Yazar"), bekleyen("s-2", "Yazar"), bekleyen("s-3", "Testçi")])
+        }
+        onListeyiYenile={async () => {}}
+        onKapat={() => {}}
+        izinYanitla={izinYanitla}
+        simdi={() => new Date(1_000)}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Ekip" }));
+    expect(screen.getByRole("button", { name: /^odyssey projesini aç, 2 ajan/ })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: /^tez projesini aç, 1 ajan/ }));
+    const yazarlar = () => screen.getAllByRole("button", { name: /^Yazar/ });
+    // The other project's agent leaves, then this one's name comes into sight.
+    await waitFor(
+      () => {
+        expect(yazarlar()).toHaveLength(1);
+        expect(yazarlar()[0]?.style.opacity).toBe("1");
+      },
+      { timeout: 4_000 },
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Yazar/ }));
+    const panel = within(screen.getByRole("complementary"));
+    expect(panel.getByText("komut-s-2")).toBeTruthy();
+    await userEvent.click(panel.getByRole("button", { name: /Evet, bir kez/ }));
+
+    expect(izinYanitla).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ istekKimligi: "istek-s-2", parmakIzi: "iz-s-2" }),
+      "allow_once",
+    );
+  });
+});

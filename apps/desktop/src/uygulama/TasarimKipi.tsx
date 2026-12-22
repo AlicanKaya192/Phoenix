@@ -11,6 +11,7 @@ import { DevirPenceresi } from "../devir/DevirPenceresi";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
+import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
@@ -101,6 +102,26 @@ function OdaTasarimi({ durduruldu, sekme }: { durduruldu: boolean; sekme?: OdaSe
       etkinlikler={oda.ETKINLIKLER}
       sinir={oda.SINIR}
       durduruldu={durduruldu}
+      onHepsiniDurdur={hicbirSey}
+      onSurdur={hicbirSey}
+      onKapat={hicbirSey}
+    />
+  );
+}
+
+/** The team map with several projects at work, or with nobody at work. */
+function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string }) {
+  return (
+    <KontrolOdasi
+      ilkSekme="ekip"
+      ilkSecim={secim}
+      ekip={bos ? { ...harita.HARITA_EKIBI, kenarlar: [] } : harita.HARITA_EKIBI}
+      proje={oda.PROJE}
+      ajanlar={bos ? [] : harita.HARITA_AJANLARI}
+      mesajlar={oda.MESAJLAR}
+      etkinlikler={oda.ETKINLIKLER}
+      sinir={oda.SINIR}
+      durduruldu={false}
       onHepsiniDurdur={hicbirSey}
       onSurdur={hicbirSey}
       onKapat={hicbirSey}
@@ -343,6 +364,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <TasarimKipi ekran="sohbet" />
         </CamOrnegi>
       );
+    case "oda-harita-cark":
+      return <HaritaTasarimi />;
+    case "oda-harita-secili":
+      return <HaritaTasarimi secim={harita.HARITA_SECIMI} />;
+    case "oda-harita-bos":
+      return <HaritaTasarimi bos />;
     case "sohbet":
     case "pencere-menusu":
       return (

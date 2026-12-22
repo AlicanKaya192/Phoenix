@@ -56,7 +56,7 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
 }
 
 /** The control room is there to look at; it has few buttons. */
-const EN_AZ_BASILAN = (ekran: string) => (ekran.startsWith("kontrol-odasi") ? 2 : 11);
+const EN_AZ_BASILAN = (ekran: string) => (/^(kontrol-odasi|oda-harita)/.test(ekran) ? 2 : 11);
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
   it("makes everything pressable a real button", () => {
