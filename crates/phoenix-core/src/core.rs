@@ -15,7 +15,7 @@ use crate::slots::{HeldTurns, TurnSlots};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
-    SessionGrant, ShellMode, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
+    SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
@@ -29,9 +29,10 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::pin::pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -304,6 +305,9 @@ pub(crate) struct Shared {
     cards: Mutex<HashMap<String, OpenCards>>,
     /// The agent process of each session that has one.
     processes: Mutex<HashMap<String, u32>>,
+    /// Told when an answer opens more than its own call: the cards that wait
+    /// look again whether they still need the user.
+    opened: watch::Sender<()>,
 }
 
 #[derive(Default)]
@@ -349,6 +353,7 @@ impl<L: AgentLauncher> Core<L> {
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
                 cards: Mutex::new(HashMap::new()),
                 processes: Mutex::new(HashMap::new()),
+                opened: watch::Sender::new(()),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
@@ -1265,6 +1270,8 @@ impl Shared {
         input: &Value,
     ) -> BrokerAnswer {
         let call = ToolCall { tool, input };
+        // Before the settings are read, so no answer falls between the two.
+        let opened = self.opened.subscribe();
         let policy = self.policy_for(session_id);
         let request =
             |request_id: String, fingerprint: String, risk, session_scope, project_scope| {
@@ -1332,7 +1339,7 @@ impl Shared {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
                 let card = self.card_opened(session_id);
-                let resolution = self.approvals.resolution(ticket).await;
+                let resolution = self.resolution(session_id, call, ticket, opened).await;
                 drop(card);
                 let decision = match resolution.decision {
                     Decision::AllowInProject => self.keep_answer(tool, keep),
@@ -1352,6 +1359,12 @@ impl Shared {
                 {
                     entry.grants.push(grant);
                 }
+                if matches!(
+                    decision,
+                    Decision::AllowForSession | Decision::AllowInProject
+                ) {
+                    self.opened.send_replace(());
+                }
                 match (decision, resolution.source) {
                     (Decision::Deny, DecisionSource::Timeout) => {
                         BrokerAnswer::denied("Refused: nobody answered in time.")
@@ -1361,6 +1374,36 @@ impl Shared {
                         Decision::AllowOnce | Decision::AllowForSession | Decision::AllowInProject,
                         _,
                     ) => BrokerAnswer::allowed("The user said yes."),
+                }
+            }
+        }
+    }
+
+    /// Waits for the user's answer to `call`. An answer to another card may
+    /// open this call too; the user is then not asked the same thing twice.
+    async fn resolution(
+        &self,
+        session_id: &str,
+        call: ToolCall<'_>,
+        ticket: Ticket,
+        mut opened: watch::Receiver<()>,
+    ) -> Resolution {
+        let (request_id, fingerprint) = (ticket.request_id.clone(), ticket.fingerprint.clone());
+        let mut answer = pin!(self.approvals.resolution(ticket));
+        loop {
+            tokio::select! {
+                resolution = &mut answer => return resolution,
+                Ok(()) = opened.changed() => {
+                    let allowed = self
+                        .policy_for(session_id)
+                        .is_some_and(|policy| matches!(policy.evaluate(call), Verdict::Allow));
+                    if allowed {
+                        // The user may have answered in the same moment; then that holds.
+                        let _ = self.approvals.answer(&request_id, &fingerprint, Resolution {
+                            decision: Decision::AllowOnce,
+                            source: DecisionSource::Rule,
+                        });
+                    }
                 }
             }
         }

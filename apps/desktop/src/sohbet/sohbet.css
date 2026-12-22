@@ -27,6 +27,7 @@
   white-space: nowrap;
 }
 
+.top > .ibtn,
 .top > .stack,
 .top > .btn2 {
   flex: none;

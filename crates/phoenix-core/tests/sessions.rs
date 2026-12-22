@@ -999,6 +999,102 @@ impl Harness {
     }
 }
 
+/// Answers the first of the open cards with `decision` and says which of the
+/// other commands, whose cards were open too, then ran without an answer.
+async fn others_answered_by(
+    harness: &mut Harness,
+    decision: Decision,
+    others: [(&'static str, Risk); 3],
+) -> [bool; 3] {
+    let first = harness.ask("git status");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+    let mut waiting = Vec::new();
+    for (command, risk) in others {
+        let asking = harness.ask(command);
+        let (request_id, _) = harness.expect_request(risk).await;
+        waiting.push((request_id, asking));
+    }
+
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, decision)
+        .expect("waiting");
+    assert!(first.await.expect("ask completes").allow);
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    source: DecisionSource::Desktop,
+                    ..
+                }
+            )
+        })
+        .await;
+
+    // Long enough for the ones it covers; the others would wait for minutes.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let settled = waiting.iter().map(|(_, asking)| asking.is_finished());
+    let settled: Vec<bool> = settled.collect();
+    for ((request_id, asking), settled) in waiting.into_iter().zip(&settled) {
+        if *settled {
+            assert!(asking.await.expect("ask completes").allow);
+            harness
+                .expect(|kind| {
+                    matches!(
+                        kind,
+                        EventKind::PermissionResolved {
+                            request_id: resolved,
+                            decision: Decision::AllowOnce,
+                            source: DecisionSource::Rule,
+                        } if *resolved == request_id
+                    )
+                })
+                .await;
+        } else {
+            asking.abort();
+        }
+    }
+    settled.try_into().expect("three others")
+}
+
+const OTHERS: [(&str, Risk); 3] = [
+    ("git log", Risk::Normal),
+    ("git reset --hard origin/main", Risk::Destructive),
+    ("cargo test", Risk::Normal),
+];
+
+#[tokio::test]
+async fn yes_for_this_session_settles_the_open_cards_it_covers() {
+    let mut harness = harness("grant-open-cards");
+    harness.started_session().await;
+
+    let settled = others_answered_by(&mut harness, Decision::AllowForSession, OTHERS).await;
+
+    assert_eq!(settled, [true, false, false]);
+}
+
+#[tokio::test]
+async fn yes_for_the_project_settles_the_open_cards_it_covers() {
+    let mut harness = harness("saved-open-cards");
+    harness.turn_saved_rules(true).await;
+    harness.started_session().await;
+
+    let settled = others_answered_by(&mut harness, Decision::AllowInProject, OTHERS).await;
+
+    assert_eq!(settled, [true, false, false]);
+}
+
+#[tokio::test]
+async fn yes_to_one_call_settles_no_other_card() {
+    let mut harness = harness("once-open-cards");
+    harness.started_session().await;
+
+    let settled = others_answered_by(&mut harness, Decision::AllowOnce, OTHERS).await;
+
+    assert_eq!(settled, [false, false, false]);
+}
+
 #[tokio::test]
 async fn answer_is_kept_for_a_project_only_after_the_user_turned_that_on() {
     let mut harness = harness("saved-off");

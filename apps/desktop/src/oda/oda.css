@@ -587,4 +587,13 @@
   .oda .rtop .live {
     display: none;
   }
+
+  .oda .rtop {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .oda .tabs button {
+    padding: 0 6px;
+  }
 }
