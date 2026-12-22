@@ -10,8 +10,10 @@ getrandom = "0.4.4"
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }
 phoenix-adapter-codex = { path = "../phoenix-adapter-codex" }
 phoenix-permission = { path = "../phoenix-permission" }
+phoenix-platform = { path = "../phoenix-platform" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }
+regex.workspace = true
 serde_json.workspace = true
 thiserror = "2.0.21"
 tokio = { workspace = true, features = ["macros", "process", "rt", "sync", "time"] }

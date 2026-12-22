@@ -3,10 +3,12 @@
 //! The values go into that command's environment only, never into Phoenix's
 //! own or the agent's, and the output comes back with them masked.
 
+use phoenix_platform::ProcessGroup;
 use phoenix_store::{MASK, mask_secrets};
 use std::collections::BTreeMap;
 use std::env;
 use std::path::{Path, PathBuf};
+use std::pin::pin;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
@@ -15,6 +17,10 @@ use tokio::process::Command;
 const RUN_LIMIT: Duration = Duration::from_secs(10 * 60);
 /// Output past this many characters is cut; the agent gets the start.
 const OUTPUT_LIMIT: usize = 100_000;
+
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/// Fewer characters than this turn up in ordinary text by chance.
+const SHORTEST_BASE64: usize = 4;
 
 /// A name a value can be given under: an environment variable name.
 pub(crate) fn is_variable_name(name: &str) -> bool {
@@ -28,35 +34,137 @@ pub(crate) fn is_variable_name(name: &str) -> bool {
 /// Runs `command` in `cwd` with `values` in its environment and returns its
 /// output, exit status included, with every value masked.
 pub(crate) async fn run(cwd: &Path, command: &str, values: &BTreeMap<String, String>) -> String {
+    run_within(RUN_LIMIT, cwd, command, values).await
+}
+
+async fn run_within(
+    limit: Duration,
+    cwd: &Path,
+    command: &str,
+    values: &BTreeMap<String, String>,
+) -> String {
     let mut shell = shell(command);
     shell
         .current_dir(cwd)
         .envs(values)
         .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let output = match tokio::time::timeout(RUN_LIMIT, shell.output()).await {
+    #[cfg(unix)]
+    shell.process_group(0);
+    let child = match shell.spawn() {
+        Ok(child) => child,
+        Err(error) => return mask(&format!("the command could not start: {error}"), values),
+    };
+    let group = child.id().and_then(|pid| ProcessGroup::holding(pid).ok());
+    let mut finished = pin!(child.wait_with_output());
+    let output = match tokio::time::timeout(limit, finished.as_mut()).await {
         Ok(Ok(output)) => {
             let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
             text.push_str(&String::from_utf8_lossy(&output.stderr));
             text.push_str(&format!("\n[exit status: {}]", output.status));
             text
         }
-        Ok(Err(error)) => format!("the command could not start: {error}"),
-        Err(_) => format!(
-            "the command was stopped after {} seconds",
-            RUN_LIMIT.as_secs()
-        ),
+        Ok(Err(error)) => format!("the command's output could not be read: {error}"),
+        Err(_) => {
+            if let Some(group) = group {
+                // Failure here means the processes are already gone.
+                let _ = group.terminate();
+            }
+            format!("the command was stopped after {} seconds", limit.as_secs())
+        }
     };
     mask(&cut(output), values)
 }
 
-/// Hides each value, then anything else shaped like a secret.
+/// Hides each value, also where a tool has encoded it, then anything else
+/// shaped like a secret.
 fn mask(text: &str, values: &BTreeMap<String, String>) -> String {
     let mut masked = text.to_owned();
     for value in values.values().filter(|value| !value.is_empty()) {
-        masked = masked.replace(value.as_str(), MASK);
+        masked = hide_in_base64(&hide_plain_or_in_address(&masked, value), value);
     }
     mask_secrets(&masked).into_owned()
+}
+
+/// Hides `value` as it is and as web addresses and forms write it, whichever
+/// of its characters they escape.
+fn hide_plain_or_in_address(text: &str, value: &str) -> String {
+    let mut shown = String::new();
+    let mut rest = text;
+    while let Some(first) = rest.chars().next() {
+        if let Some(length) = length_in_address(rest.as_bytes(), value.as_bytes()) {
+            shown.push_str(MASK);
+            rest = &rest[length..];
+        } else {
+            shown.push(first);
+            rest = &rest[first.len_utf8()..];
+        }
+    }
+    shown
+}
+
+/// How many bytes `value` takes at the start of `text`; `None` when it is not there.
+fn length_in_address(text: &[u8], value: &[u8]) -> Option<usize> {
+    let mut length = 0;
+    for &byte in value {
+        length += match &text[length..] {
+            [plain, ..] if *plain == byte => 1,
+            [b'+', ..] if byte == b' ' => 1,
+            [b'%', high, low, ..] if escaped(*high, *low) == Some(byte) => 3,
+            _ => return None,
+        };
+    }
+    Some(length)
+}
+
+fn escaped(high: u8, low: u8) -> Option<u8> {
+    let digit = |code: u8| char::from(code).to_digit(16);
+    u8::try_from(digit(high)? * 16 + digit(low)?).ok()
+}
+
+/// Hides every run of base64, in either alphabet, that has `value` in it, as a
+/// name and password are sent together.
+fn hide_in_base64(text: &str, value: &str) -> String {
+    let forms: Vec<String> = (0..3)
+        .map(|before| base64_within(value.as_bytes(), before))
+        .filter(|form| form.len() >= SHORTEST_BASE64)
+        .collect();
+    let standard = text.replace('-', "+").replace('_', "/");
+    let is_base64 = |char: char| char.is_ascii_alphanumeric() || matches!(char, '+' | '/');
+    let mut shown = String::new();
+    let mut from = 0;
+    while let Some((start, end)) = forms
+        .iter()
+        .filter_map(|form| {
+            let start = from + standard[from..].find(form)?;
+            Some((start, start + form.len()))
+        })
+        .min()
+    {
+        let run_start = from + standard[from..start].trim_end_matches(is_base64).len();
+        let after = standard[end..]
+            .trim_start_matches(is_base64)
+            .trim_start_matches('=');
+        shown.push_str(&text[from..run_start]);
+        shown.push_str(MASK);
+        from = standard.len() - after.len();
+    }
+    shown + &text[from..]
+}
+
+/// The base64 characters that depend on `value` alone when `before` bytes (up
+/// to two; a third changes nothing) stand in front of it.
+fn base64_within(value: &[u8], before: usize) -> String {
+    let start = before * 8;
+    let bit = |at: usize| (value[(at - start) / 8] >> (7 - (at - start) % 8)) & 1;
+    (start.div_ceil(6)..(start + value.len() * 8) / 6)
+        .map(|index| {
+            let code = (0..6).fold(0, |code, offset| (code << 1) | bit(index * 6 + offset));
+            char::from(BASE64[usize::from(code)])
+        })
+        .collect()
 }
 
 fn cut(mut text: String) -> String {
@@ -126,6 +234,49 @@ mod tests {
     fn every_given_value_is_masked() {
         let values = BTreeMap::from([("A".to_owned(), "deger-bir".to_owned())]);
         assert_eq!(mask("x deger-bir y", &values), format!("x {MASK} y"));
+    }
+
+    #[test]
+    fn a_given_value_is_masked_in_every_form_it_can_come_back_in() {
+        let values = BTreeMap::from([("A".to_owned(), "çok gizli/değer+1".to_owned())]);
+        for form in [
+            // Base64, with nothing, one to three bytes before it and more after it.
+            "w6dvayBnaXpsaS9kZcSfZXIrMQ==",
+            "YTrDp29rIGdpemxpL2RlxJ9lcisx",
+            "YWQ6w6dvayBnaXpsaS9kZcSfZXIrMQ==",
+            "YWQ6w6dvayBnaXpsaS9kZcSfZXIrMSBzb24=",
+            "Pj4_w6dvayBnaXpsaS9kZcSfZXIrMQ==",
+            // In a web address.
+            "%C3%A7ok%20gizli%2Fde%C4%9Fer%2B1",
+            "%C3%A7ok+gizli%2Fde%C4%9Fer%2B1",
+            "%c3%a7ok%20gizli/de%c4%9fer+1",
+        ] {
+            assert_eq!(
+                mask(&format!("önce {form} sonra"), &values),
+                format!("önce {MASK} sonra"),
+                "{form}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_short_value_does_not_hide_ordinary_words() {
+        let values = BTreeMap::from([("A".to_owned(), "42".to_owned())]);
+        let text = "commit 098fb37a1c2d NDIx tests/oda";
+        assert_eq!(mask(text, &values), text);
+    }
+
+    #[tokio::test]
+    async fn a_command_past_its_limit_is_stopped_with_all_it_started() {
+        let temp = std::env::temp_dir();
+        let folder = phoenix_testkit::fresh_dir(&temp.to_string_lossy(), "phoenix-secret-limit");
+        let command = "(sleep 2; echo alive > left-behind) & wait";
+
+        let output = run_within(Duration::from_secs(1), &folder, command, &BTreeMap::new()).await;
+
+        assert_eq!(output, "the command was stopped after 1 seconds");
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert!(!folder.join("left-behind").exists());
     }
 
     #[test]

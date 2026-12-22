@@ -31,6 +31,11 @@ const TOKEN_PATTERNS: &[&str] = &[
 /// `Authorization: Bearer <token>`; the scheme stays, the token goes.
 const BEARER_PATTERN: &str = r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/-]{20,}=*";
 
+/// `Authorization: Basic <name and password in base64>`. Only after the
+/// header's name, as "basic" is also an ordinary word.
+const BASIC_PATTERN: &str =
+    r#"(?i)\b(authorization["']?\s*[:=]\s*["']?basic\s+)[A-Za-z0-9+/_-]{4,}=*"#;
+
 /// `name = value` where the name ends in a word that says the value is a
 /// secret (`API_KEY`, `client_secret`, `db_parola`). The name and the
 /// separator stay readable; only the value is hidden. Names that merely
@@ -44,6 +49,8 @@ static TOKENS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&TOKEN_PATTERNS.join("|")).expect("token patterns compile"));
 static BEARER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(BEARER_PATTERN).expect("bearer pattern compiles"));
+static BASIC: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(BASIC_PATTERN).expect("basic pattern compiles"));
 static ASSIGNMENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(ASSIGNMENT_PATTERN).expect("assignment pattern compiles"));
 
@@ -52,6 +59,7 @@ pub fn mask_secrets(text: &str) -> Cow<'_, str> {
     let keep_prefix = |captures: &Captures| format!("{}{MASK}", &captures[1]);
     let masked = TOKENS.replace_all(text, MASK);
     let masked = replace_owned(masked, &BEARER, keep_prefix);
+    let masked = replace_owned(masked, &BASIC, keep_prefix);
     replace_owned(masked, &ASSIGNMENT, keep_prefix)
 }
 
@@ -128,6 +136,30 @@ mod tests {
     fn bearer_token_is_masked_and_the_scheme_stays() {
         let masked = mask_secrets("Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345");
         assert_eq!(masked, format!("Authorization: Bearer {MASK}"));
+    }
+
+    #[test]
+    fn basic_credentials_are_masked_and_the_scheme_stays() {
+        for (text, expected) in [
+            (
+                "> Authorization: Basic YWQ6cGFyb2xh",
+                format!("> Authorization: Basic {MASK}"),
+            ),
+            (
+                "authorization=basic YTpi",
+                format!("authorization=basic {MASK}"),
+            ),
+            (
+                r#"{"Authorization": "Basic YWQ6cGFyb2xhMQ=="}"#,
+                format!(r#"{{"Authorization": "Basic {MASK}"}}"#),
+            ),
+        ] {
+            assert_eq!(mask_secrets(text), expected, "{text}");
+        }
+        assert_eq!(
+            mask_secrets("a basic understanding"),
+            "a basic understanding"
+        );
     }
 
     #[test]

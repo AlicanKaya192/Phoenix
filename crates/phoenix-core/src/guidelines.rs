@@ -3,8 +3,10 @@
 
 use phoenix_permission::is_inside;
 use phoenix_protocol::{AgentDefinition, Guideline, GuidelineCandidate, GuidelineScope};
+use regex::Regex;
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::LazyLock;
 
 /// In characters; longer than any rule meant to be read.
 const TEXT_LIMIT: usize = 2000;
@@ -127,31 +129,18 @@ fn revealed(text: &str) -> Option<String> {
     found.then_some(shown)
 }
 
-/// Characters that show nothing or change how others are shown: a rule may
-/// carry text in them that the user does not see but the agent reads.
+/// Characters that show nothing, change how others are shown or mean nothing
+/// to every reader: a rule may carry text in them that the user does not see
+/// but the agent reads. Whole Unicode classes, so that no list has to be kept:
+/// control, format, private and unassigned characters, everything a font may
+/// leave out, and the empty Braille cell. Odd spaces are plain ones by now.
+static INVISIBLE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[\p{Other}\p{Default_Ignorable_Code_Point}\u{2800}]")
+        .expect("the pattern of invisible characters compiles")
+});
+
 fn is_invisible(char: char) -> bool {
-    char.is_control()
-        || matches!(
-            char,
-            '\u{ad}'
-                | '\u{34f}'
-                | '\u{61c}'
-                | '\u{115f}'..='\u{1160}'
-                | '\u{17b4}'..='\u{17b5}'
-                | '\u{180b}'..='\u{180f}'
-                | '\u{200b}'..='\u{200f}'
-                | '\u{202a}'..='\u{202e}'
-                | '\u{2060}'..='\u{206f}'
-                | '\u{2800}'
-                | '\u{3164}'
-                | '\u{fe00}'..='\u{fe0f}'
-                | '\u{feff}'
-                | '\u{ffa0}'
-                | '\u{fff0}'..='\u{fffb}'
-                | '\u{1bca0}'..='\u{1bca3}'
-                | '\u{1d173}'..='\u{1d17a}'
-                | '\u{e0000}'..='\u{e0fff}'
-        )
+    INVISIBLE.is_match(char.encode_utf8(&mut [0; 4]))
 }
 
 /// Who `agent` is and the rules that hold for it in `cwd`, as it reads them;
@@ -291,6 +280,12 @@ mod tests {
             ("a\u{fe0f}b", "a<U+FE0F>b"),
             ("a\u{3164}b", "a<U+3164>b"),
             ("a\u{1b}[8mb", "a<U+001B>[8mb"),
+            // A format character of a script few systems can draw.
+            ("a\u{13430}b", "a<U+13430>b"),
+            // Private use and unassigned.
+            ("a\u{e000}b", "a<U+E000>b"),
+            ("a\u{10fffd}b", "a<U+10FFFD>b"),
+            ("a\u{0378}b", "a<U+0378>b"),
         ];
         for (text, revealed) in hidden {
             let found = candidates(&format!("- {text}"));
