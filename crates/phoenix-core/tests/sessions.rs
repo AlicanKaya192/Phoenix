@@ -2154,19 +2154,26 @@ async fn pausing_suspends_every_agent_and_resuming_resumes_them() {
     let busy = harness.start("iki").await;
     harness.until(&busy, user_message("iki")).await;
 
+    // The two answer in any order.
     harness.core.pause_all().await;
-    harness
-        .until(&busy, |kind| matches!(kind, EventKind::AgentSuspended))
-        .await;
+    for _ in 0..2 {
+        harness
+            .expect(|kind| matches!(kind, EventKind::AgentSuspended))
+            .await;
+    }
     harness.core.resume_all().await;
-    harness
-        .until(&busy, |kind| matches!(kind, EventKind::AgentResumed))
-        .await;
+    for _ in 0..2 {
+        harness
+            .expect(|kind| matches!(kind, EventKind::AgentResumed))
+            .await;
+    }
 
     // What an idle agent left running, such as a server, stops as well.
-    harness
-        .until(&idle, |kind| matches!(kind, EventKind::AgentResumed))
-        .await;
+    for session in [&idle, &busy] {
+        let stored = harness.stored(session);
+        assert!(stored.contains(&EventKind::AgentSuspended), "{stored:#?}");
+        assert!(stored.contains(&EventKind::AgentResumed), "{stored:#?}");
+    }
     assert_eq!(harness.stage.suspends.load(Ordering::SeqCst), 2);
     assert_eq!(harness.stage.resumes.load(Ordering::SeqCst), 2);
 }
