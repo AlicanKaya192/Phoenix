@@ -30,6 +30,7 @@ export const id: AyarMetinleri = {
     ada: "Jendela kecil Phoenix di bagian atas layar.",
     genel: "Perilaku dasar aplikasi.",
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
+    vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",

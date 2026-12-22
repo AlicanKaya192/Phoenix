@@ -54,6 +54,7 @@ import {
   saveThemeChoice,
   type ThemeChoice,
 } from "../tema/tema";
+import { CanliVault } from "../vault/CanliVault";
 import { type BolmeYeri, BosBolmeCercevesi, OturumBolmesi } from "../yanYana/Bolme";
 import { BolmeIzgarasi } from "../yanYana/BolmeIzgarasi";
 import { BolmeSekmeleri } from "../yanYana/BolmeSekmeleri";
@@ -262,6 +263,8 @@ function CanliEkranlar({
   const [aramaAcik, setAramaAcik] = useState(false);
   const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
   const [odaAcik, setOdaAcik] = useState(false);
+  const [vaultVar, setVaultVar] = useState(false);
+  const [vaultAcik, setVaultAcik] = useState(false);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
   // Whether the user lets chats move between providers, and the one about to.
@@ -317,6 +320,22 @@ function CanliEkranlar({
       setKayitliKotalar(cevap.quotas);
     }
   }, [cekirdek]);
+
+  // The settings turn it on and off, so it is asked again once they close.
+  const ayarlarAcik = acikAyar !== null;
+  const vaultuSor = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "get_vault_settings" });
+    if (cevap.type === "vault_settings") {
+      setVaultVar(cevap.settings.on);
+    }
+  }, [cekirdek]);
+  useEffect(() => {
+    if (duzenOkundu && !ayarlarAcik) {
+      vaultuSor().catch((hata: unknown) => {
+        console.error("phoenix: the vault's settings could not be read", hata);
+      });
+    }
+  }, [duzenOkundu, ayarlarAcik, vaultuSor]);
 
   const modelleriListele = useCallback(
     async (ajan: AjanTuru) => {
@@ -868,7 +887,8 @@ function CanliEkranlar({
 
   // Behind a dialog or another screen the panes stay as they are.
   const devirPenceresiYok = devreden === null && tasinan === null;
-  const bolmelerOnde = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
+  const bolmelerOnde =
+    !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if (olay.defaultPrevented) {
@@ -894,12 +914,16 @@ function CanliEkranlar({
   });
 
   // The menu and the sidebar show these shortcuts. Another dialog in front keeps its place.
-  const aramaAcilabilir = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik;
+  const aramaAcilabilir =
+    !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if ((olay.ctrlKey || olay.metaKey) && olay.key === ",") {
-        olay.preventDefault();
-        setAcikAyar("genel");
+        // The vault may hold a text that is not saved; it opens them itself.
+        if (!vaultAcik) {
+          olay.preventDefault();
+          setAcikAyar("genel");
+        }
       } else if (aramaTusuMu(olay) && !olay.repeat) {
         olay.preventDefault();
         setAramaAcik((acik) => acik || aramaAcilabilir);
@@ -907,7 +931,7 @@ function CanliEkranlar({
     };
     window.addEventListener("keydown", tus);
     return () => window.removeEventListener("keydown", tus);
-  }, [aramaAcilabilir]);
+  }, [aramaAcilabilir, vaultAcik]);
 
   if (acikAyar) {
     return (
@@ -925,8 +949,25 @@ function CanliEkranlar({
         onTema={temaSec}
         ilkSayfa={acikAyar}
         onKapat={() => setAcikAyar(null)}
+        onVaultAc={() => {
+          setAcikAyar(null);
+          setVaultAcik(true);
+        }}
         simdi={simdi}
       />
+    );
+  }
+
+  if (vaultAcik) {
+    return (
+      <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
+        <CanliVault
+          cekirdek={cekirdek}
+          onSohbeteDon={() => setVaultAcik(false)}
+          onAyarlar={() => setAcikAyar("vault")}
+          simdi={simdi}
+        />
+      </BaglantiAcBaglami>
     );
   }
 
@@ -1082,6 +1123,7 @@ function CanliEkranlar({
       onYeniOturum={yeniOturumEkrani}
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
+      onVault={vaultVar ? () => setVaultAcik(true) : undefined}
       bolmeNumaralari={bolmeli ? numaralar : undefined}
       onOturumBasildi={suruklemeyeBasla}
     />
@@ -1377,6 +1419,7 @@ function CanliEkranlar({
           adaylar={oturumlar.filter(
             (aday) =>
               aday.session_id !== devredenOturum.kimlik &&
+              !aday.removed &&
               projeAnahtari(aday.cwd) === projeAnahtari(devredenOzet.cwd) &&
               aday.agent !== null,
           )}

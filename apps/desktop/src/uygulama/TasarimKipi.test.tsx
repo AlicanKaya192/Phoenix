@@ -608,8 +608,8 @@ describe("TasarimKipi", () => {
   });
 
   it.each([
-    ["ayarlar-denetim", "8 madde · 0 uyarı", 0],
-    ["ayarlar-denetim-gevsek", "8 madde · 2 uyarı · 2 ayar gevşetildi", 2],
+    ["ayarlar-denetim", "9 madde · 0 uyarı", 0],
+    ["ayarlar-denetim-gevsek", "9 madde · 2 uyarı · 2 ayar gevşetildi", 2],
   ] as const)("draws the audit on %s", (ekran, ozet, ayaraGitler) => {
     render(<TasarimKipi ekran={ekran} />);
 

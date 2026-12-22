@@ -44,6 +44,7 @@ import {
   UZUN_ONIZLEME,
 } from "../tasima/ornekTasima";
 import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
+import { VaultTasarimi } from "../vault/VaultTasarimi";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import { useYerelMetinleri } from "../yerel/metinler";
 import { yerelKart } from "../yerel/yerelKart";
@@ -458,6 +459,20 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <HaritaTasarimi secim={harita.HARITA_SECIMI} />;
     case "oda-harita-bos":
       return <HaritaTasarimi bos />;
+    case "vault-notlar":
+      return <VaultTasarimi ekran="notlar" />;
+    case "vault-harita":
+      return <VaultTasarimi ekran="harita" />;
+    case "vault-harita-secili":
+      return <VaultTasarimi ekran="harita-secili" />;
+    case "vault-harita-bos":
+      return <VaultTasarimi ekran="harita-bos" />;
+    case "vault-kapali":
+      return <VaultTasarimi ekran="kapali" />;
+    case "ayarlar-vault":
+      return <AyarlarTasarimi ekran="vault" />;
+    case "ayarlar-vault-cop":
+      return <AyarlarTasarimi ekran="vault-cop" />;
     case "kontrol-odasi-dosyalar":
       return <OdaTasarimi sekme="dosyalar" />;
     case "kontrol-odasi-worktree-kaldir":

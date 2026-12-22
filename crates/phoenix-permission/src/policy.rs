@@ -12,7 +12,9 @@ use crate::paths::{
 use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
-use phoenix_protocol::{AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode};
+use phoenix_protocol::{
+    AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode, VaultTool,
+};
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
 
@@ -25,6 +27,8 @@ pub(crate) const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
 /// Phoenix's own tool that runs a command with secrets the user types in.
 /// Its card is the question, so the call itself is not asked twice.
 pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
+/// What stands before the name of a tool of Phoenix's own server.
+const OWN_SERVER: &str = "mcp__phoenix__";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -62,6 +66,15 @@ pub enum DenyReason {
     UserRule,
     /// The agent's definition closes what the call needs.
     Permission,
+    /// The user has not opened the vault this far to the agent.
+    Vault,
+}
+
+/// How far the user has opened the vault to one agent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct VaultAccess {
+    pub read: bool,
+    pub write: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +102,7 @@ pub struct Policy {
     pub protected_paths: Vec<PathBuf>,
     /// What the agent the user set up may do at all.
     pub permissions: AgentPermissions,
+    pub vault: VaultAccess,
     /// What the user allowed "for this session".
     pub grants: Vec<SessionGrant>,
     /// What the user allowed in this project for a while.
@@ -106,6 +120,7 @@ impl Policy {
             rules: Vec::new(),
             protected_paths: Vec::new(),
             permissions: AgentPermissions::ALL,
+            vault: VaultAccess::default(),
             grants: Vec::new(),
             saved: Vec::new(),
         }
@@ -263,6 +278,9 @@ impl Policy {
                 None => Verdict::Ask(Risk::Normal),
             };
         }
+        if let Some(tool) = vault_tool(call.tool) {
+            return self.evaluate_vault(tool, call);
+        }
         if writes_files(call.tool) {
             return self.evaluate_file_write(call);
         }
@@ -274,6 +292,17 @@ impl Policy {
             return Verdict::Allow;
         }
         Verdict::Ask(Risk::Normal)
+    }
+
+    /// Reading is what the user opened the vault for; a change is asked
+    /// about unless the user said yes for the session.
+    fn evaluate_vault(&self, tool: VaultTool, call: ToolCall<'_>) -> Verdict {
+        match tool {
+            VaultTool::Search | VaultTool::Read if self.vault.read => Verdict::Allow,
+            VaultTool::Write if self.vault.write && self.is_opened(call) => Verdict::Allow,
+            VaultTool::Write if self.vault.write => Verdict::Ask(Risk::Normal),
+            _ => Verdict::Deny(DenyReason::Vault),
+        }
     }
 
     /// Whether an answer for the session covers a tool that is neither a
@@ -554,6 +583,11 @@ fn need_of(call: ToolCall<'_>) -> Need {
     // Any tool that is handed a command counts as a shell, known or not.
     if runs_a_command(tool) || tool == SECRET_TOOL || call.input["command"].is_string() {
         Need::RunCommands
+    } else if let Some(tool) = vault_tool(tool) {
+        match tool {
+            VaultTool::Search | VaultTool::Read => Need::ReadFiles,
+            VaultTool::Write => Need::WriteFiles,
+        }
     } else if writes_files(tool) {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {
@@ -582,10 +616,23 @@ fn runs_a_command(tool: &str) -> bool {
     SHELL_TOOLS.contains(&tool) || tool == CODEX_COMMAND_TOOL
 }
 
-/// Whether files may differ after the tool ran. A tool nobody knows counts
-/// as one that changes them.
+/// The vault's tool a tool call names, as the agent CLI writes it.
+pub fn vault_tool(tool: &str) -> Option<VaultTool> {
+    let name = tool.strip_prefix(OWN_SERVER)?;
+    VaultTool::ALL.into_iter().find(|tool| tool.name() == name)
+}
+
+/// How the agent CLI names the tool in a tool call.
+pub fn vault_tool_name(tool: VaultTool) -> String {
+    format!("{OWN_SERVER}{}", tool.name())
+}
+
+/// Whether files of the project may differ after the tool ran. A tool
+/// nobody knows counts as one that changes them; the vault is no project.
 pub fn may_change_files(tool: &str) -> bool {
-    !FILE_READ_TOOLS.contains(&tool) && !HARMLESS_TOOLS.contains(&tool)
+    !FILE_READ_TOOLS.contains(&tool)
+        && !HARMLESS_TOOLS.contains(&tool)
+        && vault_tool(tool).is_none()
 }
 
 fn writes_files(tool: &str) -> bool {

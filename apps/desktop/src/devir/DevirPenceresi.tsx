@@ -97,19 +97,23 @@ export function DevirPenceresi({
         </div>
         <div className="dev-govde">
           <div className="dev-sol">
-            <div>
+            <div className="dev-kime">
               <span className="dev-etiket">{m.alici(proje)}</span>
               <div className="dev-alicilar" role="radiogroup" aria-label={m.alici(proje)}>
-                {alicilar.map((alici) => (
-                  <AliciSatiri
-                    key={alici.kimlik}
-                    alici={alici}
-                    secili={alici === seciliAlici}
-                    onSec={() =>
-                      setSecim({ tur: "oturum", kimlik: alici.kimlik, ajan: alici.ajan })
-                    }
-                  />
-                ))}
+                {alicilar.length > 0 && (
+                  <div className="dev-oturumlar">
+                    {alicilar.map((alici) => (
+                      <AliciSatiri
+                        key={alici.kimlik}
+                        alici={alici}
+                        secili={alici === seciliAlici}
+                        onSec={() =>
+                          setSecim({ tur: "oturum", kimlik: alici.kimlik, ajan: alici.ajan })
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
                 {yeniAjan && (
                   <div className={hedef?.tur === "yeni" ? "dev-yeni on" : "dev-yeni"}>
                     <Secenek
@@ -135,7 +139,7 @@ export function DevirPenceresi({
                 {m.calisanNotu}
               </span>
             </div>
-            <div>
+            <div className="dev-not">
               <label className="dev-etiket" htmlFor={notKimligi}>
                 {m.not}
               </label>

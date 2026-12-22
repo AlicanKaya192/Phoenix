@@ -304,3 +304,31 @@ describe("IzinKarti on a destructive call", () => {
     expect(dugmeler.map((dugme) => dugme.className)).toEqual(["opt", "opt sel"]);
   });
 });
+
+describe("a note an agent asks to write", () => {
+  const yazma = (text: string) =>
+    izin({
+      arac: "mcp__phoenix__vault_write",
+      girdi: { path: "kararlar/plan.md", text },
+      oturumKapsami: "mcp__phoenix__vault_write",
+    });
+
+  it("is shown whole, with its place, in the user's words", () => {
+    const { container } = render(
+      <IzinKarti
+        izin={yazma("# Plan\n\n<b>son satır</b>")}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Claude vault'a not yazmak istiyor")).toBeTruthy();
+    expect(screen.getByText("kararlar/plan.md")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Yazılacak not" }).textContent).toBe(
+      "# Plan\n\n<b>son satır</b>",
+    );
+    expect(secenekler()[1]).toBe("2Evet, bu oturumda vault'a not yazma için sorma");
+    expect(container.textContent).not.toContain("mcp__");
+  });
+});

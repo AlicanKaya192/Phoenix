@@ -23,7 +23,8 @@ function Baglanti({ href, children }: { href?: string; children?: ReactNode }) {
   );
 }
 
-const BILESENLER: Components = {
+/** How links and images are drawn wherever Markdown from elsewhere is shown. */
+export const BILESENLER: Components = {
   a: ({ href, children }) => <Baglanti href={href}>{children}</Baglanti>,
   // An image would be fetched from wherever the answer points, so only its
   // description is shown.

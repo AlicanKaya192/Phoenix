@@ -8,6 +8,9 @@ const KOMUT_ARACLARI = new Set(["Bash", "commandExecution"]);
 // The input field that best says what a call touches, in order of preference.
 const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "pattern", "url", "query"];
 
+/** Phoenix's own tool with which an agent writes a note. */
+const VAULT_YAZMA = "mcp__phoenix__vault_write";
+
 const SIMGE: Record<string, SimgeAdi> = {
   Bash: "term",
   Edit: "edit",
@@ -20,7 +23,19 @@ const SIMGE: Record<string, SimgeAdi> = {
   WebSearch: "globe",
   commandExecution: "term",
   fileChange: "edit",
+  mcp__phoenix__vault_search: "search",
+  mcp__phoenix__vault_read: "note",
+  [VAULT_YAZMA]: "note",
 };
+
+/** The note an agent asks to write; `null` for every other call. */
+export function yazilacakNot(arac: string, girdi: JsonValue): string | null {
+  const metin =
+    arac === VAULT_YAZMA && typeof girdi === "object" && girdi !== null && !Array.isArray(girdi)
+      ? girdi.text
+      : undefined;
+  return typeof metin === "string" ? metin : null;
+}
 
 export function komutMu(arac: string): boolean {
   return KOMUT_ARACLARI.has(arac);

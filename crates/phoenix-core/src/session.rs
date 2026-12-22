@@ -458,6 +458,11 @@ async fn restart<L: AgentLauncher>(
         instructions,
         codex: codex_access(context),
         local,
+        vault: context.shared.vault_key(
+            context.agent,
+            &context.session_id,
+            context.definition_id.as_deref(),
+        ),
     };
     *agent = context
         .launcher

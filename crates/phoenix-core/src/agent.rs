@@ -1,5 +1,6 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
+use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
     PermissionMode, SessionConfig, SessionOutput,
@@ -9,7 +10,7 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, SESSION_VARIABLE,
+    EventKind, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
 };
 use serde_json::Value;
 use std::fmt;
@@ -38,6 +39,8 @@ pub struct LaunchRequest {
     /// Where a local model is and what was said to it before; the core fills
     /// it in from its own list and record, for no other agent.
     pub local: Option<ChatConfig>,
+    /// Set when the agent may read the user's vault.
+    pub vault: Option<VaultKey>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -175,11 +178,35 @@ impl ClaudeLauncher {
         reading.await.ok().and_then(Result::ok).unwrap_or_default()
     }
 
-    fn broker_for(&self, session_id: &str) -> BrokerLink {
+    /// What the CLI is started with for this request.
+    pub fn config_for(&self, request: &LaunchRequest) -> SessionConfig {
+        SessionConfig {
+            cwd: request.cwd.clone(),
+            model: request.model.clone().or_else(|| self.model.clone()),
+            permission_mode: PermissionMode::Manual,
+            resume: request.resume.clone(),
+            load_user_settings: self.load_user_settings,
+            instructions: request.instructions.clone().map(|text| Instructions {
+                text,
+                folder: self.instructions_folder.clone(),
+            }),
+            broker: self.broker_for(&request.session_id, request.vault.as_ref()),
+        }
+    }
+
+    fn broker_for(&self, session_id: &str, vault: Option<&VaultKey>) -> BrokerLink {
         let mut broker = self.broker.clone();
-        broker
-            .environment
-            .push((SESSION_VARIABLE.to_owned(), session_id.to_owned()));
+        let mut tell = |name: &str, value: &str| {
+            let variable = (name.to_owned(), value.to_owned());
+            broker.environment.push(variable);
+        };
+        tell(SESSION_VARIABLE, session_id);
+        if let Some(vault) = vault {
+            tell(VAULT_KEY_VARIABLE, &vault.key);
+            if vault.may_write {
+                tell(VAULT_WRITE_VARIABLE, "1");
+            }
+        }
         broker
     }
 }
@@ -209,19 +236,7 @@ impl AgentLauncher for ClaudeLauncher {
             return Err(AgentState::CliMissing);
         }
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
-        let config = SessionConfig {
-            cwd: request.cwd.clone(),
-            model: request.model.clone().or_else(|| self.model.clone()),
-            permission_mode: PermissionMode::Manual,
-            resume: request.resume.clone(),
-            load_user_settings: self.load_user_settings,
-            instructions: request.instructions.clone().map(|text| Instructions {
-                text,
-                folder: self.instructions_folder.clone(),
-            }),
-            broker: self.broker_for(&request.session_id),
-        };
-        ClaudeSession::start(&cli, &config)
+        ClaudeSession::start(&cli, &self.config_for(request))
             .await
             .map_err(|error| match error {
                 phoenix_adapter_claude::AdapterError::NotReady(state) => state,
@@ -577,6 +592,7 @@ mod tests {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            vault: None,
         }
     }
 
@@ -657,7 +673,7 @@ mod tests {
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
         };
 
-        let broker = launcher.broker_for("oturum-1");
+        let broker = launcher.broker_for("oturum-1", None);
 
         assert_eq!(
             broker.environment,
@@ -669,6 +685,18 @@ mod tests {
                 (SESSION_VARIABLE.to_owned(), "oturum-1".to_owned()),
             ]
         );
+
+        let names_with = |may_write| -> Vec<String> {
+            let vault = VaultKey {
+                key: "anahtar".to_owned(),
+                may_write,
+            };
+            let broker = launcher.broker_for("oturum-1", Some(&vault));
+            let added = broker.environment.into_iter().skip(2);
+            added.map(|(name, _)| name).collect()
+        };
+        assert_eq!(names_with(false), [VAULT_KEY_VARIABLE]);
+        assert_eq!(names_with(true), [VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE]);
     }
 
     /// A call asked just before the suspension is answered when the whole

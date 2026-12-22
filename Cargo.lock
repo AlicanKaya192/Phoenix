@@ -889,6 +889,7 @@ dependencies = [
  "phoenix-protocol",
  "phoenix-store",
  "phoenix-testkit",
+ "phoenix-vault",
  "regex",
  "serde_json",
  "thiserror",
@@ -1000,6 +1001,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-vault"
+version = "0.1.0"
+dependencies = [
+ "phoenix-git",
+ "phoenix-protocol",
+ "phoenix-store",
+ "phoenix-testkit",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "phoenixd"
 version = "0.1.0"
 dependencies = [
@@ -1015,6 +1028,7 @@ dependencies = [
  "phoenix-store",
  "phoenix-telemetry",
  "phoenix-testkit",
+ "phoenix-vault",
  "serde_json",
  "subtle",
  "thiserror",

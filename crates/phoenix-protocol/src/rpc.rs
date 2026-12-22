@@ -6,6 +6,10 @@ use crate::local::LocalModels;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
+use crate::vault::{
+    VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings, VaultTool, VaultVersion,
+    VaultWrite,
+};
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
     WorkspaceSettings, WorktreeInfo, WorktreeRemoval,
@@ -110,6 +114,16 @@ pub enum Request {
         session_id: String,
         command: String,
         names: Vec<String>,
+    },
+    /// Sent by the helper: one call of a tool for the user's vault. Never
+    /// sent by the window.
+    UseVault {
+        /// The key the helper received at launch; it stands for one session,
+        /// as a session's id is no secret between agents.
+        key: String,
+        tool: VaultTool,
+        /// The tool's input as the agent gave it.
+        input: Value,
     },
     /// The user's answer to a secret request; `None` means "do not give".
     AnswerSecret {
@@ -269,6 +283,38 @@ pub enum Request {
     /// The text of a file the user may attach to a bug report; it goes
     /// nowhere by itself.
     DiagnosticPackage,
+    GetVaultSettings,
+    /// Replaces the vault's settings; refused if the folder cannot be one.
+    SetVaultSettings {
+        settings: VaultSettings,
+    },
+    /// Every note and folder of the vault now. This and all below are
+    /// refused while the vault is off.
+    ListVaultNotes,
+    ReadVaultNote {
+        path: String,
+    },
+    /// The notes with every word of `query` in their name or text.
+    SearchVaultNotes {
+        query: String,
+    },
+    WriteVaultNote {
+        path: String,
+        text: String,
+        /// The version the text was made from; `None` for a new note.
+        based_on: Option<String>,
+    },
+    /// Moves a note to the vault's trash.
+    RemoveVaultNote {
+        path: String,
+        version: String,
+    },
+    /// What was removed or written over, the newest first.
+    ListVaultVersions,
+    /// Puts one of them back in its place.
+    RestoreVaultVersion {
+        id: String,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -342,6 +388,11 @@ pub enum ResponseBody {
     SecretCommand {
         ran: bool,
         output: String,
+    },
+    /// What a vault tool says to the agent; notes are framed as data.
+    VaultAnswer {
+        done: bool,
+        text: String,
     },
     AgentStatus {
         agents: Vec<AgentReport>,
@@ -427,6 +478,34 @@ pub enum ResponseBody {
     },
     DiagnosticPackage {
         text: String,
+    },
+    VaultSettings {
+        settings: VaultSettings,
+        /// Where the notes are, or would be once the vault is on.
+        folder: String,
+    },
+    VaultNotes {
+        listing: VaultListing,
+    },
+    VaultNote {
+        /// `None` when there is no such note, or it is no text.
+        note: Option<VaultNote>,
+    },
+    VaultHits {
+        hits: Vec<VaultHit>,
+    },
+    VaultWrite {
+        write: VaultWrite,
+    },
+    VaultRemoval {
+        removal: VaultRemoval,
+    },
+    VaultVersions {
+        versions: Vec<VaultVersion>,
+    },
+    VaultRestore {
+        /// Where the note is now; `None` when there is no such version.
+        path: Option<String>,
     },
 }
 
@@ -623,5 +702,9 @@ pub enum ErrorCode {
     ConversationChanged,
     /// The local model is not switched on, or Phoenix may not look for any.
     LocalModelUnavailable,
+    /// The user has not turned the vault on.
+    VaultOff,
+    /// The vault's folder is gone or cannot be read or written.
+    VaultUnavailable,
     Internal,
 }

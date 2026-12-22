@@ -24,6 +24,9 @@ const LARGEST: Size = Size {
 };
 /// How often the screen is checked for a full screen app, while it matters.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
+/// How soon the island feels the pointer, while it is shown.
+#[cfg(windows)]
+const FOLLOW_EVERY: Duration = Duration::from_millis(20);
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct Size {
@@ -70,6 +73,12 @@ struct State {
     screen_taken: bool,
     /// Whether a thread is looking at the screen.
     watching: bool,
+    /// Where on the screen the island itself is; `None` while it is hidden.
+    #[cfg(windows)]
+    part: Option<Part>,
+    /// Whether a thread is following the pointer.
+    #[cfg(windows)]
+    following: bool,
 }
 
 impl State {
@@ -207,7 +216,13 @@ fn apply(app: &AppHandle) -> tauri::Result<()> {
     };
     match (shown, screen) {
         (Some(size), Some(screen)) => place(&window, size, screen),
-        _ => hide(&window),
+        _ => {
+            #[cfg(windows)]
+            {
+                app.state::<Island>().lock().part = None;
+            }
+            hide(&window)
+        }
     }
 }
 
@@ -264,9 +279,9 @@ fn hide(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 /// Gives the island `size` at the top of a screen. The window itself always
-/// stays as large as the design's space and only the part it needs is there:
-/// a window that changes its size is drawn a moment later than it moves,
-/// which shows as a flicker at every step of the agents.
+/// stays as large as the design's space and lets clicks through beside the
+/// island: a window that changes its size is drawn a moment later than it
+/// moves, which shows as a flicker at every step of the agents.
 #[cfg(windows)]
 fn fit(
     window: &WebviewWindow,
@@ -282,8 +297,53 @@ fn fit(
     if window.inner_size()? != room {
         window.set_size(room)?;
     }
-    phoenix_platform::clip_window(window.hwnd()?.0 as isize, part(size, scale))?;
+    let app = window.app_handle();
+    let start = {
+        let island = app.state::<Island>();
+        let mut state = island.lock();
+        state.part = Some(part(place, size, scale));
+        !std::mem::replace(&mut state.following, true)
+    };
+    if start {
+        phoenix_platform::let_clicks_through(window.hwnd()?.0 as isize, true)?;
+        let app = app.clone();
+        thread::spawn(move || follow_the_pointer(&app));
+    }
     Ok(())
+}
+
+/// Takes clicks only while the pointer is on the island, until it is hidden.
+#[cfg(windows)]
+fn follow_the_pointer(app: &AppHandle) {
+    let mut was_on = false;
+    loop {
+        let part = {
+            let island = app.state::<Island>();
+            let mut state = island.lock();
+            let Some(part) = state.part else {
+                state.following = false;
+                return;
+            };
+            part
+        };
+        // Asked of the system itself: the window library would ask the main
+        // thread, which may be the one that waits.
+        let is_on = phoenix_platform::pointer()
+            .is_some_and(|(x, y)| part.holds(f64::from(x), f64::from(y)));
+        if is_on != was_on {
+            was_on = is_on;
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                if let Some(Ok(window)) = handle
+                    .get_webview_window(ISLAND_WINDOW)
+                    .map(|window| window.hwnd())
+                {
+                    let _ = phoenix_platform::let_clicks_through(window.0 as isize, !is_on);
+                }
+            });
+        }
+        thread::sleep(FOLLOW_EVERY);
+    }
 }
 
 #[cfg(not(windows))]
@@ -297,17 +357,34 @@ fn fit(
     window.set_position(top_centre(screen, size.width, scale))
 }
 
-/// The part of the window the island needs: `size` in the middle of its top
-/// edge, where the page draws it.
+/// A part of the screen in physical pixels.
 #[cfg(windows)]
-#[allow(clippy::cast_possible_truncation)]
-fn part(size: Size, scale: f64) -> phoenix_platform::Area {
-    let beside = (LARGEST.width - size.width) / 2.0;
-    phoenix_platform::Area {
-        left: (beside * scale).floor() as i32,
-        top: 0,
-        right: ((beside + size.width) * scale).ceil() as i32,
-        bottom: (size.height * scale).ceil() as i32,
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Part {
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+}
+
+#[cfg(windows)]
+impl Part {
+    fn holds(self, x: f64, y: f64) -> bool {
+        (self.left..self.right).contains(&x) && (self.top..self.bottom).contains(&y)
+    }
+}
+
+/// Where the page draws an island of `size`: in the middle of the top edge
+/// of its window, which stands at `place`.
+#[cfg(windows)]
+fn part(place: PhysicalPosition<i32>, size: Size, scale: f64) -> Part {
+    let left = f64::from(place.x) + (LARGEST.width - size.width) / 2.0 * scale;
+    let top = f64::from(place.y);
+    Part {
+        left,
+        top,
+        right: left + size.width * scale,
+        bottom: top + size.height * scale,
     }
 }
 
@@ -461,14 +538,25 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn only_the_middle_of_the_top_edge_of_its_window_is_there() {
-        let part = |width, height, scale| {
-            let area = part(Size { width, height }, scale);
-            (area.left, area.top, area.right, area.bottom)
+    fn takes_clicks_only_where_the_island_is_drawn() {
+        let size = Size {
+            width: 320.0,
+            height: 78.0,
         };
-        assert_eq!(part(320.0, 78.0, 1.0), (200, 0, 520, 78));
-        assert_eq!(part(320.0, 78.0, 1.25), (250, 0, 650, 98));
-        assert_eq!(part(720.0, 320.0, 1.5), (0, 0, 1080, 480));
+        // The window of a screen left of the first one, at 125 %.
+        let part = part(PhysicalPosition::new(-1410, -200), size, 1.25);
+
+        // 250 beside the island, which is 400 wide and 97.5 high.
+        assert!(part.holds(-1160.0, -200.0));
+        assert!(part.holds(-761.0, -103.0));
+        for (x, y) in [
+            (-1161.0, -200.0),
+            (-760.0, -200.0),
+            (-1000.0, -201.0),
+            (-1000.0, -102.0),
+        ] {
+            assert!(!part.holds(x, y), "{x}, {y}");
+        }
     }
 
     #[test]

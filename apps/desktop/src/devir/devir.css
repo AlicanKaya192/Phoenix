@@ -82,9 +82,9 @@
 .dev-govde {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-rows: minmax(0, 1fr);
   gap: 20px;
   min-height: 0;
-  overflow-y: auto;
 }
 
 .dev-sol {
@@ -92,6 +92,29 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  min-height: 0;
+}
+
+/* Of the left side only the list of sessions gives way; the note stays in sight. */
+.dev-kime {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dev-not {
+  flex: none;
+}
+
+/* Too low for both even so, such as with the largest text in a small window. */
+@media (max-height: 500px) {
+  .dev-govde {
+    overflow-y: auto;
+  }
+
+  .dev-kime {
+    flex: none;
+  }
 }
 
 .dev-etiket {
@@ -123,6 +146,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-height: 0;
   margin-bottom: 6px;
   padding: 4px;
   border: 1px solid var(--line);
@@ -130,11 +154,20 @@
   background: var(--bg);
 }
 
+.dev-oturumlar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .dev-secenek {
   position: relative;
   display: grid;
   grid-template-columns: 16px 24px minmax(0, 1fr) auto;
   align-items: center;
+  flex: none;
   gap: 10px;
   height: 46px;
   padding: 0 10px;
@@ -147,7 +180,7 @@
   outline-offset: -2px;
 }
 
-.dev-alicilar > .dev-secenek.on,
+.dev-oturumlar > .dev-secenek.on,
 .dev-yeni.on {
   background: var(--accent-soft);
 }
@@ -207,6 +240,7 @@
 
 .dev-yeni {
   display: flex;
+  flex: none;
   align-items: center;
   padding-right: 10px;
   border-top: 1px solid var(--line);
@@ -295,7 +329,10 @@
 }
 
 .dev-onizleme {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding: 14px;
   border-radius: 14px;
   background: var(--raised);
@@ -309,11 +346,15 @@
 }
 
 .dev-parcalar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   counter-reset: parca;
 }
 
 .dev-parcalar > li {
   position: relative;
+  flex: none;
   padding: 5px 0 5px 30px;
   font-size: 13px;
   line-height: 19px;
@@ -372,12 +413,23 @@
   background: var(--bg);
 }
 
+.dev-parcalar > li:has(.dev-veri) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .dev-onizleme .dev-veri {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   margin-top: 6px;
 }
 
 .dev-vbas {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   min-height: 30px;

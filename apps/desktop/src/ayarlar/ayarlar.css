@@ -746,3 +746,38 @@
 .dil-alan.acik > svg:last-child {
   transform: rotate(180deg);
 }
+
+/* The vault's page: a long path is cut short rather than widening the page. */
+.ay-klasor {
+  max-width: 320px;
+}
+
+.ay-klasor-yolu {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ay-ek {
+  margin-left: auto;
+}
+
+.ay-geri {
+  align-self: flex-start;
+}
+
+.ay-geri-ok {
+  display: grid;
+  rotate: 180deg;
+}
+
+.ay-bos {
+  margin: 0;
+  padding: var(--ayar-dolgu) 18px;
+  color: var(--muted);
+}
+
+.tg:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

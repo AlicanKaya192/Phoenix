@@ -50,6 +50,13 @@ pub enum AuditCheck {
     MovingChats {
         on: bool,
     },
+    /// How far the vault is open to agents: to those that run no commands,
+    /// to those that do, and for writing.
+    VaultForAgents {
+        read: bool,
+        commands: bool,
+        write: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

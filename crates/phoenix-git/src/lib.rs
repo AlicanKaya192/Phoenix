@@ -18,6 +18,7 @@ mod worktrees;
 
 pub use checkpoints::{Checkpoint, CheckpointError, Checkpoints, FileChange};
 pub use diff::{DiffError, diff};
+pub use files::{is_link, look, true_path};
 pub use git::GitError;
 pub use head::{Head, head};
 pub use patch::{ChangeKind, FileDiff, Hunk, Line, LineKind, MAX_LINES_PER_FILE};

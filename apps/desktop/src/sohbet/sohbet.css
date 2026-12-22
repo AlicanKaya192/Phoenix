@@ -363,6 +363,13 @@
   overflow-wrap: anywhere;
 }
 
+/* The note an agent asks to write, whole; the user answers for all of it. */
+.perm-not {
+  max-height: 240px;
+  overflow-y: auto;
+  color: var(--muted);
+}
+
 .opts {
   display: flex;
   flex-direction: column;

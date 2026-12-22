@@ -8,11 +8,14 @@
   box-sizing: border-box;
 }
 
+/* The window is the page: only the parts inside it scroll, and it does not give. */
 html,
 body,
 #kok {
   height: 100%;
   margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {

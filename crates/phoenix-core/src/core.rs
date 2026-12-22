@@ -14,18 +14,20 @@ use crate::secret;
 use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
 use crate::slots::{HeldTurns, TurnSlots};
 use crate::transfer::Transfer;
+use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
     SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
+    vault_tool, vault_tool_name,
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
     Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
     GuidelineScope, LocalModels, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult,
-    SessionSummary, TurnSpend, UserDecision, WorkspaceSettings,
+    SessionSummary, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -105,6 +107,8 @@ pub enum CoreError {
     ModelsUnavailable,
     #[error("this local model is not switched on")]
     LocalModelUnavailable,
+    #[error("no agent works in the folder of the vault")]
+    InVault,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -341,6 +345,7 @@ pub(crate) struct Shared {
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
+    vault: Arc<VaultDoor>,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -387,6 +392,7 @@ impl<L: AgentLauncher> Core<L> {
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
                 local: LocalServers::new(Arc::clone(&recorder)),
+                vault: Arc::new(VaultDoor::new(Arc::clone(&recorder))),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
@@ -523,10 +529,32 @@ impl<L: AgentLauncher> Core<L> {
     pub fn is_closed_to_agents(&self, folder: &Path) -> bool {
         Policy {
             shell_mode: ShellMode::NeverAsk,
-            protected_paths: self.shared.protected_paths.clone(),
+            protected_paths: self.shared.closed_paths(),
             ..Policy::for_project(folder)
         }
         .closes(folder)
+    }
+
+    /// The user's vault, for the window.
+    pub fn vault(&self) -> &Arc<VaultDoor> {
+        &self.shared.vault
+    }
+
+    /// Folders that cannot hold the vault: Phoenix's own, and those an
+    /// agent works in now.
+    pub fn folders_in_use(&self) -> Vec<PathBuf> {
+        let sessions = lock(&self.shared.sessions);
+        let working = sessions
+            .values()
+            .filter(|entry| !entry.commands.is_closed())
+            .map(|entry| entry.cwd.clone());
+        let own = self.shared.protected_paths.iter().cloned();
+        own.chain(working).collect()
+    }
+
+    /// One call of a vault tool, from the helper that has `key`.
+    pub async fn use_vault(&self, key: &str, tool: VaultTool, input: &Value) -> VaultAnswer {
+        self.shared.use_vault(key, tool, input).await
     }
 
     /// The text of the file a user may attach to a bug report.
@@ -726,6 +754,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            vault: None,
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
@@ -749,6 +778,11 @@ impl<L: AgentLauncher> Core<L> {
         if !can_enforce(agent, permissions) {
             return Err(CoreError::PermissionNotEnforceable);
         }
+        // There the agent would reach the notes without naming their folder.
+        let vault = self.shared.vault.guarded();
+        if vault.iter().any(|folder| is_inside(&request.cwd, folder)) {
+            return Err(CoreError::InVault);
+        }
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
@@ -756,6 +790,9 @@ impl<L: AgentLauncher> Core<L> {
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
+        request.vault = self
+            .shared
+            .vault_key(agent, &request.session_id, definition_id.as_deref());
         let process = self
             .launcher
             .launch(&request)
@@ -910,6 +947,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            vault: None,
         };
         self.launch_session(request, definition_id, message, || Ok(()))
             .await
@@ -967,6 +1005,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            vault: None,
         };
         let to_session_id = request.session_id.clone();
         self.launch_session(request, chosen_definition(&sender), work.message(), || {
@@ -1028,6 +1067,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            vault: None,
         };
         let new_session_id = request.session_id.clone();
         self.launch_session(
@@ -1464,6 +1504,64 @@ impl Shared {
         }
     }
 
+    /// The way to the vault's tools for an agent that is about to start.
+    /// Codex is given none: Phoenix hands it no tools of its own yet. A local
+    /// model has no tools at all.
+    pub(crate) fn vault_key(
+        &self,
+        agent: AgentKind,
+        session_id: &str,
+        definition_id: Option<&str>,
+    ) -> Option<VaultKey> {
+        let permissions = self.permissions_of(definition_id);
+        match agent {
+            AgentKind::Claude => self.vault.key_for(session_id, permissions),
+            AgentKind::Codex | AgentKind::Local => None,
+        }
+    }
+
+    /// Every call is decided on like any other tool call. The hook asks
+    /// first and leaves a pass; one that comes without, as from a program
+    /// that found the helper's token, is decided on here.
+    async fn use_vault(&self, key: &str, tool: VaultTool, input: &Value) -> VaultAnswer {
+        let Some(session_id) = self.vault.session_of(key) else {
+            return VaultAnswer::refused("Refused: the vault is not open to this agent.");
+        };
+        if !self.vault.take_pass(&session_id, tool, input) {
+            let answer = self
+                .decide(&session_id, None, &vault_tool_name(tool), input)
+                .await;
+            if !answer.allow {
+                return VaultAnswer::refused(&answer.message);
+            }
+        }
+        let Some(user) = self.vault_user(session_id) else {
+            return VaultAnswer::refused("Refused: no such running session.");
+        };
+        let (vault, input) = (Arc::clone(&self.vault), input.clone());
+        tokio::task::spawn_blocking(move || vault.serve(tool, &input, &user))
+            .await
+            .unwrap_or_else(|_| VaultAnswer::refused("Phoenix could not finish this."))
+    }
+
+    /// Who a session's agent is and what it may do in the vault now.
+    fn vault_user(&self, session_id: String) -> Option<VaultUser> {
+        let sessions = lock(&self.sessions);
+        let entry = sessions
+            .get(&session_id)
+            .filter(|entry| !entry.commands.is_closed())?;
+        let definition_id = entry.definition_id.as_deref();
+        let kind = handoff::agent_name(entry.agent);
+        Some(VaultUser {
+            agent: match definition_id.and_then(|id| self.definition(id)) {
+                Some(agent) => format!("{kind} · {}", agent.name),
+                None => kind.to_owned(),
+            },
+            access: self.vault.access(self.permissions_of(definition_id)),
+            session_id,
+        })
+    }
+
     pub(crate) fn card_opened(&self, session_id: &str) -> OpenCard<'_> {
         lock(&self.cards)
             .entry(session_id.to_owned())
@@ -1499,7 +1597,11 @@ impl Shared {
         else {
             return BrokerAnswer::denied("Phoenix does not know this session.");
         };
-        self.decide(&session_id, tool_use_id, tool, input).await
+        let answer = self.decide(&session_id, tool_use_id, tool, input).await;
+        if let Some(tool) = vault_tool(tool).filter(|_| answer.allow) {
+            self.vault.leave_pass(&session_id, tool, input);
+        }
+        answer
     }
 
     /// Decides one tool call of a known session: by the settings, or by
@@ -1556,9 +1658,12 @@ impl Shared {
                 // Refused whether or not the refusal could be recorded.
                 let _ = self.record_rule_decision(session_id, &asked, Decision::Deny);
                 BrokerAnswer::denied(match reason {
-                    DenyReason::Floor => "Refused: agents may not touch sign-in files.",
+                    DenyReason::Floor => {
+                        "Refused: agents may not touch sign-in files or folders Phoenix keeps."
+                    }
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
                     DenyReason::Permission => "Refused: this agent may not do that.",
+                    DenyReason::Vault => "Refused: the vault is not open to this agent.",
                 })
             }
             Verdict::Ask(risk) => {
@@ -1735,6 +1840,12 @@ impl Shared {
         Ok(())
     }
 
+    /// Folders no tool may touch: Phoenix's own and the vault, which has
+    /// tools of its own.
+    fn closed_paths(&self) -> Vec<PathBuf> {
+        [self.protected_paths.clone(), self.vault.guarded()].concat()
+    }
+
     /// The rules that hold for the session now; `None` once it is gone.
     fn policy_for(&self, session_id: &str) -> Option<Policy> {
         let settings = lock(&self.settings).clone();
@@ -1752,7 +1863,8 @@ impl Shared {
             file_mode: settings.file_mode,
             project_root: entry.cwd.clone(),
             rules: settings.rules,
-            protected_paths: self.protected_paths.clone(),
+            protected_paths: self.closed_paths(),
+            vault: self.vault.access(permissions),
             permissions,
             grants: entry.grants.clone(),
             saved: if settings.saved_rules_on {

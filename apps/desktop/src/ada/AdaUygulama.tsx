@@ -13,7 +13,7 @@ import { type AdaIcerigi, adaIcerigi } from "./adaIcerigi";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
 
 /** How long the pointer rests on the island before it opens, and how long it may be away. */
-const ACILMA_MS = 500;
+const ACILMA_MS = 120;
 const AYRILMA_MS = 300;
 /** Idle for this long, the island that always stands there draws back to a strip. */
 const SERIT_MS = 8_000;
