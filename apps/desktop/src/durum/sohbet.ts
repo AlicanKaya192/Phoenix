@@ -31,6 +31,8 @@ export interface Izin {
   arac: string;
   girdi: JsonValue;
   risk: Risk;
+  /** What "do not ask again this session" would cover; `null` when such a call is always asked. */
+  oturumKapsami: string | null;
   /** `null` while the request waits for an answer. */
   karar: Decision | null;
   kaynak: DecisionSource | null;
@@ -263,6 +265,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           arac: olay.tool,
           girdi: olay.input,
           risk: olay.risk,
+          // Absent when such a call is asked every time.
+          oturumKapsami: olay.session_scope ?? null,
           karar: null,
           kaynak: null,
           telefonaGitti: false,

@@ -81,6 +81,12 @@ pub enum EventKind {
         tool: String,
         input: Value,
         risk: Risk,
+        /// What "yes, and don't ask again in this session" would cover: a
+        /// program, a command, a folder or a tool. Absent when such a call
+        /// is asked every time.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        session_scope: Option<String>,
     },
     PermissionResolved {
         request_id: String,

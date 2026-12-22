@@ -3,7 +3,7 @@ import type { Izin } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { Decision } from "../protokol/uretilen/Decision";
-import { aracHedefi, komutMu, sormaKonusu } from "./arac";
+import { aracHedefi, komutMu } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
 
 interface IzinKartiProps {
@@ -35,13 +35,13 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
   const secenekler: Secenek[] = [
     { karar: "allow_once", metin: m.birKez },
-    // A destructive call is asked about every time, so it cannot be waved through.
-    ...(yikici || yalnizBuKomut
+    // The core names what the answer would cover; without a name the call is asked every time.
+    ...(izin.oturumKapsami === null
       ? []
       : [
           {
             karar: "allow_for_session" as const,
-            metin: m.oturumdaSorma(sormaKonusu(izin.arac, izin.girdi)),
+            metin: m.oturumdaSorma(izin.oturumKapsami),
           },
         ]),
     { karar: "deny", metin: m.hayir(ajanAdi) },

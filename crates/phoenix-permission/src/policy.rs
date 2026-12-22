@@ -4,6 +4,11 @@
 //! user has allowed, then the mode. Anything not understood is asked.
 
 use crate::command::{is_destructive, is_on_safe_list};
+use crate::grants::{Access, SessionGrant};
+use crate::paths::{
+    is_inside, needs_a_look_every_time, normalised, resolved, searched_folder, sign_in_files,
+    text_fields, unified,
+};
 use crate::rule::CommandRule;
 use phoenix_protocol::{AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode};
 use serde_json::Value;
@@ -21,10 +26,12 @@ pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
-/// Tools that only read the project or manage the agent's own notes.
-const READ_ONLY_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "TodoWrite", "ToolSearch"];
 /// Tools that show the agent what is in files.
 const FILE_READ_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "NotebookRead"];
+/// The tool that shows the contents of every file below a folder.
+const CONTENT_SEARCH_TOOL: &str = "Grep";
+/// The tool that lists the files a pattern matches.
+const FILE_SEARCH_TOOL: &str = "Glob";
 const WEB_TOOLS: &[&str] = &["WebFetch", "WebSearch"];
 /// Tools that touch nothing but the agent's own notes.
 const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
@@ -73,6 +80,8 @@ pub struct Policy {
     pub protected_paths: Vec<PathBuf>,
     /// What the agent the user set up may do at all.
     pub permissions: AgentPermissions,
+    /// What the user allowed "for this session".
+    pub grants: Vec<SessionGrant>,
 }
 
 impl Policy {
@@ -86,18 +95,90 @@ impl Policy {
             rules: Vec::new(),
             protected_paths: Vec::new(),
             permissions: AgentPermissions::ALL,
+            grants: Vec::new(),
         }
     }
 
-    /// Whether "don't ask again in this session" may answer for `call`. A
-    /// tool Phoenix does not know may need what a restricted agent is
-    /// denied, so there every use is asked.
-    pub fn may_be_remembered(&self, call: ToolCall<'_>) -> bool {
-        !self.restricted() || need_of(call) != Need::Unknown
+    /// What "yes, and don't ask again in this session" would open when it
+    /// answers `call`; `None` when such a call is asked every time.
+    pub fn session_grant(&self, call: ToolCall<'_>) -> Option<SessionGrant> {
+        if runs_a_command(call.tool) {
+            // Codex starts every command through the same shell, and a
+            // restricted agent's commands are shown one by one.
+            if call.tool == CODEX_COMMAND_TOOL || self.restricted() {
+                return None;
+            }
+            let command = call.input["command"].as_str()?;
+            if is_destructive(command) || self.has_rule_against(command) {
+                return None;
+            }
+            return SessionGrant::for_command(command);
+        }
+        if FILE_READ_TOOLS.contains(&call.tool) {
+            let folders = self.read_folders(call)?;
+            return self.folder_grant(Access::Read, folders);
+        }
+        if writes_files(call.tool) {
+            let targets = self.written_files(call);
+            if targets
+                .iter()
+                .any(|path| needs_a_look_every_time(path, &self.project_root, Access::Write))
+            {
+                return None;
+            }
+            if targets.iter().all(|path| self.is_in_project(path)) {
+                return Some(SessionGrant::Tool(call.tool.to_owned()));
+            }
+            let folders = targets
+                .iter()
+                .map(|file| file.parent().map(Path::to_owned))
+                .collect::<Option<Vec<_>>>()?;
+            return self.folder_grant(Access::Write, folders);
+        }
+        self.may_open_tool(call)
+            .then(|| SessionGrant::Tool(call.tool.to_owned()))
+    }
+
+    /// Whether one answer may stand for every use of the tool. Not when it
+    /// is handed a command, nor when Phoenix does not know it and the agent
+    /// is denied something the tool may need.
+    fn may_open_tool(&self, call: ToolCall<'_>) -> bool {
+        match need_of(call) {
+            Need::RunCommands => false,
+            Need::Unknown => !self.restricted(),
+            _ => true,
+        }
+    }
+
+    /// A grant for the one folder outside the project a call reaches. A
+    /// folder that holds keys, the project or the whole home is not opened
+    /// by one answer.
+    fn folder_grant(&self, access: Access, folders: Vec<PathBuf>) -> Option<SessionGrant> {
+        let mut outside = folders
+            .into_iter()
+            .filter(|folder| !self.is_in_project(folder));
+        let named = outside.next()?;
+        let folder = normalised(&named)?;
+        let is_only_one = outside.all(|other| normalised(&other).as_ref() == Some(&folder));
+        let holds_too_much = folder.parent().is_none()
+            || is_inside(&self.project_root, &folder)
+            || self.closed_paths().any(|path| is_inside(&path, &folder));
+        let may_open = is_only_one
+            && !holds_too_much
+            && !needs_a_look_every_time(&folder, &self.project_root, access);
+        // Shown as the agent wrote it, unless that hides where it leads.
+        let is_plain = !named.components().any(|part| part == Component::ParentDir);
+        may_open.then_some(SessionGrant::Folder {
+            access,
+            folder: if is_plain { named } else { folder },
+        })
     }
 
     pub fn evaluate(&self, call: ToolCall<'_>) -> Verdict {
-        if touches_credentials(call.input) || self.touches_phoenix_data(call) {
+        if self.touches_credentials(call)
+            || self.touches_phoenix_data(call)
+            || self.searches_a_closed_file(call)
+        {
             return Verdict::Deny(DenyReason::Floor);
         }
         if !permits(self.permissions, need_of(call)) {
@@ -133,16 +214,15 @@ impl Policy {
                 None => Verdict::Ask(Risk::Normal),
             };
         }
-        if FILE_WRITE_TOOLS.contains(&call.tool) {
-            let target = FILE_PATH_FIELDS
-                .iter()
-                .find_map(|field| call.input[*field].as_str());
-            return self.evaluate_file_write(target.into_iter().collect());
+        if writes_files(call.tool) {
+            return self.evaluate_file_write(call);
         }
-        if call.tool == CODEX_FILE_CHANGE_TOOL {
-            return self.evaluate_file_write(changed_paths(call.input).collect());
+        if FILE_READ_TOOLS.contains(&call.tool) {
+            return self.evaluate_file_read(call);
         }
-        if READ_ONLY_TOOLS.contains(&call.tool) {
+        let is_open = self.may_open_tool(call)
+            && self.grants.iter().any(|grant| grant.covers_tool(call.tool));
+        if HARMLESS_TOOLS.contains(&call.tool) || is_open {
             return Verdict::Allow;
         }
         Verdict::Ask(Risk::Normal)
@@ -152,15 +232,10 @@ impl Policy {
     /// Phoenix's own data. File contents are not searched: an agent working
     /// on Phoenix itself may write the app identifier into its code.
     fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
-        let named: Vec<&str> = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
-            call.input["command"].as_str().into_iter().collect()
-        } else if call.tool == CODEX_FILE_CHANGE_TOOL {
-            changed_paths(call.input).collect()
+        let named = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
+            text_fields(call, &["command"]).map(unified).collect()
         } else {
-            PATH_FIELDS
-                .iter()
-                .filter_map(|field| call.input[*field].as_str())
-                .collect()
+            self.named_paths(call)
         };
         let protected: Vec<String> = self
             .protected_paths
@@ -173,11 +248,74 @@ impl Policy {
             .filter(|path| !path.is_empty())
             .chain([PHOENIX_DATA_MARKER.to_owned()])
             .collect();
-        named.into_iter().map(unified).any(|text| {
+        named.iter().any(|text| {
             protected
                 .iter()
                 .any(|marker| text.contains(marker.as_str()))
         })
+    }
+
+    fn touches_credentials(&self, call: ToolCall<'_>) -> bool {
+        mentions_credentials(call.input)
+            || self.named_paths(call).iter().any(|path| {
+                CREDENTIAL_PATH_MARKERS
+                    .iter()
+                    .any(|marker| path.contains(marker))
+            })
+    }
+
+    /// Whether a search would show what is in a file no tool may touch.
+    fn searches_a_closed_file(&self, call: ToolCall<'_>) -> bool {
+        call.tool == CONTENT_SEARCH_TOOL && {
+            let folder = self.search_folder(call);
+            self.closed_paths().any(|path| is_inside(&path, &folder))
+        }
+    }
+
+    fn closed_paths(&self) -> impl Iterator<Item = PathBuf> {
+        self.protected_paths.iter().cloned().chain(sign_in_files())
+    }
+
+    /// Every path a call names, as written and as a tool would open it,
+    /// with a search's folder and file pattern put together.
+    fn named_paths(&self, call: ToolCall<'_>) -> Vec<String> {
+        let mut texts: Vec<String> = text_fields(call, PATH_FIELDS)
+            .chain(changed_paths(call.input))
+            .map(str::to_owned)
+            .collect();
+        let pattern_field = if call.tool == FILE_SEARCH_TOOL {
+            "pattern"
+        } else {
+            "glob"
+        };
+        if let Some(pattern) = call.input[pattern_field].as_str() {
+            let joined = resolved(pattern, &self.search_folder(call));
+            texts.push(joined.to_string_lossy().into_owned());
+        }
+        let opened: Vec<String> = texts
+            .iter()
+            .filter_map(|text| normalised(&resolved(text, &self.project_root)))
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect();
+        texts
+            .iter()
+            .chain(&opened)
+            .map(|text| unified(text))
+            .collect()
+    }
+
+    fn search_folder(&self, call: ToolCall<'_>) -> PathBuf {
+        resolved(
+            call.input["path"].as_str().unwrap_or_default(),
+            &self.project_root,
+        )
+    }
+
+    /// Whether the user wrote a rule that refuses or asks this command.
+    fn has_rule_against(&self, command: &str) -> bool {
+        self.rules
+            .iter()
+            .any(|rule| rule.decision() != RuleDecision::Allow && rule.appears_in(command))
     }
 
     fn banned_by_user(&self, command: &str) -> bool {
@@ -207,9 +345,16 @@ impl Policy {
             return Verdict::Allow;
         }
         // Without a rule written for it, a destructive command is asked in
-        // every mode.
+        // every mode, whatever was allowed for the session.
         if risk == Risk::Destructive {
             return Verdict::Ask(risk);
+        }
+        if self
+            .grants
+            .iter()
+            .any(|grant| grant.covers_command(command))
+        {
+            return Verdict::Allow;
         }
         match self.shell_mode {
             ShellMode::NeverAsk => Verdict::Allow,
@@ -218,37 +363,78 @@ impl Policy {
         }
     }
 
-    /// A write of `targets` runs unasked only when there is at least one and
-    /// every one stays inside the project.
-    fn evaluate_file_write(&self, targets: Vec<&str>) -> Verdict {
-        let inside_project = !targets.is_empty()
-            && targets
-                .iter()
-                .all(|path| self.contains_path(Path::new(path)));
-        if self.file_mode == FileMode::FreeInProject && inside_project {
+    /// A write runs unasked only when it names at least one file and every
+    /// one is an ordinary file of the project or allowed for the session.
+    fn evaluate_file_write(&self, call: ToolCall<'_>) -> Verdict {
+        let targets = self.written_files(call);
+        let is_free = |path: &PathBuf| {
+            if needs_a_look_every_time(path, &self.project_root, Access::Write) {
+                false
+            } else if self.is_in_project(path) {
+                self.file_mode == FileMode::FreeInProject
+                    || self.grants.iter().any(|grant| grant.covers_tool(call.tool))
+            } else {
+                self.is_granted(path, Access::Write)
+            }
+        };
+        if !targets.is_empty() && targets.iter().all(is_free) {
             Verdict::Allow
         } else {
             Verdict::Ask(Risk::Normal)
         }
     }
 
-    /// Whether `path` stays inside the project once `.` and `..` are
-    /// resolved. Purely lexical: the file may not exist yet.
-    fn contains_path(&self, path: &Path) -> bool {
-        let absolute = if path.is_absolute() {
-            path.to_owned()
-        } else {
-            self.project_root.join(path)
-        };
-        is_inside(&absolute, &self.project_root)
+    /// Reading is free inside the project; elsewhere the user is asked.
+    fn evaluate_file_read(&self, call: ToolCall<'_>) -> Verdict {
+        let is_free =
+            |path: &PathBuf| self.is_in_project(path) || self.is_granted(path, Access::Read);
+        match self.read_places(call) {
+            Some(places) if places.iter().all(is_free) => Verdict::Allow,
+            _ => Verdict::Ask(Risk::Normal),
+        }
     }
-}
 
-/// Whether `path` is `folder` or below it, compared by name only.
-pub fn is_inside(path: &Path, folder: &Path) -> bool {
-    match (normalised(path), normalised(folder)) {
-        (Some(path), Some(folder)) => path.starts_with(folder),
-        _ => false,
+    fn is_granted(&self, path: &Path, access: Access) -> bool {
+        self.grants
+            .iter()
+            .any(|grant| grant.covers_file(path, access))
+    }
+
+    fn written_files(&self, call: ToolCall<'_>) -> Vec<PathBuf> {
+        text_fields(call, FILE_PATH_FIELDS)
+            .chain(changed_paths(call.input))
+            .map(|path| resolved(path, &self.project_root))
+            .collect()
+    }
+
+    /// The files or folders a reading tool shows; `None` when its pattern
+    /// may lead anywhere.
+    fn read_places(&self, call: ToolCall<'_>) -> Option<Vec<PathBuf>> {
+        if call.tool == FILE_SEARCH_TOOL {
+            let pattern = call.input["pattern"].as_str().unwrap_or_default();
+            return Some(vec![searched_folder(pattern, &self.search_folder(call))?]);
+        }
+        Some(
+            text_fields(call, PATH_FIELDS)
+                .map(|path| resolved(path, &self.project_root))
+                .collect(),
+        )
+    }
+
+    /// The folders of [`Self::read_places`]: a file's own, or the searched.
+    fn read_folders(&self, call: ToolCall<'_>) -> Option<Vec<PathBuf>> {
+        let places = self.read_places(call)?;
+        if call.input["path"].is_string() || call.tool == FILE_SEARCH_TOOL {
+            return Some(places);
+        }
+        places
+            .iter()
+            .map(|file| file.parent().map(Path::to_owned))
+            .collect()
+    }
+
+    fn is_in_project(&self, path: &Path) -> bool {
+        is_inside(path, &self.project_root)
     }
 }
 
@@ -281,7 +467,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
     // Any tool that is handed a command counts as a shell, known or not.
     if runs_a_command(tool) || tool == SECRET_TOOL || call.input["command"].is_string() {
         Need::RunCommands
-    } else if FILE_WRITE_TOOLS.contains(&tool) || tool == CODEX_FILE_CHANGE_TOOL {
+    } else if writes_files(tool) {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {
         Need::ReadFiles
@@ -309,45 +495,21 @@ fn runs_a_command(tool: &str) -> bool {
     SHELL_TOOLS.contains(&tool) || tool == CODEX_COMMAND_TOOL
 }
 
-/// The files a Codex file change touches.
+fn writes_files(tool: &str) -> bool {
+    FILE_WRITE_TOOLS.contains(&tool) || tool == CODEX_FILE_CHANGE_TOOL
+}
+
+/// The files a Codex file change touches, and where it moves them.
 fn changed_paths(input: &Value) -> impl Iterator<Item = &str> {
     input["changes"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|change| change["path"].as_str())
+        .flat_map(|change| [&change["path"], &change["kind"]["move_path"]])
+        .filter_map(Value::as_str)
 }
 
-/// The path with `.` removed and `..` applied; `None` when `..` climbs
-/// above the root. Compared case-insensitively on Windows.
-fn normalised(path: &Path) -> Option<PathBuf> {
-    let mut parts = PathBuf::new();
-    for component in path.components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !parts.pop() {
-                    return None;
-                }
-            }
-            other => parts.push(other.as_os_str()),
-        }
-    }
-    if cfg!(windows) {
-        return Some(PathBuf::from(
-            parts.to_string_lossy().to_lowercase().replace('/', "\\"),
-        ));
-    }
-    Some(parts)
-}
-
-/// Separators as `/` and letters in lower case, so a path matches however
-/// it is written.
-fn unified(text: &str) -> String {
-    text.replace('\\', "/").to_lowercase()
-}
-
-fn touches_credentials(input: &Value) -> bool {
+fn mentions_credentials(input: &Value) -> bool {
     match input {
         Value::String(text) => {
             let unified = unified(text);
@@ -355,8 +517,8 @@ fn touches_credentials(input: &Value) -> bool {
                 .iter()
                 .any(|marker| unified.contains(marker))
         }
-        Value::Array(items) => items.iter().any(touches_credentials),
-        Value::Object(fields) => fields.values().any(touches_credentials),
+        Value::Array(items) => items.iter().any(mentions_credentials),
+        Value::Object(fields) => fields.values().any(mentions_credentials),
         Value::Null | Value::Bool(_) | Value::Number(_) => false,
     }
 }
@@ -900,9 +1062,10 @@ mod tests {
             ..AgentPermissions::ALL
         });
 
-        assert!(!no_shell.may_be_remembered(unknown));
-        assert!(no_shell.may_be_remembered(write));
-        assert!(restricted(AgentPermissions::ALL).may_be_remembered(unknown));
+        assert!(no_shell.session_grant(unknown).is_none());
+        assert!(no_shell.session_grant(write).is_some());
+        let unrestricted = restricted(AgentPermissions::ALL);
+        assert!(unrestricted.session_grant(unknown).is_some());
     }
 
     #[test]

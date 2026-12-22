@@ -11,8 +11,8 @@ use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, r
 use crate::slots::TurnSlots;
 use phoenix_adapter_claude::is_session_id;
 use phoenix_permission::{
-    AnswerError, Approvals, CODEX_COMMAND_TOOL, CommandRule, DenyReason, FileMode, Policy,
-    Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict, can_enforce,
+    AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
+    SessionGrant, ShellMode, ToolCall, Unanswered, Verdict, can_enforce,
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
@@ -242,8 +242,7 @@ struct SessionEntry {
     task: Option<JoinHandle<()>>,
     cwd: PathBuf,
     /// What the user allowed "for this session".
-    granted_rules: Vec<CommandRule>,
-    granted_tools: HashSet<String>,
+    grants: Vec<SessionGrant>,
 }
 
 pub struct Core<L: AgentLauncher> {
@@ -615,8 +614,7 @@ impl<L: AgentLauncher> Core<L> {
                 commands,
                 task: Some(task),
                 cwd,
-                granted_rules: Vec::new(),
-                granted_tools: HashSet::new(),
+                grants: Vec::new(),
             },
         );
         Ok(())
@@ -1070,18 +1068,24 @@ impl Shared {
         input: &Value,
     ) -> BrokerAnswer {
         let call = ToolCall { tool, input };
-        let request =
-            |request_id: String, fingerprint: String, risk| EventKind::PermissionRequested {
+        let policy = self.policy_for(session_id);
+        let request = |request_id: String, fingerprint: String, risk, session_scope| {
+            EventKind::PermissionRequested {
                 request_id,
                 fingerprint,
                 tool_use_id: tool_use_id.clone(),
                 tool: tool.to_owned(),
                 input: input.clone(),
                 risk,
-            };
-        match self.verdict(session_id, call) {
+                session_scope,
+            }
+        };
+        let verdict = policy
+            .as_ref()
+            .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
+        match verdict {
             Verdict::Allow => {
-                let asked = request(new_id(), String::new(), Risk::Normal);
+                let asked = request(new_id(), String::new(), Risk::Normal, None);
                 // Nothing an agent does may go unrecorded, so a call that
                 // cannot be recorded does not run.
                 match self.record_rule_decision(session_id, &asked, Decision::AllowOnce) {
@@ -1090,7 +1094,7 @@ impl Shared {
                 }
             }
             Verdict::Deny(reason) => {
-                let asked = request(new_id(), String::new(), Risk::Normal);
+                let asked = request(new_id(), String::new(), Risk::Normal, None);
                 // Refused whether or not the refusal could be recorded.
                 let _ = self.record_rule_decision(session_id, &asked, Decision::Deny);
                 BrokerAnswer::denied(match reason {
@@ -1102,7 +1106,13 @@ impl Shared {
             Verdict::Ask(risk) => {
                 let ticket = self.approvals.open(tool, input);
                 let request_id = ticket.request_id.clone();
-                let asked = request(request_id.clone(), ticket.fingerprint.clone(), risk);
+                let grant = policy.and_then(|policy| policy.session_grant(call));
+                let asked = request(
+                    request_id.clone(),
+                    ticket.fingerprint.clone(),
+                    risk,
+                    grant.as_ref().map(SessionGrant::scope),
+                );
                 if self.recorder.record(session_id, &asked).is_err() {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
@@ -1117,8 +1127,11 @@ impl Shared {
                 if self.recorder.record(session_id, &resolved).is_err() {
                     return BrokerAnswer::denied("Refused: the answer could not be recorded.");
                 }
-                if resolution.decision == Decision::AllowForSession && risk == Risk::Normal {
-                    self.grant_for_session(session_id, call);
+                if resolution.decision == Decision::AllowForSession
+                    && let Some(grant) = grant
+                    && let Some(entry) = lock(&self.sessions).get_mut(session_id)
+                {
+                    entry.grants.push(grant);
                 }
                 match (resolution.decision, resolution.source) {
                     (Decision::Deny, DecisionSource::Timeout) => {
@@ -1154,57 +1167,20 @@ impl Shared {
         Ok(())
     }
 
-    fn verdict(&self, session_id: &str, call: ToolCall<'_>) -> Verdict {
+    /// The rules that hold for the session now; `None` once it is gone.
+    fn policy_for(&self, session_id: &str) -> Option<Policy> {
         let settings = lock(&self.settings).clone();
         let sessions = lock(&self.sessions);
-        let Some(entry) = sessions.get(session_id) else {
-            return Verdict::Ask(Risk::Normal);
-        };
-        let mut rules = settings.rules;
-        rules.extend(entry.granted_rules.iter().cloned());
-        let policy = Policy {
+        let entry = sessions.get(session_id)?;
+        Some(Policy {
             shell_mode: settings.shell_mode,
             file_mode: settings.file_mode,
             project_root: entry.cwd.clone(),
-            rules,
+            rules: settings.rules,
             protected_paths: self.protected_paths.clone(),
             permissions: self.permissions_of(entry.definition_id.as_deref()),
-        };
-        match policy.evaluate(call) {
-            Verdict::Ask(Risk::Normal)
-                if entry.granted_tools.contains(call.tool) && policy.may_be_remembered(call) =>
-            {
-                Verdict::Allow
-            }
-            verdict => verdict,
-        }
-    }
-
-    /// Remembers "yes, and don't ask again in this session": for a shell
-    /// command the program it starts with, for any other tool the tool.
-    /// Codex starts every command through the same shell, so its first word
-    /// would allow every later command: there the answer counts once.
-    fn grant_for_session(&self, session_id: &str, call: ToolCall<'_>) {
-        if call.tool == CODEX_COMMAND_TOOL {
-            return;
-        }
-        let mut sessions = lock(&self.sessions);
-        let Some(entry) = sessions.get_mut(session_id) else {
-            return;
-        };
-        match call.input["command"]
-            .as_str()
-            .and_then(|command| command.split_whitespace().next())
-        {
-            Some(program) => {
-                if let Ok(rule) = CommandRule::new(&format!("{program} *"), RuleDecision::Allow) {
-                    entry.granted_rules.push(rule);
-                }
-            }
-            None => {
-                entry.granted_tools.insert(call.tool.to_owned());
-            }
-        }
+            grants: entry.grants.clone(),
+        })
     }
 
     /// Finds the session by the agent's own session id or, failing that,

@@ -12,6 +12,7 @@ function izin(ek: Partial<Izin> = {}): Izin {
     arac: "Bash",
     girdi: { command: "pytest tests/test_geri_tusu.py -q" },
     risk: "normal",
+    oturumKapsami: "pytest",
     karar: null,
     kaynak: null,
     telefonaGitti: false,
@@ -40,7 +41,7 @@ describe("IzinKarti", () => {
 
   it("offers no session permission for a Codex command, which the core would not remember", async () => {
     const onYanit = vi.fn(async () => {});
-    const komut = izin({ arac: "commandExecution" });
+    const komut = izin({ arac: "commandExecution", oturumKapsami: null });
     render(<IzinKarti izin={komut} ajan="codex" etkin onYanit={onYanit} />);
 
     expect(secenekler()).toEqual(["1Evet, bir kez", "2Hayır, Codex'e ne yapacağını söyle"]);
@@ -53,7 +54,11 @@ describe("IzinKarti", () => {
   });
 
   it("still offers it for a Codex file change", () => {
-    const degisiklik = izin({ arac: "fileChange", girdi: { changes: [{ path: "a.py" }] } });
+    const degisiklik = izin({
+      arac: "fileChange",
+      girdi: { changes: [{ path: "a.py" }] },
+      oturumKapsami: "fileChange",
+    });
     render(<IzinKarti izin={degisiklik} ajan="codex" etkin onYanit={vi.fn()} />);
 
     expect(secenekler()).toHaveLength(3);
@@ -108,7 +113,11 @@ describe("IzinKarti", () => {
     const onYanit = vi.fn(async () => {});
     render(
       <IzinKarti
-        izin={izin({ risk: "destructive", girdi: { command: "git reset --hard" } })}
+        izin={izin({
+          risk: "destructive",
+          oturumKapsami: null,
+          girdi: { command: "git reset --hard" },
+        })}
         ajan="claude"
         etkin
         onYanit={onYanit}
@@ -124,7 +133,11 @@ describe("IzinKarti", () => {
   it("names the tool for a call that is not a command", () => {
     render(
       <IzinKarti
-        izin={izin({ arac: "Write", girdi: { file_path: "izin-testi.txt", content: "merhaba" } })}
+        izin={izin({
+          arac: "Write",
+          girdi: { file_path: "izin-testi.txt", content: "merhaba" },
+          oturumKapsami: "Write",
+        })}
         ajan="claude"
         etkin
         onYanit={vi.fn()}
@@ -134,6 +147,43 @@ describe("IzinKarti", () => {
     expect(screen.getByText("Claude Write aracını kullanmak istiyor")).toBeTruthy();
     expect(screen.getByText("izin-testi.txt")).toBeTruthy();
     expect(secenekler()[1]).toBe("2Evet, bu oturumda Write için sorma");
+  });
+
+  it("does not offer to stop asking when the core names nothing the answer would cover", async () => {
+    const onYanit = vi.fn(async () => {});
+    render(
+      <IzinKarti
+        izin={izin({
+          arac: "Write",
+          girdi: { file_path: ".git/hooks/pre-commit" },
+          oturumKapsami: null,
+        })}
+        ajan="claude"
+        etkin
+        onYanit={onYanit}
+      />,
+    );
+
+    expect(secenekler()).toEqual(["1Evet, bir kez", "2Hayır, Claude'a ne yapacağını söyle"]);
+    await userEvent.keyboard("2");
+    expect(onYanit).toHaveBeenCalledWith("deny");
+  });
+
+  it("names the folder a yes for the session would open", () => {
+    render(
+      <IzinKarti
+        izin={izin({
+          arac: "Read",
+          girdi: { file_path: "C:/belgeler/a.txt" },
+          oturumKapsami: "c:\\belgeler",
+        })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn()}
+      />,
+    );
+
+    expect(secenekler()[1]).toBe("2Evet, bu oturumda c:\\belgeler için sorma");
   });
 
   it("shows a resolved request with its decision and takes no more answers", async () => {
@@ -159,7 +209,11 @@ describe("IzinKarti on a destructive call", () => {
   it("highlights the refusal first, as the safer answer", () => {
     render(
       <IzinKarti
-        izin={izin({ risk: "destructive", girdi: { command: "git reset --hard" } })}
+        izin={izin({
+          risk: "destructive",
+          oturumKapsami: null,
+          girdi: { command: "git reset --hard" },
+        })}
         ajan="claude"
         etkin
         onYanit={vi.fn()}

@@ -1,6 +1,6 @@
 //! User-written command rules: a pattern with `*` wildcards and a decision.
 
-use crate::command::{nests_commands, segments};
+use crate::command::{nests_commands, redirects, segments};
 use phoenix_protocol::RuleDecision;
 use regex::Regex;
 
@@ -58,10 +58,11 @@ impl CommandRule {
     }
 
     /// Whether the rule covers the whole command: every chained part must
-    /// match, and nothing may be nested where it cannot be seen. Used for
-    /// rules that allow.
+    /// match, and nothing may be nested where it cannot be seen or
+    /// redirected into a file. Used for rules that allow.
     pub(crate) fn covers(&self, command: &str) -> bool {
         !nests_commands(command)
+            && !redirects(command)
             && segments(command).all(|segment| self.anchored.is_match(segment))
             && segments(command).next().is_some()
     }

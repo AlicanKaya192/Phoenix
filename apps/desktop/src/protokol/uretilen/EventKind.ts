@@ -19,7 +19,13 @@ agent_session_id: string | null, model: string | null, cli_version: string | nul
  * Echoed in the answer, so an answer can only settle the request
  * it was shown for.
  */
-fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "secret_requested", request_id: string, fingerprint: string, 
+fingerprint: string, tool_use_id: string | null, tool: string, input: JsonValue, risk: Risk, 
+/**
+ * What "yes, and don't ask again in this session" would cover: a
+ * program, a command, a folder or a tool. Absent when such a call
+ * is asked every time.
+ */
+session_scope?: string, } | { "type": "permission_resolved", request_id: string, decision: Decision, source: DecisionSource, } | { "type": "secret_requested", request_id: string, fingerprint: string, 
 /**
  * The command that would receive the values, as the agent wrote it.
  */

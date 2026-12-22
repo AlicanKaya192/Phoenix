@@ -95,6 +95,9 @@ static SAFE: LazyLock<RegexSet> = LazyLock::new(|| {
 static SEGMENT_BREAK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"&&|\|\||[;|&\n]").expect("segment pattern compiles"));
 
+static DISCARDED_OUTPUT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\d?>{1,2}\s*/dev/null(\s|$)").expect("discard pattern compiles"));
+
 /// Whether the command belongs to a family that destroys or overwrites
 /// something, or runs downloaded code.
 pub fn is_destructive(command: &str) -> bool {
@@ -122,6 +125,14 @@ pub(crate) fn segments(command: &str) -> impl Iterator<Item = &str> {
 /// Whether the command can contain commands that [`segments`] cannot see.
 pub(crate) fn nests_commands(command: &str) -> bool {
     command.contains("$(") || command.contains('`')
+}
+
+/// Whether the command reads from or writes to something its words do not
+/// name as an argument. Throwing output away does not count.
+pub(crate) fn redirects(command: &str) -> bool {
+    DISCARDED_OUTPUT
+        .replace_all(command, " ")
+        .contains(['<', '>'])
 }
 
 #[cfg(test)]

@@ -57,14 +57,3 @@ export function aracHedefi(arac: string, girdi: JsonValue): string {
 export function aracSimgesi(arac: string): SimgeAdi {
   return SIMGE[arac] ?? "file";
 }
-
-/**
- * What "do not ask again" would cover: the program a command runs, as in
- * the design's "pytest", or the tool itself.
- */
-export function sormaKonusu(arac: string, girdi: JsonValue): string {
-  if (!komutMu(arac)) {
-    return arac;
-  }
-  return aracHedefi(arac, girdi).trim().split(/\s+/)[0] || arac;
-}

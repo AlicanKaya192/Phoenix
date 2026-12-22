@@ -1,0 +1,152 @@
+//! What a path in a tool call points at, judged from its text alone: the
+//! file may not exist yet, and links are not followed.
+
+use crate::grants::Access;
+use crate::policy::ToolCall;
+use regex::Regex;
+use std::env;
+use std::path::{Component, Path, PathBuf};
+use std::sync::LazyLock;
+
+/// Folders whose files run code or set up a tool: a write there takes
+/// effect later, outside any question Phoenix asks.
+const CODE_RUNNING_FOLDERS: &[&str] = &[".git", ".claude", ".codex", ".vscode", ".idea", ".husky"];
+const CODE_RUNNING_FILES: &[&str] = &[".mcp.json"];
+/// Folders that hold keys and access tokens.
+const KEY_FOLDERS: &[&str] = &[".ssh", ".gnupg", ".aws", ".azure", ".kube", ".docker"];
+/// Where the agent CLIs keep their sign-in, below the home folder.
+const SIGN_IN_FILES: &[&str] = &[".claude/.credentials.json", ".codex/auth.json"];
+
+/// The short name Windows gives a long one, such as `GIT~1`.
+static SHORT_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"~\d").expect("short name pattern compiles"));
+
+/// Whether `path` is `folder` or below it, compared by name only.
+pub fn is_inside(path: &Path, folder: &Path) -> bool {
+    match (normalised(path), normalised(folder)) {
+        (Some(path), Some(folder)) => path.starts_with(folder),
+        _ => false,
+    }
+}
+
+/// The path with `.` removed and `..` applied; `None` when `..` climbs
+/// above the root or a name is unclear. On Windows, spellings the system
+/// reads as the same name become the same: letter case, trailing dots and
+/// spaces, and a stream.
+pub(crate) fn normalised(path: &Path) -> Option<PathBuf> {
+    let mut parts = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !parts.pop() {
+                    return None;
+                }
+            }
+            Component::Normal(name) if cfg!(windows) => {
+                let name = name.to_string_lossy().to_lowercase();
+                let name = name.split(':').next().unwrap_or_default();
+                let name = name.trim_end_matches(['.', ' ']);
+                if name.is_empty() {
+                    return None;
+                }
+                parts.push(name);
+            }
+            Component::Prefix(_) | Component::RootDir if cfg!(windows) => {
+                parts.push(component.as_os_str().to_ascii_lowercase());
+            }
+            other => parts.push(other.as_os_str()),
+        }
+    }
+    Some(parts)
+}
+
+/// Separators as `/` and letters in lower case, so a path matches however
+/// it is written.
+pub(crate) fn unified(text: &str) -> String {
+    text.replace('\\', "/").to_lowercase()
+}
+
+/// The path a tool would open for `text`, seen from `base`. The CLIs read
+/// `~` as the home folder and, on Windows, `/c/` as a drive.
+pub(crate) fn resolved(text: &str, base: &Path) -> PathBuf {
+    if let Some(rest) = text.strip_prefix('~')
+        && (rest.is_empty() || rest.starts_with(['/', '\\']))
+        && let Some(home) = env::home_dir()
+    {
+        return home.join(rest.trim_start_matches(['/', '\\']));
+    }
+    if cfg!(windows)
+        && let Some((drive, rest)) = posix_drive(text)
+    {
+        return PathBuf::from(format!("{drive}:/{rest}"));
+    }
+    base.join(text)
+}
+
+/// `/c/Users` as `('c', "Users")`.
+fn posix_drive(text: &str) -> Option<(char, &str)> {
+    let mut rest = text.strip_prefix('/')?.chars();
+    let drive = rest.next().filter(char::is_ascii_alphabetic)?;
+    let rest = rest.as_str();
+    match rest.strip_prefix('/') {
+        Some(rest) => Some((drive, rest)),
+        None => rest.is_empty().then_some((drive, rest)),
+    }
+}
+
+/// The folder a file pattern searches, seen from `base`; `None` when what
+/// follows its first wildcard may lead out of that folder.
+pub(crate) fn searched_folder(pattern: &str, base: &Path) -> Option<PathBuf> {
+    let wildcard = pattern.find(['*', '?', '[', '{']).unwrap_or(pattern.len());
+    let (literal, rest) = pattern.split_at(wildcard);
+    let leads_out = ["..", ":", "~", "{/", ",/", "{\\", ",\\"]
+        .iter()
+        .any(|part| rest.contains(part));
+    if leads_out {
+        return None;
+    }
+    let folder = literal
+        .rfind(['/', '\\'])
+        .map_or("", |end| &literal[..=end]);
+    Some(resolved(folder, base))
+}
+
+pub(crate) fn sign_in_files() -> impl Iterator<Item = PathBuf> {
+    env::home_dir()
+        .into_iter()
+        .flat_map(|home| SIGN_IN_FILES.iter().map(move |file| home.join(file)))
+}
+
+/// Whether `access` to `path` is never opened in advance: writing a file
+/// that runs code or sets a tool up, and touching a key. `project` may
+/// itself lie below such a folder; only what is inside it counts then.
+pub(crate) fn needs_a_look_every_time(path: &Path, project: &Path, access: Access) -> bool {
+    let (Some(path), Some(project)) = (normalised(path), normalised(project)) else {
+        return true;
+    };
+    let judged = path.strip_prefix(&project).unwrap_or(&path);
+    let names: Vec<String> = judged
+        .components()
+        .filter(|part| matches!(part, Component::Normal(_)))
+        .map(|part| part.as_os_str().to_string_lossy().to_lowercase())
+        .collect();
+    let has_one_of = |list: &[&str]| names.iter().any(|name| list.contains(&name.as_str()));
+    let runs_code = has_one_of(CODE_RUNNING_FOLDERS)
+        || has_one_of(CODE_RUNNING_FILES)
+        || names
+            .windows(2)
+            .any(|pair| pair[0] == ".github" && pair[1] == "workflows");
+    let is_shortened = cfg!(windows) && names.iter().any(|name| SHORT_NAME.is_match(name));
+    has_one_of(KEY_FOLDERS) || is_shortened || (access == Access::Write && runs_code)
+}
+
+/// The texts of `call`'s fields that name a file, folder or file pattern.
+pub(crate) fn text_fields<'a>(
+    call: ToolCall<'a>,
+    fields: &'a [&'a str],
+) -> impl Iterator<Item = &'a str> {
+    fields
+        .iter()
+        .filter_map(move |field| call.input[*field].as_str())
+}

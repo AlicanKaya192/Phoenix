@@ -5,14 +5,17 @@
 
 mod approvals;
 mod command;
+mod grants;
+mod paths;
 mod policy;
 mod rule;
 
 pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, Unanswered};
 pub use command::{is_destructive, is_on_safe_list};
+pub use grants::{Access, SessionGrant};
+pub use paths::is_inside;
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
     CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, Verdict, can_enforce,
-    is_inside,
 };
 pub use rule::{CommandRule, RuleError};

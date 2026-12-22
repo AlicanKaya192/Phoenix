@@ -844,6 +844,46 @@ async fn yes_for_this_session_covers_the_same_program_but_never_a_destructive_co
     again.abort();
 }
 
+#[tokio::test]
+async fn yes_for_this_session_to_a_program_leaves_its_destructive_commands_asked() {
+    let mut harness = harness("grant-git");
+    harness.started_session().await;
+
+    let first = harness.ask("git status");
+    let (request_id, fingerprint) = match harness.next().await {
+        EventKind::PermissionRequested {
+            request_id,
+            fingerprint,
+            session_scope,
+            ..
+        } => {
+            assert_eq!(session_scope.as_deref(), Some("git"));
+            (request_id, fingerprint)
+        }
+        other => panic!("expected a permission request, got {other:#?}"),
+    };
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("waiting");
+    assert!(first.await.expect("ask completes").allow);
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionResolved { .. }))
+        .await;
+
+    let destructive = harness.ask("git reset --hard origin/main");
+    match harness.next().await {
+        EventKind::PermissionRequested {
+            risk: Risk::Destructive,
+            session_scope: None,
+            fingerprint,
+            ..
+        } => assert!(!fingerprint.is_empty(), "the user is asked"),
+        other => panic!("expected a question about a destructive command, got {other:#?}"),
+    }
+    destructive.abort();
+}
+
 #[tokio::test(start_paused = true)]
 async fn unanswered_question_is_refused_after_the_timeout() {
     let mut harness = harness("timeout");

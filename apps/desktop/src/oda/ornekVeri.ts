@@ -144,6 +144,7 @@ export const EKIP: EkipVerisi = {
               arac: "commandExecution",
               girdi: { command: "pytest tests/test_geri_tusu.py -q" },
               risk: "normal",
+              oturumKapsami: "pytest",
               karar: null,
               kaynak: null,
               telefonaGitti: false,
