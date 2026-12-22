@@ -22,6 +22,8 @@ export default defineConfig({
   plugins: [react()],
   // Tauri serves the built files from its own protocol, so paths stay relative.
   base: "./",
+  // The window's content policy refuses `data:` fonts and pictures, so even the smallest stays a file.
+  build: { assetsInlineLimit: 0 },
   server: {
     host: "127.0.0.1",
     // Only the process environment is read (no .env files), so the mode does not matter.
