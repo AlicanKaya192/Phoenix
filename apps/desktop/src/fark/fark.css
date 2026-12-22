@@ -1,0 +1,13 @@
+/* The difference of a file (v4d.py `sohbet_fark`); its lines are the chat's `.dl`. */
+.dl.fark-bolum {
+  background: var(--raised);
+  color: var(--faint);
+}
+
+.dl.fark-sonsuz {
+  color: var(--faint);
+}
+
+.dl.fark-secili {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
