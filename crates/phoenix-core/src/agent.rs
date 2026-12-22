@@ -2,7 +2,7 @@
 
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
-    PermissionMode, SessionConfig, SessionOutput,
+    PermissionMode, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
@@ -38,6 +38,9 @@ pub struct LaunchRequest {
     /// Where a local model is and what was said to it before; the core fills
     /// it in from its own list and record, for no other agent.
     pub local: Option<ChatConfig>,
+    /// The MCP servers the agent is given beside Phoenix's own; the core
+    /// fills them in.
+    pub tool_servers: Vec<ToolServer>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -175,6 +178,23 @@ impl ClaudeLauncher {
         reading.await.ok().and_then(Result::ok).unwrap_or_default()
     }
 
+    /// What the CLI is started with for `request`.
+    pub fn session_config(&self, request: &LaunchRequest) -> SessionConfig {
+        SessionConfig {
+            cwd: request.cwd.clone(),
+            model: request.model.clone().or_else(|| self.model.clone()),
+            permission_mode: PermissionMode::Manual,
+            resume: request.resume.clone(),
+            load_user_settings: self.load_user_settings,
+            instructions: request.instructions.clone().map(|text| Instructions {
+                text,
+                folder: self.instructions_folder.clone(),
+            }),
+            broker: self.broker_for(&request.session_id),
+            tool_servers: request.tool_servers.clone(),
+        }
+    }
+
     fn broker_for(&self, session_id: &str) -> BrokerLink {
         let mut broker = self.broker.clone();
         broker
@@ -209,19 +229,7 @@ impl AgentLauncher for ClaudeLauncher {
             return Err(AgentState::CliMissing);
         }
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
-        let config = SessionConfig {
-            cwd: request.cwd.clone(),
-            model: request.model.clone().or_else(|| self.model.clone()),
-            permission_mode: PermissionMode::Manual,
-            resume: request.resume.clone(),
-            load_user_settings: self.load_user_settings,
-            instructions: request.instructions.clone().map(|text| Instructions {
-                text,
-                folder: self.instructions_folder.clone(),
-            }),
-            broker: self.broker_for(&request.session_id),
-        };
-        ClaudeSession::start(&cli, &config)
+        ClaudeSession::start(&cli, &self.session_config(request))
             .await
             .map_err(|error| match error {
                 phoenix_adapter_claude::AdapterError::NotReady(state) => state,
@@ -577,6 +585,7 @@ mod tests {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            tool_servers: Vec::new(),
         }
     }
 

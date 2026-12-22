@@ -30,6 +30,7 @@ export const ko: AyarMetinleri = {
     ada: "화면 위쪽에 있는 Phoenix의 작은 창.",
     genel: "앱의 기본 동작.",
     hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
+    mcp: "에이전트가 쓰는 도구 서버: 추가, 가져오기, 시험.",
     gorunum: "테마, 글자, 움직임.",
     guvenlik: "에이전트가 무엇에 대해 허락을 구할지 직접 정합니다.",
     hakkinda: "버전, 업데이트, 라이선스 정보.",

@@ -4,6 +4,7 @@ import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import type { Kota } from "../kullanim/kota";
+import { CanliMcp } from "../mcp/CanliMcp";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
 import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
@@ -36,7 +37,15 @@ export type AyarlarKabuk = Pick<
 >;
 
 /** The pages with something that works today, in the design's menu order. */
-const CANLI_SAYFALAR = ["genel", "hesaplar", "ada", "gorunum", "guvenlik", "hakkinda"] as const;
+const CANLI_SAYFALAR = [
+  "genel",
+  "hesaplar",
+  "mcp",
+  "ada",
+  "gorunum",
+  "guvenlik",
+  "hakkinda",
+] as const;
 export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
 
 function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
@@ -285,6 +294,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "mcp":
+        return <CanliMcp cekirdek={cekirdek} simdi={simdi} />;
       case "ada":
         return <AdaAyarlari />;
       case "gorunum":

@@ -4,6 +4,11 @@ use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWind
 use serde_json::Value;
 
 const MILLIS_PER_SECOND: u64 = 1000;
+/// How the CLI marks an MCP server that came with `--mcp-config`.
+const GIVEN_AT_START: &str = "dynamic";
+/// The states in which a server gives the session no tool and will not by
+/// itself, as the CLI names them (2.1.332).
+const NOT_OPENED: &[&str] = &["failed", "needs-auth"];
 const PERCENT: f64 = 100.0;
 const MICROS: f64 = 1_000_000.0;
 const FIVE_HOURS_MINS: u64 = 5 * 60;
@@ -23,6 +28,8 @@ pub enum StreamError {
 #[derive(Debug, Default)]
 pub struct StreamTranslator {
     model: Option<String>,
+    /// The servers last told to be closed; the CLI lists them every turn.
+    failed_servers: Vec<String>,
 }
 
 impl StreamTranslator {
@@ -37,7 +44,10 @@ impl StreamTranslator {
         let kind = message["type"].as_str().unwrap_or_default();
         let subtype = message["subtype"].as_str().unwrap_or_default();
         Ok(match (kind, subtype) {
-            ("system", "init") => vec![self.session_started(&message)],
+            ("system", "init") => [self.session_started(&message)]
+                .into_iter()
+                .chain(self.servers_failed(&message["mcp_servers"]))
+                .collect(),
             ("assistant", _) => content_blocks(&message)
                 .filter_map(assistant_block)
                 .collect(),
@@ -65,6 +75,30 @@ impl StreamTranslator {
             cli_version: text(&init["claude_code_version"]),
             cwd: text(&init["cwd"]).unwrap_or_default(),
         }
+    }
+
+    /// The servers Phoenix gave the CLI and it could not open; `None` when
+    /// there are none, or no others than the last time.
+    fn servers_failed(&mut self, listed: &Value) -> Option<EventKind> {
+        let failed: Vec<String> = listed
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|server| server["source"] == GIVEN_AT_START)
+            .filter(|server| {
+                server["status"]
+                    .as_str()
+                    .is_some_and(|status| NOT_OPENED.contains(&status))
+            })
+            .filter_map(|server| text(&server["name"]))
+            .collect();
+        if failed == self.failed_servers {
+            return None;
+        }
+        self.failed_servers = failed;
+        (!self.failed_servers.is_empty()).then(|| EventKind::McpServersFailed {
+            names: self.failed_servers.clone(),
+        })
     }
 
     fn turn_finished(&self, result: &Value) -> EventKind {

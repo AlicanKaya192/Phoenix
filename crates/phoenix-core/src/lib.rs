@@ -8,6 +8,7 @@ mod guidelines;
 mod handoff;
 mod local;
 mod loop_guard;
+mod mcp;
 mod question;
 mod recorder;
 mod saved_rules;
@@ -25,6 +26,7 @@ pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
+pub use mcp::{CliFile, McpServers, cli_files_in};
 pub use phoenix_permission::may_change_files;
 pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;

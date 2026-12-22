@@ -30,6 +30,7 @@ export const zh: AyarMetinleri = {
     ada: "Phoenix 位于屏幕顶部的小窗口。",
     genel: "应用的基本行为。",
     hesaplar: "已连接的智能体 CLI、用量以及在这台电脑上找到的本地模型。",
+    mcp: "智能体使用的工具服务器：添加、导入、试用。",
     gorunum: "主题、文字和动效。",
     guvenlik: "由你决定智能体在哪些事情上需要请求许可。",
     hakkinda: "版本、更新和许可信息。",

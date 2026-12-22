@@ -28,6 +28,7 @@ export const tr = {
     ada: "Phoenix'in ekranın üstündeki küçük penceresi.",
     genel: "Uygulamanın temel davranışı.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
+    mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
     hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",

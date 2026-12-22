@@ -1,0 +1,151 @@
+import type { McpMetinleri } from "./tr";
+
+export const id: McpMetinleri = {
+  sunucular: "Server",
+  ozet: (n, acik) => `${n} server · ${acik} aktif`,
+  iceAktar: "Impor",
+  sunucuEkle: "Tambah server",
+  sutunSunucu: "Server",
+  sutunDurum: "Status",
+  sutunDeneme: "Uji terakhir",
+  sutunEylem: "Uji, aktifkan, atau nonaktifkan",
+  onayli: "disetujui",
+  onaysiz: "belum disetujui",
+  denenmedi: "belum diuji",
+  denenemez: "tidak bisa diuji",
+  cevapYok: (zaman) => `tidak ada jawaban · ${zaman}`,
+  aracSayisi: (n, zaman) => `${n} alat · ${zaman}`,
+  dene: "Uji",
+  deneAdi: (ad) => `${ad}: uji`,
+  duzenleAdi: (ad) => `${ad}: ubah`,
+  degisti: "Perintahnya berubah. Tidak akan berjalan sampai kamu menyetujuinya lagi.",
+  inceleVeOnayla: "Tinjau dan setujui",
+  degerYok: (adlar) => `Belum ada nilai untuk ${adlar}. Server tetap nonaktif sampai diisi.`,
+  degeriGir: "Isi nilainya",
+  bos: "Belum ada server",
+  bosAciklama:
+    "Sebelum kamu menambah atau mengimpor, tidak ada yang berjalan dan tidak ada berkas pengaturan yang dibaca.",
+
+  neredeDurur: "Disimpan di mana",
+  tanimlar: "Daftar server",
+  tanimlarAciklama: "Di catatan terenkripsi Phoenix. Berkas pengaturan milik CLI tidak disentuh.",
+  sirlar: "Rahasia dalam variabel lingkungan",
+  sirlarAciklama:
+    "Disimpan di penyimpanan kunci sistem; disamarkan di layar, tidak pernah masuk catatan.",
+  herZamanAcik: "selalu aktif",
+  not: "Setiap panggilan alat dari server melewati aturan izin. Agen tidak bisa mengubah daftar ini; jika perintah, argumen, atau nama variabel berubah, server perlu persetujuanmu lagi.",
+  sonrakiOturum:
+    "Perubahan daftar berlaku untuk sesi baru; sesi yang sedang berjalan tidak terpengaruh.",
+  yalnizClaude:
+    "Server hanya diberikan ke sesi Claude Code. Tidak bisa untuk Codex: belum bisa dipastikan bahwa Codex bertanya kepada Phoenix sebelum menjalankan alat server.",
+
+  duzenleBaslik: (ad) => `Ubah ${ad}`,
+  ad: "Nama",
+  ajan: "Agen",
+  codexVerilemiyor: "Tidak bisa untuk Codex",
+  komutYaDaAdres: "Perintah atau alamat",
+  komutYardimi:
+    "Perintah tidak dibaca shell: ~, $, dan | diteruskan apa adanya. Beri tanda kutip pada argumen yang mengandung spasi.",
+  degiskenler: "Variabel lingkungan",
+  basliklar: "Header",
+  degiskenAdi: (sira) => `Nama variabel ${sira}`,
+  degiskenDegeri: (sira) => `Nilai variabel ${sira}`,
+  kayitliDeger: "tersimpan, ketik untuk mengganti",
+  degiskenEkle: "Tambah variabel",
+  baslikEkle: "Tambah header",
+  degiskeniCikar: (sira) => `Keluarkan variabel ${sira}`,
+  degerYardimi:
+    "Nilai disimpan di penyimpanan kunci sistem. Setelah disimpan, nilainya juga tidak tampil di sini.",
+  tirnakAcik: "Tanda kutip belum ditutup.",
+  onayDusecek:
+    "Menyimpan akan mencabut persetujuan dan menonaktifkan server; kamu meninjaunya lagi saat mengaktifkan.",
+  ekle: "Tambah",
+  kaydet: "Simpan",
+  kaldir: "Hapus",
+  kaldirOnay: "Hapus beserta nilainya",
+  iptal: "Batal",
+  kapat: "Tutup",
+
+  onayBasligi: (ad) => `Aktifkan ${ad}?`,
+  onayKomut:
+    "Selama aktif, sesi baru Claude Code menjalankan perintah ini di komputer ini dengan akunmu:",
+  onayAdres: "Selama aktif, sesi baru Claude Code tersambung ke alamat ini:",
+  onayRiskKomut:
+    "Program ini bisa mengakses berkasmu dan jaringan. Phoenix menanyakan panggilan alatnya, tetapi tidak bisa mengawasi programnya sendiri.",
+  onayRiskAdres: "Yang diberikan agen kepada alat dikirim ke alamat ini.",
+  ortam: "Variabel",
+  gonderilenBasliklar: "Header",
+  anahtarliktan: "nilai dari penyimpanan kunci",
+  onaylaVeAc: "Setujui dan aktifkan",
+
+  deneBasligi: (ad) => `Uji ${ad}`,
+  deneMetni: "Perintah ini akan berjalan sekarang di komputer ini dengan akunmu:",
+  deneRiski:
+    "Selama berjalan, server bisa mengakses berkasmu dan jaringan. Server dihentikan begitu daftar alat diterima.",
+  calistir: "Jalankan",
+  calisiyor: "Berjalan…",
+  araclar: (n) => `${n} alat`,
+  dahasiVar: "Daftarnya masih berlanjut; hanya awalnya yang ditampilkan.",
+  aracYok: "Server menjawab tetapi tidak menyediakan alat.",
+  aracNotu: "Nama dan keterangannya ditulis oleh server.",
+
+  iceAktarBasligi: "Impor server",
+  okunuyor: "Membaca berkas…",
+  dosyaYok: "Berkasnya tidak ada.",
+  dosyaOkunamadi: "Berkas tidak bisa dibaca.",
+  dosyadaSunucuYok: "Tidak ada server di berkas ini.",
+  zatenEkli: "sudah ditambahkan",
+  okunamayanTanim:
+    "Memakai pengaturan yang tidak didukung Phoenix (seperti $NAME, sse, atau proses masuk).",
+  aktarinca: "Saat mengimpor",
+  aktarmaKurallari: [
+    "Server masuk dalam keadaan nonaktif dan belum disetujui",
+    "Perintah lengkapnya ditampilkan sebelum berjalan",
+    "Nilai variabel disalin ke penyimpanan kunci",
+    "Berkas asalnya tidak berubah",
+  ],
+  aktar: (n) => `Impor (${n})`,
+
+  acilamadi: (adlar) => `Server MCP tidak terbuka: ${adlar}. Sesi berlanjut tanpa alatnya.`,
+  denetim: (n) => (n === 0 ? "Tidak ada server MCP yang aktif" : `Server MCP aktif: ${n}`),
+  ret: {
+    unknown: "Server ini sudah tidak ada di daftar.",
+    name_invalid:
+      "Nama paling panjang 32 karakter: huruf Inggris, angka, tanda hubung, dan garis bawah tunggal.",
+    name_reserved: "Nama ini dicadangkan. Pilih yang tidak diawali “phoenix”.",
+    name_taken: "Sudah ada server dengan nama ini.",
+    command_missing: "Tulis perintah atau alamat.",
+    command_not_absolute:
+      "Tulis nama programnya saja (seperti npx) atau jalur lengkapnya. Jalur relatif terhadap folder bisa menjalankan program lain dari proyek.",
+    text_invalid:
+      "Perintah terlalu panjang, atau berisi baris baru atau karakter yang tidak terlihat.",
+    secret_in_text:
+      "Sepertinya ada kata sandi atau kunci dalam perintah atau alamat, dan siapa pun bisa melihatnya di sana. Isikan sebagai variabel.",
+    address_not_allowed:
+      "Hanya alamat yang diawali https:// atau http://127.0.0.1, tanpa nama pengguna dan kata sandi.",
+    not_what_was_seen: "Server berubah saat kamu melihatnya. Lihat lagi lalu coba kembali.",
+    vault_failed: "Penyimpanan kunci sistem tidak menerima atau tidak memberikan nilainya.",
+  },
+  retAdli: {
+    variable_invalid: (ad) => `“${ad}” tidak bisa menjadi nama variabel atau header.`,
+    variable_repeated: (ad) => `“${ad}” tertulis dua kali.`,
+    value_invalid: (ad) =>
+      `Nilai “${ad}” terlalu panjang atau berisi karakter yang tidak bisa dipakai.`,
+    value_missing: (ad) => `“${ad}” belum punya nilai. Server tidak terbuka tanpanya.`,
+  },
+  deneme: {
+    program_not_found:
+      "Program tidak ditemukan. Pastikan sudah terpasang dan namanya ditulis dengan benar.",
+    argument_not_safe: (parametre) =>
+      `Program ini adalah skrip Windows (.cmd atau .bat); argumen “${parametre}” tidak bisa diteruskan dengan aman. Tidak dijalankan.`,
+    not_started: "Server tidak bisa dijalankan.",
+    ended: (kod) =>
+      kod === null
+        ? "Server tertutup tanpa menjawab."
+        : `Server tertutup tanpa menjawab (kode keluar ${kod}).`,
+    timed_out: "Server tidak menjawab dalam satu menit dan dihentikan.",
+    too_much_output: "Server menulis terlalu banyak dan dihentikan.",
+    not_understood: "Jawabannya bukan dari server MCP.",
+    address_not_tried: "Server di sebuah alamat tidak bisa diuji dari sini.",
+  },
+};

@@ -1,9 +1,14 @@
 //! Writes events to the store and passes them on to whoever is listening.
 
+use crate::secret;
+use crate::session::lock;
 use phoenix_protocol::{
-    AgentQuota, Event, EventKind, SearchResult, SessionSummary, TurnSpend, UserDecision,
+    AgentQuota, Event, EventKind, SearchResult, SecretText, SessionSummary, TurnSpend, UserDecision,
 };
 use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
+use serde_json::Value;
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
@@ -13,6 +18,9 @@ const LIVE_BUFFER: usize = 1024;
 pub struct Recorder {
     store: Mutex<Store>,
     live: broadcast::Sender<Event>,
+    /// Values programs of a running session hold, by session; none of them
+    /// may come back through what the agent says or a tool prints.
+    hidden: Mutex<HashMap<String, HashSet<String>>>,
 }
 
 impl Recorder {
@@ -20,12 +28,14 @@ impl Recorder {
         Self {
             store: Mutex::new(store),
             live: broadcast::Sender::new(LIVE_BUFFER),
+            hidden: Mutex::default(),
         }
     }
 
     /// Stores the event, then announces it as stored (masked, numbered).
     pub fn record(&self, session_id: &str, kind: &EventKind) -> Result<Event, StoreError> {
-        let event = self.store().append(session_id, now_ms(), kind)?;
+        let kind = self.without_hidden(session_id, kind);
+        let event = self.store().append(session_id, now_ms(), &kind)?;
         // Nobody listening is fine; the event is in the store.
         let _ = self.live.send(event.clone());
         Ok(event)
@@ -93,10 +103,59 @@ impl Recorder {
         self.live.subscribe()
     }
 
+    /// From now on none of `values` is recorded of what the session's agent
+    /// and its tools say.
+    pub(crate) fn hide<'a>(
+        &self,
+        session_id: &str,
+        values: impl IntoIterator<Item = &'a SecretText>,
+    ) {
+        lock(&self.hidden)
+            .entry(session_id.to_owned())
+            .or_default()
+            .extend(values.into_iter().map(|value| value.0.clone()));
+    }
+
+    pub(crate) fn stop_hiding(&self, session_id: &str) {
+        lock(&self.hidden).remove(session_id);
+    }
+
+    fn without_hidden<'a>(&self, session_id: &str, kind: &'a EventKind) -> Cow<'a, EventKind> {
+        let hidden = lock(&self.hidden);
+        let Some(values) = hidden.get(session_id).filter(|values| !values.is_empty()) else {
+            return Cow::Borrowed(kind);
+        };
+        let hide = |text: &mut String| {
+            *text = secret::hide_all(text, values.iter().map(String::as_str));
+        };
+        let mut kind = kind.clone();
+        match &mut kind {
+            EventKind::AssistantText { text } | EventKind::ToolFinished { output: text, .. } => {
+                hide(text);
+            }
+            EventKind::ToolStarted { input, .. } | EventKind::PermissionRequested { input, .. } => {
+                each_text(input, &hide);
+            }
+            _ => {}
+        }
+        Cow::Owned(kind)
+    }
+
     fn store(&self) -> MutexGuard<'_, Store> {
         self.store
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+fn each_text(value: &mut Value, change: &impl Fn(&mut String)) {
+    match value {
+        Value::String(text) => change(text),
+        Value::Array(items) => items.iter_mut().for_each(|item| each_text(item, change)),
+        Value::Object(fields) => fields
+            .values_mut()
+            .for_each(|field| each_text(field, change)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }
 }
 

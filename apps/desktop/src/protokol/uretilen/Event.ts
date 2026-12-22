@@ -40,7 +40,7 @@ handoff_id?: string, } | { "type": "message_queued", message_id: string, text: s
  * Set when the text is work another session handed over, framed for
  * the agent; its `HandoffReceived` holds what a person reads.
  */
-handoff_id?: string, } | { "type": "message_dequeued", message_id: string, } | { "type": "assistant_text", text: string, } | { "type": "assistant_typing", text: string, } | { "type": "local_reply_notice", notice: LocalNotice, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, 
+handoff_id?: string, } | { "type": "message_dequeued", message_id: string, } | { "type": "assistant_text", text: string, } | { "type": "assistant_typing", text: string, } | { "type": "local_reply_notice", notice: LocalNotice, } | { "type": "mcp_servers_failed", names: Array<string>, } | { "type": "tool_started", tool_use_id: string, tool: string, input: JsonValue, } | { "type": "tool_finished", tool_use_id: string, is_error: boolean, output: string, } | { "type": "permission_requested", request_id: string, 
 /**
  * Echoed in the answer, so an answer can only settle the request
  * it was shown for.

@@ -48,6 +48,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     let count = u32::try_from(core.saved_rules()?.len()).unwrap_or(u32::MAX);
     findings.extend(settings(&core.permission_config(), count));
     findings.push(moving_chats(core.workspace_settings().moving_chats_on));
+    findings.push(mcp_servers(core.mcp().switched_on()));
     Ok(SecurityAudit {
         at_ms: now_ms(),
         findings,
@@ -81,6 +82,20 @@ fn moving_chats(on: bool) -> AuditFinding {
     AuditFinding {
         check: AuditCheck::MovingChats { on },
         state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Each one is a program of somebody else's beside the agents.
+fn mcp_servers(switched_on: usize) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::McpServers {
+            count: u32::try_from(switched_on).unwrap_or(u32::MAX),
+        },
+        state: if switched_on > 0 {
             AuditState::Loosened
         } else {
             AuditState::Passed

@@ -84,6 +84,11 @@ pub enum EventKind {
     LocalReplyNotice {
         notice: LocalNotice,
     },
+    /// MCP servers Phoenix gave the agent that its CLI reports as not opened;
+    /// the session goes on without them.
+    McpServersFailed {
+        names: Vec<String>,
+    },
     ToolStarted {
         tool_use_id: String,
         tool: String,

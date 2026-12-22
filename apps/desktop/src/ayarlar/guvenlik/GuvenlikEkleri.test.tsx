@@ -257,12 +257,13 @@ describe("Güvenlik denetimi", () => {
       },
       { check: "saved_rules", on: true, count: 2, state: "loosened" },
       { check: "moving_chats", on: true, state: "loosened" },
+      { check: "mcp_servers", count: 2, state: "loosened" },
     ];
     await guvenligiAc();
 
     await userEvent.click(dugme("Şimdi denetle"));
 
-    expect(await screen.findByText("8 madde · 7 uyarı · 4 ayar gevşetildi")).toBeTruthy();
+    expect(await screen.findByText("9 madde · 8 uyarı · 5 ayar gevşetildi")).toBeTruthy();
     expect(maddeler()).toEqual([
       "Çekirdek başka bilgisayarların ulaşabileceği bir adresi dinliyor",
       "Kaydın şifreli olup olmadığına bakılamadı",
@@ -272,6 +273,7 @@ describe("Güvenlik denetimi", () => {
       "Codex: hiç sorma, her yere yazsıngevşetildi · hiçbir işlem sorulmazAyara git",
       "Kayıtlı izinler: açıkgevşetildi · 2 geçerli izinAyara git",
       "Sohbeti başka sağlayıcıya taşıma: açıkgevşetildi · Genel",
+      "2 MCP sunucusu açıkgevşetildi · MCP sunucuları",
     ]);
   });
 

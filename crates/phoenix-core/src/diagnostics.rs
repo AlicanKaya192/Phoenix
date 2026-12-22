@@ -221,6 +221,7 @@ mod tests {
             {"type": "assistant_text", "text": MARK},
             {"type": "assistant_typing", "text": MARK},
             {"type": "local_reply_notice", "notice": "cut_short"},
+            {"type": "mcp_servers_failed", "names": [MARK]},
             {"type": "tool_started", "tool_use_id": MARK, "tool": MARK, "input": {"command": MARK, MARK: [MARK]}},
             {"type": "tool_finished", "tool_use_id": MARK, "is_error": true, "output": MARK},
             {"type": "permission_requested", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "tool": format!("mcp__{MARK}__oku"), "input": {"file_path": MARK}, "risk": "destructive", "session_scope": MARK, "project_scope": MARK},

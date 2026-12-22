@@ -527,6 +527,34 @@ describe("TasarimKipi", () => {
     expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
   });
 
+  it("draws the page of MCP servers with what only the design has", () => {
+    render(<TasarimKipi ekran="ayarlar-mcp" />);
+
+    ayarKabugu("MCP sunucuları");
+    gorunur(
+      "vault-arama",
+      "python -m odyssey_mcp.db --salt-okuma",
+      "Yazıldığı dosya",
+      "politika: izinli",
+      "Genel ayar dosyasına da yaz",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    ["ayarlar-mcp-ekle", "Yazılacak dosya", "Farkı gör"],
+    ["ayarlar-mcp-fark", "Yazmadan önce fark", "Yaz"],
+    ["ayarlar-mcp-ice-aktar", "log-okuyucu", "İçe aktar (1)"],
+    ["ayarlar-mcp-dene", "ODYSSEY_DB_PAROLA", "Çalıştır"],
+  ] as const)("draws the dialog of %s", (ekran, metin, dugme) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    const pencere = within(screen.getByRole("dialog"));
+    expect(pencere.getAllByText(metin).length).toBeGreaterThan(0);
+    expect(pencere.getByRole("button", { name: dugme })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("ornek-deger-01");
+  });
+
   it("draws the security and permissions page", () => {
     render(<TasarimKipi ekran="ayarlar-guvenlik" />);
 

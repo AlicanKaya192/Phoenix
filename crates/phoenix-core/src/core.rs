@@ -7,6 +7,7 @@ use crate::diagnostics;
 use crate::guidelines;
 use crate::handoff;
 use crate::local::LocalServers;
+use crate::mcp::{CliFile, McpServers};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::saved_rules::{SavedRules, offered_pattern};
@@ -27,7 +28,7 @@ use phoenix_protocol::{
     GuidelineScope, LocalModels, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult,
     SessionSummary, TurnSpend, UserDecision, WorkspaceSettings,
 };
-use phoenix_store::{SearchWords, StoreError};
+use phoenix_store::{SearchWords, SecretVault, StoreError};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -336,6 +337,7 @@ pub(crate) struct Shared {
     settings: Mutex<PermissionSettings>,
     saved_rules: SavedRules,
     local: LocalServers,
+    pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
@@ -387,6 +389,7 @@ impl<L: AgentLauncher> Core<L> {
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
                 local: LocalServers::new(Arc::clone(&recorder)),
+                mcp: McpServers::new(Arc::clone(&recorder)),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
@@ -427,6 +430,30 @@ impl<L: AgentLauncher> Core<L> {
             .expect("protected paths are set before any session starts")
             .protected_paths = paths;
         self
+    }
+
+    /// Keeps the values of MCP servers in `vault`. Called before any session
+    /// starts, like the next one.
+    pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
+        self.mcp_before_start().set_vault(vault);
+        self
+    }
+
+    /// Where the agent CLIs keep MCP servers the user may import.
+    pub fn importing_from(mut self, files: Vec<CliFile>) -> Self {
+        self.mcp_before_start().set_cli_files(files);
+        self
+    }
+
+    fn mcp_before_start(&mut self) -> &mut McpServers {
+        &mut Arc::get_mut(&mut self.shared)
+            .expect("no session has started yet")
+            .mcp
+    }
+
+    /// The MCP servers the user gives to the agents.
+    pub fn mcp(&self) -> &McpServers {
+        &self.shared.mcp
     }
 
     /// Whether a session of each agent could be started now, and if not,
@@ -726,6 +753,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
@@ -756,11 +784,13 @@ impl<L: AgentLauncher> Core<L> {
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
-        let process = self
-            .launcher
-            .launch(&request)
-            .await
-            .map_err(CoreError::AgentNotReady)?;
+        // Before the agent runs: its CLI asks for them as it starts.
+        request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
+        let launched = self.launcher.launch(&request).await;
+        let process = launched.map_err(|state| {
+            self.shared.mcp.forget_session(&request.session_id);
+            CoreError::AgentNotReady(state)
+        })?;
         // On record before the agent hears anything: a continued session
         // reads its choices back from here.
         if request.resume.is_none() {
@@ -910,6 +940,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, message, || Ok(()))
             .await
@@ -967,6 +998,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
         self.launch_session(request, chosen_definition(&sender), work.message(), || {
@@ -1028,6 +1060,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
         self.launch_session(

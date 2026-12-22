@@ -55,7 +55,8 @@ impl<L: AgentLauncher> Service for CoreService<L> {
     async fn call(&self, role: Role, request: Request) -> Result<ResponseBody, RpcError> {
         match (role, request) {
             // The helper's token is readable by the agent's own tools, so it
-            // may only ask: for a decision, or for a secret the user types.
+            // may only ask: for a decision, for a secret the user types, or for
+            // the start of a server its session was given.
             (
                 Role::Broker,
                 Request::AskPermission {
@@ -92,6 +93,20 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     output: run.output,
                 })
             }
+            // Only for the helper that stands in for a server: the window
+            // is never told a value.
+            (Role::Broker, Request::StartMcpServer { session_id, name }) => self
+                .core
+                .mcp()
+                .launch_for(&session_id, &name)
+                .map(|launch| ResponseBody::McpLaunch { launch })
+                .ok_or_else(server_not_given),
+            (Role::Broker, Request::McpHeaders { session_id, name }) => self
+                .core
+                .mcp()
+                .headers_for(&session_id, &name)
+                .map(|headers| ResponseBody::McpHeaders { headers })
+                .ok_or_else(server_not_given),
             (Role::Broker, _) => Err(forbidden()),
             (Role::Client, request) => self.call_from_window(request).await,
         }
@@ -416,7 +431,17 @@ impl<L: AgentLauncher> CoreService<L> {
                 audit: audit(&self.core, self.audit_sources.as_ref()).map_err(core_error)?,
             }),
             Request::DiagnosticPackage => self.diagnostic_package().await,
-            Request::AskPermission { .. } | Request::RunWithSecret { .. } => Err(forbidden()),
+            Request::Mcp { request } => self
+                .core
+                .mcp()
+                .answer(request)
+                .await
+                .map(|reply| ResponseBody::Mcp { reply })
+                .map_err(|failure| core_error(failure.into())),
+            Request::AskPermission { .. }
+            | Request::RunWithSecret { .. }
+            | Request::StartMcpServer { .. }
+            | Request::McpHeaders { .. } => Err(forbidden()),
         }
     }
 }
@@ -644,6 +669,13 @@ fn forbidden() -> RpcError {
     error(
         ErrorCode::Forbidden,
         "this connection may not send this request",
+    )
+}
+
+fn server_not_given() -> RpcError {
+    error(
+        ErrorCode::Forbidden,
+        "this session was not given the server, or it was started already",
     )
 }
 

@@ -7,6 +7,7 @@
 mod audit;
 mod event;
 mod local;
+mod mcp;
 mod rpc;
 mod settings;
 mod workspace;
@@ -18,6 +19,11 @@ pub use event::{
     read_event_line,
 };
 pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
+pub use mcp::{
+    McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
+    McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
+    McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+};
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,

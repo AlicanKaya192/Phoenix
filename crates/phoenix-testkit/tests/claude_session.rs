@@ -48,6 +48,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
                 (ARGV_LOG_VARIABLE.to_owned(), argv_log.display().to_string()),
             ],
         },
+        tool_servers: Vec::new(),
     };
     Scenario {
         work_dir,

@@ -3,11 +3,14 @@
 //! tool call, and as the MCP server whose tools answer the CLI's own
 //! permission prompts and run commands with secrets the user types in.
 //!
+//! It also stands in for the MCP servers the user added; see [`server`].
+//!
 //! Whatever goes wrong here must end in a refusal, never in a tool call
 //! that runs unasked.
 
 pub mod hook;
 pub mod mcp;
+pub mod server;
 
 use phoenix_protocol::{Request, RequestEnvelope, ResponseBody, SUB_PROTOCOL, ServerMessage};
 use serde_json::Value;

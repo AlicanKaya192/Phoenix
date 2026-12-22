@@ -5,6 +5,7 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
@@ -37,7 +38,8 @@ export type AyarEkrani =
   | "kayitli-izinler"
   | DenetimEkrani
   | CodexEkrani
-  | CamEkrani;
+  | CamEkrani
+  | McpEkrani;
 
 /** The frames of the glass: off, over a calm picture, and over a hard one with the file gone. */
 const CAM_EKRANLARI = {
@@ -76,6 +78,10 @@ function denetimMi(ekran: AyarEkrani): ekran is DenetimEkrani {
   return ekran in DENETIM_EKRANLARI;
 }
 
+function mcpMi(ekran: AyarEkrani): ekran is McpEkrani {
+  return MCP_EKRANLARI.some((mcp) => mcp === ekran);
+}
+
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "kayitli-izinler" || denetimMi(ekran)) {
@@ -89,6 +95,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (camMi(ekran)) {
     return "gorunum";
+  }
+  if (mcpMi(ekran)) {
+    return "mcp";
   }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
 }
@@ -127,6 +136,9 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
         {ekran === "cam-kapali" ? <OrnekGorunum /> : <GorunumSayfasi secili="phoenix" />}
       </CamOrnegi>
     );
+  }
+  if (mcpMi(ekran)) {
+    return <McpTasarimi ekran={ekran} />;
   }
   if (denetimMi(ekran)) {
     return (

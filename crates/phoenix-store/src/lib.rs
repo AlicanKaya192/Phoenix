@@ -8,6 +8,7 @@ mod key;
 mod mask;
 mod schema;
 mod search;
+mod secret_vault;
 mod store;
 #[cfg(test)]
 mod test_support;
@@ -17,4 +18,5 @@ pub use journal::Journal;
 pub use key::{DatabaseKey, KEY_LEN, KeyVault, OsKeyVault, load_or_create_key};
 pub use mask::{MASK, mask_json, mask_secrets};
 pub use search::SearchWords;
+pub use secret_vault::{OsSecretVault, SecretVault, VALUE_LIMIT};
 pub use store::Store;

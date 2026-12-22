@@ -67,6 +67,7 @@ impl AgentLauncher for StandInClaude {
                     self.cassette.display().to_string(),
                 )],
             },
+            tool_servers: request.tool_servers.clone(),
         };
         ClaudeSession::start(&self.cli, &config)
             .await

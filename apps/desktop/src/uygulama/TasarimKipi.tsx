@@ -727,6 +727,16 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <DevirTasarimi ogeler={[ORNEK_TASINAN]} alici />;
     case "ayarlar-tasima":
       return <AyarlarTasarimi ekran="tasima" />;
+    case "ayarlar-mcp":
+      return <AyarlarTasarimi ekran="mcp" />;
+    case "ayarlar-mcp-ekle":
+      return <AyarlarTasarimi ekran="mcp-ekle" />;
+    case "ayarlar-mcp-fark":
+      return <AyarlarTasarimi ekran="mcp-fark" />;
+    case "ayarlar-mcp-ice-aktar":
+      return <AyarlarTasarimi ekran="mcp-ice-aktar" />;
+    case "ayarlar-mcp-dene":
+      return <AyarlarTasarimi ekran="mcp-dene" />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

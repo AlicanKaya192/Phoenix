@@ -5,6 +5,30 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+# The programs under test and their stand-ins, built here so that these tests
+# run on their own: the helper, a CLI that opens the servers it is given, and
+# a server.
+[[bin]]
+name = "guvenlik-yardimci"
+path = "../../crates/phoenix-broker/src/main.rs"
+test = false
+
+[[bin]]
+name = "guvenlik-sahte-claude"
+path = "../../crates/phoenix-testkit/src/bin/fake-claude-tools.rs"
+test = false
+
+[[bin]]
+name = "guvenlik-sahte-sunucu"
+path = "../../crates/phoenix-testkit/src/bin/fake-mcp-server.rs"
+test = false
+
+[dependencies]
+phoenix-broker = { path = "../../crates/phoenix-broker" }
+phoenix-protocol = { path = "../../crates/phoenix-protocol" }
+phoenix-testkit = { path = "../../crates/phoenix-testkit" }
+serde_json.workspace = true
+
 [dev-dependencies]
 phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }

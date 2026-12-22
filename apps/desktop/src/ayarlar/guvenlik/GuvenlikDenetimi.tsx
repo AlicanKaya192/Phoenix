@@ -1,6 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
+import { useMcpMetinleri } from "../../mcp/metinler";
 import { Simge } from "../../ortak/Simge";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { AuditState } from "../../protokol/uretilen/AuditState";
@@ -37,6 +38,7 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
   const ayar = useAyarMetinleri();
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
+  const mcp = useMcpMetinleri();
   const kucuk = useKucukBaslat();
   const ayarHali = (state: AuditState): string => {
     switch (state) {
@@ -95,6 +97,11 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
           yer: "kayitli",
         };
       }
+      case "mcp_servers":
+        return {
+          metin: mcp.denetim(bulgu.count),
+          ayrinti: birlesik(ayarHali(state), bulgu.count > 0 && ayar.sayfalar.mcp),
+        };
       case "moving_chats":
         return {
           metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,
