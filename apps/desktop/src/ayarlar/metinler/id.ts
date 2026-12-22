@@ -52,10 +52,11 @@ export const id: AyarMetinleri = {
   oturumGecmisi: "Riwayat sesi",
   oturumGecmisiAciklama: "Disimpan terenkripsi di komputer ini.",
   disaAktar: "Ekspor",
-  temizle: "Hapus",
+  temizle: "Hapus riwayat",
   gizlilik: "Privasi",
   kullanimVerisi: "Kirim data penggunaan",
-  kullanimVerisiAciklama: "Selama nonaktif, Phoenix tidak mengirim data apa pun ke luar.",
+  kullanimVerisiAciklama:
+    "Selama nonaktif, data penggunaan tidak dikirim. Agen tetap terhubung ke layanannya masing-masing.",
   cokmeRaporu: "Kirim laporan kerusakan",
 
   tema: "Tema",
@@ -123,7 +124,7 @@ export const id: AyarMetinleri = {
   sirlariMaskeleAciklama: "Kunci dan kata sandi disembunyikan sebelum masuk ke log atau ponsel.",
   gecmisiSifrele: "Simpan riwayat terenkripsi",
   gecmisiSifreleAciklama: "Kuncinya ada di gantungan kunci sistem operasi.",
-  gizliDosyalar: "Sembunyikan file rahasia dari agen",
+  gizliDosyalar: "Sembunyikan isi file rahasia",
   gizliDosyalarAciklama: 'Untuk file .env, *.pem, dan id_* hanya ditampilkan "berubah".',
   baglantilar: "Koneksi",
   uzaktanErisim: "Akses jarak jauh",

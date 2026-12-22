@@ -56,7 +56,7 @@ export const ja: SohbetMetinleri = {
     `この ${ad} のバージョンは Phoenix が検証したものより新しいため、警告付きで動作します。権限の流れで認識できないものが見つかった場合、セッションは停止されます。`,
   denenen: (kurulu, denenen) => `${kurulu} · 検証済み ${denenen}`,
   tanitim:
-    "コンピューター上のコーディングエージェントを 1 つのウィンドウで動かします。すべてのコマンドはあなたの承認を経ます。",
+    "コンピューター上のコーディングエージェントを 1 つのウィンドウで動かします。コマンドをいつ確認するかはあなたが決めます。",
   ajanBulundu: "検出済み",
   surumBulundu: (surum) => `${surum} · 検出済み`,
   kuruluDegil: "未インストール",
@@ -69,7 +69,7 @@ export const ja: SohbetMetinleri = {
   girisNotu:
     "Phoenix はログイン情報を見たり保存したりしません。ログインは各 CLI 自身の画面で行います。",
   projeKlasoru: "プロジェクトフォルダー",
-  projeAciklama: "エージェントは選んだフォルダーの中でのみ作業します。",
+  projeAciklama: "エージェントは選んだフォルダーから作業を始めます。",
   klasorSec: "フォルダーを選択",
   gonderimBicimi: "送信方法",
   kuyrugaAl: "キューに追加",
@@ -99,7 +99,11 @@ export const ja: SohbetMetinleri = {
   degerIstiyor: (ajan) => `${ajan} が値を求めています`,
   verme: "渡さない",
   ver: "渡す",
-  sirYardim: "値は会話にも記録にも書き込まれず、このコマンドのプロセスにだけ渡されます。",
+  sirYardim: "Phoenix は値をこのコマンドにだけ渡し、会話と記録では隠します。",
+  sirUyariBasi: "コマンドはこの値を使えます：",
+  sirUyari:
+    "ファイルに書き込んだり、ネットワークに送信したりできます。知っているコマンドの場合だけ渡してください。",
+  yalnizBuKomut: "Codex では許可はこのコマンドにだけ有効です。セッション単位の許可はありません。",
   verildi: "渡しました",
   verilmedi: "渡していません",
   soruyor: (ajan) => `${ajan} が質問しています`,

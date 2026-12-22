@@ -164,7 +164,7 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Yoğunluk",
       "Hareket",
       "Ağ erişimi",
-      "Telefondan başlayan işler sıkı kipte çalışsın",
+      "Telefondan başlayan işler sıkı modda çalışsın",
       "Sırları maskele",
       "Uzaktan erişim",
       "Güncellemeleri denetle",
@@ -175,7 +175,7 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Pencere kapanınca ajanlar çalışmaya devam etsin",
       "Güncellemeler",
       "Oturumlar",
-      "Varsayılan izin kipi",
+      "Varsayılan izin modu",
       "Oturum geçmişi",
       "Kullanım verisi gönder",
       "Çökme raporu gönder",
@@ -278,7 +278,7 @@ describe("Ayarlar: accounts and models", () => {
 
     const grup = within(screen.getByRole("region", { name: "Bağlı ajanlar" }));
     expect(grup.getByText("Claude Code")).toBeTruthy();
-    expect(grup.getByText("Giriş gerekiyor")).toBeTruthy();
+    expect(grup.getByText("Giriş gerekli")).toBeTruthy();
   });
 
   it("shows the version the core found", async () => {
@@ -395,11 +395,11 @@ describe("Ayarlar: security and permissions", () => {
       .queryAllByRole("img", { name: "Gevşetildi" })
       .map((isaret) => isaret.closest(".srow2")?.querySelector("b")?.textContent);
 
-  it("marks file writing free inside the project, the core's own default", async () => {
+  it("marks nothing in a new installation", async () => {
     ac();
     await guvenligiAc();
 
-    expect(isaretliSatirlar()).toEqual(["Dosya yazma"]);
+    expect(isaretliSatirlar()).toEqual([]);
   });
 
   it("marks nothing when both modes ask every time", async () => {
@@ -410,7 +410,7 @@ describe("Ayarlar: security and permissions", () => {
     expect(isaretliSatirlar()).toEqual([]);
   });
 
-  it("marks each mode the user loosens", async () => {
+  it("marks the shell mode the user loosens, not the file mode the core starts with", async () => {
     cekirdek.ayar = { shell_mode: "ask_always", file_mode: "ask_always", rules: [] };
     ac();
     await guvenligiAc();
@@ -419,7 +419,8 @@ describe("Ayarlar: security and permissions", () => {
     await waitFor(() => expect(isaretliSatirlar()).toEqual(["Kabuk komutları"]));
 
     await userEvent.click(secenek("Dosya yazma", "Proje içinde serbest"));
-    await waitFor(() => expect(isaretliSatirlar()).toEqual(["Kabuk komutları", "Dosya yazma"]));
+    await waitFor(() => expect(cekirdek.ayar.file_mode).toBe("free_in_project"));
+    expect(isaretliSatirlar()).toEqual(["Kabuk komutları"]);
   });
 });
 
@@ -488,7 +489,7 @@ describe("Ayarlar: command rules", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Kural ekle" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Kalıp" }), "cargo test *");
-    await userEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    await userEvent.click(screen.getByRole("button", { name: "İptal" }));
 
     expect(screen.queryByRole("textbox", { name: "Kalıp" })).toBeNull();
     expect(cekirdek.kayitlar()).toEqual([]);

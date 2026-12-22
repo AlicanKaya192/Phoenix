@@ -56,7 +56,7 @@ export const de: SohbetMetinleri = {
     `Diese ${ad}-Version ist neuer als die von Phoenix getestete; sie läuft mit Warnung. Taucht im Berechtigungsablauf etwas Unbekanntes auf, wird die Sitzung beendet.`,
   denenen: (kurulu, denenen) => `${kurulu} · getestet ${denenen}`,
   tanitim:
-    "Führt die Coding-Agenten auf deinem Computer in einem Fenster aus; jeder Befehl braucht deine Freigabe.",
+    "Führt die Coding-Agenten auf deinem Computer in einem Fenster aus; du bestimmst, wann Befehle erst nachfragen.",
   ajanBulundu: "gefunden",
   surumBulundu: (surum) => `${surum} · gefunden`,
   kuruluDegil: "nicht installiert",
@@ -69,7 +69,7 @@ export const de: SohbetMetinleri = {
   girisNotu:
     "Phoenix sieht und speichert deine Anmeldung nicht; du meldest dich im eigenen Fenster jeder CLI an.",
   projeKlasoru: "Projektordner",
-  projeAciklama: "Agenten arbeiten nur im gewählten Ordner.",
+  projeAciklama: "Agenten beginnen im gewählten Ordner.",
   klasorSec: "Ordner wählen",
   gonderimBicimi: "Zustellung",
   kuyrugaAl: "Einreihen",
@@ -101,8 +101,12 @@ export const de: SohbetMetinleri = {
   degerIstiyor: (ajan) => `${ajan} bittet um einen Wert`,
   verme: "Nicht geben",
   ver: "Geben",
-  sirYardim:
-    "Der Wert wird weder in den Chat noch ins Protokoll geschrieben; er geht nur an den Prozess dieses Befehls.",
+  sirYardim: "Phoenix gibt den Wert nur an diesen Befehl und verbirgt ihn in Chat und Protokoll.",
+  sirUyariBasi: "Der Befehl kann diesen Wert nutzen:",
+  sirUyari:
+    "er kann ihn in eine Datei schreiben oder ins Netz senden. Gib ihn nur, wenn du den Befehl kennst.",
+  yalnizBuKomut:
+    "Bei Codex gilt die Erlaubnis nur für diesen Befehl; eine Sitzungserlaubnis gibt es nicht.",
   verildi: "gegeben",
   verilmedi: "nicht gegeben",
   soruyor: (ajan) => `${ajan} fragt`,

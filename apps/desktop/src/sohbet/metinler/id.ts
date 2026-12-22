@@ -56,7 +56,7 @@ export const id: SohbetMetinleri = {
     `Versi ${ad} ini lebih baru daripada yang diuji Phoenix; berjalan dengan peringatan. Jika alur izin menampilkan sesuatu yang tidak dikenal, sesi dihentikan.`,
   denenen: (kurulu, denenen) => `${kurulu} · diuji ${denenen}`,
   tanitim:
-    "Menjalankan agen pemrograman di komputermu dalam satu jendela; setiap perintah melewati persetujuanmu.",
+    "Menjalankan agen pemrograman di komputermu dalam satu jendela; kamu yang menentukan kapan perintah perlu izinmu.",
   ajanBulundu: "ditemukan",
   surumBulundu: (surum) => `${surum} · ditemukan`,
   kuruluDegil: "tidak terpasang",
@@ -69,7 +69,7 @@ export const id: SohbetMetinleri = {
   girisNotu:
     "Phoenix tidak melihat atau menyimpan data masukmu; masuk dilakukan di layar setiap CLI.",
   projeKlasoru: "Folder proyek",
-  projeAciklama: "Agen hanya bekerja di folder yang kamu pilih.",
+  projeAciklama: "Agen mulai bekerja di folder yang kamu pilih.",
   klasorSec: "Pilih folder",
   gonderimBicimi: "Cara kirim",
   kuyrugaAl: "Masukkan antrean",
@@ -100,7 +100,12 @@ export const id: SohbetMetinleri = {
   degerIstiyor: (ajan) => `${ajan} meminta sebuah nilai`,
   verme: "Jangan berikan",
   ver: "Berikan",
-  sirYardim: "Nilai tidak ditulis ke obrolan atau log; hanya diberikan ke proses perintah ini.",
+  sirYardim:
+    "Phoenix memberikan nilai hanya ke perintah ini dan menyembunyikannya di obrolan dan log.",
+  sirUyariBasi: "Perintah dapat memakai nilai ini:",
+  sirUyari:
+    "bisa menulisnya ke file atau mengirimnya ke jaringan. Berikan hanya jika kamu mengenal perintahnya.",
+  yalnizBuKomut: "Di Codex, izin hanya berlaku untuk perintah ini; tidak ada izin sesi.",
   verildi: "diberikan",
   verilmedi: "tidak diberikan",
   soruyor: (ajan) => `${ajan} bertanya`,

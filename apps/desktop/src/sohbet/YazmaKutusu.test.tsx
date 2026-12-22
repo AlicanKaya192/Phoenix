@@ -24,7 +24,7 @@ describe("YazmaKutusu", () => {
   it("shows the context share in the ring, with the token counts on hover", () => {
     render(<Kutu baglam={{ yuzde: 41, kullanilan: 82_400, pencere: 200_000 }} />);
 
-    expect(screen.getByText("41%")).toBeTruthy();
+    expect(screen.getByText("%41")).toBeTruthy();
     expect(screen.getByTitle("Bağlam: 82k / 200k")).toBeTruthy();
   });
 

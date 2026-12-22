@@ -38,6 +38,27 @@ describe("IzinKarti", () => {
     ]);
   });
 
+  it("offers no session permission for a Codex command, which the core would not remember", async () => {
+    const onYanit = vi.fn(async () => {});
+    const komut = izin({ arac: "commandExecution" });
+    render(<IzinKarti izin={komut} ajan="codex" etkin onYanit={onYanit} />);
+
+    expect(secenekler()).toEqual(["1Evet, bir kez", "2Hayır, Codex'e ne yapacağını söyle"]);
+    expect(
+      screen.getByText("Codex'te izin yalnızca bu komut içindir; oturum izni yok."),
+    ).toBeTruthy();
+
+    await userEvent.keyboard("2");
+    expect(onYanit).toHaveBeenCalledWith("deny");
+  });
+
+  it("still offers it for a Codex file change", () => {
+    const degisiklik = izin({ arac: "fileChange", girdi: { changes: [{ path: "a.py" }] } });
+    render(<IzinKarti izin={degisiklik} ajan="codex" etkin onYanit={vi.fn()} />);
+
+    expect(secenekler()).toHaveLength(3);
+  });
+
   it("answers with the decision of the clicked choice", async () => {
     const onYanit = vi.fn(async () => {});
     render(<IzinKarti izin={izin()} ajan="claude" etkin onYanit={onYanit} />);

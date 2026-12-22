@@ -258,7 +258,7 @@ describe("CanliUygulama: the control room", () => {
 
     expect(kart("Ajanlar").getByText("İzin bekliyor")).toBeTruthy();
     expect(kart("Ajanlar").getByText("pytest -q")).toBeTruthy();
-    expect(kart("Ajanlar").getByText("24%")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("%24")).toBeTruthy();
     expect(kart("Ajanlar").getByText("61.0k")).toBeTruthy();
     expect(kart("Etkinlik").getByText("izin istedi")).toBeTruthy();
   });
@@ -437,7 +437,7 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     await pencereyiAc();
 
     await userEvent.click(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" }));
-    await userEvent.click(pencere().getByRole("button", { name: "Vazgeç" }));
+    await userEvent.click(pencere().getByRole("button", { name: "İptal" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(cekirdek.gonderilen("add_agent_sessions")).toEqual([]);
@@ -486,7 +486,7 @@ describe("CanliUygulama: connected agents on the first screen", () => {
 
     const claude = within(await satir());
 
-    expect(claude.getByText("Giriş gerekiyor")).toBeTruthy();
+    expect(claude.getByText("Giriş gerekli")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Giriş için terminali aç" })).toBeNull();
   });
 
@@ -749,7 +749,7 @@ describe("CanliUygulama", () => {
       }),
     );
 
-    expect(screen.getByText("5%")).toBeTruthy();
+    expect(screen.getByText("%5")).toBeTruthy();
   });
 });
 
@@ -909,7 +909,7 @@ describe("CanliUygulama: a value the agent asks for", () => {
     await sirIstensin();
 
     await userEvent.type(alan(), "test-degeri");
-    await userEvent.click(kart().getByRole("button", { name: "Ver" }));
+    await userEvent.click(kart().getByRole("button", { name: "Değeri ver" }));
 
     await waitFor(() =>
       expect(cekirdek.gonderilen("answer_secret")).toEqual([
@@ -928,7 +928,7 @@ describe("CanliUygulama: a value the agent asks for", () => {
   it("refuses with no values", async () => {
     await sirIstensin();
 
-    await userEvent.click(kart().getByRole("button", { name: "Verme" }));
+    await userEvent.click(kart().getByRole("button", { name: "Reddet" }));
 
     await waitFor(() =>
       expect(cekirdek.gonderilen("answer_secret")).toEqual([
@@ -1046,7 +1046,7 @@ describe("CanliUygulama: choosing the agent", () => {
     const codex = within(liste.getByText("Codex CLI").closest(".acc") as HTMLElement);
 
     expect(codex.getByText("0.179.0 · bulundu")).toBeTruthy();
-    expect(codex.getByText("Giriş gerekiyor")).toBeTruthy();
+    expect(codex.getByText("Giriş gerekli")).toBeTruthy();
   });
 
   it("starts Claude unless another agent is picked, and shows the pick on the chip", async () => {

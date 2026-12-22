@@ -52,10 +52,11 @@ export const en: AyarMetinleri = {
   oturumGecmisi: "Session history",
   oturumGecmisiAciklama: "Stored encrypted on this computer.",
   disaAktar: "Export",
-  temizle: "Clear",
+  temizle: "Delete history",
   gizlilik: "Privacy",
   kullanimVerisi: "Send usage data",
-  kullanimVerisiAciklama: "While this is off, Phoenix sends no data out.",
+  kullanimVerisiAciklama:
+    "While this is off, no usage data is sent. Agents still connect to their own services.",
   cokmeRaporu: "Send crash reports",
 
   tema: "Theme",
@@ -123,7 +124,7 @@ export const en: AyarMetinleri = {
   sirlariMaskeleAciklama: "Keys and passwords are hidden before they reach the log or the phone.",
   gecmisiSifrele: "Store history encrypted",
   gecmisiSifreleAciklama: "The key is in the operating system's keychain.",
-  gizliDosyalar: "Hide secret files from agents",
+  gizliDosyalar: "Hide the contents of secret files",
   gizliDosyalarAciklama: 'For .env, *.pem and id_* files only "changed" is shown.',
   baglantilar: "Connections",
   uzaktanErisim: "Remote access",

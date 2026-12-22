@@ -53,10 +53,11 @@ export const de: AyarMetinleri = {
   oturumGecmisi: "Sitzungsverlauf",
   oturumGecmisiAciklama: "Verschlüsselt auf diesem Computer gespeichert.",
   disaAktar: "Exportieren",
-  temizle: "Löschen",
+  temizle: "Verlauf löschen",
   gizlilik: "Datenschutz",
   kullanimVerisi: "Nutzungsdaten senden",
-  kullanimVerisiAciklama: "Solange dies aus ist, sendet Phoenix keine Daten nach außen.",
+  kullanimVerisiAciklama:
+    "Ist dies aus, werden keine Nutzungsdaten gesendet. Agenten verbinden sich weiter mit ihren Diensten.",
   cokmeRaporu: "Absturzberichte senden",
 
   tema: "Design",
@@ -125,7 +126,7 @@ export const de: AyarMetinleri = {
     "Schlüssel und Passwörter werden verborgen, bevor sie ins Protokoll oder aufs Telefon gelangen.",
   gecmisiSifrele: "Verlauf verschlüsselt speichern",
   gecmisiSifreleAciklama: "Der Schlüssel liegt im Schlüsselbund des Betriebssystems.",
-  gizliDosyalar: "Geheime Dateien vor Agenten verbergen",
+  gizliDosyalar: "Inhalt geheimer Dateien ausblenden",
   gizliDosyalarAciklama: 'Für .env-, *.pem- und id_*-Dateien wird nur "geändert" angezeigt.',
   baglantilar: "Verbindungen",
   uzaktanErisim: "Fernzugriff",

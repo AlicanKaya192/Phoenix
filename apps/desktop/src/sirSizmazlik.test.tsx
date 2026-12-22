@@ -127,7 +127,7 @@ async function degeriVer(): Promise<void> {
     },
   );
   await userEvent.type(await kart().findByLabelText("ODYSSEY_E2E_TOKEN"), DEGER);
-  await userEvent.click(kart().getByRole("button", { name: "Ver" }));
+  await userEvent.click(kart().getByRole("button", { name: "Değeri ver" }));
   await waitFor(() =>
     expect(cekirdek.istekler.filter((istek) => istek.method === "answer_secret")).toHaveLength(1),
   );

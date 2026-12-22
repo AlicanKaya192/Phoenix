@@ -11,8 +11,6 @@
   --marka-altin: #f2b63f;
   --marka-komur: #120a07;
   --marka-kul: #f5e9de;
-  /* Text on an agent's coloured avatar. */
-  --avatar-fg: #140b07;
   --golge: rgba(0, 0, 0, 0.18);
   --golge-orta: rgba(0, 0, 0, 0.3);
   --golge-koyu: rgba(0, 0, 0, 0.45);
@@ -27,7 +25,7 @@
   --line: #34211a;
   --fg: #f5e9de;
   --muted: #b89c8b;
-  --faint: #8a6f62;
+  --faint: #997c6f;
   --accent: #f2702a;
   --accent-fg: #1a0a03;
   --accent-soft: rgba(242, 112, 42, 0.13);
@@ -37,6 +35,8 @@
   --claude: #f2a17a;
   --codex: #5ed3c6;
   --local: #c3a6ff;
+  /* Text on an agent's coloured avatar. */
+  --avatar-fg: #140b07;
   --send: linear-gradient(150deg, #f2b63f, #e8662a 52%, #b32a22);
   --glow: radial-gradient(70% 45% at 50% 100%, rgba(206, 54, 36, 0.14), transparent);
   /* The thin ember line under the header, Phoenix theme only. */
@@ -60,7 +60,7 @@
   --line: #2f3238;
   --fg: #eceae6;
   --muted: #a6a29c;
-  --faint: #7c7873;
+  --faint: #95918c;
   --accent: #f47a2e;
   --accent-fg: #1a0e06;
   --accent-soft: rgba(244, 122, 46, 0.12);
@@ -70,6 +70,7 @@
   --claude: #e08a62;
   --codex: #3cc4b8;
   --local: #a08cf5;
+  --avatar-fg: #140b07;
   --send: #f47a2e;
   --glow: none;
   --kor-cizgi: none;
@@ -85,7 +86,7 @@
   --line: #e3dfd7;
   --fg: #1d1c1a;
   --muted: #615d56;
-  --faint: #8c877e;
+  --faint: #716d65;
   --accent: #c2410c;
   --accent-fg: #ffffff;
   --accent-soft: #fcebdf;
@@ -95,6 +96,7 @@
   --claude: #b4532a;
   --codex: #0f766e;
   --local: #6d4fc2;
+  --avatar-fg: #ffffff;
   --send: #c2410c;
   --glow: none;
   --kor-cizgi: none;

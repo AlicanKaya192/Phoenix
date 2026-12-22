@@ -11,11 +11,11 @@ export function kabukGevsekMi(kip: ShellMode): boolean {
   return KABUK_SIRASI.indexOf(kip) > KABUK_SIRASI.indexOf(KABUK_VARSAYILANI);
 }
 
-/**
- * The file mode writes without asking. The core starts free inside the project,
- * yet the design's security audit (v4d.py `denetim_tanilama`) still counts it
- * as a loosened setting.
- */
+// Likewise for files; the core starts free inside the project.
+const DOSYA_SIRASI: readonly FileMode[] = ["ask_always", "free_in_project"];
+const DOSYA_VARSAYILANI: FileMode = "free_in_project";
+
+/** The file mode asks less than a new installation does. */
 export function dosyaGevsekMi(kip: FileMode): boolean {
-  return kip !== "ask_always";
+  return DOSYA_SIRASI.indexOf(kip) > DOSYA_SIRASI.indexOf(DOSYA_VARSAYILANI);
 }

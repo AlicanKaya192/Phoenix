@@ -56,7 +56,7 @@ export const fr: SohbetMetinleri = {
     `Cette version de ${ad} est plus récente que celle testée par Phoenix ; elle fonctionne avec un avertissement. Si le circuit d’autorisation montre quelque chose d’inconnu, la session est arrêtée.`,
   denenen: (kurulu, denenen) => `${kurulu} · testée ${denenen}`,
   tanitim:
-    "Fait tourner les agents de code de votre ordinateur dans une seule fenêtre ; chaque commande passe par votre accord.",
+    "Fait tourner les agents de code de votre ordinateur dans une seule fenêtre ; vous choisissez quand les commandes demandent votre accord.",
   ajanBulundu: "trouvé",
   surumBulundu: (surum) => `${surum} · trouvé`,
   kuruluDegil: "non installé",
@@ -69,7 +69,7 @@ export const fr: SohbetMetinleri = {
   girisNotu:
     "Phoenix ne voit ni ne conserve vos identifiants ; la connexion se fait dans l’écran de chaque CLI.",
   projeKlasoru: "Dossier du projet",
-  projeAciklama: "Les agents travaillent uniquement dans le dossier choisi.",
+  projeAciklama: "Les agents commencent dans le dossier choisi.",
   klasorSec: "Choisir un dossier",
   gonderimBicimi: "Mode d’envoi",
   kuyrugaAl: "Mettre en file",
@@ -100,7 +100,12 @@ export const fr: SohbetMetinleri = {
   verme: "Ne pas donner",
   ver: "Donner",
   sirYardim:
-    "La valeur n’est écrite ni dans la discussion ni dans le journal ; elle va seulement au processus de cette commande.",
+    "Phoenix ne donne la valeur qu’à cette commande et la masque dans la discussion et le journal.",
+  sirUyariBasi: "La commande peut utiliser cette valeur :",
+  sirUyari:
+    "elle peut l’écrire dans un fichier ou l’envoyer sur le réseau. Donnez-la seulement si vous connaissez la commande.",
+  yalnizBuKomut:
+    "Dans Codex, l’autorisation ne vaut que pour cette commande ; il n’y a pas d’autorisation de session.",
   verildi: "donnée",
   verilmedi: "non donnée",
   soruyor: (ajan) => `${ajan} pose une question`,

@@ -56,7 +56,7 @@ export const en: SohbetMetinleri = {
     `This ${ad} version is newer than the one Phoenix was tested with; it runs with a warning. If the permission flow shows anything unrecognised, the session is stopped.`,
   denenen: (kurulu, denenen) => `${kurulu} · tested ${denenen}`,
   tanitim:
-    "Runs the coding agents on your computer in one window; every command goes through your approval.",
+    "Runs the coding agents on your computer in one window; you choose when their commands ask you first.",
   ajanBulundu: "found",
   surumBulundu: (surum) => `${surum} · found`,
   kuruluDegil: "not installed",
@@ -68,7 +68,7 @@ export const en: SohbetMetinleri = {
   yenidenTara: "Scan again",
   girisNotu: "Phoenix never sees or stores your sign-in; you sign in on each CLI’s own screen.",
   projeKlasoru: "Project folder",
-  projeAciklama: "Agents work only in the folder you choose.",
+  projeAciklama: "Agents start work in the folder you choose.",
   klasorSec: "Choose folder",
   gonderimBicimi: "Delivery",
   kuyrugaAl: "Queue",
@@ -98,8 +98,11 @@ export const en: SohbetMetinleri = {
   degerIstiyor: (ajan) => `${ajan} is asking for a value`,
   verme: "Don’t give",
   ver: "Give",
-  sirYardim:
-    "The value is not written to the chat or the log; it goes only to this command’s process.",
+  sirYardim: "Phoenix gives the value only to this command and hides it in the chat and the log.",
+  sirUyariBasi: "The command can use this value:",
+  sirUyari:
+    "it may write it to a file or send it over the network. Give it only if you know the command.",
+  yalnizBuKomut: "In Codex, permission covers only this command; there is no session permission.",
   verildi: "given",
   verilmedi: "not given",
   soruyor: (ajan) => `${ajan} is asking`,

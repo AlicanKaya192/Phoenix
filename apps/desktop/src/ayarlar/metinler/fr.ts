@@ -52,10 +52,11 @@ export const fr: AyarMetinleri = {
   oturumGecmisi: "Historique des sessions",
   oturumGecmisiAciklama: "Conservé chiffré sur cet ordinateur.",
   disaAktar: "Exporter",
-  temizle: "Effacer",
+  temizle: "Supprimer l’historique",
   gizlilik: "Confidentialité",
   kullanimVerisi: "Envoyer des données d’utilisation",
-  kullanimVerisiAciklama: "Tant que c’est désactivé, Phoenix n’envoie aucune donnée à l’extérieur.",
+  kullanimVerisiAciklama:
+    "Désactivé, aucune donnée d’utilisation n’est envoyée. Les agents se connectent toujours à leurs propres services.",
   cokmeRaporu: "Envoyer les rapports de plantage",
 
   tema: "Thème",
@@ -124,7 +125,7 @@ export const fr: AyarMetinleri = {
     "Les clés et mots de passe sont masqués avant d’aller dans le journal ou sur le téléphone.",
   gecmisiSifrele: "Conserver l’historique chiffré",
   gecmisiSifreleAciklama: "La clé est dans le trousseau du système.",
-  gizliDosyalar: "Cacher les fichiers secrets aux agents",
+  gizliDosyalar: "Masquer le contenu des fichiers secrets",
   gizliDosyalarAciklama: "Pour les fichiers .env, *.pem et id_*, seul « modifié » est affiché.",
   baglantilar: "Connexions",
   uzaktanErisim: "Accès à distance",

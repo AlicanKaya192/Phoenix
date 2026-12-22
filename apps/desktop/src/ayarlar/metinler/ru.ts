@@ -52,10 +52,11 @@ export const ru: AyarMetinleri = {
   oturumGecmisi: "История сеансов",
   oturumGecmisiAciklama: "Хранится на этом компьютере в зашифрованном виде.",
   disaAktar: "Экспорт",
-  temizle: "Очистить",
+  temizle: "Удалить историю",
   gizlilik: "Конфиденциальность",
   kullanimVerisi: "Отправлять данные об использовании",
-  kullanimVerisiAciklama: "Пока это выключено, Phoenix ничего не отправляет наружу.",
+  kullanimVerisiAciklama:
+    "Пока это выключено, данные об использовании не отправляются. Агенты по-прежнему подключаются к своим сервисам.",
   cokmeRaporu: "Отправлять отчёты о сбоях",
 
   tema: "Тема",
@@ -122,7 +123,7 @@ export const ru: AyarMetinleri = {
   sirlariMaskeleAciklama: "Ключи и пароли скрываются до того, как попадут в журнал или на телефон.",
   gecmisiSifrele: "Хранить историю зашифрованной",
   gecmisiSifreleAciklama: "Ключ в связке ключей операционной системы.",
-  gizliDosyalar: "Скрывать секретные файлы от агентов",
+  gizliDosyalar: "Скрывать содержимое секретных файлов",
   gizliDosyalarAciklama: "Для файлов .env, *.pem и id_* показывается только «изменён».",
   baglantilar: "Подключения",
   uzaktanErisim: "Удалённый доступ",

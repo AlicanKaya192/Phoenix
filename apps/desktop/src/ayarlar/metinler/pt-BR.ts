@@ -53,10 +53,11 @@ export const ptBR: AyarMetinleri = {
   oturumGecmisi: "Histórico de sessões",
   oturumGecmisiAciklama: "Guardado com criptografia neste computador.",
   disaAktar: "Exportar",
-  temizle: "Limpar",
+  temizle: "Excluir histórico",
   gizlilik: "Privacidade",
   kullanimVerisi: "Enviar dados de uso",
-  kullanimVerisiAciklama: "Desativado, o Phoenix não envia nenhum dado para fora.",
+  kullanimVerisiAciklama:
+    "Desativado, nenhum dado de uso é enviado. Os agentes continuam se conectando aos próprios serviços.",
   cokmeRaporu: "Enviar relatórios de falha",
 
   tema: "Tema",
@@ -124,7 +125,7 @@ export const ptBR: AyarMetinleri = {
     "Chaves e senhas são ocultadas antes de irem para o registro ou o celular.",
   gecmisiSifrele: "Guardar o histórico com criptografia",
   gecmisiSifreleAciklama: "A chave fica no chaveiro do sistema operacional.",
-  gizliDosyalar: "Esconder arquivos secretos dos agentes",
+  gizliDosyalar: "Ocultar o conteúdo de arquivos secretos",
   gizliDosyalarAciklama: 'Para arquivos .env, *.pem e id_* só aparece "alterado".',
   baglantilar: "Conexões",
   uzaktanErisim: "Acesso remoto",

@@ -22,7 +22,7 @@ function sir(ek: Partial<Sir> = {}): Sir {
 
 const kart = () => within(screen.getByRole("form", { name: BASLIK }));
 const alan = (ad = "ODYSSEY_E2E_TOKEN") => kart().getByLabelText(ad) as HTMLInputElement;
-const dugme = (ad: "Ver" | "Verme") =>
+const dugme = (ad: "Değeri ver" | "Reddet") =>
   kart().getByRole("button", { name: ad }) as HTMLButtonElement;
 
 function kontroller(): (HTMLInputElement | HTMLButtonElement)[] {
@@ -44,21 +44,22 @@ describe("SirKarti", () => {
       kart()
         .getAllByRole("button")
         .map((oge) => oge.textContent),
-    ).toEqual(["Verme", "Ver"]);
+    ).toEqual(["Reddet", "Değeri ver"]);
     expect(
-      kart().getByText("Değer sohbete ve kayda yazılmaz; yalnızca bu komutun sürecine verilir."),
+      kart().getByText("Phoenix değeri yalnızca bu komuta verir; sohbette ve kayıtta gizler."),
     ).toBeTruthy();
+    expect(kart().getByText("Komut bu değeri kullanabilir:")).toBeTruthy();
   });
 
   it("keeps Ver off until the field has a value", async () => {
     render(<SirKarti sir={sir()} ajanAdi="Claude" onYanit={vi.fn()} />);
 
-    expect(dugme("Ver").disabled).toBe(true);
-    expect(dugme("Verme").disabled).toBe(false);
+    expect(dugme("Değeri ver").disabled).toBe(true);
+    expect(dugme("Reddet").disabled).toBe(false);
     await userEvent.type(alan(), DEGER);
-    expect(dugme("Ver").disabled).toBe(false);
+    expect(dugme("Değeri ver").disabled).toBe(false);
     await userEvent.clear(alan());
-    expect(dugme("Ver").disabled).toBe(true);
+    expect(dugme("Değeri ver").disabled).toBe(true);
   });
 
   it("gives the typed value, empties the field and takes no more answers", async () => {
@@ -66,7 +67,7 @@ describe("SirKarti", () => {
     render(<SirKarti sir={sir()} ajanAdi="Claude" onYanit={onYanit} />);
 
     await userEvent.type(alan(), DEGER);
-    await userEvent.click(dugme("Ver"));
+    await userEvent.click(dugme("Değeri ver"));
 
     expect(onYanit).toHaveBeenCalledWith({ ODYSSEY_E2E_TOKEN: DEGER });
     expect(alan().value).toBe("");
@@ -96,7 +97,7 @@ describe("SirKarti", () => {
     render(<SirKarti sir={sir()} ajanAdi="Claude" onYanit={onYanit} />);
 
     await userEvent.type(alan(), DEGER);
-    await userEvent.click(dugme("Verme"));
+    await userEvent.click(dugme("Reddet"));
 
     expect(onYanit).toHaveBeenCalledWith(null);
     expect(alan().value).toBe("");
@@ -113,7 +114,7 @@ describe("SirKarti", () => {
     render(<SirKarti sir={sir()} ajanAdi="Claude" onYanit={onYanit} />);
 
     await userEvent.type(alan(), DEGER);
-    await userEvent.click(dugme("Ver"));
+    await userEvent.click(dugme("Değeri ver"));
 
     expect(kontroller().every((oge) => oge.disabled)).toBe(true);
     bitir();
@@ -128,13 +129,13 @@ describe("SirKarti", () => {
     render(<SirKarti sir={sir()} ajanAdi="Claude" onYanit={onYanit} />);
 
     await userEvent.type(alan(), DEGER);
-    await userEvent.click(dugme("Ver"));
+    await userEvent.click(dugme("Değeri ver"));
     await waitFor(() => expect(alan().disabled).toBe(false));
 
     expect(alan().value).toBe("");
-    expect(dugme("Ver").disabled).toBe(true);
+    expect(dugme("Değeri ver").disabled).toBe(true);
     await userEvent.type(alan(), "ikinci");
-    await userEvent.click(dugme("Ver"));
+    await userEvent.click(dugme("Değeri ver"));
     expect(onYanit).toHaveBeenLastCalledWith({ ODYSSEY_E2E_TOKEN: "ikinci" });
     expect(hatalar).toHaveBeenCalled();
     hatalar.mockRestore();
@@ -158,7 +159,7 @@ describe("SirKarti with several names", () => {
     ];
     expect(satirlar.map((satir) => satir.textContent)).toEqual([
       "ODYSSEY_E2E_TOKEN",
-      "ODYSSEY_E2E_USERVermeVer",
+      "ODYSSEY_E2E_USERReddetDeğeri ver",
     ]);
     expect(within(satirlar[0] as HTMLElement).queryAllByRole("button")).toEqual([]);
   });
@@ -168,11 +169,11 @@ describe("SirKarti with several names", () => {
     render(<SirKarti sir={sir({ adlar })} ajanAdi="Claude" onYanit={onYanit} />);
 
     await userEvent.type(alan("ODYSSEY_E2E_TOKEN"), DEGER);
-    expect(dugme("Ver").disabled).toBe(true);
+    expect(dugme("Değeri ver").disabled).toBe(true);
     await userEvent.type(alan("ODYSSEY_E2E_TOKEN"), "{Enter}");
     expect(onYanit).not.toHaveBeenCalled();
     await userEvent.type(alan("ODYSSEY_E2E_USER"), "kullanici");
-    await userEvent.click(dugme("Ver"));
+    await userEvent.click(dugme("Değeri ver"));
 
     expect(onYanit).toHaveBeenCalledWith({
       ODYSSEY_E2E_TOKEN: DEGER,

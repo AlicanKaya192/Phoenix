@@ -52,10 +52,11 @@ export const ko: AyarMetinleri = {
   oturumGecmisi: "세션 기록",
   oturumGecmisiAciklama: "이 컴퓨터에 암호화해 저장합니다.",
   disaAktar: "내보내기",
-  temizle: "지우기",
+  temizle: "기록 삭제",
   gizlilik: "개인정보",
   kullanimVerisi: "사용 데이터 보내기",
-  kullanimVerisiAciklama: "꺼져 있는 동안 Phoenix는 어떤 데이터도 외부로 보내지 않습니다.",
+  kullanimVerisiAciklama:
+    "꺼져 있으면 사용 데이터를 보내지 않습니다. 에이전트는 계속 각자의 서비스에 연결됩니다.",
   cokmeRaporu: "충돌 보고서 보내기",
 
   tema: "테마",
@@ -122,7 +123,7 @@ export const ko: AyarMetinleri = {
   sirlariMaskeleAciklama: "키와 비밀번호는 기록이나 휴대폰에 가기 전에 가려집니다.",
   gecmisiSifrele: "기록을 암호화해 저장",
   gecmisiSifreleAciklama: "키는 운영 체제의 키체인에 있습니다.",
-  gizliDosyalar: "비밀 파일을 에이전트에게서 숨기기",
+  gizliDosyalar: "비밀 파일의 내용을 표시하지 않기",
   gizliDosyalarAciklama: '.env, *.pem, id_* 파일은 "변경됨"만 표시됩니다.',
   baglantilar: "연결",
   uzaktanErisim: "원격 접근",

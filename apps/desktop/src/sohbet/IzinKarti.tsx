@@ -31,10 +31,12 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const m = useSohbetMetinleri();
   const ajanAdi = AJAN_ADLARI[ajan].ad;
   const yikici = izin.risk === "destructive";
+  // Codex starts every command from the same shell, so the core never remembers one.
+  const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
   const secenekler: Secenek[] = [
     { karar: "allow_once", metin: m.birKez },
     // A destructive call is asked about every time, so it cannot be waved through.
-    ...(yikici
+    ...(yikici || yalnizBuKomut
       ? []
       : [
           {
@@ -122,10 +124,10 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
             {secenek.metin}
           </button>
         ))}
-        {yikici && (
+        {(yikici || yalnizBuKomut) && (
           <div className="x4a-note">
             <Simge ad="info" boyut={13} />
-            {m.yikiciNot}
+            {yikici ? m.yikiciNot : m.yalnizBuKomut}
           </div>
         )}
       </div>

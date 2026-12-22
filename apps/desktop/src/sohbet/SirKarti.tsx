@@ -126,6 +126,12 @@ export function SirKarti({ sir, ajanAdi, onYanit }: SirKartiProps) {
           )}
         </div>
       ))}
+      <div className="sir-uyari">
+        <Simge ad="alert" boyut={15} />
+        <span>
+          <b>{m.sirUyariBasi}</b> {m.sirUyari}
+        </span>
+      </div>
       <span className="help">{m.sirYardim}</span>
     </form>
   );

@@ -53,10 +53,11 @@ export const ja: AyarMetinleri = {
   oturumGecmisi: "セッション履歴",
   oturumGecmisiAciklama: "このコンピューターに暗号化して保存します。",
   disaAktar: "書き出す",
-  temizle: "消去",
+  temizle: "履歴を削除",
   gizlilik: "プライバシー",
   kullanimVerisi: "使用状況データを送信",
-  kullanimVerisiAciklama: "オフの間、Phoenix はデータを一切外部に送りません。",
+  kullanimVerisiAciklama:
+    "オフの間、利用データは送信されません。エージェントは引き続き各自のサービスに接続します。",
   cokmeRaporu: "クラッシュレポートを送信",
 
   tema: "テーマ",
@@ -123,7 +124,7 @@ export const ja: AyarMetinleri = {
   sirlariMaskeleAciklama: "キーやパスワードは記録やスマートフォンに届く前に隠されます。",
   gecmisiSifrele: "履歴を暗号化して保存",
   gecmisiSifreleAciklama: "鍵は OS のキーチェーンにあります。",
-  gizliDosyalar: "秘密のファイルをエージェントから隠す",
+  gizliDosyalar: "秘密のファイルの内容を表示しない",
   gizliDosyalarAciklama: ".env、*.pem、id_* のファイルは「変更あり」とだけ表示されます。",
   baglantilar: "接続",
   uzaktanErisim: "リモートアクセス",

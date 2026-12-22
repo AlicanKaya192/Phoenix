@@ -25,9 +25,9 @@ describe("TasarimKipi", () => {
       "Codex bir komut çalıştırmak istiyor",
       "telefona da gitti",
       "Evet, bir kez",
-      "Evet, bu oturumda pytest için sorma",
+      "Codex'te izin yalnızca bu komut içindir; oturum izni yok.",
       "Hayır, Codex'e ne yapacağını söyle",
-      "41%",
+      "%41",
       "Claude Opus 5.5",
       "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
     );
@@ -135,7 +135,7 @@ describe("TasarimKipi", () => {
       "Belgeci",
       "Sıra bekliyor",
       "5 dk'dır olay yok · takılmış olabilir",
-      "41%",
+      "%41",
       "14:52:07",
       "82.4k",
       "→ Codex",
@@ -183,7 +183,7 @@ describe("TasarimKipi", () => {
       "Uygulayıcı bir değer istiyor",
       "npm run e2e",
       "ODYSSEY_E2E_TOKEN",
-      "Değer sohbete ve kayda yazılmaz; yalnızca bu komutun sürecine verilir.",
+      "Phoenix değeri yalnızca bu komuta verir; sohbette ve kayıtta gizler.",
       "hata-kaydi.txt",
       "4,8 KB",
       "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
@@ -199,8 +199,10 @@ describe("TasarimKipi", () => {
     const alan = screen.getByLabelText("ODYSSEY_E2E_TOKEN") as HTMLInputElement;
     expect(alan.type).toBe("password");
     expect(alan.value).toHaveLength(14);
-    expect((screen.getByRole("button", { name: "Ver" }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole("button", { name: "Verme" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Değeri ver" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    expect(screen.getByRole("button", { name: "Reddet" })).toBeTruthy();
     expect((screen.getByRole("textbox", { name: "Mesaj" }) as HTMLTextAreaElement).value).toBe(
       "Ekran görüntüsündeki hatayı da incele",
     );
@@ -256,16 +258,16 @@ describe("TasarimKipi", () => {
       "Oturumlar",
       "Her ajan görevi ayrı çalışma kopyasında (worktree)",
       "Ajanlar ana dalı doğrudan değiştirmez.",
-      "Varsayılan izin kipi",
+      "Varsayılan izin modu",
       "Düzenlemeleri kabul et",
       "Plan",
       "Oturum geçmişi",
       "Bu bilgisayarda, şifreli saklanır.",
       "Dışa aktar",
-      "Temizle",
+      "Geçmişi sil",
       "Gizlilik",
       "Kullanım verisi gönder",
-      "Kapalıyken Phoenix hiçbir veriyi dışarı göndermez.",
+      "Kapalıyken kullanım verisi gönderilmez. Ajanlar kendi hizmetlerine bağlanmayı sürdürür.",
       "Çökme raporu gönder",
     );
     expect(
@@ -350,14 +352,14 @@ describe("TasarimKipi", () => {
       "Proje içinde serbest",
       "Ağ erişimi",
       "Ajanların internete çıkması.",
-      "Telefondan başlayan işler sıkı kipte çalışsın",
+      "Telefondan başlayan işler sıkı modda çalışsın",
       "Kapatılamaz.",
       "her zaman açık",
       "Ajanlar arası iş devri onay istesin",
       "Veri",
       "Sırları maskele",
       "Geçmişi şifreli sakla",
-      "Gizli dosyaları ajanlardan sakla",
+      "Gizli dosyaların içeriğini gösterme",
       "Bağlantılar",
       "Uzaktan erişim",
       "Aktarma sunucusu",
@@ -392,7 +394,7 @@ describe("TasarimKipi", () => {
       "Komut",
       "git push origin main",
       "Eşleşen kural:",
-      'Yasak kuralları her kipten önce uygulanır; "Sorma" kipi bile aşamaz. Her şeye izin veren bir kural kaydedilmez.',
+      'Yasak kuralları her moddan önce uygulanır; "Sorma" bile aşamaz. Her şeye izin veren bir kural kaydedilmez.',
     );
     expect(screen.getAllByRole("row")).toHaveLength(6);
   });

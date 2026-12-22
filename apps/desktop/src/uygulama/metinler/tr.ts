@@ -31,7 +31,7 @@ export const tr = {
   listede: "listede",
   iceAktarYardim: "Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.",
   seciliSayisi: (sayi: number) => `${sayi} seçili`,
-  vazgec: "Vazgeç",
+  vazgec: "İptal",
   listeyeEkle: "Listeye ekle",
   kapat: "Kapat",
   bugunSaat: (saat: string) => `Bugün ${saat}`,
