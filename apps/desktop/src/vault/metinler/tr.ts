@@ -168,6 +168,40 @@ export const tr = {
     otuzGun: "30 gün",
   },
 
+  obsidian: {
+    icAd: "Obsidian'dan aktar",
+    icAciklama:
+      "Klasörlerin, notların ve eklerin kopyası Phoenix'e gelir. Obsidian'daki dosyaların değişmez.",
+    disAd: "Obsidian'a aktar",
+    disAciklama: "Phoenix'teki vault'unun kopyası seçtiğin klasöre gider.",
+    klasorSec: "Klasör seç",
+    hangiIc: "Hangi vault gelsin?",
+    hangiDis: "Hangi klasöre gitsin?",
+    baskaKlasor: "Başka klasör seç",
+    bakiliyor: "Klasöre bakılıyor",
+    yeniYok: "Kopyalanacak yeni bir şey yok.",
+    notlar: "Notlar",
+    ekler: "Ek dosyalar",
+    klasorler: "Yeni klasörler",
+    boyut: "Boyut",
+    ayni: "Zaten aynı, kopyalanmaz",
+    yanina: "Adı başka bir dosyada olan",
+    yaninaAciklama: "İkisi de kalır; kopyanın adına (2) eklenir.",
+    sirli: "Anahtar ya da parola içeren",
+    sirliAciklama: "Kopyalanmaz, yerinde kalır.",
+    kalan: "Kopyalanamayan",
+    kalanAciklama: "Bağlantı, her bilgisayarda açılmayan ad ya da okunamayan dosya.",
+    ayniKlasor:
+      "Kopyalamak istemiyorsan Konum'dan Obsidian klasörünü seç; iki uygulama aynı notları kullanır.",
+    ajanOkur: "Seçtiğin klasörde çalışan bir ajan bu kopyaları okuyabilir.",
+    aktar: "Aktar",
+    aktariliyor: "Aktarılıyor",
+    bitti: "Aktarıldı",
+    kapat: "Kapat",
+    olmaz:
+      "Bu klasör olmaz. Vault'un kendisi, onun içindeki ya da onu içeren bir klasör, ana klasörün ve Phoenix'in veri klasörü seçilemez.",
+  },
+
   izin: {
     yazmak: (ajan: string) => `${ajan} vault'a not yazmak istiyor`,
     kapsam: "vault'a not yazma",

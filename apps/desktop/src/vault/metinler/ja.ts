@@ -176,6 +176,40 @@ export const ja: VaultMetinleri = {
     otuzGun: "30 日",
   },
 
+  obsidian: {
+    icAd: "Obsidian から取り込む",
+    icAciklama:
+      "フォルダー、ノート、添付ファイルのコピーが Phoenix に入ります。Obsidian のファイルは変わりません。",
+    disAd: "Obsidian へ書き出す",
+    disAciklama: "Phoenix の Vault のコピーが選んだフォルダーに入ります。",
+    klasorSec: "フォルダーを選ぶ",
+    hangiIc: "どの Vault を取り込みますか？",
+    hangiDis: "どのフォルダーへ書き出しますか？",
+    baskaKlasor: "別のフォルダーを選ぶ",
+    bakiliyor: "フォルダーを確認中",
+    yeniYok: "新しくコピーするものはありません。",
+    notlar: "ノート",
+    ekler: "添付ファイル",
+    klasorler: "新しいフォルダー",
+    boyut: "サイズ",
+    ayni: "同じものがあるためコピーしない",
+    yanina: "名前が別のファイルと同じ",
+    yaninaAciklama: "両方とも残り、コピーの名前に (2) が付きます。",
+    sirli: "キーやパスワードを含む",
+    sirliAciklama: "コピーせず、元の場所に残ります。",
+    kalan: "コピーできない",
+    kalanAciklama: "リンク、どのコンピューターでも開けるとは限らない名前、または読めないファイル。",
+    ayniKlasor:
+      "コピーが不要なら「場所」で Obsidian のフォルダーを選んでください。両方のアプリが同じノートを使います。",
+    ajanOkur: "選んだフォルダーで作業するエージェントは、このコピーを読めます。",
+    aktar: "コピー",
+    aktariliyor: "コピー中",
+    bitti: "コピーしました",
+    kapat: "閉じる",
+    olmaz:
+      "このフォルダーは使えません。Vault 自体、その中や外側のフォルダー、ホームフォルダー、Phoenix のデータフォルダーは選べません。",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} が Vault にノートを書き込もうとしています`,
     kapsam: "Vault へのノートの書き込み",

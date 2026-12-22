@@ -80,6 +80,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-komutlar-duzenle",
   "ayarlar-vault",
   "ayarlar-vault-cop",
+  "ayarlar-vault-obsidian",
   "komut-paleti",
   "ayarlar-kisayollar",
   "ayarlar-sesler-kapali",

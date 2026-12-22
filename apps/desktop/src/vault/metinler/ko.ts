@@ -169,6 +169,40 @@ export const ko: VaultMetinleri = {
     otuzGun: "30일",
   },
 
+  obsidian: {
+    icAd: "Obsidian에서 가져오기",
+    icAciklama:
+      "폴더, 노트, 첨부 파일의 사본이 Phoenix로 들어옵니다. Obsidian의 파일은 바뀌지 않습니다.",
+    disAd: "Obsidian으로 내보내기",
+    disAciklama: "Phoenix에 있는 Vault의 사본이 선택한 폴더로 들어갑니다.",
+    klasorSec: "폴더 선택",
+    hangiIc: "어떤 Vault를 가져올까요?",
+    hangiDis: "어느 폴더로 내보낼까요?",
+    baskaKlasor: "다른 폴더 선택",
+    bakiliyor: "폴더를 살펴보는 중",
+    yeniYok: "새로 복사할 것이 없습니다.",
+    notlar: "노트",
+    ekler: "첨부 파일",
+    klasorler: "새 폴더",
+    boyut: "크기",
+    ayni: "이미 같아서 복사하지 않음",
+    yanina: "다른 파일이 쓰는 이름",
+    yaninaAciklama: "둘 다 남고, 사본 이름에 (2)가 붙습니다.",
+    sirli: "키나 비밀번호가 있음",
+    sirliAciklama: "복사하지 않고 그 자리에 둡니다.",
+    kalan: "복사할 수 없음",
+    kalanAciklama: "링크, 모든 컴퓨터에서 열 수는 없는 이름, 또는 읽을 수 없는 파일.",
+    ayniKlasor:
+      "사본을 원하지 않으면 '위치'에서 Obsidian 폴더를 선택하세요. 두 앱이 같은 노트를 사용합니다.",
+    ajanOkur: "선택한 폴더에서 일하는 에이전트가 이 사본을 읽을 수 있습니다.",
+    aktar: "복사",
+    aktariliyor: "복사하는 중",
+    bitti: "복사했습니다",
+    kapat: "닫기",
+    olmaz:
+      "이 폴더는 쓸 수 없습니다. Vault 자체, 그 안이나 바깥의 폴더, 홈 폴더, Phoenix의 데이터 폴더는 선택할 수 없습니다.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan}이(가) Vault에 노트를 쓰려고 합니다`,
     kapsam: "Vault에 노트 쓰기",

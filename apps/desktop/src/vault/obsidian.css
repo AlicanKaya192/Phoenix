@@ -1,0 +1,71 @@
+.ob-klasorler {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ob-klasorler > legend {
+  padding: 0;
+}
+
+.ob-klasorler .mcp-secenek {
+  position: relative;
+  cursor: pointer;
+}
+
+.ob-klasorler .mcp-secenek .pcol {
+  min-width: 0;
+}
+
+/* The drawn circle stands for it; it stays for the keyboard and screen readers. */
+.ob-klasorler input {
+  position: absolute;
+  opacity: 0;
+}
+
+.ob-klasorler .mcp-secenek:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ob-yol {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-baska {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.ob-durum {
+  margin: 0;
+}
+
+.ob-sonuc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.ob-sonuc > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ob-sonuc dt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ob-sonuc dd {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

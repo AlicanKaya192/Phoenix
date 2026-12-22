@@ -10,8 +10,8 @@ use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
 use crate::vault::{
-    VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings, VaultTool, VaultVersion,
-    VaultWrite,
+    VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings, VaultTool,
+    VaultVersion, VaultWay, VaultWrite,
 };
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
@@ -333,6 +333,19 @@ pub enum Request {
     RestoreVaultVersion {
         id: String,
     },
+    /// What [`Request::CarryVault`] would do now. Changes nothing.
+    LookOverVaultCarry {
+        way: VaultWay,
+        folder: String,
+    },
+    /// Copies the vault into another folder or the other way round. Nothing
+    /// is written over, and what is there already is not copied again.
+    CarryVault {
+        way: VaultWay,
+        folder: String,
+    },
+    /// The folders Obsidian on this computer knows as vaults.
+    ListObsidianVaults,
     /// Looks through the folders the agent CLIs read commands and skills
     /// from, now and only now; changes nothing.
     ListLibrary,
@@ -558,6 +571,12 @@ pub enum ResponseBody {
     VaultRestore {
         /// Where the note is now; `None` when there is no such version.
         path: Option<String>,
+    },
+    VaultCarry {
+        carry: VaultCarry,
+    },
+    ObsidianVaults {
+        folders: Vec<String>,
     },
     Library {
         listing: LibraryListing,

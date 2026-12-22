@@ -5,6 +5,7 @@
 //! something shaped like a key is written, and what is written over or
 //! removed stays in the vault's trash.
 
+mod carry;
 mod files;
 mod index;
 mod markdown;
@@ -12,6 +13,7 @@ mod name;
 mod trash;
 mod vault;
 
+pub use carry::{CarryError, carry, look_over};
 pub use files::{Draft, read_within};
 pub use markdown::{ForgedAuthor, stamped};
 pub use name::NotePath;

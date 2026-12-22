@@ -7,7 +7,8 @@ use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, Core, CoreError, DoorError, Library, NewSession, VaultDoor, guideline_candidates,
+    AgentLauncher, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
+    guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::Worktree;
 use phoenix_protocol::{
@@ -15,7 +16,7 @@ use phoenix_protocol::{
     ResponseBody, RpcError, SearchResult, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, mask_json, mask_secrets};
-use phoenix_vault::VaultError;
+use phoenix_vault::{CarryError, VaultError};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::broadcast;
@@ -31,6 +32,8 @@ pub struct CoreService<L: AgentLauncher> {
     workspace: Arc<Workspace>,
     audit_sources: Option<AuditSources>,
     library: Option<Arc<Library>>,
+    obsidian_list: Option<PathBuf>,
+    program_folder: Option<PathBuf>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -46,6 +49,8 @@ impl<L: AgentLauncher> CoreService<L> {
             workspace,
             audit_sources: None,
             library: None,
+            obsidian_list: None,
+            program_folder: None,
         }
     }
 
@@ -53,6 +58,22 @@ impl<L: AgentLauncher> CoreService<L> {
     pub fn with_library(self, library: Library) -> Self {
         Self {
             library: Some(Arc::new(library)),
+            ..self
+        }
+    }
+
+    /// An update replaces the program's folder, so no notes may be in it.
+    pub fn keeping_notes_out_of(self, program_folder: PathBuf) -> Self {
+        Self {
+            program_folder: Some(program_folder),
+            ..self
+        }
+    }
+
+    /// Lets the window find the vaults Obsidian keeps in this list.
+    pub fn with_obsidian(self, list: Option<PathBuf>) -> Self {
+        Self {
+            obsidian_list: list,
             ..self
         }
     }
@@ -461,7 +482,8 @@ impl<L: AgentLauncher> CoreService<L> {
                 })
             }
             Request::SetVaultSettings { settings } => {
-                let kept = self.core.folders_in_use();
+                let mut kept = self.core.folders_in_use();
+                kept.extend(self.program_folder.clone());
                 self.at_vault(move |door| door.save(settings, &kept))
                     .await
                     .map(|()| ResponseBody::Accepted)
@@ -498,6 +520,28 @@ impl<L: AgentLauncher> CoreService<L> {
                 .at_vault(move |door| Ok(door.open()?.restore(&id)?))
                 .await
                 .map(|path| ResponseBody::VaultRestore { path }),
+            Request::LookOverVaultCarry { way, folder } => {
+                let kept = self.not_for_notes();
+                self.at_vault(move |door| door.look_over_carry(way, Path::new(&folder), &kept))
+                    .await
+                    .map(|carry| ResponseBody::VaultCarry { carry })
+            }
+            Request::CarryVault { way, folder } => {
+                let kept = self.not_for_notes();
+                self.at_vault(move |door| door.carry(way, Path::new(&folder), &kept))
+                    .await
+                    .map(|carry| ResponseBody::VaultCarry { carry })
+            }
+            Request::ListObsidianVaults => Ok(ResponseBody::ObsidianVaults {
+                folders: self
+                    .obsidian_list
+                    .as_deref()
+                    .map(obsidian_vaults)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|folder| folder.display().to_string())
+                    .collect(),
+            }),
             Request::ListLibrary => {
                 let projects = self.projects()?;
                 self.in_library(move |library| library.look(&projects))
@@ -548,6 +592,12 @@ impl<L: AgentLauncher> CoreService<L> {
             .await
             .map_err(|_| error(ErrorCode::Internal, "the work on the notes was interrupted"))?
             .map_err(vault_error)
+    }
+
+    /// Where the user's notes are not copied to or from.
+    fn not_for_notes(&self) -> Vec<PathBuf> {
+        let own = self.core.own_folders().iter().cloned();
+        own.chain(self.program_folder.clone()).collect()
     }
 
     /// Commands and skills are files too.
@@ -827,10 +877,12 @@ fn short_id() -> Result<String, RpcError> {
 fn vault_error(failure: DoorError) -> RpcError {
     let code = match &failure {
         DoorError::Off => ErrorCode::VaultOff,
-        DoorError::UnusableFolder | DoorError::Vault(VaultError::LeadsOut) => {
-            ErrorCode::InvalidRequest
+        DoorError::UnusableFolder
+        | DoorError::Vault(VaultError::LeadsOut)
+        | DoorError::Carry(CarryError::SameFolder) => ErrorCode::InvalidRequest,
+        DoorError::Vault(VaultError::Io(_)) | DoorError::Carry(CarryError::Io(_)) => {
+            ErrorCode::VaultUnavailable
         }
-        DoorError::Vault(VaultError::Io(_)) => ErrorCode::VaultUnavailable,
         DoorError::Store(_) => ErrorCode::Internal,
     };
     error(code, &failure.to_string())

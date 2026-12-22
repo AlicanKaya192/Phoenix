@@ -43,8 +43,9 @@ pub use settings::{
 };
 
 pub use vault::{
-    VaultAuthor, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry, VaultRemoval,
-    VaultSettings, VaultStructure, VaultTool, VaultVersion, VaultVersionReason, VaultWrite,
+    VaultAuthor, VaultCarry, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry,
+    VaultRemoval, VaultSettings, VaultSkipped, VaultStructure, VaultTool, VaultVersion,
+    VaultVersionReason, VaultWay, VaultWrite,
 };
 
 pub use workspace::{

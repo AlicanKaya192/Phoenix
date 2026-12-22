@@ -175,6 +175,40 @@ export const en: VaultMetinleri = {
     otuzGun: "30 days",
   },
 
+  obsidian: {
+    icAd: "Bring in from Obsidian",
+    icAciklama:
+      "A copy of your folders, notes and attachments comes to Phoenix. Your files in Obsidian do not change.",
+    disAd: "Send to Obsidian",
+    disAciklama: "A copy of your vault in Phoenix goes to the folder you choose.",
+    klasorSec: "Choose folder",
+    hangiIc: "Which vault should come?",
+    hangiDis: "Which folder should it go to?",
+    baskaKlasor: "Choose another folder",
+    bakiliyor: "Looking at the folder",
+    yeniYok: "There is nothing new to copy.",
+    notlar: "Notes",
+    ekler: "Attachments",
+    klasorler: "New folders",
+    boyut: "Size",
+    ayni: "Already the same, not copied",
+    yanina: "Name taken by another file",
+    yaninaAciklama: "Both stay; (2) is added to the name of the copy.",
+    sirli: "With a key or password",
+    sirliAciklama: "Not copied, stays where it is.",
+    kalan: "Cannot be copied",
+    kalanAciklama: "A link, a name not every computer can open, or a file that cannot be read.",
+    ayniKlasor:
+      "If you do not want a copy, choose the Obsidian folder under Location; both apps then use the same notes.",
+    ajanOkur: "An agent working in the folder you choose can read these copies.",
+    aktar: "Copy",
+    aktariliyor: "Copying",
+    bitti: "Copied",
+    kapat: "Close",
+    olmaz:
+      "This folder will not do. The vault itself, a folder in it or around it, your home folder and Phoenix's data folder cannot be chosen.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} wants to write a note to the vault`,
     kapsam: "writing notes to the vault",

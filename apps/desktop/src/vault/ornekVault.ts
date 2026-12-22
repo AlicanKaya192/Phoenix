@@ -1,3 +1,5 @@
+import type { Istemci } from "../protokol/istemci";
+import type { VaultCarry } from "../protokol/uretilen/VaultCarry";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
 import type { VaultNoteEntry } from "../protokol/uretilen/VaultNoteEntry";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
@@ -139,3 +141,22 @@ export function ornekHarita(sayi: number): VaultNoteEntry[] {
   }
   return hepsi;
 }
+
+const AKTARILACAK: VaultCarry = {
+  folders: 14,
+  notes: 1284,
+  attachments: 96,
+  bytes: 48_200_000,
+  beside: 2,
+  same: 31,
+  with_secret: { count: 1, names: ["projeler/odyssey/sunucu-notlari.md"] },
+  left_out: { count: 1, names: ["ekler/paylaşılan"] },
+};
+
+/** Answers the window that carries notes; the design does not have it. */
+export const AKTARIM: Pick<Istemci, "istek"> = {
+  istek: async (istek) =>
+    istek.method === "list_obsidian_vaults"
+      ? { type: "obsidian_vaults", folders: ["C:\\Kullanıcı\\Belgeler\\Notlarım", "D:\\Okul"] }
+      : { type: "vault_carry", carry: AKTARILACAK },
+};

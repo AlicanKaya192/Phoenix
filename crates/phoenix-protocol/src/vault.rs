@@ -181,3 +181,44 @@ pub enum VaultVersionReason {
     Removed,
     Overwritten,
 }
+
+/// Between the vault and another folder of notes, such as Obsidian's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum VaultWay {
+    /// From the folder into the vault.
+    In,
+    /// From the vault into the folder.
+    Out,
+}
+
+/// What copying a whole vault does, or would do.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct VaultCarry {
+    /// Made because they were not there.
+    pub folders: u32,
+    pub notes: u32,
+    /// Pictures and every other file.
+    pub attachments: u32,
+    /// Of the notes and the attachments.
+    pub bytes: u64,
+    /// Of the notes and the attachments, those that got another name
+    /// because something else has theirs.
+    pub beside: u32,
+    /// There already, so not copied.
+    pub same: u32,
+    /// Notes with something shaped like a key; they stay.
+    pub with_secret: VaultSkipped,
+    /// Links, names not every computer can keep, files that cannot be read.
+    pub left_out: VaultSkipped,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct VaultSkipped {
+    pub count: u32,
+    /// The first of them.
+    pub names: Vec<String>,
+}

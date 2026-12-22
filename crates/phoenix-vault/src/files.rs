@@ -7,6 +7,7 @@ use phoenix_git::{look, true_path};
 use std::fs::{self, File, Metadata, OpenOptions, Permissions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 /// The vault's folder, by its true path.
 pub(crate) struct Root(PathBuf);
@@ -138,16 +139,35 @@ pub struct Draft(PathBuf);
 
 impl Draft {
     pub fn write(target: &Path, bytes: &[u8]) -> io::Result<Self> {
+        let (draft, mut file) = Self::begin(target)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        Ok(draft)
+    }
+
+    /// The same with what `from` holds, however much it is; `None` when
+    /// `from` cannot be read to its end.
+    pub fn copy(target: &Path, from: &mut impl Read) -> io::Result<Option<Self>> {
+        let (draft, mut file) = Self::begin(target)?;
+        let mut part = vec![0; 64 * 1024];
+        loop {
+            match from.read(&mut part) {
+                Ok(0) => break,
+                Ok(length) => file.write_all(&part[..length])?,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+                Err(_) => return Ok(None),
+            }
+        }
+        file.sync_all()?;
+        Ok(Some(draft))
+    }
+
+    fn begin(target: &Path) -> io::Result<(Self, File)> {
         let folder = target.parent().unwrap_or(target);
         for number in 0_u32.. {
             let path = folder.join(format!(".phoenix-{number}.tmp"));
             match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(mut file) => {
-                    let draft = Self(path);
-                    file.write_all(bytes)?;
-                    file.sync_all()?;
-                    return Ok(draft);
-                }
+                Ok(file) => return Ok((Self(path), file)),
                 // Another one, or one left by a computer that went off.
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error),
@@ -159,6 +179,13 @@ impl Draft {
     /// Lets the same people read and write it as the file it is to replace.
     pub fn open_to_the_same(&self, permissions: Permissions) -> io::Result<()> {
         fs::set_permissions(&self.0, permissions)
+    }
+
+    pub fn set_modified(&self, modified: SystemTime) -> io::Result<()> {
+        File::options()
+            .write(true)
+            .open(&self.0)?
+            .set_modified(modified)
     }
 
     /// Takes the place of what is at `target`.

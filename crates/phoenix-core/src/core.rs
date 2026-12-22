@@ -579,6 +579,11 @@ impl<L: AgentLauncher> Core<L> {
         own.chain(working).collect()
     }
 
+    /// Phoenix's own data, which nothing else may lie in.
+    pub fn own_folders(&self) -> &[PathBuf] {
+        &self.shared.protected_paths
+    }
+
     /// One call of a vault tool, from the helper that has `key`.
     pub async fn use_vault(&self, key: &str, tool: VaultTool, input: &Value) -> VaultAnswer {
         self.shared.use_vault(key, tool, input).await

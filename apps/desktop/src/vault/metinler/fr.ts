@@ -181,6 +181,41 @@ export const fr: VaultMetinleri = {
     otuzGun: "30 jours",
   },
 
+  obsidian: {
+    icAd: "Importer depuis Obsidian",
+    icAciklama:
+      "Une copie de tes dossiers, notes et pièces jointes arrive dans Phoenix. Tes fichiers dans Obsidian ne changent pas.",
+    disAd: "Envoyer vers Obsidian",
+    disAciklama: "Une copie de ton vault dans Phoenix va dans le dossier que tu choisis.",
+    klasorSec: "Choisir un dossier",
+    hangiIc: "Quel vault importer ?",
+    hangiDis: "Vers quel dossier ?",
+    baskaKlasor: "Choisir un autre dossier",
+    bakiliyor: "Lecture du dossier",
+    yeniYok: "Il n'y a rien de nouveau à copier.",
+    notlar: "Notes",
+    ekler: "Pièces jointes",
+    klasorler: "Nouveaux dossiers",
+    boyut: "Taille",
+    ayni: "Déjà identiques, non copiés",
+    yanina: "Nom déjà pris par un autre fichier",
+    yaninaAciklama: "Les deux restent ; (2) est ajouté au nom de la copie.",
+    sirli: "Avec une clé ou un mot de passe",
+    sirliAciklama: "Non copié, reste à sa place.",
+    kalan: "Impossible à copier",
+    kalanAciklama:
+      "Un lien, un nom que tous les ordinateurs n'ouvrent pas ou un fichier illisible.",
+    ayniKlasor:
+      "Si tu ne veux pas de copie, choisis le dossier Obsidian dans Emplacement ; les deux applications utilisent alors les mêmes notes.",
+    ajanOkur: "Un agent qui travaille dans le dossier choisi peut lire ces copies.",
+    aktar: "Copier",
+    aktariliyor: "Copie en cours",
+    bitti: "Copié",
+    kapat: "Fermer",
+    olmaz:
+      "Ce dossier ne convient pas. Le vault lui-même, un dossier qu'il contient ou qui le contient, ton dossier personnel et le dossier de données de Phoenix ne peuvent pas être choisis.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} veut écrire une note dans le vault`,
     kapsam: "l’écriture dans le vault",

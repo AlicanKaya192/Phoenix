@@ -10,11 +10,11 @@ use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
 use phoenix_permission::{VaultAccess, is_inside};
 use phoenix_protocol::{
-    AgentPermissions, SnippetPart, VaultAuthor, VaultSettings, VaultStructure, VaultTool,
-    VaultWrite,
+    AgentPermissions, SnippetPart, VaultAuthor, VaultCarry, VaultSettings, VaultStructure,
+    VaultTool, VaultWay, VaultWrite,
 };
 use phoenix_store::{MASK, StoreError};
-use phoenix_vault::{Vault, VaultError, stamped};
+use phoenix_vault::{CarryError, Vault, VaultError, stamped, true_folder};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::env;
@@ -41,6 +41,8 @@ pub enum DoorError {
     UnusableFolder,
     #[error(transparent)]
     Vault(#[from] VaultError),
+    #[error(transparent)]
+    Carry(#[from] CarryError),
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -179,6 +181,45 @@ impl VaultDoor {
         let vault = Arc::new(Vault::open(&chosen_folder(&state.settings))?);
         state.vault = Some(Arc::clone(&vault));
         Ok(vault)
+    }
+
+    /// What [`Self::carry`] would do now. Changes nothing.
+    pub fn look_over_carry(
+        &self,
+        way: VaultWay,
+        folder: &Path,
+        kept: &[PathBuf],
+    ) -> Result<VaultCarry, DoorError> {
+        let (from, to) = self.ends(way, folder, kept)?;
+        Ok(phoenix_vault::look_over(&from, &to)?)
+    }
+
+    /// Copies the whole vault into `folder` or the other way round. The
+    /// folder may be none of `kept`, nor hold one or lie in one.
+    pub fn carry(
+        &self,
+        way: VaultWay,
+        folder: &Path,
+        kept: &[PathBuf],
+    ) -> Result<VaultCarry, DoorError> {
+        let (from, to) = self.ends(way, folder, kept)?;
+        Ok(phoenix_vault::carry(&from, &to)?)
+    }
+
+    fn ends(
+        &self,
+        way: VaultWay,
+        folder: &Path,
+        kept: &[PathBuf],
+    ) -> Result<(PathBuf, PathBuf), DoorError> {
+        let vault = self.open()?.folder().to_owned();
+        let other = true_folder(folder)
+            .filter(|other| folder.is_absolute() && may_hold_notes(other, kept))
+            .ok_or(DoorError::UnusableFolder)?;
+        Ok(match way {
+            VaultWay::In => (other, vault),
+            VaultWay::Out => (vault, other),
+        })
     }
 
     pub(crate) fn guarded(&self) -> Vec<PathBuf> {

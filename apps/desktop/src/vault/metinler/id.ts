@@ -177,6 +177,41 @@ export const id: VaultMetinleri = {
     otuzGun: "30 hari",
   },
 
+  obsidian: {
+    icAd: "Ambil dari Obsidian",
+    icAciklama:
+      "Salinan folder, catatan, dan lampiranmu masuk ke Phoenix. Berkasmu di Obsidian tidak berubah.",
+    disAd: "Kirim ke Obsidian",
+    disAciklama: "Salinan vault-mu di Phoenix masuk ke folder yang kamu pilih.",
+    klasorSec: "Pilih folder",
+    hangiIc: "Vault mana yang diambil?",
+    hangiDis: "Ke folder mana?",
+    baskaKlasor: "Pilih folder lain",
+    bakiliyor: "Memeriksa folder",
+    yeniYok: "Tidak ada yang baru untuk disalin.",
+    notlar: "Catatan",
+    ekler: "Lampiran",
+    klasorler: "Folder baru",
+    boyut: "Ukuran",
+    ayni: "Sudah sama, tidak disalin",
+    yanina: "Namanya dipakai berkas lain",
+    yaninaAciklama: "Keduanya tetap ada; (2) ditambahkan ke nama salinan.",
+    sirli: "Berisi kunci atau kata sandi",
+    sirliAciklama: "Tidak disalin, tetap di tempatnya.",
+    kalan: "Tidak bisa disalin",
+    kalanAciklama:
+      "Tautan, nama yang tidak bisa dibuka di semua komputer, atau berkas yang tidak terbaca.",
+    ayniKlasor:
+      "Kalau tidak mau salinan, pilih folder Obsidian di Lokasi; kedua aplikasi memakai catatan yang sama.",
+    ajanOkur: "Agen yang bekerja di folder pilihanmu bisa membaca salinan ini.",
+    aktar: "Salin",
+    aktariliyor: "Menyalin",
+    bitti: "Disalin",
+    kapat: "Tutup",
+    olmaz:
+      "Folder ini tidak bisa dipakai. Vault itu sendiri, folder di dalamnya atau yang memuatnya, folder utamamu, dan folder data Phoenix tidak bisa dipilih.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} ingin menulis catatan ke vault`,
     kapsam: "menulis catatan ke vault",

@@ -2,6 +2,7 @@ import { IstekHatasi } from "../protokol/istemci";
 import type { ErrorCode } from "../protokol/uretilen/ErrorCode";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { VaultCarry } from "../protokol/uretilen/VaultCarry";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
 import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
@@ -15,6 +16,17 @@ export const ACIK_AYAR: VaultSettings = {
   agents_read: false,
   shell_agents_read: false,
   agents_write: false,
+};
+
+export const BOS_AKTARIM: VaultCarry = {
+  folders: 0,
+  notes: 0,
+  attachments: 0,
+  bytes: 0,
+  beside: 0,
+  same: 0,
+  with_secret: { count: 0, names: [] },
+  left_out: { count: 0, names: [] },
 };
 
 interface Dosya {
@@ -36,6 +48,10 @@ export class SahteVault {
   /** What each read note has besides its text. */
   ekler: Partial<VaultNote> = {};
   disarida = 0;
+  /** The folders Obsidian knows. */
+  obsidian: string[] = [];
+  /** What copying to or from a folder does; nothing new comes from one that is not here. */
+  readonly aktarimlar = new Map<string, Partial<VaultCarry>>();
 
   constructor(dosyalar: Record<string, string> = {}) {
     for (const [yol, metin] of Object.entries(dosyalar)) {
@@ -161,6 +177,14 @@ export class SahteVault {
         }
         return { type: "vault_restore", path: surum?.path ?? null };
       }
+      case "list_obsidian_vaults":
+        return { type: "obsidian_vaults", folders: this.obsidian };
+      case "look_over_vault_carry":
+      case "carry_vault":
+        return {
+          type: "vault_carry",
+          carry: { ...BOS_AKTARIM, ...this.aktarimlar.get(istek.params.folder) },
+        };
       default:
         return { type: "accepted" };
     }

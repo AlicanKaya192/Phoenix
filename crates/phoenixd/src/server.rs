@@ -149,6 +149,8 @@ fn is_slow(request: &Request) -> bool {
             | Request::ReadAgentHistory { .. }
             | Request::SearchSessions { .. }
             | Request::ListLibrary
+            | Request::LookOverVaultCarry { .. }
+            | Request::CarryVault { .. }
             | Request::Mcp {
                 request: McpRequest::Try { .. }
             }

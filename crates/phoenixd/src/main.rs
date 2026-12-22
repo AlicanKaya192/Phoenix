@@ -16,6 +16,7 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
     ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder, cli_files_in,
+    obsidian_list,
 };
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{OsKeyVault, OsSecretVault, Store, load_or_create_key};
@@ -209,6 +210,8 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         Arc::clone(&workspace),
         core.subscribe(),
     ));
+    let program = env::current_exe()?;
+    let program_folder = program.parent().unwrap_or(&program).to_owned();
     let service = Arc::new(
         CoreService::new(Arc::clone(&core), claude_history, workspace)
             .auditing(AuditSources {
@@ -218,7 +221,9 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             .with_library(Library::new(
                 home_dir().ok(),
                 data_dir.join(LIBRARY_COPIES_FOLDER),
-            )),
+            ))
+            .with_obsidian(obsidian_list())
+            .keeping_notes_out_of(program_folder),
     );
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;

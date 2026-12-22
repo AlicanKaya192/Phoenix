@@ -11,6 +11,7 @@ import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { SesOrnegi } from "../sesler/SesOrnegi";
+import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
@@ -42,6 +43,7 @@ export type AyarEkrani =
   | "komutlar-duzenle"
   | "vault"
   | "vault-cop"
+  | "vault-obsidian"
   | "guvenlik"
   | "yardim"
   | "komut-kurallari"
@@ -116,7 +118,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (mcpMi(ekran)) {
     return "mcp";
   }
-  if (ekran === "vault-cop") {
+  if (ekran === "vault-cop" || ekran === "vault-obsidian") {
     return "vault";
   }
   if (ekran === "sesler-kapali" || ekran === "sesler-acik") {
@@ -226,6 +228,23 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       );
     case "vault":
       return <VaultSayfasi ayar={ornekVault.AYAR} klasor={ornekVault.KLASOR} tumu />;
+    case "vault-obsidian":
+      return (
+        <>
+          <VaultSayfasi
+            ayar={{ ...ornekVault.AYAR, on: true }}
+            klasor={ornekVault.KLASOR}
+            onAktar={() => {}}
+            tumu={false}
+          />
+          <ObsidianPenceresi
+            cekirdek={ornekVault.AKTARIM}
+            yon="in"
+            vaultKlasoru={ornekVault.KLASOR}
+            onKapat={() => {}}
+          />
+        </>
+      );
     case "vault-cop":
       return <CopKutusu surumler={ornekVault.SURUMLER} simdi={ornekVault.SIMDI} />;
     case "guvenlik":

@@ -30,6 +30,7 @@ import type { SecurityAudit } from "./SecurityAudit";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
+import type { VaultCarry } from "./VaultCarry";
 import type { VaultHit } from "./VaultHit";
 import type { VaultListing } from "./VaultListing";
 import type { VaultNote } from "./VaultNote";
@@ -80,4 +81,4 @@ note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | {
 /**
  * Where the note is now; `None` when there is no such version.
  */
-path: string | null, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, };
+path: string | null, } | { "type": "vault_carry", carry: VaultCarry, } | { "type": "obsidian_vaults", folders: Array<string>, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, };

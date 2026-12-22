@@ -66,6 +66,8 @@ export const ISTEK_SINIFI = {
   read_vault_note: "okur",
   search_vault_notes: "okur",
   list_vault_versions: "okur",
+  look_over_vault_carry: "okur",
+  list_obsidian_vaults: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
@@ -108,6 +110,7 @@ export const ISTEK_SINIFI = {
   write_vault_note: "yerinde",
   remove_vault_note: "yerinde",
   restore_vault_version: "yerinde",
+  carry_vault: "yerinde",
 } as const satisfies Record<Request["method"], IstekSinifi>;
 
 /** The same for what one `mcp` request holds. */

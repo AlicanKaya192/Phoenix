@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Simge } from "../ortak/Simge";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
 import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
+import type { VaultWay } from "../protokol/uretilen/VaultWay";
 import { useTarihMetni } from "../uygulama/tarihMetni";
 import { klasoru, notAdi } from "../vault/agac";
 import { useVaultMetinleri } from "../vault/metinler";
@@ -17,6 +18,8 @@ interface VaultSayfasiProps {
   onVaultAc?: () => void;
   /** Opens the trash; absent while the vault is off. */
   onCopKutusu?: () => void;
+  /** Copies the vault from or to an Obsidian folder; absent while the vault is off. */
+  onAktar?: (yon: VaultWay) => void;
   /** While a change is being saved, the switches wait. */
   bekliyor?: boolean;
   hata?: ReactNode;
@@ -32,6 +35,7 @@ export function VaultSayfasi({
   onKlasorSec,
   onVaultAc,
   onCopKutusu,
+  onAktar,
   bekliyor = false,
   hata,
   tumu,
@@ -91,6 +95,20 @@ export function VaultSayfasi({
           <GecisSatiri ad={m.copKutusu} aciklama={m.copAciklama} onClick={onCopKutusu} />
         )}
       </Grup>
+      {onAktar && (
+        <Grup baslik="Obsidian">
+          <GecisSatiri
+            ad={m.obsidian.icAd}
+            aciklama={m.obsidian.icAciklama}
+            onClick={() => onAktar("in")}
+          />
+          <GecisSatiri
+            ad={m.obsidian.disAd}
+            aciklama={m.obsidian.disAciklama}
+            onClick={() => onAktar("out")}
+          />
+        </Grup>
+      )}
       <Grup baslik={a.ajanlar}>
         <Satir ad={a.oku} aciklama={a.okuAciklama}>
           <Anahtar

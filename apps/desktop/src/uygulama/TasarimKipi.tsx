@@ -495,6 +495,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="vault" />;
     case "ayarlar-vault-cop":
       return <AyarlarTasarimi ekran="vault-cop" />;
+    case "ayarlar-vault-obsidian":
+      return <AyarlarTasarimi ekran="vault-obsidian" />;
     case "kontrol-odasi-dosyalar":
       return <OdaTasarimi sekme="dosyalar" />;
     case "kontrol-odasi-worktree-kaldir":

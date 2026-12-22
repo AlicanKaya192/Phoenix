@@ -181,6 +181,41 @@ export const de: VaultMetinleri = {
     otuzGun: "30 Tage",
   },
 
+  obsidian: {
+    icAd: "Aus Obsidian übernehmen",
+    icAciklama:
+      "Eine Kopie deiner Ordner, Notizen und Anhänge kommt zu Phoenix. Deine Dateien in Obsidian ändern sich nicht.",
+    disAd: "Nach Obsidian übertragen",
+    disAciklama: "Eine Kopie deines Vaults in Phoenix kommt in den gewählten Ordner.",
+    klasorSec: "Ordner wählen",
+    hangiIc: "Welcher Vault soll kommen?",
+    hangiDis: "In welchen Ordner soll er?",
+    baskaKlasor: "Anderen Ordner wählen",
+    bakiliyor: "Ordner wird angesehen",
+    yeniYok: "Es gibt nichts Neues zu kopieren.",
+    notlar: "Notizen",
+    ekler: "Anhänge",
+    klasorler: "Neue Ordner",
+    boyut: "Größe",
+    ayni: "Schon gleich, wird nicht kopiert",
+    yanina: "Name gehört schon einer anderen Datei",
+    yaninaAciklama: "Beide bleiben; die Kopie bekommt (2) an den Namen.",
+    sirli: "Mit Schlüssel oder Passwort",
+    sirliAciklama: "Wird nicht kopiert und bleibt an seinem Ort.",
+    kalan: "Nicht kopierbar",
+    kalanAciklama:
+      "Eine Verknüpfung, ein Name, den nicht jeder Computer öffnet, oder eine nicht lesbare Datei.",
+    ayniKlasor:
+      "Wenn du keine Kopie willst, wähle unter Speicherort den Obsidian-Ordner; beide Programme nutzen dann dieselben Notizen.",
+    ajanOkur: "Ein Agent, der im gewählten Ordner arbeitet, kann diese Kopien lesen.",
+    aktar: "Kopieren",
+    aktariliyor: "Wird kopiert",
+    bitti: "Kopiert",
+    kapat: "Schließen",
+    olmaz:
+      "Dieser Ordner geht nicht. Der Vault selbst, ein Ordner darin oder darum, dein Benutzerordner und der Datenordner von Phoenix sind nicht wählbar.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} möchte eine Notiz in den Vault schreiben`,
     kapsam: "das Schreiben in den Vault",

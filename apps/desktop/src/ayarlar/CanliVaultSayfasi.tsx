@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
 import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
+import type { VaultWay } from "../protokol/uretilen/VaultWay";
 import { useVaultMetinleri } from "../vault/metinler";
+import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import { KayitHatasi } from "./GuvenlikSayfasi";
 import { useAyarMetinleri } from "./metinler";
 import { neden } from "./neden";
@@ -34,6 +36,7 @@ export function CanliVaultSayfasi({
   const [ayar, setAyar] = useState<{ ayar: VaultSettings; klasor: string } | null>(null);
   const [surumler, setSurumler] = useState<VaultVersion[] | null>(null);
   const [geriGelen, setGeriGelen] = useState<string | null>(null);
+  const [yon, setYon] = useState<VaultWay | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<Hata | null>(null);
 
@@ -124,16 +127,28 @@ export function CanliVaultSayfasi({
     );
   }
   return (
-    <VaultSayfasi
-      ayar={ayar.ayar}
-      klasor={ayar.klasor}
-      onAyar={(yeni) => void kaydet(yeni)}
-      onKlasorSec={() => void klasorDegistir()}
-      onVaultAc={ayar.ayar.on ? onVaultAc : undefined}
-      onCopKutusu={ayar.ayar.on ? () => void dene(m.okunamadi, surumleriOku) : undefined}
-      bekliyor={bekliyor}
-      hata={hataKarti}
-      tumu={false}
-    />
+    <>
+      <VaultSayfasi
+        ayar={ayar.ayar}
+        klasor={ayar.klasor}
+        onAyar={(yeni) => void kaydet(yeni)}
+        onKlasorSec={() => void klasorDegistir()}
+        onVaultAc={ayar.ayar.on ? onVaultAc : undefined}
+        onCopKutusu={ayar.ayar.on ? () => void dene(m.okunamadi, surumleriOku) : undefined}
+        onAktar={ayar.ayar.on ? setYon : undefined}
+        bekliyor={bekliyor}
+        hata={hataKarti}
+        tumu={false}
+      />
+      {yon && (
+        <ObsidianPenceresi
+          cekirdek={cekirdek}
+          yon={yon}
+          vaultKlasoru={ayar.klasor}
+          klasorSec={klasorSec}
+          onKapat={() => setYon(null)}
+        />
+      )}
+    </>
   );
 }

@@ -180,6 +180,41 @@ export const ptBR: VaultMetinleri = {
     otuzGun: "30 dias",
   },
 
+  obsidian: {
+    icAd: "Trazer do Obsidian",
+    icAciklama:
+      "Uma cópia das suas pastas, notas e anexos vem para o Phoenix. Seus arquivos no Obsidian não mudam.",
+    disAd: "Enviar para o Obsidian",
+    disAciklama: "Uma cópia do seu vault no Phoenix vai para a pasta que você escolher.",
+    klasorSec: "Escolher pasta",
+    hangiIc: "Qual vault deve vir?",
+    hangiDis: "Para qual pasta deve ir?",
+    baskaKlasor: "Escolher outra pasta",
+    bakiliyor: "Verificando a pasta",
+    yeniYok: "Não há nada novo para copiar.",
+    notlar: "Notas",
+    ekler: "Anexos",
+    klasorler: "Pastas novas",
+    boyut: "Tamanho",
+    ayni: "Já iguais, não copiados",
+    yanina: "Nome já usado por outro arquivo",
+    yaninaAciklama: "Os dois ficam; (2) é acrescentado ao nome da cópia.",
+    sirli: "Com chave ou senha",
+    sirliAciklama: "Não é copiado, fica onde está.",
+    kalan: "Não pode ser copiado",
+    kalanAciklama:
+      "Um atalho, um nome que nem todo computador abre ou um arquivo que não pode ser lido.",
+    ayniKlasor:
+      "Se não quiser uma cópia, escolha a pasta do Obsidian em Local; os dois aplicativos usam as mesmas notas.",
+    ajanOkur: "Um agente que trabalha na pasta escolhida pode ler essas cópias.",
+    aktar: "Copiar",
+    aktariliyor: "Copiando",
+    bitti: "Copiado",
+    kapat: "Fechar",
+    olmaz:
+      "Esta pasta não serve. O próprio vault, uma pasta dentro dele ou que o contém, sua pasta pessoal e a pasta de dados do Phoenix não podem ser escolhidos.",
+  },
+
   izin: {
     yazmak: (ajan) => `${ajan} quer escrever uma nota no vault`,
     kapsam: "escrever notas no vault",

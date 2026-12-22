@@ -6,7 +6,7 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ErrorCode, Request, ResponseBody, VaultRemoval,
-    VaultSettings, VaultStructure, VaultTool, VaultWrite,
+    VaultSettings, VaultStructure, VaultTool, VaultWay, VaultWrite,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -168,6 +168,14 @@ fn about_notes() -> Vec<Request> {
         Request::RestoreVaultVersion {
             id: "1-0".to_owned(),
         },
+        Request::LookOverVaultCarry {
+            way: VaultWay::In,
+            folder: path(),
+        },
+        Request::CarryVault {
+            way: VaultWay::Out,
+            folder: path(),
+        },
     ]
 }
 
@@ -213,7 +221,7 @@ async fn while_it_is_off_every_request_about_notes_is_refused() {
         }
     }
 
-    assert_eq!(asked, 14);
+    assert_eq!(asked, 18);
     assert_eq!(
         fs::read_to_string(bench.folder().join("a.md")).expect("the note is there"),
         "not"
@@ -384,4 +392,120 @@ async fn helper_gets_none_of_the_windows_requests_and_the_window_no_tool() {
         input: serde_json::json!({ "path": "a.md" }),
     };
     assert_eq!(bench.ask(tool).await, Err(ErrorCode::Forbidden));
+}
+
+#[tokio::test]
+async fn obsidian_vault_is_looked_over_then_carried_in_and_back_out() {
+    let bench = bench("obsidian");
+    bench.save(bench.turned_on()).await.expect("it is on");
+    let (obsidian, empty) = (bench.dir.join("Obsidian"), bench.dir.join("Boş"));
+    fs::create_dir_all(obsidian.join("Günlük")).expect("the folders are made");
+    fs::create_dir(&empty).expect("the folder is made");
+    fs::write(obsidian.join("Günlük/bugün.md"), "[[plan]]").expect("the note is written");
+    fs::write(obsidian.join("resim.png"), [1, 2, 3]).expect("the picture is written");
+    let ask = async |way, folder: &Path, looking: bool| {
+        let folder = folder.display().to_string();
+        let request = if looking {
+            Request::LookOverVaultCarry { way, folder }
+        } else {
+            Request::CarryVault { way, folder }
+        };
+        match bench.ask(request).await {
+            Ok(ResponseBody::VaultCarry { carry }) => carry,
+            other => panic!("expected what is carried, got {other:?}"),
+        }
+    };
+
+    let seen = ask(VaultWay::In, &obsidian, true).await;
+    assert!(!bench.folder().join("resim.png").exists());
+    let done = ask(VaultWay::In, &obsidian, false).await;
+    assert_eq!((done.folders, done.notes, done.attachments), (1, 1, 1));
+    assert_eq!(seen, done);
+    ask(VaultWay::Out, &empty, false).await;
+
+    for folder in [bench.folder(), empty] {
+        let note = fs::read_to_string(folder.join("Günlük/bugün.md"));
+        assert_eq!(note.expect("the note is there"), "[[plan]]");
+    }
+}
+
+#[tokio::test]
+async fn vault_is_carried_neither_to_phoenix_own_data_nor_into_itself() {
+    let bench = bench("obsidian-olmaz");
+    bench.save(bench.turned_on()).await.expect("it is on");
+    let home = std::env::home_dir().expect("the home folder is known");
+
+    for folder in [
+        bench.dir.join("veri"),
+        bench.dir.clone(),
+        bench.folder(),
+        bench.dir.join("yok"),
+        PathBuf::from("göreli"),
+        home,
+    ] {
+        for way in [VaultWay::In, VaultWay::Out] {
+            let folder = folder.display().to_string();
+            let request = Request::CarryVault { way, folder };
+            let text = format!("{request:?}");
+            let answer = bench.ask(request).await;
+            assert_eq!(answer, Err(ErrorCode::InvalidRequest), "{text}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn obsidian_vaults_are_those_of_its_list_that_are_there() {
+    let bench = bench("obsidian-listesi");
+    let (there, gone) = (bench.dir.join("Notlar"), bench.dir.join("silinmiş"));
+    fs::create_dir(&there).expect("the folder is made");
+    let list = bench.dir.join("obsidian.json");
+    let found = async |text: &str| {
+        fs::write(&list, text).expect("the list is written");
+        let service = service_in(&bench.dir).with_obsidian(Some(list.clone()));
+        let answer = service.call(Role::Client, Request::ListObsidianVaults);
+        match answer.await {
+            Ok(ResponseBody::ObsidianVaults { folders }) => folders,
+            other => panic!("expected the folders, got {other:?}"),
+        }
+    };
+
+    let whole = serde_json::json!({ "vaults": {
+        "a": { "path": gone, "ts": 1 },
+        "b": { "path": there, "ts": 2, "open": true },
+        "c": { "path": "göreli" },
+        "d": { "ts": 3 },
+    }});
+    assert_eq!(
+        found(&whole.to_string()).await,
+        [there.display().to_string()]
+    );
+    for text in ["", "[]", "{\"vaults\": 1}"] {
+        assert!(found(text).await.is_empty(), "{text}");
+    }
+}
+
+/// An update takes the program's folder away and puts a new one there.
+#[tokio::test]
+async fn notes_are_not_kept_where_an_update_would_remove_them() {
+    let mut bench = bench("program");
+    let program = bench.dir.join("Phoenix");
+    fs::create_dir_all(program.join("vault")).expect("the folders are made");
+    bench.service = service_in(&bench.dir).keeping_notes_out_of(program.clone());
+
+    for folder in [program.clone(), program.join("vault")] {
+        let settings = VaultSettings {
+            folder: Some(folder.display().to_string()),
+            ..bench.turned_on()
+        };
+        let refused = bench.save(settings).await;
+        assert_eq!(refused, Err(ErrorCode::InvalidRequest), "{folder:?}");
+    }
+    bench
+        .save(bench.turned_on())
+        .await
+        .expect("beside it is on");
+    let folder = program.join("vault").display().to_string();
+    let way = VaultWay::Out;
+    let carried = bench.ask(Request::CarryVault { way, folder }).await;
+    assert_eq!(carried, Err(ErrorCode::InvalidRequest));
 }
