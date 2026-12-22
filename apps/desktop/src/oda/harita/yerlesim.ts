@@ -32,6 +32,8 @@ export interface Yerlesim {
   kutular: Kutu[];
   /** The texts there was no room for. */
   gizliler: string[];
+  /** Which of its places each text took. */
+  secilenler: Map<string, number>;
 }
 
 interface Engel extends Kutu {
@@ -106,6 +108,8 @@ export interface YerlesimGirdisi {
   boyut: (id: string) => Boyut | null;
   /** The agents the user points at or has chosen: their names show in the wheel too. */
   isaretli: ReadonlySet<string>;
+  /** The places of the last frame, tried first so that a text does not hop about. */
+  onceki?: ReadonlyMap<string, number>;
 }
 
 /** Where every text goes. What finds no room is hidden and listed, never laid over another. */
@@ -190,7 +194,7 @@ export function yerlesim(girdi: YerlesimGirdisi): Yerlesim {
     }
   }
   const { konanlar, gizliler } = yerlestir(
-    adaylar,
+    adaylar.map((aday) => ({ ...aday, ilkSira: girdi.onceki?.get(aday.id) ?? null })),
     engeller,
     yaziAlani(g.genislik, girdi.yukseklik),
   );
@@ -201,12 +205,18 @@ export function yerlesim(girdi: YerlesimGirdisi): Yerlesim {
     yerler,
     kutular: konanlar.map(({ kutu }) => kutu),
     gizliler: gizliler.map(({ id }) => id),
+    secilenler: new Map(konanlar.map(({ aday, sira }) => [aday.id, sira])),
   };
 }
 
+interface SiraliAday extends Aday {
+  /** The place to try before all others. */
+  ilkSira: number | null;
+}
+
 interface Deneme {
-  konanlar: { aday: Aday; kutu: Kutu }[];
-  gizliler: Aday[];
+  konanlar: { aday: SiraliAday; kutu: Kutu; sira: number }[];
+  gizliler: SiraliAday[];
 }
 
 /** Names that found no room go ahead of the others in the next try. */
@@ -217,7 +227,7 @@ const adsizlar = (deneme: Deneme) => deneme.gizliler.filter(({ zorunlu }) => zor
 
 /** Places the texts by priority; when a name is left out, tries again with it earlier. */
 function yerlestir(
-  adaylar: readonly Aday[],
+  adaylar: readonly SiraliAday[],
   engeller: readonly Engel[],
   alan: ReturnType<typeof yaziAlani>,
 ): Deneme {
@@ -240,20 +250,22 @@ function yerlestir(
 }
 
 function birKezDene(
-  adaylar: readonly Aday[],
+  adaylar: readonly SiraliAday[],
   engeller: readonly Engel[],
   alan: ReturnType<typeof yaziAlani>,
 ): Deneme {
   const konanlar: Deneme["konanlar"] = [];
-  const gizliler: Aday[] = [];
+  const gizliler: SiraliAday[] = [];
   const kesinler = engeller.filter(({ kesin }) => kesin);
   for (const aday of [...adaylar].sort((a, b) => a.oncelik - b.oncelik)) {
     const { w, h } = aday.boyut;
     const uyanlar = aday.yerler
-      .map((nokta) => ({
+      .map((nokta, sira) => ({
+        sira,
         x: sinirla(nokta.x, alan.x0, alan.x1 - w),
         y: aday.dikeyKayar ? sinirla(nokta.y, alan.y0, alan.y1 - h) : nokta.y,
       }))
+      .sort((a, b) => Number(b.sira === aday.ilkSira) - Number(a.sira === aday.ilkSira))
       .filter(({ x, y }) => {
         const kutu = { id: aday.id, x, y, w, h };
         const icinde = x >= alan.x0 && x + w <= alan.x1 && y >= alan.y0 && y + h <= alan.y1;
@@ -261,12 +273,13 @@ function birKezDene(
       });
     const bosta = (asilamaz: readonly Kutu[]) =>
       uyanlar.find((nokta) => {
-        const kutu = { id: aday.id, ...nokta, w, h };
+        const kutu = { id: aday.id, x: nokta.x, y: nokta.y, w, h };
         return !asilamaz.some((engel) => engel.id !== aday.kendiIkonu && kesisir(kutu, engel, 1));
       });
     const yer = bosta(engeller) ?? (aday.zorunlu ? bosta(kesinler) : undefined);
     if (yer) {
-      konanlar.push({ aday, kutu: { id: aday.id, ...yer, w, h } });
+      const { x, y, sira } = yer;
+      konanlar.push({ aday, sira, kutu: { id: aday.id, x, y, w, h } });
     } else if (aday.alfa > 0.5) {
       gizliler.push(aday);
     }

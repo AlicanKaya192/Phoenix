@@ -6,6 +6,8 @@ import type { Izin } from "../../durum/sohbet";
 import type { EkipVerisi, Kenar } from "../ekip";
 import type { OdaAjani } from "../odaDurumu";
 import { EkipHaritasi, type EkipHaritasiProps } from "./EkipHaritasi";
+import { geometri, kamera } from "./geometri";
+import { projelereAyir } from "./haritaVerisi";
 import { ceviriler } from "./metinler";
 
 const SIMDI = new Date(2026, 11, 22, 12, 0).getTime();
@@ -219,6 +221,63 @@ describe("the wheel of several projects", () => {
   });
 });
 
+describe("pressing the drawing itself", () => {
+  // The size the scene takes where the page has no layout.
+  const ALAN = { w: 1200, h: 700, sag: 0 };
+  const projeler = projelereAyir(IKI_PROJE);
+
+  function bas({ x, y }: { x: number; y: number }) {
+    const tuval = document.querySelector("canvas") as HTMLCanvasElement;
+    act(() => {
+      tuval.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+    });
+  }
+  function yerler(odak: string | null, tau: 0 | 1) {
+    const g = geometri(projeler, odak, tau, ALAN);
+    return { g, k: kamera(g.egim, 0, { x: ALAN.w / 2, y: ALAN.h / 2 }) };
+  }
+  const { g: cark, k: carkBakisi } = yerler(null, 0);
+
+  beforeEach(() => {
+    const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
+  });
+
+  it("opens an agent's details, or a project where there is no agent", async () => {
+    render(harita(IKI_PROJE));
+    await act(async () => {
+      await new Promise(requestAnimationFrame);
+    });
+    const yazar = cark.ajanlar.get("Yazar")?.dugum ?? { x: 0, y: 0 };
+    bas(carkBakisi(yazar, 64));
+    expect(panel().getByRole("heading", { name: "Yazar" })).toBeTruthy();
+
+    await userEvent.keyboard("{Escape}{Escape}");
+    await waitFor(() => expect(carkta()).toBe(true));
+    const { orta } = cark.dilimler[1] ?? { orta: 0 };
+    bas(
+      carkBakisi({
+        x: cark.merkez.x + cark.carkR * 0.3 * Math.cos(orta),
+        y: cark.merkez.y - cark.carkR * 0.3 * Math.sin(orta),
+      }),
+    );
+    await waitFor(() => expect(carkta()).toBe(false));
+    expect(dugme("Yazar, boşta")).toBeTruthy();
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  it("goes a step back on an empty place", async () => {
+    render(harita(IKI_PROJE));
+    await userEvent.click(dugme("Uygulayıcı, onay bekliyor"));
+    await waitFor(() => expect(carkta()).toBe(false));
+
+    bas({ x: 5, y: 5 });
+    expect(screen.queryByRole("complementary")).toBeNull();
+    bas({ x: 5, y: 5 });
+    await waitFor(() => expect(carkta()).toBe(true));
+  });
+});
+
 describe("answering from the panel", () => {
   it("answers the request of the agent whose card is open", async () => {
     const izinYanitla = vi.fn(async () => {});
@@ -429,6 +488,18 @@ describe("what moves", () => {
     render(harita([ajan("a"), ajan("b", { durum: "askida" })]));
     gecenKare(5_000);
 
+    expect(gecenKare(30_000)).toBe(0);
+  });
+
+  it("moves for work on its way between agents, but not while everything is stopped", () => {
+    azHareketIste(false);
+    const kenarlar: Kenar[] = [{ kimden: "a", kime: "b", tur: "devir", sayi: 1, hal: "yolda" }];
+    const { rerender } = render(harita([ajan("a"), ajan("b")], { kenarlar }));
+    gecenKare(5_000);
+    expect(gecenKare(5_000)).toBeGreaterThan(20);
+
+    rerender(harita([ajan("a"), ajan("b")], { kenarlar, durduruldu: true }));
+    gecenKare(1_000);
     expect(gecenKare(30_000)).toBe(0);
   });
 

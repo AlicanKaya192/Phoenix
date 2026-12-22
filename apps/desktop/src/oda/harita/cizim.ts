@@ -322,7 +322,8 @@ const GECIS_SURESI_SN = { yol: 2.4, tum: 4 };
 
 /** On its way an ember runs along the arc; it rests at the receiver, or half way if it failed. */
 function devirCiz(ctx: Ctx, resim: Resim, devir: Devir): void {
-  const { geometri: g, renkler: T, kamera, duragan, zaman } = resim;
+  const { geometri: g, renkler: T, kamera, zaman } = resim;
+  const duragan = resim.duragan || resim.durduruldu;
   const egri = devirYayi(g, devir.kimden, devir.kime);
   if (!egri || egri.alfa <= 0.01) {
     return;

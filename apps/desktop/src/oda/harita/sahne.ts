@@ -104,6 +104,8 @@ export class HaritaSahnesi {
   #son: { g: Geometri; k: Kamera } | null = null;
   #kunyelerGorunur: boolean;
   #gizliAd = 0;
+  /** Where the texts were in the last frame; forgotten when more than the tilt changes. */
+  #yerSiralari: ReadonlyMap<string, number> = new Map();
 
   constructor(ogeler: SahneOgeleri, girdi: SahneGirdisi, olaylar: SahneOlaylari) {
     this.#ogeler = ogeler;
@@ -135,6 +137,7 @@ export class HaritaSahnesi {
     if (girdi.odak === null) {
       this.#hareket = { ...this.#hareket, tau: 0 };
     }
+    this.#yerSiralari = new Map();
     this.#etiketleriOku();
     this.#dongu.iste();
   }
@@ -155,9 +158,9 @@ export class HaritaSahnesi {
   }
 
   #canli(): boolean {
-    const { projeler, devirler } = this.#girdi;
+    const { projeler, devirler, durduruldu } = this.#girdi;
     return (
-      devirler.some((devir) => devir.hal === "yolda") ||
+      (!durduruldu && devirler.some((devir) => devir.hal === "yolda")) ||
       projeler.some((proje) =>
         proje.ajanlar.some((ajan) => ajan.durum === "calisiyor" || ajan.durum === "izin"),
       )
@@ -304,7 +307,7 @@ export class HaritaSahnesi {
 
   #etiketleriKoy(g: Geometri, k: Kamera): void {
     const { projeler, devirler, secili, imlec, hareketKapali } = this.#girdi;
-    const { yerler, gizliler } = yerlesim({
+    const { yerler, gizliler, secilenler } = yerlesim({
       ajanlar: projeler.flatMap((proje) => proje.ajanlar),
       devirler,
       geometri: g,
@@ -312,7 +315,10 @@ export class HaritaSahnesi {
       yukseklik: this.#boyut.h,
       boyut: (id) => (id === kimlikler.gobek ? this.#gobekBoyu : (this.#etiketler.get(id) ?? null)),
       isaretli: new Set([secili, imlec, this.#ustunde.ajan].filter((id) => id !== null)),
+      onceki: this.#yerSiralari,
     });
+    const degisiyor = yolda(this.#hareket, this.#hedef(), this.#hareket);
+    this.#yerSiralari = degisiyor ? new Map() : secilenler;
     for (const [id, { oge }] of this.#etiketler) {
       etiketiKoy(oge, yerler.get(id) ?? null, hareketKapali);
     }

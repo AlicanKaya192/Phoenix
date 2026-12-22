@@ -69,7 +69,15 @@ function boyutlar(ajanlar: OdaAjani[], projeler: HaritaProjesi[]) {
   };
 }
 
-const SAHNELER = { genis: { w: 1406, h: 736 }, dar: { w: 926, h: 436 } };
+// The two window sizes the design is held to, and the smaller one with the
+// "everything is stopped" band over it.
+const SAHNELER = {
+  genis: { w: 1406, h: 736 },
+  dar: { w: 926, h: 436 },
+  bantli: { w: 926, h: 398 },
+};
+/** The scene's own buttons end here. */
+const DUGMELERIN_ALTI = 40;
 const PANEL = 364;
 // Straight on, and the scene turned as far as the pointer can turn it.
 const BAKISLAR = [
@@ -129,7 +137,7 @@ function ustUsteBinenler(kutular: Kutu[]): string[] {
 
 function disaTasanlar(kutular: Kutu[], w: number, h: number): string[] {
   return kutular
-    .filter((k) => k.x < 0 || k.y < 0 || k.x + k.w > w || k.y + k.h > h)
+    .filter((k) => k.x < 0 || k.y < DUGMELERIN_ALTI || k.x + k.w > w || k.y + k.h > h)
     .map((k) => k.id);
 }
 
@@ -157,7 +165,8 @@ describe.each(Object.entries(SAHNELER))("the texts of a %s scene", (_ad, alan) =
     }
   });
 
-  it("never cover an agent while there is room beside it", () => {
+  // In the lowest scene a name may lie over a neighbour's dot rather than be left out.
+  it.skipIf(alan === SAHNELER.bantli)("never cover an agent while there is room beside it", () => {
     const cark = ekip([6, 5, 4, 4, 3, 2]);
     for (const [sag, ekipler] of [
       [0, [ekip([6]), cark]],
@@ -210,6 +219,38 @@ describe.each(Object.entries(SAHNELER))("the texts of a %s scene", (_ad, alan) =
         expect(`uc:${enYakin}`).toBe(kutu.id);
       }
     }
+  });
+
+  it("hop about less while the view tilts to and fro when they remember their places", () => {
+    const ajanlar = ekip([6, 5, 4, 4, 3, 2]);
+    const projeler = projelereAyir(ajanlar);
+    const g = geometri(projeler, null, 0, { ...alan, sag: 0 });
+    const bak = (sapma: number, onceki?: Yerlesim) =>
+      yerlesim({
+        ajanlar,
+        devirler: [],
+        geometri: g,
+        kamera: kamera(g.egim, sapma, { x: g.genislik / 2, y: alan.h / 2 }),
+        yukseklik: alan.h,
+        boyut: boyutlar(ajanlar, projeler),
+        isaretli: new Set(),
+        onceki: onceki?.secilenler,
+      });
+    const atlama = (a: Yerlesim, b: Yerlesim) =>
+      [...b.secilenler].filter(([id, sira]) => a.secilenler.get(id) !== sira).length;
+    let [hatirlayan, unutkan] = [0, 0];
+    for (let sapma = -EGILME.yatay; sapma < EGILME.yatay; sapma += 0.25) {
+      let onceki = bak(sapma);
+      for (const sonraki of [sapma + 0.25, sapma, sapma + 0.25, sapma]) {
+        const simdi = bak(sonraki, onceki);
+        expect(ustUsteBinenler(simdi.kutular)).toEqual([]);
+        hatirlayan += atlama(onceki, simdi);
+        unutkan += atlama(bak(sonraki - 0.25), bak(sonraki));
+        onceki = simdi;
+      }
+    }
+    expect(unutkan).toBeGreaterThan(0);
+    expect(hatirlayan).toBeLessThan(unutkan / 2);
   });
 
   it("never cover the hub's name or another agent's tool", () => {
