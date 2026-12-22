@@ -21,6 +21,7 @@ export const id: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} dtk`,
   komutIstiyor: (ajan) => `${ajan} ingin menjalankan perintah`,
   aracIstiyor: (ajan, arac) => `${ajan} ingin memakai alat ${arac}`,
+  listedenKaldir: "Hapus dari daftar",
   birKez: "Ya, sekali ini",
   oturumdaSorma: (konu) => `Ya, jangan tanya lagi soal ${konu} di sesi ini`,
   projedeSorma: (kalip) => `Ya, jangan tanya soal ${kalip} di proyek ini selama 24 jam`,

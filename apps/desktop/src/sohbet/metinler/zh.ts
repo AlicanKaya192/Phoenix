@@ -21,6 +21,7 @@ export const zh: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} 秒`,
   komutIstiyor: (ajan) => `${ajan} 想要运行一条命令`,
   aracIstiyor: (ajan, arac) => `${ajan} 想要使用 ${arac} 工具`,
+  listedenKaldir: "从列表中移除",
   birKez: "是，仅此一次",
   oturumdaSorma: (konu) => `是，本会话中不再就 ${konu} 询问`,
   projedeSorma: (kalip) => `是，24 小时内在本项目中不再就 ${kalip} 询问`,

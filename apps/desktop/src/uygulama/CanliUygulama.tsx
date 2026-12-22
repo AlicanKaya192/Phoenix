@@ -264,6 +264,7 @@ function CanliEkranlar({
   /**
    * The sessions the list knows the name and folder of. A new one gets its name with its
    * first message and its folder once the agent has announced itself, in either order.
+   * One taken off the list is not among them: a message in it puts it back.
    */
   const taninanlar = useRef<ReadonlySet<string>>(new Set());
   const listeyiYenile = useCallback(async (): Promise<SessionSummary[]> => {
@@ -271,7 +272,9 @@ function CanliEkranlar({
     const liste = cevap.type === "sessions" ? cevap.sessions : [];
     setOturumlar(liste);
     taninanlar.current = new Set(
-      liste.flatMap((oturum) => (oturum.title && oturum.cwd ? [oturum.session_id] : [])),
+      liste.flatMap((oturum) =>
+        oturum.title && oturum.cwd && !oturum.removed ? [oturum.session_id] : [],
+      ),
     );
     return liste;
   }, [cekirdek]);
@@ -463,6 +466,7 @@ function CanliEkranlar({
   // The CLI's own sessions are shown where the CLI keeps them, and only read.
   const listedekiler = gecmis.filter((girdi) => girdi.in_list).map(ozet);
   const tumOturumlar = [...oturumlar, ...listedekiler];
+  const listelenenler = tumOturumlar.filter((aday) => !aday.removed);
   const oturumOzeti = (kimlik: string) =>
     tumOturumlar.find((aday) => aday.session_id === kimlik) ?? null;
   const oturumAjani = (aday: SessionSummary): AjanTuru =>
@@ -718,13 +722,27 @@ function CanliEkranlar({
     setIceAktarmaAcik(false);
   };
 
+  const listedenKaldir = async (kimlik: string) => {
+    const cli = cliOturumuMu(kimlik);
+    await cekirdek.istek(
+      cli
+        ? {
+            method: "remove_agent_session",
+            params: { agent: GECMIS_AJANI, agent_session_id: kimlik.slice(CLI_ONEKI.length) },
+          }
+        : { method: "remove_session", params: { session_id: kimlik } },
+    );
+    bolmeleriDegistir(bosalt(duzen, odak.kimlik));
+    await (cli ? gecmisiYenile() : listeyiYenile());
+  };
+
   const temaSec = (secim: ThemeChoice) => {
     setTema(secim);
     saveThemeChoice(secim);
     applyTheme(resolveTheme(secim, sistemKoyuMu()));
   };
 
-  const gruplar: SatirGrubu[] = oturumGruplari(tumOturumlar, simdi()).map((grup) => ({
+  const gruplar: SatirGrubu[] = oturumGruplari(listelenenler, simdi()).map((grup) => ({
     grup: grup.grup,
     satirlar: grup.oturumlar.map((aday) => ({
       kimlik: aday.session_id,
@@ -1032,6 +1050,7 @@ function CanliEkranlar({
           ? {
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setNoktalarAcik(true),
+              onKaldir: !turSuruyor ? () => void listedenKaldir(acik.kimlik) : undefined,
               tasima:
                 tasimaAcik && acik.yazilabilir
                   ? {

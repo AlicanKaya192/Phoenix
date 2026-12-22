@@ -21,6 +21,7 @@ export const ko: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye}초`,
   komutIstiyor: (ajan) => `${ajan}이(가) 명령을 실행하려고 합니다`,
   aracIstiyor: (ajan, arac) => `${ajan}이(가) ${arac} 도구를 사용하려고 합니다`,
+  listedenKaldir: "목록에서 제거",
   birKez: "예, 이번 한 번만",
   oturumdaSorma: (konu) => `예, 이 세션에서 ${konu}은(는) 다시 묻지 않기`,
   projedeSorma: (kalip) => `예, 이 프로젝트에서 24시간 동안 ${kalip}은(는) 묻지 않기`,

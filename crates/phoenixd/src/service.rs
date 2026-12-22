@@ -190,6 +190,13 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|session_id| ResponseBody::SessionStarted { session_id })
                 .map_err(core_error),
+            Request::RemoveSession { session_id } => {
+                self.core
+                    .remove_session(&session_id)
+                    .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
             Request::StopSession { session_id } => {
                 self.core
                     .stop_session(&session_id)
@@ -304,11 +311,23 @@ impl<L: AgentLauncher> CoreService<L> {
                 .add_listed_agent_sessions(&agent_session_ids)
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::RemoveAgentSession {
+                agent: AgentKind::Claude,
+                agent_session_id,
+            } => self
+                .core
+                .remove_listed_agent_session(&agent_session_id)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::ReadAgentHistory {
                 agent: AgentKind::Claude,
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
             Request::AddAgentSessions {
+                agent: AgentKind::Codex,
+                ..
+            }
+            | Request::RemoveAgentSession {
                 agent: AgentKind::Codex,
                 ..
             }

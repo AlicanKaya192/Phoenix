@@ -281,6 +281,36 @@ async fn adding_keeps_what_was_listed_before() {
 }
 
 #[tokio::test]
+async fn cli_session_taken_off_the_list_stays_with_the_cli_and_the_others_stay_listed() {
+    let (service, projects) = service("unlisted");
+    write_transcript(&projects, "aaaa-1111", "birinci");
+    write_transcript(&projects, "bbbb-2222", "ikinci");
+    service
+        .call(Role::Client, add_request(&["aaaa-1111", "bbbb-2222"]))
+        .await
+        .expect("sessions are added");
+    let remove = || Request::RemoveAgentSession {
+        agent: AgentKind::Claude,
+        agent_session_id: "aaaa-1111".to_owned(),
+    };
+
+    let helper = service.call(Role::Broker, remove()).await;
+    assert_eq!(helper.expect_err("refused").code, ErrorCode::Forbidden);
+    service
+        .call(Role::Client, remove())
+        .await
+        .expect("the session is taken off the list");
+
+    assert_eq!(
+        listed(&service).await,
+        vec![
+            ("aaaa-1111".to_owned(), false),
+            ("bbbb-2222".to_owned(), true)
+        ]
+    );
+}
+
+#[tokio::test]
 async fn helper_cannot_add_and_a_path_is_not_an_id() {
     let (service, _) = service("listed-refused");
 

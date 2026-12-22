@@ -10,4 +10,8 @@ agent: AgentKind | null, started_at_ms: number, last_event_at_ms: number,
 /**
  * Whether Phoenix runs the session now, its agent working or idle.
  */
-running: boolean, };
+running: boolean, 
+/**
+ * The user took it off the list; the search still finds it.
+ */
+removed?: boolean, };

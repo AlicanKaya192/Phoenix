@@ -35,6 +35,7 @@ export const ru: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} с`,
   komutIstiyor: (ajan) => `${ajan} хочет выполнить команду`,
   aracIstiyor: (ajan, arac) => `${ajan} хочет использовать инструмент ${arac}`,
+  listedenKaldir: "Убрать из списка",
   birKez: "Да, один раз",
   oturumdaSorma: (konu) => `Да, и больше не спрашивать про ${konu} в этом сеансе`,
   projedeSorma: (kalip) => `Да, и не спрашивать про ${kalip} в этом проекте 24 часа`,

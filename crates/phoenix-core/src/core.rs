@@ -56,6 +56,7 @@ const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
 const AGENT_DEFINITIONS: &str = "agent_definitions";
 const GUIDELINES: &str = "guidelines";
 const WORKSPACE_SETTINGS: &str = "workspace_settings";
+const REMOVED_SESSIONS: &str = "removed_sessions";
 /// Far more than a file of rules needs, in bytes.
 const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
 /// More sessions than anyone reads through; the next word narrows it down.
@@ -115,6 +116,17 @@ fn is_model_id(text: &str) -> bool {
         && text
             .chars()
             .all(|char| char.is_ascii_alphanumeric() || "-._:/@[]".contains(char))
+}
+
+/// Which sessions are off the list. Without a readable answer they are all
+/// on it.
+fn load_removed(recorder: &Recorder) -> BTreeSet<String> {
+    recorder
+        .setting(REMOVED_SESSIONS)
+        .ok()
+        .flatten()
+        .and_then(|saved| serde_json::from_str(&saved).ok())
+        .unwrap_or_default()
 }
 
 /// The user's agent a session runs as.
@@ -301,6 +313,8 @@ pub struct Core<L: AgentLauncher> {
     /// Held while a stopped session is continued, so two messages at once
     /// start one agent between them.
     resuming: tokio::sync::Mutex<()>,
+    /// The sessions the user took off the list.
+    removed: Mutex<BTreeSet<String>>,
     /// What the texts of moved conversations are marked and named with. New
     /// in each run, so nothing in a chat can guess either.
     transfer_key: RandomState,
@@ -358,6 +372,7 @@ impl<L: AgentLauncher> Core<L> {
         let settings = PermissionSettings::load(&recorder);
         let limits = load_limits(&recorder);
         let definitions = load_definitions(&recorder);
+        let removed = load_removed(&recorder);
         let recorder = Arc::new(recorder);
         Self {
             launcher: Arc::new(launcher),
@@ -383,6 +398,7 @@ impl<L: AgentLauncher> Core<L> {
             slots: TurnSlots::new(limits.max_running_turns),
             limits: Mutex::new(limits),
             resuming: tokio::sync::Mutex::new(()),
+            removed: Mutex::new(removed),
             transfer_key: RandomState::new(),
         }
     }
@@ -765,6 +781,7 @@ impl<L: AgentLauncher> Core<L> {
         message: Message,
         delivery: Delivery,
     ) -> Result<(), CoreError> {
+        self.change_removed(|removed| removed.remove(session_id))?;
         let Err(message) = self.try_send(session_id, message, delivery).await else {
             return Ok(());
         };
@@ -1020,6 +1037,33 @@ impl<L: AgentLauncher> Core<L> {
         Ok(self.recorder.set_setting(WORKSPACE_SETTINGS, &saved)?)
     }
 
+    /// Takes a session off the list, stopping its agent. Nothing of its
+    /// record is lost, and a new message brings it back.
+    pub async fn remove_session(&self, session_id: &str) -> Result<(), CoreError> {
+        if self.recorder.events_after(session_id, 0)?.is_empty() {
+            return Err(CoreError::UnknownSession);
+        }
+        if self.running(session_id) {
+            self.stop_session(session_id).await?;
+        }
+        self.change_removed(|removed| removed.insert(session_id.to_owned()))
+    }
+
+    /// Saves what `change` makes of the removed sessions, if it changes them.
+    fn change_removed(
+        &self,
+        change: impl FnOnce(&mut BTreeSet<String>) -> bool,
+    ) -> Result<(), CoreError> {
+        let mut removed = lock(&self.removed);
+        let mut changed = removed.clone();
+        if change(&mut changed) {
+            let saved = serde_json::to_string(&changed).expect("ids serialise");
+            self.recorder.set_setting(REMOVED_SESSIONS, &saved)?;
+            *removed = changed;
+        }
+        Ok(())
+    }
+
     pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {
         self.command(session_id, Command::Stop).await
     }
@@ -1070,9 +1114,22 @@ impl<L: AgentLauncher> Core<L> {
         let _listing = lock(&self.listing);
         let mut listed = self.listed_agent_sessions()?;
         listed.extend(ids.iter().cloned());
-        let saved = serde_json::to_string(&listed).expect("session ids serialise");
-        self.recorder.set_setting(LISTED_AGENT_SESSIONS, &saved)?;
+        self.save_listed_agent_sessions(&listed)
+    }
+
+    /// Takes a session off the list again.
+    pub fn remove_listed_agent_session(&self, id: &str) -> Result<(), CoreError> {
+        let _listing = lock(&self.listing);
+        let mut listed = self.listed_agent_sessions()?;
+        if listed.remove(id) {
+            self.save_listed_agent_sessions(&listed)?;
+        }
         Ok(())
+    }
+
+    fn save_listed_agent_sessions(&self, listed: &BTreeSet<String>) -> Result<(), CoreError> {
+        let saved = serde_json::to_string(listed).expect("session ids serialise");
+        Ok(self.recorder.set_setting(LISTED_AGENT_SESSIONS, &saved)?)
     }
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, CoreError> {
@@ -1081,8 +1138,10 @@ impl<L: AgentLauncher> Core<L> {
 
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, CoreError> {
         let mut listed = self.recorder.sessions()?;
+        let removed = lock(&self.removed).clone();
         let entries = lock(&self.shared.sessions);
         for session in &mut listed {
+            session.removed = removed.contains(&session.session_id);
             // An ended session keeps its entry, with nobody taking commands.
             session.running = entries
                 .get(&session.session_id)

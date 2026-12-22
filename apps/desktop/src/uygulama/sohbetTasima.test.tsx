@@ -271,5 +271,9 @@ it("a session the CLI keeps is only read and offers no way to move it", async ()
   ];
   await sohbetiAc("Eski sohbet");
 
-  expect(await menu("Eski sohbet")).toEqual(["Değişiklikler", "Kontrol noktaları"]);
+  expect(await menu("Eski sohbet")).toEqual([
+    "Değişiklikler",
+    "Kontrol noktaları",
+    "Listeden kaldır",
+  ]);
 });

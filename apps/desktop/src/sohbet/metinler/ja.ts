@@ -21,6 +21,7 @@ export const ja: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} 秒`,
   komutIstiyor: (ajan) => `${ajan} がコマンドを実行しようとしています`,
   aracIstiyor: (ajan, arac) => `${ajan} が ${arac} ツールを使おうとしています`,
+  listedenKaldir: "一覧から外す",
   birKez: "はい、今回のみ",
   oturumdaSorma: (konu) => `はい、このセッションでは ${konu} について確認しない`,
   projedeSorma: (kalip) => `はい、このプロジェクトでは 24 時間 ${kalip} について確認しない`,

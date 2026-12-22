@@ -21,6 +21,7 @@ export const de: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} s`,
   komutIstiyor: (ajan) => `${ajan} möchte einen Befehl ausführen`,
   aracIstiyor: (ajan, arac) => `${ajan} möchte das Werkzeug ${arac} benutzen`,
+  listedenKaldir: "Aus der Liste entfernen",
   birKez: "Ja, einmal",
   oturumdaSorma: (konu) => `Ja, in dieser Sitzung für ${konu} nicht mehr fragen`,
   projedeSorma: (kalip) => `Ja, in diesem Projekt 24 Stunden für ${kalip} nicht fragen`,

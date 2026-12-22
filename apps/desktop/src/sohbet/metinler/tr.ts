@@ -24,6 +24,7 @@ export const tr = {
   sure: (saniye: number) => `· ${saniye} sn`,
   komutIstiyor: (ajan: string) => `${ajan} bir komut çalıştırmak istiyor`,
   aracIstiyor: (ajan: string, arac: string) => `${ajan} ${arac} aracını kullanmak istiyor`,
+  listedenKaldir: "Listeden kaldır",
   birKez: "Evet, bir kez",
   oturumdaSorma: (konu: string) => `Evet, bu oturumda ${konu} için sorma`,
   projedeSorma: (kalip: string) => `Evet, bu projede 24 saat ${kalip} için sorma`,

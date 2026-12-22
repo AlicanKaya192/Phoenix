@@ -48,6 +48,13 @@ class SahteCekirdek implements Cekirdek {
     switch (istek.method) {
       case "list_sessions":
         return { type: "sessions", sessions: this.oturumlar };
+      case "remove_session": {
+        const { session_id } = istek.params;
+        this.oturumlar = this.oturumlar.map((oturum) =>
+          oturum.session_id === session_id ? { ...oturum, removed: true } : oturum,
+        );
+        return { type: "accepted" };
+      }
       case "agent_status":
         return {
           type: "agent_status",
@@ -127,6 +134,13 @@ class SahteCekirdek implements Cekirdek {
           type: "agent_transcript",
           events: this.dokumler[istek.params.agent_session_id] ?? [],
         };
+      case "remove_agent_session":
+        this.gecmis = this.gecmis.map((girdi) =>
+          girdi.agent_session_id === istek.params.agent_session_id
+            ? { ...girdi, in_list: false }
+            : girdi,
+        );
+        return { type: "accepted" };
       case "add_agent_sessions":
         this.gecmis = this.gecmis.map((girdi) =>
           istek.params.agent_session_ids.includes(girdi.agent_session_id)
@@ -546,7 +560,20 @@ describe("CanliUygulama: the CLI's own sessions", () => {
       },
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await kenar().findByText("Giriş ekranı denetimi")).toBeTruthy();
+    await userEvent.click(await kenar().findByText("Giriş ekranı denetimi"));
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Giriş ekranı denetimi", expanded: false }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Listeden kaldır" }));
+
+    expect(cekirdek.gonderilen("remove_agent_session")).toEqual([
+      {
+        method: "remove_agent_session",
+        params: { agent: "claude", agent_session_id: "bbbb-2222" },
+      },
+    ]);
+    await waitFor(() => expect(screen.queryByText("Giriş ekranı denetimi")).toBeNull());
   });
 
   it("closes without adding when the user cancels", async () => {
@@ -1129,6 +1156,29 @@ describe("CanliUygulama: the session's folder", () => {
     await userEvent.click(screen.getByRole("button", { name: "Geri tuşu", expanded: false }));
     await userEvent.click(screen.getByRole("menuitem", { name: ad }));
   };
+
+  it("takes the session off the list and leaves it", async () => {
+    await oturumuAc(DEGISIKLIK);
+    expect(kenar().getByText("Geri tuşu")).toBeTruthy();
+
+    await menudenAc("Listeden kaldır");
+
+    expect(cekirdek.gonderilen("remove_session")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByText("Geri tuşu")).toBeNull());
+    expect(screen.getByRole("textbox", { name: "Mesaj" })).toBeTruthy();
+  });
+
+  it("puts the session back on the list when a message goes on in it", async () => {
+    cekirdek.oturumlar = [{ ...oturum("s-1", "Geri tuşu", SIMDI), removed: true }];
+    ac();
+    await waitFor(() => expect(cekirdek.gonderilen("list_sessions")).toHaveLength(1));
+    expect(kenar().queryByText("Geri tuşu")).toBeNull();
+
+    cekirdek.oturumlar = [oturum("s-1", "Geri tuşu", SIMDI)];
+    cekirdek.yayinla(olay("s-1", { type: "user_message", text: "devam" }));
+
+    expect(await kenar().findByText("Geri tuşu")).toBeTruthy();
+  });
 
   it("names the branch only when the folder is a repository", async () => {
     await oturumuAc(DEGISIKLIK);

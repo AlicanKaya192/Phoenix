@@ -5,6 +5,7 @@ import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { useTasimaMetinleri } from "../tasima/metinler";
+import { useSohbetMetinleri } from "./metinler";
 import "../ortak/ortak.css";
 
 const OGE = "[role=menuitem]";
@@ -12,6 +13,8 @@ const OGE = "[role=menuitem]";
 export interface OturumMenusuIslevleri {
   onDegisiklikler: () => void;
   onNoktalar: () => void;
+  /** Absent while the agent works. */
+  onKaldir?: () => void;
   /** The other providers' agents the chat can move to; absent while moving is off. */
   tasima?: { hedefler: readonly AjanTuru[]; onTasi: (hedef: AjanTuru) => void };
 }
@@ -24,6 +27,7 @@ interface OturumMenusuProps {
 
 /** The session's title and the menu it opens: what can be seen of the session's folder. */
 export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
+  const m = useSohbetMetinleri();
   const fark = useFarkMetinleri();
   const nokta = useNoktaMetinleri();
   const tasima = useTasimaMetinleri();
@@ -85,6 +89,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
               islevler.tasima?.onTasi(hedef),
             ),
           )}
+          {islevler.onKaldir && oge("x", m.listedenKaldir, islevler.onKaldir)}
         </div>
       )}
     </span>

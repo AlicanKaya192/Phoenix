@@ -1406,6 +1406,53 @@ async fn permission_tool_that_only_knows_the_tool_call_reaches_the_right_session
     assert!(asking.await.expect("ask completes").allow);
 }
 
+fn removed(harness: &Harness) -> Vec<bool> {
+    let sessions = harness.core.sessions().expect("listed");
+    sessions.iter().map(|session| session.removed).collect()
+}
+
+#[tokio::test]
+async fn removed_session_stops_and_is_marked_and_a_new_message_brings_it_back() {
+    let mut harness = harness("remove");
+    let session = harness.started_session().await;
+    assert_eq!(removed(&harness), [false]);
+    let record = harness.stored(&session);
+
+    harness
+        .core
+        .remove_session(&session)
+        .await
+        .expect("the session is removed");
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+    assert_eq!(removed(&harness), [true]);
+    let after_restart = restarted(&harness).sessions().expect("listed");
+    assert!(after_restart[0].removed);
+    assert!(
+        harness.stored(&session).starts_with(&record),
+        "the record stays"
+    );
+    harness
+        .core
+        .remove_session(&session)
+        .await
+        .expect("a stopped session can be removed too");
+
+    harness.send(&session, "devam", Delivery::Queue).await;
+    assert_eq!(removed(&harness), [false]);
+}
+
+#[tokio::test]
+async fn unknown_session_is_not_removed() {
+    let harness = harness("remove-unknown");
+
+    let removed = harness.core.remove_session("yok").await;
+
+    assert!(matches!(removed, Err(CoreError::UnknownSession)));
+}
+
 #[tokio::test]
 async fn message_to_a_stopped_session_resumes_it_under_the_same_id() {
     let mut harness = harness("resume");

@@ -58,6 +58,11 @@ pub enum Request {
     StopSession {
         session_id: String,
     },
+    /// Takes a session off the list and stops its agent. Its record stays; a
+    /// new message in it brings it back.
+    RemoveSession {
+        session_id: String,
+    },
     /// The user hands one session's work to another; the receiver gets it
     /// when its running turn ends.
     HandOff {
@@ -196,6 +201,11 @@ pub enum Request {
     AddAgentSessions {
         agent: AgentKind,
         agent_session_ids: Vec<String>,
+    },
+    /// Takes one of them off Phoenix's list again; the CLI keeps it.
+    RemoveAgentSession {
+        agent: AgentKind,
+        agent_session_id: String,
     },
     GetWorkspaceSettings,
     SetWorkspaceSettings {
@@ -548,6 +558,10 @@ pub struct SessionSummary {
     pub last_event_at_ms: u64,
     /// Whether Phoenix runs the session now, its agent working or idle.
     pub running: bool,
+    /// The user took it off the list; the search still finds it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub removed: bool,
 }
 
 /// A session the agent CLI keeps in its own folder. Phoenix lists it and

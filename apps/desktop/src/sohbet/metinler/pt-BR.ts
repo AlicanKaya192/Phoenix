@@ -21,6 +21,7 @@ export const ptBR: SohbetMetinleri = {
   sure: (saniye) => `· ${saniye} s`,
   komutIstiyor: (ajan) => `${ajan} quer executar um comando`,
   aracIstiyor: (ajan, arac) => `${ajan} quer usar a ferramenta ${arac}`,
+  listedenKaldir: "Remover da lista",
   birKez: "Sim, só desta vez",
   oturumdaSorma: (konu) => `Sim, e não perguntar de novo sobre ${konu} nesta sessão`,
   projedeSorma: (kalip) => `Sim, e não perguntar sobre ${kalip} neste projeto por 24 horas`,
