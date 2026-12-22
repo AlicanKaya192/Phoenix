@@ -54,49 +54,7 @@ export interface EkipMesaji {
   metin: string;
 }
 
-/** A place on the canvas, in percent of its width and height. */
-export interface Yer {
-  x: number;
-  y: number;
-}
-
 const MESAJ_SAYISI = 3;
-
-export const KULLANICI_YERI: Yer = { x: 13, y: 50 };
-// Where the design puts its four agents.
-const TASARIM_YERLERI: readonly Yer[] = [
-  { x: 40, y: 34 },
-  { x: 74, y: 24 },
-  { x: 76, y: 62 },
-  { x: 44, y: 72 },
-];
-const TEK_AJAN_YERI: Yer = { x: 50, y: 50 };
-const SUTUNLAR = [36, 56, 76];
-const UST_BOSLUK = 8;
-const YUKSEKLIK = 80;
-/** The middle column sits lower, so lines do not run through its neighbours. */
-const ORTA_KAYMA = 0.25;
-
-/** Places for so many agents, and how many rows of them the canvas must fit. */
-export function dugumYerleri(sayi: number): { yerler: Yer[]; satir: number } {
-  if (sayi === 1) {
-    return { yerler: [TEK_AJAN_YERI], satir: 1 };
-  }
-  if (sayi <= TASARIM_YERLERI.length) {
-    return { yerler: TASARIM_YERLERI.slice(0, sayi), satir: 2 };
-  }
-  const satir = Math.ceil(sayi / SUTUNLAR.length);
-  const adim = YUKSEKLIK / satir;
-  const yerler = Array.from({ length: sayi }, (_, sira) => {
-    const sutun = sira % SUTUNLAR.length;
-    const kayma = sutun === 1 ? ORTA_KAYMA : 0;
-    return {
-      x: SUTUNLAR[sutun] ?? 0,
-      y: UST_BOSLUK + adim * (Math.floor(sira / SUTUNLAR.length) + 0.5 + kayma),
-    };
-  });
-  return { yerler, satir };
-}
 
 function devirHali(aliciKaydi: readonly Event[], kimlik: string): DevirHali {
   const durum = devirSonucu(aliciKaydi, kimlik)?.durum;

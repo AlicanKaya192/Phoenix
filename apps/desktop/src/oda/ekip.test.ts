@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { bekleyenKartlar, dugumYerleri, ekipKenarlari, KULLANICI, sonMesajlar } from "./ekip";
+import { bekleyenKartlar, ekipKenarlari, KULLANICI, sonMesajlar } from "./ekip";
 
 let seq = 0;
 function olay(oturum: string, anMs: number, govde: Record<string, unknown>): Event {
@@ -168,25 +168,5 @@ describe("an agent's open cards", () => {
     ];
 
     expect(bekleyenKartlar(olaylar, "claude")).toEqual([]);
-  });
-});
-
-describe("the nodes' places", () => {
-  it.each([1, 2, 3, 4, 5, 9, 14])("keep %i agents apart and inside the canvas", (sayi) => {
-    const { yerler, satir } = dugumYerleri(sayi);
-
-    expect(yerler).toHaveLength(sayi);
-    for (const [sira, yer] of yerler.entries()) {
-      expect(yer.x).toBeGreaterThanOrEqual(30);
-      expect(yer.x).toBeLessThanOrEqual(80);
-      expect(yer.y).toBeGreaterThan(10);
-      expect(yer.y).toBeLessThan(90);
-      for (const oteki of yerler.slice(sira + 1)) {
-        const yanYana = Math.abs(yer.x - oteki.x) >= 18;
-        // A node with its name below it needs this much of its row.
-        const altAlta = Math.abs(yer.y - oteki.y) * satir >= 76;
-        expect(yanYana || altAlta, `${sira}`).toBe(true);
-      }
-    }
   });
 });
