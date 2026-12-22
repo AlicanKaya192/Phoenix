@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -34,17 +34,30 @@ describe("YazmaKutusu", () => {
     expect(screen.getByText("bilinmiyor")).toBeTruthy();
   });
 
-  it("sends with Ctrl+Enter, and Enter alone starts a new line", async () => {
+  it("sends with Enter, and Shift+Enter starts a new line", async () => {
+    const onGonder = vi.fn();
+    render(<Kutu baglam={null} onGonder={onGonder} />);
+    const kutu = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Mesaj" });
+
+    await userEvent.type(kutu, "merhaba{Shift>}{Enter}{/Shift}dünya");
+    expect(onGonder).not.toHaveBeenCalled();
+    expect(kutu.value).toBe("merhaba\ndünya");
+
+    await userEvent.keyboard("{Enter}");
+    expect(onGonder).toHaveBeenCalledTimes(1);
+    // The message goes as it was written, without the line Enter would have started.
+    expect(kutu.value).toBe("merhaba\ndünya");
+  });
+
+  it("does not send while Enter only accepts a composed word", () => {
     const onGonder = vi.fn();
     render(<Kutu baglam={null} onGonder={onGonder} />);
     const kutu = screen.getByRole("textbox", { name: "Mesaj" });
+    fireEvent.change(kutu, { target: { value: "にほん" } });
 
-    await userEvent.type(kutu, "merhaba{Enter}dünya");
+    fireEvent.keyDown(kutu, { key: "Enter", isComposing: true });
+
     expect(onGonder).not.toHaveBeenCalled();
-    expect((kutu as HTMLTextAreaElement).value).toBe("merhaba\ndünya");
-
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
-    expect(onGonder).toHaveBeenCalledTimes(1);
   });
 
   it("sends with the send button", async () => {

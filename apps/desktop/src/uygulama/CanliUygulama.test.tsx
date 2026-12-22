@@ -256,7 +256,7 @@ async function projeSec(): Promise<void> {
 
 async function yazVeGonder(metin: string): Promise<void> {
   await userEvent.type(yazmaKutusu(), metin);
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
 }
 
 function gecmisGirdisi(kimlik: string, baslik: string, cwd: string, listede = false) {
@@ -696,7 +696,7 @@ describe("CanliUygulama", () => {
     await userEvent.click(await kenar().findByText("İzin testi"));
     expect(await screen.findByText("Dosyayı yazıyorum.")).toBeTruthy();
     await userEvent.type(yazmaKutusu(), "şimdi testleri de yaz");
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await userEvent.keyboard("{Enter}");
 
     expect(cekirdek.olaylariTamamla).toHaveBeenCalledWith("s-1");
     expect(screen.queryByText("odyssey · salt okunur")).toBeNull();
@@ -994,7 +994,7 @@ describe("CanliUygulama: a message written while a turn runs", () => {
       ["Araya sok", "false"],
       ["Kes ve yeniden başlat", "false"],
     ]);
-    expect(screen.getByText("odyssey · tur sürüyor · Ctrl Enter kuyruğa alır")).toBeTruthy();
+    expect(screen.getByText("odyssey · tur sürüyor · Enter kuyruğa alır")).toBeTruthy();
     expect(yazmaKutusu().getAttribute("placeholder")).toBe("Yazdığın mesaj kuyruğa girer");
   });
 

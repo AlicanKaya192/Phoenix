@@ -54,7 +54,7 @@ describe("TasarimKipi", () => {
       "Hayır, Codex'e ne yapacağını söyle",
       "%41",
       "Claude Opus 5.5",
-      "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
+      "Odyssey · izin: her seferinde sor · Enter gönderir",
     );
     expect(screen.getByTitle("Bağlam: 82k / 200k")).toBeTruthy();
     const kullanim = within(screen.getByRole("region", { name: "Kullanım" }));
@@ -75,7 +75,7 @@ describe("TasarimKipi", () => {
       "Bağlı ajanlar",
       "Giriş için terminali aç",
       "Proje klasörü",
-      "Proje seçilmedi · izin: her seferinde sor · Ctrl Enter gönderir",
+      "Proje seçilmedi · izin: her seferinde sor · Enter gönderir",
     );
     expect(screen.getAllByText("Klasör seç")).toHaveLength(2);
     expect(screen.queryByText("Kontrol odası")).toBeNull();
@@ -207,7 +207,7 @@ describe("TasarimKipi", () => {
       "Kuyruğa al",
       "Araya sok",
       "Kes ve yeniden başlat",
-      "Odyssey · tur sürüyor · Ctrl Enter kuyruğa alır",
+      "Odyssey · tur sürüyor · Enter kuyruğa alır",
     );
     expect(screen.getByRole("textbox", { name: "Mesaj" }).getAttribute("placeholder")).toBe(
       "Yazdığın mesaj kuyruğa girer",
@@ -314,7 +314,7 @@ describe("TasarimKipi", () => {
       "Phoenix değeri yalnızca bu komuta verir; sohbette ve kayıtta gizler.",
       "hata-kaydi.txt",
       "4,8 KB",
-      "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
+      "Odyssey · izin: her seferinde sor · Enter gönderir",
     );
     expect(screen.getAllByRole("group", { name: "Uygulayıcı soruyor" })).toHaveLength(1);
     expect(

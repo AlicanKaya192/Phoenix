@@ -69,7 +69,8 @@ export function YazmaKutusu({
   };
 
   const tusaBas = (olay: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (olay.key === "Enter" && (olay.ctrlKey || olay.metaKey)) {
+    // While a word is being composed, as in Japanese, Enter only accepts it.
+    if (olay.key === "Enter" && !olay.shiftKey && !olay.nativeEvent.isComposing) {
       gonder(olay);
     }
   };
