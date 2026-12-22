@@ -1,7 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { type CSSProperties, useContext, useEffect, useState } from "react";
 import { DilBaglami } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
+import { modelAdi } from "../ortak/modelAdi";
 import { kisaSayi } from "../ortak/sayi";
 import type { Istemci } from "../protokol/istemci";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -12,7 +13,6 @@ import {
   type GunCubugu,
   type Harcama,
   kullanimOzeti,
-  modelAdi,
 } from "./harcama";
 import { useOdaMetinleri } from "./metinler";
 import { YUZEY } from "./parcalar";
@@ -180,7 +180,7 @@ function Cubuklar({ gunler }: { gunler: GunCubugu[] }) {
   const kisa = new Intl.DateTimeFormat(dil, adli ? { weekday: "short" } : { day: "numeric" });
   const uzun = new Intl.DateTimeFormat(dil, { weekday: "long", day: "numeric", month: "long" });
   return (
-    <ol className={adli ? "kul-cubuklar" : "kul-cubuklar sik"}>
+    <ol className="gun-cubuklari">
       {gunler.map(({ gun, token }, sira) => {
         const aciklama = `${uzun.format(gun)}: ${kisaSayi(token)} ${m.tokenBirimi}`;
         return (
@@ -190,11 +190,11 @@ function Cubuklar({ gunler }: { gunler: GunCubugu[] }) {
             title={aciklama}
             aria-label={aciklama}
           >
-            {adli && <span className="mono">{kisaSayi(token)}</span>}
-            <span className="kul-yer" aria-hidden="true">
+            <span className="gun-yeri" aria-hidden="true">
+              {adli && <span className="mono">{kisaSayi(token)}</span>}
               <i
-                className={sira === gunler.length - 1 ? "kul-cubuk son" : "kul-cubuk"}
-                style={{ height: `${(token / enCok) * 100}%` }}
+                className={sira === gunler.length - 1 ? "gun-cubugu son" : "gun-cubugu"}
+                style={{ "--oran": token / enCok } as CSSProperties}
               />
             </span>
             <span aria-hidden="true">{kisa.format(gun)}</span>

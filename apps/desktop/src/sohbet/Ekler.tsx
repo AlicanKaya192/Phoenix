@@ -1,4 +1,4 @@
-import type { Soru, YanSoru as YanSoruVerisi } from "../durum/sohbet";
+import type { YanSoru as YanSoruVerisi } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -46,44 +46,6 @@ export function UykuGostergesi() {
       <span>{m.uykuEngelleniyor}</span>
       <span className="faint">{m.uykuAciklama}</span>
     </span>
-  );
-}
-
-interface SoruKartiProps {
-  soru: Soru;
-  /** Who asks, as the title names it. */
-  ajanAdi: string;
-  /** The agent whose question tool asked. */
-  urun: string;
-}
-
-export function SoruKarti({ soru, ajanAdi, urun }: SoruKartiProps) {
-  const m = useSohbetMetinleri();
-  const baslik = m.soruyor(ajanAdi);
-  return (
-    <fieldset className="perm x4a-nt" aria-label={baslik}>
-      <div className="phead">
-        <Simge ad="q" boyut={16} renk="var(--muted)" />
-        <b>{baslik}</b>
-        <span className="sp" />
-        <span className="faint">{m.soruAraci(urun)}</span>
-      </div>
-      <div>{soru.soru}</div>
-      <div className="opts">
-        {soru.secenekler.map((secenek, sira) => (
-          <button key={secenek} type="button" className={sira === soru.secili ? "opt sel" : "opt"}>
-            <span className="k">{sira + 1}</span>
-            {secenek}
-          </button>
-        ))}
-        <button type="button" className="opt">
-          <span className="k">
-            <Simge ad="edit" boyut={11} />
-          </span>
-          {m.baskaBirSey}
-        </button>
-      </div>
-    </fieldset>
   );
 }
 

@@ -51,6 +51,7 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 Ok(ResponseBody::PermissionDecision {
                     allow: answer.allow,
                     message: answer.message,
+                    updated_input: answer.updated_input,
                 })
             }
             (
@@ -300,6 +301,17 @@ impl<L: AgentLauncher> CoreService<L> {
             } => self
                 .core
                 .answer_secret(&request_id, &fingerprint, values)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(|refusal| {
+                    error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
+                }),
+            Request::AnswerQuestion {
+                request_id,
+                fingerprint,
+                answers,
+            } => self
+                .core
+                .answer_question(&request_id, &fingerprint, answers)
                 .map(|()| ResponseBody::Accepted)
                 .map_err(|refusal| {
                     error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())

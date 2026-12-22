@@ -367,8 +367,10 @@
   outline: none;
 }
 
+/* A long model name or language takes a second row; no button breaks its words. */
 .cbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -404,6 +406,7 @@
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .send {
@@ -613,6 +616,7 @@
   border-radius: 8px;
   font-size: 13px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .seg .on {
@@ -818,6 +822,59 @@
 .perm.x4a-nt {
   border-color: var(--line);
   background: var(--surface);
+}
+
+.soru {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.soru + .soru {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.soru .opt {
+  height: auto;
+  text-align: left;
+}
+
+.soru .opt > .k {
+  flex: none;
+}
+
+.soru-secenek {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.soru-yazi {
+  flex: 1;
+  min-width: 0;
+}
+
+.soru-alt {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.soru-gec {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.soru-gec:hover {
+  background: var(--raised);
+  color: var(--fg);
 }
 
 .x4a-sec {

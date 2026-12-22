@@ -7,6 +7,7 @@ import {
   type Izin,
   type Sir,
   type SohbetDurumu,
+  type Soru,
   sohbetDurumu,
 } from "../durum/sohbet";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -14,6 +15,7 @@ import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import { Akis } from "../sohbet/Akis";
 import type { SirDegerleri } from "../sohbet/SirKarti";
+import type { SoruYanitlari } from "../sohbet/SoruKarti";
 
 /** A session a pane shows, with what its events add up to. */
 export interface AcikOturum {
@@ -30,6 +32,7 @@ export interface AcikOturum {
 export interface OturumEylemleri {
   izinYanitla: (izin: Izin, karar: Decision) => Promise<void>;
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
+  soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   durdur: (oturum: string) => void;
   /** Opens the handoff dialog for the session's last reply. */
   devret: (oturum: string) => void;
@@ -99,6 +102,7 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
         ogeler={durum.ogeler}
         izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
         sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+        soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
         oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
         cevapEylemleri={
           sonCevap !== null && (

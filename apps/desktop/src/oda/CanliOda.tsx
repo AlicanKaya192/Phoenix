@@ -7,7 +7,8 @@ import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
 import { useBilgisayar } from "./useBilgisayar";
 
-interface CanliOdaProps extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "simdi"> {
+interface CanliOdaProps
+  extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "soruYanitla" | "simdi"> {
   cekirdek: Pick<Istemci, "istek" | "olaylariTamamla">;
   proje: string | null;
   /** The project's folder; its disk is the one measured. */

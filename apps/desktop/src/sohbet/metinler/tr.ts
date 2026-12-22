@@ -116,6 +116,10 @@ export const tr = {
   soruyor: (ajan: string) => `${ajan} soruyor`,
   soruAraci: (ajan: string) => `${ajan} · soru aracı`,
   baskaBirSey: "Başka bir şey yaz",
+  yanitla: "Yanıtla",
+  yanitiniYaz: "Yanıtını yaz",
+  yanitlamadanGec: "Yanıtlamadan geç",
+  yanitlanmadi: "yanıtlanmadı",
   ekiKaldir: "Eki kaldır",
 };
 

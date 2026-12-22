@@ -150,7 +150,7 @@ impl Rig {
     }
 
     /// Like [`Rig::turn`], and gives `secret` for every name a secret
-    /// request asks for.
+    /// request asks for. The agent's own questions get their last choice.
     async fn turn_giving_secrets(
         &mut self,
         prompt: &str,
@@ -200,6 +200,24 @@ impl Rig {
                         .answer_secret(request_id, fingerprint, values)
                         .expect("the request is waiting");
                 }
+                if let EventKind::QuestionAsked {
+                    request_id,
+                    fingerprint,
+                    questions,
+                    ..
+                } = &event.kind
+                {
+                    let answers = questions
+                        .iter()
+                        .filter_map(|asked| {
+                            let last = asked.options.last()?;
+                            Some((asked.question.clone(), last.label.clone()))
+                        })
+                        .collect();
+                    self.core
+                        .answer_question(request_id, fingerprint, Some(answers))
+                        .expect("the question is waiting");
+                }
                 let done = matches!(
                     event.kind,
                     EventKind::TurnFinished { .. } | EventKind::SessionEnded { .. }
@@ -237,6 +255,10 @@ fn calls_that_skipped_the_broker(events: &[EventKind]) -> Vec<(&str, &str)> {
         .iter()
         .filter_map(|event| match event {
             EventKind::PermissionRequested {
+                tool_use_id: Some(id),
+                ..
+            }
+            | EventKind::QuestionAsked {
                 tool_use_id: Some(id),
                 ..
             } => Some(id.as_str()),
@@ -537,6 +559,33 @@ async fn secret_given_through_the_card_reaches_the_command_but_not_the_agent() {
         "the command did not get the value"
     );
     assert_eq!(calls_that_skipped_the_broker(&events), []);
+}
+
+/// Without answers in its input the CLI's question tool never finishes.
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn choice_made_on_the_card_reaches_the_agent() {
+    let mut rig = rig("soru", ask_everything()).await;
+    let prompt = "Use the AskUserQuestion tool to ask me one question, \"Which fruit?\", with \
+        the options \"Quince\" and \"Medlar\" in that order. Then reply with exactly: \
+        SECILEN=<the option I chose>. Do nothing else.";
+
+    let events = rig.turn(prompt, Decision::Deny).await;
+
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            EventKind::QuestionAnswered { answers: Some(answers), .. }
+                if answers.values().any(|answer| answer == "Medlar")
+        )),
+        "no question was asked and answered: {events:?}"
+    );
+    assert!(
+        events.iter().any(
+            |event| matches!(event, EventKind::AssistantText { text } if text.contains("SECILEN=Medlar"))
+        ),
+        "the agent did not get the answer: {events:?}"
+    );
 }
 
 /// The core lets a command with secrets run up to ten minutes; the CLI must

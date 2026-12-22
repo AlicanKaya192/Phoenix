@@ -1147,6 +1147,122 @@ async fn refused_secret_means_the_command_never_runs() {
     assert_eq!(again, Err(AnswerError::NotWaiting));
 }
 
+fn colour_question() -> Value {
+    json!({ "questions": [{
+        "question": "Hangi renk?",
+        "header": "Renk",
+        "options": [{ "label": "Kızıl", "description": "sıcak" }, { "label": "Mavi" }],
+        "multiSelect": false,
+    }]})
+}
+
+/// The agent's question, asked as the helper would, up to the card.
+async fn asked_question(
+    harness: &mut Harness,
+) -> (
+    tokio::task::JoinHandle<phoenix_core::BrokerAnswer>,
+    String,
+    String,
+) {
+    let core = Arc::clone(&harness.core);
+    let asking = tokio::spawn(async move {
+        core.ask_permission(
+            Some(AGENT_SESSION),
+            Some("toolu_soru".to_owned()),
+            "AskUserQuestion",
+            &colour_question(),
+        )
+        .await
+    });
+    match harness.next().await {
+        EventKind::QuestionAsked {
+            request_id,
+            fingerprint,
+            tool_use_id,
+            questions,
+        } => {
+            assert_eq!(tool_use_id.as_deref(), Some("toolu_soru"));
+            assert_eq!(questions[0].options[1].label, "Mavi");
+            (asking, request_id, fingerprint)
+        }
+        other => panic!("expected the question, got {other:#?}"),
+    }
+}
+
+fn colour(answer: &str) -> Option<BTreeMap<String, String>> {
+    Some(BTreeMap::from([(
+        "Hangi renk?".to_owned(),
+        answer.to_owned(),
+    )]))
+}
+
+#[tokio::test]
+async fn answered_question_goes_back_to_the_agent_with_the_answers() {
+    let mut harness = harness("question-answered");
+    harness.started_session().await;
+
+    let (asking, request_id, fingerprint) = asked_question(&mut harness).await;
+    harness
+        .core
+        .answer_question(&request_id, &fingerprint, colour("Mavi"))
+        .expect("the question is waiting");
+    let answer = asking.await.expect("the question is settled");
+
+    assert!(answer.allow, "{}", answer.message);
+    let input = answer.updated_input.expect("the input carries the answers");
+    assert_eq!(input["answers"]["Hangi renk?"], "Mavi");
+    assert_eq!(input["questions"], colour_question()["questions"]);
+    harness
+        .expect(|kind| {
+            matches!(kind, EventKind::QuestionAnswered { answers, source: DecisionSource::Desktop, .. }
+                if *answers == colour("Mavi"))
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn declined_or_incomplete_question_is_refused() {
+    let mut harness = harness("question-declined");
+    harness.started_session().await;
+
+    for answers in [None, colour("   "), Some(BTreeMap::new())] {
+        let (asking, request_id, fingerprint) = asked_question(&mut harness).await;
+        harness
+            .core
+            .answer_question(&request_id, &fingerprint, answers)
+            .expect("the question is waiting");
+        let answer = asking.await.expect("the question is settled");
+
+        assert!(!answer.allow);
+        assert_eq!(answer.updated_input, None);
+        harness
+            .expect(|kind| matches!(kind, EventKind::QuestionAnswered { answers: None, .. }))
+            .await;
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn question_nobody_answers_is_refused_after_the_timeout() {
+    let mut harness = harness("question-timeout");
+    harness.started_session().await;
+
+    let (asking, ..) = asked_question(&mut harness).await;
+
+    assert!(!asking.await.expect("the question is settled").allow);
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::QuestionAnswered {
+                    answers: None,
+                    source: DecisionSource::Timeout,
+                    ..
+                }
+            )
+        })
+        .await;
+}
+
 /// A refusal that waited for an answer would hang for the whole approval
 /// timeout; the bound makes such a regression fail at once instead.
 async fn unasked<F: std::future::Future>(call: F) -> F::Output {

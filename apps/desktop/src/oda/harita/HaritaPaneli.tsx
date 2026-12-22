@@ -6,6 +6,7 @@ import { kisaSayiOndalikli } from "../../ortak/sayi";
 import { IzinKarti } from "../../sohbet/IzinKarti";
 import { useSohbetMetinleri } from "../../sohbet/metinler";
 import { SirKarti } from "../../sohbet/SirKarti";
+import { SoruKarti } from "../../sohbet/SoruKarti";
 import { type Devir, type EkipVerisi, KULLANICI } from "../ekip";
 import { useOdaMetinleri } from "../metinler";
 import type { OdaAjani } from "../odaDurumu";
@@ -102,12 +103,23 @@ export function AjanPaneli({
             etkin={false}
             onYanit={ekip.izinYanitla && ((karar) => ekip.izinYanitla?.(kart, karar) ?? BITTI)}
           />
-        ) : (
+        ) : kart.tur === "sir" ? (
           <SirKarti
             key={kart.istekKimligi}
             sir={kart}
             ajanAdi={ad}
             onYanit={ekip.sirYanitla && ((degerler) => ekip.sirYanitla?.(kart, degerler) ?? BITTI)}
+          />
+        ) : (
+          <SoruKarti
+            key={kart.istekKimligi}
+            soru={kart}
+            ajanAdi={ad}
+            urun={AJAN_ADLARI[tur].ad}
+            etkin={false}
+            onYanit={
+              ekip.soruYanitla && ((yanitlar) => ekip.soruYanitla?.(kart, yanitlar) ?? BITTI)
+            }
           />
         ),
       )}

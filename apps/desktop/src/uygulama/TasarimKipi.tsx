@@ -560,7 +560,11 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             }
           >
             <SirOrnegiBaglami value={veri.SIR_ORNEGI}>
-              <Akis ogeler={veri.SORU_SIR} sirYanitla={hicbirSeyYapma} />
+              <Akis
+                ogeler={veri.SORU_SIR}
+                sirYanitla={hicbirSeyYapma}
+                soruYanitla={hicbirSeyYapma}
+              />
             </SirOrnegiBaglami>
           </SohbetEkrani>
         </Cerceve>

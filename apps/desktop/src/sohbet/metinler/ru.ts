@@ -123,5 +123,9 @@ export const ru: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} спрашивает`,
   soruAraci: (ajan) => `${ajan} · инструмент вопросов`,
   baskaBirSey: "Написать другое",
+  yanitla: "Ответить",
+  yanitiniYaz: "Напишите свой ответ",
+  yanitlamadanGec: "Пропустить без ответа",
+  yanitlanmadi: "без ответа",
   ekiKaldir: "Удалить вложение",
 };

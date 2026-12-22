@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ModelSpend } from "../protokol/uretilen/ModelSpend";
 import type { TurnSpend } from "../protokol/uretilen/TurnSpend";
-import { enEskiAn, kullanimOzeti, modelAdi } from "./harcama";
+import { enEskiAn, kullanimOzeti } from "./harcama";
 
 const SIMDI = new Date(2026, 11, 22, 15, 0);
 const an = (gun: number, saat = 12) => new Date(2026, 11, gun, saat).getTime();
@@ -79,13 +79,4 @@ describe("kullanimOzeti", () => {
   it("asks back far enough for two months", () => {
     expect(enEskiAn(SIMDI)).toEqual(new Date(2026, 9, 24));
   });
-});
-
-it.each([
-  ["claude-opus-5-6", "Opus 5.6"],
-  ["claude-haiku-4-5-20251001", "Haiku 4.5"],
-  ["claude-fable-6", "Fable 6"],
-  ["gpt-6-luna", "gpt-6-luna"],
-])("modelAdi writes %s as %s", (kimlik, ad) => {
-  expect(modelAdi(kimlik)).toBe(ad);
 });

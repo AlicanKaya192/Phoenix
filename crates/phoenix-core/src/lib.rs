@@ -6,6 +6,7 @@ mod core;
 mod guidelines;
 mod handoff;
 mod loop_guard;
+mod question;
 mod recorder;
 mod secret;
 mod session;

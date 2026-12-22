@@ -1,10 +1,11 @@
 import { devirSonucu } from "../durum/devir";
-import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
+import { type Izin, type Sir, type Soru, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { SirDegerleri } from "../sohbet/SirKarti";
+import type { SoruYanitlari } from "../sohbet/SoruKarti";
 import type { OturumOlaylari } from "./odaDurumu";
 
 /** The user's node; session ids are hex, so no agent can have this one. */
@@ -28,9 +29,12 @@ export interface Devir extends KenarUclari {
 /** Work the user gave an agent, or handoffs from one agent to another. */
 export type Kenar = (KenarUclari & { tur: "gorev" }) | Devir;
 
+/** Something of a session that waits for the user. */
+export type BekleyenKart = Izin | Sir | Soru;
+
 export interface EkipAyrintisi {
   mesajlar: EkipMesaji[];
-  kartlar: (Izin | Sir)[];
+  kartlar: BekleyenKart[];
 }
 
 /** What the control room knows of the team beyond its list of agents. */
@@ -41,6 +45,7 @@ export interface EkipVerisi {
   olayAnlari: (kimlik: string) => readonly number[];
   izinYanitla?: (izin: Izin, karar: Decision) => Promise<void>;
   sirYanitla?: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
+  soruYanitla?: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   simdi: () => Date;
   /** Absent in the live room: nothing there starts a session yet. */
   onYeniOturum?: () => void;
@@ -149,7 +154,7 @@ export function sonMesajlar(
 }
 
 /** The cards of a session that still wait for the user, oldest first. */
-export function bekleyenKartlar(olaylar: readonly Event[], ajan: AjanTuru): (Izin | Sir)[] {
+export function bekleyenKartlar(olaylar: readonly Event[], ajan: AjanTuru): BekleyenKart[] {
   const durum = sohbetDurumu(olaylar, ajan);
   if (durum.bitti) {
     return [];
@@ -157,8 +162,9 @@ export function bekleyenKartlar(olaylar: readonly Event[], ajan: AjanTuru): (Izi
   return durum.ogeler
     .flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []))
     .filter(
-      (parca): parca is Izin | Sir =>
+      (parca): parca is BekleyenKart =>
         (parca.tur === "izin" && parca.karar === null) ||
-        (parca.tur === "sir" && parca.verildi === null),
+        (parca.tur === "sir" && parca.verildi === null) ||
+        (parca.tur === "soru" && parca.kaynak === null),
     );
 }

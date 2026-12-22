@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 use ts_rs::TS;
 
 /// One entry of a session's append-only log.
@@ -116,6 +117,21 @@ pub enum EventKind {
     SecretResolved {
         request_id: String,
         given: bool,
+        source: DecisionSource,
+    },
+    /// The agent asks the user something with choices to pick from.
+    QuestionAsked {
+        request_id: String,
+        fingerprint: String,
+        /// The tool call the questions came in.
+        tool_use_id: Option<String>,
+        questions: Vec<AskedQuestion>,
+    },
+    QuestionAnswered {
+        request_id: String,
+        /// The answer to each question, by its text; absent when the user
+        /// gave none.
+        answers: Option<BTreeMap<String, String>>,
         source: DecisionSource,
     },
     QuotaUpdated {
@@ -264,6 +280,24 @@ pub struct QuotaWindow {
     /// How long the window is, such as 300 for five hours.
     #[serde(default)]
     pub duration_mins: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AskedQuestion {
+    pub question: String,
+    /// A word or two that names it.
+    pub header: String,
+    pub options: Vec<QuestionOption>,
+    /// Whether more than one option may be picked.
+    pub multi_select: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct QuestionOption {
+    pub label: String,
+    pub description: String,
 }
 
 /// The tokens one model took and gave in a turn.

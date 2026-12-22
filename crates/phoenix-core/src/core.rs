@@ -5,6 +5,7 @@ use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::guidelines;
 use crate::handoff;
+use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::Recorder;
 use crate::secret;
 use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
@@ -16,9 +17,9 @@ use phoenix_permission::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
-    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
-    DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
-    PermissionConfig, Risk, SearchResult, SessionSummary, TurnSpend, UserDecision,
+    AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
+    Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
+    GuidelineScope, PermissionConfig, Risk, SearchResult, SessionSummary, TurnSpend, UserDecision,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -225,6 +226,8 @@ type SecretAnswer = Option<BTreeMap<String, String>>;
 pub struct BrokerAnswer {
     pub allow: bool,
     pub message: String,
+    /// What the tool is to run with instead of the input asked about.
+    pub updated_input: Option<Value>,
 }
 
 impl BrokerAnswer {
@@ -232,6 +235,7 @@ impl BrokerAnswer {
         Self {
             allow: true,
             message: message.to_owned(),
+            updated_input: None,
         }
     }
 
@@ -239,6 +243,7 @@ impl BrokerAnswer {
         Self {
             allow: false,
             message: message.to_owned(),
+            updated_input: None,
         }
     }
 }
@@ -279,6 +284,7 @@ pub struct Core<L: AgentLauncher> {
 pub(crate) struct Shared {
     recorder: Arc<Recorder>,
     approvals: Approvals,
+    questions: Approvals<Option<Answers>>,
     settings: Mutex<PermissionSettings>,
     definitions: Mutex<Vec<AgentDefinition>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
@@ -327,6 +333,7 @@ impl<L: AgentLauncher> Core<L> {
             shared: Arc::new(Shared {
                 recorder,
                 approvals: Approvals::default(),
+                questions: Approvals::default(),
                 settings: Mutex::new(settings),
                 definitions: Mutex::new(definitions),
                 sessions: Mutex::new(HashMap::new()),
@@ -1033,6 +1040,18 @@ impl<L: AgentLauncher> Core<L> {
         self.secrets.answer(request_id, fingerprint, values)
     }
 
+    /// The window's answer to the agent's questions; `None` declines them.
+    pub fn answer_question(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        answers: Option<Answers>,
+    ) -> Result<(), AnswerError> {
+        self.shared
+            .questions
+            .answer(request_id, fingerprint, answers)
+    }
+
     /// Decides one tool call for the agent's helper. Everything that is not
     /// clearly allowed is either asked or refused; an unknown session, a
     /// store that cannot record the question and an unanswered question
@@ -1179,6 +1198,16 @@ impl Shared {
         let verdict = policy
             .as_ref()
             .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
+        // An allowed question still needs the user: without answers in its
+        // input the tool never finishes.
+        if tool == QUESTION_TOOL
+            && !matches!(verdict, Verdict::Deny(_))
+            && let Some(asked) = questions(input)
+        {
+            return self
+                .ask_question(session_id, tool_use_id, input, asked)
+                .await;
+        }
         match verdict {
             Verdict::Allow => {
                 let asked = request(new_id(), String::new(), Risk::Normal, None);
@@ -1239,6 +1268,51 @@ impl Shared {
                     }
                 }
             }
+        }
+    }
+
+    /// Shows the agent's questions and waits for the user's answers.
+    async fn ask_question(
+        &self,
+        session_id: &str,
+        tool_use_id: Option<String>,
+        input: &Value,
+        questions: Vec<AskedQuestion>,
+    ) -> BrokerAnswer {
+        let ticket = self.questions.open(QUESTION_TOOL, input);
+        let request_id = ticket.request_id.clone();
+        let asked = EventKind::QuestionAsked {
+            request_id: request_id.clone(),
+            fingerprint: ticket.fingerprint.clone(),
+            tool_use_id,
+            questions: questions.clone(),
+        };
+        if self.recorder.record(session_id, &asked).is_err() {
+            return BrokerAnswer::denied("Refused: the question could not be recorded.");
+        }
+        let card = self.card_opened(session_id);
+        let answer = self.questions.wait(ticket).await;
+        drop(card);
+        let (answers, source) = match answer {
+            Ok(answers) => (answers, DecisionSource::Desktop),
+            Err(Unanswered::TimedOut) => (None, DecisionSource::Timeout),
+            Err(Unanswered::Dropped) => (None, DecisionSource::Error),
+        };
+        let answers = answers.and_then(|answers| question::complete(&questions, answers));
+        let answered = EventKind::QuestionAnswered {
+            request_id,
+            answers: answers.clone(),
+            source,
+        };
+        if self.recorder.record(session_id, &answered).is_err() {
+            return BrokerAnswer::denied("Refused: the answer could not be recorded.");
+        }
+        match answers {
+            Some(answers) => BrokerAnswer {
+                updated_input: Some(question::answered(input, &answers)),
+                ..BrokerAnswer::allowed("The user answered.")
+            },
+            None => BrokerAnswer::denied("The user did not answer the question."),
         }
     }
 

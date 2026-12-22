@@ -111,5 +111,9 @@ export const fr: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} pose une question`,
   soruAraci: (ajan) => `${ajan} · outil de question`,
   baskaBirSey: "Écrire autre chose",
+  yanitla: "Répondre",
+  yanitiniYaz: "Écrivez votre réponse",
+  yanitlamadanGec: "Passer sans répondre",
+  yanitlanmadi: "sans réponse",
   ekiKaldir: "Retirer la pièce jointe",
 };

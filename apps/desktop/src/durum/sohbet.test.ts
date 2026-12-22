@@ -330,6 +330,28 @@ describe("sohbetDurumu secret requests", () => {
     expect(blok.parcalar[0]).toMatchObject({ verildi: null, kaynak: null });
   });
 
+  it("opens a card for the agent's questions and settles it with the answers", () => {
+    const sorular = [{ question: "Hangi renk?", header: "", options: [], multi_select: false }];
+    const kayit = [
+      olay({ type: "user_message", text: "test" }),
+      olay({ type: "question_asked", request_id: "q-1", fingerprint: "f1", questions: sorular }),
+    ];
+    const kart = { tur: "soru", istekKimligi: "q-1", parmakIzi: "f1", sorular };
+    const yanitla = (request_id: string) =>
+      olay({
+        type: "question_answered",
+        request_id,
+        answers: { "Hangi renk?": "Mavi" },
+        source: "desktop",
+      });
+
+    expect(ajanBlogu(kayit).parcalar).toEqual([{ ...kart, yanitlar: null, kaynak: null }]);
+    expect(ajanBlogu([...kayit, yanitla("q-2")]).parcalar[0]).toMatchObject({ kaynak: null });
+    expect(ajanBlogu([...kayit, yanitla("q-1")]).parcalar).toEqual([
+      { ...kart, yanitlar: { "Hangi renk?": "Mavi" }, kaynak: "desktop" },
+    ]);
+  });
+
   it("runs a turn on work another agent handed over", () => {
     const durum = sohbetDurumu([
       { seq: 1, session_id: "s", at_ms: 0, type: "handoff_delivered", handoff_id: "h-1" },

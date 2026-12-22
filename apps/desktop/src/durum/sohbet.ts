@@ -1,5 +1,6 @@
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
 import type { Event } from "../protokol/uretilen/Event";
@@ -58,13 +59,16 @@ export interface Sir {
   kaynak: DecisionSource | null;
 }
 
-/** A question the agent asked with choices; only the design's sample data has one. */
+/** The agent asked the user something with choices, one question or more. */
 export interface Soru {
   tur: "soru";
-  soru: string;
-  secenekler: string[];
-  /** The highlighted choice. */
-  secili: number;
+  istekKimligi: string;
+  parmakIzi: string;
+  sorular: AskedQuestion[];
+  /** The answer to each question, by its text; `null` while it waits and when none was given. */
+  yanitlar: Record<string, string> | null;
+  /** `null` while the card waits for an answer. */
+  kaynak: DecisionSource | null;
 }
 
 /** A piece of a short note; `kod` pieces are drawn as code. */
@@ -368,6 +372,24 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         for (const parca of parcalar(durum)) {
           if (parca.tur === "sir" && parca.istekKimligi === olay.request_id) {
             parca.verildi = olay.given;
+            parca.kaynak = olay.source;
+          }
+        }
+        break;
+      case "question_asked":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "soru",
+          istekKimligi: olay.request_id,
+          parmakIzi: olay.fingerprint,
+          sorular: olay.questions,
+          yanitlar: null,
+          kaynak: null,
+        });
+        break;
+      case "question_answered":
+        for (const parca of parcalar(durum)) {
+          if (parca.tur === "soru" && parca.istekKimligi === olay.request_id) {
+            parca.yanitlar = olay.answers as Record<string, string> | null;
             parca.kaynak = olay.source;
           }
         }

@@ -109,5 +109,9 @@ export const ko: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan}이(가) 묻습니다`,
   soruAraci: (ajan) => `${ajan} · 질문 도구`,
   baskaBirSey: "다른 답 쓰기",
+  yanitla: "답변하기",
+  yanitiniYaz: "답변을 입력하세요",
+  yanitlamadanGec: "답하지 않고 넘기기",
+  yanitlanmadi: "답변하지 않음",
   ekiKaldir: "첨부 파일 제거",
 };

@@ -617,6 +617,30 @@ describe("CanliUygulama: connected agents on the first screen", () => {
 });
 
 describe("CanliUygulama", () => {
+  it("lists a session that was started elsewhere, by its first message", async () => {
+    ac();
+    await waitFor(() => expect(cekirdek.gonderilen("list_sessions")).toHaveLength(1));
+
+    cekirdek.oturumlar = [{ ...oturum("s-9", "", SIMDI), running: true }];
+    cekirdek.yayinla(
+      olay("s-9", {
+        type: "session_started",
+        agent: "claude",
+        agent_session_id: null,
+        model: "claude-opus-5-6",
+        cli_version: null,
+        cwd: PROJE,
+      }),
+    );
+    await waitFor(() => expect(cekirdek.gonderilen("list_sessions")).toHaveLength(2));
+    cekirdek.oturumlar = [{ ...oturum("s-9", "Telefondan gelen iş", SIMDI), running: true }];
+    cekirdek.yayinla(olay("s-9", { type: "user_message", text: "Telefondan gelen iş" }));
+
+    expect(await kenar().findByText("Telefondan gelen iş")).toBeTruthy();
+    cekirdek.yayinla(olay("s-9", { type: "user_message", text: "devam" }));
+    expect(cekirdek.gonderilen("list_sessions")).toHaveLength(3);
+  });
+
   it("connects and fills the sidebar from the session list, by date", async () => {
     cekirdek.oturumlar = [
       oturum("s-1", "İzin testi", new Date(2026, 11, 18, 9)),
@@ -1032,6 +1056,42 @@ describe("CanliUygulama: repeated calls", () => {
 
     expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
     expect(cekirdek.gonderilen("stop_session")).toEqual([]);
+  });
+});
+
+describe("CanliUygulama: a question the agent asks", () => {
+  it("gives the choice to the core with the request's id and fingerprint", async () => {
+    ac();
+    await projeSec();
+    await yazVeGonder("rengi sor");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "user_message", text: "rengi sor" }),
+      olay("s-yeni", {
+        type: "question_asked",
+        request_id: "q-1",
+        fingerprint: "f1",
+        questions: [
+          {
+            question: "Hangi renk?",
+            header: "Renk",
+            options: [{ label: "Mavi", description: "" }],
+            multi_select: false,
+          },
+        ],
+      }),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: /Mavi/ }));
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("answer_question")).toEqual([
+        {
+          method: "answer_question",
+          params: { request_id: "q-1", fingerprint: "f1", answers: { "Hangi renk?": "Mavi" } },
+        },
+      ]),
+    );
   });
 });
 

@@ -101,5 +101,9 @@ export const zh: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} 在提问`,
   soruAraci: (ajan) => `${ajan} · 提问工具`,
   baskaBirSey: "写其他回答",
+  yanitla: "回答",
+  yanitiniYaz: "写下你的回答",
+  yanitlamadanGec: "跳过，不回答",
+  yanitlanmadi: "未回答",
   ekiKaldir: "移除附件",
 };

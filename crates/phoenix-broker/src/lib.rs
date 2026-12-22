@@ -10,6 +10,7 @@ pub mod hook;
 pub mod mcp;
 
 use phoenix_protocol::{Request, RequestEnvelope, ResponseBody, SUB_PROTOCOL, ServerMessage};
+use serde_json::Value;
 use std::env;
 use std::net::TcpStream;
 use std::time::Duration;
@@ -32,6 +33,8 @@ const SECRET_TIMEOUT: Duration = Duration::from_secs(16 * 60);
 pub struct Decision {
     pub allow: bool,
     pub message: String,
+    /// What the tool is to run with instead of the input asked about.
+    pub updated_input: Option<Value>,
 }
 
 /// Asks the core for a decision. Any failure is an error for the caller to
@@ -43,7 +46,15 @@ pub fn ask_core(request: Request) -> Result<Decision, String> {
 /// The decision in the core's reply.
 pub fn decision_from(body: ResponseBody) -> Result<Decision, String> {
     match body {
-        ResponseBody::PermissionDecision { allow, message } => Ok(Decision { allow, message }),
+        ResponseBody::PermissionDecision {
+            allow,
+            message,
+            updated_input,
+        } => Ok(Decision {
+            allow,
+            message,
+            updated_input,
+        }),
         _ => Err("the core sent an unexpected reply".to_owned()),
     }
 }

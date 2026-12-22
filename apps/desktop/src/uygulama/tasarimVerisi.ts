@@ -542,9 +542,21 @@ export const SORU_SIR: Oge[] = [
     parcalar: [
       {
         tur: "soru",
-        soru: "Kayıtta kaydırma değeri yoksa oynatıcı nereye dönsün?",
-        secenekler: ["Adımın başına", "Son okunan satıra", "Dersin başına"],
-        secili: 0,
+        istekKimligi: "tasarim-soru",
+        parmakIzi: "tasarim",
+        sorular: [
+          {
+            question: "Kayıtta kaydırma değeri yoksa oynatıcı nereye dönsün?",
+            header: "Kaydırma",
+            options: ["Adımın başına", "Son okunan satıra", "Dersin başına"].map((label) => ({
+              label,
+              description: "",
+            })),
+            multi_select: false,
+          },
+        ],
+        yanitlar: null,
+        kaynak: null,
       },
     ],
   },

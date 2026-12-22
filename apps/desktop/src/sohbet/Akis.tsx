@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
-import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir } from "../durum/sohbet";
+import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -10,16 +10,18 @@ import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
 import { aracHedefi } from "./arac";
-import { SoruKarti, YanSoru } from "./Ekler";
+import { YanSoru } from "./Ekler";
 import { Fark } from "./Fark";
 import { IzinKarti } from "./IzinKarti";
 import { Kim } from "./Kim";
 import { useSohbetMetinleri } from "./metinler";
 import { type SirDegerleri, SirKarti } from "./SirKarti";
+import { SoruKarti, type SoruYanitlari } from "./SoruKarti";
 import { TekrarKarti } from "./TekrarKarti";
 
 type IzinYanitla = (izin: Izin, karar: Decision) => Promise<void>;
 type SirYanitla = (sir: Sir, degerler: SirDegerleri) => Promise<void>;
+type SoruYanitla = (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
 
 interface AkisProps {
   ogeler: Oge[];
@@ -27,17 +29,25 @@ interface AkisProps {
   izinYanitla?: IzinYanitla;
   /** Absent for a session that cannot be answered from, such as a read-only one. */
   sirYanitla?: SirYanitla;
+  /** Absent for a session that cannot be answered from, such as a read-only one. */
+  soruYanitla?: SoruYanitla;
   /** Stops the session; absent where it cannot be stopped from here. */
   oturumuDurdur?: () => void;
   /** What can be done with the last reply; drawn when an agent's block ends the chat. */
   cevapEylemleri?: ReactNode;
 }
 
-/** The newest request still waiting; only it answers the number keys. */
-function etkinIzin(ogeler: Oge[]): Izin | undefined {
+type EtkinKart = Izin | Soru;
+
+/** The newest card still waiting for a choice; only it answers the number keys. */
+function etkinKart(ogeler: Oge[]): EtkinKart | undefined {
   return ogeler
     .flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []))
-    .filter((parca): parca is Izin => parca.tur === "izin" && parca.karar === null)
+    .filter(
+      (parca): parca is EtkinKart =>
+        (parca.tur === "izin" && parca.karar === null) ||
+        (parca.tur === "soru" && parca.kaynak === null),
+    )
     .at(-1);
 }
 
@@ -45,10 +55,11 @@ export function Akis({
   ogeler,
   izinYanitla,
   sirYanitla,
+  soruYanitla,
   oturumuDurdur,
   cevapEylemleri,
 }: AkisProps) {
-  const etkin = etkinIzin(ogeler);
+  const etkin = etkinKart(ogeler);
   return (
     <>
       {ogeler.map((oge) => (
@@ -58,6 +69,7 @@ export function Akis({
           etkin={etkin}
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
+          soruYanitla={soruYanitla}
           oturumuDurdur={oturumuDurdur}
           altinda={oge === ogeler.at(-1) ? cevapEylemleri : undefined}
         />
@@ -68,9 +80,10 @@ export function Akis({
 
 interface OgeGorunumuProps {
   oge: Oge;
-  etkin: Izin | undefined;
+  etkin: EtkinKart | undefined;
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
+  soruYanitla?: SoruYanitla;
   oturumuDurdur?: () => void;
   altinda?: ReactNode;
 }
@@ -80,6 +93,7 @@ function OgeGorunumu({
   etkin,
   izinYanitla,
   sirYanitla,
+  soruYanitla,
   oturumuDurdur,
   altinda,
 }: OgeGorunumuProps) {
@@ -97,6 +111,7 @@ function OgeGorunumu({
           etkin={etkin}
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
+          soruYanitla={soruYanitla}
           oturumuDurdur={oturumuDurdur}
           altinda={altinda}
         />
@@ -114,15 +129,24 @@ function OgeGorunumu({
 
 interface AjanBlokProps {
   blok: AjanBlogu;
-  etkin: Izin | undefined;
+  etkin: EtkinKart | undefined;
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
+  soruYanitla?: SoruYanitla;
   oturumuDurdur?: () => void;
   /** Drawn at the end of the block. */
   altinda?: ReactNode;
 }
 
-function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur, altinda }: AjanBlokProps) {
+function AjanBlok({
+  blok,
+  etkin,
+  izinYanitla,
+  sirYanitla,
+  soruYanitla,
+  oturumuDurdur,
+  altinda,
+}: AjanBlokProps) {
   return (
     <div className="amsg">
       <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} />
@@ -137,6 +161,7 @@ function AjanBlok({ blok, etkin, izinYanitla, sirYanitla, oturumuDurdur, altinda
           etkin={parca === etkin}
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
+          soruYanitla={soruYanitla}
           oturumuDurdur={oturumuDurdur}
         />
       ))}
@@ -153,6 +178,7 @@ interface ParcaGorunumuProps {
   etkin: boolean;
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
+  soruYanitla?: SoruYanitla;
   oturumuDurdur?: () => void;
 }
 
@@ -163,6 +189,7 @@ function ParcaGorunumu({
   etkin,
   izinYanitla,
   sirYanitla,
+  soruYanitla,
   oturumuDurdur,
 }: ParcaGorunumuProps) {
   const m = useSohbetMetinleri();
@@ -189,7 +216,15 @@ function ParcaGorunumu({
         />
       );
     case "soru":
-      return <SoruKarti soru={parca} ajanAdi={ajanAdi} urun={AJAN_ADLARI[ajan].ad} />;
+      return (
+        <SoruKarti
+          soru={parca}
+          ajanAdi={ajanAdi}
+          urun={AJAN_ADLARI[ajan].ad}
+          etkin={etkin}
+          onYanit={soruYanitla && ((yanitlar) => soruYanitla(parca, yanitlar))}
+        />
+      );
     case "kuralRed":
       return (
         <div className="tline kural">

@@ -113,6 +113,24 @@ describe("the control room's agents", () => {
     expect(satir(sirli)).toMatchObject({ durum: "calisiyor" });
   });
 
+  it("waits for the user while the agent's question is open", () => {
+    const olaylar = [
+      basladi(),
+      mesaj(),
+      olay({
+        type: "question_asked",
+        request_id: "q-1",
+        fingerprint: "f",
+        questions: [{ question: "Hangi renk?", header: "", options: [], multi_select: false }],
+      }),
+    ];
+    expect(satir(olaylar)).toMatchObject({ durum: "izin", simdi: "Hangi renk?" });
+    olaylar.push(
+      olay({ type: "question_answered", request_id: "q-1", answers: null, source: "timeout" }),
+    );
+    expect(satir(olaylar)).toMatchObject({ durum: "calisiyor" });
+  });
+
   it("does not wait for a request a rule settles", () => {
     expect(satir([basladi(), mesaj(), izinIstendi({ fingerprint: "" })])).toMatchObject({
       durum: "calisiyor",

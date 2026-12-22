@@ -199,8 +199,12 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
       case "secret_requested":
         hal.acikKartlar.set(olay.request_id, olay.command);
         break;
+      case "question_asked":
+        hal.acikKartlar.set(olay.request_id, olay.questions[0]?.question ?? "");
+        break;
       case "permission_resolved":
       case "secret_resolved":
+      case "question_answered":
         hal.acikKartlar.delete(olay.request_id);
         break;
       case "agent_suspended":

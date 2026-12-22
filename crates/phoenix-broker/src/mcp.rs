@@ -99,12 +99,18 @@ fn approve(arguments: &Value, call: impl FnOnce(Request) -> Result<ResponseBody,
         None => Err("the prompt names no tool".to_owned()),
     };
     let body = match decision {
-        Ok(Decision { allow: true, .. }) => {
-            json!({ "behavior": "allow", "updatedInput": arguments["input"] })
+        Ok(Decision {
+            allow: true,
+            updated_input,
+            ..
+        }) => {
+            let input = updated_input.unwrap_or_else(|| arguments["input"].clone());
+            json!({ "behavior": "allow", "updatedInput": input })
         }
         Ok(Decision {
             allow: false,
             message,
+            ..
         }) => json!({ "behavior": "deny", "message": message }),
         Err(error) => {
             json!({ "behavior": "deny", "message": format!("Phoenix could not decide: {error}") })
@@ -147,8 +153,11 @@ mod tests {
     use super::*;
 
     fn call(decision: Result<Decision, String>) -> Value {
-        let decision = decision
-            .map(|Decision { allow, message }| ResponseBody::PermissionDecision { allow, message });
+        let decision = decision.map(|decision| ResponseBody::PermissionDecision {
+            allow: decision.allow,
+            message: decision.message,
+            updated_input: decision.updated_input,
+        });
         let message = json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
             "name": APPROVE_TOOL,
             "arguments": { "tool_name": "Write", "tool_use_id": "toolu_01", "input": { "file_path": "a.txt" } },
@@ -183,6 +192,7 @@ mod tests {
         let body = call(Ok(Decision {
             allow: true,
             message: String::new(),
+            updated_input: None,
         }));
         assert_eq!(
             body,
@@ -191,10 +201,21 @@ mod tests {
     }
 
     #[test]
+    fn answers_given_on_a_card_replace_the_input() {
+        let body = call(Ok(Decision {
+            allow: true,
+            message: String::new(),
+            updated_input: Some(json!({ "answers": { "Hangi renk?": "Mavi" } })),
+        }));
+        assert_eq!(body["updatedInput"]["answers"]["Hangi renk?"], "Mavi");
+    }
+
+    #[test]
     fn no_returns_the_reason() {
         let body = call(Ok(Decision {
             allow: false,
             message: "The user said no.".to_owned(),
+            updated_input: None,
         }));
         assert_eq!(
             body,

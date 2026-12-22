@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Izin } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { aracHedefi, komutMu } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
+import { useRakamTuslari } from "./useRakamTuslari";
 
 interface IzinKartiProps {
   izin: Izin;
@@ -18,18 +19,6 @@ interface IzinKartiProps {
 interface Secenek {
   karar: Decision;
   metin: string;
-}
-
-function yaziAlanindaMi(hedef: EventTarget | null): boolean {
-  return (
-    hedef instanceof HTMLElement &&
-    (hedef.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(hedef.tagName))
-  );
-}
-
-/** Whether a dialog or a menu covers the card; the user then means that one. */
-function ortuluMu(): boolean {
-  return document.querySelector("[role=dialog], [role=menu]") !== null;
 }
 
 export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
@@ -69,26 +58,12 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
     }
   };
 
-  useEffect(() => {
-    if (!etkin || !yanitlanabilir) {
-      return;
+  useRakamTuslari(etkin && yanitlanabilir, (sira) => {
+    const secenek = secenekler[sira];
+    if (secenek) {
+      void yanitla(secenek.karar);
     }
-    const tusaBas = (olay: KeyboardEvent) => {
-      if (olay.ctrlKey || olay.altKey || olay.metaKey || yaziAlanindaMi(olay.target)) {
-        return;
-      }
-      // A key still held down from the card before must not answer this one.
-      if (olay.repeat || ortuluMu()) {
-        return;
-      }
-      const secenek = secenekler[Number(olay.key) - 1];
-      if (secenek) {
-        olay.preventDefault();
-        void yanitla(secenek.karar);
-      }
-    };
-    window.addEventListener("keydown", tusaBas);
-    return () => window.removeEventListener("keydown", tusaBas);
+    return secenek !== undefined;
   });
 
   const baslik = komutMu(izin.arac) ? m.komutIstiyor(ajanAdi) : m.aracIstiyor(ajanAdi, izin.arac);

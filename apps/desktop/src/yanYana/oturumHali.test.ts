@@ -39,6 +39,13 @@ describe("what a session does", () => {
     );
   });
 
+  it("waits for the user while the agent's question is open", () => {
+    const soru = [basladi(), mesaj(), olay({ type: "question_asked", request_id: "q" })];
+    expect(oturumHali(soru, true)).toBe("onay");
+    const cevapli = [...soru, olay({ type: "question_answered", request_id: "q" })];
+    expect(oturumHali(cevapli, true)).toBe("calisiyor");
+  });
+
   it("does not wait for a request a rule settles", () => {
     expect(oturumHali([basladi(), mesaj(), izin("a", "")], true)).toBe("calisiyor");
   });

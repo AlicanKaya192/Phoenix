@@ -112,5 +112,9 @@ export const de: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} fragt`,
   soruAraci: (ajan) => `${ajan} · Fragewerkzeug`,
   baskaBirSey: "Etwas anderes schreiben",
+  yanitla: "Antworten",
+  yanitiniYaz: "Antwort eingeben",
+  yanitlamadanGec: "Ohne Antwort überspringen",
+  yanitlanmadi: "nicht beantwortet",
   ekiKaldir: "Anhang entfernen",
 };

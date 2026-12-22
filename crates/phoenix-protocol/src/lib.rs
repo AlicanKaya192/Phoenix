@@ -9,8 +9,8 @@ mod rpc;
 mod settings;
 
 pub use event::{
-    AgentKind, AgentState, ContextUsage, Decision, DecisionSource, EndReason, Event, EventKind,
-    ModelSpend, QuotaWindow, Risk, WaitReason, read_event_line,
+    AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
+    EventKind, ModelSpend, QuestionOption, QuotaWindow, Risk, WaitReason, read_event_line,
 };
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,

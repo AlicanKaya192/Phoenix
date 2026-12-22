@@ -16,6 +16,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   permission_resolved: true,
   secret_requested: true,
   secret_resolved: true,
+  question_asked: true,
+  question_answered: true,
   quota_updated: true,
   tokens_spent: true,
   turn_finished: true,

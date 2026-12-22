@@ -108,5 +108,9 @@ export const ptBR: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} está perguntando`,
   soruAraci: (ajan) => `${ajan} · ferramenta de perguntas`,
   baskaBirSey: "Escrever outra coisa",
+  yanitla: "Responder",
+  yanitiniYaz: "Escreva sua resposta",
+  yanitlamadanGec: "Pular sem responder",
+  yanitlanmadi: "não respondida",
   ekiKaldir: "Remover anexo",
 };

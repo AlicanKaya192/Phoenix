@@ -18,6 +18,7 @@ import { enYeniKotalar } from "../kullanim/kota";
 import { CanliOda } from "../oda/CanliOda";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { modelAdi } from "../ortak/modelAdi";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
@@ -244,10 +245,13 @@ function CanliEkranlar({
   const cekmece = useAcilirMenu();
   const cekmeceyiKapat = cekmece.kapat;
 
+  /** The sessions the list shows by name; a new one gets its name with its first message. */
+  const adlilar = useRef<ReadonlySet<string>>(new Set());
   const listeyiYenile = useCallback(async (): Promise<SessionSummary[]> => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
     const liste = cevap.type === "sessions" ? cevap.sessions : [];
     setOturumlar(liste);
+    adlilar.current = new Set(liste.flatMap((oturum) => (oturum.title ? [oturum.session_id] : [])));
     return liste;
   }, [cekirdek]);
 
@@ -348,9 +352,16 @@ function CanliEkranlar({
   }, [duzen, duzenOkundu]);
 
   useEffect(() => {
-    const birak = cekirdek.olaylariDinle((olay) =>
-      setCanliOlaylar((onceki) => olayEkle(onceki, olay)),
-    );
+    const birak = cekirdek.olaylariDinle((olay) => {
+      setCanliOlaylar((onceki) => olayEkle(onceki, olay));
+      // Started outside this window, such as from another one.
+      if (
+        (olay.type === "session_started" || olay.type === "user_message") &&
+        !adlilar.current.has(olay.session_id)
+      ) {
+        void listeyiYenile();
+      }
+    });
     const hazirla = async () => {
       const [liste, , girdiler] = await Promise.all([
         listeyiYenile(),
@@ -531,6 +542,12 @@ function CanliEkranlar({
       await cekirdek.istek({
         method: "answer_secret",
         params: { request_id: sir.istekKimligi, fingerprint: sir.parmakIzi, values: degerler },
+      });
+    },
+    soruYanitla: async (soru, yanitlar) => {
+      await cekirdek.istek({
+        method: "answer_question",
+        params: { request_id: soru.istekKimligi, fingerprint: soru.parmakIzi, answers: yanitlar },
       });
     },
     durdur: (kimlik) =>
@@ -799,6 +816,7 @@ function CanliEkranlar({
         onKapat={() => setOdaAcik(false)}
         izinYanitla={eylemler.izinYanitla}
         sirYanitla={eylemler.sirYanitla}
+        soruYanitla={eylemler.soruYanitla}
         simdi={simdi}
       />
     );
@@ -1010,7 +1028,7 @@ function CanliEkranlar({
               }
               ipucu={ipucu}
               baglam={durum?.baglam ?? null}
-              model={durum?.model ?? AJAN_ADLARI[seciliAjan].ad}
+              model={durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad}
               ajanSecici={
                 secili === null && ajanRaporlari
                   ? {

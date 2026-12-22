@@ -21,11 +21,15 @@ pub fn request_from(hook_input: &str) -> Result<Request, String> {
 /// What the hook prints. An explicit decision either way, so the CLI's own
 /// permission mode never gets to decide.
 pub fn output_for(decision: &Decision) -> Value {
-    json!({ "hookSpecificOutput": {
+    let mut output = json!({
         "hookEventName": "PreToolUse",
         "permissionDecision": if decision.allow { "allow" } else { "deny" },
         "permissionDecisionReason": decision.message,
-    }})
+    });
+    if let Some(input) = decision.updated_input.as_ref().filter(|_| decision.allow) {
+        output["updatedInput"] = input.clone();
+    }
+    json!({ "hookSpecificOutput": output })
 }
 
 #[cfg(test)]
@@ -60,13 +64,20 @@ mod tests {
         let allow = output_for(&Decision {
             allow: true,
             message: "yes".to_owned(),
+            updated_input: Some(json!({ "answers": { "x": "y" } })),
         });
         let deny = output_for(&Decision {
             allow: false,
             message: "no".to_owned(),
+            updated_input: Some(json!({})),
         });
         assert_eq!(allow["hookSpecificOutput"]["permissionDecision"], "allow");
         assert_eq!(deny["hookSpecificOutput"]["permissionDecision"], "deny");
+        assert_eq!(
+            allow["hookSpecificOutput"]["updatedInput"]["answers"]["x"],
+            "y"
+        );
+        assert!(deny["hookSpecificOutput"].get("updatedInput").is_none());
         assert_eq!(deny["hookSpecificOutput"]["permissionDecisionReason"], "no");
         assert_eq!(deny["hookSpecificOutput"]["hookEventName"], "PreToolUse");
     }

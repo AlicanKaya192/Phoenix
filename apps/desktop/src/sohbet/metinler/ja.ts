@@ -109,5 +109,9 @@ export const ja: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} が質問しています`,
   soruAraci: (ajan) => `${ajan} · 質問ツール`,
   baskaBirSey: "別の答えを書く",
+  yanitla: "回答する",
+  yanitiniYaz: "回答を入力",
+  yanitlamadanGec: "回答せずに進む",
+  yanitlanmadi: "未回答",
   ekiKaldir: "添付を外す",
 };

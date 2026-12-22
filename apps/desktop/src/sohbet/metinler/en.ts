@@ -108,5 +108,9 @@ export const en: SohbetMetinleri = {
   soruyor: (ajan) => `${ajan} is asking`,
   soruAraci: (ajan) => `${ajan} · question tool`,
   baskaBirSey: "Write something else",
+  yanitla: "Answer",
+  yanitiniYaz: "Write your answer",
+  yanitlamadanGec: "Skip without answering",
+  yanitlanmadi: "not answered",
   ekiKaldir: "Remove attachment",
 };

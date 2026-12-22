@@ -88,6 +88,12 @@ pub enum Request {
         fingerprint: String,
         values: Option<BTreeMap<String, String>>,
     },
+    /// The user's answer to each of the agent's questions; `None` declines.
+    AnswerQuestion {
+        request_id: String,
+        fingerprint: String,
+        answers: Option<BTreeMap<String, String>>,
+    },
     ListSessions,
     /// The sessions with a message that holds every word of `query`.
     SearchSessions {
@@ -228,6 +234,10 @@ pub enum ResponseBody {
     PermissionDecision {
         allow: bool,
         message: String,
+        /// What the tool is to run with instead of the input asked about.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        updated_input: Option<Value>,
     },
     /// What became of a command that asked for secrets: whether it ran, and
     /// its output with the values masked.

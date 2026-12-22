@@ -147,11 +147,18 @@ describe("an agent's open cards", () => {
         command: "npm publish",
         names: ["T"],
       }),
+      olay("a", 4, {
+        type: "question_asked",
+        request_id: "q-1",
+        fingerprint: "f",
+        questions: [],
+      }),
     ];
 
     expect(bekleyenKartlar(olaylar, "claude")).toMatchObject([
       { tur: "izin", istekKimligi: "p-2" },
       { tur: "sir", istekKimligi: "g-1" },
+      { tur: "soru", istekKimligi: "q-1" },
     ]);
   });
 
