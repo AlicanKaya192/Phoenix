@@ -24,7 +24,7 @@ export type AyarlarKabuk = Pick<Kabuk, "acilistaBaslat" | "acilistaBaslatAyarla"
 
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = ["genel", "hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
-type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
+export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
 
 function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
   return CANLI_SAYFALAR.some((canli) => canli === sayfa);
@@ -43,6 +43,8 @@ interface AyarlarProps {
   onYenidenTara: () => void;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
+  /** The page it opens on; the general one unless something led to another. */
+  ilkSayfa?: CanliSayfa;
   onKapat: () => void;
 }
 
@@ -58,11 +60,12 @@ export function Ayarlar({
   onYenidenTara,
   tema,
   onTema,
+  ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
   const s = useSohbetMetinleri();
-  const [sayfa, setSayfa] = useState<CanliSayfa>(CANLI_SAYFALAR[0]);
+  const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
   const [kurallarAcik, setKurallarAcik] = useState(false);
   const [acilis, setAcilis] = useState<boolean | null>(null);
   const [ayar, setAyar] = useState<PermissionConfig | null>(null);

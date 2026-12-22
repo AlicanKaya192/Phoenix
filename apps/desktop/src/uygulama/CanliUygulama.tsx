@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Ayarlar } from "../ayarlar/Ayarlar";
+import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
@@ -9,6 +11,7 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { Decision } from "../protokol/uretilen/Decision";
@@ -99,6 +102,7 @@ function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[
 /** The interface connected to the core. */
 export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
+  const secimMetni = useSecimMetinleri();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
   const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
@@ -108,6 +112,9 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [ajanRaporlari, setAjanRaporlari] = useState<AgentReport[] | null>(null);
   const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   const [secilenAjan, setSecilenAjan] = useState<AjanTuru>(VARSAYILAN_AJAN);
+  // An agent without an entry picks its own model.
+  const [secilenModeller, setSecilenModeller] = useState(new Map<AjanTuru, AgentModel>());
+  const [modelListeleri, setModelListeleri] = useState(new Map<AjanTuru, ModelListesi>());
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [baslatilamayan, setBaslatilamayan] = useState<AjanTuru>(VARSAYILAN_AJAN);
@@ -115,7 +122,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [dokumler, setDokumler] = useState(new Map<string, EventKind[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [gonderim, setGonderim] = useState<Delivery>("queue");
-  const [ayarlarAcik, setAyarlarAcik] = useState(false);
+  const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
   const [odaAcik, setOdaAcik] = useState(false);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
@@ -140,6 +147,26 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       setKayitliKotalar(cevap.quotas);
     }
   }, [cekirdek]);
+
+  const modelleriListele = useCallback(
+    async (ajan: AjanTuru) => {
+      const yaz = (liste: ModelListesi) =>
+        setModelListeleri((onceki) => new Map(onceki).set(ajan, liste));
+      yaz({ durum: "yukleniyor" });
+      try {
+        const cevap = await cekirdek.istek({ method: "list_models", params: { agent: ajan } });
+        if (cevap.type === "models") {
+          yaz({ durum: "hazir", modeller: cevap.models });
+        }
+      } catch (hata) {
+        yaz({ durum: "alinamadi" });
+        if (!(hata instanceof IstekHatasi)) {
+          throw hata;
+        }
+      }
+    },
+    [cekirdek],
+  );
 
   const gecmisiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_agent_history" });
@@ -188,9 +215,14 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     try {
       const cevap = await cekirdek.istek({
         method: "start_session",
-        // The model picker and the agent page are not designed yet: the agent
-        // picks its model, and only the permission settings hold it back.
-        params: { cwd: proje, prompt: istem, agent: ajan, model: null, definition_id: null },
+        // The agent page is not built yet: only the permission settings hold the agent back.
+        params: {
+          cwd: proje,
+          prompt: istem,
+          agent: ajan,
+          model: secilenModeller.get(ajan)?.id ?? null,
+          definition_id: null,
+        },
       });
       if (cevap.type === "session_started") {
         setBaslatilanlar((onceki) => new Map(onceki).set(cevap.session_id, ajan));
@@ -315,7 +347,20 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
       ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[gonderim].eylem)
       : m.ipucu(projeAdi);
 
-  if (ayarlarAcik) {
+  const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
+    setSecilenAjan(ajan);
+    setSecilenModeller((onceki) => {
+      const sonraki = new Map(onceki);
+      if (model) {
+        sonraki.set(ajan, model);
+      } else {
+        sonraki.delete(ajan);
+      }
+      return sonraki;
+    });
+  };
+
+  if (acikAyar) {
     return (
       <Ayarlar
         cekirdek={cekirdek}
@@ -324,7 +369,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
         onYenidenTara={() => void ajanlariTara()}
         tema={tema}
         onTema={temaSec}
-        onKapat={() => setAyarlarAcik(false)}
+        ilkSayfa={acikAyar}
+        onKapat={() => setAcikAyar(null)}
       />
     );
   }
@@ -371,7 +417,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               void gecmisiYenile();
               setIceAktarmaAcik(true);
             }}
-            onAyarlar={() => setAyarlarAcik(true)}
+            onAyarlar={() => setAcikAyar("genel")}
           />
         }
       >
@@ -393,11 +439,27 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               baglam={durum?.baglam ?? null}
               model={durum?.model ?? AJAN_ADLARI[seciliAjan].ad}
               ajanSecici={
-                secili === null
+                secili === null && ajanRaporlari
                   ? {
-                      secili: secilenAjan,
-                      secenekler: ajanRaporlari?.map((rapor) => rapor.agent) ?? [VARSAYILAN_AJAN],
-                      onSec: setSecilenAjan,
+                      etiket:
+                        secilenModeller.get(secilenAjan)?.name ??
+                        secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad),
+                      menu: (kapat) => (
+                        <AjanModelMenusu
+                          raporlar={ajanRaporlari}
+                          secilenAjan={secilenAjan}
+                          secilenModel={secilenModeller.get(secilenAjan) ?? null}
+                          listeler={modelListeleri}
+                          onAjan={setSecilenAjan}
+                          onModel={(ajan, model) => {
+                            modelSec(ajan, model);
+                            kapat();
+                          }}
+                          onListele={(ajan) => void modelleriListele(ajan)}
+                          onYenidenTara={() => void ajanlariTara()}
+                          onHesaplar={() => setAcikAyar("hesaplar")}
+                        />
+                      ),
                     }
                   : undefined
               }

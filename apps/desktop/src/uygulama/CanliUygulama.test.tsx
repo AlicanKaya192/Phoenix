@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IstekHatasi } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentKind } from "../protokol/uretilen/AgentKind";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Event } from "../protokol/uretilen/Event";
@@ -26,6 +28,7 @@ class SahteCekirdek implements Cekirdek {
   codexDurumu: AgentState = { status: "ready" };
   gecmis: AgentHistoryEntry[] = [];
   kotalar: AgentQuota[] = [];
+  modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
   #dinleyici: ((olay: Event) => void) | null = null;
@@ -45,6 +48,13 @@ class SahteCekirdek implements Cekirdek {
             { agent: "codex", state: this.codexDurumu, version: "0.179.0" },
           ],
         };
+      case "list_models": {
+        const modeller = this.modeller[istek.params.agent];
+        if (!modeller) {
+          throw new IstekHatasi({ code: "internal", message: "no list", agent_state: null });
+        }
+        return { type: "models", models: modeller };
+      }
       case "agent_quota":
         return { type: "agent_quota", quotas: this.kotalar };
       case "list_agent_history":
@@ -1035,11 +1045,13 @@ describe("CanliUygulama: settings", () => {
 });
 
 describe("CanliUygulama: choosing the agent", () => {
-  const ajanSecici = () => screen.getByRole("combobox", { name: "Ajan" });
+  const cip = () => screen.findByRole("button", { name: /^Ajan ve model: / });
+  const menu = () => within(screen.getByRole("dialog", { name: "Ajan ve model" }));
 
   async function codexSec(): Promise<void> {
-    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(1));
-    await userEvent.selectOptions(ajanSecici(), "Codex");
+    await userEvent.click(await cip());
+    await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
+    await userEvent.keyboard("{Escape}");
   }
 
   it("lists Codex CLI with its version and state on the first screen", async () => {
@@ -1056,12 +1068,77 @@ describe("CanliUygulama: choosing the agent", () => {
   it("starts Claude unless another agent is picked, and shows the pick on the chip", async () => {
     ac();
     await projeSec();
-    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(1));
 
-    expect((ajanSecici() as HTMLSelectElement).value).toBe("claude");
-    await userEvent.selectOptions(ajanSecici(), "Codex");
+    expect((await cip()).textContent).toBe("Claude · varsayılan model");
+    await codexSec();
 
-    expect(ajanSecici().closest(".model")?.textContent).toContain("Codex");
+    expect((await cip()).textContent).toBe("Codex · varsayılan model");
+  });
+
+  it("starts the model picked from the agent's own list", async () => {
+    cekirdek.modeller = {
+      codex: [
+        { id: "gpt-5-codex", name: "gpt-5-codex", description: "Coding", is_default: true },
+        { id: "gpt-5-mini", name: "gpt-5-mini", description: "Low cost", is_default: false },
+      ],
+    };
+    ac();
+    await projeSec();
+    await userEvent.click(await cip());
+    await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
+    await userEvent.click(await menu().findByRole("button", { name: /gpt-5-mini/ }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((await cip()).textContent).toBe("gpt-5-mini");
+    expect(document.activeElement).toBe(await cip());
+    await yazVeGonder("testleri çalıştır");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+
+    expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+      params: { agent: "codex", model: "gpt-5-mini" },
+    });
+  });
+
+  it("asks each agent for its models once, and again only when told to", async () => {
+    ac();
+    await userEvent.click(await cip());
+    await menu().findByText("Model listesi alınamadı");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await cip());
+    expect(cekirdek.gonderilen("list_models")).toHaveLength(1);
+
+    cekirdek.modeller = {
+      claude: [{ id: "opus", name: "Opus", description: "Complex work", is_default: false }],
+    };
+    await userEvent.click(menu().getByRole("button", { name: "Yeniden dene" }));
+
+    expect(await menu().findByRole("button", { name: /Opus/ })).toBeTruthy();
+    expect(cekirdek.gonderilen("list_models")).toHaveLength(2);
+  });
+
+  it("closes the menu on a press outside, leaving the focus where the press went", async () => {
+    ac();
+    await projeSec();
+    await userEvent.click(await cip());
+
+    await userEvent.click(screen.getByRole("textbox", { name: "Mesaj" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Mesaj" }));
+
+    await userEvent.click(await cip());
+    await userEvent.click(await cip());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens the accounts page from the menu", async () => {
+    ac();
+    await userEvent.click(await cip());
+    await userEvent.click(menu().getByRole("button", { name: "Hesaplar ve modeller" }));
+
+    expect(
+      screen.getByRole("button", { name: "Hesaplar ve modeller" }).getAttribute("aria-current"),
+    ).toBe("page");
   });
 
   it("starts a Codex session when Codex is picked in the composer", async () => {

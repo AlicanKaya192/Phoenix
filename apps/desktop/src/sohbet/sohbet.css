@@ -365,19 +365,6 @@
   font-weight: 500;
 }
 
-/* The picker lies unseen over the chip, so the chip looks as designed and the click opens it. */
-.model.secici {
-  position: relative;
-}
-
-.model.secici select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .send {
   display: inline-grid;
   place-items: center;
@@ -789,4 +776,27 @@
   color: var(--muted);
   /* A field centres its text a pixel lower than the design's box does. */
   padding-bottom: 1px;
+}
+
+.model.secici {
+  max-width: 236px;
+}
+
+.model.secici > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.model.secici > svg {
+  flex: none;
+}
+
+.model.secici[aria-expanded="true"] {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.model.secici[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
 }

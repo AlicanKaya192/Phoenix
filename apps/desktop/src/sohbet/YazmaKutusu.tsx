@@ -1,6 +1,7 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import type { Baglam } from "../durum/sohbet";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { useAcilirMenu } from "../ortak/acilirMenu";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
@@ -23,14 +24,15 @@ interface YazmaKutusuProps {
   ust?: ReactNode;
   /** Drawn inside the composer above the text: the files added to the message. */
   ekler?: ReactNode;
-  /** Before a session starts, the model chip picks the agent to start. */
+  /** Before a session starts, the model chip picks the agent and model to start. */
   ajanSecici?: AjanSecici;
 }
 
 export interface AjanSecici {
-  secili: AjanTuru;
-  secenekler: readonly AjanTuru[];
-  onSec: (ajan: AjanTuru) => void;
+  /** What the chip shows. */
+  etiket: string;
+  /** The menu the chip opens; `kapat` closes it once a choice is made. */
+  menu: (kapat: () => void) => ReactNode;
 }
 
 export function YazmaKutusu({
@@ -47,6 +49,8 @@ export function YazmaKutusu({
   ajanSecici,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
+  const secim = useSecimMetinleri();
+  const secici = useAcilirMenu();
 
   const gonder = (olay?: FormEvent) => {
     olay?.preventDefault();
@@ -68,6 +72,11 @@ export function YazmaKutusu({
   return (
     <div className="compwrap">
       {ust}
+      {ajanSecici && secici.acik && (
+        <div ref={secici.menu} className="sec-yer">
+          {ajanSecici.menu(secici.kapat)}
+        </div>
+      )}
       <form className="comp" onSubmit={gonder}>
         {ekler}
         <textarea
@@ -90,22 +99,18 @@ export function YazmaKutusu({
             <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
           </span>
           {ajanSecici ? (
-            // The chip as the design draws it; the list it opens is the system's own.
-            <span className="model secici">
-              {AJAN_ADLARI[ajanSecici.secili].ad}
+            <button
+              ref={secici.dugme}
+              type="button"
+              className="model secici"
+              aria-label={`${secim.menu}: ${ajanSecici.etiket}`}
+              aria-haspopup="dialog"
+              aria-expanded={secici.acik}
+              onClick={secici.degistir}
+            >
+              <span>{ajanSecici.etiket}</span>
               <Simge ad="chev" boyut={14} />
-              <select
-                aria-label={m.ajan}
-                value={ajanSecici.secili}
-                onChange={(olay) => ajanSecici.onSec(olay.target.value as AjanTuru)}
-              >
-                {ajanSecici.secenekler.map((ajan) => (
-                  <option key={ajan} value={ajan}>
-                    {AJAN_ADLARI[ajan].ad}
-                  </option>
-                ))}
-              </select>
-            </span>
+            </button>
           ) : (
             <button type="button" className="model">
               {model}
