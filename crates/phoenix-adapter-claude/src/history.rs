@@ -9,11 +9,22 @@ use crate::translate::{assistant_block, content_blocks, tool_result};
 use phoenix_protocol::{AgentHistoryEntry, AgentKind, EventKind};
 use serde_json::Value;
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const TRANSCRIPT_EXTENSION: &str = "jsonl";
+const READERS: usize = 4;
+/// How much of a transcript's end is read for the models it names. Whole
+/// transcripts can be hundreds of megabytes together.
+const TAIL_BYTES: u64 = 256 * 1024;
+const MODEL_PREFIX: &str = "claude-";
+const TITLE_LINE: &str = "custom-title";
+/// A line that names the session holds little else; a longer one, such as a
+/// tool's output, is not searched for a name.
+const LONGEST_TITLE_LINE: usize = 16 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum HistoryError {
@@ -27,6 +38,7 @@ pub enum HistoryError {
 
 /// The CLI's transcript folder: one folder per project, one file per
 /// session directly inside it. Deeper files belong to helper agents.
+#[derive(Debug, Clone)]
 pub struct ClaudeHistory {
     projects_dir: PathBuf,
 }
@@ -38,21 +50,51 @@ impl ClaudeHistory {
 
     /// Every session, most recently active first.
     pub fn list(&self) -> io::Result<Vec<AgentHistoryEntry>> {
-        let mut entries = Vec::new();
-        for path in self.transcripts()? {
-            let modified = fs::metadata(&path)?.modified()?;
-            let summary = Summary::of(&path)?;
-            entries.push(AgentHistoryEntry {
-                agent: AgentKind::Claude,
-                agent_session_id: session_id(&path),
-                title: summary.title(),
-                cwd: summary.cwd.unwrap_or_default(),
-                last_active_ms: millis_since_epoch(modified),
-                in_list: false,
-            });
-        }
+        let transcripts = self.transcripts()?;
+        let next = AtomicUsize::new(0);
+        let read_some = || -> io::Result<Vec<AgentHistoryEntry>> {
+            let mut entries = Vec::new();
+            while let Some(path) = transcripts.get(next.fetch_add(1, Ordering::Relaxed)) {
+                entries.push(entry(path)?);
+            }
+            Ok(entries)
+        };
+        // Transcripts can be gigabytes together; one reader takes seconds.
+        let mut entries = thread::scope(|scope| -> io::Result<Vec<AgentHistoryEntry>> {
+            let readers: Vec<_> = (0..READERS).map(|_| scope.spawn(read_some)).collect();
+            let mut entries = Vec::new();
+            for reader in readers {
+                let read = reader
+                    .join()
+                    .map_err(|_| io::Error::other("a reader failed"))?;
+                entries.extend(read?);
+            }
+            Ok(entries)
+        })?;
         entries.sort_by_key(|entry| std::cmp::Reverse(entry.last_active_ms));
         Ok(entries)
+    }
+
+    /// The ids of the models that answered near the end of the sessions
+    /// active since `since`, the latest first.
+    pub fn models_used_since(&self, since: SystemTime) -> io::Result<Vec<String>> {
+        let mut recent = Vec::new();
+        for path in self.transcripts()? {
+            let modified = fs::metadata(&path)?.modified()?;
+            if modified >= since {
+                recent.push((modified, path));
+            }
+        }
+        recent.sort_by(|a, b| b.cmp(a));
+        let mut models: Vec<String> = Vec::new();
+        for (_, path) in recent {
+            for model in models_at_the_end(&path)?.into_iter().rev() {
+                if !models.contains(&model) {
+                    models.push(model);
+                }
+            }
+        }
+        Ok(models)
     }
 
     /// The conversation of one session: what the user and the agent said
@@ -100,6 +142,19 @@ impl ClaudeHistory {
     }
 }
 
+fn entry(path: &Path) -> io::Result<AgentHistoryEntry> {
+    let modified = fs::metadata(path)?.modified()?;
+    let summary = Summary::of(path)?;
+    Ok(AgentHistoryEntry {
+        agent: AgentKind::Claude,
+        agent_session_id: session_id(path),
+        title: summary.title(),
+        cwd: summary.cwd.unwrap_or_default(),
+        last_active_ms: millis_since_epoch(modified),
+        in_list: false,
+    })
+}
+
 /// What the list shows of one transcript.
 #[derive(Default)]
 struct Summary {
@@ -112,20 +167,42 @@ struct Summary {
 impl Summary {
     fn of(path: &Path) -> io::Result<Self> {
         let mut summary = Self::default();
-        for_each_line(path, |line| {
-            if line["type"] == "custom-title"
-                && let Some(title) = line["customTitle"].as_str()
+        let mut lines = BufReader::new(File::open(path)?);
+        let mut line = Vec::new();
+        while lines.read_until(b'\n', &mut line)? > 0 {
+            // Reading a line as JSON costs far more than reading it, and
+            // most lines of a long transcript say nothing about its name.
+            if summary.wants(&line)
+                && let Ok(value) = serde_json::from_slice::<Value>(&line)
             {
-                summary.custom_title = Some(title.to_owned());
+                summary.take_from(&value);
             }
-            if summary.cwd.is_none() {
-                summary.cwd = line["cwd"].as_str().map(str::to_owned);
-            }
-            if summary.first_prompt.is_none() && line["type"] == "user" && is_conversation(line) {
-                summary.first_prompt = user_text(line);
-            }
-        })?;
+            line.clear();
+        }
         Ok(summary)
+    }
+
+    fn wants(&self, line: &[u8]) -> bool {
+        self.cwd.is_none()
+            || self.first_prompt.is_none()
+            || (line.len() <= LONGEST_TITLE_LINE
+                && line
+                    .windows(TITLE_LINE.len())
+                    .any(|part| part == TITLE_LINE.as_bytes()))
+    }
+
+    fn take_from(&mut self, line: &Value) {
+        if line["type"] == TITLE_LINE
+            && let Some(title) = line["customTitle"].as_str()
+        {
+            self.custom_title = Some(title.to_owned());
+        }
+        if self.cwd.is_none() {
+            self.cwd = line["cwd"].as_str().map(str::to_owned);
+        }
+        if self.first_prompt.is_none() && line["type"] == "user" && is_conversation(line) {
+            self.first_prompt = user_text(line);
+        }
     }
 
     fn title(&self) -> String {
@@ -138,8 +215,12 @@ impl Summary {
 
 /// Calls `visit` with every line that is a JSON object. Lines that are
 /// not, including a half-written last line, are skipped.
-fn for_each_line(path: &Path, mut visit: impl FnMut(&Value)) -> io::Result<()> {
-    for line in BufReader::new(File::open(path)?).lines() {
+fn for_each_line(path: &Path, visit: impl FnMut(&Value)) -> io::Result<()> {
+    for_each_line_of(File::open(path)?, visit)
+}
+
+fn for_each_line_of(source: impl Read, mut visit: impl FnMut(&Value)) -> io::Result<()> {
+    for line in BufReader::new(source).lines() {
         let line = match line {
             Ok(line) => line,
             Err(error) if error.kind() == io::ErrorKind::InvalidData => continue,
@@ -150,6 +231,32 @@ fn for_each_line(path: &Path, mut visit: impl FnMut(&Value)) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+fn models_at_the_end(path: &Path) -> io::Result<Vec<String>> {
+    let mut file = File::open(path)?;
+    let length = file.metadata()?.len();
+    // The first line read this way may be cut; it is then no JSON object.
+    file.seek(SeekFrom::Start(length.saturating_sub(TAIL_BYTES)))?;
+    let mut models = Vec::new();
+    for_each_line_of(file, |line| {
+        if line["type"] == "assistant"
+            && let Some(model) = line["message"]["model"].as_str()
+            && is_model_id(model)
+        {
+            models.push(model.to_owned());
+        }
+    })?;
+    Ok(models)
+}
+
+/// The id becomes an argument of the CLI, so nothing else passes. The CLI
+/// writes names of its own, such as `<synthetic>`, in the same place.
+fn is_model_id(id: &str) -> bool {
+    id.starts_with(MODEL_PREFIX)
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-.[]".contains(c))
 }
 
 /// Lines the CLI adds for itself (context it injects, summaries of

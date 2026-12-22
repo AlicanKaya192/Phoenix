@@ -339,7 +339,7 @@ async fn models_are_the_ones_the_cli_lists_for_the_account() {
         {"displayName": "no value"}]}"#;
     fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
 
-    let models = scenario.cli.models().await;
+    let models = scenario.cli.models(&[]).await;
 
     let model = |id: &str, name: &str, description: &str, is_default| AgentModel {
         id: id.to_owned(),
@@ -357,10 +357,51 @@ async fn models_are_the_ones_the_cli_lists_for_the_account() {
 }
 
 #[tokio::test]
+async fn model_the_account_used_but_the_cli_does_not_list_is_offered_too() {
+    let scenario = scenario("used-models", "claude-2.1.332/izin-kabul.jsonl", None);
+    let answer = r#"{"models": [
+        {"value": "default", "resolvedModel": "claude-opus-5-5",
+         "displayName": "Default (recommended)", "description": "Opus 5.5"},
+        {"value": "opus", "resolvedModel": "claude-opus-5-5[1m]", "displayName": "Opus"},
+        {"value": "sonnet", "displayName": "Sonnet 5.5"},
+        {"value": "claude-haiku-4-5-20251001", "displayName": "Haiku"}]}"#;
+    fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
+    let used = [
+        "claude-opus-5-6",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "claude-haiku-4-5",
+        "claude-fable-6-20270101",
+        "claude-opus-5-6[1m]",
+        "claude-deneme",
+    ]
+    .map(str::to_owned);
+
+    let models = scenario.cli.models(&used).await.expect("a list");
+
+    let shown: Vec<_> = models
+        .iter()
+        .map(|model| (model.id.as_str(), model.name.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("default", "Default (recommended)"),
+            ("claude-opus-5-6", "Opus 5.6"),
+            ("claude-fable-6-20270101", "Fable 6"),
+            ("claude-deneme", "claude-deneme"),
+            ("opus", "Opus"),
+            ("sonnet", "Sonnet 5.5"),
+            ("claude-haiku-4-5-20251001", "Haiku"),
+        ]
+    );
+}
+
+#[tokio::test]
 async fn cli_that_refuses_to_list_its_models_gives_no_list() {
     let scenario = scenario("no-models", "claude-2.1.332/izin-kabul.jsonl", None);
 
-    assert_eq!(scenario.cli.models().await, None);
+    assert_eq!(scenario.cli.models(&[]).await, None);
 }
 
 #[tokio::test]

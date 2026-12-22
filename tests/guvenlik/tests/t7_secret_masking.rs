@@ -102,6 +102,7 @@ async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
         model: None,
         load_user_settings: false,
         instructions_folder: std::env::temp_dir(),
+        history: ClaudeHistory::new(dir.join("projects")),
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     let service = CoreService::new(core, ClaudeHistory::new(projects));

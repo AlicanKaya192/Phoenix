@@ -127,6 +127,7 @@ async fn rig_with_launcher(
         // these runs, unless a test asks for them.
         load_user_settings: false,
         instructions_folder: data_dir.join("instructions"),
+        history: ClaudeHistory::new(data_dir.join("projects")),
     });
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     core.set_permission_settings(settings);

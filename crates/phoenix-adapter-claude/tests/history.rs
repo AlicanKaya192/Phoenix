@@ -33,6 +33,50 @@ fn user(text: &str) -> serde_json::Value {
     json!({"type": "user", "cwd": "C:/kod/örnek", "message": {"role": "user", "content": text}})
 }
 
+fn answer(model: &str) -> serde_json::Value {
+    json!({"type": "assistant", "message": {"model": model, "content": []}})
+}
+
+#[test]
+fn models_used_lately_are_named_newest_first() {
+    let root = projects_dir("used-models");
+    let project = root.join("C--kod-ornek");
+    let long_ago = 1_000;
+    transcript(
+        &project.join("eski.jsonl"),
+        &[answer("claude-opus-4-1")],
+        long_ago,
+    );
+    transcript(
+        &project.join("once.jsonl"),
+        &[answer("claude-sonnet-5-5"), answer("claude-opus-5-6")],
+        EARLIER_MS,
+    );
+    let padding = user(&"x".repeat(400_000));
+    transcript(
+        &project.join("sonra.jsonl"),
+        &[
+            answer("claude-too-far-back"),
+            padding,
+            answer("claude-opus-5-6"),
+            answer("claude-haiku-5-5"),
+            answer("<synthetic>"),
+            answer("claude-opus --settings x"),
+            user("\"model\":\"claude-planted\""),
+        ],
+        LATER_MS,
+    );
+
+    let used = ClaudeHistory::new(root)
+        .models_used_since(UNIX_EPOCH + Duration::from_millis(EARLIER_MS))
+        .expect("history is readable");
+
+    assert_eq!(
+        used,
+        ["claude-haiku-5-5", "claude-opus-5-6", "claude-sonnet-5-5"]
+    );
+}
+
 #[test]
 fn sessions_are_listed_newest_first_with_their_title_and_folder() {
     let root = projects_dir("list");

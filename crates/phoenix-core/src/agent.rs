@@ -1,8 +1,8 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
 use phoenix_adapter_claude::{
-    BrokerLink, ClaudeCli, ClaudeSession, HOOK_TIMEOUT, Instructions, PermissionMode,
-    SessionConfig, SessionOutput,
+    BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
+    PermissionMode, SessionConfig, SessionOutput,
 };
 use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
 use phoenix_permission::ANSWER_TIMEOUT;
@@ -14,7 +14,11 @@ use serde_json::Value;
 use std::fmt;
 use std::future::Future;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
+
+/// How far back a model must have been used to be offered although the CLI
+/// does not list it. Longer ago, it may have been retired.
+const MODEL_USE_WINDOW: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
@@ -142,9 +146,22 @@ pub struct ClaudeLauncher {
     /// Where the text of the instructions waits for the CLI to read it;
     /// inside a folder closed to agents.
     pub instructions_folder: PathBuf,
+    /// The CLI's transcripts, which name the models the account has used.
+    pub history: ClaudeHistory,
 }
 
 impl ClaudeLauncher {
+    /// Empty when the transcripts cannot be read: the CLI's own list is
+    /// then all there is to offer.
+    async fn models_used_lately(&self) -> Vec<String> {
+        let history = self.history.clone();
+        let since = SystemTime::now()
+            .checked_sub(MODEL_USE_WINDOW)
+            .unwrap_or(SystemTime::UNIX_EPOCH);
+        let reading = tokio::task::spawn_blocking(move || history.models_used_since(since));
+        reading.await.ok().and_then(Result::ok).unwrap_or_default()
+    }
+
     fn broker_for(&self, session_id: &str) -> BrokerLink {
         let mut broker = self.broker.clone();
         broker
@@ -169,7 +186,9 @@ impl AgentLauncher for ClaudeLauncher {
             .filter(|_| agent == AgentKind::Claude)
             .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
         ready(cli.state().await)?;
-        cli.models().await.ok_or(ModelsError::NoAnswer)
+        cli.models(&self.models_used_lately().await)
+            .await
+            .ok_or(ModelsError::NoAnswer)
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
@@ -468,6 +487,7 @@ mod tests {
             model: None,
             load_user_settings: false,
             instructions_folder: PathBuf::from("kullanilmaz"),
+            history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
         };
         let codex = CodexLauncher {
             program: Some(PathBuf::from("kullanilmaz")),
@@ -531,6 +551,7 @@ mod tests {
             model: None,
             load_user_settings: false,
             instructions_folder: PathBuf::from("kullanilmaz"),
+            history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
         };
 
         let broker = launcher.broker_for("oturum-1");

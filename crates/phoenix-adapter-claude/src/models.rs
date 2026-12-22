@@ -20,7 +20,10 @@ impl ClaudeCli {
     /// `initialize`; no message is sent, so no turn runs. The answer also
     /// describes the account, which is not read. `None` when the CLI gives
     /// no list in time.
-    pub async fn models(&self) -> Option<Vec<AgentModel>> {
+    ///
+    /// A new model may work before the CLI lists it, so the ones in `used`
+    /// that the list does not hold stand right after the default.
+    pub async fn models(&self, used: &[String]) -> Option<Vec<AgentModel>> {
         let mut command = Command::new(self.program());
         command
             .args(["-p", "--verbose"])
@@ -47,11 +50,80 @@ impl ClaudeCli {
             let _ = group.terminate();
         }
         let _ = child.kill().await;
-        models.ok().flatten()
+        models.ok().flatten().map(|listed| offered(&listed, used))
     }
 }
 
-async fn ask(child: &mut Child) -> Option<Vec<AgentModel>> {
+/// One entry of the CLI's list.
+struct Listed {
+    model: AgentModel,
+    /// The model behind a short name such as `opus`.
+    resolved: Option<String>,
+}
+
+impl Listed {
+    fn stands_for(&self, id: &str) -> bool {
+        let same = |listed: &str| plain_id(listed) == plain_id(id);
+        same(&self.model.id)
+            || self.resolved.as_deref().is_some_and(same)
+            || shown_name(id).is_some_and(|name| name == self.model.name)
+    }
+}
+
+fn offered(listed: &[Listed], used: &[String]) -> Vec<AgentModel> {
+    let mut unlisted: Vec<AgentModel> = Vec::new();
+    for id in used {
+        let is_known = listed.iter().any(|entry| entry.stands_for(id))
+            || unlisted
+                .iter()
+                .any(|model| plain_id(&model.id) == plain_id(id));
+        if !is_known {
+            unlisted.push(AgentModel {
+                id: id.clone(),
+                name: shown_name(id).unwrap_or_else(|| id.clone()),
+                description: String::new(),
+                is_default: false,
+            });
+        }
+    }
+    let after_default = listed
+        .iter()
+        .position(|entry| entry.model.is_default)
+        .map_or(0, |default| default + 1);
+    let mut models: Vec<AgentModel> = listed.iter().map(|entry| entry.model.clone()).collect();
+    models.splice(after_default..after_default, unlisted);
+    models
+}
+
+/// The id without the release date and the context size some ids end with.
+fn plain_id(id: &str) -> &str {
+    let id = id.split('[').next().unwrap_or(id);
+    match id.rsplit_once('-') {
+        Some((rest, date)) if date.len() == 8 && is_number(date) => rest,
+        _ => id,
+    }
+}
+
+/// `claude-opus-5-6` as the CLI would show it: "Opus 5.6". `None` for an id
+/// of another shape.
+fn shown_name(id: &str) -> Option<String> {
+    let (family, version) = plain_id(id).strip_prefix("claude-")?.split_once('-')?;
+    let is_plain =
+        family.chars().all(|c| c.is_ascii_lowercase()) && version.split('-').all(is_number);
+    let first = family.chars().next().filter(|_| is_plain)?;
+    Some(format!(
+        "{}{} {}",
+        first.to_ascii_uppercase(),
+        &family[1..],
+        version.replace('-', ".")
+    ))
+}
+
+fn is_number(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
+}
+
+async fn ask(child: &mut Child) -> Option<Vec<Listed>> {
     let request = json!({
         "type": "control_request",
         "request_id": REQUEST_ID,
@@ -70,19 +142,22 @@ async fn ask(child: &mut Child) -> Option<Vec<AgentModel>> {
         if message["type"] == "control_response" && message["response"]["request_id"] == REQUEST_ID
         {
             let listed = message["response"]["response"]["models"].as_array()?;
-            return Some(listed.iter().filter_map(model).collect());
+            return Some(listed.iter().filter_map(listed_model).collect());
         }
     }
     None
 }
 
 /// An entry without an id cannot be chosen, so it is left out.
-fn model(entry: &Value) -> Option<AgentModel> {
+fn listed_model(entry: &Value) -> Option<Listed> {
     let id = entry["value"].as_str()?;
-    Some(AgentModel {
-        id: id.to_owned(),
-        name: entry["displayName"].as_str().unwrap_or(id).to_owned(),
-        description: entry["description"].as_str().unwrap_or_default().to_owned(),
-        is_default: id == DEFAULT_MODEL,
+    Some(Listed {
+        model: AgentModel {
+            id: id.to_owned(),
+            name: entry["displayName"].as_str().unwrap_or(id).to_owned(),
+            description: entry["description"].as_str().unwrap_or_default().to_owned(),
+            is_default: id == DEFAULT_MODEL,
+        },
+        resolved: entry["resolvedModel"].as_str().map(str::to_owned),
     })
 }
