@@ -7,6 +7,7 @@ import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
 import type { EndReason } from "./EndReason";
 import type { ModelSpend } from "./ModelSpend";
+import type { MovedMessage } from "./MovedMessage";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
 import type { WaitReason } from "./WaitReason";
@@ -79,4 +80,16 @@ note: string,
 /**
  * The sender's last reply, carried to the receiver as data.
  */
-shared: string | null, } | { "type": "handoff_delivered", handoff_id: string, } | { "type": "handoff_failed", handoff_id: string, } | { "type": "session_ended", reason: EndReason, };
+shared: string | null, } | { "type": "conversation_received", handoff_id: string, from_session_id: string, from_agent: AgentKind, 
+/**
+ * What the conversation started with.
+ */
+title: string, 
+/**
+ * What went to the agent, secrets already hidden.
+ */
+messages: Array<MovedMessage>, 
+/**
+ * Older messages that stayed behind because of their length.
+ */
+left_out: number, } | { "type": "handoff_delivered", handoff_id: string, } | { "type": "handoff_failed", handoff_id: string, } | { "type": "session_ended", reason: EndReason, };

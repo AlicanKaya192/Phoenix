@@ -1,5 +1,7 @@
 use crate::audit::SecurityAudit;
-use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, QuotaWindow};
+use crate::event::{
+    AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
+};
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
@@ -69,6 +71,22 @@ pub enum Request {
         from_session_id: String,
         agent: AgentKind,
         note: String,
+    },
+    /// What would go to `agent`, another provider's, if the session's
+    /// conversation moved to it; sends nothing. Refused while the setting is
+    /// off.
+    PreviewMove {
+        session_id: String,
+        agent: AgentKind,
+    },
+    /// Starts a session of `agent` in the same folder with the text the user
+    /// saw. Refused while the setting is off, and with
+    /// `ConversationChanged` when that text would no longer be the same.
+    MoveSession {
+        session_id: String,
+        agent: AgentKind,
+        /// The preview's.
+        fingerprint: String,
     },
     /// Sent by the helper the agent CLI starts, never by the window.
     AskPermission {
@@ -271,6 +289,9 @@ pub enum ResponseBody {
         handoff_id: String,
         to_session_id: String,
     },
+    MovePreview {
+        preview: MovePreview,
+    },
     Sessions {
         sessions: Vec<SessionSummary>,
     },
@@ -437,6 +458,29 @@ pub struct AgentUse {
     pub running_for_ms: u64,
 }
 
+/// What another provider's agent would be sent of a conversation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MovePreview {
+    /// The message the agent would read, to the letter.
+    pub text: String,
+    /// Stands for this text; the user's yes must echo it.
+    pub fingerprint: String,
+    /// The first messages in `text`, for a look at a glance.
+    pub opening: Vec<MovedMessage>,
+    /// How many messages `text` holds; tool uses are not counted.
+    pub messages: u32,
+    /// A rough guess: each model counts in its own way.
+    pub approx_tokens: u32,
+    /// Lines in which a secret is hidden, whether in the record already or
+    /// only now.
+    pub masked_lines: u32,
+    /// Older messages that do not go because of the conversation's length.
+    pub left_out: u32,
+    /// Messages of which only the beginning goes.
+    pub shortened: u32,
+}
+
 /// The newest message of one session that matched a search.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -543,5 +587,7 @@ pub enum ErrorCode {
     /// The CLI would run some calls Phoenix never sees, so what the
     /// definition closes could not be kept closed; nothing was started.
     PermissionNotEnforceable,
+    /// The conversation is no longer the one the user saw in the preview.
+    ConversationChanged,
     Internal,
 }

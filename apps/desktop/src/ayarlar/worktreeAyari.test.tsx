@@ -19,7 +19,10 @@ class SahteCekirdek {
       if (this.okumaHatasi) {
         throw this.okumaHatasi;
       }
-      return { type: "workspace_settings", settings: { worktree_per_session: this.acik } };
+      return {
+        type: "workspace_settings",
+        settings: { worktree_per_session: this.acik, moving_chats_on: false },
+      };
     }
     if (istek.method === "set_workspace_settings") {
       const { worktree_per_session } = istek.params.settings;
@@ -70,8 +73,11 @@ describe("the worktree switch on the general page", () => {
         "Yalnızca git depolarında ve yeni oturumlarda geçerlidir. Değişiklikler kendi dalında kalır.",
       ),
     ).toBeTruthy();
-    // The design's other rows of this group have nothing behind them yet.
-    expect(grup.getAllByRole("switch")).toHaveLength(1);
+    // Beside it only moving chats works; the design's other rows have nothing behind them yet.
+    expect(grup.getAllByRole("switch").map((dugme) => dugme.getAttribute("aria-label"))).toEqual([
+      AD,
+      "Sohbeti başka sağlayıcıya taşıma",
+    ]);
     expect(grup.queryAllByRole("button")).toEqual([]);
     expect(cekirdek.kayitlar).toEqual([]);
   });

@@ -45,6 +45,7 @@ import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { CanliTasima } from "../tasima/CanliTasima";
 import {
   applyTheme,
   resolveTheme,
@@ -242,6 +243,9 @@ function CanliEkranlar({
   const [odaAcik, setOdaAcik] = useState(false);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
+  // Whether the user lets chats move between providers, and the one about to.
+  const [tasimaAcik, setTasimaAcik] = useState(false);
+  const [tasinan, setTasinan] = useState<{ oturum: string; hedef: AjanTuru } | null>(null);
   // The session whose changes are drawn in place of its chat.
   const [farkiAcik, setFarkiAcik] = useState<{ kimlik: string; dosya?: string } | null>(null);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
@@ -366,6 +370,15 @@ function CanliEkranlar({
       duzeniKaydet(duzen);
     }
   }, [duzen, duzenOkundu]);
+
+  // Read once the core has answered, and again whenever the settings close.
+  useEffect(() => {
+    if (duzenOkundu && acikAyar === null) {
+      void cekirdek.istek({ method: "get_workspace_settings" }).then((cevap) => {
+        setTasimaAcik(cevap.type === "workspace_settings" && cevap.settings.moving_chats_on);
+      });
+    }
+  }, [cekirdek, duzenOkundu, acikAyar]);
 
   useEffect(() => {
     const birak = cekirdek.olaylariDinle((olay) => {
@@ -772,7 +785,8 @@ function CanliEkranlar({
   const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
 
   // Behind a dialog or another screen the panes stay as they are.
-  const bolmelerOnde = !acikAyar && !odaAcik && devreden === null && !iceAktarmaAcik && !aramaAcik;
+  const devirPenceresiYok = devreden === null && tasinan === null;
+  const bolmelerOnde = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if (olay.defaultPrevented) {
@@ -798,7 +812,7 @@ function CanliEkranlar({
   });
 
   // The menu and the sidebar show these shortcuts. Another dialog in front keeps its place.
-  const aramaAcilabilir = !acikAyar && !odaAcik && devreden === null && !iceAktarmaAcik;
+  const aramaAcilabilir = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik;
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
       if ((olay.ctrlKey || olay.metaKey) && olay.key === ",") {
@@ -989,6 +1003,7 @@ function CanliEkranlar({
     />
   );
 
+  const hazirAjanlar = (ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent);
   const farkGorunur = acik !== null && klasor !== null && farkiAcik?.kimlik === secili;
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
@@ -1010,6 +1025,13 @@ function CanliEkranlar({
           ? {
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setNoktalarAcik(true),
+              tasima:
+                tasimaAcik && acik.yazilabilir
+                  ? {
+                      hedefler: hazirAjanlar.filter((ajan) => ajan !== acik.ajan),
+                      onTasi: (hedef) => setTasinan({ oturum: acik.kimlik, hedef }),
+                    }
+                  : undefined,
             }
           : undefined
       }
@@ -1244,7 +1266,7 @@ function CanliEkranlar({
           olaylar={canliOlaylar}
           oturumAjani={oturumAjani}
           oturumBasligi={oturumBasligi}
-          yeniAjanlar={(ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent)}
+          yeniAjanlar={hazirAjanlar}
           onGonderildi={(yeni) => {
             setDevreden(null);
             if (yeni) {
@@ -1253,6 +1275,19 @@ function CanliEkranlar({
             void listeyiYenile();
           }}
           onKapat={() => setDevreden(null)}
+        />
+      )}
+      {tasinan && (
+        <CanliTasima
+          cekirdek={cekirdek}
+          {...tasinan}
+          onTasindi={(yeni) => {
+            setTasinan(null);
+            setBaslatilanlar((onceki) => new Map(onceki).set(yeni, tasinan.hedef));
+            oturumSec(yeni);
+            void listeyiYenile();
+          }}
+          onKapat={() => setTasinan(null)}
         />
       )}
       {aramaAcik && (

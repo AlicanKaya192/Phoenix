@@ -190,6 +190,19 @@ pub enum EventKind {
         /// The sender's last reply, carried to the receiver as data.
         shared: Option<String>,
     },
+    /// The session starts with a conversation the user moved to it from
+    /// another provider's agent. The session it comes from says nothing of it.
+    ConversationReceived {
+        handoff_id: String,
+        from_session_id: String,
+        from_agent: AgentKind,
+        /// What the conversation started with.
+        title: String,
+        /// What went to the agent, secrets already hidden.
+        messages: Vec<MovedMessage>,
+        /// Older messages that stayed behind because of their length.
+        left_out: u32,
+    },
     /// The handed-over work reached the receiving agent.
     HandoffDelivered {
         handoff_id: String,
@@ -235,6 +248,28 @@ pub enum Decision {
     Deny,
     /// Yes, and not asked again in this project for 24 hours.
     AllowInProject,
+}
+
+/// One part of a conversation moved to another agent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MovedMessage {
+    pub from: Speaker,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum Speaker {
+    User,
+    Agent {
+        agent: AgentKind,
+    },
+    /// Which tools the agent used on what, one a line; not what they gave.
+    Tools {
+        agent: AgentKind,
+    },
 }
 
 /// Why a message waits before its turn starts.

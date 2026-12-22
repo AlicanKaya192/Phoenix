@@ -36,6 +36,12 @@ import { SirOrnegiBaglami } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import {
+  ORNEK_ONIZLEME as ORNEK_TASIMA,
+  ORNEK_TASINAN,
+  UZUN_ONIZLEME,
+} from "../tasima/ornekTasima";
+import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
@@ -672,6 +678,26 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           />
         </>
       );
+    case "sohbet-tasi":
+    case "sohbet-tasi-metin": {
+      const metin = ekran === "sohbet-tasi-metin";
+      return (
+        <>
+          <TasarimKipi ekran="sohbet" />
+          <TasimaPenceresi
+            hedef="codex"
+            durum={{ tur: "hazir", onizleme: metin ? UZUN_ONIZLEME : ORNEK_TASIMA }}
+            ilkAcik={metin}
+            onTasi={hicbirSey}
+            onKapat={hicbirSey}
+          />
+        </>
+      );
+    }
+    case "sohbet-tasindi":
+      return <DevirTasarimi ogeler={[ORNEK_TASINAN]} alici />;
+    case "ayarlar-tasima":
+      return <AyarlarTasarimi ekran="tasima" />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

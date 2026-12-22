@@ -6,6 +6,7 @@ import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { Decision } from "../protokol/uretilen/Decision";
+import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
@@ -121,7 +122,11 @@ function OgeGorunumu({
     case "gidenDevir":
       return <GidenDevirSatiri devir={oge} />;
     case "gelenDevir":
-      return <GelenDevirKarti devir={oge} />;
+      return oge.tasinan ? (
+        <TasinanSohbetKarti devir={oge} sohbet={oge.tasinan} />
+      ) : (
+        <GelenDevirKarti devir={oge} />
+      );
     case "yanSoru":
       return <YanSoru yanSoru={oge} />;
   }

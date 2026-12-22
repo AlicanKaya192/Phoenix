@@ -7,4 +7,10 @@ export type WorkspaceSettings = {
 /**
  * A session started in a repository works in a worktree of its own.
  */
-worktree_per_session: boolean, };
+worktree_per_session: boolean, 
+/**
+ * A chat may be moved to another provider's agent, which sends what was
+ * said in it to that provider. Settings saved before this existed read
+ * as off.
+ */
+moving_chats_on: boolean, };

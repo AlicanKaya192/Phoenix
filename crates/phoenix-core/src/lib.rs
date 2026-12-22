@@ -13,6 +13,7 @@ mod saved_rules;
 mod secret;
 mod session;
 mod slots;
+mod transfer;
 
 pub use agent::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher, CodexLauncher,

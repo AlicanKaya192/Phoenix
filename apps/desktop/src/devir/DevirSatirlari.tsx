@@ -15,7 +15,13 @@ const KISA_CEVAP = 280;
 
 const kalin = (ad: ReactNode) => <b>{ad}</b>;
 
-function IkiAvatar({ kimden, kime, halka }: { kimden: AjanTuru; kime: AjanTuru; halka: string }) {
+interface IkiAvatarProps {
+  kimden: AjanTuru;
+  kime: AjanTuru;
+  halka: string;
+}
+
+export function IkiAvatar({ kimden, kime, halka }: IkiAvatarProps) {
   return (
     <>
       <AjanAvatari tur={kimden} boyut={20} halka={halka} />

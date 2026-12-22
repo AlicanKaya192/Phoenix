@@ -49,9 +49,10 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   }
   // Radio buttons of one name are a single stop; the arrow keys move between them.
   const ulasilanGruplar = new Set([...ulasilan].map(radyoGrubu));
+  const tutanPencere = kok.querySelector("[role=dialog][data-odak=icinde]");
   return hedefler.filter((hedef) => {
     // What lies behind an open dialog is out of reach on purpose.
-    if (hedef.closest("[inert]")) {
+    if (hedef.closest("[inert]") || (tutanPencere && !tutanPencere.contains(hedef))) {
       return false;
     }
     const grup = radyoGrubu(hedef);

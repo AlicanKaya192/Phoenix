@@ -175,6 +175,21 @@ impl<L: AgentLauncher> CoreService<L> {
                     to_session_id,
                 })
             }
+            Request::PreviewMove { session_id, agent } => self
+                .core
+                .preview_move(&session_id, agent)
+                .map(|preview| ResponseBody::MovePreview { preview })
+                .map_err(core_error),
+            Request::MoveSession {
+                session_id,
+                agent,
+                fingerprint,
+            } => self
+                .core
+                .move_session(&session_id, agent, &fingerprint)
+                .await
+                .map(|session_id| ResponseBody::SessionStarted { session_id })
+                .map_err(core_error),
             Request::StopSession { session_id } => {
                 self.core
                     .stop_session(&session_id)
@@ -635,8 +650,14 @@ fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::InvalidRequest,
             "every agent needs an id of its own and a name",
         ),
-        CoreError::InvalidGuideline | CoreError::UnreadableFile | CoreError::FileChanged => {
-            error(ErrorCode::InvalidRequest, &failure.to_string())
+        CoreError::InvalidGuideline
+        | CoreError::UnreadableFile
+        | CoreError::FileChanged
+        | CoreError::MovingIsOff
+        | CoreError::InvalidMove
+        | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
+        CoreError::ConversationChanged => {
+            error(ErrorCode::ConversationChanged, &failure.to_string())
         }
         CoreError::PermissionNotEnforceable => error(
             ErrorCode::PermissionNotEnforceable,

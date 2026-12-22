@@ -1,0 +1,275 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { Event } from "../protokol/uretilen/Event";
+import type { Request } from "../protokol/uretilen/Request";
+import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
+import type { Kabuk } from "./kabuk";
+
+const SIMDI = new Date(2026, 11, 22, 10, 0);
+const BASLIK = "Geri tuşu";
+
+const ozet = (session_id: string, agent: SessionSummary["agent"]): SessionSummary => ({
+  session_id,
+  title: BASLIK,
+  cwd: "C:/kod/odyssey",
+  agent,
+  started_at_ms: SIMDI.getTime(),
+  last_event_at_ms: SIMDI.getTime(),
+  running: false,
+});
+
+let seq = 0;
+function olay(oturum: string, govde: Record<string, unknown>): Event {
+  seq += 1;
+  return { seq, session_id: oturum, at_ms: SIMDI.getTime(), ...govde } as Event;
+}
+
+const tasinan = () => [
+  olay("s-yeni", {
+    type: "conversation_received",
+    handoff_id: "h-1",
+    from_session_id: "s-1",
+    from_agent: "claude",
+    title: BASLIK,
+    messages: [
+      { from: { kind: "user" }, text: "Başa sarıyor." },
+      { from: { kind: "tools", agent: "claude" }, text: "- Read oynatici.dart" },
+      { from: { kind: "agent", agent: "claude" }, text: "Sorun **burada**." },
+      { from: { kind: "user" }, text: "Düzelt." },
+    ],
+    left_out: 4,
+  }),
+  olay("s-yeni", { type: "handoff_delivered", handoff_id: "h-1" }),
+];
+
+class SahteCekirdek implements Cekirdek {
+  readonly istekler: Request[] = [];
+  tasimaAcik = true;
+  codex: AgentState = { status: "ready" };
+  oturumlar = [ozet("s-1", "claude")];
+  gecmis: AgentHistoryEntry[] = [];
+  kayitlar: Record<string, Event[]> = {
+    "s-1": [
+      olay("s-1", {
+        type: "session_started",
+        agent: "claude",
+        cwd: "C:/kod/odyssey",
+        model: null,
+      }),
+      olay("s-1", { type: "user_message", text: BASLIK }),
+    ],
+    "s-yeni": tasinan(),
+  };
+  #dinleyici: ((olay: Event) => void) | null = null;
+
+  baslat = async () => {};
+
+  istek = async (istek: Request): Promise<ResponseBody> => {
+    this.istekler.push(istek);
+    switch (istek.method) {
+      case "list_sessions":
+        return { type: "sessions", sessions: this.oturumlar };
+      case "agent_status":
+        return {
+          type: "agent_status",
+          agents: [
+            { agent: "claude", state: { status: "ready" }, version: null },
+            { agent: "codex", state: this.codex, version: null },
+          ],
+        };
+      case "list_agent_history":
+        return { type: "agent_history", entries: this.gecmis };
+      case "read_agent_history":
+        return { type: "agent_transcript", events: [{ type: "user_message", text: "eski" }] };
+      case "get_workspace_settings":
+        return {
+          type: "workspace_settings",
+          settings: { worktree_per_session: false, moving_chats_on: this.tasimaAcik },
+        };
+      case "set_workspace_settings":
+        this.tasimaAcik = istek.params.settings.moving_chats_on;
+        return { type: "accepted" };
+      case "preview_move":
+        return {
+          type: "move_preview",
+          preview: {
+            text: "gidecek metin",
+            fingerprint: "p-1",
+            opening: [{ from: { kind: "user" }, text: BASLIK }],
+            messages: 1,
+            approx_tokens: 90,
+            masked_lines: 0,
+            left_out: 0,
+            shortened: 0,
+          },
+        };
+      case "move_session":
+        this.oturumlar = [ozet("s-yeni", "codex"), ...this.oturumlar];
+        return { type: "session_started", session_id: "s-yeni" };
+      default:
+        return { type: "accepted" };
+    }
+  };
+
+  olaylariDinle(dinleyici: (olay: Event) => void): () => void {
+    this.#dinleyici = dinleyici;
+    return () => {};
+  }
+
+  olaylariTamamla = async (oturum: string) => {
+    const kayit = this.kayitlar[oturum] ?? [];
+    this.kayitlar[oturum] = [];
+    act(() => {
+      for (const parca of kayit) {
+        this.#dinleyici?.(parca);
+      }
+    });
+  };
+}
+
+const kabuk: Kabuk = {
+  cekirdekBaglantisi: async () => ({ port: 1, token: "t" }),
+  klasorSec: async () => null,
+  disaridaAc: async () => {},
+  acilistaBaslat: async () => false,
+  acilistaBaslatAyarla: async () => {},
+  girisTerminaliAc: async () => {},
+  discordDurumu: async () => {},
+  pencereDurumu: async () => ({ kendiCercevesi: true, kaplamis: false }),
+  pencereyiKucult: async () => {},
+  pencereyiKapla: async () => {},
+  pencereyiKapat: async () => {},
+};
+
+let cekirdek: SahteCekirdek;
+
+beforeEach(() => {
+  cekirdek = new SahteCekirdek();
+  localStorage.clear();
+});
+
+async function sohbetiAc(ad = BASLIK) {
+  render(<CanliUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />);
+  const kenar = within(screen.getByRole("complementary"));
+  await userEvent.click(await kenar.findByRole("button", { name: new RegExp(`^${ad}`) }));
+}
+
+/** What the menu under the chat's title offers. */
+async function menu(baslik = BASLIK): Promise<string[]> {
+  await userEvent.click(screen.getByRole("button", { name: baslik, expanded: false }));
+  return screen.getAllByRole("menuitem").map((oge) => oge.textContent ?? "");
+}
+
+const TASI = "Sohbeti Codex'e taşı";
+
+describe("the way to move a chat", () => {
+  it("is not there while the setting is off", async () => {
+    cekirdek.tasimaAcik = false;
+    await sohbetiAc();
+
+    expect(await menu()).toEqual(["Değişiklikler", "Kontrol noktaları"]);
+    expect(cekirdek.istekler.map((istek) => istek.method)).not.toContain("preview_move");
+  });
+
+  it("appears once the user turns the setting on, without a restart", async () => {
+    cekirdek.tasimaAcik = false;
+    await sohbetiAc();
+    await userEvent.click(screen.getByRole("button", { name: "Ayarlar" }));
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Sohbeti başka sağlayıcıya taşıma" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Aç" }));
+    await waitFor(() => expect(cekirdek.tasimaAcik).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+
+    await waitFor(async () => {
+      expect(await menu()).toContain(TASI);
+    });
+  });
+
+  it("leads only to another provider's agent that can be started", async () => {
+    cekirdek.codex = { status: "cli_missing" };
+    await sohbetiAc();
+
+    expect(await menu()).toEqual(["Değişiklikler", "Kontrol noktaları"]);
+  });
+
+  it("opens the preview, and after the user's yes the new session with the old one kept", async () => {
+    await sohbetiAc();
+    expect(await menu()).toContain(TASI);
+    await userEvent.click(screen.getByRole("menuitem", { name: TASI }));
+
+    const pencere = within(await screen.findByRole("dialog", { name: TASI }));
+    expect(cekirdek.istekler.map((istek) => istek.method)).not.toContain("move_session");
+    await userEvent.click(await pencere.findByRole("button", { name: "Taşı" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(cekirdek.istekler.filter((istek) => istek.method === "move_session")).toEqual([
+      {
+        method: "move_session",
+        params: { session_id: "s-1", agent: "codex", fingerprint: "p-1" },
+      },
+    ]);
+    const kart = within(await screen.findByRole("region", { name: "Claude'dan taşınan sohbet" }));
+    expect(kart.getByText("Başa sarıyor.")).toBeTruthy();
+    expect(kart.getByText("en eski 4 mesaj gitmiyor")).toBeTruthy();
+    await userEvent.click(kart.getByRole("button", { name: BASLIK }));
+    expect(screen.queryByRole("region", { name: "Claude'dan taşınan sohbet" })).toBeNull();
+  });
+});
+
+describe("the chat that was moved here", () => {
+  it("is folded, opens whole and draws what was said as plain text", async () => {
+    cekirdek.oturumlar = [ozet("s-yeni", "codex")];
+    await sohbetiAc();
+    const kart = within(await screen.findByRole("region", { name: "Claude'dan taşınan sohbet" }));
+    expect(kart.queryByText("Düzelt.")).toBeNull();
+    expect(kart.getByText("Claude · araçlar")).toBeTruthy();
+    // Not the user's message, and not Markdown either.
+    expect(kart.getByText("Sorun **burada**.")).toBeTruthy();
+
+    await userEvent.click(kart.getByRole("button", { name: "Tamamını göster" }));
+
+    expect(kart.getByText("Düzelt.")).toBeTruthy();
+  });
+
+  it("waits above the composer until its turn can start", async () => {
+    const [alindi] = tasinan();
+    cekirdek.oturumlar = [ozet("s-yeni", "codex")];
+    cekirdek.kayitlar["s-yeni"] = [
+      alindi as Event,
+      olay("s-yeni", {
+        type: "turn_waiting",
+        text: "[Phoenix] The user moved…",
+        reason: "capacity",
+        handoff_id: "h-1",
+      }),
+    ];
+    await sohbetiAc();
+
+    const sira = within(await screen.findByRole("region", { name: "Sırada 1 devir" }));
+    expect(sira.getByText(BASLIK)).toBeTruthy();
+    expect(screen.queryByText(/The user moved/)).toBeNull();
+  });
+});
+
+it("a session the CLI keeps is only read and offers no way to move it", async () => {
+  cekirdek.gecmis = [
+    {
+      agent: "claude",
+      agent_session_id: "cli-1",
+      title: "Eski sohbet",
+      cwd: "C:/kod/odyssey",
+      last_active_ms: SIMDI.getTime(),
+      in_list: true,
+    },
+  ];
+  await sohbetiAc("Eski sohbet");
+
+  expect(await menu("Eski sohbet")).toEqual(["Değişiklikler", "Kontrol noktaları"]);
+});
