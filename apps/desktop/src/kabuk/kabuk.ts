@@ -2,7 +2,9 @@
 // these typed functions instead of naming Rust commands itself. When the shell
 // answers with an error, the promise rejects with the shell's message text.
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { AjanTuru } from "../ortak/ajanlar";
+import type { PencereDurumu } from "../pencere/usePencere";
 
 export interface CekirdekBaglantisi {
   port: number;
@@ -17,11 +19,21 @@ export class KabukYokHatasi extends Error {
   }
 }
 
-async function cagir<T>(komut: string, argumanlar?: Record<string, unknown>): Promise<T> {
+function kabukGerekli(): void {
   if (!isTauri()) {
     throw new KabukYokHatasi();
   }
+}
+
+async function cagir<T>(komut: string, argumanlar?: Record<string, unknown>): Promise<T> {
+  kabukGerekli();
   return invoke<T>(komut, argumanlar);
+}
+
+/** Each window call used here also needs its permission in `capabilities/main.json`. */
+async function pencereyle<T>(is: (pencere: Window) => Promise<T>): Promise<T> {
+  kabukGerekli();
+  return is(getCurrentWindow());
 }
 
 /** Port and token of the core; rejects when the core did not start. */
@@ -50,4 +62,28 @@ export function acilistaBaslat(): Promise<boolean> {
 
 export function acilistaBaslatAyarla(acik: boolean): Promise<void> {
   return cagir("set_autostart", { enabled: acik });
+}
+
+export function pencereDurumu(): Promise<PencereDurumu> {
+  return pencereyle(async (pencere) => {
+    const [sistemCercevesi, kaplamis] = await Promise.all([
+      pencere.isDecorated(),
+      pencere.isMaximized(),
+    ]);
+    return { kendiCercevesi: !sistemCercevesi, kaplamis };
+  });
+}
+
+export function pencereyiKucult(): Promise<void> {
+  return pencereyle((pencere) => pencere.minimize());
+}
+
+/** Fills the screen, or brings the earlier size back. */
+export function pencereyiKapla(): Promise<void> {
+  return pencereyle((pencere) => pencere.toggleMaximize());
+}
+
+/** The shell only hides the window: the agents keep running, and the tray brings it back. */
+export function pencereyiKapat(): Promise<void> {
+  return pencereyle((pencere) => pencere.close());
 }

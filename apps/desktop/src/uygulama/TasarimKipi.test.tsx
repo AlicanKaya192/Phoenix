@@ -9,6 +9,30 @@ function gorunur(...metinler: string[]): void {
   }
 }
 
+describe("the title bar in TasarimKipi", () => {
+  it.each(["sohbet", "kontrol-odasi", "ayarlar-genel"] as const)(
+    "is on the %s screen and carries the only Phoenix name",
+    (ekran) => {
+      render(<TasarimKipi ekran={ekran} />);
+
+      expect(screen.getAllByText("Phoenix")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Ekranı kapla" })).toBeTruthy();
+    },
+  );
+
+  it("draws the maximized window", () => {
+    render(<TasarimKipi ekran="pencere-kaplamis" />);
+
+    expect(screen.getByRole("button", { name: "Önceki boyuta getir" })).toBeTruthy();
+  });
+
+  it("draws the window without focus", () => {
+    const { container } = render(<TasarimKipi ekran="pencere-odak-disi" />);
+
+    expect(container.querySelector(".pencere-serit.odak-disi")).toBeTruthy();
+  });
+});
+
 describe("TasarimKipi", () => {
   it("draws the chat screen with the design's sample data", () => {
     render(<TasarimKipi ekran="sohbet" />);

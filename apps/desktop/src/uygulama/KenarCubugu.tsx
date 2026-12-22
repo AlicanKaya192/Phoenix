@@ -3,12 +3,8 @@ import type { TarihGrubu } from "../durum/oturumlar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
-import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { useUygulamaMetinleri } from "./metinler";
-
-/** The brand's name is the same in every language. */
-const MARKA = "Phoenix";
 
 export interface OturumSatiri {
   kimlik: string;
@@ -43,8 +39,6 @@ interface KenarCubuguProps {
   onProjeSec?: () => void;
   onOturumSec?: (kimlik: string) => void;
   onYeniOturum?: () => void;
-  /** The menu; for now it opens the list of the agent CLI's own sessions. */
-  onMenu?: () => void;
   onAyarlar?: () => void;
 }
 
@@ -63,18 +57,11 @@ export function KenarCubugu({
   onProjeSec,
   onOturumSec,
   onYeniOturum,
-  onMenu,
   onAyarlar,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
-      <div className="brand">
-        <Logo size={26} />
-        <span className="word">{MARKA}</span>
-        <span className="sp" />
-        <SimgeDugmesi simge="dots" etiket={m.menu} onClick={onMenu} />
-      </div>
       <button type="button" className="newbtn" onClick={onYeniOturum}>
         <Simge ad="plus" kalinlik={2} />
         <span>{m.yeniOturum}</span>

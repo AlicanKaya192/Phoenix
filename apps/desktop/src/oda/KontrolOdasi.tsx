@@ -4,9 +4,9 @@ import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
-import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { kisaSayiOndalikli } from "../ortak/sayi";
+import { Pencere } from "../pencere/Pencere";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { EkipGrafigi, type EkipVerisi } from "./EkipGrafigi";
 import { useOdaMetinleri } from "./metinler";
@@ -15,7 +15,6 @@ import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
 import "../ortak/ortak.css";
 import "./oda.css";
 
-const MARKA = "Phoenix";
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
@@ -65,98 +64,97 @@ export function KontrolOdasi({
   const askida = ajanlar.filter((ajan) => ajan.durum === "askida").length;
   const ozet = m.ozet(etkin, ajanlar.length - etkin);
   return (
-    <main className="oda" aria-label={m.kontrolOdasi}>
-      <header className="rtop">
-        <Logo size={22} />
-        <span className="word">{MARKA}</span>
-        <span className="sep" />
-        <nav className="tabs" aria-label={m.kontrolOdasi}>
-          {sekmeler.map(([ad, metin]) => (
-            <button
-              key={ad}
-              type="button"
-              className={ad === sekme ? "on" : undefined}
-              aria-current={ad === sekme ? "page" : undefined}
-              onClick={() => setSekme(ad)}
-            >
-              {metin}
+    <Pencere yerlesim="oda">
+      <main className="oda" aria-label={m.kontrolOdasi}>
+        <header className="rtop">
+          <nav className="tabs" aria-label={m.kontrolOdasi}>
+            {sekmeler.map(([ad, metin]) => (
+              <button
+                key={ad}
+                type="button"
+                className={ad === sekme ? "on" : undefined}
+                aria-current={ad === sekme ? "page" : undefined}
+                onClick={() => setSekme(ad)}
+              >
+                {metin}
+              </button>
+            ))}
+          </nav>
+          {proje && <span className="faint now">{proje}</span>}
+          <span className="sp" />
+          <span className={durduruldu ? "live x4c-held" : "live"}>
+            <i />
+            {durduruldu ? m.askidaAjan(askida) : m.canliAjan(etkin)}
+          </span>
+          {durduruldu ? (
+            <IkincilDugme simge="play" simgeBoyutu={14} onClick={onSurdur}>
+              {m.surdur}
+            </IkincilDugme>
+          ) : (
+            <button type="button" className="btn2 x4c-stop" onClick={onHepsiniDurdur}>
+              <Simge ad="stop" boyut={14} />
+              {m.hepsiniDurdur}
             </button>
-          ))}
-        </nav>
-        {proje && <span className="faint now">{proje}</span>}
-        <span className="sp" />
-        <span className={durduruldu ? "live x4c-held" : "live"}>
-          <i />
-          {durduruldu ? m.askidaAjan(askida) : m.canliAjan(etkin)}
-        </span>
-        {durduruldu ? (
-          <IkincilDugme simge="play" simgeBoyutu={14} onClick={onSurdur}>
-            {m.surdur}
+          )}
+          <IkincilDugme simge="chat" cesit="birincil" onClick={onKapat}>
+            {m.sohbeteDon}
           </IkincilDugme>
-        ) : (
-          <button type="button" className="btn2 x4c-stop" onClick={onHepsiniDurdur}>
-            <Simge ad="stop" boyut={14} />
-            {m.hepsiniDurdur}
-          </button>
+        </header>
+        {durduruldu && (
+          <div className="x4c-band" role="status">
+            <Simge ad="pause" boyut={15} renk="var(--warn)" />
+            <b>{m.hepsiDurduruldu}</b>
+            <span>{m.durdurulduAciklama(askida)}</span>
+          </div>
         )}
-        <IkincilDugme simge="chat" cesit="birincil" onClick={onKapat}>
-          {m.sohbeteDon}
-        </IkincilDugme>
-      </header>
-      {durduruldu && (
-        <div className="x4c-band" role="status">
-          <Simge ad="pause" boyut={15} renk="var(--warn)" />
-          <b>{m.hepsiDurduruldu}</b>
-          <span>{m.durdurulduAciklama(askida)}</span>
-        </div>
-      )}
-      {sekme === "ekip" ? (
-        <EkipGrafigi proje={proje} ajanlar={ajanlar} {...ekip} />
-      ) : (
-        <div className="rgrid">
-          <Kart
-            sinif="agents"
-            baslik={m.ajanlar}
-            alt={sinir === null ? ozet : `${ozet} · ${m.sinir(sinir)}`}
-            bos={ajanlar.length === 0 ? m.ajanYok : null}
-          >
-            {ajanlar.map((ajan) => (
-              <AjanSatiri key={ajan.kimlik} ajan={ajan} />
-            ))}
-            {durduruldu && (
-              <div className="help x4c-foot">
-                <Simge ad="info" boyut={13} />
-                {m.yalnizcaPhoenix}
-              </div>
-            )}
-          </Kart>
-          <Kart
-            sinif="msgs"
-            baslik={m.ajanlarArasi}
-            bos={mesajlar.length === 0 ? m.mesajYok : null}
-          >
-            {mesajlar.map((mesaj) => (
-              <MesajSatiri key={mesaj.kimlik} mesaj={mesaj} />
-            ))}
-          </Kart>
-          <Kart
-            sinif="feed"
-            baslik={m.etkinlik}
-            sag={
-              <span className="live">
-                <i />
-                {m.canli}
-              </span>
-            }
-            bos={etkinlikler.length === 0 ? m.etkinlikYok : null}
-          >
-            {etkinlikler.map((etkinlik) => (
-              <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
-            ))}
-          </Kart>
-        </div>
-      )}
-    </main>
+        {sekme === "ekip" ? (
+          <EkipGrafigi proje={proje} ajanlar={ajanlar} {...ekip} />
+        ) : (
+          <div className="rgrid">
+            <Kart
+              sinif="agents"
+              baslik={m.ajanlar}
+              alt={sinir === null ? ozet : `${ozet} · ${m.sinir(sinir)}`}
+              bos={ajanlar.length === 0 ? m.ajanYok : null}
+            >
+              {ajanlar.map((ajan) => (
+                <AjanSatiri key={ajan.kimlik} ajan={ajan} />
+              ))}
+              {durduruldu && (
+                <div className="help x4c-foot">
+                  <Simge ad="info" boyut={13} />
+                  {m.yalnizcaPhoenix}
+                </div>
+              )}
+            </Kart>
+            <Kart
+              sinif="msgs"
+              baslik={m.ajanlarArasi}
+              bos={mesajlar.length === 0 ? m.mesajYok : null}
+            >
+              {mesajlar.map((mesaj) => (
+                <MesajSatiri key={mesaj.kimlik} mesaj={mesaj} />
+              ))}
+            </Kart>
+            <Kart
+              sinif="feed"
+              baslik={m.etkinlik}
+              sag={
+                <span className="live">
+                  <i />
+                  {m.canli}
+                </span>
+              }
+              bos={etkinlikler.length === 0 ? m.etkinlikYok : null}
+            >
+              {etkinlikler.map((etkinlik) => (
+                <EtkinlikSatiri key={etkinlik.kimlik} etkinlik={etkinlik} />
+              ))}
+            </Kart>
+          </div>
+        )}
+      </main>
+    </Pencere>
   );
 }
 

@@ -108,6 +108,11 @@ const SIMGELER = {
   saat: [daire("12", "12", "9"), yol("M12 7v5l3 2")],
   yenile: [yol("M20 12a8 8 0 1 1-2.6-5.9"), yol("M20 4v5h-5")],
   indir: [yol("M12 4v11M7 10l5 5 5-5M5 20h14")],
+  // The window's own buttons (v6a.py).
+  kucult: [yol("M6 12h12")],
+  kapla: [kutu("6.5", "6.5", "11", "11", "1")],
+  onceki: [kutu("6", "9", "9", "9", "1"), yol("M9 9V6h9v9h-3")],
+  kapat: [yol("m6.5 6.5 11 11M17.5 6.5l-11 11")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "What the main window may call: Phoenix's own commands and nothing else. The plugins are used from Rust only, so none of their commands is open to the page.",
+  "description": "What the main window may call: Phoenix's own commands, and of Tauri's window commands only the ones its title bar needs. The plugins are used from Rust only, so none of their commands is open to the page.",
   "windows": ["main"],
   "permissions": [
     "allow-core-connection",
@@ -9,6 +9,13 @@
     "allow-open-external",
     "allow-open-sign-in-terminal",
     "allow-autostart-enabled",
-    "allow-set-autostart"
+    "allow-set-autostart",
+    "core:window:allow-is-decorated",
+    "core:window:allow-is-maximized",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
   ]
 }

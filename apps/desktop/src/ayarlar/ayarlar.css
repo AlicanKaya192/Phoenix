@@ -1,8 +1,8 @@
 /* The settings window (v3.py CSS3 "ayarlar", v3b.py CSS4 and v4b.py CSS_EK). */
 
 .ayarlar {
-  width: 100vw;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   display: flex;
   overflow: hidden;
   background: var(--bg);
@@ -14,7 +14,7 @@
   flex: none;
   background: var(--side);
   border-right: 1px solid var(--line);
-  padding: 14px 10px;
+  padding: 4px 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 6px 14px;
+  padding: 8px 6px 14px;
 }
 
 .sside .ssearch {
@@ -98,7 +98,7 @@
 }
 
 .shead {
-  padding: 30px 48px 18px;
+  padding: 22px 48px 18px;
 }
 
 .shead h1 {
@@ -126,8 +126,7 @@
 }
 
 .ayarlar.tasarim {
-  height: auto;
-  min-height: 100vh;
+  flex: 1 0 auto;
 }
 
 .ayarlar.tasarim .sbody {

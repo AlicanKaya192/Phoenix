@@ -1,11 +1,12 @@
 import type { AjanTuru } from "../ortak/ajanlar";
+import type { PencereKabugu } from "../pencere/usePencere";
 import type { CekirdekBaglantisi } from "../protokol/istemci";
 
 /**
  * What the interface needs from the desktop shell. `src/kabuk/kabuk.ts`
  * provides it; tests pass a fake.
  */
-export interface Kabuk {
+export interface Kabuk extends PencereKabugu {
   cekirdekBaglantisi(): Promise<CekirdekBaglantisi>;
   /** The folder the user picked, or `null` if they cancelled. */
   klasorSec(): Promise<string | null>;

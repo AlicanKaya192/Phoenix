@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, Config, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -121,7 +121,17 @@ fn start_core(app: &AppHandle) {
     });
 }
 
+/// Phoenix draws the title bar itself on Windows. The other systems keep their
+/// own frame until the bar has been tried there.
+fn draw_own_title_bar_on_windows(config: &mut Config) {
+    for window in &mut config.app.windows {
+        window.decorations = !cfg!(windows);
+    }
+}
+
 fn main() {
+    let mut context = tauri::generate_context!();
+    draw_own_title_bar_on_windows(context.config_mut());
     tauri::Builder::default()
         // First, so a second launch hands over to the running app before
         // anything else starts, a second core included.
@@ -156,6 +166,22 @@ fn main() {
             autostart_enabled,
             set_autostart
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("the Phoenix window runs");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_windows_gives_up_the_system_frame() {
+        let mut context: tauri::Context<tauri::Wry> = tauri::generate_context!();
+
+        draw_own_title_bar_on_windows(context.config_mut());
+
+        let windows = &context.config().app.windows;
+        assert_eq!(windows.len(), 1);
+        assert_eq!(windows[0].decorations, !cfg!(windows));
+    }
 }

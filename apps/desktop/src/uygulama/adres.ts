@@ -9,6 +9,8 @@ export const TASARIM_EKRANLARI = [
   "ajan-menusu",
   "ajan-durumlari",
   "ice-aktarma",
+  "pencere-kaplamis",
+  "pencere-odak-disi",
   "kuyruk",
   "uyarilar",
   "soru-sir",

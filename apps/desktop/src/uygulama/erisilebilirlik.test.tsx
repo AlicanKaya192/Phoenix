@@ -26,6 +26,7 @@ const BASILAN = [
   ".tg",
   ".tcard",
   ".select",
+  ".pencere-dugme",
 ].join(",");
 
 function erisilebilirAd(oge: Element): string {

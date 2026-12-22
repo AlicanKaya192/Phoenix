@@ -16,7 +16,7 @@
   grid-template-columns: 232px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 36px;
   width: min(640px, 100%);
-  height: min(368px, calc(100vh - 190px));
+  height: min(368px, calc(100vh - 226px));
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--line));
   border-radius: 18px;

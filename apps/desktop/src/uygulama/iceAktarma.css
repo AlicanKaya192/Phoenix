@@ -1,7 +1,8 @@
 /* The dialog that lists the agent CLI's own sessions, as the design draws it. */
 .x4a-dim {
   position: fixed;
-  inset: 0;
+  /* The title bar stays free: the window can still be moved and closed. */
+  inset: var(--serit-yukseklik) 0 0;
   z-index: 5;
   display: grid;
   place-items: center;

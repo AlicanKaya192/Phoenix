@@ -5,8 +5,8 @@
  */
 
 .oda {
-  width: 100vw;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -46,13 +46,6 @@
 
 .oda .rtop > * {
   white-space: nowrap;
-}
-
-.oda .sep {
-  width: 1px;
-  height: 20px;
-  background: var(--line);
-  margin: 0 4px;
 }
 
 .oda .live {

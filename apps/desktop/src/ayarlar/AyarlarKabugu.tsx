@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Logo } from "../ortak/Logo";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { Pencere } from "../pencere/Pencere";
 import { useAyarMetinleri } from "./metinler";
 import "../ortak/ortak.css";
 import "../sohbet/sohbet.css";
@@ -80,48 +80,49 @@ export function AyarlarKabugu({
 }: AyarlarKabuguProps) {
   const m = useAyarMetinleri();
   return (
-    <div className={tasarim ? "ayarlar tasarim" : "ayarlar"}>
-      <aside className="sside" aria-label={m.ayarlar}>
-        <div className="brand">
-          <Logo size={26} />
-          <span className="word">{m.ayarlar}</span>
-        </div>
-        {tasarim && (
-          <label className="ssearch">
-            <Simge ad="search" boyut={15} />
-            <input type="search" placeholder={m.ayarlardaAra} />
-            <span className="kbd">{m.kisayolAyarlar}</span>
-          </label>
-        )}
-        <nav className="snavs">
-          {sayfalar.map((sayfa) => (
-            <button
-              key={sayfa}
-              type="button"
-              className={sayfa === aktif ? "snav on" : "snav"}
-              aria-current={sayfa === aktif ? "page" : undefined}
-              onClick={() => onSec?.(sayfa)}
-            >
-              <Simge ad={SIMGE[sayfa]} />
-              <span>{m.sayfalar[sayfa]}</span>
-            </button>
-          ))}
-        </nav>
-        <span className="sp" />
-        <button type="button" className="back" onClick={onKapat}>
-          <Simge ad="chat" boyut={15} />
-          {m.sohbeteDon}
-        </button>
-      </aside>
-      <main className="smain">
-        <header className="shead">
-          <div>
-            <h1>{m.sayfalar[aktif]}</h1>
-            <p>{m.aciklamalar[aktif]}</p>
+    <Pencere yerlesim="ayarlar">
+      <div className={tasarim ? "ayarlar tasarim" : "ayarlar"}>
+        <aside className="sside" aria-label={m.ayarlar}>
+          <div className="brand">
+            <span className="word">{m.ayarlar}</span>
           </div>
-        </header>
-        <div className="sbody">{children}</div>
-      </main>
-    </div>
+          {tasarim && (
+            <label className="ssearch">
+              <Simge ad="search" boyut={15} />
+              <input type="search" placeholder={m.ayarlardaAra} />
+              <span className="kbd">{m.kisayolAyarlar}</span>
+            </label>
+          )}
+          <nav className="snavs">
+            {sayfalar.map((sayfa) => (
+              <button
+                key={sayfa}
+                type="button"
+                className={sayfa === aktif ? "snav on" : "snav"}
+                aria-current={sayfa === aktif ? "page" : undefined}
+                onClick={() => onSec?.(sayfa)}
+              >
+                <Simge ad={SIMGE[sayfa]} />
+                <span>{m.sayfalar[sayfa]}</span>
+              </button>
+            ))}
+          </nav>
+          <span className="sp" />
+          <button type="button" className="back" onClick={onKapat}>
+            <Simge ad="chat" boyut={15} />
+            {m.sohbeteDon}
+          </button>
+        </aside>
+        <main className="smain">
+          <header className="shead">
+            <div>
+              <h1>{m.sayfalar[aktif]}</h1>
+              <p>{m.aciklamalar[aktif]}</p>
+            </div>
+          </header>
+          <div className="sbody">{children}</div>
+        </main>
+      </div>
+    </Pencere>
   );
 }

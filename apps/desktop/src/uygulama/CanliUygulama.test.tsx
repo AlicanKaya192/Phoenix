@@ -140,6 +140,10 @@ function sahteKabuk(secilecek: string | null = PROJE): Kabuk {
     acilistaBaslat: vi.fn(async () => false),
     acilistaBaslatAyarla: vi.fn(async () => {}),
     girisTerminaliAc: vi.fn(async () => {}),
+    pencereDurumu: vi.fn(async () => ({ kendiCercevesi: true, kaplamis: false })),
+    pencereyiKucult: vi.fn(async () => {}),
+    pencereyiKapla: vi.fn(async () => {}),
+    pencereyiKapat: vi.fn(async () => {}),
   };
 }
 
@@ -202,6 +206,21 @@ function gecmisGirdisi(kimlik: string, baslik: string, cwd: string, listede = fa
     in_list: listede,
   } satisfies AgentHistoryEntry;
 }
+
+describe("CanliUygulama: the title bar", () => {
+  it.each([
+    ["the chat", null],
+    ["the settings", "Ayarlar"],
+  ])("closes the window through the shell from %s", async (_yer, dugme) => {
+    const kabuk = ac();
+    if (dugme) {
+      await userEvent.click(kenar().getByRole("button", { name: dugme }));
+    }
+
+    await userEvent.click(await screen.findByRole("button", { name: "Kapat" }));
+    expect(kabuk.pencereyiKapat).toHaveBeenCalledOnce();
+  });
+});
 
 describe("CanliUygulama: the control room", () => {
   const kart = (ad: string) => within(screen.getByRole("region", { name: ad }));
@@ -394,7 +413,7 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     within(screen.getByRole("dialog", { name: "Claude Code oturumlarını listele" }));
 
   async function pencereyiAc(): Promise<void> {
-    await userEvent.click(await kenar().findByRole("button", { name: "Menü" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Menü" }));
     await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
   }
 
@@ -406,7 +425,7 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     ];
   });
 
-  it("opens the list from the sidebar menu with every session and marks the listed ones", async () => {
+  it("opens the list from the title bar menu with every session and marks the listed ones", async () => {
     ac();
 
     await pencereyiAc();

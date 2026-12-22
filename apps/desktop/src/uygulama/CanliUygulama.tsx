@@ -11,6 +11,7 @@ import { enYeniKotalar } from "../kullanim/kota";
 import { CanliOda } from "../oda/CanliOda";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
+import { PencereBaglami, usePencere } from "../pencere/usePencere";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
@@ -101,8 +102,16 @@ function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[
   return sonraki;
 }
 
-/** The interface connected to the core. */
-export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygulamaProps) {
+/** The interface connected to the core, in the desktop window. */
+export function CanliUygulama(ozellikler: CanliUygulamaProps) {
+  return (
+    <PencereBaglami value={usePencere(ozellikler.kabuk)}>
+      <CanliEkranlar {...ozellikler} />
+    </PencereBaglami>
+  );
+}
+
+function CanliEkranlar({ cekirdek, kabuk, simdi = () => new Date() }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
   const secimMetni = useSecimMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
@@ -457,6 +466,10 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   return (
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
       <Cerceve
+        onMenu={() => {
+          void gecmisiYenile();
+          setIceAktarmaAcik(true);
+        }}
         kenar={
           <KenarCubugu
             proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
@@ -476,10 +489,6 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             onProjeSec={() => void klasorSec()}
             onOturumSec={oturumSec}
             onYeniOturum={yeniOturumEkrani}
-            onMenu={() => {
-              void gecmisiYenile();
-              setIceAktarmaAcik(true);
-            }}
             onAyarlar={() => setAcikAyar("genel")}
           />
         }

@@ -110,6 +110,10 @@ async function degeriVer(): Promise<void> {
         acilistaBaslat: async () => false,
         acilistaBaslatAyarla: async () => {},
         girisTerminaliAc: async () => {},
+        pencereDurumu: async () => ({ kendiCercevesi: true, kaplamis: false }),
+        pencereyiKucult: async () => {},
+        pencereyiKapla: async () => {},
+        pencereyiKapat: async () => {},
       }}
     />,
   );

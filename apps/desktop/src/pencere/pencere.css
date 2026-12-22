@@ -1,0 +1,92 @@
+/* The window and its title bar (v6a.py CSS_EK "pencere başlığı"). */
+
+:root {
+  --serit-yukseklik: 36px;
+}
+
+.pencere {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.pencere-serit {
+  height: var(--serit-yukseklik);
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  background: var(--bg);
+  user-select: none;
+}
+
+.pencere-sol {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 16px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+
+.pencere-sohbet .pencere-sol {
+  width: 280px;
+}
+
+.pencere-ayarlar .pencere-sol {
+  width: 260px;
+}
+
+.pencere-oda .pencere-serit {
+  background: var(--side);
+}
+
+.pencere-oda .pencere-sol {
+  padding-left: 20px;
+  border-right: 0;
+}
+
+.pencere-ad {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.pencere-serit .ibtn {
+  width: 28px;
+  height: 28px;
+}
+
+.pencere-dugmeler {
+  display: flex;
+}
+
+.pencere-dugme {
+  display: grid;
+  place-items: center;
+  width: 46px;
+}
+
+.pencere-dugme:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
+.pencere-dugme.kapat:hover {
+  background: var(--err);
+  color: var(--accent-fg);
+}
+
+/* The buttons touch the window's edge, where an outer ring would be cut off. */
+.pencere-dugme:focus-visible {
+  outline-offset: -2px;
+}
+
+.odak-disi .pencere-ad,
+.odak-disi .pencere-dugme:not(:hover) {
+  color: var(--muted);
+}
+
+.odak-disi .pencere-ad {
+  font-weight: 500;
+}

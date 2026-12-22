@@ -9,6 +9,7 @@ import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { Akis } from "../sohbet/Akis";
@@ -307,6 +308,18 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <BaglantiTasarimi raporlar={veri.KALAN_DURUMLAR} oturumVar={true} />;
     case "ajan-menusu":
       return <AjanMenusuTasarimi />;
+    case "pencere-kaplamis":
+      return (
+        <PencereBaglami value={{ ...ORNEK_PENCERE, kaplamis: true }}>
+          <TasarimKipi ekran="sohbet" />
+        </PencereBaglami>
+      );
+    case "pencere-odak-disi":
+      return (
+        <PencereBaglami value={{ ...ORNEK_PENCERE, odakta: false }}>
+          <TasarimKipi ekran="sohbet" />
+        </PencereBaglami>
+      );
     case "ice-aktarma":
       return (
         <>
