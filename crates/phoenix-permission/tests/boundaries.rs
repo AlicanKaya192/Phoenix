@@ -407,3 +407,88 @@ fn phoenix_data_stays_closed_in_every_field_that_names_a_path() {
         assert_eq!(verdict(&policy, tool, &input), REFUSED, "{input}");
     }
 }
+
+// The mode that skips the question for commands that only read.
+
+fn skipping_safe_commands() -> Policy {
+    Policy {
+        shell_mode: ShellMode::SkipSafeList,
+        ..policy()
+    }
+}
+
+#[test]
+fn safe_commands_run_unasked_while_they_stay_in_the_project() {
+    for command in [
+        "ls",
+        "ls -la src",
+        "cat README.md | head -5",
+        "cat 'src/ana dosya.rs'",
+        "grep -rn --include=*.rs \"a b\" src",
+        "tail -n 20 src/../notlar.txt",
+        "git status",
+        "git log --oneline -5 origin/main..HEAD",
+        "git diff --stat HEAD~3",
+        "git show HEAD:src/ana.rs",
+        "Get-Content src\\ana.rs",
+    ] {
+        let is_chained = command.contains('|');
+        let expected = if is_chained { ASKED } else { Verdict::Allow };
+        assert_eq!(
+            bash(&skipping_safe_commands(), command),
+            expected,
+            "{command}"
+        );
+    }
+}
+
+#[test]
+fn a_safe_program_that_writes_or_runs_something_is_asked() {
+    for command in [
+        "git diff --output=notlar.txt",
+        "git diff --outp=notlar.txt",
+        "git log -p --ext-diff",
+        "git show --textconv HEAD",
+        "git diff --no-index a b",
+        "rg --pre python TODO .",
+    ] {
+        assert_eq!(bash(&skipping_safe_commands(), command), ASKED, "{command}");
+    }
+}
+
+#[test]
+fn a_safe_program_that_reads_outside_the_project_is_asked() {
+    for command in [
+        "cat ~/.claude/.cred*",
+        "cat ~/notlar.txt",
+        "cat ../baska/a.txt",
+        "cat '../baska/a.txt'",
+        "cat \"..\"/a.txt",
+        "cat .\\./a.txt",
+        "cat {a,~/b}",
+        "grep -f/etc/passwd x",
+        "grep --file=../a x",
+        "ls -la ..",
+        "git diff ../a ../b",
+        "cat ~root/a",
+        "cat .*/a.txt",
+        "Get-Content a,../b",
+        "Get-ChildItem Env:",
+        "Get-Content -Path:..\\a",
+    ] {
+        assert_eq!(bash(&skipping_safe_commands(), command), ASKED, "{command}");
+    }
+    let outside = format!("head {OUTSIDE}/a.txt");
+    assert_eq!(bash(&skipping_safe_commands(), &outside), ASKED);
+}
+
+#[test]
+fn nothing_is_safe_in_a_project_that_holds_a_closed_file() {
+    let policy = Policy {
+        project_root: home(),
+        ..skipping_safe_commands()
+    };
+
+    assert_eq!(bash(&policy, "cat .claude/.cred*"), ASKED);
+    assert_eq!(bash(&policy, "grep -r KEY"), ASKED);
+}

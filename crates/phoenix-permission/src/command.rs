@@ -71,14 +71,20 @@ const DESTRUCTIVE_PATTERNS: &[&str] = &[
 /// Programs that only read. A command built from these alone may skip the
 /// prompt in the "skip the safe list" mode.
 const SAFE_COMMAND_PATTERNS: &[&str] = &[
-    r"^(ls|dir|pwd|cat|head|tail|wc|grep|rg|get-childitem|get-content|get-location|select-string)(\s|$)",
+    r"^(ls|dir|pwd|cat|head|tail|wc|grep|get-childitem|get-content|get-location|select-string)(\s|$)",
     r"^git\s+(status|diff|log|show)(\s|$)",
 ];
 
-/// Characters that chain, redirect or nest commands; none may appear in a
-/// command taken from the safe list.
-const SHELL_CONTROL_CHARACTERS: &[char] =
-    &[';', '&', '|', '>', '<', '`', '$', '(', ')', '\n', '\r'];
+/// The options `git` may be given on the safe list. Others can write a
+/// file or run a program, and git accepts them shortened, so what is not
+/// known to be harmless is asked.
+const SAFE_GIT_OPTION: &str = r"^(--|-\d+|-[bnpsw]|-n\d+|-U\d+|--(all|branch|cached|color|decorate|follow|graph|merges|name-only|name-status|no-color|no-merges|numstat|oneline|patch|porcelain|reverse|short|shortstat|staged|stat|summary)(=.*)?)$";
+
+/// Characters that chain, redirect, nest or multiply commands and their
+/// arguments; none may appear in a command taken from the safe list.
+const SHELL_CONTROL_CHARACTERS: &[char] = &[
+    ';', '&', '|', '>', '<', '`', '$', '(', ')', '{', '}', '\n', '\r',
+];
 
 static DESTRUCTIVE: LazyLock<RegexSet> = LazyLock::new(|| {
     let case_insensitive = DESTRUCTIVE_PATTERNS
@@ -92,6 +98,8 @@ static SAFE: LazyLock<RegexSet> = LazyLock::new(|| {
         .map(|pattern| format!("(?i){pattern}"));
     RegexSet::new(case_insensitive).expect("safe patterns compile")
 });
+static SAFE_GIT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(SAFE_GIT_OPTION).expect("git option pattern compiles"));
 static SEGMENT_BREAK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"&&|\|\||[;|&\n]").expect("segment pattern compiles"));
 
@@ -104,12 +112,54 @@ pub fn is_destructive(command: &str) -> bool {
     DESTRUCTIVE.is_match(command)
 }
 
-/// Whether the command is a single read-only program call.
+/// Whether the command is a single read-only program call. Where it reads
+/// is not judged here; see [`arguments`].
 pub fn is_on_safe_list(command: &str) -> bool {
     let command = command.trim();
     !command.contains(SHELL_CONTROL_CHARACTERS)
         && SAFE.is_match(command)
         && !is_destructive(command)
+        && (!is_git(command) || has_only_safe_git_options(command))
+}
+
+fn is_git(command: &str) -> bool {
+    command
+        .split_whitespace()
+        .next()
+        .is_some_and(|program| program.eq_ignore_ascii_case("git"))
+}
+
+fn has_only_safe_git_options(command: &str) -> bool {
+    command
+        .replace(['"', '\''], "")
+        .split_whitespace()
+        .filter(|word| word.starts_with('-'))
+        .all(|option| SAFE_GIT.is_match(option))
+}
+
+/// The arguments of a safe-listed command that may name a file, or `None`
+/// when one of them may lead somewhere its text does not show.
+pub(crate) fn arguments(command: &str) -> Option<Vec<String>> {
+    let names_a_drive = |word: &str| word.contains(':') && !is_git(command);
+    let is_hidden_wildcard = |word: &str| {
+        word.split(['/', '\\'])
+            .any(|name| name.starts_with('.') && name.contains(['*', '?', '[']))
+    };
+    let option_with_a_path = |word: &str| {
+        word.starts_with('-') && (word.contains(['/', '\\', '~']) || word.contains(".."))
+    };
+    command
+        .replace(['"', '\''], "")
+        .split(|c: char| c.is_whitespace() || c == ',' || c == '=')
+        .skip(1)
+        .map(|word| {
+            let is_unclear = word.starts_with('~')
+                || names_a_drive(word)
+                || is_hidden_wildcard(word)
+                || option_with_a_path(word);
+            (!is_unclear).then(|| word.to_owned())
+        })
+        .collect()
 }
 
 /// The parts of a command line between chaining operators. Quote-unaware

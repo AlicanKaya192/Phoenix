@@ -3,7 +3,7 @@
 //! Order: floor rules, then the user's restricting rules, then what the
 //! user has allowed, then the mode. Anything not understood is asked.
 
-use crate::command::{is_destructive, is_on_safe_list};
+use crate::command::{arguments, is_destructive, is_on_safe_list};
 use crate::grants::{Access, SessionGrant};
 use crate::paths::{
     is_inside, needs_a_look_every_time, normalised, resolved, searched_folder, sign_in_files,
@@ -358,9 +358,27 @@ impl Policy {
         }
         match self.shell_mode {
             ShellMode::NeverAsk => Verdict::Allow,
-            ShellMode::SkipSafeList if is_on_safe_list(command) => Verdict::Allow,
+            ShellMode::SkipSafeList
+                if is_on_safe_list(command) && self.reads_only_the_project(command) =>
+            {
+                Verdict::Allow
+            }
             ShellMode::SkipSafeList | ShellMode::AskAlways => Verdict::Ask(risk),
         }
+    }
+
+    /// Whether every file a safe-listed command may name lies in the
+    /// project. A backslash separates names in PowerShell and disappears in
+    /// a POSIX shell, so both readings must hold.
+    fn reads_only_the_project(&self, command: &str) -> bool {
+        let stays_inside = |word: &String| {
+            [word.replace('\\', "/"), word.replace('\\', "")]
+                .iter()
+                .all(|path| self.is_in_project(&resolved(path, &self.project_root)))
+        };
+        let holds_a_closed_file = self.closed_paths().any(|path| self.is_in_project(&path));
+        !holds_a_closed_file
+            && arguments(command.trim()).is_some_and(|words| words.iter().all(stays_inside))
     }
 
     /// A write runs unasked only when it names at least one file and every
