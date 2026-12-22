@@ -68,6 +68,8 @@ struct Client {
     /// Ids of the client's requests, and of its answers to ours.
     requests: HashSet<String>,
     answers: HashSet<String>,
+    /// The sandbox the thread was asked for, as the server's answer names it.
+    sandbox: Option<&'static str>,
 }
 
 impl Client {
@@ -79,6 +81,14 @@ impl Client {
         writeln!(self.log, "{line}")?;
         let message: Value = serde_json::from_str(&line).map_err(io::Error::other)?;
         let id = message["id"].to_string();
+        if let Some(asked) = message["params"]["sandbox"].as_str() {
+            self.sandbox = Some(match asked {
+                "read-only" => "readOnly",
+                "workspace-write" => "workspaceWrite",
+                "danger-full-access" => "dangerFullAccess",
+                _ => return Err(io::Error::other(format!("unknown sandbox {asked}"))),
+            });
+        }
         if message.get("method").is_some() {
             self.requests.insert(id);
         } else if message.get("id").is_some() {
@@ -107,7 +117,9 @@ impl Client {
 
 /// Plays the cassette as the app server would: an answer to one of the
 /// client's requests waits for that request, and every request of the
-/// server waits for the client's answer. Then it waits for input to end.
+/// server waits for the client's answer. A thread opens in the sandbox it was
+/// asked for, whichever the cassette was recorded in, as every recorded one
+/// did. Then it waits for input to end.
 fn serve() -> io::Result<()> {
     let cassette = next_to_executable(CODEX_CASSETTE_FILE)
         .ok_or_else(|| io::Error::other(format!("{CODEX_CASSETTE_FILE} is missing")))?;
@@ -122,16 +134,20 @@ fn serve() -> io::Result<()> {
             .open(log_path)?,
         requests: HashSet::new(),
         answers: HashSet::new(),
+        sandbox: None,
     };
     let mut output = io::stdout().lock();
     for line in recorded.lines() {
-        let message: Value = serde_json::from_str(line).map_err(io::Error::other)?;
+        let mut message: Value = serde_json::from_str(line).map_err(io::Error::other)?;
         let id = message["id"].to_string();
         let is_request = message.get("method").is_some();
         if message.get("id").is_some() && !is_request && !client.wait_for(&id, false)? {
             return Ok(());
         }
-        writeln!(output, "{line}")?;
+        if message["result"]["thread"].is_object() {
+            message["result"]["sandbox"]["type"] = client.sandbox.into();
+        }
+        writeln!(output, "{message}")?;
         output.flush()?;
         if message.get("id").is_some() && is_request && !client.wait_for(&id, true)? {
             return Ok(());

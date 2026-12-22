@@ -96,6 +96,15 @@ impl Sandbox {
             Self::DangerFullAccess => "danger-full-access",
         }
     }
+
+    /// The name in the server's answers, which differs from the one it is asked with.
+    fn answered_name(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "readOnly",
+            Self::WorkspaceWrite => "workspaceWrite",
+            Self::DangerFullAccess => "dangerFullAccess",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -309,6 +318,12 @@ impl Conversation {
                 "approvals follow {} and go to {}",
                 result["approvalPolicy"], result["approvalsReviewer"]
             );
+            step.halt = Some(start_failed(self.thread_method(), error));
+            return;
+        }
+        let sandbox = &result["sandbox"]["type"];
+        if *sandbox != self.settings.sandbox.answered_name() {
+            let error = format!("the sandbox is {sandbox}");
             step.halt = Some(start_failed(self.thread_method(), error));
             return;
         }

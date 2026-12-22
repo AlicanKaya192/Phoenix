@@ -6,7 +6,7 @@ export const ptBR: YardimMetinleri = {
   kabukKomutlari: {
     ne: "Os comandos que o agente executa no terminal, como testes, instalações e git.",
     degisen:
-      '"Perguntar sempre" traz cada comando até você. "Não perguntar em comandos seguros" deixa passar os que só leem. "Não perguntar" só pergunta sobre os que parecem destrutivos; suas regras de proibição continuam valendo. Comandos que o Codex não pergunta ficam fora disso.',
+      '"Perguntar sempre" traz cada comando até você. "Não perguntar em comandos seguros" deixa passar os que só leem. "Não perguntar" só pergunta sobre os que parecem destrutivos; suas regras de proibição continuam valendo. Comandos que o Codex não pergunta ficam fora disso. As regras leem o texto do comando; não enxergam um comando que chega a um arquivo sem citar o nome dele.',
   },
   dosyaYazma: {
     ne: "Quando o agente cria ou altera um arquivo.",

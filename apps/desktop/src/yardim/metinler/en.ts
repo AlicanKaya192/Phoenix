@@ -6,7 +6,7 @@ export const en: YardimMetinleri = {
   kabukKomutlari: {
     ne: "The commands the agent runs in a terminal, such as tests, installs and git.",
     degisen:
-      '"Ask every time" brings every command to you. "Don\'t ask for safe commands" lets commands that only read run unasked. "Don\'t ask" asks about none except those that look destructive; your deny rules still apply. Commands Codex does not ask about are outside this.',
+      '"Ask every time" brings every command to you. "Don\'t ask for safe commands" lets commands that only read run unasked. "Don\'t ask" asks about none except those that look destructive; your deny rules still apply. Commands Codex does not ask about are outside this. Rules look at the command\'s text; they cannot see a command that reaches a file without naming it.',
   },
   dosyaYazma: {
     ne: "The agent creating or changing a file.",

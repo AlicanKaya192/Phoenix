@@ -6,7 +6,7 @@ export const id: YardimMetinleri = {
   kabukKomutlari: {
     ne: "Perintah yang dijalankan agen di terminal, seperti tes, instalasi, dan git.",
     degisen:
-      '"Selalu tanya" membawa setiap perintah kepadamu. "Jangan tanya untuk perintah aman" meloloskan perintah yang hanya membaca. "Jangan tanya" hanya menanyakan yang tampak merusak; aturan laranganmu tetap berlaku. Perintah yang tidak ditanyakan Codex berada di luar ini.',
+      '"Selalu tanya" membawa setiap perintah kepadamu. "Jangan tanya untuk perintah aman" meloloskan perintah yang hanya membaca. "Jangan tanya" hanya menanyakan yang tampak merusak; aturan laranganmu tetap berlaku. Perintah yang tidak ditanyakan Codex berada di luar ini. Aturan membaca teks perintah; perintah yang menjangkau berkas tanpa menyebut namanya tidak terlihat.',
   },
   dosyaYazma: {
     ne: "Saat agen membuat atau mengubah file.",

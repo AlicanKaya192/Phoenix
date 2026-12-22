@@ -42,9 +42,17 @@ fn recorded_settings(name: &str) -> ThreadSettings {
     } else {
         ApprovalPolicy::Untrusted
     };
+    let sandbox = if name.contains("danger-full-access") {
+        Sandbox::DangerFullAccess
+    } else if name.contains("workspace-write") {
+        Sandbox::WorkspaceWrite
+    } else {
+        // The approval cassettes were recorded read-only as well.
+        Sandbox::ReadOnly
+    };
     ThreadSettings {
         approval_policy,
-        ..ThreadSettings::default()
+        sandbox,
     }
 }
 
@@ -310,7 +318,7 @@ fn conversation_opens_a_thread_with_the_settings_then_sends_the_waiting_prompt()
         *thread_start,
         json!({ "id": 2, "method": "thread/start", "params": {
             "cwd": cwd(), "approvalPolicy": "untrusted", "approvalsReviewer": "user",
-            "sandbox": "workspace-write"
+            "sandbox": "read-only"
         }})
     );
     assert_eq!(
@@ -593,8 +601,13 @@ const THREAD: &str = "01a28a3f-993b-7122-8647-2fb825c2b8a6";
 
 /// The server's answer to a thread request, cut to the fields read.
 fn thread_answer(policy: &str, reviewer: &str) -> String {
+    thread_answer_in("workspaceWrite", policy, reviewer)
+}
+
+fn thread_answer_in(sandbox: &str, policy: &str, reviewer: &str) -> String {
     json!({ "id": 2, "result": {
         "approvalPolicy": policy, "approvalsReviewer": reviewer, "model": "gpt-6-luna",
+        "sandbox": { "type": sandbox },
         "thread": { "id": THREAD, "cliVersion": "0.179.0", "cwd": cwd() }
     }})
     .to_string()
@@ -636,6 +649,29 @@ fn earlier_thread_is_continued_with_todays_settings_before_the_prompt_goes_out()
     ));
     assert_eq!(resumed.outgoing[0]["method"], "turn/start");
     assert_eq!(resumed.outgoing[0]["params"]["threadId"], THREAD);
+}
+
+#[test]
+fn thread_in_another_sandbox_than_asked_for_stops_the_session() {
+    for (sandbox, starts) in [
+        ("workspaceWrite", true),
+        ("dangerFullAccess", false),
+        ("readOnly", false),
+        ("", false),
+    ] {
+        let mut conversation = resuming();
+        conversation.user_message(PROMPT);
+        conversation
+            .receive(r#"{"id":1,"result":{}}"#)
+            .expect("JSON");
+
+        let step = conversation
+            .receive(&thread_answer_in(sandbox, "untrusted", "user"))
+            .expect("JSON");
+
+        assert_eq!(step.halt.is_none(), starts, "{sandbox}");
+        assert_eq!(!step.outgoing.is_empty(), starts, "{sandbox}");
+    }
 }
 
 /// Starting afresh instead would drop the conversation without a word.

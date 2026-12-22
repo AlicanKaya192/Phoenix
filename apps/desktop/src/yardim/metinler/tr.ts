@@ -5,7 +5,7 @@ export const tr = {
   kabukKomutlari: {
     ne: "Ajanın terminalde çalıştırdığı komutlar: test, kurulum, git gibi.",
     degisen:
-      '"Her seferinde sor" her komutu sana getirir. "Güvenli komutlara sorma" yalnızca okuyan komutları sormadan geçirir. "Sorma" yıkıcı görünenler dışında hiçbirini sormaz; yasak kuralların yine geçerlidir. Codex\'in sormadığı komutlar bunun dışındadır.',
+      '"Her seferinde sor" her komutu sana getirir. "Güvenli komutlara sorma" yalnızca okuyan komutları sormadan geçirir. "Sorma" yıkıcı görünenler dışında hiçbirini sormaz; yasak kuralların yine geçerlidir. Codex\'in sormadığı komutlar bunun dışındadır. Kurallar komutun yazısına bakar; bir dosyaya adını yazmadan ulaşan komutu göremez.',
   },
   dosyaYazma: {
     ne: "Ajanın bir dosyayı oluşturması ya da değiştirmesi.",

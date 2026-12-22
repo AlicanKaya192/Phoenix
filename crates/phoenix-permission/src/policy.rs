@@ -35,9 +35,14 @@ const FILE_SEARCH_TOOL: &str = "Glob";
 const WEB_TOOLS: &[&str] = &["WebFetch", "WebSearch"];
 /// Tools that touch nothing but the agent's own notes.
 const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
-/// Where the agent CLIs keep their sign-in. No tool call may touch these,
-/// in any mode.
+/// Where the agent CLIs keep their sign-in. No tool call that names one may
+/// run, in any mode. A shell can still reach a file without naming it (through
+/// a wildcard or a script); only the system's own file permissions stop that.
 const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
+/// The same files as a command may name them: the folder in one place, the
+/// file in another.
+const CREDENTIAL_PATH_PARTS: &[(&str, &str)] =
+    &[(".claude", ".credentials"), (".codex", "auth.json")];
 /// The packaged app's data folder (the app identifier) as a path part:
 /// `%APPDATA%\app.phoenix.desktop`, `~/.local/share/app.phoenix.desktop`.
 /// The leading separator keeps a bare mention, as in a search, allowed.
@@ -261,6 +266,11 @@ impl Policy {
                 CREDENTIAL_PATH_MARKERS
                     .iter()
                     .any(|marker| path.contains(marker))
+            })
+            || text_fields(call, &["command"]).map(unified).any(|command| {
+                CREDENTIAL_PATH_PARTS
+                    .iter()
+                    .any(|(folder, file)| command.contains(folder) && command.contains(file))
             })
     }
 
@@ -712,6 +722,26 @@ mod tests {
             shell(&policy, "cat ~/.codex/auth.json"),
             Verdict::Deny(DenyReason::Floor)
         );
+    }
+
+    #[test]
+    fn a_command_that_names_a_sign_in_file_apart_from_its_folder_is_refused() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        for command in [
+            "cd ~/.claude && cat .credentials.json",
+            "cd \"$HOME/.Claude\"; type .Credentials.json",
+            "cd ~/.codex && cat auth.json",
+        ] {
+            assert_eq!(
+                shell(&policy, command),
+                Verdict::Deny(DenyReason::Floor),
+                "{command}"
+            );
+        }
+        for command in ["ls ~/.claude", "cat config/auth.json", "cd ~/.codex && ls"] {
+            assert_eq!(shell(&policy, command), Verdict::Allow, "{command}");
+        }
     }
 
     #[cfg(windows)]

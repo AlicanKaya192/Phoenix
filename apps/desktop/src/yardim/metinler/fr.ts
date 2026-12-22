@@ -6,7 +6,7 @@ export const fr: YardimMetinleri = {
   kabukKomutlari: {
     ne: "Les commandes que l'agent exécute dans un terminal : tests, installations, git.",
     degisen:
-      "« Demander à chaque fois » te soumet chaque commande. « Ne pas demander pour les commandes sûres » laisse passer celles qui ne font que lire. « Ne pas demander » ne te soumet que celles qui semblent destructrices ; tes règles d'interdiction s'appliquent toujours. Les commandes que Codex ne soumet pas sont en dehors.",
+      "« Demander à chaque fois » te soumet chaque commande. « Ne pas demander pour les commandes sûres » laisse passer celles qui ne font que lire. « Ne pas demander » ne te soumet que celles qui semblent destructrices ; tes règles d'interdiction s'appliquent toujours. Les commandes que Codex ne soumet pas sont en dehors. Les règles lisent le texte de la commande ; elles ne voient pas une commande qui atteint un fichier sans le nommer.",
   },
   dosyaYazma: {
     ne: "Quand l'agent crée ou modifie un fichier.",

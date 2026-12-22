@@ -6,7 +6,7 @@ export const de: YardimMetinleri = {
   kabukKomutlari: {
     ne: "Befehle, die der Agent im Terminal ausführt, etwa Tests, Installationen und Git.",
     degisen:
-      '"Jedes Mal fragen" legt dir jeden Befehl vor. "Bei sicheren Befehlen nicht fragen" lässt Befehle, die nur lesen, ohne Frage zu. "Nicht fragen" fragt nur bei Befehlen, die zerstörerisch aussehen; deine Verbotsregeln gelten weiter. Befehle, die Codex nicht vorlegt, sind davon ausgenommen.',
+      '"Jedes Mal fragen" legt dir jeden Befehl vor. "Bei sicheren Befehlen nicht fragen" lässt Befehle, die nur lesen, ohne Frage zu. "Nicht fragen" fragt nur bei Befehlen, die zerstörerisch aussehen; deine Verbotsregeln gelten weiter. Befehle, die Codex nicht vorlegt, sind davon ausgenommen. Regeln prüfen den Text des Befehls; einen Befehl, der eine Datei erreicht, ohne sie zu nennen, sehen sie nicht.',
   },
   dosyaYazma: {
     ne: "Wenn der Agent eine Datei anlegt oder ändert.",
