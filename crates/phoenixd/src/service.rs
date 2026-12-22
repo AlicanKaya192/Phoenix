@@ -134,6 +134,21 @@ impl<L: AgentLauncher> CoreService<L> {
                 let models = self.core.models(agent).await.map_err(core_error)?;
                 Ok(ResponseBody::Models { models })
             }
+            Request::FindLocalModels => Ok(ResponseBody::LocalModels {
+                local: self.core.local_models().await,
+            }),
+            Request::SetLocalModelFinding { find } => self
+                .core
+                .set_local_model_finding(find)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::SetLocalModelEnabled { id, enabled } => self
+                .core
+                .set_local_model_enabled(&id, enabled)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::SendMessage {
                 session_id,
                 text,
@@ -324,15 +339,15 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
             Request::AddAgentSessions {
-                agent: AgentKind::Codex,
+                agent: AgentKind::Codex | AgentKind::Local,
                 ..
             }
             | Request::RemoveAgentSession {
-                agent: AgentKind::Codex,
+                agent: AgentKind::Codex | AgentKind::Local,
                 ..
             }
             | Request::ReadAgentHistory {
-                agent: AgentKind::Codex,
+                agent: AgentKind::Codex | AgentKind::Local,
                 ..
             } => Err(error(
                 ErrorCode::InvalidRequest,
@@ -447,9 +462,10 @@ impl<L: AgentLauncher> CoreService<L> {
     }
 
     /// A worktree of its own for a new session, when the user wants one and
-    /// its folder can have one.
+    /// its folder can have one. A local model changes no file.
     async fn worktree_for(&self, new: &NewSession) -> Result<Option<Worktree>, RpcError> {
-        if !self.core.workspace_settings().worktree_per_session {
+        let wanted = self.core.workspace_settings().worktree_per_session;
+        if !wanted || new.agent == AgentKind::Local {
             return Ok(None);
         }
         let (folder, prompt, unique) = (new.cwd.clone(), new.prompt.clone(), short_id()?);
@@ -686,6 +702,10 @@ fn core_error(failure: CoreError) -> RpcError {
         CoreError::ModelsUnavailable => error(
             ErrorCode::Internal,
             "the agent did not say which models it offers",
+        ),
+        CoreError::LocalModelUnavailable => error(
+            ErrorCode::LocalModelUnavailable,
+            "this local model is not switched on",
         ),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }

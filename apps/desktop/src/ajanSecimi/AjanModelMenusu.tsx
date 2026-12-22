@@ -9,7 +9,10 @@ import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { secimModeli } from "../yerel/modeller";
+import { YerelPaneli, YerelSatiri } from "../yerel/YerelSecenekleri";
 import "./ajanSecimi.css";
 import { useSecimMetinleri } from "./metinler";
 import type { SecimMetinleri } from "./metinler/tr";
@@ -36,6 +39,16 @@ interface AjanModelMenusuProps {
   onListele: (ajan: AjanTuru) => void;
   onYenidenTara: () => void;
   onHesaplar: () => void;
+  /** The models on this computer; without it the menu has no place for them. */
+  yerel?: YerelSecimi;
+}
+
+interface YerelSecimi {
+  modeller: LocalModels;
+  araniyor: boolean;
+  /** Turns the search on. */
+  onAra: () => void;
+  onTara: () => void;
 }
 
 /** The agent and model a new session starts with, as the CLIs themselves list them. */
@@ -49,6 +62,7 @@ export function AjanModelMenusu({
   onListele,
   onYenidenTara,
   onHesaplar,
+  yerel,
 }: AjanModelMenusuProps) {
   const m = useSecimMetinleri();
   const s = useSohbetMetinleri();
@@ -77,11 +91,12 @@ export function AjanModelMenusu({
     }
   };
 
-  // The button that asked goes away while the list loads; the focus must not go with it.
-  const yenidenListele = () => {
+  // The button that asked goes away while the answer is on its way; the focus must not go with it.
+  const odaklanipYap = (yap: () => void) => () => {
     kok.current?.querySelector<HTMLElement>(".sec-ajan.on")?.focus();
-    onListele(bakilan);
+    yap();
   };
+  const yenidenListele = odaklanipYap(() => onListele(bakilan));
 
   return (
     <div
@@ -104,35 +119,63 @@ export function AjanModelMenusu({
             onBas={() => ajanaBas(aday)}
           />
         ))}
+        {yerel && (
+          <YerelSatiri
+            yerel={yerel.modeller}
+            bakilan={bakilan === "local"}
+            secili={secilenAjan === "local"}
+            onBas={() => {
+              setBakilan("local");
+              // Servers come and go outside this window.
+              if (yerel.modeller.find) {
+                yerel.onTara();
+              }
+            }}
+          />
+        )}
         <button type="button" className="sec-hesaplar" onClick={onHesaplar}>
           <Simge ad="key" boyut={14} />
           {a.sayfalar.hesaplar}
         </button>
       </fieldset>
-      <div className="sec-sag">
-        <div className="sec-bas">
-          <b>{AJAN_ADLARI[bakilan].urun}</b>
-          <span className="sec-bilgi">
-            {hazir && liste?.durum === "yukleniyor" && <Halka yuzde={28} boyut={14} kalinlik={2} />}
-            {rapor && !hazir ? durumMetni(rapor.state, m) : listeMetni(liste, bakilan, m)}
-          </span>
-          <span className="sp" />
-          {hazir && liste?.durum === "hazir" && (
-            <SimgeDugmesi simge="yenile" boyut={15} etiket={m.yenile} onClick={yenidenListele} />
+      {yerel && bakilan === "local" ? (
+        <YerelPaneli
+          yerel={yerel.modeller}
+          araniyor={yerel.araniyor}
+          secili={secilenAjan === "local" ? (secilenModel?.id ?? null) : null}
+          onSec={(model) => onModel("local", secimModeli(model))}
+          onAra={odaklanipYap(yerel.onAra)}
+          onTara={odaklanipYap(yerel.onTara)}
+          onHesaplar={onHesaplar}
+        />
+      ) : (
+        <div className="sec-sag">
+          <div className="sec-bas">
+            <b>{AJAN_ADLARI[bakilan].urun}</b>
+            <span className="sec-bilgi">
+              {hazir && liste?.durum === "yukleniyor" && (
+                <Halka yuzde={28} boyut={14} kalinlik={2} />
+              )}
+              {rapor && !hazir ? durumMetni(rapor.state, m) : listeMetni(liste, bakilan, m)}
+            </span>
+            <span className="sp" />
+            {hazir && liste?.durum === "hazir" && (
+              <SimgeDugmesi simge="yenile" boyut={15} etiket={m.yenile} onClick={yenidenListele} />
+            )}
+          </div>
+          {rapor && !kullanilabilirMi(rapor.state) ? (
+            <HazirDegil ajan={bakilan} durum={rapor.state} onYeniden={onYenidenTara} />
+          ) : (
+            <Modeller
+              ajan={bakilan}
+              liste={liste}
+              secili={bakilan === secilenAjan ? secilenModel : null}
+              onSec={(model) => onModel(bakilan, model)}
+              onYeniden={yenidenListele}
+            />
           )}
         </div>
-        {rapor && !kullanilabilirMi(rapor.state) ? (
-          <HazirDegil ajan={bakilan} durum={rapor.state} onYeniden={onYenidenTara} />
-        ) : (
-          <Modeller
-            ajan={bakilan}
-            liste={liste}
-            secili={bakilan === secilenAjan ? secilenModel : null}
-            onSec={(model) => onModel(bakilan, model)}
-            onYeniden={yenidenListele}
-          />
-        )}
-      </div>
+      )}
       <div className="sec-alt" aria-hidden="true">
         <kbd>↑</kbd>
         <kbd>↓</kbd>

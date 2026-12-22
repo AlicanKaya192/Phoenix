@@ -6,6 +6,7 @@ mod core;
 mod diagnostics;
 mod guidelines;
 mod handoff;
+mod local;
 mod loop_guard;
 mod question;
 mod recorder;

@@ -6,6 +6,7 @@ import { modelAdi } from "../ortak/modelAdi";
 import { kisaSayi } from "../ortak/sayi";
 import type { Istemci } from "../protokol/istemci";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { useYerelMetinleri } from "../yerel/metinler";
 import {
   DONEMLER,
   type Donem,
@@ -64,6 +65,7 @@ export function KullanimSekmesi({ harcama, oturumAjani, simdi }: KullanimSekmesi
   const m = useOdaMetinleri();
   const dil = useContext(DilBaglami);
   const { yuzde } = useSohbetMetinleri();
+  const yerel = useYerelMetinleri();
   const [donem, setDonem] = useState<Donem>("bugun");
   if (!harcama) {
     return <p className="help kul-okunuyor">{m.kullanimOkunuyor}</p>;
@@ -118,7 +120,9 @@ export function KullanimSekmesi({ harcama, oturumAjani, simdi }: KullanimSekmesi
         </span>
         <span className="faint">
           {ozet.tutar === null
-            ? m.fiyatYok
+            ? ozet.yalnizYerel
+              ? yerel.ucretsiz
+              : m.fiyatYok
             : ozet.tutarEksik
               ? m.fiyatEksik
               : m.fiyatKaynagi(AJAN_ADLARI.claude.urun)}

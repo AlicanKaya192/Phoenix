@@ -160,7 +160,9 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     };
     // Before the process ends: its id may then pass to another one.
     note_process(&context, None);
-    agent.stop().await;
+    // Like the last event below: a store that cannot take it has already
+    // ended the session.
+    let _ = stop_agent(&context, &mut agent).await;
     if turn.running {
         context.awake.turn_finished();
     }
@@ -172,6 +174,18 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     let _ = context
         .recorder
         .record(&context.session_id, &EventKind::SessionEnded { reason });
+}
+
+/// Stops the agent and records what it had said by then.
+async fn stop_agent<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+) -> Result<(), EndReason> {
+    agent.stop().await;
+    for event in agent.last_words() {
+        record(context, &event)?;
+    }
+    Ok(())
 }
 
 async fn drive<L: AgentLauncher>(
@@ -211,6 +225,10 @@ async fn drive<L: AgentLauncher>(
             Input::Output(None) => Err(EndReason::AgentExited),
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
+            Input::Output(Some(AgentOutput::Typing(text))) => {
+                context.recorder.show_typing(&context.session_id, &text);
+                Ok(())
+            }
             Input::Output(Some(AgentOutput::Approval(approval))) => {
                 decide_in_background(context, approval);
                 Ok(())
@@ -420,11 +438,16 @@ async fn restart<L: AgentLauncher>(
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
     note_process(context, None);
-    agent.stop().await;
+    stop_agent(context, agent).await?;
     let instructions = context
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
         .map_err(|_| EndReason::Halted)?;
+    // A model that was switched off meanwhile is not talked to again.
+    let local = context
+        .shared
+        .local_conversation(context.agent, &context.session_id, context.model.as_deref())
+        .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let request = LaunchRequest {
         agent: context.agent,
@@ -434,6 +457,7 @@ async fn restart<L: AgentLauncher>(
         model: context.model.clone(),
         instructions,
         codex: codex_access(context),
+        local,
     };
     *agent = context
         .launcher

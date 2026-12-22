@@ -59,6 +59,22 @@ describe("kullanimOzeti", () => {
     expect(kullanimOzeti(codex, "bugun", SIMDI, ajan).tutar).toBeNull();
   });
 
+  it("counts a local model's tokens and never a price for them, known or missing", () => {
+    const yerel = tur("yr", an(22, 12), model({ model: "ollama/qwen", cost_micro_usd: null }));
+    const kimin = (oturum: string) => (oturum === "yr" ? "local" : ajan(oturum));
+    const claude = tur("a", an(22, 10), model());
+
+    expect(kullanimOzeti({ turlar: [yerel], kararlar: [] }, "bugun", SIMDI, kimin)).toMatchObject({
+      token: 1_000,
+      tutar: null,
+      tutarEksik: false,
+      yalnizYerel: true,
+    });
+    expect(
+      kullanimOzeti({ turlar: [claude, yerel], kararlar: [] }, "bugun", SIMDI, kimin),
+    ).toMatchObject({ token: 2_000, tutar: 1.5, tutarEksik: false, yalnizYerel: false });
+  });
+
   it("draws a bar for each day of the period, at least a week of them", () => {
     const bugun = kullanimOzeti(harcama, "bugun", SIMDI, ajan).gunler;
 

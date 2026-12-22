@@ -99,6 +99,10 @@ const SIMGELER = {
   ],
   kbd: [kutu("2", "6", "20", "12", "2"), yol("M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10")],
   monitor: [kutu("3", "4", "18", "12", "2"), yol("M8 20h8M12 16v4")],
+  cpu: [
+    kutu("6", "6", "12", "12", "2"),
+    yol("M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"),
+  ],
   // The control room's stop, pause and go on (v4c.py).
   stop: [kutu("6", "6", "12", "12", "2")],
   pause: [yol("M9 5v14M15 5v14")],

@@ -6,7 +6,7 @@
  */
 
 import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
-import type { Kart } from "../baglanti/BaglantiKartlari";
+import { YEREL_MODELLER as HESAP_MODELLERI } from "../ayarlar/ornekVeri";
 import type { Alici } from "../devir/DevirPenceresi";
 import type { DevirSonucu } from "../durum/devir";
 import type {
@@ -23,6 +23,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { Ek } from "../sohbet/Ekler";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
 import type { Proje, SatirGrubu } from "./KenarCubugu";
@@ -143,7 +144,7 @@ export const OTURUM_GRUPLARI: SatirGrubu[] = [
     grup: "dun",
     satirlar: [
       { kimlik: "surum", baslik: "2.1.0 sürüm notu ve etiket", ajanlar: ["codex"], rozet: null },
-      { kimlik: "soru", baslik: "Soru kalitesi denetimi", ajanlar: ["yerel"], rozet: null },
+      { kimlik: "soru", baslik: "Soru kalitesi denetimi", ajanlar: ["local"], rozet: null },
     ],
   },
   {
@@ -312,17 +313,17 @@ export const KALAN_DURUMLAR: AgentReport[] = [
     version: "0.184.0",
   },
 ];
-/** Nothing looks for local model servers yet, so only the design's sample has this card. */
-export const YEREL_KART: Kart = {
-  harf: "Q",
-  renk: "var(--local)",
-  ad: "Yerel modeller",
-  surum: "127.0.0.1",
-  hal: "bulunamadi",
-  durumMetni: "Bulunamadı",
-  metin: "Ollama ya da LM Studio çalışmıyor. Yalnızca bu bilgisayardaki sunuculara bakılır.",
-  dugme: { metin: "Yeniden tara", simge: "yenile" },
+/** v6b.py `menu_yerel`: two servers, one of them with a long name. */
+export const YEREL_MODELLER: LocalModels = {
+  ...HESAP_MODELLERI,
+  models: HESAP_MODELLERI.models.map((model) =>
+    model.server === "lm_studio"
+      ? { ...model, name: "deepseek-r1-distill-qwen-14b-instruct-q4_k_m" }
+      : model,
+  ),
 };
+/** The search is on and no model server runs. */
+export const YEREL_BULUNAMADI: LocalModels = { find: true, models: [] };
 
 /** Codex CLI is the row that waits for a sign-in in the design. */
 export const GIRIS_BEKLEYEN = "Codex CLI";

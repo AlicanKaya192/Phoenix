@@ -6,6 +6,7 @@
 
 mod audit;
 mod event;
+mod local;
 mod rpc;
 mod settings;
 mod workspace;
@@ -16,6 +17,7 @@ pub use event::{
     EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, WaitReason,
     read_event_line,
 };
+pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,

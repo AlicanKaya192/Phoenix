@@ -1,5 +1,5 @@
 import { ajanSatirlari, type OturumOlaylari, oturumKimi } from "../oda/odaDurumu";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -7,7 +7,7 @@ import { aracHedefi, goreliYol } from "../sohbet/arac";
 import type { AdaAyari } from "./adaAyari";
 
 interface Kim {
-  ajan: AvatarTuru;
+  ajan: AjanTuru;
   /** The name of the user's agent definition; `null` for a plain agent. */
   ad: string | null;
 }

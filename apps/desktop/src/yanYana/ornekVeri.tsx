@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import type { Arac, FarkSatiri, Oge, Parca } from "../durum/sohbet";
 import { Avatar } from "../ortak/Avatar";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { OturumHali } from "./oturumHali";
 
@@ -14,7 +14,7 @@ export interface OrnekOturum {
   /** Its row in the sample sidebar. */
   kimlik: string;
   baslik: string;
-  ajanlar: AvatarTuru[];
+  ajanlar: AjanTuru[];
   hal: OturumHali;
   ajanMetni: string;
   yuzde: number;
@@ -281,7 +281,7 @@ export const SURUM: OrnekOturum = {
 export const SORU: OrnekOturum = {
   kimlik: "soru",
   baslik: "Soru kalitesi denetimi",
-  ajanlar: ["yerel"],
+  ajanlar: ["local"],
   hal: "bosta",
   ajanMetni: "Yerel · qwen3-coder:30b",
   yuzde: 19,

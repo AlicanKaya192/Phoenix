@@ -1,7 +1,7 @@
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import type { Baglam } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -101,7 +101,7 @@ interface OturumBolmesiProps extends BolmeYeri, BolmeMenusuIslevleri {
   baslik: string;
   /** `null` for a session that is only read: what it does is not known. */
   hal: OturumHali | null;
-  ajanlar: AvatarTuru[];
+  ajanlar: AjanTuru[];
   /** The agent and its model, as the footer names them. */
   ajanMetni: string;
   baglam: Baglam | null;

@@ -529,6 +529,8 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
         AgentKind::Codex => {
             permissions.read_files && permissions.run_commands && permissions.use_web
         }
+        // It has no tools, so there is no call to hold back.
+        AgentKind::Local => true,
     }
 }
 

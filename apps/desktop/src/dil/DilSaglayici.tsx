@@ -25,6 +25,10 @@ function kaydet(dil: Dil): void {
   }
 }
 
+function sayfaDiliniYaz(dil: Dil): void {
+  document.documentElement.lang = dil;
+}
+
 const DegistirBaglami = createContext<(dil: Dil) => void>(() => {});
 
 /** The language the interface shows and how to change it. */
@@ -35,11 +39,12 @@ export function useDilSecimi(): [dil: Dil, degistir: (dil: Dil) => void] {
 /** Shows everything under it in one language, which the user can change at any time. */
 export function DilSaglayici({ ilkDil, children }: { ilkDil: Dil; children: ReactNode }) {
   const [dil, setDil] = useState(ilkDil);
-  // Screen readers and hyphenation follow the page's language.
-  useEffect(() => {
-    document.documentElement.lang = dil;
-  }, [dil]);
+  // Screen readers and hyphenation follow the page's language, and so does the name of a
+  // local model (ortak/ajanlar.ts): it is set before anything is drawn in the new language.
+  useState(() => sayfaDiliniYaz(ilkDil));
+  useEffect(() => sayfaDiliniYaz(dil), [dil]);
   const degistir = (yeni: Dil) => {
+    sayfaDiliniYaz(yeni);
     setDil(yeni);
     kaydet(yeni);
   };

@@ -1,7 +1,7 @@
 //! The protocol cassette is read by this test and by the desktop UI's test,
 //! so both sides are held to the same wire format.
 
-use phoenix_protocol::{Event, EventKind, read_event_line};
+use phoenix_protocol::{AgentKind, Event, EventKind, read_event_line};
 use std::fs;
 use std::path::PathBuf;
 
@@ -60,6 +60,31 @@ fn quota_event_from_before_the_window_length_is_still_read() {
     assert_eq!(windows[0].utilization, Some(12.5));
     assert_eq!(windows[0].resets_at_ms, Some(5));
     assert_eq!(windows[0].duration_mins, None);
+}
+
+/// The names are in every record on disk, so a new kind must not rename the
+/// ones before it.
+#[test]
+fn records_of_every_kind_of_agent_are_read_by_the_name_they_were_written_with() {
+    let kinds = [
+        ("claude", AgentKind::Claude),
+        ("codex", AgentKind::Codex),
+        ("local", AgentKind::Local),
+    ];
+    for (name, expected) in kinds {
+        let line = format!(
+            r#"{{"seq":1,"session_id":"s-1","at_ms":1,"type":"session_started","agent":"{name}","agent_session_id":null,"model":null,"cli_version":null,"cwd":"C:/p"}}"#
+        );
+
+        let event = read_event_line(&line).expect("valid JSON").expect("known");
+
+        let EventKind::SessionStarted { agent, .. } = &event.kind else {
+            panic!("unexpected: {event:?}");
+        };
+        assert_eq!(*agent, expected);
+        let written = serde_json::to_value(&event).expect("event serialises");
+        assert_eq!(written["agent"], name);
+    }
 }
 
 #[test]

@@ -10,6 +10,8 @@ import type { ServerMessage } from "./uretilen/ServerMessage";
 /** The core accepts only this sub-protocol, followed by the window's token. */
 const ALT_PROTOKOL = "phoenix.v1";
 const PROTOKOL_SURUMU = 2;
+/** The number of an event that is in no record: it cannot be missed, and none is replayed for it. */
+const YALNIZ_GECEN = 0;
 const ILK_BEKLEME_MS = 500;
 const EN_UZUN_BEKLEME_MS = 5_000;
 
@@ -248,6 +250,10 @@ export class Istemci {
 
   #al(ham: unknown, tekrarOynatma: boolean): void {
     const { seq, session_id: oturum, event } = readEvent(ham);
+    if (seq === YALNIZ_GECEN) {
+      this.#dagit(event);
+      return;
+    }
     const son = this.#sonSeq.get(oturum) ?? 0;
     if (seq <= son) {
       return;
@@ -260,9 +266,14 @@ export class Istemci {
       return;
     }
     this.#sonSeq.set(oturum, seq);
-    if (event) {
+    this.#dagit(event);
+  }
+
+  /** `null` is an event this version does not know. */
+  #dagit(olay: Event | null): void {
+    if (olay) {
       for (const dinleyici of this.#dinleyiciler) {
-        dinleyici(event);
+        dinleyici(olay);
       }
     }
   }

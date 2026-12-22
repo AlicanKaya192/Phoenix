@@ -883,6 +883,7 @@ dependencies = [
  "getrandom",
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
+ "phoenix-local",
  "phoenix-permission",
  "phoenix-platform",
  "phoenix-protocol",
@@ -900,6 +901,18 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "phoenix-local"
+version = "0.1.0"
+dependencies = [
+ "httparse",
+ "phoenix-protocol",
+ "phoenix-testkit",
+ "regex",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -996,6 +1009,7 @@ dependencies = [
  "phoenix-broker",
  "phoenix-core",
  "phoenix-git",
+ "phoenix-local",
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-store",

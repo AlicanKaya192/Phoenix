@@ -2,6 +2,7 @@ use crate::audit::SecurityAudit;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
 };
+use crate::local::LocalModels;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
@@ -149,6 +150,20 @@ pub enum Request {
     /// The models the agent CLI itself offers this account now.
     ListModels {
         agent: AgentKind,
+    },
+    /// Looks for the model servers known to run on this computer, if the
+    /// user let Phoenix look.
+    FindLocalModels,
+    /// Lets Phoenix look for them, or stops it. Stopping it also ends the
+    /// sessions that talk to one.
+    SetLocalModelFinding {
+        find: bool,
+    },
+    /// Switches a model that was found on or off; only one that is on can be
+    /// talked to.
+    SetLocalModelEnabled {
+        id: String,
+        enabled: bool,
     },
     GetAgentDefinitions,
     /// Replaces the user's agents; refused whole if one is not valid.
@@ -343,6 +358,9 @@ pub enum ResponseBody {
     },
     Models {
         models: Vec<AgentModel>,
+    },
+    LocalModels {
+        local: LocalModels,
     },
     AgentDefinitions {
         definitions: Vec<AgentDefinition>,
@@ -603,5 +621,7 @@ pub enum ErrorCode {
     PermissionNotEnforceable,
     /// The conversation is no longer the one the user saw in the preview.
     ConversationChanged,
+    /// The local model is not switched on, or Phoenix may not look for any.
+    LocalModelUnavailable,
     Internal,
 }

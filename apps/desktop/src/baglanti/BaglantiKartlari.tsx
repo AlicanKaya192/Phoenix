@@ -17,7 +17,7 @@ import "./baglanti.css";
 import { useBaglantiMetinleri } from "./metinler";
 import type { BaglantiMetinleri } from "./metinler/tr";
 
-type Hal = "hazir" | "giris" | "yok" | "eski" | "yeni" | "bulunamadi";
+type Hal = "hazir" | "giris" | "yok" | "eski" | "yeni" | "bulunamadi" | "kapali";
 
 const HAL_SIMGESI: Record<Hal, SimgeAdi> = {
   hazir: "check",
@@ -26,6 +26,7 @@ const HAL_SIMGESI: Record<Hal, SimgeAdi> = {
   eski: "alert",
   yeni: "info",
   bulunamadi: "search",
+  kapali: "pause",
 };
 
 /** What one card shows; its button is the only thing to do about that state. */
@@ -127,7 +128,7 @@ function ajanKarti(
 
 interface BaglantiKartlariProps extends Eylemler {
   raporlar: readonly AgentReport[];
-  /** Cards nothing reports yet; the design's sample data has one for local models. */
+  /** Cards beside the agents', such as the local models'. */
   ekKartlar?: readonly Kart[];
   /** Whether there are sessions to go back to; without any, this is the first run. */
   oturumVar: boolean;
@@ -148,7 +149,10 @@ export function BaglantiKartlari({
   const sohbet = useSohbetMetinleri();
   const kartlar = [...raporlar.map((rapor) => ajanKarti(rapor, m, sohbet, eylemler)), ...ekKartlar];
   const baslik = oturumVar ? m.baslik : m.ilkBaslik;
-  const kopuk = oturumVar && raporlar.every((rapor) => rapor.state.status !== "ready");
+  const kopuk =
+    oturumVar &&
+    raporlar.every((rapor) => rapor.state.status !== "ready") &&
+    ekKartlar.every((kart) => kart.hal !== "hazir");
   return (
     <>
       {!oturumVar && <Tanitim />}

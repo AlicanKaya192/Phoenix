@@ -5,6 +5,7 @@ use phoenix_adapter_claude::{
     PermissionMode, SessionConfig, SessionOutput,
 };
 use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
+use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
@@ -34,6 +35,9 @@ pub struct LaunchRequest {
     pub instructions: Option<String>,
     /// How far Codex may go unasked; means nothing to the other agents.
     pub codex: CodexAccess,
+    /// Where a local model is and what was said to it before; the core fills
+    /// it in from its own list and record, for no other agent.
+    pub local: Option<ChatConfig>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -47,6 +51,8 @@ pub enum ModelsError {
 #[derive(Debug)]
 pub enum AgentOutput {
     Event(EventKind),
+    /// All of the reply so far; it is recorded once it is complete.
+    Typing(String),
     /// The agent asks in its own stream whether a tool call may run, and
     /// waits for the answer.
     Approval(AgentApproval),
@@ -104,6 +110,11 @@ pub trait AgentSession: Send + 'static {
     /// drop while it waits.
     fn next_output(&mut self) -> impl Future<Output = Option<AgentOutput>> + Send;
     fn stop(&mut self) -> impl Future<Output = ()> + Send;
+    /// What the agent had said when `stop` cut it off and `next_output` has
+    /// not given; asked once, after `stop`.
+    fn last_words(&mut self) -> Vec<EventKind> {
+        Vec::new()
+    }
     /// The agent's process; `None` when it has exited or is none.
     fn process_id(&self) -> Option<u32>;
     /// Suspends the agent and everything it started, until `resume`.
@@ -376,6 +387,58 @@ impl AgentSession for CodexSession {
     }
 }
 
+/// Opens the conversation with the local model the core allowed; `None` when
+/// it allowed none.
+fn open_chat(request: &LaunchRequest) -> Option<ChatSession> {
+    let config = request.local.clone()?;
+    Some(ChatSession::start(
+        config,
+        &request.session_id,
+        &request.cwd,
+        request.instructions.clone(),
+    ))
+}
+
+impl AgentSession for ChatSession {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        ChatSession::send_user_message(self, text)
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        Some(match ChatSession::next_output(self).await? {
+            ChatOutput::Event(event) => AgentOutput::Event(event),
+            ChatOutput::Typing(text) => AgentOutput::Typing(text),
+        })
+    }
+
+    async fn stop(&mut self) {
+        ChatSession::stop(self).await;
+    }
+
+    fn last_words(&mut self) -> Vec<EventKind> {
+        ChatSession::last_words(self)
+    }
+
+    /// The model runs in its server, which Phoenix did not start.
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        self.set_paused(true);
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        self.set_paused(false);
+        Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
 fn ready(state: AgentState) -> Result<(), ModelsError> {
     match state {
         AgentState::Ready | AgentState::VersionUntested { .. } => Ok(()),
@@ -391,16 +454,18 @@ fn missing(agent: AgentKind) -> AgentReport {
     }
 }
 
-/// Starts Claude with one launcher and Codex with the other.
+/// Starts Claude with one launcher and Codex with the other; a local model
+/// needs none.
 pub struct Launchers<C, X> {
     pub claude: C,
     pub codex: X,
 }
 
-/// A session of either launcher of [`Launchers`].
+/// A session of either launcher of [`Launchers`], or with a local model.
 pub enum EitherSession<C, X> {
     Claude(C),
     Codex(X),
+    Local(ChatSession),
 }
 
 impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
@@ -416,6 +481,8 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
         match agent {
             AgentKind::Claude => self.claude.models(agent).await,
             AgentKind::Codex => self.codex.models(agent).await,
+            // They have a list of their own; see `LocalModels`.
+            AgentKind::Local => Err(ModelsError::NoAnswer),
         }
     }
 
@@ -423,6 +490,9 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
         match request.agent {
             AgentKind::Claude => self.claude.launch(request).await.map(EitherSession::Claude),
             AgentKind::Codex => self.codex.launch(request).await.map(EitherSession::Codex),
+            AgentKind::Local => open_chat(request)
+                .map(EitherSession::Local)
+                .ok_or(AgentState::CliMissing),
         }
     }
 }
@@ -432,6 +502,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.send_user_message(text).await,
             Self::Codex(session) => session.send_user_message(text).await,
+            Self::Local(session) => AgentSession::send_user_message(session, text).await,
         }
     }
 
@@ -439,6 +510,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.next_output().await,
             Self::Codex(session) => session.next_output().await,
+            Self::Local(session) => AgentSession::next_output(session).await,
         }
     }
 
@@ -446,6 +518,15 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.stop().await,
             Self::Codex(session) => session.stop().await,
+            Self::Local(session) => session.stop().await,
+        }
+    }
+
+    fn last_words(&mut self) -> Vec<EventKind> {
+        match self {
+            Self::Claude(session) => session.last_words(),
+            Self::Codex(session) => session.last_words(),
+            Self::Local(session) => session.last_words(),
         }
     }
 
@@ -453,6 +534,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.process_id(),
             Self::Codex(session) => session.process_id(),
+            Self::Local(session) => session.process_id(),
         }
     }
 
@@ -460,6 +542,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.suspend(),
             Self::Codex(session) => session.suspend(),
+            Self::Local(session) => session.suspend(),
         }
     }
 
@@ -467,6 +550,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.resume(),
             Self::Codex(session) => session.resume(),
+            Self::Local(session) => session.resume(),
         }
     }
 
@@ -474,6 +558,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.suspension_limit(),
             Self::Codex(session) => session.suspension_limit(),
+            Self::Local(session) => session.suspension_limit(),
         }
     }
 }
@@ -491,6 +576,7 @@ mod tests {
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
+            local: None,
         }
     }
 

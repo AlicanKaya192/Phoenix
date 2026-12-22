@@ -83,7 +83,7 @@ export function AjanPaneli({
   const m = useHaritaMetinleri();
   const oda = useOdaMetinleri();
   const { mesajlar, kartlar } = ekip.ayrinti(ajan.kimlik);
-  const tur: AjanTuru = ajan.ajan === "codex" ? "codex" : "claude";
+  const tur = ajan.ajan;
   const ad = ajanAdi(ajan.ajan, ajan.ad);
   return (
     <Panel

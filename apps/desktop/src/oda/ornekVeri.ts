@@ -71,7 +71,7 @@ export const AJANLAR: OdaAjani[] = [
   {
     kimlik: "yerel",
     klasor: KLASOR,
-    ajan: "yerel",
+    ajan: "local",
     ad: "Yerel",
     alt: "sohbet",
     model: "qwen3-coder:30b",

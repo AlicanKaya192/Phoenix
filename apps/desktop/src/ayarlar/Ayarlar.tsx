@@ -13,6 +13,8 @@ import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
+import type { YerelDurum } from "../yerel/useYerelModeller";
+import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -56,6 +58,8 @@ interface AyarlarProps {
   /** Opens a CLI's own sign-in screen in a terminal. */
   onGiris: (ajan: AjanTuru) => void;
   onSayfaAc: (adres: string) => void;
+  /** The models on this computer, which the composer's menu shows too. */
+  yerelDurum?: YerelDurum;
   discord?: DiscordAyari | null;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
@@ -81,6 +85,7 @@ export function Ayarlar({
   onYenidenTara,
   onGiris,
   onSayfaAc,
+  yerelDurum,
   discord,
   tema,
   onTema,
@@ -144,8 +149,18 @@ export function Ayarlar({
     }
   }, [sayfa, okumayiDene, sinirlariOku]);
 
+  const yereliTara = yerelDurum?.tara;
+  useEffect(() => {
+    if (sayfa === "hesaplar" && yereliTara) {
+      okumayiDene(yereliTara);
+    }
+  }, [sayfa, okumayiDene, yereliTara]);
+
   /** Writes a change, then reads back what was kept; resolves to whether it was taken. */
-  const degistir = async (yaz: () => Promise<unknown>, oku: () => Promise<void>) => {
+  const degistir = async (
+    yaz: () => Promise<unknown>,
+    oku: () => Promise<void> = async () => {},
+  ) => {
     setBekliyor(true);
     try {
       await yaz();
@@ -253,6 +268,20 @@ export function Ayarlar({
             onUyariOkundu={() => setSinirUyarisi(false)}
             hata={hataKarti}
             simdi={simdi}
+            yerelModeller={
+              yerelDurum?.yerel && (
+                <YerelModellerGrubu
+                  yerel={yerelDurum.yerel}
+                  araniyor={yerelDurum.araniyor}
+                  bekliyor={bekliyor}
+                  onTara={() => okumayiDene(yerelDurum.tara)}
+                  onArama={(acik) => void degistir(() => yerelDurum.aramayiAyarla(acik))}
+                  onModel={(kimlik, acik) =>
+                    void degistir(() => yerelDurum.modeliAyarla(kimlik, acik))
+                  }
+                />
+              )
+            }
             tumu={false}
           />
         );

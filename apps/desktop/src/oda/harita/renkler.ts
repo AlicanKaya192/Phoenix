@@ -1,4 +1,4 @@
-import type { AvatarTuru } from "../../ortak/ajanlar";
+import type { AjanTuru } from "../../ortak/ajanlar";
 
 /** The theme's colours as the canvas needs them: values, not names. */
 export interface Renkler {
@@ -14,7 +14,7 @@ export interface Renkler {
   sicak: string;
   /** One ember tone per project, in turn. */
   kor: readonly string[];
-  ajan: Record<AvatarTuru, string>;
+  ajan: Record<AjanTuru, string>;
 }
 
 const KOR_SAYISI = 6;
@@ -38,6 +38,6 @@ export function renkleriOku(oge: Element): Renkler {
     ok: oku("--ok"),
     sicak: oku("--harita-sicak"),
     kor: Array.from({ length: KOR_SAYISI }, (_, sira) => oku(`--harita-kor-${korSirasi(sira)}`)),
-    ajan: { claude: oku("--claude"), codex: oku("--codex"), yerel: oku("--local") },
+    ajan: { claude: oku("--claude"), codex: oku("--codex"), local: oku("--local") },
   };
 }

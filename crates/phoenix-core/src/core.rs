@@ -6,6 +6,7 @@ use crate::awake::{AwakeCounter, KeepAwake};
 use crate::diagnostics;
 use crate::guidelines;
 use crate::handoff;
+use crate::local::LocalServers;
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::saved_rules::{SavedRules, offered_pattern};
@@ -14,6 +15,7 @@ use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, r
 use crate::slots::{HeldTurns, TurnSlots};
 use crate::transfer::Transfer;
 use phoenix_adapter_claude::is_session_id;
+use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
     SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
@@ -22,8 +24,8 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
     Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult, SessionSummary,
-    TurnSpend, UserDecision, WorkspaceSettings,
+    GuidelineScope, LocalModels, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult,
+    SessionSummary, TurnSpend, UserDecision, WorkspaceSettings,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -101,6 +103,8 @@ pub enum CoreError {
     InvalidModel,
     #[error("the agent did not say which models it offers")]
     ModelsUnavailable,
+    #[error("this local model is not switched on")]
+    LocalModelUnavailable,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -288,6 +292,7 @@ impl BrokerAnswer {
 
 struct SessionEntry {
     agent: AgentKind,
+    model: Option<String>,
     /// The user's agent the session runs as.
     definition_id: Option<String>,
     commands: mpsc::Sender<Command>,
@@ -330,6 +335,7 @@ pub(crate) struct Shared {
     questions: Approvals<Option<Answers>>,
     settings: Mutex<PermissionSettings>,
     saved_rules: SavedRules,
+    local: LocalServers,
     definitions: Mutex<Vec<AgentDefinition>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
@@ -380,6 +386,7 @@ impl<L: AgentLauncher> Core<L> {
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
+                local: LocalServers::new(Arc::clone(&recorder)),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
@@ -401,6 +408,16 @@ impl<L: AgentLauncher> Core<L> {
             removed: Mutex::new(removed),
             transfer_key: RandomState::new(),
         }
+    }
+
+    /// Looks for model servers at other ports of this computer than the
+    /// known ones. Only for tests, which stand servers in for the real ones.
+    pub fn looking_at(mut self, endpoints: Vec<Endpoint>) -> Self {
+        Arc::get_mut(&mut self.shared)
+            .expect("the ports are set before any session starts")
+            .local
+            .set_endpoints(endpoints);
+        self
     }
 
     /// Closes `paths` (Phoenix's data folder) to every tool, whatever the
@@ -650,9 +667,49 @@ impl<L: AgentLauncher> Core<L> {
             })
     }
 
+    /// Looks for local models, if the user lets Phoenix look.
+    pub async fn local_models(&self) -> LocalModels {
+        self.shared.local.look().await
+    }
+
+    /// Lets Phoenix look for local models, or stops it and every session
+    /// that talks to one.
+    pub async fn set_local_model_finding(&self, find: bool) -> Result<(), CoreError> {
+        self.shared.local.set_find(find)?;
+        self.stop_closed_local_sessions().await;
+        Ok(())
+    }
+
+    /// Switches a found model on or off; its sessions end when it goes off.
+    pub async fn set_local_model_enabled(&self, id: &str, enabled: bool) -> Result<(), CoreError> {
+        if !self.shared.local.set_enabled(id, enabled)? {
+            return Err(CoreError::LocalModelUnavailable);
+        }
+        self.stop_closed_local_sessions().await;
+        Ok(())
+    }
+
+    async fn stop_closed_local_sessions(&self) {
+        let closed: Vec<mpsc::Sender<Command>> = lock(&self.shared.sessions)
+            .values()
+            .filter(|entry| {
+                self.shared
+                    .is_closed_local(entry.agent, entry.model.as_deref())
+            })
+            .map(|entry| entry.commands.clone())
+            .collect();
+        for commands in closed {
+            // A closed channel means the session has already ended.
+            let _ = commands.send(Command::Stop).await;
+        }
+    }
+
     /// Starts the agent and hands it the first message.
     pub async fn start_session(&self, new: NewSession) -> Result<String, CoreError> {
-        if !new.model.as_deref().is_none_or(is_model_id) {
+        // A local model's id is not checked by its form: it must be one the
+        // user has switched on.
+        let is_local = new.agent == AgentKind::Local;
+        if !is_local && !new.model.as_deref().is_none_or(is_model_id) {
             return Err(CoreError::InvalidModel);
         }
         if let Some(id) = &new.definition_id
@@ -668,6 +725,7 @@ impl<L: AgentLauncher> Core<L> {
             model: new.model,
             instructions: None,
             codex: CodexAccess::default(),
+            local: None,
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
@@ -695,6 +753,9 @@ impl<L: AgentLauncher> Core<L> {
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
         request.codex = self.shared.codex_access(agent, definition_id.as_deref());
+        request.local =
+            self.shared
+                .local_conversation(agent, &request.session_id, request.model.as_deref())?;
         let process = self
             .launcher
             .launch(&request)
@@ -708,6 +769,7 @@ impl<L: AgentLauncher> Core<L> {
         on_ready()?;
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
+        let model = request.model.clone();
         let context = SessionContext {
             agent: request.agent,
             slots: Arc::clone(&self.slots),
@@ -726,11 +788,15 @@ impl<L: AgentLauncher> Core<L> {
         // Listed before the session looks at the settings, so a change made
         // meanwhile is either seen or told.
         let mut sessions = lock(&self.shared.sessions);
+        if self.shared.is_closed_local(agent, model.as_deref()) {
+            return Err(CoreError::LocalModelUnavailable);
+        }
         let task = tokio::spawn(run_session(context, process, first, receiver));
         sessions.insert(
             session_id,
             SessionEntry {
                 agent,
+                model,
                 definition_id,
                 commands,
                 task: Some(task),
@@ -843,6 +909,7 @@ impl<L: AgentLauncher> Core<L> {
             model,
             instructions: None,
             codex: CodexAccess::default(),
+            local: None,
         };
         self.launch_session(request, definition_id, message, || Ok(()))
             .await
@@ -899,6 +966,7 @@ impl<L: AgentLauncher> Core<L> {
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
+            local: None,
         };
         let to_session_id = request.session_id.clone();
         self.launch_session(request, chosen_definition(&sender), work.message(), || {
@@ -959,6 +1027,7 @@ impl<L: AgentLauncher> Core<L> {
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
+            local: None,
         };
         let new_session_id = request.session_id.clone();
         self.launch_session(
@@ -1350,6 +1419,29 @@ impl Shared {
                 .definition(id)
                 .map_or(AgentPermissions::NONE, |definition| definition.permissions),
         }
+    }
+
+    /// Whether the session talks to a local model it may no longer talk to.
+    fn is_closed_local(&self, agent: AgentKind, model: Option<&str>) -> bool {
+        agent == AgentKind::Local && model.is_none_or(|id| self.local.place_of(id).is_none())
+    }
+
+    /// Where a session's local model is and what was said to it; `None` for
+    /// the other agents. A model the user did not switch on is refused.
+    pub(crate) fn local_conversation(
+        &self,
+        agent: AgentKind,
+        session_id: &str,
+        model: Option<&str>,
+    ) -> Result<Option<ChatConfig>, CoreError> {
+        if agent != AgentKind::Local {
+            return Ok(None);
+        }
+        let id = model.ok_or(CoreError::LocalModelUnavailable)?;
+        let conversation = self.local.conversation(session_id, id)?;
+        conversation
+            .map(Some)
+            .ok_or(CoreError::LocalModelUnavailable)
     }
 
     /// How far `agent` may go unasked when it runs as `definition_id`. One

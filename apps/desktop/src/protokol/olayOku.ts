@@ -10,6 +10,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   definition_chosen: true,
   user_message: true,
   assistant_text: true,
+  assistant_typing: true,
+  local_reply_notice: true,
   tool_started: true,
   tool_finished: true,
   permission_requested: true,
