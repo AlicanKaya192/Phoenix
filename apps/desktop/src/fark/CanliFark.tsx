@@ -41,8 +41,12 @@ export function CanliFark({
 
   const proje = degisiklikler.durum === "hazir" ? degisiklikler.proje : null;
   const dosyalar = proje?.files ?? [];
-  // A file that is as it was again leaves the list; the first one takes its place.
-  const secili = dosyalar.find((dosya) => dosya.path === istenen) ?? dosyalar[0] ?? null;
+  // A file that is as it was again leaves the list; the first one with lines takes its place.
+  const secili =
+    dosyalar.find((dosya) => dosya.path === istenen) ??
+    dosyalar.find((dosya) => !dosya.hidden && !dosya.binary) ??
+    dosyalar[0] ??
+    null;
   const yol = secili && !secili.hidden && !secili.binary ? secili.path : null;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new look at the folder makes the lines old

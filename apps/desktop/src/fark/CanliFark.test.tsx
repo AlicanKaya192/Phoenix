@@ -111,6 +111,11 @@ describe("CanliFark", () => {
     expect(screen.queryByText("yeni a.py")).toBeNull();
   });
 
+  it("opens with a file that has lines to show", async () => {
+    ciz(hazir(dosya(".env", { hidden: true }), dosya("b.py")));
+    expect(await screen.findByText("yeni b.py")).toBeTruthy();
+  });
+
   it("never asks for what a key file holds", async () => {
     const istemci = ciz(hazir(dosya(".env", { hidden: true })));
 

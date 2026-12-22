@@ -262,10 +262,11 @@
 }
 
 .yy-akis .tools {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   padding-left: 10px;
+}
+
+.yy-akis .tools-satirlar {
+  row-gap: 2px;
 }
 
 .yy-akis .thead,

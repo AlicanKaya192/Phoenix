@@ -52,8 +52,10 @@
   width: 240px;
 }
 
+/* A long title gives way before the branch does. */
 .meta {
-  min-width: 0;
+  flex: none;
+  max-width: 30%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -67,6 +69,7 @@
 .meta > span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scroll-yer {
@@ -77,8 +80,10 @@
   flex-direction: column;
 }
 
+/* The chat never moves sideways: what is too long wraps or is cut short. */
 .scroll {
   flex: 1;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
@@ -99,6 +104,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-wrap: anywhere;
 }
 
 .scroll.sondan > .col {
@@ -143,7 +149,7 @@
 
 .amsg pre {
   margin: 0;
-  overflow-x: auto;
+  white-space: pre-wrap;
 }
 
 .who {
@@ -157,14 +163,18 @@
   color: var(--faint);
 }
 
-/* v3's `.tools` grid rule also reaches this block in the design; kept as drawn. */
+/* The calls stand beside the group's title while there is room (v3's `.tools`). */
 .tools {
+  container-type: inline-size;
   border-left: 2px solid var(--line);
   padding: 2px 0 2px 14px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
   color: var(--muted);
+}
+
+.tools-satirlar {
+  display: grid;
+  grid-template-columns: max-content repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .thead {
@@ -174,6 +184,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--fg);
+  white-space: nowrap;
 }
 
 .tline {
@@ -181,6 +192,51 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
+}
+
+.tools-satir {
+  min-width: 0;
+}
+
+/* The only call has the row to itself. */
+.tools-satir.tek {
+  grid-column: span 2;
+}
+
+/* A long path or command is cut short; opening the group shows all of it. */
+.tools-hedef {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools-ozet {
+  flex: none;
+  color: var(--faint);
+}
+
+.tools-satirlar.acik {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.acik .tools-satir.tek {
+  grid-column: auto;
+}
+
+.acik .tools-hedef {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@container (max-width: 560px) {
+  .tools-satirlar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tools-satir.tek {
+    grid-column: auto;
+  }
 }
 
 .kural {

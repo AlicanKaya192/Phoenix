@@ -1,3 +1,4 @@
+import { createContext } from "react";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
@@ -57,6 +58,23 @@ export function aracHedefi(arac: string, girdi: JsonValue): string {
 /** Whether the tool is one that writes files; a command may do it too, unseen. */
 export function dosyaYazarMi(arac: string): boolean {
   return SIMGE[arac] === "edit";
+}
+
+/** The folder the session works in; `null` where it is not known. */
+export const KlasorBaglami = createContext<string | null>(null);
+
+const YOL_AYIRACI = /[\\/]+/;
+
+/** A path inside the session's folder as the project names it; anything else as it is. */
+export function goreliYol(hedef: string, klasor: string | null): string {
+  if (!klasor) {
+    return hedef;
+  }
+  const parcalar = hedef.split(YOL_AYIRACI);
+  const on = klasor.split(YOL_AYIRACI).filter((parca, sira) => parca !== "" || sira === 0);
+  // Windows writes one folder in more than one letter case.
+  const icinde = on.every((parca, sira) => parcalar[sira]?.toLowerCase() === parca.toLowerCase());
+  return icinde && parcalar.length > on.length ? parcalar.slice(on.length).join("/") : hedef;
 }
 
 export function aracSimgesi(arac: string): SimgeAdi {

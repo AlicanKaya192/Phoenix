@@ -14,7 +14,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import { Akis } from "../sohbet/Akis";
-import { dosyaYazarMi } from "../sohbet/arac";
+import { dosyaYazarMi, KlasorBaglami } from "../sohbet/arac";
 import type { SirDegerleri } from "../sohbet/SirKarti";
 import type { SoruYanitlari } from "../sohbet/SoruKarti";
 
@@ -69,6 +69,12 @@ export function devredilebilirMi({
   return yazilabilir && !durum.turSuruyor;
 }
 
+/** Where the session's agent said it works. */
+function calismaKlasoru(olaylar: readonly Event[]): string | null {
+  const baslangic = olaylar.find((olay) => olay.type === "session_started");
+  return baslangic?.type === "session_started" ? baslangic.cwd : null;
+}
+
 function dosyaDegistirdiMi(olaylar: readonly Event[]): boolean {
   return olaylar.some((olay) => olay.type === "tool_started" && dosyaYazarMi(olay.tool));
 }
@@ -83,6 +89,7 @@ interface OturumAkisiProps {
 export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
   const { kimlik, durum, yazilabilir } = oturum;
   const { kaydiniOku } = eylemler;
+  const klasor = calismaKlasoru(oturum.olaylar);
 
   // How a handoff went is in the receiver's record.
   const alicilar = durum.ogeler
@@ -105,24 +112,26 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
         onYenidenDevret: (devir, not) => eylemler.yenidenDevret(kimlik, devir, not),
       }}
     >
-      <Akis
-        ogeler={durum.ogeler}
-        izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-        sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-        soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-        oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-        cevapEylemleri={
-          sonCevap !== null && (
-            <CevapEylemleri
-              onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
-              onDevret={() => eylemler.devret(kimlik)}
-              onFark={
-                dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
-              }
-            />
-          )
-        }
-      />
+      <KlasorBaglami value={klasor}>
+        <Akis
+          ogeler={durum.ogeler}
+          izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+          sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+          soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+          oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+          cevapEylemleri={
+            sonCevap !== null && (
+              <CevapEylemleri
+                onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
+                onDevret={() => eylemler.devret(kimlik)}
+                onFark={
+                  dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
+                }
+              />
+            )
+          }
+        />
+      </KlasorBaglami>
     </DevirBaglami>
   );
 }
