@@ -542,6 +542,8 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
               ajan={baslatilamayan}
               hata={baslatmaHatasi}
               onYeniden={() => void oturumBaslat(metin)}
+              onGiris={() => void girisYap(baslatilamayan)}
+              onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
             />
           ) : kartlarGorunur ? (
             <BaglantiKartlari
@@ -578,16 +580,24 @@ interface BaslatmaHatasiProps {
   ajan: AjanTuru;
   hata: IstekHatasi;
   onYeniden: () => void;
+  onGiris: () => void;
+  onSayfaAc: (adres: string) => void;
 }
 
-function BaslatmaHatasi({ ajan, hata, onYeniden }: BaslatmaHatasiProps) {
+function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaHatasiProps) {
   const m = useSohbetMetinleri();
   const ajanDurumu = hata.ajanDurumu;
   return (
     <div className="amsg">
       <Kim ajan={ajan} alt={m.baslatilamadi} />
       {ajanDurumu && hazirDegilMi(ajanDurumu) ? (
-        <AjanDurumuKarti ajan={ajan} durum={ajanDurumu} onYeniden={onYeniden} />
+        <AjanDurumuKarti
+          ajan={ajan}
+          durum={ajanDurumu}
+          onYeniden={onYeniden}
+          onGiris={onGiris}
+          onSayfaAc={onSayfaAc}
+        />
       ) : (
         <div className="perm x4a-err" role="alert">
           <div className="phead">

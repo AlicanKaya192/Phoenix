@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { birlestir } from "../dil/dil";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { AgentState } from "../protokol/uretilen/AgentState";
@@ -41,17 +41,23 @@ interface AjanDurumuKartiProps {
   durum: HazirOlmayanDurum;
   /** Tries to start the agent again. */
   onYeniden?: () => void;
+  /** Opens the CLI's own sign-in screen in a terminal. */
+  onGiris?: () => void;
+  /** Opens the CLI's own install or update page. */
+  onSayfaAc?: (adres: string) => void;
 }
 
-/**
- * Why an agent cannot run, with the design's texts and buttons.
- *
- * The install page, terminal and update guide buttons are drawn but not
- * wired yet: the shell has no way to open a terminal, and no page is fixed.
- */
-export function AjanDurumuKarti({ ajan, durum, onYeniden }: AjanDurumuKartiProps) {
+/** Why an agent cannot run, with the design's texts and buttons. */
+export function AjanDurumuKarti({
+  ajan,
+  durum,
+  onYeniden,
+  onGiris,
+  onSayfaAc,
+}: AjanDurumuKartiProps) {
   const m = useSohbetMetinleri();
   const { ad, urun, komut } = AJAN_ADLARI[ajan];
+  const { kurulum, guncelleme } = KURULUM_SAYFASI[ajan];
 
   switch (durum.status) {
     case "cli_missing":
@@ -60,7 +66,9 @@ export function AjanDurumuKarti({ ajan, durum, onYeniden }: AjanDurumuKartiProps
           <div className="x4a-act">
             <span>{birlestir(m.cliYokAciklama(komut, (metin) => <code>{metin}</code>))}</span>
             <IkincilDugme onClick={onYeniden}>{m.yenidenAra}</IkincilDugme>
-            <IkincilDugme simge="globe">{m.kurulumSayfasi}</IkincilDugme>
+            <IkincilDugme simge="globe" onClick={() => onSayfaAc?.(kurulum)}>
+              {m.kurulumSayfasi}
+            </IkincilDugme>
           </div>
         </Kart>
       );
@@ -70,7 +78,9 @@ export function AjanDurumuKarti({ ajan, durum, onYeniden }: AjanDurumuKartiProps
           <div className="x4a-act">
             <span>{m.girisAciklama(urun)}</span>
             <IkincilDugme onClick={onYeniden}>{m.yenidenDene}</IkincilDugme>
-            <IkincilDugme simge="term">{m.terminaliAc}</IkincilDugme>
+            <IkincilDugme simge="term" onClick={onGiris}>
+              {m.terminaliAc}
+            </IkincilDugme>
           </div>
         </Kart>
       );
@@ -89,7 +99,9 @@ export function AjanDurumuKarti({ ajan, durum, onYeniden }: AjanDurumuKartiProps
               <span className="faint">{m.ilkSurum}</span>
               <b className="mono">{durum.minimum}</b>
             </span>
-            <IkincilDugme>{m.nasilGuncellerim}</IkincilDugme>
+            <IkincilDugme onClick={() => onSayfaAc?.(guncelleme)}>
+              {m.nasilGuncellerim}
+            </IkincilDugme>
           </div>
         </Kart>
       );

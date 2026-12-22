@@ -1,6 +1,12 @@
 import type { CSSProperties } from "react";
 import { Avatar } from "../ortak/Avatar";
-import { AJAN_ADLARI, type AjanTuru, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
+import {
+  AJAN_ADLARI,
+  type AjanTuru,
+  AVATAR_HARFI,
+  AVATAR_RENGI,
+  KURULUM_SAYFASI,
+} from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -10,18 +16,6 @@ import type { SohbetMetinleri } from "../sohbet/metinler/tr";
 import "./baglanti.css";
 import { useBaglantiMetinleri } from "./metinler";
 import type { BaglantiMetinleri } from "./metinler/tr";
-
-/** Each CLI's own pages; Phoenix only opens them and never installs or updates a CLI. */
-export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: string }> = {
-  claude: {
-    kurulum: "https://code.claude.com/docs/en/setup#install-claude-code",
-    guncelleme: "https://code.claude.com/docs/en/setup#update-claude-code",
-  },
-  codex: {
-    kurulum: "https://developers.openai.com/codex/cli",
-    guncelleme: "https://developers.openai.com/codex/cli",
-  },
-};
 
 type Hal = "hazir" | "giris" | "yok" | "eski" | "yeni" | "bulunamadi";
 

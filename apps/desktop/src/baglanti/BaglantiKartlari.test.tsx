@@ -2,10 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DilBaglami } from "../dil/dil";
+import { KURULUM_SAYFASI } from "../ortak/ajanlar";
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
-import { BaglantiKartlari, KURULUM_SAYFASI } from "./BaglantiKartlari";
+import { BaglantiKartlari } from "./BaglantiKartlari";
 
 function rapor(agent: AgentKind, state: AgentState, version: string | null = null): AgentReport {
   return { agent, state, version };

@@ -31,3 +31,15 @@ export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
   claude: { ad: "Claude", urun: "Claude Code", komut: "claude" },
   codex: { ad: "Codex", urun: "Codex CLI", komut: "codex" },
 };
+
+/** Each CLI's own pages; Phoenix only opens them and never installs or updates a CLI. */
+export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: string }> = {
+  claude: {
+    kurulum: "https://code.claude.com/docs/en/setup#install-claude-code",
+    guncelleme: "https://code.claude.com/docs/en/setup#update-claude-code",
+  },
+  codex: {
+    kurulum: "https://developers.openai.com/codex/cli",
+    guncelleme: "https://developers.openai.com/codex/cli",
+  },
+};

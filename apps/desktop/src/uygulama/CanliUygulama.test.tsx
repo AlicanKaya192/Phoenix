@@ -673,6 +673,44 @@ describe("CanliUygulama", () => {
     await waitFor(() => expect(screen.queryByText("Claude Code'a giriş yapılmamış")).toBeNull());
   });
 
+  it("opens the sign-in from the card and leaves starting again to the user", async () => {
+    cekirdek.baslatmaHatasi = { status: "login_required" };
+    const kabuk = ac();
+    await projeSec();
+    await yazVeGonder("başla");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Giriş için terminali aç" }));
+
+    expect(kabuk.girisTerminaliAc).toHaveBeenCalledWith("claude");
+    await waitFor(() => expect(cekirdek.gonderilen("agent_status")).toHaveLength(2));
+    expect(cekirdek.gonderilen("start_session")).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      { status: "cli_missing" },
+      "Kurulum sayfasını aç",
+      "https://code.claude.com/docs/en/setup#install-claude-code",
+    ],
+    [
+      { status: "version_unsupported", installed: "2.0.9", minimum: "2.1.332" },
+      "Güncelleme adımları",
+      "https://code.claude.com/docs/en/setup#update-claude-code",
+    ],
+  ] as [AgentState, string, string][])(
+    "opens the CLI's own page from the card: %o",
+    async (durum, dugme, adres) => {
+      cekirdek.baslatmaHatasi = durum;
+      const kabuk = ac();
+      await projeSec();
+      await yazVeGonder("başla");
+
+      await userEvent.click(await screen.findByRole("button", { name: dugme }));
+
+      expect(kabuk.disaridaAc).toHaveBeenCalledWith(adres);
+    },
+  );
+
   it("answers a permission request with its id, fingerprint and decision", async () => {
     ac();
     await projeSec();
