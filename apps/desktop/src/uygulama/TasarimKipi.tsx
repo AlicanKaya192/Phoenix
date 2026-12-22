@@ -13,7 +13,14 @@ import { DevirPenceresi } from "../devir/DevirPenceresi";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
 import { FarkGorunumu } from "../fark/FarkGorunumu";
-import { ORNEK_DOSYALAR, ORNEK_FARK, ORNEK_YAZILAN, ORNEK_YORUMLAR } from "../fark/ornekFark";
+import {
+  ORNEK_DOSYALAR,
+  ORNEK_FARK,
+  ORNEK_RISKLI_DOSYALAR,
+  ORNEK_RISKLI_FARK,
+  ORNEK_YAZILAN,
+  ORNEK_YORUMLAR,
+} from "../fark/ornekFark";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
@@ -511,6 +518,30 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
               onYorum={hicbirSey}
               onGonder={hicbirSey}
               saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
+            />
+          </main>
+        </Cerceve>
+      );
+    case "sohbet-fark-riskli":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <main className="main">
+            <UstSerit
+              baslik={veri.BASLIK}
+              menu={ETKISIZ_MENU}
+              dal={veri.DAL}
+              ajanlar={["claude", "codex"]}
+              onSohbeteDon={hicbirSey}
+            />
+            <FarkGorunumu
+              dosyalar={ORNEK_RISKLI_DOSYALAR}
+              secili={ORNEK_RISKLI_DOSYALAR[0].path}
+              onSec={hicbirSey}
+              fark={ORNEK_RISKLI_FARK}
+              ajan="codex"
+              yorumlar={[]}
+              ilkRisk={41}
+              saat={String}
             />
           </main>
         </Cerceve>

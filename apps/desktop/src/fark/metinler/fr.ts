@@ -31,4 +31,31 @@ export const fr: FarkMetinleri = {
   mesajBasligi: "Commentaire de l’utilisateur (sur des lignes modifiées) :",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}, ligne supprimée ${no} :` : `${dosya}, ligne ${no} :`,
+  riskli: {
+    sayi: (sayi) => (sayi === 1 ? "1 motif à risque" : `${sayi} motifs à risque`),
+    baslik: "Motif à risque",
+    satirNo: (no) => `ligne ${no}`,
+    kalip: "Motif",
+    neden: "Raison",
+    not: "Ceci n’est qu’un avertissement : aucun code n’a été modifié et rien n’a été bloqué.",
+    yalnizcaUyari: "Simple avertissement ; le code ne change pas.",
+    ad: {
+      nesne: "Charge des objets depuis des données non fiables",
+      kabuk: "Exécute une commande shell",
+      kod: "Exécute du texte comme du code",
+      html: "Insère du balisage dans la page",
+      sertifika: "Désactive la vérification des certificats",
+      sql: "Insère une valeur dans une requête",
+      indir: "Exécute un script téléchargé",
+    },
+    nedenler: {
+      nesne: "Si quelqu’un modifie les données, leur chargement peut exécuter du code.",
+      kabuk: "Une valeur glissée dans la commande peut en exécuter une autre dans le shell.",
+      kod: "Tout ce qui se glisse dans le texte s’exécute comme du code.",
+      html: "Un script contenu dans le texte peut s’exécuter dans la page.",
+      sertifika: "Un intermédiaire peut lire et modifier la connexion.",
+      sql: "La valeur peut modifier la requête elle-même.",
+      indir: "Le script s’exécute sans que personne ne l’ait lu ni vérifié.",
+    },
+  },
 };

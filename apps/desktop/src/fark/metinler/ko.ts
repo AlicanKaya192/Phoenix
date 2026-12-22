@@ -29,4 +29,31 @@ export const ko: FarkMetinleri = {
   mesajBasligi: "사용자 댓글 (변경된 줄에 대해):",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}, 삭제된 ${no}번째 줄:` : `${dosya}, ${no}번째 줄:`,
+  riskli: {
+    sayi: (sayi) => `위험한 패턴 ${sayi}개`,
+    baslik: "위험한 패턴",
+    satirNo: (no) => `${no}번째 줄`,
+    kalip: "패턴",
+    neden: "이유",
+    not: "경고일 뿐입니다. 코드는 바뀌지 않았고 아무것도 차단되지 않았습니다.",
+    yalnizcaUyari: "경고일 뿐이며 코드는 바뀌지 않습니다.",
+    ad: {
+      nesne: "신뢰할 수 없는 데이터에서 객체 불러오기",
+      kabuk: "셸 명령 실행",
+      kod: "텍스트를 코드로 실행",
+      html: "페이지에 마크업 삽입",
+      sertifika: "인증서 검사 끄기",
+      sql: "쿼리에 값 넣기",
+      indir: "내려받은 스크립트 실행",
+    },
+    nedenler: {
+      nesne: "누군가 데이터를 바꾸면 불러올 때 코드가 실행될 수 있습니다.",
+      kabuk: "명령에 섞인 값이 셸에서 다른 명령을 실행할 수 있습니다.",
+      kod: "텍스트에 섞인 것은 모두 코드로 실행됩니다.",
+      html: "텍스트 안의 스크립트가 페이지에서 실행될 수 있습니다.",
+      sertifika: "중간에 있는 누군가가 연결을 읽고 바꿀 수 있습니다.",
+      sql: "넣은 값이 쿼리 자체를 바꿀 수 있습니다.",
+      indir: "아무도 읽거나 확인하지 않은 채 스크립트가 실행됩니다.",
+    },
+  },
 };

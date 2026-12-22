@@ -28,4 +28,31 @@ export const zh: FarkMetinleri = {
   mesajBasligi: "用户评论（针对更改的行）：",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}，已删除的第 ${no} 行：` : `${dosya}，第 ${no} 行：`,
+  riskli: {
+    sayi: (sayi) => `${sayi} 处风险写法`,
+    baslik: "风险写法",
+    satirNo: (no) => `第 ${no} 行`,
+    kalip: "写法",
+    neden: "原因",
+    not: "这只是提醒：代码没有改动，也没有阻止任何操作。",
+    yalnizcaUyari: "仅作提醒，代码不会改动。",
+    ad: {
+      nesne: "从不可信的数据加载对象",
+      kabuk: "运行 shell 命令",
+      kod: "把文本当作代码运行",
+      html: "向页面插入标记",
+      sertifika: "关闭证书校验",
+      sql: "把值拼进查询",
+      indir: "运行下载的脚本",
+    },
+    nedenler: {
+      nesne: "如果数据被人改动，加载时可能会运行代码。",
+      kabuk: "混入命令的值可能会在 shell 中运行别的命令。",
+      kod: "混入文本的任何内容都会当作代码运行。",
+      html: "文本里的脚本可能会在页面中运行。",
+      sertifika: "中间人可以读取并篡改连接内容。",
+      sql: "拼进去的值可能会改变查询本身。",
+      indir: "脚本未经任何人阅读或检查就会运行。",
+    },
+  },
 };

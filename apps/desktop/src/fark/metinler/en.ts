@@ -30,4 +30,31 @@ export const en: FarkMetinleri = {
   mesajBasligi: "User comment (on changed lines):",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}, deleted line ${no}:` : `${dosya}, line ${no}:`,
+  riskli: {
+    sayi: (sayi) => (sayi === 1 ? "1 risky pattern" : `${sayi} risky patterns`),
+    baslik: "Risky pattern",
+    satirNo: (no) => `line ${no}`,
+    kalip: "Pattern",
+    neden: "Why",
+    not: "This is only a warning: no code was changed and nothing was blocked.",
+    yalnizcaUyari: "Only a warning; the code stays as it is.",
+    ad: {
+      nesne: "Loads objects from untrusted data",
+      kabuk: "Runs a shell command",
+      kod: "Runs text as code",
+      html: "Puts markup into the page",
+      sertifika: "Turns certificate checks off",
+      sql: "Puts a value into a query",
+      indir: "Runs a downloaded script",
+    },
+    nedenler: {
+      nesne: "If someone changes the data, loading it can run code.",
+      kabuk: "A value that ends up in the command can run another one in the shell.",
+      kod: "Whatever ends up in the text runs as code.",
+      html: "A script inside the text can run in the page.",
+      sertifika: "Someone in between can read and change the connection.",
+      sql: "The value can change the query itself.",
+      indir: "The script runs without anyone reading or checking it.",
+    },
+  },
 };
