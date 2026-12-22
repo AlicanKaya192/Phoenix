@@ -28,7 +28,7 @@ export const tr = {
     genel: "Uygulamanın temel davranışı.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     gorunum: "Tema, yazı ve hareket.",
-    guvenlik: "Ajanların neye izinsiz dokunamayacağını sen belirlersin.",
+    guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
     hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",
   },
 
@@ -104,7 +104,7 @@ export const tr = {
   kabukKomutlari: "Kabuk komutları",
   kabukKipleri: {
     ask_always: "Her seferinde sor",
-    skip_safe_list: "Güvenli listeyi geç",
+    skip_safe_list: "Güvenli komutlara sorma",
     never_ask: "Sorma",
   },
   dosyaYazma: "Dosya yazma",

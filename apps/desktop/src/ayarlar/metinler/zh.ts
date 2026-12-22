@@ -30,7 +30,7 @@ export const zh: AyarMetinleri = {
     genel: "应用的基本行为。",
     hesaplar: "已连接的智能体 CLI、用量以及在这台电脑上找到的本地模型。",
     gorunum: "主题、文字和动效。",
-    guvenlik: "由你决定智能体未经询问不能碰什么。",
+    guvenlik: "由你决定智能体在哪些事情上需要请求许可。",
     hakkinda: "版本、更新和许可信息。",
   },
 
@@ -105,7 +105,7 @@ export const zh: AyarMetinleri = {
   kabukKomutlari: "Shell 命令",
   kabukKipleri: {
     ask_always: "每次询问",
-    skip_safe_list: "跳过安全列表",
+    skip_safe_list: "安全命令不询问",
     never_ask: "不询问",
   },
   dosyaYazma: "写入文件",

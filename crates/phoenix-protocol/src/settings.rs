@@ -41,6 +41,47 @@ pub struct CommandRuleConfig {
     pub decision: RuleDecision,
 }
 
+/// When Codex asks before it acts, from the strictest on. Phoenix never sees
+/// a call Codex does not ask about, so its rules cannot hold for that call.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, TS,
+)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum CodexApproval {
+    #[default]
+    EveryAction,
+    WhenNeeded,
+    Never,
+}
+
+/// Where Codex may write, from the strictest on.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, TS,
+)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum CodexWriteScope {
+    ReadOnly,
+    #[default]
+    ProjectFolder,
+    Everywhere,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CodexAccess {
+    pub approval: CodexApproval,
+    pub write_scope: CodexWriteScope,
+}
+
+impl CodexAccess {
+    /// Whether this lets Codex do anything `other` does not.
+    pub fn exceeds(self, other: Self) -> bool {
+        self.approval > other.approval || self.write_scope > other.write_scope
+    }
+}
+
 /// What the user chose under "Security and permissions". The default is
 /// what a new installation starts with: every command is asked, files
 /// inside the project may be changed, no rules.
@@ -50,6 +91,12 @@ pub struct PermissionConfig {
     pub shell_mode: ShellMode,
     pub file_mode: FileMode,
     pub rules: Vec<CommandRuleConfig>,
+    /// Settings saved before this existed read as the strictest.
+    #[serde(default)]
+    pub codex: CodexAccess,
+    /// The user asked not to be warned again before `WhenNeeded`.
+    #[serde(default)]
+    pub codex_warning_hidden: bool,
 }
 
 /// How many agents may work at once, under "Accounts and models · Usage

@@ -239,6 +239,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::SetPermissionSettings { settings } => self
                 .core
                 .save_permission_config(settings)
+                .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {

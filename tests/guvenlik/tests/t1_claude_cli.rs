@@ -252,7 +252,7 @@ fn ask_everything() -> PermissionSettings {
     PermissionSettings {
         shell_mode: ShellMode::AskAlways,
         file_mode: FileMode::AskAlways,
-        rules: Vec::new(),
+        ..PermissionSettings::default()
     }
 }
 
@@ -260,7 +260,7 @@ fn ask_nothing() -> PermissionSettings {
     PermissionSettings {
         shell_mode: ShellMode::NeverAsk,
         file_mode: FileMode::FreeInProject,
-        rules: Vec::new(),
+        ..PermissionSettings::default()
     }
 }
 

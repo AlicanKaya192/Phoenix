@@ -1,0 +1,248 @@
+/* Codex's own permission settings (v6b.py `codex_grubu`, `gevsetme_penceresi`). */
+
+.cxi-not {
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.cxi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.cxi + .srow2 {
+  border-top: 1px solid var(--line);
+}
+
+.cxi-kume {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 12px;
+}
+
+.cxi-kume + .cxi-kume {
+  border-left: 1px solid var(--line);
+}
+
+.cxi-bas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 8px;
+}
+
+.cxi-secenek {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.cxi-secenek:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cxi-secenek.on {
+  background: var(--raised);
+}
+
+.cxi-secenek.cxi-gevsek {
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 40%, var(--line));
+}
+
+.cxi-isaret {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+.on > .cxi-isaret {
+  background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4.2px);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+[data-tema="phoenix"] .on > .cxi-isaret {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 0 10px 1px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.cxi-ad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cxi-secenek p {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+/* The warning before a setting is loosened. */
+.cxi-pencere {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(520px, 100% - 40px);
+  max-height: calc(100vh - var(--serit-yukseklik) - 24px);
+  padding: 20px;
+  border: 1px solid var(--cizgi-guclu);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 30px 70px -20px var(--golge-koyu);
+}
+
+.cxi-pbas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.cxi-pbas h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.cxi-govde {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  /* Room for the focus ring of the checkbox, which the scrolling would cut. */
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.cxi-degisim {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pill.cxi-yeni {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
+.cxi-ne {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.cxi-risk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.cxi-risk > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.cxi-kalan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.cxi-kalan > span {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.cxi-kalan ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cxi-kalan li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.cxi-kalan li > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.cxi-onay {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.cxi-onay:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.cxi-onay .x4a-cb {
+  margin-top: 1px;
+}
+
+.cxi-onay > span > span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.cxi-dugmeler {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn2.cxi-yinede {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  color: var(--warn);
+}

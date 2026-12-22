@@ -16,8 +16,9 @@ use phoenix_permission::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
-    AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
-    GuidelineCandidate, GuidelineScope, PermissionConfig, Risk, SessionSummary,
+    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
+    DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
+    PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
 use serde_json::Value;
@@ -116,6 +117,8 @@ pub struct PermissionSettings {
     pub shell_mode: ShellMode,
     pub file_mode: FileMode,
     pub rules: Vec<CommandRule>,
+    pub codex: CodexAccess,
+    pub codex_warning_hidden: bool,
 }
 
 impl PermissionSettings {
@@ -130,6 +133,8 @@ impl PermissionSettings {
             shell_mode: config.shell_mode,
             file_mode: config.file_mode,
             rules,
+            codex: config.codex,
+            codex_warning_hidden: config.codex_warning_hidden,
         })
     }
 
@@ -145,6 +150,8 @@ impl PermissionSettings {
                     decision: rule.decision(),
                 })
                 .collect(),
+            codex: self.codex,
+            codex_warning_hidden: self.codex_warning_hidden,
         }
     }
 
@@ -406,14 +413,17 @@ impl<L: AgentLauncher> Core<L> {
         lock(&self.shared.settings).to_config()
     }
 
-    /// Saves the settings, then applies them to the next tool call. Nothing
+    /// Saves the settings, then applies them to the next tool call. What
+    /// Codex may do unasked holds from its next turn; a turn that runs with
+    /// more than it may have now is stopped. Nothing
     /// changes when a rule is not valid or the settings cannot be saved.
-    pub fn save_permission_config(&self, config: PermissionConfig) -> Result<(), CoreError> {
+    pub async fn save_permission_config(&self, config: PermissionConfig) -> Result<(), CoreError> {
         let settings = PermissionSettings::from_config(&config)?;
         let saved =
             serde_json::to_string(&settings.to_config()).expect("permission settings serialise");
         self.recorder.set_setting(PERMISSION_SETTINGS, &saved)?;
         *lock(&self.shared.settings) = settings;
+        self.tell_all(|| Command::AccessChanged).await;
         Ok(())
     }
 
@@ -511,6 +521,7 @@ impl<L: AgentLauncher> Core<L> {
         self.recorder.set_setting(AGENT_DEFINITIONS, &saved)?;
         *lock(&self.shared.definitions) = definitions;
         self.stop_unenforceable_sessions().await;
+        self.tell_all(|| Command::AccessChanged).await;
         Ok(())
     }
 
@@ -557,6 +568,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             model: new.model,
             instructions: None,
+            codex: CodexAccess::default(),
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
@@ -583,6 +595,7 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
+        request.codex = self.shared.codex_access(agent, definition_id.as_deref());
         let process = self
             .launcher
             .launch(&request)
@@ -603,14 +616,19 @@ impl<L: AgentLauncher> Core<L> {
             cwd: request.cwd,
             model: request.model,
             definition_id: definition_id.clone(),
+            resume: request.resume,
+            codex: request.codex,
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
             agent_ids: Arc::clone(&self.shared.agent_ids),
             shared: Arc::clone(&self.shared),
         };
+        // Listed before the session looks at the settings, so a change made
+        // meanwhile is either seen or told.
+        let mut sessions = lock(&self.shared.sessions);
         let task = tokio::spawn(run_session(context, process, first, receiver));
-        lock(&self.shared.sessions).insert(
+        sessions.insert(
             session_id,
             SessionEntry {
                 agent,
@@ -727,6 +745,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: Some(agent_session_id),
             model,
             instructions: None,
+            codex: CodexAccess::default(),
         };
         self.launch_session(request, definition_id, message, || Ok(()))
             .await
@@ -782,6 +801,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             model: None,
             instructions: None,
+            codex: CodexAccess::default(),
         };
         let to_session_id = request.session_id.clone();
         self.launch_session(request, None, work.message(), || {
@@ -1042,6 +1062,26 @@ impl Shared {
         }
     }
 
+    /// How far `agent` may go unasked when it runs as `definition_id`. One
+    /// that is denied something is held to it only while it asks.
+    pub(crate) fn codex_access(
+        &self,
+        agent: AgentKind,
+        definition_id: Option<&str>,
+    ) -> CodexAccess {
+        if agent != AgentKind::Codex {
+            return CodexAccess::default();
+        }
+        let chosen = lock(&self.settings).codex;
+        if self.permissions_of(definition_id) == AgentPermissions::ALL {
+            return chosen;
+        }
+        CodexAccess {
+            approval: CodexApproval::EveryAction,
+            ..chosen
+        }
+    }
+
     pub(crate) fn card_opened(&self, session_id: &str) -> OpenCard<'_> {
         lock(&self.cards)
             .entry(session_id.to_owned())
@@ -1194,13 +1234,20 @@ impl Shared {
         let settings = lock(&self.settings).clone();
         let sessions = lock(&self.sessions);
         let entry = sessions.get(session_id)?;
+        let mut permissions = self.permissions_of(entry.definition_id.as_deref());
+        // Codex makes an approved file change in its read-only sandbox too
+        // (T1), so Phoenix refuses it.
+        let reads_only = settings.codex.write_scope == CodexWriteScope::ReadOnly;
+        if entry.agent == AgentKind::Codex && reads_only {
+            permissions.write_files = false;
+        }
         Some(Policy {
             shell_mode: settings.shell_mode,
             file_mode: settings.file_mode,
             project_root: entry.cwd.clone(),
             rules: settings.rules,
             protected_paths: self.protected_paths.clone(),
-            permissions: self.permissions_of(entry.definition_id.as_deref()),
+            permissions,
             grants: entry.grants.clone(),
         })
     }

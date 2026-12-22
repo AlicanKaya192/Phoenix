@@ -30,7 +30,7 @@ export const de: AyarMetinleri = {
     genel: "Das grundlegende Verhalten der App.",
     hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     gorunum: "Design, Schrift und Bewegung.",
-    guvenlik: "Du legst fest, was Agenten nicht ohne Erlaubnis anfassen dürfen.",
+    guvenlik: "Du legst fest, wofür Agenten um Erlaubnis fragen müssen.",
     hakkinda: "Version, Updates und Lizenzinformationen.",
   },
 
@@ -108,7 +108,7 @@ export const de: AyarMetinleri = {
   kabukKomutlari: "Shell-Befehle",
   kabukKipleri: {
     ask_always: "Jedes Mal fragen",
-    skip_safe_list: "Sichere Liste überspringen",
+    skip_safe_list: "Bei sicheren Befehlen nicht fragen",
     never_ask: "Nicht fragen",
   },
   dosyaYazma: "Dateien schreiben",

@@ -30,7 +30,7 @@ export const en: AyarMetinleri = {
     genel: "How the app behaves.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     gorunum: "Theme, text and motion.",
-    guvenlik: "You decide what agents cannot touch without asking.",
+    guvenlik: "You decide what agents have to ask permission for.",
     hakkinda: "Version, updates and licence information.",
   },
 
@@ -107,7 +107,7 @@ export const en: AyarMetinleri = {
   kabukKomutlari: "Shell commands",
   kabukKipleri: {
     ask_always: "Ask every time",
-    skip_safe_list: "Skip the safe list",
+    skip_safe_list: "Don't ask for safe commands",
     never_ask: "Don't ask",
   },
   dosyaYazma: "File writes",

@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { CodexIzinleri, type CodexIzni } from "../codexIzinleri/CodexIzinleri";
+import { type Gevseme, onayGevsekMi } from "../codexIzinleri/erisim";
+import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
 import { Simge } from "../ortak/Simge";
 import type { FileMode } from "../protokol/uretilen/FileMode";
 import type { ShellMode } from "../protokol/uretilen/ShellMode";
+import { GevsetildiIsareti } from "./GevsetildiIsareti";
 import { dosyaGevsekMi, kabukGevsekMi } from "./gevsek";
 import { useAyarMetinleri } from "./metinler";
 import { Anahtar, GecisSatiri, Grup, Satir, Secim } from "./parcalar";
@@ -12,8 +16,13 @@ const DOSYA_KIPLERI: readonly FileMode[] = ["ask_always", "free_in_project"];
 interface GuvenlikSayfasiProps {
   kabuk: ShellMode;
   dosya: FileMode;
+  /** The design draws one frame without Codex's settings. */
+  codex?: CodexIzni;
+  /** The warning the design's sample draws open. */
+  codexSorusu?: Gevseme;
   onKabuk?: (kip: ShellMode) => void;
   onDosya?: (kip: FileMode) => void;
+  onCodex?: (izin: CodexIzni) => void;
   /** A change is being saved; the choices wait for the core's answer. */
   bekliyor?: boolean;
   /** Opens the command rules; the design draws no row for it, so only the live app has one. */
@@ -28,26 +37,37 @@ interface GuvenlikSayfasiProps {
 export function GuvenlikSayfasi({
   kabuk,
   dosya,
+  codex,
+  codexSorusu,
   onKabuk,
   onDosya,
+  onCodex,
   bekliyor = false,
   onKomutKurallari,
   hata,
   tumu,
 }: GuvenlikSayfasiProps) {
   const m = useAyarMetinleri();
+  const codexMetinleri = useCodexIzinMetinleri();
+  const codexOnayi = codex?.erisim.approval;
+  const codexGevsek = codexOnayi !== undefined && onayGevsekMi(codexOnayi);
   const agKipleri = [
     { deger: "kapali", ad: m.kapali },
     { deger: "sor", ad: m.sor },
     { deger: "acik", ad: m.acik },
   ] as const;
-  // The design's frame (v3b.py `security_page`) draws its sample modes unmarked.
-  const isaret = (gevsek: boolean) => !tumu && gevsek && <GevsekIsareti />;
+  const isaret = (gevsek: boolean) => gevsek && <GevsetildiIsareti />;
   return (
     <>
       {hata}
       <Grup baslik={m.izinler}>
-        <Satir ad={m.kabukKomutlari} isaret={isaret(kabukGevsekMi(kabuk))}>
+        <Satir
+          ad={m.kabukKomutlari}
+          aciklama={
+            codexGevsek ? codexMetinleri.kabukNotu(codexMetinleri.onay[codexOnayi].ad) : undefined
+          }
+          isaret={isaret(kabukGevsekMi(kabuk) || codexGevsek)}
+        >
           <Secim
             etiket={m.kabukKomutlari}
             secenekler={KABUK_KIPLERI.map((kip) => ({ deger: kip, ad: m.kabukKipleri[kip] }))}
@@ -86,7 +106,11 @@ export function GuvenlikSayfasi({
           </>
         )}
       </Grup>
-      {tumu && (
+      {codex && (
+        <CodexIzinleri {...codex} onDegistir={onCodex} bekliyor={bekliyor} ilkSoru={codexSorusu} />
+      )}
+      {/* The design's frames of Codex's settings leave the other groups out. */}
+      {tumu && !codex && (
         <>
           <Grup baslik={m.veri}>
             <Satir ad={m.sirlariMaskele} aciklama={m.sirlariMaskeleAciklama}>
@@ -118,12 +142,6 @@ export function GuvenlikSayfasi({
       </div>
     </>
   );
-}
-
-/** The yellow mark the design's note promises next to a loosened setting. */
-function GevsekIsareti() {
-  const m = useAyarMetinleri();
-  return <i className="dot ay-gevsek" role="img" aria-label={m.gevsetildi} title={m.gevsetildi} />;
 }
 
 /** Why the core did not take a change, in its own words. */

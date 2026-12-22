@@ -30,7 +30,7 @@ export const fr: AyarMetinleri = {
     genel: "Le comportement de base de l’application.",
     hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     gorunum: "Thème, texte et animations.",
-    guvenlik: "Tu décides à quoi les agents ne peuvent pas toucher sans demander.",
+    guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
     hakkinda: "Version, mises à jour et licences.",
   },
 
@@ -107,7 +107,7 @@ export const fr: AyarMetinleri = {
   kabukKomutlari: "Commandes shell",
   kabukKipleri: {
     ask_always: "Demander à chaque fois",
-    skip_safe_list: "Passer la liste sûre",
+    skip_safe_list: "Ne pas demander pour les commandes sûres",
     never_ask: "Ne pas demander",
   },
   dosyaYazma: "Écriture de fichiers",

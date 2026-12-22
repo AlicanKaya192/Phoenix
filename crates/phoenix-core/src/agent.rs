@@ -4,10 +4,11 @@ use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, HOOK_TIMEOUT, Instructions, PermissionMode,
     SessionConfig, SessionOutput,
 };
-use phoenix_adapter_codex::{CodexCli, CodexSession, ThreadSettings};
+use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, EventKind, SESSION_VARIABLE,
+    AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
+    EventKind, SESSION_VARIABLE,
 };
 use serde_json::Value;
 use std::fmt;
@@ -27,6 +28,8 @@ pub struct LaunchRequest {
     pub model: Option<String>,
     /// The user's rules, read by the agent with its system prompt.
     pub instructions: Option<String>,
+    /// How far Codex may go unasked; means nothing to the other agents.
+    pub codex: CodexAccess,
 }
 
 /// Why an agent's models cannot be listed.
@@ -234,11 +237,8 @@ impl AgentSession for ClaudeSession {
 
 /// Launches `codex app-server`. Codex asks for its approvals in its own
 /// stream; each one is decided by Phoenix's policy like a Claude tool call.
-/// The approval policy defaults to `untrusted`, the only one under which
-/// every file change and command was seen to ask (T1).
 #[derive(Debug, Clone, Default)]
 pub struct CodexLauncher {
-    pub thread: ThreadSettings,
     /// The program to run; `None` looks for `codex` in `PATH`.
     pub program: Option<PathBuf>,
 }
@@ -249,6 +249,23 @@ impl CodexLauncher {
             Some(program) => Some(CodexCli::at(program)),
             None => CodexCli::locate(),
         }
+    }
+}
+
+/// The user's choice in Codex's own terms. `untrusted` is the only policy
+/// under which every file change and command was seen to ask (T1).
+fn thread_settings(access: CodexAccess) -> ThreadSettings {
+    ThreadSettings {
+        approval_policy: match access.approval {
+            CodexApproval::EveryAction => ApprovalPolicy::Untrusted,
+            CodexApproval::WhenNeeded => ApprovalPolicy::OnRequest,
+            CodexApproval::Never => ApprovalPolicy::Never,
+        },
+        sandbox: match access.write_scope {
+            CodexWriteScope::ReadOnly => Sandbox::ReadOnly,
+            CodexWriteScope::ProjectFolder => Sandbox::WorkspaceWrite,
+            CodexWriteScope::Everywhere => Sandbox::DangerFullAccess,
+        },
     }
 }
 
@@ -278,7 +295,7 @@ impl AgentLauncher for CodexLauncher {
         let cli = self.cli().ok_or(AgentState::CliMissing)?;
         let config = phoenix_adapter_codex::SessionConfig {
             cwd: request.cwd.clone(),
-            thread: self.thread,
+            thread: thread_settings(request.codex),
             model: request.model.clone(),
             resume: request.resume.clone(),
             instructions: request.instructions.clone(),
@@ -437,6 +454,7 @@ mod tests {
             resume: None,
             model: None,
             instructions: None,
+            codex: CodexAccess::default(),
         }
     }
 
@@ -453,7 +471,6 @@ mod tests {
         };
         let codex = CodexLauncher {
             program: Some(PathBuf::from("kullanilmaz")),
-            ..CodexLauncher::default()
         };
 
         let codex_by_claude = claude.launch(&request(AgentKind::Codex)).await;
@@ -461,6 +478,44 @@ mod tests {
 
         assert!(matches!(codex_by_claude, Err(AgentState::CliMissing)));
         assert!(matches!(claude_by_codex, Err(AgentState::CliMissing)));
+    }
+
+    #[test]
+    fn each_choice_of_the_user_becomes_the_codex_setting_it_was_measured_with() {
+        let policy = |approval| {
+            thread_settings(CodexAccess {
+                approval,
+                ..CodexAccess::default()
+            })
+            .approval_policy
+        };
+        let sandbox = |write_scope| {
+            thread_settings(CodexAccess {
+                write_scope,
+                ..CodexAccess::default()
+            })
+            .sandbox
+        };
+
+        assert_eq!(
+            thread_settings(CodexAccess::default()),
+            ThreadSettings::default()
+        );
+        assert_eq!(
+            policy(CodexApproval::EveryAction),
+            ApprovalPolicy::Untrusted
+        );
+        assert_eq!(policy(CodexApproval::WhenNeeded), ApprovalPolicy::OnRequest);
+        assert_eq!(policy(CodexApproval::Never), ApprovalPolicy::Never);
+        assert_eq!(sandbox(CodexWriteScope::ReadOnly), Sandbox::ReadOnly);
+        assert_eq!(
+            sandbox(CodexWriteScope::ProjectFolder),
+            Sandbox::WorkspaceWrite
+        );
+        assert_eq!(
+            sandbox(CodexWriteScope::Everywhere),
+            Sandbox::DangerFullAccess
+        );
     }
 
     #[test]

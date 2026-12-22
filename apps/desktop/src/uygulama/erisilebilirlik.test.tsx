@@ -93,6 +93,8 @@ describe("the live settings", () => {
               shell_mode: "never_ask",
               file_mode: "free_in_project",
               rules: [{ pattern: "git push *", decision: "ask" }],
+              codex: { approval: "when_needed", write_scope: "everywhere" },
+              codex_warning_hidden: true,
             },
           };
         case "get_agent_limits":

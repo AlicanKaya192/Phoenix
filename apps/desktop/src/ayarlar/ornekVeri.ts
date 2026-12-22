@@ -6,6 +6,7 @@
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
@@ -101,3 +102,9 @@ export const ESLESEN_KALIP = "git push *";
 
 export const SURUM = "0.4.0";
 export const SON_DENETIM = "bugün 14:20";
+
+/** Codex as the design's frame of a loosened setting draws it. */
+export const GEVSEK_CODEX: CodexAccess = {
+  approval: "when_needed",
+  write_scope: "project_folder",
+};

@@ -7,7 +7,7 @@ use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
 use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
-use phoenix_protocol::{AgentKind, Delivery, EndReason, EventKind, WaitReason};
+use phoenix_protocol::{AgentKind, CodexAccess, Delivery, EndReason, EventKind, WaitReason};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -64,6 +64,9 @@ pub(crate) enum Command {
     /// "Pause all": a running turn's agent is suspended until `Resume`.
     Suspend,
     Resume,
+    /// What the agent may do has changed. One that was started with more
+    /// than it may have now is stopped if it is at work.
+    AccessChanged,
 }
 
 /// Which Phoenix session an agent's own session id, or one of its running
@@ -83,6 +86,10 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub model: Option<String>,
     /// The user's agent the session runs as.
     pub definition_id: Option<String>,
+    /// The agent's own session this one continued when it started.
+    pub resume: Option<String>,
+    /// What the agent was started with.
+    pub codex: CodexAccess,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -101,6 +108,11 @@ struct Turn {
     waiting: VecDeque<Queued>,
     loop_guard: LoopGuard,
     agent_session_id: Option<String>,
+    /// Whether the agent was handed a message; without one its own session
+    /// holds nothing to continue.
+    spoken_to: bool,
+    /// What the running agent process was started with.
+    codex: CodexAccess,
     /// The slot the running turn holds; given back when the turn ends.
     slot: Option<TurnSlot>,
     /// A message that waits for a slot before its turn can start.
@@ -137,7 +149,10 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     first: Message,
     mut commands: mpsc::Receiver<Command>,
 ) {
-    let mut turn = Turn::default();
+    let mut turn = Turn {
+        codex: context.codex,
+        ..Turn::default()
+    };
     let reason = match begin_turn(&context, &mut agent, &mut turn, first).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
@@ -182,6 +197,14 @@ async fn drive<L: AgentLauncher>(
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
+            Input::Command(Some(Command::AccessChanged)) => {
+                let has_too_much = turn.codex.exceeds(codex_access(context));
+                if turn.running && has_too_much {
+                    Err(EndReason::Stopped)
+                } else {
+                    Ok(())
+                }
+            }
             Input::Output(None) => Err(EndReason::AgentExited),
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
@@ -351,7 +374,59 @@ async fn start_turn<L: AgentLauncher>(
     message: &Message,
 ) -> Result<(), EndReason> {
     turn.slot = Some(slot);
+    deliver_as_new_turn(context, agent, turn, message).await
+}
+
+/// Hands over the message that opens a turn; an agent started with other
+/// access than it has now is started again first.
+async fn deliver_as_new_turn<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+    message: &Message,
+) -> Result<(), EndReason> {
+    if turn.codex != codex_access(context) {
+        restart(context, agent, turn).await?;
+    }
     deliver(context, agent, turn, message).await
+}
+
+fn codex_access<L: AgentLauncher>(context: &SessionContext<L>) -> CodexAccess {
+    context
+        .shared
+        .codex_access(context.agent, context.definition_id.as_deref())
+}
+
+/// Stops the agent and starts it again where it left off, under the
+/// settings that hold now.
+async fn restart<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    agent.stop().await;
+    let instructions = context
+        .shared
+        .instructions(context.definition_id.as_deref(), &context.cwd)
+        .map_err(|_| EndReason::Halted)?;
+    let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
+    let request = LaunchRequest {
+        agent: context.agent,
+        session_id: context.session_id.clone(),
+        cwd: context.cwd.clone(),
+        resume: own_session.or_else(|| context.resume.clone()),
+        model: context.model.clone(),
+        instructions,
+        codex: codex_access(context),
+    };
+    *agent = context
+        .launcher
+        .launch(&request)
+        .await
+        .map_err(|_| EndReason::AgentExited)?;
+    turn.codex = request.codex;
+    turn.open_tools.clear();
+    Ok(())
 }
 
 /// Gives the slot back; the session is idle until its next message.
@@ -406,25 +481,7 @@ async fn accept<L: AgentLauncher>(
         Delivery::Queue => queue_message(context, turn, message),
         Delivery::Interject => deliver(context, agent, turn, &message).await,
         Delivery::Interrupt => {
-            agent.stop().await;
-            let instructions = context
-                .shared
-                .instructions(context.definition_id.as_deref(), &context.cwd)
-                .map_err(|_| EndReason::Halted)?;
-            let request = LaunchRequest {
-                agent: context.agent,
-                session_id: context.session_id.clone(),
-                cwd: context.cwd.clone(),
-                resume: turn.agent_session_id.clone(),
-                model: context.model.clone(),
-                instructions,
-            };
-            *agent = context
-                .launcher
-                .launch(&request)
-                .await
-                .map_err(|_| EndReason::AgentExited)?;
-            turn.open_tools.clear();
+            restart(context, agent, turn).await?;
             deliver(context, agent, turn, &message).await
         }
     }
@@ -450,6 +507,7 @@ async fn deliver<L: AgentLauncher>(
         .send_user_message(&message.text)
         .await
         .map_err(|_| EndReason::AgentExited)?;
+    turn.spoken_to = true;
     if !turn.running {
         turn.running = true;
         context.awake.turn_started();
@@ -520,7 +578,7 @@ async fn on_event<L: AgentLauncher>(
                     end_turn(context, turn);
                     begin_turn(context, agent, turn, next.message).await?;
                 } else {
-                    deliver(context, agent, turn, &next.message).await?;
+                    deliver_as_new_turn(context, agent, turn, &next.message).await?;
                 }
             }
             None => end_turn(context, turn),

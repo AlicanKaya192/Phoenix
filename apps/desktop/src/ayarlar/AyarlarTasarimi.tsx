@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -11,27 +12,58 @@ import * as ornek from "./ornekVeri";
 const ETKISIZ = () => {};
 
 export type AyarEkrani =
-  "genel" | "gorunum" | "hesaplar" | "hesaplar-uyari" | "guvenlik" | "komut-kurallari" | "hakkinda";
+  | "genel"
+  | "gorunum"
+  | "hesaplar"
+  | "hesaplar-uyari"
+  | "guvenlik"
+  | "komut-kurallari"
+  | "hakkinda"
+  | CodexEkrani;
 
-/** The view of a page that its menu entry stands for. */
-const MENU_SAYFASI = { "komut-kurallari": "guvenlik", "hesaplar-uyari": "hesaplar" } as const;
+/** The frames of Codex's settings: at rest, before each loosening, and loosened. */
+const CODEX_EKRANLARI = {
+  codex: {},
+  "codex-gevsetilirken": { codexSorusu: "when_needed" },
+  "codex-gevsetildi": { codex: { erisim: ornek.GEVSEK_CODEX, uyariGizli: true } },
+  "codex-hic": { codexSorusu: "never" },
+  "codex-her-yer": { codexSorusu: "everywhere" },
+} as const;
+type CodexEkrani = keyof typeof CODEX_EKRANLARI;
+
+function codexMi(ekran: AyarEkrani): ekran is CodexEkrani {
+  return ekran in CODEX_EKRANLARI;
+}
+
+/** The page whose menu entry stands for a view. */
+function menuSayfasi(ekran: AyarEkrani) {
+  if (ekran === "komut-kurallari" || codexMi(ekran)) {
+    return "guvenlik";
+  }
+  return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
+}
 
 /** A settings page exactly as the design draws it, sample data and unsupported controls included. */
 export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {
   return (
-    <AyarlarKabugu
-      sayfalar={AYAR_SAYFALARI}
-      aktif={
-        ekran === "komut-kurallari" || ekran === "hesaplar-uyari" ? MENU_SAYFASI[ekran] : ekran
-      }
-      tasarim
-    >
+    <AyarlarKabugu sayfalar={AYAR_SAYFALARI} aktif={menuSayfasi(ekran)} tasarim>
       <Govde ekran={ekran} />
     </AyarlarKabugu>
   );
 }
 
 function Govde({ ekran }: { ekran: AyarEkrani }) {
+  if (codexMi(ekran)) {
+    return (
+      <GuvenlikSayfasi
+        kabuk="ask_always"
+        dosya="free_in_project"
+        codex={{ erisim: VARSAYILAN, uyariGizli: false }}
+        {...CODEX_EKRANLARI[ekran]}
+        tumu
+      />
+    );
+  }
   switch (ekran) {
     case "genel":
       return <GenelSayfasi acilistaBaslat={false} tumu />;

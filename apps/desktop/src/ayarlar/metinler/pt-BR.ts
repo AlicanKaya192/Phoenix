@@ -30,7 +30,7 @@ export const ptBR: AyarMetinleri = {
     genel: "O comportamento básico do aplicativo.",
     hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     gorunum: "Tema, texto e movimento.",
-    guvenlik: "Você decide no que os agentes não podem mexer sem pedir.",
+    guvenlik: "Você decide para que os agentes precisam pedir permissão.",
     hakkinda: "Versão, atualizações e licenças.",
   },
 
@@ -106,7 +106,7 @@ export const ptBR: AyarMetinleri = {
   kabukKomutlari: "Comandos de shell",
   kabukKipleri: {
     ask_always: "Perguntar sempre",
-    skip_safe_list: "Pular a lista segura",
+    skip_safe_list: "Não perguntar em comandos seguros",
     never_ask: "Não perguntar",
   },
   dosyaYazma: "Gravação de arquivos",

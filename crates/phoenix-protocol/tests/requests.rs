@@ -1,6 +1,9 @@
 //! Requests as the window writes them.
 
-use phoenix_protocol::{AgentKind, Request, RequestEnvelope};
+use phoenix_protocol::{
+    AgentKind, CodexAccess, CodexApproval, CodexWriteScope, PermissionConfig, Request,
+    RequestEnvelope,
+};
 
 fn start_request(params: &str) -> Request {
     let line = format!(r#"{{"id": 1, "method": "start_session", "params": {params}}}"#);
@@ -44,4 +47,38 @@ fn session_request_naming_an_unknown_agent_is_refused() {
                    "params": {"cwd": "C:/kod", "prompt": "merhaba", "agent": "gemini"}}"#;
 
     assert!(serde_json::from_str::<RequestEnvelope>(line).is_err());
+}
+
+#[test]
+fn permission_settings_saved_before_codex_had_its_own_read_as_the_strictest() {
+    let saved = r#"{"shell_mode": "never_ask", "file_mode": "ask_always", "rules": []}"#;
+
+    let config: PermissionConfig = serde_json::from_str(saved).expect("the settings are read");
+
+    assert_eq!(
+        config.codex,
+        CodexAccess {
+            approval: CodexApproval::EveryAction,
+            write_scope: CodexWriteScope::ProjectFolder,
+        }
+    );
+    assert!(!config.codex_warning_hidden);
+}
+
+#[test]
+fn codex_access_exceeds_another_when_it_asks_less_or_writes_further() {
+    let default = CodexAccess::default();
+    let asks_less = CodexAccess {
+        approval: CodexApproval::WhenNeeded,
+        write_scope: CodexWriteScope::ReadOnly,
+    };
+    let writes_further = CodexAccess {
+        write_scope: CodexWriteScope::Everywhere,
+        ..default
+    };
+
+    assert!(asks_less.exceeds(default));
+    assert!(writes_further.exceeds(default));
+    assert!(!default.exceeds(default));
+    assert!(!default.exceeds(writes_further));
 }

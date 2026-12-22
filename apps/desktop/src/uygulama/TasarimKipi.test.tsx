@@ -462,15 +462,47 @@ describe("TasarimKipi", () => {
     gorunur("%86", "%52", "%38", "2 sa önce");
   });
 
+  it.each([
+    ["ayarlar-codex-gevsetilirken", "Codex daha az sorsun mu?", "Gerek görürse sor", 1],
+    ["ayarlar-codex-hic", "Codex hiç sormasın mı?", "Hiç sorma", 0],
+    ["ayarlar-codex-her-yer", "Codex her yere yazabilsin mi?", "Her yere yazsın", 0],
+  ] as const)("draws the warning of %s", (ekran, baslik, yeni, isaretler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    const pencere = within(screen.getByRole("dialog", { name: baslik }));
+    expect(pencere.getByText(yeni)).toBeTruthy();
+    expect(pencere.getByText("Değişmeyenler")).toBeTruthy();
+    expect(pencere.queryAllByRole("checkbox")).toHaveLength(isaretler);
+    expect(screen.queryByText("Gevşetildi")).toBeNull();
+  });
+
+  it("draws Codex's settings at rest and loosened", () => {
+    const { unmount } = render(<TasarimKipi ekran="ayarlar-codex" />);
+    ayarKabugu("Güvenlik ve izinler");
+    gorunur(
+      "Codex'in sormadığı işlemi Phoenix denetleyemiyor",
+      "Codex ne zaman sorsun",
+      "Codex nereye yazabilsin",
+      "Ağ erişimi",
+    );
+    expect(screen.queryByText("Veri")).toBeNull();
+    expect(screen.queryByText("Gevşetildi")).toBeNull();
+    unmount();
+
+    render(<TasarimKipi ekran="ayarlar-codex-gevsetildi" />);
+    gorunur('Codex bunun dışında: aşağıda "Gerek görürse sor" seçili.', "Gevşetme uyarısı");
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
+  });
+
   it("draws the security and permissions page", () => {
     render(<TasarimKipi ekran="ayarlar-guvenlik" />);
 
     ayarKabugu("Güvenlik ve izinler");
     gorunur(
-      "Ajanların neye izinsiz dokunamayacağını sen belirlersin.",
+      "Ajanların ne için izin isteyeceğini sen belirlersin.",
       "İzinler",
       "Kabuk komutları",
-      "Güvenli listeyi geç",
+      "Güvenli komutlara sorma",
       "Sorma",
       "Dosya yazma",
       "Proje içinde serbest",

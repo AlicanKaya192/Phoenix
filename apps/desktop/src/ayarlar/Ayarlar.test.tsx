@@ -15,10 +15,19 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { ThemeChoice } from "../tema/tema";
 import { Ayarlar, type AyarlarCekirdegi, type AyarlarKabuk, type CanliSayfa } from "./Ayarlar";
 
+/** What a new installation holds. */
+const YENI_KURULUM: PermissionConfig = {
+  shell_mode: "ask_always",
+  file_mode: "free_in_project",
+  rules: [],
+  codex: { approval: "every_action", write_scope: "project_folder" },
+  codex_warning_hidden: false,
+};
+
 /** The core's answers about permissions, checked the way the core checks them. */
 class SahteCekirdek implements AyarlarCekirdegi {
   readonly istekler: Request[] = [];
-  ayar: PermissionConfig = { shell_mode: "ask_always", file_mode: "free_in_project", rules: [] };
+  ayar: PermissionConfig = { ...YENI_KURULUM };
   sinirlar: AgentLimits = { max_running_turns: 4 };
   private uyarildi = false;
   /** The next save fails with this, as a refused or lost request does. */
@@ -514,7 +523,7 @@ describe("Ayarlar: appearance and about", () => {
 
 describe("Ayarlar: security and permissions", () => {
   it("reads the settings from the core and sends nothing until the user changes one", async () => {
-    cekirdek.ayar = { shell_mode: "never_ask", file_mode: "ask_always", rules: [] };
+    cekirdek.ayar = { ...YENI_KURULUM, shell_mode: "never_ask", file_mode: "ask_always" };
     ac();
 
     await sayfayaGit("Güvenlik ve izinler");
@@ -528,13 +537,13 @@ describe("Ayarlar: security and permissions", () => {
     ac();
     await guvenligiAc();
 
-    await userEvent.click(secenek("Kabuk komutları", "Güvenli listeyi geç"));
+    await userEvent.click(secenek("Kabuk komutları", "Güvenli komutlara sorma"));
 
     await waitFor(() =>
-      expect(secili(secenek("Kabuk komutları", "Güvenli listeyi geç"))).toBe("true"),
+      expect(secili(secenek("Kabuk komutları", "Güvenli komutlara sorma"))).toBe("true"),
     );
     expect(cekirdek.kayitlar()).toEqual([
-      { shell_mode: "skip_safe_list", file_mode: "free_in_project", rules: [] },
+      { ...YENI_KURULUM, shell_mode: "skip_safe_list", file_mode: "free_in_project" },
     ]);
     expect(cekirdek.ayar.shell_mode).toBe("skip_safe_list");
   });
@@ -559,8 +568,8 @@ describe("Ayarlar: security and permissions", () => {
 
   const isaretliSatirlar = () =>
     screen
-      .queryAllByRole("img", { name: "Gevşetildi" })
-      .map((isaret) => isaret.closest(".srow2")?.querySelector("b")?.textContent);
+      .queryAllByText("Gevşetildi")
+      .map((isaret) => isaret.closest(".srow2")?.querySelector("b")?.firstChild?.textContent);
 
   it("marks nothing in a new installation", async () => {
     ac();
@@ -570,7 +579,7 @@ describe("Ayarlar: security and permissions", () => {
   });
 
   it("marks nothing when both modes ask every time", async () => {
-    cekirdek.ayar = { shell_mode: "ask_always", file_mode: "ask_always", rules: [] };
+    cekirdek.ayar = { ...YENI_KURULUM, shell_mode: "ask_always", file_mode: "ask_always" };
     ac();
     await guvenligiAc();
 
@@ -578,7 +587,7 @@ describe("Ayarlar: security and permissions", () => {
   });
 
   it("marks the shell mode the user loosens, not the file mode the core starts with", async () => {
-    cekirdek.ayar = { shell_mode: "ask_always", file_mode: "ask_always", rules: [] };
+    cekirdek.ayar = { ...YENI_KURULUM, shell_mode: "ask_always", file_mode: "ask_always" };
     ac();
     await guvenligiAc();
 
@@ -588,6 +597,133 @@ describe("Ayarlar: security and permissions", () => {
     await userEvent.click(secenek("Dosya yazma", "Proje içinde serbest"));
     await waitFor(() => expect(cekirdek.ayar.file_mode).toBe("free_in_project"));
     expect(isaretliSatirlar()).toEqual(["Kabuk komutları"]);
+  });
+});
+
+describe("Ayarlar: what Codex may do", () => {
+  const codexSecenegi = (ad: string) => screen.getByRole<HTMLInputElement>("radio", { name: ad });
+  const pencere = () => screen.queryByRole("dialog");
+  const pencerede = (dugme: string) =>
+    userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: dugme }));
+  const erisimler = () => cekirdek.kayitlar().map(({ codex }) => codex);
+
+  it("shows what the core holds and warns before Codex asks less", async () => {
+    ac();
+    await guvenligiAc();
+    expect(codexSecenegi("Her işlemde sor").checked).toBe(true);
+    expect(codexSecenegi("Proje klasörüne yazsın").checked).toBe(true);
+
+    await userEvent.click(codexSecenegi("Gerek görürse sor"));
+
+    expect(screen.getByRole("dialog", { name: "Codex daha az sorsun mu?" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("İptal");
+    expect(cekirdek.kayitlar()).toEqual([]);
+    expect(codexSecenegi("Her işlemde sor").checked).toBe(true);
+  });
+
+  it.each(["İptal", "Kapat"])("keeps the stricter setting on %s", async (dugme) => {
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Hiç sorma"));
+    await pencerede(dugme);
+
+    expect(pencere()).toBeNull();
+    expect(cekirdek.kayitlar()).toEqual([]);
+  });
+
+  it("closes the warning with Escape and changes nothing", async () => {
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Her yere yazsın"));
+    await userEvent.keyboard("{Escape}");
+
+    expect(pencere()).toBeNull();
+    expect(cekirdek.kayitlar()).toEqual([]);
+  });
+
+  it("loosens after the second yes, marks it and says which commands the shell setting misses", async () => {
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Hiç sorma"));
+    await pencerede("Yine de değiştir");
+
+    await waitFor(() => expect(codexSecenegi("Hiç sorma").checked).toBe(true));
+    expect(erisimler()).toEqual([{ approval: "never", write_scope: "project_folder" }]);
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
+    expect(screen.getByText('Codex bunun dışında: aşağıda "Hiç sorma" seçili.')).toBeTruthy();
+  });
+
+  it("goes back to the default, and to anything stricter, without a warning", async () => {
+    cekirdek.ayar.codex = { approval: "never", write_scope: "everywhere" };
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Gerek görürse sor"));
+    await waitFor(() => expect(codexSecenegi("Gerek görürse sor").checked).toBe(true));
+    const [soruya] = screen.getAllByRole("button", { name: "Varsayılana dön" });
+    await userEvent.click(soruya as HTMLElement);
+    await waitFor(() => expect(codexSecenegi("Her işlemde sor").checked).toBe(true));
+    await userEvent.click(codexSecenegi("Yalnızca okusun"));
+    await waitFor(() => expect(codexSecenegi("Yalnızca okusun").checked).toBe(true));
+
+    expect(pencere()).toBeNull();
+    expect(erisimler()).toEqual([
+      { approval: "when_needed", write_scope: "everywhere" },
+      { approval: "every_action", write_scope: "everywhere" },
+      { approval: "every_action", write_scope: "read_only" },
+    ]);
+    expect(screen.queryByText("Gevşetildi")).toBeNull();
+  });
+
+  it("stops warning about the mildest loosening only when told to, until it is turned back on", async () => {
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Gerek görürse sor"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Bu uyarıyı bir daha gösterme" }));
+    await pencerede("Yine de değiştir");
+    await waitFor(() => expect(codexSecenegi("Gerek görürse sor").checked).toBe(true));
+    expect(cekirdek.ayar.codex_warning_hidden).toBe(true);
+
+    await userEvent.click(codexSecenegi("Her işlemde sor"));
+    await waitFor(() => expect(codexSecenegi("Her işlemde sor").checked).toBe(true));
+    await userEvent.click(codexSecenegi("Gerek görürse sor"));
+    await waitFor(() => expect(codexSecenegi("Gerek görürse sor").checked).toBe(true));
+    expect(pencere()).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Uyarıyı yeniden aç" }));
+    await waitFor(() => expect(cekirdek.ayar.codex_warning_hidden).toBe(false));
+    expect(screen.queryByText("Gevşetme uyarısı")).toBeNull();
+  });
+
+  it.each([
+    ["Hiç sorma", "Codex hiç sormasın mı?"],
+    ["Her yere yazsın", "Codex her yere yazabilsin mi?"],
+  ])("warns about %s every time, whatever was hidden", async (ad, baslik) => {
+    cekirdek.ayar.codex_warning_hidden = true;
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi(ad));
+
+    expect(screen.getByRole("dialog", { name: baslik })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(cekirdek.kayitlar()).toEqual([]);
+  });
+
+  it("shows the strict setting still holding when the core refuses the change", async () => {
+    cekirdek.kayitHatasi = new Error("the event store failed");
+    ac();
+    await guvenligiAc();
+
+    await userEvent.click(codexSecenegi("Hiç sorma"));
+    await pencerede("Yine de değiştir");
+
+    await screen.findByRole("alert");
+    expect(codexSecenegi("Her işlemde sor").checked).toBe(true);
   });
 });
 
@@ -624,8 +760,7 @@ describe("Ayarlar: command rules", () => {
     await waitFor(() => expect(tablo().getByText("npm run *")).toBeTruthy());
     expect(cekirdek.kayitlar()).toEqual([
       {
-        shell_mode: "ask_always",
-        file_mode: "free_in_project",
+        ...YENI_KURULUM,
         rules: [{ pattern: "npm run *", decision: "deny" }],
       },
     ]);

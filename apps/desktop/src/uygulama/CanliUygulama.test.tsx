@@ -63,7 +63,13 @@ class SahteCekirdek implements Cekirdek {
       case "get_permission_settings":
         return {
           type: "permission_settings",
-          settings: { shell_mode: "ask_always", file_mode: "free_in_project", rules: [] },
+          settings: {
+            shell_mode: "ask_always",
+            file_mode: "free_in_project",
+            rules: [],
+            codex: { approval: "every_action", write_scope: "project_folder" },
+            codex_warning_hidden: false,
+          },
         };
       case "get_agent_limits":
         return {

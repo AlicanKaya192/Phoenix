@@ -1,15 +1,16 @@
 //! The session manager driven with a scripted agent.
 
 use phoenix_core::{
-    AgentApproval, AgentLauncher, AgentOutput, AgentSession, CodexLauncher, Core, CoreError,
-    KeepAwake, LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, Core, CoreError, KeepAwake,
+    LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
     SUGGEST_STOP_AT, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
-    Guideline, GuidelineScope, PermissionConfig, Risk, WaitReason,
+    CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision, DecisionSource,
+    Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, PermissionConfig,
+    Risk, WaitReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -701,6 +702,7 @@ fn deny_push_config() -> PermissionConfig {
             pattern: "git push *".to_owned(),
             decision: RuleDecision::Deny,
         }],
+        ..PermissionConfig::default()
     }
 }
 
@@ -726,6 +728,7 @@ async fn phoenix_data_folder_is_refused_even_when_nothing_is_asked() {
             shell_mode: ShellMode::NeverAsk,
             ..PermissionConfig::default()
         })
+        .await
         .expect("settings are saved");
 
     let refused = harness
@@ -757,6 +760,7 @@ async fn saved_permission_settings_apply_at_once_and_survive_a_restart() {
     harness
         .core
         .save_permission_config(deny_push_config())
+        .await
         .expect("settings are saved");
     let refused = harness
         .ask("git push origin main")
@@ -776,7 +780,7 @@ async fn settings_with_an_invalid_rule_are_refused_whole() {
         decision: RuleDecision::Allow,
     });
 
-    let outcome = harness.core.save_permission_config(config);
+    let outcome = harness.core.save_permission_config(config).await;
 
     assert!(matches!(outcome, Err(CoreError::InvalidRule(_))));
     assert_eq!(
@@ -1363,14 +1367,170 @@ async fn session_can_be_stopped_while_an_in_stream_approval_waits() {
         .await;
 }
 
-#[test]
-fn codex_starts_with_the_policy_that_asks_for_everything() {
-    let launcher = CodexLauncher::default();
+const UNASKED: CodexAccess = CodexAccess {
+    approval: CodexApproval::Never,
+    write_scope: CodexWriteScope::ProjectFolder,
+};
+
+impl Harness {
+    async fn give_codex(&self, codex: CodexAccess) {
+        self.core
+            .save_permission_config(PermissionConfig {
+                codex,
+                ..PermissionConfig::default()
+            })
+            .await
+            .expect("settings are saved");
+    }
+
+    /// How each agent was started: how far it may go, and which of its own
+    /// sessions it continues.
+    fn starts(&self) -> Vec<(CodexAccess, Option<String>)> {
+        self.stage
+            .launches
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|launch| (launch.codex, launch.resume.clone()))
+            .collect()
+    }
+
+    async fn heard(&mut self, message: &str) {
+        self.expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == message))
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn codex_asks_for_everything_until_the_user_loosens_it() {
+    let mut harness = harness("codex-access");
+    harness.started_session_of(AgentKind::Codex).await;
+    harness.give_codex(UNASKED).await;
+    harness.started_session_of(AgentKind::Codex).await;
+
+    assert_eq!(CodexAccess::default().approval, CodexApproval::EveryAction);
     assert_eq!(
-        launcher.thread.approval_policy,
-        phoenix_adapter_codex::ApprovalPolicy::Untrusted
+        harness.starts(),
+        [(CodexAccess::default(), None), (UNASKED, None)]
     );
-    assert_eq!(launcher.program, None);
+    assert_eq!(restarted(&harness).permission_config().codex, UNASKED);
+}
+
+#[tokio::test]
+async fn idle_codex_takes_up_the_changed_access_with_the_next_message() {
+    let mut harness = harness("codex-access-idle");
+    let session = harness.started_session_of(AgentKind::Codex).await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+
+    harness.give_codex(UNASKED).await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+    harness.heard("devam").await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.give_codex(CodexAccess::default()).await;
+    harness.send(&session, "bitir", Delivery::Queue).await;
+    harness.heard("bitir").await;
+
+    let same = Some(AGENT_SESSION.to_owned());
+    assert_eq!(
+        harness.starts(),
+        [
+            (CodexAccess::default(), None),
+            (UNASKED, same.clone()),
+            (CodexAccess::default(), same),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn loosened_access_waits_for_the_running_turn_and_holds_for_the_queued_message() {
+    let mut harness = harness("codex-access-queued");
+    let session = harness.started_session_of(AgentKind::Codex).await;
+    harness.send(&session, "sonra", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageQueued { .. }))
+        .await;
+
+    harness.give_codex(UNASKED).await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { .. }))
+        .await;
+    harness.heard("sonra").await;
+
+    let same = Some(AGENT_SESSION.to_owned());
+    assert_eq!(
+        harness.starts(),
+        [(CodexAccess::default(), None), (UNASKED, same)]
+    );
+}
+
+#[tokio::test]
+async fn tightened_access_stops_a_turn_that_runs_with_more() {
+    let mut harness = harness("codex-access-tighten");
+    harness.give_codex(UNASKED).await;
+    harness.started_session_of(AgentKind::Codex).await;
+
+    harness.give_codex(CodexAccess::default()).await;
+
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SessionEnded {
+                    reason: EndReason::Stopped
+                }
+            )
+        })
+        .await;
+}
+
+/// Codex cannot continue a conversation that never had a message.
+#[tokio::test]
+async fn codex_that_waited_for_its_turn_starts_afresh_with_the_changed_access() {
+    let mut harness = harness("codex-access-waiting");
+    harness.limit_turns(1);
+    harness.started_session_of(AgentKind::Codex).await;
+    harness
+        .core
+        .start_session(new_session(AgentKind::Codex, &harness.cwd, "bekleyen"))
+        .await
+        .expect("session starts");
+    harness
+        .expect(|kind| matches!(kind, EventKind::TurnWaiting { .. }))
+        .await;
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Codex,
+        agent_session_id: Some("agent-session-2".to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionStarted { .. }))
+        .await;
+
+    harness.give_codex(UNASKED).await;
+    harness.finish_turn_of(0);
+    harness.expect_turn_finished().await;
+    harness.heard("bekleyen").await;
+
+    assert_eq!(harness.starts()[2], (UNASKED, None));
+}
+
+#[tokio::test]
+async fn changed_codex_access_leaves_claude_alone() {
+    let mut harness = harness("codex-access-claude");
+    let session = harness.started_session().await;
+    harness.give_codex(UNASKED).await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+    harness.heard("devam").await;
+
+    assert_eq!(harness.starts().len(), 1);
 }
 
 #[tokio::test]
@@ -2639,6 +2799,70 @@ async fn agent_that_cannot_be_held_to_its_permissions_is_not_started_or_is_stopp
             matches!(kind, EventKind::SessionEnded { .. })
         })
         .await;
+}
+
+const NO_WRITING: AgentPermissions = AgentPermissions {
+    write_files: false,
+    ..AgentPermissions::ALL
+};
+
+/// Phoenix can only refuse what it is asked about.
+#[tokio::test]
+async fn restricted_agent_asks_for_everything_however_loose_codex_is_set() {
+    let mut harness = harness("t8-codex-loose");
+    harness.give_codex(UNASKED).await;
+    harness
+        .define(&[
+            definition("okur", NO_WRITING),
+            definition("acik", AgentPermissions::ALL),
+        ])
+        .await;
+
+    harness.started_as(AgentKind::Codex, "okur").await;
+    let open = harness.started_as(AgentKind::Codex, "acik").await;
+    let approvals: Vec<CodexApproval> = harness
+        .starts()
+        .iter()
+        .map(|(codex, _)| codex.approval)
+        .collect();
+    assert_eq!(
+        approvals,
+        [CodexApproval::EveryAction, CodexApproval::Never]
+    );
+
+    harness
+        .define(&[
+            definition("okur", NO_WRITING),
+            definition("acik", NO_WRITING),
+        ])
+        .await;
+    harness
+        .until(&open, |kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+}
+
+#[tokio::test]
+async fn read_only_codex_changes_no_file_while_claude_still_may() {
+    let mut harness = harness("codex-read-only");
+    harness
+        .give_codex(CodexAccess {
+            write_scope: CodexWriteScope::ReadOnly,
+            ..CodexAccess::default()
+        })
+        .await;
+    let change = json!({ "file_path": "src/a.py", "content": "" });
+
+    let codex = harness.started_session_of(AgentKind::Codex).await;
+    assert_eq!(harness.allowed("Write", change.clone()).await, Some(false));
+    harness.core.stop_session(&codex).await.expect("running");
+    harness
+        .until(&codex, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+
+    harness.started_session().await;
+    assert_eq!(harness.allowed("Write", change).await, Some(true));
 }
 
 #[tokio::test]

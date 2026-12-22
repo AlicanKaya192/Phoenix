@@ -308,6 +308,16 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="hesaplar-uyari" />;
     case "ayarlar-guvenlik":
       return <AyarlarTasarimi ekran="guvenlik" />;
+    case "ayarlar-codex":
+      return <AyarlarTasarimi ekran="codex" />;
+    case "ayarlar-codex-gevsetilirken":
+      return <AyarlarTasarimi ekran="codex-gevsetilirken" />;
+    case "ayarlar-codex-gevsetildi":
+      return <AyarlarTasarimi ekran="codex-gevsetildi" />;
+    case "ayarlar-codex-hic":
+      return <AyarlarTasarimi ekran="codex-hic" />;
+    case "ayarlar-codex-her-yer":
+      return <AyarlarTasarimi ekran="codex-her-yer" />;
     case "ayarlar-komut-kurallari":
       return <AyarlarTasarimi ekran="komut-kurallari" />;
     case "ayarlar-hakkinda":

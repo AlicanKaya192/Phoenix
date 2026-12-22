@@ -30,7 +30,7 @@ export const id: AyarMetinleri = {
     genel: "Perilaku dasar aplikasi.",
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
     gorunum: "Tema, teks, dan gerakan.",
-    guvenlik: "Kamu yang menentukan apa yang tidak boleh disentuh agen tanpa izin.",
+    guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",
   },
 
@@ -108,7 +108,7 @@ export const id: AyarMetinleri = {
   kabukKomutlari: "Perintah shell",
   kabukKipleri: {
     ask_always: "Selalu tanya",
-    skip_safe_list: "Lewati daftar aman",
+    skip_safe_list: "Jangan tanya untuk perintah aman",
     never_ask: "Jangan tanya",
   },
   dosyaYazma: "Menulis file",

@@ -30,7 +30,7 @@ export const ja: AyarMetinleri = {
     genel: "アプリの基本的な動作。",
     hesaplar: "接続中のエージェント CLI、使用量、このコンピューターで見つかったローカルモデル。",
     gorunum: "テーマ、文字、動き。",
-    guvenlik: "エージェントが確認なしで触れてはいけないものを決めます。",
+    guvenlik: "エージェントが何について許可を求めるかを決めます。",
     hakkinda: "バージョン、アップデート、ライセンス情報。",
   },
 
@@ -106,7 +106,7 @@ export const ja: AyarMetinleri = {
   kabukKomutlari: "シェルコマンド",
   kabukKipleri: {
     ask_always: "毎回確認",
-    skip_safe_list: "安全リストは確認しない",
+    skip_safe_list: "安全なコマンドは確認しない",
     never_ask: "確認しない",
   },
   dosyaYazma: "ファイルの書き込み",

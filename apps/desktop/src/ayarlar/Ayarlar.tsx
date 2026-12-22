@@ -227,6 +227,10 @@ export function Ayarlar({
           <GuvenlikSayfasi
             kabuk={ayar.shell_mode}
             dosya={ayar.file_mode}
+            codex={{ erisim: ayar.codex, uyariGizli: ayar.codex_warning_hidden }}
+            onCodex={({ erisim, uyariGizli }) =>
+              void kaydet({ ...ayar, codex: erisim, codex_warning_hidden: uyariGizli })
+            }
             onKabuk={(kip) => {
               if (kip !== ayar.shell_mode) {
                 void kaydet({ ...ayar, shell_mode: kip });

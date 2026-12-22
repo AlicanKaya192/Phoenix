@@ -30,7 +30,7 @@ export const ko: AyarMetinleri = {
     genel: "앱의 기본 동작.",
     hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
     gorunum: "테마, 글자, 움직임.",
-    guvenlik: "에이전트가 묻지 않고 건드릴 수 없는 것을 직접 정합니다.",
+    guvenlik: "에이전트가 무엇에 대해 허락을 구할지 직접 정합니다.",
     hakkinda: "버전, 업데이트, 라이선스 정보.",
   },
 
@@ -106,7 +106,7 @@ export const ko: AyarMetinleri = {
   kabukKomutlari: "셸 명령",
   kabukKipleri: {
     ask_always: "매번 묻기",
-    skip_safe_list: "안전 목록은 건너뛰기",
+    skip_safe_list: "안전한 명령은 묻지 않기",
     never_ask: "묻지 않기",
   },
   dosyaYazma: "파일 쓰기",

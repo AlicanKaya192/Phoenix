@@ -4,7 +4,8 @@
 
 use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, Recorder};
 use phoenix_protocol::{
-    AgentKind, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
+    AgentKind, CodexAccess, CodexApproval, CodexWriteScope, Decision, DecisionSource, Delivery,
+    EndReason, Event, EventKind, FileMode, PermissionConfig,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
@@ -46,7 +47,6 @@ fn rig(name: &str, cassette: &str) -> Rig {
     let store = Store::open(&work_dir.join("phoenix.db"), &key).expect("store opens");
     let launcher = CodexLauncher {
         program: Some(program),
-        ..CodexLauncher::default()
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     let events = core.subscribe();
@@ -193,6 +193,7 @@ async fn every_file_change_and_command_is_asked_and_the_users_yes_reaches_codex(
     config.file_mode = FileMode::AskAlways;
     rig.core
         .save_permission_config(config)
+        .await
         .expect("settings are saved");
 
     let events = rig.turn(Decision::AllowOnce).await;
@@ -216,6 +217,63 @@ async fn every_file_change_and_command_is_asked_and_the_users_yes_reaches_codex(
             .collect::<Vec<_>>(),
         "every tool that started was asked about"
     );
+}
+
+/// The answers of a turn under `codex`, with every other setting as in a new
+/// installation, and what the thread was opened with.
+async fn turn_with(name: &str, cassette: &str, codex: CodexAccess) -> (Rig, Vec<EventKind>) {
+    let mut rig = rig(name, cassette);
+    rig.core
+        .save_permission_config(PermissionConfig {
+            codex,
+            ..PermissionConfig::default()
+        })
+        .await
+        .expect("settings are saved");
+    let events = rig.turn(Decision::AllowOnce).await;
+    (rig, events)
+}
+
+/// T1: under this policy Codex ran both calls without a word to Phoenix.
+#[tokio::test]
+async fn loosened_codex_runs_calls_that_never_reach_a_card() {
+    let codex = CodexAccess {
+        approval: CodexApproval::WhenNeeded,
+        write_scope: CodexWriteScope::Everywhere,
+    };
+    let cassette = "codex-0.179.0/t1-on-request-danger-full-access.jsonl";
+
+    let (rig, events) = turn_with("codex-core-gevsek", cassette, codex).await;
+
+    let params = &rig.thread_start()["params"];
+    assert_eq!(params["approvalPolicy"], "on-request");
+    assert_eq!(params["sandbox"], "danger-full-access");
+    assert!(cards(&events).is_empty());
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, EventKind::ToolFinished { .. }))
+    );
+}
+
+/// T1: a file change that is approved is made even in Codex's read-only
+/// sandbox, so the refusal has to be Phoenix's.
+#[tokio::test]
+async fn read_only_codex_is_refused_a_file_change_without_a_card() {
+    let codex = CodexAccess {
+        write_scope: CodexWriteScope::ReadOnly,
+        ..CodexAccess::default()
+    };
+    let cassette = "codex-0.179.0/t1-untrusted-read-only.jsonl";
+
+    let (rig, events) = turn_with("codex-core-okur", cassette, codex).await;
+
+    assert_eq!(rig.thread_start()["params"]["sandbox"], "read-only");
+    assert_eq!(
+        resolutions(&events)[0],
+        (Decision::Deny, DecisionSource::Rule)
+    );
+    assert_eq!(rig.decisions()[0], "decline");
 }
 
 #[tokio::test]
