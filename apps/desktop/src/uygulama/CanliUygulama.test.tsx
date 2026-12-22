@@ -305,6 +305,101 @@ describe("CanliUygulama: the title bar", () => {
   });
 });
 
+describe("CanliUygulama: the start", () => {
+  const YAVASLAR = ["agent_status", "find_local_models", "list_agent_history", "ask_agent_quota"];
+
+  /** The looks at the agents and their files never answer. */
+  function yavaslarBeklesin() {
+    const cevapla = cekirdek.istek.getMockImplementation();
+    cekirdek.istek.mockImplementation(async (istek) =>
+      YAVASLAR.includes(istek.method)
+        ? new Promise(() => {})
+        : (cevapla?.(istek) ?? { type: "accepted" }),
+    );
+  }
+
+  it("shows the sessions and the open chat without waiting for the agents", async () => {
+    cekirdek.oturumlar = [oturum("s-1", "Geri tuşu", SIMDI)];
+    cekirdek.kayitlar = { "s-1": [olay("s-1", { type: "user_message", text: "konumu sakla" })] };
+    localStorage.setItem("phoenix.bolmeler", '{"oturumlar":["s-1"],"odak":0}');
+    yavaslarBeklesin();
+    ac();
+
+    expect(await kenar().findByText("Geri tuşu")).toBeTruthy();
+    expect(await screen.findByText("konumu sakla")).toBeTruthy();
+  });
+
+  it("does not say there are no sessions before it knows", async () => {
+    let gelsin = () => {};
+    const cevapla = cekirdek.istek.getMockImplementation();
+    const bekler = new Promise<void>((coz) => {
+      gelsin = coz;
+    });
+    cekirdek.istek.mockImplementation(async (istek) => {
+      if (istek.method === "list_sessions") {
+        await bekler;
+      }
+      return cevapla?.(istek) ?? { type: "accepted" };
+    });
+    ac();
+    await waitFor(() => expect(cekirdek.istek).toHaveBeenCalled());
+    expect(kenar().queryByText("Henüz oturum yok")).toBeNull();
+
+    gelsin();
+
+    expect(await kenar().findByText("Henüz oturum yok")).toBeTruthy();
+  });
+
+  it("offers the control room before the first session", async () => {
+    ac();
+    await userEvent.click(screen.getByRole("button", { name: "Kontrol odası" }));
+
+    expect(await screen.findByRole("main", { name: "Kontrol odası" })).toBeTruthy();
+  });
+
+  it("asks the agents for the usage by itself, and again on return but not at once", async () => {
+    const an = vi.spyOn(Date, "now");
+    const sorulan = () => cekirdek.gonderilen("ask_agent_quota").length;
+    ac();
+    await waitFor(() => expect(sorulan()).toBe(1));
+    expect(cekirdek.gonderilen("ask_agent_quota")[0]).toEqual({
+      method: "ask_agent_quota",
+      params: { utc_offset_mins: -new Date().getTimezoneOffset() },
+    });
+
+    window.dispatchEvent(new Event("focus"));
+    expect(sorulan()).toBe(1);
+
+    an.mockReturnValue(Date.now() + 3 * 60_000);
+    window.dispatchEvent(new Event("focus"));
+    expect(sorulan()).toBe(2);
+    an.mockRestore();
+  });
+
+  it("shows the usage the agents told when asked", async () => {
+    const cevapla = cekirdek.istek.getMockImplementation();
+    cekirdek.istek.mockImplementation(async (istek) =>
+      istek.method === "ask_agent_quota"
+        ? {
+            type: "agent_quota",
+            quotas: [
+              {
+                agent: "claude",
+                at_ms: SIMDI.getTime(),
+                windows: [
+                  { name: "five_hour", utilization: 40, resets_at_ms: null, duration_mins: 300 },
+                ],
+              },
+            ],
+          }
+        : (cevapla?.(istek) ?? { type: "accepted" }),
+    );
+    ac();
+
+    expect(await kenar().findByText("%40")).toBeTruthy();
+  });
+});
+
 describe("CanliUygulama: the control room", () => {
   const kart = (ad: string) => within(screen.getByRole("region", { name: ad }));
   const basladi = (kimlik: string, ajan: string, model: string) =>

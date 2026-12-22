@@ -21,6 +21,7 @@ import type { FarkYorumu } from "../fark/yorum";
 import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/KomutSaglayici";
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
+import { useKotaSor } from "../kullanim/useKotaSor";
 import { CanliNoktalar } from "../noktalar/CanliNoktalar";
 import { CanliOda } from "../oda/CanliOda";
 import { useAcilirMenu } from "../ortak/acilirMenu";
@@ -447,19 +448,24 @@ function CanliEkranlar({
       }
     });
     const hazirla = async () => {
-      const [liste, , girdiler] = await Promise.all([
+      const [liste, gecmisOkumasi, digerleri] = [
         listeyiYenile(),
-        yenidenTara(),
         gecmisiYenile(),
-        kotalariYenile(),
-      ]);
-      duzeniGeriYukle(liste, girdiler);
+        Promise.all([yenidenTara(), kotalariYenile()]),
+      ];
+      // The agents and their files take seconds; only a pane with one of the CLI's own
+      // sessions has to wait for them.
+      const cliAcik = kayitliDuzen()?.oturumlar.some((acik) => acik !== null && cliOturumuMu(acik));
+      duzeniGeriYukle(await liste, cliAcik ? await gecmisOkumasi : []);
+      await Promise.all([gecmisOkumasi, digerleri]);
     };
     cekirdek.baslat().then(hazirla, (hata: unknown) => {
       console.error("phoenix: could not connect to the core", hata);
     });
     return birak;
   }, [cekirdek, listeyiYenile, yenidenTara, gecmisiYenile, kotalariYenile, duzeniGeriYukle]);
+
+  useKotaSor(cekirdek, duzenOkundu, setKayitliKotalar);
 
   const bolmeli = duzen.bolmeler.length > 1;
   const odak = odaktaki(duzen);
@@ -508,6 +514,7 @@ function CanliEkranlar({
   }, [ajanYok]);
 
   const kartlarGorunur =
+    duzenOkundu &&
     ajanRaporlari !== null &&
     !bolmeli &&
     secili === null &&
@@ -1199,6 +1206,7 @@ function CanliEkranlar({
     <KenarCubugu
       proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
       gruplar={gruplar}
+      okunuyor={!duzenOkundu}
       seciliKimlik={secili}
       ajanOzeti={ajanYok ? baglantiMetni.hazirYok : null}
       telefonBagli={false}
@@ -1279,7 +1287,6 @@ function CanliEkranlar({
         (bolmeli || tumOturumlar.length > 0) &&
         (yer.dar ? <DuzenMenusu {...duzenSecimi} /> : <DuzenSecici {...duzenSecimi} />)
       }
-      bolmeli={bolmeli}
       dar={yer.dar && bolmeli}
     />
   );

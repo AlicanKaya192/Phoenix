@@ -62,6 +62,8 @@ const AGENT_DEFINITIONS: &str = "agent_definitions";
 const GUIDELINES: &str = "guidelines";
 const WORKSPACE_SETTINGS: &str = "workspace_settings";
 const REMOVED_SESSIONS: &str = "removed_sessions";
+/// What the CLIs answered when they were asked, beside what sessions heard.
+const ASKED_QUOTAS: &str = "asked_quotas";
 /// Far more than a file of rules needs, in bytes.
 const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
 /// More sessions than anyone reads through; the next word narrows it down.
@@ -1318,9 +1320,45 @@ impl<L: AgentLauncher> Core<L> {
         Ok(self.recorder.spending_since(from_ms)?)
     }
 
-    /// The usage quota each agent's CLI last reported, in any session.
+    /// The usage quota each agent's CLI last reported, in any session or
+    /// when it was asked.
     pub fn agent_quotas(&self) -> Result<Vec<AgentQuota>, CoreError> {
-        Ok(self.recorder.latest_quotas()?)
+        let mut newest = self.recorder.latest_quotas()?;
+        for asked in self.asked_quotas()? {
+            match newest.iter_mut().find(|heard| heard.agent == asked.agent) {
+                Some(heard) if heard.at_ms < asked.at_ms => *heard = asked,
+                Some(_) => {}
+                None => newest.push(asked),
+            }
+        }
+        Ok(newest)
+    }
+
+    /// Asks the CLIs themselves, which uses nothing up. An agent that does
+    /// not say keeps what is known of it.
+    pub async fn ask_quotas(&self, utc_offset_mins: i32) -> Result<Vec<AgentQuota>, CoreError> {
+        let answers = self.launcher.usage(utc_offset_mins).await;
+        let mut asked = self.asked_quotas()?;
+        for (agent, windows) in answers {
+            if !windows.is_empty() {
+                asked.retain(|quota| quota.agent != agent);
+                asked.push(AgentQuota {
+                    agent,
+                    windows,
+                    at_ms: now_ms(),
+                });
+            }
+        }
+        let saved = serde_json::to_string(&asked).expect("quotas serialise");
+        self.recorder.set_setting(ASKED_QUOTAS, &saved)?;
+        self.agent_quotas()
+    }
+
+    fn asked_quotas(&self) -> Result<Vec<AgentQuota>, CoreError> {
+        let saved = self.recorder.setting(ASKED_QUOTAS)?;
+        Ok(saved
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default())
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {

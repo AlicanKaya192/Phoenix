@@ -452,3 +452,30 @@ async fn thread_starts_with_the_chosen_model_and_names_none_otherwise() {
         assert_eq!(thread["params"].get("model").and_then(Value::as_str), model);
     }
 }
+
+#[tokio::test]
+async fn usage_is_what_the_app_server_says_without_a_thread() {
+    let scenario = answering(
+        "codex-usage",
+        &[
+            r#"{"id":1,"result":{}}"#,
+            r#"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":3,"resetsAt":1800207715,"windowDurationMins":43200},"secondary":null}}}"#,
+        ],
+    );
+
+    let windows = scenario.cli.usage().await;
+
+    let read: Vec<_> = windows
+        .iter()
+        .map(|window| {
+            (
+                window.name.as_str(),
+                window.utilization,
+                window.resets_at_ms,
+            )
+        })
+        .collect();
+    assert_eq!(read, [("primary", Some(3.0), Some(1_800_207_715_000))]);
+    let asked = codex_received(&scenario.work_dir);
+    assert_eq!(asked[2]["method"], "account/rateLimits/read");
+}

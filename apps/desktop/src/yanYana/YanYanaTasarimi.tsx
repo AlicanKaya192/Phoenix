@@ -196,7 +196,6 @@ function BolmeliEkran({ bolmeler, odak, genislik, menusuAcik = null }: BolmeliEk
             )
           }
           duzen={yer.dar ? <DuzenMenusu {...duzen} /> : <DuzenSecici {...duzen} />}
-          bolmeli
           dar={yer.dar}
         />
       }

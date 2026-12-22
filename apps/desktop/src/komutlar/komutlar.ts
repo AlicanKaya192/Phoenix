@@ -36,6 +36,7 @@ export const ISTEK_SINIFI = {
   replay_events: "okur",
   agent_status: "okur",
   agent_quota: "okur",
+  ask_agent_quota: "okur",
   spending_since: "okur",
   computer_usage: "okur",
   list_models: "okur",

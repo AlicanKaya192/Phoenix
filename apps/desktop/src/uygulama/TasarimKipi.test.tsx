@@ -78,7 +78,8 @@ describe("TasarimKipi", () => {
       "Proje seçilmedi · izin: her seferinde sor · Enter gönderir",
     );
     expect(screen.getAllByText("Klasör seç")).toHaveLength(2);
-    expect(screen.queryByText("Kontrol odası")).toBeNull();
+    // Unlike the design: the user wants it there from the start.
+    expect(screen.getByRole("button", { name: "Kontrol odası" })).toBeTruthy();
   });
 
   it("draws the connection cards of the first run", () => {

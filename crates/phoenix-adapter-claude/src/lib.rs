@@ -8,6 +8,7 @@ mod models;
 mod servers;
 mod session;
 mod translate;
+mod usage;
 mod version;
 
 pub use cli::ClaudeCli;

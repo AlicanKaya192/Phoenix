@@ -309,6 +309,12 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::AgentStatus => Ok(ResponseBody::AgentStatus {
                 agents: self.core.agent_status().await,
             }),
+            Request::AskAgentQuota { utc_offset_mins } => {
+                let quotas = self.core.ask_quotas(utc_offset_mins).await;
+                Ok(ResponseBody::AgentQuota {
+                    quotas: quotas.map_err(core_error)?,
+                })
+            }
             Request::AgentQuota => Ok(ResponseBody::AgentQuota {
                 quotas: self.core.agent_quotas().map_err(core_error)?,
             }),

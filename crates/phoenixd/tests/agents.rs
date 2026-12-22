@@ -6,7 +6,8 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    ErrorCode, EventKind, Guideline, GuidelineCandidate, GuidelineScope, Request, ResponseBody,
+    ErrorCode, EventKind, Guideline, GuidelineCandidate, GuidelineScope, QuotaWindow, Request,
+    ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -81,9 +82,26 @@ impl AgentLauncher for RefusingLauncher {
         }
     }
 
+    /// Codex does not say.
+    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        vec![
+            (AgentKind::Claude, vec![used(utc_offset_mins.into())]),
+            (AgentKind::Codex, Vec::new()),
+        ]
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<NeverStarted, AgentState> {
         self.0.lock().unwrap().push(request.agent);
         Err(AgentState::LoginRequired)
+    }
+}
+
+fn used(percent: f64) -> QuotaWindow {
+    QuotaWindow {
+        name: "five_hour".to_owned(),
+        utilization: Some(percent),
+        resets_at_ms: None,
+        duration_mins: Some(300),
     }
 }
 
@@ -548,4 +566,25 @@ async fn helper_reaches_no_guideline_and_a_bad_list_or_file_changes_nothing() {
             guidelines: vec![guideline("Kısa yaz.")]
         }
     );
+}
+
+#[tokio::test]
+async fn usage_the_cli_was_asked_for_is_kept_without_any_session() {
+    let (service, launcher, _dir) = service("kota");
+    let quotas = async |request| match service.call(Role::Client, request).await {
+        Ok(ResponseBody::AgentQuota { quotas }) => quotas
+            .into_iter()
+            .map(|quota| (quota.agent, quota.windows))
+            .collect::<Vec<_>>(),
+        other => panic!("expected the quotas, got {other:?}"),
+    };
+    let ask = |utc_offset_mins| Request::AskAgentQuota { utc_offset_mins };
+    assert_eq!(quotas(Request::AgentQuota).await, []);
+
+    quotas(ask(60)).await;
+    let newest = [(AgentKind::Claude, vec![used(40.0)])];
+
+    assert_eq!(quotas(ask(40)).await, newest);
+    assert_eq!(quotas(Request::AgentQuota).await, newest);
+    assert!(launcher.0.lock().unwrap().is_empty(), "no session started");
 }

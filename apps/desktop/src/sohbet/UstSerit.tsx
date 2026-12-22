@@ -15,7 +15,7 @@ interface UstSeritProps {
   menu?: OturumMenusuIslevleri;
   /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
-  /** The agents in the session; a new session shows none and no control room. */
+  /** The agents in the session; a new session shows none. */
   ajanlar: AjanTuru[];
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
@@ -28,8 +28,6 @@ interface UstSeritProps {
   duzen?: ReactNode;
   /** Leaves the view drawn in place of the chat; stands where the control room's button does. */
   onSohbeteDon?: () => void;
-  /** With more than one pane the control room stays, even while an empty one is focused. */
-  bolmeli?: boolean;
   /** No room for the agents and the control room's name. */
   dar?: boolean;
   /** The session's agent is at work; the ember line shows it. */
@@ -48,7 +46,6 @@ export function UstSerit({
   onSohbeteDon,
   bas,
   duzen,
-  bolmeli = false,
   dar = false,
   calisiyor = false,
 }: UstSeritProps) {
@@ -88,11 +85,9 @@ export function UstSerit({
       ) : dar ? (
         <SimgeDugmesi simge="grid" etiket={m.kontrolOdasi} onClick={onKontrolOdasi} />
       ) : (
-        (ajanlar.length > 0 || bolmeli) && (
-          <IkincilDugme simge="grid" onClick={onKontrolOdasi}>
-            {m.kontrolOdasi}
-          </IkincilDugme>
-        )
+        <IkincilDugme simge="grid" onClick={onKontrolOdasi}>
+          {m.kontrolOdasi}
+        </IkincilDugme>
       )}
     </header>
   );

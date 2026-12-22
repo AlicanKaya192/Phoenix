@@ -1,9 +1,10 @@
-//! Asking the app server which models it offers.
+//! Asking the app server what it knows without a turn: which models it
+//! offers and how much of the account's quota is used.
 
 use crate::cli::CodexCli;
-use crate::protocol::{INITIALIZE_ID, initialize_request, initialized, request};
+use crate::protocol::{INITIALIZE_ID, initialize_request, initialized, quota_windows, request};
 use phoenix_platform::ProcessGroup;
-use phoenix_protocol::AgentModel;
+use phoenix_protocol::{AgentModel, QuotaWindow};
 use serde_json::{Value, json};
 use std::process::Stdio;
 use std::time::Duration;
@@ -20,7 +21,33 @@ impl CodexCli {
     /// The models the app server offers this account now, without the ones
     /// it hides; no thread is started. `None` when it gives no list in time.
     pub async fn models(&self) -> Option<Vec<AgentModel>> {
-        let mut command = Command::new(self.program());
+        let mut running = Running::start(self)?;
+        let models = timeout(ANSWER_TIMEOUT, ask_for_models(&mut running.server)).await;
+        running.end().await;
+        models.ok().flatten()
+    }
+
+    /// The account's windows now; empty when the app server does not say.
+    pub async fn usage(&self) -> Vec<QuotaWindow> {
+        let Some(mut running) = Running::start(self) else {
+            return Vec::new();
+        };
+        let limits = timeout(ANSWER_TIMEOUT, ask_for_limits(&mut running.server)).await;
+        running.end().await;
+        limits.ok().flatten().unwrap_or_default()
+    }
+}
+
+/// An app server started for one question.
+struct Running {
+    server: Server,
+    child: Child,
+    group: Option<ProcessGroup>,
+}
+
+impl Running {
+    fn start(cli: &CodexCli) -> Option<Self> {
+        let mut command = Command::new(cli.program());
         command
             .arg("app-server")
             .stdin(Stdio::piped())
@@ -29,33 +56,43 @@ impl CodexCli {
             .kill_on_drop(true);
         // A folder nobody can put project settings in who could not replace
         // the CLI itself.
-        if let Some(folder) = self.program().parent() {
+        if let Some(folder) = cli.program().parent() {
             command.current_dir(folder);
         }
         ProcessGroup::hold_back(command.as_std_mut());
         let mut child = command.spawn().ok()?;
         let group = ProcessGroup::let_go(child.id()?).ok()?;
+        let server = Server {
+            stdin: child.stdin.take()?,
+            lines: BufReader::new(child.stdout.take()?).lines(),
+        };
+        Some(Self {
+            server,
+            child,
+            group,
+        })
+    }
 
-        let models = timeout(ANSWER_TIMEOUT, ask(&mut child)).await;
-
-        if let Some(group) = group {
+    async fn end(mut self) {
+        if let Some(group) = self.group {
             // Failure here means the processes are already gone.
             let _ = group.terminate();
         }
-        let _ = child.kill().await;
-        models.ok().flatten()
+        let _ = self.child.kill().await;
     }
 }
 
-async fn ask(child: &mut Child) -> Option<Vec<AgentModel>> {
-    let mut server = Server {
-        stdin: child.stdin.take()?,
-        lines: BufReader::new(child.stdout.take()?).lines(),
-    };
-    server.send(&initialize_request()).await?;
-    server.answer_to(INITIALIZE_ID).await?;
-    server.send(&initialized()).await?;
+async fn ask_for_limits(server: &mut Server) -> Option<Vec<QuotaWindow>> {
+    server.greet().await?;
+    let id = INITIALIZE_ID + 1;
+    let question = request(id, "account/rateLimits/read", Value::Null);
+    server.send(&question).await?;
+    let result = server.answer_to(id).await?;
+    Some(quota_windows(&result["rateLimits"]))
+}
 
+async fn ask_for_models(server: &mut Server) -> Option<Vec<AgentModel>> {
+    server.greet().await?;
     let mut models = Vec::new();
     let mut cursor = Value::Null;
     for page in 1..=MAX_PAGES {
@@ -78,6 +115,12 @@ struct Server {
 }
 
 impl Server {
+    async fn greet(&mut self) -> Option<()> {
+        self.send(&initialize_request()).await?;
+        self.answer_to(INITIALIZE_ID).await?;
+        self.send(&initialized()).await
+    }
+
     async fn send(&mut self, message: &Value) -> Option<()> {
         self.stdin
             .write_all(format!("{message}\n").as_bytes())

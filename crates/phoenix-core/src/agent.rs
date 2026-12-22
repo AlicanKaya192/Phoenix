@@ -1,5 +1,6 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
+use crate::recorder::now_ms;
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
@@ -10,7 +11,7 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    EventKind, QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
 };
 use serde_json::Value;
 use std::fmt;
@@ -144,6 +145,15 @@ pub trait AgentLauncher: Send + Sync + 'static {
         agent: AgentKind,
     ) -> impl Future<Output = Result<Vec<AgentModel>, ModelsError>> + Send;
 
+    /// How much of each account's quota is used now; no turn is started.
+    /// An agent that does not say is left out.
+    fn usage(
+        &self,
+        _utc_offset_mins: i32,
+    ) -> impl Future<Output = Vec<(AgentKind, Vec<QuotaWindow>)>> + Send {
+        std::future::ready(Vec::new())
+    }
+
     /// Starts the agent the request names, or says why it cannot be
     /// started. An agent this launcher does not start counts as missing.
     fn launch(
@@ -233,6 +243,14 @@ impl AgentLauncher for ClaudeLauncher {
         cli.models(&self.models_used_lately().await)
             .await
             .ok_or(ModelsError::NoAnswer)
+    }
+
+    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        let Some(cli) = ClaudeCli::locate() else {
+            return Vec::new();
+        };
+        let windows = cli.usage(now_ms(), utc_offset_mins).await;
+        vec![(AgentKind::Claude, windows)]
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
@@ -341,6 +359,15 @@ impl AgentLauncher for CodexLauncher {
             .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
         ready(cli.state().await)?;
         cli.models().await.ok_or(ModelsError::NoAnswer)
+    }
+
+    async fn usage(&self, _utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        match self.cli() {
+            Some(cli) if ready(cli.state().await).is_ok() => {
+                vec![(AgentKind::Codex, cli.usage().await)]
+            }
+            _ => Vec::new(),
+        }
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<CodexSession, AgentState> {
@@ -503,6 +530,14 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
             // They have a list of their own; see `LocalModels`.
             AgentKind::Local => Err(ModelsError::NoAnswer),
         }
+    }
+
+    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        let (claude, codex) = tokio::join!(
+            self.claude.usage(utc_offset_mins),
+            self.codex.usage(utc_offset_mins)
+        );
+        claude.into_iter().chain(codex).collect()
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<Self::Session, AgentState> {

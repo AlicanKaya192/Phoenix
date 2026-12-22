@@ -574,7 +574,13 @@ fn positive(value: &Value) -> Option<u64> {
 
 /// The account's usage windows. Nothing else from the message is kept.
 fn quota_updated(limits: &Value) -> EventKind {
-    let windows = QUOTA_WINDOWS
+    EventKind::QuotaUpdated {
+        windows: quota_windows(limits),
+    }
+}
+
+pub(crate) fn quota_windows(limits: &Value) -> Vec<QuotaWindow> {
+    QUOTA_WINDOWS
         .iter()
         .filter(|name| limits[**name].is_object())
         .map(|name| {
@@ -587,8 +593,7 @@ fn quota_updated(limits: &Value) -> EventKind {
                 duration_mins: positive(&window["windowDurationMins"]),
             }
         })
-        .collect();
-    EventKind::QuotaUpdated { windows }
+        .collect()
 }
 
 fn text(value: &Value) -> Option<String> {

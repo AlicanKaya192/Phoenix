@@ -165,6 +165,11 @@ pub enum Request {
     AgentStatus,
     /// The usage quota each agent's CLI last reported.
     AgentQuota,
+    /// The same after asking each CLI, which starts no turn. The offset is
+    /// that of this computer's clock, in which a CLI may write its times.
+    AskAgentQuota {
+        utc_offset_mins: i32,
+    },
     /// What the agents used in Phoenix's sessions since a moment, and how
     /// often the user was asked.
     SpendingSince {

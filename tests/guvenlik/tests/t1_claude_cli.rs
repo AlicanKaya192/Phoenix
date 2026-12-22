@@ -753,6 +753,20 @@ async fn real_claude_lists_its_models() {
 
 #[tokio::test]
 #[ignore = "drives the real claude CLI"]
+async fn real_claude_tells_the_usage_without_a_turn() {
+    let rig = rig("kullanim", ask_everything()).await;
+
+    let quotas = rig.core.ask_quotas(0).await.expect("the store works");
+
+    let claude = quotas.iter().find(|quota| quota.agent == AgentKind::Claude);
+    let windows = &claude.expect("the CLI says it").windows;
+    let names: Vec<&str> = windows.iter().map(|window| window.name.as_str()).collect();
+    assert_eq!(names, ["five_hour", "seven_day"]);
+    assert!(windows.iter().all(|window| window.utilization.is_some()));
+}
+
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
 async fn real_claude_reads_the_users_rules() {
     let mut rig = rig("kurallar", ask_everything()).await;
     rig.core

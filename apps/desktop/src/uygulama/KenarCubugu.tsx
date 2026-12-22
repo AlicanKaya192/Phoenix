@@ -32,6 +32,8 @@ export interface Proje {
 interface KenarCubuguProps {
   proje: Proje | null;
   gruplar: SatirGrubu[];
+  /** The sessions are not known yet, so nothing is said about them. */
+  okunuyor?: boolean;
   seciliKimlik: string | null;
   /** Shown after "Agents", such as "3 etkin"; nothing reports it outside the sample data. */
   ajanOzeti: string | null;
@@ -62,6 +64,7 @@ interface KenarCubuguProps {
 export function KenarCubugu({
   proje,
   gruplar,
+  okunuyor = false,
   seciliKimlik,
   ajanOzeti,
   telefonBagli,
@@ -120,7 +123,7 @@ export function KenarCubugu({
         <Simge ad="chev" boyut={14} />
       </button>
       <nav className="slist" aria-label={m.oturumlar}>
-        {gruplar.length === 0 ? (
+        {okunuyor ? null : gruplar.length === 0 ? (
           <div className="x4a-empty">
             <Simge ad="chat" boyut={18} />
             <b>{m.bosBaslik}</b>

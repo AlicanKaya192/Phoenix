@@ -182,6 +182,30 @@ async fn events_go_on_during_a_slow_look_at_the_folder() {
     assert!(matches!(window.hear().await, ServerMessage::Event { .. }));
 }
 
+/// At the start the window asks for all of them at once.
+#[tokio::test]
+async fn a_slow_look_at_the_folder_holds_up_neither_the_agents_nor_their_sessions() {
+    let mut window = Window::open().await;
+
+    window.ask_for_changes(1).await;
+    window.ask(2, Request::AgentStatus).await;
+    window.ask(3, Request::ListAgentHistory).await;
+    let utc_offset_mins = 0;
+    window
+        .ask(4, Request::AskAgentQuota { utc_offset_mins })
+        .await;
+
+    let mut answered = [
+        window.answered().await,
+        window.answered().await,
+        window.answered().await,
+    ];
+    answered.sort_unstable();
+    assert_eq!(answered, [2, 3, 4]);
+    window.let_read.add_permits(1);
+    assert_eq!(window.answered().await, 1);
+}
+
 /// An older look that came in later would show the window an old state.
 #[tokio::test]
 async fn slow_looks_are_answered_in_the_order_they_were_asked() {

@@ -87,16 +87,18 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
     let (mut outgoing, mut incoming) = socket.split();
     // Only the window is told what happens; the helper just asks.
     let mut events = (role == Role::Client).then(|| service.events());
-    let mut slow = SlowLane::open(Arc::clone(&service), role);
+    let mut lanes = SlowLanes::open(&service, role);
     loop {
         let outgoing_message = tokio::select! {
             message = incoming.next() => match message {
                 Some(Ok(Message::Text(text))) => match read(&text) {
-                    Ok(envelope) if is_slow(&envelope.request) => {
-                        slow.take(envelope);
-                        continue;
-                    }
-                    Ok(envelope) => answer(&*service, role, envelope).await,
+                    Ok(envelope) => match slow(&envelope.request) {
+                        Some(lane) => {
+                            lanes.take(lane, envelope);
+                            continue;
+                        }
+                        None => answer(&*service, role, envelope).await,
+                    },
                     // Without a readable id the reply cannot be matched; 0 is
                     // never used by clients.
                     Err(refusal) => response(0, Err(refusal)),
@@ -104,7 +106,7 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
                 Some(Ok(_)) => continue,
                 Some(Err(_)) | None => return,
             },
-            Some(answer) = slow.answers.recv() => answer,
+            Some(answer) = lanes.answers.recv() => answer,
             event = next_event(&mut events) => match event {
                 Ok(event) => ServerMessage::Event { event },
                 // The window fell too far behind; it reconnects and replays
@@ -130,70 +132,91 @@ async fn next_event(
     }
 }
 
-/// Requests that only look, at things outside the core: git, the processes,
-/// the CLIs and their files. They can take seconds on a large project. The
-/// trial of an MCP server can take a minute, and changes nothing but its mark.
-fn is_slow(request: &Request) -> bool {
-    matches!(
-        request,
+/// What takes seconds, by what it waits for. Each has a lane of its own, so
+/// that looking at a large repository does not keep the agents' cards waiting.
+#[derive(Clone, Copy)]
+enum Slow {
+    /// Git, the processes and the user's files.
+    Files,
+    /// Whether the CLIs and the local models are there, and what they offer.
+    Agents,
+    /// The CLIs' own transcripts, which can be gigabytes.
+    Transcripts,
+    /// The start of another program or the copy of a whole vault.
+    Long,
+}
+
+const LANES: usize = Slow::Long as usize + 1;
+
+/// `None` for what the core answers at once, and in its turn.
+fn slow(request: &Request) -> Option<Slow> {
+    match request {
         Request::ProjectChanges { .. }
-            | Request::FileDifference { .. }
-            | Request::ListWorktrees { .. }
-            | Request::ListCheckpoints { .. }
-            | Request::PreviewCheckpoint { .. }
-            | Request::ComputerUsage { .. }
-            | Request::AgentStatus
-            | Request::ListModels { .. }
-            | Request::FindLocalModels
-            | Request::ListAgentHistory
-            | Request::ReadAgentHistory { .. }
-            | Request::SearchSessions { .. }
-            | Request::ListLibrary
-            | Request::LookOverVaultCarry { .. }
-            | Request::CarryVault { .. }
-            | Request::Mcp {
-                request: McpRequest::Try { .. }
-            }
-    )
+        | Request::FileDifference { .. }
+        | Request::ListWorktrees { .. }
+        | Request::ListCheckpoints { .. }
+        | Request::PreviewCheckpoint { .. }
+        | Request::ComputerUsage { .. }
+        | Request::SearchSessions { .. }
+        | Request::ListLibrary => Some(Slow::Files),
+        Request::AgentStatus | Request::ListModels { .. } | Request::FindLocalModels => {
+            Some(Slow::Agents)
+        }
+        Request::ListAgentHistory | Request::ReadAgentHistory { .. } => Some(Slow::Transcripts),
+        Request::LookOverVaultCarry { .. }
+        | Request::CarryVault { .. }
+        | Request::AskAgentQuota { .. }
+        | Request::Mcp {
+            request: McpRequest::Try { .. },
+        } => Some(Slow::Long),
+        _ => None,
+    }
 }
 
-/// Answers a connection's slow looks beside its other requests, so that a
-/// decision of the user and the events never stand behind one. Among
-/// themselves they keep their order: an older look must not come in last.
-struct SlowLane {
-    requests: mpsc::UnboundedSender<RequestEnvelope>,
+/// Answers a connection's slow requests beside its other ones, so that a
+/// decision of the user and the events never stand behind one. Within a
+/// lane they keep their order: an older look must not come in last.
+struct SlowLanes {
+    lanes: [mpsc::UnboundedSender<RequestEnvelope>; LANES],
     answers: mpsc::UnboundedReceiver<ServerMessage>,
-    worker: JoinHandle<()>,
+    workers: Vec<JoinHandle<()>>,
 }
 
-impl SlowLane {
-    fn open(service: Arc<impl Service>, role: Role) -> Self {
-        // Only an admitted connection fills them, and each request is small.
-        let (requests, mut waiting) = mpsc::unbounded_channel::<RequestEnvelope>();
+impl SlowLanes {
+    fn open(service: &Arc<impl Service>, role: Role) -> Self {
         let (done, answers) = mpsc::unbounded_channel();
-        let worker = tokio::spawn(async move {
-            while let Some(envelope) = waiting.recv().await {
-                if done.send(answer(&*service, role, envelope).await).is_err() {
-                    return;
+        let mut workers = Vec::new();
+        let lanes = std::array::from_fn(|_| {
+            // Only an admitted connection fills them, and each request is small.
+            let (requests, mut waiting) = mpsc::unbounded_channel::<RequestEnvelope>();
+            let (service, done) = (Arc::clone(service), done.clone());
+            workers.push(tokio::spawn(async move {
+                while let Some(envelope) = waiting.recv().await {
+                    if done.send(answer(&*service, role, envelope).await).is_err() {
+                        return;
+                    }
                 }
-            }
+            }));
+            requests
         });
         Self {
-            requests,
+            lanes,
             answers,
-            worker,
+            workers,
         }
     }
 
-    fn take(&self, envelope: RequestEnvelope) {
-        // The worker ends only with the lane itself.
-        let _ = self.requests.send(envelope);
+    fn take(&self, lane: Slow, envelope: RequestEnvelope) {
+        // The worker ends only with the lanes themselves.
+        let _ = self.lanes[lane as usize].send(envelope);
     }
 }
 
-impl Drop for SlowLane {
+impl Drop for SlowLanes {
     fn drop(&mut self) {
-        self.worker.abort();
+        for worker in &self.workers {
+            worker.abort();
+        }
     }
 }
 
