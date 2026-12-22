@@ -1020,6 +1020,16 @@ describe("CanliUygulama: a message written while a turn runs", () => {
     );
   });
 
+  it("marks the header while the agent works, so its ember line can glow", async () => {
+    ac();
+    expect(document.querySelector(".top[data-calisiyor]")).toBeNull();
+    cleanup();
+
+    await turSuruyor();
+
+    expect(document.querySelector(".top[data-calisiyor]")).toBeTruthy();
+  });
+
   it("does not offer deliveries when no turn runs", async () => {
     ac();
     await projeSec();

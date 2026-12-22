@@ -284,7 +284,7 @@
   padding: 0 3px;
   background: var(--surface);
   color: var(--fg);
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--kod-yazi);
   font-size: 13px;
   line-height: 17px;
   letter-spacing: 0;
@@ -385,7 +385,7 @@
   visibility: hidden;
   background: var(--fg);
   color: var(--surface);
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--kod-yazi);
   font-size: 11.5px;
 }
 
@@ -537,14 +537,6 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--harita-cizgi) transparent;
-  animation: harita-panel-gelir 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes harita-panel-gelir {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
 }
 
 .oda .harita-panel > * {
@@ -778,7 +770,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--kod-yazi);
   font-size: 11.5px;
 }
 
@@ -873,11 +865,5 @@
 @media (max-width: 1100px) {
   .oda .gosterge {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .oda .harita-panel {
-    animation: none;
   }
 }

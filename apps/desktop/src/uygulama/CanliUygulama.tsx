@@ -1002,6 +1002,7 @@ function CanliEkranlar({
       }
       onSohbeteDon={farkGorunur ? () => setFarkiAcik(null) : undefined}
       ajanlar={secili ? [seciliAjan] : []}
+      calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
       onDevret={acik && devredilebilirMi(acik) ? () => eylemler.devret(acik.kimlik) : undefined}
       bas={

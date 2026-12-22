@@ -73,6 +73,7 @@ export const id: AyarMetinleri = {
   dengeli: "Seimbang",
   siki: "Rapat",
   kodYaziTipi: "Fon kode",
+  bilgisayarinYazisi: "Fon komputer",
   hareket: "Gerakan",
   akiciGecisler: "Transisi halus",
   akiciGecislerAciklama: "Panel dan kartu terbuka dengan gerakan pegas.",

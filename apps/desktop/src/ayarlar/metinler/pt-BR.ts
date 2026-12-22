@@ -73,6 +73,7 @@ export const ptBR: AyarMetinleri = {
   dengeli: "Equilibrada",
   siki: "Compacta",
   kodYaziTipi: "Fonte do código",
+  bilgisayarinYazisi: "Fonte do computador",
   hareket: "Movimento",
   akiciGecisler: "Transições suaves",
   akiciGecislerAciklama: "Painéis e cartões abrem com movimento de mola.",

@@ -3,6 +3,8 @@
  * `look_page`, v4b.py `komut_kurallari` and `hakkinda`), shown only in the design-data
  * mode. It is sample content, not interface text, so it stays in Turkish.
  */
+import type { Gorunum } from "../gorunum/GorunumSaglayici";
+import { VARSAYILAN_GORUNUM } from "../gorunum/gorunumAyari";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -10,8 +12,12 @@ import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
-export const YAZI_BOYUTU = 40;
-export const KOD_YAZI_TIPI = "JetBrains Mono";
+export const GORUNUM: Gorunum = {
+  ayar: VARSAYILAN_GORUNUM,
+  azHareket: true,
+  onDegistir: () => {},
+  onAzHareket: () => {},
+};
 
 /** The moment the sample accounts are seen at. */
 export const HESAP_SIMDI = new Date(2026, 11, 22, 14, 54);

@@ -73,6 +73,7 @@ export const ko: AyarMetinleri = {
   dengeli: "균형",
   siki: "촘촘",
   kodYaziTipi: "코드 글꼴",
+  bilgisayarinYazisi: "컴퓨터의 글꼴",
   hareket: "움직임",
   akiciGecisler: "부드러운 전환",
   akiciGecislerAciklama: "패널과 카드가 스프링처럼 열립니다.",

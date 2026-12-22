@@ -73,6 +73,7 @@ export const en: AyarMetinleri = {
   dengeli: "Balanced",
   siki: "Compact",
   kodYaziTipi: "Code font",
+  bilgisayarinYazisi: "The computer's font",
   hareket: "Motion",
   akiciGecisler: "Smooth transitions",
   akiciGecislerAciklama: "Panels and cards open with a spring motion.",

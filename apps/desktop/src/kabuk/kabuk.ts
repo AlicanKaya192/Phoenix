@@ -2,6 +2,7 @@
 // these typed functions instead of naming Rust commands itself. When the shell
 // answers with an error, the promise rejects with the shell's message text.
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
@@ -73,6 +74,12 @@ export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
 /** Resolves to whether the file was written; the user may cancel the save dialog. */
 export function tanilamaKaydet(metin: string): Promise<boolean> {
   return cagir("save_diagnostics", { text: metin });
+}
+
+/** Scales everything in the window; 1 is the design's size. */
+export async function yakinlastir(oran: number): Promise<void> {
+  kabukGerekli();
+  await getCurrentWebview().setZoom(oran);
 }
 
 /** See `CamKabugu`. */

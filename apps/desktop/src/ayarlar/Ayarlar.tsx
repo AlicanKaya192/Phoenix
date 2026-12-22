@@ -221,7 +221,7 @@ export function Ayarlar({
           />
         );
       case "gorunum":
-        return <GorunumSayfasi secili={tema} onSec={onTema} tumu={false} />;
+        return <GorunumSayfasi secili={tema} onSec={onTema} />;
       case "guvenlik":
         if (!ayar) {
           return hataKarti;

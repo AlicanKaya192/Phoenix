@@ -33,6 +33,12 @@ export interface Kabuk extends PencereKabugu {
   tanilamaKaydet?(metin: string): Promise<boolean>;
 }
 
+/** What the look needs from the desktop shell. */
+export interface GorunumKabugu {
+  /** Scales everything in the window; 1 is the design's size. */
+  yakinlastir(oran: number): Promise<void>;
+}
+
 /** Why a picture cannot be shown; the user is told which. */
 export type ArkaPlanSorunu = "missing" | "unreadable" | "too_large" | "unsupported";
 

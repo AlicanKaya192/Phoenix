@@ -71,6 +71,7 @@ export const tr = {
   dengeli: "Dengeli",
   siki: "Sıkı",
   kodYaziTipi: "Kod yazı tipi",
+  bilgisayarinYazisi: "Bilgisayarın yazı tipi",
   hareket: "Hareket",
   akiciGecisler: "Akıcı geçişler",
   akiciGecislerAciklama: "Paneller ve kartlar yay hareketiyle açılır.",

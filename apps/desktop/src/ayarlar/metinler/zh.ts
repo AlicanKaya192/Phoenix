@@ -72,6 +72,7 @@ export const zh: AyarMetinleri = {
   dengeli: "均衡",
   siki: "紧凑",
   kodYaziTipi: "代码字体",
+  bilgisayarinYazisi: "电脑自带字体",
   hareket: "动效",
   akiciGecisler: "流畅过渡",
   akiciGecislerAciklama: "面板和卡片以弹性动画打开。",

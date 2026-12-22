@@ -46,7 +46,7 @@ afterEach(() => {
 function ac(ilkAyar = kayitliCamAyari()) {
   return render(
     <CamSaglayici kabuk={kabuk} ilkAyar={ilkAyar} kaydet={camAyariniKaydet} coz={coz}>
-      <GorunumSayfasi secili="phoenix" tumu={false} />
+      <GorunumSayfasi secili="phoenix" />
     </CamSaglayici>,
   );
 }
@@ -367,7 +367,7 @@ it.each(DILLER)("the settings are written in %s", (dil) => {
   render(
     <DilBaglami value={dil}>
       <CamSaglayici kabuk={kabuk} ilkAyar={ACIK} coz={coz}>
-        <GorunumSayfasi secili="phoenix" tumu={false} />
+        <GorunumSayfasi secili="phoenix" />
       </CamSaglayici>
     </DilBaglami>,
   );
@@ -377,7 +377,7 @@ it.each(DILLER)("the settings are written in %s", (dil) => {
 });
 
 it("is not offered where nothing draws it", () => {
-  render(<GorunumSayfasi secili="phoenix" tumu={false} />);
+  render(<GorunumSayfasi secili="phoenix" />);
 
   expect(screen.queryByRole("switch")).toBeNull();
 });

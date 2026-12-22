@@ -1,15 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext } from "react";
+import { GorunumBaglami, useSistemAzHareket } from "../../gorunum/GorunumSaglayici";
 
-const SORGU = "(prefers-reduced-motion: reduce)";
-
-/** Whether the system asks for less motion; it may change while the map is open. */
+/** Whether to move less: the user's choice where there is one to read, otherwise the system's. */
 export function useAzHareket(): boolean {
-  const [az, setAz] = useState(() => window.matchMedia?.(SORGU).matches ?? false);
-  useEffect(() => {
-    const sorgu = window.matchMedia?.(SORGU);
-    const degisti = () => setAz(sorgu.matches);
-    sorgu?.addEventListener("change", degisti);
-    return () => sorgu?.removeEventListener("change", degisti);
-  }, []);
-  return az;
+  const gorunum = useContext(GorunumBaglami);
+  const sistemAz = useSistemAzHareket();
+  return gorunum?.azHareket ?? sistemAz;
 }

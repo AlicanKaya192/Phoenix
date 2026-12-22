@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "What the main window may call: Phoenix's own commands, and of Tauri's window commands only the ones its title bar needs. The plugins are used from Rust only, so none of their commands is open to the page.",
+  "description": "What the main window may call: Phoenix's own commands, and of Tauri's window commands only the ones its title bar and the text size need. The plugins are used from Rust only, so none of their commands is open to the page.",
   "windows": ["main"],
   "permissions": [
     "allow-core-connection",
@@ -14,6 +14,7 @@
     "allow-set-autostart",
     "allow-set-discord-status",
     "allow-save-diagnostics",
+    "core:webview:allow-set-webview-zoom",
     "core:window:allow-is-decorated",
     "core:window:allow-is-maximized",
     "core:window:allow-minimize",

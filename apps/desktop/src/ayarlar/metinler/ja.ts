@@ -73,6 +73,7 @@ export const ja: AyarMetinleri = {
   dengeli: "標準",
   siki: "コンパクト",
   kodYaziTipi: "コードのフォント",
+  bilgisayarinYazisi: "パソコンのフォント",
   hareket: "動き",
   akiciGecisler: "なめらかな切り替え",
   akiciGecislerAciklama: "パネルやカードがばねのような動きで開きます。",

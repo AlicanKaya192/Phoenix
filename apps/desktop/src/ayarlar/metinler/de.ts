@@ -73,6 +73,7 @@ export const de: AyarMetinleri = {
   dengeli: "Ausgewogen",
   siki: "Kompakt",
   kodYaziTipi: "Code-Schrift",
+  bilgisayarinYazisi: "Schrift des Computers",
   hareket: "Bewegung",
   akiciGecisler: "Fließende Übergänge",
   akiciGecislerAciklama: "Bereiche und Karten öffnen sich mit Federbewegung.",

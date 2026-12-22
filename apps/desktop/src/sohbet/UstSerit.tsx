@@ -31,6 +31,8 @@ interface UstSeritProps {
   bolmeli?: boolean;
   /** No room for the agents and the control room's name. */
   dar?: boolean;
+  /** The session's agent is at work; the ember line shows it. */
+  calisiyor?: boolean;
 }
 
 /** The chat header. */
@@ -47,12 +49,13 @@ export function UstSerit({
   duzen,
   bolmeli = false,
   dar = false,
+  calisiyor = false,
 }: UstSeritProps) {
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
   const fark = useFarkMetinleri();
   return (
-    <header className="top">
+    <header className="top" data-calisiyor={calisiyor || undefined}>
       {bas}
       <OturumMenusu baslik={baslik} islevler={menu} />
       {dal && (

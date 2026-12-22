@@ -73,6 +73,7 @@ export const ru: AyarMetinleri = {
   dengeli: "Сбалансированно",
   siki: "Плотно",
   kodYaziTipi: "Шрифт кода",
+  bilgisayarinYazisi: "Шрифт компьютера",
   hareket: "Анимация",
   akiciGecisler: "Плавные переходы",
   akiciGecislerAciklama: "Панели и карточки открываются с пружинящим движением.",

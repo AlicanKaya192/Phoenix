@@ -27,7 +27,7 @@ body {
 }
 
 .mono {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--kod-yazi);
   font-size: 12.5px;
   letter-spacing: 0;
 }

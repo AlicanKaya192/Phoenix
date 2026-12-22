@@ -73,6 +73,7 @@ export const fr: AyarMetinleri = {
   dengeli: "Équilibrée",
   siki: "Compacte",
   kodYaziTipi: "Police du code",
+  bilgisayarinYazisi: "Police de l’ordinateur",
   hareket: "Animations",
   akiciGecisler: "Transitions fluides",
   akiciGecislerAciklama: "Les panneaux et les cartes s’ouvrent avec un effet ressort.",

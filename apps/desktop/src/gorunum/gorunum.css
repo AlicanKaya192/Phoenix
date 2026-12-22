@@ -1,0 +1,135 @@
+/*
+ * The user's choices about the look, by the marks `GorunumSaglayici` puts on the
+ * root element. Motion is decided there, from the user's choice and the system's;
+ * no stylesheet asks the system itself.
+ */
+
+:root {
+  /* A spring with one small overshoot (stiffness 260, damping 24, mass 1, over 0.42 s). */
+  --yay: linear(
+    0,
+    0.048 5%,
+    0.162 10%,
+    0.306 15%,
+    0.455 20%,
+    0.593 25%,
+    0.713 30%,
+    0.811 35%,
+    0.887 40%,
+    0.943 45%,
+    0.982 50%,
+    1.007 55%,
+    1.022 60%,
+    1.03 70%,
+    1.025 80%,
+    1.012 95%,
+    1
+  );
+}
+
+[data-gecis="akici"]
+  :is(
+    .sec-menu,
+    .acilir-kutu,
+    .ay-menu,
+    .ara-pencere,
+    .cxi-pencere,
+    .dev-pencere,
+    .x4a-modal,
+    .perm,
+    .nok,
+    .harita-panel
+  ) {
+  animation: 0.42s var(--yay) backwards;
+}
+
+[data-gecis="akici"] :is(.acilir-kutu, .ay-menu) {
+  animation-name: yay-menu;
+  transform-origin: top;
+}
+
+/* The agent menu stands over its button. */
+[data-gecis="akici"] .sec-menu {
+  animation-name: yay-menu;
+  transform-origin: bottom;
+}
+
+[data-gecis="akici"] :is(.ara-pencere, .cxi-pencere, .dev-pencere, .x4a-modal) {
+  animation-name: yay-pencere;
+}
+
+[data-gecis="akici"] .perm {
+  animation-name: yay-kart;
+}
+
+[data-gecis="akici"] :is(.nok, .harita-panel) {
+  animation-name: yay-panel;
+}
+
+/* `scale` and `translate` leave an element's own `transform` alone. */
+@keyframes yay-menu {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes yay-pencere {
+  from {
+    opacity: 0;
+    scale: 0.975;
+    translate: 0 10px;
+  }
+}
+
+@keyframes yay-kart {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes yay-panel {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+}
+
+/* The ember line glows and fades while the session's agent works. */
+.top[data-calisiyor]::after {
+  animation: kor-nefes 3.6s ease-in-out infinite;
+}
+
+@keyframes kor-nefes {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+[data-hareket="az"] .top::after,
+[data-hareket="az"] .yardim-balon {
+  animation: none;
+}
+
+[data-tema][data-kor="yok"] {
+  --glow: none;
+  --kor-cizgi: none;
+}
+
+[data-kodyazi="sistem"] {
+  --kod-yazi:
+    ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+[data-yogunluk="ferah"] {
+  --sohbet-ara: 24px;
+  --liste-satir: 40px;
+  --ayar-dolgu: 18px;
+}
+
+[data-yogunluk="siki"] {
+  --sohbet-ara: 10px;
+  --liste-satir: 28px;
+  --ayar-dolgu: 8px;
+}

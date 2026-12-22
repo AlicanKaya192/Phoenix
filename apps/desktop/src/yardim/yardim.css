@@ -93,9 +93,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .yardim-balon {
-    animation: none;
-  }
-}

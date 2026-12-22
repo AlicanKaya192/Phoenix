@@ -139,7 +139,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  padding: 13px 18px;
+  padding: var(--ayar-dolgu) 18px;
   border-top: 1px solid var(--line);
 }
 
@@ -182,29 +182,23 @@
   background: var(--bg);
 }
 
-.slider {
-  position: relative;
+.ay-surgu {
   width: 220px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--raised);
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  /* A four-pixel track, filled up to the handle. */
+  background:
+    linear-gradient(var(--accent), var(--accent)) left / var(--doluluk) 4px no-repeat,
+    linear-gradient(var(--raised), var(--raised)) center / 100% 4px no-repeat;
+  cursor: pointer;
 }
 
-.slider i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-.slider b {
-  position: absolute;
-  top: -7px;
+.ay-surgu::-webkit-slider-thumb {
+  appearance: none;
   width: 18px;
   height: 18px;
-  margin-left: -9px;
+  border: 0;
   border-radius: 50%;
   background: var(--fg);
   box-shadow: 0 1px 4px var(--golge-orta);

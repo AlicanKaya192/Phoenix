@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
+import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -118,7 +119,7 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
   if (camMi(ekran)) {
     return (
       <CamOrnegi ornek={CAM_EKRANLARI[ekran]}>
-        <GorunumSayfasi secili="phoenix" tumu={ekran === "cam-kapali"} />
+        {ekran === "cam-kapali" ? <OrnekGorunum /> : <GorunumSayfasi secili="phoenix" />}
       </CamOrnegi>
     );
   }
@@ -137,7 +138,7 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
     case "dil":
       return <GenelSayfasi acilistaBaslat={false} dilAcik tumu />;
     case "gorunum":
-      return <GorunumSayfasi secili="phoenix" tumu />;
+      return <OrnekGorunum />;
     case "hesaplar":
       return <OrnekHesaplar kotalar={ornek.KOTALAR} sinir={ornek.AYNI_ANDA} uyari={false} />;
     case "hesaplar-uyari":
@@ -160,6 +161,15 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
     case "hakkinda":
       return <HakkindaSayfasi surum={ornek.SURUM} tumu />;
   }
+}
+
+/** The design draws every switch of the page on. */
+function OrnekGorunum() {
+  return (
+    <GorunumBaglami value={ornek.GORUNUM}>
+      <GorunumSayfasi secili="phoenix" />
+    </GorunumBaglami>
+  );
 }
 
 type OrnekHesaplarProps = Pick<

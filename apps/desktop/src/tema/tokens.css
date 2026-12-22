@@ -14,6 +14,12 @@
   --golge: rgba(0, 0, 0, 0.18);
   --golge-orta: rgba(0, 0, 0, 0.3);
   --golge-koyu: rgba(0, 0, 0, 0.45);
+
+  --kod-yazi: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  /* The balanced density; `gorunum.css` holds the other two. */
+  --sohbet-ara: 16px;
+  --liste-satir: 34px;
+  --ayar-dolgu: 13px;
 }
 
 [data-tema="phoenix"] {
