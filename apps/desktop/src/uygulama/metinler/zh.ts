@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const zh: UygulamaMetinleri = {
   kenarCubugu: "侧边栏",
   menu: "菜单",
+  cliOturumlari: "CLI 会话",
+  klavyeKisayollari: "键盘快捷键",
+  guncellemeDenetle: "检查更新",
+  phoenixHakkinda: "关于 Phoenix",
   yeniOturum: "新会话",
   kisayolYeni: "Ctrl N",
   ara: "搜索",

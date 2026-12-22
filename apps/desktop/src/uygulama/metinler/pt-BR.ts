@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const ptBR: UygulamaMetinleri = {
   kenarCubugu: "Barra lateral",
   menu: "Menu",
+  cliOturumlari: "Sessões da CLI",
+  klavyeKisayollari: "Atalhos de teclado",
+  guncellemeDenetle: "Procurar atualizações",
+  phoenixHakkinda: "Sobre o Phoenix",
   yeniOturum: "Nova sessão",
   kisayolYeni: "Ctrl N",
   ara: "Pesquisar",

@@ -27,19 +27,22 @@ interface SatirProps {
   ad: string;
   /** The design draws an empty line when a row has no description. */
   aciklama?: string;
+  /** The question mark that explains the name. */
+  yardim?: ReactNode;
   /** Drawn after the name, such as the mark of a loosened setting. */
   isaret?: ReactNode;
   children?: ReactNode;
 }
 
-export function Satir({ ad, aciklama = "", isaret, children }: SatirProps) {
+export function Satir({ ad, aciklama = "", yardim, isaret, children }: SatirProps) {
   return (
     <div className="srow2">
       <div className="lbl">
-        <b>
-          {ad}
+        <div className="ay-ad">
+          <b>{ad}</b>
+          {yardim}
           {isaret}
-        </b>
+        </div>
         <span>{aciklama}</span>
       </div>
       <div className="ctl">{children}</div>

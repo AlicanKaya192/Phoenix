@@ -308,6 +308,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="hesaplar-uyari" />;
     case "ayarlar-guvenlik":
       return <AyarlarTasarimi ekran="guvenlik" />;
+    case "ayarlar-yardim":
+      return <AyarlarTasarimi ekran="yardim" />;
     case "ayarlar-codex":
       return <AyarlarTasarimi ekran="codex" />;
     case "ayarlar-codex-gevsetilirken":
@@ -323,8 +325,9 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
     case "ayarlar-hakkinda":
       return <AyarlarTasarimi ekran="hakkinda" />;
     case "sohbet":
+    case "pencere-menusu":
       return (
-        <Cerceve kenar={<SohbetKenari />}>
+        <Cerceve kenar={<SohbetKenari />} menuAcik={ekran === "pencere-menusu"}>
           <SohbetEkrani
             ust={ust}
             yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}

@@ -10,8 +10,8 @@ interface AcilirMenu {
 }
 
 /** A menu its button opens; Escape, a press outside or the focus leaving it closes it. */
-export function useAcilirMenu(): AcilirMenu {
-  const [acik, setAcik] = useState(false);
+export function useAcilirMenu(ilkAcik = false): AcilirMenu {
+  const [acik, setAcik] = useState(ilkAcik);
   const dugme = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 

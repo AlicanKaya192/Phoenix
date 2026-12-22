@@ -184,7 +184,7 @@ describe("TasarimKipi", () => {
       "15 Ara",
       "listede",
       "2 seçili",
-      "Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.",
+      "Oturumlar kopyalanmaz ve değiştirilmez; bulunduğu yerden okunur.",
       "Listeye ekle",
     );
   });

@@ -1,0 +1,101 @@
+/* The question mark beside a setting and its balloon (v6b.py `soru`, `balon`). */
+
+.yardim {
+  display: inline-grid;
+}
+
+.yardim-dugme {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.yardim-dugme:hover,
+.yardim-dugme:focus-visible,
+.yardim-dugme.acik {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+/* Placed against the window, so the scrolling page neither cuts nor moves it. */
+.yardim-balon {
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: 320px;
+  padding: 12px 14px;
+  border: 1px solid var(--cizgi-guclu);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 18px 40px -12px var(--golge-koyu);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 19px;
+  letter-spacing: 0;
+  color: var(--fg);
+  animation: yardim-ac 120ms;
+}
+
+.yardim-balon[hidden] {
+  display: none;
+}
+
+.yardim-balon::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--cizgi-guclu);
+  border-left: 1px solid var(--cizgi-guclu);
+  background: var(--raised);
+  transform: rotate(45deg);
+}
+
+.yardim-balon.yukari::before {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+
+.yardim-balon.sola::before {
+  left: auto;
+  right: 18px;
+}
+
+.yardim-balon strong {
+  font-weight: 600;
+}
+
+.yardim-balon p {
+  margin: 0;
+}
+
+.yardim-balon p + p {
+  color: var(--muted);
+}
+
+.yardim-balon em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+@keyframes yardim-ac {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yardim-balon {
+    animation: none;
+  }
+}

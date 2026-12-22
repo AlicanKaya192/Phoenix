@@ -5,6 +5,8 @@ import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
 import { Simge } from "../ortak/Simge";
 import type { FileMode } from "../protokol/uretilen/FileMode";
 import type { ShellMode } from "../protokol/uretilen/ShellMode";
+import { useYardimMetinleri } from "../yardim/metinler";
+import { YardimBalonu } from "../yardim/YardimBalonu";
 import { GevsetildiIsareti } from "./GevsetildiIsareti";
 import { dosyaGevsekMi, kabukGevsekMi } from "./gevsek";
 import { useAyarMetinleri } from "./metinler";
@@ -20,6 +22,8 @@ interface GuvenlikSayfasiProps {
   codex?: CodexIzni;
   /** The warning the design's sample draws open. */
   codexSorusu?: Gevseme;
+  /** The first row's help is drawn open; the design's sample shows it. */
+  yardimAcik?: boolean;
   onKabuk?: (kip: ShellMode) => void;
   onDosya?: (kip: FileMode) => void;
   onCodex?: (izin: CodexIzni) => void;
@@ -39,6 +43,7 @@ export function GuvenlikSayfasi({
   dosya,
   codex,
   codexSorusu,
+  yardimAcik,
   onKabuk,
   onDosya,
   onCodex,
@@ -49,6 +54,7 @@ export function GuvenlikSayfasi({
 }: GuvenlikSayfasiProps) {
   const m = useAyarMetinleri();
   const codexMetinleri = useCodexIzinMetinleri();
+  const yardim = useYardimMetinleri();
   const codexOnayi = codex?.erisim.approval;
   const codexGevsek = codexOnayi !== undefined && onayGevsekMi(codexOnayi);
   const agKipleri = [
@@ -66,6 +72,9 @@ export function GuvenlikSayfasi({
           aciklama={
             codexGevsek ? codexMetinleri.kabukNotu(codexMetinleri.onay[codexOnayi].ad) : undefined
           }
+          yardim={
+            <YardimBalonu ad={m.kabukKomutlari} {...yardim.kabukKomutlari} ilkAcik={yardimAcik} />
+          }
           isaret={isaret(kabukGevsekMi(kabuk) || codexGevsek)}
         >
           <Secim
@@ -76,7 +85,11 @@ export function GuvenlikSayfasi({
             bekliyor={bekliyor}
           />
         </Satir>
-        <Satir ad={m.dosyaYazma} isaret={isaret(dosyaGevsekMi(dosya))}>
+        <Satir
+          ad={m.dosyaYazma}
+          yardim={<YardimBalonu ad={m.dosyaYazma} {...yardim.dosyaYazma} />}
+          isaret={isaret(dosyaGevsekMi(dosya))}
+        >
           <Secim
             etiket={m.dosyaYazma}
             secenekler={DOSYA_KIPLERI.map((kip) => ({ deger: kip, ad: m.dosyaKipleri[kip] }))}
@@ -97,7 +110,11 @@ export function GuvenlikSayfasi({
             <Satir ad={m.agErisimi} aciklama={m.agErisimiAciklama}>
               <Secim etiket={m.agErisimi} secenekler={agKipleri} secili="sor" />
             </Satir>
-            <Satir ad={m.telefondanSiki} aciklama={m.kapatilamaz}>
+            <Satir
+              ad={m.telefondanSiki}
+              aciklama={m.kapatilamaz}
+              yardim={<YardimBalonu ad={yardim.sikiModAdi} {...yardim.sikiMod} />}
+            >
               <span className="pill">{m.herZamanAcik}</span>
             </Satir>
             <Satir ad={m.isDevri} aciklama={m.isDevriAciklama}>

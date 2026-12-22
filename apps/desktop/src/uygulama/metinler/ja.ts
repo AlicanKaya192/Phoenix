@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const ja: UygulamaMetinleri = {
   kenarCubugu: "サイドバー",
   menu: "メニュー",
+  cliOturumlari: "CLI セッション",
+  klavyeKisayollari: "キーボードショートカット",
+  guncellemeDenetle: "アップデートを確認",
+  phoenixHakkinda: "Phoenix について",
   yeniOturum: "新しいセッション",
   kisayolYeni: "Ctrl N",
   ara: "検索",

@@ -39,7 +39,8 @@ function radyoGrubu(oge: Element): string | null {
 
 async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const hedefler = [...kok.querySelectorAll("button:enabled, textarea:enabled, input:enabled")];
-  const ulasilan = new Set<Element>();
+  // An open menu or dialog already holds the focus.
+  const ulasilan = new Set<Element>(document.activeElement ? [document.activeElement] : []);
   for (let adim = 0; adim < hedefler.length + 1; adim += 1) {
     await userEvent.tab();
     if (document.activeElement) {

@@ -17,6 +17,7 @@ export type AyarEkrani =
   | "hesaplar"
   | "hesaplar-uyari"
   | "guvenlik"
+  | "yardim"
   | "komut-kurallari"
   | "hakkinda"
   | CodexEkrani;
@@ -37,7 +38,7 @@ function codexMi(ekran: AyarEkrani): ekran is CodexEkrani {
 
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
-  if (ekran === "komut-kurallari" || codexMi(ekran)) {
+  if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
     return "guvenlik";
   }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
@@ -75,6 +76,8 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <OrnekHesaplar kotalar={ornek.DOLAN_KOTALAR} sinir={ornek.COK_AJAN} uyari />;
     case "guvenlik":
       return <GuvenlikSayfasi kabuk="ask_always" dosya="free_in_project" tumu />;
+    case "yardim":
+      return <GuvenlikSayfasi kabuk="ask_always" dosya="free_in_project" yardimAcik tumu />;
     case "komut-kurallari":
       return <KomutKurallari kurallar={ornek.KURALLAR} tumu />;
     case "hakkinda":

@@ -494,6 +494,18 @@ function CanliEkranlar({
 
   const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
 
+  // The menu shows this shortcut.
+  useEffect(() => {
+    const tus = (olay: KeyboardEvent) => {
+      if ((olay.ctrlKey || olay.metaKey) && olay.key === ",") {
+        olay.preventDefault();
+        setAcikAyar("genel");
+      }
+    };
+    window.addEventListener("keydown", tus);
+    return () => window.removeEventListener("keydown", tus);
+  }, []);
+
   if (acikAyar) {
     return (
       <Ayarlar
@@ -533,9 +545,13 @@ function CanliEkranlar({
   return (
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
       <Cerceve
-        onMenu={() => {
-          void gecmisiYenile();
-          setIceAktarmaAcik(true);
+        menu={{
+          onClaudeOturumlari: () => {
+            void gecmisiYenile();
+            setIceAktarmaAcik(true);
+          },
+          onAyarlar: () => setAcikAyar("genel"),
+          onHakkinda: () => setAcikAyar("hakkinda"),
         }}
         kenar={
           <KenarCubugu

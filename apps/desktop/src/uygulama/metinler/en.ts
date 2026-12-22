@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const en: UygulamaMetinleri = {
   kenarCubugu: "Sidebar",
   menu: "Menu",
+  cliOturumlari: "CLI sessions",
+  klavyeKisayollari: "Keyboard shortcuts",
+  guncellemeDenetle: "Check for updates",
+  phoenixHakkinda: "About Phoenix",
   yeniOturum: "New session",
   kisayolYeni: "Ctrl N",
   ara: "Search",

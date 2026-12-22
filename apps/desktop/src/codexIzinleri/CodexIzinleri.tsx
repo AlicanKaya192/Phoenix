@@ -3,6 +3,8 @@ import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Grup, Satir } from "../ayarlar/parcalar";
 import { IkincilDugme } from "../ortak/Dugme";
 import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
+import { useYardimMetinleri } from "../yardim/metinler";
+import { YardimBalonu } from "../yardim/YardimBalonu";
 import "./codexIzinleri.css";
 import {
   type Gevseme,
@@ -44,6 +46,7 @@ export function CodexIzinleri({
   ilkSoru,
 }: CodexIzinleriProps) {
   const m = useCodexIzinMetinleri();
+  const yardim = useYardimMetinleri();
   const [sorulan, setSorulan] = useState<Gevseme | null>(ilkSoru ?? null);
 
   const sec = (yeni: CodexAccess) => {
@@ -61,6 +64,7 @@ export function CodexIzinleri({
         <div className="cxi">
           <Secenekler
             baslik={m.neZamanSorsun}
+            yardim={yardim.codexOnayi}
             degerler={ONAYLAR}
             metinler={m.onay}
             secili={erisim.approval}
@@ -71,6 +75,7 @@ export function CodexIzinleri({
           />
           <Secenekler
             baslik={m.nereyeYazabilsin}
+            yardim={yardim.codexYazma}
             degerler={YAZMA_ALANLARI}
             metinler={m.yazma}
             secili={erisim.write_scope}
@@ -111,6 +116,7 @@ export function CodexIzinleri({
 
 interface SeceneklerProps<T extends string> {
   baslik: string;
+  yardim: { ne: string; degisen: string };
   degerler: readonly T[];
   metinler: Record<T, { ad: string; aciklama: string }>;
   secili: T;
@@ -122,6 +128,7 @@ interface SeceneklerProps<T extends string> {
 
 function Secenekler<T extends string>({
   baslik,
+  yardim,
   degerler,
   metinler,
   secili,
@@ -136,6 +143,7 @@ function Secenekler<T extends string>({
     <div className="cxi-kume" role="radiogroup" aria-labelledby={ad} aria-busy={bekliyor}>
       <div className="cxi-bas">
         <b id={ad}>{baslik}</b>
+        <YardimBalonu ad={baslik} {...yardim} />
         {gevsek && (
           <>
             <GevsetildiIsareti />

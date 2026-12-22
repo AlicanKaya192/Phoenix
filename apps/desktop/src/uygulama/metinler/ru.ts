@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const ru: UygulamaMetinleri = {
   kenarCubugu: "Боковая панель",
   menu: "Меню",
+  cliOturumlari: "Сеансы CLI",
+  klavyeKisayollari: "Сочетания клавиш",
+  guncellemeDenetle: "Проверить обновления",
+  phoenixHakkinda: "О Phoenix",
   yeniOturum: "Новый сеанс",
   kisayolYeni: "Ctrl N",
   ara: "Поиск",

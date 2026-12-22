@@ -3,6 +3,10 @@ import type { UygulamaMetinleri } from "./tr";
 export const ko: UygulamaMetinleri = {
   kenarCubugu: "사이드바",
   menu: "메뉴",
+  cliOturumlari: "CLI 세션",
+  klavyeKisayollari: "키보드 단축키",
+  guncellemeDenetle: "업데이트 확인",
+  phoenixHakkinda: "Phoenix 정보",
   yeniOturum: "새 세션",
   kisayolYeni: "Ctrl N",
   ara: "검색",

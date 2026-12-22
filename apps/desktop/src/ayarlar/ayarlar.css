@@ -481,9 +481,14 @@
 }
 
 .lbl .ay-gevsek {
-  margin-left: 4px;
   font-size: 11.5px;
   color: var(--warn);
+}
+
+.ay-ad {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .ay-hata {

@@ -436,6 +436,9 @@ describe("CanliUygulama: the CLI's own sessions", () => {
 
   async function pencereyiAc(): Promise<void> {
     await userEvent.click(await screen.findByRole("button", { name: "Menü" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Claude Code oturumlarını listele" }),
+    );
     await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
   }
 
@@ -457,7 +460,9 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     const listede = pencere().getByRole("checkbox", { name: "Kopya kâğıdım paneli" });
     expect((listede as HTMLInputElement).disabled).toBe(true);
     expect(within(listede.closest("label") as HTMLElement).getByText("listede")).toBeTruthy();
-    expect(pencere().getByText("Oturumlar kopyalanmaz; yerinde ve yalnızca okunur.")).toBeTruthy();
+    expect(
+      pencere().getByText("Oturumlar kopyalanmaz ve değiştirilmez; bulunduğu yerden okunur."),
+    ).toBeTruthy();
   });
 
   it("finds sessions by title or folder", async () => {
@@ -1083,7 +1088,84 @@ describe("CanliUygulama: a value the agent asks for", () => {
   });
 });
 
+describe("CanliUygulama: the title bar's menu", () => {
+  const menu = () => screen.queryByRole("menu", { name: "Menü" });
+  const ogeler = () => screen.getAllByRole("menuitem").map((oge) => oge.textContent);
+  const odakta = () => document.activeElement?.textContent;
+
+  async function menuyuAc() {
+    const dugme = await screen.findByRole("button", { name: "Menü" });
+    expect(dugme.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(dugme);
+    expect(dugme.getAttribute("aria-expanded")).toBe("true");
+    return dugme;
+  }
+
+  it("lists only the entries that lead somewhere today", async () => {
+    ac();
+    await menuyuAc();
+
+    expect(ogeler()).toEqual([
+      "Claude Code oturumlarını listele",
+      "AyarlarCtrl ,",
+      "Phoenix hakkında",
+    ]);
+  });
+
+  it("is walked with the arrow keys and closed with Escape, back on its button", async () => {
+    ac();
+    const dugme = await menuyuAc();
+    expect(odakta()).toBe("Claude Code oturumlarını listele");
+
+    await userEvent.keyboard("{ArrowDown}");
+    expect(odakta()).toBe("AyarlarCtrl ,");
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(odakta()).toBe("Phoenix hakkında");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(odakta()).toBe("Claude Code oturumlarını listele");
+    await userEvent.keyboard("{End}");
+    expect(odakta()).toBe("Phoenix hakkında");
+    await userEvent.keyboard("{Escape}");
+
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(dugme);
+  });
+
+  it.each([
+    ["AyarlarCtrl ,", "Genel"],
+    ["Phoenix hakkında", "Hakkında"],
+  ])("opens the page behind %s", async (oge, sayfa) => {
+    ac();
+    await menuyuAc();
+
+    await userEvent.click(screen.getByText(oge.replace("Ctrl ,", "")).closest("button") as Element);
+
+    expect(await screen.findByRole("heading", { name: sayfa })).toBeTruthy();
+  });
+
+  it("closes with a press outside", async () => {
+    ac();
+    await menuyuAc();
+
+    await userEvent.click(yazmaKutusu());
+
+    expect(menu()).toBeNull();
+  });
+});
+
 describe("CanliUygulama: settings", () => {
+  it("opens with the shortcut the menu shows, and leaves an open page as it is", async () => {
+    ac();
+    await userEvent.click(yazmaKutusu());
+
+    await userEvent.keyboard("{Control>},{/Control}");
+    expect(await screen.findByRole("heading", { name: "Genel" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Görünüm" }));
+    await userEvent.keyboard("{Control>},{/Control}");
+
+    expect(screen.getByRole("heading", { name: "Görünüm" })).toBeTruthy();
+  });
+
   it("opens the settings from the sidebar's gear and goes back to the chat", async () => {
     ac();
 
