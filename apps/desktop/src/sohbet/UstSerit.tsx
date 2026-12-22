@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { AjanAvatari } from "../ortak/Avatar";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useSohbetMetinleri } from "./metinler";
@@ -15,7 +15,7 @@ interface UstSeritProps {
   /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
   /** The agents in the session; a new session shows none and no control room. */
-  ajanlar: AvatarTuru[];
+  ajanlar: AjanTuru[];
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
   onKontrolOdasi?: () => void;

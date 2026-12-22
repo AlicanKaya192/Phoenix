@@ -242,6 +242,22 @@ describe("Istemci", () => {
     expect(alinan).toEqual([1, 2, 3, 4]);
   });
 
+  it("passes on an event that is in no record without losing count of those that are", async () => {
+    const istemci = await bagliIstemci();
+    const alinan: number[] = [];
+    istemci.olaylariDinle((gelen) => alinan.push(gelen.seq));
+    const soket = sonSoket();
+    const yaziliyor = olay(0, { type: "assistant_typing" });
+
+    for (const gelen of [yaziliyor, olay(1), yaziliyor, yaziliyor, olay(2)]) {
+      soket.ilet({ kind: "event", event: gelen });
+    }
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(alinan).toEqual([0, 1, 0, 0, 2]);
+    expect(soket.giden.filter((istek) => istek.method === "replay_events")).toEqual([]);
+  });
+
   it("fails the requests still waiting when the connection drops", async () => {
     const istemci = await bagliIstemci();
 

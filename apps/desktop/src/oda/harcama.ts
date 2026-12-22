@@ -38,6 +38,8 @@ export interface KullanimOzeti {
   tutar: number | null;
   /** Whether some of the turns named no price. */
   tutarEksik: boolean;
+  /** Whether only models on this computer were used, which have no price at all. */
+  yalnizYerel: boolean;
   oturum: number;
   onay: number;
   ret: number;
@@ -91,7 +93,9 @@ export function kullanimOzeti(
       paylar.set(harcanan.model, pay);
     }
   }
-  const fiyatlar = icinde.flatMap((tur) => tur.models.map((model) => model.cost_micro_usd));
+  // A model on this computer costs nothing, so its missing price is no gap in the sum.
+  const ucretliler = icinde.filter((tur) => oturumAjani(tur.session_id) !== "local");
+  const fiyatlar = ucretliler.flatMap((tur) => tur.models.map((model) => model.cost_micro_usd));
   const bilinen = fiyatlar.filter((fiyat) => fiyat !== null);
   const verilen = kararlar.filter((karar) => karar.at_ms >= bas);
 
@@ -112,6 +116,7 @@ export function kullanimOzeti(
     degisim: once > 0 ? ((toplam - once) / once) * YUZ : null,
     tutar: bilinen.length > 0 ? topla(bilinen) / MIKRO : null,
     tutarEksik: bilinen.length < fiyatlar.length,
+    yalnizYerel: icinde.length > 0 && ucretliler.length === 0,
     oturum: new Set(icinde.map((tur) => tur.session_id)).size,
     onay: verilen.filter((karar) => karar.allowed).length,
     ret: verilen.filter((karar) => !karar.allowed).length,

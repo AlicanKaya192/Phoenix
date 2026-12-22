@@ -42,6 +42,24 @@ describe("KullanimSekmesi", () => {
     expect(screen.queryByText("tahmin")).toBeNull();
     expect(screen.getByText("Bu dönemde kayıtlı kullanım yok.")).toBeTruthy();
   });
+
+  it("says that local models are free instead of naming a price", () => {
+    const turlar = HARCAMA.turlar.map((tur) => ({
+      ...tur,
+      models: tur.models.map((model) => ({ ...model, cost_micro_usd: null })),
+    }));
+    render(
+      <KullanimSekmesi
+        harcama={{ turlar, kararlar: [] }}
+        oturumAjani={() => "local"}
+        simdi={HARCAMA_SIMDI}
+      />,
+    );
+
+    expect(screen.getByText("Yerel modeller ücretsizdir")).toBeTruthy();
+    expect(screen.queryByText("tahmin")).toBeNull();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
 });
 
 function Oda({

@@ -11,6 +11,7 @@ import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
+import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
@@ -27,7 +28,7 @@ export const GORUNUM: Gorunum = {
 export const HESAP_SIMDI = new Date(2026, 11, 22, 14, 54);
 const SAAT_MS = 3_600_000;
 
-export const HESAPLAR: Record<AjanTuru, string> = {
+export const HESAPLAR: Partial<Record<AjanTuru, string>> = {
   claude: "2.1.332 · CLI girişi · Max",
   codex: "0.179.0 · ChatGPT girişi",
 };
@@ -80,15 +81,31 @@ export const DOLAN_KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
   ],
 ]);
 
-export const YEREL_MODELLER = [
-  { ad: "qwen3-coder:30b", kaynak: "Ollama · 127.0.0.1:11434", boyut: "18 GB", acik: true },
-  {
-    ad: "deepseek-r1-distill-qwen-14b",
-    kaynak: "LM Studio · 127.0.0.1:1234",
-    boyut: "9,0 GB",
-    acik: true,
-  },
-];
+export const YEREL_MODELLER: LocalModels = {
+  find: true,
+  models: [
+    {
+      id: "ollama/qwen3-coder:30b",
+      server: "ollama",
+      address: "127.0.0.1:11434",
+      name: "qwen3-coder:30b",
+      size_bytes: 18e9,
+      parameters: "30.5B",
+      quantization: "Q4_K_M",
+      enabled: true,
+    },
+    {
+      id: "lm_studio/deepseek-r1-distill-qwen-14b",
+      server: "lm_studio",
+      address: "127.0.0.1:1234",
+      name: "deepseek-r1-distill-qwen-14b",
+      size_bytes: 9e9,
+      parameters: "14.8B",
+      quantization: "Q4_K_M",
+      enabled: true,
+    },
+  ],
+};
 
 export const AYNI_ANDA = 4;
 export const COK_AJAN = 9;

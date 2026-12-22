@@ -233,7 +233,9 @@
   color: var(--err);
 }
 
-.kul-satir.kul-yok {
+/* No share to draw: a row without its bars. */
+.kul-satir.kul-yok,
+.kul-satir.kul-yerel {
   grid-template-rows: 22px;
   height: 30px;
 }

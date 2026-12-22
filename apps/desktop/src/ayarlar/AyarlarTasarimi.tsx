@@ -5,6 +5,7 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -204,6 +205,7 @@ function OrnekHesaplar(ornekler: OrnekHesaplarProps) {
       onGiris={ETKISIZ}
       onSayfaAc={ETKISIZ}
       simdi={() => ornek.HESAP_SIMDI}
+      yerelModeller={<YerelModellerGrubu yerel={ornek.YEREL_MODELLER} />}
       tumu
       {...ornekler}
     />

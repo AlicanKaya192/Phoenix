@@ -1,7 +1,7 @@
 import type { PointerEvent, ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
 import { AjanAvatari } from "../ortak/Avatar";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
@@ -11,7 +11,7 @@ import { useUygulamaMetinleri } from "./metinler";
 export interface OturumSatiri {
   kimlik: string;
   baslik: string;
-  ajanlar: AvatarTuru[];
+  ajanlar: AjanTuru[];
   /** The design's markers: waiting for approval, or running. */
   rozet: "onay" | "calisiyor" | null;
 }

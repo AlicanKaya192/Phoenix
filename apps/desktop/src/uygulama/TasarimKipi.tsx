@@ -4,7 +4,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
-import { BaglantiKartlari, type Kart } from "../baglanti/BaglantiKartlari";
+import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CamOrnegi } from "../cam/CamOrnegi";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
@@ -27,6 +27,7 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -44,6 +45,8 @@ import {
 } from "../tasima/ornekTasima";
 import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
+import { useYerelMetinleri } from "../yerel/metinler";
+import { yerelKart } from "../yerel/yerelKart";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
@@ -68,6 +71,7 @@ function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null 
         <Kullanim
           raporlar={veri.KULLANIM_RAPORLARI}
           kotalar={veri.KOTALAR}
+          yerelModel={1}
           simdi={() => veri.KULLANIM_SIMDI}
         />
       }
@@ -212,6 +216,12 @@ function AjanMenusuTasarimi() {
                   onListele={hicbirSey}
                   onYenidenTara={hicbirSey}
                   onHesaplar={hicbirSey}
+                  yerel={{
+                    modeller: veri.YEREL_MODELLER,
+                    araniyor: false,
+                    onAra: hicbirSey,
+                    onTara: hicbirSey,
+                  }}
                 />
               ),
             }}
@@ -297,14 +307,15 @@ function DevirTasarimi({
 
 interface BaglantiTasarimiProps {
   raporlar: AgentReport[];
-  ekKartlar?: Kart[];
+  yerel?: LocalModels;
   /** Whether the sample's project and sessions are there, or it is the first run. */
   oturumVar: boolean;
 }
 
-function BaglantiTasarimi({ raporlar, ekKartlar, oturumVar }: BaglantiTasarimiProps) {
+function BaglantiTasarimi({ raporlar, yerel, oturumVar }: BaglantiTasarimiProps) {
   const m = useSohbetMetinleri();
   const baglanti = useBaglantiMetinleri();
+  const yerelMetni = useYerelMetinleri();
   const ajanYok = raporlar.every((rapor) => rapor.state.status !== "ready");
   const projeAdi = oturumVar ? veri.PROJE.ad : m.projeSecilmedi;
   return (
@@ -338,7 +349,20 @@ function BaglantiTasarimi({ raporlar, ekKartlar, oturumVar }: BaglantiTasarimiPr
       >
         <BaglantiKartlari
           raporlar={raporlar}
-          ekKartlar={ekKartlar}
+          ekKartlar={
+            yerel && [
+              yerelKart(
+                yerel,
+                { yerel: yerelMetni, sohbet: m, baglanti },
+                {
+                  onAra: hicbirSey,
+                  onTara: hicbirSey,
+                  onModelSec: hicbirSey,
+                  onBasla: hicbirSey,
+                },
+              ),
+            ]
+          }
           oturumVar={oturumVar}
           onGiris={hicbirSey}
           onSayfaAc={hicbirSey}
@@ -537,7 +561,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return (
         <BaglantiTasarimi
           raporlar={veri.BAGLANTI_RAPORLARI}
-          ekKartlar={[veri.YEREL_KART]}
+          yerel={veri.YEREL_BULUNAMADI}
           oturumVar={false}
         />
       );
@@ -545,7 +569,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return (
         <BaglantiTasarimi
           raporlar={veri.KOPUK_RAPORLARI}
-          ekKartlar={[veri.YEREL_KART]}
+          yerel={veri.YEREL_BULUNAMADI}
           oturumVar={true}
         />
       );

@@ -53,6 +53,30 @@ describe("sohbetDurumu: a turn waiting for its slot", () => {
   });
 });
 
+describe("sohbetDurumu: a local model's reply", () => {
+  it("shows what is written so far without the number a search could find it by", () => {
+    const blok = ajanBlogu([
+      olay({ type: "user_message", text: "merhaba" }),
+      { ...olay({ type: "assistant_typing", text: "Sel" }), seq: 0 },
+    ]);
+
+    expect(blok.parcalar).toEqual([{ tur: "metin", metin: "Sel" }]);
+  });
+
+  it("draws nothing before the first word", () => {
+    expect(sohbetDurumu([olay({ type: "assistant_typing", text: "" })]).ogeler).toEqual([]);
+  });
+
+  it("puts what went wrong below the reply", () => {
+    const blok = ajanBlogu([
+      olay({ type: "assistant_text", text: "Yarım" }),
+      olay({ type: "local_reply_notice", notice: "cut_short" }),
+    ]);
+
+    expect(blok.parcalar.at(-1)).toEqual({ tur: "yerelBildirim", bildirim: "cut_short" });
+  });
+});
+
 describe("sohbetDurumu: whose blocks", () => {
   it("gives the agent blocks to the agent the session started", () => {
     const blok = ajanBlogu([

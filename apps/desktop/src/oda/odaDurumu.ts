@@ -1,5 +1,5 @@
 import type { Baglam } from "../durum/sohbet";
-import { AJAN_ADLARI, type AjanTuru, type AvatarTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -20,7 +20,7 @@ export interface OdaAjani {
   kimlik: string;
   /** The folder its session works in. */
   klasor: string;
-  ajan: AvatarTuru;
+  ajan: AjanTuru;
   /** The name of the user's agent definition; `null` for a plain agent. */
   ad: string | null;
   /** The line under the name; tells two sessions of one agent apart. */

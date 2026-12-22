@@ -7,6 +7,7 @@ import { Simge } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { useYerelMetinleri } from "../yerel/metinler";
 import "./kullanim.css";
 import { type Kota, type KullanimDurumu, kullanimDurumu, type PencereDurumu } from "./kota";
 import { useKullanimMetinleri } from "./metinler";
@@ -79,13 +80,21 @@ interface KullanimProps {
   /** The agents the core reported; none while it has not answered. */
   raporlar: readonly AgentReport[];
   kotalar: ReadonlyMap<AjanTuru, Kota>;
+  /** How many local models are switched on; with none, they have no row. */
+  yerelModel?: number;
   /** Leads to where an agent is installed or signed in. */
   onBagla?: () => void;
   simdi?: () => Date;
 }
 
 /** The sidebar's usage section: one row for each agent's account. */
-export function Kullanim({ raporlar, kotalar, onBagla, simdi = () => new Date() }: KullanimProps) {
+export function Kullanim({
+  raporlar,
+  kotalar,
+  yerelModel = 0,
+  onBagla,
+  simdi = () => new Date(),
+}: KullanimProps) {
   const m = useKullanimMetinleri();
   const { yuzde } = useSohbetMetinleri();
   const [acik, setAcik] = useState(true);
@@ -149,7 +158,21 @@ export function Kullanim({ raporlar, kotalar, onBagla, simdi = () => new Date() 
             <KullanimSatiri key={ajan} ajan={ajan} durum={durum} an={an} />
           ),
         )}
+      {acik && yerelModel > 0 && <YerelSatir model={yerelModel} />}
     </section>
+  );
+}
+
+/** The models on this computer (v6a.py `satir`, `yerel`): no account, so no quota. */
+function YerelSatir({ model }: { model: number }) {
+  const m = useYerelMetinleri();
+  return (
+    <div className="kul-satir kul-yerel">
+      <AjanAvatari tur="local" boyut={18} halka="var(--side)" />
+      <b>{m.ad}</b>
+      <span className="kul-alt">{m.acikModel(model)}</span>
+      <span className="kul-deger kul-soz">{m.kotaYok}</span>
+    </div>
   );
 }
 

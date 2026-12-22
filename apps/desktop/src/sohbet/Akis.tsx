@@ -7,6 +7,7 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
+import { YerelBildirim } from "../yerel/YerelBildirim";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
@@ -201,6 +202,8 @@ function ParcaGorunumu({
   switch (parca.tur) {
     case "metin":
       return <AjanMesaji metin={parca.metin} seq={parca.seq} />;
+    case "yerelBildirim":
+      return <YerelBildirim bildirim={parca.bildirim} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

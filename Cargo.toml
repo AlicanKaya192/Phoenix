@@ -7,6 +7,7 @@ members = [
     "crates/phoenix-broker",
     "crates/phoenix-core",
     "crates/phoenix-git",
+    "crates/phoenix-local",
     "crates/phoenix-permission",
     "crates/phoenix-platform",
     "crates/phoenix-store",

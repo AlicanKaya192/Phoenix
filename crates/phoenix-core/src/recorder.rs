@@ -3,7 +3,7 @@
 use phoenix_protocol::{
     AgentQuota, Event, EventKind, SearchResult, SessionSummary, TurnSpend, UserDecision,
 };
-use phoenix_store::{SearchWords, Store, StoreError};
+use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
@@ -29,6 +29,21 @@ impl Recorder {
         // Nobody listening is fine; the event is in the store.
         let _ = self.live.send(event.clone());
         Ok(event)
+    }
+
+    /// Shows a reply that is still being written, masked as a whole like a
+    /// stored one. Nothing of it is kept.
+    pub fn show_typing(&self, session_id: &str, text: &str) {
+        let passing = Event {
+            seq: 0,
+            session_id: session_id.to_owned(),
+            at_ms: now_ms(),
+            kind: EventKind::AssistantTyping {
+                text: mask_secrets(text).into_owned(),
+            },
+        };
+        // Nobody listening is fine; the whole reply is recorded later.
+        let _ = self.live.send(passing);
     }
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {

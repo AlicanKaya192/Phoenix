@@ -1,23 +1,23 @@
-/** The agents the interface can draw and start. */
-export type AjanTuru = "claude" | "codex";
+import { DILLER, KAYNAK_DIL } from "../dil/dil";
+import type { AgentKind } from "../protokol/uretilen/AgentKind";
+import { ceviriler as yerelCeviriler } from "../yerel/metinler";
 
-/** What an avatar shows: agents, and local models in the design's sample data. */
-export type AvatarTuru = AjanTuru | "yerel";
+/** The agents the interface can draw and start; `local` is a model on this computer. */
+export type AjanTuru = AgentKind;
 
 /** The colour token each avatar is drawn with. */
-export const AVATAR_RENGI: Record<AvatarTuru, string> = {
+export const AVATAR_RENGI: Record<AjanTuru, string> = {
   claude: "var(--claude)",
   codex: "var(--codex)",
-  yerel: "var(--local)",
+  local: "var(--local)",
 };
 
-export const AVATAR_HARFI: Record<AvatarTuru, string> = {
+export const AVATAR_HARFI: Record<AjanTuru, string> = {
   claude: "C",
   codex: "Cx",
-  yerel: "Q",
+  local: "Q",
 };
 
-/** Product names are proper nouns; no language translates them. */
 export interface AjanAdlari {
   /** As in "Claude başlatılamadı". */
   ad: string;
@@ -27,12 +27,34 @@ export interface AjanAdlari {
   komut: string;
 }
 
+/** `DilSaglayici` keeps the page's language the one the interface shows. */
+function yerelMetinleri() {
+  const dil = DILLER.find((aday) => aday === document.documentElement.lang) ?? KAYNAK_DIL;
+  return yerelCeviriler[dil];
+}
+
+/**
+ * Product names are proper nouns; no language translates them. A local model
+ * belongs to no product, so its entry speaks the interface's language.
+ */
 export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
   claude: { ad: "Claude", urun: "Claude Code", komut: "claude" },
   codex: { ad: "Codex", urun: "Codex CLI", komut: "codex" },
+  local: {
+    get ad() {
+      return yerelMetinleri().ad;
+    },
+    get urun() {
+      return yerelMetinleri().urun;
+    },
+    komut: "",
+  },
 };
 
-/** Each CLI's own pages; Phoenix only opens them and never installs or updates a CLI. */
+/**
+ * Each CLI's own pages; Phoenix only opens them and never installs or updates
+ * a CLI. A local model has no CLI, and the core never reports one for it.
+ */
 export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: string }> = {
   claude: {
     kurulum: "https://code.claude.com/docs/en/setup#install-claude-code",
@@ -42,4 +64,5 @@ export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: st
     kurulum: "https://developers.openai.com/codex/cli",
     guncelleme: "https://developers.openai.com/codex/cli",
   },
+  local: { kurulum: "", guncelleme: "" },
 };

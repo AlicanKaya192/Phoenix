@@ -9,6 +9,13 @@
 //! waiting for the client's request before each recorded answer and for
 //! the client's answer after each recorded approval request.
 
+mod model_server;
+
+pub use model_server::{
+    ModelServer, Step, model_list, reply, silent_port, stream_end, stream_event, stream_finish,
+    stream_head, stream_text, whole,
+};
+
 use std::env::consts::EXE_SUFFIX;
 use std::fs;
 use std::path::{Path, PathBuf};

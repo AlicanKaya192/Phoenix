@@ -1,3 +1,4 @@
+use crate::local::LocalNotice;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -8,6 +9,7 @@ use ts_rs::TS;
 #[ts(export)]
 pub struct Event {
     /// Position in the log; assigned by the store when the event is written.
+    /// 0 for an event that only passes by.
     pub seq: u64,
     pub session_id: String,
     /// Milliseconds since the Unix epoch.
@@ -72,6 +74,15 @@ pub enum EventKind {
     },
     AssistantText {
         text: String,
+    },
+    /// All of a reply that is still being written. It only passes by: it is
+    /// never stored, its `seq` is 0, and the `AssistantText` that follows
+    /// takes its place.
+    AssistantTyping {
+        text: String,
+    },
+    LocalReplyNotice {
+        notice: LocalNotice,
     },
     ToolStarted {
         tool_use_id: String,
@@ -229,6 +240,8 @@ pub enum AgentKind {
     #[default]
     Claude,
     Codex,
+    /// A model on this computer. It only writes text; it has no tools.
+    Local,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

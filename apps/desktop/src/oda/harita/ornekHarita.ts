@@ -14,7 +14,7 @@ type Kisi = Pick<OdaAjani, "ajan" | "model" | "arac" | "simdi"> & { dosyalar: st
 const OPUS = { ajan: "claude", model: "Opus 5.5" } as const;
 const SONNET = { ajan: "claude", model: "Sonnet 5.5" } as const;
 const CODEX = { ajan: "codex", model: "gpt-5-codex" } as const;
-const YEREL = { ajan: "yerel", model: "qwen3-coder:30b" } as const;
+const YEREL = { ajan: "local", model: "qwen3-coder:30b" } as const;
 
 const ROLLER = {
   Planlayıcı: {

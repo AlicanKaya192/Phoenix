@@ -231,7 +231,7 @@ function AjanSuzgeci({ ajan, onSec }: AjanSuzgeciProps) {
   const m = useAramaMetinleri();
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu();
   const ad = (secenek: AjanTuru | null) => (secenek ? AJAN_ADLARI[secenek].ad : m.hepsi);
-  const secenekler: readonly (AjanTuru | null)[] = [null, "claude", "codex"];
+  const secenekler: readonly (AjanTuru | null)[] = [null, "claude", "codex", "local"];
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only keeps Escape from closing the search behind the list
     <span

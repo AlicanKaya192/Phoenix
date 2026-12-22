@@ -4,6 +4,7 @@ import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
 import type { Event } from "../protokol/uretilen/Event";
+import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
 import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
 import type { Risk } from "../protokol/uretilen/Risk";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
@@ -127,8 +128,23 @@ export interface Fark {
   satirlar: FarkSatiri[];
 }
 
+/** What a local model's reply does not say itself. */
+export interface YerelBildirimi {
+  tur: "yerelBildirim";
+  bildirim: LocalNotice;
+}
+
 export type Parca =
-  AjanMetni | AracGrubu | Izin | Sir | Soru | KuralRed | AjanDurumuParcasi | Fark | Tekrar;
+  | AjanMetni
+  | AracGrubu
+  | Izin
+  | Sir
+  | Soru
+  | KuralRed
+  | AjanDurumuParcasi
+  | Fark
+  | Tekrar
+  | YerelBildirimi;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -336,6 +352,15 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           seq: olay.seq,
           metin: olay.text,
         });
+        break;
+      // Without a number: the whole reply that follows is what a search finds.
+      case "assistant_typing":
+        if (olay.text !== "") {
+          ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });
+        }
+        break;
+      case "local_reply_notice":
+        ajanBlogu(durum, olay.seq).parcalar.push({ tur: "yerelBildirim", bildirim: olay.notice });
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);

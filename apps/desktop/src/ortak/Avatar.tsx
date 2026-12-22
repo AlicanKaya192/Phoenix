@@ -1,4 +1,4 @@
-import { AVATAR_HARFI, AVATAR_RENGI, type AvatarTuru } from "./ajanlar";
+import { type AjanTuru, AVATAR_HARFI, AVATAR_RENGI } from "./ajanlar";
 
 /** The design draws an avatar's letter at this share of its size. */
 const HARF_ORANI = 0.45;
@@ -32,7 +32,7 @@ export function Avatar({ harf, renk, boyut, halka }: AvatarProps) {
 }
 
 interface AjanAvatariProps {
-  tur: AvatarTuru;
+  tur: AjanTuru;
   boyut: number;
   halka: string;
 }

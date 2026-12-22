@@ -421,6 +421,10 @@ pub async fn keep_checkpoints<L: AgentLauncher>(
             let Some((agent, folder)) = core.place_of(&session_id) else {
                 continue;
             };
+            // It has no tools, so there is nothing to go back from.
+            if agent == AgentKind::Local {
+                continue;
+            }
             let workspace = Arc::clone(&workspace);
             let taken = tokio::task::spawn_blocking(move || {
                 workspace.take(&folder, &label(reason, Some((&session_id, agent))))

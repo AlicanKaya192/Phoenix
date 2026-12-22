@@ -1,4 +1,4 @@
-import type { AvatarTuru } from "../../ortak/ajanlar";
+import type { AjanTuru } from "../../ortak/ajanlar";
 import type { WorktreeInfo } from "../../protokol/uretilen/WorktreeInfo";
 import type { WorktreeRemoval } from "../../protokol/uretilen/WorktreeRemoval";
 import type { IzBul } from "./dosyaGecmisi";
@@ -6,7 +6,7 @@ import type { DosyaOkumasi } from "./useDosyalar";
 
 /** An agent as the room names it. */
 export interface Kim {
-  ajan: AvatarTuru;
+  ajan: AjanTuru;
   ad: string | null;
 }
 

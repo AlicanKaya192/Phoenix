@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useSimdi } from "../kullanim/Kullanim";
 import type { Kota } from "../kullanim/kota";
-import { Avatar } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -10,7 +9,7 @@ import { useSohbetMetinleri } from "../sohbet/metinler";
 import { BagliOlmayan, type HesapEylemleri, HesapSatiri } from "./HesapSatiri";
 import { useAyarMetinleri } from "./metinler";
 import * as ornek from "./ornekVeri";
-import { Anahtar, Grup, Satir } from "./parcalar";
+import { Grup, Satir } from "./parcalar";
 
 interface HesaplarSayfasiProps extends HesapEylemleri {
   /** What the core last said about each agent; `null` while it has not answered. */
@@ -25,7 +24,9 @@ interface HesaplarSayfasiProps extends HesapEylemleri {
   onUyariOkundu?: () => void;
   hata?: ReactNode;
   simdi?: () => Date;
-  /** Local models and the handoff limit are not supported yet; only the design-data mode draws them. */
+  /** The models on this computer; none until the core has answered. */
+  yerelModeller?: ReactNode;
+  /** The handoff limit is not supported yet; only the design-data mode draws it. */
   tumu: boolean;
 }
 
@@ -42,6 +43,7 @@ export function HesaplarSayfasi({
   onUyariOkundu,
   hata,
   simdi = SIMDIKI_AN,
+  yerelModeller,
   tumu,
   ...eylemler
 }: HesaplarSayfasiProps) {
@@ -89,25 +91,7 @@ export function HesaplarSayfasi({
         <Simge ad="lock" boyut={14} />
         {`${s.girisNotu} ${m.tahminNotu}`}
       </div>
-      {tumu && (
-        <Grup baslik={m.yerelModeller} ek={yenidenTara}>
-          <Satir ad={m.otomatikBul} aciklama={m.otomatikBulAciklama}>
-            <Anahtar acik etiket={m.otomatikBul} />
-          </Satir>
-          {ornek.YEREL_MODELLER.map((model) => (
-            <div className="acc" key={model.ad}>
-              <Avatar harf="Q" renk="var(--local)" boyut={34} halka="var(--surface)" />
-              <div className="pcol">
-                <b className="mono">{model.ad}</b>
-                <span>{model.kaynak}</span>
-              </div>
-              <span className="sp" />
-              <span className="hes-yok">{model.boyut}</span>
-              <Anahtar acik={model.acik} etiket={model.ad} />
-            </div>
-          ))}
-        </Grup>
-      )}
+      {yerelModeller}
       {sinir !== null && (
         <Grup baslik={m.kullanimSinirlari}>
           <Satir ad={m.ayniAnda} aciklama={m.ayniAndaAciklama}>

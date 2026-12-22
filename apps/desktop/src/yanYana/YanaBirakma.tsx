@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { birlestir } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
-import type { AvatarTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { useYanYanaMetinleri } from "./metinler";
 import type { OturumHali } from "./oturumHali";
@@ -41,7 +41,7 @@ export function YanaBirakma({ baslik, acikOturumVar }: YanaBirakmaProps) {
 interface TasinanOturumProps {
   baslik: string;
   hal: OturumHali | null;
-  ajanlar: AvatarTuru[];
+  ajanlar: AjanTuru[];
   x: number;
   y: number;
 }

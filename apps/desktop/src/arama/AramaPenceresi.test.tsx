@@ -1,7 +1,28 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { ARAMA } from "../uygulama/tasarimVerisi";
 import { AramaPenceresi } from "./AramaPenceresi";
+
+it("narrows the results down to the local models too", async () => {
+  const onAjan = vi.fn();
+  render(
+    <AramaPenceresi
+      {...ARAMA}
+      onSorgu={vi.fn()}
+      onSecili={vi.fn()}
+      onYalnizProje={vi.fn()}
+      onAjan={onAjan}
+      onAc={vi.fn()}
+      onKapat={vi.fn()}
+    />,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: /^Ajan: / }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "Yerel" }));
+
+  expect(onAjan).toHaveBeenCalledExactlyOnceWith("local");
+});
 
 it("marks the words that were found and draws a masked secret as one", () => {
   render(
