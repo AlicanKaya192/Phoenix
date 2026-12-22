@@ -1,4 +1,11 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  type KeyboardEvent as TusOlayi,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 interface AcilirMenu {
   acik: boolean;
@@ -46,4 +53,21 @@ export function useAcilirMenu(ilkAcik = false): AcilirMenu {
   }, [acik, kapat]);
 
   return { acik, dugme, menu, degistir: () => setAcik((onceki) => !onceki), kapat };
+}
+
+/** Moves the focus between the open list's entries: the arrows go round, Home and End jump. */
+export function oklarlaGez(olay: TusOlayi<HTMLElement>, secici: string): void {
+  const ogeler = [...olay.currentTarget.querySelectorAll<HTMLElement>(secici)];
+  const sira = ogeler.indexOf(document.activeElement as HTMLElement);
+  const hedefler: Record<string, number> = {
+    ArrowDown: (sira + 1) % ogeler.length,
+    ArrowUp: (sira - 1 + ogeler.length) % ogeler.length,
+    Home: 0,
+    End: ogeler.length - 1,
+  };
+  const hedef = hedefler[olay.key];
+  if (hedef !== undefined) {
+    olay.preventDefault();
+    ogeler[hedef]?.focus();
+  }
 }

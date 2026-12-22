@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./tema/temel.css";
-import { DilBaglami, dilSec, KAYNAK_DIL } from "./dil/dil";
+import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
+import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { Istemci } from "./protokol/istemci";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
 import { tasarimKipi } from "./uygulama/adres";
@@ -30,9 +31,9 @@ async function canliUygulamayiAc(): Promise<void> {
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
   kok.render(
     <StrictMode>
-      <DilBaglami value={dilSec(navigator.languages)}>
+      <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
         <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
-      </DilBaglami>
+      </DilSaglayici>
     </StrictMode>,
   );
 }

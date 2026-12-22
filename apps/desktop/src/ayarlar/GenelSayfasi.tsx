@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { DilSecici } from "./DilSecici";
 import { useAyarMetinleri } from "./metinler";
-import * as ornek from "./ornekVeri";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
 
 interface GenelSayfasiProps {
   /** Whether Phoenix starts with the computer. */
   acilistaBaslat: boolean;
   onAcilistaBaslat?: (acik: boolean) => void;
+  /** The language list is drawn open; the design's sample shows it. */
+  dilAcik?: boolean;
   /** Asked for after the design, which has no row for it. */
   discord?: DiscordAyari | null;
   /** A change is being saved; the switch waits for the shell's answer. */
@@ -23,6 +25,7 @@ interface GenelSayfasiProps {
 export function GenelSayfasi({
   acilistaBaslat,
   onAcilistaBaslat,
+  dilAcik,
   discord,
   bekliyor = false,
   hata,
@@ -39,11 +42,9 @@ export function GenelSayfasi({
     <>
       {hata}
       <Grup baslik={m.uygulama}>
-        {tumu && (
-          <Satir ad={m.dil} aciklama={m.arayuzDili}>
-            <Secim etiket={m.dil} secenekler={ornek.DILLER} secili="tr" />
-          </Satir>
-        )}
+        <Satir ad={m.dil} aciklama={m.arayuzDili}>
+          <DilSecici ilkAcik={dilAcik} />
+        </Satir>
         <Satir ad={m.acilistaBaslat}>
           <Anahtar
             acik={acilistaBaslat}

@@ -300,6 +300,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <OdaTasarimi durduruldu={true} />;
     case "ayarlar-genel":
       return <AyarlarTasarimi ekran="genel" />;
+    case "ayarlar-dil":
+      return <AyarlarTasarimi ekran="dil" />;
+    case "ayarlar-dil-almanca":
+      return <AyarlarTasarimi ekran="dil-almanca" />;
     case "ayarlar-gorunum":
       return <AyarlarTasarimi ekran="gorunum" />;
     case "ayarlar-hesaplar":

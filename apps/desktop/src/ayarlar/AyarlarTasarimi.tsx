@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
+import { DilBaglami } from "../dil/dil";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -13,6 +14,8 @@ const ETKISIZ = () => {};
 
 export type AyarEkrani =
   | "genel"
+  | "dil"
+  | "dil-almanca"
   | "gorunum"
   | "hesaplar"
   | "hesaplar-uyari"
@@ -41,11 +44,21 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
     return "guvenlik";
   }
+  if (ekran === "dil" || ekran === "dil-almanca") {
+    return "genel";
+  }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
 }
 
 /** A settings page exactly as the design draws it, sample data and unsupported controls included. */
 export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {
+  if (ekran === "dil-almanca") {
+    return (
+      <DilBaglami value="de">
+        <AyarlarTasarimi ekran="genel" />
+      </DilBaglami>
+    );
+  }
   return (
     <AyarlarKabugu sayfalar={AYAR_SAYFALARI} aktif={menuSayfasi(ekran)} tasarim>
       <Govde ekran={ekran} />
@@ -67,7 +80,10 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
   }
   switch (ekran) {
     case "genel":
+    case "dil-almanca":
       return <GenelSayfasi acilistaBaslat={false} tumu />;
+    case "dil":
+      return <GenelSayfasi acilistaBaslat={false} dilAcik tumu />;
     case "gorunum":
       return <GorunumSayfasi secili="phoenix" tumu />;
     case "hesaplar":

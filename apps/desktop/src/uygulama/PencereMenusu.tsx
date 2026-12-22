@@ -1,6 +1,6 @@
-import { type KeyboardEvent as TusOlayi, useEffect } from "react";
+import { useEffect } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
-import { useAcilirMenu } from "../ortak/acilirMenu";
+import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { useUygulamaMetinleri } from "./metinler";
@@ -38,27 +38,11 @@ export function PencereMenusu({
     }
   }, [acik, menu]);
 
-  const tusla = (olay: TusOlayi<HTMLDivElement>) => {
-    const liste = [...olay.currentTarget.querySelectorAll<HTMLElement>(OGE)];
-    const sira = liste.indexOf(document.activeElement as HTMLElement);
-    const hedefler: Record<string, number> = {
-      ArrowDown: (sira + 1) % liste.length,
-      ArrowUp: (sira - 1 + liste.length) % liste.length,
-      Home: 0,
-      End: liste.length - 1,
-    };
-    const hedef = hedefler[olay.key];
-    if (hedef !== undefined) {
-      olay.preventDefault();
-      liste[hedef]?.focus();
-    }
-  };
-
   const oge = (simge: SimgeAdi, ad: string, is?: () => void, kisayol?: string) => (
     <button
       type="button"
       role="menuitem"
-      className="pm-oge"
+      className="acilir-oge"
       onClick={() => {
         kapat();
         is?.();
@@ -85,7 +69,13 @@ export function PencereMenusu({
         <Simge ad="dots" boyut={16} />
       </button>
       {acik && (
-        <div ref={menu} className="pm-liste" role="menu" aria-label={m.menu} onKeyDown={tusla}>
+        <div
+          ref={menu}
+          className="acilir-kutu pm-liste"
+          role="menu"
+          aria-label={m.menu}
+          onKeyDown={(olay) => oklarlaGez(olay, OGE)}
+        >
           <div className="pm-baslik">{m.cliOturumlari}</div>
           {oge("liste", m.iceAktarBaslik(AJAN_ADLARI.claude.urun), onClaudeOturumlari)}
           {tumu && oge("liste", m.iceAktarBaslik(AJAN_ADLARI.codex.ad))}

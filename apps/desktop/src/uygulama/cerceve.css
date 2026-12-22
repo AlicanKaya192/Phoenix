@@ -184,50 +184,11 @@
 }
 
 .pm-liste {
-  position: absolute;
-  z-index: 7;
-  top: calc(100% + 6px);
   left: -8px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  width: 300px;
-  padding: 6px;
-  border: 1px solid var(--cizgi-guclu);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 22px 50px -14px var(--golge-koyu);
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--fg);
 }
 
-.pm-oge {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 9px;
-  text-align: left;
-}
-
-.pm-oge > svg {
-  flex: none;
-  color: var(--muted);
-}
-
-.pm-oge > .kbd {
+.acilir-oge > .kbd {
   margin-left: auto;
-}
-
-.pm-oge:hover,
-.pm-oge:focus-visible {
-  background: var(--raised);
-}
-
-.pm-oge:focus-visible {
-  outline-offset: -2px;
 }
 
 .pm-baslik {

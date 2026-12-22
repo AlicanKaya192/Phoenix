@@ -703,3 +703,47 @@
   left: 19px;
   background: var(--accent-fg);
 }
+
+/* The language field and its list (v6b.py `dil_secici`). */
+.dil {
+  position: relative;
+}
+
+.dil-alan {
+  min-width: 232px;
+}
+
+.dil-alan > svg {
+  color: var(--muted);
+}
+
+.dil-alan.acik {
+  border-color: var(--accent);
+}
+
+.dil-liste {
+  right: 0;
+}
+
+.dil-liste b {
+  white-space: nowrap;
+}
+
+.dil-liste em {
+  font-size: 12.5px;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.dil-liste [aria-selected="true"] {
+  background: var(--accent-soft);
+}
+
+.dil-liste [aria-selected="true"] > svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.dil-alan.acik > svg:last-child {
+  transform: rotate(180deg);
+}

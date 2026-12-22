@@ -10,12 +10,6 @@ import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
-/** Language names are written in their own language, whatever the interface speaks. */
-export const DILLER = [
-  { deger: "tr", ad: "Türkçe" },
-  { deger: "en", ad: "English" },
-] as const;
-
 export const YAZI_BOYUTU = 40;
 export const KOD_YAZI_TIPI = "JetBrains Mono";
 

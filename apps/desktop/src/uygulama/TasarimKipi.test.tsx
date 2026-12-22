@@ -355,7 +355,6 @@ describe("TasarimKipi", () => {
       "Uygulama",
       "Arayüz dili",
       "Türkçe",
-      "English",
       "Bilgisayar açılınca başlat",
       "Pencere kapanınca ajanlar çalışmaya devam etsin",
       "Phoenix sistem tepsisinde kalır.",
@@ -460,6 +459,19 @@ describe("TasarimKipi", () => {
       "8'den çok ajan aynı anda çalışacak. Kullanım hakkın daha hızlı dolar ve bilgisayar yavaşlayabilir. Sınır 9 olarak kaydedildi; bu uyarı bir kez gösterilir.Anladım",
     );
     gorunur("%86", "%52", "%38", "2 sa önce");
+  });
+
+  it("draws the language list open, and the page in German", () => {
+    const { unmount } = render(<TasarimKipi ekran="ayarlar-dil" />);
+    ayarKabugu("Genel");
+    expect(screen.getAllByRole("option")).toHaveLength(10);
+    gorunur("English", "İngilizce", "Português (Brasil)", "Portekizce (Brezilya)");
+    unmount();
+
+    render(<TasarimKipi ekran="ayarlar-dil-almanca" />);
+    expect(screen.getByRole("heading", { name: "Allgemein" })).toBeTruthy();
+    gorunur("Sprache der Oberfläche", "Deutsch", "Verlauf löschen");
+    expect(screen.queryByRole("option")).toBeNull();
   });
 
   it.each([
