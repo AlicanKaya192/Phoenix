@@ -47,7 +47,6 @@ function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null 
       gruplar={veri.OTURUM_GRUPLARI}
       seciliKimlik={secili}
       ajanOzeti={veri.AJAN_OZETI}
-      kullaniciOzeti={veri.KULLANICI_OZETI}
       telefonBagli
       kullanim={
         <Kullanim
@@ -271,7 +270,6 @@ function BaglantiTasarimi({ raporlar, ekKartlar, oturumVar }: BaglantiTasarimiPr
           gruplar={oturumVar ? veri.KOPUK_GRUPLAR : []}
           seciliKimlik={null}
           ajanOzeti={ajanYok ? baglanti.hazirYok : null}
-          kullaniciOzeti={ajanYok ? baglanti.bagliAjanYok : null}
           telefonBagli={oturumVar}
           kullanim={<Kullanim raporlar={raporlar} kotalar={new Map()} />}
         />
@@ -391,7 +389,6 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
               gruplar={[]}
               seciliKimlik={null}
               ajanOzeti={veri.ILK_ACILIS_AJAN_OZETI}
-              kullaniciOzeti={veri.ILK_ACILIS_KULLANICI_OZETI}
               telefonBagli={false}
             />
           }

@@ -33,9 +33,7 @@ export const PROJE: Proje = { ad: "Odyssey", yol: "~/code/odyssey" };
 export const MODEL = "Claude Opus 5.5";
 export const BAGLAM: Baglam = { yuzde: 41, kullanilan: 82_000, pencere: 200_000 };
 export const AJAN_OZETI = "3 etkin";
-export const KULLANICI_OZETI = "2 hesap · 1 yerel sunucu";
 export const ILK_ACILIS_AJAN_OZETI = "1 hazır";
-export const ILK_ACILIS_KULLANICI_OZETI = "1 ajan hazır";
 export const CIP = "@codex";
 
 /** v6a.py `KABUL`: one account with two windows, one the CLI said nothing about yet. */

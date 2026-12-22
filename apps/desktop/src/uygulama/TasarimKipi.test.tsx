@@ -94,7 +94,6 @@ describe("TasarimKipi", () => {
       "Ajan bağlı değil",
       "Proje seçilmedi · izin: her seferinde sor",
       "0 hazır",
-      "bağlı ajan yok",
       "Henüz oturum yok",
     );
     expect(screen.getAllByRole("article")).toHaveLength(3);

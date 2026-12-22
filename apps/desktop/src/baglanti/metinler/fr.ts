@@ -30,5 +30,4 @@ export const fr: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · autorisations : demander à chaque fois`,
   ajanBagliDegil: "Aucun agent connecté",
   hazirYok: "0 prêt",
-  bagliAjanYok: "aucun agent connecté",
 };

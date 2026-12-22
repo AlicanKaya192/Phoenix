@@ -27,12 +27,12 @@ export const ru: UygulamaMetinleri = {
   bosAciklama: "Сеанс появится здесь, когда вы напишете первое сообщение.",
   onay: "одобрение",
   calisiyor: "работает",
-  kullanici: "Пользователь",
   telefon: "Телефон",
   telefonBagli: "Телефон подключён",
   ayarlar: "Настройки",
   iceAktarBaslik: (urun) => `Сеансы ${urun}`,
   aramaYerTutucu: "Поиск по названию и папке",
+  oturumlarOkunuyor: "Чтение сеансов…",
   oturumSayisi: (sayi) => {
     const onlar = sayi % 100;
     const birler = sayi % 10;

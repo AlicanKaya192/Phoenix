@@ -29,5 +29,4 @@ export const ptBR: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · permissões: perguntar sempre`,
   ajanBagliDegil: "Nenhum agente conectado",
   hazirYok: "0 prontos",
-  bagliAjanYok: "nenhum agente conectado",
 };

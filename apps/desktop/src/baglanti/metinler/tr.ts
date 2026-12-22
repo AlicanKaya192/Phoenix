@@ -29,7 +29,6 @@ export const tr = {
   ajanBagliDegil: "Ajan bağlı değil",
   /** The sidebar's agent count and account line while no agent is connected. */
   hazirYok: "0 hazır",
-  bagliAjanYok: "bağlı ajan yok",
 };
 
 export type BaglantiMetinleri = typeof tr;

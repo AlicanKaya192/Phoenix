@@ -29,5 +29,4 @@ export const id: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · izin: selalu tanya`,
   ajanBagliDegil: "Agen belum terhubung",
   hazirYok: "0 siap",
-  bagliAjanYok: "tidak ada agen terhubung",
 };

@@ -88,7 +88,6 @@ function Kenar({ bolmeler, odak }: { bolmeler: Bolmeler; odak: number }) {
       gruplar={veri.OTURUM_GRUPLARI}
       seciliKimlik={bolmeler[odak]?.kimlik ?? null}
       ajanOzeti={veri.AJAN_OZETI}
-      kullaniciOzeti={veri.KULLANICI_OZETI}
       telefonBagli
       kullanim={
         <Kullanim

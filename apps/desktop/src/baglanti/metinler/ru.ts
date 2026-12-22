@@ -28,5 +28,4 @@ export const ru: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · разрешения: спрашивать каждый раз`,
   ajanBagliDegil: "Агент не подключён",
   hazirYok: "0 готовы",
-  bagliAjanYok: "нет подключённых агентов",
 };

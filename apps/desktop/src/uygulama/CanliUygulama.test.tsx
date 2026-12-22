@@ -27,6 +27,8 @@ class SahteCekirdek implements Cekirdek {
   ajanDurumu: AgentState = { status: "ready" };
   codexDurumu: AgentState = { status: "ready" };
   gecmis: AgentHistoryEntry[] = [];
+  /** Holds the answer to the history request back until it is settled. */
+  gecmisBekler: Promise<void> = Promise.resolve();
   kotalar: AgentQuota[] = [];
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
@@ -59,6 +61,7 @@ class SahteCekirdek implements Cekirdek {
       case "agent_quota":
         return { type: "agent_quota", quotas: this.kotalar };
       case "list_agent_history":
+        await this.gecmisBekler;
         return { type: "agent_history", entries: this.gecmis };
       case "get_permission_settings":
         return {
@@ -463,6 +466,21 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     expect(
       pencere().getByText("Oturumlar kopyalanmaz ve değiştirilmez; bulunduğu yerden okunur."),
     ).toBeTruthy();
+  });
+
+  it("says the sessions are being read until they come", async () => {
+    let bitir = () => {};
+    cekirdek.gecmisBekler = new Promise((coz) => {
+      bitir = coz;
+    });
+    ac();
+    await pencereyiAc();
+    expect(pencere().getByText("Oturumlar okunuyor…")).toBeTruthy();
+
+    bitir();
+
+    expect(await pencere().findByText("3 oturum")).toBeTruthy();
+    expect(pencere().queryByText("Oturumlar okunuyor…")).toBeNull();
   });
 
   it("finds sessions by title or folder", async () => {
@@ -1174,7 +1192,7 @@ describe("CanliUygulama: the title bar's menu", () => {
     ac();
     await menuyuAc();
 
-    await userEvent.click(screen.getByText(oge.replace("Ctrl ,", "")).closest("button") as Element);
+    await userEvent.click(within(menu() as HTMLElement).getByText(oge.replace("Ctrl ,", "")));
 
     expect(await screen.findByRole("heading", { name: sayfa })).toBeTruthy();
   });
@@ -1547,7 +1565,6 @@ describe("CanliUygulama: no agent is connected", () => {
     expect(screen.getByText("Ajan bağlı değil")).toBeTruthy();
     expect(screen.getByText("Proje seçilmedi · izin: her seferinde sor")).toBeTruthy();
     expect(kenar().getByText("0 hazır")).toBeTruthy();
-    expect(kenar().getByText("bağlı ajan yok")).toBeTruthy();
   });
 
   it("does not show the cards while one agent is ready", async () => {
@@ -1585,9 +1602,11 @@ describe("CanliUygulama: no agent is connected", () => {
     const claude = await kart("Claude Code");
 
     cekirdek.ajanDurumu = { status: "ready" };
-    window.dispatchEvent(new Event("focus"));
-
-    expect(await claude.findByText("Hazır")).toBeTruthy();
+    // The window is watched only once the cards have settled.
+    await waitFor(() => {
+      window.dispatchEvent(new Event("focus"));
+      expect(claude.getByText("Hazır")).toBeTruthy();
+    });
   });
 
   it("does not look again on return once the cards are gone", async () => {

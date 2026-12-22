@@ -33,10 +33,8 @@ interface KenarCubuguProps {
   seciliKimlik: string | null;
   /** Shown after "Agents", such as "3 etkin"; nothing reports it outside the sample data. */
   ajanOzeti: string | null;
-  /** Shown under the user's name; nothing reports it outside the sample data. */
-  kullaniciOzeti: string | null;
   telefonBagli: boolean;
-  /** The usage of each agent's account, above the user. */
+  /** The usage of each agent's account, above the settings. */
   kullanim?: ReactNode;
   onProjeSec?: () => void;
   onOturumSec?: (kimlik: string) => void;
@@ -57,7 +55,6 @@ export function KenarCubugu({
   gruplar,
   seciliKimlik,
   ajanOzeti,
-  kullaniciOzeti,
   telefonBagli,
   kullanim,
   onProjeSec,
@@ -122,18 +119,13 @@ export function KenarCubugu({
       </nav>
       {kullanim}
       <div className="me">
-        <span className="av me-av" aria-hidden="true">
-          {m.kullanici.charAt(0)}
-        </span>
-        <span className="pcol">
-          <b>{m.kullanici}</b>
-          {kullaniciOzeti && <span>{kullaniciOzeti}</span>}
-        </span>
-        <span className="sp" />
-        <SimgeDugmesi simge="phone" etiket={telefonBagli ? m.telefonBagli : m.telefon}>
+        <button type="button" className="nitem" onClick={onAyarlar}>
+          <Simge ad="gear" />
+          <span>{m.ayarlar}</span>
+        </button>
+        <SimgeDugmesi simge="phone" boyut={18} etiket={telefonBagli ? m.telefonBagli : m.telefon}>
           {telefonBagli && <i className="dot okd" />}
         </SimgeDugmesi>
-        <SimgeDugmesi simge="gear" etiket={m.ayarlar} onClick={onAyarlar} />
       </div>
     </aside>
   );

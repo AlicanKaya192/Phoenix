@@ -25,5 +25,4 @@ export const zh: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · 权限：每次询问`,
   ajanBagliDegil: "未连接智能体",
   hazirYok: "0 个就绪",
-  bagliAjanYok: "没有已连接的智能体",
 };

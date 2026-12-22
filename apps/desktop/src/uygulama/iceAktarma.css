@@ -11,6 +11,7 @@
 
 .x4a-modal {
   width: 640px;
+  max-height: calc(100vh - var(--serit-yukseklik) - 24px);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -66,8 +67,24 @@
 }
 
 .x4a-list {
+  /* The head, the search and the buttons stay; only the list scrolls. */
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+
+.x4a-modal > :not(.x4a-list) {
+  flex: none;
+}
+
+/* A title is the whole first message when the user gave the session no name. */
+.x4a-list .pcol b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 

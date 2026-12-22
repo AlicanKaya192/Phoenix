@@ -215,6 +215,7 @@ function CanliEkranlar({
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
+  const [gecmisOkunuyor, setGecmisOkunuyor] = useState(false);
   const [dokumler, setDokumler] = useState(new Map<string, Event[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
@@ -272,10 +273,15 @@ function CanliEkranlar({
   );
 
   const gecmisiYenile = useCallback(async (): Promise<AgentHistoryEntry[]> => {
-    const cevap = await cekirdek.istek({ method: "list_agent_history" });
-    const girdiler = cevap.type === "agent_history" ? cevap.entries : [];
-    setGecmis(girdiler);
-    return girdiler;
+    setGecmisOkunuyor(true);
+    try {
+      const cevap = await cekirdek.istek({ method: "list_agent_history" });
+      const girdiler = cevap.type === "agent_history" ? cevap.entries : [];
+      setGecmis(girdiler);
+      return girdiler;
+    } finally {
+      setGecmisOkunuyor(false);
+    }
   }, [cekirdek]);
 
   const cliOturumunuOku = useCallback(
@@ -890,7 +896,6 @@ function CanliEkranlar({
       gruplar={gruplar}
       seciliKimlik={secili}
       ajanOzeti={ajanYok ? baglantiMetni.hazirYok : null}
-      kullaniciOzeti={ajanYok ? baglantiMetni.bagliAjanYok : null}
       telefonBagli={false}
       kullanim={
         <Kullanim
@@ -1126,6 +1131,7 @@ function CanliEkranlar({
       {iceAktarmaAcik && (
         <IceAktarma
           girdiler={gecmis}
+          okunuyor={gecmisOkunuyor}
           simdi={simdi()}
           onEkle={(kimlikler) => void listeyeEkle(kimlikler)}
           onKapat={() => setIceAktarmaAcik(false)}

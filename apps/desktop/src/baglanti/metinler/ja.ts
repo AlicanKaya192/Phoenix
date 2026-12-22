@@ -28,5 +28,4 @@ export const ja: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · 権限: 毎回確認`,
   ajanBagliDegil: "エージェント未接続",
   hazirYok: "準備完了 0",
-  bagliAjanYok: "接続中のエージェントなし",
 };

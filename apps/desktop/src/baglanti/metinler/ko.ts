@@ -28,5 +28,4 @@ export const ko: BaglantiMetinleri = {
   ipucu: (proje) => `${proje} · 권한: 매번 묻기`,
   ajanBagliDegil: "연결된 에이전트 없음",
   hazirYok: "준비됨 0",
-  bagliAjanYok: "연결된 에이전트 없음",
 };

@@ -10,6 +10,8 @@ import "./iceAktarma.css";
 
 interface IceAktarmaProps {
   girdiler: readonly AgentHistoryEntry[];
+  /** The sessions are still being read from the disk. */
+  okunuyor?: boolean;
   simdi: Date;
   /** The chosen sessions' ids; the dialog does not close itself. */
   onEkle: (kimlikler: string[]) => void;
@@ -24,6 +26,7 @@ interface IceAktarmaProps {
  */
 export function IceAktarma({
   girdiler,
+  okunuyor = false,
   simdi,
   onEkle,
   onKapat,
@@ -92,7 +95,11 @@ export function IceAktarma({
             value={arama}
             onChange={(olay) => setArama(olay.target.value)}
           />
-          <span className="faint">{m.oturumSayisi(girdiler.length)}</span>
+          <span className="faint" role="status">
+            {okunuyor && girdiler.length === 0
+              ? m.oturumlarOkunuyor
+              : m.oturumSayisi(girdiler.length)}
+          </span>
         </label>
         <div className="x4a-list">
           {gorunen.map((girdi) => {
