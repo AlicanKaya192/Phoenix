@@ -1,12 +1,12 @@
 /* The chat screen (ekranlar.py chat CSS with the v3, v3b and v4a additions). */
 
 .top {
-  height: 52px;
+  height: var(--serit-yukseklik);
   flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px;
+  padding: 0 var(--serit-sag) 0 20px;
   border-bottom: 1px solid var(--line);
   position: relative;
 }

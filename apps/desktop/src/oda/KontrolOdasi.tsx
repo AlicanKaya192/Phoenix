@@ -7,6 +7,7 @@ import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
 import { kisaSayiOndalikli } from "../ortak/sayi";
 import { Pencere } from "../pencere/Pencere";
+import { useSurukleme } from "../pencere/usePencere";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { BilgisayarKarti, SistemSekmesi } from "./Bilgisayar";
 import { DosyalarKarti } from "./dosyalar/DosyalarKarti";
@@ -73,6 +74,7 @@ export function KontrolOdasi({
   onKapat,
 }: KontrolOdasiProps) {
   const m = useOdaMetinleri();
+  const surukleme = useSurukleme();
   const dosyaMetni = useDosyaMetinleri();
   const [sekme, setSekme] = useState(ilkSekme);
   const sekmeyeGec = (yeni: OdaSekmesi) => {
@@ -93,7 +95,7 @@ export function KontrolOdasi({
   return (
     <Pencere yerlesim="oda">
       <main className="oda" aria-label={m.kontrolOdasi}>
-        <header className="rtop" inert={dosyalar.kaldirma !== null}>
+        <header className="rtop" {...surukleme} inert={dosyalar.kaldirma !== null}>
           <nav className="tabs" aria-label={m.kontrolOdasi}>
             {sekmeler.map(([ad, metin]) => (
               <button

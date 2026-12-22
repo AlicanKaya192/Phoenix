@@ -4,6 +4,7 @@ import { DilBaglami } from "../dil/dil";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { useSurukleme } from "../pencere/usePencere";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
 import type { VaultStructure } from "../protokol/uretilen/VaultStructure";
 import { klasoru, notAdi } from "./agac";
@@ -55,10 +56,11 @@ export function NotEkrani({
   tasarim,
 }: NotEkraniProps) {
   const m = useVaultMetinleri();
+  const surukleme = useSurukleme();
   const klasor = klasoru(not.path);
   return (
     <>
-      <header className="top vlt-top">
+      <header className="top vlt-top" {...surukleme}>
         {bas}
         <div className="ttl-yazi">
           <Simge ad="note" boyut={15} />

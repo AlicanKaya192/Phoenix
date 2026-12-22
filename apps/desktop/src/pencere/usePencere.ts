@@ -1,4 +1,4 @@
-import { createContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export interface PencereDurumu {
   /** Phoenix draws the frame; false where the system still does. */
@@ -36,6 +36,11 @@ export const ORNEK_PENCERE: PencereGorunumu = {
 };
 
 export const PencereBaglami = createContext<PencereGorunumu>(ORNEK_PENCERE);
+
+/** For a screen's header, which is one line with the title bar: the window is moved by it too. */
+export function useSurukleme(): { "data-tauri-drag-region"?: "deep" } {
+  return useContext(PencereBaglami).kendiCercevesi ? { "data-tauri-drag-region": "deep" } : {};
+}
 
 /** Follows the desktop window, for `PencereBaglami`. */
 export function usePencere(kabuk: PencereKabugu): PencereGorunumu {

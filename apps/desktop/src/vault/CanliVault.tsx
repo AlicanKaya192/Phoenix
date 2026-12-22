@@ -4,6 +4,7 @@ import { neden } from "../ayarlar/neden";
 import { ondePencereVarMi } from "../komutlar/onde";
 import { type CikisYeri, useCikis } from "../ortak/cikis";
 import { IkincilDugme } from "../ortak/Dugme";
+import { useSurukleme } from "../pencere/usePencere";
 import type { VaultHit } from "../protokol/uretilen/VaultHit";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
 import type { VaultStructure } from "../protokol/uretilen/VaultStructure";
@@ -58,6 +59,7 @@ function useSabit<P extends unknown[]>(is: (...girdiler: P) => void): (...girdil
 /** The vault with the core behind it. */
 export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, cikis, simdi }: CanliVaultProps) {
   const m = useVaultMetinleri();
+  const surukleme = useSurukleme();
   const { notlar: durum, ayar, yenile, ayariYaz } = useVault(cekirdek);
   const liste = durum.durum === "hazir" ? durum.liste : null;
   const [sekme, setSekme] = useState<VaultSekmesi>("notlar");
@@ -406,7 +408,9 @@ export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, cikis, simdi }: 
         />
       ) : (
         <>
-          <header className="top vlt-top">{sekmeler}</header>
+          <header className="top vlt-top" {...surukleme}>
+            {sekmeler}
+          </header>
           {bant}
           {acikYol !== null ? (
             not === null && <VaultDurumu baslik={m.notKayboldu} />

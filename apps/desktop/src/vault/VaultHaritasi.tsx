@@ -11,6 +11,7 @@ import { DilBaglami } from "../dil/dil";
 import { useAzHareket } from "../oda/harita/useAzHareket";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { useSurukleme } from "../pencere/usePencere";
 import type { VaultNoteEntry } from "../protokol/uretilen/VaultNoteEntry";
 import { katla } from "./agac";
 import { gunYazisi } from "./harita/gunYazisi";
@@ -53,6 +54,7 @@ export function VaultHaritasi({
   ilkGorunum = "kume",
 }: VaultHaritasiProps) {
   const m = useVaultMetinleri();
+  const surukleme = useSurukleme();
   const dil = useContext(DilBaglami);
   const veri = useMemo(() => haritaVerisi(notlar, simdi()), [notlar, simdi]);
   const siralar = useMemo(() => new Map(veri.yollar.map((yol, not) => [yol, not])), [veri]);
@@ -173,7 +175,7 @@ export function VaultHaritasi({
 
   return (
     <>
-      <header className="top vlt-top">
+      <header className="top vlt-top" {...surukleme}>
         {bas}
         <span className="meta">
           <span>{m.haritaOzeti(veri.yollar.length, veri.kumeler.length, veri.bagSayisi)}</span>

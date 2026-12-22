@@ -5,6 +5,7 @@ import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { useSurukleme } from "../pencere/usePencere";
 import { useSohbetMetinleri } from "./metinler";
 import { OturumMenusu, type OturumMenusuIslevleri } from "./OturumMenusu";
 
@@ -54,8 +55,9 @@ export function UstSerit({
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
   const fark = useFarkMetinleri();
+  const surukleme = useSurukleme();
   return (
-    <header className="top" data-calisiyor={calisiyor || undefined}>
+    <header className="top" {...surukleme} data-calisiyor={calisiyor || undefined}>
       {bas}
       <OturumMenusu baslik={baslik} islevler={menu} />
       {dal && (

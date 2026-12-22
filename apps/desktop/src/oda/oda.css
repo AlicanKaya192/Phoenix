@@ -15,12 +15,12 @@
 }
 
 .oda .rtop {
-  height: 56px;
+  height: var(--serit-yukseklik);
   flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px;
+  padding: 0 var(--serit-sag) 0 132px;
   border-bottom: 1px solid var(--line);
   position: relative;
   background: var(--side);
@@ -605,15 +605,21 @@
   }
 }
 
-/* A small window with large text: the tabs and buttons stay, the count is on the agents' tab. */
-@media (max-width: 860px) {
-  .oda .rtop .live {
+/* The header is one line with the window's buttons: the tabs and what stops the agents stay. */
+@media (max-width: 1180px) {
+  .oda .rtop :is(.now, .live) {
     display: none;
   }
 
   .oda .rtop {
+    padding-left: 112px;
+  }
+}
+
+/* A small window with large text: the tabs and buttons stay, the count is on the agents' tab. */
+@media (max-width: 860px) {
+  .oda .rtop {
     gap: 8px;
-    padding: 0 12px;
   }
 
   .oda .tabs button {

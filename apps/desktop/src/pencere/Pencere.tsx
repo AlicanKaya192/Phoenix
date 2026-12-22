@@ -25,7 +25,7 @@ interface PencereProps {
 export function Pencere({ yerlesim, ek, children }: PencereProps) {
   const { kendiCercevesi, odakta } = useContext(PencereBaglami);
   return (
-    <div className={`pencere pencere-${yerlesim}`}>
+    <div className={`pencere pencere-${yerlesim}${kendiCercevesi ? " dugmeli" : ""}`}>
       <header
         className={odakta ? "pencere-serit" : "pencere-serit odak-disi"}
         data-tauri-drag-region={kendiCercevesi ? "deep" : undefined}

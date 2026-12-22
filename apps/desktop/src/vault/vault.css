@@ -240,7 +240,7 @@
 }
 
 .vlt-harita .vlt-top {
-  padding: 0 16px;
+  padding-left: 16px;
 }
 
 /* One line above the note: what happened. */
@@ -595,9 +595,15 @@
   }
 
   .pencere:has(.vlt-harita) .pencere-sol {
-    width: auto;
-    border-right: 0;
-    background: none;
+    width: 76px;
+  }
+
+  .pencere:has(.vlt-harita) .pencere-ad {
+    display: none;
+  }
+
+  .vlt-harita .vlt-top {
+    padding-left: 80px;
   }
 }
 
@@ -620,7 +626,7 @@
 
   .vlt-notlar .vlt-top {
     gap: 8px;
-    padding: 0 12px;
+    padding-left: 12px;
   }
 
   .vlt-notlar .seg button {

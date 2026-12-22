@@ -357,10 +357,11 @@
 /* The dialog. The title bar stays free: the window can still be moved and closed. */
 .dos-perde {
   position: fixed;
-  inset: var(--serit-yukseklik) 0 0;
+  inset: 0;
   z-index: 5;
   display: grid;
   place-items: center;
+  padding-top: var(--serit-yukseklik);
   background: var(--perde);
 }
 

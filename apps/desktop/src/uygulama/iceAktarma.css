@@ -2,10 +2,11 @@
 .x4a-dim {
   position: fixed;
   /* The title bar stays free: the window can still be moved and closed. */
-  inset: var(--serit-yukseklik) 0 0;
+  inset: 0;
   z-index: 5;
   display: grid;
   place-items: center;
+  padding-top: var(--serit-yukseklik);
   background: var(--perde);
 }
 

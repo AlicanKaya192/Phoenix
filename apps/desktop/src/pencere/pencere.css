@@ -1,10 +1,16 @@
-/* The window and its title bar (v6a.py CSS_EK "pencere başlığı"). */
+/*
+ * The window and its title bar (v6a.py CSS_EK "pencere başlığı"). The design has the
+ * screen's own header under the bar; here both are one line, which leaves the chat more room.
+ */
 
 :root {
-  --serit-yukseklik: 36px;
+  --serit-yukseklik: 44px;
 }
 
 .pencere {
+  /* What the screen's header leaves free at its ends for the bar over it. */
+  --serit-sag: 20px;
+  position: relative;
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -18,6 +24,9 @@
   justify-content: space-between;
   background: var(--bg);
   user-select: none;
+  /* Over the dialogs: the window can always be moved and closed. */
+  position: relative;
+  z-index: 9;
 }
 
 .pencere-sol {
@@ -45,6 +54,37 @@
 .pencere-oda .pencere-sol {
   padding-left: 20px;
   border-right: 0;
+}
+
+/* One line with the screen's header. The glass keeps its panels under a bar of its own. */
+:root:not([data-cam]) :is(.pencere-sohbet, .pencere-oda) {
+  --kenar-ust: var(--serit-yukseklik);
+
+  > .pencere-serit {
+    position: absolute;
+    inset: 0 0 auto;
+    background: none;
+    pointer-events: none;
+  }
+
+  > .pencere-serit > * {
+    pointer-events: auto;
+  }
+
+  /* The header under it is what moves the window, and a dialog covers that. */
+  &:has([aria-modal="true"]) > .pencere-serit {
+    pointer-events: auto;
+  }
+
+  .pencere-sol {
+    background: none;
+    border-right: 0;
+  }
+
+  /* Three buttons of 46 pixels and the gap before them. */
+  &.dugmeli {
+    --serit-sag: 148px;
+  }
 }
 
 .pencere-ad {

@@ -16,7 +16,7 @@
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  padding: 4px 10px 10px;
+  padding: var(--kenar-ust, 4px) 10px 10px;
 }
 
 .newbtn {
@@ -212,11 +212,13 @@
   position: relative;
 }
 
+/* The mark alone, so that the header beside it keeps its room. */
 .pencere:has(.kenarsiz) .pencere-sol {
-  width: auto;
-  gap: 8px;
-  border-right: 0;
-  background: none;
+  width: 76px;
+}
+
+.pencere:has(.kenarsiz) .pencere-ad {
+  display: none;
 }
 
 .cekmece {
@@ -243,9 +245,33 @@
 
 .kenarsiz .top {
   gap: 8px;
-  padding: 0 12px 0 8px;
+  padding-left: 80px;
 }
 
 .kenarsiz .top > .sp {
   flex: 1 0 4px;
+}
+
+/*
+ * Beside the sidebar the header shares its line with the window's buttons. As the window
+ * gets narrower the branch goes first, then the agents, then the buttons' words, so that
+ * the chat's name stays; the words are still there for a screen reader.
+ */
+@media (max-width: 1280px) {
+  .cerceve:not(.vlt, .kenarsiz) .top > .meta {
+    display: none;
+  }
+}
+
+@media (max-width: 1160px) {
+  .cerceve:not(.vlt, .kenarsiz) .top > .stack {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .cerceve:not(.vlt, .kenarsiz) .top > .btn2 {
+    gap: 0;
+    font-size: 0;
+  }
 }
