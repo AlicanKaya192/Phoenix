@@ -212,8 +212,10 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
         "command": broker.program,
         "args": ["mcp"],
     }}});
+    // The CLI blocks a call only on exit code 2. After any other failure, a
+    // missing helper included, its own rules would decide.
     let hook_command = format!(
-        "\"{}\" hook",
+        "\"{}\" hook || exit 2",
         broker.program.display().to_string().replace('\\', "/")
     );
     // Passed inline so that nothing is written to the user's settings file.

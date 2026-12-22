@@ -150,7 +150,8 @@ async fn cli_is_started_with_inline_settings_and_the_broker_wired_in() {
         .expect("settings are inline JSON");
     assert_eq!(
         settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
-        "\"C:/Program Files/Phoenix/phoenix-broker.exe\" hook"
+        // Any failure of the helper blocks the call, a missing one included.
+        "\"C:/Program Files/Phoenix/phoenix-broker.exe\" hook || exit 2"
     );
     assert_eq!(settings["hooks"]["PreToolUse"][0]["matcher"], "*");
     // A settings file in the project must not be able to switch the hook off.
