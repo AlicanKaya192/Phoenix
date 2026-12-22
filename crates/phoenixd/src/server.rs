@@ -11,7 +11,8 @@ use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc};
+use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{
     ErrorResponse, Request as Upgrade, Response,
@@ -85,13 +86,24 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
     let (mut outgoing, mut incoming) = socket.split();
     // Only the window is told what happens; the helper just asks.
     let mut events = (role == Role::Client).then(|| service.events());
+    let mut slow = SlowLane::open(Arc::clone(&service), role);
     loop {
         let outgoing_message = tokio::select! {
             message = incoming.next() => match message {
-                Some(Ok(Message::Text(text))) => answer(&*service, role, &text).await,
+                Some(Ok(Message::Text(text))) => match read(&text) {
+                    Ok(envelope) if is_slow_look(&envelope.request) => {
+                        slow.take(envelope);
+                        continue;
+                    }
+                    Ok(envelope) => answer(&*service, role, envelope).await,
+                    // Without a readable id the reply cannot be matched; 0 is
+                    // never used by clients.
+                    Err(refusal) => response(0, Err(refusal)),
+                },
                 Some(Ok(_)) => continue,
                 Some(Err(_)) | None => return,
             },
+            Some(answer) = slow.answers.recv() => answer,
             event = next_event(&mut events) => match event {
                 Ok(event) => ServerMessage::Event { event },
                 // The window fell too far behind; it reconnects and replays
@@ -117,15 +129,71 @@ async fn next_event(
     }
 }
 
-async fn answer(service: &impl Service, role: Role, text: &str) -> ServerMessage {
-    let envelope: RequestEnvelope = match serde_json::from_str(text) {
-        Ok(envelope) => envelope,
-        Err(error) => {
-            // Without a readable id the reply cannot be matched; 0 is never
-            // used by clients.
-            return response(0, Err(invalid(format!("request is not valid: {error}"))));
+/// Requests that only look, at things outside the core: git, the processes,
+/// the CLIs and their files. They can take seconds on a large project.
+fn is_slow_look(request: &Request) -> bool {
+    matches!(
+        request,
+        Request::ProjectChanges { .. }
+            | Request::FileDifference { .. }
+            | Request::ListWorktrees { .. }
+            | Request::ListCheckpoints { .. }
+            | Request::PreviewCheckpoint { .. }
+            | Request::ComputerUsage { .. }
+            | Request::AgentStatus
+            | Request::ListModels { .. }
+            | Request::FindLocalModels
+            | Request::ListAgentHistory
+            | Request::ReadAgentHistory { .. }
+            | Request::SearchSessions { .. }
+    )
+}
+
+/// Answers a connection's slow looks beside its other requests, so that a
+/// decision of the user and the events never stand behind one. Among
+/// themselves they keep their order: an older look must not come in last.
+struct SlowLane {
+    requests: mpsc::UnboundedSender<RequestEnvelope>,
+    answers: mpsc::UnboundedReceiver<ServerMessage>,
+    worker: JoinHandle<()>,
+}
+
+impl SlowLane {
+    fn open(service: Arc<impl Service>, role: Role) -> Self {
+        // Only an admitted connection fills them, and each request is small.
+        let (requests, mut waiting) = mpsc::unbounded_channel::<RequestEnvelope>();
+        let (done, answers) = mpsc::unbounded_channel();
+        let worker = tokio::spawn(async move {
+            while let Some(envelope) = waiting.recv().await {
+                if done.send(answer(&*service, role, envelope).await).is_err() {
+                    return;
+                }
+            }
+        });
+        Self {
+            requests,
+            answers,
+            worker,
         }
-    };
+    }
+
+    fn take(&self, envelope: RequestEnvelope) {
+        // The worker ends only with the lane itself.
+        let _ = self.requests.send(envelope);
+    }
+}
+
+impl Drop for SlowLane {
+    fn drop(&mut self) {
+        self.worker.abort();
+    }
+}
+
+fn read(text: &str) -> Result<RequestEnvelope, RpcError> {
+    serde_json::from_str(text).map_err(|error| invalid(format!("request is not valid: {error}")))
+}
+
+async fn answer(service: &impl Service, role: Role, envelope: RequestEnvelope) -> ServerMessage {
     response(envelope.id, service.call(role, envelope.request).await)
 }
 
