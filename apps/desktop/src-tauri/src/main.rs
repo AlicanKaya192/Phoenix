@@ -13,6 +13,7 @@ mod island;
 mod kept_file;
 mod links;
 mod ringtone;
+mod session_files;
 mod sign_in;
 mod tray;
 
@@ -20,6 +21,7 @@ use crate::background::BACKGROUND;
 use crate::core_process::{CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT};
 use crate::kept_file::{Kind, Picked};
 use crate::ringtone::RINGTONE;
+use crate::session_files::Added;
 use serde::Serialize;
 use std::env;
 use std::ffi::OsString;
@@ -56,6 +58,25 @@ async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
     picked
         .map(|folder| folder.into_path().map_err(|error| error.to_string()))
         .transpose()
+}
+
+/// Lets the user add files to a session without a project. The page names the
+/// session's folder, which the core shows it, and learns no other path.
+#[tauri::command]
+async fn add_session_files(app: AppHandle, folder: String) -> Result<Added, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .blocking_pick_files()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|file| file.into_path().map_err(|error| error.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(session_files::add(&env::temp_dir(), &folder, &picked))
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 /// Lets the user pick the picture behind the window and keeps it. The page
@@ -265,6 +286,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_connection,
             pick_folder,
+            add_session_files,
             pick_background_image,
             background_image,
             pick_ringtone,

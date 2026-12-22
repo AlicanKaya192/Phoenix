@@ -98,4 +98,26 @@ messages: Array<MovedMessage>,
 /**
  * Older messages that stayed behind because of their length.
  */
-left_out: number, } | { "type": "handoff_delivered", handoff_id: string, } | { "type": "handoff_failed", handoff_id: string, } | { "type": "session_ended", reason: EndReason, };
+left_out: number, } | { "type": "session_forked", from_session_id: string, 
+/**
+ * The message it branched off at, by its place in that session's
+ * log, and when that was written.
+ */
+from_seq: number, from_at_ms: number, agent: AgentKind, cwd: string, 
+/**
+ * What the earlier session started with.
+ */
+title: string, 
+/**
+ * What was said there up to that message, secrets already hidden.
+ */
+messages: Array<MovedMessage>, 
+/**
+ * Older messages left out because of their length.
+ */
+left_out: number, 
+/**
+ * The agent's CLI cannot branch its own conversation at that
+ * message; the agent is given `messages` as data instead.
+ */
+copied: boolean, } | { "type": "fork_copied" } | { "type": "agent_turn", agent_turn_id: string, } | { "type": "handoff_delivered", handoff_id: string, } | { "type": "handoff_failed", handoff_id: string, } | { "type": "session_ended", reason: EndReason, };

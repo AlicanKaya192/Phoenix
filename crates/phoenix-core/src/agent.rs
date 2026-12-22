@@ -2,10 +2,12 @@
 
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
-    BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
+    Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
     PermissionMode, SessionConfig, SessionOutput,
 };
-use phoenix_adapter_codex::{ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadSettings};
+use phoenix_adapter_codex::{
+    ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
+};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
@@ -30,6 +32,9 @@ pub struct LaunchRequest {
     pub cwd: PathBuf,
     /// The agent's own session id, to continue an earlier session.
     pub resume: Option<String>,
+    /// Where to branch off an earlier session of the agent; stands in place
+    /// of `resume`.
+    pub fork: Option<AgentFork>,
     /// The model the user chose; `None` leaves the choice to the CLI.
     pub model: Option<String>,
     /// The user's rules, read by the agent with its system prompt.
@@ -41,6 +46,15 @@ pub struct LaunchRequest {
     pub local: Option<ChatConfig>,
     /// Set when the agent may read the user's vault.
     pub vault: Option<VaultKey>,
+}
+
+/// A place in one of the agent's own sessions, which stays as it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentFork {
+    pub agent_session_id: String,
+    /// The agent's name for the last turn to come along; the session as far
+    /// as it has come without one.
+    pub through_turn: Option<String>,
 }
 
 /// Why an agent's models cannot be listed.
@@ -147,6 +161,18 @@ pub trait AgentLauncher: Send + Sync + 'static {
         &self,
         request: &LaunchRequest,
     ) -> impl Future<Output = Result<Self::Session, AgentState>> + Send;
+
+    /// Asks a model of `agent` one thing, outside every session and without
+    /// any tool. `None` when it gives no answer, or its tools cannot be left
+    /// out.
+    fn answer(
+        &self,
+        _agent: AgentKind,
+        _model: &str,
+        _question: &str,
+    ) -> impl Future<Output = Option<Answer>> + Send {
+        async { None }
+    }
 }
 
 /// What is left of the hook's time after the longest wait for an answer.
@@ -180,11 +206,17 @@ impl ClaudeLauncher {
 
     /// What the CLI is started with for this request.
     pub fn config_for(&self, request: &LaunchRequest) -> SessionConfig {
+        let fork = request.fork.as_ref();
         SessionConfig {
             cwd: request.cwd.clone(),
             model: request.model.clone().or_else(|| self.model.clone()),
             permission_mode: PermissionMode::Manual,
-            resume: request.resume.clone(),
+            // The CLI branches a session off its end only; the core asks for
+            // no turn of it.
+            resume: fork
+                .map(|fork| fork.agent_session_id.clone())
+                .or_else(|| request.resume.clone()),
+            fork: fork.is_some(),
             load_user_settings: self.load_user_settings,
             instructions: request.instructions.clone().map(|text| Instructions {
                 text,
@@ -242,6 +274,12 @@ impl AgentLauncher for ClaudeLauncher {
                 phoenix_adapter_claude::AdapterError::NotReady(state) => state,
                 _ => AgentState::CliMissing,
             })
+    }
+
+    async fn answer(&self, agent: AgentKind, model: &str, question: &str) -> Option<Answer> {
+        let cli = ClaudeCli::locate().filter(|_| agent == AgentKind::Claude)?;
+        ready(cli.state().await).ok()?;
+        cli.answer(model, question).await.ok()
     }
 }
 
@@ -349,6 +387,10 @@ impl AgentLauncher for CodexLauncher {
             thread: thread_settings(request.codex),
             model: request.model.clone(),
             resume: request.resume.clone(),
+            fork: request.fork.clone().map(|fork| ThreadFork {
+                thread_id: fork.agent_session_id,
+                last_turn_id: fork.through_turn,
+            }),
             instructions: request.instructions.clone(),
         };
         CodexSession::start(&cli, &config)
@@ -510,6 +552,14 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
                 .ok_or(AgentState::CliMissing),
         }
     }
+
+    async fn answer(&self, agent: AgentKind, model: &str, question: &str) -> Option<Answer> {
+        match agent {
+            AgentKind::Claude => self.claude.answer(agent, model, question).await,
+            AgentKind::Codex => self.codex.answer(agent, model, question).await,
+            AgentKind::Local => None,
+        }
+    }
 }
 
 impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
@@ -588,6 +638,7 @@ mod tests {
             session_id: "oturum-1".to_owned(),
             cwd: PathBuf::from("."),
             resume: None,
+            fork: None,
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
@@ -596,9 +647,8 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn launcher_does_not_start_an_agent_it_is_not_for() {
-        let claude = ClaudeLauncher {
+    fn claude_launcher() -> ClaudeLauncher {
+        ClaudeLauncher {
             broker: BrokerLink {
                 program: PathBuf::from("phoenix-broker"),
                 environment: Vec::new(),
@@ -607,7 +657,31 @@ mod tests {
             load_user_settings: false,
             instructions_folder: PathBuf::from("kullanilmaz"),
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
+        }
+    }
+
+    #[test]
+    fn claude_goes_on_in_the_same_conversation_unless_it_is_branched() {
+        let started = |resume: Option<&str>, fork: Option<&str>| {
+            let config = claude_launcher().config_for(&LaunchRequest {
+                resume: resume.map(str::to_owned),
+                fork: fork.map(|id| AgentFork {
+                    agent_session_id: id.to_owned(),
+                    through_turn: None,
+                }),
+                ..request(AgentKind::Claude)
+            });
+            (config.resume, config.fork)
         };
+
+        assert_eq!(started(None, None), (None, false));
+        assert_eq!(started(Some("c-1"), None), (Some("c-1".to_owned()), false));
+        assert_eq!(started(None, Some("c-1")), (Some("c-1".to_owned()), true));
+    }
+
+    #[tokio::test]
+    async fn launcher_does_not_start_an_agent_it_is_not_for() {
+        let claude = claude_launcher();
         let codex = CodexLauncher {
             program: Some(PathBuf::from("kullanilmaz")),
         };

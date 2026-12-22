@@ -217,6 +217,54 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|session_id| ResponseBody::SessionStarted { session_id })
                 .map_err(core_error),
+            Request::ForkSession { session_id, seq } => self
+                .core
+                .fork_session(&session_id, seq)
+                .map(|session_id| ResponseBody::SessionStarted { session_id })
+                .map_err(core_error),
+            Request::GetSessionTree { session_id } => self
+                .core
+                .session_tree(&session_id)
+                .map(|tree| ResponseBody::SessionTree { tree })
+                .map_err(core_error),
+            Request::SummariseBranch { session_id } => self
+                .core
+                .summarise_branch(&session_id)
+                .await
+                .map(|summary| ResponseBody::BranchSummary { summary })
+                .map_err(core_error),
+            Request::ScratchFolder => self
+                .core
+                .scratch_folder()
+                .map(|folder| ResponseBody::ScratchFolder {
+                    path: folder.display().to_string(),
+                })
+                .map_err(core_error),
+            Request::StartScratchSession {
+                prompt,
+                agent,
+                model,
+                definition_id,
+            } => {
+                let new = NewSession {
+                    agent,
+                    // The core gives it one of its own.
+                    cwd: PathBuf::new(),
+                    prompt,
+                    model,
+                    definition_id,
+                };
+                self.core
+                    .start_scratch_session(new)
+                    .await
+                    .map(|session_id| ResponseBody::SessionStarted { session_id })
+                    .map_err(core_error)
+            }
+            Request::SuggestSessions => self
+                .core
+                .suggested_sessions()
+                .map(|suggestions| ResponseBody::Suggestions { suggestions })
+                .map_err(core_error),
             Request::RemoveSession { session_id } => {
                 self.core
                     .remove_session(&session_id)
@@ -773,7 +821,12 @@ fn core_error(failure: CoreError) -> RpcError {
         | CoreError::FileChanged
         | CoreError::MovingIsOff
         | CoreError::InvalidMove
+        | CoreError::InvalidFork
+        | CoreError::NothingToSummarise
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
+        CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
+            error(ErrorCode::Internal, &failure.to_string())
+        }
         CoreError::ConversationChanged => {
             error(ErrorCode::ConversationChanged, &failure.to_string())
         }

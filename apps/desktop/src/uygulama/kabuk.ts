@@ -7,6 +7,12 @@ export interface DiscordDurumu {
   text: string;
 }
 
+/** The picked files by name, never by path; both lists are empty when the user cancelled. */
+export interface EklenenDosyalar {
+  names: string[];
+  refused: { name: string; problem: "secret" | "not_copied" }[];
+}
+
 /**
  * What the interface needs from the desktop shell. `src/kabuk/kabuk.ts`
  * provides it; tests pass a fake.
@@ -15,6 +21,11 @@ export interface Kabuk extends PencereKabugu {
   cekirdekBaglantisi(): Promise<CekirdekBaglantisi>;
   /** The folder the user picked, or `null` if they cancelled. */
   klasorSec(): Promise<string | null>;
+  /**
+   * Lets the user pick files and copies them into the folder of a session without a project,
+   * which is named without its path. Where it is absent no file can be added.
+   */
+  dosyaEkle?(klasorAdi: string): Promise<EklenenDosyalar>;
   disaridaAc(url: string): Promise<void>;
   /**
    * Opens the agent CLI's own sign-in in a terminal window. Resolves when that

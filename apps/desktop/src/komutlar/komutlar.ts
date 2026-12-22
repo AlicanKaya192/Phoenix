@@ -60,14 +60,22 @@ export const ISTEK_SINIFI = {
   read_vault_note: "okur",
   search_vault_notes: "okur",
   list_vault_versions: "okur",
+  get_session_tree: "okur",
+  suggest_sessions: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
   remove_agent_session: "degistirir",
   add_agent_sessions: "degistirir",
   pause_all: "degistirir",
+  // Adds a session to the list; no agent starts before the user writes in it.
+  fork_session: "degistirir",
+  // Makes an empty folder, the same one until a session starts in it.
+  scratch_folder: "degistirir",
 
   start_session: "yerinde",
+  start_scratch_session: "yerinde",
+  summarise_branch: "yerinde",
   send_message: "yerinde",
   answer_permission: "onay",
   answer_secret: "onay",
@@ -114,6 +122,8 @@ export type KomutYeri =
   | "menu"
   | "oturumMenusu"
   | "baslik"
+  | "cevapAlti"
+  | "yeniOturum"
   | "duzen"
   | "bolmeMenusu"
   | "ayarlar"
@@ -148,6 +158,12 @@ export const KOMUTLAR = komutlariKaydet({
   "komut-paleti": { grup: "genel", simge: "komut", yer: null, kisayol: ctrlShift("p") },
   ayarlar: { grup: "genel", simge: "gear", yer: "kenar", kisayol: ctrl(",") },
   "klasor-sec": { grup: "genel", simge: "folder", yer: "kenar" },
+  "projesiz-oturum": {
+    grup: "genel",
+    simge: "plus",
+    yer: "yeniOturum",
+    degistirir: ["scratch_folder"],
+  },
   "claude-oturumlari": { grup: "genel", simge: "liste", yer: "menu" },
 
   "kontrol-odasi": { grup: "gorunum", simge: "grid", yer: "baslik", kisayol: ctrlShift("k") },
@@ -164,6 +180,8 @@ export const KOMUTLAR = komutlariKaydet({
 
   degisiklikler: { grup: "oturum", simge: "edit", yer: "oturumMenusu" },
   "kontrol-noktalari": { grup: "oturum", simge: "saat", yer: "oturumMenusu" },
+  "oturum-agaci": { grup: "oturum", simge: "catal", yer: "oturumMenusu" },
+  catalla: { grup: "oturum", simge: "catal", yer: "cevapAlti", degistirir: ["fork_session"] },
   devret: { grup: "oturum", simge: "devret", yer: "baslik" },
   "tasi-claude": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "tasi-codex": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },

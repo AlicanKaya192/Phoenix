@@ -4,7 +4,8 @@ use phoenix_adapter_codex::{
     AdapterError, ApprovalPolicy, CodexCli, CodexSession, Sandbox, SessionConfig, SessionOutput,
     ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, EventKind};
+use phoenix_core::{AgentFork, AgentLauncher, CodexLauncher, LaunchRequest};
+use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, EventKind};
 use phoenix_testkit::{
     CODEX_CASSETTE_FILE, CODEX_LOGIN_FILE, cassette_path, codex_received, fresh_dir,
     install_fake_codex,
@@ -40,6 +41,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         thread: ThreadSettings::default(),
         model: None,
         resume: None,
+        fork: None,
         instructions: None,
     };
     Scenario {
@@ -427,6 +429,49 @@ async fn app_server_that_refuses_to_list_its_models_gives_no_list() {
     );
 
     assert_eq!(scenario.cli.models().await, None);
+}
+
+#[tokio::test]
+async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
+    let work_dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), "codex-fork");
+    let cassette = cassette_path("codex-0.179.0/onay-ret.jsonl");
+    let program = install_fake_codex(Path::new(FAKE_CLI), &work_dir, &cassette, None);
+    let launcher = CodexLauncher {
+        program: Some(program),
+    };
+    let request = LaunchRequest {
+        agent: AgentKind::Codex,
+        session_id: "dal".to_owned(),
+        cwd: work_dir.clone(),
+        resume: None,
+        fork: Some(AgentFork {
+            agent_session_id: "asil".to_owned(),
+            through_turn: Some("tur-2".to_owned()),
+        }),
+        model: None,
+        instructions: None,
+        codex: CodexAccess::default(),
+        local: None,
+        vault: None,
+    };
+
+    let mut session = launcher.launch(&request).await.expect("session starts");
+    session.send_user_message("merhaba").expect("sent");
+    turn(&mut session, false).await;
+    session.stop().await;
+
+    let sent = codex_received(&work_dir);
+    let opening: Vec<&Value> = sent
+        .iter()
+        .filter(|message| {
+            let method = message["method"].as_str().unwrap_or_default();
+            method.starts_with("thread/")
+        })
+        .collect();
+    assert_eq!(opening.len(), 1, "{opening:?}");
+    assert_eq!(opening[0]["method"], "thread/fork");
+    assert_eq!(opening[0]["params"]["threadId"], "asil");
+    assert_eq!(opening[0]["params"]["lastTurnId"], "tur-2");
 }
 
 #[tokio::test]

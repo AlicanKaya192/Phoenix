@@ -9,7 +9,7 @@ export const ko: KomutMetinleri = {
   onayNotu: "허락을 주는 명령은 여기에 없습니다. 허락은 카드에서만 할 수 있습니다.",
   gez: "이동",
   calistir: "실행",
-  yerler: { oturumMenusu: "세션 메뉴", baslik: "채팅 머리글" },
+  yerler: { oturumMenusu: "세션 메뉴", baslik: "채팅 머리글", cevapAlti: "답변 아래" },
   bolmeyeGec: "숫자로 창 이동",
   engeller: {
     sohbeteDon: "먼저 채팅으로 돌아가세요",

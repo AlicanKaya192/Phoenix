@@ -31,6 +31,11 @@ pub const AUTH_FILE: &str = "fake-claude-auth.json";
 /// A file next to the `fake-claude` executable holding what it answers to
 /// an `initialize` control request; without it the request is refused.
 pub const INITIALIZE_FILE: &str = "fake-claude-initialize.json";
+/// Files next to the `fake-claude` executable for a start that is no session,
+/// and so sets none of the variables below: what it prints for a message,
+/// and where it writes how it was started.
+pub const ANSWER_FILE: &str = "fake-claude-answer.jsonl";
+pub const ANSWER_ARGV_FILE: &str = "fake-claude-answer-argv.jsonl";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";

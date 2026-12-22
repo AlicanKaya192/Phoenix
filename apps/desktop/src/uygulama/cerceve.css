@@ -111,6 +111,17 @@
   color: var(--fg);
 }
 
+/* A branch, under the session it came from. */
+.srow.catal {
+  gap: 6px;
+  padding-left: 26px;
+}
+
+.srow.catal > svg {
+  flex: none;
+  color: var(--accent);
+}
+
 .stitle {
   flex: 1;
   min-width: 0;

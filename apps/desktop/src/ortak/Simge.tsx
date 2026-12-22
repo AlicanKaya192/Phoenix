@@ -120,6 +120,13 @@ const SIMGELER = {
   saat: [daire("12", "12", "9"), yol("M12 7v5l3 2")],
   yenile: [yol("M20 12a8 8 0 1 1-2.6-5.9"), yol("M20 4v5h-5")],
   indir: [yol("M12 4v11M7 10l5 5 5-5M5 20h14")],
+  // A branch of a session (v5d.py).
+  catal: [
+    daire("6", "5", "2"),
+    daire("18", "5", "2"),
+    daire("12", "19", "2"),
+    yol("M6 7v1a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7M12 11v6"),
+  ],
   // Handing work over (v3.py, v6b.py).
   copy: [
     kutu("8", "8", "12", "12", "2"),

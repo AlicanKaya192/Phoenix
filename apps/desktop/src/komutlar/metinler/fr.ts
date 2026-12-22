@@ -9,7 +9,11 @@ export const fr: KomutMetinleri = {
   onayNotu: "Aucune commande d’autorisation ici ; on n’autorise que sur la carte elle-même.",
   gez: "parcourir",
   calistir: "exécuter",
-  yerler: { oturumMenusu: "Menu de la session", baslik: "En-tête de la discussion" },
+  yerler: {
+    oturumMenusu: "Menu de la session",
+    baslik: "En-tête de la discussion",
+    cevapAlti: "Sous une réponse",
+  },
   bolmeyeGec: "Aller à un volet par son numéro",
   engeller: {
     sohbeteDon: "Revenir d’abord à la discussion",

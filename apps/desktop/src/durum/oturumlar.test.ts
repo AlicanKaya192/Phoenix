@@ -37,6 +37,25 @@ describe("oturumGruplari", () => {
     ]);
   });
 
+  it("keeps a branch, and a branch of it, under where they came from, by the newest of them", () => {
+    const an = (gun: number) => new Date(2026, 11, gun, 9);
+    const gruplar = oturumGruplari(
+      [
+        oturum("asil", an(1)),
+        { ...oturum("catal", an(17)), forked_from: "asil" },
+        { ...oturum("catalin-catali", an(18)), forked_from: "catal" },
+        oturum("dun", an(17)),
+        { ...oturum("asli-gitmis", an(17)), forked_from: "yok" },
+      ],
+      SIMDI,
+    );
+
+    expect(gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.session_id)])).toEqual([
+      ["bugun", ["asil", "catal", "catalin-catali"]],
+      ["dun", ["dun", "asli-gitmis"]],
+    ]);
+  });
+
   it("leaves out empty groups", () => {
     expect(oturumGruplari([], SIMDI)).toEqual([]);
   });

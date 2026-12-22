@@ -33,6 +33,19 @@ describe("the title bar in TasarimKipi", () => {
   });
 });
 
+describe("TasarimKipi: branches and sessions without a project", () => {
+  it.each([
+    ["sohbet-agac", ["Dallar", "Bu dalın özeti yok.", "Claude · Planlayıcı"]],
+    ["sohbet-catal", ["Çatal burada başladı", "Asıl oturuma git"]],
+    ["sohbet-projesiz", ["Projesiz oturum", "Önerilen oturumlar"]],
+    ["sohbet-projesiz-sinir", ["Okuma engellendi: geçici klasörün dışında", "Dosya ekle"]],
+  ] as const)("draws %s", (ekran, metinler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    gorunur(...metinler);
+  });
+});
+
 describe("TasarimKipi", () => {
   it("draws the chat screen with the design's sample data", () => {
     render(<TasarimKipi ekran="sohbet" />);

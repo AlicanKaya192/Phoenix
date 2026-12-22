@@ -113,6 +113,16 @@ pub struct ThreadSettings {
     pub sandbox: Sandbox,
 }
 
+/// Where a new thread branches off an earlier one, which stays as it is. No
+/// recording holds a `thread/fork`: its fields are those of the schema that
+/// `codex-cli` 0.179.0 writes of itself (`app-server generate-json-schema`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadFork {
+    pub thread_id: String,
+    /// The last turn that comes along; all of them without one.
+    pub last_turn_id: Option<String>,
+}
+
 /// A call Codex will not make until it is answered.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ApprovalRequest {
@@ -158,6 +168,8 @@ pub struct Conversation {
     model: Option<String>,
     /// The earlier thread this conversation continues.
     resume: Option<String>,
+    /// The earlier thread this conversation branches off.
+    fork: Option<ThreadFork>,
     /// The user's rules, beside the server's own instructions.
     instructions: Option<String>,
     next_id: u64,
@@ -180,6 +192,7 @@ impl Conversation {
             settings,
             model: None,
             resume: None,
+            fork: None,
             instructions: None,
             next_id: THREAD_ID + 1,
             thread_id: None,
@@ -199,6 +212,11 @@ impl Conversation {
     /// Continues the thread `resume`; `None` starts a new one.
     pub fn with_resume(self, resume: Option<String>) -> Self {
         Self { resume, ..self }
+    }
+
+    /// Branches off an earlier thread; `None` leaves it to `resume`.
+    pub fn with_fork(self, fork: Option<ThreadFork>) -> Self {
+        Self { fork, ..self }
     }
 
     pub fn with_instructions(self, instructions: Option<String>) -> Self {
@@ -282,9 +300,10 @@ impl Conversation {
     }
 
     fn thread_method(&self) -> &'static str {
-        match self.resume {
-            Some(_) => "thread/resume",
-            None => "thread/start",
+        match (&self.fork, &self.resume) {
+            (Some(_), _) => "thread/fork",
+            (None, Some(_)) => "thread/resume",
+            (None, None) => "thread/start",
         }
     }
 
@@ -302,10 +321,18 @@ impl Conversation {
         if let Some(instructions) = &self.instructions {
             params["developerInstructions"] = json!(instructions);
         }
-        if let Some(thread_id) = &self.resume {
+        let forked = self.fork.as_ref().map(|fork| &fork.thread_id);
+        if let Some(thread_id) = forked.or(self.resume.as_ref()) {
             params["threadId"] = json!(thread_id);
             // Phoenix has its own record of what was said.
             params["excludeTurns"] = json!(true);
+        }
+        if let Some(turn_id) = self
+            .fork
+            .as_ref()
+            .and_then(|fork| fork.last_turn_id.as_ref())
+        {
+            params["lastTurnId"] = json!(turn_id);
         }
         params
     }
@@ -404,6 +431,9 @@ impl Conversation {
             }
             "account/rateLimits/updated" => Some(quota_updated(&params["rateLimits"])),
             "turn/completed" => {
+                let turn = text(&params["turn"]["id"])
+                    .map(|agent_turn_id| EventKind::AgentTurn { agent_turn_id });
+                step.inbound.extend(turn.map(Inbound::Event));
                 let spent = self.spent.take().map(|spent| EventKind::TokensSpent {
                     models: vec![spent],
                     // The server tells only how long the whole turn took, with its tools.

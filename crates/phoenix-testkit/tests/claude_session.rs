@@ -36,6 +36,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         model: None,
         permission_mode: PermissionMode::Manual,
         resume: None,
+        fork: false,
         load_user_settings: true,
         instructions: None,
         broker: BrokerLink {
@@ -402,6 +403,29 @@ async fn cli_that_refuses_to_list_its_models_gives_no_list() {
     let scenario = scenario("no-models", "claude-2.1.332/izin-kabul.jsonl", None);
 
     assert_eq!(scenario.cli.models(&[]).await, None);
+}
+
+#[tokio::test]
+async fn session_is_continued_in_a_copy_only_when_it_is_branched() {
+    let mut scenario = scenario("fork", "claude-2.1.332/izin-kabul.jsonl", None);
+    scenario.config.resume = Some("1aac1bdb-2cd5-494e-ba4c-55e03a42b782".to_owned());
+    for fork in [false, true] {
+        scenario.config.fork = fork;
+        let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+            .await
+            .expect("session starts");
+        session.send_user_message("merhaba").await.expect("sent");
+        events_until_turn_end(&mut session).await;
+        session.stop().await;
+    }
+
+    let log = fs::read_to_string(&scenario.argv_log).expect("arguments are logged");
+    let starts: Vec<&str> = log.lines().collect();
+    assert!(!starts[0].contains("--fork-session"));
+    assert!(
+        starts[1]
+            .contains("\"--resume\",\"1aac1bdb-2cd5-494e-ba4c-55e03a42b782\",\"--fork-session\"")
+    );
 }
 
 #[tokio::test]

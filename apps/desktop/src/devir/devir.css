@@ -11,6 +11,17 @@
   position: relative;
 }
 
+/* An earlier reply's actions keep their place, so nothing moves when they show. */
+.dev-eski {
+  margin-bottom: -10px;
+  opacity: 0;
+}
+
+.dev-eski:focus-within,
+.amsg:hover > .dev-eski {
+  opacity: 1;
+}
+
 .dev-eylem {
   display: inline-flex;
   align-items: center;

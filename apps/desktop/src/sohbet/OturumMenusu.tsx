@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useAgacMetinleri } from "../agac/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
@@ -13,6 +14,8 @@ const OGE = "[role=menuitem]";
 export interface OturumMenusuIslevleri {
   onDegisiklikler: () => void;
   onNoktalar: () => void;
+  /** Absent for the CLI's own sessions: Phoenix keeps no record of them. */
+  onAgac?: () => void;
   /** Absent while the agent works. */
   onKaldir?: () => void;
   /** The other providers' agents the chat can move to; absent while moving is off. */
@@ -31,6 +34,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   const fark = useFarkMetinleri();
   const nokta = useNoktaMetinleri();
   const tasima = useTasimaMetinleri();
+  const agac = useAgacMetinleri();
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu();
 
   useEffect(() => {
@@ -84,6 +88,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
         >
           {oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
           {oge("saat", nokta.noktalar, islevler.onNoktalar)}
+          {islevler.onAgac && oge("catal", agac.agac, islevler.onAgac)}
           {islevler.tasima?.hedefler.map((hedef) =>
             oge("arrow", tasima.baslik(AJAN_ADLARI[hedef].ad), () =>
               islevler.tasima?.onTasi(hedef),

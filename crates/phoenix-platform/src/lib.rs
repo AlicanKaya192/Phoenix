@@ -4,10 +4,15 @@ mod full_screen;
 mod group;
 #[cfg(windows)]
 mod overlay;
+mod scratch;
 mod sleep;
 
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
 #[cfg(windows)]
 pub use overlay::{hide_window, is_in_front, let_clicks_through, pointer, show_in_front};
+pub use scratch::{
+    copy_into_scratch, is_scratch_name, make_scratch_folder, names_scratch_folder,
+    scratch_folder_of,
+};
 pub use sleep::SleepInhibitor;

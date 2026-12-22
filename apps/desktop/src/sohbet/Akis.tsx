@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { CatalBaslangici } from "../agac/CatalBaslangici";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
+import { KlasorDisiKarti } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
 import { YerelBildirim } from "../yerel/YerelBildirim";
@@ -37,6 +39,8 @@ interface AkisProps {
   oturumuDurdur?: () => void;
   /** What can be done with the last reply; drawn when an agent's block ends the chat. */
   cevapEylemleri?: ReactNode;
+  /** What can be done with the reply of any other block. */
+  blokEylemleri?: (blok: AjanBlogu) => ReactNode;
 }
 
 type EtkinKart = Izin | Soru;
@@ -60,8 +64,11 @@ export function Akis({
   soruYanitla,
   oturumuDurdur,
   cevapEylemleri,
+  blokEylemleri,
 }: AkisProps) {
   const etkin = etkinKart(ogeler);
+  const altina = (oge: Oge) =>
+    (oge === ogeler.at(-1) && cevapEylemleri) || (oge.tur === "ajan" && blokEylemleri?.(oge));
   return (
     <>
       {ogeler.map((oge) => (
@@ -73,7 +80,7 @@ export function Akis({
           sirYanitla={sirYanitla}
           soruYanitla={soruYanitla}
           oturumuDurdur={oturumuDurdur}
-          altinda={oge === ogeler.at(-1) ? cevapEylemleri : undefined}
+          altinda={altina(oge)}
         />
       ))}
     </>
@@ -130,6 +137,8 @@ function OgeGorunumu({
       );
     case "yanSoru":
       return <YanSoru yanSoru={oge} />;
+    case "catal":
+      return <CatalBaslangici catal={oge} />;
   }
 }
 
@@ -241,6 +250,8 @@ function ParcaGorunumu({
           <span className="mono">{aracHedefi(parca.arac, parca.girdi)}</span>
         </div>
       );
+    case "klasorDisi":
+      return <KlasorDisiKarti engellenen={parca} />;
     case "ajanDurumu":
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":

@@ -9,6 +9,7 @@ mod event;
 mod local;
 mod rpc;
 mod settings;
+mod tree;
 mod vault;
 mod workspace;
 
@@ -29,6 +30,10 @@ pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, FileMode, Guideline, GuidelineCandidate, GuidelineScope, PermissionConfig,
     RuleDecision, SavedRule, ShellMode,
+};
+
+pub use tree::{
+    Branch, BranchSummary, LineageEntry, SessionTree, Starter, SuggestedSession, SuggestionReason,
 };
 
 pub use vault::{

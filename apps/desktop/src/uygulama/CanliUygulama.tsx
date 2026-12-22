@@ -2,6 +2,9 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { useAdadanAcilan } from "../ada/sohbetteAc";
+import { CanliAgac } from "../agac/CanliAgac";
+import { CatalBandi } from "../agac/CatalBandi";
+import { useAgacMetinleri } from "../agac/metinler";
 import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { CanliArama } from "../arama/CanliArama";
@@ -13,8 +16,8 @@ import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
-import { oturumGruplari } from "../durum/oturumlar";
-import type { GidenDevir } from "../durum/sohbet";
+import { altindakiAsil, oturumGruplari } from "../durum/oturumlar";
+import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
@@ -29,6 +32,11 @@ import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
+import { EklenenDosyalar, useDosyaEkleme } from "../projesiz/EklenenDosyalar";
+import { useProjesizMetinleri } from "../projesiz/metinler";
+import { OnerilenOturumlar } from "../projesiz/OnerilenOturumlar";
+import { ProjesizGirisi, ProjesizKutusu } from "../projesiz/ProjesizKutusu";
+import { projesizCalisirMi, useOneriler, useProjesiz } from "../projesiz/useProjesiz";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
@@ -83,6 +91,7 @@ import {
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import {
   type AcikOturum,
+  catallanabilirMi,
   devredilebilirMi,
   devredilecekCevap,
   OturumAkisi,
@@ -278,12 +287,19 @@ function CanliEkranlar({
   // The session whose changes are drawn in place of its chat.
   const [farkiAcik, setFarkiAcik] = useState<{ kimlik: string; dosya?: string } | null>(null);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
-  const [noktalarAcik, setNoktalarAcik] = useState(false);
+  // One of them at a time: both stand beside the chat.
+  const [yanPanel, setYanPanel] = useState<"noktalar" | "agac" | null>(null);
+  const noktalarAcik = yanPanel === "noktalar";
+  const agacAcik = yanPanel === "agac";
   const [geriYukleme, setGeriYukleme] = useState(0);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
   const discord = useDiscordDurumu(kabuk, discordKimligi, canliOlaylar);
   const bolmeMetni = useYanYanaMetinleri();
+  const agacMetni = useAgacMetinleri();
+  const projesizMetni = useProjesizMetinleri();
+  const projesiz = useProjesiz(cekirdek);
+  const dosyaEkleme = useDosyaEkleme(kabuk);
   const genislik = usePencereGenisligi();
   const yaziAlani = useRef<HTMLTextAreaElement>(null);
   const cekmece = useAcilirMenu();
@@ -438,7 +454,9 @@ function CanliEkranlar({
       setCanliOlaylar((onceki) => olayEkle(onceki, olay));
       // Started outside this window, such as from another one.
       if (
-        (olay.type === "session_started" || olay.type === "user_message") &&
+        (olay.type === "session_started" ||
+          olay.type === "user_message" ||
+          olay.type === "session_forked") &&
         !taninanlar.current.has(olay.session_id)
       ) {
         void listeyiYenile();
@@ -521,6 +539,16 @@ function CanliEkranlar({
     return () => window.removeEventListener("focus", tara);
   }, [kartlarGorunur, yenidenTara]);
 
+  const projesizHazir =
+    projesiz.acik && projesiz.klasor.durum === "hazir" && projesizCalisirMi(secilenAjan);
+  useEffect(() => {
+    if (projesizHazir) {
+      yaziAlani.current?.focus();
+    }
+  }, [projesizHazir]);
+  const yeniOturumGorunur = duzenOkundu && !bolmeli && secili === null && !kartlarGorunur;
+  const oneriler = useOneriler(cekirdek, yeniOturumGorunur);
+
   // The CLI's own sessions are shown where the CLI keeps them, and only read.
   const listedekiler = gecmis.filter((girdi) => girdi.in_list).map(ozet);
   const tumOturumlar = [...oturumlar, ...listedekiler];
@@ -534,7 +562,10 @@ function CanliEkranlar({
     oturumlar.find((aday) => aday.session_id === kimlik)?.agent ??
     baslatilanlar.get(kimlik) ??
     null;
-  const oturumBasligi = (aday: SessionSummary): string => aday.title || m.yeniOturum;
+  const oturumBasligi = (aday: SessionSummary): string => {
+    const baslik = aday.title || m.yeniOturum;
+    return aday.forked_from ? agacMetni.catal(baslik) : baslik;
+  };
 
   const acikOturum = (kimlik: string): AcikOturum => {
     const aday = oturumOzeti(kimlik);
@@ -580,27 +611,30 @@ function CanliEkranlar({
   }, [kaydiniOku, okunacaklar]);
 
   const oturumBaslat = async (bolme: Bolme, istem: string) => {
-    if (!proje) {
+    if (!proje && !projesiz.acik) {
       return;
     }
     const ajan = secilenAjan;
+    // The agent page is not built yet: only the permission settings hold the agent back.
+    const params = {
+      prompt: istem,
+      agent: ajan,
+      model: secilenModel?.id ?? null,
+      definition_id: null,
+    };
     try {
-      const cevap = await cekirdek.istek({
-        method: "start_session",
-        // The agent page is not built yet: only the permission settings hold the agent back.
-        params: {
-          cwd: proje,
-          prompt: istem,
-          agent: ajan,
-          model: secilenModel?.id ?? null,
-          definition_id: null,
-        },
-      });
+      const cevap = await cekirdek.istek(
+        proje && !projesiz.acik
+          ? { method: "start_session", params: { cwd: proje, ...params } }
+          : { method: "start_scratch_session", params },
+      );
       if (cevap.type === "session_started") {
         setBaslatilanlar((onceki) => new Map(onceki).set(cevap.session_id, ajan));
         setDuzen((onceki) => oturumuYerlestir(onceki, bolme.kimlik, cevap.session_id));
         sorunuYaz(bolme.kimlik, null);
         taslagiYaz(taslakAnahtari(bolme), BOS_TASLAK);
+        dosyaEkleme?.unut(taslakAnahtari(bolme));
+        projesiz.kapat();
         void listeyiYenile();
       }
     } catch (hata) {
@@ -646,6 +680,29 @@ function CanliEkranlar({
     }
     // Interrupting is a strong choice; it applies to one message only.
     taslagiYaz(secili, BOS_TASLAK);
+    dosyaEkleme?.unut(secili);
+  };
+
+  const catalla = async (kimlik: string, seq: number) => {
+    try {
+      const cevap = await cekirdek.istek({
+        method: "fork_session",
+        params: { session_id: kimlik, seq },
+      });
+      if (cevap.type === "session_started") {
+        setBaslatilanlar((onceki) =>
+          new Map(onceki).set(cevap.session_id, acikOturum(kimlik).ajan),
+        );
+        gitmeyeniYaz(kimlik, null);
+        oturumaYaz(cevap.session_id);
+        void listeyiYenile();
+      }
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+      gitmeyeniYaz(kimlik, agacMetni.acilamadi);
+    }
   };
 
   const eylemler: OturumEylemleri = {
@@ -692,13 +749,23 @@ function CanliEkranlar({
       }
     },
     kaydiniOku,
+    catalla: (kimlik, seq) => void catalla(kimlik, seq),
+    dosyaEkle: (kimlik) => {
+      const ozeti = oturumOzeti(kimlik);
+      return dosyaEkleme && ozeti?.scratch
+        ? () => void dosyaEkleme.ekle(kimlik, ozeti.cwd)
+        : undefined;
+    },
   };
 
   const klasorSec = async () => {
     const yol = await kabuk.klasorSec();
     if (yol) {
       // Drawn at once: the composer it unlocks may be about to take the focus.
-      flushSync(() => setProje(yol));
+      flushSync(() => {
+        setProje(yol);
+        projesiz.kapat();
+      });
     }
   };
 
@@ -727,9 +794,15 @@ function CanliEkranlar({
     setDuzen(sonraki);
     sorunuYaz(sonraki.odak, null);
     setKartlarAcik(false);
+    projesiz.kapat();
     if (yer.kenarGizli) {
       cekmeceyiKapat();
     }
+  };
+
+  const projesizBasla = () => {
+    yeniOturumEkrani();
+    projesiz.ac();
   };
 
   const kartlariAc = () => {
@@ -761,6 +834,12 @@ function CanliEkranlar({
     if (yer.kenarGizli) {
       cekmeceyiKapat();
     }
+  };
+
+  /** Opens a session to write in it; its composer has to be drawn to take the focus. */
+  const oturumaYaz = (kimlik: string) => {
+    flushSync(() => oturumSec(kimlik));
+    yaziAlani.current?.focus();
   };
 
   useAdadanAcilan((kimlik) => {
@@ -821,6 +900,7 @@ function CanliEkranlar({
     applyTheme(resolveTheme(secim, sistemKoyuMu()));
   };
 
+  const listelenenKimlikler = new Set(listelenenler.map((aday) => aday.session_id));
   const gruplar: SatirGrubu[] = oturumGruplari(listelenenler, simdi()).map((grup) => ({
     grup: grup.grup,
     satirlar: grup.oturumlar.map((aday) => ({
@@ -828,13 +908,27 @@ function CanliEkranlar({
       baslik: oturumBasligi(aday),
       ajanlar: [oturumAjani(aday)],
       rozet: null,
+      catal: altindakiAsil(aday, listelenenKimlikler) !== null,
     })),
   }));
-  const projeAdi = klasor
-    ? klasorAdi(projeKlasoru(klasor))
-    : proje
-      ? klasorAdi(proje)
-      : m.projeSecilmedi;
+  const projesizde = secili === null ? projesiz.acik : oturum?.scratch === true;
+  // Where files can be added: the folder of the session, or of the one about to start.
+  const ekKlasoru = !projesizde
+    ? null
+    : secili !== null
+      ? klasor
+      : projesiz.klasor.durum === "hazir"
+        ? projesiz.klasor.yol
+        : null;
+  const eklenen = ekKlasoru ? dosyaEkleme?.sonuc(taslakAnahtari(odak)) : undefined;
+  const projesizYeri = `${projesizMetni.projesiz} · ${projesizMetni.geciciKlasor}`;
+  const projeAdi = projesizde
+    ? projesizYeri
+    : klasor
+      ? klasorAdi(projeKlasoru(klasor))
+      : proje
+        ? klasorAdi(proje)
+        : m.projeSecilmedi;
   const turSuruyor = yazilabilir && durum?.turSuruyor === true;
   const gonderimMetni: Record<Delivery, { yerTutucu: string; eylem: string }> = {
     queue: { yerTutucu: m.yerTutucuKuyruk, eylem: m.eylemKuyruk },
@@ -896,6 +990,17 @@ function CanliEkranlar({
     !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
 
   const hazirAjanlar = (ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent);
+  // Codex cannot be kept in the folder of a session without a project; the core refuses it.
+  const yanindaCalisir = (kaynak: SessionSummary | null) => (ajan: AjanTuru) =>
+    !kaynak?.scratch || projesizCalisirMi(ajan);
+  const catal = durum && catalBasi(durum);
+  const catalBandi = (bas: NonNullable<typeof catal>) => (
+    <CatalBandi
+      catal={bas}
+      onAsil={oturumOzeti(bas.asil) ? () => oturumSec(bas.asil) : undefined}
+      simdi={simdi()}
+    />
+  );
   const farkGorunur = acik !== null && klasor !== null && farkiAcik?.kimlik === secili;
   const claudeOturumlariniAc = () => {
     void gecmisiYenile();
@@ -924,13 +1029,29 @@ function CanliEkranlar({
   });
   const tasimaKomutu = (hedef: AjanTuru): KomutIsi => {
     const tasinabilir =
-      tasimaAcik && acik?.yazilabilir && acik.ajan !== hedef && hazirAjanlar.includes(hedef);
+      tasimaAcik &&
+      acik?.yazilabilir &&
+      acik.ajan !== hedef &&
+      hazirAjanlar.includes(hedef) &&
+      yanindaCalisir(oturum)(hedef);
     return {
       calistir: () => acik && setTasinan({ oturum: acik.kimlik, hedef }),
       engel: tasinabilir ? oturumEngeli : "gizli",
     };
   };
+  const catallanacak = acik && catallanabilirMi(acik) ? sonBitenMetin(acik.durum) : null;
+  const kayitEngeli =
+    ekranEngeli ?? (acik === null ? "oturumYok" : !acik.yazilabilir ? "saltOkunur" : undefined);
   useKomutIsleri({
+    "projesiz-oturum": { calistir: projesizBasla, engel: ekranEngeli },
+    "oturum-agaci": {
+      calistir: () => setYanPanel("agac"),
+      engel: kayitEngeli ?? (agacAcik ? "zatenAcik" : undefined),
+    },
+    catalla: {
+      calistir: () => acik && catallanacak && void catalla(acik.kimlik, catallanacak.seq),
+      engel: kayitEngeli ?? (catallanacak ? undefined : "gizli"),
+    },
     "yeni-oturum": {
       calistir: () => {
         yeniOturumEkrani();
@@ -997,7 +1118,7 @@ function CanliEkranlar({
       engel: oturumEngeli ?? (farkGorunur ? "zatenAcik" : undefined),
     },
     "kontrol-noktalari": {
-      calistir: () => setNoktalarAcik(true),
+      calistir: () => setYanPanel("noktalar"),
       engel: oturumEngeli ?? (noktalarAcik ? "zatenAcik" : undefined),
     },
     devret: {
@@ -1111,7 +1232,7 @@ function CanliEkranlar({
 
   /** The new session's composer, once there is a folder for it to start in. */
   const yeniOturumaYaz = async () => {
-    if (!proje) {
+    if (!proje && !projesiz.acik) {
       await klasorSec();
     }
     yaziAlani.current?.focus();
@@ -1155,6 +1276,7 @@ function CanliEkranlar({
     const gosterilen = acikOturum(bolme.oturum);
     const ajan = AJAN_ADLARI[gosterilen.ajan].ad;
     const { model, baglam } = gosterilen.durum;
+    const baslangic = catalBasi(gosterilen.durum);
     return (
       <OturumBolmesi
         key={kimlik}
@@ -1168,6 +1290,7 @@ function CanliEkranlar({
         onTekBasina={() => bolmeleriDegistir(tekBasina(duzen, kimlik))}
         onDegistir={() => bolmeleriDegistir(bosalt(duzen, kimlik))}
       >
+        {baslangic && catalBandi(baslangic)}
         <OturumAkisi oturum={gosterilen} eylemler={eylemler} devirler={devirler} />
       </OturumBolmesi>
     );
@@ -1193,6 +1316,7 @@ function CanliEkranlar({
   const kenarCubugu = (
     <KenarCubugu
       proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
+      projesiz={projesizde}
       gruplar={gruplar}
       seciliKimlik={secili}
       ajanOzeti={ajanYok ? baglantiMetni.hazirYok : null}
@@ -1219,6 +1343,16 @@ function CanliEkranlar({
     />
   );
 
+  const projesizKutusu = projesiz.acik && (
+    <ProjesizKutusu
+      klasor={projesiz.klasor}
+      proje={proje && klasorAdi(proje)}
+      ajanOlmaz={!projesizCalisirMi(secilenAjan)}
+      onProjede={() => (proje ? projesiz.kapat() : void klasorSec())}
+      onYenidenDene={projesiz.ac}
+    />
+  );
+
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
   const yorumlariGonder = async (kimlik: string, mesaj: string) => {
@@ -1234,16 +1368,20 @@ function CanliEkranlar({
     <UstSerit
       baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
       dal={degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
+      projesizYeri={secili !== null && projesizde ? projesizYeri : undefined}
       menu={
         acik && klasor
           ? {
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
-              onNoktalar: () => setNoktalarAcik(true),
+              onNoktalar: () => setYanPanel("noktalar"),
+              onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
               onKaldir: !turSuruyor ? () => void listedenKaldir(acik.kimlik) : undefined,
               tasima:
                 tasimaAcik && acik.yazilabilir
                   ? {
-                      hedefler: hazirAjanlar.filter((ajan) => ajan !== acik.ajan),
+                      hedefler: hazirAjanlar
+                        .filter((ajan) => ajan !== acik.ajan)
+                        .filter(yanindaCalisir(oturum)),
                       onTasi: (hedef) => setTasinan({ oturum: acik.kimlik, hedef }),
                     }
                   : undefined,
@@ -1319,6 +1457,7 @@ function CanliEkranlar({
           <SohbetEkrani
             sondan={Boolean(acik)}
             ust={ustSerit}
+            ustAlt={!bolmeli && catal && catalBandi(catal)}
             yazmaKutusu={
               <YazmaKutusu
                 alan={yaziAlani}
@@ -1335,7 +1474,14 @@ function CanliEkranlar({
                 metin={taslak.metin}
                 onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
                 onGonder={
-                  yazilabilir && !yazmaKapali && (secili || proje) ? () => void gonder() : undefined
+                  yazilabilir && !yazmaKapali && (secili || (projesiz.acik ? projesizHazir : proje))
+                    ? () => void gonder()
+                    : undefined
+                }
+                onEkle={
+                  dosyaEkleme && ekKlasoru
+                    ? () => void dosyaEkleme.ekle(taslakAnahtari(odak), ekKlasoru)
+                    : undefined
                 }
                 ipucu={ipucu}
                 baglam={durum?.baglam ?? null}
@@ -1387,20 +1533,21 @@ function CanliEkranlar({
                 yerTutucu={yerTutucu}
                 kapali={yazmaKapali}
                 ust={
-                  durum && (
-                    <>
-                      {durum.bekleyenDevirler.length > 0 && (
-                        <BekleyenDevirler isler={durum.bekleyenDevirler} />
-                      )}
-                      {durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
-                      {secili !== null && gitmeyenler.has(secili) && (
-                        <div className="note2" role="alert">
-                          <Simge ad="alert" boyut={14} renk="var(--warn)" />
-                          {gitmeyenler.get(secili)}
-                        </div>
-                      )}
-                    </>
-                  )
+                  <>
+                    {durum && durum.bekleyenDevirler.length > 0 && (
+                      <BekleyenDevirler isler={durum.bekleyenDevirler} />
+                    )}
+                    {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                    {secili !== null && gitmeyenler.has(secili) && (
+                      <div className="note2" role="alert">
+                        <Simge ad="alert" boyut={14} renk="var(--warn)" />
+                        {gitmeyenler.get(secili)}
+                      </div>
+                    )}
+                    {/* A pane of its own has no page for a new session. */}
+                    {bolmeli && secili === null && projesizKutusu}
+                    {eklenen !== undefined && <EklenenDosyalar sonuc={eklenen} />}
+                  </>
                 }
               />
             }
@@ -1464,11 +1611,35 @@ function CanliEkranlar({
                 onKlasorSec={() => void klasorSec()}
               />
             ) : (
-              <IlkAcilis
-                ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m)) ?? null}
-                onKlasorSec={() => void klasorSec()}
-                onYenidenTara={() => void yenidenTara()}
-              />
+              <>
+                {projesizKutusu || (
+                  <>
+                    <IlkAcilis
+                      ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m)) ?? null}
+                      onKlasorSec={() => void klasorSec()}
+                      onYenidenTara={() => void yenidenTara()}
+                    />
+                    <ProjesizGirisi onBasla={projesizBasla} />
+                  </>
+                )}
+                <OnerilenOturumlar
+                  oneriler={oneriler.flatMap(({ session_id, reason }) => {
+                    const ozeti = oturumOzeti(session_id);
+                    return ozeti
+                      ? {
+                          kimlik: session_id,
+                          baslik: oturumBasligi(ozeti),
+                          ajan: oturumAjani(ozeti),
+                          neden: reason,
+                          sonMs: ozeti.last_event_at_ms,
+                        }
+                      : [];
+                  })}
+                  // The first message continues it, as in any session that has ended.
+                  onSurdur={oturumaYaz}
+                  simdi={simdi()}
+                />
+              </>
             )}
           </SohbetEkrani>
         )}
@@ -1478,8 +1649,18 @@ function CanliEkranlar({
             cekirdek={cekirdek}
             klasor={klasor}
             vesile={`${acik.olaylar.length}`}
-            onKapat={() => setNoktalarAcik(false)}
+            onKapat={() => setYanPanel(null)}
             onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
+            simdi={simdi}
+          />
+        )}
+        {agacAcik && acik?.yazilabilir && (
+          <CanliAgac
+            cekirdek={cekirdek}
+            oturum={acik.kimlik}
+            vesile={`${oturumlar.length} ${acik.olaylar.length}`}
+            onAc={oturumSec}
+            onKapat={() => setYanPanel(null)}
             simdi={simdi}
           />
         )}
@@ -1501,7 +1682,7 @@ function CanliEkranlar({
             ajan: devredenOturum.ajan,
             cevap: devredilecekCevap(devredenOturum),
           }}
-          proje={oturumunProjesi(devredenOzet)}
+          proje={devredenOzet.scratch ? projesizYeri : oturumunProjesi(devredenOzet)}
           adaylar={oturumlar.filter(
             (aday) =>
               aday.session_id !== devredenOturum.kimlik &&
@@ -1512,7 +1693,7 @@ function CanliEkranlar({
           olaylar={canliOlaylar}
           oturumAjani={oturumAjani}
           oturumBasligi={oturumBasligi}
-          yeniAjanlar={hazirAjanlar}
+          yeniAjanlar={hazirAjanlar.filter(yanindaCalisir(devredenOzet))}
           onGonderildi={(yeni) => {
             setDevreden(null);
             if (yeni) {

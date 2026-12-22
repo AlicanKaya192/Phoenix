@@ -1,8 +1,10 @@
+import { useAgacMetinleri } from "../agac/metinler";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
+import { useProjesizMetinleri } from "../projesiz/metinler";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { useTasimaMetinleri } from "../tasima/metinler";
 import { useUygulamaMetinleri } from "../uygulama/metinler";
@@ -22,6 +24,8 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
   const { noktalar } = useNoktaMetinleri();
   const { devret } = useDevirMetinleri();
   const tasima = useTasimaMetinleri();
+  const agac = useAgacMetinleri();
+  const { projesizOturum } = useProjesizMetinleri();
   const { vault, ayarlariAc: vaultAyarlari } = useVaultMetinleri();
   return {
     "yeni-oturum": uygulama.yeniOturum,
@@ -29,6 +33,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "komut-paleti": m.palet,
     ayarlar: uygulama.ayarlar,
     "klasor-sec": uygulama.klasorSec,
+    "projesiz-oturum": projesizOturum,
     "claude-oturumlari": uygulama.iceAktarBaslik(AJAN_ADLARI.claude.urun),
     "kontrol-odasi": sohbet.kontrolOdasi,
     "sohbete-don": ayar.sohbeteDon,
@@ -43,6 +48,8 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "bolme-degistir": bolme.degistir,
     degisiklikler,
     "kontrol-noktalari": noktalar,
+    "oturum-agaci": agac.agac,
+    catalla: agac.catalla,
     devret,
     "tasi-claude": tasima.baslik(AJAN_ADLARI.claude.ad),
     "tasi-codex": tasima.baslik(AJAN_ADLARI.codex.ad),
@@ -69,6 +76,8 @@ export function useKomutYerleri(): Record<KomutYeri, string> {
     menu: uygulama.menu,
     oturumMenusu: m.yerler.oturumMenusu,
     baslik: m.yerler.baslik,
+    cevapAlti: m.yerler.cevapAlti,
+    yeniOturum: uygulama.yeniOturum,
     duzen: `${m.yerler.baslik} › ${bolme.duzen}`,
     bolmeMenusu: bolme.menu,
     ayarlar: uygulama.ayarlar,

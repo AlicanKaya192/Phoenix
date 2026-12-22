@@ -115,6 +115,16 @@ export class SahteCekirdek implements Cekirdek {
         return { type: "checkpoints", checkpoints: [] };
       case "project_changes":
         return { type: "project_changes", changes: null };
+      case "scratch_folder":
+        return { type: "scratch_folder", path: "C:/gecici/phoenix-session-1" };
+      case "get_session_tree":
+        return { type: "session_tree", tree: { branches: [], lineage: [] } };
+      case "fork_session":
+        this.oturumlar = [
+          ...this.oturumlar,
+          { ...ozet("s-catal", BASLIK, "claude"), forked_from: istek.params.session_id },
+        ];
+        return { type: "session_started", session_id: "s-catal" };
       default:
         return { type: "accepted" };
     }

@@ -1,12 +1,14 @@
 //! A stand-in for the `claude` CLI; see the crate documentation.
 
 use phoenix_testkit::{
-    ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE, INITIALIZE_FILE, VERSION_FILE,
+    ANSWER_ARGV_FILE, ANSWER_FILE, ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE,
+    INITIALIZE_FILE, VERSION_FILE,
 };
 use serde_json::{Value, json};
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 const DEFAULT_VERSION: &str = "2.1.332 (Claude Code)";
@@ -47,7 +49,10 @@ fn next_to_executable(file_name: &str) -> Option<String> {
 /// Logs the arguments, then prints the cassette once per message. Control
 /// requests are answered on their own and need no cassette.
 fn replay(arguments: &[String]) -> io::Result<()> {
-    if let Ok(log) = env::var(ARGV_LOG_VARIABLE) {
+    let answers = next_to_executable(ANSWER_FILE).is_some();
+    let beside = || Some(env::current_exe().ok()?.with_file_name(ANSWER_ARGV_FILE));
+    let log = env::var_os(ARGV_LOG_VARIABLE).map(PathBuf::from);
+    if let Some(log) = log.or_else(|| beside().filter(|_| answers)) {
         let mut file = OpenOptions::new().create(true).append(true).open(log)?;
         writeln!(file, "{}", serde_json::json!(arguments))?;
     }
@@ -70,6 +75,11 @@ fn replay(arguments: &[String]) -> io::Result<()> {
 }
 
 fn recorded() -> io::Result<String> {
+    if env::var_os(CASSETTE_VARIABLE).is_none()
+        && let Some(answer) = next_to_executable(ANSWER_FILE)
+    {
+        return Ok(answer);
+    }
     let cassette = env::var(CASSETTE_VARIABLE)
         .map_err(|_| io::Error::other(format!("{CASSETTE_VARIABLE} is not set")))?;
     fs::read_to_string(cassette)

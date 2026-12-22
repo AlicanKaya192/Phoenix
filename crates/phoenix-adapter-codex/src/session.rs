@@ -3,7 +3,9 @@
 //! Every approval it asks for is handed out and answered by the caller.
 
 use crate::cli::CodexCli;
-use crate::protocol::{ApprovalRequest, Conversation, Inbound, StreamError, ThreadSettings};
+use crate::protocol::{
+    ApprovalRequest, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
+};
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
@@ -36,6 +38,8 @@ pub struct SessionConfig {
     pub model: Option<String>,
     /// The thread to continue; `None` starts a new one.
     pub resume: Option<String>,
+    /// The thread to branch off; stands in place of `resume`.
+    pub fork: Option<ThreadFork>,
     /// Added to the CLI's own instructions.
     pub instructions: Option<String>,
 }
@@ -143,6 +147,7 @@ impl CodexSession {
         let mut conversation = Conversation::new(config.cwd.clone(), config.thread)
             .with_model(config.model.clone())
             .with_resume(config.resume.clone())
+            .with_fork(config.fork.clone())
             .with_instructions(config.instructions.clone());
         for message in conversation.opening() {
             // The writer is not running yet; the channel keeps the message.

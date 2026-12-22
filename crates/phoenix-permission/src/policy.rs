@@ -6,8 +6,8 @@
 use crate::command::{arguments, is_destructive, is_on_safe_list};
 use crate::grants::{Access, SessionGrant};
 use crate::paths::{
-    is_inside, needs_a_look_every_time, normalised, resolved, searched_folder, sign_in_files,
-    text_fields, unified,
+    is_inside, leads_inside, needs_a_look_every_time, normalised, resolved, searched_folder,
+    sign_in_files, text_fields, unified,
 };
 use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
@@ -68,6 +68,8 @@ pub enum DenyReason {
     Permission,
     /// The user has not opened the vault this far to the agent.
     Vault,
+    /// The call leads out of the one folder the session may use.
+    Outside,
 }
 
 /// How far the user has opened the vault to one agent.
@@ -96,6 +98,9 @@ pub struct Policy {
     pub shell_mode: ShellMode,
     pub file_mode: FileMode,
     pub project_root: PathBuf,
+    /// The session has no project: its file tools never leave that folder,
+    /// and every command is shown first, as a command cannot be kept in it.
+    pub confined: bool,
     pub rules: Vec<CommandRule>,
     /// Folders of Phoenix's own no tool may touch, beside the packaged
     /// app's data folder, which is always protected.
@@ -117,6 +122,7 @@ impl Policy {
             shell_mode: ShellMode::default(),
             file_mode: FileMode::default(),
             project_root: project_root.into(),
+            confined: false,
             rules: Vec::new(),
             protected_paths: Vec::new(),
             permissions: AgentPermissions::ALL,
@@ -245,12 +251,15 @@ impl Policy {
         {
             return Verdict::Deny(DenyReason::Floor);
         }
+        if self.confined && self.leaves_the_folder(call) {
+            return Verdict::Deny(DenyReason::Outside);
+        }
         if !permits(self.permissions, need_of(call)) {
             return Verdict::Deny(DenyReason::Permission);
         }
         match self.evaluate_permitted(call) {
-            // A command can read, write and reach the web too, so while one
-            // of those is closed the user sees every command first.
+            // A command can read, write and reach the web too, so while any
+            // of that is held back the user sees every command first.
             Verdict::Allow if self.restricted() && runs_a_command(call.tool) => {
                 Verdict::Ask(Risk::Normal)
             }
@@ -259,7 +268,24 @@ impl Policy {
     }
 
     fn restricted(&self) -> bool {
-        self.permissions != AgentPermissions::ALL
+        self.confined || self.permissions != AgentPermissions::ALL
+    }
+
+    /// Whether the call names a file or folder that is not in the project's
+    /// folder, or searches where nobody can say. What a command does is not
+    /// in its text, so commands are left to the user.
+    fn leaves_the_folder(&self, call: ToolCall<'_>) -> bool {
+        if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
+            return false;
+        }
+        let Some(searched) = self.read_places(call) else {
+            return true;
+        };
+        !text_fields(call, PATH_FIELDS)
+            .chain(changed_paths(call.input))
+            .map(|path| resolved(path, &self.project_root))
+            .chain(searched)
+            .all(|path| leads_inside(&path, &self.project_root))
     }
 
     fn evaluate_permitted(&self, call: ToolCall<'_>) -> Verdict {
@@ -560,6 +586,16 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
         }
         // It has no tools, so there is no call to hold back.
         AgentKind::Local => true,
+    }
+}
+
+/// Whether an agent can be kept in one folder. Codex reads files through
+/// commands it was not shown to ask about, and its sandbox lets them read
+/// anywhere.
+pub fn can_confine(agent: AgentKind) -> bool {
+    match agent {
+        AgentKind::Claude | AgentKind::Local => true,
+        AgentKind::Codex => false,
     }
 }
 

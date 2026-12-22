@@ -14,6 +14,8 @@ interface UstSeritProps {
   menu?: OturumMenusuIslevleri;
   /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
+  /** Where a session without a project works. */
+  projesizYeri?: string;
   /** The agents in the session; a new session shows none and no control room. */
   ajanlar: AjanTuru[];
   /** Shown before the agents, such as the sleep indicator of the sample data. */
@@ -40,6 +42,7 @@ export function UstSerit({
   baslik,
   menu,
   dal,
+  projesizYeri,
   ajanlar,
   ek,
   onKontrolOdasi,
@@ -62,6 +65,12 @@ export function UstSerit({
         <span className="meta mono">
           <Simge ad="branch" boyut={14} />
           <span>{dal}</span>
+        </span>
+      )}
+      {projesizYeri && (
+        <span className="meta mono">
+          <Simge ad="folder" boyut={14} />
+          <span>{projesizYeri}</span>
         </span>
       )}
       <span className="sp" />

@@ -12,6 +12,7 @@ import type {
   ArkaPlanSecimi,
   DiscordDurumu,
   DosyaSecimi,
+  EklenenDosyalar,
   SaklananDosya,
 } from "../uygulama/kabuk";
 
@@ -53,6 +54,11 @@ export function cekirdekBaglantisi(): Promise<CekirdekBaglantisi> {
 /** Path of the chosen folder, or null when the user cancels. */
 export function klasorSec(): Promise<string | null> {
   return cagir("pick_folder");
+}
+
+/** Copies files the user picks into a session's own folder; the shell refuses any other. */
+export function dosyaEkle(klasorAdi: string): Promise<EklenenDosyalar> {
+  return cagir("add_session_files", { folder: klasorAdi });
 }
 
 /** Opens an https address in the default browser; the shell refuses any other scheme. */

@@ -29,7 +29,11 @@ definition_id: string | null, } } | { "method": "send_message", "params": { sess
 /**
  * The preview's.
  */
-fingerprint: string, } } | { "method": "ask_permission", "params": { 
+fingerprint: string, } } | { "method": "fork_session", "params": { session_id: string, 
+/**
+ * The message's place in the session's log.
+ */
+seq: number, } } | { "method": "get_session_tree", "params": { session_id: string, } } | { "method": "summarise_branch", "params": { session_id: string, } } | { "method": "scratch_folder" } | { "method": "start_scratch_session", "params": { prompt: string, agent: AgentKind, model: string | null, definition_id: string | null, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

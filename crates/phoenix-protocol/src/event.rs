@@ -217,6 +217,34 @@ pub enum EventKind {
         /// Older messages that stayed behind because of their length.
         left_out: u32,
     },
+    /// The session is a branch the user made of an earlier one, which says
+    /// nothing of it. Its agent starts with the first message written here.
+    SessionForked {
+        from_session_id: String,
+        /// The message it branched off at, by its place in that session's
+        /// log, and when that was written.
+        from_seq: u64,
+        from_at_ms: u64,
+        agent: AgentKind,
+        cwd: String,
+        /// What the earlier session started with.
+        title: String,
+        /// What was said there up to that message, secrets already hidden.
+        messages: Vec<MovedMessage>,
+        /// Older messages left out because of their length.
+        left_out: u32,
+        /// The agent's CLI cannot branch its own conversation at that
+        /// message; the agent is given `messages` as data instead.
+        copied: bool,
+    },
+    /// The agent's own conversation had moved on by the time the branch
+    /// started, so its agent was given the copy after all.
+    ForkCopied,
+    /// What the agent calls the turn now ending; comes just before its end.
+    /// A branch can start there later.
+    AgentTurn {
+        agent_turn_id: String,
+    },
     /// The handed-over work reached the receiving agent.
     HandoffDelivered {
         handoff_id: String,
@@ -325,6 +353,9 @@ pub enum DecisionSource {
     Rule,
     Timeout,
     Error,
+    /// The call leads out of the folder a session without a project is kept
+    /// in.
+    Folder,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

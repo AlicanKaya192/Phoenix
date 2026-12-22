@@ -9,7 +9,7 @@ export const en: KomutMetinleri = {
   onayNotu: "Commands that approve are not here; permission is given only on the card itself.",
   gez: "move",
   calistir: "run",
-  yerler: { oturumMenusu: "Session menu", baslik: "Chat header" },
+  yerler: { oturumMenusu: "Session menu", baslik: "Chat header", cevapAlti: "Under a reply" },
   bolmeyeGec: "Go to a pane by number",
   engeller: {
     sohbeteDon: "Go back to the chat first",

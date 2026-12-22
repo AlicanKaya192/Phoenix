@@ -7,6 +7,7 @@ use crate::local::LocalModels;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
+use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::vault::{
     VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings, VaultTool, VaultVersion,
     VaultWrite,
@@ -99,6 +100,39 @@ pub enum Request {
         /// The preview's.
         fingerprint: String,
     },
+    /// Makes a branch of the session at one of its agent's messages, which
+    /// must belong to a finished turn. Nothing starts and nothing is sent
+    /// until a message is written in the branch.
+    ForkSession {
+        session_id: String,
+        /// The message's place in the session's log.
+        seq: u64,
+    },
+    /// The branches around a session, and which session started which.
+    GetSessionTree {
+        session_id: String,
+    },
+    /// Has a model write in a line or two what a branch came to; it is given
+    /// no tools and leaves no trace in any session.
+    SummariseBranch {
+        session_id: String,
+    },
+    /// The folder the next session without a project will have; it is made
+    /// when there is none waiting.
+    ScratchFolder,
+    /// Starts a session without a project in that folder. Its file tools are
+    /// refused everything outside of it.
+    StartScratchSession {
+        prompt: String,
+        #[serde(default)]
+        agent: AgentKind,
+        #[serde(default)]
+        model: Option<String>,
+        #[serde(default)]
+        definition_id: Option<String>,
+    },
+    /// The few sessions that look left in the middle, by their records alone.
+    SuggestSessions,
     /// Sent by the helper the agent CLI starts, never by the window.
     AskPermission {
         /// The agent's own id for the session the tool call belongs to.
@@ -363,6 +397,18 @@ pub enum ResponseBody {
     },
     MovePreview {
         preview: MovePreview,
+    },
+    SessionTree {
+        tree: SessionTree,
+    },
+    BranchSummary {
+        summary: BranchSummary,
+    },
+    ScratchFolder {
+        path: String,
+    },
+    Suggestions {
+        suggestions: Vec<SuggestedSession>,
     },
     Sessions {
         sessions: Vec<SessionSummary>,
@@ -661,6 +707,14 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub removed: bool,
+    /// The session it is a branch of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub forked_from: Option<String>,
+    /// It has no project, only a folder of its own it cannot leave.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub scratch: bool,
 }
 
 /// A session the agent CLI keeps in its own folder. Phoenix lists it and

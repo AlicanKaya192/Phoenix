@@ -1,0 +1,45 @@
+import type { AgacMetinleri } from "./tr";
+
+const mesajlar = (sayi: number) => (sayi === 1 ? "1 message" : `${sayi} messages`);
+
+export const en: AgacMetinleri = {
+  agac: "Session tree",
+  catalla: "Fork from here",
+  catal: (baslik) => `Fork: ${baslik}`,
+  catalSayisi: (sayi) => (sayi === 1 ? "1 fork" : `${sayi} forks`),
+  kapat: "Close",
+  okunuyor: "Reading the session tree…",
+  okunamadi: "The session tree could not be read.",
+  dallar: "Branches",
+  asil: (mesaj) => `original session · ${mesajlar(mesaj)}`,
+  ayrildi: (saat, mesaj) => `forked at the ${saat} message · ${mesajlar(mesaj)}`,
+  listedeDegil: "removed from the list",
+  ozetYok: "This branch has no summary.",
+  yaklasik: (token) => `about ${token} tokens`,
+  ozetCikar: "Summarise",
+  ozetCikiyor: "Summarising…",
+  yenidenOzet: "Summarise again",
+  ozetKunyesi: (model, token) => `Branch summary · ${model} · ${token} tokens used`,
+  ozetEskidi: "The branch has gone on since this summary.",
+  ozetOlmadi: "No summary could be made. Nothing was written to any session.",
+  soyagaci: "Family tree · who started whom",
+  sen: "You",
+  oturumuActi: "opened the session",
+  senin: "at your request",
+  devirle: (ad) => `← ${ad}`,
+  tasimayla: (ad) => `← ${ad} · moved`,
+  catalIle: (ad) => `← ${ad} · fork`,
+  kayitDegismez: "A fork does not change the original session's record.",
+  dosyalarOrtak: "Files are not forked: both sessions work in the same folder.",
+  desteklenmeyen: "CLIs that do not support forking show no button.",
+  ayrildigiYer: (saat, sar) => ["Forked at the ", sar(saat), " message of the original session"],
+  asilDegismez: "the original session's record does not change",
+  asilaGit: "Go to the original session",
+  basladi: "The fork starts here",
+  kopya:
+    "Not the CLI's own history but an unsummarised copy: the messages above are given to the agent as data with your first message.",
+  disaridaKalan: (sayi) =>
+    sayi === 1 ? "the oldest message was left out" : `the oldest ${sayi} messages were left out`,
+  oncekiler: (sayi) => (sayi === 1 ? "Show 1 earlier message" : `Show ${sayi} earlier messages`),
+  acilamadi: "The fork could not be opened.",
+};

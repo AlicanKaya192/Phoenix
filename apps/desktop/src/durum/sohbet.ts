@@ -101,6 +101,13 @@ export interface KuralRed {
   girdi: JsonValue;
 }
 
+/** A file call that would have left the folder of a session without a project. */
+export interface KlasorDisi {
+  tur: "klasorDisi";
+  arac: string;
+  girdi: JsonValue;
+}
+
 export interface AjanMetni {
   tur: "metin";
   /** The event it came with; the design's sample data has none. */
@@ -141,6 +148,7 @@ export type Parca =
   | Sir
   | Soru
   | KuralRed
+  | KlasorDisi
   | AjanDurumuParcasi
   | Fark
   | Tekrar
@@ -226,7 +234,24 @@ export interface YanSoru {
   cevap: string;
 }
 
-export type Oge = KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru;
+/** Where a branch begins: what was said before it, in the session it came from. */
+export interface CatalBasi {
+  tur: "catal";
+  kimlik: number;
+  ajan: AjanTuru;
+  anMs: number;
+  /** The session it came from, and when the message it branched off at was written. */
+  asil: string;
+  mesajMs: number;
+  mesajlar: readonly MovedMessage[];
+  /** Older messages left out because of their length. */
+  disaridaKalan: number;
+  /** The agent is given the messages as data: its CLI does not know the conversation. */
+  kopya: boolean;
+}
+
+export type Oge =
+  KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru | CatalBasi;
 
 /** A message written while a turn ran, waiting for the turn to finish. */
 export interface SiradakiMesaj {
@@ -253,6 +278,33 @@ export interface SohbetDurumu {
   kuyruk: SiradakiMesaj[];
   /** Work handed to this session that has not reached its agent yet. */
   bekleyenDevirler: DevredilenIs[];
+  /** Where the last finished turn ended; what comes after it is not finished. */
+  bitenSeq: number;
+}
+
+/** The start of a branch; `null` for any other session. */
+export function catalBasi({ ogeler }: Pick<SohbetDurumu, "ogeler">): CatalBasi | null {
+  return ogeler.find((oge) => oge.tur === "catal") ?? null;
+}
+
+/** The last finished text of a block, which a branch can start after. */
+export function bitenMetin(blok: AjanBlogu, bitenSeq: number): Required<AjanMetni> | null {
+  const bitenler = blok.parcalar.filter(
+    (parca): parca is Required<AjanMetni> =>
+      parca.tur === "metin" && parca.seq !== undefined && parca.seq < bitenSeq,
+  );
+  return bitenler.at(-1) ?? null;
+}
+
+/** The last text of the last finished reply; `null` before the first. */
+export function sonBitenMetin({
+  ogeler,
+  bitenSeq,
+}: Pick<SohbetDurumu, "ogeler" | "bitenSeq">): Required<AjanMetni> | null {
+  const metinler = ogeler.flatMap((oge) =>
+    oge.tur === "ajan" ? (bitenMetin(oge, bitenSeq) ?? []) : [],
+  );
+  return metinler.at(-1) ?? null;
 }
 
 interface Bekleyen {
@@ -277,6 +329,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     ajan,
     kuyruk: [],
     bekleyenDevirler: [],
+    bitenSeq: 0,
   };
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
@@ -327,6 +380,27 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           tasinan: { mesajlar: olay.messages, disaridaKalan: olay.left_out },
         });
         break;
+      case "session_forked":
+        durum.ajan = olay.agent;
+        durum.ogeler.push({
+          tur: "catal",
+          kimlik: olay.seq,
+          ajan: olay.agent,
+          anMs: olay.at_ms,
+          asil: olay.from_session_id,
+          mesajMs: olay.from_at_ms,
+          mesajlar: olay.messages,
+          disaridaKalan: olay.left_out,
+          kopya: olay.copied,
+        });
+        break;
+      case "fork_copied": {
+        const bas = catalBasi(durum);
+        if (bas) {
+          bas.kopya = true;
+        }
+        break;
+      }
       case "handoff_delivered": {
         const is = devriAl(durum, olay.handoff_id);
         if (is) {
@@ -400,7 +474,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         const kuralla = kuralBekleyenleri.get(olay.request_id);
         kuralBekleyenleri.delete(olay.request_id);
         if (kuralla && olay.decision === "deny") {
-          ajanBlogu(durum, olay.seq).parcalar.push({ tur: "kuralRed", ...kuralla });
+          const tur = olay.source === "folder" ? "klasorDisi" : "kuralRed";
+          ajanBlogu(durum, olay.seq).parcalar.push({ tur, ...kuralla });
         }
         izniCoz(durum, olay.request_id, olay.decision, olay.source);
         break;
@@ -444,6 +519,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "turn_finished":
         durum.turSuruyor = false;
+        durum.bitenSeq = olay.seq;
         durum.baglam = olay.context && {
           yuzde: Math.round((olay.context.used_tokens / olay.context.window_tokens) * 100),
           kullanilan: olay.context.used_tokens,
@@ -457,6 +533,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "session_ended":
         durum.turSuruyor = false;
+        durum.bitenSeq = olay.seq;
         durum.bitti = true;
         break;
       case "message_queued":

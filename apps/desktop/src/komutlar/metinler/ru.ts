@@ -9,7 +9,7 @@ export const ru: KomutMetinleri = {
   onayNotu: "Команд, дающих разрешение, здесь нет; оно даётся только на самой карточке.",
   gez: "выбор",
   calistir: "выполнить",
-  yerler: { oturumMenusu: "Меню сеанса", baslik: "Заголовок чата" },
+  yerler: { oturumMenusu: "Меню сеанса", baslik: "Заголовок чата", cevapAlti: "Под ответом" },
   bolmeyeGec: "Перейти к панели по номеру",
   engeller: {
     sohbeteDon: "Сначала вернись в чат",

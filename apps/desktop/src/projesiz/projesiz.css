@@ -1,0 +1,88 @@
+/* Sessions without a project, and suggested ones (v5b.py `projesiz`). */
+.prj {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prj-yer {
+  flex: 1 1 0;
+}
+
+/* Where the folder is has to be readable to its end. */
+.prj-yer > .mono {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.prj .seg {
+  flex: none;
+  max-width: 50%;
+}
+
+.prj-proje {
+  min-width: 0;
+}
+
+.prj-proje > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prj-satir {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.prj-satir > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.prj-aciklama span {
+  white-space: normal;
+}
+
+.prj-kaynak {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.prj-baslik {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.prj-zaman {
+  flex: none;
+  font-size: 12.5px;
+}
+
+.prj-oneri .btn2 {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.prj-yerel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.prj-eklenen {
+  width: min(740px, 100% - 40px);
+  margin: 0 auto 8px;
+  overflow-wrap: anywhere;
+}

@@ -62,16 +62,14 @@ impl Transfer {
         key: &RandomState,
     ) -> Result<Self, CoreError> {
         let from_agent = started_agent(record).ok_or(CoreError::UnknownSession)?;
-        let said = Said::in_record(record, from_agent, running);
-        if from_agent == to || count(&said.messages) == 0 {
-            return Err(CoreError::InvalidMove);
-        }
         let Fitted {
             messages,
             left_out,
             shortened,
-        } = fit(said.messages);
-        let left_out = said.left_out_before + left_out;
+        } = conversation(record, from_agent, running);
+        if from_agent == to || count(&messages) == 0 {
+            return Err(CoreError::InvalidMove);
+        }
         let text = framed(from_agent, &body(&messages), left_out, key);
         Ok(Self {
             fingerprint: format!("{:016x}", key.hash_one((from_session_id, to, &text))),
@@ -96,7 +94,7 @@ impl Transfer {
                 .cloned()
                 .collect(),
             messages: count(&self.messages),
-            approx_tokens: number(self.text.len().div_ceil(BYTES_PER_TOKEN)),
+            approx_tokens: approx_tokens(&self.text),
             masked_lines: number(self.text.lines().filter(|l| l.contains(MASK)).count()),
             left_out: self.left_out,
             shortened: self.shortened,
@@ -122,6 +120,23 @@ impl Transfer {
             handoff_id: Some(self.id.clone()),
         }
     }
+}
+
+/// What was said in a session by `agent` and the user, cut to what another
+/// agent can take. While it is `running`, the unfinished turn's reply is not
+/// among it.
+pub(crate) fn conversation(record: &[Event], agent: AgentKind, running: bool) -> Fitted {
+    let said = Said::in_record(record, agent, running);
+    let fitted = fit(said.messages);
+    Fitted {
+        left_out: said.left_out_before + fitted.left_out,
+        ..fitted
+    }
+}
+
+/// A rough guess of what a model would count.
+pub(crate) fn approx_tokens(text: &str) -> u32 {
+    number(text.len().div_ceil(BYTES_PER_TOKEN))
 }
 
 /// What was said in a session, oldest first, with secrets hidden.
@@ -158,7 +173,10 @@ impl Said {
                         said.take(work, agent);
                     }
                 }
-                EventKind::UserMessage { .. } => said.take(&event.kind, agent),
+                // What a branch began with is as finished as what the user wrote.
+                EventKind::UserMessage { .. } | EventKind::SessionForked { .. } => {
+                    said.take(&event.kind, agent);
+                }
                 kind if at < finished => said.take(kind, agent),
                 _ => {}
             }
@@ -195,6 +213,9 @@ impl Said {
                 }
             }
             EventKind::ConversationReceived {
+                messages, left_out, ..
+            }
+            | EventKind::SessionForked {
                 messages, left_out, ..
             } => {
                 self.left_out_before += left_out;
@@ -263,9 +284,9 @@ fn clipped(text: &str, limit: usize) -> String {
     }
 }
 
-struct Fitted {
-    messages: Vec<MovedMessage>,
-    left_out: u32,
+pub(crate) struct Fitted {
+    pub messages: Vec<MovedMessage>,
+    pub left_out: u32,
     shortened: u32,
 }
 
@@ -300,7 +321,7 @@ fn fit(mut messages: Vec<MovedMessage>) -> Fitted {
     }
 }
 
-fn body(messages: &[MovedMessage]) -> String {
+pub(crate) fn body(messages: &[MovedMessage]) -> String {
     let parts: Vec<String> = messages
         .iter()
         .map(|MovedMessage { from, text }| match from {
@@ -344,21 +365,26 @@ fn first_absent(said: &str, marks: impl IntoIterator<Item = String>) -> Option<S
 }
 
 /// What the session list calls the conversation.
-fn title(record: &[Event]) -> String {
-    let first = record.iter().find_map(|event| match &event.kind {
+pub(crate) fn title(record: &[Event]) -> String {
+    let own = record.iter().find_map(|event| match &event.kind {
         EventKind::UserMessage { text } => Some(text),
         EventKind::HandoffReceived { note, .. } => Some(note),
         EventKind::ConversationReceived { title, .. } => Some(title),
         _ => None,
     });
-    first.map_or_else(String::new, |title| clipped(title, TARGET_LIMIT))
+    let branched_off = record.iter().find_map(|event| match &event.kind {
+        EventKind::SessionForked { title, .. } => Some(title),
+        _ => None,
+    });
+    own.or(branched_off)
+        .map_or_else(String::new, |title| clipped(title, TARGET_LIMIT))
 }
 
 fn is_message(message: &MovedMessage) -> bool {
     !matches!(message.from, Speaker::Tools { .. })
 }
 
-fn count(messages: &[MovedMessage]) -> u32 {
+pub(crate) fn count(messages: &[MovedMessage]) -> u32 {
     number(
         messages
             .iter()
