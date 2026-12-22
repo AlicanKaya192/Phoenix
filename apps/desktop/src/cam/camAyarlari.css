@@ -1,0 +1,448 @@
+/* The settings of the background picture and the glass (v6e.py CSS_EK "ayarlar"). */
+
+.cam-ayar {
+  display: grid;
+  grid-template-columns: minmax(0, 500fr) minmax(0, 522fr);
+  gap: 24px;
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1200px) {
+  .cam-ayar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cam-sistem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cam-sistem > svg {
+  margin-top: 2px;
+}
+
+/* The preview. */
+.cam-on {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 6px;
+  height: 268px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--cam-dip);
+}
+
+.cam-on > :is(svg, canvas) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cam-on-kenar,
+.cam-on-sohbet {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--cam-isilti);
+}
+
+.cam-on-kenar {
+  flex: none;
+  width: 150px;
+  gap: 2px;
+  padding: 10px 8px;
+  background: color-mix(in srgb, var(--side) var(--cam-ortu), transparent);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cam-on-kenar span {
+  padding: 0 6px 4px;
+}
+
+.cam-on-kenar b {
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-weight: 400;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cam-on-kenar b.on {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.cam-on-sohbet {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.cam-on-sohbet.cam-panel {
+  background: color-mix(in srgb, var(--bg) var(--cam-ortu), transparent);
+}
+
+.cam-on-sohbet > span {
+  color: var(--muted);
+}
+
+.cam-on-opak {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.cam-on-opak svg {
+  color: var(--muted);
+}
+
+.cam-on-yaz {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.cam-on-yaz i {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: var(--send);
+}
+
+/* The contrast meter. */
+.cam-olcer {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.cam-olcer-satir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 31px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.cam-olcer-satir:first-child {
+  border-top: 0;
+}
+
+.cam-olcer-not {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cam-olcer-satir .mono {
+  margin-left: auto;
+}
+
+.cam-olcer-satir svg {
+  color: var(--ok);
+}
+
+/* The controls. */
+.cam-alanlar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cam-baslik {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.cam-baslik label {
+  font-weight: 600;
+}
+
+.cam-baslik span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cam-baslik .mono {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.cam-gorseller {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cam-secenekler {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cam-secenek {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.cam-secenek span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cam-secenek i {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cam-uyarili .cam-secenek i {
+  height: 66px;
+}
+
+.cam-secenek:not(.cam-dosya, .cam-hata) :is(svg, canvas) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cam-secenek.on {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.cam-secenek.on i {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.cam-secenek:is(.cam-dosya, .cam-hata) i {
+  border-style: dashed;
+  border-color: var(--cizgi-guclu);
+  background: var(--bg);
+}
+
+.cam-secenek.cam-hata,
+.cam-secenek.cam-hata i {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.cam-uyarilar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Kept for screen readers while empty, but without the column's gap around it. */
+.cam-uyarilar:empty {
+  margin-top: -14px;
+}
+
+.cam-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.cam-uyari > svg {
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.cam-uyari > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cam-uyari .lnk {
+  flex: none;
+  font-size: 12.5px;
+}
+
+.cam-uyari-hata {
+  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+  background: color-mix(in srgb, var(--err) 8%, var(--surface));
+}
+
+.cam-uyari-hata > svg {
+  color: var(--err);
+}
+
+.cam-yer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  font-size: 13px;
+}
+
+.cam-dip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.cam-dip svg {
+  margin-top: 3px;
+}
+
+/*
+ * A slider whose range starts at the lowest cover: the native control covers only
+ * the part it can move in, and the part before it is drawn as locked.
+ */
+.cam-kaydirac {
+  --tutamak: 18px;
+  position: relative;
+  height: 20px;
+  margin-bottom: 4px;
+}
+
+.cam-kaydirac.cam-tabanli {
+  height: 36px;
+  margin-bottom: 0;
+}
+
+.cam-kaydirac::before,
+.cam-dolu,
+.cam-kilit {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 0;
+  height: 4px;
+}
+
+.cam-kaydirac::before {
+  right: 0;
+  border-radius: 2px;
+  background: var(--raised);
+}
+
+.cam-dolu {
+  left: var(--taban);
+  width: calc(var(--deger) - var(--taban));
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.cam-kilit {
+  top: 5px;
+  width: var(--taban);
+  height: 10px;
+  border-right: 2px solid var(--muted);
+  background: repeating-linear-gradient(135deg, var(--cizgi-guclu) 0 3px, transparent 3px 6px);
+}
+
+.cam-kaydirac input {
+  position: absolute;
+  top: 0;
+  /* Half a handle past each end, so the handle's middle stands on the value. */
+  left: calc(var(--taban) - var(--tutamak) / 2);
+  width: calc(100% - var(--taban) + var(--tutamak));
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cam-kaydirac input:focus-visible {
+  outline: none;
+}
+
+.cam-kaydirac input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--tutamak);
+  height: var(--tutamak);
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 1px 4px var(--golge-orta);
+}
+
+.cam-kaydirac input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cam-taban {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  /* Ends at the lowest cover, but never starts before the slider does. */
+  width: var(--taban);
+  min-width: max-content;
+  padding-right: 4px;
+  text-align: right;
+  font-size: 11.5px;
+  line-height: 17px;
+  white-space: nowrap;
+  color: var(--muted);
+}

@@ -6,6 +6,8 @@
   "permissions": [
     "allow-core-connection",
     "allow-pick-folder",
+    "allow-pick-background-image",
+    "allow-background-image",
     "allow-open-external",
     "allow-open-sign-in-terminal",
     "allow-autostart-enabled",

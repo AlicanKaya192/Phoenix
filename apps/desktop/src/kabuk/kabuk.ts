@@ -5,7 +5,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
-import type { DiscordDurumu } from "../uygulama/kabuk";
+import type { ArkaPlanDosyasi, ArkaPlanSecimi, DiscordDurumu } from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
   port: number;
@@ -68,6 +68,30 @@ export function acilistaBaslatAyarla(acik: boolean): Promise<void> {
 /** The shell takes only a numeric id and a line within Discord's limits. */
 export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
   return cagir("set_discord_status", { status: durum });
+}
+
+/** See `CamKabugu`. */
+export function arkaPlanSec(): Promise<ArkaPlanSecimi> {
+  return cagir("pick_background_image");
+}
+
+type ArkaPlanBasligi =
+  | Exclude<ArkaPlanDosyasi, { status: "ready" }>
+  | { status: "ready"; name: string; media_type: string };
+
+const SATIR_SONU = 0x0a;
+
+/** The shell answers with a line of JSON and then, for a usable picture, its bytes. */
+export async function arkaPlanOku(): Promise<ArkaPlanDosyasi> {
+  // Where the shell's own protocol cannot be used, the bytes come as a list of numbers.
+  const cevap = new Uint8Array(await cagir<ArrayBuffer | number[]>("background_image"));
+  const son = cevap.indexOf(SATIR_SONU);
+  const baslik: ArkaPlanBasligi = JSON.parse(new TextDecoder().decode(cevap.subarray(0, son)));
+  if (baslik.status !== "ready") {
+    return baslik;
+  }
+  const dosya = new Blob([cevap.subarray(son + 1)], { type: baslik.media_type });
+  return { status: "ready", name: baslik.name, dosya };
 }
 
 export function pencereDurumu(): Promise<PencereDurumu> {

@@ -590,3 +590,39 @@ describe("TasarimKipi", () => {
     );
   });
 });
+
+describe("the glass in TasarimKipi", () => {
+  const cam = () => document.documentElement.dataset.cam;
+
+  it("is off on the first frame, above the page's other groups", () => {
+    render(<TasarimKipi ekran="ayarlar-cam-kapali" />);
+
+    gorunur("Arka plan ve cam", "Yazı ve yoğunluk", "Hareket");
+    const anahtar = screen.getByRole("switch", { name: "Arka plan görseli ve cam" });
+    expect(anahtar.getAttribute("aria-checked")).toBe("false");
+    expect(cam()).toBeUndefined();
+  });
+
+  it("is drawn over Kor vadisi with its settings", () => {
+    render(<TasarimKipi ekran="ayarlar-cam-acik" />);
+
+    gorunur("Kor vadisi", "Öğle yaylası", "Dosyadan seç", "%59", "taban %56", "24 px");
+    gorunur("6,9:1", "4,8:1", "Sohbet ve kenar çubuğu", "Yalnızca kenar çubuğu");
+    expect(screen.queryByText("Yazı ve yoğunluk")).toBeNull();
+  });
+
+  it("is drawn over the hard picture with the chosen file gone", async () => {
+    render(<TasarimKipi ekran="ayarlar-cam-uc" />);
+
+    expect(await screen.findByText("manzara.jpg bulunamadı")).toBeTruthy();
+    gorunur("Bu görselde çok açık ve çok koyu yerler var.", "Seçtiğin dosya yerinde yok.");
+    gorunur("Yeniden seç", "%72", "taban %72", "28 px", "6,6:1", "4,6:1");
+  });
+
+  it.each(["sohbet-cam-sakin", "sohbet-cam-acik"] as const)("covers the chat of %s", (ekran) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    expect(cam()).toBe("hepsi");
+    gorunur("Codex bir komut çalıştırmak istiyor");
+  });
+});

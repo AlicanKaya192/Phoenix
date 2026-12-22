@@ -1,0 +1,83 @@
+/*
+ * The glass (v6e.py CSS_EK "cam"). `CamSaglayici` marks the root element only while
+ * the glass is on, so without `data-cam` nothing here applies and every ground is opaque.
+ */
+
+.cam-arkaplan {
+  position: fixed;
+  /* The title bar keeps its own ground. */
+  inset: var(--serit-yukseklik) 0 0;
+  z-index: -1;
+  background: var(--cam-dip);
+}
+
+.cam-arkaplan > :is(svg, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* One panel of glass; the settings page's preview uses it too. */
+.cam-panel,
+[data-cam] .side,
+[data-cam="hepsi"] .main {
+  --muted: var(--cam-ikincil);
+  --faint: var(--cam-ikincil);
+  -webkit-backdrop-filter: blur(var(--cam-bulaniklik));
+  backdrop-filter: blur(var(--cam-bulaniklik));
+}
+
+[data-cam] .cerceve {
+  gap: 10px;
+  padding: 10px;
+  background: transparent;
+}
+
+[data-cam] :is(.side, .main) {
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 var(--cam-isilti),
+    0 18px 40px -22px var(--golge-koyu);
+}
+
+[data-cam] .side {
+  /* Glass makes the sidebar a layer of its own; its balloons still open over the chat. */
+  position: relative;
+  z-index: 1;
+  /* The first button no longer continues the title bar; it needs the panel's own margin. */
+  padding-top: 10px;
+  background-color: color-mix(in srgb, var(--side) var(--cam-ortu), transparent);
+}
+
+[data-cam="hepsi"] .main {
+  background-color: color-mix(in srgb, var(--bg) var(--cam-ortu), transparent);
+}
+
+/* The panels stand apart from the edge now, so the bar over them is one piece. */
+[data-cam] .pencere-sohbet .pencere-sol {
+  border-right-color: transparent;
+  background: var(--bg);
+}
+
+/*
+ * What must be read exactly stays opaque: tints that let the ground through are
+ * mixed with the theme's own ground here instead.
+ */
+[data-cam] :is(.side, .main) {
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, var(--bg));
+}
+
+[data-cam] .warnp {
+  background: color-mix(in srgb, var(--accent) 16%, var(--side));
+}
+
+[data-cam] .perm.x4a-err {
+  background: color-mix(in srgb, var(--err) 7%, var(--bg));
+}
+
+[data-cam] .perm.x4a-warn,
+[data-cam] .bag-kopuk {
+  background: color-mix(in srgb, var(--warn) 7%, var(--bg));
+}

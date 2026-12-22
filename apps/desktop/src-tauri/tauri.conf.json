@@ -22,8 +22,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; connect-src ipc: http://ipc.localhost ws://127.0.0.1:*",
-      "devCsp": "default-src 'self'; script-src 'self'; connect-src ipc: http://ipc.localhost ws://127.0.0.1:* http://127.0.0.1:1420"
+      "csp": "default-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src ipc: http://ipc.localhost ws://127.0.0.1:*",
+      "devCsp": "default-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src ipc: http://ipc.localhost ws://127.0.0.1:* http://127.0.0.1:1420"
     }
   },
   "bundle": {

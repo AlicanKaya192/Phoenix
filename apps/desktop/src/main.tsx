@@ -1,18 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./tema/temel.css";
+import { CamSaglayici } from "./cam/CamSaglayici";
+import { camAyariniKaydet, kayitliCamAyari } from "./cam/camAyari";
 import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { Istemci } from "./protokol/istemci";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
 import { tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
-import type { Kabuk } from "./uygulama/kabuk";
+import type { CamKabugu, Kabuk } from "./uygulama/kabuk";
 import { TasarimKipi } from "./uygulama/TasarimKipi";
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
-const kabukModulleri = import.meta.glob<Kabuk>("./kabuk/kabuk.ts");
+const kabukModulleri = import.meta.glob<Kabuk & CamKabugu>("./kabuk/kabuk.ts");
 
 const root = document.getElementById("kok");
 if (!root) {
@@ -32,7 +34,9 @@ async function canliUygulamayiAc(): Promise<void> {
   kok.render(
     <StrictMode>
       <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
-        <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+        <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
+          <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+        </CamSaglayici>
       </DilSaglayici>
     </StrictMode>,
   );

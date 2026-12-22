@@ -27,3 +27,27 @@ export interface Kabuk extends PencereKabugu {
   /** Shows the line on the user's Discord profile while Discord runs; `null` takes it off. */
   discordDurumu(durum: DiscordDurumu | null): Promise<void>;
 }
+
+/** Why a picture cannot be shown; the user is told which. */
+export type ArkaPlanSorunu = "missing" | "unreadable" | "too_large" | "unsupported";
+
+export type ArkaPlanSecimi =
+  | { status: "cancelled" }
+  | { status: "stored" }
+  | { status: "refused"; name: string; problem: ArkaPlanSorunu };
+
+export type ArkaPlanDosyasi =
+  | { status: "none" }
+  | { status: "unusable"; name: string; problem: ArkaPlanSorunu }
+  | { status: "ready"; name: string; dosya: Blob };
+
+/**
+ * What the glass needs from the desktop shell. Only the shell knows where the
+ * picture is: the page asks for the dialog and gets a name and bytes.
+ */
+export interface CamKabugu {
+  /** Opens the file dialog and keeps the picked picture, if it can be shown. */
+  arkaPlanSec(): Promise<ArkaPlanSecimi>;
+  /** The kept picture, read again from its place. */
+  arkaPlanOku(): Promise<ArkaPlanDosyasi>;
+}

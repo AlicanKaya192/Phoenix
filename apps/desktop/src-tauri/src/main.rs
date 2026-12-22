@@ -4,6 +4,7 @@
 // A packaged build is a window app; without this Windows also opens a console.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod background;
 mod core_process;
 mod discord;
 mod links;
@@ -17,6 +18,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
+use tauri::ipc::Response;
 use tauri::{AppHandle, Config, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
@@ -48,6 +50,41 @@ async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
     picked
         .map(|folder| folder.into_path().map_err(|error| error.to_string()))
         .transpose()
+}
+
+/// Lets the user pick the picture behind the window and keeps it. The page
+/// passes no path and gets none back.
+#[tauri::command]
+async fn pick_background_image(app: AppHandle) -> Result<background::Picked, String> {
+    let data_dir = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .add_filter("PNG, JPEG, WebP", background::EXTENSIONS)
+            .blocking_pick_file()
+            .map(|file| file.into_path().map_err(|error| error.to_string()))
+            .transpose()?;
+        background::store(&data_dir, picked)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// The kept picture, read again from its place; see `background::load`.
+#[tauri::command]
+async fn background_image(app: AppHandle) -> Result<Response, String> {
+    let data_dir = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || background::load(&data_dir))
+        .await
+        .map_err(|error| error.to_string())?
+        .map(Response::new)
+}
+
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map_err(|error| format!("Veri klasörü bulunamadı: {error}"))
 }
 
 #[tauri::command]
@@ -104,10 +141,7 @@ fn core_command(app: &AppHandle) -> Result<(PathBuf, Vec<OsString>), String> {
         .then(|| env::var_os(CORE_PATH_VARIABLE))
         .flatten();
     let program = core_process::core_program(override_path, &app_executable);
-    let data_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| format!("Veri klasörü bulunamadı: {error}"))?;
+    let data_dir = data_dir(app)?;
     let dev_url = tauri::is_dev()
         .then(|| app.config().build.dev_url.clone())
         .flatten();
@@ -172,6 +206,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_connection,
             pick_folder,
+            pick_background_image,
+            background_image,
             open_external,
             open_sign_in_terminal,
             autostart_enabled,

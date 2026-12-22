@@ -38,6 +38,11 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-codex-her-yer",
   "ayarlar-komut-kurallari",
   "ayarlar-hakkinda",
+  "ayarlar-cam-kapali",
+  "ayarlar-cam-acik",
+  "ayarlar-cam-uc",
+  "sohbet-cam-sakin",
+  "sohbet-cam-acik",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

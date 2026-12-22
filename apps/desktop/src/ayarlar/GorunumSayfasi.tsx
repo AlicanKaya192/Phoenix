@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CamAyarlari } from "../cam/CamAyarlari";
 import { THEMES, type ThemeChoice } from "../tema/tema";
 import { useAyarMetinleri } from "./metinler";
 import * as ornek from "./ornekVeri";
@@ -57,6 +58,7 @@ export function GorunumSayfasi({ secili, onSec, tumu }: GorunumSayfasiProps) {
           )}
         </div>
       </section>
+      <CamAyarlari />
       {tumu && (
         <>
           <Grup baslik={m.yaziVeYogunluk}>

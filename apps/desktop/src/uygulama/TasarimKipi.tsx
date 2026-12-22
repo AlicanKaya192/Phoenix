@@ -4,6 +4,7 @@ import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { BaglantiKartlari, type Kart } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { CamOrnegi } from "../cam/CamOrnegi";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { DevirPenceresi } from "../devir/DevirPenceresi";
@@ -328,6 +329,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="komut-kurallari" />;
     case "ayarlar-hakkinda":
       return <AyarlarTasarimi ekran="hakkinda" />;
+    case "ayarlar-cam-kapali":
+      return <AyarlarTasarimi ekran="cam-kapali" />;
+    case "ayarlar-cam-acik":
+      return <AyarlarTasarimi ekran="cam-acik" />;
+    case "ayarlar-cam-uc":
+      return <AyarlarTasarimi ekran="cam-uc" />;
+    case "sohbet-cam-sakin":
+    case "sohbet-cam-acik":
+      return (
+        <CamOrnegi ornek={ekran === "sohbet-cam-sakin" ? "sakin" : "zorlu"}>
+          <TasarimKipi ekran="sohbet" />
+        </CamOrnegi>
+      );
     case "sohbet":
     case "pencere-menusu":
       return (

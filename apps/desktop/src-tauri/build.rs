@@ -4,6 +4,8 @@
 const COMMANDS: &[&str] = &[
     "core_connection",
     "pick_folder",
+    "pick_background_image",
+    "background_image",
     "open_external",
     "open_sign_in_terminal",
     "autostart_enabled",

@@ -105,3 +105,47 @@
   --kor-cizgi: none;
   color-scheme: light;
 }
+
+/* The glass over a background picture (`cam/`). */
+:root {
+  /* What a picture with see-through parts, or none at all, lies on. */
+  --cam-dip: #000000;
+  --cam-isilti: rgba(255, 255, 255, 0.14);
+}
+
+[data-tema] {
+  /* On glass the secondary text moves halfway to the main one, so the cover can be thinner. */
+  --cam-ikincil: color-mix(in srgb, var(--fg) 50%, var(--muted));
+}
+
+/* The two ready-made backgrounds; `cam/Manzara.tsx` draws them. */
+:root {
+  --kor-vadisi-gok-ust: #2a2336;
+  --kor-vadisi-gok-orta: #4c3346;
+  --kor-vadisi-gok-alt: #8a4b45;
+  --kor-vadisi-ufuk: #c9713f;
+  --kor-vadisi-gunes: #e0935a;
+  --kor-vadisi-sirt-1: #6e4450;
+  --kor-vadisi-sirt-2: #523548;
+  --kor-vadisi-sirt-3: #3b2a3e;
+  --kor-vadisi-sirt-4: #2a2033;
+  --kor-vadisi-sirt-5: #1c1624;
+  --ogle-yaylasi-gok-ust: #9fd3f0;
+  --ogle-yaylasi-gok-orta: #ddf1fb;
+  --ogle-yaylasi-ak: #ffffff;
+  --ogle-yaylasi-bulut-golgesi: #d5e3ec;
+  --ogle-yaylasi-dag: #8fa9bc;
+  --ogle-yaylasi-uzak-dag: #6f8ca3;
+  --ogle-yaylasi-tarla-1: #6fae3c;
+  --ogle-yaylasi-tarla-2: #a7cf4f;
+  --ogle-yaylasi-tarla-3: #f0d64a;
+  --ogle-yaylasi-koyu: #0b0f0a;
+  --ogle-yaylasi-orman: #1d4a2a;
+  --ogle-yaylasi-cayir: #3f8a2e;
+  --ogle-yaylasi-cayir-golgesi: #2c6b22;
+  --ogle-yaylasi-sari: #ffd21f;
+  --ogle-yaylasi-kirmizi: #e5341f;
+  --ogle-yaylasi-mor: #b48cff;
+  --ogle-yaylasi-pembe: #ff7fae;
+  --ogle-yaylasi-cati: #c8321e;
+}

@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
@@ -23,7 +24,20 @@ export type AyarEkrani =
   | "yardim"
   | "komut-kurallari"
   | "hakkinda"
-  | CodexEkrani;
+  | CodexEkrani
+  | CamEkrani;
+
+/** The frames of the glass: off, over a calm picture, and over a hard one with the file gone. */
+const CAM_EKRANLARI = {
+  "cam-kapali": "kapali",
+  "cam-acik": "sakin",
+  "cam-uc": "eksik",
+} as const satisfies Record<string, CamOrnekAdi>;
+type CamEkrani = keyof typeof CAM_EKRANLARI;
+
+function camMi(ekran: AyarEkrani): ekran is CamEkrani {
+  return ekran in CAM_EKRANLARI;
+}
 
 /** The frames of Codex's settings: at rest, before each loosening, and loosened. */
 const CODEX_EKRANLARI = {
@@ -46,6 +60,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "dil" || ekran === "dil-almanca") {
     return "genel";
+  }
+  if (camMi(ekran)) {
+    return "gorunum";
   }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
 }
@@ -76,6 +93,13 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
         {...CODEX_EKRANLARI[ekran]}
         tumu
       />
+    );
+  }
+  if (camMi(ekran)) {
+    return (
+      <CamOrnegi ornek={CAM_EKRANLARI[ekran]}>
+        <GorunumSayfasi secili="phoenix" tumu={ekran === "cam-kapali"} />
+      </CamOrnegi>
     );
   }
   switch (ekran) {
