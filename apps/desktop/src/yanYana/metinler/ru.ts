@@ -20,7 +20,6 @@ export const ru: YanYanaMetinleri = {
   degistir: "Показать другой сеанс",
   kapat: "Закрыть панель",
   kapatNotu: "Сеанс не закроется, он продолжит работу на боковой панели.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Работает",
     onay: "Ждёт разрешения",
@@ -38,7 +37,6 @@ export const ru: YanYanaMetinleri = {
   hedef: "вы пишете в эту панель",
   hedefBos: "напишите, чтобы начать новый сеанс",
   hedefSaltOkunur: "только чтение",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "другая панель",
   yerTutucu: "Напишите сеансу в этой панели",

@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const zh: AyarMetinleri = {
   ayarlar: "设置",
   ayarlardaAra: "搜索设置",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "返回对话",
   sayfalar: {
     genel: "通用",
@@ -33,6 +32,7 @@ export const zh: AyarMetinleri = {
     vault: "保存笔记、决定和智能体记忆的地方，需要时再启用。",
     gorunum: "主题、文字和动效。",
     guvenlik: "由你决定智能体在哪些事情上需要请求许可。",
+    kisayollar: "要更改，请点击该行的铅笔并按下新的按键。已被占用的快捷键不会保存。",
     hakkinda: "版本、更新和许可信息。",
   },
 

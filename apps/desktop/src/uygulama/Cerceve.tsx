@@ -17,6 +17,7 @@ interface CerceveProps {
 const ETKISIZ: MenuIslevleri = {
   onClaudeOturumlari: () => {},
   onAyarlar: () => {},
+  onKisayollar: () => {},
   onHakkinda: () => {},
 };
 

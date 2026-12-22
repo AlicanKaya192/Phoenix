@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const ko: KomutMetinleri = {
+  palet: "명령 팔레트",
+  yerTutucu: "명령 검색",
+  komutlar: "명령",
+  menudekiYeri: "메뉴에서의 위치",
+  yok: "일치하는 명령이 없습니다.",
+  onayNotu: "허락을 주는 명령은 여기에 없습니다. 허락은 카드에서만 할 수 있습니다.",
+  gez: "이동",
+  calistir: "실행",
+  yerler: { oturumMenusu: "세션 메뉴", baslik: "채팅 머리글" },
+  bolmeyeGec: "숫자로 창 이동",
+  engeller: {
+    sohbeteDon: "먼저 채팅으로 돌아가세요",
+    zatenAcik: "이미 열려 있음",
+    oturumYok: "열린 세션이 없음",
+    klasorYok: "이 세션의 폴더를 알 수 없음",
+    turSuruyor: "에이전트가 작업하는 동안에는 할 수 없음",
+    saltOkunur: "이 세션은 읽기 전용임",
+    tekBolme: "창이 하나만 열려 있음",
+    bosBolme: "이 창은 이미 비어 있음",
+  },
+
+  gruplar: { genel: "일반", gorunum: "보기", oturum: "세션" },
+  degistir: (ad) => `${ad}: 단축키 바꾸기`,
+  atanmadi: "단축키 없음",
+  tuslaraBas: "새 키를 누르세요",
+  varsayilan: "기본값",
+  cakisiyor: (tuslar, ad) => `${tuslar}: "${ad}" 명령에서 쓰고 있어 저장하지 않았습니다.`,
+  kabulEdilmez: {
+    yalin: "Ctrl이나 Alt와 함께 누르세요. 이 키만 누르면 글자가 입력됩니다.",
+    ayrilmis: "Enter, Esc, Tab은 쓸 수 없습니다. 대화 상자와 입력에 필요합니다.",
+    sistem: "운영 체제가 쓰는 키입니다.",
+    duzenleme: "글을 편집할 때 쓰는 키입니다.",
+    taninmadi: "이 키는 단축키로 쓸 수 없습니다.",
+    rakam: "이 단축키에는 숫자를 누르세요. 1부터 9까지 모두 작동합니다.",
+  },
+  onayKomutlari: "허락을 주는 명령",
+  izinVer: "허락",
+  hepsiniOnayla: "모두 허락",
+  yalnizcaKarttan: "허락 카드에서만 할 수 있습니다.",
+  atanamaz: "단축키 지정 불가",
+  sayfaNotu:
+    "허락을 주는 명령은 팔레트에 넣거나 단축키로 지정할 수 없습니다. 팔레트의 모든 명령은 메뉴에도 있습니다.",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Shift", bosluk: "스페이스" },
+};

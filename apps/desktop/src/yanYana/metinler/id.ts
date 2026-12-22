@@ -12,7 +12,6 @@ export const id: YanYanaMetinleri = {
   degistir: "Ganti dengan sesi lain",
   kapat: "Tutup panel",
   kapatNotu: "Sesi tidak ditutup; sesi tetap berjalan di bilah samping.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Bekerja",
     onay: "Menunggu izin",
@@ -30,7 +29,6 @@ export const id: YanYanaMetinleri = {
   hedef: "adalah panel yang kamu tulisi",
   hedefBos: "tulis untuk memulai sesi baru",
   hedefSaltOkunur: "hanya baca",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "berpindah panel",
   yerTutucu: "Tulis ke sesi di panel ini",

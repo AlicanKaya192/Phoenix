@@ -1,0 +1,172 @@
+/* The command palette (v5b.py "komut paleti") and the key caps (v3.py `.keycap`). */
+.pal-dim {
+  position: fixed;
+  /* The title bar stays free: the window can still be moved and closed. */
+  inset: var(--serit-yukseklik) 0 0;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: min(74px, 8vh) 20px 20px;
+  background: var(--perde);
+}
+
+.pal-pencere {
+  width: 680px;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.pal-pencere > :not(.pal-liste) {
+  flex: none;
+}
+
+.pal-alan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.pal-alan .kbd {
+  margin-left: 0;
+}
+
+.pal-alan input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  caret-color: var(--accent);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: inherit;
+}
+
+.pal-alan input::placeholder {
+  color: var(--faint);
+}
+
+.pal-bas {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 18px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pal-liste {
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0 8px 8px;
+}
+
+.pal-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.pal-satir.on {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.pal-ad,
+.pal-yer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pal-ad {
+  color: var(--fg);
+}
+
+/* The name is what is looked for; the place gives way first. */
+.pal-yer {
+  flex: 0 100 auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.pal-satir[aria-disabled] {
+  cursor: default;
+}
+
+.pal-satir[aria-disabled] .pal-ad {
+  color: var(--faint);
+}
+
+.pal-ad mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: inherit;
+  font-weight: 600;
+}
+
+.pal-tuslar {
+  display: inline-flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 118px;
+}
+
+.pal-tus {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--raised);
+  box-shadow: inset 0 -2px 0 var(--line);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pal-yok {
+  margin: 0;
+  padding: 8px 18px 20px;
+  color: var(--muted);
+}
+
+.pal-ayak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.pal-gez {
+  flex: none;
+}

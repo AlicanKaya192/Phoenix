@@ -1,0 +1,77 @@
+import { useAyarMetinleri } from "../ayarlar/metinler";
+import { useDevirMetinleri } from "../devir/metinler";
+import { useFarkMetinleri } from "../fark/metinler";
+import { useNoktaMetinleri } from "../noktalar/metinler";
+import { AJAN_ADLARI } from "../ortak/ajanlar";
+import { useSohbetMetinleri } from "../sohbet/metinler";
+import { useTasimaMetinleri } from "../tasima/metinler";
+import { useUygulamaMetinleri } from "../uygulama/metinler";
+import { useVaultMetinleri } from "../vault/metinler";
+import { useYanYanaMetinleri } from "../yanYana/metinler";
+import type { KomutKimligi, KomutYeri } from "./komutlar";
+import { useKomutMetinleri } from "./metinler";
+
+/** Commands take the name of the button or menu entry that does the same, so both read alike. */
+export function useKomutAdlari(): Record<KomutKimligi, string> {
+  const m = useKomutMetinleri();
+  const uygulama = useUygulamaMetinleri();
+  const sohbet = useSohbetMetinleri();
+  const ayar = useAyarMetinleri();
+  const bolme = useYanYanaMetinleri();
+  const { degisiklikler } = useFarkMetinleri();
+  const { noktalar } = useNoktaMetinleri();
+  const { devret } = useDevirMetinleri();
+  const tasima = useTasimaMetinleri();
+  const { vault, ayarlariAc: vaultAyarlari } = useVaultMetinleri();
+  return {
+    "yeni-oturum": uygulama.yeniOturum,
+    ara: uygulama.ara,
+    "komut-paleti": m.palet,
+    ayarlar: uygulama.ayarlar,
+    "klasor-sec": uygulama.klasorSec,
+    "claude-oturumlari": uygulama.iceAktarBaslik(AJAN_ADLARI.claude.urun),
+    "kontrol-odasi": sohbet.kontrolOdasi,
+    "sohbete-don": ayar.sohbeteDon,
+    vault,
+    "duzen-1": bolme.bolmeSayisi(1),
+    "duzen-2": bolme.bolmeSayisi(2),
+    "duzen-4": bolme.bolmeSayisi(4),
+    "duzen-6": bolme.bolmeSayisi(6),
+    "bolmeye-gec": m.bolmeyeGec,
+    "bolme-kapat": bolme.kapat,
+    "bolme-tek-basina": bolme.tekBasina,
+    "bolme-degistir": bolme.degistir,
+    degisiklikler,
+    "kontrol-noktalari": noktalar,
+    devret,
+    "tasi-claude": tasima.baslik(AJAN_ADLARI.claude.ad),
+    "tasi-codex": tasima.baslik(AJAN_ADLARI.codex.ad),
+    "listeden-kaldir": sohbet.listedenKaldir,
+    "ayar-hesaplar": ayar.sayfalar.hesaplar,
+    "ayar-ada": ayar.sayfalar.ada,
+    // The vault itself is a command too, and its page has the same name.
+    "ayar-vault": vaultAyarlari,
+    "ayar-gorunum": ayar.sayfalar.gorunum,
+    "ayar-guvenlik": ayar.sayfalar.guvenlik,
+    "ayar-kisayollar": ayar.sayfalar.kisayollar,
+    "ayar-hakkinda": ayar.sayfalar.hakkinda,
+  };
+}
+
+/** What the palette writes about where a command stands. */
+export function useKomutYerleri(): Record<KomutYeri, string> {
+  const m = useKomutMetinleri();
+  const uygulama = useUygulamaMetinleri();
+  const bolme = useYanYanaMetinleri();
+  const { kontrolOdasi } = useSohbetMetinleri();
+  return {
+    kenar: uygulama.kenarCubugu,
+    menu: uygulama.menu,
+    oturumMenusu: m.yerler.oturumMenusu,
+    baslik: m.yerler.baslik,
+    duzen: `${m.yerler.baslik} › ${bolme.duzen}`,
+    bolmeMenusu: bolme.menu,
+    ayarlar: uygulama.ayarlar,
+    ayarlarVeOda: `${uygulama.ayarlar}, ${kontrolOdasi}`,
+  };
+}

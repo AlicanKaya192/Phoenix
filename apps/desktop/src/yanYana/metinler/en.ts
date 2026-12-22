@@ -12,7 +12,6 @@ export const en: YanYanaMetinleri = {
   degistir: "Switch to another session",
   kapat: "Close pane",
   kapatNotu: "The session is not closed; it goes on in the sidebar.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Working",
     onay: "Waiting for approval",
@@ -30,7 +29,6 @@ export const en: YanYanaMetinleri = {
   hedef: "is the pane you're writing to",
   hedefBos: "write to start a new session",
   hedefSaltOkunur: "is read-only",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "switches panes",
   yerTutucu: "Write to the session in this pane",

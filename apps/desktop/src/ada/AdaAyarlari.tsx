@@ -25,6 +25,24 @@ type AcikKapali = {
   [Ad in keyof AdaAyari]: AdaAyari[Ad] extends boolean ? Ad : never;
 }[keyof AdaAyari];
 
+/** The page's small desktop, with the island at work on it. */
+export function AdaMasasi({ karakter }: Pick<AdaAyari, "karakter">) {
+  return (
+    <div className="ada-masa" aria-hidden="true">
+      <div className="ada-alan">
+        <Ada
+          icerik={ORNEK}
+          onayVerilebilir={false}
+          karakter={karakter}
+          simdiMs={0}
+          onSohbet={hicbirSey}
+          onYanit={hicbirSey}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The island's settings page (v3b.py `island_page`); nothing where there is no island. */
 export function AdaAyarlari() {
   const { ayar: m } = useAdaMetinleri();
@@ -42,18 +60,7 @@ export function AdaAyarlari() {
   );
   return (
     <>
-      <div className="ada-masa" aria-hidden="true">
-        <div className="ada-alan">
-          <Ada
-            icerik={ORNEK}
-            onayVerilebilir={false}
-            karakter={ayar.karakter}
-            simdiMs={0}
-            onSohbet={hicbirSey}
-            onYanit={hicbirSey}
-          />
-        </div>
-      </div>
+      <AdaMasasi karakter={ayar.karakter} />
       <Grup baslik={m.grup}>
         {anahtar("goster", m.goster, m.gosterAciklama)}
         <Satir ad={m.neZaman}>

@@ -156,6 +156,11 @@ const SIMGELER = {
   ],
   eksi: [yol("M5 12h14")],
   sifirla: [yol("M4 12a8 8 0 1 0 2.6-5.9"), yol("M4 4v4.5h4.5")],
+  // The command palette and the notification sounds (v5b.py, v5c.py).
+  komut: [yol("M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z")],
+  ses: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11")],
+  sessiz: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("m17 10 4 4M21 10l-4 4")],
+  oynat: [yol("M8 5v14l11-7Z")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

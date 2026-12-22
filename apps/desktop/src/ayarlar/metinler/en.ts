@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const en: AyarMetinleri = {
   ayarlar: "Settings",
   ayarlardaAra: "Search settings",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Back to chat",
   sayfalar: {
     genel: "General",
@@ -33,6 +32,8 @@ export const en: AyarMetinleri = {
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents have to ask permission for.",
+    kisayollar:
+      "To change one, click the pencil in its row and press the new keys. A shortcut already in use is not saved.",
     hakkinda: "Version, updates and licence information.",
   },
 

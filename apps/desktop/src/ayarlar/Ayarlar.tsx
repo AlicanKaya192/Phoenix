@@ -3,6 +3,7 @@ import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
@@ -11,6 +12,7 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
+import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import type { YerelDurum } from "../yerel/useYerelModeller";
@@ -46,6 +48,7 @@ const CANLI_SAYFALAR = [
   "vault",
   "gorunum",
   "guvenlik",
+  "kisayollar",
   "hakkinda",
 ] as const;
 export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
@@ -300,7 +303,12 @@ export function Ayarlar({
           />
         );
       case "ada":
-        return <AdaAyarlari />;
+        return (
+          <>
+            <AdaAyarlari />
+            <SesAyarlari />
+          </>
+        );
       case "vault":
         return (
           <CanliVaultSayfasi
@@ -363,6 +371,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "kisayollar":
+        return <KisayollarSayfasi />;
       case "hakkinda":
         return <HakkindaSayfasi surum={version} tumu={false} />;
     }

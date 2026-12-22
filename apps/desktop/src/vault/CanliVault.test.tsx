@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CanliVault } from "./CanliVault";
+import { CanliVault, type VaultCikisi } from "./CanliVault";
 import { SahteVault } from "./sahteVault";
 
 const KARAR = "kararlar/ADR-001 Rust.md";
@@ -17,15 +17,17 @@ const doluVault = () =>
 function ac(vault: SahteVault) {
   const onSohbeteDon = vi.fn();
   const onAyarlar = vi.fn();
+  const cikis: { current: VaultCikisi | null } = { current: null };
   render(
     <CanliVault
       cekirdek={vault}
       onSohbeteDon={onSohbeteDon}
       onAyarlar={onAyarlar}
+      cikis={cikis}
       simdi={() => new Date(2026, 11, 22)}
     />,
   );
-  return { onSohbeteDon, onAyarlar };
+  return { onSohbeteDon, onAyarlar, cikis };
 }
 
 const bas = (ad: string | RegExp) => userEvent.click(screen.getByRole("button", { name: ad }));
@@ -259,9 +261,9 @@ describe("writing", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Düzenle" }).disabled).toBe(true);
   });
 
-  it("does not lose changes to another note, to the chat or to the settings", async () => {
+  it("does not lose changes to another note, to the chat or to where the window goes", async () => {
     const vault = doluVault();
-    const { onSohbeteDon, onAyarlar } = ac(vault);
+    const { onSohbeteDon, onAyarlar, cikis } = ac(vault);
     await notuAc();
     await yaz("yarım");
 
@@ -271,7 +273,7 @@ describe("writing", () => {
     await userEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Kapat" }));
 
     await userEvent.click(screen.getAllByRole("button", { name: "Sohbete dön" })[0] as Element);
-    await userEvent.keyboard("{Control>},{/Control}");
+    act(() => cikis.current?.(onAyarlar));
     expect(onSohbeteDon).not.toHaveBeenCalled();
     expect(onAyarlar).not.toHaveBeenCalled();
 

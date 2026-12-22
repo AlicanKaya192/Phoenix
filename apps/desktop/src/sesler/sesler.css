@@ -1,0 +1,70 @@
+/* The notification sounds in the island's settings (v5c.py `sesler`). */
+.ses-durum {
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+.ses-simge {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 4px;
+  color: var(--faint);
+}
+
+.ses-alanlar {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ses-alanlar .dil-alan {
+  min-width: 0;
+  max-width: 320px;
+}
+
+/* A long file name ends in dots rather than widening the row. */
+.ses-alanlar .dil-alan > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ses-kapali .srow2 {
+  color: var(--faint);
+}
+
+.ses-kapali .lbl b {
+  color: var(--muted);
+}
+
+.ses-kapali .ctl {
+  opacity: 0.5;
+}
+
+/* Holds the place of the listening button, so the lists stay in line. */
+.ses-bos {
+  width: 30px;
+}
+
+.ses-sorun {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--err);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.ses-sorun:not(:empty) {
+  padding: 0 18px 12px;
+}
+
+.ses-sorun > svg {
+  margin-top: 2px;
+}
+
+.ses-sorun > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

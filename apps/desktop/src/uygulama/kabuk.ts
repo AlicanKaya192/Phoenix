@@ -55,18 +55,31 @@ export interface GorunumKabugu {
   yakinlastir(oran: number): Promise<void>;
 }
 
-/** Why a picture cannot be shown; the user is told which. */
-export type ArkaPlanSorunu = "missing" | "unreadable" | "too_large" | "unsupported";
+/** Why a file the user picked cannot be used; the user is told which. */
+export type DosyaEngeli = "missing" | "unreadable" | "too_large" | "unsupported";
 
-export type ArkaPlanSecimi =
+export type DosyaSecimi =
   | { status: "cancelled" }
   | { status: "stored" }
-  | { status: "refused"; name: string; problem: ArkaPlanSorunu };
+  | { status: "refused"; name: string; problem: DosyaEngeli };
 
-export type ArkaPlanDosyasi =
+/** A file the shell keeps the place of, read again: its name and bytes, never its path. */
+export type SaklananDosya =
   | { status: "none" }
-  | { status: "unusable"; name: string; problem: ArkaPlanSorunu }
+  | { status: "unusable"; name: string; problem: DosyaEngeli }
   | { status: "ready"; name: string; dosya: Blob };
+
+export type ArkaPlanSorunu = DosyaEngeli;
+export type ArkaPlanSecimi = DosyaSecimi;
+export type ArkaPlanDosyasi = SaklananDosya;
+
+/** What the notification sounds need from the desktop shell; as with the picture, no path. */
+export interface SesKabugu {
+  /** Opens the file dialog and keeps the picked sound, if it can be one. */
+  zilSec(): Promise<DosyaSecimi>;
+  /** The kept sound, read again from its place. */
+  zilOku(): Promise<SaklananDosya>;
+}
 
 /**
  * What the glass needs from the desktop shell. Only the shell knows where the

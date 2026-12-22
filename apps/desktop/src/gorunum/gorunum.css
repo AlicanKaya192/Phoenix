@@ -33,6 +33,7 @@
     .acilir-kutu,
     .ay-menu,
     .ara-pencere,
+    .pal-pencere,
     .cxi-pencere,
     .dev-pencere,
     .x4a-modal,
@@ -58,7 +59,16 @@
 }
 
 [data-gecis="akici"]
-  :is(.ara-pencere, .cxi-pencere, .dev-pencere, .x4a-modal, .dos-pencere, .tas-pencere, .tas-acma) {
+  :is(
+    .ara-pencere,
+    .pal-pencere,
+    .cxi-pencere,
+    .dev-pencere,
+    .x4a-modal,
+    .dos-pencere,
+    .tas-pencere,
+    .tas-acma
+  ) {
   animation-name: yay-pencere;
 }
 

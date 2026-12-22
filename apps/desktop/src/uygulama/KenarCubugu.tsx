@@ -1,5 +1,6 @@
 import type { PointerEvent, ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
+import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
@@ -42,6 +43,10 @@ interface KenarCubuguProps {
   onYeniOturum?: () => void;
   onAyarlar?: () => void;
   onAra?: () => void;
+  /** Opens the control room, where the agents are. */
+  onAjanlar?: () => void;
+  /** Opens the settings on the accounts. */
+  onHesaplar?: () => void;
   /** Opens the vault; absent while it is off, as it is until the user turns it on. */
   onVault?: () => void;
   /** The number of the pane each open session is in, with more than one pane. */
@@ -51,8 +56,8 @@ interface KenarCubuguProps {
 }
 
 /**
- * The sidebar. Agents, accounts and phone are drawn as the design
- * has them but do nothing yet.
+ * The sidebar. The phone is drawn as the design has it but does
+ * nothing yet.
  */
 export function KenarCubugu({
   proje,
@@ -66,31 +71,35 @@ export function KenarCubugu({
   onYeniOturum,
   onAyarlar,
   onAra,
+  onAjanlar,
+  onHesaplar,
   onVault,
   bolmeNumaralari,
   onOturumBasildi,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   const { vault } = useVaultMetinleri();
+  const kisayolYeni = useKisayolYazisi("yeni-oturum");
+  const kisayolAra = useKisayolYazisi("ara");
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
       <button type="button" className="newbtn" onClick={onYeniOturum}>
         <Simge ad="plus" kalinlik={2} />
         <span>{m.yeniOturum}</span>
-        <span className="kbd">{m.kisayolYeni}</span>
+        {kisayolYeni && <span className="kbd">{kisayolYeni}</span>}
       </button>
       <nav className="nav">
         <button type="button" className="nitem" onClick={onAra}>
           <Simge ad="search" />
           <span>{m.ara}</span>
-          <span className="kbd">{m.kisayolAra}</span>
+          {kisayolAra && <span className="kbd">{kisayolAra}</span>}
         </button>
-        <button type="button" className="nitem">
+        <button type="button" className="nitem" onClick={onAjanlar}>
           <Simge ad="bot" />
           <span>{m.ajanlar}</span>
           {ajanOzeti && <span className="cnt">{ajanOzeti}</span>}
         </button>
-        <button type="button" className="nitem">
+        <button type="button" className="nitem" onClick={onHesaplar}>
           <Simge ad="key" />
           <span>{m.hesaplar}</span>
         </button>

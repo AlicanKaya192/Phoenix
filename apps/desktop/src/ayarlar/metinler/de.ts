@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const de: AyarMetinleri = {
   ayarlar: "Einstellungen",
   ayarlardaAra: "Einstellungen durchsuchen",
-  kisayolAyarlar: "Strg ,",
   sohbeteDon: "Zurück zum Chat",
   sayfalar: {
     genel: "Allgemein",
@@ -33,6 +32,8 @@ export const de: AyarMetinleri = {
     vault: "Ein Gedächtnis für deine Notizen, Entscheidungen und Agenten, wenn du es möchtest.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, wofür Agenten um Erlaubnis fragen müssen.",
+    kisayollar:
+      "Zum Ändern auf den Stift in der Zeile klicken und die neuen Tasten drücken. Ein schon vergebenes Kürzel wird nicht gespeichert.",
     hakkinda: "Version, Updates und Lizenzinformationen.",
   },
 

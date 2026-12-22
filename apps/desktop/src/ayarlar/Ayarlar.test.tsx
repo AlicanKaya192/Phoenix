@@ -199,6 +199,7 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Vault",
       "Görünüm",
       "Güvenlik ve izinler",
+      "Kısayollar",
       "Hakkında",
     ]);
     expect(screen.queryByText("Ayarlarda ara")).toBeNull();

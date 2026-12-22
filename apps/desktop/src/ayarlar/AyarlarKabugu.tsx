@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { Pencere } from "../pencere/Pencere";
 import { useAyarMetinleri } from "./metinler";
@@ -32,7 +33,7 @@ export type AyarSayfasi = (typeof AYAR_SAYFALARI)[number];
 
 /** The pages this task draws; each has its title and description. */
 export type CizilenSayfa =
-  "genel" | "hesaplar" | "ada" | "vault" | "gorunum" | "guvenlik" | "hakkinda";
+  "genel" | "hesaplar" | "ada" | "vault" | "gorunum" | "guvenlik" | "kisayollar" | "hakkinda";
 
 const SIMGE: Record<AyarSayfasi, SimgeAdi> = {
   genel: "gear",
@@ -80,6 +81,7 @@ export function AyarlarKabugu({
   children,
 }: AyarlarKabuguProps) {
   const m = useAyarMetinleri();
+  const kisayol = useKisayolYazisi("ayarlar");
   return (
     <Pencere yerlesim="ayarlar">
       <div className={tasarim ? "ayarlar tasarim" : "ayarlar"}>
@@ -91,7 +93,7 @@ export function AyarlarKabugu({
             <label className="ssearch">
               <Simge ad="search" boyut={15} />
               <input type="search" placeholder={m.ayarlardaAra} />
-              <span className="kbd">{m.kisayolAyarlar}</span>
+              {kisayol && <span className="kbd">{kisayol}</span>}
             </label>
           )}
           <nav className="snavs">

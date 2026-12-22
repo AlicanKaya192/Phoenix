@@ -77,6 +77,10 @@ export const TASARIM_EKRANLARI = [
   "vault-kapali",
   "ayarlar-vault",
   "ayarlar-vault-cop",
+  "komut-paleti",
+  "ayarlar-kisayollar",
+  "ayarlar-sesler-kapali",
+  "ayarlar-sesler-acik",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

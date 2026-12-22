@@ -5,6 +5,8 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
+import { SesOrnegi } from "../sesler/SesOrnegi";
 import * as ornekVault from "../vault/ornekVault";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
@@ -39,6 +41,9 @@ export type AyarEkrani =
   | "komut-kurallari"
   | "hakkinda"
   | "kayitli-izinler"
+  | "kisayollar"
+  | "sesler-kapali"
+  | "sesler-acik"
   | DenetimEkrani
   | CodexEkrani
   | CamEkrani;
@@ -96,6 +101,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "vault-cop") {
     return "vault";
+  }
+  if (ekran === "sesler-kapali" || ekran === "sesler-acik") {
+    return "ada";
   }
   return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
 }
@@ -157,6 +165,12 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           </AdaBaglami>
         </GorunumBaglami>
       );
+    case "kisayollar":
+      return <KisayollarOrnegi />;
+    case "sesler-kapali":
+      return <SesOrnegi acik={false} />;
+    case "sesler-acik":
+      return <SesOrnegi acik />;
     case "tasima":
       return (
         <GenelSayfasi

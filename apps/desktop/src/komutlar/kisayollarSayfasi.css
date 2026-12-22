@@ -1,0 +1,82 @@
+/* The shortcuts page (v5b.py "komut paleti", second frame). */
+.ks-yok,
+.ks-kilit {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.ks-kilit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ks-duzenle {
+  background: var(--accent-soft);
+}
+
+/* Inside the round corners of the group's box and its one pixel line. */
+.ks-duzenle:first-child {
+  border-radius: 17px 17px 0 0;
+}
+
+.ks-duzenle:last-child {
+  border-radius: 0 0 17px 17px;
+}
+
+.ks-duzenle:only-child {
+  border-radius: 17px;
+}
+
+.lbl .ks-red {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 18px;
+  color: var(--err);
+}
+
+.lbl .ks-red > span {
+  color: inherit;
+}
+
+.ks-red > svg {
+  margin-top: 3px;
+}
+
+.ks-alan {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ks-alan kbd {
+  color: var(--fg);
+}
+
+/* The words asking for the keys need more air than the caps. */
+.ks-alan:not(:has(kbd)) {
+  padding: 4px 10px;
+}
+
+.ks-alan.ks-hatali {
+  box-shadow: inset 0 0 0 1.5px var(--err);
+}
+
+.btn2.ks-dugme {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.ks-duzenle .ctl {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

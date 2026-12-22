@@ -1418,6 +1418,7 @@ describe("CanliUygulama: the title bar's menu", () => {
     expect(ogeler()).toEqual([
       "Claude Code oturumlarını listele",
       "AyarlarCtrl ,",
+      "Klavye kısayolları",
       "Phoenix hakkında",
     ]);
   });
@@ -1443,6 +1444,7 @@ describe("CanliUygulama: the title bar's menu", () => {
 
   it.each([
     ["AyarlarCtrl ,", "Genel"],
+    ["Klavye kısayolları", "Kısayollar"],
     ["Phoenix hakkında", "Hakkında"],
   ])("opens the page behind %s", async (oge, sayfa) => {
     ac();
@@ -2264,6 +2266,17 @@ describe("CanliUygulama: searching the chats", () => {
     await screen.findByText("ilk mesaj");
 
     expect(document.querySelector(".scroll")?.classList.contains("sondan")).toBe(true);
+  });
+});
+
+describe("the sidebar", () => {
+  it("leads to the control room and to the accounts", async () => {
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: /^Ajanlar/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Sohbete dön" }));
+
+    await userEvent.click(kenar().getByRole("button", { name: "Hesaplar ve modeller" }));
+    expect(await screen.findByRole("heading", { name: "Hesaplar ve modeller" })).toBeTruthy();
   });
 });
 

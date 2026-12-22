@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const ja: AyarMetinleri = {
   ayarlar: "設定",
   ayarlardaAra: "設定を検索",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "チャットに戻る",
   sayfalar: {
     genel: "一般",
@@ -33,6 +32,8 @@ export const ja: AyarMetinleri = {
     vault: "ノート、決定、エージェントのための記憶。必要なときだけ使えます。",
     gorunum: "テーマ、文字、動き。",
     guvenlik: "エージェントが何について許可を求めるかを決めます。",
+    kisayollar:
+      "変更するには、行の鉛筆を押してから新しいキーを押します。使用中のショートカットは保存されません。",
     hakkinda: "バージョン、アップデート、ライセンス情報。",
   },
 

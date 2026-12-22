@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { neden } from "../ayarlar/neden";
+import { ondePencereVarMi } from "../komutlar/onde";
 import { IkincilDugme } from "../ortak/Dugme";
 import type { VaultHit } from "../protokol/uretilen/VaultHit";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
@@ -21,11 +22,16 @@ import {
 /** A pause this long in the typing starts a search. */
 const ARAMA_BEKLEME_MS = 150;
 
+/** Does what leaves the vault: at once, or after the user said what becomes of the changes. */
+export type VaultCikisi = (is: () => void) => void;
+
 interface CanliVaultProps {
   cekirdek: VaultCekirdegi;
   onSohbeteDon: () => void;
   /** Opens the settings on the vault's page. */
   onAyarlar: () => void;
+  /** Where the window finds the way out, for its shortcuts and its palette. */
+  cikis?: RefObject<VaultCikisi | null>;
   simdi: () => Date;
 }
 
@@ -52,7 +58,7 @@ function useSabit<P extends unknown[]>(is: (...girdiler: P) => void): (...girdil
 }
 
 /** The vault with the core behind it. */
-export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, simdi }: CanliVaultProps) {
+export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, cikis, simdi }: CanliVaultProps) {
   const m = useVaultMetinleri();
   const { notlar: durum, ayar, yenile, ayariYaz } = useVault(cekirdek);
   const liste = durum.durum === "hazir" ? durum.liste : null;
@@ -119,6 +125,14 @@ export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, simdi }: CanliVa
       is();
     }
   };
+  useLayoutEffect(() => {
+    if (cikis) {
+      cikis.current = koru;
+      return () => {
+        cikis.current = null;
+      };
+    }
+  });
   const ac = (yol: string) => {
     setBildiri(null);
     setSekme("notlar");
@@ -276,7 +290,7 @@ export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, simdi }: CanliVa
 
   useEffect(() => {
     const tus = (olay: KeyboardEvent) => {
-      if (!(olay.ctrlKey || olay.metaKey) || olay.altKey || olay.shiftKey) {
+      if (!(olay.ctrlKey || olay.metaKey) || olay.altKey || olay.shiftKey || ondePencereVarMi()) {
         return;
       }
       const harf = olay.key.toLowerCase();
@@ -293,13 +307,11 @@ export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, simdi }: CanliVa
         }
         aramaAlani.current?.focus();
         aramaAlani.current?.select();
-      } else if (harf === ",") {
-        olay.preventDefault();
-        koru(onAyarlar);
       }
     };
-    window.addEventListener("keydown", tus);
-    return () => window.removeEventListener("keydown", tus);
+    // Before the user's own shortcuts: in the vault these keys are the ones it writes.
+    window.addEventListener("keydown", tus, true);
+    return () => window.removeEventListener("keydown", tus, true);
   });
 
   const sohbeteDon = () => koru(onSohbeteDon);

@@ -11,6 +11,8 @@ import type {
   ArkaPlanDosyasi,
   ArkaPlanSecimi,
   DiscordDurumu,
+  DosyaSecimi,
+  SaklananDosya,
 } from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
@@ -105,18 +107,31 @@ export function arkaPlanSec(): Promise<ArkaPlanSecimi> {
   return cagir("pick_background_image");
 }
 
-type ArkaPlanBasligi =
-  | Exclude<ArkaPlanDosyasi, { status: "ready" }>
+export function arkaPlanOku(): Promise<ArkaPlanDosyasi> {
+  return saklananiOku("background_image");
+}
+
+/** See `SesKabugu`. */
+export function zilSec(): Promise<DosyaSecimi> {
+  return cagir("pick_ringtone");
+}
+
+export function zilOku(): Promise<SaklananDosya> {
+  return saklananiOku("ringtone");
+}
+
+type DosyaBasligi =
+  | Exclude<SaklananDosya, { status: "ready" }>
   | { status: "ready"; name: string; media_type: string };
 
 const SATIR_SONU = 0x0a;
 
-/** The shell answers with a line of JSON and then, for a usable picture, its bytes. */
-export async function arkaPlanOku(): Promise<ArkaPlanDosyasi> {
+/** The shell answers with a line of JSON and then, for a usable file, its bytes. */
+async function saklananiOku(komut: string): Promise<SaklananDosya> {
   // Where the shell's own protocol cannot be used, the bytes come as a list of numbers.
-  const cevap = new Uint8Array(await cagir<ArrayBuffer | number[]>("background_image"));
+  const cevap = new Uint8Array(await cagir<ArrayBuffer | number[]>(komut));
   const son = cevap.indexOf(SATIR_SONU);
-  const baslik: ArkaPlanBasligi = JSON.parse(new TextDecoder().decode(cevap.subarray(0, son)));
+  const baslik: DosyaBasligi = JSON.parse(new TextDecoder().decode(cevap.subarray(0, son)));
   if (baslik.status !== "ready") {
     return baslik;
   }
