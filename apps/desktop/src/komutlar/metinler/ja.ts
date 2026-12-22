@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const ja: KomutMetinleri = {
+  palet: "コマンドパレット",
+  yerTutucu: "コマンドを検索",
+  komutlar: "コマンド",
+  menudekiYeri: "メニューでの場所",
+  yok: "一致するコマンドはありません。",
+  onayNotu: "許可を与えるコマンドはここにありません。許可はカード上でのみ与えられます。",
+  gez: "移動",
+  calistir: "実行",
+  yerler: { oturumMenusu: "セッションのメニュー", baslik: "チャットの見出し" },
+  bolmeyeGec: "番号でペインへ移動",
+  engeller: {
+    sohbeteDon: "先にチャットに戻ってください",
+    zatenAcik: "すでに開いています",
+    oturumYok: "開いているセッションがありません",
+    klasorYok: "このセッションのフォルダーが不明です",
+    turSuruyor: "エージェントの作業中はできません",
+    saltOkunur: "このセッションは読み取り専用です",
+    tekBolme: "開いているペインは一つだけです",
+    bosBolme: "このペインはすでに空です",
+  },
+
+  gruplar: { genel: "一般", gorunum: "表示", oturum: "セッション" },
+  degistir: (ad) => `${ad}: ショートカットを変更`,
+  atanmadi: "ショートカットなし",
+  tuslaraBas: "新しいキーを押してください",
+  varsayilan: "既定",
+  cakisiyor: (tuslar, ad) => `${tuslar} は「${ad}」で使われているため、保存されませんでした。`,
+  kabulEdilmez: {
+    yalin: "Ctrl か Alt と一緒に押してください。単独では文字が入力されます。",
+    ayrilmis: "Enter、Esc、Tab は使えません。ダイアログや入力で必要です。",
+    sistem: "これらのキーは OS が使います。",
+    duzenleme: "これらのキーは文章の編集に使います。",
+    taninmadi: "このキーはショートカットにできません。",
+    rakam: "このショートカットでは数字を押してください。1〜9 のすべてで動きます。",
+  },
+  onayKomutlari: "許可を与えるコマンド",
+  izinVer: "許可する",
+  hepsiniOnayla: "すべて許可",
+  yalnizcaKarttan: "許可カードからのみ行えます。",
+  atanamaz: "割り当て不可",
+  sayfaNotu:
+    "許可を与えるコマンドは、パレットにもショートカットにも割り当てられません。パレットのコマンドはすべてメニューにもあります。",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Shift", bosluk: "スペース" },
+};

@@ -636,8 +636,8 @@ describe("TasarimKipi", () => {
   });
 
   it.each([
-    ["ayarlar-denetim", "8 madde · 0 uyarı", 0],
-    ["ayarlar-denetim-gevsek", "8 madde · 2 uyarı · 2 ayar gevşetildi", 2],
+    ["ayarlar-denetim", "10 madde · 0 uyarı", 0],
+    ["ayarlar-denetim-gevsek", "10 madde · 2 uyarı · 2 ayar gevşetildi", 2],
   ] as const)("draws the audit on %s", (ekran, ozet, ayaraGitler) => {
     render(<TasarimKipi ekran={ekran} />);
 
@@ -820,5 +820,70 @@ describe("the move to another provider in TasarimKipi", () => {
 
     render(<TasarimKipi ekran="ayarlar-tasima" />);
     expect(screen.getByRole("dialog", { name: "Sohbet taşımayı aç" })).toBeTruthy();
+  });
+});
+
+describe("the command palette, the shortcuts and the sounds in TasarimKipi", () => {
+  it("draws the palette over the chat, with what was asked for marked", () => {
+    render(<TasarimKipi ekran="komut-paleti" />);
+
+    const palet = within(screen.getByRole("dialog", { name: "Komut paleti" }));
+    expect(palet.getByRole("combobox")).toHaveProperty("value", "worktree");
+    expect(palet.getAllByRole("option").map((satir) => satir.textContent)).toEqual([
+      "Yeni worktree açOturum › WorktreeCtrlShiftW",
+      "Worktree'leri kontrol odasında gösterGörünüm › Kontrol odası",
+      "Worktree klasöründe terminal açGörünüm › Terminal",
+      "Worktree'yi kaldırOturum › Worktree",
+    ]);
+    expect([...document.querySelectorAll("mark")].map((parca) => parca.textContent)).toEqual([
+      "worktree",
+      "Worktree",
+      "Worktree",
+      "Worktree",
+    ]);
+    gorunur(
+      "menüdeki yeri",
+      "Onay veren komutlar palette yoktur; izin yalnızca kartın kendisinden verilir.",
+      "Geri tuşu derse dönerken konumu kaybediyor",
+    );
+  });
+
+  it("draws the shortcuts page while a taken shortcut is refused", () => {
+    render(<TasarimKipi ekran="ayarlar-kisayollar" />);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Kısayollar");
+    expect(screen.getAllByRole("region").map((grup) => grup.getAttribute("aria-label"))).toEqual([
+      "Genel",
+      "Görünüm",
+      "Onay komutları",
+      "Ses",
+    ]);
+    expect(screen.getByRole("alert").textContent).toBe(
+      'Ctrl K, "Ara" komutunda kullanılıyor; kaydedilmedi.',
+    );
+    expect(screen.getAllByText("kısayol atanamaz")).toHaveLength(2);
+    gorunur("Bas-konuş", "Boşluk", "Hepsini onayla", "İptal");
+  });
+
+  it.each([
+    ["ayarlar-sesler-kapali", "kapalı", false],
+    ["ayarlar-sesler-acik", "açık", true],
+  ] as const)("draws the notification sounds in %s", (ekran, durum, acik) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ada penceresi");
+    const grup = within(screen.getByRole("region", { name: "Bildirim sesleri" }));
+    expect(grup.getByText(durum)).toBeTruthy();
+    expect(grup.getByRole("switch").getAttribute("aria-checked")).toBe(`${acik}`);
+    for (const ad of [
+      "Onay bekliyor: Kısa çan",
+      "Bitti: Yumuşak",
+      "Hata: İki vuruş",
+      "Ajan mesajı: Yok",
+      "Özel zil: zil.wav",
+    ]) {
+      expect(grup.getByRole("button", { name: ad }).matches(":enabled"), ad).toBe(acik);
+    }
+    expect(grup.getByRole("slider", { name: "Ses düzeyi" })).toHaveProperty("value", "60");
   });
 });

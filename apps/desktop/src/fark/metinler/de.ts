@@ -31,4 +31,32 @@ export const de: FarkMetinleri = {
   mesajBasligi: "Kommentar des Nutzers (zu geänderten Zeilen):",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}, gelöschte Zeile ${no}:` : `${dosya}, Zeile ${no}:`,
+  riskli: {
+    sayi: (sayi) => (sayi === 1 ? "1 riskantes Muster" : `${sayi} riskante Muster`),
+    baslik: "Riskantes Muster",
+    satirNo: (no) => `Zeile ${no}`,
+    kalip: "Muster",
+    neden: "Grund",
+    not: "Das ist nur eine Warnung: Es wurde kein Code geändert und nichts blockiert.",
+    yalnizcaUyari: "Nur eine Warnung; der Code bleibt unverändert.",
+    ad: {
+      nesne: "Lädt Objekte aus nicht vertrauenswürdigen Daten",
+      kabuk: "Führt einen Shell-Befehl aus",
+      kod: "Führt Text als Code aus",
+      html: "Fügt Markup in die Seite ein",
+      sertifika: "Schaltet die Zertifikatsprüfung ab",
+      sql: "Setzt einen Wert in eine Abfrage ein",
+      indir: "Führt ein heruntergeladenes Skript aus",
+    },
+    nedenler: {
+      nesne: "Verändert jemand die Daten, kann beim Laden Code ausgeführt werden.",
+      kabuk:
+        "Ein Wert, der in den Befehl gelangt, kann in der Shell einen anderen Befehl ausführen.",
+      kod: "Alles, was in den Text gelangt, wird als Code ausgeführt.",
+      html: "Ein Skript im Text kann auf der Seite ausgeführt werden.",
+      sertifika: "Jemand dazwischen kann die Verbindung mitlesen und verändern.",
+      sql: "Der Wert kann die Abfrage selbst verändern.",
+      indir: "Das Skript läuft, ohne dass es jemand gelesen oder geprüft hat.",
+    },
+  },
 };

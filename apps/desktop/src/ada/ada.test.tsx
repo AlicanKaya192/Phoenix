@@ -140,9 +140,10 @@ describe("the island's window", () => {
     const alan = document.querySelector(".ada-alan") as Element;
 
     fireEvent.pointerEnter(alan);
-    await gecir(400);
+    // Passing over it opens nothing; staying opens it at once.
+    await gecir(100);
     expect(dugme("Sohbette aç")).toBeNull();
-    await gecir(200);
+    await gecir(100);
     fireEvent.click(dugme("Sohbette aç") as Element);
 
     expect(kabuk.anaPencereyiGoster).toHaveBeenCalledTimes(1);
@@ -171,11 +172,11 @@ describe("the island's window", () => {
     await ac();
     olay({ type: "user_message", text: "başla" });
     olay({ type: "turn_finished", is_error: false, context: null });
-    await gecir(5800);
+    await gecir(5950);
     fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
     kabuk.adaYerlestir.mockClear();
 
-    await gecir(500);
+    await gecir(200);
     expect(document.querySelector(".kapaniyor")).toBeTruthy();
     expect(document.querySelector(".ada-acik")).toBeNull();
     await gecir(1000);

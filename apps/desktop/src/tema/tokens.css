@@ -56,6 +56,25 @@
     transparent
   );
   color-scheme: dark;
+
+  /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
+  --vault-isil: 1;
+  --vault-sis: 0.1;
+  --vault-kul: #7a6052;
+  --vault-ak: #fff3d9;
+  --vault-isin: #ffe2a8;
+  --vault-ton-1: #ffb52e;
+  --vault-ton-2: #e5392b;
+  --vault-ton-3: #f6e3be;
+  --vault-ton-4: #f2702a;
+  --vault-ton-5: #f07c8a;
+  --vault-ton-6: #b8693f;
+  --vault-ton-7: #d8b0a2;
+  --vault-ton-8: #b3263a;
+  --vault-ton-9: #ffd27a;
+  --vault-ton-10: #c9472f;
+  --vault-ton-11: #ff9a6b;
+  --vault-ton-12: #9e8478;
 }
 
 [data-tema="koyu"] {
@@ -83,6 +102,25 @@
   --glow: none;
   --kor-cizgi: none;
   color-scheme: dark;
+
+  /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
+  --vault-isil: 0;
+  --vault-sis: 0.07;
+  --vault-kul: #6a655f;
+  --vault-ak: #ffe9c7;
+  --vault-isin: #ffc489;
+  --vault-ton-1: #f2ac35;
+  --vault-ton-2: #de4636;
+  --vault-ton-3: #ebd9b6;
+  --vault-ton-4: #f47a2e;
+  --vault-ton-5: #e57e8a;
+  --vault-ton-6: #b36d45;
+  --vault-ton-7: #cfab9e;
+  --vault-ton-8: #b0354a;
+  --vault-ton-9: #f0c877;
+  --vault-ton-10: #c25138;
+  --vault-ton-11: #f2976c;
+  --vault-ton-12: #9a867c;
 }
 
 [data-tema="acik"] {
@@ -110,6 +148,25 @@
   --glow: none;
   --kor-cizgi: none;
   color-scheme: light;
+
+  /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
+  --vault-isil: 0;
+  --vault-sis: 0.075;
+  --vault-kul: #a39a8e;
+  --vault-ak: #7c2d12;
+  --vault-isin: #c2410c;
+  --vault-ton-1: #b45309;
+  --vault-ton-2: #b91c1c;
+  --vault-ton-3: #a1824a;
+  --vault-ton-4: #c2410c;
+  --vault-ton-5: #be4b62;
+  --vault-ton-6: #7c4a2a;
+  --vault-ton-7: #9a7468;
+  --vault-ton-8: #7f1d2d;
+  --vault-ton-9: #a16207;
+  --vault-ton-10: #9a3412;
+  --vault-ton-11: #d2622f;
+  --vault-ton-12: #6b5b52;
 }
 
 /* The glass over a background picture (`cam/`). */

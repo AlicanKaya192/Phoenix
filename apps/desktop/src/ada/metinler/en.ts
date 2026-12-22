@@ -31,7 +31,7 @@ export const en: AdaMetinleri = {
     ekran: "On which screen",
     ekranlar: { ana: "Main screen", fare: "The screen with the pointer" },
     uzerineGelince: "Open on hover",
-    uzerineGelinceAciklama: "Grows after half a second.",
+    uzerineGelinceAciklama: "Grows when the pointer is over it.",
     onay: "Let me allow from the island",
     onayAciklama:
       "The button wakes after 1 second and has to be held; an accidental click does not count.",

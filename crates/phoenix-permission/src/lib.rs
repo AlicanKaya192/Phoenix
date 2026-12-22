@@ -18,8 +18,8 @@ pub use grants::{Access, SessionGrant};
 pub use paths::is_inside;
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
-    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, Verdict, can_enforce,
-    may_change_files,
+    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, VaultAccess, Verdict,
+    can_enforce, may_change_files, vault_tool, vault_tool_name,
 };
 pub use rule::{CommandRule, RuleError};
 pub use saved::SavedGrant;

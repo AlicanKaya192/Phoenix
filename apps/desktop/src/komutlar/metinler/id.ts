@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const id: KomutMetinleri = {
+  palet: "Palet perintah",
+  yerTutucu: "Cari perintah",
+  komutlar: "Perintah",
+  menudekiYeri: "tempatnya di menu",
+  yok: "Tidak ada perintah yang cocok.",
+  onayNotu: "Perintah pemberi izin tidak ada di sini; izin hanya diberikan pada kartunya.",
+  gez: "pindah",
+  calistir: "jalankan",
+  yerler: { oturumMenusu: "Menu sesi", baslik: "Kepala obrolan" },
+  bolmeyeGec: "Pindah ke panel dengan angka",
+  engeller: {
+    sohbeteDon: "Kembali ke obrolan dulu",
+    zatenAcik: "Sudah terbuka",
+    oturumYok: "Tidak ada sesi terbuka",
+    klasorYok: "Folder sesi ini tidak diketahui",
+    turSuruyor: "Tidak bisa saat agen bekerja",
+    saltOkunur: "Sesi ini hanya bisa dibaca",
+    tekBolme: "Hanya satu panel yang terbuka",
+    bosBolme: "Panel ini sudah kosong",
+  },
+
+  gruplar: { genel: "Umum", gorunum: "Tampilan", oturum: "Sesi" },
+  degistir: (ad) => `${ad}: ubah pintasan`,
+  atanmadi: "tanpa pintasan",
+  tuslaraBas: "Tekan tombol baru",
+  varsayilan: "Bawaan",
+  cakisiyor: (tuslar, ad) => `${tuslar} dipakai oleh "${ad}"; tidak disimpan.`,
+  kabulEdilmez: {
+    yalin: "Tekan bersama Ctrl atau Alt; sendirian, tombol ini menulis teks.",
+    ayrilmis: "Enter, Esc, dan Tab tidak bisa; jendela dan penulisan memerlukannya.",
+    sistem: "Tombol ini dipakai sistem operasi.",
+    duzenleme: "Tombol ini dipakai untuk menyunting teks.",
+    taninmadi: "Tombol ini tidak bisa menjadi pintasan.",
+    rakam: "Tekan satu angka untuk pintasan ini; kesembilan angka akan berfungsi.",
+  },
+  onayKomutlari: "Perintah pemberi izin",
+  izinVer: "Izinkan",
+  hepsiniOnayla: "Izinkan semua",
+  yalnizcaKarttan: "Hanya pada kartu izin.",
+  atanamaz: "tidak bisa diberi pintasan",
+  sayfaNotu:
+    "Perintah pemberi izin tidak masuk palet dan tidak bisa diberi pintasan. Setiap perintah di palet juga ada di menu.",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Shift", bosluk: "Spasi" },
+};

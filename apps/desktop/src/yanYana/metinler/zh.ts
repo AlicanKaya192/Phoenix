@@ -12,7 +12,6 @@ export const zh: YanYanaMetinleri = {
   degistir: "换成其他会话",
   kapat: "关闭窗格",
   kapatNotu: "会话不会关闭，会在侧边栏中继续运行。",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "工作中",
     onay: "等待许可",
@@ -30,7 +29,6 @@ export const zh: YanYanaMetinleri = {
   hedef: "你正在写给这个窗格",
   hedefBos: "输入内容即可开始新会话",
   hedefSaltOkunur: "只读",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "切换窗格",
   yerTutucu: "给这个窗格里的会话写消息",

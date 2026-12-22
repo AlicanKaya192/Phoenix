@@ -8,6 +8,7 @@ import type { AuditState } from "../../protokol/uretilen/AuditState";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
 import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
+import { useVaultMetinleri } from "../../vault/metinler";
 import { useAyarMetinleri } from "../metinler";
 import { Grup, Satir } from "../parcalar";
 import type { AyarYeri } from "./ayarYeri";
@@ -39,6 +40,7 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
+  const { ayar: vault } = useVaultMetinleri();
   const kucuk = useKucukBaslat();
   const ayarHali = (state: AuditState): string => {
     switch (state) {
@@ -106,6 +108,15 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
         return {
           metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.on && ayar.sayfalar.genel),
+        };
+      case "vault_for_agents":
+        return {
+          metin: `${vault.ajanlar}: ${bulgu.read ? m.acik : m.kapali}`,
+          ayrinti: birlesik(
+            ayarHali(state),
+            bulgu.commands && vault.kabuk,
+            bulgu.write && vault.yaz,
+          ),
         };
     }
   };

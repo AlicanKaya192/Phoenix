@@ -8,7 +8,7 @@
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
 //! conversations; nothing else is assumed.
 
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -406,6 +406,8 @@ impl Conversation {
             "turn/completed" => {
                 let spent = self.spent.take().map(|spent| EventKind::TokensSpent {
                     models: vec![spent],
+                    // The server tells only how long the whole turn took, with its tools.
+                    timing: TurnTiming::default(),
                 });
                 step.inbound.extend(spent.map(Inbound::Event));
                 Some(EventKind::TurnFinished {

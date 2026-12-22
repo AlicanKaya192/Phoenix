@@ -7,7 +7,7 @@ use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, McpEndpoint, McpReply,
     McpRequest, McpServerDraft, PermissionConfig, Request, ResponseBody, SavedRule, SecurityAudit,
-    ShellMode, WorkspaceSettings,
+    ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -213,6 +213,11 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 count: 0
             },
             AuditCheck::MovingChats { on: false },
+            AuditCheck::VaultForAgents {
+                read: false,
+                commands: false,
+                write: false
+            },
             AuditCheck::McpServers { count: 0 },
         ]
     );
@@ -284,6 +289,54 @@ async fn audit_says_that_chats_may_go_to_another_provider() {
     assert_eq!(
         state_of(&audit(&service).await, AuditCheck::MovingChats { on: true }),
         Some(AuditState::Loosened)
+    );
+}
+
+#[tokio::test]
+async fn audit_says_how_far_the_vault_is_open_to_agents() {
+    let Setup { service, .. } = setup("vault-open").await;
+    let folder = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "security-vault");
+    let settings = |on| VaultSettings {
+        on,
+        folder: Some(folder.display().to_string()),
+        agents_read: true,
+        agents_write: true,
+        ..VaultSettings::default()
+    };
+
+    ask(
+        &service,
+        Request::SetVaultSettings {
+            settings: settings(true),
+        },
+    )
+    .await;
+    let open = AuditCheck::VaultForAgents {
+        read: true,
+        commands: false,
+        write: true,
+    };
+    assert_eq!(
+        state_of(&audit(&service).await, open),
+        Some(AuditState::Loosened)
+    );
+
+    ask(
+        &service,
+        Request::SetVaultSettings {
+            settings: settings(false),
+        },
+    )
+    .await;
+    let closed = AuditCheck::VaultForAgents {
+        read: false,
+        commands: false,
+        write: false,
+    };
+    assert_eq!(
+        state_of(&audit(&service).await, closed),
+        Some(AuditState::Passed),
+        "a vault that is off is open to nobody"
     );
 }
 

@@ -9,32 +9,37 @@ use std::sync::LazyLock;
 /// What a masked secret is replaced with. Language-neutral on purpose.
 pub const MASK: &str = "••••••••";
 
+/// Where a token may begin: at the start of a word, or right after a line
+/// break written as `\n`, whose letter would count as part of the word.
+const WORD_START: &str = r"\\(?:[nrt]|u[0-9A-Fa-f]{4})|\b";
+
+/// Private key blocks, including the lines between the markers.
+const PRIVATE_KEY_PATTERN: &str =
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----";
+
 /// Token formats that are secrets wherever they appear.
 const TOKEN_PATTERNS: &[&str] = &[
-    // Private key blocks, including the lines between the markers.
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
     // Anthropic and OpenAI API keys.
-    r"\bsk-[A-Za-z0-9_-]{20,}",
+    r"sk-[A-Za-z0-9_-]{20,}",
     // GitHub tokens.
-    r"\bgh[pousr]_[A-Za-z0-9]{30,}",
-    r"\bgithub_pat_[A-Za-z0-9_]{22,}",
+    r"gh[pousr]_[A-Za-z0-9]{30,}",
+    r"github_pat_[A-Za-z0-9_]{22,}",
     // AWS access key ids.
-    r"\bAKIA[0-9A-Z]{16}\b",
+    r"AKIA[0-9A-Z]{16}\b",
     // Slack tokens.
-    r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
+    r"xox[abprs]-[A-Za-z0-9-]{10,}",
     // Google API keys.
-    r"\bAIza[0-9A-Za-z_-]{35}",
+    r"AIza[0-9A-Za-z_-]{35}",
     // JSON Web Tokens.
-    r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
+    r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
 ];
 
 /// `Authorization: Bearer <token>`; the scheme stays, the token goes.
-const BEARER_PATTERN: &str = r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/-]{20,}=*";
+const BEARER_PATTERN: &str = r"bearer\s+)[A-Za-z0-9._~+/-]{20,}=*";
 
 /// `Authorization: Basic <name and password in base64>`. Only after the
 /// header's name, as "basic" is also an ordinary word.
-const BASIC_PATTERN: &str =
-    r#"(?i)\b(authorization["']?\s*[:=]\s*["']?basic\s+)[A-Za-z0-9+/_-]{4,}=*"#;
+const BASIC_PATTERN: &str = r#"authorization["']?\s*[:=]\s*["']?basic\s+)[A-Za-z0-9+/_-]{4,}=*"#;
 
 /// `name = value` where the name ends in a word that says the value is a
 /// secret (`API_KEY`, `client_secret`, `db_parola`). The name and the
@@ -45,22 +50,46 @@ const ASSIGNMENT_PATTERN: &str = concat!(
     r#"["']?\s*[:=]\s*)("[^"\n]{6,}"|'[^'\n]{6,}'|[^\s"',;]{6,})"#,
 );
 
-static TOKENS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(&TOKEN_PATTERNS.join("|")).expect("token patterns compile"));
-static BEARER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(BEARER_PATTERN).expect("bearer pattern compiles"));
-static BASIC: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(BASIC_PATTERN).expect("basic pattern compiles"));
+static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
+    let tokens = TOKEN_PATTERNS.join("|");
+    Regex::new(&format!("({WORD_START})(?:{tokens})|{PRIVATE_KEY_PATTERN}"))
+        .expect("token patterns compile")
+});
+static BEARER: LazyLock<Regex> = LazyLock::new(|| after_word_start(BEARER_PATTERN));
+static BASIC: LazyLock<Regex> = LazyLock::new(|| after_word_start(BASIC_PATTERN));
 static ASSIGNMENT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(ASSIGNMENT_PATTERN).expect("assignment pattern compiles"));
 
+/// `rest` closes the group of what stays readable, which opens here.
+fn after_word_start(rest: &str) -> Regex {
+    Regex::new(&format!("(?i)((?:{WORD_START}){rest}")).expect("header patterns compile")
+}
+
 /// Returns `text` with every secret-shaped part replaced by [`MASK`].
 pub fn mask_secrets(text: &str) -> Cow<'_, str> {
-    let keep_prefix = |captures: &Captures| format!("{}{MASK}", &captures[1]);
-    let masked = TOKENS.replace_all(text, MASK);
+    let keep_prefix = |captures: &Captures| {
+        let readable = captures.get(1).map_or("", |group| group.as_str());
+        format!("{readable}{MASK}")
+    };
+    let masked = TOKENS.replace_all(text, keep_prefix);
     let masked = replace_owned(masked, &BEARER, keep_prefix);
     let masked = replace_owned(masked, &BASIC, keep_prefix);
     replace_owned(masked, &ASSIGNMENT, keep_prefix)
+}
+
+/// Where the first secret-shaped part of `text` begins, in bytes; `None`
+/// exactly when [`mask_secrets`] would leave the text as it is.
+pub fn first_secret(text: &str) -> Option<usize> {
+    // Their first group is what stays readable before the secret; a private
+    // key block has nothing before it.
+    [&*TOKENS, &*BEARER, &*BASIC, &*ASSIGNMENT]
+        .into_iter()
+        .filter_map(|pattern| {
+            let found = pattern.captures(text)?;
+            let readable = found.get(1).map(|group| group.end());
+            readable.or_else(|| found.get(0).map(|whole| whole.start()))
+        })
+        .min()
 }
 
 /// Masks every string inside a JSON value, object keys included.
@@ -124,6 +153,55 @@ mod tests {
                 "{secret}"
             );
         }
+    }
+
+    /// Text that holds other text as code writes it, such as a file of JSON.
+    #[test]
+    fn secret_right_after_an_escaped_line_break_is_masked_too() {
+        let key = format!("sk-{}", "a1".repeat(12));
+        for escape in ["\\n", "\\r\\n", "\\t", "\\u000a"] {
+            for (secret, readable) in [
+                (key.clone(), ""),
+                (format!("AKIA{}", "A1".repeat(8)), ""),
+                (format!("Bearer {}", "b2".repeat(12)), "Bearer "),
+                (
+                    format!("Authorization: Basic {}", "c3".repeat(6)),
+                    "Authorization: Basic ",
+                ),
+            ] {
+                let text = format!("ilk satır{escape}{secret}");
+
+                assert_eq!(
+                    mask_secrets(&text),
+                    format!("ilk satır{escape}{readable}{MASK}"),
+                    "{text}"
+                );
+                let begins = "ilk satır".len() + escape.len() + readable.len();
+                assert_eq!(first_secret(&text), Some(begins), "{text}");
+            }
+        }
+        // A backslash alone is a folder's, and so is what follows it.
+        let path = r"C:\new\task-list";
+        assert_eq!(mask_secrets(path), path);
+    }
+
+    #[test]
+    fn first_secret_is_told_by_where_it_begins() {
+        for secret in SECRET_SAMPLES {
+            let text = format!("önce {secret} sonra {secret}");
+            assert_eq!(first_secret(&text), Some("önce ".len()), "{secret}");
+        }
+        for (text, before) in [
+            ("a\nparola:\n  hunter2hunter2", "a\nparola:\n  "),
+            (
+                "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
+                "Authorization: Bearer ",
+            ),
+            ("Authorization: Basic YWQ6cGFyb2xh", "Authorization: Basic "),
+        ] {
+            assert_eq!(first_secret(text), Some(before.len()), "{text}");
+        }
+        assert_eq!(first_secret("password reset page"), None);
     }
 
     #[test]

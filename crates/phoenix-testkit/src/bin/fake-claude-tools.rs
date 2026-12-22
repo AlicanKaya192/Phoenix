@@ -17,7 +17,6 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, ExitCode, Stdio};
 
 const VERSION: &str = "2.1.332 (Claude Code)";
 const AGENT_SESSION: &str = "5a1b2c3d-0000-4000-8000-000000000001";
-const PHOENIX: &str = "phoenix";
 /// The hook's way of saying no without a word.
 const BLOCK: i32 = 2;
 
@@ -179,9 +178,6 @@ fn call(tool: &str, input: &Value, servers: &mut BTreeMap<String, Server>) -> Ou
         .strip_prefix("mcp__")
         .and_then(|name| name.split_once("__"))
         .ok_or("not a tool of a server")?;
-    if server == PHOENIX {
-        return Err("not one of the user's servers".into());
-    }
     let server = servers.get_mut(server).ok_or("no such server")?;
     let result = server.ask("tools/call", &json!({ "name": tool, "arguments": input }))?;
     let text = result["content"][0]["text"].as_str();

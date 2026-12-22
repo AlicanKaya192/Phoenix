@@ -13,7 +13,15 @@ import { DevirPenceresi } from "../devir/DevirPenceresi";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
 import { FarkGorunumu } from "../fark/FarkGorunumu";
-import { ORNEK_DOSYALAR, ORNEK_FARK, ORNEK_YAZILAN, ORNEK_YORUMLAR } from "../fark/ornekFark";
+import {
+  ORNEK_DOSYALAR,
+  ORNEK_FARK,
+  ORNEK_RISKLI_DOSYALAR,
+  ORNEK_RISKLI_FARK,
+  ORNEK_YAZILAN,
+  ORNEK_YORUMLAR,
+} from "../fark/ornekFark";
+import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
@@ -44,6 +52,7 @@ import {
   UZUN_ONIZLEME,
 } from "../tasima/ornekTasima";
 import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
+import { VaultTasarimi } from "../vault/VaultTasarimi";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import { useYerelMetinleri } from "../yerel/metinler";
 import { yerelKart } from "../yerel/yerelKart";
@@ -110,9 +119,16 @@ interface OdaTasarimiProps {
   sekme?: OdaSekmesi;
   /** The dialog that asks whether to remove a worktree is open. */
   kaldirma?: boolean;
+  /** The usage tab shows the speed. */
+  hiz?: boolean;
 }
 
-function OdaTasarimi({ durduruldu = false, sekme, kaldirma = false }: OdaTasarimiProps) {
+function OdaTasarimi({
+  durduruldu = false,
+  sekme,
+  kaldirma = false,
+  hiz = false,
+}: OdaTasarimiProps) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
     durduruldu && ajan.durum !== "bosta"
       ? { ...ajan, durum: "askida" as const, sessizDakika: null }
@@ -130,8 +146,9 @@ function OdaTasarimi({ durduruldu = false, sekme, kaldirma = false }: OdaTasarim
       olcumler={oda.OLCUMLER}
       kullanim={
         <KullanimSekmesi
-          harcama={oda.HARCAMA}
-          oturumAjani={oda.harcayanAjan}
+          harcama={hiz ? oda.HIZ_HARCAMASI : oda.HARCAMA}
+          oturumAjani={hiz ? oda.hizinAjani : oda.harcayanAjan}
+          ilkGorunum={hiz ? "hiz" : "token"}
           simdi={oda.HARCAMA_SIMDI}
         />
       }
@@ -393,6 +410,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <OdaTasarimi durduruldu={false} />;
     case "kontrol-odasi-kullanim":
       return <OdaTasarimi sekme="kullanim" />;
+    case "kontrol-odasi-hiz":
+      return <OdaTasarimi sekme="kullanim" hiz />;
     case "kontrol-odasi-sistem":
       return <OdaTasarimi sekme="sistem" />;
     case "kontrol-odasi-ekip":
@@ -458,6 +477,20 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <HaritaTasarimi secim={harita.HARITA_SECIMI} />;
     case "oda-harita-bos":
       return <HaritaTasarimi bos />;
+    case "vault-notlar":
+      return <VaultTasarimi ekran="notlar" />;
+    case "vault-harita":
+      return <VaultTasarimi ekran="harita" />;
+    case "vault-harita-secili":
+      return <VaultTasarimi ekran="harita-secili" />;
+    case "vault-harita-bos":
+      return <VaultTasarimi ekran="harita-bos" />;
+    case "vault-kapali":
+      return <VaultTasarimi ekran="kapali" />;
+    case "ayarlar-vault":
+      return <AyarlarTasarimi ekran="vault" />;
+    case "ayarlar-vault-cop":
+      return <AyarlarTasarimi ekran="vault-cop" />;
     case "kontrol-odasi-dosyalar":
       return <OdaTasarimi sekme="dosyalar" />;
     case "kontrol-odasi-worktree-kaldir":
@@ -496,6 +529,30 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
               onYorum={hicbirSey}
               onGonder={hicbirSey}
               saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
+            />
+          </main>
+        </Cerceve>
+      );
+    case "sohbet-fark-riskli":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <main className="main">
+            <UstSerit
+              baslik={veri.BASLIK}
+              menu={ETKISIZ_MENU}
+              dal={veri.DAL}
+              ajanlar={["claude", "codex"]}
+              onSohbeteDon={hicbirSey}
+            />
+            <FarkGorunumu
+              dosyalar={ORNEK_RISKLI_DOSYALAR}
+              secili={ORNEK_RISKLI_DOSYALAR[0].path}
+              onSec={hicbirSey}
+              fark={ORNEK_RISKLI_FARK}
+              ajan="codex"
+              yorumlar={[]}
+              ilkRisk={41}
+              saat={String}
             />
           </main>
         </Cerceve>
@@ -727,6 +784,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <DevirTasarimi ogeler={[ORNEK_TASINAN]} alici />;
     case "ayarlar-tasima":
       return <AyarlarTasarimi ekran="tasima" />;
+    case "komut-paleti":
+      return (
+        <>
+          <TasarimKipi ekran="sohbet" />
+          <PaletOrnegi />
+        </>
+      );
+    case "ayarlar-kisayollar":
+      return <AyarlarTasarimi ekran="kisayollar" />;
+    case "ayarlar-sesler-kapali":
+      return <AyarlarTasarimi ekran="sesler-kapali" />;
+    case "ayarlar-sesler-acik":
+      return <AyarlarTasarimi ekran="sesler-acik" />;
     case "ayarlar-mcp":
       return <AyarlarTasarimi ekran="mcp" />;
     case "ayarlar-mcp-ekle":

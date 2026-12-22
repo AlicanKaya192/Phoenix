@@ -445,6 +445,19 @@ async fn server_that_never_answers_is_stopped_with_its_child() {
     assert!(started.elapsed() < Duration::from_secs(70));
 }
 
+/// The window that asked is gone, and with it whoever waited for the answer.
+#[tokio::test]
+async fn trial_given_up_in_the_middle_leaves_nothing_running() {
+    let desk = desk("birakilan");
+
+    let trial = tokio::time::timeout(Duration::from_secs(1), desk.try_mode("silent")).await;
+
+    assert!(trial.is_err(), "it still waited for the server");
+    assert_eq!(desk.logged().len(), 1, "the server had started");
+    tokio::time::sleep(CHILD_WOULD_SHOW).await;
+    assert_eq!(desk.logged().len(), 1, "its child was stopped with it");
+}
+
 #[tokio::test]
 async fn trial_of_something_else_than_the_user_saw_starts_nothing() {
     let desk = desk("eski-gorus");

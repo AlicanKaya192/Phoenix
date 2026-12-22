@@ -18,6 +18,7 @@ const tur = (oturum: string, at_ms: number, ...models: ModelSpend[]): TurnSpend 
   session_id: oturum,
   at_ms,
   models,
+  timing: { first_token_ms: null, model_ms: null },
 });
 const ajan = (oturum: string) => (oturum === "cx" ? "codex" : "claude");
 

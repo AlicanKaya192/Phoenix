@@ -13,6 +13,7 @@ members = [
     "crates/phoenix-store",
     "crates/phoenix-telemetry",
     "crates/phoenix-testkit",
+    "crates/phoenix-vault",
     "crates/phoenixd",
     "tests/guvenlik",
     "spikes/s0-1-claude",

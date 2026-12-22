@@ -92,6 +92,28 @@ export const id: OdaMetinleri = {
   kullanimYok: "Tidak ada pemakaian tercatat pada periode ini.",
   guneGore: "Per hari",
   sonGunler: (n) => `${n} hari terakhir · token`,
+  hiz: {
+    gorunum: "Tampilan",
+    hiz: "Kecepatan",
+    sonSaat: "1 jam terakhir",
+    uzun: {
+      ilkToken: "Waktu hingga token pertama",
+      tokenSn: "Token/dtk",
+      onbellek: "Pemakaian cache",
+    },
+    kisa: { ilkToken: "Token ke-1", tokenSn: "Token/dtk", onbellek: "Cache" },
+    medyan: "median",
+    eksik: (n) => `${n} giliran tanpa nilai`,
+    eksiksiz: "ada di semua giliran",
+    model: "Model",
+    tur: "Jml.",
+    sonTurlar: "Giliran terakhir",
+    turSayisi: (n) => `${n} giliran`,
+    saat: "Waktu",
+    ajan: "Agen",
+    yok: "tidak ada",
+    not: 'Token/dtk adalah keluaran giliran dibagi waktu kerja model; jawaban singkat menghasilkan nilai rendah. "tidak ada": agen tidak melaporkan nilainya. Phoenix tidak menebak nilai yang hilang.',
+  },
   kullanimNotu:
     "Hanya giliran yang berjalan di Phoenix yang dihitung. Token yang dibaca ulang dari cache tidak masuk hitungan, tetapi masuk biaya. Tidak ada data yang keluar dari komputer ini.",
 };

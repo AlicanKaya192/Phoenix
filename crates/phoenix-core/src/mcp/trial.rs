@@ -27,8 +27,6 @@ const DESCRIPTION_LIMIT: usize = 200;
 const PROTOCOL_VERSION: &str = "2025-06-18";
 const INITIALIZE_ID: u64 = 1;
 const TOOLS_ID: u64 = 2;
-/// What Phoenix tells its own helper, which no server may learn.
-const PHOENIX_VARIABLES: &str = "PHOENIX_";
 
 pub(super) async fn run(launch: &McpLaunch, folder: &Path) -> McpTrial {
     run_within(TIME_LIMIT, launch, folder).await
@@ -59,24 +57,25 @@ async fn run_within(limit: Duration, launch: &McpLaunch, folder: &Path) -> McpTr
         },
         Err(_) => McpTrial::TimedOut,
     };
-    // Failure here means the processes are already gone.
-    let _ = group.terminate();
+    drop(group);
     let _ = child.kill().await;
     outcome
 }
 
+/// The server and all it started. They end with this, also when the trial is
+/// given up in the middle because the window that asked for it is gone.
+struct Tried(ProcessGroup);
+
+impl Drop for Tried {
+    fn drop(&mut self) {
+        // Failure here means the processes are already gone.
+        let _ = self.0.terminate();
+    }
+}
+
 /// Starts the server in a group of its own, so that nothing it starts can
 /// outlive the trial; where no group can hold it, it does not run.
-fn start(
-    mut command: Command,
-    launch: &McpLaunch,
-    folder: &Path,
-) -> io::Result<(Child, ProcessGroup)> {
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with(PHOENIX_VARIABLES) {
-            command.env_remove(name);
-        }
-    }
+fn start(mut command: Command, launch: &McpLaunch, folder: &Path) -> io::Result<(Child, Tried)> {
     command
         .current_dir(folder)
         .envs(
@@ -97,7 +96,7 @@ fn start(
         .ok_or_else(|| io::Error::other("it has no process"))?;
     let group = ProcessGroup::let_go(pid)?
         .ok_or_else(|| io::Error::other("no group can hold the process"))?;
-    Ok((child, group))
+    Ok((child, Tried(group)))
 }
 
 /// The exit code of a server that closed its output, if it is ending.

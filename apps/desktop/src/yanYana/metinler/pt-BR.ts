@@ -12,7 +12,6 @@ export const ptBR: YanYanaMetinleri = {
   degistir: "Trocar por outra sessão",
   kapat: "Fechar painel",
   kapatNotu: "A sessão não é encerrada; ela continua na barra lateral.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Trabalhando",
     onay: "Aguardando permissão",
@@ -30,7 +29,6 @@ export const ptBR: YanYanaMetinleri = {
   hedef: "é o painel em que você está escrevendo",
   hedefBos: "escreva para iniciar uma nova sessão",
   hedefSaltOkunur: "é somente leitura",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "troca de painel",
   yerTutucu: "Escreva para a sessão deste painel",

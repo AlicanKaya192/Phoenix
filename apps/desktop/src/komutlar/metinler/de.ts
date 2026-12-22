@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const de: KomutMetinleri = {
+  palet: "Befehlspalette",
+  yerTutucu: "Befehle suchen",
+  komutlar: "Befehle",
+  menudekiYeri: "Platz im Menü",
+  yok: "Kein passender Befehl.",
+  onayNotu: "Befehle, die etwas erlauben, fehlen hier; das geht nur auf der Karte selbst.",
+  gez: "bewegen",
+  calistir: "ausführen",
+  yerler: { oturumMenusu: "Sitzungsmenü", baslik: "Kopfzeile des Chats" },
+  bolmeyeGec: "Mit einer Ziffer zu einem Bereich wechseln",
+  engeller: {
+    sohbeteDon: "Zuerst zum Chat zurückkehren",
+    zatenAcik: "Bereits offen",
+    oturumYok: "Keine Sitzung offen",
+    klasorYok: "Der Ordner dieser Sitzung ist nicht bekannt",
+    turSuruyor: "Nicht, während der Agent arbeitet",
+    saltOkunur: "Diese Sitzung kann nur gelesen werden",
+    tekBolme: "Nur ein Bereich ist offen",
+    bosBolme: "Dieser Bereich ist schon leer",
+  },
+
+  gruplar: { genel: "Allgemein", gorunum: "Ansicht", oturum: "Sitzung" },
+  degistir: (ad) => `${ad}: Tastenkürzel ändern`,
+  atanmadi: "kein Kürzel",
+  tuslaraBas: "Neue Tasten drücken",
+  varsayilan: "Standard",
+  cakisiyor: (tuslar, ad) => `${tuslar} gehört schon zu „${ad}“; nicht gespeichert.`,
+  kabulEdilmez: {
+    yalin: "Zusammen mit Strg oder Alt drücken; allein schreibt diese Taste Text.",
+    ayrilmis: "Enter, Esc und Tab gehen nicht; Fenster und das Schreiben brauchen sie.",
+    sistem: "Diese Tasten benutzt das Betriebssystem.",
+    duzenleme: "Diese Tasten dienen zum Bearbeiten von Text.",
+    taninmadi: "Diese Taste kann kein Kürzel sein.",
+    rakam: "Für dieses Kürzel eine Ziffer drücken; alle neun Ziffern gelten dann.",
+  },
+  onayKomutlari: "Befehle, die etwas erlauben",
+  izinVer: "Erlauben",
+  hepsiniOnayla: "Alles erlauben",
+  yalnizcaKarttan: "Geht nur auf der Erlaubniskarte.",
+  atanamaz: "kein Kürzel möglich",
+  sayfaNotu:
+    "Befehle, die etwas erlauben, stehen nicht in der Palette und bekommen kein Kürzel. Jeder Befehl der Palette steht auch in einem Menü.",
+  tuslar: { ctrl: "Strg", alt: "Alt", shift: "Umschalt", bosluk: "Leertaste" },
+};

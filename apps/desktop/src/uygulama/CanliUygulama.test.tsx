@@ -15,6 +15,7 @@ import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SearchResult } from "../protokol/uretilen/SearchResult";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { SahteVault } from "../vault/sahteVault";
 import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
 import type { Kabuk } from "./kabuk";
 
@@ -39,12 +40,17 @@ class SahteCekirdek implements Cekirdek {
   duraklatildi = false;
   degisiklikler: ProjectChanges | null = null;
   devirHatasi: "unknown" | "not_ready" | null = null;
+  /** Without one the core knows no vault, as before the user turns it on. */
+  vault: SahteVault | null = null;
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = vi.fn(async () => {});
 
   istek = vi.fn(async (istek: Request): Promise<ResponseBody> => {
     this.istekler.push(istek);
+    if (this.vault && istek.method.includes("vault")) {
+      return this.vault.istek(istek);
+    }
     switch (istek.method) {
       case "list_sessions":
         return { type: "sessions", sessions: this.oturumlar };
@@ -1412,6 +1418,7 @@ describe("CanliUygulama: the title bar's menu", () => {
     expect(ogeler()).toEqual([
       "Claude Code oturumlarını listele",
       "AyarlarCtrl ,",
+      "Klavye kısayolları",
       "Phoenix hakkında",
     ]);
   });
@@ -1437,6 +1444,7 @@ describe("CanliUygulama: the title bar's menu", () => {
 
   it.each([
     ["AyarlarCtrl ,", "Genel"],
+    ["Klavye kısayolları", "Kısayollar"],
     ["Phoenix hakkında", "Hakkında"],
   ])("opens the page behind %s", async (oge, sayfa) => {
     ac();
@@ -1957,6 +1965,7 @@ describe("CanliUygulama: handing work over", () => {
       oturum("s-1", GONDEREN, SIMDI),
       oturum("s-2", ALICI, SIMDI, "codex"),
       { ...oturum("s-3", "Başka proje", SIMDI), cwd: "C:/kod/baska" },
+      { ...oturum("s-4", "Listeden kalkan", SIMDI), removed: true },
     ];
     cekirdek.kayitlar = { "s-1": gonderenKaydi() };
   });
@@ -1967,6 +1976,7 @@ describe("CanliUygulama: handing work over", () => {
     await userEvent.click((await screen.findAllByRole("button", { name: "Devret" }))[1] as Element);
 
     expect(pencere().queryByRole("radio", { name: /Başka proje/ })).toBeNull();
+    expect(pencere().queryByRole("radio", { name: /Listeden kalkan/ })).toBeNull();
     await userEvent.type(pencere().getByRole("textbox", { name: "Not" }), "Nota ekle");
     await userEvent.click(pencere().getByRole("button", { name: "Codex'e devret" }));
 
@@ -2256,5 +2266,66 @@ describe("CanliUygulama: searching the chats", () => {
     await screen.findByText("ilk mesaj");
 
     expect(document.querySelector(".scroll")?.classList.contains("sondan")).toBe(true);
+  });
+});
+
+describe("the sidebar", () => {
+  it("leads to the control room and to the accounts", async () => {
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: /^Ajanlar/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Sohbete dön" }));
+
+    await userEvent.click(kenar().getByRole("button", { name: "Hesaplar ve modeller" }));
+    expect(await screen.findByRole("heading", { name: "Hesaplar ve modeller" })).toBeTruthy();
+  });
+});
+
+describe("the vault", () => {
+  it("has no place in the sidebar until it is turned on", async () => {
+    ac();
+    await screen.findByRole("button", { name: "Klasör seç" });
+
+    expect(kenar().queryByRole("button", { name: "Vault" })).toBeNull();
+  });
+
+  it("opens from the sidebar and leads back to the chat", async () => {
+    cekirdek.vault = new SahteVault({ "ilk.md": "# İlk not\n" });
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
+    expect(await screen.findByRole("heading", { name: "İlk not" })).toBeTruthy();
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Sohbete dön" })[0] as Element);
+    expect(yazmaKutusu()).toBeTruthy();
+  });
+
+  it("is turned on in the settings and opened from there", async () => {
+    cekirdek.vault = new SahteVault();
+    cekirdek.vault.ayar = { ...cekirdek.vault.ayar, on: false };
+    ac();
+    await screen.findByRole("button", { name: "Klasör seç" });
+    await userEvent.keyboard("{Control>},{/Control}");
+    await userEvent.click(screen.getByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Vault'u kullan" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Vault'u aç" }));
+
+    expect(await screen.findByRole("heading", { name: "Vault boş" })).toBeTruthy();
+    await userEvent.click(screen.getAllByRole("button", { name: "Sohbete dön" })[0] as Element);
+    expect(await kenar().findByRole("button", { name: "Vault" })).toBeTruthy();
+  });
+
+  it("does not open the settings over a text that is not saved", async () => {
+    cekirdek.vault = new SahteVault({ "ilk.md": "metin" });
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Not metni" }), "yeni");
+    await userEvent.keyboard("{Control>},{/Control}");
+
+    expect(screen.getByRole("alert").textContent).toContain("Kaydedilmemiş");
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Not metni" }).value).toContain(
+      "yeni",
+    );
   });
 });

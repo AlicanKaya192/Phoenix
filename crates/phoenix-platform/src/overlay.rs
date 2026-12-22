@@ -1,55 +1,51 @@
-//! A window that stands over the others without getting in their way: only a
-//! part of it is there, and it never takes the focus.
+//! A window that stands over the others without getting in their way: it lets
+//! clicks through and never takes the focus.
 //!
 //! Each function takes a window handle (`HWND`); one that is no window is an
 //! error.
 
 use std::io;
-use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, HWND_TOPMOST, SET_WINDOW_POS_FLAGS, SWP_HIDEWINDOW, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos,
+    GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, LWA_ALPHA,
+    SET_WINDOW_POS_FLAGS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, WS_EX_LAYERED,
+    WS_EX_TRANSPARENT,
 };
 
-/// A part of a window in its own physical pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Area {
-    pub left: i32,
-    pub top: i32,
-    pub right: i32,
-    pub bottom: i32,
-}
+const OPAQUE: u8 = u8::MAX;
 
-/// Leaves only `area` of `window`: nothing is drawn beside it, and clicks
-/// there go to what lies behind. The window itself neither moves nor changes
-/// its size, so what it shows is not drawn anew.
-pub fn clip_window(window: isize, area: Area) -> io::Result<()> {
-    let Area {
-        left,
-        top,
-        right,
-        bottom,
-    } = area;
-    // SAFETY: the call takes numbers alone and gives a region or null.
+/// Whether clicks go to what lies behind `window`, as if it were not there.
+/// How it looks stays the same.
+pub fn let_clicks_through(window: isize, through: bool) -> io::Result<()> {
+    let window = window as HWND;
+    // SAFETY: the call takes no pointer but the handle, which the system
+    // checks.
     #[allow(unsafe_code)]
-    let region = unsafe { CreateRectRgn(left, top, right, bottom) };
-    if region.is_null() {
+    let before = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) };
+    if before == 0 {
         return Err(io::Error::last_os_error());
     }
-    // SAFETY: `region` is the one made above. The system checks `window`,
-    // and owns the region once it has taken it.
-    #[allow(unsafe_code)]
-    let taken = unsafe { SetWindowRgn(window as *mut _, region, 1) };
-    if taken != 0 {
+    // Clicks pass only a layered window. It stays one: a window that turns
+    // into one is drawn anew.
+    let passing = WS_EX_TRANSPARENT as isize;
+    let after = (before & !passing) | WS_EX_LAYERED as isize | if through { passing } else { 0 };
+    if after == before {
         return Ok(());
     }
-    let error = io::Error::last_os_error();
-    // SAFETY: the system did not take the region, so it is still ours.
+    let becomes_layered = before & WS_EX_LAYERED as isize == 0;
+    // SAFETY: as above; the values are styles the system knows.
     #[allow(unsafe_code)]
-    unsafe {
-        DeleteObject(region)
+    let done = unsafe {
+        SetWindowLongPtrW(window, GWL_EXSTYLE, after) != 0
+            // Without this a new layered window shows nothing at all.
+            && (!becomes_layered || SetLayeredWindowAttributes(window, 0, OPAQUE, LWA_ALPHA) != 0)
     };
-    Err(error)
+    if done {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
+    }
 }
 
 /// Shows `window` over all others and leaves the focus where it is.
@@ -59,6 +55,16 @@ pub fn show_in_front(window: isize) -> io::Result<()> {
 
 pub fn hide_window(window: isize) -> io::Result<()> {
     change(window, SWP_HIDEWINDOW | SWP_NOZORDER)
+}
+
+/// Where the pointer is on the screen, in physical pixels; `None` while the
+/// system does not say, such as on its lock screen.
+pub fn pointer() -> Option<(i32, i32)> {
+    let mut at = POINT::default();
+    // SAFETY: `at` is a valid place for the one value the call writes.
+    #[allow(unsafe_code)]
+    let told = unsafe { GetCursorPos(&raw mut at) };
+    (told != 0).then_some((at.x, at.y))
 }
 
 /// Whether the user works in `window` now.
@@ -85,18 +91,10 @@ fn change(window: isize, flags: SET_WINDOW_POS_FLAGS) -> io::Result<()> {
 mod tests {
     use super::*;
     use std::ptr;
-    use windows_sys::Win32::Foundation::{HWND, RECT};
-    use windows_sys::Win32::Graphics::Gdi::GetWindowRgnBox;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DestroyWindow, GetWindowRect, IsWindowVisible, WS_POPUP,
-    };
-
-    const AREA: Area = Area {
-        left: 30,
-        top: 0,
-        right: 170,
-        bottom: 40,
+        CreateWindowExW, DestroyWindow, GetLayeredWindowAttributes, IsWindowVisible, WS_EX_TOPMOST,
+        WS_POPUP,
     };
 
     /// A hidden window of a class every system has, handed to `look`.
@@ -106,7 +104,7 @@ mod tests {
         // SAFETY: the window is made, used and destroyed by this one thread.
         unsafe {
             let window = CreateWindowExW(
-                0,
+                WS_EX_TOPMOST,
                 class.as_ptr(),
                 ptr::null(),
                 WS_POPUP,
@@ -144,31 +142,33 @@ mod tests {
 
     #[test]
     #[allow(unsafe_code)]
-    fn only_the_area_is_left_and_the_window_stays_as_large_as_it_was() {
-        let (area, frame) = with_window(|window| {
-            clip_window(window as isize, AREA).expect("the window is clipped");
-            let (mut area, mut frame) = (RECT::default(), RECT::default());
-            // SAFETY: both write one rectangle, each into its own.
-            unsafe {
-                GetWindowRgnBox(window, &raw mut area);
-                GetWindowRect(window, &raw mut frame);
+    fn clicks_pass_or_not_and_it_is_drawn_as_before() {
+        with_window(|window| {
+            let passes = || {
+                let mut alpha = 0;
+                // SAFETY: both only ask about the window made above; the one
+                // place that is written is valid.
+                let style = unsafe {
+                    GetLayeredWindowAttributes(
+                        window,
+                        ptr::null_mut(),
+                        &raw mut alpha,
+                        ptr::null_mut(),
+                    );
+                    GetWindowLongPtrW(window, GWL_EXSTYLE)
+                };
+                (style & WS_EX_TRANSPARENT as isize != 0, alpha)
+            };
+            for through in [true, false, false, true] {
+                let_clicks_through(window as isize, through).expect("changed");
+                assert_eq!(passes(), (through, OPAQUE));
             }
-            (area, frame)
         });
-
-        assert_eq!(
-            (area.left, area.top, area.right, area.bottom),
-            (30, 0, 170, 40)
-        );
-        assert_eq!(
-            (frame.left, frame.top, frame.right, frame.bottom),
-            (10, 20, 210, 120)
-        );
     }
 
     #[test]
     fn what_is_no_window_is_an_error() {
-        assert!(clip_window(0, AREA).is_err());
+        assert!(let_clicks_through(0, true).is_err());
         assert!(show_in_front(0).is_err());
         assert!(hide_window(0).is_err());
         assert!(!is_in_front(0));

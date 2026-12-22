@@ -32,7 +32,7 @@ export const ptBR: AdaMetinleri = {
     ekran: "Em qual tela",
     ekranlar: { ana: "Tela principal", fare: "Tela onde está o mouse" },
     uzerineGelince: "Abrir ao passar o mouse",
-    uzerineGelinceAciklama: "Aumenta depois de meio segundo.",
+    uzerineGelinceAciklama: "Aumenta quando o ponteiro está sobre ela.",
     onay: "Permitir pela ilha",
     onayAciklama:
       "O botão ativa após 1 segundo e precisa ser segurado; um clique acidental não conta.",

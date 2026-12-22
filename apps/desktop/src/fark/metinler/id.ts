@@ -29,4 +29,31 @@ export const id: FarkMetinleri = {
   mesajBasligi: "Komentar pengguna (pada baris yang berubah):",
   mesajSatiri: (dosya, no, silinmis) =>
     silinmis ? `${dosya}, baris terhapus ${no}:` : `${dosya}, baris ${no}:`,
+  riskli: {
+    sayi: (sayi) => `${sayi} pola berisiko`,
+    baslik: "Pola berisiko",
+    satirNo: (no) => `baris ${no}`,
+    kalip: "Pola",
+    neden: "Alasan",
+    not: "Ini hanya peringatan: kode tidak diubah dan tidak ada yang diblokir.",
+    yalnizcaUyari: "Hanya peringatan; kode tidak berubah.",
+    ad: {
+      nesne: "Memuat objek dari data yang tidak tepercaya",
+      kabuk: "Menjalankan perintah shell",
+      kod: "Menjalankan teks sebagai kode",
+      html: "Menyisipkan markup ke halaman",
+      sertifika: "Mematikan pemeriksaan sertifikat",
+      sql: "Menyisipkan nilai ke kueri",
+      indir: "Menjalankan skrip hasil unduhan",
+    },
+    nedenler: {
+      nesne: "Jika datanya diubah orang lain, kode dapat berjalan saat data dimuat.",
+      kabuk: "Nilai yang masuk ke perintah dapat menjalankan perintah lain di shell.",
+      kod: "Apa pun yang masuk ke teks akan berjalan sebagai kode.",
+      html: "Skrip di dalam teks dapat berjalan di halaman.",
+      sertifika: "Pihak di tengah dapat membaca dan mengubah koneksi.",
+      sql: "Nilai itu dapat mengubah kuerinya sendiri.",
+      indir: "Skrip berjalan tanpa dibaca atau diperiksa siapa pun.",
+    },
+  },
 };

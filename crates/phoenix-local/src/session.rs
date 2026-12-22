@@ -5,7 +5,7 @@
 
 use crate::chat::{ChatError, ChatMessage, ReplyStream, Said, Usage, ask, newest, size};
 use crate::servers::{Endpoint, FoundModel, look_at};
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, LocalNotice, ModelSpend};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, LocalNotice, ModelSpend, TurnTiming};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -168,6 +168,7 @@ struct Conversation {
 #[derive(Default)]
 struct Reply {
     text: String,
+    timing: TurnTiming,
     usage: Option<Usage>,
     called_tool: bool,
     hit_limit: bool,
@@ -213,7 +214,7 @@ impl Conversation {
             }
         };
         let reply = match self.ask_until_it_fits(&model.wire_id).await? {
-            Ok(stream) => self.read(stream).await?,
+            Ok((stream, asked_at)) => self.read(stream, asked_at).await?,
             Err(failure) => Reply {
                 failure: Some(failure),
                 ..Reply::default()
@@ -236,12 +237,15 @@ impl Conversation {
     async fn ask_until_it_fits(
         &mut self,
         wire_id: &str,
-    ) -> Result<Result<ReplyStream, ChatError>, Gone> {
+    ) -> Result<Result<(ReplyStream, Instant), ChatError>, Gone> {
         let budget_before = self.budget;
         let port = self.config.endpoint.port;
         let outcome = loop {
             let (messages, shortened) = newest(&self.config.history, self.budget);
-            let asked = ask(port, wire_id, self.instructions.as_deref(), messages).await;
+            let asked_at = Instant::now();
+            let asked = ask(port, wire_id, self.instructions.as_deref(), messages)
+                .await
+                .map(|stream| (stream, asked_at));
             if matches!(asked, Err(ChatError::ContextFull)) && messages.len() > 1 {
                 self.budget = size(messages) / 2;
                 continue;
@@ -259,7 +263,7 @@ impl Conversation {
         Ok(asked)
     }
 
-    async fn read(&mut self, mut stream: ReplyStream) -> Result<Reply, Gone> {
+    async fn read(&mut self, mut stream: ReplyStream, asked_at: Instant) -> Result<Reply, Gone> {
         let mut reply = Reply::default();
         let mut typing = Typing::default();
         loop {
@@ -274,6 +278,10 @@ impl Conversation {
                 Ok(Some(Said::Finished { length_limit })) => reply.hit_limit = length_limit,
                 Ok(Some(Said::Thinking)) => {}
                 Ok(Some(Said::Text(text))) => {
+                    reply
+                        .timing
+                        .first_token_ms
+                        .get_or_insert_with(|| elapsed_ms(asked_at));
                     reply.text.push_str(&text);
                     lock(&self.partial).push_str(&text);
                 }
@@ -286,6 +294,7 @@ impl Conversation {
                 self.send(ChatOutput::Typing(reply.text.clone())).await?;
             }
         }
+        reply.timing.model_ms = Some(elapsed_ms(asked_at));
         Ok(reply)
     }
 
@@ -321,7 +330,7 @@ impl Conversation {
             self.notice(notice).await?;
         }
         if let Some(usage) = reply.usage {
-            self.tell(spent(&model.name, usage)).await?;
+            self.tell(spent(&model.name, usage, reply.timing)).await?;
         }
         Ok(Outcome {
             is_error: failure.is_some(),
@@ -366,7 +375,7 @@ impl Typing {
 }
 
 /// What the server counted. A local model has no price, so none is named.
-fn spent(model: &str, usage: Usage) -> EventKind {
+fn spent(model: &str, usage: Usage, timing: TurnTiming) -> EventKind {
     EventKind::TokensSpent {
         models: vec![ModelSpend {
             model: model.to_owned(),
@@ -376,7 +385,13 @@ fn spent(model: &str, usage: Usage) -> EventKind {
             output_tokens: usage.reply,
             cost_micro_usd: None,
         }],
+        timing,
     }
+}
+
+/// Phoenix asks the server itself, so what it sees on its clock is the time taken.
+fn elapsed_ms(since: Instant) -> u64 {
+    u64::try_from(since.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// `None` unless the server told both how much was used and how much fits.

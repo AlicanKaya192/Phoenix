@@ -2,7 +2,7 @@
 
 use crate::guidelines::is_invisible;
 use crate::secret::is_variable_name;
-use phoenix_platform::names_a_program;
+use phoenix_platform::{OWN_VARIABLES, names_a_program};
 use phoenix_protocol::{McpEndpoint, McpRefusal, McpServerDraft, SecretText};
 use phoenix_store::{VALUE_LIMIT, mask_secrets};
 use serde_json::json;
@@ -16,8 +16,6 @@ const TEXT_LIMIT: usize = 8000;
 const RESERVED_PREFIX: &str = "phoenix";
 /// Names the CLI itself refuses.
 const RESERVED_NAMES: &[&str] = &["constructor", "prototype"];
-/// Variables with which Phoenix's helper finds the core.
-const RESERVED_VARIABLES: &str = "PHOENIX_";
 const SECURE: &str = "https://";
 const THIS_COMPUTER: &str = "http://127.0.0.1";
 /// Beside letters and digits, what a header's name is made of.
@@ -151,7 +149,7 @@ fn check_variables(draft: &McpServerDraft) -> Result<(), McpRefusal> {
         let is_valid = if is_header {
             is_header_name(&variable.name)
         } else {
-            is_variable_name(&variable.name) && !upper.starts_with(RESERVED_VARIABLES)
+            is_variable_name(&variable.name) && !upper.starts_with(OWN_VARIABLES)
         };
         if !is_valid {
             return Err(McpRefusal::VariableInvalid { name: name() });
@@ -225,7 +223,13 @@ mod tests {
         for name in ["", "a b", "çizici", "a__b", "_a", "a_", "a/b", "-a", &long] {
             assert_eq!(named(name), Err(McpRefusal::NameInvalid), "{name}");
         }
-        for name in ["phoenix", "Phoenix", "phoenix-vault", "constructor"] {
+        for name in [
+            "phoenix",
+            "Phoenix",
+            "phoenix-vault",
+            "PHOENIX-notlar",
+            "constructor",
+        ] {
             assert_eq!(named(name), Err(McpRefusal::NameReserved), "{name}");
         }
         assert_eq!(named("Odyssey-DB"), Err(McpRefusal::NameTaken));

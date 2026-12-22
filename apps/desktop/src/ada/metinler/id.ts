@@ -30,7 +30,7 @@ export const id: AdaMetinleri = {
     ekran: "Di layar mana",
     ekranlar: { ana: "Layar utama", fare: "Layar tempat tetikus" },
     uzerineGelince: "Buka saat disorot",
-    uzerineGelinceAciklama: "Membesar setelah setengah detik.",
+    uzerineGelinceAciklama: "Membesar saat penunjuk berada di atasnya.",
     onay: "Izinkan dari pulau",
     onayAciklama:
       "Tombol aktif setelah 1 detik dan harus ditahan; klik tak sengaja tidak dihitung.",

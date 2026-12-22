@@ -1,8 +1,8 @@
 //! The adapter must read every recorded session of the supported CLI version.
 
 use phoenix_adapter_claude::{StreamError, StreamTranslator};
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
-use serde_json::json;
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
+use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
 
@@ -75,6 +75,10 @@ fn approved_write_becomes_the_expected_event_sequence() {
                 output_tokens: 166,
                 cost_micro_usd: Some(2_135),
             }],
+            timing: TurnTiming {
+                first_token_ms: Some(1_568),
+                model_ms: Some(2_353),
+            },
         }
     );
     // 2 input + 46331 cache read + 240 cache creation, from the cassette's last model call.
@@ -88,6 +92,49 @@ fn approved_write_becomes_the_expected_event_sequence() {
             }),
         }
     );
+}
+
+/// The numbers three short turns of one session ended with (CLI 2.1.332):
+/// `duration_api_ms` counts on through the session, the others do not.
+#[test]
+fn each_turn_is_given_its_own_share_of_the_time_the_model_took() {
+    let mut translator = StreamTranslator::new();
+    let mut timing = |api_ms: Value, turn_ms: u64, first_token_ms: Value| {
+        let line = json!({
+            "type": "result",
+            "is_error": false,
+            "duration_ms": turn_ms,
+            "duration_api_ms": api_ms,
+            "ttft_ms": first_token_ms,
+            "model_usage_since_last_result": { "claude-haiku-5-5": { "outputTokens": 3 } },
+        });
+        let events = translator
+            .translate(&line.to_string())
+            .expect("a result line is understood");
+        match events.as_slice() {
+            [EventKind::TokensSpent { timing, .. }, _] => (timing.first_token_ms, timing.model_ms),
+            other => panic!("unexpected events: {other:?}"),
+        }
+    };
+
+    assert_eq!(
+        timing(json!(1_879), 3_242, json!(2_032)),
+        (Some(2_032), Some(1_879))
+    );
+    assert_eq!(
+        timing(json!(14_489), 14_232, json!(11_334)),
+        (Some(11_334), Some(12_610))
+    );
+    assert_eq!(
+        timing(json!(15_324), 2_464, json!(842)),
+        (Some(842), Some(835))
+    );
+    // Nothing is made up: not told, no model call, and a share that cannot be this turn's.
+    assert_eq!(timing(Value::Null, 2_000, Value::Null), (None, None));
+    assert_eq!(timing(json!(15_324), 2_000, json!(0)), (None, None));
+    assert_eq!(timing(json!(99_000), 2_000, json!(5)), (Some(5), None));
+    assert_eq!(timing(json!(1_000), 2_000, json!(5)), (Some(5), None));
+    assert_eq!(timing(json!(1_500), 2_000, json!(5)), (Some(5), Some(500)));
 }
 
 #[test]

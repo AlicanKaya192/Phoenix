@@ -6,18 +6,23 @@ use crate::gate::Role;
 use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
-use phoenix_core::{AgentLauncher, Core, CoreError, NewSession, guideline_candidates};
+use phoenix_core::{
+    AgentLauncher, Core, CoreError, DoorError, NewSession, VaultDoor, guideline_candidates,
+};
 use phoenix_git::Worktree;
 use phoenix_protocol::{
     AgentKind, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request,
     ResponseBody, RpcError, SearchResult, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, mask_json, mask_secrets};
+use phoenix_vault::VaultError;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
 const SHORT_ID_BYTES: usize = 3;
+/// More notes than anyone reads through; the next word narrows it down.
+const VAULT_HITS: usize = 100;
 
 pub struct CoreService<L: AgentLauncher> {
     core: Arc<Core<L>>,
@@ -91,6 +96,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 Ok(ResponseBody::SecretCommand {
                     ran: run.ran,
                     output: run.output,
+                })
+            }
+            (Role::Broker, Request::UseVault { key, tool, input }) => {
+                let answer = self.core.use_vault(&key, tool, &input).await;
+                Ok(ResponseBody::VaultAnswer {
+                    done: answer.done,
+                    text: answer.text,
                 })
             }
             // Only for the helper that stands in for a server: the window
@@ -431,6 +443,51 @@ impl<L: AgentLauncher> CoreService<L> {
                 audit: audit(&self.core, self.audit_sources.as_ref()).map_err(core_error)?,
             }),
             Request::DiagnosticPackage => self.diagnostic_package().await,
+            Request::GetVaultSettings => {
+                let vault = self.core.vault();
+                Ok(ResponseBody::VaultSettings {
+                    settings: vault.settings(),
+                    folder: vault.folder().display().to_string(),
+                })
+            }
+            Request::SetVaultSettings { settings } => {
+                let kept = self.core.folders_in_use();
+                self.at_vault(move |door| door.save(settings, &kept))
+                    .await
+                    .map(|()| ResponseBody::Accepted)
+            }
+            Request::ListVaultNotes => self
+                .at_vault(|door| Ok(door.open()?.list()?))
+                .await
+                .map(|listing| ResponseBody::VaultNotes { listing }),
+            Request::ReadVaultNote { path } => self
+                .at_vault(move |door| Ok(door.open()?.read(&path)?))
+                .await
+                .map(|note| ResponseBody::VaultNote { note }),
+            Request::SearchVaultNotes { query } => self
+                .at_vault(move |door| Ok(door.open()?.search(&query, VAULT_HITS)?))
+                .await
+                .map(|hits| ResponseBody::VaultHits { hits }),
+            Request::WriteVaultNote {
+                path,
+                text,
+                based_on,
+            } => self
+                .at_vault(move |door| Ok(door.open()?.write(&path, &text, based_on.as_deref())?))
+                .await
+                .map(|write| ResponseBody::VaultWrite { write }),
+            Request::RemoveVaultNote { path, version } => self
+                .at_vault(move |door| Ok(door.open()?.remove(&path, &version)?))
+                .await
+                .map(|removal| ResponseBody::VaultRemoval { removal }),
+            Request::ListVaultVersions => self
+                .at_vault(|door| Ok(door.open()?.versions()?))
+                .await
+                .map(|versions| ResponseBody::VaultVersions { versions }),
+            Request::RestoreVaultVersion { id } => self
+                .at_vault(move |door| Ok(door.open()?.restore(&id)?))
+                .await
+                .map(|path| ResponseBody::VaultRestore { path }),
             Request::Mcp { request } => self
                 .core
                 .mcp()
@@ -440,6 +497,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(|failure| core_error(failure.into())),
             Request::AskPermission { .. }
             | Request::RunWithSecret { .. }
+            | Request::UseVault { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }
@@ -447,6 +505,18 @@ impl<L: AgentLauncher> CoreService<L> {
 }
 
 impl<L: AgentLauncher> CoreService<L> {
+    /// The notes are files, so work on them runs beside the server too.
+    async fn at_vault<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&VaultDoor) -> Result<T, DoorError> + Send + 'static,
+    ) -> Result<T, RpcError> {
+        let vault = Arc::clone(self.core.vault());
+        tokio::task::spawn_blocking(move || work(&vault))
+            .await
+            .map_err(|_| error(ErrorCode::Internal, "the work on the notes was interrupted"))?
+            .map_err(vault_error)
+    }
+
     /// Git work waits on other programs, so it runs beside the server.
     async fn in_workspace<T: Send + 'static>(
         &self,
@@ -695,6 +765,18 @@ fn short_id() -> Result<String, RpcError> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+fn vault_error(failure: DoorError) -> RpcError {
+    let code = match &failure {
+        DoorError::Off => ErrorCode::VaultOff,
+        DoorError::UnusableFolder | DoorError::Vault(VaultError::LeadsOut) => {
+            ErrorCode::InvalidRequest
+        }
+        DoorError::Vault(VaultError::Io(_)) => ErrorCode::VaultUnavailable,
+        DoorError::Store(_) => ErrorCode::Internal,
+    };
+    error(code, &failure.to_string())
+}
+
 fn core_error(failure: CoreError) -> RpcError {
     match failure {
         CoreError::UnknownSession => error(ErrorCode::UnknownSession, "no such running session"),
@@ -731,6 +813,7 @@ fn core_error(failure: CoreError) -> RpcError {
             "this agent CLI cannot be held to the definition's permissions",
         ),
         CoreError::InvalidModel => error(ErrorCode::InvalidRequest, "not a model id"),
+        CoreError::InVault => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::ModelsUnavailable => error(
             ErrorCode::Internal,
             "the agent did not say which models it offers",

@@ -16,7 +16,7 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentState, Decision,
     DecisionSource, Delivery, ErrorCode, Event, EventKind, McpEndpoint, McpRefusal, McpReply,
     McpRequest, McpServer, McpServerDraft, McpVariable, Request, ResponseBody, RpcError,
-    SESSION_VARIABLE, SecretText,
+    SESSION_VARIABLE, SecretText, VaultSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, SecretVault, Store, StoreError};
 use phoenix_testkit::{ARGV_LOG_VARIABLE, HEADERS_LOG_VARIABLE, install_fake_claude};
@@ -30,7 +30,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::broadcast;
 
-const HELPER: &str = env!("CARGO_BIN_EXE_guvenlik-yardimci");
+const HELPER: &str = env!("CARGO_BIN_EXE_stand-in-broker");
 const CLI: &str = env!("CARGO_BIN_EXE_guvenlik-sahte-claude");
 const SERVER: &str = env!("CARGO_BIN_EXE_guvenlik-sahte-sunucu");
 const STEP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -84,7 +84,7 @@ impl AgentLauncher for Launcher {
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
-        ClaudeSession::start(&self.cli, &self.inner.session_config(request))
+        ClaudeSession::start(&self.cli, &self.inner.config_for(request))
             .await
             .map_err(|_| AgentState::CliMissing)
     }
@@ -620,6 +620,40 @@ async fn server_switched_off_is_not_started_again_in_a_session_that_runs() {
         let code = answer.map_err(|error| error.code);
         assert_eq!(code, Err(ErrorCode::Forbidden), "{request:?}");
     }
+    rig.core.stop_all_sessions().await;
+}
+
+/// The key to the vault is in the environment the CLI gives every server.
+#[tokio::test]
+async fn users_server_gets_no_key_to_a_vault_the_agent_may_use() {
+    const SEARCH: &str = "mcp__phoenix__vault_search";
+    let mut rig = rig("vault").await;
+    rig.with_server().await;
+    let notes = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "t1-mcp-notlar");
+    let settings = VaultSettings {
+        on: true,
+        folder: Some(notes.display().to_string()),
+        agents_read: true,
+        shell_agents_read: true,
+        agents_write: true,
+        ..VaultSettings::default()
+    };
+    rig.core.vault().save(settings, &[]).expect("it is saved");
+
+    rig.start(&format!("{SEARCH} {{\"query\": \"toplantı\"}}"), None)
+        .await;
+    let events = rig.turn(Decision::AllowOnce).await;
+
+    // Both ways are open side by side, each in its own hands.
+    assert_eq!(rig.given_servers(0), ["kayit", "phoenix"]);
+    let answer = events.iter().find_map(|event| match event {
+        EventKind::ToolFinished { output, .. } => Some(output.as_str()),
+        _ => None,
+    });
+    assert_eq!(answer, Some("No note has these words."), "{events:#?}");
+    let started = &rig.logged("sunucu.jsonl")[0];
+    assert_eq!(started["values"], json!({ "PAROLA": VALUE }));
+    assert_eq!(started["phoenix_variables"], json!([]));
     rig.core.stop_all_sessions().await;
 }
 

@@ -30,6 +30,33 @@ export const tr = {
   mesajBasligi: "Kullanıcı yorumu (değişen satırlara):",
   mesajSatiri: (dosya: string, no: number, silinmis: boolean) =>
     silinmis ? `${dosya}, silinen ${no}. satır:` : `${dosya}, ${no}. satır:`,
+  riskli: {
+    sayi: (sayi: number) => `${sayi} riskli kalıp`,
+    baslik: "Riskli kalıp",
+    satirNo: (no: number) => `satır ${no}`,
+    kalip: "Kalıp",
+    neden: "Neden",
+    not: "Bu bir uyarıdır: kod değiştirilmedi, hiçbir şey engellenmedi.",
+    yalnizcaUyari: "Yalnızca uyarı; kod değişmez.",
+    ad: {
+      nesne: "Güvenilmeyen veriden nesne yükleme",
+      kabuk: "Kabuk komutu çalıştırma",
+      kod: "Metni kod olarak çalıştırma",
+      html: "Sayfaya işaretleme ekleme",
+      sertifika: "Sertifika denetimini kapatma",
+      sql: "Sorguya değer ekleme",
+      indir: "İndirilen betiği çalıştırma",
+    },
+    nedenler: {
+      nesne: "Veri dışarıdan değiştirilirse yüklenirken kod çalıştırabilir.",
+      kabuk: "Komuta karışan bir değer kabukta başka bir komut çalıştırabilir.",
+      kod: "Metne karışan her şey kod olarak çalışır.",
+      html: "Metnin içindeki betik sayfada çalışabilir.",
+      sertifika: "Araya giren biri bağlantıyı okuyup değiştirebilir.",
+      sql: "Eklenen değer sorgunun kendisini değiştirebilir.",
+      indir: "Betik okunmadan ve denetlenmeden çalışır.",
+    },
+  },
 };
 
 export type FarkMetinleri = typeof tr;

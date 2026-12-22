@@ -1,0 +1,387 @@
+//! The window's requests about the user's vault, on real folders.
+
+use phoenix_adapter_claude::ClaudeHistory;
+use phoenix_core::{
+    AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
+};
+use phoenix_protocol::{
+    AgentKind, AgentModel, AgentReport, AgentState, ErrorCode, Request, ResponseBody, VaultRemoval,
+    VaultSettings, VaultStructure, VaultTool, VaultWrite,
+};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenixd::{CoreService, Role, Service, Workspace};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _active: bool) {}
+}
+
+/// An agent that takes every message and says nothing.
+struct SilentAgent;
+
+impl AgentSession for SilentAgent {
+    async fn send_user_message(&mut self, _text: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        std::future::pending().await
+    }
+
+    async fn stop(&mut self) {}
+
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
+struct SilentAgents;
+
+impl AgentLauncher for SilentAgents {
+    type Session = SilentAgent;
+
+    async fn status(&self) -> Vec<AgentReport> {
+        Vec::new()
+    }
+
+    async fn models(&self, _: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        Err(ModelsError::NoAnswer)
+    }
+
+    async fn launch(&self, _: &LaunchRequest) -> Result<SilentAgent, AgentState> {
+        Ok(SilentAgent)
+    }
+}
+
+struct Bench {
+    dir: PathBuf,
+    service: CoreService<SilentAgents>,
+}
+
+fn bench(name: &str) -> Bench {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("kasa-{name}"));
+    fs::create_dir(dir.join("veri")).expect("the data folder is made");
+    Bench {
+        service: service_in(&dir),
+        dir,
+    }
+}
+
+/// A second call is the same data after a restart.
+fn service_in(dir: &Path) -> CoreService<SilentAgents> {
+    let data = dir.join("veri");
+    let key = DatabaseKey::from_bytes(&[8; KEY_LEN]).expect("valid length");
+    let store = Store::open(&data.join("phoenix.db"), &key).expect("store opens");
+    let core = Core::new(SilentAgents, Recorder::new(store), NoSleepControl);
+    CoreService::new(
+        Arc::new(core.protecting(vec![data.clone()])),
+        ClaudeHistory::new(dir.join("projects")),
+        Arc::new(Workspace::new(data.join("checkpoints"))),
+    )
+}
+
+impl Bench {
+    fn folder(&self) -> PathBuf {
+        self.dir.join("Notlarım")
+    }
+
+    fn turned_on(&self) -> VaultSettings {
+        VaultSettings {
+            on: true,
+            folder: Some(self.folder().display().to_string()),
+            ..VaultSettings::default()
+        }
+    }
+
+    async fn ask(&self, request: Request) -> Result<ResponseBody, ErrorCode> {
+        let answer = self.service.call(Role::Client, request).await;
+        answer.map_err(|error| error.code)
+    }
+
+    async fn save(&self, settings: VaultSettings) -> Result<ResponseBody, ErrorCode> {
+        self.ask(Request::SetVaultSettings { settings }).await
+    }
+
+    async fn settings(&self) -> (VaultSettings, String) {
+        match self.ask(Request::GetVaultSettings).await {
+            Ok(ResponseBody::VaultSettings { settings, folder }) => (settings, folder),
+            other => panic!("expected settings, got {other:?}"),
+        }
+    }
+
+    async fn write(&self, path: &str, text: &str) -> VaultWrite {
+        let request = Request::WriteVaultNote {
+            path: path.to_owned(),
+            text: text.to_owned(),
+            based_on: None,
+        };
+        match self.ask(request).await {
+            Ok(ResponseBody::VaultWrite { write }) => write,
+            other => panic!("expected a write, got {other:?}"),
+        }
+    }
+
+    fn start_in(folder: &Path) -> Request {
+        Request::StartSession {
+            cwd: folder.display().to_string(),
+            prompt: "merhaba".to_owned(),
+            agent: AgentKind::Claude,
+            model: None,
+            definition_id: None,
+        }
+    }
+}
+
+fn about_notes() -> Vec<Request> {
+    let path = || "a.md".to_owned();
+    vec![
+        Request::ListVaultNotes,
+        Request::ReadVaultNote { path: path() },
+        Request::SearchVaultNotes { query: path() },
+        Request::WriteVaultNote {
+            path: path(),
+            text: "x".to_owned(),
+            based_on: None,
+        },
+        Request::RemoveVaultNote {
+            path: path(),
+            version: "x".to_owned(),
+        },
+        Request::ListVaultVersions,
+        Request::RestoreVaultVersion {
+            id: "1-0".to_owned(),
+        },
+    ]
+}
+
+#[tokio::test]
+async fn vault_is_off_and_closed_to_agents_in_a_new_installation() {
+    let bench = bench("yeni");
+
+    let (settings, folder) = bench.settings().await;
+
+    assert_eq!(
+        settings,
+        VaultSettings {
+            on: false,
+            folder: None,
+            structure: VaultStructure::User,
+            agents_read: false,
+            shell_agents_read: false,
+            agents_write: false,
+        }
+    );
+    assert!(Path::new(&folder).ends_with("Phoenix/vault"), "{folder}");
+}
+
+#[tokio::test]
+async fn while_it_is_off_every_request_about_notes_is_refused() {
+    let bench = bench("kapali");
+    fs::create_dir(bench.folder()).expect("the folder is made");
+    fs::write(bench.folder().join("a.md"), "not").expect("the note is written");
+    let off = VaultSettings {
+        on: false,
+        ..bench.turned_on()
+    };
+    let mut asked = 0;
+
+    for settings in [None, Some(off)] {
+        if let Some(settings) = settings {
+            bench.save(settings).await.expect("the settings are saved");
+        }
+        for request in about_notes() {
+            let text = format!("{request:?}");
+            assert_eq!(bench.ask(request).await, Err(ErrorCode::VaultOff), "{text}");
+            asked += 1;
+        }
+    }
+
+    assert_eq!(asked, 14);
+    assert_eq!(
+        fs::read_to_string(bench.folder().join("a.md")).expect("the note is there"),
+        "not"
+    );
+}
+
+#[tokio::test]
+async fn notes_are_written_listed_searched_removed_and_brought_back() {
+    let bench = bench("tur");
+    bench.save(bench.turned_on()).await.expect("saved");
+
+    let VaultWrite::Saved { path, version } = bench.write("günlük/a.md", "ölçüm [[b]]").await
+    else {
+        panic!("the note is saved");
+    };
+    let read = bench.ask(Request::ReadVaultNote { path: path.clone() });
+    let Ok(ResponseBody::VaultNote { note: Some(note) }) = read.await else {
+        panic!("the note is read");
+    };
+    assert_eq!(
+        (note.text.as_str(), &note.version),
+        ("ölçüm [[b]]", &version)
+    );
+    let found = bench.ask(Request::SearchVaultNotes {
+        query: "OLCUM".to_owned(),
+    });
+    assert!(matches!(found.await, Ok(ResponseBody::VaultHits { hits }) if hits.len() == 1));
+
+    let removed = bench.ask(Request::RemoveVaultNote {
+        path: path.clone(),
+        version,
+    });
+    let Ok(ResponseBody::VaultRemoval {
+        removal: VaultRemoval::Removed { id },
+    }) = removed.await
+    else {
+        panic!("the note is removed");
+    };
+    let listed = bench.ask(Request::ListVaultVersions).await;
+    assert!(matches!(listed, Ok(ResponseBody::VaultVersions { versions }) if versions.len() == 1));
+    let restored = bench.ask(Request::RestoreVaultVersion { id }).await;
+
+    assert!(matches!(restored, Ok(ResponseBody::VaultRestore { path: Some(at) }) if at == path));
+    let listing = bench.ask(Request::ListVaultNotes).await;
+    assert!(
+        matches!(listing, Ok(ResponseBody::VaultNotes { listing }) if listing.notes.len() == 1)
+    );
+}
+
+#[tokio::test]
+async fn settings_last_and_what_older_ones_lack_reads_as_off() {
+    let bench = bench("ayar");
+    let chosen = VaultSettings {
+        agents_read: true,
+        structure: VaultStructure::AgentsPropose,
+        ..bench.turned_on()
+    };
+    bench.save(chosen.clone()).await.expect("saved");
+
+    let again = service_in(&bench.dir)
+        .call(Role::Client, Request::GetVaultSettings)
+        .await;
+
+    assert!(
+        matches!(again, Ok(ResponseBody::VaultSettings { settings, .. }) if settings == chosen)
+    );
+    let older: VaultSettings = serde_json::from_str(r#"{"on": true}"#).expect("it is read");
+    assert!(!older.agents_read && !older.shell_agents_read && !older.agents_write);
+}
+
+#[tokio::test]
+async fn folder_that_is_not_for_notes_is_refused_and_nothing_changes() {
+    let bench = bench("klasor");
+    let project = bench.dir.join("proje");
+    fs::create_dir(&project).expect("the project is made");
+    bench.ask(Bench::start_in(&project)).await.expect("started");
+    let home = std::env::home_dir().expect("the home folder is known");
+
+    for folder in [
+        "Notlar".to_owned(),
+        home.display().to_string(),
+        bench.dir.join("veri").display().to_string(),
+        bench.dir.join("veri/notlar").display().to_string(),
+        bench.dir.display().to_string(),
+        project.display().to_string(),
+        project.join("notlar").display().to_string(),
+    ] {
+        let settings = VaultSettings {
+            on: true,
+            folder: Some(folder.clone()),
+            ..VaultSettings::default()
+        };
+        assert_eq!(
+            bench.save(settings).await,
+            Err(ErrorCode::InvalidRequest),
+            "{folder}"
+        );
+    }
+
+    assert_eq!(bench.settings().await.0, VaultSettings::default());
+    assert!(!project.join("notlar").exists());
+}
+
+#[tokio::test]
+async fn no_agent_starts_in_the_vault_even_while_it_is_off() {
+    let bench = bench("ajan-kasada");
+    bench.save(bench.turned_on()).await.expect("saved");
+    let below = bench.folder().join("alt");
+    fs::create_dir(&below).expect("the folder is made");
+    let off = VaultSettings {
+        on: false,
+        ..bench.turned_on()
+    };
+
+    for settings in [bench.turned_on(), off] {
+        bench.save(settings).await.expect("saved");
+        for folder in [&bench.folder(), &below] {
+            let started = bench.ask(Bench::start_in(folder)).await;
+            assert_eq!(started, Err(ErrorCode::InvalidRequest), "{folder:?}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn folder_that_went_away_is_said_and_works_again_once_it_is_back() {
+    let bench = bench("gitti");
+    bench.save(bench.turned_on()).await.expect("saved");
+    bench.write("a.md", "x").await;
+    let away = bench.dir.join("başka yerde");
+    fs::rename(bench.folder(), &away).expect("the folder is moved");
+
+    let gone = bench.ask(Request::ListVaultNotes).await;
+    let after_restart = service_in(&bench.dir)
+        .call(Role::Client, Request::ListVaultNotes)
+        .await
+        .expect_err("the folder is away");
+
+    assert_eq!(gone, Err(ErrorCode::VaultUnavailable));
+    assert_eq!(after_restart.code, ErrorCode::VaultUnavailable);
+    fs::rename(&away, bench.folder()).expect("the folder is moved back");
+    let back = bench.ask(Request::ListVaultNotes).await;
+    assert!(matches!(back, Ok(ResponseBody::VaultNotes { listing }) if listing.notes.len() == 1));
+}
+
+#[tokio::test]
+async fn helper_gets_none_of_the_windows_requests_and_the_window_no_tool() {
+    let bench = bench("rol");
+    bench.save(bench.turned_on()).await.expect("saved");
+    let settings = [
+        Request::GetVaultSettings,
+        Request::SetVaultSettings {
+            settings: bench.turned_on(),
+        },
+    ];
+
+    for request in about_notes().into_iter().chain(settings) {
+        let text = format!("{request:?}");
+        let refusal = bench
+            .service
+            .call(Role::Broker, request)
+            .await
+            .expect_err("the helper is refused");
+        assert_eq!(refusal.code, ErrorCode::Forbidden, "{text}");
+    }
+    let tool = Request::UseVault {
+        key: String::new(),
+        tool: VaultTool::Read,
+        input: serde_json::json!({ "path": "a.md" }),
+    };
+    assert_eq!(bench.ask(tool).await, Err(ErrorCode::Forbidden));
+}

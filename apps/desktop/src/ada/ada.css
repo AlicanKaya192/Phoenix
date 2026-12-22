@@ -314,6 +314,7 @@ html[data-ada] body {
 /* The settings page's small desktop (v3b.py `.desk`). */
 .ada-masa {
   position: relative;
+  flex: none;
   height: 120px;
   border-radius: 14px;
   overflow: hidden;

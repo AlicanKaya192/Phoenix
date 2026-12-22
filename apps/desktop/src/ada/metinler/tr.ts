@@ -31,7 +31,7 @@ export const tr = {
     ekran: "Hangi ekranda",
     ekranlar: { ana: "Ana ekran", fare: "Farenin olduğu ekran" },
     uzerineGelince: "Üzerine gelince aç",
-    uzerineGelinceAciklama: "0,5 saniye beklerse büyür.",
+    uzerineGelinceAciklama: "Fare üstüne gelince büyür.",
     onay: "Onayı adadan verebileyim",
     onayAciklama:
       "Düğme 1 saniye sonra etkinleşir ve basılı tutmak gerekir; yanlışlıkla tıklama onay sayılmaz.",

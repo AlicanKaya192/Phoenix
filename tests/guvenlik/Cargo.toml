@@ -5,14 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
-# The programs under test and their stand-ins, built here so that these tests
-# run on their own: the helper, a CLI that opens the servers it is given, and
-# a server.
-[[bin]]
-name = "guvenlik-yardimci"
-path = "../../crates/phoenix-broker/src/main.rs"
-test = false
-
+# Stand-ins of the test kit for the CLI and for an MCP server, built here so
+# that these tests run on their own.
 [[bin]]
 name = "guvenlik-sahte-claude"
 path = "../../crates/phoenix-testkit/src/bin/fake-claude-tools.rs"
@@ -23,6 +17,7 @@ name = "guvenlik-sahte-sunucu"
 path = "../../crates/phoenix-testkit/src/bin/fake-mcp-server.rs"
 test = false
 
+# For the stand-ins, which the tests start.
 [dependencies]
 phoenix-broker = { path = "../../crates/phoenix-broker" }
 phoenix-protocol = { path = "../../crates/phoenix-protocol" }
@@ -32,14 +27,12 @@ serde_json.workspace = true
 [dev-dependencies]
 phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }
-phoenix-broker = { path = "../../crates/phoenix-broker" }
 phoenix-core = { path = "../../crates/phoenix-core" }
 phoenix-permission = { path = "../../crates/phoenix-permission" }
 phoenix-protocol = { path = "../../crates/phoenix-protocol" }
 phoenix-store = { path = "../../crates/phoenix-store" }
 phoenixd = { path = "../../crates/phoenixd" }
 futures-util = "0.3"
-serde_json.workspace = true
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-tungstenite = "0.30.0"
 

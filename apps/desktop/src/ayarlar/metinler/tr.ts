@@ -1,7 +1,6 @@
 export const tr = {
   ayarlar: "Ayarlar",
   ayarlardaAra: "Ayarlarda ara",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Sohbete dön",
   sayfalar: {
     genel: "Genel",
@@ -29,8 +28,11 @@ export const tr = {
     genel: "Uygulamanın temel davranışı.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",
+    vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
+    kisayollar:
+      "Değiştirmek için satırdaki kaleme tıkla ve yeni tuşlara bas. Çakışan kısayol kaydedilmez.",
     hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",
   },
 

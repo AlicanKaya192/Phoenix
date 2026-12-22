@@ -6,7 +6,7 @@
 //! that it is one.
 
 use std::env;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -36,8 +36,13 @@ pub fn names_a_program(command: &str) -> bool {
     is_bare_name(command) || Path::new(command).is_absolute()
 }
 
+/// How the variables begin with which Phoenix's helper reaches the core and
+/// the user's vault. A program of somebody else's has nothing to ask there.
+pub const OWN_VARIABLES: &str = "PHOENIX_";
+
 /// A command that starts `command`, found in `PATH` unless it is a whole
-/// path, with every argument passed on as it is.
+/// path, with every argument passed on as it is and none of Phoenix's own
+/// variables.
 pub fn program(command: &str, args: &[String]) -> Result<Command, ProgramError> {
     let search_path = env::var_os("PATH").unwrap_or_default();
     let found = find(command, &search_path)?;
@@ -50,7 +55,16 @@ pub fn program(command: &str, args: &[String]) -> Result<Command, ProgramError> 
     }
     let mut ready = Command::new(found);
     ready.args(args);
+    keep_own_variables_from(&mut ready, env::vars_os().map(|(name, _)| name));
     Ok(ready)
+}
+
+fn keep_own_variables_from(command: &mut Command, inherited: impl Iterator<Item = OsString>) {
+    for name in inherited {
+        if name.to_string_lossy().starts_with(OWN_VARIABLES) {
+            command.env_remove(name);
+        }
+    }
 }
 
 fn find(command: &str, search_path: &OsStr) -> Result<PathBuf, ProgramError> {
@@ -165,6 +179,23 @@ mod tests {
             Err(ProgramError::NotFound)
         );
         assert_eq!(find(name, folder.as_os_str()), Ok(this.clone()));
+    }
+
+    #[test]
+    fn program_does_not_inherit_phoenixs_own_variables() {
+        let mut command = Command::new("kullanilmaz");
+        let inherited = ["PATH", "PHOENIX_BROKER_TOKEN", "PHOENIX_VAULT_KEY", "HOME"];
+
+        keep_own_variables_from(&mut command, inherited.into_iter().map(OsString::from));
+
+        let changed: Vec<_> = command.get_envs().collect();
+        assert_eq!(
+            changed,
+            [
+                (OsStr::new("PHOENIX_BROKER_TOKEN"), None),
+                (OsStr::new("PHOENIX_VAULT_KEY"), None),
+            ]
+        );
     }
 
     #[cfg(windows)]

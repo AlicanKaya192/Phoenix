@@ -1,0 +1,77 @@
+/* The speed figures of the usage tab (v5f.py `oda_hiz`). */
+.hiz-tablolar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.hiz-tablo,
+.hiz-tablo thead,
+.hiz-tablo tbody {
+  display: block;
+}
+
+.hiz-tablo :is(th, td) {
+  min-width: 0;
+  padding: 0;
+  font-weight: inherit;
+  text-align: start;
+}
+
+.hiz-model,
+.hiz-tur {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.hiz-model {
+  grid-template-columns: minmax(0, 1fr) 76px 70px 76px 40px;
+  height: 52px;
+}
+
+.hiz-tur {
+  grid-template-columns: 76px minmax(0, 1fr) 76px 70px 76px 56px;
+  height: 40px;
+}
+
+.hiz-bas {
+  height: 34px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.hiz-tablo th {
+  font-weight: 600;
+}
+
+.hiz-bas th,
+.hiz-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hiz-yok {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--faint);
+  font-family: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Side by side the columns would cut the agents' names. */
+@media (max-width: 1100px) {
+  .hiz-tablolar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

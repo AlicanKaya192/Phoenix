@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { AdaBaglami } from "../ada/AdaSaglayici";
 import { useAdadanAcilan } from "../ada/sohbetteAc";
 import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
@@ -17,6 +18,7 @@ import type { GidenDevir } from "../durum/sohbet";
 import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
+import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/KomutSaglayici";
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
 import { CanliNoktalar } from "../noktalar/CanliNoktalar";
@@ -54,6 +56,7 @@ import {
   saveThemeChoice,
   type ThemeChoice,
 } from "../tema/tema";
+import { CanliVault, type VaultCikisi } from "../vault/CanliVault";
 import { type BolmeYeri, BosBolmeCercevesi, OturumBolmesi } from "../yanYana/Bolme";
 import { BolmeIzgarasi } from "../yanYana/BolmeIzgarasi";
 import { BolmeSekmeleri } from "../yanYana/BolmeSekmeleri";
@@ -77,7 +80,6 @@ import {
   yanaAc,
   yeniOturumBolmesi,
 } from "../yanYana/duzen";
-import { bolmeyiKapatMi, istenenBolme } from "../yanYana/kisayollar";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import {
   type AcikOturum,
@@ -168,14 +170,12 @@ interface CanliUygulamaProps {
   simdi?: () => Date;
 }
 
-/** Ctrl+K, or Cmd+K on a Mac. */
-function aramaTusuMu(olay: KeyboardEvent): boolean {
-  return (
-    (olay.ctrlKey || olay.metaKey) &&
-    !olay.altKey &&
-    !olay.shiftKey &&
-    olay.key.toLowerCase() === "k"
-  );
+/** Why the session's last reply cannot be handed over now. */
+function devirEngeli(oturum: AcikOturum): KomutIsi["engel"] {
+  if (devredilebilirMi(oturum)) {
+    return undefined;
+  }
+  return oturum.yazilabilir ? "turSuruyor" : "saltOkunur";
 }
 
 /** What a session's project is called; one in a worktree belongs to the project it is of. */
@@ -213,7 +213,9 @@ function yazilaniBirak(olaylar: Event[], yeni: Event): Event[] {
 export function CanliUygulama(ozellikler: CanliUygulamaProps) {
   return (
     <PencereBaglami value={usePencere(ozellikler.kabuk)}>
-      <CanliEkranlar {...ozellikler} />
+      <KomutSaglayici>
+        <CanliEkranlar {...ozellikler} />
+      </KomutSaglayici>
     </PencereBaglami>
   );
 }
@@ -261,7 +263,13 @@ function CanliEkranlar({
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [aramaAcik, setAramaAcik] = useState(false);
   const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
+  // Counts the openings: a command goes to its page from any page the user went on to.
+  const [ayarAcilisi, setAyarAcilisi] = useState(0);
+  const adaVar = useContext(AdaBaglami) !== null;
   const [odaAcik, setOdaAcik] = useState(false);
+  const [vaultVar, setVaultVar] = useState(false);
+  const [vaultAcik, setVaultAcik] = useState(false);
+  const vaultCikisi = useRef<VaultCikisi | null>(null);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
   // Whether the user lets chats move between providers, and the one about to.
@@ -317,6 +325,22 @@ function CanliEkranlar({
       setKayitliKotalar(cevap.quotas);
     }
   }, [cekirdek]);
+
+  // The settings turn it on and off, so it is asked again once they close.
+  const ayarlarAcik = acikAyar !== null;
+  const vaultuSor = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "get_vault_settings" });
+    if (cevap.type === "vault_settings") {
+      setVaultVar(cevap.settings.on);
+    }
+  }, [cekirdek]);
+  useEffect(() => {
+    if (duzenOkundu && !ayarlarAcik) {
+      vaultuSor().catch((hata: unknown) => {
+        console.error("phoenix: the vault's settings could not be read", hata);
+      });
+    }
+  }, [duzenOkundu, ayarlarAcik, vaultuSor]);
 
   const modelleriListele = useCallback(
     async (ajan: AjanTuru) => {
@@ -868,50 +892,138 @@ function CanliEkranlar({
 
   // Behind a dialog or another screen the panes stay as they are.
   const devirPenceresiYok = devreden === null && tasinan === null;
-  const bolmelerOnde = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
-  useEffect(() => {
-    const tus = (olay: KeyboardEvent) => {
-      if (olay.defaultPrevented) {
-        return;
-      }
-      if (bolmeyiKapatMi(olay)) {
-        // Taken with one pane too, so that nothing underneath closes the window.
-        olay.preventDefault();
-        if (bolmeli && bolmelerOnde && !olay.repeat) {
-          bolmeleriDegistir(bolmeKapat(duzen, duzen.odak));
-        }
-        return;
-      }
-      const istenen = bolmeli && bolmelerOnde ? istenenBolme(olay) : null;
-      const bolme = istenen === null ? undefined : duzen.bolmeler[istenen - 1];
-      if (bolme) {
-        olay.preventDefault();
-        bolmeleriDegistir(bolmeyeOdaklan(duzen, bolme.kimlik));
-      }
-    };
-    window.addEventListener("keydown", tus);
-    return () => window.removeEventListener("keydown", tus);
-  });
+  const bolmelerOnde =
+    !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
 
-  // The menu and the sidebar show these shortcuts. Another dialog in front keeps its place.
-  const aramaAcilabilir = !acikAyar && !odaAcik && devirPenceresiYok && !iceAktarmaAcik;
-  useEffect(() => {
-    const tus = (olay: KeyboardEvent) => {
-      if ((olay.ctrlKey || olay.metaKey) && olay.key === ",") {
-        olay.preventDefault();
-        setAcikAyar("genel");
-      } else if (aramaTusuMu(olay) && !olay.repeat) {
-        olay.preventDefault();
-        setAramaAcik((acik) => acik || aramaAcilabilir);
-      }
+  const hazirAjanlar = (ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent);
+  const farkGorunur = acik !== null && klasor !== null && farkiAcik?.kimlik === secili;
+  const claudeOturumlariniAc = () => {
+    void gecmisiYenile();
+    setIceAktarmaAcik(true);
+  };
+
+  // The same work as the buttons and menu entries, for the palette and the shortcuts. What
+  // answers a card is not here and cannot be: `komutlar.ts` has no place for it.
+  const ekranEngeli = acikAyar !== null || odaAcik || vaultAcik ? "sohbeteDon" : undefined;
+  // The vault may hold a text that is not saved; it asks about it before anything takes its place.
+  const ekranDegistir = (is: () => void) => (vaultCikisi.current ?? ((hemen) => hemen()))(is);
+  const oturumEngeli =
+    ekranEngeli ?? (acik === null ? "oturumYok" : klasor === null ? "klasorYok" : undefined);
+  const bolmeEngeli = ekranEngeli ?? (bolmeli ? undefined : "tekBolme");
+  const doluBolmeEngeli = bolmeEngeli ?? (odak.oturum === null ? "bosBolme" : undefined);
+  const ayarSayfasi = (sayfa: CanliSayfa): KomutIsi => ({
+    calistir: () =>
+      ekranDegistir(() => {
+        setAcikAyar(sayfa);
+        setAyarAcilisi((onceki) => onceki + 1);
+      }),
+  });
+  const duzenKomutu = (sayi: DuzenSayisi): KomutIsi => ({
+    calistir: () => bolmeleriDegistir(duzenSec(duzen, sayi)),
+    engel: ekranEngeli ?? (duzen.bolmeler.length === sayi ? "zatenAcik" : undefined),
+  });
+  const tasimaKomutu = (hedef: AjanTuru): KomutIsi => {
+    const tasinabilir =
+      tasimaAcik && acik?.yazilabilir && acik.ajan !== hedef && hazirAjanlar.includes(hedef);
+    return {
+      calistir: () => acik && setTasinan({ oturum: acik.kimlik, hedef }),
+      engel: tasinabilir ? oturumEngeli : "gizli",
     };
-    window.addEventListener("keydown", tus);
-    return () => window.removeEventListener("keydown", tus);
-  }, [aramaAcilabilir]);
+  };
+  useKomutIsleri({
+    "yeni-oturum": {
+      calistir: () => {
+        yeniOturumEkrani();
+        yaziAlani.current?.focus();
+      },
+      engel: ekranEngeli,
+    },
+    ara: { calistir: () => setAramaAcik(true), engel: ekranEngeli },
+    ayarlar: {
+      calistir: () => ekranDegistir(() => setAcikAyar(vaultAcik ? "vault" : "genel")),
+      engel: acikAyar === null ? undefined : "zatenAcik",
+    },
+    "klasor-sec": { calistir: () => void klasorSec(), engel: ekranEngeli },
+    "claude-oturumlari": { calistir: claudeOturumlariniAc, engel: ekranEngeli },
+    "kontrol-odasi": {
+      calistir: () =>
+        ekranDegistir(() => {
+          setVaultAcik(false);
+          setOdaAcik(true);
+        }),
+      engel: acikAyar !== null ? "sohbeteDon" : odaAcik ? "zatenAcik" : undefined,
+    },
+    "sohbete-don": {
+      calistir: () =>
+        ekranDegistir(() => {
+          setAcikAyar(null);
+          setOdaAcik(false);
+          setVaultAcik(false);
+          setFarkiAcik(null);
+        }),
+      engel: ekranEngeli || farkGorunur ? undefined : "zatenAcik",
+    },
+    vault: {
+      calistir: () => setVaultAcik(true),
+      engel: !vaultVar ? "gizli" : vaultAcik && acikAyar === null ? "zatenAcik" : ekranEngeli,
+    },
+    "duzen-1": duzenKomutu(1),
+    "duzen-2": duzenKomutu(2),
+    "duzen-4": duzenKomutu(4),
+    "duzen-6": duzenKomutu(6),
+    "bolmeye-gec": {
+      calistir: (rakam) => {
+        const bolme = duzen.bolmeler[rakam - 1];
+        if (bolme) {
+          bolmeleriDegistir(bolmeyeOdaklan(duzen, bolme.kimlik));
+        }
+      },
+      engel: bolmeEngeli,
+    },
+    "bolme-kapat": {
+      calistir: () => bolmeleriDegistir(bolmeKapat(duzen, duzen.odak)),
+      engel: bolmeEngeli,
+    },
+    "bolme-tek-basina": {
+      calistir: () => bolmeleriDegistir(tekBasina(duzen, duzen.odak)),
+      engel: doluBolmeEngeli,
+    },
+    "bolme-degistir": {
+      calistir: () => bolmeleriDegistir(bosalt(duzen, duzen.odak)),
+      engel: doluBolmeEngeli,
+    },
+    degisiklikler: {
+      calistir: () => acik && setFarkiAcik({ kimlik: acik.kimlik }),
+      engel: oturumEngeli ?? (farkGorunur ? "zatenAcik" : undefined),
+    },
+    "kontrol-noktalari": {
+      calistir: () => setNoktalarAcik(true),
+      engel: oturumEngeli ?? (noktalarAcik ? "zatenAcik" : undefined),
+    },
+    devret: {
+      calistir: () => acik && eylemler.devret(acik.kimlik),
+      engel: ekranEngeli ?? (acik === null ? "oturumYok" : devirEngeli(acik)),
+    },
+    "tasi-claude": tasimaKomutu("claude"),
+    "tasi-codex": tasimaKomutu("codex"),
+    "listeden-kaldir": {
+      calistir: () => acik && void listedenKaldir(acik.kimlik),
+      engel: oturumEngeli ?? (turSuruyor ? "turSuruyor" : undefined),
+    },
+    "ayar-hesaplar": ayarSayfasi("hesaplar"),
+    "ayar-mcp": ayarSayfasi("mcp"),
+    "ayar-ada": { ...ayarSayfasi("ada"), engel: adaVar ? undefined : "gizli" },
+    "ayar-vault": ayarSayfasi("vault"),
+    "ayar-gorunum": ayarSayfasi("gorunum"),
+    "ayar-guvenlik": ayarSayfasi("guvenlik"),
+    "ayar-kisayollar": ayarSayfasi("kisayollar"),
+    "ayar-hakkinda": ayarSayfasi("hakkinda"),
+  });
 
   if (acikAyar) {
     return (
       <Ayarlar
+        key={ayarAcilisi}
         cekirdek={cekirdek}
         kabuk={kabuk}
         ajanRaporlari={ajanRaporlari}
@@ -925,8 +1037,26 @@ function CanliEkranlar({
         onTema={temaSec}
         ilkSayfa={acikAyar}
         onKapat={() => setAcikAyar(null)}
+        onVaultAc={() => {
+          setAcikAyar(null);
+          setVaultAcik(true);
+        }}
         simdi={simdi}
       />
+    );
+  }
+
+  if (vaultAcik) {
+    return (
+      <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
+        <CanliVault
+          cekirdek={cekirdek}
+          onSohbeteDon={() => setVaultAcik(false)}
+          onAyarlar={() => setAcikAyar("vault")}
+          cikis={vaultCikisi}
+          simdi={simdi}
+        />
+      </BaglantiAcBaglami>
     );
   }
 
@@ -1082,13 +1212,14 @@ function CanliEkranlar({
       onYeniOturum={yeniOturumEkrani}
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
+      onAjanlar={() => setOdaAcik(true)}
+      onHesaplar={() => setAcikAyar("hesaplar")}
+      onVault={vaultVar ? () => setVaultAcik(true) : undefined}
       bolmeNumaralari={bolmeli ? numaralar : undefined}
       onOturumBasildi={suruklemeyeBasla}
     />
   );
 
-  const hazirAjanlar = (ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent);
-  const farkGorunur = acik !== null && klasor !== null && farkiAcik?.kimlik === secili;
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
   const yorumlariGonder = async (kimlik: string, mesaj: string) => {
@@ -1153,11 +1284,9 @@ function CanliEkranlar({
     <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
       <Cerceve
         menu={{
-          onClaudeOturumlari: () => {
-            void gecmisiYenile();
-            setIceAktarmaAcik(true);
-          },
+          onClaudeOturumlari: claudeOturumlariniAc,
           onAyarlar: () => setAcikAyar("genel"),
+          onKisayollar: () => setAcikAyar("kisayollar"),
           onHakkinda: () => setAcikAyar("hakkinda"),
         }}
         kenarGizli={yer.kenarGizli}
@@ -1377,6 +1506,7 @@ function CanliEkranlar({
           adaylar={oturumlar.filter(
             (aday) =>
               aday.session_id !== devredenOturum.kimlik &&
+              !aday.removed &&
               projeAnahtari(aday.cwd) === projeAnahtari(devredenOzet.cwd) &&
               aday.agent !== null,
           )}

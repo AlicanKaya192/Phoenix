@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
@@ -8,6 +8,8 @@ import type { FileDifference } from "../protokol/uretilen/FileDifference";
 import { FarkSatirlari } from "./FarkSatirlari";
 import type { FarkSatirYeri } from "./farkSatiri";
 import { useFarkMetinleri } from "./metinler";
+import { RiskKutusu, Riskler, RiskRozeti } from "./Riskler";
+import { riskliKaliplar } from "./riskliKalip";
 import { ayniYer, type FarkYorumu } from "./yorum";
 
 interface FarkGorunumuProps {
@@ -32,6 +34,8 @@ interface FarkGorunumuProps {
   saat: (ms: number) => string;
   /** Opens with the box on this line; only the design's sample does. */
   ilkYer?: FarkSatirYeri & { metin: string };
+  /** Opens with the reason of this line's risk; only the design's sample does. */
+  ilkRisk?: number;
 }
 
 /** What changed, a file at a time, with the user's comments on its lines (v4d.py `sohbet_fark`). */
@@ -50,17 +54,76 @@ export function FarkGorunumu({
   hata,
   saat,
   ilkYer,
+  ilkRisk,
 }: FarkGorunumuProps) {
   const m = useFarkMetinleri();
   const [yazilan, setYazilan] = useState<(FarkSatirYeri & { metin: string }) | null>(
     ilkYer ?? null,
   );
+  const [acikRisk, setAcikRisk] = useState<{ yol: string | null; no: number } | null>(
+    ilkRisk === undefined ? null : { yol: secili, no: ilkRisk },
+  );
+  const satirlar = useRef<HTMLElement>(null);
   const dosya = dosyalar.find((aday) => aday.path === secili) ?? null;
+  const riskler = useMemo(
+    () => (secili !== null && fark ? riskliKaliplar(secili, fark.hunks) : []),
+    [secili, fark],
+  );
+  const riskAcikMi = (no: number) => acikRisk?.yol === secili && acikRisk.no === no;
+  const buradakiRisk = ({ taraf, no }: FarkSatirYeri) =>
+    taraf === "yeni" ? riskler.find((risk) => risk.no === no) : undefined;
   const buradaki = (yer: FarkSatirYeri) =>
     yorumlar.find((yorum) => dosya && ayniYer(yorum, dosya.path, yer));
   const yaziliyorMu = (yer: FarkSatirYeri) => yazilan?.taraf === yer.taraf && yazilan.no === yer.no;
   const topla = (alan: "added" | "removed") =>
     dosyalar.reduce((toplam, aday) => toplam + aday[alan], 0);
+
+  const yorumYeri = (yer: FarkSatirYeri) => {
+    const yorum = buradaki(yer);
+    if (yazilan && yaziliyorMu(yer)) {
+      return (
+        <YorumKutusu
+          metin={yazilan.metin}
+          onMetin={(metin) => setYazilan({ ...yer, metin })}
+          onVazgec={() => setYazilan(null)}
+          onEkle={() => {
+            onYorum?.(yer, yazilan.metin.trim());
+            setYazilan(null);
+          }}
+        />
+      );
+    }
+    return (
+      yorum && (
+        <div className="fark-yorum">
+          <div className="fark-yorum-bas">
+            <b>{m.sen}</b>
+            <span className="faint">{saat(yorum.anMs)}</span>
+            <span className="sp" />
+            <button
+              type="button"
+              className="ibtn"
+              aria-label={m.duzenle}
+              title={m.duzenle}
+              onClick={() => setYazilan({ ...yer, metin: yorum.metin })}
+            >
+              <Simge ad="edit" boyut={13} />
+            </button>
+            <button
+              type="button"
+              className="ibtn"
+              aria-label={m.sil}
+              title={m.sil}
+              onClick={() => onYorumuSil?.(yorum)}
+            >
+              <Simge ad="x" boyut={13} />
+            </button>
+          </div>
+          <span>{yorum.metin}</span>
+        </div>
+      )
+    );
+  };
 
   if (bos) {
     return (
@@ -83,12 +146,19 @@ export function FarkGorunumu({
               title={aday.path}
               onClick={() => {
                 setYazilan(null);
+                setAcikRisk(null);
                 onSec(aday.path);
               }}
             >
               <Simge ad={aday.hidden ? "lock" : "file"} boyut={13} />
               <span className="mono">{aday.path}</span>
               <Sayilar dosya={aday} />
+              {aday.path === secili && riskler.length > 0 && (
+                <span className="fark-risk-sayisi" title={m.riskli.sayi(riskler.length)}>
+                  <Simge ad="alert" boyut={11} />
+                  {riskler.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -96,7 +166,7 @@ export function FarkGorunumu({
           {m.toplam(dosyalar.length, `+${topla("added")} −${topla("removed")}`)}
         </span>
       </div>
-      <section className="fark-kaydir" aria-label={secili ?? m.degisiklikler}>
+      <section ref={satirlar} className="fark-kaydir" aria-label={secili ?? m.degisiklikler}>
         {dosya && (
           <div className="diff">
             <div className="dhead">
@@ -105,6 +175,12 @@ export function FarkGorunumu({
                 {dosya.old_path ? `${dosya.old_path} → ${dosya.path}` : dosya.path}
               </span>
               <Sayilar dosya={dosya} />
+              {riskler.length > 0 && (
+                <span className="fark-rozet">
+                  <Simge ad="alert" boyut={12} />
+                  {m.riskli.sayi(riskler.length)}
+                </span>
+              )}
               <span className="sp" />
               <span className="faint">{m.tur[dosya.kind]}</span>
             </div>
@@ -125,50 +201,27 @@ export function FarkGorunumu({
                       </button>
                     )
                   }
-                  altinda={(yer) => {
-                    const yorum = buradaki(yer);
-                    if (yazilan && yaziliyorMu(yer)) {
-                      return (
-                        <YorumKutusu
-                          metin={yazilan.metin}
-                          onMetin={(metin) => setYazilan({ ...yer, metin })}
-                          onVazgec={() => setYazilan(null)}
-                          onEkle={() => {
-                            onYorum?.(yer, yazilan.metin.trim());
-                            setYazilan(null);
-                          }}
-                        />
-                      );
-                    }
+                  sonunda={(yer) => {
+                    const risk = buradakiRisk(yer);
                     return (
-                      yorum && (
-                        <div className="fark-yorum">
-                          <div className="fark-yorum-bas">
-                            <b>{m.sen}</b>
-                            <span className="faint">{saat(yorum.anMs)}</span>
-                            <span className="sp" />
-                            <button
-                              type="button"
-                              className="ibtn"
-                              aria-label={m.duzenle}
-                              title={m.duzenle}
-                              onClick={() => setYazilan({ ...yer, metin: yorum.metin })}
-                            >
-                              <Simge ad="edit" boyut={13} />
-                            </button>
-                            <button
-                              type="button"
-                              className="ibtn"
-                              aria-label={m.sil}
-                              title={m.sil}
-                              onClick={() => onYorumuSil?.(yorum)}
-                            >
-                              <Simge ad="x" boyut={13} />
-                            </button>
-                          </div>
-                          <span>{yorum.metin}</span>
-                        </div>
+                      risk && (
+                        <RiskRozeti
+                          risk={risk}
+                          acik={riskAcikMi(risk.no)}
+                          onClick={() =>
+                            setAcikRisk(riskAcikMi(risk.no) ? null : { yol: secili, no: risk.no })
+                          }
+                        />
                       )
+                    );
+                  }}
+                  altinda={(yer) => {
+                    const risk = buradakiRisk(yer);
+                    return (
+                      <>
+                        {risk && riskAcikMi(risk.no) && <RiskKutusu risk={risk} />}
+                        {yorumYeri(yer)}
+                      </>
                     );
                   }}
                 />
@@ -177,6 +230,18 @@ export function FarkGorunumu({
           </div>
         )}
       </section>
+      {riskler.length > 0 && (
+        <Riskler
+          riskler={riskler}
+          onSec={(no) => {
+            setAcikRisk({ yol: secili, no });
+            satirlar.current
+              ?.querySelector(`[data-risk="${no}"]`)
+              ?.closest(".dl")
+              ?.scrollIntoView({ block: "center", inline: "nearest" });
+          }}
+        />
+      )}
       {onGonder && (
         <div className="fark-cubuk">
           <b>{m.yorumSayisi(yorumlar.length)}</b>

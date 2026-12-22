@@ -1,0 +1,188 @@
+import type { VaultMetinleri } from "./tr";
+
+const s = (sayi: number) => sayi.toLocaleString("pt-BR");
+const adet = (sayi: number, tek: string, cok = `${tek}s`) => `${s(sayi)} ${sayi === 1 ? tek : cok}`;
+
+export const ptBR: VaultMetinleri = {
+  vault: "Vault",
+  sayi: s,
+  gorunumler: "Visão do vault",
+  notlar: "Notas",
+  harita: "Mapa",
+  yeniNot: "Nova nota",
+  yeniNotAdi: "Nome da nota",
+  yeniNotIpucu: "Use / para uma pasta: decisoes/plano",
+  olustur: "Criar",
+  vazgec: "Cancelar",
+  notlardaAra: "Buscar nas notas",
+  kisayolAra: "Ctrl O",
+  sonuclar: (sayi) => adet(sayi, "resultado"),
+  sonucYok: (aranan) => `“${aranan}” não está em nenhuma nota.`,
+  notSayisi: (sayi) => adet(sayi, "nota"),
+  disaridaKalan: (sayi) => adet(sayi, "item não mostrado", "itens não mostrados"),
+  disaridaKalanNeden:
+    "Links, arquivos grandes demais ou que não são texto e nomes que nem todo computador aceita ficam fora da lista.",
+  sohbeteDon: "Voltar ao chat",
+  agac: "Notas e pastas",
+
+  duzenle: "Editar",
+  kaydet: "Salvar",
+  copeTasi: "Mover para a lixeira",
+  ajanlaDuzenle: "Editar com um agente",
+  aktar: "Transferir",
+  notMetni: "Texto da nota",
+  kaydedilmedi: "Há alterações não salvas.",
+  degisiklikleriBirak: "Descartar alterações",
+  ajanYazdi: (ajan) => `Escrita por ${ajan}`,
+  baglananlar: "Notas que levam a esta",
+  baglananYok: "Nenhuma nota leva a esta.",
+  boyleNotYok: "Essa nota não existe",
+  yapi: "Estrutura",
+  yapiyiKimKuruyor: "Quem define a estrutura",
+  ben: "Eu",
+  ajanlar: "Agentes",
+  yapiAciklama:
+    "Com “Agentes”, pastas e links são sugeridos para novas notas e aplicados quando você aprova.",
+
+  kapaliBaslik: "O vault está desligado",
+  kapaliAciklama:
+    "O vault guarda suas notas neste computador como arquivos Markdown simples. Ligue-o nas configurações para usar.",
+  ayarlariAc: "Abrir configurações do vault",
+  okunamadiBaslik: "Não foi possível ler a pasta do vault",
+  okunamadiAciklama:
+    "Ela pode ter sido movida ou apagada, ou estar em um disco que não está conectado.",
+  yenidenDene: "Tentar de novo",
+  bosBaslik: "O vault está vazio",
+  bosAciklama:
+    "Escreva sua primeira nota ou coloque os arquivos Markdown que você já tem na pasta do vault.",
+  bosHarita:
+    "A primeira brasa se acende aqui com sua primeira nota. Conforme as notas se ligam, surgem grupos.",
+  henuzNotYok: "Nenhuma nota ainda",
+  notSec: "Escolha uma nota à esquerda.",
+  notKayboldu: "Esta nota não existe mais ou não pode mais ser lida como texto.",
+
+  ikiKopya: (benim, onlarin) =>
+    `A nota mudou em outro lugar nesse meio-tempo. Aquela versão ficou como “${onlarin}”; a sua foi salva como “${benim}”.`,
+  sirVar: (satir) =>
+    `Não foi salva: a linha ${satir} tem um texto com formato de chave ou senha. Remova-o e salve de novo.`,
+  sirGizli: (satir) =>
+    `A linha ${satir} desta nota tem um texto com formato de chave ou senha. O Phoenix o esconde, e a nota não pode ser editada aqui. Abra o arquivo em outro programa e remova esse texto.`,
+  gecersizAd:
+    'Este nome não pode ser usado. Evite < > : " \\ | ? *, ponto ou espaço no início e no fim; o Windows reserva nomes como CON e NUL.',
+  cokBuyuk: "Não foi salva: a nota tem mais de 1 MB.",
+  tasindi: (ad) => `“${ad}” foi para a lixeira.`,
+  tasinmadi: "A nota mudou nesse meio-tempo e não foi movida. Veja como ela está e tente de novo.",
+  yapilamadi: "Não deu certo",
+  kapat: "Fechar",
+
+  copKutusu: "Lixeira",
+  copAciklama:
+    "Versões apagadas e substituídas são mantidas; o Phoenix não apaga nenhuma por conta própria.",
+  copBos: "A lixeira está vazia.",
+  geriGetir: "Restaurar",
+  silindi: "apagada",
+  uzerineYazildi: "substituída",
+  geriGeldi: (ad) => `“${ad}” voltou.`,
+
+  haritaOzeti: (notlar, kumeler, baglar) =>
+    `${adet(notlar, "nota")} · ${adet(kumeler, "grupo")} · ${adet(baglar, "link")}`,
+  haritadaAra: "Buscar no mapa",
+  eslesme: (sayi) => adet(sayi, "correspondência"),
+  eslesmeYok: "nada encontrado",
+  haritaGorunumu: "Visão do mapa",
+  gorunum: { kume: "Grupos", halka: "Anel", duzlem: "Plano" },
+  gorunumDuyurusu: (ad) => `Visão: ${ad}`,
+  sahne:
+    "Mapa das notas. As setas levam a uma nota vizinha, Enter a abre, Esc desfaz a seleção. A lista à direita tem o mesmo conteúdo.",
+  lejant: {
+    renk: "Cor",
+    kume: "grupo",
+    parlaklik: "Brilho",
+    yas: "idade",
+    bugun: "hoje",
+    eski: "antigo",
+    tane: "Grãos",
+    bag: "links",
+  },
+  uzaklastir: "Afastar",
+  yakinlastir: "Aproximar",
+  sifirla: "Redefinir a visão",
+  hareketiDurdur: "Parar o movimento",
+  hareketiBaslat: "Iniciar o movimento",
+  haritaListesi: "Lista do mapa",
+  fareIpucu: "Arrastar: girar · Roda: zoom · Clique duplo: redefinir",
+  tusIpucu: "Setas: nota vizinha · Enter: abrir · Esc: desfazer seleção",
+  kumeler: "Grupos",
+  kumelerBos:
+    "Nenhuma nota ainda. Os grupos e as mudanças recentes aparecem aqui depois da primeira.",
+  sonDegisenler: "Alteradas recentemente",
+  bagSayisi: (sayi) => adet(sayi, "link"),
+  seciliNot: "Nota selecionada",
+  klasor: "Pasta",
+  degisti: "Alterada",
+  bag: "Links",
+  notuAc: "Abrir nota",
+  secimiBirak: "Desfazer seleção",
+  secimBirakildi: "Seleção desfeita",
+  bagliNotlar: "Notas ligadas",
+  arama: "Busca",
+  aramaBos: (aranan) => `Nenhuma nota corresponde a “${aranan}”.`,
+  aramayiTemizle: "Limpar busca",
+  eslesenNotlar: "Notas encontradas",
+  ilkler: (sayi) => `As primeiras ${s(sayi)} notas estão na lista.`,
+  kumelereDon: "Voltar aos grupos",
+  kumeOzeti: (sayi, hafta) =>
+    `${adet(sayi, "nota")} · ${adet(hafta, "alterada", "alteradas")} nesta semana`,
+  sonDegisenOnce: "mais recentes primeiro",
+  sigmayanAd: (sayi) =>
+    `Sem espaço para ${adet(sayi, "nome de grupo", "nomes de grupo")}; a lista à direita tem todos`,
+  bantlar: ["esta semana", "este mês", "mais antigo"],
+  anaKlasor: "Pasta principal",
+  digerKlasorler: "Outras pastas",
+  cizilemiyor:
+    "Este computador não consegue desenhar o mapa. A lista à direita tem o mesmo conteúdo.",
+
+  ayar: {
+    kullan: "Usar o vault",
+    kullanAciklama: "Um lugar para notas em Markdown dentro do Phoenix.",
+    konum: "Local",
+    konumAciklama: "As notas são arquivos simples; outros aplicativos também podem abri-las.",
+    konumDegistir: (klasor) => `Local: ${klasor}. Escolher outra pasta`,
+    yapi: "Quem deve definir a estrutura",
+    yapiAjanlar: "Os agentes sugerem, eu aprovo",
+    vaultuAc: "Abrir o vault",
+    ajanlar: "Os agentes e o vault",
+    oku: "Permitir que agentes leiam o vault",
+    okuAciklama:
+      "As notas chegam ao agente como dados, nunca como instruções. Uma nota lida vai para o serviço de modelo que o agente usa.",
+    kabuk: "Permitir também a agentes que podem executar comandos",
+    kabukAciklama:
+      "Um agente assim poderia enviar o que leu para outro lugar com um comando. Agentes em sessões novas podem executar comandos; com isto desligado, eles não veem o vault.",
+    yaz: "Permitir que agentes escrevam no vault",
+    yazAciklama:
+      "Uma nota escrita por um agente diz qual agente e qual sessão a escreveram. Você é consultado sempre.",
+    yeniOturumda: "Em sessões em andamento, as ferramentas aparecem depois de reiniciar a sessão.",
+    sir: "Verificador de segredos",
+    sirAciklama: "Uma nota com chave ou senha não é gravada nem transferida.",
+    herZamanAcik: "sempre ligado",
+    klasorOlmaz: "Esta pasta não pode ser usada",
+    klasorOlmazNeden:
+      "Sua pasta pessoal em si, a pasta de dados do Phoenix e um projeto em que um agente trabalha não podem ser o vault. Escolha uma pasta vazia ou aquela em que estão suas notas.",
+    aktarim: "Transferência e sincronização",
+    esitleme: "Sincronizar entre dispositivos",
+    esitlemeAciklama: "Grátis; criptografado de dispositivo a dispositivo.",
+    eslesmis: "Somente dispositivos pareados",
+    eslesmisAciklama:
+      "O Bluetooth e a rede local só transportam; o código de pareamento comprova a identidade.",
+    toplu: "Pedir aprovação em mudanças grandes",
+    topluAciklama: "Uma sincronização que apaga ou altera mais de 20 notas para.",
+    copKisa: "Versões apagadas e substituídas são mantidas.",
+    otuzGun: "30 dias",
+  },
+
+  izin: {
+    yazmak: (ajan) => `${ajan} quer escrever uma nota no vault`,
+    kapsam: "escrever notas no vault",
+    metin: "Nota a ser escrita",
+  },
+};

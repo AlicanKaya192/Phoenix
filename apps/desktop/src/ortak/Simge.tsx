@@ -142,6 +142,25 @@ const SIMGELER = {
   tekbasina: [yol("M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5")],
   degis: [yol("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4")],
   imlec: [yol("M5 3l14 7-6 2-2 6Z")],
+  // The vault and its map (v3b.py, v6d).
+  bag: [
+    yol("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"),
+    yol("M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"),
+  ],
+  cop: [yol("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")],
+  aktar: [yol("M4 12 20 4l-6 16-3-7Z")],
+  bt: [yol("m7 7 10 10-5 4V3l5 4L7 17")],
+  wifi: [
+    yol("M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"),
+    yol("M12 19.5h.01"),
+  ],
+  eksi: [yol("M5 12h14")],
+  sifirla: [yol("M4 12a8 8 0 1 0 2.6-5.9"), yol("M4 4v4.5h4.5")],
+  // The command palette and the notification sounds (v5b.py, v5c.py).
+  komut: [yol("M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z")],
+  ses: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11")],
+  sessiz: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("m17 10 4 4M21 10l-4 4")],
+  oynat: [yol("M8 5v14l11-7Z")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

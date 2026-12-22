@@ -92,6 +92,28 @@ export const fr: OdaMetinleri = {
   kullanimYok: "Aucune consommation enregistrée sur cette période.",
   guneGore: "Par jour",
   sonGunler: (n) => `${n} derniers jours · tokens`,
+  hiz: {
+    gorunum: "Affichage",
+    hiz: "Vitesse",
+    sonSaat: "Dernière heure",
+    uzun: {
+      ilkToken: "Délai du premier token",
+      tokenSn: "Tokens/s",
+      onbellek: "Lectures en cache",
+    },
+    kisa: { ilkToken: "1er token", tokenSn: "Tokens/s", onbellek: "Cache" },
+    medyan: "médiane",
+    eksik: (n) => (n === 1 ? "aucune valeur pour 1 tour" : `aucune valeur pour ${n} tours`),
+    eksiksiz: "dans tous les tours",
+    model: "Modèle",
+    tur: "Tours",
+    sonTurlar: "Derniers tours",
+    turSayisi: (n) => (n === 1 ? "1 tour" : `${n} tours`),
+    saat: "Heure",
+    ajan: "Agent",
+    yok: "absent",
+    not: "Tokens/s : la sortie du tour divisée par le temps de travail du modèle ; une réponse courte donne une valeur basse. « absent » : l’agent n’a pas communiqué la valeur. Phoenix n’estime pas ce qui manque.",
+  },
   kullanimNotu:
     "Seuls les tours exécutés dans Phoenix sont comptés. Les tokens relus depuis le cache ne comptent pas dans le total, mais dans le coût. Aucune donnée ne quitte cet ordinateur.",
 };

@@ -92,6 +92,28 @@ export const ptBR: OdaMetinleri = {
   kullanimYok: "Nenhum uso registrado neste período.",
   guneGore: "Por dia",
   sonGunler: (n) => `últimos ${n} dias · tokens`,
+  hiz: {
+    gorunum: "Exibição",
+    hiz: "Velocidade",
+    sonSaat: "Última hora",
+    uzun: {
+      ilkToken: "Tempo até o primeiro token",
+      tokenSn: "Tokens/s",
+      onbellek: "Acertos do cache",
+    },
+    kisa: { ilkToken: "1º token", tokenSn: "Tokens/s", onbellek: "Cache" },
+    medyan: "mediana",
+    eksik: (n) => (n === 1 ? "sem valor em 1 turno" : `sem valor em ${n} turnos`),
+    eksiksiz: "em todos os turnos",
+    model: "Modelo",
+    tur: "Turnos",
+    sonTurlar: "Últimos turnos",
+    turSayisi: (n) => (n === 1 ? "1 turno" : `${n} turnos`),
+    saat: "Hora",
+    ajan: "Agente",
+    yok: "sem dado",
+    not: 'Tokens/s é a saída do turno dividida pelo tempo em que o modelo trabalhou; respostas curtas dão um valor baixo. "sem dado": o agente não informou o valor. O Phoenix não estima o que falta.',
+  },
   kullanimNotu:
     "Só contam os turnos executados no Phoenix. Tokens relidos do cache não entram na contagem, mas entram no custo. Nenhum dado sai deste computador.",
 };

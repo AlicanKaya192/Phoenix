@@ -2,15 +2,10 @@
 //! starts it knowing the server's name alone; what to run, and the values
 //! it needs, come from the core.
 
-use crate::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_platform::{ProgramError, program};
 use phoenix_protocol::{McpLaunch, Request, ResponseBody, SESSION_VARIABLE};
 use serde_json::json;
 use std::process::Command;
-
-/// How the helper finds the core. A server is somebody else's program and
-/// has nothing to ask there.
-const PHOENIX_VARIABLES: &[&str] = &[ADDRESS_VARIABLE, TOKEN_VARIABLE, SESSION_VARIABLE];
 
 type Call<'a> = &'a dyn Fn(Request) -> Result<ResponseBody, String>;
 
@@ -50,9 +45,6 @@ fn prepared(launch: &McpLaunch) -> Result<Command, String> {
         ProgramError::NotAbsolute | ProgramError::NotFound => "the program was not found",
         ProgramError::ArgumentNotSafe(_) => "an argument cannot be passed to a script safely",
     })?;
-    for name in PHOENIX_VARIABLES {
-        command.env_remove(name);
-    }
     command.envs(
         launch
             .environment
@@ -114,7 +106,7 @@ mod tests {
     }
 
     #[test]
-    fn server_gets_its_arguments_and_values_but_no_way_to_the_core() {
+    fn server_gets_its_arguments_and_values() {
         let command = command_for(Some("oturum-1"), "db", &|request| {
             assert_eq!(
                 request,
@@ -129,18 +121,11 @@ mod tests {
 
         let arguments: Vec<_> = command.get_args().collect();
         assert_eq!(arguments, ["a b", "${HOME}"]);
-        let environment: BTreeMap<_, _> = command
+        let given: Vec<_> = command
             .get_envs()
-            .map(|(name, value)| (name.to_owned(), value.map(ToOwned::to_owned)))
+            .filter_map(|(name, value)| Some((name, value?)))
             .collect();
-        assert_eq!(environment.len(), PHOENIX_VARIABLES.len() + 1);
-        assert_eq!(
-            environment["PAROLA".as_ref() as &std::ffi::OsStr],
-            Some("gizli-deger".into())
-        );
-        for name in PHOENIX_VARIABLES {
-            assert_eq!(environment[name.as_ref() as &std::ffi::OsStr], None);
-        }
+        assert_eq!(given, [("PAROLA".as_ref(), "gizli-deger".as_ref())]);
     }
 
     #[test]

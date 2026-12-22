@@ -3,6 +3,7 @@ import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
 import { CanliMcp } from "../mcp/CanliMcp";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -12,11 +13,13 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
+import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
 import type { YerelDurum } from "../yerel/useYerelModeller";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
+import { CanliVaultSayfasi } from "./CanliVaultSayfasi";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
@@ -34,7 +37,9 @@ export type AyarlarCekirdegi = Pick<Istemci, "istek">;
 export type AyarlarKabuk = Pick<
   Kabuk,
   "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet"
->;
+> &
+  // Where it is absent the vault stays in the folder it has.
+  Partial<Pick<Kabuk, "klasorSec">>;
 
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = [
@@ -42,8 +47,10 @@ const CANLI_SAYFALAR = [
   "hesaplar",
   "mcp",
   "ada",
+  "vault",
   "gorunum",
   "guvenlik",
+  "kisayollar",
   "hakkinda",
 ] as const;
 export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
@@ -75,6 +82,8 @@ interface AyarlarProps {
   /** The page it opens on; the general one unless something led to another. */
   ilkSayfa?: CanliSayfa;
   onKapat: () => void;
+  /** Leaves the settings for the vault's screen. */
+  onVaultAc?: () => void;
   simdi?: () => Date;
 }
 
@@ -100,6 +109,7 @@ export function Ayarlar({
   onTema,
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
+  onVaultAc,
   simdi,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
@@ -297,7 +307,21 @@ export function Ayarlar({
       case "mcp":
         return <CanliMcp cekirdek={cekirdek} simdi={simdi} />;
       case "ada":
-        return <AdaAyarlari />;
+        return (
+          <>
+            <AdaAyarlari />
+            <SesAyarlari />
+          </>
+        );
+      case "vault":
+        return (
+          <CanliVaultSayfasi
+            cekirdek={cekirdek}
+            klasorSec={kabuk.klasorSec?.bind(kabuk)}
+            onVaultAc={onVaultAc}
+            simdi={simdi}
+          />
+        );
       case "gorunum":
         return <GorunumSayfasi secili={tema} onSec={onTema} />;
       case "guvenlik":
@@ -351,6 +375,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "kisayollar":
+        return <KisayollarSayfasi />;
       case "hakkinda":
         return <HakkindaSayfasi surum={version} tumu={false} />;
     }

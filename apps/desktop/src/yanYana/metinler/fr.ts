@@ -12,7 +12,6 @@ export const fr: YanYanaMetinleri = {
   degistir: "Afficher une autre session",
   kapat: "Fermer le volet",
   kapatNotu: "La session n’est pas fermée ; elle continue dans la barre latérale.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Travaille",
     onay: "Attend une autorisation",
@@ -30,7 +29,6 @@ export const fr: YanYanaMetinleri = {
   hedef: "vous écrivez dans ce volet",
   hedefBos: "écrivez pour démarrer une nouvelle session",
   hedefSaltOkunur: "est en lecture seule",
-  tusCtrl: "Ctrl",
   tusEnter: "Entrée",
   bolmeDegistirir: "change de volet",
   yerTutucu: "Écrivez à la session de ce volet",

@@ -37,6 +37,13 @@ function radyoGrubu(oge: Element): string | null {
   return oge instanceof HTMLInputElement && oge.type === "radio" ? oge.name : null;
 }
 
+/** Whether a narrow window's stylesheet leaves it out; its way in is then elsewhere. */
+function cizilmiyor(oge: Element): boolean {
+  const { display, visibility } = getComputedStyle(oge);
+  const ust = oge.parentElement;
+  return display === "none" || visibility === "hidden" || (ust !== null && cizilmiyor(ust));
+}
+
 async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const hedefler = [...kok.querySelectorAll("button:enabled, textarea:enabled, input:enabled")];
   // An open menu or dialog already holds the focus.
@@ -52,7 +59,16 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   const tutanPencere = kok.querySelector("[role=dialog][data-odak=icinde]");
   return hedefler.filter((hedef) => {
     // What lies behind an open dialog is out of reach on purpose.
-    if (hedef.closest("[inert]") || (tutanPencere && !tutanPencere.contains(hedef))) {
+    if (
+      hedef.closest("[inert]") ||
+      cizilmiyor(hedef) ||
+      (tutanPencere && !tutanPencere.contains(hedef))
+    ) {
+      return false;
+    }
+    // The rows of a tree are a single stop too.
+    const agac = hedef.closest('[role="tree"]');
+    if (agac && [...ulasilan].some((oge) => agac.contains(oge))) {
       return false;
     }
     const grup = radyoGrubu(hedef);
@@ -60,12 +76,12 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   });
 }
 
-/** The control room is there to look at; it has few buttons. The island has only its own. */
+/** The control room and the vault are there to look at; they have few buttons. The island has only its own. */
 function enAzBasilan(ekran: string): number {
   if (ekran === "ada-durumlar") {
     return 0;
   }
-  return /^(kontrol-odasi|oda-harita)/.test(ekran) ? 2 : 11;
+  return /^(kontrol-odasi|oda-harita|vault)/.test(ekran) ? 2 : 11;
 }
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {
@@ -120,6 +136,19 @@ describe("the live settings", () => {
               expires_at_ms: Date.now() + 3_600_000,
             })),
           };
+        case "get_vault_settings":
+          return {
+            type: "vault_settings",
+            settings: {
+              on: true,
+              folder: null,
+              structure: "user",
+              agents_read: true,
+              shell_agents_read: false,
+              agents_write: false,
+            },
+            folder: "C:/kod/vault",
+          };
         case "get_agent_limits":
           return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
         default:
@@ -152,6 +181,7 @@ describe("the live settings", () => {
   const sayfalar: [string, string | null][] = [
     ["Genel", null],
     ["Hesaplar ve modeller", null],
+    ["Vault", null],
     ["Görünüm", null],
     ["Güvenlik ve izinler", null],
     ["Güvenlik ve izinler", "Komut kuralları"],

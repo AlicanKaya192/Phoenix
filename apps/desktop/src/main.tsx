@@ -11,13 +11,16 @@ import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
 import { Istemci } from "./protokol/istemci";
+import { SesSaglayici } from "./sesler/SesSaglayici";
+import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
+import { webSesCalar } from "./sesler/sesCalar";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
 import { adaSayfasiMi, tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
-import type { AdaKabugu, CamKabugu, GorunumKabugu, Kabuk } from "./uygulama/kabuk";
+import type { AdaKabugu, CamKabugu, GorunumKabugu, Kabuk, SesKabugu } from "./uygulama/kabuk";
 import { TasarimKipi } from "./uygulama/TasarimKipi";
 
-type TumKabuk = Kabuk & CamKabugu & GorunumKabugu & AdaKabugu;
+type TumKabuk = Kabuk & CamKabugu & GorunumKabugu & AdaKabugu & SesKabugu;
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
@@ -55,6 +58,8 @@ async function canliUygulamayiAc(): Promise<void> {
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   applyTheme(resolveTheme(savedThemeChoice(), systemPrefersDark));
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
+  // Only this window makes sounds; the island hears of the same events.
+  const calar = webSesCalar();
   kok.render(
     <StrictMode>
       <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
@@ -65,7 +70,15 @@ async function canliUygulamayiAc(): Promise<void> {
         >
           <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
             <AdaSaglayici kabuk={kabuk} ilkAyar={kayitliAda()} kaydet={adayiKaydet}>
-              <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+              <SesSaglayici
+                cekirdek={cekirdek}
+                kabuk={kabuk}
+                calar={calar}
+                ilkAyar={kayitliSesler()}
+                kaydet={sesleriKaydet}
+              >
+                <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+              </SesSaglayici>
             </AdaSaglayici>
           </CamSaglayici>
         </GorunumSaglayici>

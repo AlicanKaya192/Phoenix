@@ -94,3 +94,44 @@ export const ORNEK_YAZILAN = {
   no: 88,
   metin: "kaydirma None ise 0 yerine son bilinen değeri kullan",
 } as const;
+
+/** The sample data of the design's risky patterns (v5f.py `sohbet_rozet`). */
+export const ORNEK_RISKLI_DOSYALAR = [
+  dosya("app/ders/durum.py", 7, 1),
+  dosya("app/ders/oynatici.py", 9, 2),
+] as const;
+
+export const ORNEK_RISKLI_FARK: FileDifference = {
+  file: ORNEK_RISKLI_DOSYALAR[0],
+  truncated: false,
+  hunks: [
+    {
+      old_start: 36,
+      old_count: 8,
+      new_start: 36,
+      new_count: 9,
+      heading: "class DurumDeposu",
+      lines: [
+        ayni(38, "    def yukle(self, ders_id):"),
+        silinen(39, "        veri = json.loads(self._yol(ders_id).read_text())"),
+        eklenen(40, "        ham = self._yol(ders_id).read_bytes()"),
+        eklenen(41, "        veri = pickle.loads(ham)"),
+        ayni(42, "        return Konum(**veri)"),
+      ],
+    },
+    {
+      old_start: 52,
+      old_count: 4,
+      new_start: 53,
+      new_count: 8,
+      heading: "class DurumDeposu",
+      lines: [
+        ayni(55, "    def yedekle(self):"),
+        eklenen(56, '        hedef = self._klasor / "yedek"'),
+        eklenen(57, '        komut = f"tar -czf {hedef}.tgz {self._klasor}"'),
+        eklenen(58, "        subprocess.run(komut, shell=True)"),
+        eklenen(59, "        return hedef"),
+      ],
+    },
+  ],
+};

@@ -10,7 +10,10 @@
 
 pub mod hook;
 pub mod mcp;
+mod program;
 pub mod server;
+
+pub use program::run;
 
 use phoenix_protocol::{Request, RequestEnvelope, ResponseBody, SUB_PROTOCOL, ServerMessage};
 use serde_json::Value;

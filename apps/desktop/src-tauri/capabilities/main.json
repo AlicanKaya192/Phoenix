@@ -8,6 +8,8 @@
     "allow-pick-folder",
     "allow-pick-background-image",
     "allow-background-image",
+    "allow-pick-ringtone",
+    "allow-ringtone",
     "allow-open-external",
     "allow-open-sign-in-terminal",
     "allow-autostart-enabled",

@@ -103,10 +103,11 @@ impl Store {
         Ok(events
             .into_iter()
             .filter_map(|event| match event.kind {
-                EventKind::TokensSpent { models } => Some(TurnSpend {
+                EventKind::TokensSpent { models, timing } => Some(TurnSpend {
                     session_id: event.session_id,
                     at_ms: event.at_ms,
                     models,
+                    timing,
                 }),
                 _ => None,
             })
@@ -308,7 +309,7 @@ fn from_sql_integer(value: i64) -> Result<u64, StoreError> {
 mod tests {
     use super::*;
     use crate::test_support::test_dir;
-    use phoenix_protocol::{AgentKind, ModelSpend, QuotaWindow};
+    use phoenix_protocol::{AgentKind, ModelSpend, QuotaWindow, TurnTiming};
 
     fn open_store(name: &str) -> (Store, std::path::PathBuf) {
         let path = test_dir(name).join("phoenix.db");
@@ -572,6 +573,10 @@ mod tests {
                 output_tokens,
                 cost_micro_usd: Some(5),
             }],
+            timing: TurnTiming {
+                first_token_ms: Some(700),
+                model_ms: None,
+            },
         };
         let resolved = |decision, source| EventKind::PermissionResolved {
             request_id: "r".to_owned(),
@@ -598,6 +603,7 @@ mod tests {
             (turns[0].at_ms, turns[0].models[0].output_tokens),
             (20, 200)
         );
+        assert_eq!(turns[0].timing.first_token_ms, Some(700));
         let answers: Vec<(u64, bool)> = store
             .user_decisions_since(20)
             .expect("answers are readable")

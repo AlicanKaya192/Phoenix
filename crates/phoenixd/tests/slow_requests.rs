@@ -1,0 +1,224 @@
+//! Looking at a large repository or at what the machine does can take
+//! seconds. What the user decides meanwhile must not stand behind it.
+
+use futures_util::{SinkExt, StreamExt};
+use phoenix_protocol::{
+    ErrorCode, Event, EventKind, McpRequest, Request, RequestEnvelope, ResponseBody, RpcError,
+    SUB_PROTOCOL, ServerMessage,
+};
+use phoenixd::{Role, Server, Service};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::net::TcpStream;
+use tokio::sync::{Semaphore, broadcast};
+use tokio_tungstenite::tungstenite::{ClientRequestBuilder, Message};
+use tokio_tungstenite::{WebSocketStream, client_async};
+
+const WINDOW_ORIGIN: &str = "http://tauri.localhost";
+const LONG_ENOUGH: Duration = Duration::from_secs(3);
+
+/// Reads the folder's changes, and tries a server, only when the test lets it.
+struct SlowGit {
+    let_read: Arc<Semaphore>,
+    events: broadcast::Sender<Event>,
+}
+
+impl Service for SlowGit {
+    async fn call(&self, _role: Role, request: Request) -> Result<ResponseBody, RpcError> {
+        let waited_for = match &request {
+            Request::ProjectChanges { folder } => Some(folder),
+            Request::Mcp {
+                request: McpRequest::Try { id, .. },
+            } => Some(id),
+            _ => None,
+        };
+        if let Some(name) = waited_for {
+            let permit = self.let_read.acquire().await.expect("it stays open");
+            permit.forget();
+            // The error only carries which request this answers.
+            return Err(RpcError {
+                code: ErrorCode::InvalidRequest,
+                message: name.clone(),
+                agent_state: None,
+            });
+        }
+        Ok(ResponseBody::Accepted)
+    }
+
+    fn events(&self) -> broadcast::Receiver<Event> {
+        self.events.subscribe()
+    }
+}
+
+struct Window {
+    socket: WebSocketStream<TcpStream>,
+    let_read: Arc<Semaphore>,
+    events: broadcast::Sender<Event>,
+}
+
+impl Window {
+    async fn open() -> Self {
+        let server = Server::bind(vec![WINDOW_ORIGIN.to_owned()])
+            .await
+            .expect("server binds");
+        let port = server.local_addr().expect("address is known").port();
+        let token = server.gate().client_token().to_owned();
+        let let_read = Arc::new(Semaphore::new(0));
+        let events = broadcast::Sender::new(8);
+        let service = SlowGit {
+            let_read: Arc::clone(&let_read),
+            events: events.clone(),
+        };
+        tokio::spawn(server.run(Arc::new(service)));
+        let uri = format!("ws://127.0.0.1:{port}/")
+            .parse()
+            .expect("valid URI");
+        let upgrade = ClientRequestBuilder::new(uri)
+            .with_header("Origin", WINDOW_ORIGIN)
+            .with_sub_protocol(SUB_PROTOCOL)
+            .with_sub_protocol(token);
+        let stream = TcpStream::connect(("127.0.0.1", port))
+            .await
+            .expect("port is open");
+        let (socket, _) = client_async(upgrade, stream)
+            .await
+            .expect("the window is let in");
+        Self {
+            socket,
+            let_read,
+            events,
+        }
+    }
+
+    async fn ask(&mut self, id: u32, request: Request) {
+        let text = serde_json::to_string(&RequestEnvelope { id, request }).expect("it serialises");
+        self.socket
+            .send(Message::text(text))
+            .await
+            .expect("it is sent");
+    }
+
+    async fn ask_for_changes(&mut self, id: u32) {
+        let folder = format!("proje-{id}");
+        self.ask(id, Request::ProjectChanges { folder }).await;
+    }
+
+    async fn hear(&mut self) -> ServerMessage {
+        let message = tokio::time::timeout(LONG_ENOUGH, self.socket.next())
+            .await
+            .expect("nothing holds the answer up")
+            .expect("the connection stays open")
+            .expect("the message is readable");
+        serde_json::from_str(message.to_text().expect("it is text")).expect("it is known")
+    }
+
+    async fn answered(&mut self) -> u32 {
+        match self.hear().await {
+            ServerMessage::Response { id, .. } => id,
+            other => panic!("unexpected message: {other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_answer_to_a_card_does_not_wait_for_a_slow_look_at_the_folder() {
+    let mut window = Window::open().await;
+
+    window.ask_for_changes(1).await;
+    window
+        .ask(
+            2,
+            Request::StopSession {
+                session_id: "s-1".to_owned(),
+            },
+        )
+        .await;
+
+    assert_eq!(window.answered().await, 2);
+    window.let_read.add_permits(1);
+    assert_eq!(window.answered().await, 1);
+}
+
+#[tokio::test]
+async fn an_answer_to_a_card_does_not_wait_for_the_trial_of_a_server() {
+    let mut window = Window::open().await;
+    let mcp = |request| Request::Mcp { request };
+
+    let trial = McpRequest::Try {
+        id: "sunucu".to_owned(),
+        fingerprint: String::new(),
+    };
+    window.ask(1, mcp(trial)).await;
+    window.ask(2, Request::PauseAll).await;
+    // What else is asked of the servers is quick, and stays in its order.
+    window.ask(3, mcp(McpRequest::List)).await;
+
+    assert_eq!(window.answered().await, 2);
+    assert_eq!(window.answered().await, 3);
+    window.let_read.add_permits(1);
+    assert_eq!(window.answered().await, 1);
+}
+
+#[tokio::test]
+async fn events_go_on_during_a_slow_look_at_the_folder() {
+    let mut window = Window::open().await;
+    window.ask_for_changes(1).await;
+    // The second answer shows that the first request was taken.
+    window.ask(2, Request::PauseAll).await;
+    assert_eq!(window.answered().await, 2);
+
+    window
+        .events
+        .send(Event {
+            seq: 1,
+            session_id: "s-1".to_owned(),
+            at_ms: 1,
+            kind: EventKind::AssistantText {
+                text: "selam".to_owned(),
+            },
+        })
+        .expect("the window listens");
+
+    assert!(matches!(window.hear().await, ServerMessage::Event { .. }));
+}
+
+/// An older look that came in later would show the window an old state.
+#[tokio::test]
+async fn slow_looks_are_answered_in_the_order_they_were_asked() {
+    let mut window = Window::open().await;
+    for id in 1..=5 {
+        window.ask_for_changes(id).await;
+    }
+
+    window.let_read.add_permits(5);
+
+    for id in 1..=5 {
+        let ServerMessage::Response {
+            id: answered,
+            error: Some(error),
+            ..
+        } = window.hear().await
+        else {
+            panic!("the stand-in answers with an error");
+        };
+        assert_eq!((answered, error.message), (id, format!("proje-{id}")));
+    }
+}
+
+#[tokio::test]
+async fn a_slow_look_is_given_up_when_the_window_goes() {
+    let mut window = Window::open().await;
+    window.ask_for_changes(1).await;
+    window.ask(2, Request::PauseAll).await;
+    assert_eq!(window.answered().await, 2);
+    let let_read = Arc::clone(&window.let_read);
+
+    drop(window.socket);
+    // The service itself holds one, and so does the test; the look that was
+    // waiting must not take what is given now.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let_read.add_permits(1);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    assert_eq!(let_read.available_permits(), 1);
+}

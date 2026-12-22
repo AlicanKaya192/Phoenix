@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const fr: KomutMetinleri = {
+  palet: "Palette de commandes",
+  yerTutucu: "Rechercher une commande",
+  komutlar: "Commandes",
+  menudekiYeri: "place dans les menus",
+  yok: "Aucune commande ne correspond.",
+  onayNotu: "Aucune commande d’autorisation ici ; on n’autorise que sur la carte elle-même.",
+  gez: "parcourir",
+  calistir: "exécuter",
+  yerler: { oturumMenusu: "Menu de la session", baslik: "En-tête de la discussion" },
+  bolmeyeGec: "Aller à un volet par son numéro",
+  engeller: {
+    sohbeteDon: "Revenir d’abord à la discussion",
+    zatenAcik: "Déjà ouvert",
+    oturumYok: "Aucune session ouverte",
+    klasorYok: "Le dossier de cette session est inconnu",
+    turSuruyor: "Impossible pendant que l’agent travaille",
+    saltOkunur: "Cette session est en lecture seule",
+    tekBolme: "Un seul volet est ouvert",
+    bosBolme: "Ce volet est déjà vide",
+  },
+
+  gruplar: { genel: "Général", gorunum: "Affichage", oturum: "Session" },
+  degistir: (ad) => `${ad} : modifier le raccourci`,
+  atanmadi: "aucun raccourci",
+  tuslaraBas: "Appuyer sur les nouvelles touches",
+  varsayilan: "Par défaut",
+  cakisiyor: (tuslar, ad) => `${tuslar} sert déjà à « ${ad} » ; non enregistré.`,
+  kabulEdilmez: {
+    yalin: "Appuyer avec Ctrl ou Alt ; seule, cette touche écrit du texte.",
+    ayrilmis: "Entrée, Échap et Tab sont exclues ; les fenêtres et la saisie en ont besoin.",
+    sistem: "Le système d’exploitation utilise ces touches.",
+    duzenleme: "Ces touches servent à modifier le texte.",
+    taninmadi: "Cette touche ne peut pas être un raccourci.",
+    rakam: "Appuyer sur un chiffre pour ce raccourci ; les neuf chiffres marcheront.",
+  },
+  onayKomutlari: "Commandes d’autorisation",
+  izinVer: "Autoriser",
+  hepsiniOnayla: "Tout autoriser",
+  yalnizcaKarttan: "Uniquement sur la carte d’autorisation.",
+  atanamaz: "raccourci impossible",
+  sayfaNotu:
+    "Les commandes d’autorisation n’ont ni place dans la palette ni raccourci. Chaque commande de la palette est aussi dans un menu.",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Maj", bosluk: "Espace" },
+};

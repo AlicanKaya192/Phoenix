@@ -1,0 +1,629 @@
+/* The vault's screen (v3b.py `vault`, v6d-canli.html). */
+
+.vlt-okur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The sidebar: name, search, tree. */
+.vlt-baslik {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 10px 6px;
+}
+
+.vlt-ara {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  flex: none;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--faint);
+}
+
+.vlt-ara:focus-within {
+  border-color: var(--accent);
+}
+
+.vlt-ara input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+
+.vlt-ara input::placeholder {
+  color: var(--faint);
+}
+
+.vlt-agac {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vlt-satir {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  flex: none;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  /* Thousands of rows: the ones out of sight are not laid out. */
+  content-visibility: auto;
+  contain-intrinsic-height: 30px;
+}
+
+.vlt-ad {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vlt-klasor {
+  display: grid;
+}
+
+.vlt-klasor.kapali {
+  opacity: 0.55;
+}
+
+.vlt-yok {
+  margin: 0;
+  padding: 4px 10px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.vlt-sonuc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.vlt-satir:hover,
+.vlt-sonuc:hover {
+  color: var(--fg);
+}
+
+.vlt-satir.on,
+.vlt-sonuc.on {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+/* An outer ring would be cut off by the scrolling list. */
+.vlt-satir:focus-visible,
+.vlt-sonuc:focus-visible {
+  outline-offset: -2px;
+}
+
+.vlt-sonuc b {
+  color: var(--fg);
+  font-size: 13.5px;
+}
+
+.vlt-sonuc b,
+.vlt-yer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vlt-yer {
+  color: var(--faint);
+}
+
+.vlt-parca {
+  overflow-wrap: anywhere;
+}
+
+.vlt-parca mark {
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.vlt-disarida {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.vlt-ayak {
+  padding-left: 6px;
+}
+
+.vlt-ayak .nitem {
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.vlt-ayak .nitem > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vlt-ayak .faint {
+  font-size: 12px;
+}
+
+.vlt-ayak > .pill {
+  flex: none;
+}
+
+.vlt-ayak .nitem:hover {
+  color: var(--fg);
+}
+
+.vlt-yeni {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.vlt-yeni p {
+  margin: 0;
+}
+
+.vlt-yeni .inp {
+  width: 100%;
+  height: 34px;
+}
+
+.vlt-yeni-dugmeler,
+.vlt-durum-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vlt-sorun {
+  color: var(--err);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+/* The header: the note's name gives way first. */
+.vlt-top > .seg {
+  flex: none;
+}
+
+.vlt-top > .sp {
+  flex: 1 0 0;
+}
+
+.vlt-top > .meta {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.vlt-dar-geri {
+  display: none;
+  flex: none;
+}
+
+.vlt-harita .vlt-top {
+  padding: 0 16px;
+}
+
+/* One line above the note: what happened. */
+.vlt-bildirim {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  flex: none;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.vlt-bildirim > p {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  color: var(--fg);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.vlt-bildirim.uyari {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* The note and its cards. */
+.vlt-govde {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.vlt-not {
+  min-width: 0;
+  padding: 36px 56px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.vlt-not h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+
+.vlt-not h2 {
+  margin: 22px 0 6px;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.vlt-not :is(h3, h4, h5, h6) {
+  margin: 18px 0 4px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.vlt-not p {
+  margin: 0;
+}
+
+.vlt-not > :is(p, ul, ol, blockquote, pre, table) + :is(p, ul, ol, blockquote, pre, table) {
+  margin-top: 12px;
+}
+
+.vlt-not :is(ul, ol) {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.vlt-not blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.vlt-not hr {
+  height: 1px;
+  margin: 22px 0;
+  border: 0;
+  background: var(--line);
+}
+
+.vlt-not code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--raised);
+  font-family: var(--kod-yazi);
+  font-size: 13px;
+}
+
+/* What cannot wrap scrolls by itself; the note never moves sideways. */
+.vlt-not pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--raised);
+  overflow-x: auto;
+}
+
+.vlt-not pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.vlt-not table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  border-collapse: collapse;
+  overflow-x: auto;
+}
+
+.vlt-not :is(th, td) {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.vlt-not a,
+.vlt-bag {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* It wraps as the words around it do, which a button does not by itself. */
+.vlt-bag {
+  display: inline;
+}
+
+.vlt-bag.yok {
+  color: var(--faint);
+  border-bottom-style: dashed;
+  border-bottom-color: var(--faint);
+}
+
+.vlt-etiketler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.vlt-etiketler + h2 {
+  margin-top: 0;
+}
+
+.vlt-duzenleyici {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 36px 56px;
+  resize: none;
+  font-family: var(--kod-yazi);
+  font-size: 13.5px;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+
+.vlt-duzenleyici:focus-visible {
+  outline: none;
+}
+
+.vlt-yan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+  background: var(--side);
+  overflow-y: auto;
+}
+
+.vlt-kart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 13.5px;
+}
+
+.vlt-kart h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.vlt-kart p {
+  margin: 0;
+}
+
+.vlt-baglanan {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--fg);
+}
+
+.vlt-baglanan > svg {
+  color: var(--faint);
+}
+
+.vlt-baglanan:hover {
+  color: var(--accent);
+}
+
+.vlt-baglanan:focus-visible {
+  outline-offset: -2px;
+}
+
+.vlt-yapi {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* No note to show: why, and what to do. */
+.vlt-durum {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--faint);
+}
+
+.vlt-durum h1 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 24px;
+}
+
+.vlt-durum p {
+  max-width: 420px;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+/* The design's transfer card; the sample screens draw it. */
+.vlt-aygit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.vlt-aygit.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.vlt-kod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 12px;
+}
+
+.vlt-kod .mono {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.vlt-iki {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.vlt-iki .btn2 {
+  justify-content: center;
+}
+
+/* Two columns need the room; below it the cards follow the note. */
+@media (max-width: 1240px) {
+  .vlt-govde {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .vlt-not,
+  .vlt-duzenleyici {
+    padding: 28px 32px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .vlt-govde {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .vlt-not {
+    overflow: visible;
+  }
+
+  .vlt-yan {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    overflow: visible;
+  }
+
+  /* Writing takes all the room there is; the cards come back with the note. */
+  .vlt-duzenleyici + .vlt-yan {
+    display: none;
+  }
+}
+
+/* The map's own list says what the sidebar does. */
+@media (max-width: 1100px) {
+  .vlt-harita .side {
+    display: none;
+  }
+
+  .vlt-harita .vlt-dar-geri {
+    display: block;
+  }
+
+  .pencere:has(.vlt-harita) .pencere-sol {
+    width: auto;
+    border-right: 0;
+    background: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .vlt-top > .meta {
+    display: none;
+  }
+
+  .vlt-notlar .side {
+    width: 230px;
+  }
+
+  .vlt-ayak > .pill {
+    display: none;
+  }
+
+  .pencere:has(.vlt-notlar) .pencere-sol {
+    width: 230px;
+  }
+
+  .vlt-notlar .vlt-top {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .vlt-notlar .seg button {
+    padding: 0 9px;
+  }
+}

@@ -161,6 +161,9 @@ pub enum EventKind {
     /// What the turn now ending used, by model; comes just before its end.
     TokensSpent {
         models: Vec<ModelSpend>,
+        /// Not in the events of earlier versions.
+        #[serde(default)]
+        timing: TurnTiming,
     },
     TurnFinished {
         is_error: bool,
@@ -373,6 +376,17 @@ pub struct ModelSpend {
     /// Millionths of a dollar at the price list the CLI itself knows; absent
     /// when the CLI names no price.
     pub cost_micro_usd: Option<u64>,
+}
+
+/// How long a turn's model took. What the agent did not tell is absent; it is
+/// never worked out from something else.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TurnTiming {
+    /// Until the first token of the answer.
+    pub first_token_ms: Option<u64>,
+    /// All the calls to the model, without the tools between them.
+    pub model_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

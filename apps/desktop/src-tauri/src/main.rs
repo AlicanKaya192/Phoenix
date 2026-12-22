@@ -10,11 +10,17 @@ mod core_process;
 mod diagnostics;
 mod discord;
 mod island;
+mod kept_file;
 mod links;
+mod ringtone;
 mod sign_in;
 mod tray;
 
+use crate::background::BACKGROUND;
 use crate::core_process::{CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT};
+use crate::kept_file::{Kind, Picked};
+use crate::ringtone::RINGTONE;
+use serde::Serialize;
 use std::env;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -55,27 +61,56 @@ async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
 /// Lets the user pick the picture behind the window and keeps it. The page
 /// passes no path and gets none back.
 #[tauri::command]
-async fn pick_background_image(app: AppHandle) -> Result<background::Picked, String> {
+async fn pick_background_image(app: AppHandle) -> Result<Picked, String> {
+    pick_file(app, &BACKGROUND, "PNG, JPEG, WebP", background::EXTENSIONS).await
+}
+
+/// The kept picture, read again from its place; see `Kind::load`.
+#[tauri::command]
+async fn background_image(app: AppHandle) -> Result<Response, String> {
+    kept_file(app, &BACKGROUND).await
+}
+
+/// Lets the user pick a sound of their own for the notifications. The page
+/// passes no path and gets none back.
+#[tauri::command]
+async fn pick_ringtone(app: AppHandle) -> Result<Picked, String> {
+    pick_file(app, &RINGTONE, "WAV, MP3", ringtone::EXTENSIONS).await
+}
+
+/// The kept sound, read again from its place; see `Kind::load`.
+#[tauri::command]
+async fn ringtone(app: AppHandle) -> Result<Response, String> {
+    kept_file(app, &RINGTONE).await
+}
+
+async fn pick_file<T: Serialize>(
+    app: AppHandle,
+    kind: &'static Kind<T>,
+    filter: &'static str,
+    extensions: &'static [&'static str],
+) -> Result<Picked, String> {
     let data_dir = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let picked = app
             .dialog()
             .file()
-            .add_filter("PNG, JPEG, WebP", background::EXTENSIONS)
+            .add_filter(filter, extensions)
             .blocking_pick_file()
             .map(|file| file.into_path().map_err(|error| error.to_string()))
             .transpose()?;
-        background::store(&data_dir, picked)
+        kind.store(&data_dir, picked)
     })
     .await
     .map_err(|error| error.to_string())?
 }
 
-/// The kept picture, read again from its place; see `background::load`.
-#[tauri::command]
-async fn background_image(app: AppHandle) -> Result<Response, String> {
+async fn kept_file<T: Serialize>(
+    app: AppHandle,
+    kind: &'static Kind<T>,
+) -> Result<Response, String> {
     let data_dir = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || background::load(&data_dir))
+    tauri::async_runtime::spawn_blocking(move || kind.load(&data_dir))
         .await
         .map_err(|error| error.to_string())?
         .map(Response::new)
@@ -232,6 +267,8 @@ fn main() {
             pick_folder,
             pick_background_image,
             background_image,
+            pick_ringtone,
+            ringtone,
             open_external,
             open_sign_in_terminal,
             autostart_enabled,
