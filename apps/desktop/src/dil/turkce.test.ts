@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belirtmeEki, ilgiEki, yonelmeEki } from "./turkce";
+import { belirtmeEki, bulunmaEki, ilgiEki, yonelmeEki } from "./turkce";
 
 describe("Turkish suffixes", () => {
   it("follow how agent names are read, not how they are spelled", () => {
@@ -39,6 +39,25 @@ describe("Turkish suffixes", () => {
     };
     for (const [number, suffix] of Object.entries(expected)) {
       expect(belirtmeEki(Number(number))).toBe(suffix);
+    }
+  });
+
+  it("give numbers the locative ending as they are read", () => {
+    const beklenen: Record<number, string> = {
+      0: "'da",
+      3: "'te",
+      5: "'te",
+      6: "'da",
+      9: "'da",
+      10: "'da",
+      20: "'de",
+      30: "'da",
+      40: "'ta",
+      45: "'te",
+      50: "'de",
+    };
+    for (const [sayi, ek] of Object.entries(beklenen)) {
+      expect(bulunmaEki(Number(sayi)), sayi).toBe(ek);
     }
   });
 });

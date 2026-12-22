@@ -15,8 +15,8 @@ use phoenix_permission::{
     Resolution, RuleDecision, RuleError, ShellMode, ToolCall, Unanswered, Verdict, can_enforce,
 };
 use phoenix_protocol::{
-    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
+    AgentState, CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
     GuidelineCandidate, GuidelineScope, PermissionConfig, Risk, SessionSummary,
 };
 use phoenix_store::StoreError;
@@ -859,6 +859,11 @@ impl<L: AgentLauncher> Core<L> {
                 .is_some_and(|entry| !entry.commands.is_closed());
         }
         Ok(listed)
+    }
+
+    /// The usage quota each agent's CLI last reported, in any session.
+    pub fn agent_quotas(&self) -> Result<Vec<AgentQuota>, CoreError> {
+        Ok(self.recorder.latest_quotas()?)
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {

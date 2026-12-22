@@ -2,7 +2,7 @@ use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::mask::{mask_json, mask_secrets};
 use crate::schema::{MIGRATIONS, open_current};
-use phoenix_protocol::{Event, EventKind, SessionSummary};
+use phoenix_protocol::{AgentQuota, Event, EventKind, SessionSummary};
 use rusqlite::{Connection, Row, params};
 use std::path::Path;
 
@@ -127,6 +127,46 @@ impl Store {
         Ok(sessions)
     }
 
+    /// The newest quota each agent reported, in any session. A report that
+    /// names no window says nothing and is passed over.
+    pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {
+        let mut statement = self.connection.prepare(
+            "WITH agents AS (
+                 SELECT session_id, json_extract(payload, '$.agent') AS agent FROM events
+                 WHERE json_extract(payload, '$.type') = 'session_started'
+                 GROUP BY session_id
+             )
+             SELECT agents.agent, max(events.seq), events.at_ms, events.payload
+             FROM events JOIN agents USING (session_id)
+             WHERE json_extract(events.payload, '$.type') = 'quota_updated'
+               AND json_array_length(events.payload, '$.windows') > 0
+             GROUP BY agents.agent ORDER BY agents.agent",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(2)?,
+                row.get::<_, String>(3)?,
+            ))
+        })?;
+        let mut quotas = Vec::new();
+        for row in rows {
+            let (agent, at_ms, payload) = row?;
+            // An agent a newer version added has no name here yet.
+            let Ok(agent) = serde_json::from_value(agent.into()) else {
+                continue;
+            };
+            if let EventKind::QuotaUpdated { windows } = serde_json::from_str(&payload)? {
+                quotas.push(AgentQuota {
+                    agent,
+                    windows,
+                    at_ms: from_sql_integer(at_ms)?,
+                });
+            }
+        }
+        Ok(quotas)
+    }
+
     fn select_events(
         &self,
         sql: &str,
@@ -170,7 +210,7 @@ fn from_sql_integer(value: i64) -> Result<u64, StoreError> {
 mod tests {
     use super::*;
     use crate::test_support::test_dir;
-    use phoenix_protocol::AgentKind;
+    use phoenix_protocol::{AgentKind, QuotaWindow};
 
     fn open_store(name: &str) -> (Store, std::path::PathBuf) {
         let path = test_dir(name).join("phoenix.db");
@@ -182,6 +222,73 @@ mod tests {
         EventKind::UserMessage {
             text: text.to_owned(),
         }
+    }
+
+    fn started(agent: AgentKind) -> EventKind {
+        EventKind::SessionStarted {
+            agent,
+            agent_session_id: None,
+            model: None,
+            cli_version: None,
+            cwd: "C:/projeler/örnek".to_owned(),
+        }
+    }
+
+    fn quota(utilizations: &[f64]) -> EventKind {
+        EventKind::QuotaUpdated {
+            windows: utilizations
+                .iter()
+                .map(|share| QuotaWindow {
+                    name: "five_hour".to_owned(),
+                    utilization: Some(*share),
+                    resets_at_ms: None,
+                    duration_mins: Some(300),
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn newest_quota_of_each_agent_counts_whichever_session_reported_it() {
+        let (store, _) = open_store("quotas");
+        for (session, at_ms, kind) in [
+            ("claude-1", 1, started(AgentKind::Claude)),
+            ("claude-2", 2, started(AgentKind::Claude)),
+            ("codex", 3, started(AgentKind::Codex)),
+            ("claude-1", 10, quota(&[20.0])),
+            ("codex", 11, quota(&[5.0])),
+            ("claude-2", 12, quota(&[45.0])),
+            // Says nothing, so what was known stays.
+            ("claude-1", 13, quota(&[])),
+        ] {
+            store
+                .append(session, at_ms, &kind)
+                .expect("event is written");
+        }
+
+        let quotas = store.latest_quotas().expect("quotas are readable");
+
+        let read: Vec<_> = quotas
+            .iter()
+            .map(|quota| (quota.agent, quota.windows[0].utilization, quota.at_ms))
+            .collect();
+        assert_eq!(
+            read,
+            [
+                (AgentKind::Claude, Some(45.0), 12),
+                (AgentKind::Codex, Some(5.0), 11)
+            ]
+        );
+    }
+
+    #[test]
+    fn quota_is_absent_until_an_agent_reports_one() {
+        let (store, _) = open_store("no-quota");
+        store
+            .append("s-1", 1, &started(AgentKind::Claude))
+            .expect("event is written");
+
+        assert_eq!(store.latest_quotas().expect("quotas are readable"), []);
     }
 
     #[test]

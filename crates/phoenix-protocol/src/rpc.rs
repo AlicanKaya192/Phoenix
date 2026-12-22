@@ -1,4 +1,4 @@
-use crate::event::{AgentKind, AgentState, Decision, Event, EventKind};
+use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, QuotaWindow};
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig,
 };
@@ -89,6 +89,8 @@ pub enum Request {
     /// Whether each agent CLI is installed, signed in and a supported
     /// version; starts nothing.
     AgentStatus,
+    /// The usage quota each agent's CLI last reported.
+    AgentQuota,
     /// The models the agent CLI itself offers this account now.
     ListModels {
         agent: AgentKind,
@@ -208,6 +210,9 @@ pub enum ResponseBody {
     AgentStatus {
         agents: Vec<AgentReport>,
     },
+    AgentQuota {
+        quotas: Vec<AgentQuota>,
+    },
     Models {
         models: Vec<AgentModel>,
     },
@@ -266,6 +271,17 @@ pub struct AgentReport {
     /// The version the CLI reported; `None` when it is missing or gave no
     /// version.
     pub version: Option<String>,
+}
+
+/// What an agent's CLI last said about its account's usage. The account is
+/// shared by every session, so the newest report of any session counts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentQuota {
+    pub agent: AgentKind,
+    pub windows: Vec<QuotaWindow>,
+    /// When the CLI said it.
+    pub at_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

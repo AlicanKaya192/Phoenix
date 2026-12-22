@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AvatarTuru } from "../ortak/ajanlar";
@@ -37,6 +38,8 @@ interface KenarCubuguProps {
   /** Shown under the user's name; nothing reports it outside the sample data. */
   kullaniciOzeti: string | null;
   telefonBagli: boolean;
+  /** The usage of each agent's account, above the user. */
+  kullanim?: ReactNode;
   onProjeSec?: () => void;
   onOturumSec?: (kimlik: string) => void;
   onYeniOturum?: () => void;
@@ -56,6 +59,7 @@ export function KenarCubugu({
   ajanOzeti,
   kullaniciOzeti,
   telefonBagli,
+  kullanim,
   onProjeSec,
   onOturumSec,
   onYeniOturum,
@@ -119,6 +123,7 @@ export function KenarCubugu({
           ))
         )}
       </nav>
+      {kullanim}
       <div className="me">
         <span className="av me-av" aria-hidden="true">
           {m.kullanici.charAt(0)}

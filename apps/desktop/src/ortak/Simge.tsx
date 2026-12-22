@@ -104,6 +104,9 @@ const SIMGELER = {
   ],
   simsek: [yol("M13 3 5 14h6l-1 7 8-11h-6Z")],
   yedek: [kutu("3", "4", "18", "5", "1.5"), yol("M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4")],
+  // The usage section (v6a.py).
+  saat: [daire("12", "12", "9"), yol("M12 7v5l3 2")],
+  yenile: [yol("M20 12a8 8 0 1 1-2.6-5.9"), yol("M20 4v5h-5")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

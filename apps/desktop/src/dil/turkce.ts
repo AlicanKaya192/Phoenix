@@ -63,3 +63,13 @@ export function belirtmeEki(sayi: number): string {
   }
   return sayi % 1000 !== 0 ? "'ü" : "'i";
 }
+
+const BIRLER_BULUNMA = ["", "'de", "'de", "'te", "'te", "'te", "'da", "'de", "'de", "'da"];
+const ONLAR_BULUNMA = ["'da", "'da", "'de", "'da", "'ta", "'de", "'ta", "'te", "'de", "'da"];
+
+/** Locative ending of a number below a hundred, as in "19:40'ta" and "09:00'da". */
+export function bulunmaEki(sayi: number): string {
+  return (
+    (sayi % 10 === 0 ? ONLAR_BULUNMA[Math.floor(sayi / 10) % 10] : BIRLER_BULUNMA[sayi % 10]) ?? ""
+  );
+}

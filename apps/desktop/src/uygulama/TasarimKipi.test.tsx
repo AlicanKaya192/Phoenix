@@ -32,6 +32,13 @@ describe("TasarimKipi", () => {
       "Odyssey · izin: her seferinde sor · Ctrl Enter gönderir",
     );
     expect(screen.getByTitle("Bağlam: 82k / 200k")).toBeTruthy();
+    const kullanim = within(screen.getByRole("region", { name: "Kullanım" }));
+    expect(kullanim.getByRole("button", { name: /^Claude/ }).textContent).toBe(
+      "CClaude5 saatlik%45",
+    );
+    expect(kullanim.getByRole("button", { name: /^Codex/ }).textContent).toBe(
+      "CxCodexilk mesajla gelirbilinmiyor",
+    );
   });
 
   it("draws the first-run screen with no project and no sessions", () => {

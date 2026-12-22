@@ -1,6 +1,6 @@
 //! Writes events to the store and passes them on to whoever is listening.
 
-use phoenix_protocol::{Event, EventKind, SessionSummary};
+use phoenix_protocol::{AgentQuota, Event, EventKind, SessionSummary};
 use phoenix_store::{Store, StoreError};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -35,6 +35,10 @@ impl Recorder {
 
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         self.store().sessions()
+    }
+
+    pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {
+        self.store().latest_quotas()
     }
 
     pub fn setting(&self, name: &str) -> Result<Option<String>, StoreError> {

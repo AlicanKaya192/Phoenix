@@ -329,7 +329,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           ozet: null,
         });
         break;
-      // Quota belongs to a screen not built yet.
+      // The account is the same in every session; the sidebar reads its usage.
       case "quota_updated":
         break;
     }

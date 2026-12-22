@@ -175,6 +175,9 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::AgentStatus => Ok(ResponseBody::AgentStatus {
                 agents: self.core.agent_status().await,
             }),
+            Request::AgentQuota => Ok(ResponseBody::AgentQuota {
+                quotas: self.core.agent_quotas().map_err(core_error)?,
+            }),
             Request::GetAgentDefinitions => Ok(ResponseBody::AgentDefinitions {
                 definitions: self.core.agent_definitions(),
             }),

@@ -46,6 +46,8 @@ class SahteCekirdek implements Cekirdek {
           type: "agent_status",
           agents: [{ agent: "claude", state: { status: "ready" }, version: null }],
         };
+      case "agent_quota":
+        return { type: "agent_quota", quotas: [] };
       case "list_agent_history":
         return { type: "agent_history", entries: [] };
       case "start_session":

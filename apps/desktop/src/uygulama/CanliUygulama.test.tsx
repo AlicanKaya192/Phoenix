@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IstekHatasi } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
@@ -24,6 +25,7 @@ class SahteCekirdek implements Cekirdek {
   ajanDurumu: AgentState = { status: "ready" };
   codexDurumu: AgentState = { status: "ready" };
   gecmis: AgentHistoryEntry[] = [];
+  kotalar: AgentQuota[] = [];
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
   #dinleyici: ((olay: Event) => void) | null = null;
@@ -43,6 +45,8 @@ class SahteCekirdek implements Cekirdek {
             { agent: "codex", state: this.codexDurumu, version: "0.179.0" },
           ],
         };
+      case "agent_quota":
+        return { type: "agent_quota", quotas: this.kotalar };
       case "list_agent_history":
         return { type: "agent_history", entries: this.gecmis };
       case "get_permission_settings":
@@ -738,7 +742,7 @@ describe("CanliUygulama", () => {
     await projeSec();
     await yazVeGonder("yaz");
     await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
-    expect(screen.getByText("bilinmiyor")).toBeTruthy();
+    expect(screen.getByTitle("Bağlam: bilinmiyor")).toBeTruthy();
 
     cekirdek.yayinla(
       olay("s-yeni", { type: "user_message", text: "yaz" }),
@@ -1169,5 +1173,46 @@ describe("CanliUygulama: choosing the agent", () => {
     expect(await screen.findByText("Selam.")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Ajan" })).toBeNull();
     expect(screen.getAllByText("Codex").length).toBeGreaterThan(0);
+  });
+});
+
+describe("CanliUygulama: usage", () => {
+  const pencere = (utilization: number) => ({
+    name: "five_hour",
+    utilization,
+    resets_at_ms: SIMDI.getTime() + 3_600_000,
+    duration_mins: 300,
+  });
+  const satir = (ad: RegExp) =>
+    within(screen.getByRole("region", { name: "Kullanım" })).getByRole("button", { name: ad });
+
+  it("shows the recorded usage at once, and a newer one when a session reports it", async () => {
+    cekirdek.oturumlar = [oturum("s-1", "İzin testi", SIMDI)];
+    cekirdek.kotalar = [{ agent: "claude", windows: [pencere(20)], at_ms: SIMDI.getTime() - 1000 }];
+    ac();
+
+    await waitFor(() => expect(satir(/^Claude/).textContent).toContain("%20"));
+    cekirdek.yayinla({
+      seq: 1,
+      session_id: "s-1",
+      at_ms: SIMDI.getTime(),
+      type: "quota_updated",
+      windows: [pencere(25)],
+    });
+
+    expect(satir(/^Claude/).textContent).toContain("%25");
+    expect(satir(/^Codex/).textContent).toContain("bilinmiyor");
+  });
+
+  it("leads from an agent that is not connected to the first screen", async () => {
+    cekirdek.codexDurumu = { status: "login_required" };
+    cekirdek.oturumlar = [oturum("s-1", "İzin testi", SIMDI)];
+    ac();
+    await userEvent.click(await screen.findByRole("button", { name: /İzin testi/ }));
+    expect(screen.queryByRole("region", { name: "Bağlı ajanlar" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Codex: Bağla" }));
+
+    expect(screen.getByRole("region", { name: "Bağlı ajanlar" })).toBeTruthy();
   });
 });

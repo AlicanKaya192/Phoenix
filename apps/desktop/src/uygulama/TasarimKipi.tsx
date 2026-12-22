@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
+import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
@@ -32,6 +33,13 @@ function SohbetKenari() {
       ajanOzeti={veri.AJAN_OZETI}
       kullaniciOzeti={veri.KULLANICI_OZETI}
       telefonBagli
+      kullanim={
+        <Kullanim
+          raporlar={veri.KULLANIM_RAPORLARI}
+          kotalar={veri.KOTALAR}
+          simdi={() => veri.KULLANIM_SIMDI}
+        />
+      }
     />
   );
 }

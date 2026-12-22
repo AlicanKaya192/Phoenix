@@ -5,7 +5,10 @@
  * stays in Turkish whatever the interface language is.
  */
 import type { AjanBlogu, Baglam, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
+import type { Kota } from "../kullanim/kota";
+import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { Ek } from "../sohbet/Ekler";
 import type { AjanSatiri } from "../sohbet/IlkAcilis";
 import type { Proje, SatirGrubu } from "./KenarCubugu";
@@ -20,6 +23,35 @@ export const KULLANICI_OZETI = "2 hesap · 1 yerel sunucu";
 export const ILK_ACILIS_AJAN_OZETI = "1 hazır";
 export const ILK_ACILIS_KULLANICI_OZETI = "1 ajan hazır";
 export const CIP = "@codex";
+
+/** v6a.py `KABUL`: one account with two windows, one the CLI said nothing about yet. */
+export const KULLANIM_SIMDI = new Date(2026, 11, 22, 14, 54);
+export const KULLANIM_RAPORLARI: AgentReport[] = [
+  { agent: "claude", state: { status: "ready" }, version: null },
+  { agent: "codex", state: { status: "ready" }, version: null },
+];
+export const KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
+  [
+    "claude",
+    {
+      anMs: KULLANIM_SIMDI.getTime(),
+      pencereler: [
+        {
+          name: "five_hour",
+          utilization: 45,
+          resets_at_ms: new Date(2026, 11, 22, 19, 40).getTime(),
+          duration_mins: 300,
+        },
+        {
+          name: "seven_day",
+          utilization: 31,
+          resets_at_ms: new Date(2026, 11, 25, 9, 0).getTime(),
+          duration_mins: 10_080,
+        },
+      ],
+    },
+  ],
+]);
 
 const SECILI = "geri-tusu";
 export const SECILI_OTURUM = SECILI;

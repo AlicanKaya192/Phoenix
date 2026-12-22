@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { oturumGruplari } from "../durum/oturumlar";
 import { type Izin, type Sir, sohbetDurumu } from "../durum/sohbet";
+import { Kullanim } from "../kullanim/Kullanim";
+import { enYeniKotalar } from "../kullanim/kota";
 import { CanliOda } from "../oda/CanliOda";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Delivery } from "../protokol/uretilen/Delivery";
@@ -103,6 +106,7 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const [baslatmaHatasi, setBaslatmaHatasi] = useState<IstekHatasi | null>(null);
   const [metin, setMetin] = useState("");
   const [ajanRaporlari, setAjanRaporlari] = useState<AgentReport[] | null>(null);
+  const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   const [secilenAjan, setSecilenAjan] = useState<AjanTuru>(VARSAYILAN_AJAN);
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
@@ -130,6 +134,13 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     }
   }, [cekirdek]);
 
+  const kotalariYenile = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "agent_quota" });
+    if (cevap.type === "agent_quota") {
+      setKayitliKotalar(cevap.quotas);
+    }
+  }, [cekirdek]);
+
   const gecmisiYenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_agent_history" });
     if (cevap.type === "agent_history") {
@@ -141,12 +152,13 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     const birak = cekirdek.olaylariDinle((olay) =>
       setCanliOlaylar((onceki) => olayEkle(onceki, olay)),
     );
-    const hazirla = () => Promise.all([listeyiYenile(), ajanlariTara(), gecmisiYenile()]);
+    const hazirla = () =>
+      Promise.all([listeyiYenile(), ajanlariTara(), gecmisiYenile(), kotalariYenile()]);
     cekirdek.baslat().then(hazirla, (hata: unknown) => {
       console.error("phoenix: could not connect to the core", hata);
     });
     return birak;
-  }, [cekirdek, listeyiYenile, ajanlariTara, gecmisiYenile]);
+  }, [cekirdek, listeyiYenile, ajanlariTara, gecmisiYenile, kotalariYenile]);
 
   // The CLI's own sessions are shown where the CLI keeps them, and only read.
   const yazilabilir = !cliOturumuMu(secili);
@@ -158,6 +170,11 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
   const oturum = tumOturumlar.find((aday) => aday.session_id === secili);
   const oturumAjani = (aday: SessionSummary): AjanTuru =>
     aday.agent ?? baslatilanlar.get(aday.session_id) ?? VARSAYILAN_AJAN;
+  // Unknown for a moment after a session starts elsewhere; its usage waits until it is listed.
+  const bilinenAjan = (kimlik: string): AjanTuru | null =>
+    oturumlar.find((aday) => aday.session_id === kimlik)?.agent ??
+    baslatilanlar.get(kimlik) ??
+    null;
   const seciliAjan = oturum
     ? oturumAjani(oturum)
     : (baslatilanlar.get(secili ?? "") ?? VARSAYILAN_AJAN);
@@ -244,6 +261,11 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
     if (cevap.type === "agent_transcript") {
       setDokumler((onceki) => new Map(onceki).set(kimlik, cevap.events));
     }
+  };
+
+  const yeniOturumEkrani = () => {
+    setSecili(null);
+    setBaslatmaHatasi(null);
   };
 
   const oturumSec = (kimlik: string) => {
@@ -334,12 +356,17 @@ export function CanliUygulama({ cekirdek, kabuk, simdi = () => new Date() }: Can
             ajanOzeti={null}
             kullaniciOzeti={null}
             telefonBagli={false}
+            kullanim={
+              <Kullanim
+                raporlar={ajanRaporlari ?? []}
+                kotalar={enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan)}
+                onBagla={yeniOturumEkrani}
+                simdi={simdi}
+              />
+            }
             onProjeSec={() => void klasorSec()}
             onOturumSec={oturumSec}
-            onYeniOturum={() => {
-              setSecili(null);
-              setBaslatmaHatasi(null);
-            }}
+            onYeniOturum={yeniOturumEkrani}
             onMenu={() => {
               void gecmisiYenile();
               setIceAktarmaAcik(true);
