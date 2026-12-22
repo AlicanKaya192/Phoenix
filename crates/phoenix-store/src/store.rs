@@ -3,7 +3,10 @@ use crate::key::DatabaseKey;
 use crate::mask::{mask_json, mask_secrets};
 use crate::schema::{MIGRATIONS, open_current};
 use crate::search::SearchWords;
-use phoenix_protocol::{AgentQuota, Event, EventKind, SearchResult, SessionSummary};
+use phoenix_protocol::{
+    AgentQuota, Decision, DecisionSource, Event, EventKind, SearchResult, SessionSummary,
+    TurnSpend, UserDecision,
+};
 use rusqlite::{Connection, Row, params};
 use std::collections::HashSet;
 use std::path::Path;
@@ -92,6 +95,50 @@ impl Store {
             }
         }
         Ok(results)
+    }
+
+    /// What each turn used since `from_ms`, oldest first.
+    pub fn spending_since(&self, from_ms: u64) -> Result<Vec<TurnSpend>, StoreError> {
+        let events = self.events_of_type_since("tokens_spent", from_ms)?;
+        Ok(events
+            .into_iter()
+            .filter_map(|event| match event.kind {
+                EventKind::TokensSpent { models } => Some(TurnSpend {
+                    session_id: event.session_id,
+                    at_ms: event.at_ms,
+                    models,
+                }),
+                _ => None,
+            })
+            .collect())
+    }
+
+    /// The cards the user answered since `from_ms`, oldest first; what a
+    /// rule or a timeout settled is not among them.
+    pub fn user_decisions_since(&self, from_ms: u64) -> Result<Vec<UserDecision>, StoreError> {
+        let events = self.events_of_type_since("permission_resolved", from_ms)?;
+        Ok(events
+            .into_iter()
+            .filter_map(|event| match event.kind {
+                EventKind::PermissionResolved {
+                    decision,
+                    source: DecisionSource::Desktop,
+                    ..
+                } => Some(UserDecision {
+                    at_ms: event.at_ms,
+                    allowed: decision != Decision::Deny,
+                }),
+                _ => None,
+            })
+            .collect())
+    }
+
+    fn events_of_type_since(&self, kind: &str, from_ms: u64) -> Result<Vec<Event>, StoreError> {
+        self.select_events(
+            "SELECT seq, session_id, at_ms, payload FROM events
+             WHERE json_extract(payload, '$.type') = ?1 AND at_ms >= ?2 ORDER BY seq",
+            params![kind, to_sql_integer(from_ms)?],
+        )
     }
 
     /// A saved setting, or `None` when it was never saved.
@@ -249,7 +296,7 @@ fn from_sql_integer(value: i64) -> Result<u64, StoreError> {
 mod tests {
     use super::*;
     use crate::test_support::test_dir;
-    use phoenix_protocol::{AgentKind, QuotaWindow};
+    use phoenix_protocol::{AgentKind, ModelSpend, QuotaWindow};
 
     fn open_store(name: &str) -> (Store, std::path::PathBuf) {
         let path = test_dir(name).join("phoenix.db");
@@ -481,6 +528,53 @@ mod tests {
 
         assert_eq!(sessions(9), [("bir".to_owned(), 4), ("üç".to_owned(), 3)]);
         assert_eq!(sessions(1), [("bir".to_owned(), 4)]);
+    }
+
+    #[test]
+    fn spending_and_the_users_own_answers_are_read_from_a_moment_on() {
+        let (store, _) = open_store("spending");
+        let spent = |output_tokens| EventKind::TokensSpent {
+            models: vec![ModelSpend {
+                model: "m".to_owned(),
+                input_tokens: 1,
+                cache_read_tokens: 2,
+                cache_write_tokens: 3,
+                output_tokens,
+                cost_micro_usd: Some(5),
+            }],
+        };
+        let resolved = |decision, source| EventKind::PermissionResolved {
+            request_id: "r".to_owned(),
+            decision,
+            source,
+        };
+        for (at_ms, kind) in [
+            (10, spent(100)),
+            (20, spent(200)),
+            (10, resolved(Decision::Deny, DecisionSource::Desktop)),
+            (
+                20,
+                resolved(Decision::AllowForSession, DecisionSource::Desktop),
+            ),
+            (21, resolved(Decision::Deny, DecisionSource::Rule)),
+            (22, resolved(Decision::Deny, DecisionSource::Desktop)),
+        ] {
+            store.append("s", at_ms, &kind).expect("event is written");
+        }
+
+        let turns = store.spending_since(20).expect("turns are readable");
+        assert_eq!(turns.len(), 1);
+        assert_eq!(
+            (turns[0].at_ms, turns[0].models[0].output_tokens),
+            (20, 200)
+        );
+        let answers: Vec<(u64, bool)> = store
+            .user_decisions_since(20)
+            .expect("answers are readable")
+            .iter()
+            .map(|answer| (answer.at_ms, answer.allowed))
+            .collect();
+        assert_eq!(answers, [(20, true), (22, false)]);
     }
 
     #[test]

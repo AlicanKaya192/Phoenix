@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./ekip";
-import { KontrolOdasi } from "./KontrolOdasi";
+import { KontrolOdasi, type OdaSekmesi } from "./KontrolOdasi";
+import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
 import { useBilgisayar } from "./useBilgisayar";
 
@@ -32,6 +33,12 @@ export function CanliOda({
   const [sinir, setSinir] = useState<number | null>(null);
   const [durduruldu, setDurduruldu] = useState(false);
   const olcumler = useBilgisayar(cekirdek, klasor);
+  const [sekme, setSekme] = useState<OdaSekmesi | null>(null);
+  const bitenTur = useMemo(
+    () => [...olaylar.values()].flat().filter((olay) => olay.type === "turn_finished").length,
+    [olaylar],
+  );
+  const harcama = useHarcama(cekirdek, sekme === "kullanim", bitenTur, eylemler.simdi);
 
   const sinirlariOku = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "get_agent_limits" });
@@ -92,6 +99,16 @@ export function CanliOda({
       ajanlar={ajanlar}
       ekip={ekip}
       olcumler={olcumler}
+      kullanim={
+        <KullanimSekmesi
+          harcama={harcama}
+          oturumAjani={(kimlik) =>
+            oturumlar.find((oturum) => oturum.session_id === kimlik)?.agent ?? null
+          }
+          simdi={eylemler.simdi()}
+        />
+      }
+      onSekme={setSekme}
       mesajlar={ajanlarArasi(oturumlar, olaylar)}
       etkinlikler={etkinlikler(oturumlar, olaylar)}
       sinir={sinir}

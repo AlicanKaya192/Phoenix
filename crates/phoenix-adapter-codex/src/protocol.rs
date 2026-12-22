@@ -8,7 +8,7 @@
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
 //! conversations; nothing else is assumed.
 
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -167,6 +167,10 @@ pub struct Conversation {
     /// File changes by item id: their approval request names only the item.
     file_changes: HashMap<String, Value>,
     context: Option<ContextUsage>,
+    /// The model the thread runs, as the server named it.
+    running_model: Option<String>,
+    /// What the model calls of the running turn used.
+    spent: Option<ModelSpend>,
 }
 
 impl Conversation {
@@ -182,6 +186,8 @@ impl Conversation {
             waiting: Vec::new(),
             file_changes: HashMap::new(),
             context: None,
+            running_model: None,
+            spent: None,
         }
     }
 
@@ -327,10 +333,11 @@ impl Conversation {
             step.halt = Some(start_failed(self.thread_method(), error));
             return;
         }
+        self.running_model = text(&result["model"]);
         step.inbound.push(Inbound::Event(EventKind::SessionStarted {
             agent: AgentKind::Codex,
             agent_session_id: Some(thread_id.clone()),
-            model: text(&result["model"]),
+            model: self.running_model.clone(),
             cli_version: text(&thread["cliVersion"]),
             cwd: text(&thread["cwd"]).unwrap_or_default(),
         }));
@@ -392,13 +399,20 @@ impl Conversation {
             "item/completed" => self.item_completed(&params["item"], step),
             "thread/tokenUsage/updated" => {
                 self.context = context_usage(&params["tokenUsage"]);
+                self.add_spent(&params["tokenUsage"]["last"]);
                 None
             }
             "account/rateLimits/updated" => Some(quota_updated(&params["rateLimits"])),
-            "turn/completed" => Some(EventKind::TurnFinished {
-                is_error: params["turn"]["status"] != "completed",
-                context: self.context.take(),
-            }),
+            "turn/completed" => {
+                let spent = self.spent.take().map(|spent| EventKind::TokensSpent {
+                    models: vec![spent],
+                });
+                step.inbound.extend(spent.map(Inbound::Event));
+                Some(EventKind::TurnFinished {
+                    is_error: params["turn"]["status"] != "completed",
+                    context: self.context.take(),
+                })
+            }
             _ if QUIET_METHODS.contains(&method) => None,
             _ => {
                 step.inbound.push(Inbound::Diagnostic(format!(
@@ -408,6 +422,27 @@ impl Conversation {
             }
         };
         step.inbound.extend(event.map(Inbound::Event));
+    }
+
+    /// Adds one model call. The thread's own total also counts what was used
+    /// before it was continued. The server names no price.
+    fn add_spent(&mut self, call: &Value) {
+        let count = |field: &str| call[field].as_u64().unwrap_or(0);
+        let cached = count("cachedInputTokens");
+        let model = || self.running_model.clone().unwrap_or_default();
+        let spent = self.spent.get_or_insert_with(|| ModelSpend {
+            model: model(),
+            input_tokens: 0,
+            cache_read_tokens: 0,
+            cache_write_tokens: 0,
+            output_tokens: 0,
+            cost_micro_usd: None,
+        });
+        // The server counts the cached tokens as input too.
+        spent.input_tokens += count("inputTokens").saturating_sub(cached);
+        spent.cache_read_tokens += cached;
+        spent.cache_write_tokens += count("cacheWriteInputTokens");
+        spent.output_tokens += count("outputTokens");
     }
 
     fn item_started(&mut self, item: &Value, step: &mut Step) -> Option<EventKind> {

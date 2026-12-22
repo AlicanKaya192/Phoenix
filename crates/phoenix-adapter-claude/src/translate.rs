@@ -1,10 +1,11 @@
 //! Turns lines of the CLI's stream-json output into normalised events.
 
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
 use serde_json::Value;
 
 const MILLIS_PER_SECOND: u64 = 1000;
 const PERCENT: f64 = 100.0;
+const MICROS: f64 = 1_000_000.0;
 const FIVE_HOURS_MINS: u64 = 5 * 60;
 const SEVEN_DAYS_MINS: u64 = 7 * 24 * 60;
 
@@ -42,7 +43,10 @@ impl StreamTranslator {
                 .collect(),
             ("user", _) => content_blocks(&message).filter_map(tool_result).collect(),
             ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
-            ("result", _) => vec![self.turn_finished(&message)],
+            ("result", _) => tokens_spent(&message)
+                .into_iter()
+                .chain([self.turn_finished(&message)])
+                .collect(),
             _ if asks_for_permission(kind, subtype) => {
                 return Err(StreamError::UnrecognisedPermissionMessage {
                     kind: format!("{kind}/{subtype}"),
@@ -89,6 +93,30 @@ impl StreamTranslator {
             window_tokens,
         })
     }
+}
+
+/// The turn's own share; `modelUsage` counts the whole session again and
+/// again. Absent when the CLI does not tell them apart.
+fn tokens_spent(result: &Value) -> Option<EventKind> {
+    let models: Vec<ModelSpend> = result["model_usage_since_last_result"]
+        .as_object()?
+        .iter()
+        .map(|(model, usage)| {
+            let count = |field: &str| usage[field].as_u64().unwrap_or(0);
+            ModelSpend {
+                model: model.clone(),
+                input_tokens: count("inputTokens"),
+                cache_read_tokens: count("cacheReadInputTokens"),
+                cache_write_tokens: count("cacheCreationInputTokens"),
+                output_tokens: count("outputTokens"),
+                cost_micro_usd: usage["costUSD"]
+                    .as_f64()
+                    .filter(|cost| *cost >= 0.0)
+                    .map(|cost| (cost * MICROS).round() as u64),
+            }
+        })
+        .collect();
+    (!models.is_empty()).then_some(EventKind::TokensSpent { models })
 }
 
 pub(crate) fn content_blocks(message: &Value) -> impl Iterator<Item = &Value> {

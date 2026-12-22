@@ -13,13 +13,15 @@ import type { GuidelineCandidate } from "./GuidelineCandidate";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { SearchResult } from "./SearchResult";
 import type { SessionSummary } from "./SessionSummary";
+import type { TurnSpend } from "./TurnSpend";
+import type { UserDecision } from "./UserDecision";
 
 export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
 /**
  * The same for the listed sessions of the agent CLI, under the
  * CLI's own ids; `seq` counts the transcript's events from one.
  */
-in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
+in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Event>, } | { "type": "permission_decision", allow: boolean, message: string, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */

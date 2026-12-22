@@ -5,6 +5,7 @@ import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
 import type { EndReason } from "./EndReason";
+import type { ModelSpend } from "./ModelSpend";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
 import type { WaitReason } from "./WaitReason";
@@ -54,7 +55,7 @@ command: string,
 /**
  * Environment variable names the values are given under.
  */
-names: Array<string>, } | { "type": "secret_resolved", request_id: string, given: boolean, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "turn_finished", is_error: boolean, 
+names: Array<string>, } | { "type": "secret_resolved", request_id: string, given: boolean, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */

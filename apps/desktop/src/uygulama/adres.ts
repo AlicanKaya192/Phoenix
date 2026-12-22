@@ -25,6 +25,7 @@ export const TASARIM_EKRANLARI = [
   "kontrol-odasi-durduruldu",
   "kontrol-odasi-ekip",
   "kontrol-odasi-sistem",
+  "kontrol-odasi-kullanim",
   "ayarlar-genel",
   "ayarlar-dil",
   "ayarlar-dil-almanca",

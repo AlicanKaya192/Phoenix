@@ -3,8 +3,10 @@
  * only in the design-data mode. Sample content stays in Turkish.
  */
 
+import type { AjanTuru } from "../ortak/ajanlar";
 import type { ComputerUsage } from "../protokol/uretilen/ComputerUsage";
 import { type EkipVerisi, KULLANICI } from "./ekip";
+import type { Harcama } from "./harcama";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 
 const saat = (dakika: number, saniye: number) =>
@@ -208,3 +210,46 @@ export const OLCUMLER: ComputerUsage[] = Array.from({ length: 61 }, (_, sn) => (
     surec("yerel", 0, 0.2, 41, 0),
   ],
 }));
+
+/** v4d.py `oda_kullanim`; the days' totals in thousands, today's split by model. */
+export const HARCAMA_SIMDI = new Date(2026, 11, 18, 15, 0);
+const BUGUN_MODELLER: [string, string, number, number | null][] = [
+  ["claude", "claude-opus-5-5", 182, 3.9],
+  ["codex", "gpt-5-codex", 141, null],
+  ["claude", "claude-haiku-5-5", 58, 0.2],
+  ["claude", "claude-sonnet-5-5", 31, 0.7],
+];
+const ONCEKI_GUNLER = [96, 54, 288, 341, 276, 455];
+const harcanan = (
+  oturum: string,
+  gun: number,
+  model: string,
+  bin: number,
+  dolar: number | null,
+) => ({
+  session_id: oturum,
+  at_ms: new Date(2026, 11, gun, 14).getTime(),
+  models: [
+    {
+      model,
+      input_tokens: bin * 800,
+      cache_read_tokens: bin * 9_000,
+      cache_write_tokens: 0,
+      output_tokens: bin * 200,
+      cost_micro_usd: dolar === null ? null : dolar * 1_000_000,
+    },
+  ],
+});
+export const HARCAMA: Harcama = {
+  turlar: [
+    ...ONCEKI_GUNLER.map((bin, sira) =>
+      harcanan("claude", 12 + sira, "claude-opus-5-5", bin, bin / 50),
+    ),
+    ...BUGUN_MODELLER.map(([oturum, model, bin, dolar]) => harcanan(oturum, 18, model, bin, dolar)),
+  ],
+  kararlar: Array.from({ length: 13 }, (_, sira) => ({
+    at_ms: new Date(2026, 11, 18, 14).getTime(),
+    allowed: sira < 11,
+  })),
+};
+export const harcayanAjan = (oturum: string): AjanTuru => (oturum === "codex" ? "codex" : "claude");

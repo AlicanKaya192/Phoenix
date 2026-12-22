@@ -1,7 +1,7 @@
 //! The adapter must read every recorded session of the supported CLI version.
 
 use phoenix_adapter_claude::{StreamError, StreamTranslator};
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
 use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
@@ -32,6 +32,7 @@ fn approved_write_becomes_the_expected_event_sequence() {
         quota,
         tool_finished,
         answer,
+        spent,
         finished,
     ] = events.as_slice()
     else {
@@ -62,6 +63,20 @@ fn approved_write_becomes_the_expected_event_sequence() {
                 && output.starts_with("File created successfully")
     ));
     assert!(matches!(answer, EventKind::AssistantText { text } if text.contains("izin-testi.txt")));
+    // The cassette's `model_usage_since_last_result`; it cost $0.00213456.
+    assert_eq!(
+        *spent,
+        EventKind::TokensSpent {
+            models: vec![ModelSpend {
+                model: "claude-haiku-5-5".to_owned(),
+                input_tokens: 4,
+                cache_read_tokens: 86_996,
+                cache_write_tokens: 5_906,
+                output_tokens: 166,
+                cost_micro_usd: Some(2_135),
+            }],
+        }
+    );
     // 2 input + 46331 cache read + 240 cache creation, from the cassette's last model call.
     assert_eq!(
         *finished,

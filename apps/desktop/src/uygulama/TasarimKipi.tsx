@@ -14,6 +14,7 @@ import type { Oge } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
 import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
+import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -97,6 +98,13 @@ function OdaTasarimi({ durduruldu = false, sekme }: { durduruldu?: boolean; sekm
       ilkSekme={sekme}
       ekip={oda.EKIP}
       olcumler={oda.OLCUMLER}
+      kullanim={
+        <KullanimSekmesi
+          harcama={oda.HARCAMA}
+          oturumAjani={oda.harcayanAjan}
+          simdi={oda.HARCAMA_SIMDI}
+        />
+      }
       proje={oda.PROJE}
       ajanlar={ajanlar}
       mesajlar={oda.MESAJLAR}
@@ -118,6 +126,13 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
       ilkSecim={secim}
       ekip={bos ? { ...harita.HARITA_EKIBI, kenarlar: [] } : harita.HARITA_EKIBI}
       olcumler={oda.OLCUMLER}
+      kullanim={
+        <KullanimSekmesi
+          harcama={oda.HARCAMA}
+          oturumAjani={oda.harcayanAjan}
+          simdi={oda.HARCAMA_SIMDI}
+        />
+      }
       proje={oda.PROJE}
       ajanlar={bos ? [] : harita.HARITA_AJANLARI}
       mesajlar={oda.MESAJLAR}
@@ -318,6 +333,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   switch (ekran) {
     case "kontrol-odasi":
       return <OdaTasarimi durduruldu={false} />;
+    case "kontrol-odasi-kullanim":
+      return <OdaTasarimi sekme="kullanim" />;
     case "kontrol-odasi-sistem":
       return <OdaTasarimi sekme="sistem" />;
     case "kontrol-odasi-ekip":

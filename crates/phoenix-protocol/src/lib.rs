@@ -10,12 +10,12 @@ mod settings;
 
 pub use event::{
     AgentKind, AgentState, ContextUsage, Decision, DecisionSource, EndReason, Event, EventKind,
-    QuotaWindow, Risk, WaitReason, read_event_line,
+    ModelSpend, QuotaWindow, Risk, WaitReason, read_event_line,
 };
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, Request, RequestEnvelope, ResponseBody, RpcError, SearchResult,
-    ServerMessage, SessionSummary, SnippetPart,
+    ServerMessage, SessionSummary, SnippetPart, TurnSpend, UserDecision,
 };
 
 pub use settings::{

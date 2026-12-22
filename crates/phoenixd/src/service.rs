@@ -185,6 +185,10 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::ListSessions => Ok(ResponseBody::Sessions {
                 sessions: self.core.sessions().map_err(core_error)?,
             }),
+            Request::SpendingSince { from_ms } => {
+                let (turns, decisions) = self.core.spending_since(from_ms).map_err(core_error)?;
+                Ok(ResponseBody::Spending { turns, decisions })
+            }
             Request::ComputerUsage { folder } => self.computer_usage(folder).await,
             Request::SearchSessions { query } => self.search(&query).await,
             Request::ReplayEvents {

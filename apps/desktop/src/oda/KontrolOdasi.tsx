@@ -21,8 +21,8 @@ import "./oda.css";
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
-/** The design's files, usage and task tabs come with what they show. */
-export type OdaSekmesi = "ekip" | "ajanlar" | "sistem";
+/** The design's files and task tabs come with what they show. */
+export type OdaSekmesi = "ekip" | "ajanlar" | "sistem" | "kullanim";
 
 interface KontrolOdasiProps {
   ilkSekme?: OdaSekmesi;
@@ -34,6 +34,9 @@ interface KontrolOdasiProps {
   ekip: EkipVerisi;
   /** The last minute's measurements of this computer. */
   olcumler: Olcumler;
+  /** What the usage tab shows; drawn only once it is open. */
+  kullanim: ReactNode;
+  onSekme?: (sekme: OdaSekmesi) => void;
   /** The agent the team map opens with; only the sample screens choose one. */
   ilkSecim?: string;
   /** How many agents may work at once; `null` until the core says. */
@@ -56,6 +59,8 @@ export function KontrolOdasi({
   etkinlikler,
   ekip,
   olcumler,
+  kullanim,
+  onSekme,
   ilkSecim,
   sinir,
   durduruldu,
@@ -69,6 +74,7 @@ export function KontrolOdasi({
     ["ekip", m.ekip],
     ["ajanlar", m.ajanlar],
     ["sistem", m.sistem],
+    ["kullanim", m.kullanim],
   ];
   const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
   const calisan = ajanlar.filter((ajan) => ajan.durum === "calisiyor").length;
@@ -85,7 +91,10 @@ export function KontrolOdasi({
                 type="button"
                 className={ad === sekme ? "on" : undefined}
                 aria-current={ad === sekme ? "page" : undefined}
-                onClick={() => setSekme(ad)}
+                onClick={() => {
+                  setSekme(ad);
+                  onSekme?.(ad);
+                }}
               >
                 {metin}
               </button>
@@ -129,6 +138,8 @@ export function KontrolOdasi({
           />
         ) : sekme === "sistem" ? (
           <SistemSekmesi olcumler={olcumler} ajanlar={ajanlar} />
+        ) : sekme === "kullanim" ? (
+          kullanim
         ) : (
           <div className="rgrid">
             <Kart

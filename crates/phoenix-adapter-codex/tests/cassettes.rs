@@ -5,7 +5,7 @@ use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
     Sandbox, StreamError, ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, QuotaWindow};
+use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs;
@@ -87,6 +87,7 @@ fn summary(inbound: &[Inbound]) -> Vec<String> {
             Inbound::Event(EventKind::TurnFinished {
                 is_error: false, ..
             }) => "turn".to_owned(),
+            Inbound::Event(EventKind::TokensSpent { .. }) => "spent".to_owned(),
             Inbound::Approval(request) => format!("ask:{}", request.tool),
             other => format!("{other:?}"),
         })
@@ -109,6 +110,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -122,6 +124,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -137,6 +140,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -161,6 +165,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -176,6 +181,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -193,6 +199,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -211,6 +218,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -231,6 +239,7 @@ fn every_cassette_becomes_its_event_sequence() {
                 "quota".into(),
                 "text".into(),
                 "quota".into(),
+                "spent".into(),
                 "turn".into(),
             ],
         ),
@@ -262,6 +271,7 @@ fn unasked_write_and_command() -> Vec<String> {
         "quota",
         "text",
         "quota",
+        "spent",
         "turn",
     ]
     .map(str::to_owned)
@@ -391,9 +401,23 @@ fn session_start_and_turn_end_carry_the_threads_details() {
             && version == "0.179.0" && cwd.ends_with("t1-untrusted-read-only ığüşöç")
     ));
     // The last token report of the turn: 11 724 (`last.totalTokens`) of a 258 400 token window.
-    let Some(Inbound::Event(finished)) = inbound.last() else {
+    let [.., Inbound::Event(spent), Inbound::Event(finished)] = inbound.as_slice() else {
         panic!("unexpected end: {:#?}", inbound.last());
     };
+    // The thread's last `total`: 34 521 input, 32 429 of it cached, 181 output.
+    assert_eq!(
+        *spent,
+        EventKind::TokensSpent {
+            models: vec![ModelSpend {
+                model: "gpt-6-luna".to_owned(),
+                input_tokens: 2_092,
+                cache_read_tokens: 32_429,
+                cache_write_tokens: 0,
+                output_tokens: 181,
+                cost_micro_usd: None,
+            }],
+        }
+    );
     assert_eq!(
         *finished,
         EventKind::TurnFinished {

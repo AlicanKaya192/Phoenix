@@ -18,7 +18,7 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
     DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
-    PermissionConfig, Risk, SearchResult, SessionSummary,
+    PermissionConfig, Risk, SearchResult, SessionSummary, TurnSpend, UserDecision,
 };
 use phoenix_store::{SearchWords, StoreError};
 use serde_json::Value;
@@ -917,6 +917,14 @@ impl<L: AgentLauncher> Core<L> {
             .iter()
             .map(|(session_id, process)| (session_id.clone(), *process))
             .collect()
+    }
+
+    /// What the turns used since a moment, and what the user answered.
+    pub fn spending_since(
+        &self,
+        from_ms: u64,
+    ) -> Result<(Vec<TurnSpend>, Vec<UserDecision>), CoreError> {
+        Ok(self.recorder.spending_since(from_ms)?)
     }
 
     /// The usage quota each agent's CLI last reported, in any session.

@@ -1,4 +1,4 @@
-use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, QuotaWindow};
+use crate::event::{AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, QuotaWindow};
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig,
 };
@@ -102,6 +102,11 @@ pub enum Request {
     AgentStatus,
     /// The usage quota each agent's CLI last reported.
     AgentQuota,
+    /// What the agents used in Phoenix's sessions since a moment, and how
+    /// often the user was asked.
+    SpendingSince {
+        from_ms: u64,
+    },
     /// What this computer and the running agents use now; `folder` names
     /// the disk to measure.
     ComputerUsage {
@@ -239,6 +244,10 @@ pub enum ResponseBody {
     ComputerUsage {
         usage: ComputerUsage,
     },
+    Spending {
+        turns: Vec<TurnSpend>,
+        decisions: Vec<UserDecision>,
+    },
     Models {
         models: Vec<AgentModel>,
     },
@@ -273,6 +282,23 @@ pub enum ResponseBody {
     AgentTranscript {
         events: Vec<EventKind>,
     },
+}
+
+/// What one turn used.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TurnSpend {
+    pub session_id: String,
+    pub at_ms: u64,
+    pub models: Vec<ModelSpend>,
+}
+
+/// The user answered a card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UserDecision {
+    pub at_ms: u64,
+    pub allowed: bool,
 }
 
 /// This computer at one moment. What the system does not tell is absent.

@@ -106,10 +106,10 @@ async fn recorded_session_is_replayed_as_events_from_a_folder_with_spaces_and_tu
     session.stop().await;
 
     assert_eq!(*session.agent_state(), AgentState::Ready);
-    assert_eq!(events.len(), 6, "{events:#?}");
+    assert_eq!(events.len(), 7, "{events:#?}");
     assert!(matches!(events[0], EventKind::SessionStarted { .. }));
     assert!(matches!(
-        events[5],
+        events[6],
         EventKind::TurnFinished {
             is_error: false,
             ..
@@ -296,7 +296,7 @@ async fn cli_newer_than_the_tested_version_is_driven_with_a_warning_state() {
             newest_known: "2.1.332".to_owned(),
         }
     );
-    assert_eq!(events.len(), 6);
+    assert_eq!(events.len(), 7);
 }
 
 #[tokio::test]

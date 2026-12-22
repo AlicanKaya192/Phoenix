@@ -121,6 +121,10 @@ pub enum EventKind {
     QuotaUpdated {
         windows: Vec<QuotaWindow>,
     },
+    /// What the turn now ending used, by model; comes just before its end.
+    TokensSpent {
+        models: Vec<ModelSpend>,
+    },
     TurnFinished {
         is_error: bool,
         /// Absent when the agent did not report token usage.
@@ -260,6 +264,21 @@ pub struct QuotaWindow {
     /// How long the window is, such as 300 for five hours.
     #[serde(default)]
     pub duration_mins: Option<u64>,
+}
+
+/// The tokens one model took and gave in a turn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ModelSpend {
+    pub model: String,
+    /// Read for the first time; what came from the cache is apart.
+    pub input_tokens: u64,
+    pub cache_read_tokens: u64,
+    pub cache_write_tokens: u64,
+    pub output_tokens: u64,
+    /// Millionths of a dollar at the price list the CLI itself knows; absent
+    /// when the CLI names no price.
+    pub cost_micro_usd: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
