@@ -1,0 +1,50 @@
+import type { AdaMetinleri } from "./tr";
+
+export const en: AdaMetinleri = {
+  calisiyor: (kim) => `${kim} is working`,
+  dusunuyor: (kim) => `${kim} is thinking`,
+  izinIstiyor: (kim) => `${kim} asks for permission`,
+  cevapBekliyor: (kim) => `${kim} waits for your answer`,
+  durdu: (kim) => `${kim} stopped`,
+  bitti: "Done",
+  bosta: "Phoenix",
+  calisanYok: "No agent is working",
+  nedenler: { tur: "The turn ended with an error", kapandi: "The agent closed unexpectedly" },
+  aracKullandi: (sayi) => (sayi === 1 ? "Used 1 tool" : `Used ${sayi} tools`),
+  baskaBekleyen: (sayi) =>
+    sayi === 1 ? "1 more request is waiting" : `${sayi} more requests are waiting`,
+  izinTuru: (arac) => (arac === null ? "Permission to run a command" : `Permission to use ${arac}`),
+  reddet: "Refuse",
+  sohbetteAc: "Open in chat",
+  phoenixiAc: "Open Phoenix",
+  basiliTut: "Hold to allow",
+  yikici: "This command can delete data. Allow it in the chat.",
+  uzunKomut: "The command does not fit here. See all of it in the chat.",
+  komutGizli: "The command is hidden on the island. Allow it in the chat.",
+
+  ayar: {
+    grup: "Island window",
+    goster: "Show the island",
+    gosterAciklama: "At the top edge of the screen, while Phoenix is in the background.",
+    neZaman: "When to show it",
+    zamanlar: { olay: "Only for events", calisirken: "While an agent works", her: "Always" },
+    ekran: "On which screen",
+    ekranlar: { ana: "Main screen", fare: "The screen with the pointer" },
+    uzerineGelince: "Open on hover",
+    uzerineGelinceAciklama: "Grows after half a second.",
+    onay: "Let me allow from the island",
+    onayAciklama:
+      "The button wakes after 1 second and has to be held; an accidental click does not count.",
+    paylasim: "Hide in screen sharing and recordings",
+    paylasimAciklama: "The island is not seen in streams and shared screens.",
+    komut: "Show the command on the island",
+    komutAciklama: "When off, only the agent's name and the kind of permission are shown.",
+    tamEkran: "Hide over full screen apps",
+    tamEkranAciklama: "It is not shown over games and films.",
+    karakterGrubu: "Character",
+    karakter: "Character movement",
+    karakterAciklama:
+      "The crest sways, the eye follows the pointer, a hop when permission is asked.",
+    karakterler: { kapali: "Off", sakin: "Calm", canli: "Lively" },
+  },
+};

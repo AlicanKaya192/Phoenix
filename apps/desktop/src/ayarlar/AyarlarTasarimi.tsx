@@ -1,4 +1,6 @@
 import type { ComponentProps } from "react";
+import { AdaAyarlari } from "../ada/AdaAyarlari";
+import { AdaBaglami } from "../ada/AdaSaglayici";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
@@ -23,6 +25,7 @@ export type AyarEkrani =
   | "dil"
   | "dil-almanca"
   | "gorunum"
+  | "ada"
   | "hesaplar"
   | "hesaplar-uyari"
   | "guvenlik"
@@ -137,6 +140,14 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <GenelSayfasi acilistaBaslat={false} tumu />;
     case "dil":
       return <GenelSayfasi acilistaBaslat={false} dilAcik tumu />;
+    case "ada":
+      return (
+        <GorunumBaglami value={ornek.GORUNUM}>
+          <AdaBaglami value={ornek.ADA}>
+            <AdaAyarlari />
+          </AdaBaglami>
+        </GorunumBaglami>
+      );
     case "gorunum":
       return <OrnekGorunum />;
     case "hesaplar":

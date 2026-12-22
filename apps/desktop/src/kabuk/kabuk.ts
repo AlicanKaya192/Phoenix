@@ -6,7 +6,12 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
-import type { ArkaPlanDosyasi, ArkaPlanSecimi, DiscordDurumu } from "../uygulama/kabuk";
+import type {
+  AdaSecenekleri,
+  ArkaPlanDosyasi,
+  ArkaPlanSecimi,
+  DiscordDurumu,
+} from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
   port: number;
@@ -74,6 +79,19 @@ export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
 /** Resolves to whether the file was written; the user may cancel the save dialog. */
 export function tanilamaKaydet(metin: string): Promise<boolean> {
   return cagir("save_diagnostics", { text: metin });
+}
+
+/** See `AdaKabugu`; each window may call only its own of the three. */
+export function adaAyarla(secenekler: AdaSecenekleri | null): Promise<void> {
+  return cagir("set_island", { options: secenekler });
+}
+
+export function adaYerlestir(boyut: { width: number; height: number } | null): Promise<void> {
+  return cagir("place_island", { size: boyut });
+}
+
+export function anaPencereyiGoster(): Promise<void> {
+  return cagir("show_main_window");
 }
 
 /** Scales everything in the window; 1 is the design's size. */

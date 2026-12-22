@@ -1,0 +1,266 @@
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { ajanAdi } from "../oda/parcalar";
+import { Logo } from "../ortak/Logo";
+import { Simge } from "../ortak/Simge";
+import { komutMu } from "../sohbet/arac";
+import type { KarakterHali } from "./adaAyari";
+import type { AdaIcerigi } from "./adaIcerigi";
+import { BasiliTut } from "./BasiliTut";
+import { useAdaMetinleri } from "./metinler";
+import type { AdaMetinleri } from "./metinler/tr";
+import "./ada.css";
+
+/** The design's widths of the closed island, by what it shows. */
+const GENISLIK: Record<Exclude<AdaIcerigi["tur"], "yok">, number> = {
+  bosta: 84,
+  calisiyor: 290,
+  dusunuyor: 280,
+  cevap: 296,
+  bitti: 240,
+  hata: 296,
+  izin: 520,
+};
+const ACIK_GENISLIK = 420;
+const SERIT = { width: 240, height: 6 };
+const KAPALI_YUKSEKLIK = 50;
+
+/**
+ * A longer command does not fit whole. What cannot be read here cannot be allowed
+ * here: the user goes to the chat for it.
+ */
+const EN_UZUN_HEDEF = 160;
+
+export interface AdaProps {
+  icerik: Exclude<AdaIcerigi, { tur: "yok" }>;
+  /** Opened by the pointer resting on it; a permission is always open. */
+  acik?: boolean;
+  /** Drawn as the thin strip that waits for the pointer. */
+  serit?: boolean;
+  onayVerilebilir: boolean;
+  karakter: KarakterHali;
+  simdiMs: number;
+  onSohbet: (oturum: string | null) => void;
+  onYanit: (karar: "allow_once" | "deny") => void;
+}
+
+/** The island (v3b.py `island`, `island_board`). */
+export function Ada(ozellikler: AdaProps) {
+  const { icerik, acik = false, serit = false } = ozellikler;
+  if (serit) {
+    return <div className="ada ada-serit" style={SERIT} />;
+  }
+  if (icerik.tur === "izin") {
+    return (
+      <Kutu acik genislik={GENISLIK.izin} tur="izin">
+        <IzinIstegi {...ozellikler} icerik={icerik} />
+      </Kutu>
+    );
+  }
+  const buyuk = acik && icerik.tur !== "bosta";
+  return (
+    <Kutu acik={acik} genislik={acik ? ACIK_GENISLIK : GENISLIK[icerik.tur]} tur={icerik.tur}>
+      <Ozet {...ozellikler} acik={acik} />
+      {acik && <Eylemler {...ozellikler} oturum={buyuk ? icerik.oturum : null} />}
+    </Kutu>
+  );
+}
+
+interface KutuProps {
+  acik: boolean;
+  genislik: number;
+  tur: AdaIcerigi["tur"];
+  children: ReactNode;
+}
+
+function Kutu({ acik, genislik, tur, children }: KutuProps) {
+  const olcu: CSSProperties = acik
+    ? { width: genislik }
+    : { width: genislik, height: KAPALI_YUKSEKLIK };
+  return (
+    <div className={acik ? "ada ada-acik" : "ada"} style={olcu} data-tur={tur}>
+      {children}
+    </div>
+  );
+}
+
+function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
+  return (
+    <span className={`ada-karakter ${hal}`}>
+      <Logo size={boyut} />
+    </span>
+  );
+}
+
+/** One line on the agent and one on what it does. */
+function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
+  const m = useAdaMetinleri();
+  const { baslik, alt } = yazilar(m, icerik);
+  return (
+    <div className="ada-bas">
+      <Karakter hal={karakter} boyut={30} />
+      {(icerik.tur !== "bosta" || acik) && (
+        <div className="ada-yazi" role="status">
+          <b>{baslik}</b>
+          <span title={alt}>{alt}</span>
+        </div>
+      )}
+      <Isaret icerik={icerik} simdiMs={simdiMs} />
+    </div>
+  );
+}
+
+function yazilar(
+  m: AdaMetinleri,
+  icerik: Exclude<AdaIcerigi, { tur: "yok" }>,
+): { baslik: string; alt: string } {
+  if (icerik.tur === "bosta") {
+    return { baslik: m.bosta, alt: m.calisanYok };
+  }
+  const kim = ajanAdi(icerik.kim.ajan, icerik.kim.ad);
+  switch (icerik.tur) {
+    case "calisiyor":
+      return { baslik: m.calisiyor(kim), alt: icerik.hedef ?? icerik.baslik };
+    case "dusunuyor":
+      return {
+        baslik: m.dusunuyor(kim),
+        alt: icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik,
+      };
+    case "bitti":
+      return { baslik: m.bitti, alt: icerik.baslik };
+    case "hata":
+      return { baslik: m.durdu(kim), alt: m.nedenler[icerik.neden] };
+    case "cevap":
+      return { baslik: m.cevapBekliyor(kim), alt: icerik.baslik };
+    case "izin":
+      return {
+        baslik: m.izinIstiyor(kim),
+        alt: [icerik.proje, icerik.baslik].filter(Boolean).join(" · "),
+      };
+  }
+}
+
+function Isaret({ icerik, simdiMs }: Pick<AdaProps, "icerik" | "simdiMs">) {
+  switch (icerik.tur) {
+    case "calisiyor":
+    case "dusunuyor":
+      return icerik.calisan > 1 ? (
+        <span className="ada-sayi mono">{icerik.calisan}</span>
+      ) : (
+        <span className={`ada-noktalar ${icerik.tur}`} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      );
+    case "bitti":
+      return (
+        <span className="ada-isaret tamam">
+          <Simge ad="check" boyut={15} kalinlik={2.4} />
+        </span>
+      );
+    case "hata":
+      return <span className="ada-isaret hata">!</span>;
+    case "izin":
+    case "cevap":
+      return <span className="ada-sure mono">{sure(simdiMs - icerik.anMs)}</span>;
+    case "bosta":
+      return null;
+  }
+}
+
+/** Minutes and seconds, such as 0:42. */
+function sure(ms: number): string {
+  const saniye = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(saniye / 60)}:${String(saniye % 60).padStart(2, "0")}`;
+}
+
+function Eylemler({ oturum, onSohbet }: AdaProps & { oturum: string | null }) {
+  const m = useAdaMetinleri();
+  return (
+    <div className="ada-eylemler">
+      <button type="button" className="ada-dugme" onClick={() => onSohbet(oturum)}>
+        {oturum === null ? m.phoenixiAc : m.sohbetteAc}
+      </button>
+    </div>
+  );
+}
+
+type IzinProps = AdaProps & { icerik: Extract<AdaIcerigi, { tur: "izin" }> };
+
+/** The permission the agent waits for, with its answers. */
+function IzinIstegi(ozellikler: IzinProps) {
+  const { icerik, onayVerilebilir, onSohbet, onYanit } = ozellikler;
+  const m = useAdaMetinleri();
+  const [verildi, setVerildi] = useState<string | null>(null);
+  const { istek } = icerik;
+  const not = reddedilmeNedeni(m, istek);
+  const yanitlandi = verildi === istek.kimlik;
+  return (
+    <>
+      <Ozet {...ozellikler} />
+      <div className="ada-komut mono">
+        {istek.hedef === null ? (
+          m.izinTuru(komutMu(istek.arac) ? null : istek.arac)
+        ) : (
+          <>
+            {komutMu(istek.arac) && <span className="ada-soluk">$ </span>}
+            {istek.hedef.length > EN_UZUN_HEDEF
+              ? `${istek.hedef.slice(0, EN_UZUN_HEDEF)}…`
+              : istek.hedef}
+          </>
+        )}
+      </div>
+      {onayVerilebilir && not && (
+        <p className={istek.yikici ? "ada-not uyari" : "ada-not"}>
+          <Simge ad={istek.yikici ? "alert" : "info"} boyut={13} />
+          {not}
+        </p>
+      )}
+      {/* A new request gets new buttons, which start their wait again. */}
+      <div className="ada-eylemler" key={istek.kimlik}>
+        {icerik.baskaBekleyen > 0 && (
+          <span className="ada-soluk">{m.baskaBekleyen(icerik.baskaBekleyen)}</span>
+        )}
+        <span className="ada-bos" />
+        <button
+          type="button"
+          className="ada-dugme"
+          disabled={yanitlandi}
+          onClick={() => {
+            setVerildi(istek.kimlik);
+            onYanit("deny");
+          }}
+        >
+          {m.reddet}
+        </button>
+        <button type="button" className="ada-dugme" onClick={() => onSohbet(icerik.oturum)}>
+          {m.sohbetteAc}
+        </button>
+        {onayVerilebilir && !not && !yanitlandi && (
+          <BasiliTut
+            onTamam={() => {
+              setVerildi(istek.kimlik);
+              onYanit("allow_once");
+            }}
+          >
+            {m.basiliTut}
+          </BasiliTut>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Why this permission is not given on the island; `null` when it can be. */
+function reddedilmeNedeni(
+  m: AdaMetinleri,
+  { hedef, yikici }: IzinProps["icerik"]["istek"],
+): string | null {
+  if (yikici) {
+    return m.yikici;
+  }
+  if (hedef === null) {
+    return m.komutGizli;
+  }
+  return hedef.length > EN_UZUN_HEDEF || hedef.includes("\n") ? m.uzunKomut : null;
+}

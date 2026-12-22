@@ -2452,6 +2452,7 @@ dependencies = [
 name = "phoenix-desktop"
 version = "0.1.0"
 dependencies = [
+ "phoenix-platform",
  "serde",
  "serde_json",
  "tauri",
@@ -2460,6 +2461,14 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "phoenix-platform"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -4,7 +4,7 @@ import type { SimgeAdi } from "../ortak/Simge";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
-import { aracHedefi, aracSimgesi, komutMu } from "../sohbet/arac";
+import { aracHedefi, aracSimgesi, goreliYol, komutMu } from "../sohbet/arac";
 
 /** `izin` waits for the user, `sirada` for a free place, `sessiz` may be stuck. */
 export type AjanHali = "calisiyor" | "izin" | "sirada" | "askida" | "sessiz" | "bosta";
@@ -313,9 +313,13 @@ export function etkinlikler(
   olaylar: OturumOlaylari,
 ): Etkinlik[] {
   const hepsi = [...olaylar].flatMap(([kimlik, kayit]) => {
-    const { ajan, ad } = oturumHali(kayit);
-    const kim = { ajan: ajan ?? ozetAjani(oturumlar, kimlik), ad };
-    return oturumEtkinlikleri(kayit).map((etkinlik) => ({ ...etkinlik, ...kim }));
+    const { ajan, ad, klasor } = oturumKimi(kimlik, oturumlar, kayit);
+    const kim = { ajan: ajan ?? "claude", ad };
+    return oturumEtkinlikleri(kayit).map((etkinlik) => ({
+      ...etkinlik,
+      ...kim,
+      hedef: goreliYol(etkinlik.hedef, klasor),
+    }));
   });
   return hepsi
     .sort((a, b) => b.anMs - a.anMs || b.seq - a.seq)

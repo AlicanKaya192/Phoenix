@@ -12,6 +12,9 @@ const COMMANDS: &[&str] = &[
     "set_autostart",
     "set_discord_status",
     "save_diagnostics",
+    "set_island",
+    "place_island",
+    "show_main_window",
 ];
 
 fn main() {

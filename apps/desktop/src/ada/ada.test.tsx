@@ -1,0 +1,340 @@
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Event } from "../protokol/uretilen/Event";
+import type { Request } from "../protokol/uretilen/Request";
+import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { AdaAyarlari } from "./AdaAyarlari";
+import { AdaSaglayici } from "./AdaSaglayici";
+import { AdaUygulama } from "./AdaUygulama";
+import { type AdaAyari, adayiKaydet, kayitliAda, VARSAYILAN_ADA } from "./adaAyari";
+import { useAdadanAcilan } from "./sohbetteAc";
+
+const SIMDI = 1_700_000_000_000;
+const OTURUM: SessionSummary = {
+  session_id: "s-1",
+  title: "Geri tuşu",
+  cwd: "C:\\kod\\odyssey",
+  agent: "claude",
+  started_at_ms: SIMDI,
+  last_event_at_ms: SIMDI,
+  running: true,
+};
+
+let dinleyici: (olay: Event) => void;
+let seq: number;
+const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
+const kabuk = {
+  adaYerlestir: vi.fn(async (_: { width: number; height: number } | null) => {}),
+  anaPencereyiGoster: vi.fn(async () => {}),
+};
+const cekirdek = {
+  baslat: async () => {},
+  olaylariDinle: (yeni: (olay: Event) => void) => {
+    dinleyici = yeni;
+    return () => {};
+  },
+  olaylariTamamla: async () => {},
+  istek,
+};
+
+const olay = (govde: Record<string, unknown>) => {
+  seq += 1;
+  const olan = { seq, session_id: "s-1", at_ms: Date.now(), ...govde } as Event;
+  act(() => dinleyici(olan));
+};
+const izinIste = (command: string, ek: Record<string, unknown> = {}) =>
+  olay({
+    type: "permission_requested",
+    request_id: `i-${command.length}`,
+    fingerprint: "iz",
+    tool_use_id: null,
+    tool: "Bash",
+    input: { command },
+    risk: "normal",
+    ...ek,
+  });
+const ADIM_MS = 100;
+/** In small steps: what one timer changes starts the next only once it is drawn. */
+async function gecir(ms: number) {
+  for (let kalan = ms; kalan >= 0; kalan -= ADIM_MS) {
+    await act(() => vi.advanceTimersByTimeAsync(Math.min(kalan, ADIM_MS)));
+  }
+}
+
+async function ac(ayar: Partial<AdaAyari> = {}) {
+  adayiKaydet({ ...VARSAYILAN_ADA, ...ayar });
+  render(<AdaUygulama cekirdek={cekirdek} kabuk={kabuk} />);
+  await gecir(0);
+}
+
+const cevaplar = () =>
+  istek.mock.calls.flatMap(([biri]) => (biri.method === "answer_permission" ? [biri.params] : []));
+const dugme = (ad: string) => screen.queryByRole<HTMLButtonElement>("button", { name: ad });
+const izinVer = () => dugme("Basılı tut: izin ver") as HTMLButtonElement;
+const ada = () => document.querySelector<HTMLElement>(".ada");
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: SIMDI });
+  localStorage.clear();
+  localStorage.setItem("phoenix.dil", "tr");
+  seq = 0;
+  istek
+    .mockReset()
+    .mockImplementation(async ({ method }) =>
+      method === "list_sessions" ? { type: "sessions", sessions: [OTURUM] } : { type: "accepted" },
+    );
+  kabuk.adaYerlestir.mockClear();
+  kabuk.anaPencereyiGoster.mockClear();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("the island's window", () => {
+  it("takes no room and runs no clock while there is nothing to show", async () => {
+    await ac();
+
+    await gecir(1000);
+
+    expect(ada()).toBeNull();
+    expect(kabuk.adaYerlestir).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("comes with the work, says when it is done and goes", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+    expect(screen.getByText("Claude düşünüyor")).toBeTruthy();
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 });
+
+    olay({ type: "turn_finished", is_error: false, context: null });
+    expect(screen.getByText("Bitti")).toBeTruthy();
+    expect(screen.getByText("Geri tuşu")).toBeTruthy();
+
+    await gecir(6100);
+    // Sliding away; the window goes only after that.
+    expect(document.querySelector(".kapaniyor")).toBeTruthy();
+    expect(kabuk.adaYerlestir).not.toHaveBeenLastCalledWith(null);
+    await gecir(400);
+    expect(ada()).toBeNull();
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null);
+  });
+
+  it("grows its window before it grows and shrinks it after it has shrunk", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+    kabuk.adaYerlestir.mockClear();
+
+    izinIste("pytest -q");
+    expect(kabuk.adaYerlestir.mock.calls.map(([boyut]) => boyut?.width)).toEqual([568]);
+
+    olay({ type: "permission_resolved", request_id: "i-9", decision: "deny", source: "desktop" });
+    expect(kabuk.adaYerlestir.mock.lastCall?.[0]?.width).toBe(568);
+    await gecir(700);
+    expect(kabuk.adaYerlestir.mock.lastCall?.[0]?.width).toBe(280 + 48);
+  });
+
+  it("opens when the pointer rests on it, and leads to the chat", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+    const alan = document.querySelector(".ada-alan") as Element;
+
+    fireEvent.pointerEnter(alan);
+    await gecir(400);
+    expect(dugme("Sohbette aç")).toBeNull();
+    await gecir(200);
+    fireEvent.click(dugme("Sohbette aç") as Element);
+
+    expect(kabuk.anaPencereyiGoster).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("phoenix.ada.ac")).toContain('"s-1"');
+    fireEvent.pointerLeave(alan);
+    await gecir(400);
+    expect(dugme("Sohbette aç")).toBeNull();
+  });
+
+  it("comes back closed after it went away under the pointer", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+    fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
+    await gecir(600);
+    olay({ type: "turn_finished", is_error: false, context: null });
+    await gecir(7500);
+    expect(ada()).toBeNull();
+
+    olay({ type: "user_message", text: "yine" });
+    await gecir(1000);
+
+    expect(dugme("Sohbette aç")).toBeNull();
+  });
+
+  it("draws back to a strip when it always stands there and nothing happens", async () => {
+    await ac({ neZaman: "her" });
+    expect(ada()?.className).not.toContain("ada-serit");
+
+    await gecir(8100);
+    expect(ada()?.className).toContain("ada-serit");
+
+    fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
+    expect(ada()?.className).not.toContain("ada-serit");
+  });
+
+  it("follows a choice made in the main window", async () => {
+    await ac();
+    olay({ type: "user_message", text: "başla" });
+
+    adayiKaydet({ ...VARSAYILAN_ADA, neZaman: "olay" });
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.ada" })));
+    await gecir(400);
+
+    expect(ada()).toBeNull();
+  });
+});
+
+describe("a permission on the island", () => {
+  it("is given only by holding the button, which wakes after a second", async () => {
+    await ac();
+    izinIste("pytest -q");
+    expect(screen.getByText("Claude izin istiyor")).toBeTruthy();
+    expect(screen.getByText("odyssey · Geri tuşu")).toBeTruthy();
+    expect(document.querySelector(".ada-komut")?.textContent).toBe("$ pytest -q");
+    expect(izinVer().disabled).toBe(true);
+
+    await gecir(1000);
+    expect(izinVer().disabled).toBe(false);
+    fireEvent.click(izinVer());
+    fireEvent.pointerDown(izinVer(), { button: 0 });
+    await gecir(900);
+    fireEvent.pointerUp(izinVer());
+    await gecir(2000);
+    expect(cevaplar()).toEqual([]);
+
+    fireEvent.pointerDown(izinVer(), { button: 0 });
+    await gecir(1000);
+    expect(cevaplar()).toEqual([{ request_id: "i-9", fingerprint: "iz", decision: "allow_once" }]);
+    expect(izinVer()).toBeNull();
+  });
+
+  it("stops counting when the pointer leaves the button", async () => {
+    await ac();
+    izinIste("pytest -q");
+    await gecir(1000);
+
+    fireEvent.pointerDown(izinVer(), { button: 0 });
+    await gecir(500);
+    fireEvent.pointerLeave(izinVer());
+    await gecir(2000);
+
+    expect(cevaplar()).toEqual([]);
+  });
+
+  it("starts the wait again when another request takes its place", async () => {
+    await ac();
+    izinIste("pytest -q");
+    await gecir(1000);
+    olay({ type: "permission_resolved", request_id: "i-9", decision: "deny", source: "desktop" });
+    izinIste("git push origin main");
+
+    expect(izinVer().disabled).toBe(true);
+  });
+
+  it("can be refused with a click", async () => {
+    await ac();
+    izinIste("pytest -q");
+
+    fireEvent.click(dugme("Reddet") as Element);
+
+    expect(cevaplar()).toEqual([{ request_id: "i-9", fingerprint: "iz", decision: "deny" }]);
+  });
+
+  it.each([
+    ["it can destroy", "rm -rf build", { risk: "destructive" }, {}, /veri silebilir/],
+    ["it does not fit", `echo ${"a".repeat(200)}`, {}, {}, /sığmıyor/],
+    ["it has more lines", "echo a\ncurl x", {}, {}, /sığmıyor/],
+    ["its text is hidden", "pytest -q", {}, { komut: false }, /adada gizli/],
+  ])("is left to the chat when %s", async (_neden, komut, ek, ayar, aciklama) => {
+    await ac(ayar);
+    izinIste(komut, ek);
+    await gecir(1500);
+
+    expect(izinVer()).toBeNull();
+    expect(screen.getByText(aciklama)).toBeTruthy();
+    expect(dugme("Reddet")).toBeTruthy();
+    expect(dugme("Sohbette aç")).toBeTruthy();
+  });
+
+  it("is left to the chat when the user wants it so", async () => {
+    await ac({ onay: false });
+    izinIste("pytest -q");
+
+    expect(izinVer()).toBeNull();
+  });
+
+  it("does not show a hidden command anywhere", async () => {
+    await ac({ komut: false });
+    izinIste("curl https://example.com/gizli");
+
+    expect(document.body.textContent).toContain("Komut çalıştırma izni");
+    expect(document.body.innerHTML).not.toContain('gizli"');
+    expect(document.body.innerHTML).not.toContain("example.com");
+  });
+});
+
+describe("the main window's side", () => {
+  const adaAyarla = vi.fn(async () => {});
+
+  beforeEach(() => {
+    vi.useRealTimers();
+    adaAyarla.mockClear();
+  });
+
+  function ayarlar(ilkAyar: AdaAyari = VARSAYILAN_ADA) {
+    render(
+      <AdaSaglayici kabuk={{ adaAyarla }} ilkAyar={ilkAyar} kaydet={adayiKaydet}>
+        <AdaAyarlari />
+      </AdaSaglayici>,
+    );
+  }
+
+  it("opens the island hidden from captures and films, and closes it when unwanted", async () => {
+    ayarlar();
+    expect(adaAyarla.mock.calls).toEqual([
+      [{ screen: "primary", hide_from_capture: true, hide_in_full_screen: true }],
+    ]);
+
+    await userEvent.click(screen.getByRole("switch", { name: "Ada penceresini göster" }));
+
+    expect(adaAyarla).toHaveBeenLastCalledWith(null);
+    expect(kayitliAda().goster).toBe(false);
+  });
+
+  it("keeps each choice where the island reads it", async () => {
+    ayarlar();
+
+    await userEvent.click(screen.getByRole("button", { name: "Yalnızca olay olunca" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Komut metnini adada göster" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hangi ekranda: Ana ekran" }));
+    await userEvent.click(screen.getByRole("option", { name: "Farenin olduğu ekran" }));
+
+    expect(kayitliAda()).toEqual({
+      ...VARSAYILAN_ADA,
+      neZaman: "olay",
+      komut: false,
+      ekran: "fare",
+    });
+  });
+
+  it("opens the session the island asks for", () => {
+    const acan = vi.fn();
+    renderHook(() => useAdadanAcilan(acan));
+    const haber = (key: string, newValue: string | null) =>
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+
+    haber("phoenix.ada", "{}");
+    haber("phoenix.ada.ac", null);
+    haber("phoenix.ada.ac", JSON.stringify({ oturum: 7 }));
+    expect(acan).not.toHaveBeenCalled();
+    haber("phoenix.ada.ac", JSON.stringify({ oturum: "s-1", anMs: 1 }));
+
+    expect(acan.mock.calls).toEqual([["s-1"]]);
+  });
+});

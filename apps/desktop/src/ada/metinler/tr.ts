@@ -1,0 +1,50 @@
+/** The island and its settings page (v3b.py `island_board`, `island_page`). */
+export const tr = {
+  calisiyor: (kim: string) => `${kim} çalışıyor`,
+  dusunuyor: (kim: string) => `${kim} düşünüyor`,
+  izinIstiyor: (kim: string) => `${kim} izin istiyor`,
+  cevapBekliyor: (kim: string) => `${kim} senden cevap bekliyor`,
+  durdu: (kim: string) => `${kim} durdu`,
+  bitti: "Bitti",
+  bosta: "Phoenix",
+  calisanYok: "Çalışan ajan yok",
+  nedenler: { tur: "Tur hatayla bitti", kapandi: "Ajan beklenmedik biçimde kapandı" },
+  aracKullandi: (sayi: number) => `${sayi} araç kullandı`,
+  baskaBekleyen: (sayi: number) => `${sayi} istek daha bekliyor`,
+  /** `null` stands for a shell command. */
+  izinTuru: (arac: string | null) =>
+    arac === null ? "Komut çalıştırma izni" : `${arac} aracını kullanma izni`,
+  reddet: "Reddet",
+  sohbetteAc: "Sohbette aç",
+  phoenixiAc: "Phoenix'i aç",
+  basiliTut: "Basılı tut: izin ver",
+  yikici: "Bu komut veri silebilir. İzni sohbette ver.",
+  uzunKomut: "Komut buraya sığmıyor. Tamamını sohbette gör.",
+  komutGizli: "Komut metni adada gizli. İzni sohbette ver.",
+
+  ayar: {
+    grup: "Ada penceresi",
+    goster: "Ada penceresini göster",
+    gosterAciklama: "Ekranın üst kenarında, Phoenix arka plandayken.",
+    neZaman: "Ne zaman görünsün",
+    zamanlar: { olay: "Yalnızca olay olunca", calisirken: "Ajan çalışırken", her: "Her zaman" },
+    ekran: "Hangi ekranda",
+    ekranlar: { ana: "Ana ekran", fare: "Farenin olduğu ekran" },
+    uzerineGelince: "Üzerine gelince aç",
+    uzerineGelinceAciklama: "0,5 saniye beklerse büyür.",
+    onay: "Onayı adadan verebileyim",
+    onayAciklama:
+      "Düğme 1 saniye sonra etkinleşir ve basılı tutmak gerekir; yanlışlıkla tıklama onay sayılmaz.",
+    paylasim: "Ekran paylaşımında ve kayıtta gizle",
+    paylasimAciklama: "Yayın ve ekran paylaşımında ada görünmez.",
+    komut: "Komut metnini adada göster",
+    komutAciklama: "Kapalıyken yalnızca ajan adı ve izin türü görünür.",
+    tamEkran: "Tam ekran uygulamada gizle",
+    tamEkranAciklama: "Oyun ve filmde görünmez.",
+    karakterGrubu: "Karakter",
+    karakter: "Karakter hareketleri",
+    karakterAciklama: "Tepelik dalgalanması, göz takibi, onayda zıplama.",
+    karakterler: { kapali: "Kapalı", sakin: "Sakin", canli: "Canlı" },
+  },
+};
+export type AdaMetinleri = typeof tr;

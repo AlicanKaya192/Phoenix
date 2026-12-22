@@ -27,6 +27,7 @@ export const zh: AyarMetinleri = {
     hakkinda: "关于",
   },
   aciklamalar: {
+    ada: "Phoenix 位于屏幕顶部的小窗口。",
     genel: "应用的基本行为。",
     hesaplar: "已连接的智能体 CLI、用量以及在这台电脑上找到的本地模型。",
     gorunum: "主题、文字和动效。",

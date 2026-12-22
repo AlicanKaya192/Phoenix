@@ -27,6 +27,7 @@ export const ptBR: AyarMetinleri = {
     hakkinda: "Sobre",
   },
   aciklamalar: {
+    ada: "A janelinha do Phoenix no topo da tela.",
     genel: "O comportamento básico do aplicativo.",
     hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     gorunum: "Tema, texto e movimento.",

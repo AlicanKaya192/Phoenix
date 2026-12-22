@@ -296,6 +296,20 @@ describe("the activity", () => {
     ]);
   });
 
+  it("names a file inside the project without the project's own path", () => {
+    const olaylar = [
+      olay({ type: "session_started", agent: "claude", cwd: "C:\\kod\\odyssey", model: null }),
+      aracBasladi("t-1", "Edit", { file_path: "c:\\kod\\odyssey\\app\\ana.py" }),
+      aracBitti("t-1"),
+      aracBasladi("t-2", "Read", { file_path: "C:\\baska\\b.py" }),
+      aracBitti("t-2"),
+    ];
+
+    const hedefler = etkinlikler([], new Map([["s-1", olaylar]])).map(({ hedef }) => hedef);
+
+    expect(hedefler.sort()).toEqual(["C:\\baska\\b.py", "app/ana.py"]);
+  });
+
   it.each([
     ["Bash", { command: "ls" }, "calistirdi"],
     ["commandExecution", { command: "ls" }, "calistirdi"],

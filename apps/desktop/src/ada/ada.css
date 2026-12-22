@@ -1,0 +1,353 @@
+/*
+ * The island (v3b.py `.isl`). It stands over other programs, so it has colours of its
+ * own that do not change with the theme.
+ */
+
+:root {
+  --ada-yay: linear(
+    0,
+    0.042 5%,
+    0.145 10%,
+    0.277 15%,
+    0.418 20%,
+    0.554 25%,
+    0.675 30%,
+    0.778 35%,
+    0.861 40%,
+    0.925 45%,
+    0.971 50%,
+    1.003 55%,
+    1.023 60%,
+    1.034 65%,
+    1.038 70%,
+    1.038 75%,
+    1.035 80%,
+    1.03 85%,
+    1.025 90%,
+    1.019 95%,
+    1
+  );
+}
+
+/* Its window is clear: only the island itself is seen. */
+html[data-ada],
+html[data-ada] body {
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ada-alan {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.ada {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 16px 0 10px;
+  border-radius: 0 0 22px 22px;
+  background: var(--ada-zemin);
+  color: var(--ada-yazi);
+  box-shadow: 0 8px 18px var(--golge-koyu);
+  font-size: 13px;
+  line-height: 18px;
+  overflow: hidden;
+}
+
+.ada-serit {
+  padding: 0;
+  border-radius: 0 0 6px 6px;
+  box-shadow: none;
+}
+
+.ada-acik {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+  border-radius: 0 0 28px 28px;
+}
+
+.ada-bas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+}
+
+.ada-acik .ada-bas {
+  padding-top: 8px;
+}
+
+.ada[data-tur="bosta"]:not(.ada-acik) .ada-bas {
+  justify-content: center;
+}
+
+.ada-karakter {
+  display: inline-flex;
+  flex: none;
+}
+
+.ada-yazi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ada-yazi > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ada-yazi > span {
+  font-size: 12.5px;
+  color: var(--ada-ikincil);
+}
+
+.ada-soluk,
+.ada-sure {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--ada-soluk);
+}
+
+.ada-sayi {
+  flex: none;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--ada-dugme);
+  line-height: 26px;
+  text-align: center;
+}
+
+.ada-noktalar {
+  flex: none;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ada-noktalar i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--marka-turuncu);
+  animation: ada-nokta 1.4s ease-in-out infinite;
+}
+
+.ada-noktalar i:nth-child(2) {
+  opacity: 0.6;
+  animation-delay: 0.18s;
+}
+
+.ada-noktalar i:nth-child(3) {
+  opacity: 0.3;
+  animation-delay: 0.36s;
+}
+
+/* Thinking is slower than working. */
+.ada-noktalar.dusunuyor i {
+  animation-duration: 2.8s;
+}
+
+@keyframes ada-nokta {
+  50% {
+    opacity: 1;
+    translate: 0 -2px;
+  }
+}
+
+.ada-isaret {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--ada-isaret);
+  font-weight: 700;
+}
+
+.ada-isaret.tamam {
+  background: var(--ada-tamam);
+}
+
+.ada-isaret.hata {
+  background: var(--ada-hata);
+}
+
+.ada-komut {
+  padding: 10px 12px;
+  border: 1px solid var(--ada-cizgi);
+  border-radius: 10px;
+  background: var(--ada-kutu);
+  overflow-wrap: anywhere;
+}
+
+.ada-not {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ada-ikincil);
+}
+
+.ada-not.uyari {
+  color: var(--marka-altin);
+}
+
+.ada-eylemler {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ada-bos {
+  flex: 1;
+}
+
+.ada-dugme {
+  position: relative;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ada-dugme-cizgi);
+  border-radius: 12px;
+  background: var(--ada-dugme);
+  color: var(--ada-yazi);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ada-dugme:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ada-tut {
+  border-color: transparent;
+  background: linear-gradient(
+    150deg,
+    var(--marka-altin),
+    var(--marka-turuncu) 52%,
+    var(--marka-alev)
+  );
+  color: var(--ada-isaret);
+}
+
+.ada-tut > span {
+  position: relative;
+}
+
+/* Fills while the button is held; as long as `TUTMA_MS`. */
+.ada-tut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--marka-kul);
+  opacity: 0.55;
+  scale: 0 1;
+  transform-origin: left;
+}
+
+.ada-tut.tutuluyor::before {
+  scale: 1 1;
+  transition: scale 1s linear;
+}
+
+/* Opening: a spring of half a second (damping 0.72); closing: 340 milliseconds. */
+[data-hareket="tam"] .ada {
+  transition:
+    width 0.5s var(--ada-yay),
+    height 0.5s var(--ada-yay);
+  animation: ada-gelir 0.5s var(--ada-yay) backwards;
+}
+
+[data-hareket="tam"] .ada-alan.kapaniyor .ada {
+  translate: 0 -110%;
+  transition: translate 0.34s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+@keyframes ada-gelir {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+[data-hareket="tam"] .ada-karakter.sakin {
+  animation: ada-salin 5s ease-in-out infinite;
+}
+
+[data-hareket="tam"] .ada-karakter.canli {
+  /* Turned towards the pointer by `Ada.tsx`. */
+  rotate: var(--ada-bakis, 0deg);
+  transition: rotate 0.2s ease-out;
+  animation: ada-salin 2.6s ease-in-out infinite;
+}
+
+[data-hareket="tam"] .ada[data-tur="izin"] .ada-karakter:not(.kapali) {
+  animation: ada-zipla 0.6s var(--ada-yay);
+}
+
+@keyframes ada-salin {
+  50% {
+    transform: rotate(-3deg) scaleY(1.03);
+  }
+}
+
+@keyframes ada-zipla {
+  35% {
+    translate: 0 -5px;
+  }
+}
+
+[data-hareket="az"] .ada-noktalar i {
+  animation: none;
+}
+
+/* The settings page's small desktop (v3b.py `.desk`). */
+.ada-masa {
+  position: relative;
+  height: 120px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--ada-masa-ust),
+    var(--ada-masa-orta) 60%,
+    var(--ada-masa-alt)
+  );
+  box-shadow: inset 0 0 0 1px var(--cizgi-guclu);
+}
+
+/* The board of the design-data mode. */
+.ada-pano {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 28px;
+}
+
+.ada-pano figure {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ada-pano .genis {
+  grid-column: 1 / -1;
+}
+
+.ada-pano .genis .ada-masa {
+  height: 250px;
+}
+
+.ada-pano figcaption {
+  padding-top: 8px;
+}

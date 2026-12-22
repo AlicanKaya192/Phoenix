@@ -3,6 +3,8 @@
  * `look_page`, v4b.py `komut_kurallari` and `hakkinda`), shown only in the design-data
  * mode. It is sample content, not interface text, so it stays in Turkish.
  */
+import type { AdaSecimi } from "../ada/AdaSaglayici";
+import { VARSAYILAN_ADA } from "../ada/adaAyari";
 import type { Gorunum } from "../gorunum/GorunumSaglayici";
 import { VARSAYILAN_GORUNUM } from "../gorunum/gorunumAyari";
 import type { Kota } from "../kullanim/kota";
@@ -11,6 +13,8 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
+
+export const ADA: AdaSecimi = { ayar: VARSAYILAN_ADA, onDegistir: () => {} };
 
 export const GORUNUM: Gorunum = {
   ayar: VARSAYILAN_GORUNUM,

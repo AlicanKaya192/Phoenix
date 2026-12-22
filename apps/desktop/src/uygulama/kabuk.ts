@@ -33,6 +33,22 @@ export interface Kabuk extends PencereKabugu {
   tanilamaKaydet?(metin: string): Promise<boolean>;
 }
 
+/** How the shell keeps the island's window. */
+export interface AdaSecenekleri {
+  screen: "primary" | "pointer";
+  hide_from_capture: boolean;
+  hide_in_full_screen: boolean;
+}
+
+/** What the island needs from the desktop shell: the first from the main window, the rest from its own. */
+export interface AdaKabugu {
+  /** Opens or changes the island; `null` closes it. */
+  adaAyarla(secenekler: AdaSecenekleri | null): Promise<void>;
+  /** The room the island needs; `null` hides it. */
+  adaYerlestir(boyut: { width: number; height: number } | null): Promise<void>;
+  anaPencereyiGoster(): Promise<void>;
+}
+
 /** What the look needs from the desktop shell. */
 export interface GorunumKabugu {
   /** Scales everything in the window; 1 is the design's size. */

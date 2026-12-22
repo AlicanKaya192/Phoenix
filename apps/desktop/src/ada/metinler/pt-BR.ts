@@ -1,0 +1,50 @@
+import type { AdaMetinleri } from "./tr";
+
+export const ptBR: AdaMetinleri = {
+  calisiyor: (kim) => `${kim} está trabalhando`,
+  dusunuyor: (kim) => `${kim} está pensando`,
+  izinIstiyor: (kim) => `${kim} pede permissão`,
+  cevapBekliyor: (kim) => `${kim} espera sua resposta`,
+  durdu: (kim) => `${kim} parou`,
+  bitti: "Concluído",
+  bosta: "Phoenix",
+  calisanYok: "Nenhum agente trabalhando",
+  nedenler: { tur: "O turno terminou com erro", kapandi: "O agente fechou inesperadamente" },
+  aracKullandi: (sayi) => (sayi === 1 ? "Usou 1 ferramenta" : `Usou ${sayi} ferramentas`),
+  baskaBekleyen: (sayi) =>
+    sayi === 1 ? "Mais 1 pedido esperando" : `Mais ${sayi} pedidos esperando`,
+  izinTuru: (arac) =>
+    arac === null ? "Permissão para executar um comando" : `Permissão para usar ${arac}`,
+  reddet: "Recusar",
+  sohbetteAc: "Abrir no chat",
+  phoenixiAc: "Abrir o Phoenix",
+  basiliTut: "Segure para permitir",
+  yikici: "Este comando pode apagar dados. Permita no chat.",
+  uzunKomut: "O comando não cabe aqui. Veja-o inteiro no chat.",
+  komutGizli: "O comando está oculto na ilha. Permita no chat.",
+
+  ayar: {
+    grup: "Janela ilha",
+    goster: "Mostrar a ilha",
+    gosterAciklama: "Na borda superior da tela, com o Phoenix em segundo plano.",
+    neZaman: "Quando mostrar",
+    zamanlar: { olay: "Só em eventos", calisirken: "Enquanto um agente trabalha", her: "Sempre" },
+    ekran: "Em qual tela",
+    ekranlar: { ana: "Tela principal", fare: "Tela onde está o mouse" },
+    uzerineGelince: "Abrir ao passar o mouse",
+    uzerineGelinceAciklama: "Aumenta depois de meio segundo.",
+    onay: "Permitir pela ilha",
+    onayAciklama:
+      "O botão ativa após 1 segundo e precisa ser segurado; um clique acidental não conta.",
+    paylasim: "Ocultar em compartilhamento e gravação",
+    paylasimAciklama: "A ilha não aparece em transmissões nem telas compartilhadas.",
+    komut: "Mostrar o comando na ilha",
+    komutAciklama: "Desligado, só aparecem o nome do agente e o tipo de permissão.",
+    tamEkran: "Ocultar sobre apps em tela cheia",
+    tamEkranAciklama: "Não aparece sobre jogos e filmes.",
+    karakterGrubu: "Personagem",
+    karakter: "Movimentos do personagem",
+    karakterAciklama: "A crista balança, o olho segue o mouse, um pulinho ao pedir permissão.",
+    karakterler: { kapali: "Desligado", sakin: "Calmo", canli: "Animado" },
+  },
+};

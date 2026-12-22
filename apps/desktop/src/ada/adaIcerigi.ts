@@ -1,0 +1,224 @@
+import { ajanSatirlari, type OturumOlaylari, oturumKimi } from "../oda/odaDurumu";
+import type { AvatarTuru } from "../ortak/ajanlar";
+import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
+import type { Event } from "../protokol/uretilen/Event";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { aracHedefi, goreliYol } from "../sohbet/arac";
+import type { AdaAyari } from "./adaAyari";
+
+interface Kim {
+  ajan: AvatarTuru;
+  /** The name of the user's agent definition; `null` for a plain agent. */
+  ad: string | null;
+}
+
+interface Kimden {
+  /** The session it is about. */
+  oturum: string;
+  kim: Kim;
+}
+
+export interface AdaIstegi {
+  kimlik: string;
+  parmakIzi: string;
+  arac: string;
+  /** The command or file; `null` while the user does not want it on the island. */
+  hedef: string | null;
+  yikici: boolean;
+}
+
+interface Bekleyen extends Kimden {
+  /** The session's title. */
+  baslik: string;
+  proje: string;
+  /** When the agent began to wait. */
+  anMs: number;
+  /** How many more cards wait, in any session. */
+  baskaBekleyen: number;
+}
+
+/** What there is to say about the agents now, the most pressing thing first. */
+export type AdaIcerigi =
+  | { tur: "yok" }
+  | { tur: "bosta" }
+  | ({ tur: "izin"; istek: AdaIstegi } & Bekleyen)
+  /** A question or a secret; only the chat has room for the answer. */
+  | ({ tur: "cevap" } & Bekleyen)
+  | ({ tur: "hata"; neden: "tur" | "kapandi" } & Kimden)
+  | ({ tur: "bitti"; baslik: string } & Kimden)
+  | ({ tur: "calisiyor"; hedef: string | null; baslik: string; calisan: number } & Kimden)
+  | ({ tur: "dusunuyor"; arac: number; baslik: string; calisan: number } & Kimden);
+
+/** How long a turn's end stays; a failure is given longer to be read. */
+const BITTI_MS = 6_000;
+const HATA_MS = 10_000;
+
+/** A card nobody has answered yet. */
+type AcikKart = Extract<
+  Event,
+  { type: "permission_requested" | "question_asked" | "secret_requested" }
+>;
+
+function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
+  const acik = new Map<string, AcikKart>();
+  for (const olay of olaylar) {
+    switch (olay.type) {
+      case "permission_requested":
+        // A request a rule settles carries no fingerprint; nobody is asked.
+        if (olay.fingerprint !== "") {
+          acik.set(olay.request_id, olay);
+        }
+        break;
+      case "question_asked":
+      case "secret_requested":
+        acik.set(olay.request_id, olay);
+        break;
+      case "permission_resolved":
+      case "question_answered":
+      case "secret_resolved":
+        acik.delete(olay.request_id);
+        break;
+      case "session_ended":
+        acik.clear();
+        break;
+    }
+  }
+  return [...acik.values()];
+}
+
+/** The running turn's tools: how many it used, and the one at work. */
+function turunAraclari(olaylar: readonly Event[]): { sayi: number; calisan: Event | null } {
+  const acik = new Map<string, Event>();
+  let sayi = 0;
+  for (const olay of olaylar) {
+    if (olay.type === "user_message" || olay.type === "handoff_delivered") {
+      sayi = 0;
+      acik.clear();
+    } else if (olay.type === "tool_started") {
+      sayi += 1;
+      acik.set(olay.tool_use_id, olay);
+    } else if (olay.type === "tool_finished") {
+      acik.delete(olay.tool_use_id);
+    }
+  }
+  return { sayi, calisan: [...acik.values()].at(-1) ?? null };
+}
+
+/** The island's content at `simdiMs`, by what the user wants to see there. */
+export function adaIcerigi(
+  oturumlar: readonly SessionSummary[],
+  olaylar: OturumOlaylari,
+  simdiMs: number,
+  ayar: Pick<AdaAyari, "neZaman" | "komut">,
+): AdaIcerigi {
+  const kimden = (kimlik: string): Kimden => {
+    const { ajan, ad } = oturumKimi(kimlik, oturumlar, olaylar.get(kimlik) ?? []);
+    return { oturum: kimlik, kim: { ajan: ajan ?? "claude", ad } };
+  };
+  return (
+    bekleyen(oturumlar, olaylar, ayar, kimden) ??
+    yeniBiten(oturumlar, olaylar, simdiMs, kimden) ??
+    (ayar.neZaman === "olay" ? null : calisan(oturumlar, olaylar, ayar)) ??
+    (ayar.neZaman === "her" ? { tur: "bosta" } : { tur: "yok" })
+  );
+}
+
+function bekleyen(
+  oturumlar: readonly SessionSummary[],
+  olaylar: OturumOlaylari,
+  ayar: Pick<AdaAyari, "komut">,
+  kimden: (kimlik: string) => Kimden,
+): AdaIcerigi | null {
+  const kartlar = [...olaylar.values()].flatMap(acikKartlar).sort((a, b) => a.at_ms - b.at_ms);
+  const [kart] = kartlar;
+  if (!kart) {
+    return null;
+  }
+  const ozet = oturumlar.find((oturum) => oturum.session_id === kart.session_id);
+  const ortak: Bekleyen = {
+    ...kimden(kart.session_id),
+    baslik: ozet?.title ?? "",
+    proje: ozet ? klasorAdi(projeKlasoru(ozet.cwd)) : "",
+    anMs: kart.at_ms,
+    baskaBekleyen: kartlar.length - 1,
+  };
+  if (kart.type !== "permission_requested") {
+    return { tur: "cevap", ...ortak };
+  }
+  return {
+    tur: "izin",
+    ...ortak,
+    istek: {
+      kimlik: kart.request_id,
+      parmakIzi: kart.fingerprint,
+      arac: kart.tool,
+      hedef: ayar.komut ? aracHedefi(kart.tool, kart.input) : null,
+      yikici: kart.risk === "destructive",
+    },
+  };
+}
+
+function basligi(oturumlar: readonly SessionSummary[], kimlik: string): string {
+  return oturumlar.find((oturum) => oturum.session_id === kimlik)?.title ?? "";
+}
+
+/** Says whether a turn runs; what is counted after its end does not. */
+function turunYeriMi({ type }: Event): boolean {
+  return (
+    type === "user_message" ||
+    type === "handoff_delivered" ||
+    type === "turn_finished" ||
+    type === "session_ended"
+  );
+}
+
+function yeniBiten(
+  oturumlar: readonly SessionSummary[],
+  olaylar: OturumOlaylari,
+  simdiMs: number,
+  kimden: (kimlik: string) => Kimden,
+): AdaIcerigi | null {
+  const sonlar = [...olaylar.values()]
+    .flatMap((kayit) => kayit.filter(turunYeriMi).at(-1) ?? [])
+    .sort((a, b) => b.at_ms - a.at_ms);
+  for (const olay of sonlar) {
+    const gecen = simdiMs - olay.at_ms;
+    if (olay.type === "session_ended" && olay.reason === "agent_exited" && gecen < HATA_MS) {
+      return { tur: "hata", neden: "kapandi", ...kimden(olay.session_id) };
+    }
+    if (olay.type === "turn_finished" && olay.is_error && gecen < HATA_MS) {
+      return { tur: "hata", neden: "tur", ...kimden(olay.session_id) };
+    }
+    if (olay.type === "turn_finished" && !olay.is_error && gecen < BITTI_MS) {
+      const baslik = basligi(oturumlar, olay.session_id);
+      return { tur: "bitti", baslik, ...kimden(olay.session_id) };
+    }
+  }
+  return null;
+}
+
+function calisan(
+  oturumlar: readonly SessionSummary[],
+  olaylar: OturumOlaylari,
+  ayar: Pick<AdaAyari, "komut">,
+): AdaIcerigi | null {
+  const calisanlar = ajanSatirlari(oturumlar, olaylar)
+    .filter((ajan) => ajan.durum === "calisiyor" || ajan.durum === "sessiz")
+    .sort((a, b) => (b.turBasladiMs ?? 0) - (a.turBasladiMs ?? 0));
+  const [son] = calisanlar;
+  if (!son) {
+    return null;
+  }
+  const { sayi, calisan: arac } = turunAraclari(olaylar.get(son.kimlik) ?? []);
+  const ortak = {
+    oturum: son.kimlik,
+    kim: { ajan: son.ajan, ad: son.ad },
+    baslik: basligi(oturumlar, son.kimlik),
+    calisan: calisanlar.length,
+  };
+  if (arac?.type !== "tool_started") {
+    return { tur: "dusunuyor", arac: sayi, ...ortak };
+  }
+  const hedef = ayar.komut ? goreliYol(aracHedefi(arac.tool, arac.input), son.klasor) : null;
+  return { tur: "calisiyor", hedef, ...ortak };
+}

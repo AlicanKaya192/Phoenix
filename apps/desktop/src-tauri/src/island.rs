@@ -1,0 +1,387 @@
+//! The island: a small window at the top edge of the screen that shows what
+//! the agents do while Phoenix itself is behind other windows.
+//!
+//! The page inside decides what there is to show and how large it is; this
+//! side decides whether and where the window stands. It never takes the
+//! focus, so a game or a film goes on undisturbed.
+
+use crate::tray::MAIN_WINDOW;
+use serde::Deserialize;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Duration;
+use tauri::{
+    AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
+
+pub const ISLAND_WINDOW: &str = "ada";
+const PAGE: &str = "index.html?ada";
+/// The design's space for the open island, with room for its shadow.
+const LARGEST: Size = Size {
+    width: 720.0,
+    height: 320.0,
+};
+/// How often the screen is checked for a full screen app, while it matters.
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Size {
+    width: f64,
+    height: f64,
+}
+
+impl Size {
+    /// The page's wish, kept within the design's space. What is no size at
+    /// all is nothing to show.
+    fn bounded(self) -> Option<Self> {
+        let is_size = |length: f64| length.is_finite() && length >= 1.0;
+        (is_size(self.width) && is_size(self.height)).then(|| Self {
+            width: self.width.min(LARGEST.width),
+            height: self.height.min(LARGEST.height),
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Screen {
+    Primary,
+    /// The one the pointer is on.
+    Pointer,
+}
+
+/// What the user chose in the settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct Options {
+    screen: Screen,
+    hide_from_capture: bool,
+    hide_in_full_screen: bool,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    /// `None` while the user does not want the island.
+    options: Option<Options>,
+    /// `None` while the page has nothing to show.
+    size: Option<Size>,
+    /// Phoenix's own window has the focus, so the island would only repeat it.
+    main_in_front: bool,
+    screen_taken: bool,
+    /// Whether a thread is looking at the screen.
+    watching: bool,
+}
+
+impl State {
+    /// How large the island stands now; `None` while it is hidden.
+    fn shown(&self) -> Option<Size> {
+        let options = self.options?;
+        let covered = options.hide_in_full_screen && self.screen_taken;
+        self.size.filter(|_| !self.main_in_front && !covered)
+    }
+
+    /// Whether what fills the screen can change what is shown.
+    fn needs_watch(&self) -> bool {
+        self.size.is_some()
+            && self
+                .options
+                .is_some_and(|options| options.hide_in_full_screen)
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Island(Mutex<State>);
+
+impl Island {
+    fn lock(&self) -> MutexGuard<'_, State> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Opens the island as the user wants it, or closes it. Called by the main
+/// window at its start and whenever the settings change.
+#[tauri::command]
+pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), String> {
+    let main_in_front = app
+        .get_webview_window(MAIN_WINDOW)
+        .is_some_and(|main| main.is_focused().unwrap_or(false));
+    let before = {
+        let island = app.state::<Island>();
+        let mut state = island.lock();
+        state.main_in_front = main_in_front;
+        std::mem::replace(&mut state.options, options)
+    };
+    let window = app.get_webview_window(ISLAND_WINDOW);
+    match (options, window) {
+        (None, Some(window)) => {
+            app.state::<Island>().lock().size = None;
+            window.destroy().map_err(|error| error.to_string())
+        }
+        (None, None) => Ok(()),
+        (Some(options), Some(window)) => {
+            if before.is_some_and(|before| before.hide_from_capture != options.hide_from_capture) {
+                window
+                    .set_content_protected(options.hide_from_capture)
+                    .map_err(|error| error.to_string())?;
+            }
+            apply_soon(&app);
+            Ok(())
+        }
+        (Some(options), None) => open(&app, options).map_err(|error| error.to_string()),
+    }
+}
+
+/// The island's page says how much room it needs; `None` when there is
+/// nothing to show. Not `async`, so that the calls are taken in the order
+/// the page made them.
+#[tauri::command]
+pub fn place_island(app: AppHandle, size: Option<Size>) -> Result<(), String> {
+    let watch = {
+        let island = app.state::<Island>();
+        let mut state = island.lock();
+        state.size = size.and_then(Size::bounded);
+        let start = state.needs_watch() && !state.watching;
+        state.watching |= start;
+        start
+    };
+    if watch {
+        // Looked at once before the window appears over a film.
+        app.state::<Island>().lock().screen_taken = phoenix_platform::is_screen_taken();
+        let app = app.clone();
+        thread::spawn(move || watch_the_screen(&app));
+    }
+    apply(&app).map_err(|error| error.to_string())
+}
+
+/// Brings Phoenix's own window forward.
+#[tauri::command]
+pub fn show_main_window(app: AppHandle) {
+    crate::tray::show_main_window(&app);
+}
+
+/// Phoenix's own window came to the front or went behind another.
+pub fn main_window_focused(app: &AppHandle, focused: bool) {
+    app.state::<Island>().lock().main_in_front = focused;
+    let _ = apply(app);
+}
+
+fn open(app: &AppHandle, options: Options) -> tauri::Result<()> {
+    WebviewWindowBuilder::new(app, ISLAND_WINDOW, WebviewUrl::App(PAGE.into()))
+        .title("Phoenix")
+        .visible(false)
+        .focused(false)
+        .focusable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .decorations(false)
+        .shadow(false)
+        .transparent(true)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .content_protected(options.hide_from_capture)
+        .inner_size(LARGEST.width, LARGEST.height)
+        .build()?;
+    Ok(())
+}
+
+/// The same as `apply`, from any thread.
+fn apply_soon(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let _ = apply(&handle);
+    });
+}
+
+/// Makes the window what the state says now. Only the main thread does it:
+/// two threads could each act on a state of their own time, and the older one
+/// would show again what the newer one had hidden.
+fn apply(app: &AppHandle) -> tauri::Result<()> {
+    let (shown, screen) = {
+        let island = app.state::<Island>();
+        let state = island.lock();
+        (state.shown(), state.options.map(|options| options.screen))
+    };
+    let Some(window) = app.get_webview_window(ISLAND_WINDOW) else {
+        return Ok(());
+    };
+    match (shown, screen) {
+        (Some(size), Some(screen)) => place(&window, size, screen),
+        _ => window.hide(),
+    }
+}
+
+fn place(window: &WebviewWindow, size: Size, screen: Screen) -> tauri::Result<()> {
+    if let Some(monitor) = monitor(window, screen)? {
+        let area = (*monitor.position(), monitor.size().width);
+        window.set_size(LogicalSize::new(size.width, size.height))?;
+        window.set_position(top_centre(area, size.width, monitor.scale_factor()))?;
+    }
+    if !window.is_visible()? {
+        window.show()?;
+        // Some systems put a window that is shown again behind the others.
+        window.set_always_on_top(true)?;
+    }
+    Ok(())
+}
+
+fn monitor(window: &WebviewWindow, screen: Screen) -> tauri::Result<Option<Monitor>> {
+    if screen == Screen::Pointer {
+        let pointer = window.cursor_position()?;
+        if let Some(monitor) = window.monitor_from_point(pointer.x, pointer.y)? {
+            return Ok(Some(monitor));
+        }
+    }
+    window.primary_monitor()
+}
+
+/// The place of a window `width` wide in the middle of a screen's top edge.
+fn top_centre(
+    (origin, screen_width): (PhysicalPosition<i32>, u32),
+    width: f64,
+    scale: f64,
+) -> PhysicalPosition<i32> {
+    let free = f64::from(screen_width) - width * scale;
+    #[allow(clippy::cast_possible_truncation)]
+    let left = (free / 2.0).round() as i32;
+    PhysicalPosition::new(origin.x + left, origin.y)
+}
+
+/// Looks for a full screen app until the island has nothing to show.
+fn watch_the_screen(app: &AppHandle) {
+    loop {
+        thread::sleep(LOOK_EVERY);
+        let taken = phoenix_platform::is_screen_taken();
+        let changed = {
+            let island = app.state::<Island>();
+            let mut state = island.lock();
+            if !state.needs_watch() {
+                state.watching = false;
+                return;
+            }
+            std::mem::replace(&mut state.screen_taken, taken) != taken
+        };
+        if changed {
+            apply_soon(app);
+        }
+    }
+}
+
+/// Whether `label` is the window whose focus hides the island.
+pub fn is_main(label: &str) -> bool {
+    label == MAIN_WINDOW
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SIZE: Size = Size {
+        width: 290.0,
+        height: 50.0,
+    };
+    const OPTIONS: Options = Options {
+        screen: Screen::Primary,
+        hide_from_capture: true,
+        hide_in_full_screen: true,
+    };
+
+    fn state() -> State {
+        State {
+            options: Some(OPTIONS),
+            size: Some(SIZE),
+            ..State::default()
+        }
+    }
+
+    #[test]
+    fn stands_while_there_is_something_to_show() {
+        assert_eq!(state().shown(), Some(SIZE));
+        assert_eq!(
+            State {
+                size: None,
+                ..state()
+            }
+            .shown(),
+            None
+        );
+    }
+
+    #[test]
+    fn is_gone_while_the_user_does_not_want_it() {
+        let unwanted = State {
+            options: None,
+            ..state()
+        };
+        assert_eq!(unwanted.shown(), None);
+        assert!(!unwanted.needs_watch());
+    }
+
+    #[test]
+    fn leaves_the_screen_to_phoenix_itself() {
+        let in_front = State {
+            main_in_front: true,
+            ..state()
+        };
+        assert_eq!(in_front.shown(), None);
+    }
+
+    #[test]
+    fn leaves_the_screen_to_a_film_unless_told_otherwise() {
+        let film = State {
+            screen_taken: true,
+            ..state()
+        };
+        assert_eq!(film.shown(), None);
+
+        let over_films = Options {
+            hide_in_full_screen: false,
+            ..OPTIONS
+        };
+        let over = State {
+            options: Some(over_films),
+            ..film
+        };
+        assert_eq!(over.shown(), Some(SIZE));
+        assert!(!over.needs_watch());
+    }
+
+    #[test]
+    fn the_screen_is_looked_at_only_while_the_island_has_something_to_show() {
+        assert!(state().needs_watch());
+        assert!(
+            !State {
+                size: None,
+                ..state()
+            }
+            .needs_watch()
+        );
+    }
+
+    #[test]
+    fn the_page_cannot_ask_for_more_than_the_designs_space() {
+        let size = |width, height| Size { width, height }.bounded();
+        assert_eq!(size(5000.0, 5000.0), Some(LARGEST));
+        assert_eq!(size(290.0, 50.0), Some(SIZE));
+        for (width, height) in [
+            (0.0, 50.0),
+            (-3.0, 50.0),
+            (290.0, f64::NAN),
+            (f64::INFINITY, 50.0),
+        ] {
+            assert_eq!(size(width, height), None, "{width} x {height}");
+        }
+    }
+
+    #[test]
+    fn stands_in_the_middle_of_the_top_edge_of_its_screen() {
+        let at = |x, y, screen_width, width, scale| {
+            let place = top_centre((PhysicalPosition::new(x, y), screen_width), width, scale);
+            (place.x, place.y)
+        };
+        assert_eq!(at(0, 0, 1920, 320.0, 1.0), (800, 0));
+        assert_eq!(at(0, 0, 3840, 320.0, 2.0), (1600, 0));
+        // A second screen to the left of and above the first.
+        assert_eq!(at(-1920, -200, 1920, 320.0, 1.0), (-1120, -200));
+    }
+}

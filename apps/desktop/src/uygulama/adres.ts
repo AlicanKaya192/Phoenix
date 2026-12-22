@@ -63,6 +63,8 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-denetim-gevsek",
   "kontrol-odasi-dosyalar",
   "kontrol-odasi-worktree-kaldir",
+  "ada-durumlar",
+  "ayarlar-ada",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 
@@ -73,6 +75,11 @@ export interface TasarimKipi {
 
 function birindenMi<T extends string>(liste: readonly T[], deger: string | null): deger is T {
   return liste.some((oge) => oge === deger);
+}
+
+/** `?ada` is the island's own window. */
+export function adaSayfasiMi(arama: string): boolean {
+  return new URLSearchParams(arama).has("ada");
 }
 
 /**

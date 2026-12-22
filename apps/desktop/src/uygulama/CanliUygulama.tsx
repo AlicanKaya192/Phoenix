@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useAdadanAcilan } from "../ada/sohbetteAc";
 import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { CanliArama } from "../arama/CanliArama";
@@ -665,6 +666,12 @@ function CanliEkranlar({
       cekmeceyiKapat();
     }
   };
+
+  useAdadanAcilan((kimlik) => {
+    setOdaAcik(false);
+    setAcikAyar(null);
+    oturumSec(kimlik);
+  });
 
   const oturumuBirak = (kimlik: string, birakilan: BirakmaYeri) => {
     if (birakilan === "yan") {

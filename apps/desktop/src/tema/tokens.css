@@ -155,3 +155,23 @@
   --ogle-yaylasi-pembe: #ff7fae;
   --ogle-yaylasi-cati: #c8321e;
 }
+
+/* The island stands over other programs and looks the same in every theme. */
+:root {
+  --ada-zemin: #070504;
+  --ada-yazi: #f5e9de;
+  --ada-ikincil: #b89c8b;
+  --ada-soluk: #997c6f;
+  --ada-kutu: #15100d;
+  --ada-cizgi: #2a1d17;
+  --ada-dugme: #1b1310;
+  --ada-dugme-cizgi: #2e211b;
+  --ada-tamam: #6fd08c;
+  --ada-hata: #ff6f5e;
+  /* What stands on the two marks and on the button that allows. */
+  --ada-isaret: #1a0a03;
+  /* The desktop drawn behind it in the settings. */
+  --ada-masa-ust: #27303f;
+  --ada-masa-orta: #151a24;
+  --ada-masa-alt: #0e1118;
+}

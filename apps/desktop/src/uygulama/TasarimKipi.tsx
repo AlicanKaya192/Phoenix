@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { AdaDurumlari } from "../ada/AdaDurumlari";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
@@ -374,6 +375,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="dil" />;
     case "ayarlar-dil-almanca":
       return <AyarlarTasarimi ekran="dil-almanca" />;
+    case "ada-durumlar":
+      return <AdaDurumlari />;
+    case "ayarlar-ada":
+      return <AyarlarTasarimi ekran="ada" />;
     case "ayarlar-gorunum":
       return <AyarlarTasarimi ekran="gorunum" />;
     case "ayarlar-hesaplar":

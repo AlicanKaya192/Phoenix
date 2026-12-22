@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { baslangicDili } from "../dil/DilSaglayici";
+import { type Dil, DilBaglami } from "../dil/dil";
+import { useSistemAzHareket } from "../gorunum/GorunumSaglayici";
+import { kayitliGorunum } from "../gorunum/gorunumAyari";
+import type { Istemci } from "../protokol/istemci";
+import type { Event } from "../protokol/uretilen/Event";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { AdaKabugu } from "../uygulama/kabuk";
+import { Ada } from "./Ada";
+import { type AdaAyari, kayitliAda } from "./adaAyari";
+import { type AdaIcerigi, adaIcerigi } from "./adaIcerigi";
+import { sohbetteAcmayiIste } from "./sohbetteAc";
+
+/** How long the pointer rests on the island before it opens, and how long it may be away. */
+const ACILMA_MS = 500;
+const AYRILMA_MS = 300;
+/** Idle for this long, the island that always stands there draws back to a strip. */
+const SERIT_MS = 8_000;
+const KAPANMA_MS = 340;
+/** By then the opening has settled and the window can shrink to what it shows. */
+const YERLESME_MS = 600;
+/** Room in the window for the shadow and the spring's overshoot. */
+const YAN_PAY = 24;
+const ALT_PAY = 28;
+/** The head turns this far towards the pointer, in degrees. */
+const EN_COK_BAKIS = 8;
+
+type AdaCekirdegi = Pick<Istemci, "baslat" | "istek" | "olaylariDinle" | "olaylariTamamla">;
+type Gorunen = Exclude<AdaIcerigi, { tur: "yok" }>;
+
+interface AdaUygulamaProps {
+  cekirdek: AdaCekirdegi;
+  kabuk: Pick<AdaKabugu, "adaYerlestir" | "anaPencereyiGoster">;
+  simdi?: () => number;
+}
+
+/** The island's own window: what the core tells, in the space it needs. */
+export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaProps) {
+  const { ayar, dil, azHareket } = useSecimler();
+  const { oturumlar, olaylar } = useOturumlar(cekirdek);
+  const [simdiMs, setSimdiMs] = useState(simdi);
+  // An event may have come since the last tick.
+  const an = Math.max(simdiMs, ...[...olaylar.values()].map((kayit) => kayit.at(-1)?.at_ms ?? 0));
+  const icerik = adaIcerigi(oturumlar, olaylar, an, ayar);
+  const { gorunen, kapaniyor } = useKapanis(icerik, azHareket);
+  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null);
+  const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
+  const alan = useRef<HTMLDivElement>(null);
+
+  // Hidden, nothing here runs: neither a clock nor a drawing.
+  const saatGerek = icerik.tur !== "yok" && icerik.tur !== "bosta";
+  useEffect(() => {
+    if (saatGerek) {
+      const zaman = setInterval(() => setSimdiMs(simdi()), 1000);
+      return () => clearInterval(zaman);
+    }
+  }, [saatGerek, simdi]);
+
+  useEffect(() => {
+    document.documentElement.dataset.hareket = azHareket ? "az" : "tam";
+  }, [azHareket]);
+
+  useYerlesim(alan, gorunen !== null, kabuk.adaYerlestir, azHareket);
+
+  if (!gorunen) {
+    return null;
+  }
+  return (
+    <DilBaglami value={dil}>
+      <div
+        ref={alan}
+        className={kapaniyor ? "ada-alan kapaniyor" : "ada-alan"}
+        onPointerEnter={uzerinde.gel}
+        onPointerLeave={uzerinde.git}
+        onPointerMove={(olay) => {
+          const { left, width } = olay.currentTarget.getBoundingClientRect();
+          const yan = ((olay.clientX - left) / width) * 2 - 1;
+          olay.currentTarget.style.setProperty("--ada-bakis", `${yan * EN_COK_BAKIS}deg`);
+        }}
+      >
+        <Ada
+          icerik={gorunen}
+          acik={uzerinde.acik}
+          serit={serit}
+          onayVerilebilir={ayar.onay}
+          karakter={ayar.karakter}
+          simdiMs={an}
+          onSohbet={(oturum) => {
+            sohbetteAcmayiIste(oturum);
+            void kabuk.anaPencereyiGoster();
+          }}
+          onYanit={(karar) => {
+            if (gorunen.tur === "izin") {
+              const { kimlik, parmakIzi } = gorunen.istek;
+              // The core knows best whether it still waits; the card goes when it says so.
+              cekirdek
+                .istek({
+                  method: "answer_permission",
+                  params: { request_id: kimlik, fingerprint: parmakIzi, decision: karar },
+                })
+                .catch((hata: unknown) => {
+                  console.error("phoenix: the island's answer was not taken", hata);
+                });
+            }
+          }}
+        />
+      </div>
+    </DilBaglami>
+  );
+}
+
+interface Secimler {
+  ayar: AdaAyari;
+  dil: Dil;
+  azHareket: boolean;
+}
+
+/** The user's choices, read again whenever the main window saves one. */
+function useSecimler(): Secimler {
+  const oku = () => ({
+    ayar: kayitliAda(),
+    dil: baslangicDili(navigator.languages),
+    secilenAz: kayitliGorunum().azHareket,
+  });
+  const [secimler, setSecimler] = useState(oku);
+  const sistemAz = useSistemAzHareket();
+  useEffect(() => {
+    const yenile = () => setSecimler(oku());
+    window.addEventListener("storage", yenile);
+    return () => window.removeEventListener("storage", yenile);
+  });
+  return { ...secimler, azHareket: secimler.secilenAz ?? sistemAz };
+}
+
+/** The sessions and what happened in those that run. */
+function useOturumlar(cekirdek: AdaCekirdegi) {
+  const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
+  const [olaylar, setOlaylar] = useState<ReadonlyMap<string, readonly Event[]>>(new Map());
+  const taninanlar = useRef<ReadonlySet<string>>(new Set());
+
+  const yenile = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "list_sessions" });
+    const liste = cevap.type === "sessions" ? cevap.sessions : [];
+    taninanlar.current = new Set(
+      liste.flatMap((oturum) => (oturum.title && oturum.cwd ? [oturum.session_id] : [])),
+    );
+    setOturumlar(liste);
+    return liste;
+  }, [cekirdek]);
+
+  useEffect(() => {
+    const birak = cekirdek.olaylariDinle((olay) => {
+      setOlaylar((onceki) => {
+        const kayit = [...(onceki.get(olay.session_id) ?? []), olay];
+        return new Map(onceki).set(olay.session_id, kayit);
+      });
+      if (
+        (olay.type === "session_started" || olay.type === "user_message") &&
+        !taninanlar.current.has(olay.session_id)
+      ) {
+        void yenile();
+      }
+    });
+    cekirdek
+      .baslat()
+      .then(yenile)
+      .then((liste) =>
+        Promise.all(
+          liste
+            .filter((oturum) => oturum.running)
+            .map((oturum) => cekirdek.olaylariTamamla(oturum.session_id)),
+        ),
+      )
+      .catch((hata: unknown) => {
+        console.error("phoenix: the island could not reach the core", hata);
+      });
+    return birak;
+  }, [cekirdek, yenile]);
+
+  return { oturumlar, olaylar };
+}
+
+/** Keeps the last content on the screen while it slides away. */
+function useKapanis(icerik: AdaIcerigi, azHareket: boolean) {
+  const [son, setSon] = useState<Gorunen | null>(null);
+  const yok = icerik.tur === "yok";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the content is new at every drawing; its kind is what counts
+  useEffect(() => {
+    if (icerik.tur !== "yok") {
+      setSon(icerik);
+      return;
+    }
+    const zaman = setTimeout(() => setSon(null), azHareket ? 0 : KAPANMA_MS);
+    return () => clearTimeout(zaman);
+  }, [icerik.tur, azHareket]);
+  return { gorunen: icerik.tur === "yok" ? son : icerik, kapaniyor: yok };
+}
+
+/** Whether the pointer is on the island, and has been long enough to open it. */
+function useUzerinde(acilir: boolean, gorunur: boolean) {
+  const [geldi, setGeldi] = useState(false);
+  // What goes away under the pointer is never told that the pointer left.
+  if (geldi && !gorunur) {
+    setGeldi(false);
+  }
+  const [acik, setAcik] = useState(false);
+  useEffect(() => {
+    const zaman = setTimeout(() => setAcik(geldi && acilir), geldi ? ACILMA_MS : AYRILMA_MS);
+    return () => clearTimeout(zaman);
+  }, [geldi, acilir]);
+  return { geldi, acik, gel: () => setGeldi(true), git: () => setGeldi(false) };
+}
+
+function useSerit(bosta: boolean): boolean {
+  const [serit, setSerit] = useState(false);
+  useEffect(() => {
+    if (bosta) {
+      const zaman = setTimeout(() => setSerit(true), SERIT_MS);
+      return () => clearTimeout(zaman);
+    }
+    setSerit(false);
+  }, [bosta]);
+  return bosta && serit;
+}
+
+interface Boyut {
+  width: number;
+  height: number;
+}
+
+/**
+ * Keeps the window as large as the island: it grows before the island does and
+ * shrinks after it, so nothing is cut off and nothing beside it is covered.
+ */
+function useYerlesim(
+  alan: { current: HTMLElement | null },
+  gorunur: boolean,
+  yerlestir: AdaKabugu["adaYerlestir"],
+  azHareket: boolean,
+): void {
+  const simdiki = useRef<Boyut | null>(null);
+  const hedef = useRef<Boyut | null>(null);
+  const zaman = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useLayoutEffect(() => {
+    const ada = alan.current?.querySelector<HTMLElement>(".ada") ?? null;
+    const yeni =
+      gorunur && ada
+        ? {
+            // The width it goes to; on its way there it measures something else.
+            width: Number.parseFloat(ada.style.width) + 2 * YAN_PAY,
+            height: ada.offsetHeight + ALT_PAY,
+          }
+        : null;
+    if (yeni?.width === hedef.current?.width && yeni?.height === hedef.current?.height) {
+      return;
+    }
+    hedef.current = yeni;
+    const uygula = (boyut: Boyut | null) => {
+      simdiki.current = boyut;
+      yerlestir(boyut).catch((hata: unknown) => {
+        console.error("phoenix: the island could not be placed", hata);
+      });
+    };
+    clearTimeout(zaman.current);
+    const onceki = simdiki.current;
+    if (!yeni || !onceki || azHareket) {
+      uygula(yeni);
+      return;
+    }
+    uygula({
+      width: Math.max(yeni.width, onceki.width),
+      height: Math.max(yeni.height, onceki.height),
+    });
+    zaman.current = setTimeout(() => uygula(yeni), YERLESME_MS);
+  });
+  useEffect(() => () => clearTimeout(zaman.current), []);
+}

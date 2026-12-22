@@ -27,6 +27,7 @@ export const ko: AyarMetinleri = {
     hakkinda: "정보",
   },
   aciklamalar: {
+    ada: "화면 위쪽에 있는 Phoenix의 작은 창.",
     genel: "앱의 기본 동작.",
     hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
     gorunum: "테마, 글자, 움직임.",

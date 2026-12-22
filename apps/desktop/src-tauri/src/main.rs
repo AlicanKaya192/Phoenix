@@ -1,5 +1,6 @@
-//! Phoenix's desktop shell: one window, the core (`phoenixd`) as a child
-//! process, and a tray icon that keeps the app alive while agents work.
+//! Phoenix's desktop shell: its window and the island, the core (`phoenixd`)
+//! as a child process, and a tray icon that keeps the app alive while agents
+//! work.
 
 // A packaged build is a window app; without this Windows also opens a console.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -8,6 +9,7 @@ mod background;
 mod core_process;
 mod diagnostics;
 mod discord;
+mod island;
 mod links;
 mod sign_in;
 mod tray;
@@ -208,17 +210,22 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(discord::Presence::default())
+        .manage(island::Island::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 // Agents keep running; the tray brings the window back or quits.
                 api.prevent_close();
                 let _ = window.hide();
             }
+            WindowEvent::Focused(focused) if island::is_main(window.label()) => {
+                island::main_window_focused(window.app_handle(), *focused);
+            }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             core_connection,
@@ -230,7 +237,10 @@ fn main() {
             autostart_enabled,
             set_autostart,
             set_discord_status,
-            save_diagnostics
+            save_diagnostics,
+            island::set_island,
+            island::place_island,
+            island::show_main_window
         ])
         .run(context)
         .expect("the Phoenix window runs");

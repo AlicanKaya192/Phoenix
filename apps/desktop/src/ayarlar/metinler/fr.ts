@@ -27,6 +27,7 @@ export const fr: AyarMetinleri = {
     hakkinda: "À propos",
   },
   aciklamalar: {
+    ada: "La petite fenêtre de Phoenix en haut de l’écran.",
     genel: "Le comportement de base de l’application.",
     hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     gorunum: "Thème, texte et animations.",

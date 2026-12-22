@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { version } from "../../package.json";
+import { AdaAyarlari } from "../ada/AdaAyarlari";
+import { AdaBaglami } from "../ada/AdaSaglayici";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -32,7 +34,7 @@ export type AyarlarKabuk = Pick<
 >;
 
 /** The pages with something that works today, in the design's menu order. */
-const CANLI_SAYFALAR = ["genel", "hesaplar", "gorunum", "guvenlik", "hakkinda"] as const;
+const CANLI_SAYFALAR = ["genel", "hesaplar", "ada", "gorunum", "guvenlik", "hakkinda"] as const;
 export type CanliSayfa = (typeof CANLI_SAYFALAR)[number];
 
 function canliMi(sayfa: AyarSayfasi): sayfa is CanliSayfa {
@@ -88,6 +90,8 @@ export function Ayarlar({
 }: AyarlarProps) {
   const m = useAyarMetinleri();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
+  const adaVar = useContext(AdaBaglami) !== null;
+  const sayfalar = CANLI_SAYFALAR.filter((aday) => aday !== "ada" || adaVar);
   const [kurallarAcik, setKurallarAcik] = useState(false);
   const [acilis, setAcilis] = useState<boolean | null>(null);
   const [calisma, setCalisma] = useState<WorkspaceSettings | null>(null);
@@ -246,6 +250,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "ada":
+        return <AdaAyarlari />;
       case "gorunum":
         return <GorunumSayfasi secili={tema} onSec={onTema} />;
       case "guvenlik":
@@ -305,13 +311,7 @@ export function Ayarlar({
   };
 
   return (
-    <AyarlarKabugu
-      sayfalar={CANLI_SAYFALAR}
-      aktif={sayfa}
-      tasarim={false}
-      onSec={sec}
-      onKapat={onKapat}
-    >
+    <AyarlarKabugu sayfalar={sayfalar} aktif={sayfa} tasarim={false} onSec={sec} onKapat={onKapat}>
       {govde()}
     </AyarlarKabugu>
   );

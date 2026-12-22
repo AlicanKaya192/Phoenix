@@ -25,6 +25,7 @@ export const tr = {
     hakkinda: "Hakkında",
   },
   aciklamalar: {
+    ada: "Phoenix'in ekranın üstündeki küçük penceresi.",
     genel: "Uygulamanın temel davranışı.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     gorunum: "Tema, yazı ve hareket.",

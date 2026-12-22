@@ -27,6 +27,7 @@ export const en: AyarMetinleri = {
     hakkinda: "About",
   },
   aciklamalar: {
+    ada: "Phoenix's small window at the top of the screen.",
     genel: "How the app behaves.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     gorunum: "Theme, text and motion.",

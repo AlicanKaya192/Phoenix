@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./tema/temel.css";
+import { AdaSaglayici } from "./ada/AdaSaglayici";
+import { AdaUygulama } from "./ada/AdaUygulama";
+import { adayiKaydet, kayitliAda } from "./ada/adaAyari";
 import { CamSaglayici } from "./cam/CamSaglayici";
 import { camAyariniKaydet, kayitliCamAyari } from "./cam/camAyari";
 import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
@@ -9,14 +12,16 @@ import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
 import { Istemci } from "./protokol/istemci";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
-import { tasarimKipi } from "./uygulama/adres";
+import { adaSayfasiMi, tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
-import type { CamKabugu, GorunumKabugu, Kabuk } from "./uygulama/kabuk";
+import type { AdaKabugu, CamKabugu, GorunumKabugu, Kabuk } from "./uygulama/kabuk";
 import { TasarimKipi } from "./uygulama/TasarimKipi";
+
+type TumKabuk = Kabuk & CamKabugu & GorunumKabugu & AdaKabugu;
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
-const kabukModulleri = import.meta.glob<Kabuk & CamKabugu & GorunumKabugu>("./kabuk/kabuk.ts");
+const kabukModulleri = import.meta.glob<TumKabuk>("./kabuk/kabuk.ts");
 
 const root = document.getElementById("kok");
 if (!root) {
@@ -24,12 +29,29 @@ if (!root) {
 }
 const kok = createRoot(root);
 
-async function canliUygulamayiAc(): Promise<void> {
+async function kabuguYukle(): Promise<TumKabuk> {
   const yukle = kabukModulleri["./kabuk/kabuk.ts"];
   if (!yukle) {
     throw new Error("src/kabuk/kabuk.ts is missing; without it only ?tasarim=<screen> works");
   }
-  const kabuk = await yukle();
+  return yukle();
+}
+
+/** The island's own small window; it looks the same in every theme. */
+async function adayiAc(): Promise<void> {
+  document.documentElement.dataset.ada = "";
+  applyTheme("phoenix");
+  const kabuk = await kabuguYukle();
+  const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
+  kok.render(
+    <StrictMode>
+      <AdaUygulama cekirdek={cekirdek} kabuk={kabuk} />
+    </StrictMode>,
+  );
+}
+
+async function canliUygulamayiAc(): Promise<void> {
+  const kabuk = await kabuguYukle();
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   applyTheme(resolveTheme(savedThemeChoice(), systemPrefersDark));
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
@@ -42,7 +64,9 @@ async function canliUygulamayiAc(): Promise<void> {
           yakinlastir={kabuk.yakinlastir}
         >
           <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
-            <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+            <AdaSaglayici kabuk={kabuk} ilkAyar={kayitliAda()} kaydet={adayiKaydet}>
+              <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+            </AdaSaglayici>
           </CamSaglayici>
         </GorunumSaglayici>
       </DilSaglayici>
@@ -61,6 +85,8 @@ if (kip) {
       </DilBaglami>
     </StrictMode>,
   );
+} else if (adaSayfasiMi(window.location.search)) {
+  void adayiAc();
 } else {
   void canliUygulamayiAc();
 }
