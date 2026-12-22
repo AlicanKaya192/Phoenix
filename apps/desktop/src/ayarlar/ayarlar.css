@@ -725,7 +725,7 @@
   right: 0;
 }
 
-.dil-liste b {
+.dil-liste [role="option"] > b {
   white-space: nowrap;
 }
 
