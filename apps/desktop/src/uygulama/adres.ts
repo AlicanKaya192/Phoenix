@@ -74,6 +74,8 @@ export const TASARIM_EKRANLARI = [
   "vault-harita-secili",
   "vault-harita-bos",
   "vault-kapali",
+  "ayarlar-komutlar",
+  "ayarlar-komutlar-duzenle",
   "ayarlar-vault",
   "ayarlar-vault-cop",
 ] as const;

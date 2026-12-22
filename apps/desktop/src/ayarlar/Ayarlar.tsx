@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -41,6 +42,7 @@ export type AyarlarKabuk = Pick<
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = [
   "genel",
+  "komutlar",
   "hesaplar",
   "ada",
   "vault",
@@ -299,6 +301,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "komutlar":
+        return <CanliBeceriler cekirdek={cekirdek} simdi={simdi} />;
       case "ada":
         return <AdaAyarlari />;
       case "vault":

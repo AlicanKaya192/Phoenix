@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Ayarlar } from "../ayarlar/Ayarlar";
+import { LISTE, METIN } from "../beceriler/ornekVeri";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { TASARIM_EKRANLARI } from "./adres";
@@ -149,6 +150,13 @@ describe("the live settings", () => {
             },
             folder: "C:/kod/vault",
           };
+        case "list_library":
+          return { type: "library", listing: LISTE };
+        case "open_library_file":
+          return {
+            type: "library_file",
+            opening: { outcome: "opened", text: METIN, version: "1", read_only: false },
+          };
         case "get_agent_limits":
           return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
         default:
@@ -180,6 +188,8 @@ describe("the live settings", () => {
 
   const sayfalar: [string, string | null][] = [
     ["Genel", null],
+    ["Komutlar ve beceriler", null],
+    ["Komutlar ve beceriler", "^temiz-kod"],
     ["Hesaplar ve modeller", null],
     ["Vault", null],
     ["Görünüm", null],
@@ -193,6 +203,8 @@ describe("the live settings", () => {
     await userEvent.click(screen.getByRole("button", { name: sayfa }));
     if (alt) {
       await userEvent.click(await screen.findByRole("button", { name: new RegExp(alt) }));
+    }
+    if (alt === "Komut kuralları") {
       await userEvent.click(screen.getByRole("button", { name: "Kural ekle" }));
       await userEvent.click(screen.getByRole("button", { name: "git push * için seçenekler" }));
     }

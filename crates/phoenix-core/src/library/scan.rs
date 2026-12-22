@@ -1,0 +1,404 @@
+//! A look through the few folders the agent CLIs read commands and skills
+//! from. It reads names and the beginning of each file, follows no link and
+//! stops where a library of anyone's would have ended long before.
+
+use super::place::{Found, Place, problem_of};
+use super::text::decoded;
+use crate::guidelines::{revealed, single_spaced};
+use crate::recorder::now_ms;
+use phoenix_git::{is_link, true_path};
+use phoenix_protocol::{
+    AgentKind, LibraryEntry, LibraryFolder, LibraryKind, LibraryListing, LibraryProblem,
+};
+use phoenix_store::mask_secrets;
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::fs::{self, File, Metadata};
+use std::hash::{BuildHasher, RandomState};
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
+
+/// Longest file that is shown and changed, in bytes.
+pub(super) const FILE_LIMIT: u64 = 256 * 1024;
+/// The part of a file in which it says what it is.
+const HEAD_LIMIT: u64 = 16 * 1024;
+const MAX_BYTES_READ: u64 = 4 * 1024 * 1024;
+const MAX_ENTRIES: usize = 500;
+/// Files and folders looked at, whether or not they are commands.
+const MAX_LOOKED_AT: usize = 5_000;
+/// Folders inside a folder of commands.
+const MAX_DEPTH: usize = 4;
+const MAX_PROJECTS: usize = 30;
+const LONGEST_NAME: usize = 80;
+const LONGEST_DESCRIPTION: usize = 240;
+
+const COMMAND_ENDING: &str = ".md";
+pub(super) const SKILL_FILE: &str = "SKILL.md";
+const FRONT_MATTER: &str = "---";
+
+/// A folder below the home or a project folder.
+struct Shelf {
+    agent: AgentKind,
+    kind: LibraryKind,
+    folder: [&'static str; 2],
+}
+
+/// Read by the CLIs themselves, as looked up in the installed programs:
+/// Claude Code 2.1 and Codex 0.179. Codex has no folder of commands any more.
+const SHELVES_IN_HOME: &[Shelf] = &[
+    CLAUDE_COMMANDS,
+    CLAUDE_SKILLS,
+    Shelf {
+        agent: AgentKind::Codex,
+        kind: LibraryKind::Skill,
+        folder: [".codex", "skills"],
+    },
+];
+const SHELVES_IN_PROJECT: &[Shelf] = &[CLAUDE_COMMANDS, CLAUDE_SKILLS];
+const CLAUDE_COMMANDS: Shelf = Shelf {
+    agent: AgentKind::Claude,
+    kind: LibraryKind::Command,
+    folder: [".claude", "commands"],
+};
+const CLAUDE_SKILLS: Shelf = Shelf {
+    agent: AgentKind::Claude,
+    kind: LibraryKind::Skill,
+    folder: [".claude", "skills"],
+};
+
+/// The listing, and the place each of its ids stands for.
+pub(super) fn look_through(
+    home: Option<&Path>,
+    projects: &[PathBuf],
+    key: &RandomState,
+) -> (LibraryListing, HashMap<String, Place>) {
+    let mut look = Look {
+        key,
+        listing: LibraryListing {
+            folders: Vec::new(),
+            entries: Vec::new(),
+            shortened: false,
+            looked_at_ms: now_ms(),
+        },
+        places: HashMap::new(),
+        looked_at: 0,
+        bytes_read: 0,
+    };
+    let home = home.and_then(|home| true_path(home).ok());
+    if let Some(home) = &home {
+        for shelf in SHELVES_IN_HOME {
+            look.at_shelf(shelf, home, None);
+        }
+    }
+    let mut seen: Vec<PathBuf> = home.into_iter().collect();
+    let mut projects_seen = 0;
+    for project in projects {
+        // One that was moved or deleted has nothing to show.
+        let Some(root) = true_path(project).ok().filter(|root| !seen.contains(root)) else {
+            continue;
+        };
+        if projects_seen == MAX_PROJECTS {
+            look.listing.shortened = true;
+            break;
+        }
+        projects_seen += 1;
+        for shelf in SHELVES_IN_PROJECT {
+            look.at_shelf(shelf, &root, Some(&shown_path(&root)));
+        }
+        seen.push(root);
+    }
+    (look.listing, look.places)
+}
+
+struct Look<'a> {
+    key: &'a RandomState,
+    listing: LibraryListing,
+    places: HashMap<String, Place>,
+    looked_at: usize,
+    bytes_read: u64,
+}
+
+/// Whose files a folder holds.
+#[derive(Clone, Copy)]
+struct Owner<'a> {
+    shelf: &'a Shelf,
+    project: Option<&'a str>,
+}
+
+impl Look<'_> {
+    fn at_shelf(&mut self, shelf: &Shelf, root: &Path, project: Option<&str>) {
+        let place = Place::new(root, &shelf.folder);
+        let entries_before = self.listing.entries.len();
+        let owner = Owner { shelf, project };
+        let problem = match place.find() {
+            Ok(Found::Folder(folder)) => match shelf.kind {
+                LibraryKind::Command => self.commands(owner, &place, &folder, &[]),
+                LibraryKind::Skill => self.skills(owner, &place, &folder),
+            }
+            .err()
+            .map(|failure| problem_of(&failure)),
+            Ok(Found::Nothing | Found::File(..)) => return,
+            Err(problem) => Some(problem),
+        };
+        let entries = self.listing.entries.len() - entries_before;
+        self.listing.folders.push(LibraryFolder {
+            path: shown_path(&place.path()),
+            agent: shelf.agent,
+            kind: shelf.kind,
+            entries: u32::try_from(entries).unwrap_or(u32::MAX),
+            problem,
+        });
+    }
+
+    /// Every Markdown file is a command. One in a folder is called
+    /// `folder:name`, as Claude Code calls it.
+    fn commands(
+        &mut self,
+        owner: Owner,
+        place: &Place,
+        folder: &Path,
+        above: &[String],
+    ) -> io::Result<()> {
+        for (name, found) in self.names_in(folder)? {
+            let place = place.below(name.clone());
+            let name = name.to_string_lossy().into_owned();
+            let called = |name: &str| [above, &[name.to_owned()]].concat().join(":");
+            let stem = name.strip_suffix(COMMAND_ENDING);
+            match found {
+                Err(failure) => self.add(owner, &place, &called(&name), Err(problem_of(&failure))),
+                Ok(found) if is_link(&found) => {
+                    // Where it leads is not looked at, so only its name can
+                    // tell whether it might be a command or a folder of them.
+                    if stem.is_some() || !name.contains('.') {
+                        let name = called(stem.unwrap_or(&name));
+                        self.add(owner, &place, &name, Err(LibraryProblem::Link));
+                    }
+                }
+                Ok(found) if found.is_dir() => {
+                    let above = [above, std::slice::from_ref(&name)].concat();
+                    if above.len() > MAX_DEPTH {
+                        self.listing.shortened = true;
+                    } else if let Err(failure) =
+                        self.commands(owner, &place, &folder.join(&name), &above)
+                    {
+                        let problem = Err(problem_of(&failure));
+                        self.add(owner, &place, &above.join(":"), problem);
+                    }
+                }
+                Ok(found) if found.is_file() => {
+                    if let Some(stem) = stem {
+                        let name = if name.eq_ignore_ascii_case(SKILL_FILE) && !above.is_empty() {
+                            above.join(":")
+                        } else {
+                            called(stem)
+                        };
+                        let about = self.about(&folder.join(place.last_name()), &found);
+                        self.add(owner, &place, &name, about);
+                    }
+                }
+                Ok(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Every folder with a `SKILL.md` is a skill, called by the folder.
+    fn skills(&mut self, owner: Owner, place: &Place, folder: &Path) -> io::Result<()> {
+        for (folder_name, found) in self.names_in(folder)? {
+            let name = folder_name.to_string_lossy().into_owned();
+            let place = place.below(folder_name).below(SKILL_FILE);
+            let is_link_or_folder = found
+                .as_ref()
+                .map_or(true, |found| is_link(found) || found.is_dir());
+            if !is_link_or_folder {
+                continue;
+            }
+            match place.find() {
+                Ok(Found::File(file, found)) => {
+                    let about = self.about(&file, &found);
+                    self.add(owner, &place, &name, about);
+                }
+                Ok(Found::Nothing | Found::Folder(_)) => {}
+                Err(problem) => self.add(owner, &place, &name, Err(problem)),
+            }
+        }
+        Ok(())
+    }
+
+    /// What a folder holds, in the order of the names.
+    fn names_in(&mut self, folder: &Path) -> io::Result<Vec<(OsString, io::Result<Metadata>)>> {
+        let mut names = Vec::new();
+        for entry in fs::read_dir(folder)? {
+            if self.looked_at == MAX_LOOKED_AT {
+                self.listing.shortened = true;
+                break;
+            }
+            self.looked_at += 1;
+            let entry = entry?;
+            names.push((entry.file_name(), entry.metadata()));
+        }
+        names.sort_by_cached_key(|(name, _)| {
+            let name = name.to_string_lossy().into_owned();
+            (name.to_lowercase(), name)
+        });
+        Ok(names)
+    }
+
+    fn add(
+        &mut self,
+        owner: Owner,
+        place: &Place,
+        name: &str,
+        about: Result<String, LibraryProblem>,
+    ) {
+        if self.listing.entries.len() == MAX_ENTRIES {
+            self.listing.shortened = true;
+            return;
+        }
+        let path = place.path();
+        let id = format!("{:016x}", self.key.hash_one(&path));
+        let problem = about.as_ref().err().copied();
+        self.listing.entries.push(LibraryEntry {
+            id: id.clone(),
+            kind: owner.shelf.kind,
+            agent: owner.shelf.agent,
+            project: owner.project.map(str::to_owned),
+            name: shown(name, LONGEST_NAME),
+            description: shown(&about.unwrap_or_default(), LONGEST_DESCRIPTION),
+            path: shown_path(&path),
+            problem,
+        });
+        self.places.insert(id, place.clone());
+    }
+
+    /// What the file says about itself, as it stands there.
+    fn about(&mut self, file: &Path, found: &Metadata) -> Result<String, LibraryProblem> {
+        if found.len() > FILE_LIMIT {
+            return Err(LibraryProblem::TooLarge);
+        }
+        if self.bytes_read + HEAD_LIMIT > MAX_BYTES_READ {
+            self.listing.shortened = true;
+            return Ok(String::new());
+        }
+        let mut head = Vec::new();
+        File::open(file)
+            .and_then(|file| file.take(HEAD_LIMIT).read_to_end(&mut head))
+            .map_err(|failure| problem_of(&failure))?;
+        self.bytes_read += head.len() as u64;
+        // The limit may have cut a character in two.
+        if let Err(cut) = std::str::from_utf8(&head)
+            && cut.error_len().is_none()
+            && head.len() as u64 == HEAD_LIMIT
+        {
+            head.truncate(cut.valid_up_to());
+        }
+        decoded(&head)
+            .map(description)
+            .ok_or(LibraryProblem::NotText)
+    }
+}
+
+/// The `description` of the front matter or, without one, the first line.
+fn description(text: &str) -> String {
+    let is_fence = |line: &str| line.trim_end() == FRONT_MATTER;
+    let mut lines = text.trim_start_matches('\u{feff}').lines().peekable();
+    if lines.next_if(|line| is_fence(line)).is_some() {
+        let fields: Vec<&str> = lines.by_ref().take_while(|line| !is_fence(line)).collect();
+        if let Some(described) = field(&fields, "description") {
+            return described;
+        }
+    }
+    lines
+        .map(|line| line.trim_start_matches('#').trim())
+        .find(|line| !line.is_empty())
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The value of a field, with the indented lines that go on with it. Only
+/// what these files use of YAML is read; the rest is shown as it stands.
+fn field(lines: &[&str], name: &str) -> Option<String> {
+    let at = lines.iter().position(|line| {
+        line.strip_prefix(name)
+            .is_some_and(|rest| rest.starts_with(':'))
+    })?;
+    let first = lines[at][name.len() + 1..].trim();
+    // `>` and `|`, with or without a sign, say that the text follows.
+    let first = if first.starts_with(['>', '|']) {
+        ""
+    } else {
+        first
+    };
+    let more = lines[at + 1..]
+        .iter()
+        .take_while(|line| line.starts_with([' ', '\t']) || line.trim().is_empty())
+        .map(|line| line.trim());
+    let value = std::iter::once(first)
+        .chain(more)
+        .collect::<Vec<_>>()
+        .join(" ");
+    let value = value.trim();
+    let unquoted = ['"', '\'']
+        .into_iter()
+        .find_map(|quote| value.strip_prefix(quote)?.strip_suffix(quote));
+    let value = unquoted.unwrap_or(value);
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
+/// Someone else's words, fit for one line of a list.
+fn shown(text: &str, longest: usize) -> String {
+    let text = single_spaced(text);
+    let text = revealed(&text).unwrap_or(text);
+    let text = mask_secrets(&text);
+    match text.char_indices().nth(longest) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.into_owned(),
+    }
+}
+
+fn shown_path(path: &Path) -> String {
+    let path = path.display().to_string();
+    revealed(&path).unwrap_or(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_is_described_by_its_front_matter_or_its_first_line() {
+        for (text, expected) in [
+            (
+                "---\nname: x\ndescription: Kural yazar\n---\nGövde",
+                "Kural yazar",
+            ),
+            (
+                "\u{feff}---\r\ndescription: \"Tırnaklı: metin\"\r\n---\r\n",
+                "Tırnaklı: metin",
+            ),
+            (
+                "---\ndescription: >-\n  iki\n  satır\nname: x\n---\n",
+                "iki satır",
+            ),
+            ("---\ndescription: başlar\n  sürer\n---\n", "başlar sürer"),
+            ("---\ndescriptions: değil\n---\n\n# Başlık\nmetin", "Başlık"),
+            ("---\ndescription:\n---\nGövde", "Gövde"),
+            ("\n\n## Sürüm notu yaz\n", "Sürüm notu yaz"),
+            // Nobody closed it.
+            ("---\nname: x\n", ""),
+            ("---", ""),
+            ("", ""),
+        ] {
+            assert_eq!(description(text), expected, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_or_description_is_one_short_line_without_secrets_or_hidden_letters() {
+        assert_eq!(shown("a\n\n b\t c", 80), "a b c");
+        assert_eq!(shown("a\u{202e}b", 80), "a<U+202E>b");
+        assert_eq!(shown(&"ş".repeat(90), 80), format!("{}…", "ş".repeat(80)));
+        let key = format!("ghp_{}", "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
+        assert!(!shown(&format!("anahtar {key}"), 240).contains("AbCdEf"));
+    }
+}

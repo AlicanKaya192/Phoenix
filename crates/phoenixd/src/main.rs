@@ -14,7 +14,7 @@
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
-use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Recorder};
+use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder};
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{OsKeyVault, Store, load_or_create_key};
 use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
@@ -29,6 +29,8 @@ use std::time::SystemTime;
 
 const DATABASE_FILE: &str = "phoenix.db";
 const CHECKPOINTS_FOLDER: &str = "checkpoints";
+/// Holds the commands and skills the user wrote over.
+const LIBRARY_COPIES_FOLDER: &str = "library-copies";
 const VAULT_SERVICE: &str = "Phoenix";
 const USAGE_COMMAND: &str = "usage";
 /// The period the stage gate measures.
@@ -199,10 +201,15 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         core.subscribe(),
     ));
     let service = Arc::new(
-        CoreService::new(Arc::clone(&core), claude_history, workspace).auditing(AuditSources {
-            address,
-            database: data_dir.join(DATABASE_FILE),
-        }),
+        CoreService::new(Arc::clone(&core), claude_history, workspace)
+            .auditing(AuditSources {
+                address,
+                database: data_dir.join(DATABASE_FILE),
+            })
+            .with_library(Library::new(
+                home_dir().ok(),
+                data_dir.join(LIBRARY_COPIES_FOLDER),
+            )),
     );
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;

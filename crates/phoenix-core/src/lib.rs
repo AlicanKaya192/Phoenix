@@ -6,6 +6,7 @@ mod core;
 mod diagnostics;
 mod guidelines;
 mod handoff;
+mod library;
 mod local;
 mod loop_guard;
 mod question;
@@ -25,6 +26,7 @@ pub use awake::KeepAwake;
 pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };
+pub use library::Library;
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use phoenix_permission::may_change_files;
 pub use recorder::{Recorder, now_ms};

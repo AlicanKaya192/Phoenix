@@ -122,6 +122,18 @@ pub fn is_on_safe_list(command: &str) -> bool {
         && (!is_git(command) || has_only_safe_git_options(command))
 }
 
+/// Whether every part of the command line only reads, or goes to another
+/// folder, and nothing is hidden in it or written by the shell itself.
+pub(crate) fn only_reads(command: &str) -> bool {
+    let changes_folder = |segment: &str| {
+        !segment.contains(SHELL_CONTROL_CHARACTERS)
+            && segment.split_whitespace().next() == Some("cd")
+    };
+    !nests_commands(command)
+        && !redirects(command)
+        && segments(command).all(|segment| changes_folder(segment) || is_on_safe_list(segment))
+}
+
 fn is_git(command: &str) -> bool {
     command
         .split_whitespace()

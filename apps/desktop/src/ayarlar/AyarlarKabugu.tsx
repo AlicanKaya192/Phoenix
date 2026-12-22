@@ -32,7 +32,7 @@ export type AyarSayfasi = (typeof AYAR_SAYFALARI)[number];
 
 /** The pages this task draws; each has its title and description. */
 export type CizilenSayfa =
-  "genel" | "hesaplar" | "ada" | "vault" | "gorunum" | "guvenlik" | "hakkinda";
+  "genel" | "komutlar" | "hesaplar" | "ada" | "vault" | "gorunum" | "guvenlik" | "hakkinda";
 
 const SIMGE: Record<AyarSayfasi, SimgeAdi> = {
   genel: "gear",

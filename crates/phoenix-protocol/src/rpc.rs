@@ -2,6 +2,7 @@ use crate::audit::SecurityAudit;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
 };
+use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
@@ -315,6 +316,28 @@ pub enum Request {
     RestoreVaultVersion {
         id: String,
     },
+    /// Looks through the folders the agent CLIs read commands and skills
+    /// from, now and only now; changes nothing.
+    ListLibrary,
+    /// This and the two below name a file by the id the last look gave it.
+    OpenLibraryFile {
+        id: String,
+    },
+    /// What saving `text` would change; writes nothing.
+    PreviewLibraryFile {
+        id: String,
+        text: String,
+        /// The version the text was made from.
+        version: String,
+    },
+    /// Writes the change the user saw, once what was there is kept.
+    SaveLibraryFile {
+        id: String,
+        text: String,
+        version: String,
+        /// The preview's.
+        fingerprint: String,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -506,6 +529,18 @@ pub enum ResponseBody {
     VaultRestore {
         /// Where the note is now; `None` when there is no such version.
         path: Option<String>,
+    },
+    Library {
+        listing: LibraryListing,
+    },
+    LibraryFile {
+        opening: LibraryOpening,
+    },
+    LibraryPreview {
+        preview: LibraryPreview,
+    },
+    LibrarySave {
+        save: LibrarySave,
     },
 }
 

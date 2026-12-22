@@ -14,6 +14,10 @@ import type { EventKind } from "./EventKind";
 import type { FileDifference } from "./FileDifference";
 import type { Guideline } from "./Guideline";
 import type { GuidelineCandidate } from "./GuidelineCandidate";
+import type { LibraryListing } from "./LibraryListing";
+import type { LibraryOpening } from "./LibraryOpening";
+import type { LibraryPreview } from "./LibraryPreview";
+import type { LibrarySave } from "./LibrarySave";
 import type { LocalModels } from "./LocalModels";
 import type { MovePreview } from "./MovePreview";
 import type { PermissionConfig } from "./PermissionConfig";
@@ -74,4 +78,4 @@ note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | {
 /**
  * Where the note is now; `None` when there is no such version.
  */
-path: string | null, };
+path: string | null, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, };

@@ -469,6 +469,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <VaultTasarimi ekran="harita-bos" />;
     case "vault-kapali":
       return <VaultTasarimi ekran="kapali" />;
+    case "ayarlar-komutlar":
+      return <AyarlarTasarimi ekran="komutlar" />;
+    case "ayarlar-komutlar-duzenle":
+      return <AyarlarTasarimi ekran="komutlar-duzenle" />;
     case "ayarlar-vault":
       return <AyarlarTasarimi ekran="vault" />;
     case "ayarlar-vault-cop":
