@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const ptBR: AyarMetinleri = {
   ayarlar: "Configurações",
   ayarlardaAra: "Pesquisar nas configurações",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Voltar ao chat",
   sayfalar: {
     genel: "Geral",
@@ -32,6 +31,8 @@ export const ptBR: AyarMetinleri = {
     hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide para que os agentes precisam pedir permissão.",
+    kisayollar:
+      "Para mudar, clique no lápis da linha e pressione as novas teclas. Um atalho já em uso não é salvo.",
     hakkinda: "Versão, atualizações e licenças.",
   },
 

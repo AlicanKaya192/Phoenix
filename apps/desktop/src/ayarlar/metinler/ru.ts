@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const ru: AyarMetinleri = {
   ayarlar: "Настройки",
   ayarlardaAra: "Поиск в настройках",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Вернуться в чат",
   sayfalar: {
     genel: "Общие",
@@ -32,6 +31,8 @@ export const ru: AyarMetinleri = {
     hesaplar: "Подключённые CLI агентов, использование и локальные модели на этом компьютере.",
     gorunum: "Тема, текст и анимация.",
     guvenlik: "Ты решаешь, на что агенты должны спрашивать разрешение.",
+    kisayollar:
+      "Чтобы изменить, нажми на карандаш в строке и затем новые клавиши. Занятое сочетание не сохраняется.",
     hakkinda: "Версия, обновления и лицензии.",
   },
 

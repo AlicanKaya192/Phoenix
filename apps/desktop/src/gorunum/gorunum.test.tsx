@@ -211,8 +211,8 @@ describe("the springs", () => {
       ...metin.matchAll(/className="([^" ]+)[^"]*"\s+role="(?:dialog|menu|listbox)"/g),
     ])
     .map((eslesme) => eslesme[1])
-    // The search window's results are part of it; they do not open on their own.
-    .filter((sinif) => sinif !== "ara-liste");
+    // The lists in the search window and the palette are part of them; they do not open on their own.
+    .filter((sinif) => sinif !== "ara-liste" && sinif !== "pal-liste");
 
   it("reach every dialog and menu", () => {
     const yay = kaynaklar["./gorunum.css"] ?? "";

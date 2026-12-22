@@ -1,0 +1,189 @@
+import type { SimgeAdi } from "../ortak/Simge";
+import type { Request } from "../protokol/uretilen/Request";
+import { type Kisayol, RAKAM } from "./tus";
+
+/**
+ * What lets an agent go on: only the card that shows what it asks may do it.
+ * None of these can be a command, so none has a line in the palette or a shortcut.
+ */
+export const ONAY_EYLEMLERI = [
+  "izin-ver",
+  "oturumda-sorma",
+  "projede-sorma",
+  "sir-ver",
+  "soruya-cevap",
+  "hepsini-onayla",
+] as const;
+export type OnayEylemi = (typeof ONAY_EYLEMLERI)[number];
+
+/**
+ * What each request to the core means for a command:
+ * - `okur`: only reads; any command may lead to it.
+ * - `degistirir`: changes something; the command has to name it.
+ * - `yerinde`: speaks for the user, changes what they set or cannot be taken back; it
+ *   belongs to the dialog or page that shows what it does, and no command makes it.
+ * - `onay`: gives an agent a permission, a secret or an answer; only its card makes it.
+ *
+ * Every request has to be here, so a new one cannot be forgotten.
+ */
+export const ISTEK_SINIFI = {
+  hello: "okur",
+  list_sessions: "okur",
+  search_sessions: "okur",
+  replay_events: "okur",
+  agent_status: "okur",
+  agent_quota: "okur",
+  spending_since: "okur",
+  computer_usage: "okur",
+  list_models: "okur",
+  find_local_models: "okur",
+  get_agent_definitions: "okur",
+  get_guidelines: "okur",
+  read_guideline_file: "okur",
+  preview_instructions: "okur",
+  preview_move: "okur",
+  get_permission_settings: "okur",
+  get_agent_limits: "okur",
+  list_agent_history: "okur",
+  read_agent_history: "okur",
+  get_workspace_settings: "okur",
+  project_changes: "okur",
+  file_difference: "okur",
+  list_worktrees: "okur",
+  list_checkpoints: "okur",
+  preview_checkpoint: "okur",
+  list_saved_rules: "okur",
+  audit_security: "okur",
+  diagnostic_package: "okur",
+
+  stop_session: "degistirir",
+  remove_session: "degistirir",
+  remove_agent_session: "degistirir",
+  add_agent_sessions: "degistirir",
+  pause_all: "degistirir",
+
+  start_session: "yerinde",
+  send_message: "yerinde",
+  answer_permission: "onay",
+  answer_secret: "onay",
+  answer_question: "onay",
+  ask_permission: "onay",
+  run_with_secret: "onay",
+  hand_off: "yerinde",
+  hand_off_to_new: "yerinde",
+  move_session: "yerinde",
+  resume_all: "yerinde",
+  set_permission_settings: "onay",
+  set_agent_definitions: "yerinde",
+  set_guidelines: "yerinde",
+  import_guidelines: "yerinde",
+  set_agent_limits: "yerinde",
+  set_workspace_settings: "yerinde",
+  set_local_model_finding: "yerinde",
+  set_local_model_enabled: "yerinde",
+  remove_worktree: "yerinde",
+  restore_checkpoint: "yerinde",
+  remove_saved_rule: "yerinde",
+} as const satisfies Record<Request["method"], "okur" | "degistirir" | "yerinde" | "onay">;
+
+type Siniflar = typeof ISTEK_SINIFI;
+/** The requests that change something and that a command may still make. */
+export type DegistirenIstek = {
+  [Ad in keyof Siniflar]: Siniflar[Ad] extends "degistirir" ? Ad : never;
+}[keyof Siniflar];
+
+/** The groups of the shortcuts page. */
+export const KOMUT_GRUPLARI = ["genel", "gorunum", "oturum", "ayarlar"] as const;
+export type KomutGrubu = (typeof KOMUT_GRUPLARI)[number];
+
+/** Where the same command stands as a button or a menu entry. */
+export type KomutYeri =
+  | "kenar"
+  | "menu"
+  | "oturumMenusu"
+  | "baslik"
+  | "duzen"
+  | "bolmeMenusu"
+  | "ayarlar"
+  | "ayarlarVeOda";
+
+export interface KomutTanimi {
+  grup: KomutGrubu;
+  simge: SimgeAdi;
+  /** `null` keeps it out of the palette: it opens the palette, or needs a digit. */
+  yer: KomutYeri | null;
+  kisayol?: Kisayol;
+  /** What it changes in the core. A request that gives a permission does not fit here. */
+  degistirir?: readonly DegistirenIstek[];
+}
+
+/** Turns the name of an approval into an error of the type checker. */
+type OnaysizKomutlar<T> = { [Ad in keyof T]: Ad extends OnayEylemi ? never : KomutTanimi };
+
+export function komutlariKaydet<const T extends Record<string, KomutTanimi>>(
+  komutlar: T & OnaysizKomutlar<T>,
+): T {
+  return komutlar;
+}
+
+const ctrl = (tus: string): Kisayol => ({ ctrl: true, alt: false, shift: false, tus });
+const ctrlShift = (tus: string): Kisayol => ({ ...ctrl(tus), shift: true });
+
+/** Every command of Phoenix, in the order the palette and the shortcuts page list them. */
+export const KOMUTLAR = komutlariKaydet({
+  "yeni-oturum": { grup: "genel", simge: "plus", yer: "kenar", kisayol: ctrl("n") },
+  ara: { grup: "genel", simge: "search", yer: "kenar", kisayol: ctrl("k") },
+  "komut-paleti": { grup: "genel", simge: "komut", yer: null, kisayol: ctrlShift("p") },
+  ayarlar: { grup: "genel", simge: "gear", yer: "kenar", kisayol: ctrl(",") },
+  "klasor-sec": { grup: "genel", simge: "folder", yer: "kenar" },
+  "claude-oturumlari": { grup: "genel", simge: "liste", yer: "menu" },
+
+  "kontrol-odasi": { grup: "gorunum", simge: "grid", yer: "baslik", kisayol: ctrlShift("k") },
+  "sohbete-don": { grup: "gorunum", simge: "chat", yer: "ayarlarVeOda" },
+  "duzen-1": { grup: "gorunum", simge: "bolme1", yer: "duzen" },
+  "duzen-2": { grup: "gorunum", simge: "bolme2", yer: "duzen" },
+  "duzen-4": { grup: "gorunum", simge: "bolme4", yer: "duzen" },
+  "duzen-6": { grup: "gorunum", simge: "bolme6", yer: "duzen" },
+  "bolmeye-gec": { grup: "gorunum", simge: "bolme2", yer: null, kisayol: ctrl(RAKAM) },
+  "bolme-kapat": { grup: "gorunum", simge: "x", yer: "bolmeMenusu", kisayol: ctrl("w") },
+  "bolme-tek-basina": { grup: "gorunum", simge: "tekbasina", yer: "bolmeMenusu" },
+  "bolme-degistir": { grup: "gorunum", simge: "degis", yer: "bolmeMenusu" },
+
+  degisiklikler: { grup: "oturum", simge: "edit", yer: "oturumMenusu" },
+  "kontrol-noktalari": { grup: "oturum", simge: "saat", yer: "oturumMenusu" },
+  devret: { grup: "oturum", simge: "devret", yer: "baslik" },
+  "tasi-claude": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
+  "tasi-codex": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
+  "listeden-kaldir": {
+    grup: "oturum",
+    simge: "x",
+    yer: "oturumMenusu",
+    degistirir: ["remove_session", "remove_agent_session"],
+  },
+
+  "ayar-hesaplar": { grup: "ayarlar", simge: "key", yer: "ayarlar" },
+  "ayar-ada": { grup: "ayarlar", simge: "island", yer: "ayarlar" },
+  "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },
+  "ayar-guvenlik": { grup: "ayarlar", simge: "lock", yer: "ayarlar" },
+  "ayar-kisayollar": { grup: "ayarlar", simge: "kbd", yer: "ayarlar" },
+  "ayar-hakkinda": { grup: "ayarlar", simge: "info", yer: "ayarlar" },
+});
+
+export type KomutKimligi = keyof typeof KOMUTLAR;
+export const KOMUT_KIMLIKLERI = Object.keys(KOMUTLAR) as KomutKimligi[];
+
+type Kayitlar = typeof KOMUTLAR;
+/** The commands that have a line in the palette. */
+export type PaletKomutu = {
+  [Ad in KomutKimligi]: Kayitlar[Ad]["yer"] extends null ? never : Ad;
+}[KomutKimligi];
+
+export function paletteMi(kimlik: KomutKimligi): kimlik is PaletKomutu {
+  return KOMUTLAR[kimlik].yer !== null;
+}
+
+export const PALET_KOMUTLARI = KOMUT_KIMLIKLERI.filter(paletteMi);
+
+export function komutTanimi(kimlik: KomutKimligi): KomutTanimi {
+  return KOMUTLAR[kimlik];
+}

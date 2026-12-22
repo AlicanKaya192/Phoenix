@@ -12,7 +12,6 @@ export const ko: YanYanaMetinleri = {
   degistir: "다른 세션으로 바꾸기",
   kapat: "창 닫기",
   kapatNotu: "세션은 종료되지 않고 사이드바에서 계속 실행됩니다.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "작업 중",
     onay: "허가 대기",
@@ -30,7 +29,6 @@ export const ko: YanYanaMetinleri = {
   hedef: "창에 쓰는 중",
   hedefBos: "메시지를 쓰면 새 세션이 시작됩니다",
   hedefSaltOkunur: "읽기 전용",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "창 전환",
   yerTutucu: "이 창의 세션에 메시지를 쓰세요",

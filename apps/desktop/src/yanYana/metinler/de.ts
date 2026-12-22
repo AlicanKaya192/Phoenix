@@ -12,7 +12,6 @@ export const de: YanYanaMetinleri = {
   degistir: "Andere Sitzung anzeigen",
   kapat: "Bereich schließen",
   kapatNotu: "Die Sitzung wird nicht beendet; sie läuft in der Seitenleiste weiter.",
-  kisayolKapat: "Strg W",
   haller: {
     calisiyor: "Arbeitet",
     onay: "Wartet auf Freigabe",
@@ -30,7 +29,6 @@ export const de: YanYanaMetinleri = {
   hedef: "hierhin schreibst du",
   hedefBos: "schreib, um eine neue Sitzung zu starten",
   hedefSaltOkunur: "ist schreibgeschützt",
-  tusCtrl: "Strg",
   tusEnter: "Enter",
   bolmeDegistirir: "wechselt den Bereich",
   yerTutucu: "Schreib an die Sitzung in diesem Bereich",

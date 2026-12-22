@@ -14,6 +14,7 @@ import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
 import { FarkGorunumu } from "../fark/FarkGorunumu";
 import { ORNEK_DOSYALAR, ORNEK_FARK, ORNEK_YAZILAN, ORNEK_YORUMLAR } from "../fark/ornekFark";
+import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
@@ -727,6 +728,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <DevirTasarimi ogeler={[ORNEK_TASINAN]} alici />;
     case "ayarlar-tasima":
       return <AyarlarTasarimi ekran="tasima" />;
+    case "komut-paleti":
+      return (
+        <>
+          <TasarimKipi ekran="sohbet" />
+          <PaletOrnegi />
+        </>
+      );
+    case "ayarlar-kisayollar":
+      return <AyarlarTasarimi ekran="kisayollar" />;
+    case "ayarlar-sesler-kapali":
+      return <AyarlarTasarimi ekran="sesler-kapali" />;
+    case "ayarlar-sesler-acik":
+      return <AyarlarTasarimi ekran="sesler-acik" />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

@@ -12,7 +12,6 @@ export const ja: YanYanaMetinleri = {
   degistir: "別のセッションに切り替える",
   kapat: "ペインを閉じる",
   kapatNotu: "セッションは閉じません。サイドバーで実行を続けます。",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "作業中",
     onay: "許可待ち",
@@ -30,7 +29,6 @@ export const ja: YanYanaMetinleri = {
   hedef: "のペインに入力中",
   hedefBos: "入力すると新しいセッションが始まります",
   hedefSaltOkunur: "読み取り専用",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "でペインを切り替え",
   yerTutucu: "このペインのセッションに入力",

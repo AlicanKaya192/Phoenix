@@ -14,7 +14,6 @@ export const tr = {
   degistir: "Başka oturumla değiştir",
   kapat: "Bölmeyi kapat",
   kapatNotu: "Oturum kapanmaz; kenar çubuğunda çalışmayı sürdürür.",
-  kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Çalışıyor",
     onay: "Onay bekliyor",
@@ -33,7 +32,6 @@ export const tr = {
   hedef: "bölmesine yazıyorsun",
   hedefBos: "yazarsan yeni oturum başlar",
   hedefSaltOkunur: "yalnızca okunur",
-  tusCtrl: "Ctrl",
   tusEnter: "Enter",
   bolmeDegistirir: "bölme değiştirir",
   yerTutucu: "Bu bölmedeki oturuma yaz",

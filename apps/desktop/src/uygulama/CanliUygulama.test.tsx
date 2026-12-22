@@ -1412,6 +1412,7 @@ describe("CanliUygulama: the title bar's menu", () => {
     expect(ogeler()).toEqual([
       "Claude Code oturumlarını listele",
       "AyarlarCtrl ,",
+      "Klavye kısayolları",
       "Phoenix hakkında",
     ]);
   });
@@ -1437,6 +1438,7 @@ describe("CanliUygulama: the title bar's menu", () => {
 
   it.each([
     ["AyarlarCtrl ,", "Genel"],
+    ["Klavye kısayolları", "Kısayollar"],
     ["Phoenix hakkında", "Hakkında"],
   ])("opens the page behind %s", async (oge, sayfa) => {
     ac();

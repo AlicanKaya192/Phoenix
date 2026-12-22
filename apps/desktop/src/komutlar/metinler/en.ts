@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const en: KomutMetinleri = {
+  palet: "Command palette",
+  yerTutucu: "Search commands",
+  komutlar: "Commands",
+  menudekiYeri: "where it is in the menus",
+  yok: "No matching command.",
+  onayNotu: "Commands that approve are not here; permission is given only on the card itself.",
+  gez: "move",
+  calistir: "run",
+  yerler: { oturumMenusu: "Session menu", baslik: "Chat header" },
+  bolmeyeGec: "Go to a pane by number",
+  engeller: {
+    sohbeteDon: "Go back to the chat first",
+    zatenAcik: "Already open",
+    oturumYok: "No session is open",
+    klasorYok: "This session's folder is not known",
+    turSuruyor: "Not while the agent is working",
+    saltOkunur: "This session is read-only",
+    tekBolme: "Only one pane is open",
+    bosBolme: "This pane is already empty",
+  },
+
+  gruplar: { genel: "General", gorunum: "View", oturum: "Session" },
+  degistir: (ad) => `${ad}: change the shortcut`,
+  atanmadi: "no shortcut",
+  tuslaraBas: "Press the new keys",
+  varsayilan: "Default",
+  cakisiyor: (tuslar, ad) => `${tuslar} is used by "${ad}"; not saved.`,
+  kabulEdilmez: {
+    yalin: "Press it with Ctrl or Alt; on its own this key writes text.",
+    ayrilmis: "Enter, Esc and Tab cannot be shortcuts; dialogs and writing need them.",
+    sistem: "The operating system uses these keys.",
+    duzenleme: "These keys are used to edit text.",
+    taninmadi: "This key cannot be a shortcut.",
+    rakam: "Press a digit for this shortcut; all nine digits will work.",
+  },
+  onayKomutlari: "Approval commands",
+  izinVer: "Allow",
+  hepsiniOnayla: "Approve all",
+  yalnizcaKarttan: "Given only on the permission card.",
+  atanamaz: "cannot have a shortcut",
+  sayfaNotu:
+    "Commands that approve have no place in the palette and no shortcut. Every command in the palette is in a menu too.",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Shift", bosluk: "Space" },
+};

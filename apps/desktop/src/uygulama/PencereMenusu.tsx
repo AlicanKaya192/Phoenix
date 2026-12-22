@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useAyarMetinleri } from "../ayarlar/metinler";
+import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
@@ -10,6 +10,7 @@ const OGE = "[role=menuitem]";
 export interface MenuIslevleri {
   onClaudeOturumlari: () => void;
   onAyarlar: () => void;
+  onKisayollar: () => void;
   onHakkinda: () => void;
 }
 
@@ -24,12 +25,13 @@ interface PencereMenusuProps extends MenuIslevleri {
 export function PencereMenusu({
   onClaudeOturumlari,
   onAyarlar,
+  onKisayollar,
   onHakkinda,
   tumu,
   ilkAcik,
 }: PencereMenusuProps) {
   const m = useUygulamaMetinleri();
-  const { kisayolAyarlar } = useAyarMetinleri();
+  const kisayolAyarlar = useKisayolYazisi("ayarlar");
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu(ilkAcik);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function PencereMenusu({
     }
   }, [acik, menu]);
 
-  const oge = (simge: SimgeAdi, ad: string, is?: () => void, kisayol?: string) => (
+  const oge = (simge: SimgeAdi, ad: string, is?: () => void, kisayol?: string | null) => (
     <button
       type="button"
       role="menuitem"
@@ -82,7 +84,7 @@ export function PencereMenusu({
           <div className="pm-not">{m.iceAktarYardim}</div>
           <hr />
           {oge("gear", m.ayarlar, onAyarlar, kisayolAyarlar)}
-          {tumu && oge("kbd", m.klavyeKisayollari)}
+          {oge("kbd", m.klavyeKisayollari, onKisayollar)}
           <hr />
           {tumu && oge("indir", m.guncellemeDenetle)}
           {oge("info", m.phoenixHakkinda, onHakkinda)}

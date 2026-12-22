@@ -142,6 +142,11 @@ const SIMGELER = {
   tekbasina: [yol("M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5")],
   degis: [yol("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4")],
   imlec: [yol("M5 3l14 7-6 2-2 6Z")],
+  // The command palette and the notification sounds (v5b.py, v5c.py).
+  komut: [yol("M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z")],
+  ses: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11")],
+  sessiz: [yol("M4 10v4h4l5 4V6L8 10Z"), yol("m17 10 4 4M21 10l-4 4")],
+  oynat: [yol("M8 5v14l11-7Z")],
 } satisfies Record<string, readonly Sekil[]>;
 
 export type SimgeAdi = keyof typeof SIMGELER;

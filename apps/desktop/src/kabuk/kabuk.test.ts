@@ -12,6 +12,8 @@ import {
   KabukYokHatasi,
   klasorSec,
   tanilamaKaydet,
+  zilOku,
+  zilSec,
 } from "./kabuk";
 
 beforeEach(() => {
@@ -65,6 +67,25 @@ describe("uygulamanın içinde", () => {
 
     await expect(tanilamaKaydet("{}")).resolves.toBe(false);
     expect(tauri.invoke).toHaveBeenCalledWith("save_diagnostics", { text: "{}" });
+  });
+
+  it("zil sesini hiçbir yol söylemeden seçtirir ve baytlarıyla alır", async () => {
+    tauri.invoke.mockResolvedValue({ status: "stored" });
+    await expect(zilSec()).resolves.toEqual({ status: "stored" });
+
+    const baslik = { status: "ready", name: "zil.wav", media_type: "audio/wav" };
+    const cevap = [...new TextEncoder().encode(`${JSON.stringify(baslik)}\n`), 82, 73, 10, 70];
+    tauri.invoke.mockResolvedValue(new Uint8Array(cevap).buffer);
+    const sonuc = await zilOku();
+
+    expect(sonuc).toMatchObject({ status: "ready", name: "zil.wav" });
+    const { dosya } = sonuc as { dosya: Blob };
+    expect(dosya.type).toBe("audio/wav");
+    expect([...new Uint8Array(await dosya.arrayBuffer())]).toEqual([82, 73, 10, 70]);
+    expect(tauri.invoke.mock.calls).toEqual([
+      ["pick_ringtone", undefined],
+      ["ringtone", undefined],
+    ]);
   });
 
   it("açılışta başlatma durumunu okur", async () => {

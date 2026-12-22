@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const id: AyarMetinleri = {
   ayarlar: "Pengaturan",
   ayarlardaAra: "Cari di pengaturan",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Kembali ke obrolan",
   sayfalar: {
     genel: "Umum",
@@ -32,6 +31,8 @@ export const id: AyarMetinleri = {
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
+    kisayollar:
+      "Untuk mengubah, klik pensil di barisnya lalu tekan tombol baru. Pintasan yang sudah dipakai tidak disimpan.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",
   },
 

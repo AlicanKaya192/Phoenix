@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const fr: AyarMetinleri = {
   ayarlar: "Réglages",
   ayarlardaAra: "Rechercher dans les réglages",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "Retour à la discussion",
   sayfalar: {
     genel: "Général",
@@ -32,6 +31,8 @@ export const fr: AyarMetinleri = {
     hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     gorunum: "Thème, texte et animations.",
     guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
+    kisayollar:
+      "Pour modifier, cliquer sur le crayon de la ligne puis appuyer sur les nouvelles touches. Un raccourci déjà pris n’est pas enregistré.",
     hakkinda: "Version, mises à jour et licences.",
   },
 

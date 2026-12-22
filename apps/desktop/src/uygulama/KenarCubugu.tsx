@@ -1,5 +1,6 @@
 import type { PointerEvent, ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
+import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
@@ -67,18 +68,20 @@ export function KenarCubugu({
   onOturumBasildi,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
+  const kisayolYeni = useKisayolYazisi("yeni-oturum");
+  const kisayolAra = useKisayolYazisi("ara");
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
       <button type="button" className="newbtn" onClick={onYeniOturum}>
         <Simge ad="plus" kalinlik={2} />
         <span>{m.yeniOturum}</span>
-        <span className="kbd">{m.kisayolYeni}</span>
+        {kisayolYeni && <span className="kbd">{kisayolYeni}</span>}
       </button>
       <nav className="nav">
         <button type="button" className="nitem" onClick={onAra}>
           <Simge ad="search" />
           <span>{m.ara}</span>
-          <span className="kbd">{m.kisayolAra}</span>
+          {kisayolAra && <span className="kbd">{kisayolAra}</span>}
         </button>
         <button type="button" className="nitem">
           <Simge ad="bot" />

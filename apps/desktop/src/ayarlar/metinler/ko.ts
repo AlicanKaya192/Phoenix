@@ -3,7 +3,6 @@ import type { AyarMetinleri } from "./tr";
 export const ko: AyarMetinleri = {
   ayarlar: "설정",
   ayarlardaAra: "설정 검색",
-  kisayolAyarlar: "Ctrl ,",
   sohbeteDon: "채팅으로 돌아가기",
   sayfalar: {
     genel: "일반",
@@ -32,6 +31,8 @@ export const ko: AyarMetinleri = {
     hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
     gorunum: "테마, 글자, 움직임.",
     guvenlik: "에이전트가 무엇에 대해 허락을 구할지 직접 정합니다.",
+    kisayollar:
+      "바꾸려면 줄의 연필을 누르고 새 키를 누르세요. 이미 쓰는 단축키는 저장되지 않습니다.",
     hakkinda: "버전, 업데이트, 라이선스 정보.",
   },
 

@@ -1,0 +1,411 @@
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import { type KisayolKaydi, kisayollariKaydet } from "./kisayolAyari";
+import {
+  ISTEK_SINIFI,
+  KOMUT_KIMLIKLERI,
+  KOMUTLAR,
+  type KomutKimligi,
+  komutlariKaydet,
+  komutTanimi,
+  ONAY_EYLEMLERI,
+  PALET_KOMUTLARI,
+  type PaletKomutu,
+} from "./komutlar";
+import {
+  BASLIK,
+  BEKLEYEN_KARTLAR,
+  durul,
+  IKINCI,
+  kenar,
+  oturumuAc,
+  type SahteCekirdek,
+  uygulamayiAc,
+  yazmaKutusu,
+} from "./sahteUygulama";
+import { type Kisayol, RAKAM } from "./tus";
+
+beforeEach(() => localStorage.clear());
+
+const palet = () => screen.queryByRole("dialog", { name: "Komut paleti" });
+const alan = () => screen.getByRole("combobox", { name: "Komut ara" });
+const satirlar = () =>
+  within(screen.getByRole("dialog"))
+    .queryAllByRole("option")
+    .map((satir) => satir.querySelector(".pal-ad")?.textContent);
+/** The palette's line with exactly this name. */
+function satir(ad: string): HTMLElement {
+  const bulunan = screen
+    .getAllByRole("option")
+    .find((aday) => aday.querySelector(".pal-ad")?.textContent === ad);
+  if (!bulunan) {
+    throw new Error(`the palette has no "${ad}"`);
+  }
+  return bulunan;
+}
+const secili = () =>
+  screen.getByRole("option", { selected: true }).querySelector(".pal-ad")?.textContent;
+
+const paletiAc = () => userEvent.keyboard("{Control>}{Shift>}P{/Shift}{/Control}");
+
+describe("the palette", () => {
+  it("opens with its shortcut, lists every command that fits and writes their keys", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+
+    expect(alan()).toBe(document.activeElement);
+    expect(satirlar()).toContain("Yeni oturum");
+    expect(satirlar()).not.toContain("Komut paleti");
+    expect(screen.getByRole("option", { name: /Yeni oturum/ }).textContent).toContain("CtrlN");
+  });
+
+  it("finds a command in its own language, whatever the letters look like", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.type(alan(), "GORUNUM");
+    expect(satirlar()).toEqual(["Görünüm"]);
+
+    cleanup();
+    await uygulamayiAc("de");
+    await paletiAc();
+    await userEvent.type(screen.getByRole("combobox", { name: "Befehle suchen" }), "tastenkurzel");
+    expect(satirlar()).toEqual(["Tastenkürzel"]);
+  });
+
+  it("goes round with the arrows and runs the chosen command with Enter", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.type(alan(), "ayarlar");
+    const [ilk, ikinci] = satirlar();
+    const son = satirlar().at(-1);
+    expect(secili()).toBe(ilk);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(secili()).toBe(son);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(secili()).toBe(ikinci);
+
+    await userEvent.clear(alan());
+    await userEvent.type(alan(), "hakkında{Enter}");
+
+    expect(palet()).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Hakkında" })).toBeTruthy();
+  });
+
+  it("starts at the first command again when the question changes", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await userEvent.type(alan(), "a");
+    expect(secili()).toBe(satirlar()[0]);
+  });
+
+  it("gives the focus back with Escape, and with a press beside it", async () => {
+    await uygulamayiAc();
+    await oturumuAc();
+    await userEvent.type(yazmaKutusu(), "yarım");
+    await paletiAc();
+    await userEvent.keyboard("{Escape}");
+    expect(palet()).toBeNull();
+    expect(document.activeElement).toBe(yazmaKutusu());
+    expect(yazmaKutusu().value).toBe("yarım");
+
+    const ayarlar = kenar().getByRole("button", { name: "Ayarlar" });
+    ayarlar.focus();
+    await paletiAc();
+    await userEvent.click(document.querySelector(".pal-dim") as HTMLElement);
+    expect(palet()).toBeNull();
+    expect(document.activeElement).toBe(ayarlar);
+  });
+
+  it("gives the focus to the button of a menu that was open", async () => {
+    await uygulamayiAc();
+    const menu = screen.getByRole("button", { name: "Menü" });
+    await userEvent.click(menu);
+    await paletiAc();
+    expect(screen.queryByRole("menu")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it("keeps the focus inside: Tab leads nowhere, and neither does a press on it", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(alan());
+    await userEvent.click(screen.getByText("Komutlar"));
+    expect(document.activeElement).toBe(alan());
+  });
+
+  it("leaves Enter and the arrows to an input method that is composing", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    const ilk = secili();
+    fireEvent.keyDown(alan(), { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(alan(), { key: "Enter", isComposing: true });
+    expect(secili()).toBe(ilk);
+    expect(palet()).not.toBeNull();
+  });
+
+  it("says when nothing matches", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.type(alan(), "xyzq{Enter}");
+    expect(screen.getByText("Eşleşen komut yok.")).toBeTruthy();
+    expect(palet()).not.toBeNull();
+  });
+
+  it("opens over the settings and the control room too", async () => {
+    await uygulamayiAc();
+    await userEvent.keyboard("{Control>},{/Control}");
+    await paletiAc();
+    await userEvent.type(alan(), "Hakkında{Enter}");
+    expect(await screen.findByRole("heading", { name: "Hakkında" })).toBeTruthy();
+    // The page is another one now; the command still leads to its own.
+    await userEvent.click(screen.getByRole("button", { name: "Genel" }));
+    await paletiAc();
+    await userEvent.type(alan(), "Hakkında{Enter}");
+    expect(await screen.findByRole("heading", { name: "Hakkında" })).toBeTruthy();
+  });
+});
+
+describe("a command that cannot run now", () => {
+  it("is pale, says why, and does nothing", async () => {
+    await uygulamayiAc();
+    await paletiAc();
+    await userEvent.type(alan(), "devret");
+
+    expect(satir("Devret").getAttribute("aria-disabled")).toBe("true");
+    expect(satir("Devret").textContent).toContain("Açık oturum yok");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(satir("Devret"));
+    expect(palet()).not.toBeNull();
+  });
+
+  it("comes to life while the palette is open", async () => {
+    const cekirdek = await uygulamayiAc();
+    await oturumuAc();
+    cekirdek.yayinla("s-1", { type: "user_message", text: "başla" });
+    await paletiAc();
+    await userEvent.type(alan(), "listeden");
+    expect(satir("Listeden kaldır").textContent).toContain("Ajan çalışırken yapılamaz");
+
+    cekirdek.yayinla("s-1", { type: "turn_finished", is_error: false, context: null });
+
+    expect(satir("Listeden kaldır").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("asks to go back to the chat first from another screen", async () => {
+    await uygulamayiAc();
+    await userEvent.keyboard("{Control>},{/Control}");
+    await paletiAc();
+    await userEvent.type(alan(), "yeni oturum");
+    expect(satir("Yeni oturum").textContent).toContain("Önce sohbete dön");
+    await userEvent.clear(alan());
+    await userEvent.type(alan(), "sohbete dön{Enter}");
+    expect(yazmaKutusu()).toBeTruthy();
+  });
+
+  it("is not listed where it has no meaning", async () => {
+    await uygulamayiAc();
+    await oturumuAc();
+    await durul();
+    await paletiAc();
+    await userEvent.type(alan(), "taşı");
+    expect(satirlar()).toEqual(["Sohbeti Codex'e taşı"]);
+  });
+});
+
+/** Where the menus have each command. A command without a line here does not type check. */
+const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
+  "yeni-oturum": () => kenar().getByRole("button", { name: /^Yeni oturum/ }),
+  ara: () => kenar().getByRole("button", { name: /^Ara/ }),
+  ayarlar: () => kenar().getByRole("button", { name: "Ayarlar" }),
+  "klasor-sec": () => kenar().getByRole("button", { name: /Klasör seç/ }),
+  "claude-oturumlari": () => ogesi("Menü", "Claude Code oturumlarını listele"),
+  "kontrol-odasi": () => screen.getByRole("button", { name: "Kontrol odası" }),
+  "sohbete-don": () => screen.getByRole("button", { name: "Sohbete dön" }),
+  "duzen-1": () => screen.getByRole("button", { name: "1 bölme" }),
+  "duzen-2": () => screen.getByRole("button", { name: "2 bölme" }),
+  "duzen-4": () => screen.getByRole("button", { name: "4 bölme" }),
+  "duzen-6": () => screen.getByRole("button", { name: "6 bölme" }),
+  "bolme-kapat": () => ogesi("Bölme menüsü", /^Bölmeyi kapat/),
+  "bolme-tek-basina": () => ogesi("Bölme menüsü", "Tek başına aç"),
+  "bolme-degistir": () => ogesi("Bölme menüsü", "Başka oturumla değiştir"),
+  degisiklikler: () => ogesi(BASLIK, "Değişiklikler"),
+  "kontrol-noktalari": () => ogesi(BASLIK, "Kontrol noktaları"),
+  devret: () => screen.getByRole("button", { name: "Devret" }),
+  "tasi-claude": () => ogesi(IKINCI, "Sohbeti Claude'a taşı"),
+  "tasi-codex": () => ogesi(BASLIK, "Sohbeti Codex'e taşı"),
+  "listeden-kaldir": () => ogesi(BASLIK, "Listeden kaldır"),
+  "ayar-hesaplar": () => ayarSayfasi("Hesaplar ve modeller"),
+  "ayar-ada": () => ayarSayfasi("Ada penceresi"),
+  "ayar-gorunum": () => ayarSayfasi("Görünüm"),
+  "ayar-guvenlik": () => ayarSayfasi("Güvenlik ve izinler"),
+  "ayar-kisayollar": () => ayarSayfasi("Kısayollar"),
+  "ayar-hakkinda": () => ayarSayfasi("Hakkında"),
+};
+
+async function ogesi(menu: string, ad: string | RegExp): Promise<HTMLElement> {
+  // The title of a session also stands in the sidebar; its menu is the one that opens.
+  await userEvent.click(screen.getByRole("button", { name: menu, expanded: false }));
+  return screen.getByRole("menuitem", { name: ad });
+}
+
+function ayarSayfasi(ad: string): HTMLElement {
+  const menu = within(screen.getByRole("complementary", { name: "Ayarlar" }));
+  return menu.getByRole("button", { name: ad });
+}
+
+/** Brings the window to where the command can run. */
+async function hazirla(
+  kimlik: KomutKimligi,
+  kisayollar: KisayolKaydi = {},
+): Promise<SahteCekirdek> {
+  cleanup();
+  localStorage.clear();
+  kisayollariKaydet(kisayollar);
+  const cekirdek = await uygulamayiAc();
+  if (kimlik === "klasor-sec") {
+    return cekirdek;
+  }
+  await oturumuAc(kimlik === "tasi-claude" ? IKINCI : BASLIK);
+  await durul();
+  if (kimlik.startsWith("bolme") || kimlik === "duzen-1") {
+    // The new, empty pane has the focus.
+    await userEvent.click(screen.getByRole("button", { name: "2 bölme" }));
+  }
+  if (kimlik.startsWith("bolme-")) {
+    await userEvent.keyboard("{Control>}1{/Control}");
+  }
+  if (kimlik.startsWith("ayar-") || kimlik === "sohbete-don") {
+    await userEvent.click(kenar().getByRole("button", { name: "Ayarlar" }));
+    await durul();
+  }
+  return cekirdek;
+}
+
+const gorunen = () => document.body.textContent;
+
+async function paletteCalistir(kimlik: PaletKomutu): Promise<void> {
+  await paletiAc();
+  const bulunan = satir(ADLAR[kimlik]);
+  expect(bulunan.getAttribute("aria-disabled"), `${kimlik} can run`).toBeNull();
+  await userEvent.click(bulunan);
+  expect(palet()).toBeNull();
+}
+
+/** The names, written out by hand, as the palette shows them. */
+const ADLAR: Record<PaletKomutu, string> = {
+  "yeni-oturum": "Yeni oturum",
+  ara: "Ara",
+  ayarlar: "Ayarlar",
+  "klasor-sec": "Klasör seç",
+  "claude-oturumlari": "Claude Code oturumlarını listele",
+  "kontrol-odasi": "Kontrol odası",
+  "sohbete-don": "Sohbete dön",
+  "duzen-1": "1 bölme",
+  "duzen-2": "2 bölme",
+  "duzen-4": "4 bölme",
+  "duzen-6": "6 bölme",
+  "bolme-kapat": "Bölmeyi kapat",
+  "bolme-tek-basina": "Tek başına aç",
+  "bolme-degistir": "Başka oturumla değiştir",
+  degisiklikler: "Değişiklikler",
+  "kontrol-noktalari": "Kontrol noktaları",
+  devret: "Devret",
+  "tasi-claude": "Sohbeti Claude'a taşı",
+  "tasi-codex": "Sohbeti Codex'e taşı",
+  "listeden-kaldir": "Listeden kaldır",
+  "ayar-hesaplar": "Hesaplar ve modeller",
+  "ayar-ada": "Ada penceresi",
+  "ayar-gorunum": "Görünüm",
+  "ayar-guvenlik": "Güvenlik ve izinler",
+  "ayar-kisayollar": "Kısayollar",
+  "ayar-hakkinda": "Hakkında",
+};
+
+describe("every command of the palette", () => {
+  it.each(PALET_KOMUTLARI)(
+    "%s is a button or a menu entry too, and does the same",
+    async (kimlik) => {
+      await hazirla(kimlik);
+      const once = gorunen();
+      const yer = YERLER[kimlik];
+      expect(yer, `${kimlik} needs a place in the menus`).toBeTypeOf("function");
+      await userEvent.click(await yer());
+      await durul();
+      const menuden = gorunen();
+      expect(menuden).not.toBe(once);
+
+      await hazirla(kimlik);
+      await paletteCalistir(kimlik);
+      await durul();
+
+      expect(gorunen()).toBe(menuden);
+    },
+  );
+});
+
+describe("approvals", () => {
+  /** What the core was asked to do beyond reading. */
+  const degistirenler = (cekirdek: SahteCekirdek, once: number) =>
+    cekirdek.istekler
+      .slice(once)
+      .map(({ method }) => method)
+      .filter((method) => ISTEK_SINIFI[method] !== "okur");
+
+  // Every command gets keys of its own, so that those without a default are tried too.
+  const tuslari = (kimlik: KomutKimligi): Kisayol => ({
+    ctrl: true,
+    alt: false,
+    shift: true,
+    tus: kimlik === "bolmeye-gec" ? RAKAM : "j",
+  });
+
+  it.each(KOMUT_KIMLIKLERI)("are not given by %s while cards wait", async (kimlik) => {
+    const cekirdek = await hazirla(kimlik, { [kimlik]: tuslari(kimlik) });
+    cekirdek.yayinla(kimlik === "tasi-claude" ? "s-2" : "s-1", ...BEKLEYEN_KARTLAR);
+    await durul();
+    const once = cekirdek.istekler.length;
+    const onceki = document.body.innerHTML;
+
+    fireEvent.keyDown(document.body, {
+      key: kimlik === "bolmeye-gec" ? "1" : "J",
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    await durul();
+
+    expect(document.body.innerHTML, "the command ran").not.toBe(onceki);
+    const izinli: readonly string[] = komutTanimi(kimlik).degistirir ?? [];
+    expect(degistirenler(cekirdek, once).filter((istek) => !izinli.includes(istek))).toEqual([]);
+  });
+
+  it("have a class for every request, and those that answer a card are approvals", () => {
+    expect(ISTEK_SINIFI.answer_permission).toBe("onay");
+    expect(ISTEK_SINIFI.answer_secret).toBe("onay");
+    expect(ISTEK_SINIFI.answer_question).toBe("onay");
+    expect(ISTEK_SINIFI.set_permission_settings).toBe("onay");
+    for (const kimlik of KOMUT_KIMLIKLERI) {
+      for (const istek of komutTanimi(kimlik).degistirir ?? []) {
+        expect(ISTEK_SINIFI[istek]).toBe("degistirir");
+      }
+    }
+  });
+
+  it("cannot be registered as a command", () => {
+    const tanim = { grup: "oturum", simge: "check", yer: "kenar" } as const;
+    // Each of these lines is an error for the type checker; `npm run typecheck` fails if one stops being so.
+    // @ts-expect-error an approval has no place among the commands
+    komutlariKaydet({ "izin-ver": tanim });
+    // @ts-expect-error an approval has no place among the commands
+    komutlariKaydet({ "hepsini-onayla": tanim });
+    // @ts-expect-error a command cannot say that it answers a permission card
+    komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_permission"] } });
+    // @ts-expect-error a command cannot say that it loosens the permission settings
+    komutlariKaydet({ baska: { ...tanim, degistirir: ["set_permission_settings"] } });
+
+    expect(ONAY_EYLEMLERI.filter((ad) => ad in KOMUTLAR)).toEqual([]);
+  });
+});

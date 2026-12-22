@@ -1,27 +1,5 @@
 import { type RefObject, useEffect } from "react";
 
-type Tus = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
-
-/** AltGr counts as Ctrl and Alt together, and writes characters on many keyboards. */
-function yalnizCtrl(olay: Tus): boolean {
-  return (olay.ctrlKey || olay.metaKey) && !olay.altKey && !olay.shiftKey;
-}
-
-export function bolmeyiKapatMi(olay: Tus): boolean {
-  return yalnizCtrl(olay) && olay.key.toLowerCase() === "w";
-}
-
-/** The number a digit key means; on some layouts the digits need Shift, so its place counts too. */
-function rakam(olay: Tus): number | null {
-  const yazi = /^[1-9]$/.test(olay.key) ? olay.key : (/^Digit([1-9])$/.exec(olay.code)?.[1] ?? "");
-  return yazi === "" ? null : Number(yazi);
-}
-
-/** The pane Ctrl and a digit ask for; `null` for any other key. */
-export function istenenBolme(olay: Tus): number | null {
-  return yalnizCtrl(olay) ? rakam(olay) : null;
-}
-
 const YAZI_ALANI = "input, textarea, select, [contenteditable='true']";
 
 /**
@@ -42,7 +20,9 @@ export function useRakamTuslari(izgara: RefObject<HTMLElement | null>, acik: boo
       }
       olay.stopPropagation();
       // A key held down must not run on into the next request, nor one meant for an open menu.
-      if (!acik || olay.repeat || hedef?.closest("[role=dialog], [role=menu]")) {
+      // The command palette opens over the panes without their knowing.
+      const ortulu = document.querySelector("[aria-modal=true]") !== null;
+      if (!acik || ortulu || olay.repeat || hedef?.closest("[role=dialog], [role=menu]")) {
         return;
       }
       const dugme = bekleyenSecenekler(izgara.current)[Number(olay.key) - 1];

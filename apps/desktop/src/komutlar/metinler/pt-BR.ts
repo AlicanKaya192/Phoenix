@@ -1,0 +1,47 @@
+import type { KomutMetinleri } from "./tr";
+
+export const ptBR: KomutMetinleri = {
+  palet: "Paleta de comandos",
+  yerTutucu: "Buscar comandos",
+  komutlar: "Comandos",
+  menudekiYeri: "lugar nos menus",
+  yok: "Nenhum comando corresponde.",
+  onayNotu: "Comandos que autorizam não ficam aqui; a permissão só é dada no próprio cartão.",
+  gez: "mover",
+  calistir: "executar",
+  yerler: { oturumMenusu: "Menu da sessão", baslik: "Cabeçalho do chat" },
+  bolmeyeGec: "Ir para um painel pelo número",
+  engeller: {
+    sohbeteDon: "Volte primeiro ao chat",
+    zatenAcik: "Já está aberto",
+    oturumYok: "Nenhuma sessão aberta",
+    klasorYok: "A pasta desta sessão não é conhecida",
+    turSuruyor: "Não dá enquanto o agente trabalha",
+    saltOkunur: "Esta sessão é somente leitura",
+    tekBolme: "Só há um painel aberto",
+    bosBolme: "Este painel já está vazio",
+  },
+
+  gruplar: { genel: "Geral", gorunum: "Exibição", oturum: "Sessão" },
+  degistir: (ad) => `${ad}: mudar o atalho`,
+  atanmadi: "sem atalho",
+  tuslaraBas: "Pressione as novas teclas",
+  varsayilan: "Padrão",
+  cakisiyor: (tuslar, ad) => `${tuslar} já é usado por "${ad}"; não foi salvo.`,
+  kabulEdilmez: {
+    yalin: "Pressione com Ctrl ou Alt; sozinha, esta tecla escreve texto.",
+    ayrilmis: "Enter, Esc e Tab não podem ser atalhos; as janelas e a escrita precisam delas.",
+    sistem: "O sistema operacional usa estas teclas.",
+    duzenleme: "Estas teclas servem para editar texto.",
+    taninmadi: "Esta tecla não pode ser um atalho.",
+    rakam: "Pressione um dígito para este atalho; os nove dígitos vão funcionar.",
+  },
+  onayKomutlari: "Comandos que autorizam",
+  izinVer: "Permitir",
+  hepsiniOnayla: "Permitir tudo",
+  yalnizcaKarttan: "Só no cartão de permissão.",
+  atanamaz: "não aceita atalho",
+  sayfaNotu:
+    "Comandos que autorizam não entram na paleta nem recebem atalho. Todo comando da paleta também está em um menu.",
+  tuslar: { ctrl: "Ctrl", alt: "Alt", shift: "Shift", bosluk: "Espaço" },
+};

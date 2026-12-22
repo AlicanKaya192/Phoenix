@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Simge, type SimgeAdi } from "./Simge";
 
 interface SimgeDugmesiProps {
@@ -9,6 +9,7 @@ interface SimgeDugmesiProps {
   kalinlik?: number;
   cesit?: "duz" | "cerceveli";
   onClick?: () => void;
+  ref?: Ref<HTMLButtonElement>;
   children?: ReactNode;
 }
 
@@ -20,10 +21,12 @@ export function SimgeDugmesi({
   kalinlik,
   cesit = "duz",
   onClick,
+  ref,
   children,
 }: SimgeDugmesiProps) {
   return (
     <button
+      ref={ref}
       type="button"
       className={cesit === "cerceveli" ? "ibtn b" : "ibtn"}
       aria-label={etiket}

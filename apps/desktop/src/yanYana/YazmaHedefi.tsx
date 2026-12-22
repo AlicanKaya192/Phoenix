@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { KisayolBaglami, useKisayolYazimi } from "../komutlar/kisayollar";
 import { useYanYanaMetinleri } from "./metinler";
 import { BolmeNo, Tus } from "./parcalar";
 
@@ -13,6 +15,8 @@ interface YazmaHedefiProps {
 /** On top of the composer: which pane the text goes to (v6e.py `yazma`). */
 export function YazmaHedefi({ no, baslik, yazilabilir, kisayol }: YazmaHedefiProps) {
   const m = useYanYanaMetinleri();
+  const { kisayollar } = useContext(KisayolBaglami);
+  const yaz = useKisayolYazimi();
   const aciklama = baslik === null ? m.hedefBos : yazilabilir ? m.hedef : m.hedefSaltOkunur;
   return (
     <div className="yy-hedef-satiri">
@@ -21,11 +25,15 @@ export function YazmaHedefi({ no, baslik, yazilabilir, kisayol }: YazmaHedefiPro
         <b>{baslik ?? m.bosBolme}</b>
         <span className="yy-hedef-not">{aciklama}</span>
       </span>
-      {kisayol !== undefined && (
+      {kisayol !== undefined && kisayollar["bolmeye-gec"] && (
         <>
           <span className="sp" />
           <span className="yy-kisayol">
-            <Tus>{m.tusCtrl}</Tus>
+            {yaz(kisayollar["bolmeye-gec"])
+              .slice(0, -1)
+              .map((ad) => (
+                <Tus key={ad}>{ad}</Tus>
+              ))}
             <Tus>{`1–${kisayol}`}</Tus>
             {m.bolmeDegistirir}
           </span>

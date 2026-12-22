@@ -6,6 +6,8 @@ const COMMANDS: &[&str] = &[
     "pick_folder",
     "pick_background_image",
     "background_image",
+    "pick_ringtone",
+    "ringtone",
     "open_external",
     "open_sign_in_terminal",
     "autostart_enabled",
