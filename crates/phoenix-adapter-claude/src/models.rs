@@ -36,10 +36,9 @@ impl ClaudeCli {
         if let Some(folder) = self.program().parent() {
             command.current_dir(folder);
         }
-        #[cfg(unix)]
-        command.process_group(0);
+        ProcessGroup::hold_back(command.as_std_mut());
         let mut child = command.spawn().ok()?;
-        let group = child.id().and_then(|pid| ProcessGroup::holding(pid).ok());
+        let group = ProcessGroup::let_go(child.id()?).ok()?;
 
         let models = timeout(ANSWER_TIMEOUT, ask(&mut child)).await;
 

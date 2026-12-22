@@ -2143,7 +2143,7 @@ async fn a_second_turn_end_while_waiting_loses_no_queued_message() {
 }
 
 #[tokio::test]
-async fn pausing_suspends_agents_whose_turn_runs_and_resuming_resumes_them() {
+async fn pausing_suspends_every_agent_and_resuming_resumes_them() {
     let mut harness = harness("suspend");
     let idle = harness.start("bir").await;
     harness.until(&idle, user_message("bir")).await;
@@ -2163,14 +2163,33 @@ async fn pausing_suspends_agents_whose_turn_runs_and_resuming_resumes_them() {
         .until(&busy, |kind| matches!(kind, EventKind::AgentResumed))
         .await;
 
-    assert_eq!(harness.stage.suspends.load(Ordering::SeqCst), 1);
-    assert_eq!(harness.stage.resumes.load(Ordering::SeqCst), 1);
-    assert!(
-        !harness
-            .stored(&idle)
-            .iter()
-            .any(|kind| matches!(kind, EventKind::AgentSuspended))
-    );
+    // What an idle agent left running, such as a server, stops as well.
+    harness
+        .until(&idle, |kind| matches!(kind, EventKind::AgentResumed))
+        .await;
+    assert_eq!(harness.stage.suspends.load(Ordering::SeqCst), 2);
+    assert_eq!(harness.stage.resumes.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn idle_agent_that_cannot_be_suspended_keeps_its_session() {
+    let mut harness = harness("suspend-idle-refused");
+    let session = harness.start("bir").await;
+    harness.until(&session, user_message("bir")).await;
+    harness.finish_turn();
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::TurnFinished { .. })
+        })
+        .await;
+    harness.stage.refuse_suspend.store(true, Ordering::SeqCst);
+
+    harness.core.pause_all().await;
+    harness.core.resume_all().await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+
+    harness.until(&session, user_message("iki")).await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]

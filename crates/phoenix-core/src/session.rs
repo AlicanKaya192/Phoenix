@@ -61,7 +61,7 @@ pub(crate) enum Command {
         delivery: Delivery,
     },
     Stop,
-    /// "Pause all": a running turn's agent is suspended until `Resume`.
+    /// "Pause all": the agent is suspended until `Resume`.
     Suspend,
     Resume,
     /// What the agent may do has changed. One that was started with more
@@ -286,17 +286,24 @@ fn report_silence<L: AgentLauncher>(
     )
 }
 
-/// Suspends the agent while its turn runs; an idle agent does nothing to
-/// pause. An agent that cannot be suspended ends the session.
+/// Suspends the agent and what it started; an idle one may have left a
+/// server or a build running. An agent that cannot be suspended in the
+/// middle of a turn ends the session.
 fn suspend<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
-    if !turn.running || turn.suspended_since.is_some() {
+    if turn.suspended_since.is_some() {
         return Ok(());
     }
-    agent.suspend().map_err(|_| EndReason::NotSuspended)?;
+    if agent.suspend().is_err() {
+        return if turn.running {
+            Err(EndReason::NotSuspended)
+        } else {
+            Ok(())
+        };
+    }
     turn.suspended_since = Some(Instant::now());
     record(context, &EventKind::AgentSuspended)
 }

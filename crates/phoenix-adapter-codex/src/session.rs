@@ -119,10 +119,13 @@ impl CodexSession {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        // Its own process group, so "pause all" can suspend what it starts.
-        #[cfg(unix)]
-        command.process_group(0);
+        // So "pause all" can suspend everything it starts.
+        ProcessGroup::hold_back(command.as_std_mut());
         let mut child = command.spawn().map_err(AdapterError::Spawn)?;
+        let group = match child.id() {
+            Some(pid) => ProcessGroup::let_go(pid).map_err(AdapterError::Spawn)?,
+            None => None,
+        };
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr = child.stderr.take().expect("stderr is piped");
@@ -155,7 +158,7 @@ impl CodexSession {
         ));
         tokio::spawn(forward_diagnostics(stderr, sender));
         Ok(Self {
-            group: child.id().and_then(|pid| ProcessGroup::holding(pid).ok()),
+            group,
             child,
             conversation,
             outgoing,

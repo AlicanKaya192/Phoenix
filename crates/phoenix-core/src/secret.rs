@@ -7,6 +7,7 @@ use phoenix_platform::ProcessGroup;
 use phoenix_store::{MASK, mask_secrets};
 use std::collections::BTreeMap;
 use std::env;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::process::Stdio;
@@ -51,13 +52,17 @@ async fn run_within(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    #[cfg(unix)]
-    shell.process_group(0);
-    let child = match shell.spawn() {
-        Ok(child) => child,
+    ProcessGroup::hold_back(shell.as_std_mut());
+    let started = shell.spawn().and_then(|child| {
+        let pid = child
+            .id()
+            .ok_or_else(|| io::Error::other("it has no process"))?;
+        Ok((child, ProcessGroup::let_go(pid)?))
+    });
+    let (child, group) = match started {
+        Ok(started) => started,
         Err(error) => return mask(&format!("the command could not start: {error}"), values),
     };
-    let group = child.id().and_then(|pid| ProcessGroup::holding(pid).ok());
     let mut finished = pin!(child.wait_with_output());
     let output = match tokio::time::timeout(limit, finished.as_mut()).await {
         Ok(Ok(output)) => {

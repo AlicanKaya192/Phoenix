@@ -1,9 +1,10 @@
 //! Holding an agent process and everything it starts, so that they can be
 //! suspended and resumed together ("pause all"). On Windows the processes
 //! share a job object; on Unix they share a process group, which the agent
-//! process must lead (start it with `process_group(0)`).
+//! process must lead (`hold_back` makes it).
 
 use std::io;
+use std::process::Command;
 
 /// A process and the processes it starts after joining.
 pub struct ProcessGroup {
@@ -24,6 +25,21 @@ impl ProcessGroup {
     pub fn holding(pid: u32) -> io::Result<Self> {
         let group = Self::new()?;
         group.add(pid)?;
+        Ok(group)
+    }
+
+    /// Makes `command` start a process that `let_go` can take into a group
+    /// before it runs, so that nothing it starts is left out.
+    pub fn hold_back(command: &mut Command) {
+        platform::hold_back(command);
+    }
+
+    /// Takes the child `pid`, started from a command `hold_back` prepared,
+    /// into a new group and lets it run; `None` where no group can hold it.
+    /// After an error it may still be held back and must be ended.
+    pub fn let_go(pid: u32) -> io::Result<Option<Self>> {
+        let group = Self::holding(pid).ok();
+        platform::let_go(pid)?;
         Ok(group)
     }
 
@@ -57,18 +73,22 @@ impl ProcessGroup {
 mod platform {
     use std::collections::HashSet;
     use std::io;
+    use std::os::windows::process::CommandExt;
+    use std::process::Command;
     use std::sync::Mutex;
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
     };
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JOBOBJECT_BASIC_PROCESS_ID_LIST,
-        JobObjectBasicProcessIdList, QueryInformationJobObject, TerminateJobObject,
+        AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob,
+        JOBOBJECT_BASIC_PROCESS_ID_LIST, JobObjectBasicProcessIdList, QueryInformationJobObject,
+        TerminateJobObject,
     };
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, OpenThread, PROCESS_SET_QUOTA, PROCESS_TERMINATE, ResumeThread, SuspendThread,
-        THREAD_SUSPEND_RESUME,
+        CREATE_SUSPENDED, GetProcessIdOfThread, OpenProcess, OpenThread,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, ResumeThread,
+        SuspendThread, THREAD_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
     };
 
     /// Processes a job may report at once, with room to spare.
@@ -80,6 +100,26 @@ mod platform {
     const SUSPEND_FAILED: u32 = u32::MAX;
     /// The exit code of a process ended with its group.
     const TERMINATED_EXIT_CODE: u32 = 1;
+
+    pub fn hold_back(command: &mut Command) {
+        command.creation_flags(CREATE_SUSPENDED);
+    }
+
+    /// A new process has one thread, and that is the one held back.
+    pub fn let_go(pid: u32) -> io::Result<()> {
+        let mut let_go = false;
+        for thread in threads_of(&[pid])? {
+            #[allow(unsafe_code)]
+            // SAFETY: the handle comes from OpenThread with resume rights.
+            let resumed = with_thread(thread, |_| true, |thread| unsafe { ResumeThread(thread) })?;
+            let_go |= resumed;
+        }
+        if let_go {
+            Ok(())
+        } else {
+            Err(io::Error::other("the process has no thread to let go"))
+        }
+    }
 
     pub struct Group {
         job: HANDLE,
@@ -136,7 +176,7 @@ mod platform {
                     if suspended.contains(&thread) {
                         continue;
                     }
-                    if suspend_thread(thread)? {
+                    if self.suspend_thread(thread)? {
                         suspended.insert(thread);
                         found_new = true;
                     }
@@ -152,7 +192,7 @@ mod platform {
             let mut suspended = self.lock();
             for thread in suspended.drain() {
                 // A thread that has ended meanwhile has nothing to resume.
-                resume_thread(thread)?;
+                self.resume_thread(thread)?;
             }
             Ok(())
         }
@@ -177,6 +217,48 @@ mod platform {
             self.suspended
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
+        }
+
+        /// Suspends one thread; `false` when it has already ended.
+        fn suspend_thread(&self, thread_id: u32) -> io::Result<bool> {
+            #[allow(unsafe_code)]
+            // SAFETY: the handle comes from OpenThread with suspend rights.
+            with_thread(
+                thread_id,
+                |thread| self.holds(thread),
+                |thread| unsafe { SuspendThread(thread) },
+            )
+        }
+
+        /// Resumes one thread; `false` when it has already ended.
+        fn resume_thread(&self, thread_id: u32) -> io::Result<bool> {
+            #[allow(unsafe_code)]
+            // SAFETY: the handle comes from OpenThread with resume rights.
+            with_thread(
+                thread_id,
+                |thread| self.holds(thread),
+                |thread| unsafe { ResumeThread(thread) },
+            )
+        }
+
+        /// Whether the thread's process is in the group. An id is given to
+        /// another thread once its own has ended, but not while a handle to
+        /// it is open, so the answer holds for what is done with the handle.
+        fn holds(&self, thread: HANDLE) -> bool {
+            #[allow(unsafe_code)]
+            // SAFETY: the thread handle is open and may be queried; the
+            // process handle is checked and closed here.
+            unsafe {
+                let pid = GetProcessIdOfThread(thread);
+                let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+                if process.is_null() {
+                    return false;
+                }
+                let mut held = 0;
+                let answered = IsProcessInJob(process, self.job, &raw mut held);
+                CloseHandle(process);
+                answered != 0 && held != 0
+            }
         }
 
         fn processes(&self) -> io::Result<Vec<u32>> {
@@ -246,30 +328,28 @@ mod platform {
         Ok(threads)
     }
 
-    /// Suspends one thread; `false` when it has already ended.
-    fn suspend_thread(thread_id: u32) -> io::Result<bool> {
-        #[allow(unsafe_code)]
-        // SAFETY: the handle comes from OpenThread with suspend rights.
-        with_thread(thread_id, |thread| unsafe { SuspendThread(thread) })
-    }
-
-    /// Resumes one thread; `false` when it has already ended.
-    fn resume_thread(thread_id: u32) -> io::Result<bool> {
-        #[allow(unsafe_code)]
-        // SAFETY: the handle comes from OpenThread with resume rights.
-        with_thread(thread_id, |thread| unsafe { ResumeThread(thread) })
-    }
-
     /// Runs `change` on the thread's handle; `false` when it has already
-    /// ended. `change` answers the previous suspend count or the failure.
-    fn with_thread(thread_id: u32, change: impl FnOnce(HANDLE) -> u32) -> io::Result<bool> {
+    /// ended or is not a `wanted` one. `change` answers the previous suspend
+    /// count or the failure.
+    fn with_thread(
+        thread_id: u32,
+        wanted: impl FnOnce(HANDLE) -> bool,
+        change: impl FnOnce(HANDLE) -> u32,
+    ) -> io::Result<bool> {
         #[allow(unsafe_code)]
         // SAFETY: the handle is checked and closed here.
-        let thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, thread_id) };
+        let thread = unsafe {
+            OpenThread(
+                THREAD_SUSPEND_RESUME | THREAD_QUERY_LIMITED_INFORMATION,
+                0,
+                thread_id,
+            )
+        };
         if thread.is_null() {
             return Ok(false);
         }
-        let previous = change(thread);
+        let is_wanted = wanted(thread);
+        let previous = if is_wanted { change(thread) } else { 0 };
         let failure = io::Error::last_os_error();
         #[allow(unsafe_code)]
         // SAFETY: the handle is ours and closed once.
@@ -279,17 +359,74 @@ mod platform {
         if previous == SUSPEND_FAILED {
             return Err(failure);
         }
-        Ok(true)
+        Ok(is_wanted)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::process::Stdio;
+
+        #[test]
+        fn a_thread_of_a_process_outside_the_group_is_left_alone() {
+            let mut child = Command::new("ping")
+                .args(["-n", "30", "127.0.0.1"])
+                .stdout(Stdio::null())
+                .spawn()
+                .expect("ping starts");
+            let group = Group::new().expect("a job is made");
+            let threads = threads_of(&[child.id()]).expect("the threads are listed");
+
+            let outside: Vec<bool> = threads
+                .iter()
+                .map(|thread| group.suspend_thread(*thread).expect("the thread is there"))
+                .collect();
+            group.add(child.id()).expect("ping joins");
+            let inside: Vec<bool> = threads
+                .iter()
+                .map(|thread| group.suspend_thread(*thread).expect("the thread is there"))
+                .collect();
+            let _ = child.kill();
+            let _ = child.wait();
+
+            assert!(!threads.is_empty());
+            assert!(outside.iter().all(|suspended| !suspended));
+            assert!(inside.iter().any(|suspended| *suspended));
+        }
     }
 }
 
 #[cfg(unix)]
 mod platform {
     use std::io;
+    use std::os::unix::process::CommandExt;
+    use std::process::Command;
     use std::sync::Mutex;
 
     /// Signal 0 checks that the group exists and sends nothing.
     const PROBE: libc::c_int = 0;
+
+    /// The process leads a group of its own from its first instruction on,
+    /// so it need not wait.
+    pub fn hold_back(command: &mut Command) {
+        command.process_group(0);
+    }
+
+    pub fn let_go(pid: u32) -> io::Result<()> {
+        let pid = process_id(pid)?;
+        #[allow(unsafe_code)]
+        // SAFETY: getpgid only reads the process table.
+        let group = unsafe { libc::getpgid(pid) };
+        if group == -1 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    fn process_id(pid: u32) -> io::Result<libc::pid_t> {
+        libc::pid_t::try_from(pid)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "not a process id"))
+    }
 
     pub struct Group {
         /// The process that leads the group; its id is the group's id.
@@ -307,8 +444,7 @@ mod platform {
         /// signals the group it runs in itself; later ones must already be
         /// in that group.
         pub fn add(&self, pid: u32) -> io::Result<()> {
-            let pid = libc::pid_t::try_from(pid)
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "not a process id"))?;
+            let pid = process_id(pid)?;
             #[allow(unsafe_code)]
             // SAFETY: getpgid only reads the process table.
             let group = unsafe { libc::getpgid(pid) };
@@ -385,8 +521,15 @@ mod platform {
 #[cfg(not(any(windows, unix)))]
 mod platform {
     use std::io;
+    use std::process::Command;
 
     pub struct Group;
+
+    pub fn hold_back(_command: &mut Command) {}
+
+    pub fn let_go(_pid: u32) -> io::Result<()> {
+        Ok(())
+    }
 
     impl Group {
         pub fn new() -> io::Result<Self> {

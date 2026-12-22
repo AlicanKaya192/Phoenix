@@ -377,8 +377,8 @@ impl<L: AgentLauncher> Core<L> {
         Ok(warn)
     }
 
-    /// Holds back every new turn until `resume_all`, and suspends the
-    /// agents whose turn runs. An agent that cannot be suspended is stopped.
+    /// Holds back every new turn until `resume_all`, and suspends every
+    /// agent. One whose turn runs but cannot be suspended is stopped.
     pub async fn pause_all(&self) {
         self.slots.set_paused(true);
         self.tell_all(|| Command::Suspend).await;
