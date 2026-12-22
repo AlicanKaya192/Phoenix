@@ -778,12 +778,19 @@ describe("CanliUygulama", () => {
     await userEvent.click(
       screen.getByRole("menuitem", { name: "Claude Code oturumlarını listele" }),
     );
-    await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const pencere = await screen.findByRole("dialog", {
+      name: "Claude Code oturumlarını listele",
+    });
+    const kapat = within(pencere).getByRole("button", { name: "Kapat" });
+    act(() => kapat.focus());
 
     await userEvent.keyboard("1");
-
     expect(cekirdek.gonderilen("answer_permission")).toEqual([]);
+
+    await userEvent.click(kapat);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await userEvent.keyboard("1");
+    await waitFor(() => expect(cekirdek.gonderilen("answer_permission")).toHaveLength(1));
   });
 
   it("answers a permission request with its id, fingerprint and decision", async () => {
