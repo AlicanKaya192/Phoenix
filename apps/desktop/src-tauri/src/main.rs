@@ -37,16 +37,13 @@ async fn core_connection(link: State<'_, Arc<CoreLink>>) -> Result<CoreConnectio
 }
 
 /// The dialog blocks until the user answers, so it runs off the main thread.
+/// Without a title of its own it takes the system's, in the system's language.
 #[tauri::command]
 async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
-    let picked = tauri::async_runtime::spawn_blocking(move || {
-        app.dialog()
-            .file()
-            .set_title("Klasör seç")
-            .blocking_pick_folder()
-    })
-    .await
-    .map_err(|error| error.to_string())?;
+    let picked =
+        tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+            .await
+            .map_err(|error| error.to_string())?;
     picked
         .map(|folder| folder.into_path().map_err(|error| error.to_string()))
         .transpose()

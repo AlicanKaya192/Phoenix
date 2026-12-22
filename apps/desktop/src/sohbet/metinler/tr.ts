@@ -7,7 +7,7 @@ export const tr = {
   kontrolOdasi: "Kontrol odası",
   akis: "Sohbet",
   mesaj: "Mesaj",
-  yerTutucu: "Phoenix'e yaz; bir ajana seslenmek için @ kullan",
+  yerTutucu: "Phoenix'e yaz",
   ipucu: (proje: string) => `${proje} · izin: her seferinde sor · Ctrl Enter gönderir`,
   ipucuSaltOkunur: (proje: string) => `${proje} · salt okunur`,
   projeSecilmedi: "Proje seçilmedi",

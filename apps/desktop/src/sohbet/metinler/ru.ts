@@ -18,7 +18,7 @@ export const ru: SohbetMetinleri = {
   kontrolOdasi: "Пульт управления",
   akis: "Чат",
   mesaj: "Сообщение",
-  yerTutucu: "Напишите Phoenix; чтобы обратиться к агенту, используйте @",
+  yerTutucu: "Напишите Phoenix",
   ipucu: (proje) => `${proje} · разрешения: спрашивать каждый раз · Ctrl Enter отправляет`,
   ipucuSaltOkunur: (proje) => `${proje} · только чтение`,
   projeSecilmedi: "Проект не выбран",

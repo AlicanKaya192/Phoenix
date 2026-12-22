@@ -5,7 +5,7 @@ export const zh: SohbetMetinleri = {
   kontrolOdasi: "控制室",
   akis: "对话",
   mesaj: "消息",
-  yerTutucu: "给 Phoenix 写消息；用 @ 指定智能体",
+  yerTutucu: "给 Phoenix 写消息",
   ipucu: (proje) => `${proje} · 权限：每次询问 · Ctrl Enter 发送`,
   ipucuSaltOkunur: (proje) => `${proje} · 只读`,
   projeSecilmedi: "未选择项目",

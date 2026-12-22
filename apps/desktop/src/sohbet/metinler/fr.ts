@@ -5,7 +5,7 @@ export const fr: SohbetMetinleri = {
   kontrolOdasi: "Salle de contrôle",
   akis: "Conversation",
   mesaj: "Message",
-  yerTutucu: "Écrivez à Phoenix ; utilisez @ pour vous adresser à un agent",
+  yerTutucu: "Écrivez à Phoenix",
   ipucu: (proje) => `${proje} · autorisations : demander à chaque fois · Ctrl Entrée envoie`,
   ipucuSaltOkunur: (proje) => `${proje} · lecture seule`,
   projeSecilmedi: "Aucun projet choisi",

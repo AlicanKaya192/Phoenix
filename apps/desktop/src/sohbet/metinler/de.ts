@@ -5,7 +5,7 @@ export const de: SohbetMetinleri = {
   kontrolOdasi: "Kontrollraum",
   akis: "Chat",
   mesaj: "Nachricht",
-  yerTutucu: "Schreib an Phoenix; mit @ sprichst du einen Agenten an",
+  yerTutucu: "Schreib an Phoenix",
   ipucu: (proje) => `${proje} · Berechtigung: jedes Mal fragen · Strg Enter sendet`,
   ipucuSaltOkunur: (proje) => `${proje} · schreibgeschützt`,
   projeSecilmedi: "Kein Projekt gewählt",

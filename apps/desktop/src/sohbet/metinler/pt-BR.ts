@@ -5,7 +5,7 @@ export const ptBR: SohbetMetinleri = {
   kontrolOdasi: "Sala de controle",
   akis: "Conversa",
   mesaj: "Mensagem",
-  yerTutucu: "Escreva para o Phoenix; use @ para chamar um agente",
+  yerTutucu: "Escreva para o Phoenix",
   ipucu: (proje) => `${proje} · permissões: perguntar sempre · Ctrl Enter envia`,
   ipucuSaltOkunur: (proje) => `${proje} · somente leitura`,
   projeSecilmedi: "Nenhum projeto selecionado",

@@ -209,7 +209,7 @@ describe("side by side: opening panes", () => {
     expect(bolmeAdlari()).toEqual([]);
     expect(screen.getByRole("region", { name: "Sohbet" })).toBeTruthy();
     expect(kenar().queryByRole("img", { name: "1. bölme" })).toBeNull();
-    expect(yazmaKutusu().placeholder).toBe("Phoenix'e yaz; bir ajana seslenmek için @ kullan");
+    expect(yazmaKutusu().placeholder).toBe("Phoenix'e yaz");
   });
 
   it("keeps the open session in the first pane and goes on in the empty second one", async () => {

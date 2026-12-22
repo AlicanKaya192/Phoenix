@@ -5,7 +5,7 @@ export const id: SohbetMetinleri = {
   kontrolOdasi: "Ruang kendali",
   akis: "Obrolan",
   mesaj: "Pesan",
-  yerTutucu: "Tulis ke Phoenix; gunakan @ untuk memanggil agen",
+  yerTutucu: "Tulis ke Phoenix",
   ipucu: (proje) => `${proje} · izin: selalu tanya · Ctrl Enter mengirim`,
   ipucuSaltOkunur: (proje) => `${proje} · hanya baca`,
   projeSecilmedi: "Belum ada proyek dipilih",
