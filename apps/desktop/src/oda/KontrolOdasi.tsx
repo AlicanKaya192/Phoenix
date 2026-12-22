@@ -65,6 +65,7 @@ export function KontrolOdasi({
     ["ajanlar", m.ajanlar],
   ];
   const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
+  const calisan = ajanlar.filter((ajan) => ajan.durum === "calisiyor").length;
   const askida = ajanlar.filter((ajan) => ajan.durum === "askida").length;
   const ozet = m.ozet(etkin, ajanlar.length - etkin);
   return (
@@ -88,7 +89,7 @@ export function KontrolOdasi({
           <span className="sp" />
           <span className={durduruldu ? "live x4c-held" : "live"}>
             <i />
-            {durduruldu ? m.askidaAjan(askida) : m.canliAjan(etkin)}
+            {durduruldu ? m.askidaAjan(askida) : m.canliAjan(calisan)}
           </span>
           {durduruldu ? (
             <IkincilDugme simge="play" simgeBoyutu={14} onClick={onSurdur}>

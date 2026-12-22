@@ -15,7 +15,7 @@ export const ko: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "작업 중",
-    onay: "승인 대기",
+    onay: "허가 대기",
     sira: "순서 대기",
     askida: "일시 중단",
     bosta: "대기 중",

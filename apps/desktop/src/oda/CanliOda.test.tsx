@@ -67,6 +67,8 @@ describe("the live team map", () => {
         simdi={() => new Date(1_000)}
       />,
     );
+    // All three wait for the user; the header must not call that work.
+    expect(screen.getByText("canlı · 0 ajan çalışıyor")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Ekip" }));
     expect(screen.getByRole("button", { name: /^odyssey projesini aç, 2 ajan/ })).toBeTruthy();
 

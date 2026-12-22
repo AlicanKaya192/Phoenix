@@ -15,7 +15,7 @@ export const ja: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "作業中",
-    onay: "承認待ち",
+    onay: "許可待ち",
     sira: "順番待ち",
     askida: "一時停止",
     bosta: "待機中",
@@ -39,7 +39,7 @@ export const ja: YanYanaMetinleri = {
   rakamNotu: "回答するには選択肢をクリックします。数字キーは入力中のペインでのみ使えます。",
   sekmede: "タブ",
   sekmeler: "タブになったペイン",
-  onay: "承認待ち",
+  onay: "許可待ち",
   kenariAc: "サイドバーを開く",
   acikKalir: "開いているセッションはここに残ります",
   birak: "ここにドロップして並べて開く",

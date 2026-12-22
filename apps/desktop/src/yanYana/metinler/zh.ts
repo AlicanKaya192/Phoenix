@@ -15,7 +15,7 @@ export const zh: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "工作中",
-    onay: "等待批准",
+    onay: "等待许可",
     sira: "排队中",
     askida: "已暂停",
     bosta: "空闲",

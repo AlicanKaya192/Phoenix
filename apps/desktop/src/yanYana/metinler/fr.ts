@@ -15,7 +15,7 @@ export const fr: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Travaille",
-    onay: "Attend une validation",
+    onay: "Attend une autorisation",
     sira: "Attend son tour",
     askida: "Suspendue",
     bosta: "Au repos",

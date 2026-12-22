@@ -237,7 +237,7 @@ describe("TasarimKipi", () => {
   it("draws the control room, running and stopped", () => {
     const { unmount } = render(<TasarimKipi ekran="kontrol-odasi" />);
     gorunur(
-      "canlı · 3 ajan çalışıyor",
+      "canlı · 0 ajan çalışıyor",
       "3 etkin · 1 boşta · en çok 4 eşzamanlı",
       "Belgeci",
       "Sıra bekliyor",

@@ -15,7 +15,7 @@ export const id: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Bekerja",
-    onay: "Menunggu persetujuan",
+    onay: "Menunggu izin",
     sira: "Menunggu giliran",
     askida: "Ditangguhkan",
     bosta: "Menganggur",

@@ -222,7 +222,7 @@ export const HARITA_EKIBI: EkipVerisi = {
             arac: "commandExecution",
             girdi: { command: ONAY_KOMUTU },
             risk: "normal",
-            oturumKapsami: "pytest",
+            oturumKapsami: null,
             karar: null,
             kaynak: null,
             telefonaGitti: false,

@@ -8,10 +8,10 @@ export const tr = {
   sinir: (s: number) => `en çok ${s} eşzamanlı`,
   haller: {
     calisiyor: "Çalışıyor",
-    izin: "İzin bekliyor",
+    izin: "Onay bekliyor",
     sirada: "Sıra bekliyor",
     askida: "Askıda",
-    sessiz: "Sessiz",
+    sessiz: "Ses yok",
     bosta: "Boşta",
   },
   olayYok: (dk: number) => `${dk} dk'dır olay yok · takılmış olabilir`,

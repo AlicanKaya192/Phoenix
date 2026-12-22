@@ -15,7 +15,7 @@ export const ptBR: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Trabalhando",
-    onay: "Aguardando aprovação",
+    onay: "Aguardando permissão",
     sira: "Aguardando vaga",
     askida: "Suspensa",
     bosta: "Em espera",

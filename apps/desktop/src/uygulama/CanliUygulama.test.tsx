@@ -312,7 +312,7 @@ describe("CanliUygulama: the control room", () => {
       }),
     );
 
-    expect(kart("Ajanlar").getByText("İzin bekliyor")).toBeTruthy();
+    expect(kart("Ajanlar").getByText("Onay bekliyor")).toBeTruthy();
     expect(kart("Ajanlar").getByText("pytest -q")).toBeTruthy();
     expect(kart("Ajanlar").getByText("%24")).toBeTruthy();
     expect(kart("Ajanlar").getByText("61.0k")).toBeTruthy();

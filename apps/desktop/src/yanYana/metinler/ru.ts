@@ -23,7 +23,7 @@ export const ru: YanYanaMetinleri = {
   kisayolKapat: "Ctrl W",
   haller: {
     calisiyor: "Работает",
-    onay: "Ждёт одобрения",
+    onay: "Ждёт разрешения",
     sira: "Ждёт очереди",
     askida: "Приостановлен",
     bosta: "Свободен",
