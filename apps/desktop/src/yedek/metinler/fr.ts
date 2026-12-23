@@ -102,6 +102,7 @@ export const fr: YedekMetinleri = {
     memory: "Mémoire",
     session_list: "Liste des sessions",
     task_boards: "Cartes de tâches",
+    rooms: "Messages et notes des salles",
     other: "Autres réglages",
   },
   kapanan: {
@@ -118,6 +119,7 @@ export const fr: YedekMetinleri = {
     vault_for_agents: () => "Vault ouvert aux agents",
     memory_for_agents: () => "Mémoire ouverte aux agents",
     memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans ton accord`,
+    rooms: (sayi) => `${adet(sayi, "salle ouverte", "salles ouvertes")}`,
     moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
     local_models: () => "Chercher et utiliser des modèles locaux",
     model_routing: () => "Choix du modèle par des règles",

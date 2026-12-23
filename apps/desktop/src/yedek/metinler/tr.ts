@@ -93,6 +93,7 @@ export const tr = {
     memory: "Hafıza",
     session_list: "Oturum listesi",
     task_boards: "Görev panosu kartları",
+    rooms: "Oda mesajları ve notları",
     other: "Diğer ayarlar",
   },
   kapanan: {
@@ -107,6 +108,7 @@ export const tr = {
     vault_for_agents: () => "Vault'un ajanlara açık olması",
     memory_for_agents: () => "Hafızanın ajanlara açık olması",
     memories: (sayi: number) => `Onaysız geri gelen ${s(sayi)} hafıza kaydı`,
+    rooms: (sayi: number) => `Açık olan ${s(sayi)} ekip odası`,
     moving_chats: () => "Sohbeti başka sağlayıcıya taşıma",
     local_models: () => "Yerel modelleri arama ve kullanma",
     model_routing: () => "Modeli kuralların seçmesi",

@@ -3,8 +3,8 @@
 
 use crate::{ask_core, call_core, hook, mcp, server};
 use phoenix_protocol::{
-    MEMORY_KEY_VARIABLE, PLAN_KEY_VARIABLE, SESSION_VARIABLE, VAULT_KEY_VARIABLE,
-    VAULT_WRITE_VARIABLE,
+    MEMORY_KEY_VARIABLE, PLAN_KEY_VARIABLE, ROOM_KEY_VARIABLE, SESSION_VARIABLE,
+    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
 };
 use std::io::{self, BufRead, Read, Write};
 use std::panic;
@@ -74,6 +74,7 @@ fn serve_mcp() -> io::Result<()> {
         may_write_vault: std::env::var_os(VAULT_WRITE_VARIABLE).is_some(),
         plan_key: std::env::var(PLAN_KEY_VARIABLE).ok(),
         memory_key: std::env::var(MEMORY_KEY_VARIABLE).ok(),
+        room_key: std::env::var(ROOM_KEY_VARIABLE).ok(),
     };
     let mut output = io::stdout().lock();
     for line in io::stdin().lock().lines() {

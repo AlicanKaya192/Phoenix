@@ -90,6 +90,7 @@ export const ko: YedekMetinleri = {
     memory: "메모리",
     session_list: "세션 목록",
     task_boards: "작업 보드 카드",
+    rooms: "룸 메시지와 메모",
     other: "다른 설정",
   },
   kapanan: {
@@ -104,6 +105,7 @@ export const ko: YedekMetinleri = {
     vault_for_agents: () => "에이전트에게 열린 Vault",
     memory_for_agents: () => "에이전트에게 열린 메모리",
     memories: (sayi) => `승인되지 않은 메모리 기록 ${s(sayi)}개`,
+    rooms: (sayi) => `열린 룸 ${s(sayi)}개`,
     moving_chats: () => "다른 제공업체로 채팅 옮기기",
     local_models: () => "로컬 모델 찾기와 사용",
     model_routing: () => "규칙이 모델을 고르는 것",

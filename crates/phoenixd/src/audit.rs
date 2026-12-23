@@ -53,6 +53,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(model_routing(core.routing().on));
     findings.push(vault_for_agents(&core.vault().settings()));
     findings.push(memory(&core.memory_settings()));
+    findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
@@ -149,6 +150,20 @@ fn memory(settings: &MemorySettings) -> AuditFinding {
             merging: settings.on && settings.merge_on,
         },
         state: if settings.on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// There an agent may set another to work without the user.
+fn rooms(open: usize) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::Rooms {
+            count: u32::try_from(open).unwrap_or(u32::MAX),
+        },
+        state: if open > 0 {
             AuditState::Loosened
         } else {
             AuditState::Passed
@@ -293,6 +308,14 @@ mod tests {
                 merging: true
             }
         );
+    }
+
+    #[test]
+    fn rooms_are_loosened_once_one_is_open() {
+        assert_eq!(rooms(0).state, AuditState::Passed);
+        let open = rooms(2);
+        assert_eq!(open.state, AuditState::Loosened);
+        assert_eq!(open.check, AuditCheck::Rooms { count: 2 });
     }
 
     #[test]

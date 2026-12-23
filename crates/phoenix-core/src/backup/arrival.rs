@@ -20,13 +20,14 @@ use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::recorder::now_ms;
 use crate::roles::AGENT_ROLES;
+use crate::room::ROOMS;
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, FileMode,
-    LocalModelSettings, MemorySettings, PermissionConfig, RoutingSettings, RuleDecision, SavedRule,
-    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
+    LocalModelSettings, MemorySettings, PermissionConfig, RoomSettings, RoutingSettings,
+    RuleDecision, SavedRule, ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -99,6 +100,13 @@ const SETTINGS: &[Setting] = &[
         part: Some(BackupPart::Memory),
         comes: Comes::HeldBack(memory),
         unsaved: || json!(MemorySettings::default()),
+    },
+    Setting {
+        name: ROOMS,
+        // What was written there is counted by itself.
+        part: None,
+        comes: Comes::HeldBack(rooms),
+        unsaved: || json!({}),
     },
     Setting {
         name: LOCAL_MODELS,
@@ -485,6 +493,21 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
     })
 }
 
+/// Who led is a session that does not run after a restart, so nothing is left
+/// of a room that is closed.
+fn rooms(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let rooms: BTreeMap<String, RoomSettings> = was
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    let open = rooms.values().filter(|room| room.open).count();
+    if open > 0 {
+        closed.push(BackupClosed::Rooms {
+            count: u32::try_from(open).unwrap_or(u32::MAX),
+        });
+    }
+    json!({})
+}
+
 fn local_models(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
     let LocalModelSettings { find, enabled } = was
         .and_then(|saved| serde_json::from_str(saved).ok())
@@ -671,6 +694,13 @@ mod tests {
                 json!({"on": true, "merge_on": true, "merge_limit_cents": 900}),
             ),
             (
+                ROOMS,
+                json!({
+                    "C:/kod/a": {"open": true, "leader": "s-1"},
+                    "C:/kod/b": {"open": false},
+                }),
+            ),
+            (
                 LOCAL_MODELS,
                 json!({"find": true, "enabled": ["ollama/qwen"]}),
             ),
@@ -717,6 +747,7 @@ mod tests {
             read(&arrival, MEMORY_SETTINGS),
             json!(MemorySettings::default())
         );
+        assert_eq!(read(&arrival, ROOMS), json!({}));
         assert_eq!(
             read(&arrival, LOCAL_MODELS),
             json!(LocalModelSettings::default())
@@ -748,6 +779,7 @@ mod tests {
                 BackupClosed::MovingChats,
                 BackupClosed::VaultForAgents,
                 BackupClosed::MemoryForAgents,
+                BackupClosed::Rooms { count: 1 },
                 BackupClosed::LocalModels,
                 BackupClosed::ModelRouting,
                 BackupClosed::Unknown { count: 1 },

@@ -15,6 +15,7 @@ use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
+use crate::room::{RoomReply, RoomRequest, RoomTool};
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
 use crate::settings::{
     AgentDefinition, AgentLimits, AgentRole, AgentStanding, Guideline, GuidelineCandidate,
@@ -241,6 +242,15 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: one call of a tool for the project's room. Never
+    /// sent by the window.
+    UseRoom {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        tool: RoomTool,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// Sent by the helper: one call of a tool for the agent's plan. Never
     /// sent by the window.
     UsePlan {
@@ -343,6 +353,10 @@ pub enum Request {
     /// The task board of a project.
     Board {
         request: BoardRequest,
+    },
+    /// The room of a project.
+    Room {
+        request: RoomRequest,
     },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
@@ -682,6 +696,11 @@ pub enum ResponseBody {
         done: bool,
         text: String,
     },
+    /// What a tool for the room says to the agent.
+    RoomAnswer {
+        done: bool,
+        text: String,
+    },
     /// What a tool for the plan says to the agent.
     PlanAnswer {
         done: bool,
@@ -725,6 +744,9 @@ pub enum ResponseBody {
     },
     Board {
         reply: BoardReply,
+    },
+    Room {
+        reply: RoomReply,
     },
     Merge {
         reply: MergeReply,

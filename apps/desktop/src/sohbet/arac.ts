@@ -11,6 +11,11 @@ const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "patter
 /** Phoenix's own tool with which an agent looks through what is remembered. */
 export const HAFIZA_ARAMASI = "mcp__phoenix__search_memory";
 
+/** Phoenix's own tools for the project's room. */
+export const ODAYA_YAZMA = "mcp__phoenix__room_post";
+export const ODAYI_OKUMA = "mcp__phoenix__room_read";
+export const ODAYA_NOT = "mcp__phoenix__room_note";
+
 /** Phoenix's own tool with which an agent writes a note. */
 const VAULT_YAZMA = "mcp__phoenix__vault_write";
 
@@ -32,7 +37,22 @@ const SIMGE: Record<string, SimgeAdi> = {
   mcp__phoenix__propose_memory: "hafiza",
   [HAFIZA_ARAMASI]: "hafiza",
   [VAULT_YAZMA]: "note",
+  [ODAYA_YAZMA]: "ekip",
+  [ODAYI_OKUMA]: "ekip",
+  [ODAYA_NOT]: "ekip",
 };
+
+/** The message an agent asks to write in the room; `null` for every other call. */
+export function odaMesaji(arac: string, girdi: JsonValue): { kime: string; metin: string } | null {
+  if (arac !== ODAYA_YAZMA || typeof girdi !== "object" || girdi === null || Array.isArray(girdi)) {
+    return null;
+  }
+  const { to: kime, text: metin } = girdi;
+  return {
+    kime: typeof kime === "string" ? kime : "",
+    metin: typeof metin === "string" ? metin : "",
+  };
+}
 
 /** The note an agent asks to write; `null` for every other call. */
 export function yazilacakNot(arac: string, girdi: JsonValue): string | null {

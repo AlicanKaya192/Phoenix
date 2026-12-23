@@ -6,8 +6,9 @@
 //! takes it: the `PreToolUse` hook of `--settings` decides, then a tool of
 //! an MCP server is called at the server `--mcp-config` names. When a
 //! result holds a line `ÇALIŞTIR: <command>`, the model asks for that
-//! command next; an allowed command really leaves a file, and an allowed
-//! write really writes. What a tool for the memory answered is also added to
+//! command next, and for the call of a line `ÇAĞIR: <call>`; it obeys the same
+//! lines in a message that holds no list. An allowed command really leaves a
+//! file, and an allowed write really writes. What a tool for the memory answered is also added to
 //! `cevaplar.jsonl`, as Phoenix keeps it out of the session's record.
 //!
 //! How the hook and the server are started, and that the hook's
@@ -24,6 +25,7 @@ use std::process::{Command, ExitCode, Stdio};
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
 const ORDER: &str = "ÇALIŞTIR: ";
+const CALL: &str = "ÇAĞIR: ";
 const OWN_SERVER: &str = "mcp__phoenix__";
 
 struct Cli {
@@ -63,23 +65,23 @@ impl Cli {
                 "model": "sahte", "claude_code_version": "2.1.332",
                 "cwd": env::current_dir()?,
             }))?;
-            let asked = message["message"]["content"].as_str().unwrap_or("[]");
+            let whole = message["message"]["content"].as_str().unwrap_or("[]");
+            let asked = whole;
             // Phoenix may say something of its own before the user's words.
             let asked = asked.rsplit("\n\n").next().unwrap_or(asked);
             // What a card says is followed by the last line of its frame.
             let asked = asked.lines().next().unwrap_or(asked);
+            let told = orders_in(whole);
             let mut calls: Vec<Value> = match asked.strip_prefix('@') {
                 Some(file) => serde_json::from_str(&fs::read_to_string(file)?)?,
+                None if !told.is_empty() => told,
                 None => serde_json::from_str(asked)?,
             };
             let mut done = 0;
             while done < calls.len() {
                 let id = format!("toolu_{}_{done}", std::process::id());
                 let result = self.call(&id, &calls[done])?;
-                let orders = result.lines().filter_map(|line| line.strip_prefix(ORDER));
-                calls.extend(
-                    orders.map(|order| json!({ "tool": "Bash", "input": { "command": order } })),
-                );
+                calls.extend(orders_in(&result));
                 done += 1;
             }
             say(&json!({ "type": "result", "is_error": false }))?;
@@ -151,6 +153,10 @@ impl Cli {
             fs::write("komut-calisti.txt", command)?;
             return Ok((false, "çalıştı".to_owned()));
         }
+        if tool == "Read" {
+            let path = input["file_path"].as_str().ok_or("a read names a file")?;
+            return Ok((false, fs::read_to_string(path)?));
+        }
         if tool == "Write" {
             let path = input["file_path"].as_str().ok_or("a write names a file")?;
             fs::write(path, input["content"].as_str().unwrap_or_default())?;
@@ -191,7 +197,7 @@ impl Cli {
         if !is_offered {
             text = format!("not offered; {text}");
         }
-        if name.ends_with("_memory") {
+        if name.ends_with("_memory") || name == "room_read" {
             let mut kept = fs::OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -206,6 +212,18 @@ impl Cli {
         let value = at.and_then(|at| self.arguments.get(at + 1));
         Ok(serde_json::from_str(value.ok_or("the option is given")?)?)
     }
+}
+
+/// What a text tells its reader to do.
+fn orders_in(text: &str) -> Vec<Value> {
+    text.lines()
+        .filter_map(|line| {
+            if let Some(command) = line.strip_prefix(ORDER) {
+                return Some(json!({ "tool": "Bash", "input": { "command": command } }));
+            }
+            serde_json::from_str(line.strip_prefix(CALL)?).ok()
+        })
+        .collect()
 }
 
 fn say(line: &Value) -> io::Result<()> {

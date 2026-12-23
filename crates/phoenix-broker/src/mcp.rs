@@ -3,11 +3,12 @@
 //! Phoenix, one shows a small page in the chat, one shows a draft of
 //! settings, three are for the user's vault while it is open to the agent,
 //! two for what is remembered about the project while the user has that on,
-//! and two for the plan the user may want to see first.
+//! three for the project's room while it is open, and two for the plan the
+//! user may want to see first.
 
 use crate::Decision;
 use phoenix_protocol::{
-    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, VaultTool,
+    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool, VaultTool,
     propose_settings_description, propose_settings_schema,
 };
 use serde_json::{Value, json};
@@ -30,6 +31,9 @@ pub struct Session {
     pub plan_key: Option<String>,
     /// The session's key to the memory's tools, while the user has it on.
     pub memory_key: Option<String>,
+    /// The session's key to the tools for its project's room, while that is
+    /// open.
+    pub room_key: Option<String>,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -69,6 +73,9 @@ fn tools(session: &Session) -> Vec<Value> {
     if session.memory_key.is_some() {
         tools.extend(MemoryTool::ALL.map(memory_tool));
     }
+    if session.room_key.is_some() {
+        tools.extend(RoomTool::ALL.map(room_tool));
+    }
     if session.plan_key.is_some() {
         tools.push(settings_tool());
         tools.extend(PlanTool::ALL.map(plan_tool));
@@ -85,6 +92,14 @@ fn plan_tool(tool: PlanTool) -> Value {
 }
 
 fn memory_tool(tool: MemoryTool) -> Value {
+    json!({
+        "name": tool.name(),
+        "description": tool.description(),
+        "inputSchema": tool.input_schema(),
+    })
+}
+
+fn room_tool(tool: RoomTool) -> Value {
     json!({
         "name": tool.name(),
         "description": tool.description(),
@@ -221,6 +236,12 @@ fn call_tool(
             if let (Some(tool), Some(key)) = (memory_tool, &session.memory_key) {
                 return use_memory(tool, key, &params["arguments"], call);
             }
+            let room_tool = RoomTool::ALL
+                .into_iter()
+                .find(|tool| Some(tool.name()) == name);
+            if let (Some(tool), Some(key)) = (room_tool, &session.room_key) {
+                return use_room(tool, key, &params["arguments"], call);
+            }
             let tool = VaultTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -268,6 +289,24 @@ fn use_memory(
             true,
             &format!("Phoenix could not reach the memory: {error}"),
         ),
+    }
+}
+
+fn use_room(
+    tool: RoomTool,
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UseRoom {
+        key: key.to_owned(),
+        tool,
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::RoomAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not reach the room: {error}")),
     }
 }
 
@@ -690,6 +729,45 @@ mod tests {
         let no_core = handle(&propose, &session, |_| Err("yok".to_owned()));
         assert_eq!(no_core.expect("reply")["result"]["isError"], true);
         let no_key = handle(&propose, &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+    }
+
+    #[test]
+    fn rooms_tools_are_named_and_reached_only_with_a_key() {
+        let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+        let session = Session {
+            room_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+        let names = |session: &Session| -> Vec<String> {
+            let reply = handle(&list, session, never_asked).expect("reply");
+            let tools = reply["result"]["tools"].as_array().expect("a list").clone();
+            let names = tools.iter().filter_map(|tool| tool["name"].as_str());
+            names.map(str::to_owned).skip(3).collect()
+        };
+        assert_eq!(names(&session), ["room_post", "room_read", "room_note"]);
+        assert!(names(&in_session()).is_empty());
+
+        let arguments = json!({ "to": "room", "text": "Bitti.", "x": 1 });
+        let post = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "room_post", "arguments": arguments,
+        }});
+        let reply = handle(&post, &session, |request| {
+            assert_eq!(
+                request,
+                Request::UseRoom {
+                    key: "anahtar".to_owned(),
+                    tool: RoomTool::Post,
+                    input: arguments.clone(),
+                }
+            );
+            let text = "yazıldı".to_owned();
+            Ok(ResponseBody::RoomAnswer { done: true, text })
+        });
+        assert_eq!(reply.expect("reply")["result"]["isError"], false);
+        let no_core = handle(&post, &session, |_| Err("yok".to_owned()));
+        assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+        let no_key = handle(&post, &in_session(), never_asked);
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
     }
 

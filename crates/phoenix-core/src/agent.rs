@@ -15,8 +15,8 @@ use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
     EventKind, MEMORY_KEY_VARIABLE, MemoryTool, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool,
-    QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
-    propose_settings_description, propose_settings_schema,
+    QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE, VAULT_KEY_VARIABLE,
+    VAULT_WRITE_VARIABLE, propose_settings_description, propose_settings_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -59,6 +59,9 @@ pub struct LaunchRequest {
     /// Set when the agent is given the memory's tools: the session's key to
     /// them.
     pub memory_key: Option<String>,
+    /// Set when the agent is given the tools for its project's room: the
+    /// session's key to them.
+    pub room_key: Option<String>,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -313,6 +316,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if let Some(key) = &request.memory_key {
         tell(MEMORY_KEY_VARIABLE, key);
     }
+    if let Some(key) = &request.room_key {
+        tell(ROOM_KEY_VARIABLE, key);
+    }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
         if vault.may_write {
@@ -469,6 +475,15 @@ fn memory_client_tool(tool: MemoryTool) -> ClientTool {
     }
 }
 
+/// The same for a tool of the room.
+fn room_client_tool(tool: RoomTool) -> ClientTool {
+    ClientTool {
+        name: tool.name(),
+        description: tool.description(),
+        input_schema: tool.input_schema(),
+    }
+}
+
 /// Phoenix's tools that Codex calls in its own conversation.
 fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     let settings = ClientTool {
@@ -477,11 +492,13 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         input_schema: propose_settings_schema(),
     };
     let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
+    let room = request.room_key.is_some().then_some(RoomTool::ALL);
     PlanTool::ALL
         .into_iter()
         .map(client_tool)
         .chain([settings])
         .chain(memory.into_iter().flatten().map(memory_client_tool))
+        .chain(room.into_iter().flatten().map(room_client_tool))
         .collect()
 }
 
@@ -952,6 +969,7 @@ mod tests {
             vault: None,
             plan_key: None,
             memory_key: None,
+            room_key: None,
             tool_servers: Vec::new(),
         }
     }

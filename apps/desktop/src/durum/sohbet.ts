@@ -21,6 +21,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
 import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
 import type { Risk } from "../protokol/uretilen/Risk";
+import type { RoomAuthor } from "../protokol/uretilen/RoomAuthor";
 import type { RoutingOutcome } from "../protokol/uretilen/RoutingOutcome";
 import type { StepState } from "../protokol/uretilen/StepState";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
@@ -366,6 +367,14 @@ export interface KartIsi {
   metin: string;
 }
 
+/** What somebody wrote to the agent in the project's room. */
+export interface OdadanGelen {
+  tur: "odadan";
+  kimlik: number;
+  kimden: RoomAuthor;
+  metin: string;
+}
+
 /** Where the agent's process ended without being told to. */
 export interface Kopma {
   tur: "kopma";
@@ -393,6 +402,7 @@ export type Oge =
   | CatalBasi
   | PlanOnayi
   | KartIsi
+  | OdadanGelen
   | Kopma
   | YenidenBaglandi;
 
@@ -517,6 +527,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   const kuralBekleyenleri = new Map<string, Bekleyen>();
   // Cards on their way to the agent, by the delivery that is told later.
   const yoldakiKartlar = new Map<string, Pick<KartIsi, "baslik" | "metin">>();
+  const odadanGelenler = new Map<string, Pick<OdadanGelen, "kimden" | "metin">>();
   let turda = BOS_GOSTERIM();
   const turBaslat = () => {
     // A message in the middle of a turn starts no new one.
@@ -686,6 +697,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "card_received":
         yoldakiKartlar.set(olay.handoff_id, { baslik: olay.title, metin: olay.details });
         break;
+      case "room_received":
+        odadanGelenler.set(olay.handoff_id, { kimden: olay.from, metin: olay.text });
+        break;
       case "session_forked":
         // What came before it was said of a message of the other session.
         gelenKural = null;
@@ -711,8 +725,12 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       }
       case "handoff_delivered": {
         const kart = yoldakiKartlar.get(olay.handoff_id);
+        const odadan = odadanGelenler.get(olay.handoff_id);
         const is = devriAl(durum, olay.handoff_id);
-        if (kart) {
+        if (odadan) {
+          durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
+          durum.ogeler.push({ tur: "odadan", kimlik: olay.seq, ...odadan });
+        } else if (kart) {
           durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
           durum.ogeler.push({ tur: "kart", kimlik: olay.seq, ...kart });
         } else if (is) {
@@ -730,7 +748,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         // Shown with the queued messages until it reaches the agent; the text
         // of handed over work is framed for the agent, so its own row stands for it,
         // and a card's title for a card. A turn that only goes on has no text at all.
-        const metin = olay.handoff_id ? yoldakiKartlar.get(olay.handoff_id)?.baslik : olay.text;
+        const metin = olay.handoff_id
+          ? (yoldakiKartlar.get(olay.handoff_id)?.baslik ??
+            odadanGelenler.get(olay.handoff_id)?.metin)
+          : olay.text;
         if (metin !== undefined && metin !== "") {
           durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin });
         }

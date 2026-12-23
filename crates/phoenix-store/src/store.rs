@@ -71,7 +71,8 @@ impl Store {
                              json_extract(payload, '$.details'))
              FROM events
              WHERE json_extract(payload, '$.type')
-                   IN ('user_message', 'assistant_text', 'handoff_received', 'card_received')
+                   IN ('user_message', 'assistant_text', 'handoff_received', 'card_received',
+                       'room_received')
              ORDER BY seq DESC",
         )?;
         let mut rows = statement.query([])?;

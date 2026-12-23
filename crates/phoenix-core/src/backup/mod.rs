@@ -355,6 +355,18 @@ impl Backups {
                 writer.add_card(&card).map_err(Fault::Writing)?;
             }
         }
+        for mut stored in moment.room_messages {
+            if let Some(text) = search.take_room_text(stored.message.text) {
+                stored.message.text = text;
+                writer.add_room_message(&stored).map_err(Fault::Writing)?;
+            }
+        }
+        for mut stored in moment.room_notes {
+            if let Some(text) = search.take_room_text(stored.note.text) {
+                stored.note.text = text;
+                writer.add_room_note(&stored).map_err(Fault::Writing)?;
+            }
+        }
         for_each_event(&reader, moment.last_seq, |event| {
             match search.take_event(event).map_err(Fault::Reading)? {
                 Some(event) => writer.add_event(&event).map_err(Fault::Writing),
@@ -425,6 +437,15 @@ impl Backups {
             });
         }
         let cards = theirs.cards;
+        // Nor does what was written in the rooms, which come back closed.
+        let written = (theirs.room_messages, theirs.room_notes);
+        if written != (ours.room_messages.clone(), ours.room_notes.clone()) {
+            arrival.changes.push(BackupChange {
+                part: BackupPart::Rooms,
+                before: Some(count(ours.room_messages.len() + ours.room_notes.len())),
+                after: Some(count(written.0.len() + written.1.len())),
+            });
+        }
         let memories = ArrivedMemories::from_backup(theirs.memories, theirs.memory_log, now_ms());
         if let Some(change) = memories.change_from(&ours.memories) {
             // The number says more than that the settings are others.
@@ -450,6 +471,7 @@ impl Backups {
                 missing,
                 &arrival,
                 &cards,
+                &written,
                 &memories.kept
             )
         );
@@ -496,6 +518,12 @@ impl Backups {
         let moment = backup.moment()?;
         for card in &moment.cards {
             writer.add_card(card)?;
+        }
+        for message in &moment.room_messages {
+            writer.add_room_message(message)?;
+        }
+        for note in &moment.room_notes {
+            writer.add_room_note(note)?;
         }
         for_each_event(backup, moment.last_seq, |event| {
             writer.add_event(&event).map_err(Fault::Writing)

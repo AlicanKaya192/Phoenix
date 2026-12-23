@@ -282,6 +282,7 @@ mod tests {
             {"type": "handoff_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "note": MARK, "shared": MARK},
             {"type": "conversation_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "title": MARK, "messages": [{"from": {"kind": "user"}, "text": MARK}], "left_out": 0},
             {"type": "card_received", "handoff_id": MARK, "card_id": MARK, "title": MARK, "details": MARK},
+            {"type": "room_received", "handoff_id": MARK, "from": {"kind": "agent", "member": {"session_id": MARK, "agent": "codex", "name": MARK}}, "text": MARK, "limit": null},
             {"type": "session_forked", "from_session_id": MARK, "from_seq": 1, "from_at_ms": 1, "agent": "claude", "cwd": MARK, "title": MARK, "messages": [{"from": {"kind": "user"}, "text": MARK}], "left_out": 0, "copied": true},
             {"type": "fork_copied"},
             {"type": "model_left_to_agent"},

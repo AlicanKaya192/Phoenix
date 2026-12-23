@@ -38,6 +38,7 @@ import type { MovePreview } from "./MovePreview";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { PolicyReport } from "./PolicyReport";
 import type { ProjectChanges } from "./ProjectChanges";
+import type { RoomReply } from "./RoomReply";
 import type { RoutingHeld } from "./RoutingHeld";
 import type { RoutingSettings } from "./RoutingSettings";
 import type { RoutingTrial } from "./RoutingTrial";
@@ -71,7 +72,7 @@ in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Eve
 /**
  * What the tool is to run with instead of the input asked about.
  */
-updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "app_answer", shown: boolean, text: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "memory_answer", done: boolean, text: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
+updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "app_answer", shown: boolean, text: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "memory_answer", done: boolean, text: string, } | { "type": "room_answer", done: boolean, text: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "room", reply: RoomReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
 /**
  * One for each definition, in their order.
  */

@@ -198,6 +198,9 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
       case "card_received":
         devirler.set(olay.handoff_id, ilkSatir(olay.title));
         break;
+      case "room_received":
+        devirler.set(olay.handoff_id, ilkSatir(olay.text));
+        break;
       case "handoff_delivered":
         // A turn on handed over work starts without a user message.
         hal.sirada = false;

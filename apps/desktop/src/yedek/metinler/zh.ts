@@ -88,6 +88,7 @@ export const zh: YedekMetinleri = {
     memory: "记忆",
     session_list: "会话列表",
     task_boards: "任务板卡片",
+    rooms: "房间消息和笔记",
     other: "其他设置",
   },
   kapanan: {
@@ -102,6 +103,7 @@ export const zh: YedekMetinleri = {
     vault_for_agents: () => "向智能体开放 Vault",
     memory_for_agents: () => "向智能体开放记忆",
     memories: (sayi) => `${s(sayi)} 条未经你同意的记忆`,
+    rooms: (sayi) => `${s(sayi)} 个打开的房间`,
     moving_chats: () => "把聊天移到其他提供商",
     local_models: () => "查找和使用本地模型",
     model_routing: () => "由规则选择模型",

@@ -4,6 +4,7 @@ import { DilBaglami } from "../../dil/dil";
 import { useHafizaMetinleri } from "../../hafiza/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
+import { useEkipOdasiMetinleri } from "../../oda/ekipOdasi/metinler";
 import { Simge } from "../../ortak/Simge";
 import { usePolitikaMetinleri } from "../../politika/metinler";
 import { politikaSorunu } from "../../politika/PolitikaSeridi";
@@ -51,6 +52,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
+  const odalar = useEkipOdasiMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
@@ -159,6 +161,8 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: hafiza.acikMi(bulgu.on),
           ayrinti: birlesik(ayarHali(state), bulgu.merging && hafiza.otomatik),
         };
+      case "rooms":
+        return { metin: odalar.denetim(bulgu.count), ayrinti: ayarHali(state) };
       case "policy_file":
         return politikaMaddesi(bulgu.found);
       case "policy_file_protected":

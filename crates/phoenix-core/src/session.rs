@@ -16,8 +16,8 @@ use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
-    AgentKind, CodexAccess, Delivery, EndReason, EventKind, MemoryTool, PROPOSE_SETTINGS_TOOL,
-    PlanTool, RoutingQuestion, RoutingStanding, WaitReason,
+    AgentKind, AgentPermissions, CodexAccess, Delivery, EndReason, EventKind, MemoryTool,
+    PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion, RoutingStanding, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -39,6 +39,7 @@ fn record_undelivered_handoffs<L: AgentLauncher>(context: &SessionContext<L>, tu
         .chain(waiting)
         .filter_map(|m| m.handoff_id)
     {
+        context.shared.rooms.settle(&handoff_id, false);
         // The session is over; a store that cannot take this has ended it.
         let _ = context.recorder.record(
             &context.session_id,
@@ -62,6 +63,9 @@ pub(crate) struct Message {
     /// Nobody wrote it: the agent is asked to go on with a turn that was cut
     /// off, and to make the calls again that were cut off with it.
     pub goes_on: bool,
+    /// What the agent that wrote it might do itself: its turn may do no more.
+    /// `None` for whatever the user sent.
+    pub limit: Option<AgentPermissions>,
 }
 
 impl Message {
@@ -71,6 +75,7 @@ impl Message {
             handoff_id: None,
             route: None,
             goes_on: false,
+            limit: None,
         }
     }
 
@@ -80,6 +85,7 @@ impl Message {
             handoff_id: None,
             route: None,
             goes_on: true,
+            limit: None,
         }
     }
 }
@@ -151,6 +157,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub confined: bool,
     /// What the agent was started with.
     pub codex: CodexAccess,
+    /// Whether it was given the tools for the project's room.
+    pub has_room_tools: bool,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -178,6 +186,7 @@ struct Turn {
     preface: Option<String>,
     /// What the running agent process was started with.
     codex: CodexAccess,
+    has_room_tools: bool,
     runs: RoutingStanding,
     /// The slot the running turn holds; given back when the turn ends.
     slot: Option<TurnSlot>,
@@ -201,6 +210,7 @@ struct Turn {
 impl Turn {
     fn new(codex: CodexAccess, runs: RoutingStanding, preface: Option<String>) -> Self {
         Self {
+            has_room_tools: false,
             running: false,
             waiting: VecDeque::new(),
             loop_guard: LoopGuard::default(),
@@ -264,6 +274,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     } = first;
     let mut turn = Turn {
         cut_off,
+        has_room_tools: context.has_room_tools,
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
     };
     note_process(&context, agent.process_id());
@@ -286,6 +297,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.drafts.start_over(&context.session_id);
     context.shared.plans.forget_session(&context.session_id);
     context.shared.memory.forget_session(&context.session_id);
+    context.shared.rooms.forget_session(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -636,7 +648,8 @@ fn take_route<L: AgentLauncher>(
 }
 
 /// Hands over the message that opens a turn; an agent started with other
-/// access or another model than it has now is started again first.
+/// access, other tools or another model than it has now is started again
+/// first.
 async fn deliver_as_new_turn<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
@@ -645,8 +658,16 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
 ) -> Result<(), EndReason> {
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
+    context.shared.hold_turn(&context.session_id, message);
+    let has_room_tools =
+        context
+            .shared
+            .has_room_tools(context.agent, &context.cwd, context.confined);
     let (is_another_model, routed) = take_route(context, turn, message);
-    if is_another_model || turn.codex != codex_access(context) {
+    if is_another_model
+        || turn.codex != codex_access(context)
+        || turn.has_room_tools != has_room_tools
+    {
         restart(context, agent, turn).await?;
     }
     if let Some(routed) = routed {
@@ -728,6 +749,12 @@ async fn restart<L: AgentLauncher>(
         memory_key: context
             .shared
             .memory_key(context.agent, &context.session_id, context.confined),
+        room_key: context.shared.room_key(
+            context.agent,
+            &context.session_id,
+            &context.cwd,
+            context.confined,
+        ),
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -747,6 +774,7 @@ async fn restart<L: AgentLauncher>(
         .shared
         .note_model(&context.session_id, request.model);
     turn.codex = request.codex;
+    turn.has_room_tools = request.room_key.is_some();
     turn.open_tools.clear();
     if starts_over {
         turn.preface.clone_from(&turn.copied_past);
@@ -810,6 +838,7 @@ async fn accept<L: AgentLauncher>(
         Delivery::Queue => queue_message(context, turn, message),
         Delivery::Interject => deliver(context, agent, turn, &message).await,
         Delivery::Interrupt => {
+            context.shared.hold_turn(&context.session_id, &message);
             let (_, routed) = take_route(context, turn, &message);
             restart(context, agent, turn).await?;
             if let Some(routed) = routed {
@@ -842,6 +871,9 @@ async fn deliver<L: AgentLauncher>(
         },
     };
     record(context, &delivered)?;
+    if let Some(handoff_id) = &message.handoff_id {
+        context.shared.rooms.settle(handoff_id, true);
+    }
     turn.loop_guard.reset();
     let mut text = Cow::Borrowed(message.text.as_str());
     if message.goes_on {
@@ -852,6 +884,13 @@ async fn deliver<L: AgentLauncher>(
     // A local model has no tools, so there is nothing to hold back.
     if context.agent != AgentKind::Local
         && let Some(notice) = context.shared.plans.notice(&context.session_id)
+    {
+        text = Cow::Owned(format!("{notice}\n\n{text}"));
+    }
+    if turn.has_room_tools
+        && let Some(notice) = context
+            .shared
+            .room_notice(&context.session_id, &context.cwd)
     {
         text = Cow::Owned(format!("{notice}\n\n{text}"));
     }
@@ -986,7 +1025,14 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
     let memory_tool = MemoryTool::ALL
         .into_iter()
         .find(|tool| tool.name() == call.tool);
+    let room_tool = RoomTool::ALL
+        .into_iter()
+        .find(|tool| tool.name() == call.tool);
     tokio::spawn(async move {
+        if let Some(tool) = room_tool {
+            let answer = shared.use_room(&session_id, tool, &call.input).await;
+            return call.answer(answer.done, &answer.text);
+        }
         if let Some(tool) = memory_tool {
             let MemoryAnswer { done, text } =
                 shared.use_memory(&session_id, tool, &call.input).await;

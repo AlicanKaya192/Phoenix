@@ -53,6 +53,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   handoff_received: true,
   conversation_received: true,
   card_received: true,
+  room_received: true,
   session_forked: true,
   fork_copied: true,
   agent_turn: true,

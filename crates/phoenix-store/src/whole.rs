@@ -12,6 +12,10 @@ use crate::key::DatabaseKey;
 use crate::memory::{
     StoredMemory, StoredMemoryLine, every_line, every_memory, insert, insert_line,
 };
+use crate::room::{
+    ROOMS_SINCE, StoredRoomMessage, StoredRoomNote, every_room_message, every_room_note,
+    insert_message, insert_note,
+};
 use crate::schema::{begin_new, open_to_read, schema_version};
 use crate::store::{from_sql_integer, to_sql_integer};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -51,6 +55,8 @@ pub struct Moment {
     pub memories: Vec<StoredMemory>,
     pub memory_log: Vec<StoredMemoryLine>,
     pub cards: Vec<StoredCard>,
+    pub room_messages: Vec<StoredRoomMessage>,
+    pub room_notes: Vec<StoredRoomNote>,
 }
 
 /// What a copy says about itself.
@@ -117,12 +123,19 @@ impl StoreReader {
         } else {
             all_cards(&one_look)?
         };
+        let (room_messages, room_notes) = if self.schema < ROOMS_SINCE {
+            Default::default()
+        } else {
+            (every_room_message(&one_look)?, every_room_note(&one_look)?)
+        };
         Ok(Moment {
             last_seq,
             settings,
             memories,
             memory_log,
             cards,
+            room_messages,
+            room_notes,
         })
     }
 
@@ -224,6 +237,14 @@ impl StoreWriter {
         insert_card(&self.connection, card)
     }
 
+    pub fn add_room_message(&self, message: &StoredRoomMessage) -> Result<(), StoreError> {
+        insert_message(&self.connection, message, Some(message.message.seq))
+    }
+
+    pub fn add_room_note(&self, note: &StoredRoomNote) -> Result<(), StoreError> {
+        insert_note(&self.connection, note)
+    }
+
     /// Writes everything out. A store that is to be used itself says
     /// nothing about being a copy.
     pub fn finish(self, about: Option<&AboutCopy>) -> Result<(), StoreError> {
@@ -254,7 +275,7 @@ mod tests {
     use crate::test_support::test_dir;
     use phoenix_protocol::{
         AgentKind, BoardLane, CardDraft, EventKind, MemoryAct, MemoryOrigin, MemorySource,
-        MemoryState,
+        MemoryState, RoomAuthor, RoomFate, RoomMessage, RoomNote, RoomTarget,
     };
     use std::fs;
     use std::path::PathBuf;
@@ -319,6 +340,33 @@ mod tests {
         store
             .start_card("k1", "s-1", "phoenix/k1")
             .expect("card is written");
+        store
+            .add_room_message(&StoredRoomMessage {
+                id: "m-1".to_owned(),
+                project: "C:/kod".to_owned(),
+                message: RoomMessage {
+                    seq: 0,
+                    at_ms: 3,
+                    from: RoomAuthor::User,
+                    to: RoomTarget::Everyone,
+                    text: "Testleri bitirin.".to_owned(),
+                    no_reply: false,
+                    step: None,
+                    fate: RoomFate::Delivered,
+                },
+            })
+            .expect("message is written");
+        store
+            .add_room_note(&StoredRoomNote {
+                project: "C:/kod".to_owned(),
+                note: RoomNote {
+                    id: "n-1".to_owned(),
+                    at_ms: 4,
+                    by: RoomAuthor::User,
+                    text: "Konum birlikte saklanır.".to_owned(),
+                },
+            })
+            .expect("note is written");
         (path, store)
     }
 
@@ -336,6 +384,14 @@ mod tests {
         }
         for card in &moment.cards {
             writer.add_card(card).expect("card is written");
+        }
+        for message in &moment.room_messages {
+            writer
+                .add_room_message(message)
+                .expect("message is written");
+        }
+        for note in &moment.room_notes {
+            writer.add_room_note(note).expect("note is written");
         }
         for event in from
             .events(0, moment.last_seq, u32::MAX)
@@ -367,6 +423,10 @@ mod tests {
         assert_eq!(moment, reader.moment().unwrap());
         assert_eq!((moment.memories.len(), moment.memory_log.len()), (1, 1));
         assert_eq!(moment.cards.len(), 3);
+        assert_eq!(
+            (moment.room_messages.len(), moment.room_notes.len()),
+            (1, 1)
+        );
         assert_eq!(
             copied.events(0, 3, 9).unwrap(),
             reader.events(0, 3, 9).unwrap()

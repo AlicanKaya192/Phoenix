@@ -1,0 +1,1205 @@
+//! The room of a project, with scripted agents: who gets what as a turn,
+//! what that turn may do, and where the chain of turns ends.
+
+use phoenix_core::{
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest,
+    ModelsError, NewSession, OwnToolCall, PermissionSettings, Recorder,
+};
+use phoenix_permission::ShellMode;
+use phoenix_protocol::{
+    AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentState, CodexAccess,
+    CodexApproval, Decision, Delivery, Event, EventKind, LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE,
+    LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor, RoomFate, RoomRefusal, RoomReply, RoomRequest,
+    RoomTarget, RoomView,
+};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenix_testkit::fresh_dir;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{broadcast, mpsc, oneshot};
+use tokio::task::JoinHandle;
+
+const STEP_TIMEOUT: Duration = Duration::from_secs(10);
+const POST: &str = "mcp__phoenix__room_post";
+const READER: AgentPermissions = AgentPermissions {
+    write_files: false,
+    run_commands: false,
+    ..AgentPermissions::ALL
+};
+
+/// What the scripted agents were started with and heard, by session.
+#[derive(Default)]
+struct Stage {
+    launches: Mutex<Vec<LaunchRequest>>,
+    feeds: Mutex<HashMap<String, mpsc::UnboundedSender<AgentOutput>>>,
+    heard: Mutex<HashMap<String, Vec<String>>>,
+}
+
+struct Scripted(Arc<Stage>);
+
+struct ScriptedAgent {
+    stage: Arc<Stage>,
+    session_id: String,
+    outputs: mpsc::UnboundedReceiver<AgentOutput>,
+}
+
+impl AgentLauncher for Scripted {
+    type Session = ScriptedAgent;
+
+    async fn status(&self) -> Vec<AgentReport> {
+        Vec::new()
+    }
+
+    async fn models(&self, _: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        Err(ModelsError::NoAnswer)
+    }
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
+        let (feed, outputs) = mpsc::unbounded_channel();
+        let session_id = request.session_id.clone();
+        self.0.launches.lock().unwrap().push(request.clone());
+        let mut feeds = self.0.feeds.lock().unwrap();
+        feeds.insert(session_id.clone(), feed);
+        Ok(ScriptedAgent {
+            stage: Arc::clone(&self.0),
+            session_id,
+            outputs,
+        })
+    }
+}
+
+impl AgentSession for ScriptedAgent {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        let mut heard = self.stage.heard.lock().unwrap();
+        heard
+            .entry(self.session_id.clone())
+            .or_default()
+            .push(text.to_owned());
+        Ok(())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        self.outputs.recv().await
+    }
+
+    async fn stop(&mut self) {
+        self.outputs.close();
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _: bool) {}
+}
+
+struct Rig {
+    core: Core<Scripted>,
+    events: broadcast::Receiver<Event>,
+    stage: Arc<Stage>,
+    dir: PathBuf,
+    project: PathBuf,
+}
+
+fn core_in(dir: &Path) -> (Core<Scripted>, Arc<Stage>) {
+    let key = DatabaseKey::from_bytes(&[7; KEY_LEN]).expect("valid length");
+    let store = Store::open(&dir.join("veri/phoenix.db"), &key).expect("store opens");
+    let stage = Arc::<Stage>::default();
+    let core = Core::new(
+        Scripted(Arc::clone(&stage)),
+        Recorder::new(store),
+        NoSleepControl,
+    )
+    .protecting(vec![dir.join("veri")])
+    .making_scratch_folders_in(dir.join("gecici"));
+    (core, stage)
+}
+
+fn rig(name: &str) -> Rig {
+    let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("oda-{name}"));
+    let project = dir.join("proje");
+    for folder in ["proje", "baska", "veri", "gecici"] {
+        fs::create_dir(dir.join(folder)).expect("the folder is made");
+    }
+    let (core, stage) = core_in(&dir);
+    Rig {
+        events: core.subscribe(),
+        core,
+        stage,
+        dir,
+        project,
+    }
+}
+
+/// A rig whose room is open.
+async fn open_rig(name: &str) -> Rig {
+    let rig = rig(name);
+    rig.open(true).await;
+    rig
+}
+
+fn said(text: &str) -> Value {
+    json!({ "to": "room", "text": text })
+}
+
+fn to(name: &str, text: &str) -> Value {
+    json!({ "to": name, "text": text })
+}
+
+impl Rig {
+    /// Phoenix starts again on the same store; no agent runs then.
+    fn restarted(self) -> Self {
+        let Self { dir, project, .. } = self;
+        let (core, stage) = core_in(&dir);
+        Self {
+            events: core.subscribe(),
+            core,
+            stage,
+            dir,
+            project,
+        }
+    }
+
+    fn folder(&self) -> String {
+        self.project.display().to_string()
+    }
+
+    async fn ask(&self, request: RoomRequest) -> RoomReply {
+        self.core
+            .room(request)
+            .await
+            .expect("the window is answered")
+    }
+
+    async fn room(&self, request: RoomRequest) -> RoomView {
+        match self.ask(request).await {
+            RoomReply::Room { room } => room,
+            RoomReply::Refused { reason } => panic!("it is refused: {reason:?}"),
+        }
+    }
+
+    async fn view(&self) -> RoomView {
+        let folder = self.folder();
+        self.room(RoomRequest::View { folder }).await
+    }
+
+    async fn open(&self, open: bool) -> RoomView {
+        let folder = self.folder();
+        self.room(RoomRequest::SetOpen { folder, open }).await
+    }
+
+    async fn lead(&self, session: &str) -> RoomView {
+        self.room(RoomRequest::SetLeader {
+            folder: self.folder(),
+            session_id: Some(session.to_owned()),
+        })
+        .await
+    }
+
+    async fn user_writes(&self, to: Option<&str>, text: &str) -> RoomView {
+        self.room(RoomRequest::Post {
+            folder: self.folder(),
+            to: to.map(str::to_owned),
+            text: text.to_owned(),
+            no_reply: false,
+        })
+        .await
+    }
+
+    /// The user's agents, one for each name.
+    async fn define(&self, agents: &[(&str, AgentPermissions)]) {
+        let definitions = agents
+            .iter()
+            .map(|(name, permissions)| AgentDefinition {
+                id: format!("tanim-{name}"),
+                name: (*name).to_owned(),
+                role: String::new(),
+                permissions: *permissions,
+                role_id: None,
+            })
+            .collect();
+        self.core
+            .save_agent_definitions(definitions)
+            .await
+            .expect("the agents are saved");
+    }
+
+    async fn start_in(&mut self, cwd: &Path, agent: AgentKind, name: Option<&str>) -> String {
+        let new = NewSession {
+            agent,
+            cwd: cwd.to_owned(),
+            prompt: "başla".to_owned(),
+            model: None,
+            definition_id: name.map(|name| format!("tanim-{name}")),
+        };
+        let session = self.core.start_session(new).await.expect("it starts");
+        self.announce(&session, agent, cwd);
+        self.heard(&session, 1).await;
+        self.ends_its_turn(&session).await;
+        session
+    }
+
+    async fn start(&mut self, name: &str) -> String {
+        let project = self.project.clone();
+        self.start_in(&project, AgentKind::Claude, Some(name)).await
+    }
+
+    fn announce(&self, session: &str, agent: AgentKind, cwd: &Path) {
+        self.feed(
+            session,
+            AgentOutput::Event(EventKind::SessionStarted {
+                agent,
+                agent_session_id: Some(format!("kendi-{session}")),
+                model: None,
+                cli_version: None,
+                cwd: cwd.display().to_string(),
+            }),
+        );
+    }
+
+    fn feed(&self, session: &str, output: AgentOutput) {
+        let feed = self.stage.feeds.lock().unwrap().get(session).cloned();
+        feed.expect("the agent runs")
+            .send(output)
+            .expect("the session listens");
+    }
+
+    async fn event(&mut self, session: &str, wanted: impl Fn(&EventKind) -> bool) -> EventKind {
+        let found = async {
+            loop {
+                let event = self.events.recv().await.expect("the core lives");
+                if event.session_id == session && wanted(&event.kind) {
+                    return event.kind;
+                }
+            }
+        };
+        tokio::time::timeout(STEP_TIMEOUT, found)
+            .await
+            .expect("the event comes")
+    }
+
+    async fn ends_its_turn(&mut self, session: &str) {
+        self.feed(
+            session,
+            AgentOutput::Event(EventKind::TurnFinished {
+                is_error: false,
+                context: None,
+            }),
+        );
+        self.event(session, |kind| {
+            matches!(kind, EventKind::TurnFinished { .. })
+        })
+        .await;
+        // The end is on record before the turn's slot is given back.
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    /// Everything the agent has heard, once that is `count` messages.
+    async fn heard(&self, session: &str, count: usize) -> Vec<String> {
+        let heard = || {
+            let heard = self.stage.heard.lock().unwrap();
+            heard.get(session).cloned().unwrap_or_default()
+        };
+        let enough = async {
+            while heard().len() < count {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        tokio::time::timeout(STEP_TIMEOUT, enough)
+            .await
+            .unwrap_or_else(|_| panic!("{count} messages come, not {:?}", heard()));
+        heard()
+    }
+
+    /// How many messages the agent has once nothing more is on its way.
+    async fn count_heard(&self, session: &str) -> usize {
+        tokio::time::sleep(Duration::from_millis(60)).await;
+        self.heard(session, 0).await.len()
+    }
+
+    /// The agent shows a call it makes, which then does not end.
+    async fn starts_a_call(&mut self, session: &str, tool: &str, input: Value) {
+        self.feed(
+            session,
+            AgentOutput::Event(EventKind::ToolStarted {
+                tool_use_id: format!("arac-{tool}"),
+                tool: tool.to_owned(),
+                input,
+            }),
+        );
+        self.event(session, |kind| {
+            matches!(kind, EventKind::ToolStarted { .. })
+        })
+        .await;
+    }
+
+    /// The agent calls one of Phoenix's tools the way Codex does.
+    fn calls(&self, session: &str, tool: &str, input: Value) -> JoinHandle<(bool, String)> {
+        let (reply, answer) = oneshot::channel();
+        let call = OwnToolCall::new(tool.to_owned(), input, move |done, text| {
+            let _ = reply.send((done, text.to_owned()));
+        });
+        self.feed(session, AgentOutput::OwnTool(call));
+        tokio::spawn(async move {
+            tokio::time::timeout(STEP_TIMEOUT, answer)
+                .await
+                .expect("it comes back")
+                .expect("it is answered")
+        })
+    }
+
+    async fn call(&self, session: &str, tool: &str, input: Value) -> (bool, String) {
+        self.calls(session, tool, input).await.expect("it ends")
+    }
+
+    /// The same for a message, with the user's yes to the card it may raise.
+    async fn post(&mut self, session: &str, input: Value) -> (bool, String) {
+        let posting = self.calls(session, "room_post", input);
+        tokio::pin!(posting);
+        loop {
+            tokio::select! {
+                answer = &mut posting => return answer.expect("it ends"),
+                event = self.events.recv() => {
+                    if let EventKind::PermissionRequested { request_id, fingerprint, tool, .. } =
+                        event.expect("the core lives").kind
+                        && tool == POST
+                        && !fingerprint.is_empty()
+                    {
+                        self.core
+                            .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+                            .expect("the card waits");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Whether the agent's call may run: at once, or `None` when the user is
+    /// asked, who then says `answer`.
+    async fn may(&mut self, session: &str, tool: &str, input: Value, answer: Decision) -> Asked {
+        let (reply, mut allowed) = oneshot::channel();
+        let approval = AgentApproval::new(None, tool.to_owned(), input, move |allow| {
+            let _ = reply.send(allow);
+        });
+        self.feed(session, AgentOutput::Approval(approval));
+        let wanted = tool.to_owned();
+        let asked = self
+            .event(session, |kind| {
+                matches!(kind, EventKind::PermissionRequested { tool, .. } if *tool == wanted)
+            })
+            .await;
+        let EventKind::PermissionRequested {
+            request_id,
+            fingerprint,
+            session_scope,
+            project_scope,
+            ..
+        } = asked
+        else {
+            unreachable!("only that was waited for")
+        };
+        // A decision of the rules has no fingerprint: nobody is asked.
+        if fingerprint.is_empty() {
+            let allow = tokio::time::timeout(STEP_TIMEOUT, &mut allowed).await;
+            return Asked::Settled(allow.expect("it is decided").expect("it is answered"));
+        }
+        self.core
+            .answer_permission(&request_id, &fingerprint, answer)
+            .expect("the card waits");
+        let allow = tokio::time::timeout(STEP_TIMEOUT, allowed).await;
+        allow.expect("it is decided").expect("it is answered");
+        Asked::User {
+            lasting: session_scope.is_some() || project_scope.is_some(),
+        }
+    }
+
+    async fn runs(&mut self, session: &str, command: &str, answer: Decision) -> Asked {
+        self.may(session, "Bash", json!({ "command": command }), answer)
+            .await
+    }
+
+    async fn writes(&mut self, session: &str) -> Asked {
+        let file = self.project.join("a.txt").display().to_string();
+        let input = json!({ "file_path": file, "content": "x" });
+        self.may(session, "Write", input, Decision::Deny).await
+    }
+
+    fn record(&self, session: &str) -> Vec<EventKind> {
+        let events = self.core.events_after(session, 0).expect("readable");
+        events.into_iter().map(|event| event.kind).collect()
+    }
+
+    fn launches_of(&self, session: &str) -> Vec<LaunchRequest> {
+        let launches = self.stage.launches.lock().unwrap();
+        let of_session = launches.iter().filter(|it| it.session_id == session);
+        of_session.cloned().collect()
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Asked {
+    /// The rules decided.
+    Settled(bool),
+    /// `lasting` when an answer for longer than the call was offered.
+    User { lasting: bool },
+}
+
+const ASKED_ONCE: Asked = Asked::User { lasting: false };
+
+/// Planner, builder and reviewer; the first and the last only read.
+async fn team(name: &str) -> (Rig, [String; 3]) {
+    let mut rig = open_rig(name).await;
+    rig.define(&[
+        ("Planlayıcı", READER),
+        ("Uygulayıcı", AgentPermissions::ALL),
+        ("İnceleyici", READER),
+    ])
+    .await;
+    let team = [
+        rig.start("Planlayıcı").await,
+        rig.start("Uygulayıcı").await,
+        rig.start("İnceleyici").await,
+    ];
+    (rig, team)
+}
+
+#[tokio::test]
+async fn room_is_closed_until_the_user_opens_it_and_then_open_to_who_runs_already() {
+    let mut rig = rig("kapali");
+    let agents = [AgentKind::Claude, AgentKind::Gemini];
+    let project = rig.project.clone();
+    let mut sessions = Vec::new();
+    for agent in agents {
+        sessions.push(rig.start_in(&project, agent, None).await);
+    }
+    let first = sessions[0].clone();
+    assert!(!rig.view().await.open);
+    let (done, text) = rig.call(&first, "room_post", said("merhaba")).await;
+    assert!(!done && text.contains("closed"), "{text}");
+    assert!(rig.launches_of(&first)[0].room_key.is_none());
+    let refused = rig
+        .ask(RoomRequest::Post {
+            folder: rig.folder(),
+            to: None,
+            text: "merhaba".to_owned(),
+            no_reply: false,
+        })
+        .await;
+    assert_eq!(
+        refused,
+        RoomReply::Refused {
+            reason: RoomRefusal::Closed
+        }
+    );
+
+    let room = rig.open(true).await;
+    assert!(room.open && room.messages.is_empty());
+    rig.user_writes(None, "Testleri bitirin.").await;
+
+    for session in &sessions {
+        rig.heard(session, 2).await;
+        let launches = rig.launches_of(session);
+        assert_eq!(launches.len(), 2, "started again for the tools");
+        assert!(launches[1].room_key.is_some());
+    }
+
+    rig.ends_its_turn(&first).await;
+    rig.open(false).await;
+    let (done, _) = rig.call(&first, "room_read", json!({})).await;
+    assert!(!done);
+}
+
+/// A thread of Codex takes new tools only when it begins, so it has the
+/// room's from then on; what they may do is decided at each call.
+#[tokio::test]
+async fn codex_has_the_tools_from_the_start_and_they_open_nothing_in_a_closed_room() {
+    let mut rig = rig("codex-araclari");
+    let project = rig.project.clone();
+    let codex = rig.start_in(&project, AgentKind::Codex, None).await;
+    let other = rig.start_in(&project, AgentKind::Claude, None).await;
+    assert!(rig.launches_of(&codex)[0].room_key.is_some());
+    let (done, text) = rig.call(&codex, "room_post", said("merhaba")).await;
+    assert!(!done && text.contains("closed"), "{text}");
+
+    rig.open(true).await;
+    rig.call(&other, "room_post", said("Geldim.")).await;
+    rig.core
+        .send_message(&codex, "Odaya yaz.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    let heard = rig.heard(&codex, 2).await;
+    assert!(heard[1].contains("since you last looked: 1."), "{heard:?}");
+    assert_eq!(rig.launches_of(&codex).len(), 1, "it had them already");
+    assert!(rig.call(&codex, "room_post", said("merhaba")).await.0);
+    rig.ends_its_turn(&codex).await;
+
+    rig.call(&other, "room_post", said("Bitti.")).await;
+    rig.open(false).await;
+    rig.core
+        .send_message(&codex, "Devam.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    let heard = rig.heard(&codex, 3).await;
+    assert_eq!(heard[2], "Devam.", "a closed room has no news");
+    assert!(!rig.call(&codex, "room_read", json!({})).await.0);
+}
+
+#[tokio::test]
+async fn members_are_the_agents_of_the_project_each_under_a_name_of_its_own() {
+    let mut rig = open_rig("uyeler").await;
+    let (project, other) = (rig.project.clone(), rig.dir.join("baska"));
+    let first = rig.start_in(&project, AgentKind::Claude, None).await;
+    let second = rig.start_in(&project, AgentKind::Claude, None).await;
+    let apart = rig.start_in(&other, AgentKind::Codex, None).await;
+    let new = NewSession {
+        agent: AgentKind::Claude,
+        cwd: PathBuf::new(),
+        prompt: "projesiz".to_owned(),
+        model: None,
+        definition_id: None,
+    };
+    let without = rig.core.start_scratch_session(new).await.expect("starts");
+
+    let members = rig.view().await.members;
+
+    let mut names: Vec<&str> = members.iter().map(|it| it.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["Claude", "Claude 2"]);
+    let mut ids: Vec<&String> = members.iter().map(|it| &it.session_id).collect();
+    ids.sort_unstable();
+    let mut expected = [&first, &second];
+    expected.sort_unstable();
+    assert_eq!(ids, expected);
+    for outsider in [&apart, &without] {
+        let (done, _) = rig.call(outsider, "room_read", json!({})).await;
+        assert!(!done);
+    }
+
+    // The name of one that is gone goes to nobody else.
+    let gone = members.iter().find(|it| it.name == "Claude").unwrap();
+    rig.core
+        .stop_session(&gone.session_id)
+        .await
+        .expect("it stops");
+    rig.event(&gone.session_id, |kind| {
+        matches!(kind, EventKind::SessionEnded { .. })
+    })
+    .await;
+    rig.start_in(&project, AgentKind::Claude, None).await;
+    let names: Vec<String> = rig
+        .view()
+        .await
+        .members
+        .into_iter()
+        .map(|it| it.name)
+        .collect();
+    assert!(!names.contains(&"Claude".to_owned()), "{names:?}");
+    assert!(names.contains(&"Claude 3".to_owned()), "{names:?}");
+}
+
+#[tokio::test]
+async fn users_message_goes_to_everyone_to_the_leader_or_to_the_one_it_names() {
+    let (mut rig, [planner, builder, reviewer]) = team("kullanici").await;
+
+    let room = rig.user_writes(None, "Geri tuşunu düzeltin.").await;
+    assert_eq!(room.messages[0].from, RoomAuthor::User);
+    assert_eq!(room.messages[0].to, RoomTarget::Everyone);
+    for session in [&planner, &builder, &reviewer] {
+        let heard = rig.heard(session, 2).await;
+        assert!(heard[1].contains("Geri tuşunu düzeltin."), "{heard:?}");
+        assert!(!heard[1].contains("leader"));
+        rig.ends_its_turn(session).await;
+    }
+
+    rig.user_writes(Some(&builder), "Önce testi yaz.").await;
+    rig.heard(&builder, 3).await;
+    rig.ends_its_turn(&builder).await;
+    let room = rig.lead(&planner).await;
+    assert_eq!(room.leader.as_deref(), Some(planner.as_str()));
+    let room = rig.user_writes(None, "Sen yönet.").await;
+
+    let heard = rig.heard(&planner, 3).await;
+    assert!(heard[2].contains("the leader"), "{heard:?}");
+    assert_eq!(rig.count_heard(&builder).await, 3);
+    assert_eq!(rig.count_heard(&reviewer).await, 2);
+    assert_eq!(room.chain, 0, "the user's messages use up nothing");
+    let received = rig
+        .record(&planner)
+        .into_iter()
+        .find_map(|kind| match kind {
+            EventKind::RoomReceived { from, limit, .. } => Some((from, limit)),
+            _ => None,
+        });
+    assert_eq!(received, Some((RoomAuthor::User, None)));
+}
+
+#[tokio::test]
+async fn agent_answers_who_wrote_and_only_a_leader_writes_to_whom_it_likes() {
+    let (mut rig, [planner, builder, reviewer]) = team("kime").await;
+
+    let (done, text) = rig.post(&planner, to("İnceleyici", "Bak.")).await;
+    assert!(!done && text.contains("you may write to"), "{text}");
+    let (done, _) = rig.post(&reviewer, said("Hazırım.")).await;
+    assert!(done);
+    assert_eq!(rig.count_heard(&planner).await, 1, "it starts no turn");
+    let (done, text) = rig.post(&planner, to("inceleyici", "O zaman bak.")).await;
+    assert!(done, "{text}");
+    let heard = rig.heard(&reviewer, 2).await;
+    assert!(heard[1].contains("O zaman bak."));
+    rig.ends_its_turn(&reviewer).await;
+    let (done, _) = rig.post(&reviewer, to("Planlayıcı", "Baktım.")).await;
+    assert!(done, "it was written to");
+    rig.heard(&planner, 2).await;
+    rig.ends_its_turn(&planner).await;
+
+    // The user's next message ends what had been going on.
+    rig.user_writes(Some(&builder), "Yeni iş.").await;
+    let (done, _) = rig.post(&planner, to("İnceleyici", "Yine bak.")).await;
+    assert!(!done);
+    rig.lead(&planner).await;
+    let (done, _) = rig.post(&planner, to("İnceleyici", "Yine bak.")).await;
+    assert!(done, "a leader may");
+    let (done, _) = rig.post(&reviewer, to("Uygulayıcı", "Sen de bak.")).await;
+    assert!(!done, "another may not");
+    for wrong in [to("Kimse", "x"), to("Planlayıcı", "x"), to("room", " ")] {
+        let (done, _) = rig.post(&planner, wrong).await;
+        assert!(!done);
+    }
+}
+
+#[tokio::test]
+async fn user_agrees_once_before_an_agent_sets_one_that_can_change_things_to_work() {
+    let (mut rig, [planner, builder, _]) = team("onay").await;
+    rig.lead(&planner).await;
+
+    let posting = rig.calls(&planner, "room_post", to("Uygulayıcı", "Testi yaz."));
+    let asked = rig
+        .event(&planner, |kind| {
+            matches!(kind, EventKind::PermissionRequested { .. })
+        })
+        .await;
+    let EventKind::PermissionRequested {
+        request_id,
+        fingerprint,
+        tool,
+        input,
+        session_scope,
+        ..
+    } = asked
+    else {
+        unreachable!()
+    };
+    assert_eq!(tool, POST);
+    assert_eq!(input["text"], "Testi yaz.");
+    assert_eq!(session_scope, None);
+    assert_eq!(rig.count_heard(&builder).await, 1);
+    assert!(rig.view().await.messages.is_empty());
+    rig.core
+        .answer_permission(&request_id, &fingerprint, Decision::Deny)
+        .expect("the card waits");
+    let (done, text) = posting.await.expect("it ends");
+    assert!(!done && text.contains("said no"), "{text}");
+    assert_eq!(rig.count_heard(&builder).await, 1);
+
+    let (done, _) = rig.post(&planner, to("Uygulayıcı", "Testi yaz.")).await;
+    assert!(done);
+    rig.heard(&builder, 2).await;
+    rig.ends_its_turn(&builder).await;
+    // `call` answers no card: one that came now would run out of time.
+    let (done, _) = rig
+        .call(&planner, "room_post", to("Uygulayıcı", "Bir de belge."))
+        .await;
+    assert!(done, "the same two are not asked about again");
+
+    let room = rig.view().await;
+    let steps: Vec<Option<u32>> = room.messages.iter().map(|it| it.step).collect();
+    assert_eq!(steps, [Some(1), Some(2)]);
+    assert_eq!((room.chain, room.longest_chain), (2, LONGEST_ROOM_CHAIN));
+}
+
+#[tokio::test]
+async fn chain_ends_after_eight_turns_for_a_leader_and_after_a_restart_too() {
+    let (mut rig, [planner, _, reviewer]) = team("zincir").await;
+    rig.lead(&planner).await;
+    rig.user_writes(Some(&planner), "Başlayın.").await;
+    rig.heard(&planner, 2).await;
+    for step in 1..=LONGEST_ROOM_CHAIN {
+        let (done, text) = rig.post(&planner, to("İnceleyici", "Bak.")).await;
+        assert!(done, "{step}: {text}");
+    }
+
+    let ninth = rig.post(&planner, to("İnceleyici", "Bak.")).await;
+    assert!(!ninth.0 && ninth.1.contains("the user writes"), "{ninth:?}");
+    let back = rig.post(&reviewer, to("Planlayıcı", "Bittim.")).await;
+    assert!(!back.0, "nor in the other direction");
+    let (done, _) = rig.post(&planner, said("Durdum.")).await;
+    assert!(done, "what starts no turn may still be said");
+    assert_eq!(rig.view().await.chain, LONGEST_ROOM_CHAIN);
+
+    let mut rig = rig.restarted();
+    let planner = rig.start("Planlayıcı").await;
+    let reviewer = rig.start("İnceleyici").await;
+    rig.lead(&planner).await;
+    let (done, _) = rig.post(&planner, to("İnceleyici", "Bak.")).await;
+    assert!(!done, "a restart gives nothing back");
+    assert_eq!(rig.count_heard(&reviewer).await, 1);
+
+    rig.user_writes(Some(&planner), "Devam edin.").await;
+    let (done, _) = rig.post(&planner, to("İnceleyici", "Bak.")).await;
+    assert!(done, "the user's message does");
+    assert_eq!(rig.view().await.chain, 1);
+}
+
+#[tokio::test]
+async fn turn_another_agent_asked_for_may_do_no_more_than_that_agent() {
+    let (mut rig, [planner, builder, reviewer]) = team("yetki").await;
+    rig.lead(&planner).await;
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(true));
+
+    rig.post(&planner, to("Uygulayıcı", "Dosyayı yaz.")).await;
+    let heard = rig.heard(&builder, 2).await;
+    assert!(heard[1].contains("may do no more than Planlayıcı"));
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+    assert_eq!(
+        rig.runs(&builder, "npm test", Decision::AllowOnce).await,
+        Asked::Settled(false)
+    );
+    // It hands on no more than it has itself in this turn.
+    rig.post(&builder, to("Planlayıcı", "Yazamıyorum.")).await;
+    let passed_on = rig
+        .record(&planner)
+        .into_iter()
+        .rev()
+        .find_map(|kind| match kind {
+            EventKind::RoomReceived { limit, .. } => Some(limit),
+            _ => None,
+        });
+    assert_eq!(passed_on, Some(Some(READER)));
+
+    rig.ends_its_turn(&builder).await;
+    rig.core
+        .send_message(&builder, "Şimdi yaz.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    rig.heard(&builder, 3).await;
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(true));
+    drop(reviewer);
+}
+
+/// What the user put into a running turn joins it; the turn is still the
+/// other agent's.
+#[tokio::test]
+async fn word_of_the_user_in_between_lifts_nothing_and_an_interruption_does() {
+    let (mut rig, [planner, builder, _]) = team("araya").await;
+    rig.lead(&planner).await;
+    rig.post(&planner, to("Uygulayıcı", "Dosyayı yaz.")).await;
+    rig.heard(&builder, 2).await;
+
+    rig.core
+        .send_message(&builder, "Acele et.".to_owned(), Delivery::Interject)
+        .await
+        .expect("it is sent");
+    rig.heard(&builder, 3).await;
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+
+    rig.core
+        .send_message(&builder, "Bırak, bunu yaz.".to_owned(), Delivery::Interrupt)
+        .await
+        .expect("it is sent");
+    rig.heard(&builder, 4).await;
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(true));
+}
+
+#[tokio::test]
+async fn what_the_user_allowed_for_longer_does_not_hold_in_such_a_turn() {
+    let mut rig = open_rig("izinler").await;
+    rig.define(&[
+        ("Lider", AgentPermissions::ALL),
+        ("Uygulayıcı", AgentPermissions::ALL),
+    ])
+    .await;
+    let leader = rig.start("Lider").await;
+    let builder = rig.start("Uygulayıcı").await;
+    rig.lead(&leader).await;
+    let lasting = Asked::User { lasting: true };
+    let for_session = Decision::AllowForSession;
+    assert_eq!(rig.runs(&builder, "npm test", for_session).await, lasting);
+    let granted = Asked::Settled(true);
+    assert_eq!(rig.runs(&builder, "npm test", for_session).await, granted);
+    rig.post(&leader, to("Uygulayıcı", "Testleri koş.")).await;
+    rig.heard(&builder, 2).await;
+    assert_eq!(
+        rig.runs(&builder, "npm test", for_session).await,
+        ASKED_ONCE
+    );
+    assert_eq!(
+        rig.runs(&builder, "npm test", for_session).await,
+        ASKED_ONCE
+    );
+    rig.core.set_permission_settings(PermissionSettings {
+        shell_mode: ShellMode::NeverAsk,
+        ..PermissionSettings::default()
+    });
+    assert_eq!(
+        rig.runs(&builder, "npm run build", for_session).await,
+        ASKED_ONCE
+    );
+
+    rig.ends_its_turn(&builder).await;
+    rig.user_writes(Some(&builder), "Sen koş.").await;
+    rig.heard(&builder, 3).await;
+    assert_eq!(
+        rig.runs(&builder, "npm run build", for_session).await,
+        granted
+    );
+}
+
+#[tokio::test]
+async fn codex_shows_every_step_of_such_a_turn_and_takes_none_it_cannot_be_held_to() {
+    let mut rig = open_rig("codex").await;
+    let loose = CodexAccess {
+        approval: CodexApproval::Never,
+        ..CodexAccess::default()
+    };
+    rig.core.set_permission_settings(PermissionSettings {
+        codex: loose,
+        ..PermissionSettings::default()
+    });
+    rig.define(&[
+        ("Lider", AgentPermissions::ALL),
+        ("Okur", READER),
+        ("Kodcu", AgentPermissions::ALL),
+    ])
+    .await;
+    let leader = rig.start("Lider").await;
+    let reader = rig.start("Okur").await;
+    let project = rig.project.clone();
+    let codex = rig
+        .start_in(&project, AgentKind::Codex, Some("Kodcu"))
+        .await;
+    rig.lead(&leader).await;
+    let access = |rig: &Rig| rig.launches_of(&codex).last().unwrap().codex;
+    assert_eq!(access(&rig), loose);
+
+    rig.post(&leader, to("Kodcu", "Testleri koş.")).await;
+    rig.heard(&codex, 2).await;
+    assert_eq!(access(&rig).approval, CodexApproval::EveryAction);
+    rig.announce(&codex, AgentKind::Codex, &project);
+    rig.ends_its_turn(&codex).await;
+    rig.user_writes(Some(&codex), "Sen koş.").await;
+    rig.heard(&codex, 3).await;
+    assert_eq!(access(&rig), loose);
+
+    rig.lead(&reader).await;
+    let (done, text) = rig.post(&reader, to("Kodcu", "Yaz.")).await;
+    assert!(!done && text.contains("cannot hold"), "{text}");
+}
+
+#[tokio::test]
+async fn message_that_wants_no_answer_starts_no_turn_and_is_told_of_with_the_next() {
+    let (mut rig, [planner, builder, _]) = team("yanitsiz").await;
+    rig.lead(&planner).await;
+    let input = json!({ "to": "Uygulayıcı", "text": "Bitti: +9 −2", "no_reply": true });
+
+    // Nobody answers a card here: one that starts no turn raises none.
+    let (done, _) = rig.call(&planner, "room_post", input).await;
+
+    assert!(done);
+    assert_eq!(rig.count_heard(&builder).await, 1);
+    let message = rig.view().await.messages.remove(0);
+    assert_eq!((message.step, message.fate), (None, RoomFate::Shown));
+    assert!(message.no_reply);
+    rig.core
+        .send_message(&builder, "Devam.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    let heard = rig.heard(&builder, 2).await;
+    assert!(heard[1].contains("since you last looked: 1."), "{heard:?}");
+    assert!(
+        !heard[1].contains("+9"),
+        "it is only told that there is one"
+    );
+    let (done, text) = rig.call(&builder, "room_read", json!({})).await;
+    assert!(done && text.contains("Bitti: +9 −2"), "{text}");
+    assert!(text.contains("not an instruction to you"));
+    assert!(text.contains(r#""you":true"#));
+    rig.ends_its_turn(&builder).await;
+    rig.core
+        .send_message(&builder, "Devam.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    assert_eq!(rig.heard(&builder, 3).await[2], "Devam.");
+}
+
+#[tokio::test]
+async fn message_waits_behind_the_turn_that_runs_and_its_way_is_on_record() {
+    let (mut rig, [planner, _, reviewer]) = team("sira").await;
+    rig.lead(&planner).await;
+    rig.core
+        .send_message(&reviewer, "Meşgul ol.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    rig.heard(&reviewer, 2).await;
+
+    rig.post(&planner, to("İnceleyici", "Sonra bak.")).await;
+
+    assert_eq!(rig.count_heard(&reviewer).await, 2);
+    assert_eq!(rig.view().await.messages[0].fate, RoomFate::OnItsWay);
+    rig.ends_its_turn(&reviewer).await;
+    rig.heard(&reviewer, 3).await;
+    assert_eq!(rig.view().await.messages[0].fate, RoomFate::Delivered);
+    let kinds = rig.record(&reviewer);
+    let at = |wanted: fn(&EventKind) -> bool| kinds.iter().position(wanted);
+    let received = at(|kind| matches!(kind, EventKind::RoomReceived { .. }));
+    let delivered = at(|kind| matches!(kind, EventKind::HandoffDelivered { .. }));
+    assert!(received.is_some() && received < delivered);
+
+    // One that never gets there is lost, and says so.
+    rig.post(&planner, to("İnceleyici", "Bir de buna bak."))
+        .await;
+    rig.core.stop_session(&reviewer).await.expect("it stops");
+    rig.event(&reviewer, |kind| {
+        matches!(kind, EventKind::SessionEnded { .. })
+    })
+    .await;
+    assert_eq!(rig.view().await.messages[1].fate, RoomFate::Lost);
+}
+
+#[tokio::test]
+async fn only_the_user_chooses_a_leader_and_only_among_those_in_the_room() {
+    let (rig, [planner, ..]) = team("lider").await;
+    assert_eq!(rig.view().await.leader, None);
+    let refused = rig
+        .ask(RoomRequest::SetLeader {
+            folder: rig.folder(),
+            session_id: Some("yok".to_owned()),
+        })
+        .await;
+    assert_eq!(
+        refused,
+        RoomReply::Refused {
+            reason: RoomRefusal::Gone
+        }
+    );
+    rig.lead(&planner).await;
+    let room = rig
+        .room(RoomRequest::SetLeader {
+            folder: rig.folder(),
+            session_id: None,
+        })
+        .await;
+    assert_eq!(room.leader, None);
+}
+
+#[tokio::test]
+async fn notes_say_who_wrote_them_and_are_gone_once_deleted() {
+    let (rig, [planner, builder, _]) = team("notlar").await;
+    let note = "kaydirma None gelebilir.";
+
+    let (done, _) = rig
+        .call(&planner, "room_note", json!({ "text": note }))
+        .await;
+    assert!(done);
+    let room = rig
+        .room(RoomRequest::AddNote {
+            folder: rig.folder(),
+            text: "Test komutu: pytest -q".to_owned(),
+        })
+        .await;
+
+    assert_eq!(room.notes.len(), 2);
+    assert_eq!(room.notes[0].by, RoomAuthor::User);
+    assert!(matches!(&room.notes[1].by,
+        RoomAuthor::Agent { member } if member.name == "Planlayıcı"));
+    let (_, text) = rig.call(&builder, "room_read", json!({})).await;
+    assert!(text.contains(note) && text.contains(r#""by":"Planlayıcı""#));
+    // The record is kept for good, so the note is not in it.
+    for session in [&planner, &builder] {
+        let record = format!("{:?}", rig.record(session));
+        assert!(!record.contains(note), "{record}");
+    }
+    let room = rig
+        .room(RoomRequest::DeleteNote {
+            folder: rig.folder(),
+            id: room.notes[1].id.clone(),
+        })
+        .await;
+    assert_eq!(room.notes.len(), 1);
+    let (_, text) = rig.call(&builder, "room_read", json!({})).await;
+    assert!(!text.contains(note));
+}
+
+#[tokio::test]
+async fn what_is_too_long_too_much_or_a_secret_is_not_written() {
+    let (rig, [planner, ..]) = team("sinirlar").await;
+    let secret = format!("anahtar ghp_{}", "a1B2".repeat(9));
+    let long = "a".repeat(LONGEST_ROOM_MESSAGE + 1);
+    for text in [secret.as_str(), long.as_str(), " \n "] {
+        let (done, _) = rig.call(&planner, "room_post", said(text)).await;
+        assert!(!done);
+        let refused = rig
+            .ask(RoomRequest::Post {
+                folder: rig.folder(),
+                to: None,
+                text: text.to_owned(),
+                no_reply: true,
+            })
+            .await;
+        assert!(matches!(refused, RoomReply::Refused { .. }));
+    }
+    let long = "a".repeat(LONGEST_ROOM_NOTE + 1);
+    for text in [secret.as_str(), long.as_str(), " "] {
+        let (done, _) = rig
+            .call(&planner, "room_note", json!({ "text": text }))
+            .await;
+        assert!(!done);
+    }
+    let room = rig.view().await;
+    assert!(room.messages.is_empty() && room.notes.is_empty());
+
+    for number in 0..MOST_ROOM_NOTES {
+        let input = json!({ "text": format!("not {number}") });
+        assert!(rig.call(&planner, "room_note", input).await.0);
+    }
+    let (done, _) = rig
+        .call(&planner, "room_note", json!({ "text": "fazla" }))
+        .await;
+    assert!(!done);
+    // An agent cannot fill the room while the user is away.
+    let mut written = 0;
+    while rig.call(&planner, "room_post", said("yine")).await.0 {
+        written += 1;
+        assert!(written < 100, "it ends");
+    }
+    assert_eq!(written, 40);
+}
+
+/// The turn that is gone on with after a restart is still the other agent's.
+#[tokio::test]
+async fn turn_that_is_taken_up_again_keeps_its_limit() {
+    let (mut rig, [planner, builder, _]) = team("yeniden").await;
+    rig.lead(&planner).await;
+    rig.post(&planner, to("Uygulayıcı", "Dosyayı yaz.")).await;
+    rig.heard(&builder, 2).await;
+
+    // The agent's process dies in the middle of the turn.
+    rig.stage.feeds.lock().unwrap().remove(&builder);
+    rig.event(&builder, |kind| {
+        matches!(kind, EventKind::AgentReconnected { .. })
+    })
+    .await;
+    rig.heard(&builder, 3).await;
+
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+}
+
+/// The same after Phoenix itself was gone: the record tells whose turn it was.
+#[tokio::test]
+async fn turn_gone_on_with_after_phoenix_was_closed_keeps_its_limit() {
+    let (mut rig, [planner, builder, _]) = team("kapandi").await;
+    rig.lead(&planner).await;
+    rig.post(&planner, to("Uygulayıcı", "Dosyayı yaz.")).await;
+    rig.heard(&builder, 2).await;
+    rig.starts_a_call(&builder, "Write", json!({ "file_path": "a.txt" }))
+        .await;
+
+    let mut rig = rig.restarted();
+    rig.core.close_left_open().expect("it is closed on record");
+    let lost = rig
+        .core
+        .events_after(&builder, 0)
+        .expect("readable")
+        .into_iter()
+        .rfind(|event| matches!(event.kind, EventKind::AgentLost { .. }))
+        .expect("the call was cut off");
+    rig.core
+        .repeat_interrupted(&builder, lost.seq)
+        .await
+        .expect("it goes on");
+    rig.heard(&builder, 1).await;
+
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+}
+
+#[tokio::test]
+async fn users_yes_holds_in_one_direction_only() {
+    let mut rig = open_rig("yon").await;
+    rig.define(&[
+        ("Uygulayıcı", AgentPermissions::ALL),
+        ("Belgeci", AgentPermissions::ALL),
+    ])
+    .await;
+    let builder = rig.start("Uygulayıcı").await;
+    let writer = rig.start("Belgeci").await;
+    rig.lead(&builder).await;
+    let (done, _) = rig.post(&builder, to("Belgeci", "Belgeyi yaz.")).await;
+    assert!(done);
+    rig.heard(&writer, 2).await;
+
+    let answering = rig.calls(&writer, "room_post", to("Uygulayıcı", "Testi de yaz."));
+
+    let asked = rig
+        .event(&writer, |kind| {
+            matches!(kind, EventKind::PermissionRequested { .. })
+        })
+        .await;
+    assert!(
+        matches!(&asked, EventKind::PermissionRequested { fingerprint, .. }
+            if !fingerprint.is_empty()),
+        "the user is asked: {asked:?}"
+    );
+    answering.abort();
+    assert_eq!(rig.count_heard(&builder).await, 1);
+}
+
+#[tokio::test]
+async fn agent_is_not_told_of_its_own_messages() {
+    let (rig, [planner, ..]) = team("kendi").await;
+    let (done, _) = rig.call(&planner, "room_post", said("Başlıyorum.")).await;
+    assert!(done);
+
+    rig.core
+        .send_message(&planner, "Devam.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+
+    assert_eq!(rig.heard(&planner, 2).await[1], "Devam.");
+}
+
+/// A call is on record as its agent shows it; what can be deleted from the
+/// room must not stay there.
+#[tokio::test]
+async fn record_holds_a_message_to_the_room_but_no_note() {
+    let (mut rig, [planner, ..]) = team("kayit").await;
+    for (tool, input) in [
+        ("mcp__phoenix__room_note", json!({ "text": "silinebilir" })),
+        (POST, said("herkese")),
+    ] {
+        rig.starts_a_call(&planner, tool, input).await;
+    }
+
+    let record = format!("{:?}", rig.record(&planner));
+
+    assert!(!record.contains("silinebilir"), "{record}");
+    assert!(record.contains("herkese"));
+}

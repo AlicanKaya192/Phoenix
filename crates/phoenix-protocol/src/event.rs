@@ -3,7 +3,9 @@ use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
+use crate::room::RoomAuthor;
 use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
+use crate::settings::AgentPermissions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -342,6 +344,16 @@ pub enum EventKind {
         card_id: String,
         title: String,
         details: String,
+    },
+    /// Someone wrote to this session's agent in the project's room. Of an
+    /// agent's words it gets a turn that may do no more than `limit`.
+    RoomReceived {
+        handoff_id: String,
+        from: RoomAuthor,
+        text: String,
+        /// What the writer itself might do when it wrote; `None` for the
+        /// user, who holds back nothing.
+        limit: Option<AgentPermissions>,
     },
     /// The session is a branch the user made of an earlier one, which says
     /// nothing of it. Its agent starts with the first message written here.

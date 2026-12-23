@@ -63,6 +63,11 @@ impl Search {
         Some(memory)
     }
 
+    /// The same for what was written in a room, a message or a note.
+    pub fn take_room_text(&mut self, text: String) -> Option<String> {
+        self.take_text(BackupPart::Rooms, text)
+    }
+
     /// The same for a card of a task board.
     pub fn take_card(&mut self, card: &StoredCard) -> Option<StoredCard> {
         let mut stored = card.clone();

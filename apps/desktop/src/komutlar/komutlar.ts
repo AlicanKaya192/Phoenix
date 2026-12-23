@@ -4,6 +4,7 @@ import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
+import type { RoomRequest } from "../protokol/uretilen/RoomRequest";
 import { type Kisayol, RAKAM } from "./tus";
 
 /**
@@ -120,6 +121,7 @@ export const ISTEK_SINIFI = {
   use_vault: "onay",
   show_app: "onay",
   use_memory: "onay",
+  use_room: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
@@ -128,6 +130,8 @@ export const ISTEK_SINIFI = {
   memory: "onay",
   // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.
   board: "yerinde",
+  // As the strictest of what it holds; `ODA_ISTEK_SINIFI` tells them apart.
+  room: "yerinde",
   // As the strictest of what it holds; `KUYRUK_ISTEK_SINIFI` tells them apart.
   merge: "onay",
   // The helper makes these for the CLI of a session.
@@ -201,6 +205,18 @@ export const PANO_ISTEK_SINIFI = {
   start: "yerinde",
 } as const satisfies Record<BoardRequest["kind"], IstekSinifi>;
 
+/** The same for what one `room` request holds. */
+export const ODA_ISTEK_SINIFI = {
+  view: "okur",
+  // It lets agents set each other to work; the room says so before it is opened.
+  set_open: "yerinde",
+  set_leader: "yerinde",
+  // It may start a turn of every agent there.
+  post: "yerinde",
+  add_note: "yerinde",
+  delete_note: "yerinde",
+} as const satisfies Record<RoomRequest["ask"], IstekSinifi>;
+
 /** The same for what one `merge` request holds. */
 export const KUYRUK_ISTEK_SINIFI = {
   look: "okur",
@@ -223,6 +239,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return HAFIZA_ISTEK_SINIFI[istek.params.request.ask];
     case "board":
       return PANO_ISTEK_SINIFI[istek.params.request.kind];
+    case "room":
+      return ODA_ISTEK_SINIFI[istek.params.request.ask];
     case "merge":
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
     default:

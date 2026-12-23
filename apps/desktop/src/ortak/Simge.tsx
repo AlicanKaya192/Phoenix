@@ -110,6 +110,11 @@ const SIMGELER = {
   // The settings pages v5 adds to the menu (v5a.py, v5c.py, v5f.py).
   fis: [yol("M9 3v5M15 3v5"), yol("M6 8h12v3a6 6 0 0 1-12 0Z"), yol("M12 17v4")],
   parca: [yol("M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v4H5v-4a2 2 0 1 0 0-4Z")],
+  // The project's room and who is in it (v3.py `users`).
+  ekip: [
+    daire("9", "8", "3"),
+    yol("M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 20c0-2-1-4-3-5"),
+  ],
   hafiza: [
     elips("12", "6", "7", "3"),
     yol("M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"),

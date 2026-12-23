@@ -1,6 +1,7 @@
 //! The session manager: starts sessions, routes messages to them and
 //! settles the permission questions their agents raise.
 
+mod rooms;
 mod routed;
 
 pub use routed::{Picked, Start};
@@ -25,6 +26,7 @@ use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::roles;
+use crate::room::{self, Rooms};
 use crate::routing::{Place, Routing, Standing};
 use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
@@ -401,6 +403,9 @@ struct SessionEntry {
     confined: bool,
     /// What the user allowed "for this session".
     grants: Vec<SessionGrant>,
+    /// Another agent asked for the turn it is in, or was in last, and might
+    /// do this much itself.
+    turn_limit: Option<AgentPermissions>,
 }
 
 pub struct Core<L: AgentLauncher> {
@@ -457,6 +462,7 @@ pub(crate) struct Shared {
     protected_paths: Vec<PathBuf>,
     vault: Arc<VaultDoor>,
     pub(crate) memory: Arc<Memories>,
+    pub(crate) rooms: Rooms,
     pub(crate) pages: PagesShown,
     pub(crate) plans: Plans,
     pub(crate) drafts: Drafts,
@@ -522,6 +528,7 @@ impl<L: AgentLauncher> Core<L> {
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
+                rooms: Rooms::new(Arc::clone(&recorder)),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
@@ -1233,6 +1240,7 @@ impl<L: AgentLauncher> Core<L> {
             vault: None,
             plan_key: None,
             memory_key: None,
+            room_key: None,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1335,6 +1343,9 @@ impl<L: AgentLauncher> Core<L> {
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
         request.plan_key = self.shared.plan_key(agent, &request.session_id);
         request.memory_key = self.shared.memory_key(agent, &request.session_id, confined);
+        request.room_key = self
+            .shared
+            .room_key(agent, &request.session_id, &request.cwd, confined);
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1352,6 +1363,7 @@ impl<L: AgentLauncher> Core<L> {
             self.shared.mcp.forget_session(&request.session_id);
             self.shared.plans.forget_session(&request.session_id);
             self.shared.memory.forget_session(&request.session_id);
+            self.shared.rooms.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1382,6 +1394,7 @@ impl<L: AgentLauncher> Core<L> {
             fork: request.fork,
             confined,
             codex: request.codex,
+            has_room_tools: request.room_key.is_some(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
@@ -1407,6 +1420,7 @@ impl<L: AgentLauncher> Core<L> {
                 cwd,
                 confined,
                 grants: Vec::new(),
+                turn_limit: room::limit_on_record(&record),
             },
         );
         Ok(())
@@ -1531,6 +1545,7 @@ impl<L: AgentLauncher> Core<L> {
                 vault: None,
                 plan_key: None,
                 memory_key: None,
+                room_key: None,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -1564,6 +1579,7 @@ impl<L: AgentLauncher> Core<L> {
             vault: None,
             plan_key: None,
             memory_key: None,
+            room_key: None,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -1835,6 +1851,7 @@ impl<L: AgentLauncher> Core<L> {
             vault: None,
             plan_key: None,
             memory_key: None,
+            room_key: None,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -1905,6 +1922,7 @@ impl<L: AgentLauncher> Core<L> {
             vault: None,
             plan_key: None,
             memory_key: None,
+            room_key: None,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -2457,7 +2475,9 @@ impl Shared {
             return CodexAccess::default();
         }
         let chosen = self.settings().codex;
-        let is_free = self.permissions_of(definition_id) == AgentPermissions::ALL;
+        // Of a turn another agent asked for it shows every step.
+        let is_free = self.permissions_of(definition_id) == AgentPermissions::ALL
+            && self.turn_limit(session_id).is_none();
         if is_free && !self.plans.is_on(session_id) {
             return chosen;
         }
@@ -2716,7 +2736,7 @@ impl Shared {
         // Before the settings are read, so no answer falls between the two.
         let opened = self.opened.subscribe();
         let losses = self.losses_of(session_id);
-        let policy = self.policy_for(session_id);
+        let policy = self.policy_for_call(session_id, call);
         let request =
             |request_id: String, fingerprint: String, risk, session_scope, project_scope| {
                 EventKind::PermissionRequested {
@@ -2778,6 +2798,7 @@ impl Shared {
                     DenyReason::Memory => {
                         "Refused: the user has the memory off, or this session has no project."
                     }
+                    DenyReason::Room => "Refused: the project's room is closed.",
                     DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
                 })
             }
@@ -2808,11 +2829,13 @@ impl Shared {
                 // The policy file may have been read again, and the plan or
                 // what the agent may do may have changed while the card
                 // waited: an answer opens no more than it would now.
-                let now = self.policy_for(session_id);
+                let now = self.policy_for_call(session_id, call);
                 let is_shut = now.as_ref().is_some_and(|policy| {
                     matches!(
                         policy.evaluate(call),
-                        Verdict::Deny(DenyReason::PolicyFile | DenyReason::Permission)
+                        Verdict::Deny(
+                            DenyReason::PolicyFile | DenyReason::Permission | DenyReason::Room
+                        )
                     )
                 });
                 let held = now.as_ref().and_then(|policy| policy.held_by_plan(call));
@@ -2837,6 +2860,9 @@ impl Shared {
                 };
                 if self.recorder.record(session_id, &resolved).is_err() {
                     return BrokerAnswer::denied("Refused: the answer could not be recorded.");
+                }
+                if decision != Decision::Deny {
+                    self.agree_to_room_post(session_id, call);
                 }
                 if decision == Decision::AllowForSession
                     && let Some(grant) = grant
@@ -2891,7 +2917,7 @@ impl Shared {
                         continue;
                     }
                     let settled = self
-                        .policy_for(session_id)
+                        .policy_for_call(session_id, call)
                         .and_then(|policy| match policy.evaluate(call) {
                             Verdict::Allow => Some(Resolution {
                                 decision: Decision::AllowOnce,
@@ -3015,13 +3041,23 @@ impl Shared {
         let sessions = lock(&self.sessions);
         let entry = sessions.get(session_id)?;
         let definition_id = entry.definition_id.as_deref();
-        Some(Policy {
+        let policy = Policy {
             confined: entry.confined,
             vault: self.vault_access(entry),
             memory: !entry.confined && self.memory.settings().on,
             grants: entry.grants.clone(),
             plan,
             ..self.starting_policy(settings, entry.agent, definition_id, &entry.cwd)
+        };
+        Some(match entry.turn_limit {
+            None => policy,
+            Some(limit) => Policy {
+                permissions: policy.permissions.within(limit),
+                for_an_agent: true,
+                grants: Vec::new(),
+                saved: Vec::new(),
+                ..policy
+            },
         })
     }
 

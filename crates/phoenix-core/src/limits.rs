@@ -468,6 +468,9 @@ mod tests {
         ("local_models", Held::Chosen),
         // By `McpServers::are_allowed`, and call by call by the ceiling.
         ("mcp_servers", Held::WhereUsed),
+        // By `Shared::present_in`: a provider that is shut out has no agent
+        // in a room, and a turn there is held to the ceiling like any other.
+        ("rooms", Held::WhereUsed),
         // By `MergeQueues::is_allowed`, before each trial too.
         ("merge_queues", Held::WhereUsed),
         // By the switch that applies them, and by the ceiling for commands.

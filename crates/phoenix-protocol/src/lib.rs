@@ -19,6 +19,7 @@ mod merge;
 mod plan;
 mod policy;
 mod progress;
+mod room;
 mod routing;
 mod rpc;
 mod settings;
@@ -78,6 +79,11 @@ pub use policy::{
     NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,
 };
 pub use progress::{ProgressStep, StepState};
+pub use room::{
+    LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor,
+    RoomFate, RoomMember, RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest, RoomSettings,
+    RoomTarget, RoomTool, RoomView,
+};
 pub use routing::{
     ModelTier, RoutedRule, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,
     RoutingOutcome, RoutingProblem, RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding,
@@ -141,3 +147,7 @@ pub const PLAN_KEY_VARIABLE: &str = "PHOENIX_PLAN_KEY";
 /// Set to the session's key to the memory's tools, only while the user has
 /// the memory on and the session has a project.
 pub const MEMORY_KEY_VARIABLE: &str = "PHOENIX_MEMORY_KEY";
+
+/// Set to the session's key to the tools of its project's room, only while
+/// the user has the room open.
+pub const ROOM_KEY_VARIABLE: &str = "PHOENIX_ROOM_KEY";

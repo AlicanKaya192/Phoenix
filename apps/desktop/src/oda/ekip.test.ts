@@ -117,6 +117,21 @@ describe("an agent's last messages", () => {
 
     expect(sonMesajlar("b", OTURUMLAR, olaylar)[0]?.kimden).toBe("Planlayıcı");
   });
+
+  it("hold what came from the project's room, from the user and from an agent", () => {
+    const odadan = (from: unknown, text: string) =>
+      olay("b", 3, { type: "room_received", handoff_id: text, from, text, limit: null });
+    const planlayici = { session_id: "a", name: "Planlayıcı", agent: "claude" };
+    const olaylar = kayit(
+      odadan({ kind: "user" }, "başlayın"),
+      odadan({ kind: "agent", member: planlayici }, "testi yaz"),
+    );
+
+    expect(sonMesajlar("b", OTURUMLAR, olaylar)).toMatchObject([
+      { kimden: null, kime: "Codex", metin: "başlayın" },
+      { kimden: "Planlayıcı", kime: "Codex", metin: "testi yaz" },
+    ]);
+  });
 });
 
 describe("an agent's open cards", () => {

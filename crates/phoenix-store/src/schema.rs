@@ -79,6 +79,31 @@ pub(crate) const MIGRATIONS: &[&str] = &[
                SELECT seq FROM memory_log WHERE by_agent = NEW.by_agent
                ORDER BY seq DESC LIMIT 1 OFFSET 1000);
      END;",
+    // The projects' rooms. A message's fate is written once it is known, and
+    // a note is the user's to delete, so neither is an event.
+    "CREATE TABLE room_messages (
+         seq INTEGER PRIMARY KEY AUTOINCREMENT,
+         id TEXT NOT NULL,
+         project TEXT NOT NULL,
+         at_ms INTEGER NOT NULL,
+         by_user INTEGER NOT NULL,
+         author TEXT NOT NULL,
+         target TEXT NOT NULL,
+         text TEXT NOT NULL,
+         no_reply INTEGER NOT NULL,
+         step INTEGER,
+         fate TEXT NOT NULL
+     ) STRICT;
+     CREATE INDEX room_messages_by_project ON room_messages (project, by_user, seq);
+     CREATE INDEX room_messages_by_id ON room_messages (id);
+     CREATE TABLE room_notes (
+         id TEXT PRIMARY KEY,
+         project TEXT NOT NULL,
+         at_ms INTEGER NOT NULL,
+         author TEXT NOT NULL,
+         text TEXT NOT NULL
+     ) STRICT;
+     CREATE INDEX room_notes_by_project ON room_notes (project, at_ms);",
 ];
 
 /// Opens the database at `path`, creating or upgrading it as needed.

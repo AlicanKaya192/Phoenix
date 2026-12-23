@@ -97,6 +97,7 @@ export const ptBR: YedekMetinleri = {
     memory: "Memória",
     session_list: "Lista de sessões",
     task_boards: "Cartões de tarefas",
+    rooms: "Mensagens e notas das salas",
     other: "Outras configurações",
   },
   kapanan: {
@@ -113,6 +114,7 @@ export const ptBR: YedekMetinleri = {
     vault_for_agents: () => "Vault aberto aos agentes",
     memory_for_agents: () => "Memória aberta aos agentes",
     memories: (sayi) => `${adet(sayi, "registro", "registros")} da memória sem sua aprovação`,
+    rooms: (sayi) => `${adet(sayi, "sala aberta", "salas abertas")}`,
     moving_chats: () => "Mover um chat para outro provedor",
     local_models: () => "Procurar e usar modelos locais",
     model_routing: () => "Escolha do modelo por regras",

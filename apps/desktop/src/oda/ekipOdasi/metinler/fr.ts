@@ -1,0 +1,116 @@
+import type { EkipOdasiMetinleri } from "./tr";
+
+export const fr: EkipOdasiMetinleri = {
+  bolumler: "Vue de l'équipe",
+  grafik: "Carte",
+  oda: "Salle",
+  projeYok: "Choisis d'abord un dossier de projet pour voir sa salle.",
+  okunuyor: "Lecture de la salle…",
+  okunamadi: "La salle n'a pas pu être lue.",
+  yenidenDene: "Réessayer",
+  kapali: {
+    baslik: (proje) => `${proje} : la salle est fermée`,
+    ne: "Dans la salle, toi et les agents de ce projet vous écrivez et gardez des notes communes.",
+    uyari:
+      "Les messages vont aux autres agents, donc à leurs fournisseurs. Les agents peuvent se lancer des tours entre eux : le quota s'épuise plus vite.",
+    sinir: (tur) =>
+      `On te demande la première fois qu'un agent donne du travail à un autre. Personne n'utilise les droits d'un autre, et après ${tur} tours tous t'attendent.`,
+    ac: "Ouvrir la salle",
+  },
+  odayiKapat: "Fermer la salle",
+  zincir: (tur, enCok) => `chaîne ${tur} / ${enCok}`,
+  zincirNedir: (enCok) =>
+    `Tours que les agents se sont lancés depuis ton dernier message dans la salle. À ${enCok}, ils s'arrêtent.`,
+  zincirDoldu:
+    "Les agents ne peuvent plus se lancer de tours. Écris dans la salle pour qu'ils continuent.",
+  liderModu: "Mode chef",
+  katilan: (sayi) => (sayi === 1 ? "1 agent · toi" : `${sayi} agents · toi`),
+  veriNotu: "les messages des agents sont transmis comme des données",
+  mesajYok: "Aucun message dans la salle pour l'instant.",
+  sen: "Toi",
+  lider: "chef",
+  gorev: "tâche",
+  mesaj: "message",
+  yanitGerekmez: "sans réponse",
+  turBaslamadi: "aucun tour lancé",
+  yolda: "attend son tour",
+  ulasmadi: "n'a pas atteint l'agent",
+  yaz: "Écris dans la salle ; @ pour t'adresser à un agent",
+  gonder: "Envoyer",
+  yanitGerekmiyor: "Sans réponse",
+  uyeler: "Agents dans la salle",
+  odayaYaz: (ad) => `Écrire à la salle plutôt qu'à ${ad}`,
+  alan: {
+    kimse: "Le message s'affiche dans la salle et ne lance aucun tour.",
+    biri: (ad) => `${ad} reçoit un tour avec ce message.`,
+    lider: (ad) => `Le chef, ${ad}, reçoit un tour avec ce message.`,
+    hepsi: (sayi) =>
+      sayi === 1
+        ? "Le seul agent de la salle reçoit un tour avec ce message."
+        : `Chacun des ${sayi} agents de la salle reçoit un tour avec ce message.`,
+    bos: "Aucun agent ne tourne dans la salle ; le message y reste.",
+  },
+  ret: {
+    closed: "La salle est fermée : rien n'a été écrit.",
+    empty: "Il n'y a rien à écrire.",
+    too_long: "Trop long : rien n'a été écrit. Raccourcis et réessaie.",
+    secret:
+      "Non écrit : le texte contient quelque chose qui ressemble à une clé ou un mot de passe.",
+    gone: "Non écrit : cet agent ne tourne plus.",
+    too_many_notes: "La salle ne peut pas garder plus de notes. Supprimes-en d'abord.",
+  },
+  ulasilamadi: "Phoenix n'a pas répondu. Ton texte est toujours là ; réessaie.",
+  liderKarti: {
+    baslik: "Chef",
+    butce: (enCok) => `la chaîne s'arrête à ${enCok} aussi en mode chef`,
+    senSectin: "ton choix",
+    yok: "Pas de chef",
+    yokAciklama: "Chaque agent te répond, ainsi qu'à l'agent qui lui a écrit.",
+    calismiyor: "Le chef ne tourne pas en ce moment",
+    calismiyorAciklama: "Il redevient chef quand sa discussion reprend ; ou choisis-en un autre.",
+    yalnizSen: "Toi seul choisis le chef ; les agents ne peuvent pas le changer.",
+    kapaliGelir: "Le mode chef est désactivé par défaut.",
+  },
+  liderPenceresi: {
+    baslik: "Activer le mode chef",
+    aciklama:
+      "L'agent choisi répartit le travail et fixe l'ordre. Les agents s'écrivent davantage : le quota s'épuise plus vite.",
+    secim: "Chef · toi seul choisis",
+    yetki:
+      "Le chef fait travailler chaque agent avec ses propres droits au plus ; il ne peut en donner aucun.",
+    ac: "Activer",
+    ajanYok: "Lance d'abord un agent dans ce projet pour choisir un chef.",
+  },
+  notlar: {
+    baslik: "Mémoire de la salle",
+    sayi: (sayi) => (sayi === 1 ? "1 note" : `${sayi} notes`),
+    bos: "Pas encore de notes.",
+    yeni: "Une courte note que tous doivent connaître",
+    ekle: "Ajouter une note",
+    aciklama:
+      "Chaque note montre qui l'a écrite et peut être supprimée. Les agents reçoivent les notes comme des données.",
+    sil: (metin) => `Supprimer la note : ${metin}`,
+    silinsinMi: "Supprimer définitivement ?",
+    evet: "Supprimer",
+    vazgec: "Annuler",
+  },
+  sohbette: {
+    odadan: "Depuis la salle",
+    sinirli: (ad) => `Dans ce tour, pas plus de droits que ${ad}`,
+  },
+  izin: {
+    baslik: (ajan, kime) => `${ajan} veut donner du travail à ${kime} depuis la salle`,
+    metin: "Le message à envoyer",
+    ilk: (kime) =>
+      `Premier message entre ces deux-là. Si tu dis oui, ${kime} reçoit un tour et les suivants ne sont plus demandés.`,
+  },
+  denetim: (sayi) =>
+    sayi === 0
+      ? "Aucune salle n'est ouverte"
+      : `Salle ouverte dans ${sayi} ${sayi === 1 ? "projet" : "projets"}`,
+  arac: {
+    yazdi: (kime) => `a écrit dans la salle → ${kime}`,
+    okudu: "a lu la salle",
+    not: "a laissé une note dans la salle",
+  },
+};

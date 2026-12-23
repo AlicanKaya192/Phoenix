@@ -96,6 +96,7 @@ export const id: YedekMetinleri = {
     memory: "Memori",
     session_list: "Daftar sesi",
     task_boards: "Kartu papan tugas",
+    rooms: "Pesan dan catatan ruang",
     other: "Pengaturan lain",
   },
   kapanan: {
@@ -110,6 +111,7 @@ export const id: YedekMetinleri = {
     vault_for_agents: () => "Vault terbuka bagi agen",
     memory_for_agents: () => "Memori terbuka bagi agen",
     memories: (sayi) => `${s(sayi)} catatan memori tanpa persetujuanmu`,
+    rooms: (sayi) => `${s(sayi)} ruang yang terbuka`,
     moving_chats: () => "Memindahkan obrolan ke penyedia lain",
     local_models: () => "Mencari dan memakai model lokal",
     model_routing: () => "Pemilihan model oleh aturan",

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { Izin } from "../durum/sohbet";
+import { useEkipOdasiMetinleri } from "../oda/ekipOdasi/metinler";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { OnaysizRozeti } from "../plan/PlanSatirlari";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { useVaultMetinleri } from "../vault/metinler";
-import { aracHedefi, komutMu, yazilacakNot } from "./arac";
+import { aracHedefi, komutMu, odaMesaji, yazilacakNot } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
 import { useRakamTuslari } from "./useRakamTuslari";
 
@@ -26,8 +27,10 @@ interface Secenek {
 export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const m = useSohbetMetinleri();
   const { izin: vaultMetni } = useVaultMetinleri();
+  const { izin: odaMetni } = useEkipOdasiMetinleri();
   const ajanAdi = AJAN_ADLARI[ajan].ad;
   const not = yazilacakNot(izin.arac, izin.girdi);
+  const oda = odaMesaji(izin.arac, izin.girdi);
   const yikici = izin.risk === "destructive";
   // Codex starts every command from the same shell, so the core never remembers one.
   const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
@@ -74,11 +77,13 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   });
 
   const baslik =
-    not !== null
-      ? vaultMetni.yazmak(ajanAdi)
-      : komutMu(izin.arac)
-        ? m.komutIstiyor(ajanAdi)
-        : m.aracIstiyor(ajanAdi, izin.arac);
+    oda !== null
+      ? odaMetni.baslik(ajanAdi, oda.kime)
+      : not !== null
+        ? vaultMetni.yazmak(ajanAdi)
+        : komutMu(izin.arac)
+          ? m.komutIstiyor(ajanAdi)
+          : m.aracIstiyor(ajanAdi, izin.arac);
   const cevaplandi = izin.karar !== null;
   const secili = izin.karar ? secenekler.findIndex((s) => s.karar === izin.karar) : vurgu;
 
@@ -102,10 +107,17 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {izin.kaynak === "timeout" && <span className="faint">{m.zamanAsimi}</span>}
         {izin.kaynak === "plan" && <OnaysizRozeti />}
       </div>
-      <div className="cmd mono">
-        {komutMu(izin.arac) && <span className="faint">$ </span>}
-        {aracHedefi(izin.arac, izin.girdi)}
-      </div>
+      {oda === null ? (
+        <div className="cmd mono">
+          {komutMu(izin.arac) && <span className="faint">$ </span>}
+          {aracHedefi(izin.arac, izin.girdi)}
+        </div>
+      ) : (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a long message is scrolled with the keyboard
+        <section className="cmd perm-not" aria-label={odaMetni.metin} tabIndex={0}>
+          {oda.metin}
+        </section>
+      )}
       {not !== null && (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a long note is scrolled with the keyboard
         <section className="cmd mono perm-not" aria-label={vaultMetni.metin} tabIndex={0}>
@@ -113,6 +125,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         </section>
       )}
       {izin.aciklama && <div className="x4a-desc">{izin.aciklama}</div>}
+      {oda !== null && !cevaplandi && <div className="x4a-desc">{odaMetni.ilk(oda.kime)}</div>}
       <div className="opts">
         {secenekler.map((secenek, sira) =>
           cevaplandi && sira !== secili ? null : (

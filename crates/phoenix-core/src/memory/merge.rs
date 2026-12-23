@@ -191,7 +191,7 @@ impl Memories {
                 let sources: Vec<String> =
                     merge.from.iter().map(|place| ids[*place].clone()).collect();
                 let is_sound = sources.iter().all(|id| kept.contains(id))
-                    && !self.holds_secret("", &merge.text);
+                    && !self.recorder.holds_secret("", &merge.text);
                 if !is_sound {
                     continue;
                 }

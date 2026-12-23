@@ -123,6 +123,15 @@ export function sonMesajlar(
         return [{ kimlik: olay.seq, kimden: null, kime: kendi, metin: olay.text }];
       case "assistant_text":
         return [{ kimlik: olay.seq, kimden: kendi, kime: null, metin: olay.text }];
+      case "room_received":
+        return [
+          {
+            kimlik: olay.seq,
+            kimden: olay.from.kind === "agent" ? olay.from.member.name : null,
+            kime: kendi,
+            metin: olay.text,
+          },
+        ];
       case "handoff_received":
         return [
           {

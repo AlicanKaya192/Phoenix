@@ -223,6 +223,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 merging: false,
             },
+            AuditCheck::Rooms { count: 0 },
             AuditCheck::McpServers { count: 0 },
             AuditCheck::MergeQueues { count: 0 },
             AuditCheck::PolicyFile {

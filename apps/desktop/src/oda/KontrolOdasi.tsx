@@ -1,5 +1,4 @@
-import { type ReactNode, useContext, useId, useState } from "react";
-import { DilBaglami } from "../dil/dil";
+import { type ReactNode, useId, useState } from "react";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
@@ -15,11 +14,11 @@ import { DosyalarSekmesi } from "./dosyalar/DosyalarSekmesi";
 import type { DosyaVerisi } from "./dosyalar/dosyaVerisi";
 import { useDosyaMetinleri } from "./dosyalar/metinler";
 import type { EkipVerisi } from "./ekip";
-import { EkipHaritasi } from "./harita/EkipHaritasi";
+import { EkipSekmesi } from "./ekipOdasi/EkipSekmesi";
 import { useOdaMetinleri } from "./metinler";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
 import { usePanoMetinleri } from "./pano/metinler";
-import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
+import { ajanAdi, HAL_RENGI, OdaAvatari, Saat, YUZEY } from "./parcalar";
 import type { Olcumler } from "./useBilgisayar";
 import "../ortak/ortak.css";
 import "./oda.css";
@@ -37,6 +36,10 @@ interface KontrolOdasiProps {
   mesajlar: readonly OdaMesaji[];
   etkinlikler: readonly Etkinlik[];
   ekip: EkipVerisi;
+  /** What the team's tab shows beside its map: the project's room. It is given the switch. */
+  ekipOdasi?: (secici: ReactNode) => ReactNode;
+  /** The team's tab begins in the room; only the sample screens ask for it. */
+  ilkOda?: boolean;
   /** The project's changed files, for their card and tab. */
   dosyalar: DosyaVerisi;
   /** The last minute's measurements of this computer. */
@@ -64,6 +67,8 @@ export function KontrolOdasi({
   mesajlar,
   etkinlikler,
   ekip,
+  ekipOdasi,
+  ilkOda,
   dosyalar,
   olcumler,
   kullanim,
@@ -148,8 +153,10 @@ export function KontrolOdasi({
           </div>
         )}
         {sekme === "ekip" ? (
-          <EkipHaritasi
+          <EkipSekmesi
             {...ekip}
+            oda={ekipOdasi}
+            ilkOda={ilkOda}
             ajanlar={ajanlar}
             sinir={sinir}
             durduruldu={durduruldu}
@@ -305,16 +312,6 @@ function BaglamHucreleri({ ajan }: { ajan: OdaAjani }) {
       <span className="mono faint r">{kisaSayiOndalikli(ajan.baglam.kullanilan)}</span>
     </>
   );
-}
-
-function Saat({ anMs }: { anMs: number }) {
-  const saat = new Intl.DateTimeFormat(useContext(DilBaglami), {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  });
-  return <span className="mono faint">{saat.format(new Date(anMs))}</span>;
 }
 
 function MesajSatiri({ mesaj }: { mesaj: OdaMesaji }) {

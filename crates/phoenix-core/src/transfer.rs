@@ -8,7 +8,9 @@
 use crate::core::CoreError;
 use crate::handoff::{agent_name, started_agent};
 use crate::session::{Message, new_id};
-use phoenix_protocol::{AgentKind, Event, EventKind, MovePreview, MovedMessage, Speaker};
+use phoenix_protocol::{
+    AgentKind, Event, EventKind, MovePreview, MovedMessage, RoomAuthor, Speaker,
+};
 use phoenix_store::{MASK, mask_secrets};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -121,6 +123,7 @@ impl Transfer {
             // The user picked the agent it moves to.
             route: None,
             goes_on: false,
+            limit: None,
         }
     }
 }
@@ -169,7 +172,8 @@ impl Said {
             match &event.kind {
                 EventKind::HandoffReceived { handoff_id, .. }
                 | EventKind::ConversationReceived { handoff_id, .. }
-                | EventKind::CardReceived { handoff_id, .. } => {
+                | EventKind::CardReceived { handoff_id, .. }
+                | EventKind::RoomReceived { handoff_id, .. } => {
                     on_its_way.insert(handoff_id, &event.kind);
                 }
                 EventKind::HandoffDelivered { handoff_id } => {
@@ -215,6 +219,15 @@ impl Said {
                 if let Some(reply) = shared {
                     self.push(Speaker::Agent { agent: *from_agent }, reply);
                 }
+            }
+            EventKind::RoomReceived { from, text, .. } => {
+                let from = match from {
+                    RoomAuthor::User => Speaker::User,
+                    RoomAuthor::Agent { member } => Speaker::Agent {
+                        agent: member.agent,
+                    },
+                };
+                self.push(from, text);
             }
             // The user's own words, as if they had been typed in the chat.
             EventKind::CardReceived { title, details, .. } => {

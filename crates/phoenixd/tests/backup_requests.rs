@@ -11,8 +11,8 @@ use phoenix_protocol::{
     BackupClosed, BackupKeyExport, BackupListing, BackupOpening, BackupPart, BackupPlaceProblem,
     BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState, BackupWrite, BoardCard,
     BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig, ErrorCode, EventKind,
-    PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode, VaultSettings,
-    WorkspaceSettings,
+    PermissionConfig, Request, ResponseBody, RoomReply, RoomRequest, RoomView, RuleDecision,
+    ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredCard, StoredEvent,
@@ -812,6 +812,57 @@ async fn the_task_boards_come_back_with_a_backup_and_start_nothing() {
         panic!("the sessions are read");
     };
     assert!(sessions.iter().all(|session| !session.running));
+}
+
+async fn in_room(bench: &Bench, request: RoomRequest) -> RoomView {
+    match bench.ask(Request::Room { request }).await {
+        ResponseBody::Room {
+            reply: RoomReply::Room { room },
+        } => room,
+        other => panic!("expected the room, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn what_was_written_in_a_room_comes_back_with_a_backup_and_the_room_is_closed() {
+    let bench = bench("oda");
+    let folder = bench.dir.join("proje").display().to_string();
+    let open = RoomRequest::SetOpen {
+        folder: folder.clone(),
+        open: true,
+    };
+    in_room(&bench, open).await;
+    let post = |text: &str| RoomRequest::Post {
+        folder: folder.clone(),
+        to: None,
+        text: text.to_owned(),
+        no_reply: false,
+    };
+    in_room(&bench, post("Testleri bitirin.")).await;
+    let note = RoomRequest::AddNote {
+        folder: folder.clone(),
+        text: "Test komutu: pytest -q".to_owned(),
+    };
+    let kept = in_room(&bench, note).await;
+    let file = bench.first_backup().await;
+    in_room(&bench, post("Bir de belgeyi.")).await;
+
+    let preview = bench.preview(&file, None).await;
+    let change = preview.changes.first().expect("the room changes");
+    assert_eq!(
+        (change.part, change.before, change.after),
+        (BackupPart::Rooms, Some(3), Some(2))
+    );
+    assert!(preview.closed.contains(&BackupClosed::Rooms { count: 1 }));
+    let restore = bench.restore(&file, None).await;
+    assert!(matches!(restore, BackupRestore::Prepared { .. }));
+
+    let dir = bench.dir.clone();
+    drop(bench);
+    let bench = start(&dir, KEY_BYTES);
+    let room = in_room(&bench, RoomRequest::View { folder }).await;
+    assert_eq!((room.messages, room.notes), (kept.messages, kept.notes));
+    assert!(!room.open);
 }
 
 #[tokio::test]

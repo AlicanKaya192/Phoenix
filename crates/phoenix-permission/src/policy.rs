@@ -16,8 +16,8 @@ use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RuleDecision, ShellMode,
-    VaultTool,
+    AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RoomTool, RuleDecision,
+    ShellMode, VaultTool,
 };
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
@@ -91,6 +91,8 @@ pub enum DenyReason {
     Vault,
     /// The user has the memory off, or the session has no project.
     Memory,
+    /// The project's room is closed, or the session has no project.
+    Room,
     /// The call leads out of the one folder the session may use.
     Outside,
     /// The user wants a plan first, and none is approved.
@@ -110,6 +112,19 @@ pub enum PlanGate {
     Closed,
     /// The paths the unfinished steps of the approved plan name.
     Approved(Vec<String>),
+}
+
+/// What a call of a tool for the project's room would do now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RoomGate {
+    #[default]
+    Closed,
+    /// It sets nobody to work.
+    Quiet,
+    /// It starts another agent's turn, which the user has agreed to.
+    Wakes,
+    /// It would, and the user has not been asked yet.
+    AsksFirst,
 }
 
 /// How far the user has opened the vault to one agent.
@@ -151,6 +166,10 @@ pub struct Policy {
     /// Whether the agent may propose memories and look through those of its
     /// project.
     pub memory: bool,
+    pub room: RoomGate,
+    /// Another agent asked for the turn: what the user has allowed for
+    /// longer than one call was for their own work.
+    pub for_an_agent: bool,
     /// What the user allowed "for this session".
     pub grants: Vec<SessionGrant>,
     /// What the user allowed in this project for a while.
@@ -174,6 +193,8 @@ impl Policy {
             permissions: AgentPermissions::ALL,
             vault: VaultAccess::default(),
             memory: false,
+            room: RoomGate::Closed,
+            for_an_agent: false,
             grants: Vec::new(),
             saved: Vec::new(),
             ceiling: Ceiling::default(),
@@ -184,6 +205,9 @@ impl Policy {
     /// What "yes, and don't ask again in this session" would open when it
     /// answers `call`; `None` when such a call is asked every time.
     pub fn session_grant(&self, call: ToolCall<'_>) -> Option<SessionGrant> {
+        if self.for_an_agent || room_tool(call.tool).is_some() {
+            return None;
+        }
         if runs_a_command(call.tool) {
             // Codex starts every command through the same shell, and a
             // restricted agent's commands are shown one by one.
@@ -362,6 +386,7 @@ impl Policy {
             || call.tool == QUESTION_TOOL
             || plan_tool(call.tool).is_some()
             || memory_tool(call.tool).is_some()
+            || room_tool(call.tool).is_some_and(|_| self.room == RoomGate::Quiet)
             || matches!(
                 vault_tool(call.tool),
                 Some(VaultTool::Search | VaultTool::Read)
@@ -377,10 +402,13 @@ impl Policy {
         leads_inside(target, &place) && (is_folder || leads_inside(&place, target))
     }
 
-    /// Under a plan no command runs unasked because of the mode alone.
+    /// Under a plan, and in a turn another agent asked for, no command runs
+    /// unasked because of the mode alone.
     fn shell_mode(&self) -> ShellMode {
         match self.shell_mode {
-            ShellMode::NeverAsk if self.plan != PlanGate::Off => ShellMode::SkipSafeList,
+            ShellMode::NeverAsk if self.plan != PlanGate::Off || self.for_an_agent => {
+                ShellMode::SkipSafeList
+            }
             mode => mode,
         }
     }
@@ -433,6 +461,13 @@ impl Policy {
                 Verdict::Allow
             } else {
                 Verdict::Deny(DenyReason::Memory)
+            };
+        }
+        if room_tool(call.tool).is_some() {
+            return match self.room {
+                RoomGate::Closed => Verdict::Deny(DenyReason::Room),
+                RoomGate::Quiet | RoomGate::Wakes => Verdict::Allow,
+                RoomGate::AsksFirst => Verdict::Ask(Risk::Normal),
             };
         }
         if let Some(tool) = vault_tool(call.tool) {
@@ -818,7 +853,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
         Need::ReadFiles
     } else if WEB_TOOLS.contains(&tool) {
         Need::UseWeb
-    } else if HARMLESS_TOOLS.contains(&tool) {
+    } else if HARMLESS_TOOLS.contains(&tool) || room_tool(tool).is_some() {
         Need::Nothing
     } else {
         Need::Unknown
@@ -863,6 +898,17 @@ pub fn memory_tool_name(tool: MemoryTool) -> String {
     format!("{OWN_SERVER}{}", tool.name())
 }
 
+/// The tool for the project's room a tool call names.
+pub fn room_tool(tool: &str) -> Option<RoomTool> {
+    let name = tool.strip_prefix(OWN_SERVER)?;
+    RoomTool::ALL.into_iter().find(|tool| tool.name() == name)
+}
+
+/// How a tool call names the room's tool.
+pub fn room_tool_name(tool: RoomTool) -> String {
+    format!("{OWN_SERVER}{}", tool.name())
+}
+
 /// How the agent CLI names the tool in a tool call.
 pub fn vault_tool_name(tool: VaultTool) -> String {
     format!("{OWN_SERVER}{}", tool.name())
@@ -876,6 +922,7 @@ pub fn may_change_files(tool: &str) -> bool {
         && vault_tool(tool).is_none()
         && plan_tool(tool).is_none()
         && memory_tool(tool).is_none()
+        && room_tool(tool).is_none()
 }
 
 fn writes_files(tool: &str) -> bool {

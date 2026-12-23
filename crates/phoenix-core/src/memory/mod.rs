@@ -14,7 +14,7 @@ mod lint;
 mod merge;
 
 use crate::core::CoreError;
-use crate::guidelines::{is_invisible, revealed, single_spaced};
+use crate::guidelines::{revealed, single_spaced};
 use crate::limits::{Chosen, Limits};
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
@@ -204,7 +204,7 @@ impl Memories {
         }
         // Looked for in what the agent wrote, before anything else is done
         // with it. It is kept nowhere, and the log does not say what it was.
-        if self.holds_secret(&user.session_id, raw) {
+        if self.recorder.holds_secret(&user.session_id, raw) {
             return self.not_written(
                 user,
                 MemoryRefusal::Secret,
@@ -327,19 +327,6 @@ impl Memories {
         self.recorder
             .memories(|store| store.log_memory(now_ms(), &user.project, &act))?;
         Ok(MemoryAnswer::refused(text))
-    }
-
-    /// Whether the text would not be recorded as it is: something in it is
-    /// shaped like a secret, or is a value a server of the session holds. A
-    /// character nobody sees must not hide one.
-    fn holds_secret(&self, session_id: &str, raw: &str) -> bool {
-        let visible: String = raw
-            .chars()
-            .filter(|char| char.is_whitespace() || !is_invisible(*char))
-            .collect();
-        [raw, &visible, &single_spaced(&visible)]
-            .into_iter()
-            .any(|text| self.recorder.masked(session_id, text) != *text)
     }
 
     /// Who proposed it and where, read off the session's record.

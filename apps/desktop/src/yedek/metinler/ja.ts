@@ -100,6 +100,7 @@ export const ja: YedekMetinleri = {
     memory: "メモリー",
     session_list: "セッションの一覧",
     task_boards: "タスクボードのカード",
+    rooms: "ルームのメッセージとメモ",
     other: "その他の設定",
   },
   kapanan: {
@@ -114,6 +115,7 @@ export const ja: YedekMetinleri = {
     vault_for_agents: () => "エージェントへの Vault の公開",
     memory_for_agents: () => "エージェントへのメモリーの公開",
     memories: (sayi) => `未承認のメモリー ${s(sayi)} 件`,
+    rooms: (sayi) => `開いているルーム ${s(sayi)} 件`,
     moving_chats: () => "別の提供元へのチャットの移動",
     local_models: () => "ローカルモデルの検索と利用",
     model_routing: () => "ルールによるモデルの選択",

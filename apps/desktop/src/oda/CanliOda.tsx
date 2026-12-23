@@ -4,6 +4,8 @@ import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { useDosyaVerisi } from "./dosyalar/useDosyaVerisi";
 import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./ekip";
+import { CanliEkipOdasi } from "./ekipOdasi/CanliEkipOdasi";
+import { odaHareketi } from "./ekipOdasi/odaVerisi";
 import { KontrolOdasi, type OdaSekmesi } from "./KontrolOdasi";
 import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
@@ -92,6 +94,8 @@ export function CanliOda({
     }
   }, [cekirdek, calisanlar]);
 
+  const hareket = useMemo(() => odaHareketi(olaylar), [olaylar]);
+
   const hepsineSoyle = async (method: "pause_all" | "resume_all") => {
     await cekirdek.istek({ method });
     await sinirlariOku();
@@ -119,6 +123,17 @@ export function CanliOda({
       proje={proje}
       ajanlar={ajanlar}
       ekip={ekip}
+      ekipOdasi={(secici) => (
+        <CanliEkipOdasi
+          key={projesi}
+          cekirdek={cekirdek}
+          secici={secici}
+          klasor={projesi}
+          proje={projesi && klasorAdi(projesi)}
+          hareket={hareket}
+          simdi={eylemler.simdi}
+        />
+      )}
       dosyalar={dosyalar}
       olcumler={olcumler}
       kullanim={

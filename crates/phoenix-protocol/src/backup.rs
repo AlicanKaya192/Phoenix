@@ -99,6 +99,8 @@ pub enum BackupPart {
     SessionList,
     /// The cards of every project.
     TaskBoards,
+    /// What was written in the projects' rooms.
+    Rooms,
     /// One this version does not know.
     Other,
 }
@@ -229,6 +231,10 @@ pub enum BackupClosed {
     MemoryForAgents,
     /// Memories the user had agreed to; they wait for a new yes.
     Memories {
+        count: u32,
+    },
+    /// Rooms that were open. What was written in them comes back.
+    Rooms {
         count: u32,
     },
     MovingChats,

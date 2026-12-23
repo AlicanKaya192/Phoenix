@@ -174,6 +174,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::UseRoom { key, tool, input }) => {
+                let answer = self.core.use_room(&key, tool, &input).await;
+                Ok(ResponseBody::RoomAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             (Role::Broker, Request::UsePlan { key, tool, input }) => {
                 let reply = self.core.use_plan(&key, tool, &input).await;
                 Ok(ResponseBody::PlanAnswer {
@@ -768,6 +775,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
             Request::Board { request } => self.on_board(request).await,
+            Request::Room { request } => self
+                .core
+                .room(request)
+                .await
+                .map(|reply| ResponseBody::Room { reply })
+                .map_err(core_error),
             Request::Merge { request } => {
                 let reply = self.core.merges().answer(request).await;
                 reply
@@ -826,6 +839,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseVault { .. }
             | Request::ShowApp { .. }
             | Request::UseMemory { .. }
+            | Request::UseRoom { .. }
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::StartMcpServer { .. }

@@ -99,6 +99,7 @@ export const en: YedekMetinleri = {
     memory: "Memory",
     session_list: "Session list",
     task_boards: "Task board cards",
+    rooms: "Room messages and notes",
     other: "Other settings",
   },
   kapanan: {
@@ -114,6 +115,7 @@ export const en: YedekMetinleri = {
     vault_for_agents: () => "The vault being open to agents",
     memory_for_agents: () => "The memory being open to agents",
     memories: (sayi) => `${adet(sayi, "memory", "memories")} without your approval`,
+    rooms: (sayi) => `${adet(sayi, "open room", "open rooms")}`,
     moving_chats: () => "Moving a chat to another provider",
     local_models: () => "Looking for and using local models",
     model_routing: () => "Letting rules pick the model",

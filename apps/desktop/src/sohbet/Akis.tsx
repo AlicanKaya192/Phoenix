@@ -11,6 +11,7 @@ import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
 import { SurdurulemediKarti } from "../kopma/SurdurulemediKarti";
 import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
+import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -157,6 +158,8 @@ function OgeGorunumu({
       );
     case "kart":
       return <KartMesaji kart={oge} />;
+    case "odadan":
+      return <OdadanMesaj gelen={oge} />;
     case "yanSoru":
       return <YanSoru yanSoru={oge} />;
     case "catal":

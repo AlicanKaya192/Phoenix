@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   type KeyboardEvent as TusOlayi,
   useEffect,
   useId,
@@ -39,6 +40,8 @@ export interface EkipHaritasiProps extends EkipVerisi {
   sinir: number | null;
   durduruldu: boolean;
   onSurdur: () => void;
+  /** Stands first in the strip above the map. */
+  secici?: ReactNode;
   /** The agent whose details are open at first; only the sample screens choose one. */
   ilkSecim?: string;
 }
@@ -57,6 +60,7 @@ export function EkipHaritasi({
   sinir,
   durduruldu,
   onSurdur,
+  secici,
   ilkSecim,
   onYeniOturum,
   olayAnlari,
@@ -211,6 +215,7 @@ export function EkipHaritasi({
     // biome-ignore lint/a11y/noStaticElementInteractions: only shortcuts for what the buttons do
     <div className="harita" onKeyDown={tusaBas}>
       <div className="harita-arac">
+        {secici}
         <Yol projeler={projeler} odak={odak.acik ? odak.odak : null} onCark={carkaDon} />
         <Sayac ajanlar={gorunenler} devirler={devirler} gizliAd={gizliAd} />
         <span className="sp" />

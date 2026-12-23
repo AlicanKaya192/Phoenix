@@ -106,6 +106,7 @@ export const de: YedekMetinleri = {
     memory: "Gedächtnis",
     session_list: "Sitzungsliste",
     task_boards: "Aufgabenkarten",
+    rooms: "Nachrichten und Notizen der Räume",
     other: "Andere Einstellungen",
   },
   kapanan: {
@@ -122,6 +123,7 @@ export const de: YedekMetinleri = {
     memory_for_agents: () => "Gedächtnis für Agenten offen",
     memories: (sayi) =>
       `${adet(sayi, "Gedächtniseintrag", "Gedächtniseinträge")} ohne deine Zustimmung`,
+    rooms: (sayi) => `${adet(sayi, "geöffneter Raum", "geöffnete Räume")}`,
     moving_chats: () => "Chat zu einem anderen Anbieter verschieben",
     local_models: () => "Lokale Modelle suchen und nutzen",
     model_routing: () => "Modellwahl durch Regeln",

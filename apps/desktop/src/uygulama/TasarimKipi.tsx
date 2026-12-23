@@ -33,6 +33,7 @@ import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekN
 import type { BirlestirmeVerisi } from "../oda/birlestirme/birlestirmeVerisi";
 import * as kuyruk from "../oda/birlestirme/ornekBirlestirme";
 import * as dosyalar from "../oda/dosyalar/ornekDosyalar";
+import { EkipOdasiTasarimi } from "../oda/ekipOdasi/EkipOdasiTasarimi";
 import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
@@ -505,6 +506,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <PanoTasarimi />;
     case "oda-pano-silme":
       return <PanoTasarimi silme />;
+    case "oda-ekip-odasi":
+      return <EkipOdasiTasarimi hal="secim" />;
+    case "oda-ekip-odasi-lider":
+      return <EkipOdasiTasarimi hal="lider" />;
+    case "oda-ekip-odasi-kapali":
+      return <EkipOdasiTasarimi hal="kapali" />;
     case "oda-harita-cark":
       return <HaritaTasarimi />;
     case "oda-harita-secili":

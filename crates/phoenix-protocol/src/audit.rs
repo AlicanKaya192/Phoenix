@@ -78,6 +78,11 @@ pub enum AuditCheck {
         on: bool,
         merging: bool,
     },
+    /// In how many projects the room is open, where agents may give each
+    /// other work.
+    Rooms {
+        count: u32,
+    },
     /// When the key that opens the backups was last written to a file; not
     /// where.
     BackupKey {
