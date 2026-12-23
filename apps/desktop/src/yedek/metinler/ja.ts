@@ -98,6 +98,7 @@ export const ja: YedekMetinleri = {
     mcp_servers: "MCP サーバー",
     vault: "Vault の設定",
     session_list: "セッションの一覧",
+    task_boards: "タスクボードのカード",
     other: "その他の設定",
   },
   kapanan: {

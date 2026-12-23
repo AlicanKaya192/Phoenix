@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import type { Istemci } from "../protokol/istemci";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { useDosyaVerisi } from "./dosyalar/useDosyaVerisi";
@@ -6,6 +7,7 @@ import { bekleyenKartlar, type EkipVerisi, ekipKenarlari, sonMesajlar } from "./
 import { KontrolOdasi, type OdaSekmesi } from "./KontrolOdasi";
 import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
 import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from "./odaDurumu";
+import { CanliPano } from "./pano/CanliPano";
 import { useBilgisayar } from "./useBilgisayar";
 
 interface CanliOdaProps
@@ -21,6 +23,8 @@ interface CanliOdaProps
   onKapat: () => void;
   /** Opens a file's difference in the chat; absent where no chat is open. */
   onFarkiAc?: (yol: string) => void;
+  /** Leaves the room for a session's chat. */
+  onOturumuAc?: (kimlik: string) => void;
 }
 
 /** The control room fed by the core. */
@@ -33,6 +37,7 @@ export function CanliOda({
   onListeyiYenile,
   onKapat,
   onFarkiAc,
+  onOturumuAc,
   ...eylemler
 }: CanliOdaProps) {
   const [sinir, setSinir] = useState<number | null>(null);
@@ -93,6 +98,9 @@ export function CanliOda({
   };
 
   const ajanlar = ajanSatirlari(oturumlar, olaylar);
+  // A chat without a project has a temporary folder, which is no project either.
+  const gecici = oturumlar.some((oturum) => oturum.scratch && oturum.cwd === klasor);
+  const projesi = klasor === null || gecici ? null : projeKlasoru(klasor);
   const ekip: EkipVerisi = {
     ...eylemler,
     kenarlar: ekipKenarlari(
@@ -120,6 +128,18 @@ export function CanliOda({
             oturumlar.find((oturum) => oturum.session_id === kimlik)?.agent ?? null
           }
           simdi={eylemler.simdi()}
+        />
+      }
+      pano={
+        <CanliPano
+          key={projesi}
+          cekirdek={cekirdek}
+          klasor={projesi}
+          proje={projesi && klasorAdi(projesi)}
+          calisanlar={ajanlar}
+          oturumlar={oturumlar}
+          onListeyiYenile={onListeyiYenile}
+          onOturumuAc={onOturumuAc}
         />
       }
       onSekme={setSekme}

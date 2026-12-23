@@ -1382,6 +1382,10 @@ function CanliEkranlar({
               }
             : undefined
         }
+        onOturumuAc={(kimlik) => {
+          setOdaAcik(false);
+          oturumSec(kimlik);
+        }}
         izinYanitla={eylemler.izinYanitla}
         sirYanitla={eylemler.sirYanitla}
         soruYanitla={eylemler.soruYanitla}

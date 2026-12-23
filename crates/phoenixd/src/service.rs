@@ -26,7 +26,7 @@ const SHORT_ID_BYTES: usize = 3;
 const VAULT_HITS: usize = 100;
 
 pub struct CoreService<L: AgentLauncher> {
-    core: Arc<Core<L>>,
+    pub(crate) core: Arc<Core<L>>,
     claude_history: Arc<ClaudeHistory>,
     computer: Arc<Computer>,
     workspace: Arc<Workspace>,
@@ -744,6 +744,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
+            Request::Board { request } => self.on_board(request).await,
             Request::Merge { request } => {
                 let reply = self.core.merges().answer(request).await;
                 reply
@@ -872,7 +873,7 @@ impl<L: AgentLauncher> CoreService<L> {
     }
 
     /// Git work waits on other programs, so it runs beside the server.
-    async fn in_workspace<T: Send + 'static>(
+    pub(crate) async fn in_workspace<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Workspace) -> Result<T, WorkspaceError> + Send + 'static,
     ) -> Result<T, RpcError> {
@@ -915,12 +916,17 @@ impl<L: AgentLauncher> CoreService<L> {
         if started.is_err()
             && let Some(worktree) = worktree
         {
-            // The user hears why the agent did not start, not of this.
-            let _ = self
-                .in_workspace(move |work| work.close_unused(&worktree))
-                .await;
+            self.take_back(worktree).await;
         }
         answer_to_start(&start, started)
+    }
+
+    /// Closes the worktree of a session that did not start. The user hears
+    /// why the agent did not start, not of this.
+    pub(crate) async fn take_back(&self, worktree: Worktree) {
+        let _ = self
+            .in_workspace(move |work| work.close_unused(&worktree))
+            .await;
     }
 
     /// A worktree of its own for a new session, when the user wants one and
@@ -1132,7 +1138,7 @@ fn server_not_given() -> RpcError {
     )
 }
 
-fn error(code: ErrorCode, message: &str) -> RpcError {
+pub(crate) fn error(code: ErrorCode, message: &str) -> RpcError {
     RpcError {
         code,
         message: message.to_owned(),
@@ -1163,7 +1169,7 @@ fn vault_error(failure: DoorError) -> RpcError {
     error(code, &failure.to_string())
 }
 
-fn core_error(failure: CoreError) -> RpcError {
+pub(crate) fn core_error(failure: CoreError) -> RpcError {
     match failure {
         CoreError::UnknownSession => error(ErrorCode::UnknownSession, "no such running session"),
         CoreError::AgentNotReady(state) => RpcError {

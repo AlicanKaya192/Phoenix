@@ -2,6 +2,7 @@
 //!
 //! Everything written through this crate passes the secret mask first.
 
+mod cards;
 mod error;
 mod journal;
 mod key;
@@ -14,6 +15,7 @@ mod store;
 mod test_support;
 mod whole;
 
+pub use cards::StoredCard;
 pub use error::StoreError;
 pub use journal::Journal;
 pub use key::{DatabaseKey, KEY_LEN, KeyVault, OsKeyVault, load_or_create_key};

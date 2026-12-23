@@ -195,6 +195,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         devirler.set(olay.handoff_id, ilkSatir(olay.note));
         break;
       case "conversation_received":
+      case "card_received":
         devirler.set(olay.handoff_id, ilkSatir(olay.title));
         break;
       case "handoff_delivered":

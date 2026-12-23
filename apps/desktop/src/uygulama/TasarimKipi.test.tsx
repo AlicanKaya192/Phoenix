@@ -60,6 +60,25 @@ describe("TasarimKipi: the agent's progress and its page", () => {
   });
 });
 
+describe("TasarimKipi: the task board", () => {
+  it.each([
+    [
+      "oda-pano",
+      [
+        "8 kart · 1 ajan çalışıyor",
+        "Karttan ajan başlat",
+        "kart metni · ajana veri olarak gider",
+        "Onay bekliyor",
+      ],
+    ],
+    ["oda-pano-silme", ["Kart silinsin mi?", "Belgeci çalışmayı sürdürür"]],
+  ] as const)("draws %s", (ekran, metinler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    gorunur(...metinler);
+  });
+});
+
 describe("TasarimKipi: a draft of settings", () => {
   it.each([
     [

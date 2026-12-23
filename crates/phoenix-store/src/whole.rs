@@ -6,6 +6,7 @@
 //! long as it takes, no row could be looked at before it is written, and
 //! triggers of the file read would come along.
 
+use crate::cards::{CARDS_SINCE, StoredCard, all_cards, insert_card};
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::schema::{begin_new, open_to_read, schema_version};
@@ -41,6 +42,7 @@ pub struct Moment {
     pub last_seq: i64,
     /// By name.
     pub settings: Vec<(String, String)>,
+    pub cards: Vec<StoredCard>,
 }
 
 /// What a copy says about itself.
@@ -97,7 +99,16 @@ impl StoreReader {
             let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
-        Ok(Moment { last_seq, settings })
+        let cards = if self.schema < CARDS_SINCE {
+            Vec::new()
+        } else {
+            all_cards(&one_look)?
+        };
+        Ok(Moment {
+            last_seq,
+            settings,
+            cards,
+        })
     }
 
     /// At most `limit` events after `after`, oldest first. The store is
@@ -186,6 +197,10 @@ impl StoreWriter {
         Ok(())
     }
 
+    pub fn add_card(&self, card: &StoredCard) -> Result<(), StoreError> {
+        insert_card(&self.connection, card)
+    }
+
     /// Writes everything out. A store that is to be used itself says
     /// nothing about being a copy.
     pub fn finish(self, about: Option<&AboutCopy>) -> Result<(), StoreError> {
@@ -214,7 +229,7 @@ mod tests {
     use crate::Store;
     use crate::schema::MIGRATIONS;
     use crate::test_support::test_dir;
-    use phoenix_protocol::EventKind;
+    use phoenix_protocol::{BoardLane, CardDraft, EventKind};
     use std::fs;
     use std::path::PathBuf;
 
@@ -228,7 +243,16 @@ mod tests {
         }
     }
 
-    /// A store with `count` events and two settings.
+    fn card(title: &str) -> CardDraft {
+        CardDraft {
+            title: title.to_owned(),
+            details: "ayrıntı".to_owned(),
+            label: "belge".to_owned(),
+        }
+    }
+
+    /// A store with `count` events, two settings and the cards of two
+    /// projects.
     fn filled(name: &str, count: u64) -> (PathBuf, Store) {
         let path = test_dir(name).join("phoenix.db");
         let store = Store::open(&path, &key(1)).expect("store opens");
@@ -239,6 +263,14 @@ mod tests {
         }
         store.set_setting("b", "2").expect("setting is written");
         store.set_setting("a", "1").expect("setting is written");
+        for (id, project) in [("k1", "C:/kod/a"), ("k2", "C:/kod/b"), ("k3", "C:/kod/a")] {
+            store
+                .add_card(id, project, BoardLane::Todo, &card(id))
+                .expect("card is written");
+        }
+        store
+            .start_card("k1", "s-1", "phoenix/k1")
+            .expect("card is written");
         (path, store)
     }
 
@@ -247,6 +279,9 @@ mod tests {
         let writer = StoreWriter::begin(to, to_key).expect("the copy begins");
         for (name, value) in &moment.settings {
             writer.add_setting(name, value).expect("setting is written");
+        }
+        for card in &moment.cards {
+            writer.add_card(card).expect("card is written");
         }
         for event in from
             .events(0, moment.last_seq, u32::MAX)
@@ -275,6 +310,7 @@ mod tests {
         let copied = StoreReader::open(&target, &key(2)).expect("the copy opens");
         assert!(copied.is_whole());
         assert_eq!(copied.moment().unwrap(), reader.moment().unwrap());
+        assert_eq!(copied.moment().unwrap().cards.len(), 3);
         assert_eq!(
             copied.events(0, 3, 9).unwrap(),
             reader.events(0, 3, 9).unwrap()
@@ -350,6 +386,7 @@ mod tests {
             .expect("the old file is read");
 
         assert_eq!((moment.last_seq, moment.settings), (1, Vec::new()));
+        assert_eq!(moment.cards, []);
         assert_eq!(fs::read(&path).expect("the file is readable"), before);
     }
 

@@ -6,6 +6,7 @@
 //! trusted: an agent may have written their settings, so no program they
 //! name (hook, filter, diff tool, file watcher) is ever run.
 
+mod branches;
 mod checkpoints;
 mod diff;
 mod files;
@@ -18,6 +19,7 @@ mod secrets;
 mod snapshot;
 mod worktrees;
 
+pub use branches::{BranchProblem, Branches};
 pub use checkpoints::{Checkpoint, CheckpointError, Checkpoints, FileChange};
 pub use diff::{DiffError, diff};
 pub use files::{is_link, look, true_path};

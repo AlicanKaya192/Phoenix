@@ -1,0 +1,513 @@
+/*
+ * The task board (v5b.py `x5b-bgrid` and what follows it). The page never
+ * scrolls sideways: each lane scrolls its own cards, the panel its own text.
+ */
+
+.pan-izgara {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pan-orta {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.panelli .pan-orta {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.pan-arac {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.pan-arac > .faint,
+.pan-arac > .btn2 {
+  flex: none;
+}
+
+.pan-kesik {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Read aloud, not shown. */
+.pan-okur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pan-sorun {
+  flex: none;
+}
+
+/* No project, still being read, or not readable. */
+.pan-durum {
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pan-durum > p {
+  margin: 0;
+}
+
+.pan-seritler {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pan-serit {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--side);
+}
+
+.pan-serit.ustunde {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+
+.pan-sbas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 16px;
+}
+
+.oda .pan-sbas h3 {
+  font-size: 13px;
+}
+
+.pan-sbas .ibtn,
+.ibtn.pan-ib {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.pan-bos {
+  margin: 0;
+  padding: 4px 16px 12px;
+}
+
+.pan-serit ul {
+  flex: 1;
+  min-height: 0;
+  /* Room for the line over the first card, which the list would cut off. */
+  margin: -6px 0 0;
+  padding: 8px 10px 10px;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.pan-kart {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.pan-kart.on {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  /* Over the card's own ground, so that what is under the board does not show through. */
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--surface);
+}
+
+.pan-kart.suruklenen {
+  opacity: 0.45;
+}
+
+/* Where a dragged card would come to stand. */
+.pan-kart.onunde::before,
+.pan-serit ul.sona::after {
+  content: "";
+  flex: none;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.pan-kart.onunde::before {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6px;
+}
+
+.pan-kbas {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pan-ac {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 600;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.pan-ac > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* All of the card can be pressed and dragged; what else is on it stands above. */
+.pan-ac::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+.pan-ac:focus-visible {
+  outline: none;
+}
+
+.pan-ac:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* The design's cards show no menu; it comes with the pointer or the focus. */
+.pan-islem {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  border-radius: 8px;
+  background: var(--raised);
+  opacity: 0;
+}
+
+.pan-kart:hover .pan-islem,
+.pan-kart:focus-within .pan-islem {
+  opacity: 1;
+}
+
+.acilir-kutu.pan-menu {
+  position: fixed;
+  width: 240px;
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+}
+
+.tag.pan-etiket {
+  max-width: 100%;
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pan-km {
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pan-km .st {
+  flex: none;
+  max-width: 65%;
+  font-size: 12px;
+}
+
+.pan-ust {
+  position: relative;
+  z-index: 1;
+}
+
+.lnk.pan-ust {
+  font-size: 12.5px;
+}
+
+/* The panel an agent is started from. */
+.oda .pan-baslat {
+  min-width: 0;
+  padding: 4px 16px 16px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.pan-baslat:focus-visible {
+  outline: none;
+}
+
+.pan-govde {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pan-govde > * {
+  flex: none;
+}
+
+.pan-alan {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oda .pan-alan .flbl {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pan-baslikyazi {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* What goes to the agent as data, in a frame of its own. */
+.pan-veri {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--cizgi-guclu);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.pan-veri > span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.pan-veri > p {
+  max-height: 152px;
+  margin: 0;
+  overflow: hidden auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pan-cipler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pan-cip {
+  max-width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pan-cip.on {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.pan-cip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pan-yer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.pan-yer:focus-within {
+  border-color: var(--accent);
+}
+
+.pan-yersatir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.pan-yersatir + .pan-yersatir {
+  border-top: 1px solid var(--line);
+}
+
+/* What the branch starts from may be long; the name being written stays in sight. */
+.pan-yersatir > .pan-kesik {
+  max-width: 45%;
+}
+
+.pan-yersatir input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+}
+
+/* The end of a path says most, so a long one loses its start. */
+.pan-yol {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+
+.pan-dalsorunu {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--err);
+}
+
+.pan-izinler {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pan-izin {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.pan-izin > svg {
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.pan-izin.gevsek,
+.pan-izin.gevsek > svg {
+  color: var(--warn);
+}
+
+/* Its dialogs (`dos-pencere` draws the rest). */
+.pan-pencere {
+  width: 440px;
+}
+
+.pan-pencere > .cmd {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+
+.pan-pencere .inp {
+  width: 100%;
+}
+
+.pan-yazi.inp {
+  display: block;
+  height: 150px;
+  max-height: 32vh;
+  padding: 10px 12px;
+  resize: none;
+  line-height: 20px;
+}
+
+/* The card in the chat it started. */
+.umsg.pan-mesaj {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.pan-mesajbas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Beside the panel four lanes would be too narrow to read, so they stand two by two. */
+@media (max-width: 1240px) {
+  .panelli .pan-orta {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .panelli .pan-seritler {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}

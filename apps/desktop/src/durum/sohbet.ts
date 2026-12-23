@@ -348,6 +348,14 @@ export interface PlanOnayi {
   anMs: number;
 }
 
+/** The card of the task board the session was started from. */
+export interface KartIsi {
+  tur: "kart";
+  kimlik: number;
+  baslik: string;
+  metin: string;
+}
+
 /** Where the agent's process ended without being told to. */
 export interface Kopma {
   tur: "kopma";
@@ -374,6 +382,7 @@ export type Oge =
   | YanSoru
   | CatalBasi
   | PlanOnayi
+  | KartIsi
   | Kopma
   | YenidenBaglandi;
 
@@ -495,6 +504,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
+  // Cards on their way to the agent, by the delivery that is told later.
+  const yoldakiKartlar = new Map<string, Pick<KartIsi, "baslik" | "metin">>();
   let turda = BOS_GOSTERIM();
   const turBaslat = () => {
     // A message in the middle of a turn starts no new one.
@@ -661,6 +672,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           tasinan: { mesajlar: olay.messages, disaridaKalan: olay.left_out },
         });
         break;
+      case "card_received":
+        yoldakiKartlar.set(olay.handoff_id, { baslik: olay.title, metin: olay.details });
+        break;
       case "session_forked":
         // What came before it was said of a message of the other session.
         gelenKural = null;
@@ -685,8 +699,12 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       }
       case "handoff_delivered": {
+        const kart = yoldakiKartlar.get(olay.handoff_id);
         const is = devriAl(durum, olay.handoff_id);
-        if (is) {
+        if (kart) {
+          durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
+          durum.ogeler.push({ tur: "kart", kimlik: olay.seq, ...kart });
+        } else if (is) {
           durum.ogeler.push({ tur: "gelenDevir", kimlik: olay.seq, anMs: olay.at_ms, ...is });
         }
         // A turn on handed over work starts without a user message.
@@ -697,14 +715,16 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "handoff_failed":
         devriAl(durum, olay.handoff_id);
         break;
-      case "turn_waiting":
+      case "turn_waiting": {
         // Shown with the queued messages until it reaches the agent; the text
-        // of handed over work is framed for the agent, so its own row stands for it.
-        // A turn that only goes on has no text at all.
-        if (!olay.handoff_id && olay.text !== "") {
-          durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
+        // of handed over work is framed for the agent, so its own row stands for it,
+        // and a card's title for a card. A turn that only goes on has no text at all.
+        const metin = olay.handoff_id ? yoldakiKartlar.get(olay.handoff_id)?.baslik : olay.text;
+        if (metin !== undefined && metin !== "") {
+          durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin });
         }
         break;
+      }
       case "assistant_text":
         ajanBlogu(durum, olay.seq).parcalar.push({
           tur: "metin",

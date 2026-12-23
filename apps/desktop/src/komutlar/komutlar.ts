@@ -1,4 +1,5 @@
 import type { SimgeAdi } from "../ortak/Simge";
+import type { BoardRequest } from "../protokol/uretilen/BoardRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
@@ -120,6 +121,8 @@ export const ISTEK_SINIFI = {
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
   mcp: "onay",
+  // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.
+  board: "yerinde",
   // As the strictest of what it holds; `KUYRUK_ISTEK_SINIFI` tells them apart.
   merge: "onay",
   // The helper makes these for the CLI of a session.
@@ -165,6 +168,18 @@ export const MCP_ISTEK_SINIFI = {
   try: "onay",
 } as const satisfies Record<McpRequest["kind"], IstekSinifi>;
 
+/** The same for what one `board` request holds. */
+export const PANO_ISTEK_SINIFI = {
+  cards: "okur",
+  prepare_start: "okur",
+  add: "yerinde",
+  edit: "yerinde",
+  move: "yerinde",
+  remove: "yerinde",
+  // It starts an agent; the panel shows with what, where and under which permissions.
+  start: "yerinde",
+} as const satisfies Record<BoardRequest["kind"], IstekSinifi>;
+
 /** The same for what one `merge` request holds. */
 export const KUYRUK_ISTEK_SINIFI = {
   look: "okur",
@@ -183,6 +198,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
   switch (istek.method) {
     case "mcp":
       return MCP_ISTEK_SINIFI[istek.params.request.kind];
+    case "board":
+      return PANO_ISTEK_SINIFI[istek.params.request.kind];
     case "merge":
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
     default:

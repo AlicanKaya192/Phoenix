@@ -95,6 +95,7 @@ export const ptBR: YedekMetinleri = {
     mcp_servers: "Servidores MCP",
     vault: "Configurações do vault",
     session_list: "Lista de sessões",
+    task_boards: "Cartões de tarefas",
     other: "Outras configurações",
   },
   kapanan: {

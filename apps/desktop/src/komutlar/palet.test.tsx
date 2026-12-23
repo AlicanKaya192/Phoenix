@@ -499,6 +499,19 @@ describe("approvals", () => {
       const request = { kind, id: "s", fingerprint: "f" };
       expect(istekSinifi({ method: "mcp", params: { request } })).toBe("onay");
     }
+    // The board is only read by its list and its panel; a command may start no agent from it.
+    expect(
+      istekSinifi({ method: "board", params: { request: { kind: "cards", folder: "C:/kod" } } }),
+    ).toBe("okur");
+    const baslat = {
+      kind: "start",
+      id: "k",
+      agent: "codex",
+      definition_id: null,
+      branch: "phoenix/k",
+    } as const;
+    expect(istekSinifi({ method: "board", params: { request: baslat } })).toBe("yerinde");
+    expect(ISTEK_SINIFI.board).toBe("yerinde");
     // Nor is looking at the merge queue; running its command or writing the target is.
     const kuyruk = (request: MergeRequest) => istekSinifi({ method: "merge", params: { request } });
     expect(kuyruk({ kind: "look", folder: "C:/kod" })).toBe("okur");

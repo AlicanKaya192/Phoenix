@@ -101,6 +101,7 @@ export const ru: YedekMetinleri = {
     mcp_servers: "Серверы MCP",
     vault: "Настройки vault",
     session_list: "Список сеансов",
+    task_boards: "Карточки задач",
     other: "Другие настройки",
   },
   kapanan: {

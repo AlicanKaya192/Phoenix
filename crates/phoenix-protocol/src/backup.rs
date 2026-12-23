@@ -95,6 +95,8 @@ pub enum BackupPart {
     McpServers,
     Vault,
     SessionList,
+    /// The cards of every project.
+    TaskBoards,
     /// One this version does not know.
     Other,
 }

@@ -2,6 +2,7 @@
 //! manager.
 
 mod audit;
+mod board;
 mod computer;
 mod gate;
 mod server;

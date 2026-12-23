@@ -7,6 +7,7 @@
 mod app;
 mod audit;
 mod backup;
+mod board;
 mod effort;
 mod event;
 mod library;
@@ -30,6 +31,11 @@ pub use backup::{
     BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
     BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret,
     BackupSecrets, BackupSettings, BackupState, BackupWrite,
+};
+pub use board::{
+    BoardCard, BoardLane, BoardRefusal, BoardReply, BoardRequest, CardDraft, CardStartPlan,
+    CommandAccess, FileAccess, LONGEST_CARD_DETAILS, LONGEST_CARD_LABEL, LONGEST_CARD_TITLE,
+    MOST_CARDS, StartAccess,
 };
 pub use effort::{efforts_to_choose, is_effort};
 pub use event::{

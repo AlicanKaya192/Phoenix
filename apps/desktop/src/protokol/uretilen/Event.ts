@@ -164,7 +164,7 @@ messages: Array<MovedMessage>,
 /**
  * Older messages that stayed behind because of their length.
  */
-left_out: number, } | { "type": "session_forked", from_session_id: string, 
+left_out: number, } | { "type": "card_received", handoff_id: string, card_id: string, title: string, details: string, } | { "type": "session_forked", from_session_id: string, 
 /**
  * The message it branched off at, by its place in that session's
  * log, and when that was written.

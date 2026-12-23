@@ -64,6 +64,8 @@ impl Cli {
             let asked = message["message"]["content"].as_str().unwrap_or("[]");
             // Phoenix may say something of its own before the user's words.
             let asked = asked.rsplit("\n\n").next().unwrap_or(asked);
+            // What a card says is followed by the last line of its frame.
+            let asked = asked.lines().next().unwrap_or(asked);
             let mut calls: Vec<Value> = serde_json::from_str(asked)?;
             let mut done = 0;
             while done < calls.len() {

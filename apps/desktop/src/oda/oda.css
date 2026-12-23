@@ -569,7 +569,7 @@
   background: var(--accent);
 }
 
-/* Five tabs in the longest language still leave room for the buttons. */
+/* Six tabs in the longest language still leave room for the buttons. */
 @media (max-width: 1040px) {
   .oda .tabs button {
     padding: 0 8px;
@@ -606,7 +606,7 @@
 }
 
 /* The header is one line with the window's buttons: the tabs and what stops the agents stay. */
-@media (max-width: 1180px) {
+@media (max-width: 1300px) {
   .oda .rtop :is(.now, .live) {
     display: none;
   }
@@ -616,13 +616,41 @@
   }
 }
 
-/* A small window with large text: the tabs and buttons stay, the count is on the agents' tab. */
-@media (max-width: 860px) {
+/* The way back to the chat is twice as long in French as in the other languages. */
+@media (max-width: 1100px) {
+  .oda .rtop:lang(fr) > .btn2.pri {
+    gap: 0;
+    padding: 0 8px;
+    font-size: 0;
+  }
+}
+
+/* The smallest window: the tabs and buttons stay, the count is on the agents' tab. */
+@media (max-width: 1010px) {
   .oda .rtop {
     gap: 8px;
   }
 
   .oda .tabs button {
     padding: 0 6px;
+  }
+}
+
+/* The same with large text: the buttons keep their icon, their name and their tooltip. */
+@media (max-width: 955px) {
+  .oda .rtop > .btn2 {
+    gap: 0;
+    padding: 0 8px;
+    font-size: 0;
+  }
+}
+
+@media (max-width: 800px) {
+  .oda .tabs {
+    gap: 0;
+  }
+
+  .oda .tabs button {
+    padding: 0 4px;
   }
 }

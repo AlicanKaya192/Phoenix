@@ -18,6 +18,7 @@ import type { EkipVerisi } from "./ekip";
 import { EkipHaritasi } from "./harita/EkipHaritasi";
 import { useOdaMetinleri } from "./metinler";
 import type { Etkinlik, OdaAjani, OdaMesaji } from "./odaDurumu";
+import { usePanoMetinleri } from "./pano/metinler";
 import { ajanAdi, HAL_RENGI, OdaAvatari, YUZEY } from "./parcalar";
 import type { Olcumler } from "./useBilgisayar";
 import "../ortak/ortak.css";
@@ -26,8 +27,7 @@ import "./oda.css";
 /** The design turns the ring to the accent colour from half the window on. */
 const DOLUYOR_YUZDE = 50;
 
-/** The design's task tab comes with what it shows. */
-export type OdaSekmesi = "ekip" | "ajanlar" | "dosyalar" | "sistem" | "kullanim";
+export type OdaSekmesi = "ekip" | "ajanlar" | "dosyalar" | "sistem" | "kullanim" | "pano";
 
 interface KontrolOdasiProps {
   ilkSekme?: OdaSekmesi;
@@ -43,6 +43,8 @@ interface KontrolOdasiProps {
   olcumler: Olcumler;
   /** What the usage tab shows; drawn only once it is open. */
   kullanim: ReactNode;
+  /** What the task board's tab shows; drawn only once it is open. */
+  pano?: ReactNode;
   onSekme?: (sekme: OdaSekmesi) => void;
   /** The agent the team map opens with; only the sample screens choose one. */
   ilkSecim?: string;
@@ -65,6 +67,7 @@ export function KontrolOdasi({
   dosyalar,
   olcumler,
   kullanim,
+  pano,
   onSekme,
   ilkSecim,
   sinir,
@@ -76,6 +79,7 @@ export function KontrolOdasi({
   const m = useOdaMetinleri();
   const surukleme = useSurukleme();
   const dosyaMetni = useDosyaMetinleri();
+  const panoMetni = usePanoMetinleri();
   const [sekme, setSekme] = useState(ilkSekme);
   const sekmeyeGec = (yeni: OdaSekmesi) => {
     setSekme(yeni);
@@ -87,6 +91,7 @@ export function KontrolOdasi({
     ["dosyalar", dosyaMetni.dosyalar],
     ["sistem", m.sistem],
     ["kullanim", m.kullanim],
+    ["pano", panoMetni.pano],
   ];
   const etkin = ajanlar.filter((ajan) => ajan.durum !== "bosta").length;
   const calisan = ajanlar.filter((ajan) => ajan.durum === "calisiyor").length;
@@ -117,16 +122,21 @@ export function KontrolOdasi({
             {durduruldu ? m.askidaAjan(askida) : m.canliAjan(calisan)}
           </span>
           {durduruldu ? (
-            <IkincilDugme simge="play" simgeBoyutu={14} onClick={onSurdur}>
+            <IkincilDugme simge="play" simgeBoyutu={14} ipucu={m.surdur} onClick={onSurdur}>
               {m.surdur}
             </IkincilDugme>
           ) : (
-            <button type="button" className="btn2 x4c-stop" onClick={onHepsiniDurdur}>
+            <button
+              type="button"
+              className="btn2 x4c-stop"
+              title={m.hepsiniDurdur}
+              onClick={onHepsiniDurdur}
+            >
               <Simge ad="stop" boyut={14} />
               {m.hepsiniDurdur}
             </button>
           )}
-          <IkincilDugme simge="chat" cesit="birincil" onClick={onKapat}>
+          <IkincilDugme simge="chat" cesit="birincil" ipucu={m.sohbeteDon} onClick={onKapat}>
             {m.sohbeteDon}
           </IkincilDugme>
         </header>
@@ -152,6 +162,8 @@ export function KontrolOdasi({
           <SistemSekmesi olcumler={olcumler} ajanlar={ajanlar} />
         ) : sekme === "kullanim" ? (
           kullanim
+        ) : sekme === "pano" ? (
+          pano
         ) : (
           <div className="rgrid">
             <Kart

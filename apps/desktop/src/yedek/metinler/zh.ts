@@ -86,6 +86,7 @@ export const zh: YedekMetinleri = {
     mcp_servers: "MCP 服务器",
     vault: "Vault 设置",
     session_list: "会话列表",
+    task_boards: "任务板卡片",
     other: "其他设置",
   },
   kapanan: {

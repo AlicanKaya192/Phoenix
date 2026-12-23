@@ -1,4 +1,4 @@
-//! Backups of the record: the sessions, the settings and the user's rules,
+//! Backups of the record: the sessions, the settings, the task boards and the user's rules,
 //! in one encrypted file each, in a folder the user picked.
 //!
 //! A backup is made from the store beside its use: rows are read a few at a
@@ -23,10 +23,13 @@ use crate::session::lock;
 use crate::vault::VaultDoor;
 use arrival::{Arrival, BACKUP_SETTINGS, Settings, arrive, goes_into_backups};
 use phoenix_protocol::{
-    BackupEntry, BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupPreview,
-    BackupProblem, BackupRestore, BackupSettings, BackupState, BackupWrite,
+    BackupChange, BackupEntry, BackupKeyExport, BackupListing, BackupOpening, BackupPart,
+    BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSettings, BackupState,
+    BackupWrite,
 };
-use phoenix_store::{AboutCopy, DatabaseKey, StoreError, StoreReader, StoreWriter, StoredEvent};
+use phoenix_store::{
+    AboutCopy, DatabaseKey, Moment, StoreError, StoreReader, StoreWriter, StoredEvent,
+};
 use phoenix_vault::{Draft, read_within};
 use place::{Taken, lies_in};
 use restart::waiting_beside;
@@ -336,6 +339,11 @@ impl Backups {
                 writer.add_setting(name, &value).map_err(Fault::Writing)?;
             }
         }
+        for card in &moment.cards {
+            if let Some(card) = search.take_card(card) {
+                writer.add_card(&card).map_err(Fault::Writing)?;
+            }
+        }
         for_each_event(&reader, moment.last_seq, |event| {
             match search.take_event(event).map_err(Fault::Reading)? {
                 Some(event) => writer.add_event(&event).map_err(Fault::Writing),
@@ -393,17 +401,28 @@ impl Backups {
 
     fn plan(&self, file: &str, opened: &Opened) -> Result<Plan, StoreError> {
         let here = StoreReader::open(&self.database, &self.key)?;
-        let by_name = |reader: &StoreReader| -> Result<Settings, StoreError> {
-            Ok(reader.moment()?.settings.into_iter().collect())
-        };
-        let arrival = arrive(&by_name(&opened.reader)?, &by_name(&here)?);
+        let (theirs, ours) = (opened.reader.moment()?, here.moment()?);
+        let by_name = |moment: &Moment| -> Settings { moment.settings.iter().cloned().collect() };
+        let mut arrival = arrive(&by_name(&theirs), &by_name(&ours));
+        // A card opens nothing to an agent: it comes back as it was, and only
+        // the user starts one from it.
+        if theirs.cards != ours.cards {
+            arrival.changes.push(BackupChange {
+                part: BackupPart::TaskBoards,
+                before: Some(count(ours.cards.len())),
+                after: Some(count(theirs.cards.len())),
+            });
+        }
+        let cards = theirs.cards;
         let (theirs, ours) = (opened.reader.session_ids()?, here.session_ids()?);
-        let count = |sessions: usize| u32::try_from(sessions).unwrap_or(u32::MAX);
         let (added, missing) = (
             count(theirs.difference(&ours).count()),
             count(ours.difference(&theirs).count()),
         );
-        let seen = format!("{:?}", (file, &opened.about, added, missing, &arrival));
+        let seen = format!(
+            "{:?}",
+            (file, &opened.about, added, missing, &arrival, &cards)
+        );
         let Arrival {
             settings,
             changes,
@@ -437,7 +456,11 @@ impl Backups {
         for (name, value) in settings {
             writer.add_setting(name, value)?;
         }
-        for_each_event(backup, backup.moment()?.last_seq, |event| {
+        let moment = backup.moment()?;
+        for card in &moment.cards {
+            writer.add_card(card)?;
+        }
+        for_each_event(backup, moment.last_seq, |event| {
             writer.add_event(&event).map_err(Fault::Writing)
         })
         .map_err(|(Fault::Reading(failure) | Fault::Writing(failure))| failure)?;
@@ -468,6 +491,10 @@ impl Backups {
         }
         Err(io::ErrorKind::AlreadyExists.into())
     }
+}
+
+fn count(number: usize) -> u32 {
+    u32::try_from(number).unwrap_or(u32::MAX)
 }
 
 /// Only for the user, where the system knows such files.

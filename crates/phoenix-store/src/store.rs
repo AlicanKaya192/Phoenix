@@ -13,7 +13,7 @@ use std::path::Path;
 
 /// The encrypted, append-only event log.
 pub struct Store {
-    connection: Connection,
+    pub(crate) connection: Connection,
 }
 
 impl Store {
@@ -66,10 +66,12 @@ impl Store {
     ) -> Result<Vec<SearchResult>, StoreError> {
         let mut statement = self.connection.prepare(
             "SELECT seq, session_id, at_ms,
-                    coalesce(json_extract(payload, '$.text'), json_extract(payload, '$.note'))
+                    coalesce(json_extract(payload, '$.text'), json_extract(payload, '$.note'),
+                             json_extract(payload, '$.title') || char(10) ||
+                             json_extract(payload, '$.details'))
              FROM events
              WHERE json_extract(payload, '$.type')
-                   IN ('user_message', 'assistant_text', 'handoff_received')
+                   IN ('user_message', 'assistant_text', 'handoff_received', 'card_received')
              ORDER BY seq DESC",
         )?;
         let mut rows = statement.query([])?;
@@ -171,8 +173,9 @@ impl Store {
     }
 
     /// Every session in the log, most recently active first. The title is
-    /// the session's first user message, the note it was handed work with, or
-    /// what the conversation moved to it started with; a branch nothing was
+    /// the session's first user message, the note it was handed work with, the
+    /// title of the card it was started from, or what the conversation moved
+    /// to it started with; a branch nothing was
     /// written in yet has the name of what it branched off.
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         let first_field = |kind: &str, field: &str| {
@@ -189,7 +192,8 @@ impl Store {
                       FROM events first
                       WHERE first.session_id = events.session_id
                         AND json_extract(first.payload, '$.type')
-                            IN ('user_message', 'handoff_received', 'conversation_received')
+                            IN ('user_message', 'handoff_received', 'conversation_received',
+                                'card_received')
                       ORDER BY first.seq LIMIT 1)";
         // A branch says what it is before its agent has started.
         let started_or_forked = |field: &str| {
@@ -268,7 +272,7 @@ impl Store {
                  SELECT min(seq) FROM events
                  WHERE json_extract(payload, '$.type')
                        IN ('user_message', 'turn_waiting', 'handoff_received',
-                           'conversation_received', 'session_forked')
+                           'conversation_received', 'card_received', 'session_forked')
                  GROUP BY session_id
              ) ORDER BY seq",
             params![],
@@ -671,6 +675,28 @@ mod tests {
             .collect();
 
         assert_eq!(titles, ["ilk iş", "sürüm notunu yaz"]);
+    }
+
+    #[test]
+    fn session_started_from_a_card_is_named_after_it_and_found_by_its_words() {
+        let (store, _) = open_store("card-title");
+        let received = EventKind::CardReceived {
+            handoff_id: "h".to_owned(),
+            card_id: "k".to_owned(),
+            title: "Arama kutusu".to_owned(),
+            details: "Dersleri başlığa göre süzsün".to_owned(),
+        };
+        for kind in [received, user_message("devam")] {
+            store.append("s", 10, &kind).expect("event is written");
+        }
+
+        assert_eq!(store.sessions().expect("readable")[0].title, "Arama kutusu");
+        assert_eq!(store.origins().expect("readable")[0].seq, 1);
+        for word in ["kutusu", "süzsün"] {
+            let words = SearchWords::new(word).expect("a word");
+            let found = store.search(&words, 9).expect("search runs");
+            assert_eq!(found.len(), 1, "{word}");
+        }
     }
 
     #[test]

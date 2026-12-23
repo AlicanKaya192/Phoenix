@@ -329,6 +329,14 @@ pub enum EventKind {
         /// Older messages that stayed behind because of their length.
         left_out: u32,
     },
+    /// The session was started from a card of the task board. What the agent
+    /// gets is this card, framed as data.
+    CardReceived {
+        handoff_id: String,
+        card_id: String,
+        title: String,
+        details: String,
+    },
     /// The session is a branch the user made of an earlier one, which says
     /// nothing of it. Its agent starts with the first message written here.
     SessionForked {

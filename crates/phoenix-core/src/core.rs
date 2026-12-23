@@ -8,6 +8,7 @@ pub use routed::{Picked, Start};
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
+use crate::board::{Board, BoardFault, CardStart, start_access};
 use crate::cut_off;
 use crate::diagnostics;
 use crate::draft::{DraftError, DraftReply, Drafts};
@@ -47,10 +48,10 @@ use phoenix_protocol::{
     CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason, Event,
     EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, ModelSpend,
     MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion,
-    SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
+    SavedRule, SearchResult, SessionSummary, SessionTree, StartAccess, SuggestedSession, TurnSpend,
     UserDecision, VaultTool, WorkspaceSettings, is_effort,
 };
-use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
+use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::env;
@@ -423,6 +424,7 @@ pub struct Core<L: AgentLauncher> {
     next_scratch: Mutex<Option<PathBuf>>,
     /// Held while a summary is written and kept: one at a time.
     summarising: tokio::sync::Mutex<()>,
+    board: Board,
 }
 
 /// What the core shares with its running sessions: the sessions and the
@@ -501,6 +503,7 @@ impl<L: AgentLauncher> Core<L> {
         Self {
             merges: Arc::new(merges),
             launcher: Arc::new(launcher),
+            board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
@@ -1024,13 +1027,89 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
+    /// The task boards of the projects.
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    /// A card whose session does not run, so that an agent could be started
+    /// from it.
+    pub fn idle_card(&self, card_id: &str) -> Result<StoredCard, BoardFault> {
+        self.board.idle(card_id, |id| self.running(id))
+    }
+
+    /// Keeps a card for one start; refused while its session runs.
+    pub fn reserve_card(&self, card_id: &str) -> Result<CardStart, BoardFault> {
+        self.board.reserve(card_id, |id| self.running(id))
+    }
+
+    /// What an agent started now in `folder` could do by itself.
+    pub fn start_access(
+        &self,
+        agent: AgentKind,
+        definition_id: Option<&str>,
+        folder: &Path,
+    ) -> StartAccess {
+        let settings = self.shared.settings();
+        let policy = self
+            .shared
+            .starting_policy(settings, agent, definition_id, folder);
+        // No session is meant, so no plan holds it back.
+        let codex = self.shared.codex_access(agent, "", definition_id);
+        start_access(&policy, agent, codex)
+    }
+
+    /// Starts an agent with a card in `folder`, its worktree on `branch`, the
+    /// way every session is started, and puts the card among the running ones.
+    pub async fn start_card(
+        &self,
+        start: &CardStart,
+        agent: AgentKind,
+        definition_id: Option<String>,
+        folder: PathBuf,
+        branch: &str,
+    ) -> Result<String, CoreError> {
+        let work = start.work();
+        let new = NewSession {
+            agent,
+            cwd: folder,
+            prompt: String::new(),
+            model: None,
+            definition_id,
+        };
+        let session_id = self
+            .start_with(new.into(), work.message(), |session_id| {
+                self.recorder.record(session_id, &work.received())?;
+                Ok(())
+            })
+            .await?;
+        if let Err(failure) = self.board.started(start, &session_id, branch) {
+            // Nobody would know whose session it is.
+            let _ = self.stop_session(&session_id).await;
+            return Err(failure.into());
+        }
+        Ok(session_id)
+    }
+
     /// Starts the agent and hands it the first message.
     pub async fn start_session(&self, start: impl Into<Start>) -> Result<String, CoreError> {
-        let Start {
+        let start = start.into();
+        let first = Message::from_user(start.new.prompt.clone());
+        self.start_with(start, first, |_| Ok(())).await
+    }
+
+    /// Starts the agent and hands it `first`. `on_ready` gets the session's id
+    /// once the agent is up, before it hears anything.
+    async fn start_with(
+        &self,
+        Start {
             new,
             effort,
             routed,
-        } = start.into();
+        }: Start,
+        first: Message,
+        on_ready: impl FnOnce(&str) -> Result<(), CoreError>,
+    ) -> Result<String, CoreError> {
         // A local model's id is not checked by its form: it must be one the
         // user has switched on.
         let is_local = new.agent == AgentKind::Local;
@@ -1061,10 +1140,10 @@ impl<L: AgentLauncher> Core<L> {
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
-        let first = Message::from_user(new.prompt);
         let chosen = routed.or_else(|| self.choice_by_hand(&request));
         self.launch_session(request, new.definition_id, first, || {
-            self.record_routing(&session_id, chosen.as_ref())
+            self.record_routing(&session_id, chosen.as_ref())?;
+            on_ready(&session_id)
         })
         .await?;
         Ok(session_id)
@@ -1832,6 +1911,7 @@ impl<L: AgentLauncher> Core<L> {
         if self.running(session_id) {
             self.stop_session(session_id).await?;
         }
+        self.board.forget_session(session_id)?;
         self.change_removed(|removed| removed.insert(session_id.to_owned()))
     }
 
@@ -2764,31 +2844,46 @@ impl Shared {
         let plan = self.plans.gate(session_id);
         let sessions = lock(&self.sessions);
         let entry = sessions.get(session_id)?;
-        let mut permissions = self.permissions_of(entry.definition_id.as_deref());
+        let definition_id = entry.definition_id.as_deref();
+        Some(Policy {
+            confined: entry.confined,
+            vault: self.vault_access(entry),
+            grants: entry.grants.clone(),
+            plan,
+            ..self.starting_policy(settings, entry.agent, definition_id, &entry.cwd)
+        })
+    }
+
+    /// The rules that hold for an agent that has only just started in
+    /// `folder`, under the settings that hold now.
+    fn starting_policy(
+        &self,
+        settings: PermissionSettings,
+        agent: AgentKind,
+        definition_id: Option<&str>,
+        folder: &Path,
+    ) -> Policy {
+        let mut permissions = self.permissions_of(definition_id);
         // Codex makes an approved file change in its read-only sandbox too
         // (T1), so Phoenix refuses it.
         let reads_only = settings.codex.write_scope == CodexWriteScope::ReadOnly;
-        if entry.agent == AgentKind::Codex && reads_only {
+        if agent == AgentKind::Codex && reads_only {
             permissions.write_files = false;
         }
-        Some(Policy {
+        Policy {
             shell_mode: settings.shell_mode,
             file_mode: settings.file_mode,
-            project_root: entry.cwd.clone(),
-            confined: entry.confined,
             rules: settings.rules,
             protected_paths: self.closed_paths(),
-            vault: self.vault_access(entry),
             permissions,
-            ceiling: self.limits.ceiling(entry.agent),
-            grants: entry.grants.clone(),
+            ceiling: self.limits.ceiling(agent),
             saved: if settings.saved_rules_on {
-                self.saved_rules.grants_in(&entry.cwd)
+                self.saved_rules.grants_in(folder)
             } else {
                 Vec::new()
             },
-            plan,
-        })
+            ..Policy::for_project(folder)
+        }
     }
 
     /// Finds the session by the agent's own session id or, failing that,

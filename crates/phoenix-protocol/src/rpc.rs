@@ -2,6 +2,7 @@ use crate::audit::SecurityAudit;
 use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
 };
+use crate::board::{BoardReply, BoardRequest};
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
     TurnTiming,
@@ -323,6 +324,10 @@ pub enum Request {
     /// The MCP servers the agents may use.
     Mcp {
         request: McpRequest,
+    },
+    /// The task board of a project.
+    Board {
+        request: BoardRequest,
     },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
@@ -689,6 +694,9 @@ pub enum ResponseBody {
     },
     Mcp {
         reply: McpReply,
+    },
+    Board {
+        reply: BoardReply,
     },
     Merge {
         reply: MergeReply,

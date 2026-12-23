@@ -4,7 +4,7 @@
 use super::arrival::part_of;
 use phoenix_protocol::{BackupPart, BackupSecret, BackupSecrets, SessionSummary};
 use phoenix_store::{
-    StoreError, StoredEvent, holds_secret, json_holds_secret, mask_json, mask_secrets,
+    StoreError, StoredCard, StoredEvent, holds_secret, json_holds_secret, mask_json, mask_secrets,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -51,6 +51,25 @@ impl Search {
             return None;
         }
         Some(value)
+    }
+
+    /// The same for a card of a task board.
+    pub fn take_card(&mut self, card: &StoredCard) -> Option<StoredCard> {
+        let mut stored = card.clone();
+        let card = &mut stored.card;
+        let texts = [&mut card.title, &mut card.details, &mut card.label];
+        let mut is_open = false;
+        for text in texts {
+            if self.hide && holds_secret(text) {
+                *text = mask_secrets(text).into_owned();
+            }
+            is_open |= holds_secret(text);
+        }
+        if is_open {
+            self.found(Place::Setting(BackupPart::TaskBoards));
+            return None;
+        }
+        Some(stored)
     }
 
     /// The same for an event.

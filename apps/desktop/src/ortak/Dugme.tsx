@@ -49,6 +49,8 @@ interface IkincilDugmeProps {
   devreDisi?: boolean;
   /** The accessible name, where the same words stand on more than one button. */
   etiket?: string;
+  /** The tooltip, where a narrow window leaves only the icon. */
+  ipucu?: string;
 }
 
 export function IkincilDugme({
@@ -57,6 +59,7 @@ export function IkincilDugme({
   cesit = "normal",
   devreDisi = false,
   etiket,
+  ipucu,
   onClick,
   children,
 }: IkincilDugmeProps) {
@@ -66,6 +69,7 @@ export function IkincilDugme({
       className={cesit === "birincil" ? "btn2 pri" : "btn2"}
       disabled={devreDisi}
       aria-label={etiket}
+      title={ipucu}
       onClick={onClick}
     >
       {simge && <Simge ad={simge} boyut={simgeBoyutu} />}

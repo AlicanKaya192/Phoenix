@@ -104,6 +104,7 @@ export const de: YedekMetinleri = {
     mcp_servers: "MCP-Server",
     vault: "Vault-Einstellungen",
     session_list: "Sitzungsliste",
+    task_boards: "Aufgabenkarten",
     other: "Andere Einstellungen",
   },
   kapanan: {

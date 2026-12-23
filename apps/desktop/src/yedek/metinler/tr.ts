@@ -91,6 +91,7 @@ export const tr = {
     mcp_servers: "MCP sunucuları",
     vault: "Vault ayarları",
     session_list: "Oturum listesi",
+    task_boards: "Görev panosu kartları",
     other: "Diğer ayarlar",
   },
   kapanan: {

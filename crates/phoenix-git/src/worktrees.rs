@@ -163,6 +163,11 @@ impl WorktreePool {
         Ok(worktree(branch, path))
     }
 
+    /// The folder a worktree of a new `branch` would get now.
+    pub fn folder_for(&self, branch: &str) -> Result<PathBuf, WorktreeError> {
+        self.free_path(branch, &entries(&Git::in_folder(&self.root)?)?)
+    }
+
     /// The worktrees of the pool.
     pub fn list(&self) -> Result<Vec<WorktreeState>, WorktreeError> {
         let git = Git::in_folder(&self.root)?;
@@ -461,15 +466,18 @@ fn argument(path: &Path) -> String {
     format!("./{POOL}/{name}")
 }
 
-fn check_branch(git: &Git, branch: &str) -> Result<(), WorktreeError> {
-    // Git also reads names such as `@{-1}` here, and answers with the
-    // branch they stand for.
-    let is_valid = !branch.starts_with('-')
+/// Git also reads names such as `@{-1}` here, and answers with the branch
+/// they stand for.
+pub(crate) fn is_branch_name(git: &Git, branch: &str) -> bool {
+    !branch.starts_with('-')
         && matches!(
             git.line(&["check-ref-format", "--branch", branch]),
             Ok(name) if name == branch
-        );
-    if is_valid {
+        )
+}
+
+fn check_branch(git: &Git, branch: &str) -> Result<(), WorktreeError> {
+    if is_branch_name(git, branch) {
         Ok(())
     } else {
         Err(WorktreeError::InvalidBranch {
@@ -552,16 +560,21 @@ fn folder_name(branch: &str) -> String {
     if name.is_empty() {
         return NAMELESS.to_owned();
     }
+    if is_device_name(name) {
+        format!("wt-{name}")
+    } else {
+        name.to_owned()
+    }
+}
+
+/// Whether Windows takes a file of this name for a device.
+pub(crate) fn is_device_name(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or(name).to_ascii_lowercase();
     let is_numbered_device = NUMBERED_DEVICES.iter().any(|device| {
         stem.strip_prefix(device)
             .is_some_and(|number| number.len() == 1 && number.bytes().all(|c| c.is_ascii_digit()))
     });
-    if DEVICES.contains(&stem.as_str()) || is_numbered_device {
-        format!("wt-{name}")
-    } else {
-        name.to_owned()
-    }
+    DEVICES.contains(&stem.as_str()) || is_numbered_device
 }
 
 #[cfg(test)]

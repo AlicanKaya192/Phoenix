@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { BoardCard } from "../protokol/uretilen/BoardCard";
 import type { Event } from "../protokol/uretilen/Event";
+import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { CanliOda } from "./CanliOda";
@@ -38,6 +40,62 @@ const bekleyen = (kimlik: string, ad: string): [string, Event[]] => [
     }),
   ],
 ];
+
+describe("the task board's tab", () => {
+  const odayiAc = () => {
+    const klasorler: string[] = [];
+    const istek = async (gelen: Request): Promise<ResponseBody> => {
+      if (gelen.method === "board" && gelen.params.request.kind === "cards") {
+        const { folder } = gelen.params.request;
+        klasorler.push(folder);
+        const kart: BoardCard = {
+          id: `kart-${folder}`,
+          lane: "todo",
+          title: `${folder} işi`,
+          details: "",
+          label: "",
+          session_id: null,
+          worker: null,
+          branch: null,
+        };
+        return { type: "board", reply: { kind: "cards", cards: [kart] } };
+      }
+      return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
+    };
+    const oda = (klasor: string | null) => (
+      <CanliOda
+        cekirdek={{ istek, olaylariTamamla: async () => {} }}
+        proje={klasor}
+        klasor={klasor}
+        oturumlar={[]}
+        olaylar={new Map()}
+        onListeyiYenile={async () => {}}
+        onKapat={() => {}}
+        izinYanitla={async () => {}}
+        simdi={() => new Date(1_000)}
+      />
+    );
+    const { rerender } = render(oda("C:/kod/odyssey"));
+    return { klasorler, gec: (klasor: string | null) => rerender(oda(klasor)) };
+  };
+
+  it("is read only once it is opened, and never shows another project's cards", async () => {
+    const { klasorler, gec } = odayiAc();
+    expect(klasorler).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Görev panosu" }));
+    expect(await screen.findByRole("button", { name: "C:/kod/odyssey işi" })).toBeTruthy();
+
+    gec("C:/kod/tez");
+    // Not even until the other project's cards have come.
+    expect(screen.queryByRole("button", { name: "C:/kod/odyssey işi" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "C:/kod/tez işi" })).toBeTruthy();
+    expect(klasorler).toEqual(["C:/kod/odyssey", "C:/kod/tez"]);
+
+    gec(null);
+    expect(screen.queryByRole("button", { name: "C:/kod/tez işi" })).toBeNull();
+    expect(screen.getByText(/önce bir proje klasörü seç/)).toBeTruthy();
+  });
+});
 
 describe("the live team map", () => {
   it("groups the sessions by folder and answers for the session on the map", async () => {

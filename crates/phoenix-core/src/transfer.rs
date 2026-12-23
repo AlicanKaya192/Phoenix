@@ -168,7 +168,8 @@ impl Said {
         for (at, event) in record.iter().enumerate() {
             match &event.kind {
                 EventKind::HandoffReceived { handoff_id, .. }
-                | EventKind::ConversationReceived { handoff_id, .. } => {
+                | EventKind::ConversationReceived { handoff_id, .. }
+                | EventKind::CardReceived { handoff_id, .. } => {
                     on_its_way.insert(handoff_id, &event.kind);
                 }
                 EventKind::HandoffDelivered { handoff_id } => {
@@ -214,6 +215,10 @@ impl Said {
                 if let Some(reply) = shared {
                     self.push(Speaker::Agent { agent: *from_agent }, reply);
                 }
+            }
+            // The user's own words, as if they had been typed in the chat.
+            EventKind::CardReceived { title, details, .. } => {
+                self.push(Speaker::User, &format!("{title}\n\n{details}"));
             }
             EventKind::ConversationReceived {
                 messages, left_out, ..
@@ -372,7 +377,9 @@ pub(crate) fn title(record: &[Event]) -> String {
     let own = record.iter().find_map(|event| match &event.kind {
         EventKind::UserMessage { text } => Some(text),
         EventKind::HandoffReceived { note, .. } => Some(note),
-        EventKind::ConversationReceived { title, .. } => Some(title),
+        EventKind::ConversationReceived { title, .. } | EventKind::CardReceived { title, .. } => {
+            Some(title)
+        }
         _ => None,
     });
     let branched_off = record.iter().find_map(|event| match &event.kind {
@@ -458,6 +465,30 @@ mod tests {
         )
         .expect("there is something to move")
         .preview()
+    }
+
+    #[test]
+    fn a_card_the_session_was_started_from_moves_as_the_users_words() {
+        let moved = preview(vec![
+            event(EventKind::CardReceived {
+                handoff_id: "h".to_owned(),
+                card_id: "k".to_owned(),
+                title: "Arama kutusu".to_owned(),
+                details: "Dersleri süzsün".to_owned(),
+            }),
+            event(EventKind::HandoffDelivered {
+                handoff_id: "h".to_owned(),
+            }),
+            reply("Ekledim."),
+            event(EventKind::TurnFinished {
+                is_error: false,
+                context: None,
+            }),
+        ]);
+
+        assert_eq!(moved.messages, 2);
+        assert_eq!(moved.opening[0].from, Speaker::User);
+        assert_eq!(moved.opening[0].text, "Arama kutusu\n\nDersleri süzsün");
     }
 
     #[test]

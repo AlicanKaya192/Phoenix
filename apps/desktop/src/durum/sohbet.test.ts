@@ -406,4 +406,33 @@ describe("sohbetDurumu secret requests", () => {
 
     expect(durum.turSuruyor).toBe(true);
   });
+
+  it("shows the card a session was started from: waiting first, then where a message stands", () => {
+    const kart = [
+      olay({
+        type: "card_received",
+        handoff_id: "h-1",
+        card_id: "k-1",
+        title: "Arama kutusu",
+        details: "Başlığa göre süzsün.",
+      }),
+      olay({ type: "turn_waiting", text: "framed", handoff_id: "h-1" }),
+    ];
+    const bekleyen = sohbetDurumu(kart);
+    expect(bekleyen.kuyruk.map(({ metin }) => metin)).toEqual(["Arama kutusu"]);
+    expect(bekleyen.ogeler).toEqual([]);
+
+    const teslim = olay({ type: "handoff_delivered", handoff_id: "h-1" });
+    const durum = sohbetDurumu([...kart, teslim]);
+    expect(durum.kuyruk).toEqual([]);
+    expect(durum.ogeler).toEqual([
+      {
+        tur: "kart",
+        kimlik: teslim.seq,
+        baslik: "Arama kutusu",
+        metin: "Başlığa göre süzsün.",
+      },
+    ]);
+    expect(durum.turSuruyor).toBe(true);
+  });
 });

@@ -88,6 +88,7 @@ export const ko: YedekMetinleri = {
     mcp_servers: "MCP 서버",
     vault: "Vault 설정",
     session_list: "세션 목록",
+    task_boards: "작업 보드 카드",
     other: "다른 설정",
   },
   kapanan: {

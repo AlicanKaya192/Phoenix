@@ -37,6 +37,7 @@ import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
+import { PanoTasarimi } from "../oda/pano/PanoTasarimi";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
@@ -500,6 +501,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <TasarimKipi ekran="sohbet" />
         </CamOrnegi>
       );
+    case "oda-pano":
+      return <PanoTasarimi />;
+    case "oda-pano-silme":
+      return <PanoTasarimi silme />;
     case "oda-harita-cark":
       return <HaritaTasarimi />;
     case "oda-harita-secili":

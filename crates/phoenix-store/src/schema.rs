@@ -29,6 +29,20 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     // Lets a search read the messages alone: tools' output, by far the most
     // of the log, stays unread on the disk.
     "CREATE INDEX events_by_type ON events (json_extract(payload, '$.type'), seq);",
+    // The task boards. A card is no event: the user moves, rewrites and
+    // removes it.
+    "CREATE TABLE board_cards (
+         id TEXT PRIMARY KEY,
+         project TEXT NOT NULL,
+         lane TEXT NOT NULL,
+         place INTEGER NOT NULL,
+         title TEXT NOT NULL,
+         details TEXT NOT NULL,
+         label TEXT NOT NULL,
+         session_id TEXT,
+         branch TEXT
+     ) STRICT;
+     CREATE INDEX board_cards_by_place ON board_cards (project, lane, place);",
 ];
 
 /// Opens the database at `path`, creating or upgrading it as needed.

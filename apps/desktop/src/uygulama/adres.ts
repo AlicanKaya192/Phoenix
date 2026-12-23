@@ -109,6 +109,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-mini-uygulama-engel",
   "ayarlar-politika",
   "ayarlar-politika-bozuk",
+  "oda-pano",
+  "oda-pano-silme",
   "ayarlar-yonlendirme",
   "sohbet-yukseltme",
 ] as const;

@@ -94,6 +94,7 @@ export const id: YedekMetinleri = {
     mcp_servers: "Server MCP",
     vault: "Pengaturan vault",
     session_list: "Daftar sesi",
+    task_boards: "Kartu papan tugas",
     other: "Pengaturan lain",
   },
   kapanan: {

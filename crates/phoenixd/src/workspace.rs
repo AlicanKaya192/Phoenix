@@ -21,7 +21,7 @@ use tokio::sync::broadcast::{Receiver, error::RecvError};
 const LAST_COMMIT: &str = "HEAD";
 /// Where `phoenix-git` puts the worktrees of a repository.
 const POOL: &str = ".wt";
-const BRANCH_FOLDER: &str = "phoenix";
+pub(crate) const BRANCH_FOLDER: &str = "phoenix";
 /// Enough to tell the branches apart in a list.
 const BRANCH_NAME_LIMIT: usize = 32;
 const NAMELESS_BRANCH: &str = "oturum";
@@ -225,6 +225,12 @@ pub(crate) fn repository_of(root: &Path) -> &Path {
 
 /// A name for a branch out of the user's words: what every tool accepts.
 fn branch_name(words: &str) -> String {
+    plain_name(words).unwrap_or_else(|| NAMELESS_BRANCH.to_owned())
+}
+
+/// The words in plain letters with `-` between them; `None` when there is no
+/// such letter in them.
+pub(crate) fn plain_name(words: &str) -> Option<String> {
     let mut name = String::new();
     for char in words.chars().flat_map(char::to_lowercase) {
         let plain = match char {
@@ -246,11 +252,7 @@ fn branch_name(words: &str) -> String {
         name.push(plain);
     }
     let name = name.trim_end_matches('-');
-    if name.is_empty() {
-        NAMELESS_BRANCH.to_owned()
-    } else {
-        name.to_owned()
-    }
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// A checkpoint is kept with why it was taken and for whom.

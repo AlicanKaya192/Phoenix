@@ -9,12 +9,13 @@ use phoenix_core::{
 use phoenix_protocol::{
     AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, AuditCheck, AuditState,
     BackupClosed, BackupKeyExport, BackupListing, BackupOpening, BackupPart, BackupPlaceProblem,
-    BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState, BackupWrite,
-    CommandRuleConfig, ErrorCode, EventKind, PermissionConfig, Request, ResponseBody, RuleDecision,
-    ShellMode, VaultSettings, WorkspaceSettings,
+    BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState, BackupWrite, BoardCard,
+    BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig, ErrorCode, EventKind,
+    PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode, VaultSettings,
+    WorkspaceSettings,
 };
 use phoenix_store::{
-    AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredEvent,
+    AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredCard, StoredEvent,
 };
 use phoenixd::{CoreService, Role, Service, Workspace};
 use std::fs;
@@ -750,6 +751,112 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
     assert!(matches!(restore, BackupRestore::Prepared { .. }));
     drop(bench);
     assert_eq!(start(&dir, KEY_BYTES).titles().await.len(), 2);
+}
+
+/// As the window asks for it.
+async fn on_board(bench: &Bench, request: BoardRequest) -> Vec<BoardCard> {
+    match bench.ask(Request::Board { request }).await {
+        ResponseBody::Board {
+            reply: BoardReply::Cards { cards },
+        } => cards,
+        other => panic!("expected cards, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn the_task_boards_come_back_with_a_backup_and_start_nothing() {
+    let bench = bench("pano");
+    let folder = bench.dir.join("proje").display().to_string();
+    let add = |title: &str| BoardRequest::Add {
+        folder: folder.clone(),
+        lane: BoardLane::Todo,
+        draft: CardDraft {
+            title: title.to_owned(),
+            details: "ayrıntı".to_owned(),
+            label: "belge".to_owned(),
+        },
+    };
+    let id = on_board(&bench, add("Arama kutusu")).await[0].id.clone();
+    // As if an agent had been started from it.
+    Store::open(&bench.database(), &key(KEY_BYTES))
+        .expect("store opens")
+        .start_card(&id, SESSION, "phoenix/arama")
+        .expect("the card is written");
+    let look = || BoardRequest::Cards {
+        folder: folder.clone(),
+    };
+    let kept = on_board(&bench, look()).await;
+    let file = bench.first_backup().await;
+    on_board(&bench, BoardRequest::Remove { id }).await;
+    on_board(&bench, add("Sonraki")).await;
+    on_board(&bench, add("Daha sonraki")).await;
+
+    let preview = bench.preview(&file, None).await;
+    let change = preview.changes.first().expect("the board changes");
+    assert_eq!(
+        (change.part, change.before, change.after),
+        (BackupPart::TaskBoards, Some(2), Some(1))
+    );
+    // What the user saw is no longer so once a card is moved.
+    let other = on_board(&bench, look()).await[0].id.clone();
+    let restore = bench.restore(&file, None).await;
+    assert!(matches!(restore, BackupRestore::Prepared { .. }));
+    assert_eq!(on_board(&bench, look()).await[0].id, other);
+
+    let dir = bench.dir.clone();
+    drop(bench);
+    let bench = start(&dir, KEY_BYTES);
+    assert_eq!(on_board(&bench, look()).await, kept);
+    assert_eq!(kept[0].session_id.as_deref(), Some(SESSION));
+    let ResponseBody::Sessions { sessions } = bench.ask(Request::ListSessions).await else {
+        panic!("the sessions are read");
+    };
+    assert!(sessions.iter().all(|session| !session.running));
+}
+
+#[tokio::test]
+async fn a_secret_an_older_version_left_on_a_card_stops_the_backup_or_is_hidden() {
+    let dir = place("pano-sir");
+    let database = dir.join("veri/phoenix.db");
+    fs::write(&database, []).expect("the file is made");
+    let writer = StoreWriter::begin(&database, &key(KEY_BYTES)).expect("it begins");
+    let card = StoredCard {
+        project: "C:/kod/odyssey".to_owned(),
+        place: 1,
+        card: BoardCard {
+            id: "k".to_owned(),
+            lane: BoardLane::Todo,
+            title: "Bağlantı".to_owned(),
+            details: format!("parola: {SECRET}"),
+            label: String::new(),
+            session_id: None,
+            worker: None,
+            branch: None,
+        },
+    };
+    writer.add_card(&card).expect("the card is written");
+    writer.finish(None).expect("it is finished");
+    let bench = start(&dir, KEY_BYTES);
+    bench.choose(&bench.backups_folder()).await;
+
+    let BackupWrite::HoldsSecret { secrets } = bench.make(false).await else {
+        panic!("it is stopped");
+    };
+    assert_eq!(
+        secrets.places,
+        [BackupSecret::Setting {
+            part: BackupPart::TaskBoards
+        }]
+    );
+    let BackupWrite::Written { file } = bench.make(true).await else {
+        panic!("it is written");
+    };
+    let reader = StoreReader::open(&bench.backups_folder().join(file), &key(KEY_BYTES));
+    let cards = reader
+        .and_then(|reader| reader.moment())
+        .expect("read")
+        .cards;
+    assert_eq!(cards[0].card.details, format!("parola: {MASK}"));
 }
 
 #[tokio::test]

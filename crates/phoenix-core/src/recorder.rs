@@ -118,6 +118,14 @@ impl Recorder {
         self.store().set_setting(name, value)
     }
 
+    /// What `work` does in the store, with nobody else in it.
+    pub(crate) fn in_store<T>(
+        &self,
+        work: impl FnOnce(&Store) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        work(&self.store())
+    }
+
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
         self.live.subscribe()
     }
