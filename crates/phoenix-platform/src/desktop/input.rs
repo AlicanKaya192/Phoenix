@@ -1,0 +1,238 @@
+//! The pointer and the keys, as if the user moved them.
+
+use super::TruePixels;
+use std::io;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
+    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
+    VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::SetCursorPos;
+
+/// What the wheel turns by at a time.
+const NOTCH: i32 = 120;
+const FUNCTION_KEYS: std::ops::RangeInclusive<u16> = 1..=12;
+/// `VK_F1`; the others follow it.
+const FIRST_FUNCTION_KEY: u16 = 0x70;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Button {
+    Left,
+    Right,
+}
+
+/// A key by the system's number for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Key(VIRTUAL_KEY);
+
+impl Key {
+    pub const ENTER: Self = Self(VK_RETURN);
+
+    /// The key of that name, as in `Ctrl`, `Enter`, `F5` or `a`. The key
+    /// that opens the system's own menu has none here.
+    pub fn named(name: &str) -> Option<Self> {
+        let lowered = name.to_lowercase();
+        let key = match lowered.as_str() {
+            "ctrl" | "control" => VK_CONTROL,
+            "alt" => VK_MENU,
+            "shift" => VK_SHIFT,
+            "enter" | "return" => VK_RETURN,
+            "tab" => VK_TAB,
+            "escape" | "esc" => VK_ESCAPE,
+            "space" => VK_SPACE,
+            "backspace" => VK_BACK,
+            "delete" => VK_DELETE,
+            "home" => VK_HOME,
+            "end" => VK_END,
+            "pageup" => VK_PRIOR,
+            "pagedown" => VK_NEXT,
+            "left" => VK_LEFT,
+            "right" => VK_RIGHT,
+            "up" => VK_UP,
+            "down" => VK_DOWN,
+            _ => return Self::letter_or_function(&lowered),
+        };
+        Some(Self(key))
+    }
+
+    fn letter_or_function(name: &str) -> Option<Self> {
+        if let Some(number) = name.strip_prefix('f').and_then(|it| it.parse().ok()) {
+            return FUNCTION_KEYS
+                .contains(&number)
+                .then(|| Self(FIRST_FUNCTION_KEY + number - 1));
+        }
+        // The system numbers the plain letters and digits by their capitals.
+        match name.as_bytes() {
+            [one] if one.is_ascii_alphanumeric() => Some(Self(u16::from(one.to_ascii_uppercase()))),
+            _ => None,
+        }
+    }
+}
+
+pub fn click(x: i32, y: i32, button: Button, times: u32) -> io::Result<()> {
+    point_at(x, y)?;
+    let (down, up) = match button {
+        Button::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        Button::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+    };
+    let steps: Vec<INPUT> = (0..times)
+        .flat_map(|_| [mouse(down, 0), mouse(up, 0)])
+        .collect();
+    send(&steps)
+}
+
+/// Turns the wheel there; up when `notches` is positive.
+pub fn scroll(x: i32, y: i32, notches: i32) -> io::Result<()> {
+    point_at(x, y)?;
+    send(&[mouse(MOUSEEVENTF_WHEEL, notches.saturating_mul(NOTCH))])
+}
+
+pub fn type_text(text: &str) -> io::Result<()> {
+    send(&typed(text))
+}
+
+/// Presses the keys together, the last one last.
+pub fn press(keys: &[Key]) -> io::Result<()> {
+    send(&pressed(keys))
+}
+
+/// Each letter as such, whatever keyboard the user has. A new line is the
+/// key for it, which programs wait for.
+fn typed(text: &str) -> Vec<INPUT> {
+    let mut steps = Vec::new();
+    for char in text.replace("\r\n", "\n").chars() {
+        if char == '\n' {
+            steps.extend(pressed(&[Key::ENTER]));
+            continue;
+        }
+        for unit in char.encode_utf16(&mut [0; 2]) {
+            steps.push(keyboard(0, *unit, KEYEVENTF_UNICODE));
+            steps.push(keyboard(0, *unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP));
+        }
+    }
+    steps
+}
+
+fn pressed(keys: &[Key]) -> Vec<INPUT> {
+    let down = keys.iter().map(|key| keyboard(key.0, 0, 0));
+    let up = keys.iter().rev();
+    down.chain(up.map(|key| keyboard(key.0, 0, KEYEVENTF_KEYUP)))
+        .collect()
+}
+
+fn point_at(x: i32, y: i32) -> io::Result<()> {
+    let _pixels = TruePixels::on_this_thread();
+    // SAFETY: the call takes two numbers.
+    #[allow(unsafe_code)]
+    let moved = unsafe { SetCursorPos(x, y) };
+    if moved == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+fn mouse(flags: MOUSE_EVENT_FLAGS, turned: i32) -> INPUT {
+    let mi = MOUSEINPUT {
+        // The system reads a turn of the wheel downwards as a negative one.
+        mouseData: turned.cast_unsigned(),
+        dwFlags: flags,
+        ..Default::default()
+    };
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 { mi },
+    }
+}
+
+fn keyboard(key: VIRTUAL_KEY, unit: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    let ki = KEYBDINPUT {
+        wVk: key,
+        wScan: unit,
+        dwFlags: flags,
+        ..Default::default()
+    };
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 { ki },
+    }
+}
+
+/// All of them at once, so that nothing the user does falls between.
+fn send(steps: &[INPUT]) -> io::Result<()> {
+    if steps.is_empty() {
+        return Ok(());
+    }
+    let count = u32::try_from(steps.len()).map_err(io::Error::other)?;
+    // SAFETY: the pointer and the count are those of one slice, and the size
+    // is that of its elements.
+    #[allow(unsafe_code)]
+    let sent = unsafe { SendInput(count, steps.as_ptr(), size_of::<INPUT>() as i32) };
+    if sent == count {
+        Ok(())
+    } else {
+        Err(io::Error::other("the system did not take the input"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What each step is: the key, the letter and whether it goes up.
+    #[allow(unsafe_code)]
+    fn read(steps: &[INPUT]) -> Vec<(u16, u16, bool)> {
+        steps
+            .iter()
+            .map(|step| {
+                assert_eq!(step.r#type, INPUT_KEYBOARD);
+                // SAFETY: the type says that this is what it holds.
+                let key = unsafe { step.Anonymous.ki };
+                (key.wVk, key.wScan, key.dwFlags & KEYEVENTF_KEYUP != 0)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn letters_go_as_they_are_and_a_new_line_as_its_key() {
+        let steps = read(&typed("ğ\r\n😀"));
+
+        let mut pair = [0; 2];
+        '😀'.encode_utf16(&mut pair);
+        let letter = |unit| [(0, unit, false), (0, unit, true)];
+        let mut expected = letter(u16::try_from(u32::from('ğ')).unwrap()).to_vec();
+        expected.extend([(VK_RETURN, 0, false), (VK_RETURN, 0, true)]);
+        expected.extend(pair.into_iter().flat_map(letter));
+        assert_eq!(steps, expected);
+    }
+
+    #[test]
+    fn keys_pressed_together_come_up_in_turn() {
+        let keys = ["Ctrl", "Shift", "s"].map(|name| Key::named(name).expect("a key"));
+
+        let steps = read(&pressed(&keys));
+
+        let s = u16::from(b'S');
+        assert_eq!(
+            steps,
+            [
+                (VK_CONTROL, 0, false),
+                (VK_SHIFT, 0, false),
+                (s, 0, false),
+                (s, 0, true),
+                (VK_SHIFT, 0, true),
+                (VK_CONTROL, 0, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn only_known_keys_have_a_name() {
+        assert_eq!(Key::named("F5"), Some(Key(0x74)));
+        assert_eq!(Key::named("7"), Some(Key(u16::from(b'7'))));
+        for name in ["", "win", "meta", "f0", "f13", "ş", "ab"] {
+            assert_eq!(Key::named(name), None, "{name}");
+        }
+    }
+}

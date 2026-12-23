@@ -1,0 +1,44 @@
+//! The windows of other programs: which are open, what one looks like, what
+//! stands at a point of it, and the pointer and keys to work in it with.
+//!
+//! Everything is in physical pixels of the whole screen. A window is its
+//! handle (`HWND`).
+
+mod element;
+mod input;
+mod open;
+mod picture;
+
+pub use element::{Element, element_at, focused_element};
+pub use input::{Button, Key, click, press, scroll, type_text};
+pub use open::{Area, OpenWindow, area_of, bring_to_front, open_windows, window_at};
+pub use picture::{Picture, picture_of};
+
+use windows_sys::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,
+};
+
+/// Without it the system would tell this thread of a smaller screen than
+/// there is, whenever the user has text and windows enlarged.
+struct TruePixels(DPI_AWARENESS_CONTEXT);
+
+impl TruePixels {
+    fn on_this_thread() -> Self {
+        // SAFETY: the call takes a value the system knows and changes this
+        // thread only.
+        #[allow(unsafe_code)]
+        Self(unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) })
+    }
+}
+
+impl Drop for TruePixels {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: as above; the value is the one the system gave.
+            #[allow(unsafe_code)]
+            unsafe {
+                SetThreadDpiAwarenessContext(self.0)
+            };
+        }
+    }
+}
