@@ -183,7 +183,8 @@ export const en: AyarMetinleri = {
   acilistaDenetleAciklama:
     "Only looks for a new version. Nothing is installed until its signature is verified.",
   phoenixHakkinda: "About Phoenix",
-  baglantisizlik: "Works with Claude Code and Codex; not affiliated with Anthropic or OpenAI.",
+  baglantisizlik:
+    "Works with Claude Code, Codex and Gemini; not affiliated with Anthropic, OpenAI or Google.",
   surumNotlari: "Release notes",
   kaynakKodu: "Source code",
   acikKaynak: "Open source notices",

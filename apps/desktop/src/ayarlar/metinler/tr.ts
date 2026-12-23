@@ -179,7 +179,8 @@ export const tr = {
   acilistaDenetle: "Açılışta denetle",
   acilistaDenetleAciklama: "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",
   phoenixHakkinda: "Phoenix hakkında",
-  baglantisizlik: "Claude Code ve Codex ile çalışır; Anthropic ve OpenAI ile bağlantısı yoktur.",
+  baglantisizlik:
+    "Claude Code, Codex ve Gemini ile çalışır; Anthropic, OpenAI ve Google ile bağlantısı yoktur.",
   surumNotlari: "Sürüm notları",
   kaynakKodu: "Kaynak kodu",
   acikKaynak: "Açık kaynak bildirimleri",

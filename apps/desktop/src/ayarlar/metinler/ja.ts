@@ -183,7 +183,7 @@ export const ja: AyarMetinleri = {
     "新しいバージョンがあるかどうかだけを確認します。署名が検証されるまでインストールしません。",
   phoenixHakkinda: "Phoenix について",
   baglantisizlik:
-    "Claude Code と Codex で動作します。Anthropic および OpenAI とは提携していません。",
+    "Claude Code、Codex、Gemini と連携します。Anthropic、OpenAI、Google とは提携していません。",
   surumNotlari: "リリースノート",
   kaynakKodu: "ソースコード",
   acikKaynak: "オープンソースの表示",

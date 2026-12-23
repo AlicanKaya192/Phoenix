@@ -185,7 +185,7 @@ export const id: AyarMetinleri = {
     "Hanya memeriksa apakah ada versi baru. Tidak dipasang sebelum tanda tangannya diverifikasi.",
   phoenixHakkinda: "Tentang Phoenix",
   baglantisizlik:
-    "Bekerja dengan Claude Code dan Codex; tidak berafiliasi dengan Anthropic maupun OpenAI.",
+    "Berfungsi dengan Claude Code, Codex, dan Gemini; tidak berafiliasi dengan Anthropic, OpenAI, maupun Google.",
   surumNotlari: "Catatan rilis",
   kaynakKodu: "Kode sumber",
   acikKaynak: "Pemberitahuan sumber terbuka",

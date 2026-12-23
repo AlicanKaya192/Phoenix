@@ -184,7 +184,8 @@ export const fr: AyarMetinleri = {
   acilistaDenetleAciklama:
     "Vérifie seulement s’il existe une nouvelle version. Rien n’est installé sans signature vérifiée.",
   phoenixHakkinda: "À propos de Phoenix",
-  baglantisizlik: "Fonctionne avec Claude Code et Codex ; sans lien avec Anthropic ni OpenAI.",
+  baglantisizlik:
+    "Fonctionne avec Claude Code, Codex et Gemini ; sans lien avec Anthropic, OpenAI ni Google.",
   surumNotlari: "Notes de version",
   kaynakKodu: "Code source",
   acikKaynak: "Mentions open source",

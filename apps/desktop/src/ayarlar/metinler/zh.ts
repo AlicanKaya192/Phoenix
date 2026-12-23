@@ -176,7 +176,8 @@ export const zh: AyarMetinleri = {
   acilistaDenetle: "启动时检查",
   acilistaDenetleAciklama: "只检查是否有新版本。签名未经验证就不会安装。",
   phoenixHakkinda: "关于 Phoenix",
-  baglantisizlik: "可与 Claude Code 和 Codex 配合使用；与 Anthropic 和 OpenAI 没有关联。",
+  baglantisizlik:
+    "可与 Claude Code、Codex 和 Gemini 配合使用；与 Anthropic、OpenAI 和 Google 没有关联。",
   surumNotlari: "版本说明",
   kaynakKodu: "源代码",
   acikKaynak: "开源声明",

@@ -184,7 +184,7 @@ export const ptBR: AyarMetinleri = {
     "Só verifica se há uma versão nova. Nada é instalado sem assinatura verificada.",
   phoenixHakkinda: "Sobre o Phoenix",
   baglantisizlik:
-    "Funciona com Claude Code e Codex; não tem vínculo com a Anthropic nem com a OpenAI.",
+    "Funciona com Claude Code, Codex e Gemini; sem vínculo com a Anthropic, a OpenAI ou o Google.",
   surumNotlari: "Notas da versão",
   kaynakKodu: "Código-fonte",
   acikKaynak: "Avisos de código aberto",

@@ -181,7 +181,8 @@ export const ko: AyarMetinleri = {
   acilistaDenetleAciklama:
     "새 버전이 있는지만 확인합니다. 서명이 확인되기 전에는 설치하지 않습니다.",
   phoenixHakkinda: "Phoenix 정보",
-  baglantisizlik: "Claude Code 및 Codex와 함께 작동하며 Anthropic, OpenAI와는 관련이 없습니다.",
+  baglantisizlik:
+    "Claude Code, Codex, Gemini와 함께 작동하며 Anthropic, OpenAI, Google과는 관련이 없습니다.",
   surumNotlari: "릴리스 노트",
   kaynakKodu: "소스 코드",
   acikKaynak: "오픈 소스 고지",

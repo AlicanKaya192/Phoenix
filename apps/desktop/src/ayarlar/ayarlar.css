@@ -516,6 +516,12 @@
   gap: 16px;
 }
 
+/* The words beside it wrap, the button does not. */
+.x4b-sechead > .btn2 {
+  flex: none;
+  white-space: nowrap;
+}
+
 .x4b-sechead h2 {
   margin: 0;
   font-size: 16px;
