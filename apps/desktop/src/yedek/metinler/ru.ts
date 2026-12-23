@@ -97,6 +97,7 @@ export const ru: YedekMetinleri = {
     guidelines: "Правила",
     workspace: "Настройки сеансов",
     local_models: "Локальные модели",
+    model_routing: "Правила выбора модели",
     mcp_servers: "Серверы MCP",
     vault: "Настройки vault",
     session_list: "Список сеансов",
@@ -121,6 +122,7 @@ export const ru: YedekMetinleri = {
     vault_for_agents: () => "Доступ агентов к vault",
     moving_chats: () => "Перенос чата к другому провайдеру",
     local_models: () => "Поиск и использование локальных моделей",
+    model_routing: () => "Выбор модели по правилам",
     mcp_servers: (sayi) =>
       adet(sayi, "включённый MCP-сервер", "включённых MCP-сервера", "включённых MCP-серверов"),
     unknown: (sayi) =>

@@ -173,6 +173,7 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             definition_id: None,
+            routing: None,
         }
     }
 
@@ -534,6 +535,7 @@ fn scratch_session() -> Request {
         agent: AgentKind::Claude,
         model: None,
         definition_id: None,
+        routing: None,
     }
 }
 

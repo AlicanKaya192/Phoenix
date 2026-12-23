@@ -583,6 +583,7 @@ const KAPANANLAR: BackupClosed[] = [
   { kind: "vault_for_agents" },
   { kind: "moving_chats" },
   { kind: "local_models" },
+  { kind: "model_routing" },
   { kind: "mcp_servers", count: 2 },
   { kind: "unknown", count: 3 },
 ];

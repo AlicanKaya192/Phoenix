@@ -3,6 +3,7 @@ use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
+use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -39,6 +40,17 @@ pub enum EventKind {
     /// session keeps it.
     ModelChosen {
         model: String,
+    },
+    /// The user picked the agent and left the model to it; no routing rule
+    /// picks another in this session.
+    ModelLeftToAgent,
+    /// The routing rules had a say in the message that follows, and this is
+    /// what the session runs on from here.
+    ModelRouted {
+        /// `None` when no rule matched and the last row of the list held.
+        rule: Option<RoutedRule>,
+        outcome: RoutingOutcome,
+        standing: RoutingStanding,
     },
     /// The session runs as this agent of the user's; its permissions hold
     /// for as long as the session is continued.

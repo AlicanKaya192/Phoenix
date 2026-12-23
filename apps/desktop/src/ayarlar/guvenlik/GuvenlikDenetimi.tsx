@@ -13,6 +13,7 @@ import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
 import { useKucukZaman } from "../../yedek/zaman";
+import { useYonlendirmeMetinleri } from "../../yonlendirme/metinler";
 import { useAyarMetinleri } from "../metinler";
 import { Grup, Satir } from "../parcalar";
 import type { AyarYeri } from "./ayarYeri";
@@ -47,6 +48,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
+  const yonlendirme = useYonlendirmeMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
@@ -131,6 +133,11 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
         return {
           metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.on && ayar.sayfalar.genel),
+        };
+      case "model_routing":
+        return {
+          metin: `${yonlendirme.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), bulgu.on && ayar.sayfalar.hesaplar),
         };
       case "vault_for_agents":
         return {

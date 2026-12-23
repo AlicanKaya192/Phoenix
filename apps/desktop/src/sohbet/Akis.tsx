@@ -190,7 +190,7 @@ function AjanBlok({
 }: AjanBlokProps) {
   return (
     <div className="amsg">
-      <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} />
+      <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} kural={blok.kural} />
       {blok.parcalar.map((parca, sira) => (
         <ParcaGorunumu
           // Parts never move or vanish within a block, so their place is a stable key.

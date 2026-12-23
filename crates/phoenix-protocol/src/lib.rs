@@ -15,6 +15,7 @@ mod mcp;
 mod plan;
 mod policy;
 mod progress;
+mod routing;
 mod rpc;
 mod settings;
 mod tree;
@@ -56,6 +57,11 @@ pub use policy::{
     NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,
 };
 pub use progress::{ProgressStep, StepState};
+pub use routing::{
+    ModelTier, RoutedRule, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,
+    RoutingOutcome, RoutingProblem, RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding,
+    RoutingTarget, RoutingTrial,
+};
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,

@@ -153,6 +153,13 @@ fn told(event: &Event, aliases: &mut HashMap<String, String>) -> Value {
             tell("given", json!(approved));
             tell("source", json!(source));
         }
+        EventKind::ModelRouted {
+            outcome, standing, ..
+        } => {
+            tell("outcome", json!(outcome));
+            tell("agent", json!(standing.agent));
+            tell("tier", json!(standing.tier));
+        }
         EventKind::AgentStateChanged { agent, state } => {
             tell("agent", json!(agent));
             tell("state", tag(json!(state), "status"));
@@ -273,6 +280,8 @@ mod tests {
             {"type": "conversation_received", "handoff_id": MARK, "from_session_id": MARK, "from_agent": "claude", "title": MARK, "messages": [{"from": {"kind": "user"}, "text": MARK}], "left_out": 0},
             {"type": "session_forked", "from_session_id": MARK, "from_seq": 1, "from_at_ms": 1, "agent": "claude", "cwd": MARK, "title": MARK, "messages": [{"from": {"kind": "user"}, "text": MARK}], "left_out": 0, "copied": true},
             {"type": "fork_copied"},
+            {"type": "model_left_to_agent"},
+            {"type": "model_routed", "rule": {"id": MARK, "number": 1, "name": MARK}, "outcome": "picked", "standing": {"agent": "claude", "model": MARK, "tier": "light"}},
             {"type": "agent_turn", "agent_turn_id": MARK},
             {"type": "handoff_delivered", "handoff_id": MARK},
             {"type": "handoff_failed", "handoff_id": MARK},

@@ -55,6 +55,11 @@ pub enum AuditCheck {
     MovingChats {
         on: bool,
     },
+    /// Whether the routing rules pick the model of a job, which may be
+    /// another provider's.
+    ModelRouting {
+        on: bool,
+    },
     /// How far the vault is open to agents: to those that run no commands,
     /// to those that do, and for writing.
     VaultForAgents {

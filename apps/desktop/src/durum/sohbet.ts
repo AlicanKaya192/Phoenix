@@ -21,6 +21,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
 import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
 import type { Risk } from "../protokol/uretilen/Risk";
+import type { RoutingOutcome } from "../protokol/uretilen/RoutingOutcome";
 import type { StepState } from "../protokol/uretilen/StepState";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
@@ -247,6 +248,16 @@ export interface AjanBlogu {
   parcalar: Parca[];
   /** A role the agent plays under its own name; only the design's sample data has one. */
   rol?: Rol;
+  /** The routing rule that had a say in the message this answers. */
+  kural?: SecilenKural | null;
+}
+
+/** What the core put on record of a routing rule; the rule itself may be gone by now. */
+export interface SecilenKural {
+  /** Its place in the list when it picked; `null` when no rule matched. */
+  no: number | null;
+  ad: string | null;
+  sonuc: RoutingOutcome;
 }
 
 export interface Rol {
@@ -395,6 +406,10 @@ export interface SohbetDurumu {
   bitenSeq: number;
   /** Where the session stands with the plan the user may want first. */
   plan: PlanHali;
+  /** The routing rule that picked the model the session runs on. */
+  kural: SecilenKural | null;
+  /** The one that had a say in the message last taken. */
+  turKurali: SecilenKural | null;
 }
 
 /** The start of a branch; `null` for any other session. */
@@ -467,7 +482,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     bekleyenDevirler: [],
     bitenSeq: 0,
     plan: "yok",
+    kural: null,
+    turKurali: null,
   };
+  // Recorded just before the message it is about.
+  let gelenKural: SecilenKural | null = null;
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
   // Requests a rule settled carry no fingerprint and get no card; they are
@@ -510,6 +529,17 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.model = olay.model;
         durum.ajan = olay.agent;
         klasor = olay.cwd;
+        break;
+      case "model_routed":
+        gelenKural = {
+          no: olay.rule?.number ?? null,
+          ad: olay.rule?.name ?? null,
+          sonuc: olay.outcome,
+        };
+        durum.ajan = olay.standing.agent;
+        if (olay.outcome === "picked" || olay.outcome === "approved") {
+          durum.kural = gelenKural;
+        }
         break;
       case "plan_gate_changed":
         durum.plan = !olay.on ? "yok" : olay.follows ? "izliyor" : "isteniyor";
@@ -589,6 +619,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
+        durum.turKurali = gelenKural;
+        gelenKural = null;
         turBaslat();
         break;
       case "handoff_sent":
@@ -624,6 +656,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         });
         break;
       case "session_forked":
+        // What came before it was said of a message of the other session.
+        gelenKural = null;
         durum.ajan = olay.agent;
         durum.ogeler.push({
           tur: "catal",
@@ -650,6 +684,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           durum.ogeler.push({ tur: "gelenDevir", kimlik: olay.seq, anMs: olay.at_ms, ...is });
         }
         // A turn on handed over work starts without a user message.
+        durum.turKurali = null;
         turBaslat();
         break;
       }
@@ -978,6 +1013,7 @@ function ajanBlogu(durum: SohbetDurumu, seq: number): AjanBlogu {
     ajan: durum.ajan,
     alt: durum.model,
     parcalar: [],
+    kural: durum.turKurali,
   };
   durum.ogeler.push(yeni);
   return yeni;

@@ -1,6 +1,10 @@
 //! The session manager: starts sessions, routes messages to them and
 //! settles the permission questions their agents raise.
 
+mod routed;
+
+pub use routed::{Picked, Start};
+
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
@@ -17,6 +21,7 @@ use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
+use crate::routing::{Place, Routing, Standing};
 use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
 use crate::session::{
@@ -40,9 +45,9 @@ use phoenix_protocol::{
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason, Event,
     EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, ModelSpend,
-    MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, SavedRule, SearchResult,
-    SessionSummary, SessionTree, SuggestedSession, TurnSpend, UserDecision, VaultTool,
-    WorkspaceSettings,
+    MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion,
+    SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
+    UserDecision, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
 use serde_json::{Value, json};
@@ -55,7 +60,7 @@ use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{broadcast, mpsc, watch};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -148,6 +153,10 @@ pub enum CoreError {
     NoScratchFolder(io::Error),
     #[error("the policy file does not allow this")]
     LockedByPolicy,
+    #[error("a routing rule needs an id, a name, a model and something it can match")]
+    InvalidRouting,
+    #[error("a routing rule keeps this message from being sent")]
+    HeldByRouting(Box<RoutingHeld>),
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -417,6 +426,7 @@ pub(crate) struct Shared {
     limits: Arc<Limits>,
     settings: Mutex<Chosen<PermissionSettings>>,
     saved_rules: SavedRules,
+    pub(crate) routing: Routing,
     local: LocalServers,
     pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
@@ -477,6 +487,7 @@ impl<L: AgentLauncher> Core<L> {
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
+                routing: Routing::new(Arc::clone(&recorder)),
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
@@ -939,13 +950,16 @@ impl<L: AgentLauncher> Core<L> {
     /// The models `agent` offers now.
     pub async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, CoreError> {
         self.shared.check_provider(agent)?;
-        self.launcher
+        let models = self
+            .launcher
             .models(agent)
             .await
             .map_err(|failure| match failure {
                 ModelsError::NotReady(state) => CoreError::AgentNotReady(state),
                 ModelsError::NoAnswer => CoreError::ModelsUnavailable,
-            })
+            })?;
+        self.shared.routing.note_models(agent, &models);
+        Ok(models)
     }
 
     /// Looks for local models, if the user lets Phoenix look.
@@ -988,7 +1002,8 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// Starts the agent and hands it the first message.
-    pub async fn start_session(&self, new: NewSession) -> Result<String, CoreError> {
+    pub async fn start_session(&self, start: impl Into<Start>) -> Result<String, CoreError> {
+        let Start { new, routed } = start.into();
         // A local model's id is not checked by its form: it must be one the
         // user has switched on.
         let is_local = new.agent == AgentKind::Local;
@@ -1016,8 +1031,11 @@ impl<L: AgentLauncher> Core<L> {
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
-        self.launch_session(request, new.definition_id, first, || Ok(()))
-            .await?;
+        let chosen = routed.or_else(|| self.choice_by_hand(request.model.as_deref()));
+        self.launch_session(request, new.definition_id, first, || {
+            self.record_routing(&session_id, chosen.as_ref())
+        })
+        .await?;
         Ok(session_id)
     }
 
@@ -1042,7 +1060,11 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// Starts a session without a project, in a folder no other has.
-    pub async fn start_scratch_session(&self, new: NewSession) -> Result<String, CoreError> {
+    pub async fn start_scratch_session(
+        &self,
+        start: impl Into<Start>,
+    ) -> Result<String, CoreError> {
+        let Start { new, routed } = start.into();
         // Before a folder is made for it.
         self.shared.check_provider(new.agent)?;
         if !can_confine(new.agent) {
@@ -1051,9 +1073,12 @@ impl<L: AgentLauncher> Core<L> {
         let folder = self.scratch_folder()?;
         lock(&self.next_scratch).take_if(|next| *next == folder);
         let started = self
-            .start_session(NewSession {
-                cwd: folder.clone(),
-                ..new
+            .start_session(Start {
+                new: NewSession {
+                    cwd: folder.clone(),
+                    ..new
+                },
+                routed,
             })
             .await;
         if started.is_err() {
@@ -1127,6 +1152,8 @@ impl<L: AgentLauncher> Core<L> {
             self.record_choices(&request, definition_id.as_deref())?;
         }
         on_ready()?;
+        let record = self.recorder.events_after(&request.session_id, 0)?;
+        let standing = Standing::from_record(&record, agent);
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
         let model = request.model.clone();
@@ -1135,7 +1162,7 @@ impl<L: AgentLauncher> Core<L> {
             slots: Arc::clone(&self.slots),
             session_id: request.session_id,
             cwd: request.cwd,
-            model: request.model,
+            standing,
             definition_id: definition_id.clone(),
             resume: request.resume,
             fork: request.fork,
@@ -1184,43 +1211,28 @@ impl<L: AgentLauncher> Core<L> {
             };
             self.recorder.record(&request.session_id, &chosen)?;
         }
-        if let Some(model) = &request.model {
-            let chosen = EventKind::ModelChosen {
-                model: model.clone(),
-            };
-            self.recorder.record(&request.session_id, &chosen)?;
-        }
         Ok(())
     }
 
-    /// Sends a message to a session. A session from the history that is
-    /// no longer running is continued where its agent left off.
-    pub async fn send_message(
-        &self,
-        session_id: &str,
-        text: String,
-        delivery: Delivery,
-    ) -> Result<(), CoreError> {
-        self.send(session_id, Message::from_user(text), delivery)
-            .await
-    }
-
+    /// Hands on a message, or gives the question it raises; it was not sent
+    /// then.
     async fn send(
         &self,
         session_id: &str,
         message: Message,
         delivery: Delivery,
-    ) -> Result<(), CoreError> {
+    ) -> Result<Option<RoutingQuestion>, CoreError> {
         self.change_removed(|removed| removed.remove(session_id))?;
-        let Err(message) = self.try_send(session_id, message, delivery).await else {
-            return Ok(());
+        let message = match self.try_send(session_id, message, delivery).await {
+            Ok(question) => return Ok(question),
+            Err(message) => message,
         };
         let _resuming = self.resuming.lock().await;
         // Another message may have continued the session meanwhile.
-        let Err(message) = self.try_send(session_id, message, delivery).await else {
-            return Ok(());
-        };
-        self.resume_session(session_id, message).await
+        match self.try_send(session_id, message, delivery).await {
+            Ok(question) => Ok(question),
+            Err(message) => self.resume_session(session_id, message).await,
+        }
     }
 
     /// Hands `message` to the running session; gives it back when none runs.
@@ -1229,35 +1241,62 @@ impl<L: AgentLauncher> Core<L> {
         session_id: &str,
         message: Message,
         delivery: Delivery,
-    ) -> Result<(), Message> {
+    ) -> Result<Option<RoutingQuestion>, Message> {
         let Some(commands) = lock(&self.shared.sessions)
             .get(session_id)
             .map(|entry| entry.commands.clone())
         else {
             return Err(message);
         };
+        // Without a rule nothing can be asked, so nobody waits for the session.
+        let kept = message.route.is_some().then(|| message.clone());
+        let (taken, question) = oneshot::channel();
+        let command = Command::Send {
+            message,
+            delivery,
+            taken,
+        };
         // Sending fails only when the session has ended.
         commands
-            .send(Command::Send { message, delivery })
+            .send(command)
             .await
             .map_err(|refused| match refused.0 {
                 Command::Send { message, .. } => message,
                 _ => unreachable!("only a message was sent"),
-            })
+            })?;
+        match kept {
+            // The session ended before it came to the message.
+            Some(message) => question.await.map_err(|_| message),
+            None => Ok(None),
+        }
     }
 
     /// Continues a stored session: same agent, same folder, the agent's
     /// own session id.
-    async fn resume_session(&self, session_id: &str, message: Message) -> Result<(), CoreError> {
+    async fn resume_session(
+        &self,
+        session_id: &str,
+        mut message: Message,
+    ) -> Result<Option<RoutingQuestion>, CoreError> {
         let events = self.recorder.events_after(session_id, 0)?;
-        let model = events.iter().find_map(|event| match &event.kind {
-            EventKind::ModelChosen { model } => Some(model.clone()),
-            _ => None,
-        });
         let definition_id = chosen_definition(&events);
         let cwd = handoff::folder(&events).ok_or(CoreError::UnknownSession)?;
+        let agent = handoff::started_agent(&events).ok_or(CoreError::UnknownSession)?;
+        let runs = Standing::from_record(&events, agent).runs;
+        let place = Place::Open(session_id);
+        let mut routed = None;
+        let mut model = runs.model.clone();
+        if let Some(mut route) = message.route.take() {
+            let question = route.question(&self.shared.routing, place, &message.text, &runs);
+            if question.is_some() {
+                return Ok(question);
+            }
+            if let Ok(settled) = route.settled(place, &runs) {
+                routed = Some(route.event(&settled));
+                model = settled.standing.model;
+            }
+        }
         if let Some(branch) = fork::waiting(&events) {
-            let agent = handoff::started_agent(&events).ok_or(CoreError::UnknownSession)?;
             let request = LaunchRequest {
                 agent,
                 session_id: session_id.to_owned(),
@@ -1272,9 +1311,9 @@ impl<L: AgentLauncher> Core<L> {
                 plan_key: None,
                 tool_servers: Vec::new(),
             };
-            return self
-                .start_branch(request, definition_id, &events, &branch, message)
-                .await;
+            self.start_branch(request, definition_id, &events, &branch, message, routed)
+                .await?;
+            return Ok(None);
         }
         let opening = Opening {
             message,
@@ -1283,13 +1322,11 @@ impl<L: AgentLauncher> Core<L> {
         };
         let started = events.into_iter().rev().find_map(|event| match event.kind {
             EventKind::SessionStarted {
-                agent,
-                agent_session_id: Some(agent_session_id),
-                ..
-            } => Some((agent, agent_session_id)),
+                agent_session_id, ..
+            } => agent_session_id,
             _ => None,
         });
-        let (agent, agent_session_id) = started.ok_or(CoreError::UnknownSession)?;
+        let agent_session_id = started.ok_or(CoreError::UnknownSession)?;
         let request = LaunchRequest {
             agent,
             session_id: session_id.to_owned(),
@@ -1304,8 +1341,11 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             tool_servers: Vec::new(),
         };
-        self.launch_session(request, definition_id, opening, || Ok(()))
-            .await
+        self.launch_session(request, definition_id, opening, || {
+            self.record_routing(session_id, routed.as_ref())
+        })
+        .await?;
+        Ok(None)
     }
 
     /// The user wants the calls made again that were cut off at the loss
@@ -1316,8 +1356,10 @@ impl<L: AgentLauncher> Core<L> {
         if cut_off::unsettled(&record).is_none_or(|(lost, _)| lost != seq) {
             return Err(CoreError::NothingInterrupted);
         }
+        // No rule has a say in it, so it raises no question.
         self.send(session_id, Message::to_go_on(), Delivery::Queue)
-            .await
+            .await?;
+        Ok(())
     }
 
     /// Ends on record what Phoenix was in the middle of when it was ended
@@ -1356,10 +1398,16 @@ impl<L: AgentLauncher> Core<L> {
         let choices = record.iter().filter(|event| {
             matches!(
                 event.kind,
-                EventKind::DefinitionChosen { .. } | EventKind::ModelChosen { .. }
+                EventKind::DefinitionChosen { .. }
+                    | EventKind::ModelChosen { .. }
+                    | EventKind::ModelLeftToAgent
             )
         });
-        for choice in choices {
+        let routed = record
+            .iter()
+            .rev()
+            .find(|event| event.seq <= seq && matches!(event.kind, EventKind::ModelRouted { .. }));
+        for choice in choices.chain(routed) {
             self.recorder.record(&branch_id, &choice.kind)?;
         }
         self.shared.plans.pass_on(session_id, &branch_id, false)?;
@@ -1377,6 +1425,7 @@ impl<L: AgentLauncher> Core<L> {
         events: &[Event],
         branch: &fork::Waiting,
         message: Message,
+        routed: Option<EventKind>,
     ) -> Result<(), CoreError> {
         let place = if branch.copied {
             None
@@ -1403,7 +1452,7 @@ impl<L: AgentLauncher> Core<L> {
             if falls_back {
                 self.recorder.record(&session_id, &EventKind::ForkCopied)?;
             }
-            Ok(())
+            self.record_routing(&session_id, routed.as_ref())
         })
         .await
     }
@@ -2081,6 +2130,13 @@ impl Shared {
         };
         self.policy_for(session_id)
             .is_some_and(|policy| matches!(policy.evaluate(call), Verdict::Deny(_)))
+    }
+
+    /// Keeps which model a session talks to now.
+    pub(crate) fn note_model(&self, session_id: &str, model: Option<String>) {
+        if let Some(entry) = lock(&self.sessions).get_mut(session_id) {
+            entry.model = model;
+        }
     }
 
     pub(crate) fn set_process(&self, session_id: &str, process: Option<u32>) {

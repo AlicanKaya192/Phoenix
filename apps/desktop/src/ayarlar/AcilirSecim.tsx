@@ -69,7 +69,14 @@ export function AcilirSecim<T extends string>({
           className="acilir-kutu dil-liste"
           role="listbox"
           aria-label={etiket}
-          onKeyDown={(olay) => oklarlaGez(olay, "[role=option]")}
+          onKeyDown={(olay) => {
+            // In a dialog the key closes the list only.
+            if (olay.key === "Escape") {
+              olay.stopPropagation();
+              kapat();
+            }
+            oklarlaGez(olay, "[role=option]");
+          }}
         >
           {secenekler.map(({ deger, ad, dil, not }) => (
             <button

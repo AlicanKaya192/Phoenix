@@ -63,6 +63,7 @@ import { VaultTasarimi } from "../vault/VaultTasarimi";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import { useYerelMetinleri } from "../yerel/metinler";
 import { yerelKart } from "../yerel/yerelKart";
+import { YukseltmeTasarimi } from "../yonlendirme/YonlendirmeTasarimi";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
@@ -865,6 +866,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="politika" />;
     case "ayarlar-politika-bozuk":
       return <AyarlarTasarimi ekran="politika-bozuk" />;
+    case "ayarlar-yonlendirme":
+      return <AyarlarTasarimi ekran="yonlendirme" />;
+    case "sohbet-yukseltme":
+      return <YukseltmeTasarimi />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

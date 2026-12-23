@@ -14,6 +14,7 @@ export const ONAY_EYLEMLERI = [
   "sir-ver",
   "soruya-cevap",
   "plani-onayla",
+  "modeli-yukselt",
   "hepsini-onayla",
 ] as const;
 export type OnayEylemi = (typeof ONAY_EYLEMLERI)[number];
@@ -75,6 +76,8 @@ export const ISTEK_SINIFI = {
   list_backups: "okur",
   preview_backup: "okur",
   get_policy: "okur",
+  get_routing: "okur",
+  try_routing: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
@@ -124,6 +127,8 @@ export const ISTEK_SINIFI = {
   import_guidelines: "yerinde",
   set_agent_limits: "yerinde",
   set_workspace_settings: "yerinde",
+  // It says which provider a job may go to.
+  set_routing: "yerinde",
   set_local_model_finding: "yerinde",
   set_local_model_enabled: "yerinde",
   remove_worktree: "yerinde",

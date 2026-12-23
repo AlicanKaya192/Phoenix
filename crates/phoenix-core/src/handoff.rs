@@ -66,6 +66,8 @@ impl Work {
                 self.shared.as_deref(),
             ),
             handoff_id: Some(self.id.clone()),
+            // The user hands it to an agent, and so to its model.
+            route: None,
             goes_on: false,
         }
     }

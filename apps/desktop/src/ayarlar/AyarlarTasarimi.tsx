@@ -17,6 +17,7 @@ import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { YedekTasarimi } from "../yedek/YedekTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
+import { YonlendirmeSayfasiTasarimi } from "../yonlendirme/YonlendirmeTasarimi";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -42,6 +43,7 @@ export type AyarEkrani =
   | "ada"
   | "hesaplar"
   | "hesaplar-uyari"
+  | "yonlendirme"
   | "komutlar"
   | "komutlar-duzenle"
   | "vault"
@@ -144,7 +146,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "sesler-kapali" || ekran === "sesler-acik") {
     return "ada";
   }
-  return ekran === "hesaplar-uyari" ? "hesaplar" : ekran;
+  return ekran === "hesaplar-uyari" || ekran === "yonlendirme" ? "hesaplar" : ekran;
 }
 
 /** A settings page exactly as the design draws it, sample data and unsupported controls included. */
@@ -239,6 +241,8 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <OrnekHesaplar kotalar={ornek.KOTALAR} sinir={ornek.AYNI_ANDA} uyari={false} />;
     case "hesaplar-uyari":
       return <OrnekHesaplar kotalar={ornek.DOLAN_KOTALAR} sinir={ornek.COK_AJAN} uyari />;
+    case "yonlendirme":
+      return <YonlendirmeSayfasiTasarimi />;
     case "komutlar":
       return (
         <BecerilerSayfasi

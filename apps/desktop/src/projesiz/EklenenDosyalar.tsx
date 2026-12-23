@@ -13,17 +13,24 @@ export interface DosyaEkleme {
   /** Lets the user pick files for the folder; `anahtar` is the draft they are added to. */
   ekle: (anahtar: string, klasor: string) => Promise<void>;
   sonuc: (anahtar: string) => Ekleme | undefined;
+  /** How many files were added in all, however many times the user picked some. */
+  sayi: (anahtar: string) => number;
   unut: (anahtar: string) => void;
 }
 
 /** The files the user adds to sessions without a project, by the draft that shows them. */
 export function useDosyaEkleme({ dosyaEkle }: Pick<Kabuk, "dosyaEkle">): DosyaEkleme | undefined {
   const [sonuclar, setSonuclar] = useState<ReadonlyMap<string, Ekleme>>(new Map());
-  const yaz = useCallback(
-    (anahtar: string, sonuc: Ekleme) =>
-      setSonuclar((onceki) => new Map(onceki).set(anahtar, sonuc)),
-    [],
-  );
+  const [adlar, setAdlar] = useState<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+  const yaz = useCallback((anahtar: string, sonuc: Ekleme) => {
+    setSonuclar((onceki) => new Map(onceki).set(anahtar, sonuc));
+    setAdlar((onceki) =>
+      new Map(onceki).set(
+        anahtar,
+        new Set([...(onceki.get(anahtar) ?? []), ...(sonuc?.names ?? [])]),
+      ),
+    );
+  }, []);
   if (!dosyaEkle) {
     return undefined;
   }
@@ -41,13 +48,18 @@ export function useDosyaEkleme({ dosyaEkle }: Pick<Kabuk, "dosyaEkle">): DosyaEk
       }
     },
     sonuc: (anahtar) => sonuclar.get(anahtar),
-    unut: (anahtar) =>
-      setSonuclar((onceki) => {
-        const sonraki = new Map(onceki);
-        sonraki.delete(anahtar);
-        return sonraki;
-      }),
+    sayi: (anahtar) => adlar.get(anahtar)?.size ?? 0,
+    unut: (anahtar) => {
+      setSonuclar((onceki) => anahtarsiz(onceki, anahtar));
+      setAdlar((onceki) => anahtarsiz(onceki, anahtar));
+    },
   };
+}
+
+function anahtarsiz<T>(harita: ReadonlyMap<string, T>, anahtar: string): ReadonlyMap<string, T> {
+  const kalan = new Map(harita);
+  kalan.delete(anahtar);
+  return kalan;
 }
 
 /** Above the composer: which files were copied and which were not. */

@@ -15,6 +15,7 @@ import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { secimModeli } from "../yerel/modeller";
 import { YerelPaneli, YerelSatiri } from "../yerel/YerelSecenekleri";
+import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
 import "./ajanSecimi.css";
 import { useSecimMetinleri } from "./metinler";
 import type { SecimMetinleri } from "./metinler/tr";
@@ -43,6 +44,8 @@ interface AjanModelMenusuProps {
   onHesaplar: () => void;
   /** The models on this computer; without it the menu has no place for them. */
   yerel?: YerelSecimi;
+  /** The way back to the routing rules, while they are on. */
+  kurallar?: { secili: boolean; onSec: () => void };
 }
 
 interface YerelSecimi {
@@ -65,8 +68,12 @@ export function AjanModelMenusu({
   onYenidenTara,
   onHesaplar,
   yerel,
+  kurallar,
 }: AjanModelMenusuProps) {
   const m = useSecimMetinleri();
+  const yonlendirme = useYonlendirmeMetinleri();
+  // While the rules pick, no agent is the chosen one.
+  const elle = !kurallar?.secili;
   const s = useSohbetMetinleri();
   const a = useAyarMetinleri();
   const politika = usePolitikaMetinleri();
@@ -113,12 +120,26 @@ export function AjanModelMenusu({
         <div className="sec-etiket" aria-hidden="true">
           {s.ajan}
         </div>
+        {kurallar && (
+          <button
+            type="button"
+            className="sec-ajan sec-kurallar"
+            aria-pressed={kurallar.secili}
+            onClick={kurallar.onSec}
+          >
+            <Simge ad="sliders" boyut={16} />
+            <span className="sec-ad">
+              <b>{yonlendirme.kurallarSecsin}</b>
+            </span>
+            {kurallar.secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
+          </button>
+        )}
         {raporlar.map((aday) => (
           <AjanSatiri
             key={aday.agent}
             rapor={aday}
             bakilan={aday.agent === bakilan}
-            secili={aday.agent === secilenAjan}
+            secili={elle && aday.agent === secilenAjan}
             onBas={() => ajanaBas(aday)}
           />
         ))}
@@ -126,7 +147,7 @@ export function AjanModelMenusu({
           <YerelSatiri
             yerel={yerel.modeller}
             bakilan={bakilan === "local"}
-            secili={secilenAjan === "local"}
+            secili={elle && secilenAjan === "local"}
             onBas={() => {
               setBakilan("local");
               // Servers come and go outside this window.
@@ -174,6 +195,7 @@ export function AjanModelMenusu({
             <Modeller
               ajan={bakilan}
               liste={liste}
+              secimYok={!elle}
               secili={bakilan === secilenAjan ? secilenModel : null}
               onSec={(model) => onModel(bakilan, model)}
               onYeniden={yenidenListele}
@@ -286,6 +308,8 @@ function AjanSatiri({ rapor, bakilan, secili, onBas }: AjanSatiriProps) {
 interface ModellerProps {
   ajan: AjanTuru;
   liste: ModelListesi | undefined;
+  /** The rules pick, so no row is marked. */
+  secimYok: boolean;
   secili: AgentModel | null;
   onSec: (model: AgentModel | null) => void;
   onYeniden: () => void;
@@ -298,7 +322,7 @@ const ISKELET = [
   [36, 58],
 ] as const;
 
-function Modeller({ ajan, liste, secili, onSec, onYeniden }: ModellerProps) {
+function Modeller({ ajan, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
   const m = useSecimMetinleri();
   const s = useSohbetMetinleri();
   const { urun } = AJAN_ADLARI[ajan];
@@ -314,7 +338,7 @@ function Modeller({ ajan, liste, secili, onSec, onYeniden }: ModellerProps) {
         <ModelSatiri
           ad={m.varsayilanModel}
           aciklama={m.kendisiSecer(urun)}
-          secili={secili === null}
+          secili={!secimYok && secili === null}
           onBas={() => onSec(null)}
         />
       )}
@@ -325,7 +349,7 @@ function Modeller({ ajan, liste, secili, onSec, onYeniden }: ModellerProps) {
           aciklama={model.description}
           kod={model.name === model.id}
           rozet={model.is_default ? m.varsayilan : null}
-          secili={secili ? secili.id === model.id : model.is_default}
+          secili={!secimYok && (secili ? secili.id === model.id : model.is_default)}
           onBas={() => onSec(model.is_default ? null : model)}
         />
       ))}

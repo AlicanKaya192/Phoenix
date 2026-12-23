@@ -145,6 +145,7 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             definition_id: None,
+            routing: None,
         }
     }
 }

@@ -66,6 +66,15 @@ class SahteCekirdek implements AyarlarCekirdegi {
         };
       case "get_policy":
         return { type: "policy", policy: POLITIKA_YOK };
+      case "get_routing":
+        return {
+          type: "routing",
+          settings: {
+            on: false,
+            rules: [],
+            fallback: { tier: "medium", agent: "claude", model: null },
+          },
+        };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
       case "set_agent_limits": {
@@ -228,7 +237,6 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Güncellemeleri denetle",
       "Kaynak kodu",
       "Phoenix hiçbir veriyi dışarı göndermez.",
-      "Kuralı dene",
       "Dil",
       "Pencere kapanınca ajanlar çalışmaya devam etsin",
       "Güncellemeler",
@@ -252,6 +260,8 @@ describe("Ayarlar: what is shown in the live app", () => {
     bak();
     await userEvent.click(screen.getByRole("button", { name: /Komut kuralları/ }));
     bak();
+    // Only the routing rules on the accounts page can be tried.
+    expect(screen.queryByText("Kuralı dene")).toBeNull();
     await sayfayaGit("Hakkında");
     bak();
   });
@@ -349,6 +359,16 @@ describe("Ayarlar: accounts and models", () => {
   const grup = () => within(screen.getByRole("region", { name: "Bağlı ajanlar ve kullanım" }));
   const satir = (ad: string) => within(grup().getByRole("group", { name: ad }));
   const sinirGrubu = () => screen.findByRole("group", { name: "Aynı anda en çok çalışan ajan" });
+  /** What is announced on the page; the routing rules keep empty places for it. */
+  const duyuru = () => screen.queryAllByRole("status").find((yer) => yer.textContent) ?? null;
+  const duyuruyuBekle = () =>
+    waitFor(() => {
+      const yer = duyuru();
+      if (!yer) {
+        throw new Error("nothing is announced");
+      }
+      return yer;
+    });
   const hesaplariAc = async (...raporlar: AgentReport[]) => {
     ac(raporlar);
     await sayfayaGit("Hesaplar ve modeller");
@@ -443,7 +463,7 @@ describe("Ayarlar: accounts and models", () => {
     expect(await sayac.findByText("4")).toBeTruthy();
 
     expect(cekirdek.sinirlar.max_running_turns).toBe(4);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(duyuru()).toBeNull();
   });
 
   it("does not go below one agent", async () => {
@@ -464,15 +484,15 @@ describe("Ayarlar: accounts and models", () => {
     const sayac = within(await sinirGrubu());
 
     await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
-    const uyari = await screen.findByRole("status");
+    const uyari = await duyuruyuBekle();
     expect(uyari.textContent).toContain("8'den çok ajan aynı anda çalışacak.");
     expect(uyari.textContent).toContain("Sınır 9 olarak kaydedildi");
 
     await userEvent.click(within(uyari).getByRole("button", { name: "Anladım" }));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(duyuru()).toBeNull();
     await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
     expect(await sayac.findByText("10")).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(duyuru()).toBeNull();
   });
 
   it("takes the warning back when the limit returns to eight", async () => {
@@ -481,10 +501,10 @@ describe("Ayarlar: accounts and models", () => {
     const sayac = within(await sinirGrubu());
 
     await userEvent.click(sayac.getByRole("button", { name: "Artır" }));
-    await screen.findByRole("status");
+    await duyuruyuBekle();
     await userEvent.click(sayac.getByRole("button", { name: "Azalt" }));
 
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    await waitFor(() => expect(duyuru()).toBeNull());
   });
 
   it("keeps the old limit and gives the core's reason when it cannot be saved", async () => {

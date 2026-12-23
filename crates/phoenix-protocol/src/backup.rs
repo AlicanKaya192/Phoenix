@@ -91,6 +91,7 @@ pub enum BackupPart {
     Guidelines,
     Workspace,
     LocalModels,
+    ModelRouting,
     McpServers,
     Vault,
     SessionList,
@@ -218,6 +219,8 @@ pub enum BackupClosed {
     VaultForAgents,
     MovingChats,
     LocalModels,
+    /// The routing rules picked models. The rules come back, switched off.
+    ModelRouting,
     /// MCP servers the user had switched on.
     McpServers {
         count: u32,

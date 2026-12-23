@@ -452,7 +452,13 @@ describe("a session without a project", () => {
     expect(cekirdek.gonderilen("start_session", "start_scratch_session")).toEqual([
       {
         method: "start_scratch_session",
-        params: { prompt: "karşılaştır", agent: "claude", model: null, definition_id: null },
+        params: {
+          prompt: "karşılaştır",
+          agent: "claude",
+          model: null,
+          definition_id: null,
+          routing: { attached: 0, answer: null },
+        },
       },
     ]);
     await waitFor(() =>
@@ -515,8 +521,15 @@ describe("a session without a project", () => {
     expect(dosyaEkle.mock.calls).toEqual([["phoenix-session-0123456789abcdef0123456789abcdef"]]);
     expect((await screen.findByRole("status")).textContent).toContain("notlar.csv");
     expect(screen.getByRole("alert").textContent).toContain(".env kopyalanmadı");
+    dosyaEkle.mockResolvedValueOnce({ names: ["notlar.csv", "ozet.md"], refused: [] });
+    await userEvent.click(screen.getByRole("button", { name: "Ekle" }));
+    await screen.findByText(/ozet\.md/);
     await userEvent.type(mesaj(), "karşılaştır{Enter}");
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    // The routing rules look at how many different files came with the message.
+    expect(cekirdek.gonderilen("start_scratch_session")).toMatchObject([
+      { params: { routing: { attached: 2 } } },
+    ]);
   });
 
   it("shows a file kept from it on a card that can add one, and a rule's refusal as before", async () => {

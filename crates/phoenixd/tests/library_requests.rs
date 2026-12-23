@@ -138,6 +138,7 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             definition_id: None,
+            routing: None,
         };
         let mut events = self.core.subscribe();
         let ResponseBody::SessionStarted { session_id } = self.ask(request).await else {

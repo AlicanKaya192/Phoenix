@@ -100,6 +100,7 @@ export const de: YedekMetinleri = {
     guidelines: "Regeln",
     workspace: "Sitzungseinstellungen",
     local_models: "Lokale Modelle",
+    model_routing: "Regeln für die Modellwahl",
     mcp_servers: "MCP-Server",
     vault: "Vault-Einstellungen",
     session_list: "Sitzungsliste",
@@ -117,6 +118,7 @@ export const de: YedekMetinleri = {
     vault_for_agents: () => "Vault für Agenten offen",
     moving_chats: () => "Chat zu einem anderen Anbieter verschieben",
     local_models: () => "Lokale Modelle suchen und nutzen",
+    model_routing: () => "Modellwahl durch Regeln",
     mcp_servers: (sayi) => adet(sayi, "eingeschalteter MCP-Server", "eingeschaltete MCP-Server"),
     unknown: (sayi) =>
       `${adet(sayi, "Einstellung", "Einstellungen")}, die diese Version nicht kennt`,

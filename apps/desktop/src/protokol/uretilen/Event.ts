@@ -16,6 +16,9 @@ import type { PlanLine } from "./PlanLine";
 import type { ProgressStep } from "./ProgressStep";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
+import type { RoutedRule } from "./RoutedRule";
+import type { RoutingOutcome } from "./RoutingOutcome";
+import type { RoutingStanding } from "./RoutingStanding";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { JsonValue } from "./serde_json/JsonValue";
@@ -36,7 +39,11 @@ at_ms: number, } & ({ "type": "session_started", agent: AgentKind,
 /**
  * The agent's own id for the session; needed to resume it later.
  */
-agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "model_chosen", model: string, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "turn_waiting", text: string, reason: WaitReason, 
+agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "model_chosen", model: string, } | { "type": "model_left_to_agent" } | { "type": "model_routed", 
+/**
+ * `None` when no rule matched and the last row of the list held.
+ */
+rule: RoutedRule | null, outcome: RoutingOutcome, standing: RoutingStanding, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "turn_waiting", text: string, reason: WaitReason, 
 /**
  * Set when the text is work another session handed over, framed for
  * the agent; its `HandoffReceived` holds what a person reads.

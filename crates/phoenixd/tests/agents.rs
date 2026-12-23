@@ -135,6 +135,7 @@ fn start(cwd: &Path, agent: AgentKind) -> Request {
         agent,
         model: None,
         definition_id: None,
+        routing: None,
     }
 }
 

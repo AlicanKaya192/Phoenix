@@ -11,11 +11,12 @@ use crate::loop_guard::LoopGuard;
 use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
+use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, CodexAccess, Delivery, EndReason, EventKind, PROPOSE_SETTINGS_TOOL, PlanTool,
-    WaitReason,
+    RoutingQuestion, RoutingStanding, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -51,9 +52,12 @@ const QUIET_AFTER: Duration = Duration::from_secs(300);
 
 /// What goes to the agent: the user's own words, or work another session
 /// handed over.
+#[derive(Clone)]
 pub(crate) struct Message {
     pub text: String,
     pub handoff_id: Option<String>,
+    /// What a routing rule picked for it. Never set for work handed over.
+    pub route: Option<Box<Route>>,
     /// Nobody wrote it: the agent is asked to go on with a turn that was cut
     /// off, and to make the calls again that were cut off with it.
     pub goes_on: bool,
@@ -64,6 +68,7 @@ impl Message {
         Self {
             text,
             handoff_id: None,
+            route: None,
             goes_on: false,
         }
     }
@@ -72,6 +77,7 @@ impl Message {
         Self {
             text: String::new(),
             handoff_id: None,
+            route: None,
             goes_on: true,
         }
     }
@@ -97,10 +103,15 @@ impl From<Message> for Opening {
     }
 }
 
+/// Told `None` once a message is taken, or what the user has to answer first;
+/// the message is then not taken.
+pub(crate) type Taken = oneshot::Sender<Option<RoutingQuestion>>;
+
 pub(crate) enum Command {
     Send {
         message: Message,
         delivery: Delivery,
+        taken: Taken,
     },
     Stop,
     /// "Pause all": the agent is suspended until `Resume`.
@@ -124,8 +135,9 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub slots: Arc<TurnSlots>,
     pub session_id: String,
     pub cwd: PathBuf,
-    /// The model the user chose; an agent started again keeps it.
-    pub model: Option<String>,
+    /// What the agent was started with; one started again keeps it until a
+    /// routing rule picks another model.
+    pub standing: Standing,
     /// The user's agent the session runs as.
     pub definition_id: Option<String>,
     /// The agent's own session this one continued when it started.
@@ -148,7 +160,6 @@ struct Queued {
     message: Message,
 }
 
-#[derive(Default)]
 struct Turn {
     running: bool,
     waiting: VecDeque<Queued>,
@@ -164,6 +175,7 @@ struct Turn {
     preface: Option<String>,
     /// What the running agent process was started with.
     codex: CodexAccess,
+    runs: RoutingStanding,
     /// The slot the running turn holds; given back when the turn ends.
     slot: Option<TurnSlot>,
     /// A message that waits for a slot before its turn can start.
@@ -181,6 +193,43 @@ struct Turn {
     cut_off: Vec<CutOffCall>,
     /// Since when "pause all" keeps the agent suspended.
     suspended_since: Option<Instant>,
+}
+
+impl Turn {
+    fn new(codex: CodexAccess, runs: RoutingStanding, preface: Option<String>) -> Self {
+        Self {
+            running: false,
+            waiting: VecDeque::new(),
+            loop_guard: LoopGuard::default(),
+            agent_session_id: None,
+            spoken_to: false,
+            copied_past: preface.clone(),
+            preface,
+            codex,
+            runs,
+            slot: None,
+            pending: None,
+            last_activity: None,
+            quiet_reported: false,
+            open_tools: Vec::new(),
+            suspended_since: None,
+            was_lost: false,
+            cut_off: Vec::new(),
+        }
+    }
+
+    /// What the session will run on once everything that waits has gone out.
+    fn runs_at_last(&self, place: Place<'_>) -> RoutingStanding {
+        let pending = self.pending.iter().map(|pending| &pending.message);
+        let waiting = self.waiting.iter().map(|queued| &queued.message);
+        pending
+            .chain(waiting)
+            .filter_map(|message| message.route.as_ref())
+            .fold(self.runs.clone(), |runs, route| {
+                let settled = route.settled(place, &runs);
+                settled.map_or(runs, |settled| settled.standing)
+            })
+    }
 }
 
 struct PendingTurn {
@@ -211,11 +260,8 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         cut_off,
     } = first;
     let mut turn = Turn {
-        codex: context.codex,
-        preface: preface.clone(),
-        copied_past: preface,
         cut_off,
-        ..Turn::default()
+        ..Turn::new(context.codex, context.standing.runs.clone(), preface)
     };
     note_process(&context, agent.process_id());
     let reason = match begin_turn(&context, &mut agent, &mut turn, message).await {
@@ -277,8 +323,20 @@ async fn drive<L: AgentLauncher>(
         }
         let step = match input {
             Input::Command(None | Some(Command::Stop)) => Err(EndReason::Stopped),
-            Input::Command(Some(Command::Send { message, delivery })) => {
-                accept(context, agent, turn, message, delivery).await
+            Input::Command(Some(Command::Send {
+                mut message,
+                delivery,
+                taken,
+            })) => {
+                let question = question_first(context, turn, &mut message, delivery);
+                let is_held = question.is_some();
+                // Whoever sent it may be gone; the message is dealt with alike.
+                let _ = taken.send(question);
+                if is_held {
+                    Ok(())
+                } else {
+                    accept(context, agent, turn, message, delivery).await
+                }
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
@@ -523,8 +581,58 @@ async fn start_turn<L: AgentLauncher>(
     deliver_as_new_turn(context, agent, turn, message).await
 }
 
+/// What the user has to answer before the message may be taken. Words put into
+/// a running turn go to the model that works on it, so no rule has a say.
+fn question_first<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &Turn,
+    message: &mut Message,
+    delivery: Delivery,
+) -> Option<RoutingQuestion> {
+    let joins_a_turn = delivery == Delivery::Interject && turn.running && turn.pending.is_none();
+    if joins_a_turn {
+        message.route = None;
+    }
+    let place = Place::Open(&context.session_id);
+    // An interruption goes ahead of what waits.
+    let interrupts = delivery == Delivery::Interrupt && turn.running && turn.pending.is_none();
+    let runs = if interrupts {
+        turn.runs.clone()
+    } else {
+        turn.runs_at_last(place)
+    };
+    let route = message.route.as_mut()?;
+    route.question(&context.shared.routing, place, &message.text, &runs)
+}
+
+/// Settles which model the turn of `message` runs on: whether that is another
+/// one than now, and what to put on record. A yes that is missing by now, as
+/// when the rules were changed while the message waited, moves nothing up.
+fn take_route<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+    message: &Message,
+) -> (bool, Option<EventKind>) {
+    let route = message
+        .route
+        .as_ref()
+        .filter(|_| context.shared.routing.is_on());
+    let settled = route.and_then(|route| {
+        let settled = route.settled(Place::Open(&context.session_id), &turn.runs);
+        settled
+            .ok()
+            .map(|settled| (route.event(&settled), settled.standing))
+    });
+    let Some((event, standing)) = settled else {
+        return (false, None);
+    };
+    let is_another = standing.model != turn.runs.model;
+    turn.runs = standing;
+    (is_another, Some(event))
+}
+
 /// Hands over the message that opens a turn; an agent started with other
-/// access than it has now is started again first.
+/// access or another model than it has now is started again first.
 async fn deliver_as_new_turn<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
@@ -533,8 +641,12 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
 ) -> Result<(), EndReason> {
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
-    if turn.codex != codex_access(context) {
+    let (is_another_model, routed) = take_route(context, turn, message);
+    if is_another_model || turn.codex != codex_access(context) {
         restart(context, agent, turn).await?;
+    }
+    if let Some(routed) = routed {
+        record(context, &routed)?;
     }
     deliver(context, agent, turn, message).await
 }
@@ -579,7 +691,11 @@ async fn restart<L: AgentLauncher>(
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
-        .local_conversation(context.agent, &context.session_id, context.model.as_deref())
+        .local_conversation(
+            context.agent,
+            &context.session_id,
+            turn.runs.model.as_deref(),
+        )
         .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let resume = own_session.or_else(|| context.resume.clone());
@@ -590,7 +706,7 @@ async fn restart<L: AgentLauncher>(
         cwd: context.cwd.clone(),
         resume,
         fork: context.fork.clone().filter(|_| starts_over),
-        model: context.model.clone(),
+        model: turn.runs.model.clone(),
         instructions,
         codex: codex_access(context),
         local,
@@ -619,6 +735,9 @@ async fn restart<L: AgentLauncher>(
         .await
         .map_err(|_| EndReason::AgentExited)?;
     note_process(context, agent.process_id());
+    context
+        .shared
+        .note_model(&context.session_id, request.model);
     turn.codex = request.codex;
     turn.open_tools.clear();
     if starts_over {
@@ -683,7 +802,11 @@ async fn accept<L: AgentLauncher>(
         Delivery::Queue => queue_message(context, turn, message),
         Delivery::Interject => deliver(context, agent, turn, &message).await,
         Delivery::Interrupt => {
+            let (_, routed) = take_route(context, turn, &message);
             restart(context, agent, turn).await?;
+            if let Some(routed) = routed {
+                record(context, &routed)?;
+            }
             deliver(context, agent, turn, &message).await
         }
     }

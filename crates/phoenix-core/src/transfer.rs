@@ -118,6 +118,8 @@ impl Transfer {
         Message {
             text: self.text.clone(),
             handoff_id: Some(self.id.clone()),
+            // The user picked the agent it moves to.
+            route: None,
             goes_on: false,
         }
     }

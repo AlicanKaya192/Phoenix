@@ -213,6 +213,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 count: 0
             },
             AuditCheck::MovingChats { on: false },
+            AuditCheck::ModelRouting { on: false },
             AuditCheck::VaultForAgents {
                 read: false,
                 commands: false,

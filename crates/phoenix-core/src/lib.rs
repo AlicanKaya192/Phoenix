@@ -21,6 +21,7 @@ mod plan;
 mod progress;
 mod question;
 mod recorder;
+mod routing;
 mod saved_rules;
 mod secret;
 mod session;
@@ -39,7 +40,8 @@ pub use agent::{
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
 pub use core::{
-    BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
+    BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun, Start,
+    guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
 pub use library::Library;

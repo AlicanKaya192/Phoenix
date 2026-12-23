@@ -51,6 +51,7 @@ import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
+import type { RoutingAnswer } from "../protokol/uretilen/RoutingAnswer";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
@@ -114,6 +115,10 @@ import { useYerelMetinleri } from "../yerel/metinler";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
 import { yerelKart } from "../yerel/yerelKart";
+import { useKuralliModel } from "../yonlendirme/KuralRozeti";
+import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
+import { useKurallarAcik, useTutulanlar } from "../yonlendirme/useTutulanlar";
+import { TutulanKarti } from "../yonlendirme/YukseltmeKarti";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
@@ -247,6 +252,8 @@ function CanliEkranlar({
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
   const politikaMetni = usePolitikaMetinleri();
+  const yonlendirmeMetni = useYonlendirmeMetinleri();
+  const tutulanlar = useTutulanlar();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
   const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
@@ -456,6 +463,9 @@ function CanliEkranlar({
     }
   }, [duzen, duzenOkundu]);
 
+  // Asked for at the same moments as the setting below.
+  const kurallarAcik = useKurallarAcik(cekirdek, duzenOkundu && !ayarlarAcik);
+
   // Read once the core has answered, and again whenever the settings close.
   useEffect(() => {
     if (duzenOkundu && acikAyar === null) {
@@ -468,6 +478,10 @@ function CanliEkranlar({
   useEffect(() => {
     const birak = cekirdek.olaylariDinle((olay) => {
       setCanliOlaylar((onceki) => olayEkle(onceki, olay));
+      // A rule may have picked another agent than the window would have.
+      if (olay.type === "model_routed") {
+        setBaslatilanlar((onceki) => new Map(onceki).set(olay.session_id, olay.standing.agent));
+      }
       // Started outside this window, such as from another one.
       if (
         (olay.type === "session_started" ||
@@ -537,6 +551,7 @@ function CanliEkranlar({
   const secilenModel =
     secilenModeller.get(secilenAjan) ??
     (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
+  const kurallarSecer = kurallarAcik && istenenAjan === null;
   // They stay when an agent gets connected, so its card is seen to light up.
   useEffect(() => {
     if (ajanYok) {
@@ -615,6 +630,10 @@ function CanliEkranlar({
   const durum = acik?.durum ?? null;
   const seciliAjan = acik?.ajan ?? VARSAYILAN_AJAN;
   const klasor = oturum?.cwd || null;
+  const kuralliModel = useKuralliModel(
+    durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad,
+    durum?.kural,
+  );
   const bitenler = acik?.olaylar.filter(
     (olay) => olay.type === "tool_finished" || olay.type === "turn_finished",
   ).length;
@@ -632,17 +651,21 @@ function CanliEkranlar({
     }
   }, [kaydiniOku, okunacaklar]);
 
-  const oturumBaslat = async (bolme: Bolme, istem: string) => {
+  const oturumBaslat = async (bolme: Bolme, istem: string, yanit: RoutingAnswer | null = null) => {
     if (!proje && !projesiz.acik) {
       return;
     }
     const ajan = secilenAjan;
+    const anahtar = taslakAnahtari(bolme);
+    // Without a choice of the user's the core lets the rules pick, if they are on.
+    const elle = istenenAjan !== null;
     // The agent page is not built yet: only the permission settings hold the agent back.
     const params = {
       prompt: istem,
       agent: ajan,
       model: secilenModel?.id ?? null,
       definition_id: null,
+      ...(!elle && { routing: { attached: dosyaEkleme?.sayi(anahtar) ?? 0, answer: yanit } }),
     };
     try {
       const cevap = await cekirdek.istek(
@@ -650,12 +673,24 @@ function CanliEkranlar({
           ? { method: "start_session", params: { cwd: proje, ...params } }
           : { method: "start_scratch_session", params },
       );
+      if (cevap.type === "routing_held") {
+        sorunuYaz(bolme.kimlik, null);
+        tutulanlar.tut(anahtar, { neden: cevap.held, metin: istem, gonderim: "queue" });
+      }
       if (cevap.type === "session_started") {
-        setBaslatilanlar((onceki) => new Map(onceki).set(cevap.session_id, ajan));
+        // The record may have told of the agent already.
+        setBaslatilanlar((onceki) =>
+          onceki.has(cevap.session_id) ? onceki : new Map(onceki).set(cevap.session_id, ajan),
+        );
         setDuzen((onceki) => oturumuYerlestir(onceki, bolme.kimlik, cevap.session_id));
         sorunuYaz(bolme.kimlik, null);
-        taslagiYaz(taslakAnahtari(bolme), BOS_TASLAK);
-        dosyaEkleme?.unut(taslakAnahtari(bolme));
+        tutulanlar.birak(anahtar);
+        if (kurallarAcik) {
+          // The choice was for this chat; the rules pick for the next one.
+          setIstenenAjan(null);
+        }
+        taslagiYaz(anahtar, BOS_TASLAK);
+        dosyaEkleme?.unut(anahtar);
         projesiz.kapat();
         void listeyiYenile();
       }
@@ -663,6 +698,7 @@ function CanliEkranlar({
       if (!(hata instanceof IstekHatasi)) {
         throw hata;
       }
+      tutulanlar.birak(anahtar);
       sorunuYaz(bolme.kimlik, { ajan, hata });
     }
   };
@@ -683,31 +719,83 @@ function CanliEkranlar({
       await oturumBaslat(odak, taslak.metin);
       return;
     }
+    await mesajYolla(secili, taslak);
+  };
+
+  const mesajYolla = async (
+    oturumKimligi: string,
+    { metin, gonderim }: Taslak,
+    yanit: RoutingAnswer | null = null,
+  ) => {
     // A message written while a turn runs is delivered as the user picked; an idle
     // session takes it at once, and a session that has ended is continued by the core
     // where its agent left off.
     try {
-      await cekirdek.istek({
+      const ekli = dosyaEkleme?.sayi(oturumKimligi) ?? 0;
+      const cevap = await cekirdek.istek({
         method: "send_message",
-        params: { session_id: secili, text: taslak.metin, delivery: taslak.gonderim },
+        params: {
+          session_id: oturumKimligi,
+          text: metin,
+          delivery: gonderim,
+          // The rules have their say with or without it.
+          ...((yanit || ekli > 0) && { routing: { attached: ekli, answer: yanit } }),
+        },
       });
-      gitmeyeniYaz(secili, null);
+      gitmeyeniYaz(oturumKimligi, null);
+      if (cevap.type === "routing_held") {
+        tutulanlar.tut(oturumKimligi, { neden: cevap.held, metin, gonderim });
+        return;
+      }
     } catch (hata) {
       const kod = hata instanceof IstekHatasi ? hata.kod : null;
       // Its model was switched off, or the policy file no longer allows its agent;
       // the text stays where it is, and the user is told why.
       if (kod === "local_model_unavailable") {
-        gitmeyeniYaz(secili, yerelMetni.kullanilamiyor);
+        gitmeyeniYaz(oturumKimligi, yerelMetni.kullanilamiyor);
       } else if (kod === "locked_by_policy") {
-        gitmeyeniYaz(secili, politikaMetni.reddedildi);
+        gitmeyeniYaz(oturumKimligi, politikaMetni.reddedildi);
       } else {
         throw hata;
       }
       return;
     }
+    tutulanlar.birak(oturumKimligi);
     // Interrupting is a strong choice; it applies to one message only.
-    taslagiYaz(secili, BOS_TASLAK);
-    dosyaEkleme?.unut(secili);
+    taslagiYaz(oturumKimligi, BOS_TASLAK);
+    dosyaEkleme?.unut(oturumKimligi);
+  };
+
+  /** Why the pane's draft was not sent, and the answer that sends it. */
+  const tutulanKarti = (bolme: Bolme) => {
+    const anahtar = taslakAnahtari(bolme);
+    const { oturum: kimlik } = bolme;
+    const tutulan = tutulanlar.bul(anahtar, (taslaklar.get(anahtar) ?? BOS_TASLAK).metin);
+    if (!tutulan) {
+      return null;
+    }
+    const { neden: tutan } = tutulan;
+    const yanitla = async (accept: boolean) => {
+      if (tutan.why !== "asks") {
+        return;
+      }
+      const yanit = { fingerprint: tutan.question.fingerprint, accept };
+      await (kimlik === null
+        ? oturumBaslat(bolme, tutulan.metin, yanit)
+        : mesajYolla(kimlik, tutulan, yanit));
+    };
+    return (
+      <div className="amsg">
+        <TutulanKarti
+          tutulan={tutan}
+          yeni={kimlik === null}
+          // While a turn runs a card of its agent's may wait for the same keys.
+          etkin={bolme === odak && !bolmeli && !turSuruyor}
+          onYanit={yanitla}
+          onKurallar={() => setAcikAyar("hesaplar")}
+        />
+      </div>
+    );
   };
 
   const catalla = async (kimlik: string, seq: number) => {
@@ -1337,11 +1425,12 @@ function CanliEkranlar({
     };
     if (bolme.oturum === null) {
       const sorun = baslatmaSorunlari.get(kimlik);
+      const kart = sorun ? baslatmaKarti(bolme, sorun) : tutulanKarti(bolme);
       return (
         <BosBolmeCercevesi key={kimlik} {...ortak}>
-          {sorun ? (
+          {kart ? (
             <div className="yy-kaydir">
-              <div className="yy-akis">{baslatmaKarti(bolme, sorun)}</div>
+              <div className="yy-akis">{kart}</div>
             </div>
           ) : (
             <OturumListesi
@@ -1376,10 +1465,12 @@ function CanliEkranlar({
       >
         {baslangic && catalBandi(baslangic)}
         <OturumAkisi oturum={gosterilen} eylemler={eylemler} devirler={devirler} />
+        {tutulanKarti(bolme)}
       </OturumBolmesi>
     );
   };
 
+  const yeniTutulan = secili === null && tutulanKarti(odak);
   const sekmeler = duzen.bolmeler
     .map(({ kimlik, oturum: acikOlan }, sira) => ({
       kimlik,
@@ -1442,10 +1533,16 @@ function CanliEkranlar({
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
   const yorumlariGonder = async (kimlik: string, mesaj: string) => {
     // Waits behind a running turn: a comment is no reason to break into it.
-    await cekirdek.istek({
+    const cevap = await cekirdek.istek({
       method: "send_message",
       params: { session_id: kimlik, text: mesaj, delivery: "queue" },
     });
+    if (cevap.type === "routing_held") {
+      // The comments wait where the question about them is asked, behind what is written there.
+      const yazilan = taslaklar.get(kimlik)?.metin ?? "";
+      taslagiYaz(kimlik, { metin: [yazilan, mesaj].filter(Boolean).join("\n\n") });
+      tutulanlar.tut(kimlik, { neden: cevap.held, metin: mesaj, gonderim: "queue" });
+    }
     yorumlariYaz(kimlik, []);
     setFarkiAcik(null);
   };
@@ -1572,14 +1669,16 @@ function CanliEkranlar({
                 }
                 ipucu={ipucu}
                 baglam={durum?.baglam ?? null}
-                model={durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad}
+                model={kuralliModel}
                 ajanSecici={
                   secili === null && ajanRaporlari
                     ? {
                         etiket: yazmaKapali
                           ? baglantiMetni.ajanBagliDegil
-                          : (secilenModel?.name ??
-                            secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad)),
+                          : kurallarSecer
+                            ? yonlendirmeMetni.cip
+                            : (secilenModel?.name ??
+                              secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad)),
                         menu: (kapat) => (
                           <AjanModelMenusu
                             raporlar={ajanRaporlari}
@@ -1594,6 +1693,17 @@ function CanliEkranlar({
                             onListele={(ajan) => void modelleriListele(ajan)}
                             onYenidenTara={() => void yenidenTara()}
                             onHesaplar={() => setAcikAyar("hesaplar")}
+                            kurallar={
+                              kurallarAcik
+                                ? {
+                                    secili: kurallarSecer,
+                                    onSec: () => {
+                                      setIstenenAjan(null);
+                                      kapat();
+                                    },
+                                  }
+                                : undefined
+                            }
                             yerel={
                               yerel
                                 ? {
@@ -1668,9 +1778,14 @@ function CanliEkranlar({
             }
           >
             {acik ? (
-              <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
+              <>
+                <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
+                {tutulanKarti(odak)}
+              </>
             ) : baslatmaSorunu ? (
               baslatmaKarti(odak, baslatmaSorunu)
+            ) : yeniTutulan ? (
+              yeniTutulan
             ) : kartlarGorunur ? (
               <BaglantiKartlari
                 raporlar={ajanRaporlari}

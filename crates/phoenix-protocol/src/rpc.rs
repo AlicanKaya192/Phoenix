@@ -12,6 +12,7 @@ use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
+use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
@@ -59,11 +60,22 @@ pub enum Request {
         /// the permission settings holds it back.
         #[serde(default)]
         definition_id: Option<String>,
+        /// Set when the user picked neither the agent nor the model: while
+        /// the routing rules are on they pick both, and the two above are
+        /// not looked at.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        routing: Option<RoutingInput>,
     },
+    /// While the routing rules are on they have a say in every message of a
+    /// session whose model the user did not pick.
     SendMessage {
         session_id: String,
         text: String,
         delivery: Delivery,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        routing: Option<RoutingInput>,
     },
     AnswerPermission {
         request_id: String,
@@ -138,6 +150,9 @@ pub enum Request {
         model: Option<String>,
         #[serde(default)]
         definition_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        routing: Option<RoutingInput>,
     },
     /// The few sessions that look left in the middle, by their records alone.
     SuggestSessions,
@@ -357,6 +372,18 @@ pub enum Request {
         agent: AgentKind,
         agent_session_id: String,
     },
+    GetRouting,
+    /// Replaces the rules by which a model is picked; refused whole if one
+    /// is not valid.
+    SetRouting {
+        settings: RoutingSettings,
+    },
+    /// What the saved rules make of a text; starts and sends nothing.
+    TryRouting {
+        text: String,
+        #[serde(default)]
+        plan_first: bool,
+    },
     GetWorkspaceSettings,
     SetWorkspaceSettings {
         settings: WorkspaceSettings,
@@ -542,6 +569,16 @@ pub enum ResponseBody {
         session_id: String,
     },
     Accepted,
+    /// The answer to a message that was not taken because of a routing rule.
+    RoutingHeld {
+        held: RoutingHeld,
+    },
+    Routing {
+        settings: RoutingSettings,
+    },
+    RoutingTrial {
+        trial: RoutingTrial,
+    },
     HandedOff {
         handoff_id: String,
         to_session_id: String,

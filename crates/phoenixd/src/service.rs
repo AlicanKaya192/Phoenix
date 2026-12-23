@@ -8,12 +8,12 @@ use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
     AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, NewSession,
-    VaultDoor, guideline_candidates, obsidian_vaults,
+    Picked, Start, VaultDoor, guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::Worktree;
 use phoenix_protocol::{
     AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION,
-    Request, ResponseBody, RpcError, SearchResult, WorktreeRemoval,
+    Request, ResponseBody, RoutingInput, RpcError, SearchResult, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, StoreError, mask_json, mask_secrets};
 use phoenix_vault::{CarryError, VaultError};
@@ -223,6 +223,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent,
                 model,
                 definition_id,
+                routing,
             } => {
                 let new = NewSession {
                     agent,
@@ -231,7 +232,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     model,
                     definition_id,
                 };
-                self.start_session(new).await
+                self.start_session(new, routing).await
             }
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
@@ -256,13 +257,29 @@ impl<L: AgentLauncher> CoreService<L> {
                 session_id,
                 text,
                 delivery,
+                routing,
             } => {
-                self.core
-                    .send_message(&session_id, text, delivery)
+                let held = self
+                    .core
+                    .send_by_rules(&session_id, text, delivery, routing.unwrap_or_default())
                     .await
                     .map_err(core_error)?;
-                Ok(ResponseBody::Accepted)
+                Ok(match held {
+                    None => ResponseBody::Accepted,
+                    Some(held) => ResponseBody::RoutingHeld { held },
+                })
             }
+            Request::GetRouting => Ok(ResponseBody::Routing {
+                settings: self.core.routing(),
+            }),
+            Request::SetRouting { settings } => self
+                .core
+                .save_routing(settings)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::TryRouting { text, plan_first } => Ok(ResponseBody::RoutingTrial {
+                trial: self.core.try_routing(&text, plan_first),
+            }),
             Request::HandOff {
                 from_session_id,
                 to_session_id,
@@ -336,6 +353,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent,
                 model,
                 definition_id,
+                routing,
             } => {
                 let new = NewSession {
                     agent,
@@ -345,11 +363,16 @@ impl<L: AgentLauncher> CoreService<L> {
                     model,
                     definition_id,
                 };
-                self.core
-                    .start_scratch_session(new)
-                    .await
-                    .map(|session_id| ResponseBody::SessionStarted { session_id })
-                    .map_err(core_error)
+                let start = match routing {
+                    None => new.into(),
+                    Some(input) => match self.core.pick_for_scratch(new, &input).await {
+                        Ok(Picked::Go(start)) => start,
+                        Ok(Picked::Held(held)) => return Ok(ResponseBody::RoutingHeld { held }),
+                        Err(failure) => return Err(core_error(failure)),
+                    },
+                };
+                let started = self.core.start_scratch_session(start.clone()).await;
+                answer_to_start(&start, started)
             }
             Request::SuggestSessions => self
                 .core
@@ -851,18 +874,30 @@ impl<L: AgentLauncher> CoreService<L> {
             })
     }
 
-    async fn start_session(&self, mut new: NewSession) -> Result<ResponseBody, RpcError> {
+    async fn start_session(
+        &self,
+        new: NewSession,
+        routing: Option<RoutingInput>,
+    ) -> Result<ResponseBody, RpcError> {
         if !new.cwd.is_dir() {
             return Err(error(
                 ErrorCode::InvalidRequest,
                 "the project folder does not exist",
             ));
         }
-        let worktree = self.worktree_for(&new).await?;
+        // Before a worktree is made: a message that is held starts nothing.
+        let mut start = match routing {
+            None => new.into(),
+            Some(input) => match self.core.pick_for(new, &input).await.map_err(core_error)? {
+                Picked::Go(start) => start,
+                Picked::Held(held) => return Ok(ResponseBody::RoutingHeld { held }),
+            },
+        };
+        let worktree = self.worktree_for(&start.new).await?;
         if let Some(worktree) = &worktree {
-            new.cwd.clone_from(&worktree.path);
+            start.new.cwd.clone_from(&worktree.path);
         }
-        let started = self.core.start_session(new).await;
+        let started = self.core.start_session(start.clone()).await;
         if started.is_err()
             && let Some(worktree) = worktree
         {
@@ -871,8 +906,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 .in_workspace(move |work| work.close_unused(&worktree))
                 .await;
         }
-        let session_id = started.map_err(core_error)?;
-        Ok(ResponseBody::SessionStarted { session_id })
+        answer_to_start(&start, started)
     }
 
     /// A worktree of its own for a new session, when the user wants one and
@@ -1018,6 +1052,22 @@ impl<L: AgentLauncher> CoreService<L> {
     }
 }
 
+/// An agent that is not ready is told of with the rule that picked it, if one
+/// did.
+fn answer_to_start(
+    start: &Start,
+    started: Result<String, CoreError>,
+) -> Result<ResponseBody, RpcError> {
+    match started {
+        Ok(session_id) => Ok(ResponseBody::SessionStarted { session_id }),
+        Err(CoreError::AgentNotReady(state)) => match start.stopped_by(state.clone()) {
+            Some(held) => Ok(ResponseBody::RoutingHeld { held }),
+            None => Err(core_error(CoreError::AgentNotReady(state))),
+        },
+        Err(failure) => Err(core_error(failure)),
+    }
+}
+
 /// The newest message of a transcript that holds every word. The CLI keeps
 /// no time with it that Phoenix could trust, so the window dates it by the
 /// session.
@@ -1128,6 +1178,8 @@ fn core_error(failure: CoreError) -> RpcError {
         | CoreError::InvalidMove
         | CoreError::InvalidFork
         | CoreError::NothingToSummarise
+        | CoreError::InvalidRouting
+        | CoreError::HeldByRouting(_)
         | CoreError::NothingInterrupted
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {

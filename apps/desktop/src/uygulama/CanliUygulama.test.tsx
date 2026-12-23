@@ -13,6 +13,7 @@ import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { ProjectChanges } from "../protokol/uretilen/ProjectChanges";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { RoutingHeld } from "../protokol/uretilen/RoutingHeld";
 import type { SearchResult } from "../protokol/uretilen/SearchResult";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { SahteVault } from "../vault/sahteVault";
@@ -34,6 +35,8 @@ class SahteCekirdek implements Cekirdek {
   /** Holds the answer to the history request back until it is settled. */
   gecmisBekler: Promise<void> = Promise.resolve();
   kotalar: AgentQuota[] = [];
+  /** Why the core does not take a message. */
+  tutulan: RoutingHeld | null = null;
   aranan: { kendi: SearchResult[]; cli: SearchResult[] } = { kendi: [], cli: [] };
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
   dokumler: Record<string, EventKind[]> = {};
@@ -125,6 +128,8 @@ class SahteCekirdek implements Cekirdek {
         };
       case "list_checkpoints":
         return { type: "checkpoints", checkpoints: [] };
+      case "send_message":
+        return this.tutulan ? { type: "routing_held", held: this.tutulan } : { type: "accepted" };
       case "get_agent_limits":
         return {
           type: "agent_limits",
@@ -864,6 +869,8 @@ describe("CanliUygulama", () => {
             agent: "claude",
             model: null,
             definition_id: null,
+            // Nothing was picked by hand, so the rules may, where they are on.
+            routing: { attached: 0, answer: null },
           },
         },
       ]),
@@ -1322,6 +1329,25 @@ describe("CanliUygulama: the session's folder", () => {
         },
       },
     ]);
+  });
+
+  it("puts comments that a routing rule holds back into the composer, where it says why", async () => {
+    cekirdek.tutulan = {
+      why: "stopped",
+      rule: { id: "k1", number: 1, name: "Test yazma" },
+      to: { tier: "light", agent: "claude", model: "haiku" },
+      problem: { kind: "model_gone" },
+    };
+    await oturumuAc(DEGISIKLIK);
+    await menudenAc("Değişiklikler");
+    await userEvent.click(await screen.findByRole("button", { name: "7. satıra yorum yaz" }));
+    await userEvent.type(screen.getByRole("textbox"), "test ekle");
+    await userEvent.click(screen.getByRole("button", { name: "Yorumu ekle" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yorumları Claude'a gönder" }));
+
+    const mesaj = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Mesaj" });
+    expect(mesaj.value).toContain("test ekle");
+    expect(screen.getByRole("alert", { name: "Mesaj gönderilmedi" })).toBeTruthy();
   });
 
   it("goes back to the chat with its button and opens the checkpoints beside it", async () => {

@@ -26,6 +26,8 @@ interface HesaplarSayfasiProps extends HesapEylemleri {
   simdi?: () => Date;
   /** The models on this computer; none until the core has answered. */
   yerelModeller?: ReactNode;
+  /** The rules that pick a model. */
+  yonlendirme?: ReactNode;
   /** The handoff limit is not supported yet; only the design-data mode draws it. */
   tumu: boolean;
 }
@@ -44,6 +46,7 @@ export function HesaplarSayfasi({
   hata,
   simdi = SIMDIKI_AN,
   yerelModeller,
+  yonlendirme,
   tumu,
   ...eylemler
 }: HesaplarSayfasiProps) {
@@ -114,6 +117,7 @@ export function HesaplarSayfasi({
         </Grup>
       )}
       {hata}
+      {yonlendirme}
     </>
   );
 }

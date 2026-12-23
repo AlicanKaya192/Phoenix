@@ -7,6 +7,8 @@ type EventType = Event["type"];
 const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   session_started: true,
   model_chosen: true,
+  model_left_to_agent: true,
+  model_routed: true,
   definition_chosen: true,
   user_message: true,
   assistant_text: true,

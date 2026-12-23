@@ -17,12 +17,13 @@ use crate::core::{
 use crate::local::LOCAL_MODELS;
 use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::recorder::now_ms;
+use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentPermissions, BackupChange, BackupClosed, BackupPart,
-    FileMode, LocalModelSettings, PermissionConfig, RuleDecision, SavedRule, ShellMode,
-    VaultSettings, VaultStructure, WorkspaceSettings,
+    FileMode, LocalModelSettings, PermissionConfig, RoutingSettings, RuleDecision, SavedRule,
+    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -89,6 +90,12 @@ const SETTINGS: &[Setting] = &[
         part: Some(BackupPart::LocalModels),
         comes: Comes::HeldBack(local_models),
         unsaved: || json!(LocalModelSettings::default()),
+    },
+    Setting {
+        name: MODEL_ROUTING,
+        part: Some(BackupPart::ModelRouting),
+        comes: Comes::HeldBack(model_routing),
+        unsaved: || json!(RoutingSettings::default()),
     },
     Setting {
         name: MCP_SERVERS,
@@ -233,6 +240,7 @@ fn count(part: BackupPart, value: &Value) -> Option<u32> {
         BackupPart::Agents | BackupPart::Guidelines | BackupPart::KeptAnswers => {
             value.as_array().map(|entries| number(entries.len()))
         }
+        BackupPart::ModelRouting => value["rules"].as_array().map(|rules| number(rules.len())),
         BackupPart::McpServers => value["servers"]
             .as_array()
             .map(|servers| number(servers.len())),
@@ -425,6 +433,25 @@ fn local_models(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClose
     json!(LocalModelSettings::default())
 }
 
+/// The rules are the user's words; that they pick is for the user to say here.
+fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let RoutingSettings {
+        on,
+        rules,
+        fallback,
+    } = was
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    if on {
+        closed.push(BackupClosed::ModelRouting);
+    }
+    json!(RoutingSettings {
+        on: false,
+        rules,
+        fallback,
+    })
+}
+
 fn mcp_servers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
     let (servers, were_on) = without_approvals(was);
     if were_on > 0 {
@@ -527,6 +554,18 @@ mod tests {
         }
     }
 
+    fn routing_rule() -> Value {
+        json!({
+            "id": "k1",
+            "name": "Test yazma",
+            "when": {
+                "any_words": ["test"], "all_words": [], "min_chars": null, "max_chars": null,
+                "min_files": null, "max_files": null, "plan_first": false,
+            },
+            "to": {"tier": "light", "agent": "claude", "model": "haiku"},
+        })
+    }
+
     /// As open as each setting can be.
     fn wide_open() -> Settings {
         settings(&[
@@ -566,6 +605,14 @@ mod tests {
                 LOCAL_MODELS,
                 json!({"find": true, "enabled": ["ollama/qwen"]}),
             ),
+            (
+                MODEL_ROUTING,
+                json!({
+                    "on": true,
+                    "rules": [routing_rule()],
+                    "fallback": {"tier": "heavy", "agent": "codex", "model": null},
+                }),
+            ),
             (AGENT_LIMITS, json!({"max_running_turns": 6})),
             ("later_servers", json!([{"name": "db"}])),
         ])
@@ -601,6 +648,20 @@ mod tests {
             read(&arrival, LOCAL_MODELS),
             json!(LocalModelSettings::default())
         );
+        assert_eq!(
+            read(&arrival, MODEL_ROUTING),
+            json!({
+                "on": false,
+                "rules": [routing_rule()],
+                "fallback": {"tier": "heavy", "agent": "codex", "model": null},
+            })
+        );
+        let routing = arrival
+            .changes
+            .iter()
+            .find(|change| change.part == BackupPart::ModelRouting);
+        let counts = routing.map(|change| (change.before, change.after));
+        assert_eq!(counts, Some((Some(0), Some(1))));
         assert_eq!(read(&arrival, AGENT_LIMITS)["max_running_turns"], 6);
         assert!(!arrival.settings.contains_key("later_servers"));
         assert_eq!(
@@ -614,6 +675,7 @@ mod tests {
                 BackupClosed::MovingChats,
                 BackupClosed::VaultForAgents,
                 BackupClosed::LocalModels,
+                BackupClosed::ModelRouting,
                 BackupClosed::Unknown { count: 1 },
             ]
         );
