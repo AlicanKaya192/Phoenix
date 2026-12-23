@@ -221,6 +221,13 @@ pub enum Request {
         fingerprint: String,
         approve: bool,
     },
+    /// The user wants the calls that were cut off made again. The agent makes
+    /// them itself, and asks as it always does.
+    RepeatInterrupted {
+        session_id: String,
+        /// The `AgentLost` event the user saw them under.
+        seq: u64,
+    },
     ListSessions,
     /// The sessions with a message that holds every word of `query`.
     SearchSessions {

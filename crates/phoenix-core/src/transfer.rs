@@ -118,6 +118,7 @@ impl Transfer {
         Message {
             text: self.text.clone(),
             handoff_id: Some(self.id.clone()),
+            goes_on: false,
         }
     }
 }

@@ -11,6 +11,8 @@ export function sesOlayi(olay: Event): SesOlayi | null {
     case "secret_requested":
     case "plan_proposed":
       return "onay";
+    case "agent_lost":
+      return olay.interrupted.length > 0 ? "onay" : null;
     case "turn_finished":
       return olay.is_error ? "hata" : "bitti";
     case "session_ended":

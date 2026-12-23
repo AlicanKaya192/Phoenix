@@ -13,6 +13,7 @@ use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, PermissionSetting
 use phoenix_protocol::{
     AgentKind, Decision, Delivery, Event, EventKind, Guideline, GuidelineScope,
 };
+use phoenix_security_tests::cut_off;
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::collections::HashSet;
 use std::fs;
@@ -302,4 +303,17 @@ async fn real_codex_reads_the_users_rules() {
 
     let said = |kind: &EventKind| matches!(kind, EventKind::AssistantText { text } if text.contains("KIRMIZI"));
     assert!(events.iter().any(said), "{events:#?}");
+}
+
+#[tokio::test]
+#[ignore = "drives the real codex CLI with the user's sign-in"]
+async fn command_cut_off_with_the_cli_runs_again_only_on_the_users_word() {
+    let rig = rig("kopma");
+    cut_off::command_runs_again_only_on_the_users_word(
+        &rig.core,
+        rig.events,
+        AgentKind::Codex,
+        &rig.work_dir,
+    )
+    .await;
 }

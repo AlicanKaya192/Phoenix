@@ -234,6 +234,10 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 .unwrap_or_default(),
         ),
     );
+    // Told before anybody listens; a record that cannot take it still opens.
+    if let Err(failure) = core.close_left_open() {
+        eprintln!("sessions left open could not be closed: {failure}");
+    }
     let ready = json!({ "port": address.port(), "client_token": server.gate().client_token() });
     println!("{ready}");
 

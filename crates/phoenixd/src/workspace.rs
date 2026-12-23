@@ -378,8 +378,19 @@ struct Due {
 impl Due {
     fn note(&mut self, event: Event) {
         let reason = match event.kind {
-            EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. } => {
-                CheckpointReason::Prompt
+            EventKind::UserMessage { .. }
+            | EventKind::HandoffDelivered { .. }
+            | EventKind::TurnContinued => CheckpointReason::Prompt,
+            // What the calls had changed by then is on disk.
+            EventKind::AgentLost { interrupted } => {
+                let mut changed = false;
+                for tool_use_id in &interrupted {
+                    changed |= self.changing.remove(tool_use_id);
+                }
+                if !changed {
+                    return;
+                }
+                CheckpointReason::Tool
             }
             EventKind::ToolStarted {
                 tool_use_id, tool, ..

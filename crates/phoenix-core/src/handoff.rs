@@ -66,6 +66,7 @@ impl Work {
                 self.shared.as_deref(),
             ),
             handoff_id: Some(self.id.clone()),
+            goes_on: false,
         }
     }
 }

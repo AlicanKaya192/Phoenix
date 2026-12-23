@@ -4432,3 +4432,478 @@ async fn chat_whose_folder_is_gone_is_not_moved_somewhere_else() {
 
     assert!(matches!(moved, Err(CoreError::MissingFolder)));
 }
+
+/// A command the agent runs and does not finish.
+fn running_command(id: &str, command: &str) -> EventKind {
+    EventKind::ToolStarted {
+        tool_use_id: id.to_owned(),
+        tool: "Bash".to_owned(),
+        input: json!({ "command": command }),
+    }
+}
+
+impl Harness {
+    /// The agent's process ends on its own.
+    fn agent_dies(&self) {
+        self.stage.feeds.lock().unwrap().pop();
+    }
+
+    /// The same in the middle of `command`; gives where the loss is on record.
+    async fn agent_dies_during(&mut self, session: &str, command: &str) -> u64 {
+        self.stage.event(running_command("t1", command));
+        self.expect(|kind| matches!(kind, EventKind::ToolStarted { .. }))
+            .await;
+        self.agent_dies();
+        let lost = self.next_event().await;
+        assert_eq!(lost.session_id, session);
+        assert_eq!(
+            lost.kind,
+            EventKind::AgentLost {
+                interrupted: vec!["t1".to_owned()]
+            }
+        );
+        self.expect(|kind| matches!(kind, EventKind::AgentReconnected { .. }))
+            .await;
+        lost.seq
+    }
+
+    async fn expect_end(&mut self, reason: EndReason) {
+        self.expect(|kind| *kind == EventKind::SessionEnded { reason })
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn agent_that_dies_in_a_turn_goes_on_where_it_left_off() {
+    let mut harness = harness("dies");
+    let session = harness.started_session().await;
+
+    harness.agent_dies();
+
+    harness
+        .expect(|kind| {
+            *kind
+                == EventKind::AgentLost {
+                    interrupted: Vec::new(),
+                }
+        })
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::AgentReconnected { recorded: 3 })
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::TurnContinued)
+        .await;
+    let resumed = harness.stage.launches.lock().unwrap()[1].resume.clone();
+    assert_eq!(resumed.as_deref(), Some(AGENT_SESSION));
+    let received = harness.stage.received();
+    assert_eq!(received.len(), 2);
+    assert!(received[1].contains("Go on"), "{}", received[1]);
+
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "iki"))
+        .await;
+    assert_eq!(harness.stage.received()[2], "iki");
+}
+
+#[tokio::test]
+async fn call_that_was_cut_off_runs_again_only_when_the_user_says_so() {
+    let mut harness = harness("cut-off");
+    let session = harness.started_session().await;
+    let lost = harness.agent_dies_during(&session, "cargo test").await;
+    assert_eq!(
+        harness.stage.received(),
+        ["ilk"],
+        "nothing is told by itself"
+    );
+
+    harness
+        .core
+        .repeat_interrupted(&session, lost)
+        .await
+        .expect("the calls wait for an answer");
+
+    harness
+        .expect(|kind| *kind == EventKind::InterruptedSettled { again: true })
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::TurnContinued)
+        .await;
+    let told = harness.stage.received()[1].clone();
+    assert!(told.contains("cargo test"), "{told}");
+    assert!(told.contains("make them again now"), "{told}");
+
+    let twice = harness.core.repeat_interrupted(&session, lost).await;
+    assert!(matches!(twice, Err(CoreError::NothingInterrupted)));
+}
+
+#[tokio::test]
+async fn cut_off_calls_are_repeated_once_however_often_the_user_presses() {
+    let mut harness = harness("pressed-twice");
+    let session = harness.started_session().await;
+    let lost = harness.agent_dies_during(&session, "cargo test").await;
+
+    // Both are on their way before the session has heard either.
+    let (first, second) = tokio::join!(
+        harness.core.repeat_interrupted(&session, lost),
+        harness.core.repeat_interrupted(&session, lost),
+    );
+    first.expect("the calls wait for an answer");
+    second.expect("nothing is settled yet");
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "iki"))
+        .await;
+
+    assert_eq!(harness.stage.received().len(), 3);
+}
+
+#[tokio::test]
+async fn cut_off_calls_are_repeated_only_for_the_loss_the_user_saw() {
+    let mut harness = harness("other-loss");
+    let session = harness.started_session().await;
+    let lost = harness.agent_dies_during(&session, "cargo test").await;
+
+    let other = harness.core.repeat_interrupted(&session, lost - 1).await;
+    assert!(matches!(other, Err(CoreError::NothingInterrupted)));
+    let unknown = harness.core.repeat_interrupted("yok", lost).await;
+    assert!(matches!(unknown, Err(CoreError::NothingInterrupted)));
+    assert_eq!(harness.stage.received(), ["ilk"]);
+}
+
+#[tokio::test]
+async fn message_after_a_loss_says_that_the_call_is_not_to_run_again() {
+    let mut harness = harness("told-otherwise");
+    let session = harness.started_session().await;
+    let lost = harness.agent_dies_during(&session, "cargo test").await;
+
+    harness
+        .send(&session, "önce dosyayı oku", Delivery::Queue)
+        .await;
+
+    harness
+        .expect(|kind| *kind == EventKind::InterruptedSettled { again: false })
+        .await;
+    harness
+        .expect(
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "önce dosyayı oku"),
+        )
+        .await;
+    let told = harness.stage.received()[1].clone();
+    assert!(told.contains("cargo test"), "{told}");
+    assert!(told.contains("does not want"), "{told}");
+    assert!(told.ends_with("önce dosyayı oku"), "{told}");
+    let late = harness.core.repeat_interrupted(&session, lost).await;
+    assert!(matches!(late, Err(CoreError::NothingInterrupted)));
+}
+
+#[tokio::test]
+async fn messages_that_waited_for_the_turn_wait_for_the_answer_too() {
+    let mut harness = harness("queue-after-loss");
+    let session = harness.started_session().await;
+    harness.send(&session, "sonra", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageQueued { .. }))
+        .await;
+    let lost = harness.agent_dies_during(&session, "cargo test").await;
+    assert_eq!(harness.stage.received(), ["ilk"]);
+
+    harness
+        .core
+        .repeat_interrupted(&session, lost)
+        .await
+        .expect("the calls wait for an answer");
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+    harness.finish_turn();
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "sonra"),
+        )
+        .await;
+    assert_eq!(harness.stage.received()[2], "sonra");
+}
+
+#[tokio::test]
+async fn agent_that_dies_again_in_the_same_turn_ends_the_session() {
+    let mut harness = harness("dies-twice");
+    let session = harness.started_session().await;
+    harness.agent_dies();
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+
+    harness.agent_dies();
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::AgentLost { .. }))
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::AgentNotReconnected)
+        .await;
+    harness.expect_end(EndReason::AgentExited).await;
+    assert_eq!(harness.stage.launches.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn agent_that_died_may_die_once_in_a_later_turn_too() {
+    let mut harness = harness("dies-later");
+    let session = harness.started_session().await;
+    harness.agent_dies();
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { .. }))
+        .await;
+
+    harness.agent_dies();
+
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+}
+
+#[tokio::test]
+async fn message_after_a_loss_begins_a_turn_the_agent_may_die_in_once_more() {
+    let mut harness = harness("dies-after-answer");
+    let session = harness.started_session().await;
+    harness.agent_dies_during(&session, "cargo test").await;
+    harness.send(&session, "geç", Delivery::Queue).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "geç"),
+        )
+        .await;
+
+    harness.agent_dies();
+
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+}
+
+#[tokio::test]
+async fn agent_that_never_named_its_conversation_is_not_started_again() {
+    let mut harness = harness("dies-unnamed");
+    let session = harness.start("ilk").await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::UserMessage { .. })
+        })
+        .await;
+
+    harness.agent_dies();
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::AgentLost { .. }))
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::AgentNotReconnected)
+        .await;
+    harness.expect_end(EndReason::AgentExited).await;
+    assert_eq!(harness.stage.launches.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn agent_that_cannot_be_started_again_ends_the_session() {
+    let mut harness = harness("dies-for-good");
+    harness.started_session().await;
+    *harness.stage.refuse_with.lock().unwrap() = Some(AgentState::CliMissing);
+
+    harness.agent_dies();
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::AgentLost { .. }))
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::AgentNotReconnected)
+        .await;
+    harness.expect_end(EndReason::AgentExited).await;
+}
+
+#[tokio::test]
+async fn agent_that_dies_between_turns_only_ends_the_session() {
+    let mut harness = harness("dies-idle");
+    harness.started_session().await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+
+    harness.agent_dies();
+
+    harness.expect_end(EndReason::AgentExited).await;
+}
+
+#[tokio::test]
+async fn card_of_an_agent_that_died_takes_no_answer() {
+    let mut harness = harness("dies-asking");
+    let session = harness.started_session().await;
+    let asked = harness.ask("rm -r eski");
+    let (request_id, fingerprint) = harness.expect_request(Risk::Destructive).await;
+
+    harness.agent_dies();
+
+    harness
+        .until(&session, |kind| {
+            matches!(
+                kind,
+                EventKind::PermissionResolved {
+                    decision: Decision::Deny,
+                    source: DecisionSource::Error,
+                    ..
+                }
+            )
+        })
+        .await;
+    assert!(!asked.await.expect("the helper is answered").allow);
+    let late = harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession);
+    assert!(late.is_err(), "nobody hears a late yes");
+}
+
+#[tokio::test]
+async fn paused_agent_that_dies_does_not_go_on_before_the_pause_ends() {
+    let mut harness = harness("dies-paused");
+    let session = harness.started_session().await;
+    harness.core.pause_all().await;
+    harness
+        .until(&session, |kind| *kind == EventKind::AgentSuspended)
+        .await;
+
+    harness.agent_dies();
+
+    harness
+        .until(&session, |kind| {
+            matches!(
+                kind,
+                EventKind::TurnWaiting {
+                    reason: WaitReason::Paused,
+                    ..
+                }
+            )
+        })
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk"]);
+    harness.core.resume_all().await;
+    harness
+        .until(&session, |kind| *kind == EventKind::TurnContinued)
+        .await;
+    let stored = harness.stored(&session);
+    assert!(
+        !stored.contains(&EventKind::AgentResumed),
+        "the new process was never suspended"
+    );
+}
+
+/// A record that stops in the middle of a turn, as Phoenix leaves it when it
+/// is ended by force, opened by a Phoenix that starts later.
+fn harness_after_a_crash(name: &str, record: &[(&str, EventKind)]) -> Harness {
+    let harness = harness(name);
+    let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+    let store = Store::open(&harness.cwd.join("phoenix.db"), &key).expect("store opens");
+    for (session, kind) in record {
+        store.append(session, 1, kind).expect("event is stored");
+    }
+    harness
+}
+
+fn started_in(cwd: &Path) -> EventKind {
+    EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: cwd.display().to_string(),
+    }
+}
+
+#[tokio::test]
+async fn turn_phoenix_was_ended_in_is_told_as_cut_off_at_the_next_start() {
+    let said = |text: &str| EventKind::UserMessage {
+        text: text.to_owned(),
+    };
+    let finished = EventKind::TurnFinished {
+        is_error: false,
+        context: None,
+    };
+    let here = std::env::current_dir().expect("a folder");
+    let mut harness = harness_after_a_crash(
+        "crash",
+        &[
+            ("yarim", said("test et")),
+            ("yarim", started_in(&here)),
+            ("yarim", running_command("t0", "ls")),
+            (
+                "yarim",
+                EventKind::ToolFinished {
+                    tool_use_id: "t0".to_owned(),
+                    is_error: false,
+                    output: String::new(),
+                },
+            ),
+            ("yarim", running_command("t9", "cargo test")),
+            ("bitmis", said("merhaba")),
+            ("bitmis", started_in(&here)),
+            ("bitmis", finished),
+        ],
+    );
+
+    harness.core.close_left_open().expect("the store answers");
+    harness.core.close_left_open().expect("the store answers");
+
+    let lost = harness.next_event().await;
+    assert_eq!(lost.session_id, "yarim");
+    assert_eq!(
+        lost.kind,
+        EventKind::AgentLost {
+            interrupted: vec!["t9".to_owned()]
+        }
+    );
+    harness.expect_end(EndReason::AgentExited).await;
+    assert_eq!(harness.stored("yarim").len(), 7, "it is told once");
+    assert_eq!(harness.stored("bitmis").len(), 3, "nothing was cut off");
+
+    harness
+        .core
+        .repeat_interrupted("yarim", lost.seq)
+        .await
+        .expect("the session is taken up again");
+    harness
+        .expect(|kind| *kind == EventKind::InterruptedSettled { again: true })
+        .await;
+    harness
+        .expect(|kind| *kind == EventKind::TurnContinued)
+        .await;
+    let resumed = harness.stage.launches.lock().unwrap()[0].resume.clone();
+    assert_eq!(resumed.as_deref(), Some(AGENT_SESSION));
+    let told = harness.stage.received()[0].clone();
+    assert!(
+        told.contains("cargo test") && !told.contains("ls\""),
+        "{told}"
+    );
+}
+
+#[tokio::test]
+async fn running_session_is_not_taken_for_one_left_open() {
+    let mut harness = harness("crash-running");
+    let session = harness.started_session().await;
+
+    harness.core.close_left_open().expect("the store answers");
+
+    assert_eq!(harness.stored(&session).len(), 2);
+}

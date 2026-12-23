@@ -243,6 +243,27 @@ pub enum EventKind {
         /// The tool the agent was running when it went quiet, if any.
         open_tool: Option<String>,
     },
+    /// The agent's process ended in the middle of a turn without being told
+    /// to. Nothing runs the calls it was at once more by itself.
+    AgentLost {
+        /// The tool calls that had begun and not ended.
+        interrupted: Vec<String>,
+    },
+    /// The agent runs again and knows its conversation.
+    AgentReconnected {
+        /// How many events of the session are on record.
+        recorded: u64,
+    },
+    /// The agent could not be started again where it left off; the session
+    /// ends.
+    AgentNotReconnected,
+    /// What the user wants done about the calls that were cut off: made
+    /// again, or left alone.
+    InterruptedSettled {
+        again: bool,
+    },
+    /// Phoenix asked the agent to go on with the turn that was cut off.
+    TurnContinued,
     /// "Pause all" suspended the agent and everything it started.
     AgentSuspended,
     AgentResumed,

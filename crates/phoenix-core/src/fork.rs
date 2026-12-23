@@ -163,14 +163,18 @@ fn position(record: &[Event], seq: u64) -> Option<usize> {
 fn ends_a_turn(event: &Event) -> bool {
     matches!(
         event.kind,
-        EventKind::TurnFinished { .. } | EventKind::SessionEnded { .. }
+        EventKind::TurnFinished { .. }
+            | EventKind::AgentLost { .. }
+            | EventKind::SessionEnded { .. }
     )
 }
 
 fn reached_the_agent(kind: &EventKind) -> bool {
     matches!(
         kind,
-        EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. }
+        EventKind::UserMessage { .. }
+            | EventKind::HandoffDelivered { .. }
+            | EventKind::TurnContinued
     )
 }
 

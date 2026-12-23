@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
+import { YaridaRozeti } from "../kopma/KopmaSatirlari";
 import { Simge } from "../ortak/Simge";
 import { aracHedefi, aracSimgesi, goreliYol, KlasorBaglami } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
@@ -39,6 +40,7 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
                 {goreliYol(hedef, klasor)}
               </span>
               {arac.ozet && <span className="tools-ozet">{arac.ozet}</span>}
+              {arac.yarida && <YaridaRozeti />}
             </div>
           );
         })}

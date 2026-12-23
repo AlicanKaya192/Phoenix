@@ -1,0 +1,31 @@
+/* The agent's process ended (v5d.py `reconnect`). */
+.kop-kart {
+  min-width: 0;
+}
+
+.kop-rozet {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Many calls at once scroll inside the card. */
+.kop-cagrilar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.kop-aciklama {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.kop-dugmeler {
+  display: flex;
+  justify-content: flex-end;
+}

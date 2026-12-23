@@ -531,6 +531,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(|refusal| {
                     error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
                 }),
+            Request::RepeatInterrupted { session_id, seq } => self
+                .core
+                .repeat_interrupted(&session_id, seq)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::SetPlanGate { session_id, on } => self
                 .core
                 .set_plan_gate(&session_id, on)
@@ -1101,6 +1107,7 @@ fn core_error(failure: CoreError) -> RpcError {
         | CoreError::InvalidMove
         | CoreError::InvalidFork
         | CoreError::NothingToSummarise
+        | CoreError::NothingInterrupted
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
             error(ErrorCode::Internal, &failure.to_string())

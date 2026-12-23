@@ -4,6 +4,7 @@
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
+use crate::cut_off;
 use crate::diagnostics;
 use crate::fork;
 use crate::guidelines;
@@ -36,7 +37,7 @@ use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, Guideline,
     GuidelineCandidate, GuidelineScope, LocalModels, ModelSpend, MovePreview, PermissionConfig,
     PlanTool, PolicyReport, Risk, SavedRule, SearchResult, SessionSummary, SessionTree,
     SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
@@ -113,6 +114,8 @@ pub enum CoreError {
     InvalidMove,
     #[error("the chat is no longer the one the user saw")]
     ConversationChanged,
+    #[error("no call that was cut off waits for an answer here")]
+    NothingInterrupted,
     #[error("the project folder does not exist")]
     MissingFolder,
     #[error("every agent needs an id of its own and a name")]
@@ -307,6 +310,11 @@ impl SecretRun {
 
 const REFUSED_BY_POLICY: &str = "Refused: the policy file of this computer does not allow it.";
 /// How Phoenix closes a card whose call the plan has come to hold back.
+/// The agent that asked is gone.
+const WITHDRAWN: Resolution = Resolution {
+    decision: Decision::Deny,
+    source: DecisionSource::Error,
+};
 const HELD_BY_PLAN: Resolution = Resolution {
     decision: Decision::Deny,
     source: DecisionSource::Plan,
@@ -425,6 +433,9 @@ pub(crate) struct Shared {
     /// Told when an answer opens more than its own call: the cards that wait
     /// look again whether they still need the user.
     opened: watch::Sender<()>,
+    /// How often each session's agent died: a card that waited then waits for
+    /// a call nobody makes any more.
+    losses: Mutex<HashMap<String, u32>>,
 }
 
 #[derive(Default)]
@@ -479,6 +490,7 @@ impl<L: AgentLauncher> Core<L> {
                 cards: Mutex::new(HashMap::new()),
                 processes: Mutex::new(HashMap::new()),
                 opened: watch::Sender::new(()),
+                losses: Mutex::default(),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
@@ -1239,6 +1251,11 @@ impl<L: AgentLauncher> Core<L> {
                 .start_branch(request, definition_id, &events, &branch, message)
                 .await;
         }
+        let opening = Opening {
+            message,
+            preface: None,
+            cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
+        };
         let started = events.into_iter().rev().find_map(|event| match event.kind {
             EventKind::SessionStarted {
                 agent,
@@ -1262,8 +1279,41 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             tool_servers: Vec::new(),
         };
-        self.launch_session(request, definition_id, message, || Ok(()))
+        self.launch_session(request, definition_id, opening, || Ok(()))
             .await
+    }
+
+    /// The user wants the calls made again that were cut off at the loss
+    /// `seq`. Phoenix runs none of them: it asks the agent, whose calls come
+    /// before the user as always.
+    pub async fn repeat_interrupted(&self, session_id: &str, seq: u64) -> Result<(), CoreError> {
+        let record = self.recorder.events_after(session_id, 0)?;
+        if cut_off::unsettled(&record).is_none_or(|(lost, _)| lost != seq) {
+            return Err(CoreError::NothingInterrupted);
+        }
+        self.send(session_id, Message::to_go_on(), Delivery::Queue)
+            .await
+    }
+
+    /// Ends on record what Phoenix was in the middle of when it was ended
+    /// itself, by a crash or by force. For the start, before any session runs.
+    pub fn close_left_open(&self) -> Result<(), CoreError> {
+        for session_id in self.recorder.sessions_in_a_turn()? {
+            if lock(&self.shared.sessions).contains_key(&session_id) {
+                continue;
+            }
+            let record = self.recorder.events_after(&session_id, 0)?;
+            let interrupted = cut_off::left_running(&record);
+            for kind in [
+                EventKind::AgentLost { interrupted },
+                EventKind::SessionEnded {
+                    reason: EndReason::AgentExited,
+                },
+            ] {
+                self.recorder.record(&session_id, &kind)?;
+            }
+        }
+        Ok(())
     }
 
     /// Makes a branch of the session at its agent's message `seq` and gives
@@ -1313,6 +1363,7 @@ impl<L: AgentLauncher> Core<L> {
         let opening = Opening {
             message,
             preface: is_copy.then(|| fork::preface(events, request.agent)),
+            cut_off: Vec::new(),
         };
         let was_to_be_copied = events
             .iter()
@@ -2226,6 +2277,17 @@ impl Shared {
         lock(&self.cards).remove(session_id);
     }
 
+    /// Answers the permission cards of an agent that died, so that no late
+    /// yes opens anything.
+    pub(crate) fn withdraw_cards(&self, session_id: &str) {
+        *lock(&self.losses).entry(session_id.to_owned()).or_default() += 1;
+        self.opened.send_replace(());
+    }
+
+    fn losses_of(&self, session_id: &str) -> u32 {
+        lock(&self.losses).get(session_id).copied().unwrap_or(0)
+    }
+
     /// Whether the session waits on a card, and when its last card closed.
     pub(crate) fn cards_of(&self, session_id: &str) -> (bool, Option<Instant>) {
         lock(&self.cards)
@@ -2279,6 +2341,7 @@ impl Shared {
         let call = ToolCall { tool, input };
         // Before the settings are read, so no answer falls between the two.
         let opened = self.opened.subscribe();
+        let losses = self.losses_of(session_id);
         let policy = self.policy_for(session_id);
         let request =
             |request_id: String, fingerprint: String, risk, session_scope, project_scope| {
@@ -2361,7 +2424,9 @@ impl Shared {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
                 let card = self.card_opened(session_id);
-                let answer = self.resolution(session_id, call, ticket, opened).await;
+                let answer = self
+                    .resolution(session_id, call, ticket, opened, losses)
+                    .await;
                 drop(card);
                 // The policy file may have been read again and the plan may
                 // have changed while the card waited: an answer opens no more
@@ -2433,6 +2498,7 @@ impl Shared {
         call: ToolCall<'_>,
         ticket: Ticket,
         mut opened: watch::Receiver<()>,
+        losses: u32,
     ) -> Resolution {
         let (request_id, fingerprint) = (ticket.request_id.clone(), ticket.fingerprint.clone());
         let mut answer = pin!(self.approvals.resolution(ticket));
@@ -2440,6 +2506,10 @@ impl Shared {
             tokio::select! {
                 resolution = &mut answer => return resolution,
                 Ok(()) = opened.changed() => {
+                    if self.losses_of(session_id) != losses {
+                        let _ = self.approvals.answer(&request_id, &fingerprint, WITHDRAWN);
+                        continue;
+                    }
                     let settled = self
                         .policy_for(session_id)
                         .and_then(|policy| match policy.evaluate(call) {

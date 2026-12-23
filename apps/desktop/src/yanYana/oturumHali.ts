@@ -1,5 +1,8 @@
 import type { Event } from "../protokol/uretilen/Event";
 
+/** The card about calls that were cut off has no request of its own; the core's ids are hex. */
+const KOPMA = "kopma";
+
 /** `onay` waits for the user, `sira` for a free place, `askida` until everything goes on. */
 export type OturumHali = "calisiyor" | "onay" | "sira" | "askida" | "bosta" | "bitti";
 
@@ -26,6 +29,7 @@ export function oturumHali(olaylar: readonly Event[], calisiyor: boolean): Oturu
         break;
       case "user_message":
       case "handoff_delivered":
+      case "turn_continued":
         bitti = false;
         sirada = false;
         turSuruyor = true;
@@ -49,6 +53,18 @@ export function oturumHali(olaylar: readonly Event[], calisiyor: boolean): Oturu
       case "question_answered":
       case "plan_resolved":
         acikKartlar.delete(olay.request_id);
+        break;
+      case "agent_lost":
+        turSuruyor = false;
+        askida = false;
+        acikKartlar.clear();
+        // The user says what becomes of the calls that were cut off.
+        if (olay.interrupted.length > 0) {
+          acikKartlar.add(KOPMA);
+        }
+        break;
+      case "interrupted_settled":
+        acikKartlar.delete(KOPMA);
         break;
       case "agent_suspended":
         askida = true;

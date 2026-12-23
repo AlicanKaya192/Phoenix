@@ -70,6 +70,10 @@ impl Recorder {
         self.store().sessions()
     }
 
+    pub(crate) fn sessions_in_a_turn(&self) -> Result<Vec<String>, StoreError> {
+        self.store().sessions_in_a_turn()
+    }
+
     pub fn search(
         &self,
         words: &SearchWords,

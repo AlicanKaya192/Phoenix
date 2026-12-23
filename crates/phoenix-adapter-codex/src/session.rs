@@ -7,7 +7,7 @@ use crate::protocol::{
     ApprovalRequest, ClientTool, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
     ToolRequest,
 };
-use phoenix_platform::ProcessGroup;
+use phoenix_platform::{ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
 use std::io;
@@ -231,7 +231,7 @@ impl CodexSession {
     /// `Halted` the process is already being stopped. Safe to drop while it
     /// waits: nothing is lost.
     pub async fn next_output(&mut self) -> Option<SessionOutput> {
-        let output = self.output.recv().await;
+        let output = next_until_exit(&mut self.child, &mut self.output).await;
         if matches!(output, Some(SessionOutput::Halted(_))) {
             // Failure here means the process is already gone.
             let _ = self.child.start_kill();

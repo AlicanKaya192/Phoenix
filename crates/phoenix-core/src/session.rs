@@ -6,6 +6,7 @@ use crate::agent::{
 };
 use crate::awake::AwakeCounter;
 use crate::core::Shared;
+use crate::cut_off::{self, CutOffCall};
 use crate::loop_guard::LoopGuard;
 use crate::plan::PlanReply;
 use crate::progress;
@@ -52,6 +53,9 @@ const QUIET_AFTER: Duration = Duration::from_secs(300);
 pub(crate) struct Message {
     pub text: String,
     pub handoff_id: Option<String>,
+    /// Nobody wrote it: the agent is asked to go on with a turn that was cut
+    /// off, and to make the calls again that were cut off with it.
+    pub goes_on: bool,
 }
 
 impl Message {
@@ -59,6 +63,15 @@ impl Message {
         Self {
             text,
             handoff_id: None,
+            goes_on: false,
+        }
+    }
+
+    pub fn to_go_on() -> Self {
+        Self {
+            text: String::new(),
+            handoff_id: None,
+            goes_on: true,
         }
     }
 }
@@ -69,6 +82,8 @@ pub(crate) struct Opening {
     /// Goes to the agent before the message and is not the user's: what was
     /// said before a branch, for an agent that does not know it.
     pub preface: Option<String>,
+    /// Calls that were cut off when the session last ran, still unsettled.
+    pub cut_off: Vec<CutOffCall>,
 }
 
 impl From<Message> for Opening {
@@ -76,6 +91,7 @@ impl From<Message> for Opening {
         Self {
             message,
             preface: None,
+            cut_off: Vec::new(),
         }
     }
 }
@@ -157,6 +173,11 @@ struct Turn {
     quiet_reported: bool,
     /// Tools started and not finished, oldest first.
     open_tools: Vec<(String, String)>,
+    /// The agent was started again in this turn already; one that dies once
+    /// more would only go on dying.
+    was_lost: bool,
+    /// Calls that were cut off and wait for what the user says.
+    cut_off: Vec<CutOffCall>,
     /// Since when "pause all" keeps the agent suspended.
     suspended_since: Option<Instant>,
 }
@@ -183,11 +204,16 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     first: Opening,
     mut commands: mpsc::Receiver<Command>,
 ) {
-    let Opening { message, preface } = first;
+    let Opening {
+        message,
+        preface,
+        cut_off,
+    } = first;
     let mut turn = Turn {
         codex: context.codex,
         preface: preface.clone(),
         copied_past: preface,
+        cut_off,
         ..Turn::default()
     };
     note_process(&context, agent.process_id());
@@ -262,7 +288,7 @@ async fn drive<L: AgentLauncher>(
                     Ok(())
                 }
             }
-            Input::Output(None) => Err(EndReason::AgentExited),
+            Input::Output(None) => take_up_again(context, agent, turn).await,
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
             Input::Output(Some(AgentOutput::Typing(text))) => {
@@ -294,6 +320,52 @@ async fn drive<L: AgentLauncher>(
         if let Err(reason) = step {
             return reason;
         }
+    }
+}
+
+/// The agent's process is gone. In the middle of a turn it is started again
+/// where it left off, once; between turns the next message does that. A call
+/// that was running then waits for the user, for nobody knows how far it got.
+async fn take_up_again<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    if !turn.running {
+        return Err(EndReason::AgentExited);
+    }
+    let interrupted = turn.open_tools.iter().map(|(id, _)| id.clone()).collect();
+    record(context, &EventKind::AgentLost { interrupted })?;
+    context.shared.withdraw_cards(&context.session_id);
+    end_turn(context, turn);
+    turn.suspended_since = None;
+    let knows_the_conversation = turn.agent_session_id.is_some() || context.resume.is_some();
+    let restarted = if turn.was_lost || !knows_the_conversation {
+        Err(EndReason::AgentExited)
+    } else {
+        restart(context, agent, turn).await
+    };
+    if let Err(reason) = restarted {
+        record(context, &EventKind::AgentNotReconnected)?;
+        return Err(reason);
+    }
+    turn.was_lost = true;
+    let events = context
+        .recorder
+        .events_after(&context.session_id, 0)
+        .map_err(|_| EndReason::Halted)?;
+    record(
+        context,
+        &EventKind::AgentReconnected {
+            recorded: events.len() as u64,
+        },
+    )?;
+    match cut_off::unsettled(&events) {
+        Some((_, calls)) => {
+            turn.cut_off = calls;
+            Ok(())
+        }
+        None => begin_turn(context, agent, turn, Message::to_go_on()).await,
     }
 }
 
@@ -457,6 +529,8 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     turn: &mut Turn,
     message: &Message,
 ) -> Result<(), EndReason> {
+    // One that only goes on is still the turn the agent was lost in.
+    turn.was_lost &= message.goes_on;
     if turn.codex != codex_access(context) {
         restart(context, agent, turn).await?;
     }
@@ -591,6 +665,10 @@ async fn accept<L: AgentLauncher>(
     message: Message,
     delivery: Delivery,
 ) -> Result<(), EndReason> {
+    // The user has said otherwise meanwhile, or is about to.
+    if message.goes_on && (turn.cut_off.is_empty() || turn.pending.is_some()) {
+        return Ok(());
+    }
     // A turn waiting for its slot has not reached the agent, so there is
     // nothing yet to interject into or interrupt.
     if turn.pending.is_some() {
@@ -616,7 +694,13 @@ async fn deliver<L: AgentLauncher>(
     message: &Message,
 ) -> Result<(), EndReason> {
     check_provider(context)?;
+    let cut_off = std::mem::take(&mut turn.cut_off);
+    if !cut_off.is_empty() {
+        let again = message.goes_on;
+        record(context, &EventKind::InterruptedSettled { again })?;
+    }
     let delivered = match &message.handoff_id {
+        _ if message.goes_on => EventKind::TurnContinued,
         Some(handoff_id) => EventKind::HandoffDelivered {
             handoff_id: handoff_id.clone(),
         },
@@ -627,6 +711,11 @@ async fn deliver<L: AgentLauncher>(
     record(context, &delivered)?;
     turn.loop_guard.reset();
     let mut text = Cow::Borrowed(message.text.as_str());
+    if message.goes_on {
+        text = Cow::Owned(cut_off::notice(&cut_off, true));
+    } else if !cut_off.is_empty() {
+        text = Cow::Owned(format!("{}\n\n{text}", cut_off::notice(&cut_off, false)));
+    }
     // A local model has no tools, so there is nothing to hold back.
     if context.agent != AgentKind::Local
         && let Some(notice) = context.shared.plans.notice(&context.session_id)

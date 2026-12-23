@@ -2,9 +2,12 @@ import type { ReactNode } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
-import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru } from "../durum/sohbet";
+import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
 import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
 import { MiniUygulama } from "../ilerleme/MiniUygulama";
+import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
+import { SurdurulemediKarti } from "../kopma/SurdurulemediKarti";
+import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -51,7 +54,7 @@ interface AkisProps {
   blokEylemleri?: (blok: AjanBlogu) => ReactNode;
 }
 
-type EtkinKart = Izin | Soru;
+type EtkinKart = Izin | Soru | YaridaKalan;
 
 /** The newest card still waiting for a choice; only it answers the number keys. */
 function etkinKart(ogeler: Oge[]): EtkinKart | undefined {
@@ -60,7 +63,8 @@ function etkinKart(ogeler: Oge[]): EtkinKart | undefined {
     .filter(
       (parca): parca is EtkinKart =>
         (parca.tur === "izin" && parca.karar === null) ||
-        (parca.tur === "soru" && parca.kaynak === null),
+        (parca.tur === "soru" && parca.kaynak === null) ||
+        (parca.tur === "yaridaKalan" && parca.yeniden === null),
     )
     .at(-1);
 }
@@ -154,6 +158,10 @@ function OgeGorunumu({
       return <CatalBaslangici catal={oge} />;
     case "planOnayi":
       return <OnayAyraci onay={oge} />;
+    case "kopma":
+      return <KopmaAyraci kopma={oge} />;
+    case "yenidenBaglandi":
+      return <BaglantiAyraci baglanti={oge} />;
   }
 }
 
@@ -284,6 +292,10 @@ function ParcaGorunumu({
       );
     case "onaysiz":
       return <OnaysizSatiri onaysiz={parca} />;
+    case "yaridaKalan":
+      return <YaridaKalanKarti kalan={parca} ajanAdi={ajanAdi} etkin={etkin} />;
+    case "surdurulemedi":
+      return <SurdurulemediKarti ajanAdi={ajanAdi} />;
     case "bitenAdim":
       return <BitenAdimSatiri biten={parca} />;
     case "ajanDurumu":

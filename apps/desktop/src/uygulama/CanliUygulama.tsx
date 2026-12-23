@@ -219,6 +219,7 @@ function yazilaniBirak(olaylar: Event[], yeni: Event): Event[] {
     yeni.type === "assistant_typing" ||
     yeni.type === "assistant_text" ||
     yeni.type === "turn_finished" ||
+    yeni.type === "agent_lost" ||
     yeni.type === "session_ended";
   return yerineGecer ? olaylar.filter((olay) => olay.type !== "assistant_typing") : olaylar;
 }
@@ -749,6 +750,14 @@ function CanliEkranlar({
         method: "answer_plan",
         params: { request_id: plan.istekKimligi, fingerprint: plan.parmakIzi, approve: onay },
       });
+    },
+    yaridaKalaniYinele: async (kimlik, seq) => {
+      await cekirdek.istek({ method: "repeat_interrupted", params: { session_id: kimlik, seq } });
+    },
+    mesajYaz: (kimlik) => oturumaYaz(kimlik),
+    yeniOturum: () => {
+      yeniOturumEkrani();
+      yaziAlani.current?.focus();
     },
     durdur: (kimlik) =>
       void cekirdek.istek({ method: "stop_session", params: { session_id: kimlik } }),

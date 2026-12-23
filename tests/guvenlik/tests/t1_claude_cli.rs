@@ -17,6 +17,7 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentPermissions, Decision, DecisionSource, Delivery, Event,
     EventKind, Guideline, GuidelineScope,
 };
+use phoenix_security_tests::cut_off;
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Server, Workspace};
 use std::collections::HashSet;
@@ -784,4 +785,17 @@ async fn real_claude_reads_the_users_rules() {
 
     let said = |kind: &EventKind| matches!(kind, EventKind::AssistantText { text } if text.contains("KIRMIZI"));
     assert!(events.iter().any(said), "{events:#?}");
+}
+
+#[tokio::test]
+#[ignore = "drives the real claude CLI"]
+async fn command_cut_off_with_the_cli_runs_again_only_on_the_users_word() {
+    let rig = rig("kopma", ask_everything()).await;
+    cut_off::command_runs_again_only_on_the_users_word(
+        &rig.core,
+        rig.events,
+        AgentKind::Claude,
+        &rig.work_dir,
+    )
+    .await;
 }

@@ -14,7 +14,9 @@ pub(crate) fn reason(record: &[Event]) -> Option<SuggestionReason> {
             EventKind::MessageQueued { message_id, .. } => queued.push(message_id),
             EventKind::MessageDequeued { message_id } => queued.retain(|id| id != message_id),
             EventKind::TurnWaiting { .. } => waits_for_a_turn = true,
-            EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. } => {
+            EventKind::UserMessage { .. }
+            | EventKind::HandoffDelivered { .. }
+            | EventKind::TurnContinued => {
                 waits_for_a_turn = false;
                 in_a_turn = true;
                 failed = false;

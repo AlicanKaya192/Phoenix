@@ -239,6 +239,27 @@ impl Store {
         Ok(sessions)
     }
 
+    /// The sessions whose record stops in the middle of a turn.
+    pub fn sessions_in_a_turn(&self) -> Result<Vec<String>, StoreError> {
+        const BEGINS: &str = "'user_message', 'handoff_delivered', 'turn_continued'";
+        const ENDS: &str = "'turn_finished', 'agent_lost', 'session_ended'";
+        let sql = format!(
+            "SELECT session_id FROM (
+                 SELECT DISTINCT session_id FROM events
+                 WHERE json_extract(payload, '$.type') IN ({BEGINS})
+             ) AS spoken
+             WHERE (
+                 SELECT json_extract(last.payload, '$.type') FROM events AS last
+                 WHERE last.session_id = spoken.session_id
+                   AND json_extract(last.payload, '$.type') IN ({BEGINS}, {ENDS})
+                 ORDER BY last.seq DESC LIMIT 1
+             ) IN ({BEGINS})"
+        );
+        let mut statement = self.connection.prepare(&sql)?;
+        let ids = statement.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<Result<_, _>>()?)
+    }
+
     /// What each session began with: the user's message, or what came from
     /// another session. Oldest session first.
     pub fn origins(&self) -> Result<Vec<Event>, StoreError> {

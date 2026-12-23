@@ -65,6 +65,8 @@ export interface Etkinlik {
 export type OturumOlaylari = ReadonlyMap<string, readonly Event[]>;
 
 const DAKIKA_SN = 60;
+/** The card about calls that were cut off has no request of its own; the core's ids are hex. */
+const KOPMA = "kopma";
 // As many as the design's cards hold.
 const MESAJ_SAYISI = 4;
 const ETKINLIK_SAYISI = 8;
@@ -167,6 +169,22 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         hal.sirada = true;
         // The text of handed over work is framed for the agent; its note says what it is.
         hal.is = olay.handoff_id ? (devirler.get(olay.handoff_id) ?? null) : ilkSatir(olay.text);
+        break;
+      case "turn_continued":
+        hal.sirada = false;
+        hal.turBasladiMs = olay.at_ms;
+        break;
+      case "agent_lost":
+        hal.turBasladiMs = null;
+        hal.askida = false;
+        hal.acikKartlar.clear();
+        // The user says what becomes of the calls that were cut off.
+        if (olay.interrupted.length > 0) {
+          hal.acikKartlar.set(KOPMA, hal.is ?? "");
+        }
+        break;
+      case "interrupted_settled":
+        hal.acikKartlar.delete(KOPMA);
         break;
       case "user_message":
         hal.sirada = false;

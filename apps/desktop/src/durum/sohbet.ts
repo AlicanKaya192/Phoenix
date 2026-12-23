@@ -31,6 +31,8 @@ export interface Arac {
   hatali: boolean;
   /** A short result, such as "214 satır okundu"; only the design's sample data has one. */
   ozet: string | null;
+  /** The agent's process ended while it ran; nobody knows how far it got. */
+  yarida?: boolean;
 }
 
 /** Tool calls that followed each other, shown as "N araç kullandı". */
@@ -192,7 +194,24 @@ export interface MiniUygulama {
   anMs: number;
 }
 
+/** Calls that were cut off with the agent's process; the user says what to do. */
+export interface YaridaKalan {
+  tur: "yaridaKalan";
+  /** Where the loss is on record; the answer names it. */
+  seq: number;
+  araclar: Arac[];
+  /** Whether they are to be made again; `null` until the user has said. */
+  yeniden: boolean | null;
+}
+
+/** The agent could not be started again where it left off. */
+export interface Surdurulemedi {
+  tur: "surdurulemedi";
+}
+
 export type Parca =
+  | YaridaKalan
+  | Surdurulemedi
   | AjanMetni
   | AracGrubu
   | Izin
@@ -316,8 +335,34 @@ export interface PlanOnayi {
   anMs: number;
 }
 
+/** Where the agent's process ended without being told to. */
+export interface Kopma {
+  tur: "kopma";
+  kimlik: number;
+  ajan: AjanTuru;
+  anMs: number;
+}
+
+/** Where it was started again and knew its conversation. */
+export interface YenidenBaglandi {
+  tur: "yenidenBaglandi";
+  kimlik: number;
+  /** How many events of the session are on record. */
+  kayit: number;
+  anMs: number;
+}
+
 export type Oge =
-  KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru | CatalBasi | PlanOnayi;
+  | KullaniciMesaji
+  | AjanBlogu
+  | Devir
+  | GidenDevir
+  | GelenDevir
+  | YanSoru
+  | CatalBasi
+  | PlanOnayi
+  | Kopma
+  | YenidenBaglandi;
 
 /** A message written while a turn ran, waiting for the turn to finish. */
 export interface SiradakiMesaj {
@@ -437,6 +482,14 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   let klasor: string | null = null;
   let sonPlan: Plan | null = null;
   let sonOnay: OncekiPlan | null = null;
+  // Calls that were cut off, until their card is drawn.
+  let kopan: YaridaKalan | null = null;
+  const kopaniSor = (seq: number) => {
+    if (kopan && kopan.araclar.length > 0) {
+      ajanBlogu(durum, seq).parcalar.push(kopan);
+    }
+    kopan = null;
+  };
 
   for (const olay of olaylar) {
     switch (olay.type) {
@@ -572,7 +625,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "turn_waiting":
         // Shown with the queued messages until it reaches the agent; the text
         // of handed over work is framed for the agent, so its own row stands for it.
-        if (!olay.handoff_id) {
+        // A turn that only goes on has no text at all.
+        if (!olay.handoff_id && olay.text !== "") {
           durum.kuyruk.push({ kimlik: `${BEKLEYEN_TUR}${olay.seq}`, metin: olay.text });
         }
         break;
@@ -750,9 +804,50 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           ajanBlogu(durum, olay.seq).parcalar.push({ tur: "ajanDurumu", durum: olay.state });
         }
         break;
+      case "agent_lost":
+        turBitir(olay.seq);
+        bekleyenleriKapat(durum);
+        durum.ogeler.push({
+          tur: "kopma",
+          kimlik: olay.seq,
+          ajan: durum.ajan,
+          anMs: olay.at_ms,
+        });
+        kopan = {
+          tur: "yaridaKalan",
+          seq: olay.seq,
+          araclar: yaridaBirak(durum, olay.interrupted),
+          yeniden: null,
+        };
+        break;
+      case "agent_reconnected":
+        durum.ogeler.push({
+          tur: "yenidenBaglandi",
+          kimlik: olay.seq,
+          kayit: olay.recorded,
+          anMs: olay.at_ms,
+        });
+        kopaniSor(olay.seq);
+        break;
+      case "agent_not_reconnected":
+        kopan = null;
+        ajanBlogu(durum, olay.seq).parcalar.push({ tur: "surdurulemedi" });
+        break;
+      case "interrupted_settled":
+        for (const parca of parcalar(durum)) {
+          if (parca.tur === "yaridaKalan" && parca.yeniden === null) {
+            parca.yeniden = olay.again;
+          }
+        }
+        break;
+      case "turn_continued":
+        turBaslat();
+        break;
       case "session_ended":
         turBitir(olay.seq);
         durum.bitti = true;
+        // Phoenix itself was ended in the turn; the next message starts the agent again.
+        kopaniSor(olay.seq);
         // Nobody can answer the card any more.
         if (durum.plan === "bekliyor" || durum.plan === "yeniden") {
           durum.plan = "isteniyor";
@@ -782,6 +877,41 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     }
   }
   return durum;
+}
+
+/** Marks the calls that were cut off, and gives them. */
+function yaridaBirak(durum: SohbetDurumu, kimlikler: readonly string[]): Arac[] {
+  const yarida: Arac[] = [];
+  for (const parca of parcalar(durum)) {
+    for (const arac of parca.tur === "araclar" ? parca.araclar : []) {
+      if (!arac.bitti && kimlikler.includes(arac.kimlik)) {
+        arac.yarida = true;
+        yarida.push(arac);
+      }
+    }
+  }
+  return yarida;
+}
+
+/** The agent that asked is gone: nobody hears an answer to its cards. */
+function bekleyenleriKapat(durum: SohbetDurumu): void {
+  for (const parca of parcalar(durum)) {
+    if (parca.tur === "izin" && parca.karar === null) {
+      parca.karar = "deny";
+      parca.kaynak = "error";
+    } else if (parca.tur === "sir" && parca.verildi === null) {
+      parca.verildi = false;
+      parca.kaynak = "error";
+    } else if (parca.tur === "soru" && parca.kaynak === null) {
+      parca.kaynak = "error";
+    } else if (parca.tur === "plan" && parca.onay === null) {
+      parca.onay = false;
+      parca.kaynak = "error";
+    }
+  }
+  if (durum.plan === "bekliyor" || durum.plan === "yeniden") {
+    durum.plan = "isteniyor";
+  }
 }
 
 /** Takes waiting work out of the line; it arrived, or never will. */

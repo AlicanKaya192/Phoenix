@@ -2,6 +2,7 @@
 
 mod full_screen;
 mod group;
+mod output;
 #[cfg(windows)]
 mod overlay;
 mod policy_place;
@@ -11,6 +12,7 @@ mod sleep;
 
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
+pub use output::next_until_exit;
 #[cfg(windows)]
 pub use overlay::{hide_window, is_in_front, let_clicks_through, pointer, show_in_front};
 pub use policy_place::{may_be_changed, policy_file};

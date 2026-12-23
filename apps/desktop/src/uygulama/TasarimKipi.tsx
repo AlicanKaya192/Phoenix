@@ -24,6 +24,7 @@ import {
 } from "../fark/ornekFark";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
+import { KopmaTasarimi } from "../kopma/KopmaTasarimi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
@@ -827,6 +828,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <ProjesizTasarimi />;
     case "sohbet-projesiz-sinir":
       return <ProjesizTasarimi calisma />;
+    case "sohbet-kopma":
+      return <KopmaTasarimi />;
+    case "sohbet-surdurulemedi":
+      return <KopmaTasarimi surdurulemedi />;
     case "sohbet-plan":
       return <PlanTasarimi />;
     case "sohbet-plan-degisti":

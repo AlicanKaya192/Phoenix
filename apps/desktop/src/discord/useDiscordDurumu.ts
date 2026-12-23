@@ -39,8 +39,10 @@ function turSuruyorMu(olaylar: readonly Event[]): boolean {
     switch (olaylar[sira]?.type) {
       case "user_message":
       case "handoff_delivered":
+      case "turn_continued":
         return true;
       case "turn_finished":
+      case "agent_lost":
       case "session_ended":
         return false;
     }

@@ -35,7 +35,7 @@ phoenix-store = { path = "../../crates/phoenix-store" }
 phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenixd = { path = "../../crates/phoenixd" }
 serde_json.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
 phoenix-permission = { path = "../../crates/phoenix-permission" }

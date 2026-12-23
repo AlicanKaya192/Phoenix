@@ -111,7 +111,15 @@ stop_suggested: boolean, } | { "type": "agent_quiet", quiet_secs: number,
 /**
  * The tool the agent was running when it went quiet, if any.
  */
-open_tool: string | null, } | { "type": "agent_suspended" } | { "type": "agent_resumed" } | { "type": "handoff_sent", handoff_id: string, to_session_id: string, to_agent: AgentKind, } | { "type": "handoff_received", handoff_id: string, from_session_id: string, from_agent: AgentKind, 
+open_tool: string | null, } | { "type": "agent_lost", 
+/**
+ * The tool calls that had begun and not ended.
+ */
+interrupted: Array<string>, } | { "type": "agent_reconnected", 
+/**
+ * How many events of the session are on record.
+ */
+recorded: number, } | { "type": "agent_not_reconnected" } | { "type": "interrupted_settled", again: boolean, } | { "type": "turn_continued" } | { "type": "agent_suspended" } | { "type": "agent_resumed" } | { "type": "handoff_sent", handoff_id: string, to_session_id: string, to_agent: AgentKind, } | { "type": "handoff_received", handoff_id: string, from_session_id: string, from_agent: AgentKind, 
 /**
  * What the user wrote with the handoff.
  */

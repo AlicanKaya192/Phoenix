@@ -42,7 +42,7 @@ export type AdaIcerigi =
   | { tur: "yok" }
   | { tur: "bosta" }
   | ({ tur: "izin"; istek: AdaIstegi } & Bekleyen)
-  /** A question, a secret or a plan; only the chat has room for the answer. */
+  /** A question, a secret, a plan or a call cut off; only the chat has room for the answer. */
   | ({ tur: "cevap" } & Bekleyen)
   | ({ tur: "hata"; neden: "tur" | "kapandi" } & Kimden)
   | ({ tur: "bitti"; baslik: string } & Kimden)
@@ -53,10 +53,20 @@ export type AdaIcerigi =
 const BITTI_MS = 6_000;
 const HATA_MS = 10_000;
 
+/** The card about calls that were cut off has no request of its own; the core's ids are hex. */
+const KOPMA = "kopma";
+
 /** A card nobody has answered yet. */
 type AcikKart = Extract<
   Event,
-  { type: "permission_requested" | "question_asked" | "secret_requested" | "plan_proposed" }
+  {
+    type:
+      | "permission_requested"
+      | "question_asked"
+      | "secret_requested"
+      | "plan_proposed"
+      | "agent_lost";
+  }
 >;
 
 function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
@@ -80,6 +90,15 @@ function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
       case "secret_resolved":
         acik.delete(olay.request_id);
         break;
+      case "agent_lost":
+        acik.clear();
+        if (olay.interrupted.length > 0) {
+          acik.set(KOPMA, olay);
+        }
+        break;
+      case "interrupted_settled":
+        acik.delete(KOPMA);
+        break;
       case "session_ended":
         acik.clear();
         break;
@@ -101,6 +120,8 @@ function turunAraclari(olaylar: readonly Event[]): { sayi: number; calisan: Even
       acik.set(olay.tool_use_id, olay);
     } else if (olay.type === "tool_finished") {
       acik.delete(olay.tool_use_id);
+    } else if (olay.type === "agent_lost") {
+      acik.clear();
     }
   }
   return { sayi, calisan: [...acik.values()].at(-1) ?? null };
@@ -169,6 +190,8 @@ function turunYeriMi({ type }: Event): boolean {
   return (
     type === "user_message" ||
     type === "handoff_delivered" ||
+    type === "turn_continued" ||
+    type === "agent_lost" ||
     type === "turn_finished" ||
     type === "session_ended"
   );

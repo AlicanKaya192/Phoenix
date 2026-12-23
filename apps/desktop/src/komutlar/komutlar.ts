@@ -96,6 +96,7 @@ export const ISTEK_SINIFI = {
   answer_secret: "onay",
   answer_question: "onay",
   answer_plan: "onay",
+  repeat_interrupted: "onay",
   // The helper makes it for an agent, with the key of its session.
   use_plan: "onay",
   ask_permission: "onay",
