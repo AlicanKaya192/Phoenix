@@ -7,6 +7,7 @@
 mod app;
 mod audit;
 mod backup;
+mod effort;
 mod event;
 mod library;
 mod local;
@@ -29,6 +30,7 @@ pub use backup::{
     BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret,
     BackupSecrets, BackupSettings, BackupState, BackupWrite,
 };
+pub use effort::{efforts_to_choose, is_effort};
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
     EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, TurnTiming,

@@ -47,7 +47,7 @@ use phoenix_protocol::{
     EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, ModelSpend,
     MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion,
     SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
-    UserDecision, VaultTool, WorkspaceSettings,
+    UserDecision, VaultTool, WorkspaceSettings, is_effort,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
 use serde_json::{Value, json};
@@ -137,6 +137,8 @@ pub enum CoreError {
     PermissionNotEnforceable,
     #[error("not a model id")]
     InvalidModel,
+    #[error("not an effort")]
+    InvalidEffort,
     #[error("the agent did not say which models it offers")]
     ModelsUnavailable,
     #[error("this local model is not switched on")]
@@ -199,6 +201,13 @@ fn all_tokens(spent: &ModelSpend) -> u64 {
 fn chosen_definition(events: &[Event]) -> Option<String> {
     events.iter().find_map(|event| match &event.kind {
         EventKind::DefinitionChosen { definition_id, .. } => Some(definition_id.clone()),
+        _ => None,
+    })
+}
+
+fn chosen_effort(events: &[Event]) -> Option<String> {
+    events.iter().find_map(|event| match &event.kind {
+        EventKind::EffortChosen { effort } => Some(effort.clone()),
         _ => None,
     })
 }
@@ -1003,12 +1012,19 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Starts the agent and hands it the first message.
     pub async fn start_session(&self, start: impl Into<Start>) -> Result<String, CoreError> {
-        let Start { new, routed } = start.into();
+        let Start {
+            new,
+            effort,
+            routed,
+        } = start.into();
         // A local model's id is not checked by its form: it must be one the
         // user has switched on.
         let is_local = new.agent == AgentKind::Local;
         if !is_local && !new.model.as_deref().is_none_or(is_model_id) {
             return Err(CoreError::InvalidModel);
+        }
+        if !effort.as_deref().is_none_or(is_effort) {
+            return Err(CoreError::InvalidEffort);
         }
         if let Some(id) = &new.definition_id
             && self.shared.definition(id).is_none()
@@ -1022,6 +1038,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             fork: None,
             model: new.model,
+            effort,
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
@@ -1031,7 +1048,7 @@ impl<L: AgentLauncher> Core<L> {
         };
         let session_id = request.session_id.clone();
         let first = Message::from_user(new.prompt);
-        let chosen = routed.or_else(|| self.choice_by_hand(request.model.as_deref()));
+        let chosen = routed.or_else(|| self.choice_by_hand(&request));
         self.launch_session(request, new.definition_id, first, || {
             self.record_routing(&session_id, chosen.as_ref())
         })
@@ -1064,7 +1081,11 @@ impl<L: AgentLauncher> Core<L> {
         &self,
         start: impl Into<Start>,
     ) -> Result<String, CoreError> {
-        let Start { new, routed } = start.into();
+        let Start {
+            new,
+            effort,
+            routed,
+        } = start.into();
         // Before a folder is made for it.
         self.shared.check_provider(new.agent)?;
         if !can_confine(new.agent) {
@@ -1078,6 +1099,7 @@ impl<L: AgentLauncher> Core<L> {
                     cwd: folder.clone(),
                     ..new
                 },
+                effort,
                 routed,
             })
             .await;
@@ -1158,6 +1180,7 @@ impl<L: AgentLauncher> Core<L> {
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
         let model = request.model.clone();
         let context = SessionContext {
+            effort: request.effort,
             agent: request.agent,
             slots: Arc::clone(&self.slots),
             session_id: request.session_id,
@@ -1208,6 +1231,12 @@ impl<L: AgentLauncher> Core<L> {
             let chosen = EventKind::DefinitionChosen {
                 definition_id: id.to_owned(),
                 name: name.unwrap_or_default(),
+            };
+            self.recorder.record(&request.session_id, &chosen)?;
+        }
+        if let Some(effort) = &request.effort {
+            let chosen = EventKind::EffortChosen {
+                effort: effort.clone(),
             };
             self.recorder.record(&request.session_id, &chosen)?;
         }
@@ -1304,6 +1333,7 @@ impl<L: AgentLauncher> Core<L> {
                 resume: None,
                 fork: None,
                 model,
+                effort: chosen_effort(&events),
                 instructions: None,
                 codex: CodexAccess::default(),
                 local: None,
@@ -1315,6 +1345,7 @@ impl<L: AgentLauncher> Core<L> {
                 .await?;
             return Ok(None);
         }
+        let effort = chosen_effort(&events);
         let opening = Opening {
             message,
             preface: None,
@@ -1334,6 +1365,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: Some(agent_session_id),
             fork: None,
             model,
+            effort,
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
@@ -1401,6 +1433,7 @@ impl<L: AgentLauncher> Core<L> {
                 EventKind::DefinitionChosen { .. }
                     | EventKind::ModelChosen { .. }
                     | EventKind::ModelLeftToAgent
+                    | EventKind::EffortChosen { .. }
             )
         });
         let routed = record
@@ -1602,6 +1635,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             fork: None,
             model: None,
+            effort: None,
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
@@ -1670,6 +1704,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             fork: None,
             model: None,
+            effort: None,
             instructions: None,
             codex: CodexAccess::default(),
             local: None,

@@ -15,10 +15,20 @@ export const tr = {
   listeYok: "liste yok",
   alinamadi: "Model listesi alınamadı",
   alinamadiAciklama: (cli: string) => `${cli} listeyi vermedi. Varsayılan modelle başlayabilirsin.`,
-  gez: "gez",
-  sutun: "ajan / model",
-  sec: "seç",
-  kapat: "kapat",
+  yenileniyor: "liste yenileniyor",
+  yenilenemedi: "liste yenilenemedi",
+  caba: "Çaba",
+  cabaVarsayilan: "Varsayılan",
+  /** The CLIs' own words for how hard a model works. */
+  cabalar: {
+    none: "Kapalı",
+    minimal: "En az",
+    low: "Düşük",
+    medium: "Orta",
+    high: "Yüksek",
+    xhigh: "Ekstra yüksek",
+    max: "Maksimum",
+  },
 };
 
 export type SecimMetinleri = typeof tr;

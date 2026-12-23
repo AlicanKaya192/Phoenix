@@ -5,8 +5,10 @@ import { useAdadanAcilan } from "../ada/sohbetteAc";
 import { CanliAgac } from "../agac/CanliAgac";
 import { CatalBandi } from "../agac/CatalBandi";
 import { useAgacMetinleri } from "../agac/metinler";
-import { AjanModelMenusu, type ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
+import { ajaninModeli, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
@@ -278,7 +280,8 @@ function CanliEkranlar({
   const [gitmeyenler, setGitmeyenler] = useState<ReadonlyMap<string, string>>(new Map());
   // An agent without an entry picks its own model.
   const [secilenModeller, setSecilenModeller] = useState(new Map<AjanTuru, AgentModel>());
-  const [modelListeleri, setModelListeleri] = useState(new Map<AjanTuru, ModelListesi>());
+  // By agent and model: how hard it is to work. One without an entry is left to the agent.
+  const [secilenCabalar, setSecilenCabalar] = useState<ReadonlyMap<string, string>>(new Map());
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
@@ -379,26 +382,6 @@ function CanliEkranlar({
       });
     }
   }, [duzenOkundu, ayarlarAcik, vaultuSor]);
-
-  const modelleriListele = useCallback(
-    async (ajan: AjanTuru) => {
-      const yaz = (liste: ModelListesi) =>
-        setModelListeleri((onceki) => new Map(onceki).set(ajan, liste));
-      yaz({ durum: "yukleniyor" });
-      try {
-        const cevap = await cekirdek.istek({ method: "list_models", params: { agent: ajan } });
-        if (cevap.type === "models") {
-          yaz({ durum: "hazir", modeller: cevap.models });
-        }
-      } catch (hata) {
-        yaz({ durum: "alinamadi" });
-        if (!(hata instanceof IstekHatasi)) {
-          throw hata;
-        }
-      }
-    },
-    [cekirdek],
-  );
 
   const gecmisiYenile = useCallback(async (): Promise<AgentHistoryEntry[]> => {
     setGecmisOkunuyor(true);
@@ -542,6 +525,15 @@ function CanliEkranlar({
         rapor.state.status === "ready" ||
         (kullanilabilir(rapor) && kabulEdilenler.has(rapor.agent)),
     );
+  // Each CLI takes a while to list its models, so they are asked for before the menu opens.
+  const {
+    listeler: modelListeleri,
+    bak: modellereBak,
+    yenile: modelleriYenile,
+  } = useModelListeleri(
+    cekirdek,
+    (ajanRaporlari ?? []).filter(kullanilabilir).map((r) => r.agent),
+  );
   const [ilkYerel] = acikModeller(yerel);
   // The agents answer first; until the local models have too, one of them may still be there.
   const yerelBelirsiz = yerel === null && yerelDurum.araniyor;
@@ -552,6 +544,8 @@ function CanliEkranlar({
     secilenModeller.get(secilenAjan) ??
     (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
   const kurallarSecer = kurallarAcik && istenenAjan === null;
+  const cabaAnahtari = `${secilenAjan} ${secilenModel?.id ?? ""}`;
+  const secilenCaba = kurallarSecer ? null : (secilenCabalar.get(cabaAnahtari) ?? null);
   // They stay when an agent gets connected, so its card is seen to light up.
   useEffect(() => {
     if (ajanYok) {
@@ -631,7 +625,11 @@ function CanliEkranlar({
   const seciliAjan = acik?.ajan ?? VARSAYILAN_AJAN;
   const klasor = oturum?.cwd || null;
   const kuralliModel = useKuralliModel(
-    durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad,
+    modelVeCaba(
+      secimMetni,
+      durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad,
+      durum?.caba ?? null,
+    ),
     durum?.kural,
   );
   const bitenler = acik?.olaylar.filter(
@@ -664,6 +662,7 @@ function CanliEkranlar({
       prompt: istem,
       agent: ajan,
       model: secilenModel?.id ?? null,
+      ...(secilenCaba && { effort: secilenCaba }),
       definition_id: null,
       ...(!elle && { routing: { attached: dosyaEkleme?.sayi(anahtar) ?? 0, answer: yanit } }),
     };
@@ -1121,6 +1120,19 @@ function CanliEkranlar({
         sonraki.set(ajan, model);
       } else {
         sonraki.delete(ajan);
+      }
+      return sonraki;
+    });
+  };
+
+  const cabaSec = (caba: string | null) => {
+    setIstenenAjan(secilenAjan);
+    setSecilenCabalar((onceki) => {
+      const sonraki = new Map(onceki);
+      if (caba) {
+        sonraki.set(cabaAnahtari, caba);
+      } else {
+        sonraki.delete(cabaAnahtari);
       }
       return sonraki;
     });
@@ -1678,19 +1690,20 @@ function CanliEkranlar({
                           : kurallarSecer
                             ? yonlendirmeMetni.cip
                             : (secilenModel?.name ??
-                              secimMetni.cipVarsayilan(AJAN_ADLARI[secilenAjan].ad)),
+                              ajaninModeli(secimMetni, secilenAjan, secilenCaba)),
+                        caba: secilenCaba,
                         menu: (kapat) => (
                           <AjanModelMenusu
                             raporlar={ajanRaporlari}
                             secilenAjan={secilenAjan}
                             secilenModel={secilenModel}
+                            secilenCaba={secilenCaba}
                             listeler={modelListeleri}
                             onAjan={setIstenenAjan}
-                            onModel={(ajan, model) => {
-                              modelSec(ajan, model);
-                              kapat();
-                            }}
-                            onListele={(ajan) => void modelleriListele(ajan)}
+                            onModel={modelSec}
+                            onCaba={cabaSec}
+                            onBak={modellereBak}
+                            onListele={(ajan) => void modelleriYenile(ajan)}
                             onYenidenTara={() => void yenidenTara()}
                             onHesaplar={() => setAcikAyar("hesaplar")}
                             kurallar={

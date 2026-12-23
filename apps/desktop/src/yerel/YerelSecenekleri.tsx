@@ -2,8 +2,7 @@ import { useContext } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
-import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
+import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import type { PolitikaMetinleri } from "../politika/metinler/tr";
@@ -43,47 +42,26 @@ function kisaDurum(yerel: LocalModels, m: YerelMetinleri, politika: PolitikaMeti
   return m.modelVeSunucu(acik.length, sunucuAdlari(acik));
 }
 
-interface YerelSatiriProps {
-  yerel: LocalModels;
-  bakilan: boolean;
-  secili: boolean;
-  onBas: () => void;
+interface YerelDurumu {
+  modelVar: boolean;
+  /** Beside the agent's name. */
+  kisa: string;
+  /** Below the list of the models. */
+  bilgi: string;
 }
 
-/** The menu's row for the models on this computer, below the agents (v6b.py `sol_sutun`). */
-export function YerelSatiri({ yerel, bakilan, secili, onBas }: YerelSatiriProps) {
+/** What the menu says of the models on this computer. */
+export function useYerelDurumu(yerel: LocalModels | null, araniyor: boolean): YerelDurumu {
   const m = useYerelMetinleri();
+  const secim = useSecimMetinleri();
   const politika = usePolitikaMetinleri();
-  const neden = eksik(yerel);
-  return (
-    <>
-      <div className="sec-etiket sec-ara" aria-hidden="true">
-        {m.burada}
-      </div>
-      <button
-        type="button"
-        className={`sec-ajan${neden === "izinsiz" ? " sec-not_allowed" : ""}${bakilan ? " on" : ""}`}
-        aria-pressed={secili}
-        onClick={onBas}
-      >
-        <AjanAvatari tur="local" boyut={26} halka={bakilan ? "var(--raised)" : "var(--side)"} />
-        <span className="sec-ad">
-          <b>{m.urun}</b>
-          <span className="sec-durum">
-            {neden === null ? (
-              <Simge ad="check" boyut={11} kalinlik={2.6} renk="var(--ok)" />
-            ) : neden === "izinsiz" ? (
-              <Simge ad="lock" boyut={12} kalinlik={2} />
-            ) : (
-              <i className="sec-kul" />
-            )}
-            <span className="yer-durum">{kisaDurum(yerel, m, politika)}</span>
-          </span>
-        </span>
-        {secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
-      </button>
-    </>
-  );
+  if (!yerel) {
+    return { modelVar: false, kisa: "", bilgi: "" };
+  }
+  const modelVar = eksik(yerel) === null;
+  const kisa = kisaDurum(yerel, m, politika);
+  const dururken = modelVar ? secim.model(acikModeller(yerel).length) : kisa;
+  return { modelVar, kisa, bilgi: araniyor ? m.araniyor : dururken };
 }
 
 interface YerelPaneliProps {
@@ -98,7 +76,7 @@ interface YerelPaneliProps {
   onHesaplar: () => void;
 }
 
-/** The menu's right side while the local models are looked at (v6b.py `menu_yerel`). */
+/** The menu's list while the local models are looked at. */
 export function YerelPaneli({
   yerel,
   araniyor,
@@ -111,7 +89,6 @@ export function YerelPaneli({
   const m = useYerelMetinleri();
   const a = useAyarMetinleri();
   const s = useSohbetMetinleri();
-  const secim = useSecimMetinleri();
   const politika = usePolitikaMetinleri();
   const dil = useContext(DilBaglami);
   const neden = eksik(yerel);
@@ -140,68 +117,62 @@ export function YerelPaneli({
     },
   } as const;
   const panel = neden && paneller[neden];
-  return (
-    <div className="sec-sag">
-      <div className="sec-bas">
-        <b>{m.urun}</b>
-        <span className="sec-bilgi">
-          {araniyor ? m.araniyor : panel ? kisaDurum(yerel, m, politika) : secim.model(acik.length)}
-        </span>
-        <span className="sp" />
-        {!panel && (
-          <SimgeDugmesi simge="yenile" boyut={15} etiket={s.yenidenTara} onClick={onTara} />
+  if (panel) {
+    return (
+      <div className="sec-panel" data-sira="0" data-yon="dikey">
+        <b>
+          <Simge ad="cpu" boyut={16} renk="var(--muted)" />
+          {panel.baslik}
+        </b>
+        <p>{panel.aciklama}</p>
+        {panel.dugme && (
+          <IkincilDugme cesit="birincil" simge={panel.dugme.simge} onClick={panel.dugme.onClick}>
+            {panel.dugme.metin}
+          </IkincilDugme>
         )}
       </div>
-      {panel ? (
-        <div className="sec-panel">
-          <span className="sec-simge">
-            <Simge ad="cpu" boyut={18} renk="var(--muted)" />
-          </span>
-          <b>{panel.baslik}</b>
-          <p>{panel.aciklama}</p>
-          {panel.dugme && (
-            <IkincilDugme cesit="birincil" simge={panel.dugme.simge} onClick={panel.dugme.onClick}>
-              {panel.dugme.metin}
-            </IkincilDugme>
-          )}
-        </div>
-      ) : (
-        <fieldset className="sec-modeller" aria-label={m.urun} aria-busy={araniyor}>
-          {sunucuyaGore(acik).map(({ sunucu, adres, modeller }) => (
-            <div key={sunucu} className="yer-sunucu">
-              <div className="yer-grup">
-                <span>{SUNUCU_ADLARI[sunucu]}</span>
-                <span className="mono">{adres}</span>
-              </div>
-              {modeller.map((model) => (
-                <button
-                  key={model.id}
-                  type="button"
-                  className={model.id === secili ? "sec-model yer-model on" : "sec-model yer-model"}
-                  aria-pressed={model.id === secili}
-                  title={model.name}
-                  onClick={() => onSec(model)}
-                >
-                  <i className="sec-nokta" />
-                  <span className="sec-ad">
-                    <b className="mono">{model.name}</b>
-                    <Ayrinti model={model} />
-                  </span>
-                  {model.size_bytes !== null && (
-                    <span className="yer-boyut">{boyutMetni(model.size_bytes, dil)}</span>
-                  )}
-                </button>
-              ))}
-            </div>
+    );
+  }
+  return (
+    <fieldset
+      className="sec-modeller"
+      aria-label={m.urun}
+      aria-busy={araniyor}
+      data-sira="0"
+      data-yon="dikey"
+    >
+      {sunucuyaGore(acik).map(({ sunucu, adres, modeller }) => (
+        <div key={sunucu} className="yer-sunucu">
+          <div className="yer-grup">
+            <span>{SUNUCU_ADLARI[sunucu]}</span>
+            <span className="mono">{adres}</span>
+          </div>
+          {modeller.map((model) => (
+            <button
+              key={model.id}
+              type="button"
+              className={model.id === secili ? "sec-model yer-model on" : "sec-model yer-model"}
+              aria-pressed={model.id === secili}
+              title={model.name}
+              onClick={() => onSec(model)}
+            >
+              <b className="mono">{model.name}</b>
+              <span className="sec-aciklama">{ayrinti(model)}</span>
+              {model.size_bytes !== null && (
+                <span className="yer-boyut">{boyutMetni(model.size_bytes, dil)}</span>
+              )}
+              {model.id === secili && (
+                <Simge ad="check" boyut={14} kalinlik={2.4} renk="var(--accent)" />
+              )}
+            </button>
           ))}
-        </fieldset>
-      )}
-    </div>
+        </div>
+      ))}
+    </fieldset>
   );
 }
 
 /** "30.5B · Q4_K_M", as far as the server told. */
-function Ayrinti({ model }: { model: LocalModel }) {
-  const metin = [model.parameters, model.quantization].filter(Boolean).join(" · ");
-  return metin ? <span className="sec-aciklama">{metin}</span> : null;
+function ayrinti(model: LocalModel): string {
+  return [model.parameters, model.quantization].filter(Boolean).join(" · ");
 }

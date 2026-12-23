@@ -8,6 +8,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   session_started: true,
   model_chosen: true,
   model_left_to_agent: true,
+  effort_chosen: true,
   model_routed: true,
   definition_chosen: true,
   user_message: true,

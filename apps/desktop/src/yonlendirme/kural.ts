@@ -1,4 +1,4 @@
-import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import type { ModelListesi } from "../ajanSecimi/modelListeleri";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { modelAdi } from "../ortak/modelAdi";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";

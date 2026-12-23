@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
-import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import type { ModelListesi } from "../ajanSecimi/modelListeleri";
 import { type AcilirSecenek, AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Anahtar, Secim } from "../ayarlar/parcalar";
 import { McpPencere } from "../mcp/McpPencere";
@@ -270,10 +270,10 @@ function HedefAlanlari({ hedef, onHedef, bilinenler, onListele }: HedefAlanlariP
   const sorun = hedefSorunu(hedef, bilinenler);
 
   useEffect(() => {
-    if (agent !== "local" && !liste) {
+    if (agent !== "local") {
       onListele(agent);
     }
-  }, [agent, liste, onListele]);
+  }, [agent, onListele]);
 
   const secenekler = modelSecenekleri();
   function modelSecenekleri(): AcilirSecenek<string>[] {

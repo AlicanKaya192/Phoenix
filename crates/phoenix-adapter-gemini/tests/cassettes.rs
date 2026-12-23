@@ -195,6 +195,55 @@ fn model_that_answers_anyway_is_not_asked_for() {
     assert_eq!(sent.last().expect("a message")["method"], "session/prompt");
 }
 
+/// What the CLI is asked for when a session is to begin with `model` at
+/// `effort`.
+fn asked_for(model: Option<&str>, effort: Option<&str>) -> Option<String> {
+    let mut conversation = conversation()
+        .with_model(model.map(str::to_owned))
+        .with_effort(effort.map(str::to_owned));
+    let mut sent = Vec::new();
+    for line in &recorded("izin-kabul")[..2] {
+        sent.extend(conversation.receive(line).expect("JSON").outgoing);
+    }
+    let asked = sent
+        .iter()
+        .find(|message| message["method"] == "session/set_model")?;
+    asked["params"]["modelId"].as_str().map(str::to_owned)
+}
+
+/// The CLI names a model and how hard it thinks in one word.
+#[test]
+fn model_is_asked_for_at_the_level_the_user_chose() {
+    let hydrogen = Some("gemini-4-hydrogen");
+    assert_eq!(
+        asked_for(hydrogen, Some("low")).as_deref(),
+        Some("gemini-4-hydrogen-low")
+    );
+    // The level the CLI is set to, for a model chosen without one.
+    assert_eq!(
+        asked_for(hydrogen, None).as_deref(),
+        Some("gemini-4-hydrogen-high")
+    );
+    // The model it is set to, for a level chosen without one.
+    assert_eq!(
+        asked_for(None, Some("xhigh")).as_deref(),
+        Some("gemini-helium-xhigh")
+    );
+    assert_eq!(asked_for(Some("gemini-helium"), Some("high")), None);
+    assert_eq!(asked_for(None, None), None);
+    // As sessions kept it before the levels were told apart.
+    assert_eq!(asked_for(Some(MODEL), None).as_deref(), Some(MODEL));
+}
+
+/// The CLI refuses it, and the message goes to no other model.
+#[test]
+fn level_the_model_does_not_have_is_not_replaced() {
+    assert_eq!(
+        asked_for(Some("gemini-helium"), Some("max")).as_deref(),
+        Some("gemini-helium-max")
+    );
+}
+
 #[test]
 fn session_is_given_phoenixs_own_tools_and_no_other_server() {
     let helper = Helper {
@@ -622,6 +671,65 @@ fn models_are_those_the_open_session_names() {
         .filter(|model| model.is_default)
         .map(|model| model.id.as_str())
         .collect();
-    assert_eq!(default, ["gemini-helium-high"]);
-    assert!(models.iter().any(|model| model.id == MODEL));
+    assert_eq!(default, ["gemini-helium"]);
+}
+
+#[test]
+fn model_is_listed_once_with_the_levels_it_can_think_at() {
+    let mut conversation = conversation();
+    opened(&mut conversation);
+
+    let models = conversation.models().expect("the session is open");
+
+    let named: Vec<(&str, &str)> = models
+        .iter()
+        .map(|model| (model.id.as_str(), model.name.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("gemini-helium", "Gemini Helium"),
+            ("gemini-4-hydrogen", "Gemini Hydrogen")
+        ]
+    );
+    for model in models {
+        let efforts = model.efforts.as_ref().expect("it has levels");
+        assert_eq!(*efforts, ["low", "medium", "high", "xhigh"]);
+    }
+}
+
+/// A CLI that tells no levels, and a model that has only some of them.
+#[test]
+fn what_the_cli_does_not_tell_apart_is_listed_as_it_is() {
+    let models_when = |change: fn(&mut Value)| {
+        let recorded = recorded("izin-kabul");
+        let mut answer: Value = serde_json::from_str(&recorded[1]).expect("JSON");
+        change(&mut answer["result"]);
+        let mut conversation = conversation();
+        conversation.receive(&recorded[0]).expect("JSON");
+        conversation.receive(&answer.to_string()).expect("JSON");
+        conversation.models().expect("the session is open").to_vec()
+    };
+
+    let plain = models_when(|session| session["configOptions"] = json!([]));
+    assert_eq!(plain.len(), 8);
+    assert!(plain.iter().all(|model| model.efforts.is_none()));
+    assert!(
+        plain
+            .iter()
+            .any(|model| model.id == "gemini-helium-high" && model.is_default)
+    );
+
+    let some = models_when(|session| {
+        session["models"]["availableModels"] = json!([
+            { "modelId": "gemini-helium-low", "name": "Low" },
+            { "modelId": "gemini-helium-high", "name": "High" },
+            { "modelId": "gemini-4-hydrogen-high", "name": "Hydrogen" },
+            { "modelId": "misafir", "name": "Misafir" },
+        ]);
+    });
+    let ids: Vec<&str> = some.iter().map(|model| model.id.as_str()).collect();
+    assert_eq!(ids, ["gemini-helium", "gemini-4-hydrogen-high", "misafir"]);
+    let efforts = some[0].efforts.as_ref().expect("it has levels");
+    assert_eq!(*efforts, ["low", "high"]);
 }

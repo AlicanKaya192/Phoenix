@@ -3,7 +3,6 @@ import type { YerelMetinleri } from "./tr";
 export const zh: YerelMetinleri = {
   ad: "本地",
   urun: "本地模型",
-  burada: "在这台电脑上",
   acikModel: (n) => `已开启 ${n} 个模型`,
   kotaYok: "无配额",
   modelVeSunucu: (n, sunucular) => `${n} 个模型 · ${sunucular}`,

@@ -59,6 +59,7 @@ impl AgentLauncher for ScriptedLauncher {
                 name: id.to_owned(),
                 description: String::new(),
                 is_default: false,
+                efforts: None,
             })
             .collect())
     }
@@ -939,6 +940,32 @@ async fn agent_that_is_not_ready_is_told_of_with_the_rule_that_picked_it() {
     );
     let by_hand = phoenix_core::Start::from(rig.described("x"));
     assert_eq!(by_hand.stopped_by(AgentState::LoginRequired), None);
+}
+
+/// It was picked for the agent's own model, which rules turned on later must
+/// not change.
+#[tokio::test]
+async fn effort_alone_keeps_the_rules_out() {
+    let rig = bare("caba");
+    let start =
+        phoenix_core::Start::from(rig.described("merhaba")).with_effort(Some("high".to_owned()));
+    let session = rig.core.start_session(start).await.expect("it starts");
+    rig.wait_for(&session, 1).await;
+    rig.end(&session).await;
+    rig.core.save_routing(rules()).expect("the rules are valid");
+
+    let held = rig
+        .send(&session, "belge için test yaz", RoutingInput::default())
+        .await;
+
+    assert_eq!(held, None);
+    rig.wait_for(&session, 2).await;
+    assert_eq!(
+        rig.launched(),
+        [(AgentKind::Claude, None), (AgentKind::Claude, None)]
+    );
+    let launches = rig.stage.launches.lock().unwrap();
+    assert_eq!(launches[1].effort.as_deref(), Some("high"));
 }
 
 #[tokio::test]

@@ -3,7 +3,7 @@
 //! followed stops the message instead of making way for another.
 
 use super::{Core, CoreError, NewSession, is_model_id};
-use crate::agent::{AgentLauncher, ModelsError};
+use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::routing::{
     Place, Route, Standing, Work, are_valid, asks_in_new, files_named, first_match, standing_of,
 };
@@ -18,6 +18,9 @@ use phoenix_protocol::{
 #[derive(Debug, Clone)]
 pub struct Start {
     pub new: NewSession,
+    /// How hard the model is to work. It belongs to the model the user
+    /// picked, so a rule that picks another does without it.
+    pub(super) effort: Option<String>,
     /// What the rules had to say of it, for its record; `None` when the user
     /// picked the agent and the model, or the rules are off.
     pub(super) routed: Option<EventKind>,
@@ -25,11 +28,22 @@ pub struct Start {
 
 impl From<NewSession> for Start {
     fn from(new: NewSession) -> Self {
-        Self { new, routed: None }
+        Self {
+            new,
+            effort: None,
+            routed: None,
+        }
     }
 }
 
 impl Start {
+    /// Has the model the user picked work this hard. One a rule picked goes
+    /// on as it is.
+    pub fn with_effort(self, effort: Option<String>) -> Self {
+        let effort = effort.filter(|_| self.routed.is_none());
+        Self { effort, ..self }
+    }
+
     /// What to tell the user when the agent a rule picked turned out not to
     /// be ready; `None` when it was the user who picked it.
     pub fn stopped_by(&self, state: AgentState) -> Option<RoutingHeld> {
@@ -168,6 +182,7 @@ impl<L: AgentLauncher> Core<L> {
                 model,
                 ..new
             },
+            effort: None,
             routed: Some(event),
         }))
     }
@@ -281,16 +296,14 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// What goes on record when the user picked the agent, and perhaps the
-    /// model. The first alone matters only to the rules.
-    pub(super) fn choice_by_hand(&self, model: Option<&str>) -> Option<EventKind> {
-        match model {
+    /// model. The first alone matters only to the rules, and so does an
+    /// effort: it was picked for the agent's own model.
+    pub(super) fn choice_by_hand(&self, request: &LaunchRequest) -> Option<EventKind> {
+        match &request.model {
             Some(model) => Some(EventKind::ModelChosen {
-                model: model.to_owned(),
+                model: model.clone(),
             }),
-            None => self
-                .shared
-                .routing
-                .is_on()
+            None => (self.shared.routing.is_on() || request.effort.is_some())
                 .then_some(EventKind::ModelLeftToAgent),
         }
     }

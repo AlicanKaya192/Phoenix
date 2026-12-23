@@ -134,6 +134,7 @@ fn start(cwd: &Path, agent: AgentKind) -> Request {
         prompt: "merhaba".to_owned(),
         agent,
         model: None,
+        effort: None,
         definition_id: None,
         routing: None,
     }
@@ -330,6 +331,7 @@ fn opus() -> AgentModel {
         name: "Opus".to_owned(),
         description: String::new(),
         is_default: true,
+        efforts: None,
     }
 }
 
@@ -374,6 +376,23 @@ async fn start_that_names_something_else_than_a_model_is_refused() {
         .call(Role::Client, request)
         .await
         .expect_err("an option is not a model");
+
+    assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    assert!(launcher.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn start_that_names_something_else_than_an_effort_is_refused() {
+    let (service, launcher, dir) = service("bad-effort");
+    let mut request = start(&dir, AgentKind::Claude);
+    if let Request::StartSession { effort, .. } = &mut request {
+        *effort = Some("--dangerously-skip-permissions".to_owned());
+    }
+
+    let refusal = service
+        .call(Role::Client, request)
+        .await
+        .expect_err("an option is not an effort");
 
     assert_eq!(refusal.code, ErrorCode::InvalidRequest);
     assert!(launcher.0.lock().unwrap().is_empty());

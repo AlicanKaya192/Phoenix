@@ -11,7 +11,6 @@ function modeli(n: number): string {
 export const ru: YerelMetinleri = {
   ad: "Локальная",
   urun: "Локальные модели",
-  burada: "На этом компьютере",
   acikModel: (n) => `включено: ${modeli(n)}`,
   kotaYok: "без квоты",
   modelVeSunucu: (n, sunucular) => `${modeli(n)} · ${sunucular}`,

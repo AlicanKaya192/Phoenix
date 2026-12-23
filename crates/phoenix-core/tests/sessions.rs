@@ -3,7 +3,7 @@
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, AppDraft, Core, CoreError, KeepAwake,
     LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
-    SUGGEST_STOP_AT, WARN_AT,
+    SUGGEST_STOP_AT, Start, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
@@ -3402,6 +3402,85 @@ async fn chosen_model_is_kept_when_the_session_is_interrupted_and_when_it_is_res
         .map(|launch| launch.model.clone())
         .collect();
     assert_eq!(models, vec![Some("claude-opus-5[1m]".to_owned()); 3]);
+}
+
+#[tokio::test]
+async fn chosen_effort_is_kept_when_the_session_is_interrupted_resumed_and_branched() {
+    let mut harness = harness("effort");
+    let start = Start::from(session_with_model(&harness.cwd, "claude-opus-5"))
+        .with_effort(Some("xhigh".to_owned()));
+    let session = harness
+        .core
+        .start_session(start)
+        .await
+        .expect("session starts");
+    harness
+        .expect(|kind| matches!(kind, EventKind::EffortChosen { effort } if effort == "xhigh"))
+        .await;
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+
+    harness.send(&session, "kes", Delivery::Interrupt).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "kes"),
+        )
+        .await;
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+
+    let efforts: Vec<Option<String>> = harness
+        .stage
+        .launches
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|launch| launch.effort.clone())
+        .collect();
+    assert_eq!(efforts, vec![Some("xhigh".to_owned()); 3]);
+    let told = harness.stored(&session);
+    let told = told
+        .iter()
+        .filter(|kind| matches!(kind, EventKind::EffortChosen { .. }));
+    assert_eq!(told.count(), 1, "the choice is on record once");
+}
+
+#[tokio::test]
+async fn text_that_is_no_effort_never_reaches_the_agent() {
+    let harness = harness("bad-effort");
+
+    for effort in [
+        "",
+        "--dangerously-skip-permissions",
+        "high --verbose",
+        "high\n",
+    ] {
+        let start = Start::from(session_with_model(&harness.cwd, "opus"))
+            .with_effort(Some(effort.to_owned()));
+        let outcome = harness.core.start_session(start).await;
+        assert!(
+            matches!(outcome, Err(CoreError::InvalidEffort)),
+            "{effort:?}"
+        );
+    }
+
+    assert!(harness.stage.launches.lock().unwrap().is_empty());
 }
 
 #[tokio::test]

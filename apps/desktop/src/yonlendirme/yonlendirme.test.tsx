@@ -94,6 +94,7 @@ const HAZIR: AgentReport[] = [
 
 let cekirdek: SahteCekirdek;
 beforeEach(() => {
+  localStorage.clear();
   cekirdek = new SahteCekirdek();
 });
 

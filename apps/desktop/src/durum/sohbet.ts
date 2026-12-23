@@ -397,6 +397,8 @@ export interface SohbetDurumu {
   turSuruyor: boolean;
   bitti: boolean;
   model: string | null;
+  /** How hard the user has the model work; `null` where that was left to the agent. */
+  caba: string | null;
   /** The agent the session runs; its blocks carry its name. */
   ajan: AjanTuru;
   kuyruk: SiradakiMesaj[];
@@ -477,6 +479,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     turSuruyor: false,
     bitti: false,
     model: null,
+    caba: null,
     ajan,
     kuyruk: [],
     bekleyenDevirler: [],
@@ -529,6 +532,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.model = olay.model;
         durum.ajan = olay.agent;
         klasor = olay.cwd;
+        break;
+      case "effort_chosen":
+        durum.caba = olay.effort;
         break;
       case "model_routed":
         gelenKural = {

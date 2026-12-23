@@ -11,4 +11,9 @@ id: string, name: string, description: string,
 /**
  * The model the agent uses when none is chosen.
  */
-is_default: boolean, };
+is_default: boolean, 
+/**
+ * How hard it can be told to work, from the least on, in its CLI's own
+ * words; `None` when there is nothing to choose between.
+ */
+efforts?: Array<string>, };

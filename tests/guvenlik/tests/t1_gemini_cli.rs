@@ -88,6 +88,7 @@ async fn rig(name: &str) -> Rig {
             cwd: project.clone(),
             policy_folder: root.join("kapali"),
             model: Some(MODEL.to_owned()),
+            effort: None,
             resume: None,
             instructions: None,
             helper: None,

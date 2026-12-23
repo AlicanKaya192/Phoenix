@@ -197,6 +197,7 @@ impl Core {
             prompt: calls.to_string(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         })

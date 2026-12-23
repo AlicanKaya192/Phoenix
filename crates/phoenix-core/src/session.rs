@@ -138,6 +138,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     /// What the agent was started with; one started again keeps it until a
     /// routing rule picks another model.
     pub standing: Standing,
+    /// How hard the user wants the model to work.
+    pub effort: Option<String>,
     /// The user's agent the session runs as.
     pub definition_id: Option<String>,
     /// The agent's own session this one continued when it started.
@@ -707,6 +709,7 @@ async fn restart<L: AgentLauncher>(
         resume,
         fork: context.fork.clone().filter(|_| starts_over),
         model: turn.runs.model.clone(),
+        effort: context.effort.clone(),
         instructions,
         codex: codex_access(context),
         local,

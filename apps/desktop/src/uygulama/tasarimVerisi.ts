@@ -5,7 +5,7 @@
  * stays in Turkish whatever the interface language is.
  */
 
-import type { ModelListesi } from "../ajanSecimi/AjanModelMenusu";
+import type { ModelListesi } from "../ajanSecimi/modelListeleri";
 import { YEREL_MODELLER as HESAP_MODELLERI } from "../ayarlar/ornekVeri";
 import type { Alici } from "../devir/DevirPenceresi";
 import type { DevirSonucu } from "../durum/devir";
@@ -43,6 +43,11 @@ export const KULLANIM_RAPORLARI: AgentReport[] = [
   { agent: "claude", state: { status: "ready" }, version: null },
   { agent: "codex", state: { status: "ready" }, version: null },
 ];
+/** Every agent there is, as the menu has to have room for them all. */
+export const MENU_RAPORLARI: AgentReport[] = [
+  ...KULLANIM_RAPORLARI,
+  { agent: "gemini", state: { status: "ready" }, version: null },
+];
 export const KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
   [
     "claude",
@@ -66,43 +71,49 @@ export const KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
   ],
 ]);
 
-function ornekModeller(...satirlar: [ad: string, aciklama: string][]): ModelListesi {
+const CABALAR = ["low", "medium", "high", "xhigh", "max"];
+
+function ornekModeller(
+  ...satirlar: [id: string, ad: string, aciklama: string, cabalar?: string[]][]
+): ModelListesi {
   const modeller = satirlar.map(
-    ([ad, aciklama], sira): AgentModel => ({
-      // Claude names its models apart from their ids; Codex gives the id alone.
-      id: ad.includes(" ") ? ad.toLowerCase().replaceAll(" ", "-") : ad,
-      name: ad,
-      description: aciklama,
+    ([id, name, description, efforts], sira): AgentModel => ({
+      id,
+      name,
+      description,
       is_default: sira === 0,
+      ...(efforts && { efforts }),
     }),
   );
   return { durum: "hazir", modeller };
 }
 
-/** v6b.py `CLAUDE_MODELLERI` and `CODEX_MODELLERI`; a real list comes from the CLI. */
+/** What the CLIs listed in December 2026; a real list comes from them. */
 export const MODEL_LISTELERI: ReadonlyMap<AjanTuru, ModelListesi> = new Map([
   [
     "claude",
     ornekModeller(
-      ["Claude Opus 5.5", "Most capable for complex work"],
-      ["Claude Sonnet 5.5", "Best for everyday tasks"],
-      ["Claude Haiku 5.5", "Fastest for quick answers"],
-      ["Claude Opus 5.5 (1M context)", "Long sessions · billed as extra usage"],
+      ["default", "Default (recommended)", "Opus 5.5 · Best for everyday, complex tasks", CABALAR],
+      ["fable", "Fable 5.2", "Hardest and longest tasks", CABALAR],
+      ["haiku", "Haiku 5.5", "Fastest for quick answers", CABALAR],
+      ["opus", "Opus 5.5", "Best for everyday, complex tasks", CABALAR],
+      ["sonnet", "Sonnet 5.5", "Efficient for routine tasks", CABALAR],
+      ["claude-haiku-4-5-20251001", "Haiku 4.5", ""],
+      ["claude-opus-4-6", "Opus 4.6", "", CABALAR.filter((caba) => caba !== "xhigh")],
     ),
   ],
   [
     "codex",
     ornekModeller(
-      ["gpt-5-codex", "Optimized for agentic coding"],
-      ["gpt-5-codex-mini", "Smaller and faster"],
-      ["gpt-5.1-codex", "Newer coding model"],
-      ["gpt-5.1-codex-mini", "Smaller and faster"],
-      ["gpt-5.1-codex-max", "Long-running tasks"],
-      ["gpt-5.1", "General purpose"],
-      ["gpt-5", "General purpose"],
-      ["gpt-5-mini", "Low cost"],
-      ["gpt-5-nano", "Lowest cost"],
-      ["gpt-4.1", "Previous generation"],
+      ["gpt-6-luna", "GPT-6-Luna", "Fast and affordable", CABALAR],
+      ["gpt-5.6-luna", "GPT-5.6-Luna", "", CABALAR],
+    ),
+  ],
+  [
+    "gemini",
+    ornekModeller(
+      ["gemini-helium", "Gemini Helium", "", CABALAR.filter((caba) => caba !== "max")],
+      ["gemini-4-hydrogen", "Gemini Hydrogen", "", CABALAR.filter((caba) => caba !== "max")],
     ),
   ],
 ]);

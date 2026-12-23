@@ -56,6 +56,7 @@ impl AgentLauncher for StandInClaude {
         let config = ClaudeConfig {
             cwd: request.cwd.clone(),
             model: None,
+            effort: None,
             permission_mode: PermissionMode::Manual,
             resume: None,
             fork: false,

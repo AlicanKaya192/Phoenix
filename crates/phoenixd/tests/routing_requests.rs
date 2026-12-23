@@ -144,6 +144,7 @@ impl Bench {
             prompt: prompt.to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing,
         }
@@ -208,6 +209,35 @@ async fn window_saves_the_rules_tries_one_and_answers_the_question() {
 
     assert!(matches!(started, ResponseBody::SessionStarted { .. }));
     assert_eq!(bench.launched(), [Some("opus".to_owned())]);
+}
+
+/// The effort belongs to the model the user picked.
+#[tokio::test]
+async fn session_works_as_hard_as_the_user_said_unless_a_rule_picked_its_model() {
+    let bench = bench("caba");
+    let hard = |mut request: Request| {
+        let (Request::StartSession { effort, .. } | Request::StartScratchSession { effort, .. }) =
+            &mut request
+        else {
+            panic!("it starts a session");
+        };
+        *effort = Some("max".to_owned());
+        request
+    };
+    let by_rules = || Some(RoutingInput::default());
+
+    bench.ask(hard(bench.start("merhaba", None))).await;
+    // The rules are off, so there is nothing for them to pick.
+    bench.ask(hard(bench.start("merhaba", by_rules()))).await;
+    bench.ask(Request::SetRouting { settings: rules() }).await;
+    bench.ask(hard(bench.start("merhaba", by_rules()))).await;
+
+    let launches = bench.agents.0.lock().unwrap();
+    let efforts: Vec<Option<&str>> = launches
+        .iter()
+        .map(|request| request.effort.as_deref())
+        .collect();
+    assert_eq!(efforts, [Some("max"), Some("max"), None]);
 }
 
 #[tokio::test]

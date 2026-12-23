@@ -222,6 +222,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 prompt,
                 agent,
                 model,
+                effort,
                 definition_id,
                 routing,
             } => {
@@ -232,7 +233,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     model,
                     definition_id,
                 };
-                self.start_session(new, routing).await
+                self.start_session(new, effort, routing).await
             }
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
@@ -352,6 +353,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 prompt,
                 agent,
                 model,
+                effort,
                 definition_id,
                 routing,
             } => {
@@ -371,6 +373,7 @@ impl<L: AgentLauncher> CoreService<L> {
                         Err(failure) => return Err(core_error(failure)),
                     },
                 };
+                let start = start.with_effort(effort);
                 let started = self.core.start_scratch_session(start.clone()).await;
                 answer_to_start(&start, started)
             }
@@ -877,6 +880,7 @@ impl<L: AgentLauncher> CoreService<L> {
     async fn start_session(
         &self,
         new: NewSession,
+        effort: Option<String>,
         routing: Option<RoutingInput>,
     ) -> Result<ResponseBody, RpcError> {
         if !new.cwd.is_dir() {
@@ -886,13 +890,14 @@ impl<L: AgentLauncher> CoreService<L> {
             ));
         }
         // Before a worktree is made: a message that is held starts nothing.
-        let mut start = match routing {
+        let start = match routing {
             None => new.into(),
             Some(input) => match self.core.pick_for(new, &input).await.map_err(core_error)? {
                 Picked::Go(start) => start,
                 Picked::Held(held) => return Ok(ResponseBody::RoutingHeld { held }),
             },
         };
+        let mut start = start.with_effort(effort);
         let worktree = self.worktree_for(&start.new).await?;
         if let Some(worktree) = &worktree {
             start.new.cwd.clone_from(&worktree.path);
@@ -1193,6 +1198,7 @@ fn core_error(failure: CoreError) -> RpcError {
             "this agent CLI cannot be held to the definition's permissions",
         ),
         CoreError::InvalidModel => error(ErrorCode::InvalidRequest, "not a model id"),
+        CoreError::InvalidEffort => error(ErrorCode::InvalidRequest, "not an effort"),
         CoreError::InVault => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::ModelsUnavailable => error(
             ErrorCode::Internal,

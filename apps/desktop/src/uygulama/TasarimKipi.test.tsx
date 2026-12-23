@@ -224,10 +224,11 @@ describe("TasarimKipi", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model: / }));
     await userEvent.click(screen.getByRole("button", { name: /^Codex CLI/ }));
-    await userEvent.click(screen.getByRole("button", { name: /^gpt-5-mini/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^GPT-5\.6-Luna/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Maksimum" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
-    gorunur("gpt-5-mini");
+    const cip = screen.getByRole("button", { name: "Ajan ve model: GPT-5.6-Luna · Maksimum" });
+    expect(cip.textContent).toBe("GPT-5.6-Luna· Maksimum");
   });
 
   it("draws the four agent state cards", () => {

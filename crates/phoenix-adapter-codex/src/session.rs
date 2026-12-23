@@ -37,6 +37,8 @@ pub struct SessionConfig {
     pub thread: ThreadSettings,
     /// The model to ask for; `None` leaves the choice to the CLI.
     pub model: Option<String>,
+    /// One of the efforts the app server lists for the model.
+    pub effort: Option<String>,
     /// The thread to continue; `None` starts a new one.
     pub resume: Option<String>,
     /// The thread to branch off; stands in place of `resume`.
@@ -185,6 +187,7 @@ impl CodexSession {
         let (outgoing, to_write) = mpsc::unbounded_channel();
         let mut conversation = Conversation::new(config.cwd.clone(), config.thread)
             .with_model(config.model.clone())
+            .with_effort(config.effort.clone())
             .with_resume(config.resume.clone())
             .with_fork(config.fork.clone())
             .with_instructions(config.instructions.clone())

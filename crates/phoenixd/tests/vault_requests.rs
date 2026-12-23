@@ -144,6 +144,7 @@ impl Bench {
             prompt: "merhaba".to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         }

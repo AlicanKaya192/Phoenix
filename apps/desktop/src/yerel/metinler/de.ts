@@ -5,7 +5,6 @@ const modelle = (n: number) => (n === 1 ? "1 Modell" : `${n} Modelle`);
 export const de: YerelMetinleri = {
   ad: "Lokal",
   urun: "Lokale Modelle",
-  burada: "Auf diesem Computer",
   acikModel: (n) => `${modelle(n)} an`,
   kotaYok: "kein Kontingent",
   modelVeSunucu: (n, sunucular) => `${modelle(n)} · ${sunucular}`,

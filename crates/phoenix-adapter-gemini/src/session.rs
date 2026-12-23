@@ -49,6 +49,8 @@ pub struct SessionConfig {
     pub policy_folder: PathBuf,
     /// The model to ask for; `None` leaves the choice to the CLI.
     pub model: Option<String>,
+    /// One of the thinking levels the CLI lists for the model.
+    pub effort: Option<String>,
     /// The session to continue; `None` starts a new one.
     pub resume: Option<String>,
     /// The user's rules, told with the first message.
@@ -188,6 +190,7 @@ impl GeminiSession {
         let conversation = Conversation::new(config.cwd.clone(), gate.opened_in, gate.home)
             .with_helper(config.helper.as_ref())
             .with_model(config.model.clone())
+            .with_effort(config.effort.clone())
             .with_resume(config.resume.clone())
             .with_instructions(config.instructions.clone());
         // The writer is not running yet; the channel keeps the message.

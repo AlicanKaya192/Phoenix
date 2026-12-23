@@ -18,8 +18,17 @@ export const de: SecimMetinleri = {
   alinamadi: "Modellliste nicht verfügbar",
   alinamadiAciklama: (cli) =>
     `${cli} hat keine Liste geliefert. Du kannst mit dem Standardmodell beginnen.`,
-  gez: "bewegen",
-  sutun: "Agent / Modell",
-  sec: "auswählen",
-  kapat: "schließen",
+  yenileniyor: "Liste wird aktualisiert",
+  yenilenemedi: "Liste nicht aktualisiert",
+  caba: "Denkaufwand",
+  cabaVarsayilan: "Standard",
+  cabalar: {
+    none: "Aus",
+    minimal: "Minimal",
+    low: "Niedrig",
+    medium: "Mittel",
+    high: "Hoch",
+    xhigh: "Sehr hoch",
+    max: "Maximal",
+  },
 };

@@ -1,4 +1,5 @@
 import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
+import { cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import type { Baglam } from "../durum/sohbet";
 import { useAcilirMenu } from "../ortak/acilirMenu";
@@ -39,6 +40,8 @@ interface YazmaKutusuProps {
 export interface AjanSecici {
   /** What the chip shows. */
   etiket: string;
+  /** How hard the model works; `null` leaves it to the agent. */
+  caba: string | null;
   /** The menu the chip opens; `kapat` closes it once a choice is made. */
   menu: (kapat: () => void) => ReactNode;
 }
@@ -128,12 +131,15 @@ export function YazmaKutusu({
               ref={secici.dugme}
               type="button"
               className="model secici"
-              aria-label={`${secim.menu}: ${ajanSecici.etiket}`}
+              aria-label={`${secim.menu}: ${modelVeCaba(secim, ajanSecici.etiket, ajanSecici.caba)}`}
               aria-haspopup="dialog"
               aria-expanded={secici.acik}
               onClick={secici.degistir}
             >
               <span>{ajanSecici.etiket}</span>
+              {ajanSecici.caba && (
+                <span className="secici-caba">· {cabaAdi(secim, ajanSecici.caba)}</span>
+              )}
               <Simge ad="chev" boyut={14} />
             </button>
           ) : (

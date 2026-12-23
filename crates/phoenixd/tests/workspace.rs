@@ -172,6 +172,7 @@ impl Bench {
             prompt: prompt.to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         }
@@ -534,6 +535,7 @@ fn scratch_session() -> Request {
         prompt: "birkaç dosyayı karşılaştır".to_owned(),
         agent: AgentKind::Claude,
         model: None,
+        effort: None,
         definition_id: None,
         routing: None,
     }

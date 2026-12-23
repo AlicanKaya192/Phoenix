@@ -18,8 +18,17 @@ export const fr: SecimMetinleri = {
   alinamadi: "Liste des modèles indisponible",
   alinamadiAciklama: (cli) =>
     `${cli} n’a pas fourni sa liste. Vous pouvez commencer avec le modèle par défaut.`,
-  gez: "parcourir",
-  sutun: "agent / modèle",
-  sec: "choisir",
-  kapat: "fermer",
+  yenileniyor: "actualisation de la liste",
+  yenilenemedi: "liste non actualisée",
+  caba: "Effort",
+  cabaVarsayilan: "Par défaut",
+  cabalar: {
+    none: "Aucun",
+    minimal: "Minimal",
+    low: "Faible",
+    medium: "Moyen",
+    high: "Élevé",
+    xhigh: "Très élevé",
+    max: "Maximal",
+  },
 };

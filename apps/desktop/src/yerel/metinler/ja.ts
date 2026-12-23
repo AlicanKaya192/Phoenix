@@ -3,7 +3,6 @@ import type { YerelMetinleri } from "./tr";
 export const ja: YerelMetinleri = {
   ad: "ローカル",
   urun: "ローカルモデル",
-  burada: "このコンピューター",
   acikModel: (n) => `${n} 個のモデルがオン`,
   kotaYok: "上限なし",
   modelVeSunucu: (n, sunucular) => `${n} 個のモデル · ${sunucular}`,

@@ -1,4 +1,5 @@
-/* The agent and model menu above the composer (v6b.py `menu`). */
+/* The agent, model and effort menu above the composer. It keeps its height while the
+ * agent changes, so nothing moves under the pointer; only the list of models scrolls. */
 
 .sec-yer {
   position: relative;
@@ -8,21 +9,22 @@
 }
 
 .sec-menu {
+  --sec-sol: 132px;
   position: absolute;
   z-index: 15;
   right: 0;
   bottom: 8px;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) 36px;
-  width: min(640px, 100%);
-  height: min(368px, calc(100vh - 226px));
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: var(--sec-sol) minmax(0, 1fr);
+  width: min(472px, 100%);
+  height: min(318px, calc(100vh - 226px));
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--line));
-  border-radius: 18px;
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 28px 64px -16px var(--golge-koyu);
-  font-size: 13.5px;
+  box-shadow: 0 20px 48px -16px var(--golge-koyu);
+  font-size: 13px;
 }
 
 .sec-menu fieldset {
@@ -31,225 +33,171 @@
   border: 0;
 }
 
-.sec-menu button:focus-visible {
-  outline-offset: -2px;
-}
+/* ----- agents ----- */
 
-.sec-menu .sec-sol {
+.sec-menu .sec-ajanlar {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 0;
-  padding: 8px;
-  border-right: 1px solid var(--line);
-  background: var(--side);
-}
-
-.sec-etiket {
-  padding: 6px 10px 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 14px;
-  color: var(--muted);
-}
-
-.sec-ajan {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 50px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  text-align: left;
-  color: var(--muted);
-}
-
-.sec-ajan:hover,
-.sec-ajan.on {
-  background: var(--raised);
-}
-
-.sec-ajan.on {
-  box-shadow: inset 2px 0 0 var(--accent);
-}
-
-.sec-ad {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 17px;
-}
-
-.sec-ad b {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--fg);
-}
-
-.sec-ad b.mono {
-  font-size: 12.5px;
-}
-
-.sec-durum {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.sec-version_untested .sec-durum,
-.sec-login_required .sec-durum {
-  color: var(--warn);
-}
-
-.sec-version_unsupported .sec-durum {
-  color: var(--err);
-}
-
-.sec-cli_missing .av,
-.sec-not_allowed .av,
-.sec-version_unsupported .av {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.sec-cli_missing b,
-.sec-not_allowed b,
-.sec-version_unsupported b {
-  color: var(--muted);
-}
-
-.sec-kor,
-.sec-kul {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.sec-kor {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
-.sec-kul {
-  box-shadow: inset 0 0 0 1.5px var(--faint);
-}
-
-.sec-hesaplar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  margin: auto -8px -8px;
-  padding: 0 18px;
-  border-top: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.sec-hesaplar:hover {
-  color: var(--fg);
-}
-
-.sec-sag {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.sec-bas {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.sec-bilgi {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.sec-menu .sec-modeller {
-  display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-height: 0;
   padding: 6px;
   overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: var(--side);
 }
 
-.sec-model {
-  display: grid;
+.sec-ajan {
+  display: flex;
   flex: none;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  height: 50px;
-  padding: 0 10px;
-  border-radius: 10px;
+  gap: 9px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 500;
   text-align: left;
+  color: var(--muted);
 }
 
-.sec-model:is(button):hover {
-  background: var(--raised);
+.sec-ajan:hover {
+  color: var(--fg);
 }
 
-.sec-model:is(button).on {
-  background: var(--accent-soft);
+.sec-ajan.on {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg);
 }
 
-.sec-nokta {
-  width: 16px;
-  height: 16px;
+.sec-ajan > .av,
+.sec-ajan > svg {
+  flex: none;
+}
+
+/* As wide as an avatar, so the names stand under one another. */
+.sec-ajan > svg {
+  margin: 0 2px;
+}
+
+.sec-ajan > span:not(.av) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sec-hata > .av,
+.sec-yok > .av {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.sec-isaret {
+  flex: none;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
+  background: var(--warn);
+}
+
+.sec-hata > .sec-isaret {
+  background: var(--err);
+}
+
+.sec-yok > .sec-isaret {
+  background: none;
   box-shadow: inset 0 0 0 1.5px var(--faint);
 }
 
-.on > .sec-nokta {
-  background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4.2px);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+/* ----- models ----- */
+
+.sec-model {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.sec-model:hover {
+  background: var(--raised);
+}
+
+.sec-model.on {
+  background: var(--accent-soft);
+}
+
+.sec-menu .sec-modeller {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.sec-model > b {
+  flex: 0 0 auto;
+  max-width: 70%;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sec-model > b.mono {
+  font-size: 12.5px;
+}
+
+.sec-model > svg,
+.sec-alt > svg {
+  flex: none;
 }
 
 .sec-aciklama {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 12px;
-  line-height: 16px;
   color: var(--muted);
 }
 
-.sec-iskelet .sec-ad {
-  gap: 8px;
+.sec-rozet {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 
-.sec-iskelet .sec-ad i {
+.sec-iskelet {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.sec-iskelet i {
   height: 9px;
   border-radius: 5px;
   background: var(--raised);
 }
 
-.sec-hata {
+/* A list that did not come, in the place of the list. */
+.sec-modeller > .sec-hata {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   margin: 6px 2px 0;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--err) 40%, var(--line));
-  border-radius: 12px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--err) 7%, transparent);
 }
 
@@ -261,73 +209,133 @@
   min-width: 0;
 }
 
-.sec-hata p {
+.sec-hata p,
+.sec-panel p {
   margin: 0 0 6px;
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
 }
 
+/* Why the agent has no models to offer. */
 .sec-panel {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 6px;
-  padding: 14px 24px;
+  min-height: 0;
+  padding: 12px 18px;
+  overflow-y: auto;
 }
 
 .sec-panel > b {
-  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
 }
 
-.sec-panel p {
-  max-width: 330px;
-  margin: 0 0 8px;
-  font-size: 13px;
-  line-height: 19px;
+.sec-panel > b > svg {
+  flex: none;
+}
+
+/* ----- effort ----- */
+
+/* The word stands under the agents, the levels under the models. */
+.sec-menu .sec-caba {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--sec-sol) minmax(0, 1fr);
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.sec-caba > b {
+  padding: 15px 14px 0;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.sec-caba > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 4px;
+  padding: 8px;
+}
+
+.sec-caba button {
+  height: 28px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--raised);
+  font-size: 12.5px;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--muted);
 }
 
-.sec-simge {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 4px;
-  border-radius: 10px;
-  background: var(--raised);
+.sec-caba button:hover {
+  color: var(--fg);
 }
+
+.sec-caba button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--fg);
+}
+
+.sec-menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ----- below ----- */
 
 .sec-alt {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
-  gap: 5px;
-  padding: 0 14px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 5px;
   border-top: 1px solid var(--line);
   background: var(--side);
   font-size: 12px;
-  white-space: nowrap;
   color: var(--muted);
 }
 
-.sec-alt em {
-  margin: 0 12px 0 2px;
-  font-style: normal;
+.sec-alt > button:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  white-space: nowrap;
 }
 
-.sec-alt kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 11px;
-  line-height: 1;
+.sec-alt > button:first-child:hover {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.sec-alt > .ibtn {
+  width: 26px;
+  height: 26px;
+}
+
+.sec-bilgi {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sec-bilgi:last-child {
+  padding-right: 8px;
 }

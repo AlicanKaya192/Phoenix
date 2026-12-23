@@ -782,6 +782,7 @@ async fn nothing_is_restored_while_an_agent_works() {
             prompt: "çalış".to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         })

@@ -1761,10 +1761,11 @@ describe("CanliUygulama: choosing the agent", () => {
     await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
     await userEvent.click(await menu().findByRole("button", { name: /gpt-5-mini/ }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect((await cip()).textContent).toBe("gpt-5-mini");
-    expect(document.activeElement).toBe(await cip());
+    // The menu stays for the effort; writing the message closes it.
+    expect(menu().getByRole("button", { name: /gpt-5-mini/ })).toBe(document.activeElement);
     await yazVeGonder("testleri çalıştır");
+    expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
 
     expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
@@ -1772,13 +1773,65 @@ describe("CanliUygulama: choosing the agent", () => {
     });
   });
 
-  it("asks each agent for its models once, and again only when told to", async () => {
+  it("starts with the effort picked for the model, and forgets it for another model", async () => {
+    const efforts = ["low", "high", "xhigh"];
+    cekirdek.modeller = {
+      claude: [
+        { id: "default", name: "Default", description: "", is_default: true, efforts },
+        { id: "opus", name: "Opus", description: "", is_default: false, efforts },
+      ],
+    };
     ac();
+    await projeSec();
+    await userEvent.click(await cip());
+    await userEvent.click(await menu().findByRole("button", { name: /^Opus/ }));
+    await userEvent.click(menu().getByRole("button", { name: "Ekstra yüksek" }));
+    expect((await cip()).textContent).toBe("Opus· Ekstra yüksek");
+
+    await userEvent.click(menu().getByRole("button", { name: /^Default/ }));
+    expect((await cip()).textContent).toBe("Claude · varsayılan model");
+    await userEvent.click(menu().getByRole("button", { name: /^Opus/ }));
+    expect((await cip()).textContent).toBe("Opus· Ekstra yüksek");
+
+    await yazVeGonder("testleri çalıştır");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+      params: { agent: "claude", model: "opus", effort: "xhigh" },
+    });
+  });
+
+  it("says under an open chat how hard its model works", async () => {
+    ac();
+    await projeSec();
+    await yazVeGonder("testleri çalıştır");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "effort_chosen", effort: "max" }),
+      olay("s-yeni", {
+        type: "session_started",
+        agent: "claude",
+        agent_session_id: "a",
+        model: "claude-opus-5-5",
+        cli_version: null,
+        cwd: PROJE,
+      }),
+    );
+
+    expect(await screen.findByText("Opus 5.5 · Maksimum")).toBeTruthy();
+  });
+
+  it("has each agent's models before the menu opens, and asks again only when told to", async () => {
+    const claudeye = () =>
+      cekirdek
+        .gonderilen("list_models")
+        .filter((istek) => istek.method === "list_models" && istek.params.agent === "claude");
+    ac();
+    await waitFor(() => expect(cekirdek.gonderilen("list_models")).toHaveLength(2));
     await userEvent.click(await cip());
     await menu().findByText("Model listesi alınamadı");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await cip());
-    expect(cekirdek.gonderilen("list_models")).toHaveLength(1);
+    expect(claudeye()).toHaveLength(1);
 
     cekirdek.modeller = {
       claude: [{ id: "opus", name: "Opus", description: "Complex work", is_default: false }],
@@ -1786,7 +1839,7 @@ describe("CanliUygulama: choosing the agent", () => {
     await userEvent.click(menu().getByRole("button", { name: "Yeniden dene" }));
 
     expect(await menu().findByRole("button", { name: /Opus/ })).toBeTruthy();
-    expect(cekirdek.gonderilen("list_models")).toHaveLength(2);
+    expect(claudeye()).toHaveLength(2);
   });
 
   it("closes the menu on a press outside, leaving the focus where the press went", async () => {

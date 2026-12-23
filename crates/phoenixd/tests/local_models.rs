@@ -129,6 +129,7 @@ impl Bench {
             prompt: "selam".to_owned(),
             agent: AgentKind::Local,
             model: Some(MODEL_ID.to_owned()),
+            effort: None,
             definition_id: None,
             routing: None,
         }

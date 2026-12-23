@@ -75,6 +75,8 @@ pub struct BrokerLink {
 pub struct SessionConfig {
     pub cwd: PathBuf,
     pub model: Option<String>,
+    /// One of the efforts the CLI lists for the model.
+    pub effort: Option<String>,
     pub permission_mode: PermissionMode,
     /// The CLI's own session id, to continue an earlier session.
     pub resume: Option<String>,
@@ -256,6 +258,9 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
         .args(["--settings", &settings.to_string()]);
     if let Some(model) = config.model.as_deref().filter(|id| *id != DEFAULT_MODEL) {
         command.args(["--model", model]);
+    }
+    if let Some(effort) = &config.effort {
+        command.args(["--effort", effort]);
     }
     if let Some(session) = &config.resume {
         command.args(["--resume", session]);

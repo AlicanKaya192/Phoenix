@@ -5,7 +5,6 @@ const modelos = (n: number) => (n === 1 ? "1 modelo" : `${n} modelos`);
 export const ptBR: YerelMetinleri = {
   ad: "Local",
   urun: "Modelos locais",
-  burada: "Neste computador",
   acikModel: (n) => (n === 1 ? "1 modelo ativado" : `${n} modelos ativados`),
   kotaYok: "sem cota",
   modelVeSunucu: (n, sunucular) => `${modelos(n)} · ${sunucular}`,

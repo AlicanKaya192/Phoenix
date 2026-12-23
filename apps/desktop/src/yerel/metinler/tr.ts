@@ -19,7 +19,6 @@ export const tr = {
   /** Stands where another agent's name would, as in "Yerel · qwen3-coder:30b". */
   ad: "Yerel",
   urun: "Yerel modeller",
-  burada: "Bu bilgisayarda",
   acikModel: (n: number) => `${n} model açık`,
   kotaYok: "kota yok",
   modelVeSunucu: (n: number, sunucular: string) => `${n} model · ${sunucular}`,

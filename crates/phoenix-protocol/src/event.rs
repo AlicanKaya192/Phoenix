@@ -41,6 +41,11 @@ pub enum EventKind {
     ModelChosen {
         model: String,
     },
+    /// How hard the user wants the model to work, in the CLI's own word; it
+    /// holds for as long as the session is continued.
+    EffortChosen {
+        effort: String,
+    },
     /// The user picked the agent and left the model to it; no routing rule
     /// picks another in this session.
     ModelLeftToAgent,

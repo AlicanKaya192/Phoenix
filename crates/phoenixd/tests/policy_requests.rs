@@ -140,6 +140,7 @@ async fn window_hears_that_it_was_the_policy_that_refused() {
             prompt: "merhaba".to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         },

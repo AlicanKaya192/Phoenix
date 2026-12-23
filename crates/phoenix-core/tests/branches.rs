@@ -3,7 +3,7 @@
 
 use phoenix_core::{
     AgentFork, AgentLauncher, AgentOutput, AgentSession, Answer, BrokerAnswer, Core, CoreError,
-    KeepAwake, LaunchRequest, ModelsError, NewSession, PermissionSettings, Recorder,
+    KeepAwake, LaunchRequest, ModelsError, NewSession, PermissionSettings, Recorder, Start,
 };
 use phoenix_permission::ShellMode;
 use phoenix_protocol::{
@@ -612,6 +612,26 @@ async fn branch_keeps_the_model_and_says_which_message_it_came_from() {
         .filter(|event| matches!(event.kind, EventKind::ModelChosen { .. }))
         .count();
     assert_eq!(models, 1, "the choice is on record once");
+}
+
+#[tokio::test]
+async fn branch_works_as_hard_as_the_session_it_came_from() {
+    let mut rig = rig("fork-effort");
+    let new = NewSession {
+        agent: AgentKind::Claude,
+        cwd: rig.cwd.clone(),
+        prompt: "ilk istek".to_owned(),
+        model: Some("opus".to_owned()),
+        definition_id: None,
+    };
+    let start = Start::from(new).with_effort(Some("max".to_owned()));
+    let session = rig.core.start_session(start).await.expect("it starts");
+    rig.turn(&session, "ilk cevap").await;
+
+    let branch = rig.fork(&session, "ilk cevap");
+    rig.say(&branch, "başka yoldan").await;
+
+    assert_eq!(rig.launch_of(&branch).effort.as_deref(), Some("max"));
 }
 
 #[tokio::test]

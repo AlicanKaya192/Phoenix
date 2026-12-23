@@ -11,6 +11,7 @@ use crate::call::{Call, OWN_SERVER, Place, is_quiet, said, steps};
 use crate::session::Helper;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
+    efforts_to_choose,
 };
 use serde_json::{Value, json};
 use std::collections::{HashSet, VecDeque};
@@ -107,10 +108,12 @@ pub struct Conversation {
     is_placed: bool,
     /// The model the user chose; `None` leaves the choice to the CLI.
     wanted_model: Option<String>,
+    /// How hard it thinks; `None` leaves that to the CLI too.
+    wanted_effort: Option<String>,
     /// The one that answers.
     model: Option<String>,
     /// A session that waits for its model.
-    opening: Option<String>,
+    opening: Option<Opening>,
     /// The earlier session this conversation continues.
     resume: Option<String>,
     /// The user's rules, until the first message has carried them.
@@ -131,6 +134,12 @@ pub struct Conversation {
     models: Vec<AgentModel>,
 }
 
+#[derive(Debug)]
+struct Opening {
+    session_id: String,
+    model: String,
+}
+
 impl Conversation {
     /// A conversation about `project`, held in the empty folder `opened_in`
     /// by a CLI whose settings are in `home`.
@@ -144,6 +153,7 @@ impl Conversation {
             servers: Vec::new(),
             is_placed: false,
             wanted_model: None,
+            wanted_effort: None,
             model: None,
             opening: None,
             resume: None,
@@ -185,6 +195,13 @@ impl Conversation {
     pub fn with_model(self, wanted_model: Option<String>) -> Self {
         Self {
             wanted_model,
+            ..self
+        }
+    }
+
+    pub fn with_effort(self, wanted_effort: Option<String>) -> Self {
+        Self {
+            wanted_effort,
             ..self
         }
     }
@@ -296,9 +313,9 @@ impl Conversation {
             },
             Some(MODEL_ID) => match (error, self.opening.take()) {
                 (Some(error), _) => step.halt = Some(start_failed("session/set_model", error)),
-                (None, Some(session_id)) => {
-                    self.model = self.wanted_model.clone();
-                    self.start_talking(session_id, step);
+                (None, Some(opening)) => {
+                    self.model = Some(opening.model);
+                    self.start_talking(opening.session_id, step);
                 }
                 (None, None) => {}
             },
@@ -343,15 +360,16 @@ impl Conversation {
             step.halt = Some(start_failed(self.session_method(), &error));
             return;
         }
-        let offered = &result["models"];
-        self.models = offered_models(offered);
-        self.model = text(&offered["currentModelId"]);
-        match &self.wanted_model {
-            Some(wanted) if self.model.as_ref() != Some(wanted) => {
-                let params = json!({ "sessionId": session_id, "modelId": wanted });
+        let offered = Offered::read(result);
+        self.model = offered.current.clone();
+        let wanted = offered.id_of(self.wanted_model.as_deref(), self.wanted_effort.as_deref());
+        self.models = offered.models();
+        match wanted {
+            Some(model) if self.model.as_ref() != Some(&model) => {
+                let params = json!({ "sessionId": session_id, "modelId": model });
                 step.outgoing
                     .push(request(MODEL_ID, "session/set_model", params));
-                self.opening = Some(session_id);
+                self.opening = Some(Opening { session_id, model });
             }
             _ => self.start_talking(session_id, step),
         }
@@ -556,21 +574,122 @@ fn start_failed(method: &str, error: &Value) -> StreamError {
     }
 }
 
-fn offered_models(offered: &Value) -> Vec<AgentModel> {
-    offered["availableModels"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|model| {
+/// The models of a session. The CLI lists every model once for each level it
+/// can think at, and tells beside that list which models and which levels
+/// there are.
+struct Offered {
+    /// Each model at each level, as the CLI is asked for them.
+    joined: Vec<AgentModel>,
+    current: Option<String>,
+    models: Option<Setting>,
+    levels: Option<Setting>,
+}
+
+/// One of the session's settings: what it is set to, and what it can be.
+struct Setting {
+    current: String,
+    options: Vec<(String, String)>,
+}
+
+impl Setting {
+    fn read(settings: &Value, id: &str) -> Option<Setting> {
+        let setting = settings
+            .as_array()?
+            .iter()
+            .find(|setting| setting["id"] == *id)?;
+        let options = setting["options"].as_array()?.iter().filter_map(|option| {
+            let value = text(&option["value"])?;
+            let name = text(&option["name"]).unwrap_or_else(|| value.clone());
+            Some((value, name))
+        });
+        Some(Setting {
+            current: text(&setting["currentValue"])?,
+            options: options.collect(),
+        })
+    }
+}
+
+impl Offered {
+    fn read(session: &Value) -> Offered {
+        let listed = &session["models"];
+        let joined = listed["availableModels"].as_array().into_iter().flatten();
+        let joined = joined.filter_map(|model| {
             let id = text(&model["modelId"])?;
             Some(AgentModel {
                 name: text(&model["name"]).unwrap_or_else(|| id.clone()),
                 description: text(&model["description"]).unwrap_or_default(),
-                is_default: offered["currentModelId"] == *id,
+                is_default: listed["currentModelId"] == *id,
+                efforts: None,
                 id,
             })
+        });
+        let settings = &session["configOptions"];
+        Offered {
+            joined: joined.collect(),
+            current: text(&listed["currentModelId"]),
+            models: Setting::read(settings, "model"),
+            levels: Setting::read(settings, "thought_level"),
+        }
+    }
+
+    fn joined(&self, model: &str, level: &str) -> Option<&AgentModel> {
+        let id = format!("{model}-{level}");
+        self.joined.iter().find(|offered| offered.id == id)
+    }
+
+    /// What the CLI is to be asked for; `None` leaves it as it is. What it
+    /// does not offer is asked for all the same: it says no, and the message
+    /// goes to no other model.
+    fn id_of(&self, model: Option<&str>, level: Option<&str>) -> Option<String> {
+        if model.is_none() && level.is_none() {
+            return None;
+        }
+        let model = model.or_else(|| Some(self.models.as_ref()?.current.as_str()))?;
+        // The name of a model at one level, as sessions kept it before.
+        if self.joined.iter().any(|offered| offered.id == model) {
+            return Some(model.to_owned());
+        }
+        let level = level.or_else(|| Some(self.levels.as_ref()?.current.as_str()));
+        Some(match level {
+            Some(level) => format!("{model}-{level}"),
+            None => model.to_owned(),
         })
-        .collect()
+    }
+
+    /// Each model once, with its levels, and those that have none as the CLI
+    /// lists them.
+    fn models(self) -> Vec<AgentModel> {
+        let (Some(models), Some(levels)) = (&self.models, &self.levels) else {
+            return self.joined;
+        };
+        let mut told: Vec<&str> = Vec::new();
+        let mut offered = Vec::new();
+        for (id, name) in &models.options {
+            let at_levels: Vec<(&String, &AgentModel)> = levels
+                .options
+                .iter()
+                .filter_map(|(level, _)| Some((level, self.joined(id, level)?)))
+                .collect();
+            let reachable = at_levels.iter().map(|(level, _)| (*level).clone());
+            let Some(efforts) = efforts_to_choose(reachable) else {
+                continue;
+            };
+            told.extend(at_levels.iter().map(|(_, model)| model.id.as_str()));
+            offered.push(AgentModel {
+                id: id.clone(),
+                name: name.clone(),
+                description: String::new(),
+                is_default: *id == models.current,
+                efforts: Some(efforts),
+            });
+        }
+        let others = self
+            .joined
+            .iter()
+            .filter(|model| !told.contains(&model.id.as_str()));
+        offered.extend(others.cloned());
+        offered
+    }
 }
 
 /// What the turn used. What came from the cache is told beside the input,

@@ -3,7 +3,6 @@ import type { YerelMetinleri } from "./tr";
 export const id: YerelMetinleri = {
   ad: "Lokal",
   urun: "Model lokal",
-  burada: "Di komputer ini",
   acikModel: (n) => `${n} model aktif`,
   kotaYok: "tanpa kuota",
   modelVeSunucu: (n, sunucular) => `${n} model · ${sunucular}`,

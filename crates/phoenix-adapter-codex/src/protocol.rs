@@ -207,6 +207,7 @@ pub struct Conversation {
     cwd: PathBuf,
     settings: ThreadSettings,
     model: Option<String>,
+    effort: Option<String>,
     /// The earlier thread this conversation continues.
     resume: Option<String>,
     /// The earlier thread this conversation branches off.
@@ -234,6 +235,7 @@ impl Conversation {
             cwd,
             settings,
             model: None,
+            effort: None,
             resume: None,
             fork: None,
             instructions: None,
@@ -251,6 +253,11 @@ impl Conversation {
     /// Asks for `model`; `None` leaves the choice to the server.
     pub fn with_model(self, model: Option<String>) -> Self {
         Self { model, ..self }
+    }
+
+    /// How hard the model works; `None` leaves that to the server.
+    pub fn with_effort(self, effort: Option<String>) -> Self {
+        Self { effort, ..self }
     }
 
     /// Continues the thread `resume`; `None` starts a new one.
@@ -313,11 +320,13 @@ impl Conversation {
         let id = self.next_id;
         self.next_id += 1;
         let input = json!([{ "type": "text", "text": text }]);
-        request(
-            id,
-            "turn/start",
-            json!({ "threadId": thread_id, "input": input }),
-        )
+        let mut params = json!({ "threadId": thread_id, "input": input });
+        if let Some(effort) = &self.effort {
+            // It holds for the turns after this one too, but a thread that is
+            // continued elsewhere meanwhile may have been told otherwise.
+            params["effort"] = json!(effort);
+        }
+        request(id, "turn/start", params)
     }
 
     fn response(&mut self, id: &Value, message: &Value, step: &mut Step) {

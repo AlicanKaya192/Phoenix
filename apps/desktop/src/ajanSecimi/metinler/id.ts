@@ -18,8 +18,17 @@ export const id: SecimMetinleri = {
   alinamadi: "Daftar model tidak dapat diambil",
   alinamadiAciklama: (cli) =>
     `${cli} tidak memberikan daftarnya. Kamu bisa mulai dengan model bawaan.`,
-  gez: "pindah",
-  sutun: "agen / model",
-  sec: "pilih",
-  kapat: "tutup",
+  yenileniyor: "menyegarkan daftar",
+  yenilenemedi: "daftar gagal disegarkan",
+  caba: "Upaya",
+  cabaVarsayilan: "Bawaan",
+  cabalar: {
+    none: "Mati",
+    minimal: "Minimal",
+    low: "Rendah",
+    medium: "Sedang",
+    high: "Tinggi",
+    xhigh: "Sangat tinggi",
+    max: "Maksimal",
+  },
 };

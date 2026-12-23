@@ -2,7 +2,7 @@
 
 use crate::cli::ClaudeCli;
 use phoenix_platform::ProcessGroup;
-use phoenix_protocol::AgentModel;
+use phoenix_protocol::{AgentModel, efforts_to_choose};
 use serde_json::{Value, json};
 use std::process::Stdio;
 use std::time::Duration;
@@ -83,6 +83,7 @@ fn offered(listed: &[Listed], used: &[String]) -> Vec<AgentModel> {
                 name: shown_name(id).unwrap_or_else(|| id.clone()),
                 description: String::new(),
                 is_default: false,
+                efforts: efforts_of_family(listed, id),
             });
         }
     }
@@ -93,6 +94,19 @@ fn offered(listed: &[Listed], used: &[String]) -> Vec<AgentModel> {
     let mut models: Vec<AgentModel> = listed.iter().map(|entry| entry.model.clone()).collect();
     models.splice(after_default..after_default, unlisted);
     models
+}
+
+/// What the CLI says of a model of the same family. A newer one that it does
+/// not list yet is told in the same words how hard to work.
+fn efforts_of_family(listed: &[Listed], id: &str) -> Option<Vec<String>> {
+    let family = |name: &str| name.split(' ').next().map(str::to_owned);
+    let wanted = family(&shown_name(id)?);
+    listed
+        .iter()
+        .find(|entry| family(&entry.model.name) == wanted)?
+        .model
+        .efforts
+        .clone()
 }
 
 /// The id without the release date and the context size some ids end with.
@@ -157,6 +171,13 @@ fn listed_model(entry: &Value) -> Option<Listed> {
             name: entry["displayName"].as_str().unwrap_or(id).to_owned(),
             description: entry["description"].as_str().unwrap_or_default().to_owned(),
             is_default: id == DEFAULT_MODEL,
+            efforts: efforts_to_choose(
+                entry["supportedEffortLevels"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|level| level.as_str().map(str::to_owned)),
+            ),
         },
         resolved: entry["resolvedModel"].as_str().map(str::to_owned),
     })

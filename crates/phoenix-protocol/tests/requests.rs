@@ -23,6 +23,7 @@ fn session_request_that_names_no_agent_starts_claude() {
             prompt: "merhaba".to_owned(),
             agent: AgentKind::Claude,
             model: None,
+            effort: None,
             definition_id: None,
             routing: None,
         }

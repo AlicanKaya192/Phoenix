@@ -41,6 +41,9 @@ pub struct LaunchRequest {
     pub fork: Option<AgentFork>,
     /// The model the user chose; `None` leaves the choice to the CLI.
     pub model: Option<String>,
+    /// How hard it works, in the CLI's own word; `None` leaves that to the
+    /// CLI too.
+    pub effort: Option<String>,
     /// The user's rules, read by the agent with its system prompt.
     pub instructions: Option<String>,
     /// How far Codex may go unasked; means nothing to the other agents.
@@ -273,6 +276,7 @@ impl ClaudeLauncher {
         SessionConfig {
             cwd: request.cwd.clone(),
             model: request.model.clone().or_else(|| self.model.clone()),
+            effort: request.effort.clone(),
             permission_mode: PermissionMode::Manual,
             // The CLI branches a session off its end only; the core asks for
             // no turn of it.
@@ -506,6 +510,7 @@ impl AgentLauncher for CodexLauncher {
             cwd: request.cwd.clone(),
             thread: thread_settings(request.codex),
             model: request.model.clone(),
+            effort: request.effort.clone(),
             resume: request.resume.clone(),
             fork: request.fork.clone().map(|fork| ThreadFork {
                 thread_id: fork.agent_session_id,
@@ -634,6 +639,7 @@ impl AgentLauncher for GeminiLauncher {
             cwd: request.cwd.clone(),
             policy_folder: self.policy_folder.clone(),
             model: request.model.clone(),
+            effort: request.effort.clone(),
             resume: request.resume.clone(),
             instructions: request.instructions.clone(),
             helper: Some(phoenix_adapter_gemini::Helper {
@@ -922,6 +928,7 @@ mod tests {
             resume: None,
             fork: None,
             model: None,
+            effort: None,
             instructions: None,
             codex: CodexAccess::default(),
             local: None,

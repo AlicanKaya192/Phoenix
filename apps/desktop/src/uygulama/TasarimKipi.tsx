@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { AdaDurumlari } from "../ada/AdaDurumlari";
 import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
+import { ajaninModeli } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
@@ -35,7 +36,7 @@ import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
 import { PlanTasarimi } from "../plan/PlanTasarimi";
 import { usePolitikaMetinleri } from "../politika/metinler";
@@ -209,6 +210,7 @@ function AjanMenusuTasarimi() {
   const politika = usePolitikaMetinleri();
   const [ajan, setAjan] = useState<AjanTuru>("claude");
   const [model, setModel] = useState<AgentModel | null>(null);
+  const [caba, setCaba] = useState<string | null>(null);
   return (
     <Cerceve kenar={<SohbetKenari secili={null} />}>
       <SohbetEkrani
@@ -223,22 +225,27 @@ function AjanMenusuTasarimi() {
             model=""
             cip={null}
             ajanSecici={{
-              etiket: model?.name ?? secim.cipVarsayilan(AJAN_ADLARI[ajan].ad),
-              menu: (kapat) => (
+              etiket: model?.name ?? ajaninModeli(secim, ajan, caba),
+              caba,
+              menu: () => (
                 <AjanModelMenusu
-                  raporlar={veri.KULLANIM_RAPORLARI}
+                  raporlar={veri.MENU_RAPORLARI}
                   secilenAjan={ajan}
                   secilenModel={model}
+                  secilenCaba={caba}
                   listeler={veri.MODEL_LISTELERI}
                   onAjan={(secilen) => {
                     setAjan(secilen);
                     setModel(null);
+                    setCaba(null);
                   }}
                   onModel={(secilen, secilenModel) => {
                     setAjan(secilen);
                     setModel(secilenModel);
-                    kapat();
+                    setCaba(null);
                   }}
+                  onCaba={setCaba}
+                  onBak={hicbirSey}
                   onListele={hicbirSey}
                   onYenidenTara={hicbirSey}
                   onHesaplar={hicbirSey}

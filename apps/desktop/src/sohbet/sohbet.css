@@ -986,7 +986,7 @@
 }
 
 .model.secici {
-  max-width: 236px;
+  max-width: 264px;
 }
 
 .model.secici > span {
@@ -995,6 +995,8 @@
   text-overflow: ellipsis;
 }
 
+/* A long model name must not push out how hard the model works. */
+.model.secici > .secici-caba,
 .model.secici > svg {
   flex: none;
 }

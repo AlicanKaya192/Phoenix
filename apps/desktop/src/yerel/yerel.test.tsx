@@ -44,6 +44,8 @@ describe("the local models in the agent and model menu", () => {
     const cagrilar = {
       onAjan: vi.fn(),
       onModel: vi.fn(),
+      onCaba: vi.fn(),
+      onBak: vi.fn(),
       onListele: vi.fn(),
       onYenidenTara: vi.fn(),
       onHesaplar: vi.fn(),
@@ -58,6 +60,7 @@ describe("the local models in the agent and model menu", () => {
             ? { id: QWEN.id, name: QWEN.name, description: "", is_default: false }
             : null
         }
+        secilenCaba={null}
         listeler={new Map()}
         yerel={yerel}
         {...cagrilar}
@@ -68,9 +71,8 @@ describe("the local models in the agent and model menu", () => {
   const bolum = () => within(screen.getByRole("group", { name: "Yerel modeller" }));
 
   it("stand in a section of their own, each under the server that offers it", async () => {
-    const { onModel, onListele } = ac(YEREL_MODELLER);
-    expect(screen.getByText("Bu bilgisayarda")).toBeTruthy();
-    expect(dugme(YEREL).textContent).toContain("2 model · Ollama, LM Studio");
+    const { onModel, onBak } = ac(YEREL_MODELLER);
+    expect(dugme("Yerel modeller · 2 model · Ollama, LM Studio")).toBeTruthy();
 
     await userEvent.click(dugme(YEREL));
 
@@ -85,7 +87,7 @@ describe("the local models in the agent and model menu", () => {
       is_default: false,
     });
     // The core has no list of models to give for them.
-    expect(onListele.mock.calls).toEqual([["claude"]]);
+    expect(onBak.mock.calls).toEqual([["claude"]]);
   });
 
   it("offer only what the user switched on, and mark the chosen one", async () => {
@@ -116,7 +118,7 @@ describe("the local models in the agent and model menu", () => {
 
   it("say that the policy file keeps them out, and offer nothing to press", async () => {
     const { onAra, onTara } = ac(IZINSIZ);
-    expect(dugme(YEREL).textContent).toContain("politika izin vermiyor");
+    expect(dugme("Yerel modeller · politika izin vermiyor")).toBeTruthy();
     await userEvent.click(dugme(YEREL));
 
     expect(screen.getByText("Yerel modeller kullanılamaz")).toBeTruthy();
@@ -288,7 +290,7 @@ describe("the name of a local model's session", () => {
 it("a long model name moves nothing sideways", () => {
   const kural = (secici: string) => css.slice(css.indexOf(`\n${secici} {`)).split("}", 1)[0];
 
-  expect(kural(".yer-model .sec-ad b")).toContain("overflow-wrap: anywhere");
+  expect(kural(".sec-model.yer-model > b")).toContain("overflow-wrap: anywhere");
   expect(kural(".yer-bildirim > span")).toContain("overflow-wrap: anywhere");
   expect(kural(".acc > .pcol:has(+ .sp + .tg) b")).toContain("text-overflow: ellipsis");
 });

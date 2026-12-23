@@ -3,7 +3,6 @@ import type { YerelMetinleri } from "./tr";
 export const ko: YerelMetinleri = {
   ad: "로컬",
   urun: "로컬 모델",
-  burada: "이 컴퓨터",
   acikModel: (n) => `모델 ${n}개 켜짐`,
   kotaYok: "한도 없음",
   modelVeSunucu: (n, sunucular) => `모델 ${n}개 · ${sunucular}`,

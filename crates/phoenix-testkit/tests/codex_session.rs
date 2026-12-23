@@ -40,6 +40,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         cwd: work_dir.clone(),
         thread: ThreadSettings::default(),
         model: None,
+        effort: None,
         resume: None,
         fork: None,
         instructions: None,
@@ -407,6 +408,7 @@ async fn models_are_the_ones_the_app_server_lists_over_all_pages() {
         name: name.to_owned(),
         description: description.to_owned(),
         is_default,
+        efforts: None,
     };
     assert_eq!(
         models,
@@ -418,6 +420,51 @@ async fn models_are_the_ones_the_app_server_lists_over_all_pages() {
     let asked = codex_received(&scenario.work_dir);
     assert_eq!(asked[1]["method"], "initialized");
     assert_eq!(asked[3]["params"]["cursor"], "s2");
+}
+
+#[tokio::test]
+async fn model_is_listed_with_the_efforts_the_app_server_names() {
+    let scenario = answering(
+        "codex-efforts",
+        &[
+            r#"{"id":1,"result":{}}"#,
+            r#"{"id":2,"result":{"nextCursor":null,"data":[
+                {"id":"a","model":"gpt-6-luna","displayName":"GPT-6-Luna","description":"","isDefault":true,"hidden":false,
+                 "supportedReasoningEfforts":[{"reasoningEffort":"low","description":"Hızlı"},{"reasoningEffort":"medium","description":""},{"reasoningEffort":"xhigh","description":""}],
+                 "defaultReasoningEffort":"medium"},
+                {"id":"b","model":"gpt-tek","displayName":"Tek","description":"","isDefault":false,"hidden":false,
+                 "supportedReasoningEfforts":[{"reasoningEffort":"medium","description":""}],"defaultReasoningEffort":"medium"}]}}"#
+                .replace('\n', "")
+                .as_str(),
+        ],
+    );
+
+    let models = scenario.cli.models().await.expect("a list");
+
+    let efforts = models[0].efforts.as_ref().expect("it has some");
+    assert_eq!(*efforts, ["low", "medium", "xhigh"]);
+    assert_eq!(models[1].efforts, None, "nothing to choose between");
+}
+
+#[tokio::test]
+async fn turn_asks_for_the_effort_the_user_chose_and_names_none_otherwise() {
+    for (name, effort) in [("codex-effort", Some("xhigh")), ("codex-no-effort", None)] {
+        let mut scenario = scenario(name, "codex-0.179.0/onay-ret.jsonl", None);
+        scenario.config.effort = effort.map(str::to_owned);
+        let mut session = CodexSession::start(&scenario.cli, &scenario.config)
+            .await
+            .expect("session starts");
+        session.send_user_message("merhaba").expect("sent");
+        turn(&mut session, false).await;
+        session.stop().await;
+
+        let sent = codex_received(&scenario.work_dir);
+        let turn = sent
+            .iter()
+            .find(|message| message["method"] == "turn/start")
+            .expect("a turn is started");
+        assert_eq!(turn["params"].get("effort").and_then(Value::as_str), effort);
+    }
 }
 
 #[tokio::test]
@@ -451,6 +498,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
             through_turn: Some("tur-2".to_owned()),
         }),
         model: None,
+        effort: None,
         instructions: None,
         codex: CodexAccess::default(),
         local: None,

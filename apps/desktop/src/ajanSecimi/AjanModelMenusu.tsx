@@ -1,7 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { birlestir } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
@@ -14,15 +13,14 @@ import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { secimModeli } from "../yerel/modeller";
-import { YerelPaneli, YerelSatiri } from "../yerel/YerelSecenekleri";
+import { useYerelDurumu, YerelPaneli } from "../yerel/YerelSecenekleri";
 import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
+import { type AjanIsareti, AjanSatiri } from "./AjanSatiri";
 import "./ajanSecimi.css";
+import { CabaSecimi } from "./CabaSecimi";
 import { useSecimMetinleri } from "./metinler";
 import type { SecimMetinleri } from "./metinler/tr";
-
-/** What is known of an agent's models; each CLI is asked when its list is first looked at. */
-export type ModelListesi =
-  { durum: "yukleniyor" } | { durum: "alinamadi" } | { durum: "hazir"; modeller: AgentModel[] };
+import type { ModelListesi } from "./modelListeleri";
 
 type HazirDurum = Extract<AgentState, { status: "ready" | "version_untested" }>;
 
@@ -35,10 +33,15 @@ interface AjanModelMenusuProps {
   secilenAjan: AjanTuru;
   /** `null` leaves the model to the agent. */
   secilenModel: AgentModel | null;
+  /** How hard that model is to work; `null` leaves it to the agent. */
+  secilenCaba: string | null;
   listeler: ReadonlyMap<AjanTuru, ModelListesi>;
   onAjan: (ajan: AjanTuru) => void;
   onModel: (ajan: AjanTuru, model: AgentModel | null) => void;
-  /** Asks the agent's CLI for its models, again if it has been asked before. */
+  onCaba: (caba: string | null) => void;
+  /** An agent's list is on the screen. */
+  onBak: (ajan: AjanTuru) => void;
+  /** Asks the agent's CLI for its models again. */
   onListele: (ajan: AjanTuru) => void;
   onYenidenTara: () => void;
   onHesaplar: () => void;
@@ -56,14 +59,17 @@ interface YerelSecimi {
   onTara: () => void;
 }
 
-/** The agent and model a new session starts with, as the CLIs themselves list them. */
+/** The agent, the model and the effort a new session starts with, as the CLIs list them. */
 export function AjanModelMenusu({
   raporlar,
   secilenAjan,
   secilenModel,
+  secilenCaba,
   listeler,
   onAjan,
   onModel,
+  onCaba,
+  onBak,
   onListele,
   onYenidenTara,
   onHesaplar,
@@ -72,27 +78,42 @@ export function AjanModelMenusu({
 }: AjanModelMenusuProps) {
   const m = useSecimMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
-  // While the rules pick, no agent is the chosen one.
-  const elle = !kurallar?.secili;
   const s = useSohbetMetinleri();
   const a = useAyarMetinleri();
   const politika = usePolitikaMetinleri();
+  const yerelDurumu = useYerelDurumu(yerel?.modeller ?? null, yerel?.araniyor ?? false);
+  // While the rules pick, no agent is the chosen one.
+  const elle = !kurallar?.secili;
   const kok = useRef<HTMLDivElement>(null);
   // An agent that cannot start can still be looked at, to see why.
   const [bakilan, setBakilan] = useState(secilenAjan);
+  const kurallaraBakilir = !elle && bakilan === secilenAjan;
+  const yereleBakilir = yerel !== undefined && bakilan === "local";
   const rapor = raporlar.find((aday) => aday.agent === bakilan);
   const liste = listeler.get(bakilan);
   const hazir = rapor !== undefined && kullanilabilirMi(rapor.state);
+  const { urun } = AJAN_ADLARI[bakilan];
+
+  const modeller = liste?.durum === "hazir" ? liste.modeller : [];
+  const secili = elle && bakilan === secilenAjan;
+  const calisan = secilenModel ?? modeller.find((model) => model.is_default);
+  const cabalar = secili && hazir ? calisan?.efforts : undefined;
 
   useEffect(() => {
     kok.current?.querySelector<HTMLElement>(".sec-ajan.on")?.focus();
   }, []);
 
   useEffect(() => {
-    if (hazir && !liste) {
-      onListele(bakilan);
+    if (hazir) {
+      onBak(bakilan);
     }
-  }, [hazir, liste, bakilan, onListele]);
+  }, [hazir, bakilan, onBak]);
+
+  // The chosen model may stand further down a long list.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another agent has another list
+  useEffect(() => {
+    kok.current?.querySelector(".sec-model.on")?.scrollIntoView?.({ block: "nearest" });
+  }, [bakilan, liste?.durum]);
 
   const ajanaBas = (secilen: AgentReport) => {
     setBakilan(secilen.agent);
@@ -116,37 +137,36 @@ export function AjanModelMenusu({
       aria-label={m.menu}
       onKeyDown={(olay) => okTusu(olay, kok.current)}
     >
-      <fieldset className="sec-sol" aria-label={s.ajan}>
-        <div className="sec-etiket" aria-hidden="true">
-          {s.ajan}
-        </div>
+      <fieldset className="sec-ajanlar" aria-label={s.ajan} data-sira="0" data-yon="dikey">
         {kurallar && (
           <button
             type="button"
-            className="sec-ajan sec-kurallar"
+            className={kurallaraBakilir ? "sec-ajan on" : "sec-ajan"}
             aria-pressed={kurallar.secili}
+            title={yonlendirme.kurallarSecsin}
             onClick={kurallar.onSec}
           >
             <Simge ad="sliders" boyut={16} />
-            <span className="sec-ad">
-              <b>{yonlendirme.kurallarSecsin}</b>
-            </span>
-            {kurallar.secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
+            <span>{yonlendirme.kurallarSecsin}</span>
           </button>
         )}
         {raporlar.map((aday) => (
           <AjanSatiri
             key={aday.agent}
-            rapor={aday}
-            bakilan={aday.agent === bakilan}
+            ajan={aday.agent}
+            durum={durumMetni(aday.state, m, politika)}
+            isaret={ISARETLER[aday.state.status]}
+            bakilan={!kurallaraBakilir && aday.agent === bakilan}
             secili={elle && aday.agent === secilenAjan}
             onBas={() => ajanaBas(aday)}
           />
         ))}
         {yerel && (
-          <YerelSatiri
-            yerel={yerel.modeller}
-            bakilan={bakilan === "local"}
+          <AjanSatiri
+            ajan="local"
+            durum={yerelDurumu.kisa}
+            isaret={yerelDurumu.modelVar ? null : "yok"}
+            bakilan={yereleBakilir}
             secili={elle && secilenAjan === "local"}
             onBas={() => {
               setBakilan("local");
@@ -157,12 +177,8 @@ export function AjanModelMenusu({
             }}
           />
         )}
-        <button type="button" className="sec-hesaplar" onClick={onHesaplar}>
-          <Simge ad="key" boyut={14} />
-          {a.sayfalar.hesaplar}
-        </button>
       </fieldset>
-      {yerel && bakilan === "local" ? (
+      {yereleBakilir ? (
         <YerelPaneli
           yerel={yerel.modeller}
           araniyor={yerel.araniyor}
@@ -172,79 +188,105 @@ export function AjanModelMenusu({
           onTara={odaklanipYap(yerel.onTara)}
           onHesaplar={onHesaplar}
         />
+      ) : rapor && !kullanilabilirMi(rapor.state) ? (
+        <HazirDegil ajan={bakilan} durum={rapor.state} onYeniden={onYenidenTara} />
       ) : (
-        <div className="sec-sag">
-          <div className="sec-bas">
-            <b>{AJAN_ADLARI[bakilan].urun}</b>
-            <span className="sec-bilgi">
-              {hazir && liste?.durum === "yukleniyor" && (
-                <Halka yuzde={28} boyut={14} kalinlik={2} />
-              )}
-              {rapor && !hazir
-                ? durumMetni(rapor.state, m, politika)
-                : listeMetni(liste, bakilan, m)}
-            </span>
-            <span className="sp" />
-            {hazir && liste?.durum === "hazir" && (
-              <SimgeDugmesi simge="yenile" boyut={15} etiket={m.yenile} onClick={yenidenListele} />
-            )}
-          </div>
-          {rapor && !kullanilabilirMi(rapor.state) ? (
-            <HazirDegil ajan={bakilan} durum={rapor.state} onYeniden={onYenidenTara} />
-          ) : (
-            <Modeller
-              ajan={bakilan}
-              liste={liste}
-              secimYok={!elle}
-              secili={bakilan === secilenAjan ? secilenModel : null}
-              onSec={(model) => onModel(bakilan, model)}
-              onYeniden={yenidenListele}
-            />
-          )}
-        </div>
+        <Modeller
+          urun={urun}
+          liste={liste}
+          secimYok={!elle}
+          secili={bakilan === secilenAjan ? secilenModel : null}
+          onSec={(model) => onModel(bakilan, model)}
+          onYeniden={yenidenListele}
+        />
       )}
-      <div className="sec-alt" aria-hidden="true">
-        <kbd>↑</kbd>
-        <kbd>↓</kbd>
-        <em>{m.gez}</em>
-        <kbd>←</kbd>
-        <kbd>→</kbd>
-        <em>{m.sutun}</em>
-        <kbd>Enter</kbd>
-        <em>{m.sec}</em>
-        <kbd>Esc</kbd>
-        <em>{m.kapat}</em>
+      {cabalar && <CabaSecimi duzeyler={cabalar} secili={secilenCaba} urun={urun} onSec={onCaba} />}
+      <div className="sec-alt" data-sira="2" data-yon="yatay">
+        <button type="button" onClick={onHesaplar}>
+          <Simge ad="key" boyut={13} />
+          <span>{a.sayfalar.hesaplar}</span>
+        </button>
+        <span className="sp" />
+        {yereleBakilir ? (
+          <>
+            <span className="sec-bilgi" role="status">
+              {yerelDurumu.bilgi}
+            </span>
+            {yerelDurumu.modelVar && (
+              <SimgeDugmesi
+                simge="yenile"
+                boyut={14}
+                etiket={s.yenidenTara}
+                onClick={yerel.onTara}
+              />
+            )}
+          </>
+        ) : (
+          hazir && (
+            <>
+              {(!liste || liste.durum === "yukleniyor") && (
+                <Halka yuzde={28} boyut={13} kalinlik={2} />
+              )}
+              <span className="sec-bilgi" role="status">
+                {listeMetni(liste, urun, m)}
+              </span>
+              {liste?.durum === "hazir" && (
+                <SimgeDugmesi
+                  simge="yenile"
+                  boyut={14}
+                  etiket={m.yenile}
+                  onClick={yenidenListele}
+                />
+              )}
+            </>
+          )
+        )}
       </div>
     </div>
   );
 }
 
-/** Up and down move within a column; left and right go to the other one's current row. */
+const ISARETLER: Record<AgentState["status"], AjanIsareti> = {
+  ready: null,
+  version_untested: null,
+  login_required: "uyari",
+  version_unsupported: "hata",
+  cli_missing: "yok",
+  not_allowed: "yok",
+};
+
+/**
+ * The arrows go along a part of the menu, as its `data-yon` says, and across it
+ * to the next one: beside it in the same `data-sira`, or in the one above or below.
+ */
 function okTusu(olay: KeyboardEvent, kok: HTMLElement | null): void {
-  const sutunlar = [".sec-sol", ".sec-sag"].map((secici) => [
-    ...(kok?.querySelectorAll<HTMLElement>(`${secici} button:enabled`) ?? []),
-  ]);
+  const adim = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[olay.key];
+  const bolumler = [...(kok?.querySelectorAll<HTMLElement>("[data-sira]") ?? [])]
+    .map((bolum) => ({
+      sira: Number(bolum.dataset.sira),
+      dikey: bolum.dataset.yon === "dikey",
+      dugmeler: [...bolum.querySelectorAll<HTMLElement>("button:enabled")],
+    }))
+    .filter(({ dugmeler }) => dugmeler.length > 0);
   const odak = document.activeElement as HTMLElement;
-  const sutun = sutunlar.findIndex((dugmeler) => dugmeler.includes(odak));
-  const dugmeler = sutunlar[sutun];
-  if (!dugmeler) {
+  const yer = bolumler.findIndex(({ dugmeler }) => dugmeler.includes(odak));
+  const bolum = bolumler[yer];
+  if (!bolum || !adim) {
     return;
   }
-  const sira = dugmeler.indexOf(odak);
-  const yan = (hedef: number) => {
-    const oteki = sutunlar[hedef] ?? [];
-    return oteki.find((dugme) => dugme.getAttribute("aria-pressed") === "true") ?? oteki[0];
-  };
-  const hedefler: Record<string, HTMLElement | undefined> = {
-    ArrowUp: dugmeler[sira - 1],
-    ArrowDown: dugmeler[sira + 1],
-    ArrowLeft: sutun === 1 ? yan(0) : undefined,
-    ArrowRight: sutun === 0 ? yan(1) : undefined,
-  };
-  if (olay.key in hedefler) {
-    olay.preventDefault();
-    hedefler[olay.key]?.focus();
+  olay.preventDefault();
+  const dikeyTus = olay.key === "ArrowUp" || olay.key === "ArrowDown";
+  const siradaki = bolum.dugmeler[bolum.dugmeler.indexOf(odak) + adim];
+  if (bolum.dikey === dikeyTus && siradaki) {
+    siradaki.focus();
+    return;
   }
+  const uygun = ({ sira }: { sira: number }) =>
+    dikeyTus ? (sira - bolum.sira) * adim > 0 : sira === bolum.sira;
+  const yonde = adim > 0 ? bolumler.slice(yer + 1) : bolumler.slice(0, yer).reverse();
+  const oteki = yonde.find(uygun);
+  const basili = oteki?.dugmeler.find((dugme) => dugme.getAttribute("aria-pressed") === "true");
+  (basili ?? oteki?.dugmeler[0])?.focus();
 }
 
 function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMetinleri): string {
@@ -258,55 +300,27 @@ function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMeti
   }[durum.status];
 }
 
-function listeMetni(liste: ModelListesi | undefined, ajan: AjanTuru, m: SecimMetinleri): string {
+function listeMetni(liste: ModelListesi | undefined, urun: string, m: SecimMetinleri): string {
   switch (liste?.durum) {
     case "hazir":
-      return m.model(liste.modeller.length);
+      return {
+        suruyor: m.yenileniyor,
+        olmadi: m.yenilenemedi,
+        yok: m.model(liste.modeller.length),
+      }[liste.yenileme ?? "yok"];
     case "alinamadi":
       return m.listeYok;
     default:
-      return m.yukleniyor(AJAN_ADLARI[ajan].urun);
+      return m.yukleniyor(urun);
   }
 }
 
-interface AjanSatiriProps {
-  rapor: AgentReport;
-  bakilan: boolean;
-  secili: boolean;
-  onBas: () => void;
-}
-
-function AjanSatiri({ rapor, bakilan, secili, onBas }: AjanSatiriProps) {
-  const m = useSecimMetinleri();
-  const politika = usePolitikaMetinleri();
-  const durum = rapor.state.status;
-  return (
-    <button
-      type="button"
-      className={`sec-ajan sec-${durum}${bakilan ? " on" : ""}`}
-      aria-pressed={secili}
-      onClick={onBas}
-    >
-      <AjanAvatari tur={rapor.agent} boyut={26} halka={bakilan ? "var(--raised)" : "var(--side)"} />
-      <span className="sec-ad">
-        <b>{AJAN_ADLARI[rapor.agent].urun}</b>
-        <span className="sec-durum">
-          {durum === "ready" && <Simge ad="check" boyut={11} kalinlik={2.6} renk="var(--ok)" />}
-          {durum === "version_untested" && <i className="sec-kor" />}
-          {durum === "cli_missing" && <i className="sec-kul" />}
-          {durum === "login_required" && <Simge ad="key" boyut={12} kalinlik={2} />}
-          {durum === "version_unsupported" && <Simge ad="alert" boyut={12} kalinlik={2} />}
-          {durum === "not_allowed" && <Simge ad="lock" boyut={12} kalinlik={2} />}
-          <span>{durumMetni(rapor.state, m, politika)}</span>
-        </span>
-      </span>
-      {secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
-    </button>
-  );
+function Secili() {
+  return <Simge ad="check" boyut={14} kalinlik={2.4} renk="var(--accent)" />;
 }
 
 interface ModellerProps {
-  ajan: AjanTuru;
+  urun: string;
   liste: ModelListesi | undefined;
   /** The rules pick, so no row is marked. */
   secimYok: boolean;
@@ -316,23 +330,21 @@ interface ModellerProps {
 }
 
 /** Widths, in percent, of the lines drawn while the list is on its way. */
-const ISKELET = [
-  [44, 68],
-  [52, 40],
-  [36, 58],
-] as const;
+const ISKELET = [62, 48, 70, 54] as const;
 
-function Modeller({ ajan, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
+function Modeller({ urun, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
   const m = useSecimMetinleri();
   const s = useSohbetMetinleri();
-  const { urun } = AJAN_ADLARI[ajan];
   const modeller = liste?.durum === "hazir" ? liste.modeller : [];
+  const yukleniyor = liste === undefined || liste.durum === "yukleniyor";
   const varsayilanListede = modeller.some((model) => model.is_default);
   return (
     <fieldset
       className="sec-modeller"
       aria-label={urun}
-      aria-busy={liste === undefined || liste.durum === "yukleniyor"}
+      aria-busy={yukleniyor}
+      data-sira="0"
+      data-yon="dikey"
     >
       {!varsayilanListede && (
         <ModelSatiri
@@ -353,14 +365,10 @@ function Modeller({ ajan, liste, secimYok, secili, onSec, onYeniden }: ModellerP
           onBas={() => onSec(model.is_default ? null : model)}
         />
       ))}
-      {(liste === undefined || liste.durum === "yukleniyor") &&
-        ISKELET.map(([ad, aciklama]) => (
-          <div key={ad} className="sec-model sec-iskelet" aria-hidden="true">
-            <i className="sec-nokta" />
-            <span className="sec-ad">
-              <i style={{ width: `${ad}%` }} />
-              <i style={{ width: `${aciklama}%` }} />
-            </span>
+      {yukleniyor &&
+        ISKELET.map((en) => (
+          <div key={en} className="sec-iskelet" aria-hidden="true">
+            <i style={{ width: `${en}%` }} />
           </div>
         ))}
       {liste?.durum === "alinamadi" && (
@@ -395,15 +403,13 @@ function ModelSatiri({ ad, aciklama, kod = false, rozet, secili, onBas }: ModelS
       type="button"
       className={secili ? "sec-model on" : "sec-model"}
       aria-pressed={secili}
-      title={ad}
+      title={[ad, aciklama].filter(Boolean).join(" · ")}
       onClick={onBas}
     >
-      <i className="sec-nokta" />
-      <span className="sec-ad">
-        <b className={kod ? "mono" : undefined}>{ad}</b>
-        {aciklama && <span className="sec-aciklama">{aciklama}</span>}
-      </span>
-      {rozet && <span className="pill">{rozet}</span>}
+      <b className={kod ? "mono" : undefined}>{ad}</b>
+      <span className="sec-aciklama">{aciklama}</span>
+      {rozet && <span className="sec-rozet">{rozet}</span>}
+      {secili && <Secili />}
     </button>
   );
 }
@@ -448,11 +454,11 @@ function HazirDegil({ ajan, durum, onYeniden }: HazirDegilProps) {
   };
   const { simge, baslik, aciklama } = icerik();
   return (
-    <div className="sec-panel">
-      <span className="sec-simge">
-        <Simge ad={simge} boyut={18} renk="var(--warn)" />
-      </span>
-      <b>{baslik}</b>
+    <div className="sec-panel" data-sira="0" data-yon="dikey">
+      <b>
+        <Simge ad={simge} boyut={16} renk="var(--warn)" />
+        {baslik}
+      </b>
       <p>{aciklama}</p>
       {/* Trying again changes nothing while the policy file says no. */}
       {durum.status !== "not_allowed" && (

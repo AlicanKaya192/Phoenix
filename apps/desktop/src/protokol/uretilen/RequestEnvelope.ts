@@ -31,6 +31,12 @@ agent: AgentKind,
  */
 model: string | null, 
 /**
+ * How hard the model works, as its CLI names it: one of the efforts
+ * `ListModels` gave for the model. Not looked at when a rule picks
+ * the model.
+ */
+effort?: string, 
+/**
  * The user's agent the session runs as; without one nothing but
  * the permission settings holds it back.
  */
@@ -48,7 +54,13 @@ fingerprint: string, } } | { "method": "fork_session", "params": { session_id: s
 /**
  * The message's place in the session's log.
  */
-seq: number, } } | { "method": "get_session_tree", "params": { session_id: string, } } | { "method": "summarise_branch", "params": { session_id: string, } } | { "method": "scratch_folder" } | { "method": "start_scratch_session", "params": { prompt: string, agent: AgentKind, model: string | null, definition_id: string | null, routing?: RoutingInput, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
+seq: number, } } | { "method": "get_session_tree", "params": { session_id: string, } } | { "method": "summarise_branch", "params": { session_id: string, } } | { "method": "scratch_folder" } | { "method": "start_scratch_session", "params": { prompt: string, agent: AgentKind, model: string | null, 
+/**
+ * How hard the model works, as its CLI names it: one of the efforts
+ * `ListModels` gave for the model. Not looked at when a rule picks
+ * the model.
+ */
+effort?: string, definition_id: string | null, routing?: RoutingInput, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

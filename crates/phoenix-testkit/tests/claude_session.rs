@@ -34,6 +34,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
     let config = SessionConfig {
         cwd: work_dir.clone(),
         model: None,
+        effort: None,
         permission_mode: PermissionMode::Manual,
         resume: None,
         fork: false,
@@ -348,6 +349,7 @@ async fn models_are_the_ones_the_cli_lists_for_the_account() {
         name: name.to_owned(),
         description: description.to_owned(),
         is_default,
+        efforts: None,
     };
     assert_eq!(
         models,
@@ -397,6 +399,56 @@ async fn model_the_account_used_but_the_cli_does_not_list_is_offered_too() {
             ("claude-haiku-4-5-20251001", "Haiku"),
         ]
     );
+}
+
+/// Haiku tells none, and a word that could be read as an option is no level.
+#[tokio::test]
+async fn model_is_listed_with_the_efforts_it_can_work_with() {
+    let scenario = scenario("efforts", "claude-2.1.332/izin-kabul.jsonl", None);
+    let answer = r#"{"models": [
+        {"value": "default", "resolvedModel": "claude-opus-5-5",
+         "displayName": "Default (recommended)", "supportsEffort": true,
+         "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"]},
+        {"value": "claude-opus-5-5", "displayName": "Opus 5.5", "supportsEffort": true,
+         "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"]},
+        {"value": "claude-opus-4-6", "displayName": "Opus 4.6", "supportsEffort": true,
+         "supportedEffortLevels": ["low", "--max", "high"]},
+        {"value": "haiku", "displayName": "Haiku 4.5"}]}"#;
+    fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
+    // The CLI does not list these two yet; the second is of no known family.
+    let used = ["claude-opus-5-6", "claude-deneme"].map(str::to_owned);
+
+    let models = scenario.cli.models(&used).await.expect("a list");
+
+    let levels = |id: &str| {
+        let model = models.iter().find(|model| model.id == id).expect("listed");
+        model.efforts.as_ref().map(|efforts| efforts.join(" "))
+    };
+    let all = Some("low medium high xhigh max".to_owned());
+    assert_eq!(levels("default"), all);
+    assert_eq!(levels("claude-opus-5-6"), all);
+    assert_eq!(levels("claude-opus-4-6"), Some("low high".to_owned()));
+    assert_eq!(levels("haiku"), None);
+    assert_eq!(levels("claude-deneme"), None);
+}
+
+#[tokio::test]
+async fn cli_is_told_how_hard_to_work_only_when_the_user_chose_it() {
+    let mut scenario = scenario("effort", "claude-2.1.332/izin-kabul.jsonl", None);
+    for effort in [None, Some("xhigh")] {
+        scenario.config.effort = effort.map(str::to_owned);
+        let mut session = ClaudeSession::start(&scenario.cli, &scenario.config)
+            .await
+            .expect("session starts");
+        session.send_user_message("merhaba").await.expect("sent");
+        events_until_turn_end(&mut session).await;
+        session.stop().await;
+    }
+
+    let log = fs::read_to_string(&scenario.argv_log).expect("arguments are logged");
+    let starts: Vec<&str> = log.lines().collect();
+    assert!(!starts[0].contains("--effort"));
+    assert!(starts[1].contains("\"--effort\",\"xhigh\""));
 }
 
 #[tokio::test]

@@ -56,6 +56,12 @@ pub enum Request {
         /// the request names none.
         #[serde(default)]
         model: Option<String>,
+        /// How hard the model works, as its CLI names it: one of the efforts
+        /// `ListModels` gave for the model. Not looked at when a rule picks
+        /// the model.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        effort: Option<String>,
         /// The user's agent the session runs as; without one nothing but
         /// the permission settings holds it back.
         #[serde(default)]
@@ -148,6 +154,12 @@ pub enum Request {
         agent: AgentKind,
         #[serde(default)]
         model: Option<String>,
+        /// How hard the model works, as its CLI names it: one of the efforts
+        /// `ListModels` gave for the model. Not looked at when a rule picks
+        /// the model.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        effort: Option<String>,
         #[serde(default)]
         definition_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -928,6 +940,11 @@ pub struct AgentModel {
     pub description: String,
     /// The model the agent uses when none is chosen.
     pub is_default: bool,
+    /// How hard it can be told to work, from the least on, in its CLI's own
+    /// words; `None` when there is nothing to choose between.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub efforts: Option<Vec<String>>,
 }
 
 /// Whether one agent CLI could be started now, and which version is

@@ -4,7 +4,7 @@
 use crate::cli::CodexCli;
 use crate::protocol::{INITIALIZE_ID, initialize_request, initialized, quota_windows, request};
 use phoenix_platform::ProcessGroup;
-use phoenix_protocol::{AgentModel, QuotaWindow};
+use phoenix_protocol::{AgentModel, QuotaWindow, efforts_to_choose};
 use serde_json::{Value, json};
 use std::process::Stdio;
 use std::time::Duration;
@@ -154,5 +154,12 @@ fn model(entry: &Value) -> Option<AgentModel> {
         name: entry["displayName"].as_str().unwrap_or(id).to_owned(),
         description: entry["description"].as_str().unwrap_or_default().to_owned(),
         is_default: entry["isDefault"] == true,
+        efforts: efforts_to_choose(
+            entry["supportedReasoningEfforts"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|level| level["reasoningEffort"].as_str().map(str::to_owned)),
+        ),
     })
 }

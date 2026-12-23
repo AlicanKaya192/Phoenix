@@ -4,14 +4,32 @@
 /* A model's name can be as long as its server likes: in the menu it goes on to a second
  * line, on the accounts page it ends in an ellipsis. */
 .sec-model.yer-model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 8px;
   height: auto;
-  min-height: 50px;
+  min-height: 32px;
   padding-block: 6px;
+  line-height: 17px;
 }
 
-.yer-model .sec-ad b {
+.sec-model.yer-model > b {
+  grid-area: 1 / 1;
+  max-width: none;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.yer-model > .sec-aciklama {
+  grid-area: 2 / 1;
+}
+
+.yer-model > .sec-aciklama:empty {
+  display: none;
+}
+
+.yer-model > svg {
+  grid-area: 1 / 3 / 3;
 }
 
 .acc > .pcol:has(+ .sp + .hes-yok),
@@ -56,15 +74,6 @@
   margin-top: 3px;
 }
 
-.sec-etiket.sec-ara {
-  margin-top: 6px;
-}
-
-.yer-durum {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .yer-sunucu {
   display: flex;
   flex: none;
@@ -90,6 +99,7 @@
 }
 
 .yer-boyut {
+  grid-area: 1 / 2 / 3;
   font-size: 12px;
   white-space: nowrap;
   color: var(--muted);

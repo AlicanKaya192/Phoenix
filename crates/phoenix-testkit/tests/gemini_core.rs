@@ -232,6 +232,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         resume: None,
         fork: None,
         model: None,
+        effort: None,
         instructions: None,
         codex: CodexAccess::default(),
         local: None,
@@ -294,7 +295,7 @@ async fn models_are_listed_without_a_message() {
     assert!(
         models
             .iter()
-            .any(|model| model.id == "gemini-helium-high" && model.is_default)
+            .any(|model| model.id == "gemini-helium" && model.is_default)
     );
     let methods: Vec<Value> = gemini_received(&dir)
         .iter()
