@@ -11,6 +11,7 @@ use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
+use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, CodexAccess, Delivery, EndReason, EventKind, PlanTool, WaitReason,
 };
@@ -739,6 +740,17 @@ fn decide_in_background<L: AgentLauncher>(context: &SessionContext<L>, approval:
                 &approval.input,
             )
             .await;
+        // An agent waits for this answer as long as it takes, but for a tool
+        // only minutes. So the user says yes or no to the plan now, and the
+        // call finds the answer when it comes.
+        if answer.allow && plan_tool(&approval.tool) == Some(PlanTool::Propose) {
+            let reply = shared
+                .use_plan(&session_id, PlanTool::Propose, &approval.input)
+                .await;
+            shared
+                .plans
+                .leave_answer(&session_id, &approval.input, reply);
+        }
         approval.answer(answer.allow);
     });
 }

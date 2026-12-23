@@ -734,7 +734,15 @@ impl<L: AgentLauncher> Core<L> {
     /// One call of a tool for the plan, from the helper that has `key`.
     pub async fn use_plan(&self, key: &str, tool: PlanTool, input: &Value) -> PlanReply {
         match self.shared.plans.session_of(key) {
-            Some(session_id) => self.shared.use_plan(&session_id, tool, input).await,
+            Some(session_id) => {
+                let early = (tool == PlanTool::Propose)
+                    .then(|| self.shared.plans.take_answer(&session_id, input))
+                    .flatten();
+                match early {
+                    Some(reply) => reply,
+                    None => self.shared.use_plan(&session_id, tool, input).await,
+                }
+            }
             None => PlanReply::refused("Refused: no such running session."),
         }
     }

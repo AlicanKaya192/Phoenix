@@ -858,6 +858,61 @@ async fn note_agreed_to_in_the_agents_stream_is_written_without_a_second_card() 
     assert_eq!(stored.iter().filter(|kind| asked(kind)).count(), 1);
 }
 
+/// Gemini's CLI gives up on a tool after three minutes, and never on a
+/// question.
+#[tokio::test]
+async fn plan_asked_about_in_the_agents_stream_is_answered_before_its_call_comes() {
+    let mut harness = harness("plan-akis");
+    let session = harness.session(AgentKind::Gemini).await;
+    harness.want_a_plan(&session).await;
+    let plan = json!({ "steps": [{ "text": "Yaz", "paths": ["a.txt"] }] });
+    let (reply, mut heard) = oneshot::channel();
+    harness.feed(AgentOutput::Approval(AgentApproval::new(
+        Some("cagri-1".to_owned()),
+        "mcp__phoenix__propose_plan".to_owned(),
+        plan.clone(),
+        move |allow| {
+            let _ = reply.send(allow);
+        },
+    )));
+    let proposed = |kind: &EventKind| matches!(kind, EventKind::PlanProposed { .. });
+    let EventKind::PlanProposed {
+        request_id,
+        fingerprint,
+        ..
+    } = harness.event(&session, proposed).await
+    else {
+        unreachable!("waited for it")
+    };
+    assert!(heard.try_recv().is_err(), "it waits for the user");
+    harness
+        .core
+        .answer_plan(&request_id, &fingerprint, true)
+        .expect("the card waits");
+    assert!(heard.await.expect("answered"));
+
+    let key = {
+        let launches = harness.stage.launches.lock().unwrap();
+        let launch = launches.last().expect("launched");
+        launch.plan_key.clone().expect("it has the plan's tools")
+    };
+    let used = harness.core.use_plan(&key, PlanTool::Propose, &plan);
+    let answer = tokio::time::timeout(Duration::from_secs(5), used)
+        .await
+        .expect("nobody is asked again");
+
+    assert!(answer.done, "{}", answer.text);
+    let stored = harness.stored(&session);
+    assert_eq!(stored.iter().filter(|kind| proposed(kind)).count(), 1);
+
+    // The answer was for one call. The same plan once more is a new question.
+    let again = harness.core.use_plan(&key, PlanTool::Propose, &plan);
+    let waited = tokio::time::timeout(Duration::from_millis(300), again).await;
+    assert!(waited.is_err(), "it waits for the user again");
+    let stored = harness.stored(&session);
+    assert_eq!(stored.iter().filter(|kind| proposed(kind)).count(), 2);
+}
+
 #[tokio::test]
 async fn note_the_user_agreed_to_is_not_written_once_a_plan_is_wanted() {
     let mut harness = harness("not");

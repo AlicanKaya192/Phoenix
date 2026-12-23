@@ -21,9 +21,13 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// Work that was handed on more often than this goes by no plan any more.
 const LONGEST_CHAIN: usize = 32;
+
+/// An answer that was given before the call it is for is not kept for longer.
+const ANSWER_KEPT: Duration = Duration::from_secs(60);
 
 const NOT_WANTED: &str = "The user has not asked for a plan in this session. Go on without one.";
 const NOT_READABLE: &str = "Refused: Phoenix could not read or record the plan.";
@@ -313,6 +317,21 @@ pub(crate) struct Card {
     ticket: Ticket<Answer>,
 }
 
+/// What the user said to a plan whose call is still to come.
+struct EarlyAnswer {
+    input: Value,
+    reply: PlanReply,
+    given: Instant,
+}
+
+impl EarlyAnswer {
+    /// The answer, if it is for the call with `input` that comes at `now`.
+    fn to(self, input: &Value, now: Instant) -> Option<PlanReply> {
+        let is_fresh = now.duration_since(self.given) < ANSWER_KEPT;
+        (is_fresh && self.input == *input).then_some(self.reply)
+    }
+}
+
 pub(crate) struct Plans {
     recorder: Arc<Recorder>,
     /// Read from the record when a session is first asked about.
@@ -321,6 +340,8 @@ pub(crate) struct Plans {
     /// agent cannot speak for another.
     keys: Mutex<HashMap<String, String>>,
     cards: Approvals<Answer>,
+    /// By session.
+    early: Mutex<HashMap<String, EarlyAnswer>>,
 }
 
 type States = HashMap<String, State>;
@@ -332,6 +353,7 @@ impl Plans {
             states: Mutex::default(),
             keys: Mutex::default(),
             cards: Approvals::default(),
+            early: Mutex::default(),
         }
     }
 
@@ -412,6 +434,22 @@ impl Plans {
             follows: follows.then(|| from.to_owned()),
         };
         self.note(self.state(&mut states, to)?, to, &passed)
+    }
+
+    /// Keeps `reply` for the call with `input` that comes next.
+    pub fn leave_answer(&self, session_id: &str, input: &Value, reply: PlanReply) {
+        let early = EarlyAnswer {
+            input: input.clone(),
+            reply,
+            given: Instant::now(),
+        };
+        lock(&self.early).insert(session_id.to_owned(), early);
+    }
+
+    /// The answer this very call was given a moment ago; good for one call.
+    pub fn take_answer(&self, session_id: &str, input: &Value) -> Option<PlanReply> {
+        let early = lock(&self.early).remove(session_id)?;
+        early.to(input, Instant::now())
     }
 
     /// Records the plan in `input`, which ends the approval of any earlier
@@ -620,5 +658,38 @@ impl Plans {
                 .cards
                 .answer(&request_id, &fingerprint, Answer::Withdrawn);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn early(given: Instant) -> EarlyAnswer {
+        EarlyAnswer {
+            input: json!({ "steps": [{ "text": "Write", "paths": ["a.txt"] }] }),
+            reply: PlanReply::done("Approved.".to_owned()),
+            given,
+        }
+    }
+
+    #[test]
+    fn early_answer_is_only_for_the_plan_it_was_given_to() {
+        let now = Instant::now();
+        let same = early(now).input;
+        let other = json!({ "steps": [{ "text": "Write", "paths": ["b.txt"] }] });
+
+        assert!(early(now).to(&same, now).is_some());
+        assert!(early(now).to(&other, now).is_none());
+    }
+
+    #[test]
+    fn early_answer_does_not_wait_for_ever() {
+        let given = Instant::now();
+        let same = early(given).input;
+
+        assert!(early(given).to(&same, given + ANSWER_KEPT / 2).is_some());
+        assert!(early(given).to(&same, given + ANSWER_KEPT).is_none());
     }
 }
