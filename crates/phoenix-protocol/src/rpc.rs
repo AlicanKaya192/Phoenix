@@ -9,6 +9,7 @@ use crate::event::{
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
+use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
@@ -198,6 +199,27 @@ pub enum Request {
         request_id: String,
         fingerprint: String,
         answers: Option<BTreeMap<String, String>>,
+    },
+    /// Sent by the helper: one call of a tool for the agent's plan. Never
+    /// sent by the window.
+    UsePlan {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        tool: PlanTool,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// The user wants a plan first in this session, or no longer. Holds from
+    /// the next tool call on, also in a turn that runs.
+    SetPlanGate {
+        session_id: String,
+        on: bool,
+    },
+    /// The user's yes or no to the plan they saw.
+    AnswerPlan {
+        request_id: String,
+        fingerprint: String,
+        approve: bool,
     },
     ListSessions,
     /// The sessions with a message that holds every word of `query`.
@@ -548,6 +570,11 @@ pub enum ResponseBody {
     },
     /// What a vault tool says to the agent; notes are framed as data.
     VaultAnswer {
+        done: bool,
+        text: String,
+    },
+    /// What a tool for the plan says to the agent.
+    PlanAnswer {
         done: bool,
         text: String,
     },

@@ -35,6 +35,7 @@ import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
+import { PlanTasarimi } from "../plan/PlanTasarimi";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
@@ -826,6 +827,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <ProjesizTasarimi />;
     case "sohbet-projesiz-sinir":
       return <ProjesizTasarimi calisma />;
+    case "sohbet-plan":
+      return <PlanTasarimi />;
+    case "sohbet-plan-degisti":
+      return <PlanTasarimi degisti />;
     case "ayarlar-kisayollar":
       return <AyarlarTasarimi ekran="kisayollar" />;
     case "ayarlar-sesler-kapali":

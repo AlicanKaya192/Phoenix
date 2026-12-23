@@ -42,6 +42,8 @@ const KNOWN_TOOLS: &[&str] = &[
     "Task",
     "TodoWrite",
     "ToolSearch",
+    "mcp__phoenix__finish_plan_step",
+    "mcp__phoenix__propose_plan",
     "WebFetch",
     "WebSearch",
     "Write",
@@ -143,6 +145,13 @@ fn told(event: &Event, aliases: &mut HashMap<String, String>) -> Value {
             tell("given", json!(answers.is_some()));
             tell("source", json!(source));
         }
+        EventKind::PlanGateChanged { on, .. } => tell("on", json!(on)),
+        EventKind::PlanResolved {
+            approved, source, ..
+        } => {
+            tell("given", json!(approved));
+            tell("source", json!(source));
+        }
         EventKind::AgentStateChanged { agent, state } => {
             tell("agent", json!(agent));
             tell("state", tag(json!(state), "status"));
@@ -214,7 +223,8 @@ mod tests {
 
     /// One event of every type. A new type needs its line here.
     fn one_of_each() -> Vec<Event> {
-        let kinds = json!([
+        // In two parts: the macro reads only so many in one.
+        let first = json!([
             {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
             {"type": "model_chosen", "model": MARK},
             {"type": "definition_chosen", "definition_id": MARK, "name": MARK},
@@ -236,6 +246,12 @@ mod tests {
             {"type": "secret_resolved", "request_id": MARK, "given": true, "source": "desktop"},
             {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}]},
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
+        ]);
+        let second = json!([
+            {"type": "plan_gate_changed", "on": true, "follows": MARK},
+            {"type": "plan_proposed", "request_id": MARK, "fingerprint": MARK, "note": MARK, "lines": [{"text": MARK, "paths": [MARK], "mark": "added"}]},
+            {"type": "plan_resolved", "request_id": MARK, "approved": true, "source": "desktop", "digest": MARK},
+            {"type": "plan_step_finished", "request_id": MARK, "step": 1},
             {"type": "quota_updated", "windows": [{"name": MARK, "utilization": 73.0, "resets_at_ms": 1, "duration_mins": 300}]},
             {"type": "tokens_spent", "models": [{"model": MARK, "input_tokens": 1, "cache_read_tokens": 1, "cache_write_tokens": 1, "output_tokens": 1, "cost_micro_usd": 1}]},
             {"type": "turn_finished", "is_error": false, "context": {"used_tokens": 1, "window_tokens": 2}},
@@ -254,8 +270,13 @@ mod tests {
             {"type": "handoff_failed", "handoff_id": MARK},
             {"type": "session_ended", "reason": "stopped"},
         ]);
-        let kinds: Vec<EventKind> = serde_json::from_value(kinds).expect("every sample is read");
-        kinds.into_iter().map(|kind| event(MARK, 0, kind)).collect()
+        [first, second]
+            .into_iter()
+            .flat_map(|part| {
+                serde_json::from_value::<Vec<EventKind>>(part).expect("every sample is read")
+            })
+            .map(|kind| event(MARK, 0, kind))
+            .collect()
     }
 
     fn event(session: &str, at_ms: u64, kind: EventKind) -> Event {

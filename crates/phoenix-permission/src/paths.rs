@@ -251,6 +251,13 @@ fn posix_drive(text: &str) -> Option<(char, &str)> {
     }
 }
 
+/// Whether `text`, a path as an agent writes it, stands for the whole
+/// project or more.
+pub fn names_the_whole_project(text: &str, project: &Path) -> bool {
+    let place = resolved(text, project);
+    is_inside(project, &place) || leads_inside(project, &place)
+}
+
 /// The folder a file pattern searches, seen from `base`; `None` when what
 /// follows its first wildcard may lead out of that folder.
 pub(crate) fn searched_folder(pattern: &str, base: &Path) -> Option<PathBuf> {

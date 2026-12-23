@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { AdaSaglayici } from "../ada/AdaSaglayici";
 import { VARSAYILAN_ADA } from "../ada/adaAyari";
 import { type Dil, DilBaglami } from "../dil/dil";
+import { IstekHatasi } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -39,7 +40,7 @@ const ozet = (
   running: false,
 });
 
-/** A permission, a question and a secret that wait for the user, all in one session. */
+/** A permission, a question, a secret and a plan that wait for the user, all in one session. */
 export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
   {
     type: "permission_requested",
@@ -76,12 +77,20 @@ export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
     command: "deploy",
     names: ["ANAHTAR"],
   },
+  {
+    type: "plan_proposed",
+    request_id: "plan-1",
+    fingerprint: "p-4",
+    note: null,
+    lines: [{ text: "Bir", paths: ["a.py"], mark: "new" }],
+  },
 ];
 
 export class SahteCekirdek implements Cekirdek {
   readonly istekler: Request[] = [];
   oturumlar = [ozet("s-1", BASLIK, "claude"), ozet("s-2", IKINCI, "codex")];
   readonly vault = new SahteVault({ [`${VAULT_NOTU}.md`]: "metin" });
+  planKapisiOlmaz = false;
   #dinleyici: ((olay: Event) => void) | null = null;
 
   baslat = async () => {};
@@ -122,6 +131,12 @@ export class SahteCekirdek implements Cekirdek {
         return { type: "scratch_folder", path: "C:/gecici/phoenix-session-1" };
       case "get_session_tree":
         return { type: "session_tree", tree: { branches: [], lineage: [] } };
+      case "set_plan_gate":
+        if (this.planKapisiOlmaz) {
+          throw new IstekHatasi({ code: "internal", message: "refused", agent_state: null });
+        }
+        this.yayinla(istek.params.session_id, { type: "plan_gate_changed", on: istek.params.on });
+        return { type: "accepted" };
       case "fork_session":
         this.oturumlar = [
           ...this.oturumlar,

@@ -13,6 +13,7 @@ export const ONAY_EYLEMLERI = [
   "projede-sorma",
   "sir-ver",
   "soruya-cevap",
+  "plani-onayla",
   "hepsini-onayla",
 ] as const;
 export type OnayEylemi = (typeof ONAY_EYLEMLERI)[number];
@@ -82,6 +83,8 @@ export const ISTEK_SINIFI = {
   pause_all: "degistirir",
   // Adds a session to the list; no agent starts before the user writes in it.
   fork_session: "degistirir",
+  // Says whether an agent has to show a plan first; it approves none and allows no call.
+  set_plan_gate: "degistirir",
   // Makes an empty folder, the same one until a session starts in it.
   scratch_folder: "degistirir",
 
@@ -92,6 +95,9 @@ export const ISTEK_SINIFI = {
   answer_permission: "onay",
   answer_secret: "onay",
   answer_question: "onay",
+  answer_plan: "onay",
+  // The helper makes it for an agent, with the key of its session.
+  use_plan: "onay",
   ask_permission: "onay",
   run_with_secret: "onay",
   hand_off: "yerinde",
@@ -230,6 +236,18 @@ export const KOMUTLAR = komutlariKaydet({
   "oturum-agaci": { grup: "oturum", simge: "catal", yer: "oturumMenusu" },
   catalla: { grup: "oturum", simge: "catal", yer: "cevapAlti", degistirir: ["fork_session"] },
   devret: { grup: "oturum", simge: "devret", yer: "baslik" },
+  "once-plan": {
+    grup: "oturum",
+    simge: "liste",
+    yer: "oturumMenusu",
+    degistirir: ["set_plan_gate"],
+  },
+  "once-plan-kapat": {
+    grup: "oturum",
+    simge: "liste",
+    yer: "oturumMenusu",
+    degistirir: ["set_plan_gate"],
+  },
   "tasi-claude": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "tasi-codex": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "tasi-gemini": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },

@@ -3,6 +3,7 @@ import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../../ortak/ajanlar";
 import { IkincilDugme } from "../../ortak/Dugme";
 import { Simge } from "../../ortak/Simge";
 import { kisaSayiOndalikli } from "../../ortak/sayi";
+import { PlanKarti } from "../../plan/PlanKarti";
 import { IzinKarti } from "../../sohbet/IzinKarti";
 import { useSohbetMetinleri } from "../../sohbet/metinler";
 import { SirKarti } from "../../sohbet/SirKarti";
@@ -109,6 +110,12 @@ export function AjanPaneli({
             sir={kart}
             ajanAdi={ad}
             onYanit={ekip.sirYanitla && ((degerler) => ekip.sirYanitla?.(kart, degerler) ?? BITTI)}
+          />
+        ) : kart.tur === "plan" ? (
+          <PlanKarti
+            key={kart.istekKimligi}
+            plan={kart}
+            onYanit={ekip.planYanitla && ((onay) => ekip.planYanitla?.(kart, onay) ?? BITTI)}
           />
         ) : (
           <SoruKarti

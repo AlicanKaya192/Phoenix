@@ -1,0 +1,156 @@
+/* The plan an agent shows first (v5d.py `plan_gate`). */
+.pln-bas {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.pln-not {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.pln-ozet {
+  display: flex;
+  flex-direction: column;
+}
+
+.pln-adimlar {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* A narrow pane puts the files under the step. */
+.pln-adim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px 10px;
+  min-height: 38px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+
+.pln-adim:first-child {
+  border-top: 0;
+}
+
+.pln-isaret {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+/* The sign has its column in a changed plan only, whose other steps leave it empty. */
+.pln-isaret > span:not(.k) {
+  width: 10px;
+  font-size: 12.5px;
+}
+
+.pln-added .pln-isaret {
+  color: var(--ok);
+}
+
+/* A removed step has no number. */
+.pln-removed .pln-isaret {
+  width: 40px;
+  color: var(--err);
+}
+
+.pln-bitti {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--ok);
+}
+
+.pln-yazi {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pln-yollar {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.pln-finished {
+  color: var(--muted);
+}
+
+.pln-added {
+  background: color-mix(in srgb, var(--ok) 11%, transparent);
+}
+
+.pln-removed {
+  background: color-mix(in srgb, var(--err) 11%, transparent);
+}
+
+.pln-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pln-dugmeler > .help {
+  flex: 1 1 200px;
+}
+
+.pln-dugmeler > .btn2:disabled {
+  opacity: 0.45;
+}
+
+.pln-satir {
+  min-width: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.pln-satir > .mono {
+  color: var(--fg);
+}
+
+.pln-satir > svg,
+.pln-rozet,
+.pln-biten {
+  flex: none;
+}
+
+.pln-biten {
+  color: var(--fg);
+}
+
+.pln-hedef {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pln-rozet {
+  white-space: nowrap;
+}

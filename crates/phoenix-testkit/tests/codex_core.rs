@@ -339,6 +339,73 @@ async fn unrecognised_codex_approval_halts_the_session_unasked() {
     assert!(!rig.decisions().contains(&"accept".to_owned()));
 }
 
+/// The cassette is written after the schema of the app server, not recorded.
+#[tokio::test]
+async fn codex_shows_a_plan_first_and_then_writes_only_what_it_names() {
+    let mut rig = rig("codex-core-plan-gate", "sentetik/codex-plan-kapisi.jsonl");
+    let session = rig
+        .core
+        .start_session(NewSession {
+            agent: AgentKind::Codex,
+            cwd: rig.work_dir.clone(),
+            prompt: "merhaba".to_owned(),
+            model: None,
+            definition_id: None,
+        })
+        .await
+        .expect("the stand-in is driven");
+    let mut seen = Vec::new();
+    let core = Arc::clone(&rig.core);
+    let two_turns = async {
+        let mut turns = 0;
+        while turns < 2 {
+            let kind = rig.events.recv().await.expect("the stream is open").kind;
+            match &kind {
+                EventKind::TurnFinished { .. } => {
+                    turns += 1;
+                    if turns == 1 {
+                        core.set_plan_gate(&session, true).await.expect("set");
+                        core.send_message(&session, "yaz".to_owned(), Delivery::Queue)
+                            .await
+                            .expect("sent");
+                    }
+                }
+                EventKind::PlanProposed {
+                    request_id,
+                    fingerprint,
+                    ..
+                } => core
+                    .answer_plan(request_id, fingerprint, true)
+                    .expect("the card waits"),
+                _ => {}
+            }
+            seen.push(kind);
+        }
+    };
+    tokio::time::timeout(TURN_TIMEOUT, two_turns)
+        .await
+        .expect("both turns end in time");
+    rig.core.stop_all_sessions().await;
+
+    assert!(cards(&seen).is_empty());
+    assert_eq!(rig.decisions(), ["decline", "accept", "decline"]);
+    let received = codex_received(&rig.work_dir);
+    let told = received
+        .iter()
+        .find(|message| message["id"] == 5)
+        .expect("the call was answered");
+    assert_eq!(told["result"]["success"], true);
+    let given = &rig.thread_start()["params"]["dynamicTools"];
+    assert_eq!(given[0]["name"], "propose_plan");
+    assert_eq!(given[1]["name"], "finish_plan_step");
+    let heard = received
+        .iter()
+        .rfind(|message| message["method"] == "turn/start")
+        .expect("a second turn");
+    let text = heard["params"]["input"][0]["text"].as_str().expect("text");
+    assert!(text.contains("wants a plan first") && text.ends_with("yaz"));
+}
+
 #[tokio::test]
 async fn message_to_a_stopped_codex_session_continues_its_thread() {
     let mut rig = rig("codex-resume", "codex-0.179.0/onay-ret.jsonl");

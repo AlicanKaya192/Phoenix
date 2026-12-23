@@ -174,6 +174,13 @@ impl Recorder {
                     }
                 }
             }
+            EventKind::PlanProposed { note, lines, .. } => {
+                note.iter_mut().for_each(hide);
+                for line in lines {
+                    hide(&mut line.text);
+                    line.paths.iter_mut().for_each(hide);
+                }
+            }
             _ => {}
         }
         Cow::Owned(kind)

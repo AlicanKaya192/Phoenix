@@ -60,6 +60,28 @@ describe("TasarimKipi: the agent's progress and its page", () => {
   });
 });
 
+describe("TasarimKipi: a plan that waits", () => {
+  it.each([
+    [
+      "sohbet-plan",
+      ["Plan · onay bekliyor", "4 adım", "1. adım · app/ders/konum.py", "onaysız, çalıştırılmadı"],
+    ],
+    [
+      "sohbet-plan-degisti",
+      [
+        "Plan onaylandı · 4 adım · özet kaydedildi",
+        "Onaylanan özet · 14:52",
+        "Yeni onaya kadar 3. adım ve sonrası çalışmaz.",
+        "Yeniden onayla",
+      ],
+    ],
+  ] as const)("draws %s", (ekran, metinler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    gorunur(...metinler);
+  });
+});
+
 describe("TasarimKipi", () => {
   it("draws the chat screen with the design's sample data", () => {
     render(<TasarimKipi ekran="sohbet" />);

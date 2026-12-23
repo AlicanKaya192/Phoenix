@@ -11,6 +11,7 @@ mod event;
 mod library;
 mod local;
 mod mcp;
+mod plan;
 mod policy;
 mod progress;
 mod rpc;
@@ -40,6 +41,10 @@ pub use mcp::{
     McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+};
+pub use plan::{
+    LONGEST_PLAN_PATH, LONGEST_PLAN_TEXT, MOST_PLAN_PATHS, MOST_PLAN_STEPS, PlanLine, PlanMark,
+    PlanTool,
 };
 pub use policy::{
     NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,
@@ -81,6 +86,10 @@ pub const PROTOCOL_VERSION: u32 = 2;
 /// other handshake header.
 pub const SUB_PROTOCOL: &str = "phoenix.v1";
 
+/// What stands before the name of every tool of Phoenix's own, whichever
+/// agent calls it.
+pub const OWN_TOOL_PREFIX: &str = "mcp__phoenix__";
+
 /// Set in the agent CLI's environment to the Phoenix session it runs for,
 /// so the helper it starts can say whose request it carries.
 pub const SESSION_VARIABLE: &str = "PHOENIX_SESSION_ID";
@@ -90,3 +99,7 @@ pub const SESSION_VARIABLE: &str = "PHOENIX_SESSION_ID";
 pub const VAULT_KEY_VARIABLE: &str = "PHOENIX_VAULT_KEY";
 /// Set beside it when the agent may also write.
 pub const VAULT_WRITE_VARIABLE: &str = "PHOENIX_VAULT_WRITE";
+
+/// Set to the session's key to the plan's tools. It opens nothing; it keeps
+/// one session's agent from speaking for another.
+pub const PLAN_KEY_VARIABLE: &str = "PHOENIX_PLAN_KEY";

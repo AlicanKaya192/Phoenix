@@ -7,14 +7,15 @@ use phoenix_adapter_claude::{
     PermissionMode, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{
-    ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
+    ApprovalPolicy, ClientTool, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
 };
 use phoenix_adapter_gemini::{GeminiCli, GeminiSession};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    EventKind, PLAN_KEY_VARIABLE, PlanTool, QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE,
+    VAULT_WRITE_VARIABLE,
 };
 use serde_json::Value;
 use std::fmt;
@@ -48,6 +49,9 @@ pub struct LaunchRequest {
     pub local: Option<ChatConfig>,
     /// Set when the agent may read the user's vault.
     pub vault: Option<VaultKey>,
+    /// The session's key to the plan's tools, for an agent that calls them
+    /// through the helper.
+    pub plan_key: Option<String>,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -78,6 +82,8 @@ pub enum AgentOutput {
     /// The agent asks in its own stream whether a tool call may run, and
     /// waits for the answer.
     Approval(AgentApproval),
+    /// The agent calls one of Phoenix's own tools in its stream.
+    OwnTool(OwnToolCall),
     /// The agent's stream can no longer be trusted.
     Halted(String),
     /// Text for the journal.
@@ -119,6 +125,46 @@ impl fmt::Debug for AgentApproval {
         formatter
             .debug_struct("AgentApproval")
             .field("tool_use_id", &self.tool_use_id)
+            .field("tool", &self.tool)
+            .field("input", &self.input)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Hands an agent whether its call did what it asked, and the text for it.
+type ToolReply = Box<dyn FnOnce(bool, &str) + Send>;
+
+/// A call of a tool of Phoenix's own. Dropping it unanswered must tell the
+/// agent that nothing was done.
+pub struct OwnToolCall {
+    /// The tool's bare name.
+    pub tool: String,
+    pub input: Value,
+    reply: ToolReply,
+}
+
+impl OwnToolCall {
+    pub fn new(
+        tool: String,
+        input: Value,
+        reply: impl FnOnce(bool, &str) + Send + 'static,
+    ) -> Self {
+        Self {
+            tool,
+            input,
+            reply: Box::new(reply),
+        }
+    }
+
+    pub fn answer(self, done: bool, text: &str) {
+        (self.reply)(done, text);
+    }
+}
+
+impl fmt::Debug for OwnToolCall {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("OwnToolCall")
             .field("tool", &self.tool)
             .field("input", &self.input)
             .finish_non_exhaustive()
@@ -238,19 +284,22 @@ impl ClaudeLauncher {
                 text,
                 folder: self.instructions_folder.clone(),
             }),
-            broker: self.broker_for(&request.session_id, request.vault.as_ref()),
+            broker: self.broker_for(request),
             tool_servers: request.tool_servers.clone(),
         }
     }
 
-    fn broker_for(&self, session_id: &str, vault: Option<&VaultKey>) -> BrokerLink {
+    fn broker_for(&self, request: &LaunchRequest) -> BrokerLink {
         let mut broker = self.broker.clone();
         let mut tell = |name: &str, value: &str| {
             let variable = (name.to_owned(), value.to_owned());
             broker.environment.push(variable);
         };
-        tell(SESSION_VARIABLE, session_id);
-        if let Some(vault) = vault {
+        tell(SESSION_VARIABLE, &request.session_id);
+        if let Some(key) = &request.plan_key {
+            tell(PLAN_KEY_VARIABLE, key);
+        }
+        if let Some(vault) = &request.vault {
             tell(VAULT_KEY_VARIABLE, &vault.key);
             if vault.may_write {
                 tell(VAULT_WRITE_VARIABLE, "1");
@@ -388,6 +437,16 @@ fn thread_settings(access: CodexAccess) -> ThreadSettings {
     }
 }
 
+/// Codex gets a tool of the plan in its own conversation; the helper is not
+/// needed, and the call cannot come from anywhere but the session's agent.
+fn client_tool(tool: PlanTool) -> ClientTool {
+    ClientTool {
+        name: tool.name(),
+        description: tool.description(),
+        input_schema: tool.input_schema(),
+    }
+}
+
 impl AgentLauncher for CodexLauncher {
     type Session = CodexSession;
 
@@ -436,6 +495,7 @@ impl AgentLauncher for CodexLauncher {
                 last_turn_id: fork.through_turn,
             }),
             instructions: request.instructions.clone(),
+            tools: PlanTool::ALL.into_iter().map(client_tool).collect(),
         };
         CodexSession::start(&cli, &config)
             .await
@@ -460,6 +520,11 @@ impl AgentSession for CodexSession {
                 pending.tool().to_owned(),
                 pending.input().clone(),
                 move |allow| pending.answer(allow),
+            )),
+            Output::ToolCall(pending) => AgentOutput::OwnTool(OwnToolCall::new(
+                pending.tool().to_owned(),
+                pending.input().clone(),
+                move |done, text| pending.answer(done, text),
             )),
             Output::Halted(error) => AgentOutput::Halted(error.to_string()),
             Output::Diagnostic(line) => AgentOutput::Diagnostic(line),
@@ -836,6 +901,7 @@ mod tests {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            plan_key: None,
             tool_servers: Vec::new(),
         }
     }
@@ -940,7 +1006,7 @@ mod tests {
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
         };
 
-        let broker = launcher.broker_for("oturum-1", None);
+        let broker = launcher.broker_for(&request(AgentKind::Claude));
 
         assert_eq!(
             broker.environment,
@@ -958,12 +1024,24 @@ mod tests {
                 key: "anahtar".to_owned(),
                 may_write,
             };
-            let broker = launcher.broker_for("oturum-1", Some(&vault));
+            let broker = launcher.broker_for(&LaunchRequest {
+                vault: Some(vault),
+                ..request(AgentKind::Claude)
+            });
             let added = broker.environment.into_iter().skip(2);
             added.map(|(name, _)| name).collect()
         };
         assert_eq!(names_with(false), [VAULT_KEY_VARIABLE]);
         assert_eq!(names_with(true), [VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE]);
+
+        let with_a_plan = launcher.broker_for(&LaunchRequest {
+            plan_key: Some("plan-anahtari".to_owned()),
+            ..request(AgentKind::Claude)
+        });
+        assert_eq!(
+            with_a_plan.environment[2],
+            (PLAN_KEY_VARIABLE.to_owned(), "plan-anahtari".to_owned())
+        );
     }
 
     /// A call asked just before the suspension is answered when the whole

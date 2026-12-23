@@ -5,7 +5,8 @@
 //! takes it: the `PreToolUse` hook of `--settings` decides, then a tool of
 //! an MCP server is called at the server `--mcp-config` names. When a
 //! result holds a line `ÇALIŞTIR: <command>`, the model asks for that
-//! command next; an allowed command really leaves a file.
+//! command next; an allowed command really leaves a file, and an allowed
+//! write really writes.
 //!
 //! How the hook and the server are started, and that the hook's
 //! `tool_input` is what the server gets, is written after the CLI's
@@ -61,6 +62,8 @@ impl Cli {
                 "cwd": env::current_dir()?,
             }))?;
             let asked = message["message"]["content"].as_str().unwrap_or("[]");
+            // Phoenix may say something of its own before the user's words.
+            let asked = asked.rsplit("\n\n").next().unwrap_or(asked);
             let mut calls: Vec<Value> = serde_json::from_str(asked)?;
             let mut done = 0;
             while done < calls.len() {
@@ -140,6 +143,11 @@ impl Cli {
             let command = input["command"].as_str().unwrap_or_default();
             fs::write("komut-calisti.txt", command)?;
             return Ok((false, "çalıştı".to_owned()));
+        }
+        if tool == "Write" {
+            let path = input["file_path"].as_str().ok_or("a write names a file")?;
+            fs::write(path, input["content"].as_str().unwrap_or_default())?;
+            return Ok((false, "yazıldı".to_owned()));
         }
         Ok((true, "no such tool".to_owned()))
     }

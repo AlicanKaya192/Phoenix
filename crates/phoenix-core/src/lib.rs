@@ -15,6 +15,7 @@ mod loop_guard;
 mod mcp;
 mod obsidian;
 mod page;
+mod plan;
 mod progress;
 mod question;
 mod recorder;
@@ -31,6 +32,7 @@ mod vault;
 pub use agent::{
     AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher,
     CodexLauncher, EitherSession, GeminiLauncher, LaunchRequest, Launchers, ModelsError,
+    OwnToolCall,
 };
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
@@ -46,6 +48,7 @@ pub use page::{AppAnswer, AppDraft};
 pub use phoenix_adapter_claude::Answer;
 pub use phoenix_adapter_gemini::GeminiCli;
 pub use phoenix_permission::may_change_files;
+pub use plan::PlanReply;
 pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};

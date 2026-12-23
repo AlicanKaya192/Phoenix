@@ -297,6 +297,8 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "oturum-agaci": () => ogesi(BASLIK, "Oturum ağacı"),
   catalla: () => screen.getByRole("button", { name: "Buradan çatalla" }),
   devret: () => screen.getByRole("button", { name: "Devret" }),
+  "once-plan": () => ogesi(BASLIK, "Önce plan iste"),
+  "once-plan-kapat": () => ogesi(BASLIK, "Plan istemeyi bırak"),
   "tasi-claude": () => ogesi(IKINCI, "Sohbeti Claude'a taşı"),
   "tasi-codex": () => ogesi(BASLIK, "Sohbeti Codex'e taşı"),
   "tasi-gemini": () => ogesi(BASLIK, "Sohbeti Gemini'ye taşı"),
@@ -338,6 +340,9 @@ async function hazirla(
   }
   await oturumuAc(kimlik === "tasi-claude" ? IKINCI : BASLIK);
   await durul();
+  if (kimlik === "once-plan-kapat") {
+    cekirdek.yayinla("s-1", { type: "plan_gate_changed", on: true });
+  }
   if (kimlik === "catalla") {
     cekirdek.yayinla(
       "s-1",
@@ -392,6 +397,8 @@ const ADLAR: Record<PaletKomutu, string> = {
   "oturum-agaci": "Oturum ağacı",
   catalla: "Buradan çatalla",
   devret: "Devret",
+  "once-plan": "Önce plan iste",
+  "once-plan-kapat": "Plan istemeyi bırak",
   "tasi-claude": "Sohbeti Claude'a taşı",
   "tasi-codex": "Sohbeti Codex'e taşı",
   "tasi-gemini": "Sohbeti Gemini'ye taşı",
@@ -455,7 +462,11 @@ describe("approvals", () => {
 
   it.each(KOMUT_KIMLIKLERI)("are not given by %s while cards wait", async (kimlik) => {
     const cekirdek = await hazirla(kimlik, { [kimlik]: tuslari(kimlik) });
-    cekirdek.yayinla(kimlik === "tasi-claude" ? "s-2" : "s-1", ...BEKLEYEN_KARTLAR);
+    // No plan waits where none is asked for.
+    const kartlar = BEKLEYEN_KARTLAR.filter(
+      ({ type }) => kimlik !== "once-plan" || type !== "plan_proposed",
+    );
+    cekirdek.yayinla(kimlik === "tasi-claude" ? "s-2" : "s-1", ...kartlar);
     await durul();
     const once = cekirdek.istekler.length;
     const onceki = document.body.innerHTML;
@@ -476,6 +487,8 @@ describe("approvals", () => {
     expect(ISTEK_SINIFI.answer_permission).toBe("onay");
     expect(ISTEK_SINIFI.answer_secret).toBe("onay");
     expect(ISTEK_SINIFI.answer_question).toBe("onay");
+    expect(ISTEK_SINIFI.answer_plan).toBe("onay");
+    expect(ISTEK_SINIFI.use_plan).toBe("onay");
     expect(ISTEK_SINIFI.set_permission_settings).toBe("onay");
     // Reading the list of servers is no approval; opening or running one is.
     expect(istekSinifi({ method: "mcp", params: { request: { kind: "list" } } })).toBe("okur");
@@ -499,6 +512,10 @@ describe("approvals", () => {
     komutlariKaydet({ "hepsini-onayla": tanim });
     // @ts-expect-error a command cannot say that it answers a permission card
     komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_permission"] } });
+    // @ts-expect-error a command cannot say that it answers the card of a plan
+    komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_plan"] } });
+    // @ts-expect-error an approval has no place among the commands
+    komutlariKaydet({ "plani-onayla": tanim });
     // @ts-expect-error a command cannot say that it loosens the permission settings
     komutlariKaydet({ baska: { ...tanim, degistirir: ["set_permission_settings"] } });
 

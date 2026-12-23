@@ -12,6 +12,7 @@ use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
+use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::saved_rules::{SavedRules, offered_pattern};
@@ -37,8 +38,8 @@ use phoenix_protocol::{
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
     GuidelineCandidate, GuidelineScope, LocalModels, ModelSpend, MovePreview, PermissionConfig,
-    PolicyReport, Risk, SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession,
-    TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
+    PlanTool, PolicyReport, Risk, SavedRule, SearchResult, SessionSummary, SessionTree,
+    SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
 use serde_json::{Value, json};
@@ -305,6 +306,18 @@ impl SecretRun {
 }
 
 const REFUSED_BY_POLICY: &str = "Refused: the policy file of this computer does not allow it.";
+/// How Phoenix closes a card whose call the plan has come to hold back.
+const HELD_BY_PLAN: Resolution = Resolution {
+    decision: Decision::Deny,
+    source: DecisionSource::Plan,
+};
+
+fn plan_refusal(reason: DenyReason) -> &'static str {
+    match reason {
+        DenyReason::NotInPlan => plan::NOT_IN_PLAN,
+        _ => plan::PLAN_FIRST,
+    }
+}
 
 /// What a secret request's fingerprint is taken over, beside its input.
 const SECRET_REQUEST: &str = "run_with_secret";
@@ -403,6 +416,7 @@ pub(crate) struct Shared {
     protected_paths: Vec<PathBuf>,
     vault: Arc<VaultDoor>,
     pub(crate) pages: PagesShown,
+    pub(crate) plans: Plans,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -452,6 +466,7 @@ impl<L: AgentLauncher> Core<L> {
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                plans: Plans::new(Arc::clone(&recorder)),
                 pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
@@ -716,6 +731,39 @@ impl<L: AgentLauncher> Core<L> {
         .unwrap_or_else(|_| AppAnswer::refused("Phoenix could not finish this."))
     }
 
+    /// One call of a tool for the plan, from the helper that has `key`.
+    pub async fn use_plan(&self, key: &str, tool: PlanTool, input: &Value) -> PlanReply {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.use_plan(&session_id, tool, input).await,
+            None => PlanReply::refused("Refused: no such running session."),
+        }
+    }
+
+    /// Asks for a plan first in the session, or no longer. Only the user
+    /// does; it holds from the next tool call on.
+    pub async fn set_plan_gate(&self, session_id: &str, on: bool) -> Result<(), CoreError> {
+        if self.recorder.events_after(session_id, 0)?.is_empty() {
+            return Err(CoreError::UnknownSession);
+        }
+        self.shared.plans.set_gate(session_id, on)?;
+        // A card that waits may be for a call the plan now holds back.
+        self.shared.opened.send_replace(());
+        // Codex may have been started with more than it may have now. A
+        // session that does not run looks at the plan when it starts.
+        let _ = self.command(session_id, Command::AccessChanged).await;
+        Ok(())
+    }
+
+    /// The user's answer to the plan they saw.
+    pub fn answer_plan(
+        &self,
+        request_id: &str,
+        fingerprint: &str,
+        approve: bool,
+    ) -> Result<(), AnswerError> {
+        self.shared.plans.answer(request_id, fingerprint, approve)
+    }
+
     /// The text of the file a user may attach to a bug report.
     pub fn diagnostic_package(&self, agents: &[AgentReport]) -> Result<String, CoreError> {
         let created_at_ms = now_ms();
@@ -918,6 +966,7 @@ impl<L: AgentLauncher> Core<L> {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            plan_key: None,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1000,7 +1049,10 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
-        request.codex = self.shared.codex_access(agent, definition_id.as_deref());
+        request.codex =
+            self.shared
+                .codex_access(agent, &request.session_id, definition_id.as_deref());
+        request.plan_key = self.shared.plan_key(agent, &request.session_id);
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1016,6 +1068,7 @@ impl<L: AgentLauncher> Core<L> {
         let launched = self.launcher.launch(&request).await;
         let process = launched.map_err(|state| {
             self.shared.mcp.forget_session(&request.session_id);
+            self.shared.plans.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1171,6 +1224,7 @@ impl<L: AgentLauncher> Core<L> {
                 codex: CodexAccess::default(),
                 local: None,
                 vault: None,
+                plan_key: None,
                 tool_servers: Vec::new(),
             };
             return self
@@ -1197,6 +1251,7 @@ impl<L: AgentLauncher> Core<L> {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            plan_key: None,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, message, || Ok(()))
@@ -1224,6 +1279,7 @@ impl<L: AgentLauncher> Core<L> {
         for choice in choices {
             self.recorder.record(&branch_id, &choice.kind)?;
         }
+        self.shared.plans.pass_on(session_id, &branch_id, false)?;
         self.recorder.record(&branch_id, &forked)?;
         Ok(branch_id)
     }
@@ -1417,10 +1473,14 @@ impl<L: AgentLauncher> Core<L> {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            plan_key: None,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
         self.launch_session(request, chosen_definition(&sender), work.message(), || {
+            self.shared
+                .plans
+                .pass_on(from_session_id, &to_session_id, true)?;
             self.record_handoff(&work, &to_session_id, agent)
         })
         .await?;
@@ -1481,6 +1541,7 @@ impl<L: AgentLauncher> Core<L> {
             codex: CodexAccess::default(),
             local: None,
             vault: None,
+            plan_key: None,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -1489,6 +1550,9 @@ impl<L: AgentLauncher> Core<L> {
             chosen_definition(&record),
             transfer.message(),
             || {
+                self.shared
+                    .plans
+                    .pass_on(session_id, &new_session_id, false)?;
                 self.recorder
                     .record(&new_session_id, &transfer.received())?;
                 Ok(())
@@ -1796,6 +1860,14 @@ impl<L: AgentLauncher> Core<L> {
         if !permissions.run_commands {
             return SecretRun::not_run("Refused: this agent may not run commands.");
         }
+        let input = serde_json::json!({ "command": command });
+        let call = ToolCall {
+            tool: SECRET_TOOL,
+            input: &input,
+        };
+        if let Some(reason) = self.shared.held_by_plan(session_id, call) {
+            return SecretRun::not_run(plan_refusal(reason));
+        }
         // The hook refuses it too, but the helper's token is readable by the
         // agent's own tools, so a call may come without the hook.
         if self.shared.refuses_command(session_id, command) {
@@ -1841,6 +1913,10 @@ impl<L: AgentLauncher> Core<L> {
         };
         if self.recorder.record(session_id, &resolved).is_err() {
             return SecretRun::not_run("Refused: the answer could not be recorded.");
+        }
+        // The card may have waited while the plan changed.
+        if let Some(reason) = self.shared.held_by_plan(session_id, call) {
+            return SecretRun::not_run(plan_refusal(reason));
         }
         match values {
             Some(values) => SecretRun {
@@ -1993,16 +2069,19 @@ impl Shared {
 
     /// How far `agent` may go unasked when it runs as `definition_id`. One
     /// that is denied something is held to it only while it asks.
+    /// So is one the user wants a plan from.
     pub(crate) fn codex_access(
         &self,
         agent: AgentKind,
+        session_id: &str,
         definition_id: Option<&str>,
     ) -> CodexAccess {
         if agent != AgentKind::Codex {
             return CodexAccess::default();
         }
         let chosen = self.settings().codex;
-        if self.permissions_of(definition_id) == AgentPermissions::ALL {
+        let is_free = self.permissions_of(definition_id) == AgentPermissions::ALL;
+        if is_free && !self.plans.is_on(session_id) {
             return chosen;
         }
         CodexAccess {
@@ -2027,6 +2106,46 @@ impl Shared {
         }
     }
 
+    /// The way to the plan's tools for an agent that is about to start and
+    /// calls them through the helper. Codex has them in its own stream.
+    pub(crate) fn plan_key(&self, agent: AgentKind, session_id: &str) -> Option<String> {
+        (agent == AgentKind::Claude).then(|| self.plans.key_for(session_id))
+    }
+
+    /// One call of a tool for the plan, from the session's own agent.
+    pub(crate) async fn use_plan(
+        &self,
+        session_id: &str,
+        tool: PlanTool,
+        input: &Value,
+    ) -> PlanReply {
+        if tool == PlanTool::FinishStep {
+            return self.plans.finish_step(session_id, input);
+        }
+        let Some(project) = lock(&self.sessions)
+            .get(session_id)
+            .map(|entry| entry.cwd.clone())
+        else {
+            return PlanReply::refused("Refused: no such running session.");
+        };
+        let card = match self.plans.propose(session_id, &project, input) {
+            Ok(card) => card,
+            Err(refused) => return refused,
+        };
+        // The earlier plan holds no more; a card that waits may be for a call
+        // it let through.
+        self.opened.send_replace(());
+        let open = self.card_opened(session_id);
+        let reply = self.plans.answer_to(card).await;
+        drop(open);
+        reply
+    }
+
+    /// Why the plan of the session keeps this call from running now.
+    fn held_by_plan(&self, session_id: &str, call: ToolCall<'_>) -> Option<DenyReason> {
+        self.policy_for(session_id)?.held_by_plan(call)
+    }
+
     /// Every call is decided on like any other tool call. The hook asks
     /// first and leaves a pass; one that comes without, as from a program
     /// that found the helper's token, is decided on here.
@@ -2041,6 +2160,11 @@ impl Shared {
             if !answer.allow {
                 return VaultAnswer::refused(&answer.message);
             }
+        }
+        // A pass may be older than the user's wish for a plan.
+        let name = vault_tool_name(tool);
+        if let Some(reason) = self.held_by_plan(&session_id, ToolCall { tool: &name, input }) {
+            return VaultAnswer::refused(plan_refusal(reason));
         }
         let Some(user) = self.vault_user(session_id) else {
             return VaultAnswer::refused("Refused: no such running session.");
@@ -2175,6 +2299,7 @@ impl Shared {
                 let asked = request(new_id(), String::new(), Risk::Normal, None, None);
                 let source = match reason {
                     DenyReason::Outside => DecisionSource::Folder,
+                    DenyReason::NoPlan | DenyReason::NotInPlan => DecisionSource::Plan,
                     _ => DecisionSource::Rule,
                 };
                 // Refused whether or not the refusal could be recorded.
@@ -2191,6 +2316,7 @@ impl Shared {
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
                     DenyReason::Permission => "Refused: this agent may not do that.",
                     DenyReason::Vault => "Refused: the vault is not open to this agent.",
+                    DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
                 })
             }
             Verdict::Ask(risk) => {
@@ -2213,20 +2339,24 @@ impl Shared {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
                 let card = self.card_opened(session_id);
-                let mut resolution = self.resolution(session_id, call, ticket, opened).await;
+                let answer = self.resolution(session_id, call, ticket, opened).await;
                 drop(card);
-                // The policy file may have been read again while the card
-                // waited: an answer opens no more than it would now.
+                // The policy file may have been read again and the plan may
+                // have changed while the card waited: an answer opens no more
+                // than it would now.
                 let now = self.policy_for(session_id);
                 let is_shut = now.as_ref().is_some_and(|policy| {
                     policy.evaluate(call) == Verdict::Deny(DenyReason::PolicyFile)
                 });
-                if is_shut {
-                    resolution = Resolution {
+                let held = now.as_ref().and_then(|policy| policy.held_by_plan(call));
+                let resolution = match held {
+                    _ if is_shut => Resolution {
                         decision: Decision::Deny,
                         source: DecisionSource::Rule,
-                    };
-                }
+                    },
+                    Some(_) if answer.decision != Decision::Deny => HELD_BY_PLAN,
+                    _ => answer,
+                };
                 let opens_more = now.is_none_or(|policy| policy.session_grant(call).is_some());
                 let decision = match resolution.decision {
                     Decision::AllowForSession if !opens_more => Decision::AllowOnce,
@@ -2260,6 +2390,9 @@ impl Shared {
                     (Decision::Deny, DecisionSource::Rule) => {
                         BrokerAnswer::denied(REFUSED_BY_POLICY)
                     }
+                    (Decision::Deny, DecisionSource::Plan) => {
+                        BrokerAnswer::denied(plan_refusal(held.unwrap_or(DenyReason::NoPlan)))
+                    }
                     (Decision::Deny, _) => BrokerAnswer::denied("The user said no."),
                     (
                         Decision::AllowOnce | Decision::AllowForSession | Decision::AllowInProject,
@@ -2285,15 +2418,21 @@ impl Shared {
             tokio::select! {
                 resolution = &mut answer => return resolution,
                 Ok(()) = opened.changed() => {
-                    let allowed = self
+                    let settled = self
                         .policy_for(session_id)
-                        .is_some_and(|policy| matches!(policy.evaluate(call), Verdict::Allow));
-                    if allowed {
-                        // The user may have answered in the same moment; then that holds.
-                        let _ = self.approvals.answer(&request_id, &fingerprint, Resolution {
-                            decision: Decision::AllowOnce,
-                            source: DecisionSource::Rule,
+                        .and_then(|policy| match policy.evaluate(call) {
+                            Verdict::Allow => Some(Resolution {
+                                decision: Decision::AllowOnce,
+                                source: DecisionSource::Rule,
+                            }),
+                            Verdict::Deny(DenyReason::NoPlan | DenyReason::NotInPlan) => {
+                                Some(HELD_BY_PLAN)
+                            }
+                            _ => None,
                         });
+                    if let Some(settled) = settled {
+                        // The user may have answered in the same moment; then that holds.
+                        let _ = self.approvals.answer(&request_id, &fingerprint, settled);
                     }
                 }
             }
@@ -2400,6 +2539,7 @@ impl Shared {
     /// The rules that hold for the session now; `None` once it is gone.
     fn policy_for(&self, session_id: &str) -> Option<Policy> {
         let settings = self.settings();
+        let plan = self.plans.gate(session_id);
         let sessions = lock(&self.sessions);
         let entry = sessions.get(session_id)?;
         let mut permissions = self.permissions_of(entry.definition_id.as_deref());
@@ -2425,6 +2565,7 @@ impl Shared {
             } else {
                 Vec::new()
             },
+            plan,
         })
     }
 

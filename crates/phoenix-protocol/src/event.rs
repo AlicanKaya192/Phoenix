@@ -1,5 +1,6 @@
 use crate::app::AppPage;
 use crate::local::LocalNotice;
+use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -175,6 +176,39 @@ pub enum EventKind {
         /// gave none.
         answers: Option<BTreeMap<String, String>>,
         source: DecisionSource,
+    },
+    /// The user wants a plan first in this session, or no longer. Turning it
+    /// off takes any approval away.
+    PlanGateChanged {
+        on: bool,
+        /// The session whose work this one was started with: while its agent
+        /// shows no plan of its own, it works by the one approved there.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        follows: Option<String>,
+    },
+    /// The agent shows a plan and waits. From here on nothing approved before
+    /// holds.
+    PlanProposed {
+        request_id: String,
+        fingerprint: String,
+        /// Why the plan changed, as the agent put it.
+        note: Option<String>,
+        lines: Vec<PlanLine>,
+    },
+    PlanResolved {
+        request_id: String,
+        approved: bool,
+        source: DecisionSource,
+        /// The steps the user said yes to, written out: an approval is only
+        /// ever brought back for these.
+        digest: Option<String>,
+    },
+    /// The agent said that a step of an approved plan is done; counted from
+    /// one, without the lines that were removed.
+    PlanStepFinished {
+        request_id: String,
+        step: u32,
     },
     QuotaUpdated {
         windows: Vec<QuotaWindow>,
@@ -383,6 +417,9 @@ pub enum DecisionSource {
     /// The call leads out of the folder a session without a project is kept
     /// in.
     Folder,
+    /// The user wants a plan first, and none that covers the call is
+    /// approved.
+    Plan,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]

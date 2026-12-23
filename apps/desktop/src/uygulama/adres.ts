@@ -94,6 +94,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-catal",
   "sohbet-projesiz",
   "sohbet-projesiz-sinir",
+  "sohbet-plan",
+  "sohbet-plan-degisti",
   "ayarlar-yedek",
   "ayarlar-yedek-geri-yukle",
   "sohbet-ilerleme",

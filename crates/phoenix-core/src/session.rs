@@ -2,15 +2,18 @@
 //! messages waiting behind that turn.
 
 use crate::agent::{
-    AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, LaunchRequest,
+    AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, LaunchRequest, OwnToolCall,
 };
 use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
+use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
-use phoenix_protocol::{AgentKind, CodexAccess, Delivery, EndReason, EventKind, WaitReason};
+use phoenix_protocol::{
+    AgentKind, CodexAccess, Delivery, EndReason, EventKind, PlanTool, WaitReason,
+};
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
@@ -203,6 +206,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.forget_cards(&context.session_id);
     context.shared.mcp.forget_session(&context.session_id);
     context.shared.pages.start_over(&context.session_id);
+    context.shared.plans.forget_session(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -266,6 +270,10 @@ async fn drive<L: AgentLauncher>(
             }
             Input::Output(Some(AgentOutput::Approval(approval))) => {
                 decide_in_background(context, approval);
+                Ok(())
+            }
+            Input::Output(Some(AgentOutput::OwnTool(call))) => {
+                serve_in_background(context, call);
                 Ok(())
             }
             Input::Output(Some(AgentOutput::Event(event))) => {
@@ -465,9 +473,11 @@ fn check_provider<L: AgentLauncher>(context: &SessionContext<L>) -> Result<(), E
 }
 
 fn codex_access<L: AgentLauncher>(context: &SessionContext<L>) -> CodexAccess {
-    context
-        .shared
-        .codex_access(context.agent, context.definition_id.as_deref())
+    context.shared.codex_access(
+        context.agent,
+        &context.session_id,
+        context.definition_id.as_deref(),
+    )
 }
 
 /// Keeps which process the session's agent is, for whoever measures it.
@@ -516,6 +526,7 @@ async fn restart<L: AgentLauncher>(
                 context.definition_id.as_deref(),
             )
         },
+        plan_key: context.shared.plan_key(context.agent, &context.session_id),
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -614,10 +625,16 @@ async fn deliver<L: AgentLauncher>(
     };
     record(context, &delivered)?;
     turn.loop_guard.reset();
-    let text = match turn.preface.take() {
-        Some(preface) => Cow::Owned(format!("{preface}\n\n{}", message.text)),
-        None => Cow::Borrowed(message.text.as_str()),
-    };
+    let mut text = Cow::Borrowed(message.text.as_str());
+    // A local model has no tools, so there is nothing to hold back.
+    if context.agent != AgentKind::Local
+        && let Some(notice) = context.shared.plans.notice(&context.session_id)
+    {
+        text = Cow::Owned(format!("{notice}\n\n{text}"));
+    }
+    if let Some(preface) = turn.preface.take() {
+        text = Cow::Owned(format!("{preface}\n\n{text}"));
+    }
     agent
         .send_user_message(&text)
         .await
@@ -723,6 +740,23 @@ fn decide_in_background<L: AgentLauncher>(context: &SessionContext<L>, approval:
             )
             .await;
         approval.answer(answer.allow);
+    });
+}
+
+/// Does what the agent asks of one of Phoenix's own tools in its stream. A
+/// plan waits for the user, so the session keeps running meanwhile.
+fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnToolCall) {
+    let shared = Arc::clone(&context.shared);
+    let session_id = context.session_id.clone();
+    tokio::spawn(async move {
+        let named = PlanTool::ALL
+            .into_iter()
+            .find(|tool| tool.name() == call.tool);
+        let reply = match named {
+            Some(tool) => shared.use_plan(&session_id, tool, &call.input).await,
+            None => PlanReply::refused("Phoenix has no such tool."),
+        };
+        call.answer(reply.done, &reply.text);
     });
 }
 

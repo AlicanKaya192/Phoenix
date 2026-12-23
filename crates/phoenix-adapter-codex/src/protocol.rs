@@ -9,8 +9,8 @@
 //! conversations; nothing else is assumed.
 
 use phoenix_protocol::{
-    AgentKind, ContextUsage, EventKind, ModelSpend, ProgressStep, QuotaWindow, StepState,
-    TurnTiming,
+    AgentKind, ContextUsage, EventKind, ModelSpend, OWN_TOOL_PREFIX, ProgressStep, QuotaWindow,
+    StepState, TurnTiming,
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -25,6 +25,9 @@ const FILE_CHANGE_APPROVAL: &str = "item/fileChange/requestApproval";
 /// Codex's own list of what it is doing, whole. No recording holds one: its
 /// fields are those of the schema `codex-cli` 0.179.0 writes of itself.
 const PLAN_UPDATED: &str = "turn/plan/updated";
+/// The model calls a tool Phoenix gave it, and the item that shows the call.
+const TOOL_CALL: &str = "item/tool/call";
+const DYNAMIC_TOOL_ITEM: &str = "dynamicToolCall";
 /// Messages that carry nothing a client shows.
 const QUIET_METHODS: &[&str] = &[
     "account/updated",
@@ -148,10 +151,42 @@ impl ApprovalRequest {
     }
 }
 
+/// A tool of Phoenix's own that the model is given beside Codex's; its calls
+/// come back in this conversation (`dynamicTools`). No recording holds one:
+/// the fields of the tool, its call and its answer are those of the schema
+/// that `codex-cli` 0.179.0 writes of itself, and the name of the field on
+/// `thread/start`, which that schema leaves out as experimental, is the
+/// program's own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClientTool {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub input_schema: Value,
+}
+
+/// A call of a [`ClientTool`] that waits for its answer.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolRequest {
+    pub tool: &'static str,
+    pub input: Value,
+    request_id: Value,
+}
+
+impl ToolRequest {
+    /// The message that answers this call.
+    pub fn reply(&self, done: bool, text: &str) -> Value {
+        json!({ "id": self.request_id, "result": {
+            "success": done,
+            "contentItems": [{ "type": "inputText", "text": text }],
+        }})
+    }
+}
+
 #[derive(Debug)]
 pub enum Inbound {
     Event(EventKind),
     Approval(ApprovalRequest),
+    ToolCall(ToolRequest),
     /// A message this version does not know, for the journal.
     Diagnostic(String),
 }
@@ -178,6 +213,8 @@ pub struct Conversation {
     fork: Option<ThreadFork>,
     /// The user's rules, beside the server's own instructions.
     instructions: Option<String>,
+    /// Given to a new thread; one that is continued keeps those it has.
+    tools: Vec<ClientTool>,
     next_id: u64,
     thread_id: Option<String>,
     /// Messages written before the thread existed.
@@ -200,6 +237,7 @@ impl Conversation {
             resume: None,
             fork: None,
             instructions: None,
+            tools: Vec::new(),
             next_id: THREAD_ID + 1,
             thread_id: None,
             waiting: Vec::new(),
@@ -232,9 +270,18 @@ impl Conversation {
         }
     }
 
+    pub fn with_tools(self, tools: Vec<ClientTool>) -> Self {
+        Self { tools, ..self }
+    }
+
     /// The first message; the rest of the start follows its answer.
     pub fn opening(&mut self) -> Vec<Value> {
-        vec![initialize_request()]
+        let mut initialize = initialize_request();
+        if !self.tools.is_empty() {
+            // Without it the server refuses a thread with tools of ours.
+            initialize["params"]["capabilities"] = json!({ "experimentalApi": true });
+        }
+        vec![initialize]
     }
 
     /// Starts a turn with `text`, or keeps it until the thread exists.
@@ -281,11 +328,16 @@ impl Conversation {
             }
             (Some(INITIALIZE_ID), None) => {
                 step.outgoing.push(initialized());
-                step.outgoing.push(request(
-                    THREAD_ID,
-                    self.thread_method(),
-                    self.thread_params(),
-                ));
+                step.outgoing.push(self.thread_request());
+            }
+            // The tools are an experimental part of the protocol; a server
+            // that takes no thread with them may take one without.
+            (Some(THREAD_ID), Some(error)) if self.gives_tools() => {
+                self.tools.clear();
+                step.inbound.push(Inbound::Diagnostic(format!(
+                    "codex: no thread with Phoenix's tools: {error}"
+                )));
+                step.outgoing.push(self.thread_request());
             }
             (Some(THREAD_ID), Some(error)) => {
                 step.halt = Some(start_failed(self.thread_method(), error));
@@ -313,6 +365,16 @@ impl Conversation {
         }
     }
 
+    fn thread_request(&self) -> Value {
+        request(THREAD_ID, self.thread_method(), self.thread_params())
+    }
+
+    /// Whether the thread is asked for with tools of Phoenix's own: only a
+    /// new one can be given any.
+    fn gives_tools(&self) -> bool {
+        !self.tools.is_empty() && self.fork.is_none() && self.resume.is_none()
+    }
+
     /// The user's settings of today, for an earlier thread too.
     fn thread_params(&self) -> Value {
         let mut params = json!({
@@ -326,6 +388,17 @@ impl Conversation {
         }
         if let Some(instructions) = &self.instructions {
             params["developerInstructions"] = json!(instructions);
+        }
+        if self.gives_tools() {
+            let tools = self.tools.iter().map(|tool| {
+                json!({
+                    "type": "function",
+                    "name": tool.name,
+                    "description": tool.description,
+                    "inputSchema": tool.input_schema,
+                })
+            });
+            params["dynamicTools"] = tools.collect();
         }
         let forked = self.fork.as_ref().map(|fork| &fork.thread_id);
         if let Some(thread_id) = forked.or(self.resume.as_ref()) {
@@ -383,6 +456,16 @@ impl Conversation {
 
     fn server_request(&mut self, id: &Value, method: &str, message: &Value, step: &mut Step) {
         let params = &message["params"];
+        if method == TOOL_CALL
+            && let Some(tool) = self.own_tool(params)
+        {
+            step.inbound.push(Inbound::ToolCall(ToolRequest {
+                tool,
+                input: params["arguments"].clone(),
+                request_id: id.clone(),
+            }));
+            return;
+        }
         let approval = match method {
             COMMAND_APPROVAL => command_approval(params),
             FILE_CHANGE_APPROVAL => self.file_change_approval(params),
@@ -412,6 +495,17 @@ impl Conversation {
                 });
             }
         }
+    }
+
+    /// Phoenix's tool a call or its item names.
+    fn own_tool(&self, call: &Value) -> Option<&'static str> {
+        let named = call["tool"]
+            .as_str()
+            .filter(|_| call["namespace"].is_null());
+        self.tools
+            .iter()
+            .map(|tool| tool.name)
+            .find(|name| named == Some(name))
     }
 
     /// The file change the request names, as announced when its item
@@ -503,6 +597,14 @@ impl Conversation {
                     .insert(tool_use_id.clone(), item["changes"].clone());
                 (FILE_CHANGE_TOOL, json!({ "changes": item["changes"] }))
             }
+            DYNAMIC_TOOL_ITEM => {
+                let tool = self.own_tool(item)?;
+                return Some(EventKind::ToolStarted {
+                    tool_use_id,
+                    tool: format!("{OWN_TOOL_PREFIX}{tool}"),
+                    input: item["arguments"].clone(),
+                });
+            }
             _ => {
                 note_unknown_item(kind, step);
                 return None;
@@ -528,6 +630,14 @@ impl Conversation {
                     tool_use_id,
                     is_error: item["status"] != "completed",
                     output: text(&item["aggregatedOutput"]).unwrap_or_default(),
+                })
+            }
+            DYNAMIC_TOOL_ITEM => {
+                self.own_tool(item)?;
+                Some(EventKind::ToolFinished {
+                    tool_use_id: text(&item["id"])?,
+                    is_error: item["success"] != true,
+                    output: text(&item["contentItems"][0]["text"]).unwrap_or_default(),
                 })
             }
             _ => {
@@ -567,8 +677,12 @@ fn command_input(source: &Value) -> Value {
     json!({ "command": source["command"], "cwd": source["cwd"] })
 }
 
-/// The command the request names; without one there is nothing to show.
+/// The command the request names; without one there is nothing to show. One
+/// that would also be given more than the sandbox lets it is not passed on.
 fn command_approval(params: &Value) -> Option<(String, &'static str, Value)> {
+    if !params["additionalPermissions"].is_null() {
+        return None;
+    }
     let item_id = text(&params["itemId"])?;
     params["command"].as_str()?;
     Some((item_id, COMMAND_TOOL, command_input(params)))

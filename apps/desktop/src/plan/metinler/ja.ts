@@ -1,0 +1,36 @@
+import type { PlanMetinleri } from "./tr";
+
+export const ja: PlanMetinleri = {
+  oncePlan: "先に計画を求める",
+  planIsteme: "計画を求めるのをやめる",
+  bekliyor: "計画 · 承認待ち",
+  degisti: "計画が変わりました。再承認が必要です",
+  onaylandi: "計画を承認しました",
+  reddedildi: "計画を却下しました",
+  onaylanmadi: "計画は承認されませんでした",
+  geriCekildi: "計画は無効になりました",
+  adimSayisi: (sayi) => `${sayi} ステップ`,
+  oncekiGecersiz: "以前の承認は無効です。",
+  degistirilemedi: "計画の要求を変更できませんでした。元のままです。",
+  reddet: "却下",
+  onayla: "承認",
+  yenidenOnayla: "再承認",
+  ozetKaydedilir: "承認すると計画の概要が保存されます。",
+  adimdanSonrasi: (no) => `再承認するまで、ステップ ${no} 以降は実行されません。`,
+  kabuk:
+    "承認で許可されるのは、ステップに書かれたファイルへの書き込みだけです。シェルコマンドはステップに結び付けられません。該当する権限ルールがなければ、読み取りだけのものを除くすべてのコマンドについて、最も緩い設定でも確認します。",
+  dosyaYazmaz: "ファイルに書き込みません",
+  klasorunTamami: "フォルダー全体",
+  onaylananOzet: (saat) => `承認済みの概要 · ${saat}`,
+  isaret: { added: "追加", removed: "削除", finished: "完了" },
+  onayAyraci: (sayi) => `計画を承認 · ${sayi} ステップ · 概要を保存しました`,
+  adim: (no) => `ステップ ${no}`,
+  adimBitti: (no) => `ステップ ${no} 完了`,
+  onaysiz: "未承認のため実行していません",
+  ipucu: {
+    isteniyor: (proje) => `${proje} · 先に計画が必要 · 未承認のステップは実行されません`,
+    izliyor: (proje) => `${proje} · 元のセッションの計画に従う · 未承認のステップは実行されません`,
+    bekliyor: (proje) => `${proje} · 計画は承認待ち · 未承認のステップは実行されません`,
+    yeniden: (proje) => `${proje} · 計画は再承認待ち · 未承認のステップは実行されません`,
+  },
+};

@@ -1,12 +1,12 @@
 //! What the policy file of the computer allows a session at most. Below it
 //! the user chooses; no setting, rule or answer goes above it.
 
-use phoenix_protocol::{FileMode, ShellMode};
+use phoenix_protocol::{FileMode, OWN_TOOL_PREFIX, ShellMode};
 
 /// What stands before the name of a tool of any MCP server.
 const SERVER_TOOL: &str = "mcp__";
 /// What stands before the name of a tool of Phoenix's own server.
-pub(crate) const OWN_SERVER: &str = "mcp__phoenix__";
+pub(crate) const OWN_SERVER: &str = OWN_TOOL_PREFIX;
 /// Claude's own tools that reach into the MCP servers it was given.
 const SERVER_RESOURCE_TOOLS: &[&str] = &["ListMcpResourcesTool", "ReadMcpResourceTool"];
 

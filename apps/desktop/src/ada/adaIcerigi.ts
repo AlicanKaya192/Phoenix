@@ -42,7 +42,7 @@ export type AdaIcerigi =
   | { tur: "yok" }
   | { tur: "bosta" }
   | ({ tur: "izin"; istek: AdaIstegi } & Bekleyen)
-  /** A question or a secret; only the chat has room for the answer. */
+  /** A question, a secret or a plan; only the chat has room for the answer. */
   | ({ tur: "cevap" } & Bekleyen)
   | ({ tur: "hata"; neden: "tur" | "kapandi" } & Kimden)
   | ({ tur: "bitti"; baslik: string } & Kimden)
@@ -56,7 +56,7 @@ const HATA_MS = 10_000;
 /** A card nobody has answered yet. */
 type AcikKart = Extract<
   Event,
-  { type: "permission_requested" | "question_asked" | "secret_requested" }
+  { type: "permission_requested" | "question_asked" | "secret_requested" | "plan_proposed" }
 >;
 
 function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
@@ -70,11 +70,13 @@ function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
         }
         break;
       case "question_asked":
+      case "plan_proposed":
       case "secret_requested":
         acik.set(olay.request_id, olay);
         break;
       case "permission_resolved":
       case "question_answered":
+      case "plan_resolved":
       case "secret_resolved":
         acik.delete(olay.request_id);
         break;

@@ -2,7 +2,9 @@
 //! `phoenix-broker hook | mcp | server <name> | headers <name>`.
 
 use crate::{ask_core, call_core, hook, mcp, server};
-use phoenix_protocol::{SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE};
+use phoenix_protocol::{
+    PLAN_KEY_VARIABLE, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+};
 use std::io::{self, BufRead, Read, Write};
 use std::panic;
 use std::process::ExitCode;
@@ -69,6 +71,7 @@ fn serve_mcp() -> io::Result<()> {
         id: std::env::var(SESSION_VARIABLE).ok(),
         vault_key: std::env::var(VAULT_KEY_VARIABLE).ok(),
         may_write_vault: std::env::var_os(VAULT_WRITE_VARIABLE).is_some(),
+        plan_key: std::env::var(PLAN_KEY_VARIABLE).ok(),
     };
     let mut output = io::stdout().lock();
     for line in io::stdin().lock().lines() {

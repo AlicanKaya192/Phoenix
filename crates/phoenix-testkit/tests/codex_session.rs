@@ -43,6 +43,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         resume: None,
         fork: None,
         instructions: None,
+        tools: Vec::new(),
     };
     Scenario {
         work_dir,
@@ -74,6 +75,7 @@ async fn turn(session: &mut CodexSession, allow: bool) -> (Vec<EventKind>, Vec<S
                 asked.push(approval.tool().to_owned());
                 approval.answer(allow);
             }
+            SessionOutput::ToolCall(call) => panic!("no tool was given: {}", call.tool()),
             SessionOutput::Halted(error) => panic!("halted: {error}"),
             SessionOutput::Diagnostic(_) => {}
         }
@@ -453,6 +455,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
         codex: CodexAccess::default(),
         local: None,
         vault: None,
+        plan_key: None,
         tool_servers: Vec::new(),
     };
 

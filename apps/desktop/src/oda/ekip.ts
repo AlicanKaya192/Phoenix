@@ -1,6 +1,7 @@
 import { devirSonucu } from "../durum/devir";
 import { type Izin, type Sir, type Soru, sohbetDurumu } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import type { Plan } from "../plan/planDurumu";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -30,7 +31,7 @@ export interface Devir extends KenarUclari {
 export type Kenar = (KenarUclari & { tur: "gorev" }) | Devir;
 
 /** Something of a session that waits for the user. */
-export type BekleyenKart = Izin | Sir | Soru;
+export type BekleyenKart = Izin | Sir | Soru | Plan;
 
 export interface EkipAyrintisi {
   mesajlar: EkipMesaji[];
@@ -46,6 +47,7 @@ export interface EkipVerisi {
   izinYanitla?: (izin: Izin, karar: Decision) => Promise<void>;
   sirYanitla?: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla?: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
+  planYanitla?: (plan: Plan, onay: boolean) => Promise<void>;
   simdi: () => Date;
   /** Absent in the live room: nothing there starts a session yet. */
   onYeniOturum?: () => void;
@@ -165,6 +167,7 @@ export function bekleyenKartlar(olaylar: readonly Event[], ajan: AjanTuru): Bekl
       (parca): parca is BekleyenKart =>
         (parca.tur === "izin" && parca.karar === null) ||
         (parca.tur === "sir" && parca.verildi === null) ||
-        (parca.tur === "soru" && parca.kaynak === null),
+        (parca.tur === "soru" && parca.kaynak === null) ||
+        (parca.tur === "plan" && parca.onay === null),
     );
 }

@@ -17,11 +17,12 @@ pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, 
 pub use ceiling::Ceiling;
 pub use command::{is_destructive, is_on_safe_list};
 pub use grants::{Access, SessionGrant};
-pub use paths::is_inside;
+pub use paths::{is_inside, names_the_whole_project};
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
-    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, SECRET_TOOL, ToolCall,
-    VaultAccess, Verdict, can_confine, can_enforce, may_change_files, vault_tool, vault_tool_name,
+    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, PlanGate, Policy, QUESTION_TOOL,
+    SECRET_TOOL, ToolCall, VaultAccess, Verdict, can_confine, can_enforce, may_change_files,
+    plan_tool, vault_tool, vault_tool_name,
 };
 pub use rule::{CommandRule, RuleError};
 pub use saved::SavedGrant;

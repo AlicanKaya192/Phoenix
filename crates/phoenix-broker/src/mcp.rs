@@ -1,10 +1,11 @@
 //! The MCP server the agent CLI starts: one tool answers the CLI's
 //! permission prompts, one runs a command with secrets the user types into
-//! Phoenix, one shows a small page in the chat, and three are for the
-//! user's vault while it is open to the agent.
+//! Phoenix, one shows a small page in the chat, three are for the user's
+//! vault while it is open to the agent, and two for the plan the user may
+//! want to see first.
 
 use crate::Decision;
-use phoenix_protocol::{Request, ResponseBody, VaultTool};
+use phoenix_protocol::{PlanTool, Request, ResponseBody, VaultTool};
 use serde_json::{Value, json};
 
 pub const SERVER_NAME: &str = "phoenix";
@@ -21,6 +22,8 @@ pub struct Session {
     /// The session's key to the vault, while the agent may read it.
     pub vault_key: Option<String>,
     pub may_write_vault: bool,
+    /// The session's key to the plan's tools.
+    pub plan_key: Option<String>,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -57,7 +60,18 @@ fn tools(session: &Session) -> Vec<Value> {
             .filter(|tool| *tool != VaultTool::Write || session.may_write_vault);
         tools.extend(open.map(vault_tool));
     }
+    if session.plan_key.is_some() {
+        tools.extend(PlanTool::ALL.map(plan_tool));
+    }
     tools
+}
+
+fn plan_tool(tool: PlanTool) -> Value {
+    json!({
+        "name": tool.name(),
+        "description": tool.description(),
+        "inputSchema": tool.input_schema(),
+    })
 }
 
 fn vault_tool(tool: VaultTool) -> Value {
@@ -166,6 +180,12 @@ fn call_tool(
         Some(SECRET_TOOL) => run_with_secret(&params["arguments"], session.id.as_deref(), call),
         Some(SHOW_TOOL) => show_app(&params["arguments"], session.id.as_deref(), call),
         name => {
+            let plan_tool = PlanTool::ALL
+                .into_iter()
+                .find(|tool| Some(tool.name()) == name);
+            if let (Some(tool), Some(key)) = (plan_tool, &session.plan_key) {
+                return use_plan(tool, key, &params["arguments"], call);
+            }
             let tool = VaultTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -192,6 +212,27 @@ fn use_vault(
         Ok(ResponseBody::VaultAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not reach the vault: {error}")),
+    }
+}
+
+fn use_plan(
+    tool: PlanTool,
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UsePlan {
+        key: key.to_owned(),
+        tool,
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::PlanAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(
+            true,
+            &format!("Phoenix could not show the plan, so it is not approved: {error}"),
+        ),
     }
 }
 
@@ -445,6 +486,12 @@ mod tests {
         }})
     }
 
+    fn plan_call(arguments: &Value) -> Value {
+        json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "propose_plan", "arguments": arguments,
+        }})
+    }
+
     #[test]
     fn page_goes_to_the_core_for_this_session_and_its_answer_comes_back() {
         let page = json!({ "title": "Test sonuçları", "html": "<b>4 geçti</b>", "height": 180 });
@@ -486,6 +533,59 @@ mod tests {
         let whole = show_call(json!({ "title": "a", "html": "b" }));
         let no_core = handle(&whole, &in_session(), |_| Err("yok".to_owned()));
         assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+    }
+
+    #[test]
+    fn plan_goes_to_the_core_under_the_sessions_key_and_only_a_yes_is_no_error() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+        let arguments = json!({ "steps": [{ "text": "Yaz" }] });
+        let answered = |done| {
+            handle(&plan_call(&arguments), &session, |request| {
+                assert_eq!(
+                    request,
+                    Request::UsePlan {
+                        key: "anahtar".to_owned(),
+                        tool: PlanTool::Propose,
+                        input: arguments.clone(),
+                    }
+                );
+                let text = "cevap".to_owned();
+                Ok(ResponseBody::PlanAnswer { done, text })
+            })
+            .expect("reply")
+        };
+
+        assert_eq!(answered(true)["result"]["isError"], false);
+        assert_eq!(answered(false)["result"]["isError"], true);
+        assert_eq!(answered(false)["result"]["content"][0]["text"], "cevap");
+        let no_core = handle(&plan_call(&arguments), &session, |_| Err("yok".to_owned()));
+        assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+        let no_key = handle(&plan_call(&arguments), &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+    }
+
+    #[test]
+    fn agent_is_told_of_the_plans_tools_whether_a_plan_is_wanted_or_not() {
+        let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+
+        let reply = handle(&list, &session, never_asked).expect("reply");
+
+        let tools = reply["result"]["tools"].as_array().expect("a list");
+        let names: Vec<&str> = tools
+            .iter()
+            .filter_map(|tool| tool["name"].as_str())
+            .collect();
+        assert!(
+            names.ends_with(&["propose_plan", "finish_plan_step"]),
+            "{names:?}"
+        );
     }
 
     #[test]

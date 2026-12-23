@@ -16,7 +16,7 @@ use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, FileMode, Risk, RuleDecision, ShellMode, VaultTool,
+    AgentKind, AgentPermissions, FileMode, PlanTool, Risk, RuleDecision, ShellMode, VaultTool,
 };
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
@@ -47,6 +47,8 @@ const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes and what it shows.
 const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL];
+/// Claude's tool for asking the user something with choices.
+pub const QUESTION_TOOL: &str = "AskUserQuestion";
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
 /// run, in any mode. A shell can still reach a file without naming it (through
 /// a wildcard or a script); only the system's own file permissions stop that.
@@ -85,6 +87,23 @@ pub enum DenyReason {
     Vault,
     /// The call leads out of the one folder the session may use.
     Outside,
+    /// The user wants a plan first, and none is approved.
+    NoPlan,
+    /// No unfinished step of the approved plan names the file.
+    NotInPlan,
+}
+
+/// What the plan of the session lets through. It only ever holds back: what
+/// it lets through is still decided on like any other call.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum PlanGate {
+    /// The user wants no plan.
+    #[default]
+    Off,
+    /// None is approved: what is not known to only read is refused.
+    Closed,
+    /// The paths the unfinished steps of the approved plan name.
+    Approved(Vec<String>),
 }
 
 /// How far the user has opened the vault to one agent.
@@ -129,6 +148,7 @@ pub struct Policy {
     pub saved: Vec<SavedGrant>,
     /// What none of the above goes past.
     pub ceiling: Ceiling,
+    pub plan: PlanGate,
 }
 
 impl Policy {
@@ -147,6 +167,7 @@ impl Policy {
             grants: Vec::new(),
             saved: Vec::new(),
             ceiling: Ceiling::default(),
+            plan: PlanGate::Off,
         }
     }
 
@@ -286,6 +307,9 @@ impl Policy {
         if !permits(self.permissions, need_of(call)) {
             return Verdict::Deny(DenyReason::Permission);
         }
+        if let Some(reason) = self.held_by_plan(call) {
+            return Verdict::Deny(reason);
+        }
         match self.evaluate_permitted(call) {
             // A command can read, write and reach the web too, so while any
             // of that is held back the user sees every command first.
@@ -293,6 +317,60 @@ impl Policy {
                 Verdict::Ask(Risk::Normal)
             }
             verdict => verdict,
+        }
+    }
+
+    /// Why the plan keeps this call from running; `None` when it does not.
+    pub fn held_by_plan(&self, call: ToolCall<'_>) -> Option<DenyReason> {
+        match &self.plan {
+            PlanGate::Off => None,
+            _ if self.only_reads(call) => None,
+            PlanGate::Closed => Some(DenyReason::NoPlan),
+            PlanGate::Approved(paths) if writes_files(call.tool) => {
+                let targets = self.written_files(call);
+                let is_planned = |target: &PathBuf| paths.iter().any(|it| self.names(it, target));
+                let all_planned = !targets.is_empty() && targets.iter().all(is_planned);
+                (!all_planned).then_some(DenyReason::NotInPlan)
+            }
+            // What a command writes is not in its text, so it belongs to no
+            // step; the rules decide on it.
+            PlanGate::Approved(_) => None,
+        }
+    }
+
+    /// Whether the call is known to change nothing. A command counts only
+    /// where it could also skip the question.
+    fn only_reads(&self, call: ToolCall<'_>) -> bool {
+        if runs_a_command(call.tool) {
+            return call.input["command"].as_str().is_some_and(|command| {
+                is_on_safe_list(command) && self.reads_only_the_project(command)
+            });
+        }
+        FILE_READ_TOOLS.contains(&call.tool)
+            || WEB_TOOLS.contains(&call.tool)
+            || HARMLESS_TOOLS.contains(&call.tool)
+            || call.tool == QUESTION_TOOL
+            || plan_tool(call.tool).is_some()
+            || matches!(
+                vault_tool(call.tool),
+                Some(VaultTool::Search | VaultTool::Read)
+            )
+    }
+
+    /// Whether a path of the plan stands for the file `target`: the very
+    /// file, or with a slash at its end the folder the file is in. Links and
+    /// other spellings are followed on both sides.
+    fn names(&self, planned: &str, target: &Path) -> bool {
+        let place = resolved(planned, &self.project_root);
+        let is_folder = planned.ends_with(['/', '\\']);
+        leads_inside(target, &place) && (is_folder || leads_inside(&place, target))
+    }
+
+    /// Under a plan no command runs unasked because of the mode alone.
+    fn shell_mode(&self) -> ShellMode {
+        match self.shell_mode {
+            ShellMode::NeverAsk if self.plan != PlanGate::Off => ShellMode::SkipSafeList,
+            mode => mode,
         }
     }
 
@@ -332,6 +410,10 @@ impl Policy {
                 Some(_) => Verdict::Allow,
                 None => Verdict::Ask(Risk::Normal),
             };
+        }
+        // The plan's own card is the question.
+        if plan_tool(call.tool).is_some() {
+            return Verdict::Allow;
         }
         if let Some(tool) = vault_tool(call.tool) {
             return self.evaluate_vault(tool, call);
@@ -535,7 +617,7 @@ impl Policy {
         if is_granted || self.saved.iter().any(|saved| saved.covers(tool, command)) {
             return Verdict::Allow;
         }
-        match self.shell_mode {
+        match self.shell_mode() {
             ShellMode::NeverAsk => Verdict::Allow,
             ShellMode::SkipSafeList if self.is_safe(command) => Verdict::Allow,
             ShellMode::SkipSafeList | ShellMode::AskAlways => Verdict::Ask(risk),
@@ -739,6 +821,12 @@ pub fn vault_tool(tool: &str) -> Option<VaultTool> {
     VaultTool::ALL.into_iter().find(|tool| tool.name() == name)
 }
 
+/// The plan's tool a tool call names.
+pub fn plan_tool(tool: &str) -> Option<PlanTool> {
+    let name = tool.strip_prefix(OWN_SERVER)?;
+    PlanTool::ALL.into_iter().find(|tool| tool.name() == name)
+}
+
 /// How the agent CLI names the tool in a tool call.
 pub fn vault_tool_name(tool: VaultTool) -> String {
     format!("{OWN_SERVER}{}", tool.name())
@@ -750,6 +838,7 @@ pub fn may_change_files(tool: &str) -> bool {
     !FILE_READ_TOOLS.contains(&tool)
         && !HARMLESS_TOOLS.contains(&tool)
         && vault_tool(tool).is_none()
+        && plan_tool(tool).is_none()
 }
 
 fn writes_files(tool: &str) -> bool {

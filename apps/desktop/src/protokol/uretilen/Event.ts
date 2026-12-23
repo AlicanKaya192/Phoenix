@@ -10,6 +10,7 @@ import type { EndReason } from "./EndReason";
 import type { LocalNotice } from "./LocalNotice";
 import type { ModelSpend } from "./ModelSpend";
 import type { MovedMessage } from "./MovedMessage";
+import type { PlanLine } from "./PlanLine";
 import type { ProgressStep } from "./ProgressStep";
 import type { QuotaWindow } from "./QuotaWindow";
 import type { Risk } from "./Risk";
@@ -92,7 +93,21 @@ tool_use_id: string | null, questions: Array<AskedQuestion>, } | { "type": "ques
  * The answer to each question, by its text; absent when the user
  * gave none.
  */
-answers: { [key in string]: string } | null, source: DecisionSource, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
+answers: { [key in string]: string } | null, source: DecisionSource, } | { "type": "plan_gate_changed", on: boolean, 
+/**
+ * The session whose work this one was started with: while its agent
+ * shows no plan of its own, it works by the one approved there.
+ */
+follows?: string, } | { "type": "plan_proposed", request_id: string, fingerprint: string, 
+/**
+ * Why the plan changed, as the agent put it.
+ */
+note: string | null, lines: Array<PlanLine>, } | { "type": "plan_resolved", request_id: string, approved: boolean, source: DecisionSource, 
+/**
+ * The steps the user said yes to, written out: an approval is only
+ * ever brought back for these.
+ */
+digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
 /**
  * Not in the events of earlier versions.
  */

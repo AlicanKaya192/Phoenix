@@ -123,7 +123,7 @@ interface OturumHali {
   sirada: boolean;
   askida: boolean;
   sessizSn: number | null;
-  /** The target of each open approval or secret card. */
+  /** What each open card is about. */
   acikKartlar: Map<string, string>;
   is: string | null;
   arac: SimgeAdi | null;
@@ -205,9 +205,13 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
       case "question_asked":
         hal.acikKartlar.set(olay.request_id, olay.questions[0]?.question ?? "");
         break;
+      case "plan_proposed":
+        hal.acikKartlar.set(olay.request_id, olay.lines[0]?.text ?? "");
+        break;
       case "permission_resolved":
       case "secret_resolved":
       case "question_answered":
+      case "plan_resolved":
         hal.acikKartlar.delete(olay.request_id);
         break;
       case "agent_suspended":

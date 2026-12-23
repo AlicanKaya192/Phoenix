@@ -9,7 +9,7 @@ import { ajanlarArasi, ajanSatirlari, etkinlikler, type OturumOlaylari } from ".
 import { useBilgisayar } from "./useBilgisayar";
 
 interface CanliOdaProps
-  extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "soruYanitla" | "simdi"> {
+  extends Pick<EkipVerisi, "izinYanitla" | "sirYanitla" | "soruYanitla" | "planYanitla" | "simdi"> {
   cekirdek: Pick<Istemci, "istek" | "olaylariTamamla">;
   proje: string | null;
   /** The chat's folder: its files are followed and its disk measured. */

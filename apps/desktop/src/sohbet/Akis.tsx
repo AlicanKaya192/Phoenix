@@ -9,6 +9,9 @@ import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
+import { PlanKarti } from "../plan/PlanKarti";
+import { BitenAdimSatiri, OnayAyraci, OnaysizSatiri } from "../plan/PlanSatirlari";
+import type { Plan } from "../plan/planDurumu";
 import { KlasorDisiKarti } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
@@ -29,6 +32,7 @@ import { TekrarKarti } from "./TekrarKarti";
 type IzinYanitla = (izin: Izin, karar: Decision) => Promise<void>;
 type SirYanitla = (sir: Sir, degerler: SirDegerleri) => Promise<void>;
 type SoruYanitla = (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
+type PlanYanitla = (plan: Plan, onay: boolean) => Promise<void>;
 
 interface AkisProps {
   ogeler: Oge[];
@@ -38,6 +42,7 @@ interface AkisProps {
   sirYanitla?: SirYanitla;
   /** Absent for a session that cannot be answered from, such as a read-only one. */
   soruYanitla?: SoruYanitla;
+  planYanitla?: PlanYanitla;
   /** Stops the session; absent where it cannot be stopped from here. */
   oturumuDurdur?: () => void;
   /** What can be done with the last reply; drawn when an agent's block ends the chat. */
@@ -65,6 +70,7 @@ export function Akis({
   izinYanitla,
   sirYanitla,
   soruYanitla,
+  planYanitla,
   oturumuDurdur,
   cevapEylemleri,
   blokEylemleri,
@@ -82,6 +88,7 @@ export function Akis({
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
           soruYanitla={soruYanitla}
+          planYanitla={planYanitla}
           oturumuDurdur={oturumuDurdur}
           altinda={altina(oge)}
         />
@@ -96,6 +103,7 @@ interface OgeGorunumuProps {
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
   soruYanitla?: SoruYanitla;
+  planYanitla?: PlanYanitla;
   oturumuDurdur?: () => void;
   altinda?: ReactNode;
 }
@@ -106,6 +114,7 @@ function OgeGorunumu({
   izinYanitla,
   sirYanitla,
   soruYanitla,
+  planYanitla,
   oturumuDurdur,
   altinda,
 }: OgeGorunumuProps) {
@@ -124,6 +133,7 @@ function OgeGorunumu({
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
           soruYanitla={soruYanitla}
+          planYanitla={planYanitla}
           oturumuDurdur={oturumuDurdur}
           altinda={altinda}
         />
@@ -142,6 +152,8 @@ function OgeGorunumu({
       return <YanSoru yanSoru={oge} />;
     case "catal":
       return <CatalBaslangici catal={oge} />;
+    case "planOnayi":
+      return <OnayAyraci onay={oge} />;
   }
 }
 
@@ -151,6 +163,7 @@ interface AjanBlokProps {
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
   soruYanitla?: SoruYanitla;
+  planYanitla?: PlanYanitla;
   oturumuDurdur?: () => void;
   /** Drawn at the end of the block. */
   altinda?: ReactNode;
@@ -162,6 +175,7 @@ function AjanBlok({
   izinYanitla,
   sirYanitla,
   soruYanitla,
+  planYanitla,
   oturumuDurdur,
   altinda,
 }: AjanBlokProps) {
@@ -180,6 +194,7 @@ function AjanBlok({
           izinYanitla={izinYanitla}
           sirYanitla={sirYanitla}
           soruYanitla={soruYanitla}
+          planYanitla={planYanitla}
           oturumuDurdur={oturumuDurdur}
         />
       ))}
@@ -197,6 +212,7 @@ interface ParcaGorunumuProps {
   izinYanitla?: IzinYanitla;
   sirYanitla?: SirYanitla;
   soruYanitla?: SoruYanitla;
+  planYanitla?: PlanYanitla;
   oturumuDurdur?: () => void;
 }
 
@@ -208,6 +224,7 @@ function ParcaGorunumu({
   izinYanitla,
   sirYanitla,
   soruYanitla,
+  planYanitla,
   oturumuDurdur,
 }: ParcaGorunumuProps) {
   const m = useSohbetMetinleri();
@@ -261,6 +278,14 @@ function ParcaGorunumu({
       );
     case "klasorDisi":
       return <KlasorDisiKarti engellenen={parca} />;
+    case "plan":
+      return (
+        <PlanKarti plan={parca} onYanit={planYanitla && ((onay) => planYanitla(parca, onay))} />
+      );
+    case "onaysiz":
+      return <OnaysizSatiri onaysiz={parca} />;
+    case "bitenAdim":
+      return <BitenAdimSatiri biten={parca} />;
     case "ajanDurumu":
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":

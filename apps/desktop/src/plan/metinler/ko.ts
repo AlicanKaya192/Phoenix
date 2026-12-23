@@ -1,0 +1,36 @@
+import type { PlanMetinleri } from "./tr";
+
+export const ko: PlanMetinleri = {
+  oncePlan: "먼저 계획 요청하기",
+  planIsteme: "계획 요청 그만하기",
+  bekliyor: "계획 · 승인 대기 중",
+  degisti: "계획이 바뀌어 다시 승인해야 합니다",
+  onaylandi: "계획 승인됨",
+  reddedildi: "계획 거부됨",
+  onaylanmadi: "계획이 승인되지 않음",
+  geriCekildi: "계획이 더 이상 유효하지 않음",
+  adimSayisi: (sayi) => `${sayi}단계`,
+  oncekiGecersiz: "이전 승인은 더 이상 유효하지 않습니다.",
+  degistirilemedi: "계획 요청을 변경하지 못했습니다. 이전 상태 그대로입니다.",
+  reddet: "거부",
+  onayla: "승인",
+  yenidenOnayla: "다시 승인",
+  ozetKaydedilir: "승인하면 계획 요약이 저장됩니다.",
+  adimdanSonrasi: (no) => `다시 승인할 때까지 ${no}단계와 그 이후는 실행되지 않습니다.`,
+  kabuk:
+    "승인은 단계에 적힌 파일에 쓰는 것만 허용합니다. 셸 명령은 단계에 연결할 수 없습니다. 해당하는 권한 규칙이 없으면 읽기만 하는 명령을 제외한 모든 명령을 가장 느슨한 설정에서도 묻습니다.",
+  dosyaYazmaz: "파일을 쓰지 않음",
+  klasorunTamami: "폴더 전체",
+  onaylananOzet: (saat) => `승인된 요약 · ${saat}`,
+  isaret: { added: "추가됨", removed: "제거됨", finished: "완료" },
+  onayAyraci: (sayi) => `계획 승인됨 · ${sayi}단계 · 요약 저장됨`,
+  adim: (no) => `${no}단계`,
+  adimBitti: (no) => `${no}단계 완료`,
+  onaysiz: "승인되지 않아 실행하지 않음",
+  ipucu: {
+    isteniyor: (proje) => `${proje} · 먼저 계획이 필요함 · 승인되지 않은 단계는 실행되지 않음`,
+    izliyor: (proje) => `${proje} · 기본 세션의 계획을 따름 · 승인되지 않은 단계는 실행되지 않음`,
+    bekliyor: (proje) => `${proje} · 계획 승인 대기 중 · 승인되지 않은 단계는 실행되지 않음`,
+    yeniden: (proje) => `${proje} · 계획 재승인 대기 중 · 승인되지 않은 단계는 실행되지 않음`,
+  },
+};

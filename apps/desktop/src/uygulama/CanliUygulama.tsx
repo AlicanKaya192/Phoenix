@@ -34,6 +34,7 @@ import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
+import { planIpucu, usePlanMetinleri } from "../plan/metinler";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import { EklenenDosyalar, useDosyaEkleme } from "../projesiz/EklenenDosyalar";
 import { useProjesizMetinleri } from "../projesiz/metinler";
@@ -302,6 +303,7 @@ function CanliEkranlar({
   const discord = useDiscordDurumu(kabuk, discordKimligi, canliOlaylar);
   const bolmeMetni = useYanYanaMetinleri();
   const agacMetni = useAgacMetinleri();
+  const planMetni = usePlanMetinleri();
   const projesizMetni = useProjesizMetinleri();
   const projesiz = useProjesiz(cekirdek);
   const dosyaEkleme = useDosyaEkleme(kabuk);
@@ -742,6 +744,12 @@ function CanliEkranlar({
         params: { request_id: soru.istekKimligi, fingerprint: soru.parmakIzi, answers: yanitlar },
       });
     },
+    planYanitla: async (plan, onay) => {
+      await cekirdek.istek({
+        method: "answer_plan",
+        params: { request_id: plan.istekKimligi, fingerprint: plan.parmakIzi, approve: onay },
+      });
+    },
     durdur: (kimlik) =>
       void cekirdek.istek({ method: "stop_session", params: { session_id: kimlik } }),
     farkiAc: (kimlik) => {
@@ -897,6 +905,18 @@ function CanliEkranlar({
     setIceAktarmaAcik(false);
   };
 
+  const planIste = async (kimlik: string, on: boolean) => {
+    try {
+      await cekirdek.istek({ method: "set_plan_gate", params: { session_id: kimlik, on } });
+      gitmeyeniYaz(kimlik, null);
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+      gitmeyeniYaz(kimlik, planMetni.degistirilemedi);
+    }
+  };
+
   const listedenKaldir = async (kimlik: string) => {
     const cli = cliOturumuMu(kimlik);
     await cekirdek.istek(
@@ -953,15 +973,16 @@ function CanliEkranlar({
     interrupt: { yerTutucu: m.yerTutucuKes, eylem: m.eylemKes },
   };
   const yazmaKapali = ajanYok && secili === null && (bolmeli || kartlarGorunur);
+  const ajanIpucu = turSuruyor
+    ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[taslak.gonderim].eylem)
+    : (secili === null ? secilenAjan : seciliAjan) === "local"
+      ? yerelMetni.ipucu(projeAdi)
+      : m.ipucu(projeAdi);
   const ipucu = yazmaKapali
     ? baglantiMetni.ipucu(projeAdi)
     : !yazilabilir
       ? m.ipucuSaltOkunur(projeAdi)
-      : turSuruyor
-        ? m.ipucuTurSuruyor(projeAdi, gonderimMetni[taslak.gonderim].eylem)
-        : (secili === null ? secilenAjan : seciliAjan) === "local"
-          ? yerelMetni.ipucu(projeAdi)
-          : m.ipucu(projeAdi);
+      : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
   const bolmeYerTutucusu = !yazilabilir
     ? bolmeMetni.yerTutucuSaltOkunur
     : secili === null
@@ -1059,7 +1080,18 @@ function CanliEkranlar({
   const catallanacak = acik && catallanabilirMi(acik) ? sonBitenMetin(acik.durum) : null;
   const kayitEngeli =
     ekranEngeli ?? (acik === null ? "oturumYok" : !acik.yazilabilir ? "saltOkunur" : undefined);
+  // Neither has tools of Phoenix's, so it can show no plan.
+  const planGosterir = acik?.ajan !== "local" && acik?.ajan !== "gemini";
+  const planIsteniyor = durum !== null && durum.plan !== "yok";
+  // Work handed on may bring the wish along; it can always be taken back.
+  const planIstenir = acik?.yazilabilir === true && (planGosterir || planIsteniyor);
+  const planKomutu = (on: boolean): KomutIsi => ({
+    calistir: () => acik && void planIste(acik.kimlik, on),
+    engel: kayitEngeli ?? (planIstenir && planIsteniyor !== on ? undefined : "gizli"),
+  });
   useKomutIsleri({
+    "once-plan": planKomutu(true),
+    "once-plan-kapat": planKomutu(false),
     "projesiz-oturum": { calistir: projesizBasla, engel: ekranEngeli },
     "oturum-agaci": {
       calistir: () => setYanPanel("agac"),
@@ -1223,6 +1255,7 @@ function CanliEkranlar({
         izinYanitla={eylemler.izinYanitla}
         sirYanitla={eylemler.sirYanitla}
         soruYanitla={eylemler.soruYanitla}
+        planYanitla={eylemler.planYanitla}
         simdi={simdi}
       />
     );
@@ -1398,6 +1431,9 @@ function CanliEkranlar({
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setYanPanel("noktalar"),
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
+              oncePlan: planIstenir
+                ? { acik: planIsteniyor, onDegistir: (on) => void planIste(acik.kimlik, on) }
+                : undefined,
               onKaldir: !turSuruyor ? () => void listedenKaldir(acik.kimlik) : undefined,
               tasima:
                 tasimaAcik && acik.yazilabilir

@@ -1,0 +1,36 @@
+import type { PlanMetinleri } from "./tr";
+
+export const zh: PlanMetinleri = {
+  oncePlan: "先要求计划",
+  planIsteme: "不再要求计划",
+  bekliyor: "计划 · 等待批准",
+  degisti: "计划已更改，需要重新批准",
+  onaylandi: "计划已批准",
+  reddedildi: "计划已拒绝",
+  onaylanmadi: "计划未获批准",
+  geriCekildi: "计划已失效",
+  adimSayisi: (sayi) => `${sayi} 个步骤`,
+  oncekiGecersiz: "之前的批准已失效。",
+  degistirilemedi: "无法更改计划要求；保持原样。",
+  reddet: "拒绝",
+  onayla: "批准",
+  yenidenOnayla: "重新批准",
+  ozetKaydedilir: "批准后会保存计划摘要。",
+  adimdanSonrasi: (no) => `在重新批准之前，第 ${no} 步及之后的步骤不会运行。`,
+  kabuk:
+    "批准只允许写入步骤中列出的文件。Shell 命令无法对应到某个步骤：如果没有你的权限规则，除只读命令外，每条命令都会询问你，即使在最宽松的设置下也是如此。",
+  dosyaYazmaz: "不写入文件",
+  klasorunTamami: "整个文件夹",
+  onaylananOzet: (saat) => `已批准的摘要 · ${saat}`,
+  isaret: { added: "已添加", removed: "已移除", finished: "已完成" },
+  onayAyraci: (sayi) => `计划已批准 · ${sayi} 个步骤 · 摘要已保存`,
+  adim: (no) => `第 ${no} 步`,
+  adimBitti: (no) => `第 ${no} 步已完成`,
+  onaysiz: "未批准，未运行",
+  ipucu: {
+    isteniyor: (proje) => `${proje} · 需要先提交计划 · 未批准的步骤不会运行`,
+    izliyor: (proje) => `${proje} · 遵循主会话的计划 · 未批准的步骤不会运行`,
+    bekliyor: (proje) => `${proje} · 计划等待批准 · 未批准的步骤不会运行`,
+    yeniden: (proje) => `${proje} · 计划等待重新批准 · 未批准的步骤不会运行`,
+  },
+};

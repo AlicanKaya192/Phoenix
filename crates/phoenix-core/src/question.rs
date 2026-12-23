@@ -1,12 +1,10 @@
 //! The agent's own question tool: the user answers on a card, and the call
 //! goes back to the agent with the answers in it.
 
+pub(crate) use phoenix_permission::QUESTION_TOOL;
 use phoenix_protocol::{AskedQuestion, QuestionOption};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
-
-/// Claude's tool for asking the user something with choices.
-pub(crate) const QUESTION_TOOL: &str = "AskUserQuestion";
 
 /// An answer to every question, by the question's text.
 pub type Answers = BTreeMap<String, String>;

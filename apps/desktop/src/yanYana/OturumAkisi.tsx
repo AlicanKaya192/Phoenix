@@ -14,6 +14,7 @@ import {
   sonBitenMetin,
 } from "../durum/sohbet";
 import type { AjanTuru } from "../ortak/ajanlar";
+import type { Plan } from "../plan/planDurumu";
 import { DosyaEkleBaglami } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
@@ -38,6 +39,7 @@ export interface OturumEylemleri {
   izinYanitla: (izin: Izin, karar: Decision) => Promise<void>;
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
+  planYanitla: (plan: Plan, onay: boolean) => Promise<void>;
   durdur: (oturum: string) => void;
   /** Shows what changed in the session's folder. */
   farkiAc: (oturum: string) => void;
@@ -146,6 +148,7 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
             izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
             sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
             soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+            planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
             oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
             cevapEylemleri={
               sonCevap !== null && (

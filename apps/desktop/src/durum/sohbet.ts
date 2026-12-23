@@ -1,4 +1,16 @@
+import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
+import {
+  adimiBitir,
+  adimlar,
+  type BitenAdim,
+  dosyaninAdimi,
+  type Onaysiz,
+  type OncekiPlan,
+  type Plan,
+  type PlanHali,
+  planAraciMi,
+} from "../plan/planDurumu";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { AppPage } from "../protokol/uretilen/AppPage";
 import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
@@ -194,7 +206,10 @@ export type Parca =
   | YerelBildirimi
   | AcilmayanSunucular
   | Ilerleme
-  | MiniUygulama;
+  | MiniUygulama
+  | Plan
+  | Onaysiz
+  | BitenAdim;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -292,8 +307,17 @@ export interface CatalBasi {
   kopya: boolean;
 }
 
+/** Where the user approved a plan. */
+export interface PlanOnayi {
+  tur: "planOnayi";
+  kimlik: number;
+  /** How many steps it has. */
+  adim: number;
+  anMs: number;
+}
+
 export type Oge =
-  KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru | CatalBasi;
+  KullaniciMesaji | AjanBlogu | Devir | GidenDevir | GelenDevir | YanSoru | CatalBasi | PlanOnayi;
 
 /** A message written while a turn ran, waiting for the turn to finish. */
 export interface SiradakiMesaj {
@@ -322,6 +346,8 @@ export interface SohbetDurumu {
   bekleyenDevirler: DevredilenIs[];
   /** Where the last finished turn ended; what comes after it is not finished. */
   bitenSeq: number;
+  /** Where the session stands with the plan the user may want first. */
+  plan: PlanHali;
 }
 
 /** The start of a branch; `null` for any other session. */
@@ -352,6 +378,7 @@ export function sonBitenMetin({
 interface Bekleyen {
   arac: string;
   girdi: JsonValue;
+  aracKimligi: string | null;
 }
 
 /** What the running turn shows in one place and changes there. */
@@ -382,6 +409,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     kuyruk: [],
     bekleyenDevirler: [],
     bitenSeq: 0,
+    plan: "yok",
   };
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
@@ -404,13 +432,73 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     }
   };
   const sayfaCagrilari = new Map<string, Arac>();
+  // Calls the plan held back; a CLI may report the start of one after its refusal.
+  const onaysizlar = new Set<string>();
+  let klasor: string | null = null;
+  let sonPlan: Plan | null = null;
+  let sonOnay: OncekiPlan | null = null;
 
   for (const olay of olaylar) {
     switch (olay.type) {
       case "session_started":
         durum.model = olay.model;
         durum.ajan = olay.agent;
+        klasor = olay.cwd;
         break;
+      case "plan_gate_changed":
+        durum.plan = !olay.on ? "yok" : olay.follows ? "izliyor" : "isteniyor";
+        sonPlan = null;
+        sonOnay = null;
+        break;
+      case "plan_proposed":
+        sonPlan = {
+          tur: "plan",
+          istekKimligi: olay.request_id,
+          parmakIzi: olay.fingerprint,
+          satirlar: olay.lines,
+          not: olay.note,
+          onceki: sonOnay,
+          onay: null,
+          kaynak: null,
+        };
+        ajanBlogu(durum, olay.seq).parcalar.push(sonPlan);
+        durum.plan = sonOnay ? "yeniden" : "bekliyor";
+        break;
+      case "plan_resolved": {
+        const plan = planKarti(durum, olay.request_id);
+        if (!plan) {
+          break;
+        }
+        plan.onay = olay.approved;
+        plan.kaynak = olay.source;
+        if (olay.approved) {
+          sonOnay = { satirlar: plan.satirlar, anMs: olay.at_ms };
+          durum.ogeler.push({
+            tur: "planOnayi",
+            kimlik: olay.seq,
+            adim: adimlar(plan.satirlar).length,
+            anMs: olay.at_ms,
+          });
+        }
+        // The answer to a plan that was replaced says nothing of the one that waits.
+        if (plan === sonPlan) {
+          durum.plan = olay.approved ? "onayli" : "isteniyor";
+        }
+        break;
+      }
+      case "plan_step_finished": {
+        const plan = planKarti(durum, olay.request_id);
+        const biten = plan && adimlar(plan.satirlar)[olay.step - 1];
+        if (biten) {
+          plan.satirlar = adimiBitir(plan.satirlar, olay.step);
+          ajanBlogu(durum, olay.seq).parcalar.push({
+            tur: "bitenAdim",
+            adim: olay.step,
+            metin: biten.text,
+          });
+        }
+        break;
+      }
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
@@ -512,6 +600,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);
+        // Their own card or line says what these did.
+        if (planAraciMi(olay.tool) || onaysizlar.has(olay.tool_use_id)) {
+          break;
+        }
         aracBaslat(durum, sayfaCagrilari, olay);
         break;
       case "tool_finished": {
@@ -560,7 +652,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       }
       case "permission_requested":
         if (olay.fingerprint === "") {
-          kuralBekleyenleri.set(olay.request_id, { arac: olay.tool, girdi: olay.input });
+          kuralBekleyenleri.set(olay.request_id, {
+            arac: olay.tool,
+            girdi: olay.input,
+            aracKimligi: olay.tool_use_id,
+          });
           break;
         }
         ajanBlogu(durum, olay.seq).parcalar.push({
@@ -582,8 +678,24 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         const kuralla = kuralBekleyenleri.get(olay.request_id);
         kuralBekleyenleri.delete(olay.request_id);
         if (kuralla && olay.decision === "deny") {
-          const tur = olay.source === "folder" ? "klasorDisi" : "kuralRed";
-          ajanBlogu(durum, olay.seq).parcalar.push({ tur, ...kuralla });
+          const { arac, girdi, aracKimligi } = kuralla;
+          if (olay.source === "plan") {
+            const dosyalar = aracDosyalari(girdi);
+            const satirlar = sonPlan?.satirlar ?? [];
+            const adim = dosyalar.map((dosya) => dosyaninAdimi(satirlar, dosya, klasor));
+            if (aracKimligi !== null) {
+              onaysizlar.add(aracKimligi);
+            }
+            onaysiziGoster(durum, olay.seq, aracKimligi, {
+              tur: "onaysiz",
+              arac,
+              girdi,
+              adim: adim.find((no) => no !== null) ?? null,
+            });
+          } else {
+            const tur = olay.source === "folder" ? "klasorDisi" : "kuralRed";
+            ajanBlogu(durum, olay.seq).parcalar.push({ tur, arac, girdi });
+          }
         }
         izniCoz(durum, olay.request_id, olay.decision, olay.source);
         break;
@@ -641,6 +753,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "session_ended":
         turBitir(olay.seq);
         durum.bitti = true;
+        // Nobody can answer the card any more.
+        if (durum.plan === "bekliyor" || durum.plan === "yeniden") {
+          durum.plan = "isteniyor";
+        }
         break;
       case "message_queued":
         if (!olay.handoff_id) {
@@ -756,6 +872,38 @@ function araciBitir(durum: SohbetDurumu, kimlik: string, hatali: boolean, anMs: 
       return;
     }
   }
+}
+
+function planKarti(durum: SohbetDurumu, istekKimligi: string): Plan | undefined {
+  for (const parca of parcalar(durum)) {
+    if (parca.tur === "plan" && parca.istekKimligi === istekKimligi) {
+      return parca;
+    }
+  }
+  return undefined;
+}
+
+/** A call that never ran is no tool the agent used: its refusal takes its place. */
+function onaysiziGoster(
+  durum: SohbetDurumu,
+  seq: number,
+  aracKimligi: string | null,
+  onaysiz: Onaysiz,
+): void {
+  const { parcalar } = ajanBlogu(durum, seq);
+  const yer = parcalar.findIndex(
+    (parca) =>
+      parca.tur === "araclar" && parca.araclar.some(({ kimlik }) => kimlik === aracKimligi),
+  );
+  const grup = parcalar[yer];
+  if (grup?.tur === "araclar") {
+    grup.araclar = grup.araclar.filter(({ kimlik }) => kimlik !== aracKimligi);
+    if (grup.araclar.length === 0) {
+      parcalar[yer] = onaysiz;
+      return;
+    }
+  }
+  parcalar.push(onaysiz);
 }
 
 function izniCoz(

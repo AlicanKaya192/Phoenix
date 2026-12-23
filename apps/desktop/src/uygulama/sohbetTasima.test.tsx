@@ -172,7 +172,12 @@ describe("the way to move a chat", () => {
     cekirdek.tasimaAcik = false;
     await sohbetiAc();
 
-    expect(await menu()).toEqual(["Değişiklikler", "Kontrol noktaları", "Oturum ağacı"]);
+    expect(await menu()).toEqual([
+      "Değişiklikler",
+      "Kontrol noktaları",
+      "Oturum ağacı",
+      "Önce plan iste",
+    ]);
     expect(cekirdek.istekler.map((istek) => istek.method)).not.toContain("preview_move");
   });
 
@@ -196,7 +201,12 @@ describe("the way to move a chat", () => {
     cekirdek.codex = { status: "cli_missing" };
     await sohbetiAc();
 
-    expect(await menu()).toEqual(["Değişiklikler", "Kontrol noktaları", "Oturum ağacı"]);
+    expect(await menu()).toEqual([
+      "Değişiklikler",
+      "Kontrol noktaları",
+      "Oturum ağacı",
+      "Önce plan iste",
+    ]);
   });
 
   it("opens the preview, and after the user's yes the new session with the old one kept", async () => {

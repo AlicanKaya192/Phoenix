@@ -4,7 +4,8 @@
 
 use crate::cli::CodexCli;
 use crate::protocol::{
-    ApprovalRequest, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
+    ApprovalRequest, ClientTool, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
+    ToolRequest,
 };
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
@@ -42,6 +43,8 @@ pub struct SessionConfig {
     pub fork: Option<ThreadFork>,
     /// Added to the CLI's own instructions.
     pub instructions: Option<String>,
+    /// Phoenix's own tools for the model.
+    pub tools: Vec<ClientTool>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -83,10 +86,46 @@ impl Drop for PendingApproval {
     }
 }
 
+/// A call of one of Phoenix's own tools. Dropping it unanswered tells the
+/// model that nothing was done.
+#[derive(Debug)]
+pub struct PendingToolCall {
+    request: ToolRequest,
+    outgoing: Option<mpsc::UnboundedSender<Value>>,
+}
+
+impl PendingToolCall {
+    pub fn tool(&self) -> &'static str {
+        self.request.tool
+    }
+
+    pub fn input(&self) -> &Value {
+        &self.request.input
+    }
+
+    pub fn answer(mut self, done: bool, text: &str) {
+        self.send(done, text);
+    }
+
+    fn send(&mut self, done: bool, text: &str) {
+        if let Some(outgoing) = self.outgoing.take() {
+            // A closed channel means the process is gone.
+            let _ = outgoing.send(self.request.reply(done, text));
+        }
+    }
+}
+
+impl Drop for PendingToolCall {
+    fn drop(&mut self) {
+        self.send(false, "Phoenix could not answer this call.");
+    }
+}
+
 #[derive(Debug)]
 pub enum SessionOutput {
     Event(EventKind),
     Approval(PendingApproval),
+    ToolCall(PendingToolCall),
     /// The stream can no longer be trusted; the process has been stopped.
     Halted(StreamError),
     /// Text the CLI wrote outside its protocol, for the journal.
@@ -148,7 +187,8 @@ impl CodexSession {
             .with_model(config.model.clone())
             .with_resume(config.resume.clone())
             .with_fork(config.fork.clone())
-            .with_instructions(config.instructions.clone());
+            .with_instructions(config.instructions.clone())
+            .with_tools(config.tools.clone());
         for message in conversation.opening() {
             // The writer is not running yet; the channel keeps the message.
             let _ = outgoing.send(message);
@@ -273,6 +313,10 @@ async fn read_messages(
             let output = match inbound {
                 Inbound::Event(event) => SessionOutput::Event(event),
                 Inbound::Approval(request) => SessionOutput::Approval(PendingApproval {
+                    request,
+                    outgoing: Some(outgoing.clone()),
+                }),
+                Inbound::ToolCall(request) => SessionOutput::ToolCall(PendingToolCall {
                     request,
                     outgoing: Some(outgoing.clone()),
                 }),

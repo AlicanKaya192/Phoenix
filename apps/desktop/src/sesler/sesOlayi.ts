@@ -9,6 +9,7 @@ export function sesOlayi(olay: Event): SesOlayi | null {
       return olay.fingerprint === "" ? null : "onay";
     case "question_asked":
     case "secret_requested":
+    case "plan_proposed":
       return "onay";
     case "turn_finished":
       return olay.is_error ? "hata" : "bitti";

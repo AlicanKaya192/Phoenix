@@ -216,6 +216,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         codex: CodexAccess::default(),
         local: None,
         vault: None,
+        plan_key: None,
         tool_servers: Vec::new(),
     }
 }

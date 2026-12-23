@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Izin } from "../durum/sohbet";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
+import { OnaysizRozeti } from "../plan/PlanSatirlari";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { useVaultMetinleri } from "../vault/metinler";
 import { aracHedefi, komutMu, yazilacakNot } from "./arac";
@@ -99,6 +100,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
           </span>
         )}
         {izin.kaynak === "timeout" && <span className="faint">{m.zamanAsimi}</span>}
+        {izin.kaynak === "plan" && <OnaysizRozeti />}
       </div>
       <div className="cmd mono">
         {komutMu(izin.arac) && <span className="faint">$ </span>}

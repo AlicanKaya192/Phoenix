@@ -101,8 +101,9 @@ impl<L: AgentLauncher> Service for CoreService<L> {
     async fn call(&self, role: Role, request: Request) -> Result<ResponseBody, RpcError> {
         match (role, request) {
             // The helper's token is readable by the agent's own tools, so it
-            // may only ask: for a decision, for a secret the user types, or for
-            // the start of a server its session was given.
+            // may only ask: for a decision, for a secret the user types, for
+            // their yes to a plan, or for the start of a server its session was
+            // given.
             (
                 Role::Broker,
                 Request::AskPermission {
@@ -164,6 +165,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 Ok(ResponseBody::AppAnswer {
                     shown: answer.shown,
                     text: answer.text,
+                })
+            }
+            (Role::Broker, Request::UsePlan { key, tool, input }) => {
+                let reply = self.core.use_plan(&key, tool, &input).await;
+                Ok(ResponseBody::PlanAnswer {
+                    done: reply.done,
+                    text: reply.text,
                 })
             }
             // Only for the helper that stands in for a server: the window
@@ -523,6 +531,23 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(|refusal| {
                     error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
                 }),
+            Request::SetPlanGate { session_id, on } => self
+                .core
+                .set_plan_gate(&session_id, on)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::AnswerPlan {
+                request_id,
+                fingerprint,
+                approve,
+            } => self
+                .core
+                .answer_plan(&request_id, &fingerprint, approve)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(|refusal| {
+                    error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
+                }),
             Request::GetWorkspaceSettings => Ok(ResponseBody::WorkspaceSettings {
                 settings: self.core.workspace_settings(),
             }),
@@ -715,6 +740,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. }
             | Request::ShowApp { .. }
+            | Request::UsePlan { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }

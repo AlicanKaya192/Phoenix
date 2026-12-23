@@ -41,11 +41,13 @@ export function oturumHali(olaylar: readonly Event[], calisiyor: boolean): Oturu
         break;
       case "secret_requested":
       case "question_asked":
+      case "plan_proposed":
         acikKartlar.add(olay.request_id);
         break;
       case "permission_resolved":
       case "secret_resolved":
       case "question_answered":
+      case "plan_resolved":
         acikKartlar.delete(olay.request_id);
         break;
       case "agent_suspended":
