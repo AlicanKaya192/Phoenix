@@ -31,8 +31,8 @@ describe("a note's text", () => {
   it("drops addresses that would run something", () => {
     const { container } = ciz("[bas](javascript:alert(1)) [veri](data:text/html,x)");
 
-    const adresler = [...container.querySelectorAll("a")].map((bag) => bag.getAttribute("href"));
-    expect(adresler).toEqual(["", ""]);
+    expect(container.textContent).toContain("bas veri");
+    expect(container.querySelector("a")).toBeNull();
   });
 
   it("opens an outside link in the browser, not in the window", async () => {

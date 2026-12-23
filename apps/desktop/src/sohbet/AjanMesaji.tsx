@@ -9,12 +9,14 @@ const DIS_BAGLANTI = /^(https?:|mailto:)/i;
 
 function Baglanti({ href, children }: { href?: string; children?: ReactNode }) {
   const baglantiAc = useContext(BaglantiAcBaglami);
+  // A link that would do nothing when pressed is not drawn as one.
+  if (!href || !DIS_BAGLANTI.test(href)) {
+    return children;
+  }
   // Following a link inside the window would replace Phoenix itself.
   const tikla = (olay: MouseEvent) => {
     olay.preventDefault();
-    if (href && DIS_BAGLANTI.test(href)) {
-      baglantiAc(href);
-    }
+    baglantiAc(href);
   };
   return (
     <a href={href} onClick={tikla}>

@@ -43,10 +43,19 @@ describe("AjanMesaji", () => {
     );
 
     await userEvent.click(screen.getByText("belge"));
-    await userEvent.click(screen.getByText("kötü"));
+    await userEvent.click(screen.getByText(/kötü/));
 
     expect(baglantiAc).toHaveBeenCalledTimes(1);
     expect(baglantiAc).toHaveBeenCalledWith("https://example.com/a");
+  });
+
+  it("leaves an address that opens nowhere as plain text", () => {
+    render(
+      <AjanMesaji metin="[notlar.txt](file:///C:/proje/notlar.txt) ve [plan](docs/plan.md)" />,
+    );
+
+    expect(screen.getByText("notlar.txt ve plan")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("does not load images an answer points to", () => {
