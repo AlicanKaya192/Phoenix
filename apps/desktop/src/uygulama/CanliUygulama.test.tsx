@@ -1866,6 +1866,57 @@ describe("CanliUygulama: choosing the agent", () => {
     });
   });
 
+  describe("the choice of the last chat", () => {
+    const efforts = ["low", "high", "xhigh"];
+    const LISTE = [
+      { id: "default", name: "Default", description: "", is_default: true, efforts },
+      { id: "gpt-5-mini", name: "gpt-5-mini", description: "", is_default: false, efforts },
+    ];
+    const miniSec = async () => {
+      cekirdek.modeller = { codex: LISTE };
+      ac();
+      await userEvent.click(await cip());
+      await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
+      await userEvent.click(await menu().findByRole("button", { name: /^gpt-5-mini/ }));
+      await userEvent.click(menu().getByRole("button", { name: "Ekstra yüksek" }));
+      cleanup();
+    };
+
+    it("starts the next one, after the window was closed too", async () => {
+      await miniSec();
+
+      ac();
+      await projeSec();
+      await yazVeGonder("testleri çalıştır");
+
+      await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+      expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+        params: { agent: "codex", model: "gpt-5-mini", effort: "xhigh" },
+      });
+    });
+
+    it("does not bring back a model its agent no longer offers", async () => {
+      await miniSec();
+      localStorage.removeItem("phoenix.modeller");
+      cekirdek.modeller = { codex: LISTE.slice(0, 1) };
+
+      ac();
+
+      await waitFor(async () => expect((await cip()).textContent).toBe("Codex · varsayılan model"));
+    });
+
+    it("does not bring back an agent that cannot start now", async () => {
+      await miniSec();
+      cekirdek.codexDurumu = { status: "login_required" };
+
+      ac();
+
+      await waitFor(async () =>
+        expect((await cip()).textContent).toBe("Claude · varsayılan model"),
+      );
+    });
+  });
+
   it("says under an open chat how hard its model works", async () => {
     ac();
     await projeSec();

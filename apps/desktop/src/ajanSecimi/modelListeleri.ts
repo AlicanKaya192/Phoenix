@@ -26,7 +26,7 @@ interface KayitliListe {
   modeller: AgentModel[];
 }
 
-function modelMi(deger: unknown): deger is AgentModel {
+export function modelMi(deger: unknown): deger is AgentModel {
   if (typeof deger !== "object" || deger === null) {
     return false;
   }

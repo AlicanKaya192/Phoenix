@@ -9,6 +9,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
+import { cabaAnahtari, kayitliSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
@@ -278,6 +279,13 @@ function CanliEkranlar({
   const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   // `null` until the user picks one.
   const [istenenAjan, setIstenenAjan] = useState<AjanTuru | null>(null);
+  // What the user picked for the last chat; a new one starts with it.
+  const [ilkSecim] = useState(kayitliSecim);
+  const [sonAjan, setSonAjan] = useState(ilkSecim.ajan);
+  const ajanSec = (ajan: AjanTuru) => {
+    setIstenenAjan(ajan);
+    setSonAjan(ajan);
+  };
   /** The user's own agent new sessions run as; `null` is without one. */
   const [istenenTanim, setIstenenTanim] = useState<string | null>(null);
   const yerelDurum = useYerelModeller(cekirdek);
@@ -285,9 +293,13 @@ function CanliEkranlar({
   // By session: why its last message was not taken.
   const [gitmeyenler, setGitmeyenler] = useState<ReadonlyMap<string, string>>(new Map());
   // An agent without an entry picks its own model.
-  const [secilenModeller, setSecilenModeller] = useState(new Map<AjanTuru, AgentModel>());
+  const [secilenModeller, setSecilenModeller] = useState(ilkSecim.modeller);
   // By agent and model: how hard it is to work. One without an entry is left to the agent.
-  const [secilenCabalar, setSecilenCabalar] = useState<ReadonlyMap<string, string>>(new Map());
+  const [secilenCabalar, setSecilenCabalar] = useState(ilkSecim.cabalar);
+  useEffect(
+    () => secimiKaydet({ ajan: sonAjan, modeller: secilenModeller, cabalar: secilenCabalar }),
+    [sonAjan, secilenModeller, secilenCabalar],
+  );
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
@@ -546,16 +558,39 @@ function CanliEkranlar({
   // The agents answer first; until the local models have too, one of them may still be there.
   const yerelBelirsiz = yerel === null && yerelDurum.araniyor;
   const ajanYok = cliYok && ilkYerel === undefined && !yerelBelirsiz;
+  // Until the agents answer, the last one is taken to be there still.
+  const hazirMi = (ajan: AjanTuru) =>
+    ajan === "local"
+      ? ilkYerel !== undefined || yerelBelirsiz
+      : ajanRaporlari === null ||
+        ajanRaporlari.some((rapor) => rapor.agent === ajan && kullanilabilir(rapor));
+  /** A model picked earlier, unless its agent no longer offers it. */
+  const listedeki = (model: AgentModel | undefined): AgentModel | null => {
+    if (!model) {
+      return null;
+    }
+    if (secilenAjan === "local") {
+      return yerel === null || acikModeller(yerel).some((aday) => secimModeli(aday).id === model.id)
+        ? model
+        : null;
+    }
+    const liste = modelListeleri.get(secilenAjan);
+    return liste?.durum === "hazir"
+      ? (liste.modeller.find((aday) => aday.id === model.id) ?? null)
+      : model;
+  };
   // With nothing but a local model to use, a new session starts with it.
-  const secilenAjan = istenenAjan ?? (cliYok && ilkYerel ? "local" : VARSAYILAN_AJAN);
+  const secilenAjan =
+    istenenAjan ??
+    (sonAjan && hazirMi(sonAjan) ? sonAjan : cliYok && ilkYerel ? "local" : VARSAYILAN_AJAN);
   const secilenModel =
-    secilenModeller.get(secilenAjan) ??
+    listedeki(secilenModeller.get(secilenAjan)) ??
     (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
   const secilenTanim = tanimlar.tanimlar.find(({ id }) => id === istenenTanim) ?? null;
   const tanimOlmaz = secilenTanim !== null && !baslarMi(tanimlar, secilenTanim.id, secilenAjan);
   const kurallarSecer = kurallarAcik && istenenAjan === null;
-  const cabaAnahtari = `${secilenAjan} ${secilenModel?.id ?? ""}`;
-  const secilenCaba = kurallarSecer ? null : (secilenCabalar.get(cabaAnahtari) ?? null);
+  const buCaba = cabaAnahtari(secilenAjan, secilenModel);
+  const secilenCaba = kurallarSecer ? null : (secilenCabalar.get(buCaba) ?? null);
   // They stay when an agent gets connected, so its card is seen to light up.
   useEffect(() => {
     if (ajanYok) {
@@ -975,7 +1010,7 @@ function CanliEkranlar({
 
   const ajanlaBasla = (ajan: AjanTuru) => {
     setKabulEdilenler((onceki) => new Set(onceki).add(ajan));
-    setIstenenAjan(ajan);
+    ajanSec(ajan);
     setKartlarAcik(false);
   };
 
@@ -1126,7 +1161,7 @@ function CanliEkranlar({
         : undefined;
 
   const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
-    setIstenenAjan(ajan);
+    ajanSec(ajan);
     setSecilenModeller((onceki) => {
       const sonraki = new Map(onceki);
       if (model) {
@@ -1139,13 +1174,13 @@ function CanliEkranlar({
   };
 
   const cabaSec = (caba: string | null) => {
-    setIstenenAjan(secilenAjan);
+    ajanSec(secilenAjan);
     setSecilenCabalar((onceki) => {
       const sonraki = new Map(onceki);
       if (caba) {
-        sonraki.set(cabaAnahtari, caba);
+        sonraki.set(buCaba, caba);
       } else {
-        sonraki.delete(cabaAnahtari);
+        sonraki.delete(buCaba);
       }
       return sonraki;
     });
@@ -1727,7 +1762,7 @@ function CanliEkranlar({
                             secilenModel={secilenModel}
                             secilenCaba={secilenCaba}
                             listeler={modelListeleri}
-                            onAjan={setIstenenAjan}
+                            onAjan={ajanSec}
                             onModel={modelSec}
                             onCaba={cabaSec}
                             onBak={modellereBak}
