@@ -3631,6 +3631,40 @@ async fn changed_or_deleted_definition_holds_from_the_next_call_on() {
     );
 }
 
+/// The card shows what was asked when the agent still might. A yes that
+/// comes after the user has closed it opens nothing.
+#[tokio::test]
+async fn late_yes_does_not_open_what_the_definition_has_closed_meanwhile() {
+    let mut harness = harness("t8-late-yes");
+    harness
+        .define(&[definition("a", AgentPermissions::ALL)])
+        .await;
+    harness.started_as(AgentKind::Claude, "a").await;
+    let core = Arc::clone(&harness.core);
+    let asked = tokio::spawn(async move {
+        let command = json!({ "command": "cargo test" });
+        core.ask_permission(Some(AGENT_SESSION), None, "Bash", &command)
+            .await
+    });
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+
+    harness.define(&[definition("a", NO_SHELL)]).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowForSession)
+        .expect("the card is still open");
+
+    assert!(!asked.await.expect("asked").allow);
+    assert!(matches!(
+        harness.next().await,
+        EventKind::PermissionResolved {
+            decision: Decision::Deny,
+            source: DecisionSource::Rule,
+            ..
+        }
+    ));
+}
+
 #[tokio::test]
 async fn agent_that_cannot_be_held_to_its_permissions_is_not_started_or_is_stopped() {
     let mut harness = harness("t8-codex");

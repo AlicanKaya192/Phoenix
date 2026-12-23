@@ -2753,12 +2753,15 @@ impl Shared {
                     .resolution(session_id, call, ticket, opened, losses)
                     .await;
                 drop(card);
-                // The policy file may have been read again and the plan may
-                // have changed while the card waited: an answer opens no more
-                // than it would now.
+                // The policy file may have been read again, and the plan or
+                // what the agent may do may have changed while the card
+                // waited: an answer opens no more than it would now.
                 let now = self.policy_for(session_id);
                 let is_shut = now.as_ref().is_some_and(|policy| {
-                    policy.evaluate(call) == Verdict::Deny(DenyReason::PolicyFile)
+                    matches!(
+                        policy.evaluate(call),
+                        Verdict::Deny(DenyReason::PolicyFile | DenyReason::Permission)
+                    )
                 });
                 let held = now.as_ref().and_then(|policy| policy.held_by_plan(call));
                 let resolution = match held {
