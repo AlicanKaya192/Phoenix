@@ -32,6 +32,8 @@ export const id: AyarMetinleri = {
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
     mcp: "Server alat yang dipakai agen: tambah, impor, coba.",
     vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
+    hafiza:
+      "Yang diingat agen tentang sebuah proyek. Setiap catatan baru ditulis hanya kalau kamu setuju.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
     yedek: "Cadangan terenkripsi untuk pengaturan, aturan, dan riwayat sesi Phoenix.",

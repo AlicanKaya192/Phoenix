@@ -103,6 +103,7 @@ export const de: YedekMetinleri = {
     model_routing: "Regeln für die Modellwahl",
     mcp_servers: "MCP-Server",
     vault: "Vault-Einstellungen",
+    memory: "Gedächtnis",
     session_list: "Sitzungsliste",
     task_boards: "Aufgabenkarten",
     other: "Andere Einstellungen",
@@ -117,6 +118,9 @@ export const de: YedekMetinleri = {
     agent_permissions: (sayi) =>
       `Weitere Berechtigungen als heute für ${adet(sayi, "Agenten", "Agenten")}`,
     vault_for_agents: () => "Vault für Agenten offen",
+    memory_for_agents: () => "Gedächtnis für Agenten offen",
+    memories: (sayi) =>
+      `${adet(sayi, "Gedächtniseintrag", "Gedächtniseinträge")} ohne deine Zustimmung`,
     moving_chats: () => "Chat zu einem anderen Anbieter verschieben",
     local_models: () => "Lokale Modelle suchen und nutzen",
     model_routing: () => "Modellwahl durch Regeln",

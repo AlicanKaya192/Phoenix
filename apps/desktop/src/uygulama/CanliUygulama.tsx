@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { useAdadanAcilan } from "../ada/sohbetteAc";
@@ -24,6 +24,7 @@ import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
+import { hafizaSorucu } from "../hafiza/istek";
 import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/KomutSaglayici";
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
@@ -499,6 +500,7 @@ function CanliEkranlar({
   const odak = odaktaki(duzen);
   const secili = odak.oturum;
   const mesajaGit = useMesajaGit(secili);
+  const hafizaSor = useMemo(() => hafizaSorucu(cekirdek), [cekirdek]);
   const odakSirasi = duzen.bolmeler.indexOf(odak);
   const yer = yerlesim(duzen.bolmeler.length, odakSirasi, genislik);
   const taslak = taslaklar.get(taslakAnahtari(odak)) ?? BOS_TASLAK;
@@ -821,6 +823,7 @@ function CanliEkranlar({
   };
 
   const eylemler: OturumEylemleri = {
+    hafizaSor,
     izinYanitla: async (izin, karar) => {
       await cekirdek.istek({
         method: "answer_permission",
@@ -1316,6 +1319,7 @@ function CanliEkranlar({
     "ayar-mcp": ayarSayfasi("mcp"),
     "ayar-ada": { ...ayarSayfasi("ada"), engel: adaVar ? undefined : "gizli" },
     "ayar-vault": ayarSayfasi("vault"),
+    "ayar-hafiza": ayarSayfasi("hafiza"),
     "ayar-gorunum": ayarSayfasi("gorunum"),
     "ayar-guvenlik": ayarSayfasi("guvenlik"),
     "ayar-yedek": ayarSayfasi("yedek"),
@@ -1344,6 +1348,12 @@ function CanliEkranlar({
         onVaultAc={() => {
           setAcikAyar(null);
           setVaultAcik(true);
+        }}
+        onMesajaGit={(oturum, seq) => {
+          setAcikAyar(null);
+          setOdaAcik(false);
+          oturumSec(oturum);
+          mesajaGit({ oturum, seq });
         }}
         simdi={simdi}
       />

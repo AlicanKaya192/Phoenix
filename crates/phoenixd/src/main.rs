@@ -23,7 +23,9 @@ use phoenix_core::{
 };
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
-use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
+use phoenixd::{
+    AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories, usage,
+};
 use serde_json::json;
 use std::env;
 use std::error::Error;
@@ -252,6 +254,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         Arc::clone(&workspace),
         core.subscribe(),
     ));
+    tokio::spawn(merge_memories(Arc::clone(&core)));
     let program = env::current_exe()?;
     let program_folder = program.parent().unwrap_or(&program).to_owned();
     let backups = core.backups(data_dir.join(DATABASE_FILE), key);

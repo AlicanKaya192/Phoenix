@@ -8,6 +8,7 @@ use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::cut_off::{self, CutOffCall};
 use crate::loop_guard::LoopGuard;
+use crate::memory::MemoryAnswer;
 use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
@@ -15,8 +16,8 @@ use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
-    AgentKind, CodexAccess, Delivery, EndReason, EventKind, PROPOSE_SETTINGS_TOOL, PlanTool,
-    RoutingQuestion, RoutingStanding, WaitReason,
+    AgentKind, CodexAccess, Delivery, EndReason, EventKind, MemoryTool, PROPOSE_SETTINGS_TOOL,
+    PlanTool, RoutingQuestion, RoutingStanding, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -284,6 +285,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.pages.start_over(&context.session_id);
     context.shared.drafts.start_over(&context.session_id);
     context.shared.plans.forget_session(&context.session_id);
+    context.shared.memory.forget_session(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -723,6 +725,9 @@ async fn restart<L: AgentLauncher>(
             )
         },
         plan_key: context.shared.plan_key(context.agent, &context.session_id),
+        memory_key: context
+            .shared
+            .memory_key(context.agent, &context.session_id, context.confined),
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -978,7 +983,16 @@ fn decide_in_background<L: AgentLauncher>(context: &SessionContext<L>, approval:
 fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnToolCall) {
     let shared = Arc::clone(&context.shared);
     let session_id = context.session_id.clone();
+    let memory_tool = MemoryTool::ALL
+        .into_iter()
+        .find(|tool| tool.name() == call.tool);
     tokio::spawn(async move {
+        if let Some(tool) = memory_tool {
+            let MemoryAnswer { done, text } =
+                shared.use_memory(&session_id, tool, &call.input).await;
+            call.answer(done, &text);
+            return;
+        }
         if call.tool == PROPOSE_SETTINGS_TOOL {
             let reply = shared.drafts.propose(&session_id, &call.input);
             return call.answer(reply.shown, &reply.text);

@@ -72,6 +72,12 @@ pub enum AuditCheck {
         commands: bool,
         write: bool,
     },
+    /// Whether agents may propose memories and look through them, and
+    /// whether a model puts them together.
+    Memory {
+        on: bool,
+        merging: bool,
+    },
     /// When the key that opens the backups was last written to a file; not
     /// where.
     BackupKey {

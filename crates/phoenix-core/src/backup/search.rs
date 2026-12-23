@@ -4,7 +4,8 @@
 use super::arrival::part_of;
 use phoenix_protocol::{BackupPart, BackupSecret, BackupSecrets, SessionSummary};
 use phoenix_store::{
-    StoreError, StoredCard, StoredEvent, holds_secret, json_holds_secret, mask_json, mask_secrets,
+    StoreError, StoredCard, StoredEvent, StoredMemory, holds_secret, json_holds_secret, mask_json,
+    mask_secrets,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -42,15 +43,24 @@ impl Search {
 
     /// The value as it goes into the backup; `None` when it must not.
     pub fn take_setting(&mut self, name: &str, value: &str) -> Option<String> {
-        let mut value = value.to_owned();
-        if self.hide && holds_secret(&value) {
-            value = mask_secrets(&value).into_owned();
+        self.take_text(part_of(name), value.to_owned())
+    }
+
+    fn take_text(&mut self, part: BackupPart, mut text: String) -> Option<String> {
+        if self.hide && holds_secret(&text) {
+            text = mask_secrets(&text).into_owned();
         }
-        if holds_secret(&value) {
-            self.found(Place::Setting(part_of(name)));
+        if holds_secret(&text) {
+            self.found(Place::Setting(part));
             return None;
         }
-        Some(value)
+        Some(text)
+    }
+
+    /// The same for a memory, whose text is all that anyone wrote of it.
+    pub fn take_memory(&mut self, mut memory: StoredMemory) -> Option<StoredMemory> {
+        memory.text = self.take_text(BackupPart::Memory, memory.text)?;
+        Some(memory)
     }
 
     /// The same for a card of a task board.

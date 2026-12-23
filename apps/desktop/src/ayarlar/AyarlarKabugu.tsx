@@ -39,6 +39,7 @@ export type CizilenSayfa =
   | "mcp"
   | "ada"
   | "vault"
+  | "hafiza"
   | "gorunum"
   | "guvenlik"
   | "yedek"

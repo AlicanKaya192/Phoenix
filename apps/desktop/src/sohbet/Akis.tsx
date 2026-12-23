@@ -4,6 +4,7 @@ import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
+import { HafizaSatiri } from "../hafiza/HafizaSatiri";
 import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
 import { MiniUygulama } from "../ilerleme/MiniUygulama";
 import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
@@ -251,6 +252,8 @@ function ParcaGorunumu({
       return <IlerlemeKarti ilerleme={parca} />;
     case "miniUygulama":
       return <MiniUygulama uygulama={parca} />;
+    case "hafiza":
+      return <HafizaSatiri kimlik={parca.kimlik} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

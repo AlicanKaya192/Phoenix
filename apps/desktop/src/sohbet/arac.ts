@@ -8,6 +8,9 @@ const KOMUT_ARACLARI = new Set(["Bash", "PowerShell", "commandExecution"]);
 // The input field that best says what a call touches, in order of preference.
 const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "pattern", "url", "query"];
 
+/** Phoenix's own tool with which an agent looks through what is remembered. */
+export const HAFIZA_ARAMASI = "mcp__phoenix__search_memory";
+
 /** Phoenix's own tool with which an agent writes a note. */
 const VAULT_YAZMA = "mcp__phoenix__vault_write";
 
@@ -26,6 +29,8 @@ const SIMGE: Record<string, SimgeAdi> = {
   fileChange: "edit",
   mcp__phoenix__vault_search: "search",
   mcp__phoenix__vault_read: "note",
+  mcp__phoenix__propose_memory: "hafiza",
+  [HAFIZA_ARAMASI]: "hafiza",
   [VAULT_YAZMA]: "note",
 };
 

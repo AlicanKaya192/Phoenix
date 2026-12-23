@@ -32,6 +32,7 @@ export const ptBR: AyarMetinleri = {
     hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     mcp: "Servidores de ferramentas usados pelos agentes: adicionar, importar, testar.",
     vault: "Uma memória para suas notas, decisões e agentes, se você quiser.",
+    hafiza: "O que os agentes lembram de um projeto. Cada novo registro depende da sua aprovação.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide para que os agentes precisam pedir permissão.",
     yedek: "Um backup criptografado das configurações, regras e histórico de sessões do Phoenix.",

@@ -2,11 +2,12 @@
 //! permission prompts, one runs a command with secrets the user types into
 //! Phoenix, one shows a small page in the chat, one shows a draft of
 //! settings, three are for the user's vault while it is open to the agent,
+//! two for what is remembered about the project while the user has that on,
 //! and two for the plan the user may want to see first.
 
 use crate::Decision;
 use phoenix_protocol::{
-    PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, VaultTool,
+    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, VaultTool,
     propose_settings_description, propose_settings_schema,
 };
 use serde_json::{Value, json};
@@ -27,6 +28,8 @@ pub struct Session {
     pub may_write_vault: bool,
     /// The session's key to the plan's tools and the draft of settings.
     pub plan_key: Option<String>,
+    /// The session's key to the memory's tools, while the user has it on.
+    pub memory_key: Option<String>,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -63,6 +66,9 @@ fn tools(session: &Session) -> Vec<Value> {
             .filter(|tool| *tool != VaultTool::Write || session.may_write_vault);
         tools.extend(open.map(vault_tool));
     }
+    if session.memory_key.is_some() {
+        tools.extend(MemoryTool::ALL.map(memory_tool));
+    }
     if session.plan_key.is_some() {
         tools.push(settings_tool());
         tools.extend(PlanTool::ALL.map(plan_tool));
@@ -71,6 +77,14 @@ fn tools(session: &Session) -> Vec<Value> {
 }
 
 fn plan_tool(tool: PlanTool) -> Value {
+    json!({
+        "name": tool.name(),
+        "description": tool.description(),
+        "inputSchema": tool.input_schema(),
+    })
+}
+
+fn memory_tool(tool: MemoryTool) -> Value {
     json!({
         "name": tool.name(),
         "description": tool.description(),
@@ -201,6 +215,12 @@ fn call_tool(
             if let (Some(tool), Some(key)) = (plan_tool, &session.plan_key) {
                 return use_plan(tool, key, &params["arguments"], call);
             }
+            let memory_tool = MemoryTool::ALL
+                .into_iter()
+                .find(|tool| Some(tool.name()) == name);
+            if let (Some(tool), Some(key)) = (memory_tool, &session.memory_key) {
+                return use_memory(tool, key, &params["arguments"], call);
+            }
             let tool = VaultTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -227,6 +247,27 @@ fn use_vault(
         Ok(ResponseBody::VaultAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not reach the vault: {error}")),
+    }
+}
+
+fn use_memory(
+    tool: MemoryTool,
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UseMemory {
+        key: key.to_owned(),
+        tool,
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::MemoryAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(
+            true,
+            &format!("Phoenix could not reach the memory: {error}"),
+        ),
     }
 }
 
@@ -598,6 +639,57 @@ mod tests {
         let no_core = handle(&plan_call(&arguments), &session, |_| Err("yok".to_owned()));
         assert_eq!(no_core.expect("reply")["result"]["isError"], true);
         let no_key = handle(&plan_call(&arguments), &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+    }
+
+    fn names_offered(session: &Session) -> Vec<String> {
+        let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+        let reply = handle(&list, session, never_asked).expect("reply");
+        let tools = reply["result"]["tools"].as_array().expect("a list");
+        tools
+            .iter()
+            .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
+            .collect()
+    }
+
+    #[test]
+    fn memorys_tools_are_offered_and_answered_only_with_a_key() {
+        let session = Session {
+            memory_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+        let arguments = json!({ "text": "Testler pytest ile." });
+        let propose = json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {
+            "name": "propose_memory", "arguments": arguments,
+        }});
+
+        let offered = names_offered(&session);
+        assert!(
+            offered.ends_with(&["propose_memory".to_owned(), "search_memory".to_owned()]),
+            "{offered:?}"
+        );
+        assert!(
+            !names_offered(&in_session())
+                .iter()
+                .any(|name| name.contains("memory"))
+        );
+
+        let reply = handle(&propose, &session, |request| {
+            assert_eq!(
+                request,
+                Request::UseMemory {
+                    key: "anahtar".to_owned(),
+                    tool: MemoryTool::Propose,
+                    input: arguments.clone(),
+                }
+            );
+            let text = "gösterildi".to_owned();
+            Ok(ResponseBody::MemoryAnswer { done: true, text })
+        });
+        assert_eq!(reply.expect("reply")["result"]["isError"], false);
+        let no_core = handle(&propose, &session, |_| Err("yok".to_owned()));
+        assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+        let no_key = handle(&propose, &in_session(), never_asked);
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
     }
 

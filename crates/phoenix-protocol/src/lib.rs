@@ -14,6 +14,7 @@ mod library;
 mod local;
 mod look;
 mod mcp;
+mod memory;
 mod merge;
 mod plan;
 mod policy;
@@ -57,6 +58,11 @@ pub use mcp::{
     McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+};
+pub use memory::{
+    LONGEST_MEMORY, MemoryAct, MemoryActor, MemoryEntry, MemoryFinding, MemoryListing,
+    MemoryLogEntry, MemoryMessage, MemoryOrigin, MemoryProject, MemoryRefusal, MemoryReply,
+    MemoryRequest, MemorySettings, MemorySource, MemoryState, MemoryTool,
 };
 pub use merge::{
     LONGEST_MERGE_COMMAND, LONGEST_MERGE_LIMIT_MINUTES, MOST_MERGE_BRANCHES, MergeApproval,
@@ -131,3 +137,7 @@ pub const VAULT_WRITE_VARIABLE: &str = "PHOENIX_VAULT_WRITE";
 /// settings. It opens nothing; it keeps one session's agent from speaking for
 /// another.
 pub const PLAN_KEY_VARIABLE: &str = "PHOENIX_PLAN_KEY";
+
+/// Set to the session's key to the memory's tools, only while the user has
+/// the memory on and the session has a project.
+pub const MEMORY_KEY_VARIABLE: &str = "PHOENIX_MEMORY_KEY";

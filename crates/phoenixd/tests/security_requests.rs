@@ -219,6 +219,10 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 commands: false,
                 write: false
             },
+            AuditCheck::Memory {
+                on: false,
+                merging: false,
+            },
             AuditCheck::McpServers { count: 0 },
             AuditCheck::MergeQueues { count: 0 },
             AuditCheck::PolicyFile {

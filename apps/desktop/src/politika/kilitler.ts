@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
+import { useHafizaMetinleri } from "../hafiza/metinler";
 import { useBirlestirmeMetinleri } from "../oda/birlestirme/metinler";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PolicyLimits } from "../protokol/uretilen/PolicyLimits";
@@ -22,6 +23,7 @@ export type Kilit =
   | "yerel"
   | "tasima"
   | "vault"
+  | "hafiza"
   | "mcp"
   | "kuyruk"
   | "uzak"
@@ -45,6 +47,7 @@ export const SINIRSIZ: PolicyLimits = {
   providers: [...SAGLAYICILAR],
   moving_chats: true,
   vault_for_agents: true,
+  memory_for_agents: true,
   mcp_servers: true,
   merge_queue: true,
   remote_access: true,
@@ -63,6 +66,7 @@ export function useKilitler(): Kilitler {
   const m = usePolitikaMetinleri();
   const ayar = useAyarMetinleri();
   const codex = useCodexIzinMetinleri();
+  const hafiza = useHafizaMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
   const limits = politika?.limits ?? SINIRSIZ;
   const bozuk = politika?.state.kind === "broken";
@@ -87,6 +91,7 @@ export function useKilitler(): Kilitler {
     yerel: neden(providers.includes("local"), m.kapatir.yerel),
     tasima: neden(limits.moving_chats, m.kapatir.tasima),
     vault: neden(limits.vault_for_agents, m.kapatir.vault),
+    hafiza: neden(limits.memory_for_agents, hafiza.politika),
     mcp: neden(limits.mcp_servers, m.kapatir.mcp),
     kuyruk: neden(limits.merge_queue, kuyruk.politika),
     uzak: neden(limits.remote_access, m.kapatir.uzak),

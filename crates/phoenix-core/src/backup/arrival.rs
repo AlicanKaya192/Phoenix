@@ -16,6 +16,7 @@ use crate::core::{
 };
 use crate::local::LOCAL_MODELS;
 use crate::mcp::{MCP_SERVERS, without_approvals};
+use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::recorder::now_ms;
 use crate::routing::MODEL_ROUTING;
@@ -23,8 +24,8 @@ use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentPermissions, BackupChange, BackupClosed, BackupPart,
-    FileMode, LocalModelSettings, PermissionConfig, RoutingSettings, RuleDecision, SavedRule,
-    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
+    FileMode, LocalModelSettings, MemorySettings, PermissionConfig, RoutingSettings, RuleDecision,
+    SavedRule, ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -85,6 +86,12 @@ const SETTINGS: &[Setting] = &[
         part: Some(BackupPart::Vault),
         comes: Comes::HeldBack(vault),
         unsaved: || json!(VaultSettings::default()),
+    },
+    Setting {
+        name: MEMORY_SETTINGS,
+        part: Some(BackupPart::Memory),
+        comes: Comes::HeldBack(memory),
+        unsaved: || json!(MemorySettings::default()),
     },
     Setting {
         name: LOCAL_MODELS,
@@ -432,6 +439,30 @@ fn vault(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) ->
     })
 }
 
+fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let read = |saved: Option<&str>| -> MemorySettings {
+        saved
+            .and_then(|saved| serde_json::from_str(saved).ok())
+            .unwrap_or_default()
+    };
+    let MemorySettings {
+        on,
+        merge_on,
+        merge_agent,
+        merge_limit_cents,
+    } = read(was);
+    if on || merge_on {
+        closed.push(BackupClosed::MemoryForAgents);
+    }
+    json!(MemorySettings {
+        on: false,
+        merge_on: false,
+        merge_agent,
+        // What may be spent here now is not raised by a backup.
+        merge_limit_cents: merge_limit_cents.min(read(is).merge_limit_cents),
+    })
+}
+
 fn local_models(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
     let LocalModelSettings { find, enabled } = was
         .and_then(|saved| serde_json::from_str(saved).ok())
@@ -611,6 +642,10 @@ mod tests {
                 json!({"on": true, "folder": "D:/notlar", "structure": "agents_propose", "agents_read": true, "shell_agents_read": true, "agents_write": true}),
             ),
             (
+                MEMORY_SETTINGS,
+                json!({"on": true, "merge_on": true, "merge_limit_cents": 900}),
+            ),
+            (
                 LOCAL_MODELS,
                 json!({"find": true, "enabled": ["ollama/qwen"]}),
             ),
@@ -654,6 +689,10 @@ mod tests {
             })
         );
         assert_eq!(
+            read(&arrival, MEMORY_SETTINGS),
+            json!(MemorySettings::default())
+        );
+        assert_eq!(
             read(&arrival, LOCAL_MODELS),
             json!(LocalModelSettings::default())
         );
@@ -683,6 +722,7 @@ mod tests {
                 BackupClosed::KeptAnswers { count: 1 },
                 BackupClosed::MovingChats,
                 BackupClosed::VaultForAgents,
+                BackupClosed::MemoryForAgents,
                 BackupClosed::LocalModels,
                 BackupClosed::ModelRouting,
                 BackupClosed::Unknown { count: 1 },

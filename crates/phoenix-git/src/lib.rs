@@ -30,4 +30,4 @@ pub use patch::{ChangeKind, FileDiff, Hunk, Line, LineKind, MAX_LINES_PER_FILE};
 pub use restore::{Restored, SAFETY_LABEL};
 pub use secrets::is_secret;
 pub use snapshot::{MAX_FILE_BYTES, SkipReason, Skipped};
-pub use worktrees::{Worktree, WorktreeError, WorktreePool, WorktreeState};
+pub use worktrees::{Worktree, WorktreeError, WorktreePool, WorktreeState, repository_of};

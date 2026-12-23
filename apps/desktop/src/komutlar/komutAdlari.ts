@@ -65,6 +65,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "ayar-ada": ayar.sayfalar.ada,
     // The vault itself is a command too, and its page has the same name.
     "ayar-vault": vaultAyarlari,
+    "ayar-hafiza": ayar.sayfalar.hafiza,
     "ayar-gorunum": ayar.sayfalar.gorunum,
     "ayar-guvenlik": ayar.sayfalar.guvenlik,
     "ayar-yedek": ayar.sayfalar.yedek,

@@ -504,6 +504,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
         local: None,
         vault: None,
         plan_key: None,
+        memory_key: None,
         tool_servers: Vec::new(),
     };
 

@@ -54,6 +54,7 @@ pub struct PolicyLimits {
     /// Whether a chat may be moved to another provider's agent.
     pub moving_chats: bool,
     pub vault_for_agents: bool,
+    pub memory_for_agents: bool,
     pub mcp_servers: bool,
     /// Whether a merge queue may run its command on what the agents wrote.
     pub merge_queue: bool,
@@ -84,6 +85,7 @@ impl PolicyLimits {
             ],
             moving_chats: true,
             vault_for_agents: true,
+            memory_for_agents: true,
             mcp_servers: true,
             merge_queue: true,
             remote_access: true,
@@ -109,6 +111,7 @@ impl PolicyLimits {
             providers: Vec::new(),
             moving_chats: false,
             vault_for_agents: false,
+            memory_for_agents: false,
             mcp_servers: false,
             merge_queue: false,
             remote_access: false,
@@ -193,6 +196,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     vault_for_agents: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    memory_for_agents: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     mcp_servers: Option<bool>,
     #[serde(default, deserialize_with = "written")]
     merge_queue: Option<bool>,
@@ -251,6 +256,7 @@ impl PolicyFile {
             },
             moving_chats: self.moving_chats.unwrap_or(widest.moving_chats),
             vault_for_agents: self.vault_for_agents.unwrap_or(widest.vault_for_agents),
+            memory_for_agents: self.memory_for_agents.unwrap_or(widest.memory_for_agents),
             mcp_servers: self.mcp_servers.unwrap_or(widest.mcp_servers),
             merge_queue: self.merge_queue.unwrap_or(widest.merge_queue),
             remote_access: self.remote_access.unwrap_or(widest.remote_access),
@@ -406,6 +412,13 @@ mod tests {
                 r#""vault_for_agents": false"#,
                 PolicyLimits {
                     vault_for_agents: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""memory_for_agents": false"#,
+                PolicyLimits {
+                    memory_for_agents: false,
                     ..widest()
                 },
             ),

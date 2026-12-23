@@ -10,8 +10,8 @@ use crate::core::PermissionSettings;
 use crate::session::lock;
 use phoenix_permission::{Ceiling, RuleDecision};
 use phoenix_protocol::{
-    AgentKind, LocalModelSettings, NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport,
-    PolicyState, VaultSettings, WorkspaceSettings, read_policy,
+    AgentKind, LocalModelSettings, MemorySettings, NetworkAccess, PolicyLimits, PolicyProblem,
+    PolicyReport, PolicyState, VaultSettings, WorkspaceSettings, read_policy,
 };
 use serde_json::json;
 use std::fs::{self, File};
@@ -388,6 +388,36 @@ impl Limited for VaultSettings {
     }
 }
 
+impl Limited for MemorySettings {
+    fn to_saved(&self) -> String {
+        json!(self).to_string()
+    }
+
+    fn within(self, limits: &PolicyLimits) -> Self {
+        let Self {
+            on,
+            merge_on,
+            // Neither whose model it is nor what it may cost turns it on.
+            merge_agent,
+            merge_limit_cents,
+        } = self;
+        Self {
+            on: on && limits.memory_for_agents,
+            merge_on: merge_on && limits.memory_for_agents,
+            merge_agent,
+            merge_limit_cents,
+        }
+    }
+
+    fn in_place_of(self, before: &Self, shown: &Self) -> Self {
+        Self {
+            on: field(self.on, &before.on, &shown.on),
+            merge_on: field(self.merge_on, &before.merge_on, &shown.merge_on),
+            ..self
+        }
+    }
+}
+
 impl Limited for LocalModelSettings {
     fn to_saved(&self) -> String {
         json!(self).to_string()
@@ -434,6 +464,7 @@ mod tests {
         ("permission_settings", Held::Chosen),
         ("workspace_settings", Held::Chosen),
         ("vault_settings", Held::Chosen),
+        ("memory_settings", Held::Chosen),
         ("local_models", Held::Chosen),
         // By `McpServers::are_allowed`, and call by call by the ceiling.
         ("mcp_servers", Held::WhereUsed),
@@ -480,6 +511,7 @@ mod tests {
             ("permission_settings", ("core.rs", "PERMISSION_SETTINGS")),
             ("workspace_settings", ("core.rs", "WORKSPACE_SETTINGS")),
             ("vault_settings", ("vault.rs", "VAULT_SETTINGS")),
+            ("memory_settings", ("memory/mod.rs", "MEMORY_SETTINGS")),
             ("local_models", ("local.rs", "LOCAL_MODELS")),
         ]);
         let chosen: Vec<&str> = SETTINGS
@@ -497,6 +529,8 @@ mod tests {
                 "core.rs",
                 "vault.rs",
                 "local.rs",
+                "memory/mod.rs",
+                "memory/merge.rs",
                 "session.rs",
                 "mcp/mod.rs",
             ] {
@@ -704,6 +738,12 @@ mod tests {
                 ..vault
             }
         );
+        let memory = MemorySettings {
+            on: true,
+            merge_on: true,
+            ..MemorySettings::default()
+        };
+        assert_eq!(memory.within(&strictest), MemorySettings::default());
         let models = LocalModelSettings {
             find: true,
             enabled: BTreeSet::from(["ollama/qwen".to_owned()]),

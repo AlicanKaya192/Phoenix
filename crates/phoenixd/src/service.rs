@@ -4,13 +4,13 @@ use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
-use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
+use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
     AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, NewSession,
     Picked, Start, VaultDoor, guideline_candidates, obsidian_vaults,
 };
-use phoenix_git::Worktree;
+use phoenix_git::{Worktree, repository_of};
 use phoenix_protocol::{
     AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION,
     Request, ResponseBody, RoutingInput, RpcError, SearchResult, WorktreeRemoval,
@@ -164,6 +164,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 let answer = self.core.show_app(&session_id, draft).await;
                 Ok(ResponseBody::AppAnswer {
                     shown: answer.shown,
+                    text: answer.text,
+                })
+            }
+            (Role::Broker, Request::UseMemory { key, tool, input }) => {
+                let answer = self.core.use_memory(&key, tool, &input).await;
+                Ok(ResponseBody::MemoryAnswer {
+                    done: answer.done,
                     text: answer.text,
                 })
             }
@@ -737,6 +744,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 .in_library(move |library| library.save(&id, &text, &version, &fingerprint))
                 .await
                 .map(|save| ResponseBody::LibrarySave { save }),
+            Request::Memory { request } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || core.memory(request))
+                    .await
+                    .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                    .map(|reply| ResponseBody::Memory { reply })
+                    .map_err(core_error)
+            }
             Request::Mcp { request } => self
                 .core
                 .mcp()
@@ -802,6 +817,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. }
             | Request::ShowApp { .. }
+            | Request::UseMemory { .. }
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::StartMcpServer { .. }
@@ -1202,6 +1218,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::HeldByRouting(_)
         | CoreError::NothingInterrupted
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
+        CoreError::NotAskedWithoutTools => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
             error(ErrorCode::Internal, &failure.to_string())
         }

@@ -2,9 +2,11 @@
 //! agent gets.
 
 use crate::service::{CoreService, core_error, error};
-use crate::workspace::{BRANCH_FOLDER, Workspace, WorkspaceError, plain_name, repository_of};
+use crate::workspace::{BRANCH_FOLDER, Workspace, WorkspaceError, plain_name};
 use phoenix_core::{AgentLauncher, BoardFault};
-use phoenix_git::{BranchProblem, Branches, Worktree, WorktreeError, WorktreePool, head};
+use phoenix_git::{
+    BranchProblem, Branches, Worktree, WorktreeError, WorktreePool, head, repository_of,
+};
 use phoenix_protocol::{
     AgentKind, BoardRefusal, BoardReply, BoardRequest, CardStartPlan, ErrorCode, ResponseBody,
     RpcError,

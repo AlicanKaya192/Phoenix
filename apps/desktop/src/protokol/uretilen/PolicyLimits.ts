@@ -25,7 +25,7 @@ providers: Array<AgentKind>,
 /**
  * Whether a chat may be moved to another provider's agent.
  */
-moving_chats: boolean, vault_for_agents: boolean, mcp_servers: boolean, 
+moving_chats: boolean, vault_for_agents: boolean, memory_for_agents: boolean, mcp_servers: boolean, 
 /**
  * Whether a merge queue may run its command on what the agents wrote.
  */

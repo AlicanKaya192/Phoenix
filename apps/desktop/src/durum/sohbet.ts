@@ -196,6 +196,15 @@ export interface MiniUygulama {
   anMs: number;
 }
 
+/**
+ * Something the agent wants remembered. The record holds only which one it
+ * is: its text can be deleted, and a record cannot.
+ */
+export interface HafizaOnerisi {
+  tur: "hafiza";
+  kimlik: string;
+}
+
 /** Calls that were cut off with the agent's process; the user says what to do. */
 export interface YaridaKalan {
   tur: "yaridaKalan";
@@ -215,6 +224,7 @@ export type Parca =
   | YaridaKalan
   | Surdurulemedi
   | AjanMetni
+  | HafizaOnerisi
   | AracGrubu
   | Izin
   | Sir
@@ -468,10 +478,11 @@ const BOS_GOSTERIM = (): TurGosterimi => ({
   taslak: null,
 });
 
-/** Phoenix's own tools that show a page or a draft; what they show stands for their call. */
-const GOSTEREN_ARACLAR: ReadonlySet<string> = new Set([
+/** Phoenix's own tools whose call something else stands for: the page or draft shown, or the proposal. */
+const YERI_TUTULANLAR: ReadonlySet<string> = new Set([
   "mcp__phoenix__show_app",
   "mcp__phoenix__propose_settings",
+  "mcp__phoenix__propose_memory",
 ]);
 
 /** Queue ids of a message waiting for a turn slot; the core's own ids are hex. */
@@ -521,7 +532,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       turda.ilerleme.suruyor = false;
     }
   };
-  const sayfaCagrilari = new Map<string, Arac>();
+  const yeriTutulanlar = new Map<string, Arac>();
   // Calls the plan held back; a CLI may report the start of one after its refusal.
   const onaysizlar = new Set<string>();
   let klasor: string | null = null;
@@ -753,13 +764,13 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         if (planAraciMi(olay.tool) || onaysizlar.has(olay.tool_use_id)) {
           break;
         }
-        aracBaslat(durum, sayfaCagrilari, olay);
+        aracBaslat(durum, yeriTutulanlar, olay);
         break;
       case "tool_finished": {
-        const sayfaCagrisi = sayfaCagrilari.get(olay.tool_use_id);
-        sayfaCagrilari.delete(olay.tool_use_id);
-        if (sayfaCagrisi && olay.is_error) {
-          aracGrubu(durum, olay.seq, olay.at_ms).araclar.push(sayfaCagrisi);
+        const yeriTutulan = yeriTutulanlar.get(olay.tool_use_id);
+        yeriTutulanlar.delete(olay.tool_use_id);
+        if (yeriTutulan && olay.is_error) {
+          aracGrubu(durum, olay.seq, olay.at_ms).araclar.push(yeriTutulan);
         }
         araciBitir(durum, olay.tool_use_id, olay.is_error, olay.at_ms);
         break;
@@ -799,6 +810,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         }
         break;
       }
+      case "memory_proposed":
+        ajanBlogu(durum, olay.seq).parcalar.push({ tur: "hafiza", kimlik: olay.memory_id });
+        break;
       case "permission_requested":
         if (olay.fingerprint === "") {
           kuralBekleyenleri.set(olay.request_id, {
@@ -1061,10 +1075,10 @@ function aracGrubu(durum: SohbetDurumu, seq: number, anMs: number): AracGrubu {
   return yeni;
 }
 
-/** Adds the call to the running group; one that shows something waits for its end. */
+/** Adds the call to the running group; one that something else stands for waits for its end. */
 function aracBaslat(
   durum: SohbetDurumu,
-  sayfaCagrilari: Map<string, Arac>,
+  yeriTutulanlar: Map<string, Arac>,
   olay: Extract<Event, { type: "tool_started" }>,
 ): void {
   const arac: Arac = {
@@ -1075,8 +1089,8 @@ function aracBaslat(
     hatali: false,
     ozet: null,
   };
-  if (GOSTEREN_ARACLAR.has(olay.tool)) {
-    sayfaCagrilari.set(arac.kimlik, arac);
+  if (YERI_TUTULANLAR.has(olay.tool)) {
+    yeriTutulanlar.set(arac.kimlik, arac);
     return;
   }
   aracGrubu(durum, olay.seq, olay.at_ms).araclar.push(arac);

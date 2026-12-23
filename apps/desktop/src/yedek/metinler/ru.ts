@@ -100,6 +100,7 @@ export const ru: YedekMetinleri = {
     model_routing: "Правила выбора модели",
     mcp_servers: "Серверы MCP",
     vault: "Настройки vault",
+    memory: "Память",
     session_list: "Список сеансов",
     task_boards: "Карточки задач",
     other: "Другие настройки",
@@ -121,6 +122,8 @@ export const ru: YedekMetinleri = {
     agent_permissions: (sayi) =>
       `Более широкие, чем сейчас, разрешения: ${adet(sayi, "агент", "агента", "агентов")}`,
     vault_for_agents: () => "Доступ агентов к vault",
+    memory_for_agents: () => "Доступ агентов к памяти",
+    memories: (sayi) => `Записи памяти без твоего согласия: ${s(sayi)}`,
     moving_chats: () => "Перенос чата к другому провайдеру",
     local_models: () => "Поиск и использование локальных моделей",
     model_routing: () => "Выбор модели по правилам",

@@ -104,7 +104,7 @@ note: string | null, lines: Array<PlanLine>, } | { "type": "plan_resolved", requ
  * The steps the user said yes to, written out: an approval is only
  * ever brought back for these.
  */
-digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "settings_drafted", draft_id: string, 
+digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "memory_proposed", memory_id: string, } | { "type": "settings_drafted", draft_id: string, 
 /**
  * Echoed in the answer, so only what was shown can be saved.
  */

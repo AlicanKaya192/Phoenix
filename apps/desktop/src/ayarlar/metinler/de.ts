@@ -32,6 +32,8 @@ export const de: AyarMetinleri = {
     hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     mcp: "Werkzeugserver, die die Agenten nutzen: hinzufügen, importieren, testen.",
     vault: "Ein Gedächtnis für deine Notizen, Entscheidungen und Agenten, wenn du es möchtest.",
+    hafiza:
+      "Was sich Agenten zu einem Projekt merken. Jeder neue Eintrag braucht deine Zustimmung.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, wofür Agenten um Erlaubnis fragen müssen.",
     yedek: "Verschlüsselte Sicherung von Einstellungen, Regeln und Sitzungsverlauf.",

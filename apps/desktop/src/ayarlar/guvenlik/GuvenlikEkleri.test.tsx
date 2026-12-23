@@ -27,6 +27,7 @@ const SAGLAM: AuditFinding[] = [
   { check: "saved_rules", on: false, count: 0, state: "passed" },
   { check: "moving_chats", on: false, state: "passed" },
   { check: "vault_for_agents", read: false, commands: false, write: false, state: "passed" },
+  { check: "memory", on: false, merging: false, state: "passed" },
 ];
 
 function izin(pattern: string, kalanMs: number, ek: Partial<SavedRule> = {}): SavedRule {
@@ -235,7 +236,7 @@ describe("Güvenlik denetimi", () => {
 
     expect(await screen.findByText("Son denetim: bugün 14:20")).toBeTruthy();
     expect(cekirdek.sayisi("audit_security")).toBe(1);
-    expect(screen.getByText("9 madde · 0 uyarı")).toBeTruthy();
+    expect(screen.getByText("10 madde · 0 uyarı")).toBeTruthy();
     expect(maddeler()).toEqual([
       "Çekirdek yalnızca 127.0.0.1'i dinliyor",
       "Kayıt şifreli",
@@ -246,6 +247,7 @@ describe("Güvenlik denetimi", () => {
       "Kayıtlı izinler: kapalıyeni kurulumdaki ayar",
       "Sohbeti başka sağlayıcıya taşıma: kapalıyeni kurulumdaki ayar",
       "Ajanlar ve vault: kapalıyeni kurulumdaki ayar",
+      "Ajan hafızası: kapalıyeni kurulumdaki ayar",
     ]);
   });
 
@@ -264,6 +266,7 @@ describe("Güvenlik denetimi", () => {
       { check: "saved_rules", on: true, count: 2, state: "loosened" },
       { check: "moving_chats", on: true, state: "loosened" },
       { check: "vault_for_agents", read: true, commands: false, write: true, state: "loosened" },
+      { check: "memory", on: true, merging: true, state: "loosened" },
       { check: "mcp_servers", count: 2, state: "loosened" },
       { check: "merge_queues", count: 1, state: "loosened" },
     ];
@@ -271,7 +274,7 @@ describe("Güvenlik denetimi", () => {
 
     await userEvent.click(dugme("Şimdi denetle"));
 
-    expect(await screen.findByText("11 madde · 10 uyarı · 7 ayar gevşetildi")).toBeTruthy();
+    expect(await screen.findByText("12 madde · 11 uyarı · 8 ayar gevşetildi")).toBeTruthy();
     expect(maddeler()).toEqual([
       "Çekirdek başka bilgisayarların ulaşabileceği bir adresi dinliyor",
       "Kaydın şifreli olup olmadığına bakılamadı",
@@ -282,6 +285,7 @@ describe("Güvenlik denetimi", () => {
       "Kayıtlı izinler: açıkgevşetildi · 2 geçerli izinAyara git",
       "Sohbeti başka sağlayıcıya taşıma: açıkgevşetildi · Genel",
       "Ajanlar ve vault: açıkgevşetildi · Ajanlar vault'a yazabilsin",
+      "Ajan hafızası: açıkgevşetildi · Otomatik birleştirme",
       "2 MCP sunucusu açıkgevşetildi · MCP sunucuları",
       "Birleştirme kuyruğu 1 projede açıkgevşetildi",
     ]);

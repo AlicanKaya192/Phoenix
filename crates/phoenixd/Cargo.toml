@@ -20,7 +20,7 @@ phoenix-vault = { path = "../phoenix-vault" }
 serde_json.workspace = true
 subtle = "2.6.1"
 thiserror = "2.0.21"
-tokio = { workspace = true, features = ["macros", "net", "rt", "rt-multi-thread", "sync"] }
+tokio = { workspace = true, features = ["macros", "net", "rt", "rt-multi-thread", "sync", "time"] }
 tokio-tungstenite = "0.30.0"
 
 [dev-dependencies]

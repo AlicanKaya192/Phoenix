@@ -32,6 +32,7 @@ export const fr: AyarMetinleri = {
     hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     mcp: "Serveurs d’outils utilisés par les agents : ajouter, importer, essayer.",
     vault: "Une mémoire pour tes notes, tes décisions et tes agents, si tu le souhaites.",
+    hafiza: "Ce que les agents retiennent d’un projet. Chaque nouveau souvenir demande ton accord.",
     gorunum: "Thème, texte et animations.",
     guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
     yedek: "Une sauvegarde chiffrée des réglages, des règles et de l’historique des sessions.",

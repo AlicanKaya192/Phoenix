@@ -4,6 +4,7 @@ import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { CanliHafiza } from "../hafiza/CanliHafiza";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
 import { CanliMcp } from "../mcp/CanliMcp";
@@ -55,6 +56,7 @@ const CANLI_SAYFALAR = [
   "mcp",
   "ada",
   "vault",
+  "hafiza",
   "gorunum",
   "guvenlik",
   "yedek",
@@ -92,6 +94,8 @@ interface AyarlarProps {
   onKapat: () => void;
   /** Leaves the settings for the vault's screen. */
   onVaultAc?: () => void;
+  /** Leaves the settings for a message of a session. */
+  onMesajaGit?: (oturum: string, seq: number) => void;
   /** Where a page with text that is not saved leaves its way out, for the window's commands. */
   cikis?: CikisYeri;
   simdi?: () => Date;
@@ -120,6 +124,7 @@ export function Ayarlar({
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
   onVaultAc,
+  onMesajaGit,
   cikis,
   simdi,
 }: AyarlarProps) {
@@ -372,6 +377,8 @@ export function Ayarlar({
             simdi={simdi}
           />
         );
+      case "hafiza":
+        return <CanliHafiza cekirdek={cekirdek} onMesajaGit={onMesajaGit} simdi={simdi} />;
       case "gorunum":
         return <GorunumSayfasi secili={tema} onSec={onTema} />;
       case "guvenlik":

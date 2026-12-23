@@ -32,6 +32,7 @@ export const en: AyarMetinleri = {
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     mcp: "Tool servers the agents use: add, import, try.",
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
+    hafiza: "What agents remember about a project. Each new memory is written only if you agree.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents have to ask permission for.",
     yedek: "An encrypted backup of Phoenix's settings, rules and session history.",

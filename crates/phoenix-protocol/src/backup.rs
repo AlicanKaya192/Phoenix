@@ -94,6 +94,8 @@ pub enum BackupPart {
     ModelRouting,
     McpServers,
     Vault,
+    /// What the agents remember about the projects, and its settings.
+    Memory,
     SessionList,
     /// The cards of every project.
     TaskBoards,
@@ -219,6 +221,12 @@ pub enum BackupClosed {
         count: u32,
     },
     VaultForAgents,
+    /// The agents' memory was on.
+    MemoryForAgents,
+    /// Memories the user had agreed to; they wait for a new yes.
+    Memories {
+        count: u32,
+    },
     MovingChats,
     LocalModels,
     /// The routing rules picked models. The rules come back, switched off.

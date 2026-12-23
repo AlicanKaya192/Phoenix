@@ -5,6 +5,7 @@ mod audit;
 mod board;
 mod computer;
 mod gate;
+mod memory;
 mod server;
 mod service;
 pub mod usage;
@@ -12,6 +13,7 @@ mod workspace;
 
 pub use audit::AuditSources;
 pub use gate::{Gate, Handshake, Rejection, Role};
+pub use memory::merge_memories;
 pub use phoenix_protocol::SUB_PROTOCOL;
 pub use server::{Server, Service};
 pub use service::CoreService;

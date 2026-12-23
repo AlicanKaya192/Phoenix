@@ -3,12 +3,13 @@
 use crate::secret;
 use crate::session::lock;
 use crate::tree::Forest;
+use phoenix_permission::memory_tool;
 use phoenix_protocol::{
     AgentQuota, AppPart, Event, EventKind, SearchResult, SecretText, SessionSummary, TurnSpend,
     UserDecision,
 };
 use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
@@ -23,6 +24,8 @@ pub struct Recorder {
     /// Values programs of a running session hold, by session; none of them
     /// may come back through what the agent says or a tool prints.
     hidden: Mutex<HashMap<String, HashSet<String>>>,
+    /// The calls of the memory's tools that go on, by session and call.
+    memory_calls: Mutex<HashSet<(String, String)>>,
 }
 
 impl Recorder {
@@ -31,12 +34,14 @@ impl Recorder {
             store: Mutex::new(store),
             live: broadcast::Sender::new(LIVE_BUFFER),
             hidden: Mutex::default(),
+            memory_calls: Mutex::default(),
         }
     }
 
     /// Stores the event, then announces it as stored (masked, numbered).
     pub fn record(&self, session_id: &str, kind: &EventKind) -> Result<Event, StoreError> {
-        let kind = self.without_hidden(session_id, kind);
+        let kind = self.without_memories(session_id, kind);
+        let kind = self.without_hidden(session_id, &kind);
         let event = self.store().append(session_id, now_ms(), &kind)?;
         // Nobody listening is fine; the event is in the store.
         let _ = self.live.send(event.clone());
@@ -118,6 +123,14 @@ impl Recorder {
         self.store().set_setting(name, value)
     }
 
+    /// All of what `work` does to the memories, or nothing of it.
+    pub(crate) fn memories<T>(
+        &self,
+        work: impl FnOnce(&Store) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        self.store().at_once(work)
+    }
+
     /// What `work` does in the store, with nobody else in it.
     pub(crate) fn in_store<T>(
         &self,
@@ -154,6 +167,40 @@ impl Recorder {
         let values = hidden.get(session_id).into_iter().flatten();
         let text = secret::hide_all(text, values.map(String::as_str));
         mask_secrets(&text).into_owned()
+    }
+
+    /// The record is kept for good and a memory can be deleted, so what the
+    /// memory's tools are given and give back stays out of it.
+    fn without_memories<'a>(&self, session_id: &str, kind: &'a EventKind) -> Cow<'a, EventKind> {
+        let call = |tool_use_id: &str| (session_id.to_owned(), tool_use_id.to_owned());
+        let mut told = Cow::Borrowed(kind);
+        match kind {
+            EventKind::ToolStarted {
+                tool, tool_use_id, ..
+            } if memory_tool(tool).is_some() => {
+                lock(&self.memory_calls).insert(call(tool_use_id));
+                if let EventKind::ToolStarted { input, .. } = told.to_mut() {
+                    *input = json!({});
+                }
+            }
+            EventKind::PermissionRequested { tool, .. } if memory_tool(tool).is_some() => {
+                if let EventKind::PermissionRequested { input, .. } = told.to_mut() {
+                    *input = json!({});
+                }
+            }
+            EventKind::ToolFinished { tool_use_id, .. }
+                if lock(&self.memory_calls).remove(&call(tool_use_id)) =>
+            {
+                if let EventKind::ToolFinished { output, .. } = told.to_mut() {
+                    output.clear();
+                }
+            }
+            EventKind::SessionEnded { .. } => {
+                lock(&self.memory_calls).retain(|(session, _)| session != session_id);
+            }
+            _ => {}
+        }
+        told
     }
 
     fn without_hidden<'a>(&self, session_id: &str, kind: &'a EventKind) -> Cow<'a, EventKind> {

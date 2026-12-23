@@ -99,6 +99,7 @@ export const fr: YedekMetinleri = {
     model_routing: "Règles de choix du modèle",
     mcp_servers: "Serveurs MCP",
     vault: "Réglages du vault",
+    memory: "Mémoire",
     session_list: "Liste des sessions",
     task_boards: "Cartes de tâches",
     other: "Autres réglages",
@@ -114,6 +115,8 @@ export const fr: YedekMetinleri = {
     agent_permissions: (sayi) =>
       `Autorisations plus larges qu’aujourd’hui pour ${adet(sayi, "agent", "agents")}`,
     vault_for_agents: () => "Vault ouvert aux agents",
+    memory_for_agents: () => "Mémoire ouverte aux agents",
+    memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans ton accord`,
     moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
     local_models: () => "Chercher et utiliser des modèles locaux",
     model_routing: () => "Choix du modèle par des règles",

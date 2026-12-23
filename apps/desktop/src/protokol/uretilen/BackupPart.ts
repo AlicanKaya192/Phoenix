@@ -3,4 +3,4 @@
 /**
  * The settings by what the user knows them as.
  */
-export type BackupPart = "permissions" | "kept_answers" | "agent_limits" | "agents" | "guidelines" | "workspace" | "local_models" | "model_routing" | "mcp_servers" | "vault" | "session_list" | "task_boards" | "other";
+export type BackupPart = "permissions" | "kept_answers" | "agent_limits" | "agents" | "guidelines" | "workspace" | "local_models" | "model_routing" | "mcp_servers" | "vault" | "memory" | "session_list" | "task_boards" | "other";

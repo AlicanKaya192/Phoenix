@@ -20,6 +20,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   tool_finished: true,
   progress_updated: true,
   app_shown: true,
+  memory_proposed: true,
   permission_requested: true,
   permission_resolved: true,
   secret_requested: true,

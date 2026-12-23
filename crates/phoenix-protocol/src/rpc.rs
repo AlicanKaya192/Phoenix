@@ -11,6 +11,7 @@ use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave
 use crate::local::LocalModels;
 use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
+use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
@@ -230,6 +231,15 @@ pub enum Request {
         fingerprint: String,
         answers: Option<BTreeMap<String, String>>,
     },
+    /// Sent by the helper: one call of a tool for the project's memory.
+    /// Never sent by the window.
+    UseMemory {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        tool: MemoryTool,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// Sent by the helper: one call of a tool for the agent's plan. Never
     /// sent by the window.
     UsePlan {
@@ -324,6 +334,10 @@ pub enum Request {
     /// The MCP servers the agents may use.
     Mcp {
         request: McpRequest,
+    },
+    /// What the agents remember about a project.
+    Memory {
+        request: MemoryRequest,
     },
     /// The task board of a project.
     Board {
@@ -657,6 +671,11 @@ pub enum ResponseBody {
         done: bool,
         text: String,
     },
+    /// What a tool for the memory says to the agent.
+    MemoryAnswer {
+        done: bool,
+        text: String,
+    },
     /// What a tool for the plan says to the agent.
     PlanAnswer {
         done: bool,
@@ -694,6 +713,9 @@ pub enum ResponseBody {
     },
     Mcp {
         reply: McpReply,
+    },
+    Memory {
+        reply: MemoryReply,
     },
     Board {
         reply: BoardReply,

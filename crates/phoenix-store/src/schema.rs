@@ -43,6 +43,42 @@ pub(crate) const MIGRATIONS: &[&str] = &[
          branch TEXT
      ) STRICT;
      CREATE INDEX board_cards_by_place ON board_cards (project, lane, place);",
+    // What a memory says is in its own row only, so that it can be deleted.
+    // The log has no text of one. It is bounded, apart for what agents
+    // bring about and for the rest, so no agent can push the user's lines
+    // out; only what is past the bound can go.
+    "CREATE TABLE memories (
+         id TEXT PRIMARY KEY,
+         project TEXT NOT NULL,
+         text TEXT NOT NULL,
+         state TEXT NOT NULL,
+         origin TEXT NOT NULL,
+         sources TEXT NOT NULL,
+         merged_into TEXT,
+         proposed_at_ms INTEGER NOT NULL,
+         kept_at_ms INTEGER
+     ) STRICT;
+     CREATE INDEX memories_by_project ON memories (project, state);
+     CREATE TABLE memory_log (
+         seq INTEGER PRIMARY KEY AUTOINCREMENT,
+         at_ms INTEGER NOT NULL,
+         project TEXT NOT NULL,
+         by_agent INTEGER NOT NULL,
+         act TEXT NOT NULL
+     ) STRICT;
+     CREATE INDEX memory_log_by_agent ON memory_log (by_agent, seq);
+     CREATE TRIGGER memory_log_rejects_update BEFORE UPDATE ON memory_log
+     BEGIN SELECT RAISE(ABORT, 'the memory log is append-only'); END;
+     CREATE TRIGGER memory_log_rejects_delete BEFORE DELETE ON memory_log
+     WHEN (SELECT count(*) FROM memory_log
+           WHERE by_agent = OLD.by_agent AND seq > OLD.seq) < 1000
+     BEGIN SELECT RAISE(ABORT, 'the memory log is append-only'); END;
+     CREATE TRIGGER memory_log_stays_bounded AFTER INSERT ON memory_log
+     BEGIN DELETE FROM memory_log
+           WHERE by_agent = NEW.by_agent AND seq <= (
+               SELECT seq FROM memory_log WHERE by_agent = NEW.by_agent
+               ORDER BY seq DESC LIMIT 1 OFFSET 1000);
+     END;",
 ];
 
 /// Opens the database at `path`, creating or upgrading it as needed.
@@ -111,12 +147,23 @@ fn unlock(connection: Connection, key: &DatabaseKey) -> Result<Connection, Store
     connection.pragma_update(None, "key", key.to_sqlcipher_literal().as_str())?;
     // SQLCipher only notices a wrong key on the first read of the file.
     match connection.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())) {
-        Ok(()) => Ok(connection),
+        Ok(()) => {
+            configure(&connection)?;
+            Ok(connection)
+        }
         Err(error) if error.sqlite_error_code() == Some(ErrorCode::NotADatabase) => {
             Err(StoreError::WrongKey)
         }
         Err(error) => Err(error.into()),
     }
+}
+
+/// Has the connection write zeros over what it deletes: a memory the user
+/// deletes is not to be found in the file any more.
+pub(crate) fn configure(connection: &Connection) -> Result<(), StoreError> {
+    // It answers with the mode it is in, so it is asked for and not set.
+    connection.pragma_update_and_check(None, "secure_delete", true, |_| Ok(()))?;
+    Ok(())
 }
 
 pub(crate) fn schema_version(connection: &Connection) -> Result<u32, StoreError> {

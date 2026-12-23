@@ -16,7 +16,8 @@ use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, FileMode, PlanTool, Risk, RuleDecision, ShellMode, VaultTool,
+    AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RuleDecision, ShellMode,
+    VaultTool,
 };
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
@@ -88,6 +89,8 @@ pub enum DenyReason {
     Permission,
     /// The user has not opened the vault this far to the agent.
     Vault,
+    /// The user has the memory off, or the session has no project.
+    Memory,
     /// The call leads out of the one folder the session may use.
     Outside,
     /// The user wants a plan first, and none is approved.
@@ -145,6 +148,9 @@ pub struct Policy {
     /// What the agent the user set up may do at all.
     pub permissions: AgentPermissions,
     pub vault: VaultAccess,
+    /// Whether the agent may propose memories and look through those of its
+    /// project.
+    pub memory: bool,
     /// What the user allowed "for this session".
     pub grants: Vec<SessionGrant>,
     /// What the user allowed in this project for a while.
@@ -167,6 +173,7 @@ impl Policy {
             protected_paths: Vec::new(),
             permissions: AgentPermissions::ALL,
             vault: VaultAccess::default(),
+            memory: false,
             grants: Vec::new(),
             saved: Vec::new(),
             ceiling: Ceiling::default(),
@@ -354,6 +361,7 @@ impl Policy {
             || HARMLESS_TOOLS.contains(&call.tool)
             || call.tool == QUESTION_TOOL
             || plan_tool(call.tool).is_some()
+            || memory_tool(call.tool).is_some()
             || matches!(
                 vault_tool(call.tool),
                 Some(VaultTool::Search | VaultTool::Read)
@@ -417,6 +425,15 @@ impl Policy {
         // The plan's own card is the question.
         if plan_tool(call.tool).is_some() {
             return Verdict::Allow;
+        }
+        // A proposal is the user's to answer, and only what they agreed to
+        // is ever found.
+        if memory_tool(call.tool).is_some() {
+            return if self.memory {
+                Verdict::Allow
+            } else {
+                Verdict::Deny(DenyReason::Memory)
+            };
         }
         if let Some(tool) = vault_tool(call.tool) {
             return self.evaluate_vault(tool, call);
@@ -790,6 +807,11 @@ fn need_of(call: ToolCall<'_>) -> Need {
             VaultTool::Search | VaultTool::Read => Need::ReadFiles,
             VaultTool::Write => Need::WriteFiles,
         }
+    } else if let Some(tool) = memory_tool(tool) {
+        match tool {
+            MemoryTool::Propose => Need::Nothing,
+            MemoryTool::Search => Need::ReadFiles,
+        }
     } else if writes_files(tool) {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {
@@ -830,6 +852,17 @@ pub fn plan_tool(tool: &str) -> Option<PlanTool> {
     PlanTool::ALL.into_iter().find(|tool| tool.name() == name)
 }
 
+/// The memory's tool a tool call names.
+pub fn memory_tool(tool: &str) -> Option<MemoryTool> {
+    let name = tool.strip_prefix(OWN_SERVER)?;
+    MemoryTool::ALL.into_iter().find(|tool| tool.name() == name)
+}
+
+/// How a tool call names the memory's tool.
+pub fn memory_tool_name(tool: MemoryTool) -> String {
+    format!("{OWN_SERVER}{}", tool.name())
+}
+
 /// How the agent CLI names the tool in a tool call.
 pub fn vault_tool_name(tool: VaultTool) -> String {
     format!("{OWN_SERVER}{}", tool.name())
@@ -842,6 +875,7 @@ pub fn may_change_files(tool: &str) -> bool {
         && !HARMLESS_TOOLS.contains(&tool)
         && vault_tool(tool).is_none()
         && plan_tool(tool).is_none()
+        && memory_tool(tool).is_none()
 }
 
 fn writes_files(tool: &str) -> bool {

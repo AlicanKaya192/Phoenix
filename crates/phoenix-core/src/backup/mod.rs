@@ -10,6 +10,7 @@
 //! only when the user asks for it, and never beside the backups.
 
 mod arrival;
+mod memories;
 mod place;
 mod restart;
 mod search;
@@ -22,10 +23,11 @@ use crate::recorder::{Recorder, now_ms};
 use crate::session::lock;
 use crate::vault::VaultDoor;
 use arrival::{Arrival, BACKUP_SETTINGS, Settings, arrive, goes_into_backups};
+use memories::ArrivedMemories;
 use phoenix_protocol::{
-    BackupChange, BackupEntry, BackupKeyExport, BackupListing, BackupOpening, BackupPart,
-    BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSettings, BackupState,
-    BackupWrite,
+    BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
+    BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSettings,
+    BackupState, BackupWrite,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, Moment, StoreError, StoreReader, StoreWriter, StoredEvent,
@@ -74,6 +76,7 @@ struct Opened {
 struct Plan {
     preview: BackupPreview,
     settings: Settings,
+    memories: ArrivedMemories,
 }
 
 impl Backups {
@@ -175,7 +178,7 @@ impl Backups {
             }
             BackupWrite::Refused { problem } => return Ok(BackupRestore::NotKept { problem }),
         };
-        self.prepare(&opened.reader, &plan.settings)?;
+        self.prepare(&opened.reader, &plan)?;
         Ok(BackupRestore::Prepared { kept_as })
     }
 
@@ -339,6 +342,14 @@ impl Backups {
                 writer.add_setting(name, &value).map_err(Fault::Writing)?;
             }
         }
+        for memory in moment.memories {
+            if let Some(memory) = search.take_memory(memory) {
+                writer.add_memory(&memory).map_err(Fault::Writing)?;
+            }
+        }
+        for line in &moment.memory_log {
+            writer.add_memory_line(line).map_err(Fault::Writing)?;
+        }
         for card in &moment.cards {
             if let Some(card) = search.take_card(card) {
                 writer.add_card(&card).map_err(Fault::Writing)?;
@@ -414,6 +425,17 @@ impl Backups {
             });
         }
         let cards = theirs.cards;
+        let memories = ArrivedMemories::from_backup(theirs.memories, theirs.memory_log, now_ms());
+        if let Some(change) = memories.change_from(&ours.memories) {
+            // The number says more than that the settings are others.
+            arrival.changes.retain(|told| told.part != change.part);
+            arrival.changes.push(change);
+        }
+        if memories.unanswered > 0 {
+            arrival.closed.push(BackupClosed::Memories {
+                count: memories.unanswered,
+            });
+        }
         let (theirs, ours) = (opened.reader.session_ids()?, here.session_ids()?);
         let (added, missing) = (
             count(theirs.difference(&ours).count()),
@@ -421,7 +443,15 @@ impl Backups {
         );
         let seen = format!(
             "{:?}",
-            (file, &opened.about, added, missing, &arrival, &cards)
+            (
+                file,
+                &opened.about,
+                added,
+                missing,
+                &arrival,
+                &cards,
+                &memories.kept
+            )
         );
         let Arrival {
             settings,
@@ -440,12 +470,13 @@ impl Backups {
                 fingerprint: format!("{:016x}", self.marks.hash_one(seen)),
             },
             settings,
+            memories,
         })
     }
 
     /// Writes the store the next start will find, under this computer's key
     /// whatever key the backup had.
-    fn prepare(&self, backup: &StoreReader, settings: &Settings) -> Result<(), StoreError> {
+    fn prepare(&self, backup: &StoreReader, plan: &Plan) -> Result<(), StoreError> {
         let waiting = waiting_beside(&self.database);
         let file_error = |source| StoreError::File {
             path: waiting.clone(),
@@ -453,8 +484,14 @@ impl Backups {
         };
         let draft = Draft::empty(&waiting).map_err(file_error)?;
         let writer = StoreWriter::begin(draft.path(), &self.key)?;
-        for (name, value) in settings {
+        for (name, value) in &plan.settings {
             writer.add_setting(name, value)?;
+        }
+        for memory in &plan.memories.kept {
+            writer.add_memory(memory)?;
+        }
+        for line in &plan.memories.log {
+            writer.add_memory_line(line)?;
         }
         let moment = backup.moment()?;
         for card in &moment.cards {

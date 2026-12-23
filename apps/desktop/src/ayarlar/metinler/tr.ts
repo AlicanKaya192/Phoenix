@@ -30,6 +30,7 @@ export const tr = {
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",
     vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
+    hafiza: "Ajanların projede hatırladıkları. Her yeni kayıt senin onayınla yazılır.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
     yedek: "Phoenix ayarlarının, kurallarının ve oturum geçmişinin şifreli yedeği.",

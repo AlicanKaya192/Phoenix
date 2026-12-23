@@ -1,8 +1,9 @@
 import { useContext, useState } from "react";
 import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
+import { useHafizaMetinleri } from "../hafiza/metinler";
 import { YaridaRozeti } from "../kopma/KopmaSatirlari";
 import { Simge } from "../ortak/Simge";
-import { aracHedefi, aracSimgesi, goreliYol, KlasorBaglami } from "./arac";
+import { aracHedefi, aracSimgesi, goreliYol, HAFIZA_ARAMASI, KlasorBaglami } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
 
 /** A closed group shows only its latest calls, as the design does. */
@@ -11,6 +12,7 @@ const SANIYE_MS = 1_000;
 
 export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const m = useSohbetMetinleri();
+  const { ara } = useHafizaMetinleri();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
   const gizli = acik ? 0 : Math.max(0, grup.araclar.length - KAPALIYKEN_GORUNEN);
@@ -29,7 +31,8 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
           )}
         </button>
         {gorunen.map((arac) => {
-          const hedef = aracHedefi(arac.ad, arac.girdi);
+          // What was looked for is not in the record, so the call has only its name.
+          const hedef = arac.ad === HAFIZA_ARAMASI ? ara : aracHedefi(arac.ad, arac.girdi);
           return (
             <div
               className={gorunen.length === 1 ? "tline tools-satir tek" : "tline tools-satir"}

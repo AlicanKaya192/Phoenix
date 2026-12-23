@@ -228,6 +228,12 @@ pub enum EventKind {
         request_id: String,
         step: u32,
     },
+    /// The agent proposed something to remember about the project, and it
+    /// waits for the user. The event names it only: what it says is kept in
+    /// one place, where it can be deleted.
+    MemoryProposed {
+        memory_id: String,
+    },
     /// The agent drafts changes to the window's look; nothing has changed.
     /// The draft takes the place of the session's earlier one if that is
     /// still open.

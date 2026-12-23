@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import { type KisayolKaydi, kisayollariKaydet } from "./kisayolAyari";
 import {
+  HAFIZA_ISTEK_SINIFI,
   ISTEK_SINIFI,
   istekSinifi,
   KOMUT_KIMLIKLERI,
@@ -309,6 +310,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "ayar-mcp": () => ayarSayfasi("MCP sunucuları"),
   "ayar-ada": () => ayarSayfasi("Ada penceresi"),
   "ayar-vault": () => ayarSayfasi("Vault"),
+  "ayar-hafiza": () => ayarSayfasi("Hafıza"),
   "ayar-gorunum": () => ayarSayfasi("Görünüm"),
   "ayar-guvenlik": () => ayarSayfasi("Güvenlik ve izinler"),
   "ayar-yedek": () => ayarSayfasi("Yedek ve anlık görüntü"),
@@ -409,6 +411,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   "ayar-mcp": "MCP sunucuları",
   "ayar-ada": "Ada penceresi",
   "ayar-vault": "Vault ayarlarını aç",
+  "ayar-hafiza": "Hafıza",
   "ayar-gorunum": "Görünüm",
   "ayar-guvenlik": "Güvenlik ve izinler",
   "ayar-yedek": "Yedek ve anlık görüntü",
@@ -499,6 +502,18 @@ describe("approvals", () => {
       const request = { kind, id: "s", fingerprint: "f" };
       expect(istekSinifi({ method: "mcp", params: { request } })).toBe("onay");
     }
+    // Looking at the memory is no approval; saving a proposal or opening it to agents is.
+    expect(ISTEK_SINIFI.memory).toBe("onay");
+    expect(ISTEK_SINIFI.use_memory).toBe("onay");
+    const { list, answer, restore, set_settings } = HAFIZA_ISTEK_SINIFI;
+    expect(list).toBe("okur");
+    expect([answer, restore, set_settings]).toEqual(["onay", "onay", "onay"]);
+    expect(
+      istekSinifi({
+        method: "memory",
+        params: { request: { ask: "answer", id: "m", fingerprint: "f", keep: true } },
+      }),
+    ).toBe("onay");
     // The board is only read by its list and its panel; a command may start no agent from it.
     expect(
       istekSinifi({ method: "board", params: { request: { kind: "cards", folder: "C:/kod" } } }),

@@ -238,6 +238,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         local: None,
         vault: None,
         plan_key: None,
+        memory_key: None,
         tool_servers: Vec::new(),
     }
 }

@@ -165,6 +165,7 @@ describe("the locks", () => {
     providers: ["saglayici", "yerel"],
     moving_chats: ["tasima"],
     vault_for_agents: ["vault"],
+    memory_for_agents: ["hafiza"],
     mcp_servers: ["mcp"],
     merge_queue: ["kuyruk"],
     remote_access: ["uzak"],

@@ -1,6 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
+import { useHafizaMetinleri } from "../../hafiza/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
 import { Simge } from "../../ortak/Simge";
@@ -54,6 +55,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
+  const hafiza = useHafizaMetinleri();
   const kucuk = useKucukBaslat();
   const zaman = useKucukZaman(simdi);
   const ayarHali = (state: AuditState): string => {
@@ -151,6 +153,11 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
             bulgu.commands && vault.kabuk,
             bulgu.write && vault.yaz,
           ),
+        };
+      case "memory":
+        return {
+          metin: hafiza.acikMi(bulgu.on),
+          ayrinti: birlesik(ayarHali(state), bulgu.merging && hafiza.otomatik),
         };
       case "policy_file":
         return politikaMaddesi(bulgu.found);

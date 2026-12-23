@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AdaSaglayici } from "../ada/AdaSaglayici";
 import { VARSAYILAN_ADA } from "../ada/adaAyari";
 import { type Dil, DilBaglami } from "../dil/dil";
+import { LISTE, ONERI } from "../hafiza/ornekHafiza";
 import { IstekHatasi } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
@@ -42,7 +43,7 @@ const ozet = (
 });
 
 /**
- * A permission, a question, a secret and a plan that wait for the user, and a draft of
+ * A permission, a question, a secret, a plan and a memory that wait for the user, and a draft of
  * settings nobody has saved, all in one session.
  */
 export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
@@ -88,6 +89,7 @@ export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
     note: null,
     lines: [{ text: "Bir", paths: ["a.py"], mark: "new" }],
   },
+  { type: "memory_proposed", memory_id: ONERI.id },
   {
     type: "settings_drafted",
     draft_id: "taslak-1",
@@ -133,6 +135,14 @@ export class SahteCekirdek implements Cekirdek {
         return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
       case "mcp":
         return { type: "mcp", reply: { kind: "servers", servers: [] } };
+      case "memory":
+        return {
+          type: "memory",
+          reply:
+            istek.params.request.ask === "of_session"
+              ? { reply: "entries", entries: [ONERI] }
+              : { reply: "listing", listing: LISTE },
+        };
       case "list_checkpoints":
         return { type: "checkpoints", checkpoints: [] };
       case "project_changes":

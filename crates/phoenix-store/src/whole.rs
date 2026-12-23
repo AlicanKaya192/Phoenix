@@ -9,6 +9,9 @@
 use crate::cards::{CARDS_SINCE, StoredCard, all_cards, insert_card};
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
+use crate::memory::{
+    StoredMemory, StoredMemoryLine, every_line, every_memory, insert, insert_line,
+};
 use crate::schema::{begin_new, open_to_read, schema_version};
 use crate::store::{from_sql_integer, to_sql_integer};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -17,6 +20,8 @@ use std::path::Path;
 
 /// The first schema that keeps settings.
 const SETTINGS_SINCE: u32 = 2;
+/// The first schema that keeps what the agents remember.
+const MEMORY_SINCE: u32 = 5;
 /// The table only a copy has.
 const ABOUT_TABLE: &str = "CREATE TABLE about_copy (
      made_at_ms INTEGER NOT NULL,
@@ -42,6 +47,9 @@ pub struct Moment {
     pub last_seq: i64,
     /// By name.
     pub settings: Vec<(String, String)>,
+    /// Unlike events they change and go, so they are read at once.
+    pub memories: Vec<StoredMemory>,
+    pub memory_log: Vec<StoredMemoryLine>,
     pub cards: Vec<StoredCard>,
 }
 
@@ -99,6 +107,11 @@ impl StoreReader {
             let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect::<Result<_, _>>()?
         };
+        let (memories, memory_log) = if self.schema < MEMORY_SINCE {
+            Default::default()
+        } else {
+            (every_memory(&one_look)?, every_line(&one_look)?)
+        };
         let cards = if self.schema < CARDS_SINCE {
             Vec::new()
         } else {
@@ -107,6 +120,8 @@ impl StoreReader {
         Ok(Moment {
             last_seq,
             settings,
+            memories,
+            memory_log,
             cards,
         })
     }
@@ -197,6 +212,14 @@ impl StoreWriter {
         Ok(())
     }
 
+    pub fn add_memory(&self, memory: &StoredMemory) -> Result<(), StoreError> {
+        insert(&self.connection, memory)
+    }
+
+    pub fn add_memory_line(&self, line: &StoredMemoryLine) -> Result<(), StoreError> {
+        insert_line(&self.connection, line)
+    }
+
     pub fn add_card(&self, card: &StoredCard) -> Result<(), StoreError> {
         insert_card(&self.connection, card)
     }
@@ -229,7 +252,10 @@ mod tests {
     use crate::Store;
     use crate::schema::MIGRATIONS;
     use crate::test_support::test_dir;
-    use phoenix_protocol::{BoardLane, CardDraft, EventKind};
+    use phoenix_protocol::{
+        AgentKind, BoardLane, CardDraft, EventKind, MemoryAct, MemoryOrigin, MemorySource,
+        MemoryState,
+    };
     use std::fs;
     use std::path::PathBuf;
 
@@ -263,6 +289,28 @@ mod tests {
         }
         store.set_setting("b", "2").expect("setting is written");
         store.set_setting("a", "1").expect("setting is written");
+        let origin = MemoryOrigin {
+            agent: AgentKind::Claude,
+            name: None,
+            model: None,
+            source: MemorySource::Merge,
+        };
+        store
+            .add_memory(&StoredMemory {
+                id: "h-1".to_owned(),
+                project: "C:/kod".to_owned(),
+                text: "Testler pytest ile.".to_owned(),
+                state: MemoryState::Kept,
+                origin,
+                sources: Vec::new(),
+                merged_into: None,
+                proposed_at_ms: 1,
+                kept_at_ms: Some(2),
+            })
+            .expect("memory is written");
+        store
+            .log_memory(2, "C:/kod", &MemoryAct::Declined)
+            .expect("line is written");
         for (id, project) in [("k1", "C:/kod/a"), ("k2", "C:/kod/b"), ("k3", "C:/kod/a")] {
             store
                 .add_card(id, project, BoardLane::Todo, &card(id))
@@ -279,6 +327,12 @@ mod tests {
         let writer = StoreWriter::begin(to, to_key).expect("the copy begins");
         for (name, value) in &moment.settings {
             writer.add_setting(name, value).expect("setting is written");
+        }
+        for memory in &moment.memories {
+            writer.add_memory(memory).expect("memory is written");
+        }
+        for line in &moment.memory_log {
+            writer.add_memory_line(line).expect("line is written");
         }
         for card in &moment.cards {
             writer.add_card(card).expect("card is written");
@@ -309,8 +363,10 @@ mod tests {
 
         let copied = StoreReader::open(&target, &key(2)).expect("the copy opens");
         assert!(copied.is_whole());
-        assert_eq!(copied.moment().unwrap(), reader.moment().unwrap());
-        assert_eq!(copied.moment().unwrap().cards.len(), 3);
+        let moment = copied.moment().expect("the moment is read");
+        assert_eq!(moment, reader.moment().unwrap());
+        assert_eq!((moment.memories.len(), moment.memory_log.len()), (1, 1));
+        assert_eq!(moment.cards.len(), 3);
         assert_eq!(
             copied.events(0, 3, 9).unwrap(),
             reader.events(0, 3, 9).unwrap()

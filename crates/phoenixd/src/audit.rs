@@ -4,8 +4,8 @@
 use phoenix_core::{AgentLauncher, Backups, Core, CoreError, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, PermissionConfig, PolicyState,
-    SecurityAudit, ShellMode, VaultSettings,
+    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, MemorySettings, PermissionConfig,
+    PolicyState, SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -52,6 +52,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     findings.push(model_routing(core.routing().on));
     findings.push(vault_for_agents(&core.vault().settings()));
+    findings.push(memory(&core.memory_settings()));
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
@@ -132,6 +133,22 @@ fn vault_for_agents(settings: &VaultSettings) -> AuditFinding {
             write: read && settings.agents_write,
         },
         state: if read {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// What an agent wrote once is given to later ones, and to a model that
+/// puts it together.
+fn memory(settings: &MemorySettings) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::Memory {
+            on: settings.on,
+            merging: settings.on && settings.merge_on,
+        },
+        state: if settings.on {
             AuditState::Loosened
         } else {
             AuditState::Passed
@@ -253,6 +270,28 @@ mod tests {
         assert_eq!(
             states(&PermissionConfig::default()),
             [AuditState::Passed; 4]
+        );
+    }
+
+    #[test]
+    fn memory_is_loosened_once_it_is_on() {
+        let finding = |on, merge_on| {
+            memory(&MemorySettings {
+                on,
+                merge_on,
+                ..MemorySettings::default()
+            })
+        };
+
+        assert_eq!(finding(false, true).state, AuditState::Passed);
+        let on = finding(true, true);
+        assert_eq!(on.state, AuditState::Loosened);
+        assert_eq!(
+            on.check,
+            AuditCheck::Memory {
+                on: true,
+                merging: true
+            }
         );
     }
 

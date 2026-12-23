@@ -5,7 +5,7 @@ use phoenix_core::{AgentLauncher, Core};
 use phoenix_git::{
     ChangeKind as GitChange, Checkpoint, CheckpointError, Checkpoints, DiffError, FileChange,
     FileDiff, GitError, Head, LineKind, SAFETY_LABEL, Worktree, WorktreeError, WorktreePool,
-    WorktreeState, diff, head,
+    WorktreeState, diff, head, repository_of,
 };
 use phoenix_protocol::{
     AgentKind, ChangeKind, ChangedFile, CheckpointInfo, CheckpointReason, CheckpointRestore,
@@ -19,8 +19,6 @@ use std::sync::Arc;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 
 const LAST_COMMIT: &str = "HEAD";
-/// Where `phoenix-git` puts the worktrees of a repository.
-const POOL: &str = ".wt";
 pub(crate) const BRANCH_FOLDER: &str = "phoenix";
 /// Enough to tell the branches apart in a list.
 const BRANCH_NAME_LIMIT: usize = 32;
@@ -212,15 +210,6 @@ impl Place {
             .and_then(|state| state.base.as_deref())
             .unwrap_or(LAST_COMMIT)
     }
-}
-
-/// The repository a worktree of Phoenix's belongs to; any other root is its
-/// own.
-pub(crate) fn repository_of(root: &Path) -> &Path {
-    root.parent()
-        .filter(|pool| pool.ends_with(POOL))
-        .and_then(Path::parent)
-        .unwrap_or(root)
 }
 
 /// A name for a branch out of the user's words: what every tool accepts.

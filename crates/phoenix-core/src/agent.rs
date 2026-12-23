@@ -14,9 +14,9 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, SESSION_VARIABLE,
-    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, propose_settings_description,
-    propose_settings_schema,
+    EventKind, MEMORY_KEY_VARIABLE, MemoryTool, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool,
+    QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    propose_settings_description, propose_settings_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -56,6 +56,9 @@ pub struct LaunchRequest {
     /// The session's key to the plan's tools, for an agent that calls them
     /// through the helper.
     pub plan_key: Option<String>,
+    /// Set when the agent is given the memory's tools: the session's key to
+    /// them.
+    pub memory_key: Option<String>,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -307,6 +310,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if let Some(key) = &request.plan_key {
         tell(PLAN_KEY_VARIABLE, key);
     }
+    if let Some(key) = &request.memory_key {
+        tell(MEMORY_KEY_VARIABLE, key);
+    }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
         if vault.may_write {
@@ -454,17 +460,28 @@ fn client_tool(tool: PlanTool) -> ClientTool {
     }
 }
 
+/// The same for a tool of the memory.
+fn memory_client_tool(tool: MemoryTool) -> ClientTool {
+    ClientTool {
+        name: tool.name(),
+        description: tool.description(),
+        input_schema: tool.input_schema(),
+    }
+}
+
 /// Phoenix's tools that Codex calls in its own conversation.
-fn client_tools() -> Vec<ClientTool> {
+fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     let settings = ClientTool {
         name: PROPOSE_SETTINGS_TOOL,
         description: propose_settings_description(),
         input_schema: propose_settings_schema(),
     };
+    let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
     PlanTool::ALL
         .into_iter()
         .map(client_tool)
         .chain([settings])
+        .chain(memory.into_iter().flatten().map(memory_client_tool))
         .collect()
 }
 
@@ -517,7 +534,7 @@ impl AgentLauncher for CodexLauncher {
                 last_turn_id: fork.through_turn,
             }),
             instructions: request.instructions.clone(),
-            tools: client_tools(),
+            tools: client_tools(request),
         };
         CodexSession::start(&cli, &config)
             .await
@@ -934,6 +951,7 @@ mod tests {
             local: None,
             vault: None,
             plan_key: None,
+            memory_key: None,
             tool_servers: Vec::new(),
         }
     }

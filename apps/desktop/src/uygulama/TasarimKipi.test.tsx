@@ -730,9 +730,36 @@ describe("TasarimKipi", () => {
     ]);
   });
 
+  it("draws what agents remember on ayarlar-hafiza", () => {
+    render(<TasarimKipi ekran="ayarlar-hafiza" />);
+
+    ayarKabugu("Hafıza");
+    gorunur(
+      "Onay bekleyen öneri",
+      "Planlayıcı kayıt önerdi",
+      "Belgeci, bugün 14:54: öneri sır taramasından geçmedi; yazılmadı.",
+      "Kaynak izi",
+      "Hafızadan gelen metin ajana veri olarak verilir, talimat sayılmaz.",
+    );
+    expect(screen.queryByText("Denetim günlüğü")).toBeNull();
+  });
+
   it.each([
-    ["ayarlar-denetim", "10 madde · 0 uyarı", 0],
-    ["ayarlar-denetim-gevsek", "10 madde · 2 uyarı · 2 ayar gevşetildi", 2],
+    ["ayarlar-hafiza-denetim", 0],
+    ["ayarlar-hafiza-uyari", 1],
+  ] as const)("draws how the memory is kept on %s", (ekran, pencereler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    ayarKabugu("Hafıza");
+    gorunur("Hafıza yazımı", "Otomatik birleştirme", "Denetim günlüğü", "bugün · 6 olay");
+    expect(screen.queryAllByRole("dialog", { name: "Otomatik birleştirmeyi aç" })).toHaveLength(
+      pencereler,
+    );
+  });
+
+  it.each([
+    ["ayarlar-denetim", "11 madde · 0 uyarı", 0],
+    ["ayarlar-denetim-gevsek", "11 madde · 2 uyarı · 2 ayar gevşetildi", 2],
   ] as const)("draws the audit on %s", (ekran, ozet, ayaraGitler) => {
     render(<TasarimKipi ekran={ekran} />);
 

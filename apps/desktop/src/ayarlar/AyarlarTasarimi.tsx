@@ -8,6 +8,7 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { PolitikaBaglami } from "../politika/kilitler";
@@ -63,7 +64,8 @@ export type AyarEkrani =
   | DenetimEkrani
   | CodexEkrani
   | CamEkrani
-  | McpEkrani;
+  | McpEkrani
+  | HafizaEkrani;
 
 /** The frames of the glass: off, over a calm picture, and over a hard one with the file gone. */
 const CAM_EKRANLARI = {
@@ -117,6 +119,10 @@ function mcpMi(ekran: AyarEkrani): ekran is McpEkrani {
   return MCP_EKRANLARI.some((mcp) => mcp === ekran);
 }
 
+function hafizaMi(ekran: AyarEkrani): ekran is HafizaEkrani {
+  return HAFIZA_EKRANLARI.some((hafiza) => hafiza === ekran);
+}
+
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "kayitli-izinler" || denetimMi(ekran) || politikaMi(ekran)) {
@@ -136,6 +142,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (mcpMi(ekran)) {
     return "mcp";
+  }
+  if (hafizaMi(ekran)) {
+    return "hafiza";
   }
   if (ekran === "vault-cop" || ekran === "vault-obsidian") {
     return "vault";
@@ -186,6 +195,9 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
   }
   if (mcpMi(ekran)) {
     return <McpTasarimi ekran={ekran} />;
+  }
+  if (hafizaMi(ekran)) {
+    return <HafizaTasarimi ekran={ekran} />;
   }
   if (politikaMi(ekran)) {
     const politika = POLITIKA_EKRANLARI[ekran];

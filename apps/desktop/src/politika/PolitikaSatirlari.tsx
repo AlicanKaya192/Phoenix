@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
+import { useHafizaMetinleri } from "../hafiza/metinler";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { PolitikaBaglami, SAGLAYICILAR, useKilitler } from "./kilitler";
 import { usePolitikaMetinleri } from "./metinler";
@@ -34,6 +35,7 @@ export function PolitikaYuzeyleri({ tumu }: PolitikaYuzeyleriProps) {
   const kilitler = useKilitler();
   const m = usePolitikaMetinleri();
   const { sayfalar } = useAyarMetinleri();
+  const hafiza = useHafizaMetinleri();
   const mcp = { ad: sayfalar.mcp, kilit: kilitler.mcp, izin: m.izinVerirMcp, acik: true };
   const yuzeyler = tumu
     ? [
@@ -52,6 +54,7 @@ export function PolitikaYuzeyleri({ tumu }: PolitikaYuzeyleriProps) {
         mcp,
         { ad: m.sohbetTasima, kilit: kilitler.tasima, izin: m.izinVerir, acik: false },
         { ad: m.vaultAjanlara, kilit: kilitler.vault, izin: m.izinVerir, acik: false },
+        { ad: hafiza.kullan, kilit: kilitler.hafiza, izin: m.izinVerir, acik: false },
       ].filter(({ kilit }) => kilit !== null);
   if (yuzeyler.length === 0) {
     return null;

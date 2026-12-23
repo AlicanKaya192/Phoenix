@@ -18,6 +18,8 @@ import {
   sohbetDurumu,
   sonBitenMetin,
 } from "../durum/sohbet";
+import { OturumHafizasi } from "../hafiza/HafizaSatiri";
+import type { HafizaSor } from "../hafiza/istek";
 import { KopmaBaglami } from "../kopma/baglam";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { Plan } from "../plan/planDurumu";
@@ -47,6 +49,8 @@ export interface OturumEylemleri {
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   planYanitla: (plan: Plan, onay: boolean) => Promise<void>;
+  /** One and the same function as long as the core is the same. */
+  hafizaSor: HafizaSor;
   /** The look a draft of settings is held against, and what its card can do. */
   ayarTaslagi: Omit<TaslakIslevleri, "yanitla"> & {
     yanitla: (oturum: string, taslak: AyarTaslagi, yanit: DraftAnswer) => Promise<void>;
@@ -135,6 +139,12 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
     }
   }, [kaydiniOku, alicilar]);
 
+  const oneriler = durum.ogeler.flatMap((oge) =>
+    oge.tur === "ajan"
+      ? oge.parcalar.flatMap((parca) => (parca.tur === "hafiza" ? [parca.kimlik] : []))
+      : [],
+  );
+
   const sonCevap = devredilecekCevap(oturum);
   const kopyala = (metin: string) => void navigator.clipboard.writeText(metin);
   const catallama = (yer: { seq: number } | null) =>
@@ -159,51 +169,53 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
     >
       <KlasorBaglami value={klasor}>
         <DosyaEkleBaglami value={eylemler.dosyaEkle(kimlik)}>
-          <AyarTaslagiBaglami
-            value={{
-              simdi: ayarTaslagi.simdi,
-              sayfaAc: ayarTaslagi.sayfaAc,
-              yanitla: yazilabilir
-                ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
-                : undefined,
-            }}
-          >
-            <KopmaBaglami
-              value={
-                yazilabilir
-                  ? {
-                      yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
-                      mesajYaz: () => eylemler.mesajYaz(kimlik),
-                      yeniOturum: eylemler.yeniOturum,
-                    }
-                  : null
-              }
+          <OturumHafizasi oturum={kimlik} oneriler={oneriler} sor={eylemler.hafizaSor}>
+            <AyarTaslagiBaglami
+              value={{
+                simdi: ayarTaslagi.simdi,
+                sayfaAc: ayarTaslagi.sayfaAc,
+                yanitla: yazilabilir
+                  ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
+                  : undefined,
+              }}
             >
-              <Akis
-                ogeler={durum.ogeler}
-                izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-                sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-                soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-                planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-                oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-                cevapEylemleri={
-                  sonCevap !== null && (
-                    <CevapEylemleri
-                      onKopyala={() => kopyala(sonCevap)}
-                      onCatalla={catallama(sonBitenMetin(durum))}
-                      onDevret={() => eylemler.devret(kimlik)}
-                      onFark={
-                        dosyaDegistirdiMi(oturum.olaylar)
-                          ? () => eylemler.farkiAc(kimlik)
-                          : undefined
+              <KopmaBaglami
+                value={
+                  yazilabilir
+                    ? {
+                        yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
+                        mesajYaz: () => eylemler.mesajYaz(kimlik),
+                        yeniOturum: eylemler.yeniOturum,
                       }
-                    />
-                  )
+                    : null
                 }
-                blokEylemleri={eskiCevapEylemleri}
-              />
-            </KopmaBaglami>
-          </AyarTaslagiBaglami>
+              >
+                <Akis
+                  ogeler={durum.ogeler}
+                  izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                  sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                  soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                  planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                  oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                  cevapEylemleri={
+                    sonCevap !== null && (
+                      <CevapEylemleri
+                        onKopyala={() => kopyala(sonCevap)}
+                        onCatalla={catallama(sonBitenMetin(durum))}
+                        onDevret={() => eylemler.devret(kimlik)}
+                        onFark={
+                          dosyaDegistirdiMi(oturum.olaylar)
+                            ? () => eylemler.farkiAc(kimlik)
+                            : undefined
+                        }
+                      />
+                    )
+                  }
+                  blokEylemleri={eskiCevapEylemleri}
+                />
+              </KopmaBaglami>
+            </AyarTaslagiBaglami>
+          </OturumHafizasi>
         </DosyaEkleBaglami>
       </KlasorBaglami>
     </DevirBaglami>

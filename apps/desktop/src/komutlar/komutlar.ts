@@ -1,6 +1,7 @@
 import type { SimgeAdi } from "../ortak/Simge";
 import type { BoardRequest } from "../protokol/uretilen/BoardRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
+import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import { type Kisayol, RAKAM } from "./tus";
@@ -14,6 +15,7 @@ export const ONAY_EYLEMLERI = [
   "oturumda-sorma",
   "projede-sorma",
   "sir-ver",
+  "hafizaya-kaydet",
   "soruya-cevap",
   "plani-onayla",
   "modeli-yukselt",
@@ -117,10 +119,13 @@ export const ISTEK_SINIFI = {
   // The broker makes it for an agent, with the key of its session.
   use_vault: "onay",
   show_app: "onay",
+  use_memory: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
   mcp: "onay",
+  // Likewise, with `HAFIZA_ISTEK_SINIFI`.
+  memory: "onay",
   // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.
   board: "yerinde",
   // As the strictest of what it holds; `KUYRUK_ISTEK_SINIFI` tells them apart.
@@ -168,6 +173,21 @@ export const MCP_ISTEK_SINIFI = {
   try: "onay",
 } as const satisfies Record<McpRequest["kind"], IstekSinifi>;
 
+/** The same for what one `memory` request holds. */
+export const HAFIZA_ISTEK_SINIFI = {
+  list: "okur",
+  of_session: "okur",
+  delete: "yerinde",
+  undo_merge: "yerinde",
+  // It leaves a line in the memory's log.
+  lint: "yerinde",
+  // It says whether agents may use the memory.
+  set_settings: "onay",
+  // What the user agrees to is given to agents.
+  answer: "onay",
+  restore: "onay",
+} as const satisfies Record<MemoryRequest["ask"], IstekSinifi>;
+
 /** The same for what one `board` request holds. */
 export const PANO_ISTEK_SINIFI = {
   cards: "okur",
@@ -198,6 +218,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
   switch (istek.method) {
     case "mcp":
       return MCP_ISTEK_SINIFI[istek.params.request.kind];
+    case "memory":
+      return HAFIZA_ISTEK_SINIFI[istek.params.request.ask];
     case "board":
       return PANO_ISTEK_SINIFI[istek.params.request.kind];
     case "merge":
@@ -311,6 +333,7 @@ export const KOMUTLAR = komutlariKaydet({
   "ayar-mcp": { grup: "ayarlar", simge: "fis", yer: "ayarlar" },
   "ayar-ada": { grup: "ayarlar", simge: "island", yer: "ayarlar" },
   "ayar-vault": { grup: "ayarlar", simge: "note", yer: "ayarlar" },
+  "ayar-hafiza": { grup: "ayarlar", simge: "hafiza", yer: "ayarlar" },
   "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },
   "ayar-guvenlik": { grup: "ayarlar", simge: "lock", yer: "ayarlar" },
   "ayar-yedek": { grup: "ayarlar", simge: "yedek", yer: "ayarlar" },

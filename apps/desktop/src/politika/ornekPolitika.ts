@@ -16,6 +16,7 @@ export const EN_SIKI: PolicyLimits = {
   providers: [],
   moving_chats: false,
   vault_for_agents: false,
+  memory_for_agents: false,
   mcp_servers: false,
   merge_queue: false,
   remote_access: false,

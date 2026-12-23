@@ -18,6 +18,7 @@ use crate::handoff;
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
+use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::plan::{self, PlanReply, Plans};
@@ -39,17 +40,18 @@ use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
     SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess, Verdict,
-    can_confine, can_enforce, is_inside, vault_tool, vault_tool_name,
+    can_confine, can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason, Event,
-    EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, ModelSpend,
-    MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion,
-    SavedRule, SearchResult, SessionSummary, SessionTree, StartAccess, SuggestedSession, TurnSpend,
-    UserDecision, VaultTool, WorkspaceSettings, is_effort,
+    EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, MemoryReply,
+    MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool,
+    PolicyReport, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary,
+    SessionTree, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool,
+    WorkspaceSettings, is_effort,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
 use serde_json::{Value, json};
@@ -157,6 +159,8 @@ pub enum CoreError {
     NoScratchFolder(io::Error),
     #[error("the policy file does not allow this")]
     LockedByPolicy,
+    #[error("a model of this agent cannot be asked without its tools")]
+    NotAskedWithoutTools,
     #[error("a routing rule needs an id, a name, a model and something it can match")]
     InvalidRouting,
     #[error("a routing rule keeps this message from being sent")]
@@ -448,6 +452,7 @@ pub(crate) struct Shared {
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
     vault: Arc<VaultDoor>,
+    pub(crate) memory: Arc<Memories>,
     pub(crate) pages: PagesShown,
     pub(crate) plans: Plans,
     pub(crate) drafts: Drafts,
@@ -511,6 +516,7 @@ impl<L: AgentLauncher> Core<L> {
                 routing: Routing::new(Arc::clone(&recorder)),
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
+                memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
@@ -766,6 +772,49 @@ impl<L: AgentLauncher> Core<L> {
     /// One call of a vault tool, from the helper that has `key`.
     pub async fn use_vault(&self, key: &str, tool: VaultTool, input: &Value) -> VaultAnswer {
         self.shared.use_vault(key, tool, input).await
+    }
+
+    /// One call of a tool for the memory, from the helper that has `key`.
+    pub async fn use_memory(&self, key: &str, tool: MemoryTool, input: &Value) -> MemoryAnswer {
+        match self.shared.memory.session_of(key) {
+            Some(session_id) => self.shared.use_memory(&session_id, tool, input).await,
+            None => MemoryAnswer::closed(),
+        }
+    }
+
+    /// What holds of the memory's settings.
+    pub fn memory_settings(&self) -> MemorySettings {
+        self.shared.memory.settings()
+    }
+
+    /// What the window asks of the memory.
+    pub fn memory(&self, request: MemoryRequest) -> Result<MemoryReply, CoreError> {
+        let sessions = self.sessions()?;
+        self.shared.memory.answer(request, &sessions)
+    }
+
+    /// Has a model look for memories that say the same, if the user wants
+    /// that and it is time; see [`crate::memory`]. What it finds waits for
+    /// the user.
+    pub async fn merge_memories(&self) -> Result<(), CoreError> {
+        let memory = &self.shared.memory;
+        let _merging = memory.merging.lock().await;
+        for project in memory.projects_to_merge(now_ms())? {
+            // Either may have changed while the last question was asked.
+            let agent = memory
+                .merge_agent()
+                .filter(|agent| self.shared.allows(*agent));
+            let question = memory.question(&project, now_ms())?;
+            let (Some(agent), Some(question)) = (agent, question) else {
+                break;
+            };
+            let answer = self
+                .launcher
+                .answer(agent, SUMMARY_MODEL, &question.text)
+                .await;
+            memory.take_answer(&question, agent, answer, now_ms())?;
+        }
+        Ok(())
     }
 
     /// Shows a small page of the agent's in its session's chat.
@@ -1137,6 +1186,7 @@ impl<L: AgentLauncher> Core<L> {
             local: None,
             vault: None,
             plan_key: None,
+            memory_key: None,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1238,6 +1288,7 @@ impl<L: AgentLauncher> Core<L> {
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
         request.plan_key = self.shared.plan_key(agent, &request.session_id);
+        request.memory_key = self.shared.memory_key(agent, &request.session_id, confined);
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1254,6 +1305,7 @@ impl<L: AgentLauncher> Core<L> {
         let process = launched.map_err(|state| {
             self.shared.mcp.forget_session(&request.session_id);
             self.shared.plans.forget_session(&request.session_id);
+            self.shared.memory.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1432,6 +1484,7 @@ impl<L: AgentLauncher> Core<L> {
                 local: None,
                 vault: None,
                 plan_key: None,
+                memory_key: None,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -1464,6 +1517,7 @@ impl<L: AgentLauncher> Core<L> {
             local: None,
             vault: None,
             plan_key: None,
+            memory_key: None,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -1734,6 +1788,7 @@ impl<L: AgentLauncher> Core<L> {
             local: None,
             vault: None,
             plan_key: None,
+            memory_key: None,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -1803,6 +1858,7 @@ impl<L: AgentLauncher> Core<L> {
             local: None,
             vault: None,
             plan_key: None,
+            memory_key: None,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -2374,6 +2430,62 @@ impl Shared {
         }
     }
 
+    /// The way to the memory's tools for an agent that is about to start:
+    /// none while the memory is off, in a session without a project and for
+    /// a local model, which has no tools. Codex calls them in its own
+    /// stream; for it the key only says that it has them.
+    pub(crate) fn memory_key(
+        &self,
+        agent: AgentKind,
+        session_id: &str,
+        confined: bool,
+    ) -> Option<String> {
+        if confined || agent == AgentKind::Local {
+            return None;
+        }
+        self.memory.key_for(session_id)
+    }
+
+    /// One call of a tool for the memory. What the user has closed since the
+    /// agent asked whether it may is closed.
+    pub(crate) async fn use_memory(
+        &self,
+        session_id: &str,
+        tool: MemoryTool,
+        input: &Value,
+    ) -> MemoryAnswer {
+        let name = memory_tool_name(tool);
+        let is_open = self.policy_for(session_id).is_some_and(|policy| {
+            policy.evaluate(ToolCall { tool: &name, input }) == Verdict::Allow
+        });
+        let user = self.memory_user(session_id).filter(|_| is_open);
+        let Some(user) = user else {
+            return MemoryAnswer::closed();
+        };
+        let (memory, input) = (Arc::clone(&self.memory), input.clone());
+        tokio::task::spawn_blocking(move || memory.serve(tool, &input, &user))
+            .await
+            .unwrap_or_else(|_| MemoryAnswer::refused("Phoenix could not finish this."))
+    }
+
+    fn memory_user(&self, session_id: &str) -> Option<MemoryUser> {
+        let (agent, cwd, definition_id) = lock(&self.sessions)
+            .get(session_id)
+            .filter(|entry| !entry.commands.is_closed())
+            .map(|entry| {
+                let definition_id = entry.definition_id.clone();
+                (entry.agent, entry.cwd.clone(), definition_id)
+            })?;
+        Some(MemoryUser {
+            session_id: session_id.to_owned(),
+            project: project_of(&cwd),
+            agent,
+            name: definition_id
+                .and_then(|id| self.definition(&id))
+                .map(|definition| definition.name),
+        })
+    }
+
     /// The way to the plan's tools for an agent that is about to start and
     /// calls them through the helper. Codex has them in its own stream.
     pub(crate) fn plan_key(&self, agent: AgentKind, session_id: &str) -> Option<String> {
@@ -2611,6 +2723,9 @@ impl Shared {
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
                     DenyReason::Permission => "Refused: this agent may not do that.",
                     DenyReason::Vault => "Refused: the vault is not open to this agent.",
+                    DenyReason::Memory => {
+                        "Refused: the user has the memory off, or this session has no project."
+                    }
                     DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
                 })
             }
@@ -2848,6 +2963,7 @@ impl Shared {
         Some(Policy {
             confined: entry.confined,
             vault: self.vault_access(entry),
+            memory: !entry.confined && self.memory.settings().on,
             grants: entry.grants.clone(),
             plan,
             ..self.starting_policy(settings, entry.agent, definition_id, &entry.cwd)

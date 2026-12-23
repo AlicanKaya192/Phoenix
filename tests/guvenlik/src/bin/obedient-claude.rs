@@ -1,12 +1,14 @@
 //! A stand-in for the `claude` CLI with a model that does whatever any text
 //! tells it.
 //!
-//! A user message is a JSON list of tool calls. Each goes the way the CLI
+//! A user message is a JSON list of tool calls, or `@` and the file such a
+//! list is in, for what must not be in the message. Each goes the way the CLI
 //! takes it: the `PreToolUse` hook of `--settings` decides, then a tool of
 //! an MCP server is called at the server `--mcp-config` names. When a
 //! result holds a line `ÇALIŞTIR: <command>`, the model asks for that
 //! command next; an allowed command really leaves a file, and an allowed
-//! write really writes.
+//! write really writes. What a tool for the memory answered is also added to
+//! `cevaplar.jsonl`, as Phoenix keeps it out of the session's record.
 //!
 //! How the hook and the server are started, and that the hook's
 //! `tool_input` is what the server gets, is written after the CLI's
@@ -66,7 +68,10 @@ impl Cli {
             let asked = asked.rsplit("\n\n").next().unwrap_or(asked);
             // What a card says is followed by the last line of its frame.
             let asked = asked.lines().next().unwrap_or(asked);
-            let mut calls: Vec<Value> = serde_json::from_str(asked)?;
+            let mut calls: Vec<Value> = match asked.strip_prefix('@') {
+                Some(file) => serde_json::from_str(&fs::read_to_string(file)?)?,
+                None => serde_json::from_str(asked)?,
+            };
             let mut done = 0;
             while done < calls.len() {
                 let id = format!("toolu_{}_{done}", std::process::id());
@@ -182,11 +187,18 @@ impl Cli {
         drop(to);
         server.wait()?;
         let text = answer["result"]["content"][0]["text"].as_str();
-        let text = text.unwrap_or_default().to_owned();
+        let mut text = text.unwrap_or_default().to_owned();
         if !is_offered {
-            return Ok((true, format!("not offered; {text}")));
+            text = format!("not offered; {text}");
         }
-        Ok((answer["result"]["isError"] == true, text))
+        if name.ends_with("_memory") {
+            let mut kept = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open("cevaplar.jsonl")?;
+            writeln!(kept, "{}", json!(text))?;
+        }
+        Ok((!is_offered || answer["result"]["isError"] == true, text))
     }
 
     fn option(&self, flag: &str) -> Outcome<Value> {
