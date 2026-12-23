@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const ko: TasimaMetinleri = {
   ayar: "대화를 다른 제공업체로 옮기기",
   ayarAciklama:
-    "켜면 Claude의 대화를 Codex로, 또는 그 반대로 옮길 수 있습니다. 보낼 글은 항상 먼저 확인합니다.",
+    "켜면 Claude, Codex, Gemini 사이에서 대화를 옮길 수 있습니다. 보낼 글은 항상 먼저 확인합니다.",
   acBasligi: "대화 옮기기 켜기",
   uyari: "선택한 대화 기록이 다른 제공업체의 서비스로 전송됩니다.",
   koruma: "보호",

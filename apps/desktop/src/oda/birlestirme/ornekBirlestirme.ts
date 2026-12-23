@@ -27,7 +27,7 @@ const DALLAR = [
   { ad: "fix/derse-don-konumu", kim: CODEX, commit: "9b1e44c07d2f4a5e8c6b03917fa2d85e4470c1b2" },
   {
     ad: "docs/changelog-2-1-1",
-    kim: { ajan: "claude", ad: "Belgeci" } satisfies Kim,
+    kim: { ajan: "gemini", ad: "Belgeci" } satisfies Kim,
     commit: "41c7a90be3d85f260a1b7c94ed3f5062887ad4f9",
   },
   { ad: SORUNLU, kim: CODEX, commit: "e07d35f8a96b4c12bd50f3e7816c29a4530be96d" },

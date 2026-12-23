@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const zh: TasimaMetinleri = {
   ayar: "将对话移到其他服务商",
   ayarAciklama:
-    "开启后，可以把 Claude 中的对话移到 Codex，反之亦然。要发送的文本每次都会先给你看。",
+    "开启后，可以在 Claude、Codex 和 Gemini 之间移动对话。要发送的文本每次都会先给你看。",
   acBasligi: "开启对话迁移",
   uyari: "所选的对话记录会发送到另一家服务商的服务。",
   koruma: "保护",

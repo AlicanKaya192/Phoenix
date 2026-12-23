@@ -18,7 +18,7 @@ const nokta = (
 });
 
 export const ORNEK_NOKTALAR: readonly CheckpointInfo[] = [
-  nokta([14, 54, 2], "tool", "claude", 1),
+  nokta([14, 54, 2], "tool", "gemini", 1),
   nokta([14, 53, 39], "tool", "codex", 2),
   nokta([14, 53, 12], "tool", "codex", 1),
   nokta([14, 52, 7], "prompt", "claude", 0),

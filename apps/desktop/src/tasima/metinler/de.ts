@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const de: TasimaMetinleri = {
   ayar: "Chat zu einem anderen Anbieter verschieben",
   ayarAciklama:
-    "Wenn aktiv, kannst du einen Chat von Claude zu Codex verschieben und umgekehrt. Den Text siehst du immer vorher.",
+    "Wenn aktiv, kannst du einen Chat zwischen Claude, Codex und Gemini verschieben. Den Text siehst du immer vorher.",
   acBasligi: "Verschieben von Chats einschalten",
   uyari: "Der gewählte Chatverlauf wird an den Dienst eines anderen Anbieters gesendet.",
   koruma: "Schutz",

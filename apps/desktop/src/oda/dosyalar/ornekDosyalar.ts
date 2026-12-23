@@ -16,7 +16,7 @@ const saat = (dakika: number, saniye: number) =>
 
 const PROJE = "C:\\Users\\Kullanıcı\\code\\odyssey";
 const CODEX: Kim = { ajan: "codex", ad: null };
-const BELGECI: Kim = { ajan: "claude", ad: "Belgeci" };
+const BELGECI: Kim = { ajan: "gemini", ad: "Belgeci" };
 const hicbirSey = () => {};
 
 const dosya = (path: string, kind: ChangeKind, added: number, removed: number): ChangedFile => ({
@@ -44,7 +44,7 @@ const satir = (kind: DiffLine["kind"], no: number, text: string): DiffLine => ({
   text,
 });
 
-const duzenledi = (kimlik: string, anMs: number, ajan: "claude" | "codex", ad: string | null) =>
+const duzenledi = (kimlik: string, anMs: number, ajan: "codex" | "gemini", ad: string | null) =>
   ({ kimlik, anMs, ajan, ad, eylem: "duzenledi", simge: "edit" }) satisfies DosyaIzi;
 const IZLER: Record<string, DosyaIzi[]> = {
   "app/ders/oynatici.py": [
@@ -60,7 +60,7 @@ const IZLER: Record<string, DosyaIzi[]> = {
   ],
   "app/ders/durum.py": [duzenledi("d-3", saat(53, 20), "codex", null)],
   "tests/test_geri_tusu.py": [duzenledi("d-4", saat(53, 12), "codex", null)],
-  "CHANGELOG.md": [duzenledi("d-5", saat(54, 2), "claude", "Belgeci")],
+  "CHANGELOG.md": [duzenledi("d-5", saat(54, 2), "gemini", "Belgeci")],
 };
 
 const WORKTREELER: WorktreeInfo[] = [

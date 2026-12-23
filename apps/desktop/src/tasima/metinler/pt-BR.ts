@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const ptBR: TasimaMetinleri = {
   ayar: "Mover a conversa para outro provedor",
   ayarAciklama:
-    "Quando ativado, você pode mover uma conversa do Claude para o Codex e vice-versa. Você sempre vê o texto antes.",
+    "Quando ativado, você pode mover uma conversa entre Claude, Codex e Gemini. Você sempre vê o texto antes.",
   acBasligi: "Ativar a mudança de conversas",
   uyari: "O histórico escolhido é enviado ao serviço de outro provedor.",
   koruma: "Proteção",

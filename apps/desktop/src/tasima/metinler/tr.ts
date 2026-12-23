@@ -8,7 +8,7 @@ const binlerle = (sayi: number) => (sayi >= BIN ? `${Math.round(sayi / BIN)} bin
 export const tr = {
   ayar: "Sohbeti başka sağlayıcıya taşıma",
   ayarAciklama:
-    "Açıkken Claude'daki bir sohbeti Codex'e, Codex'tekini Claude'a taşıyabilirsin. Gidecek metni her seferinde önce görürsün.",
+    "Açıkken bir sohbeti Claude, Codex ve Gemini arasında taşıyabilirsin. Gidecek metni her seferinde önce görürsün.",
   acBasligi: "Sohbet taşımayı aç",
   /** Said before the setting is turned on and again on every preview. */
   uyari: "Seçilen sohbet geçmişi başka sağlayıcının servisine gönderilir.",

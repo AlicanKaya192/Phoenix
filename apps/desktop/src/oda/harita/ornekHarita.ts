@@ -14,6 +14,7 @@ type Kisi = Pick<OdaAjani, "ajan" | "model" | "arac" | "simdi"> & { dosyalar: st
 const OPUS = { ajan: "claude", model: "Opus 5.5" } as const;
 const SONNET = { ajan: "claude", model: "Sonnet 5.5" } as const;
 const CODEX = { ajan: "codex", model: "gpt-5-codex" } as const;
+const GEMINI = { ajan: "gemini", model: "Gemini Hydrogen" } as const;
 const YEREL = { ajan: "local", model: "qwen3-coder:30b" } as const;
 
 const ROLLER = {
@@ -36,7 +37,7 @@ const ROLLER = {
     dosyalar: ["src/ana.py", "tests/test_ana.py", "CHANGELOG.md"],
   },
   Belgeci: {
-    ...YEREL,
+    ...GEMINI,
     arac: "edit",
     simdi: "README.md",
     dosyalar: ["README.md", "CHANGELOG.md", "docs/kurulum.md"],
@@ -60,7 +61,7 @@ const ROLLER = {
     dosyalar: ["stil/tema.css", "stil/kart.css"],
   },
   Yazar: {
-    ...SONNET,
+    ...GEMINI,
     arac: "edit",
     simdi: "bolum-2.md",
     dosyalar: ["bolum-2.md", "bolum-1.md", "ozet.md"],

@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const en: TasimaMetinleri = {
   ayar: "Move a chat to another provider",
   ayarAciklama:
-    "When on, you can move a chat from Claude to Codex and the other way round. You always see the text first.",
+    "When on, you can move a chat between Claude, Codex and Gemini. You always see the text first.",
   acBasligi: "Turn on moving chats",
   uyari: "The chat history you pick is sent to another provider's service.",
   koruma: "Protection",

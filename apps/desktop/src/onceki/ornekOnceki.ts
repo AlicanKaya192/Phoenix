@@ -19,7 +19,7 @@ const CEVAP: AjanBlogu["parcalar"][number] = {
     {
       session_id: "gecmis-2",
       session_title: "Geri tuşu düzeltmesi",
-      agent: "claude",
+      agent: "gemini",
       seq: 12,
       at_ms: AN - 86_400_000,
       by_user: true,

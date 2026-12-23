@@ -80,7 +80,7 @@ const AGAC: SessionTree = {
     },
     {
       session_id: "belgeci",
-      agent: "claude",
+      agent: "gemini",
       name: "Belgeci",
       depth: 1,
       at_ms: saat(54),

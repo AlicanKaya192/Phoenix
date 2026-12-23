@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const id: TasimaMetinleri = {
   ayar: "Pindahkan obrolan ke penyedia lain",
   ayarAciklama:
-    "Jika aktif, obrolan di Claude bisa dipindahkan ke Codex dan sebaliknya. Anda selalu melihat teksnya lebih dulu.",
+    "Jika aktif, obrolan bisa dipindahkan antara Claude, Codex, dan Gemini. Anda selalu melihat teksnya lebih dulu.",
   acBasligi: "Aktifkan pemindahan obrolan",
   uyari: "Riwayat obrolan yang dipilih dikirim ke layanan penyedia lain.",
   koruma: "Perlindungan",

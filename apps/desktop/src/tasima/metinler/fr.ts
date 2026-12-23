@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const fr: TasimaMetinleri = {
   ayar: "Déplacer une discussion vers un autre fournisseur",
   ayarAciklama:
-    "Si l’option est activée, vous pouvez déplacer une discussion de Claude vers Codex et inversement. Vous voyez toujours le texte avant.",
+    "Si l’option est activée, vous pouvez déplacer une discussion entre Claude, Codex et Gemini. Vous voyez toujours le texte avant.",
   acBasligi: "Activer le déplacement des discussions",
   uyari: "L’historique choisi est envoyé au service d’un autre fournisseur.",
   koruma: "Protection",

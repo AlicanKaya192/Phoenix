@@ -53,10 +53,10 @@ export const AJANLAR: OdaAjani[] = [
   {
     kimlik: "belgeci",
     klasor: KLASOR,
-    ajan: "claude",
+    ajan: "gemini",
     ad: "Belgeci",
-    alt: "Claude",
-    model: "Sonnet 5.5",
+    alt: "Gemini",
+    model: "Gemini Hydrogen",
     durum: "sessiz",
     simdi: "CHANGELOG.md · 2.1.1 taslağı",
     arac: "edit",
@@ -115,7 +115,7 @@ export const ETKINLIKLER: Etkinlik[] = [
   {
     kimlik: "e-2",
     anMs: saat(54, 2),
-    ajan: "claude",
+    ajan: "gemini",
     ad: "Belgeci",
     simge: "edit",
     eylem: "duzenledi",
@@ -214,9 +214,9 @@ export const OLCUMLER: ComputerUsage[] = Array.from({ length: 61 }, (_, sn) => (
 /** v4d.py `oda_kullanim`; the days' totals in thousands, today's split by model. */
 export const HARCAMA_SIMDI = new Date(2026, 11, 18, 15, 0);
 const BUGUN_MODELLER: [string, string, number, number | null][] = [
-  ["claude", "claude-opus-5-5", 182, 3.9],
+  ["claude", "claude-opus-5-5", 182, 4.1],
   ["codex", "gpt-5-codex", 141, null],
-  ["claude", "claude-haiku-5-5", 58, 0.2],
+  ["gemini", "gemini-4-hydrogen", 58, null],
   ["claude", "claude-sonnet-5-5", 31, 0.7],
 ];
 const ONCEKI_GUNLER = [96, 54, 288, 341, 276, 455];
@@ -256,7 +256,7 @@ export const HARCAMA: Harcama = {
 /** The sample data of the design's speed figures (v5f.py `ISTEKLER`), newest first. */
 const HIZ_SATIRLARI: [
   saat: [number, number, number],
-  oturum: "claude" | "codex" | "local",
+  oturum: "claude" | "codex" | "gemini" | "local",
   model: string,
   ilkToken: number | null,
   tokenSn: number | null,
@@ -268,7 +268,7 @@ const HIZ_SATIRLARI: [
   [[14, 53, 44], "claude", "claude-opus-5-5", 2_100, 58, 74, 6_800],
   [[14, 53, 39], "codex", "gpt-5-codex", null, null, 58, 4_500],
   [[14, 52, 7], "claude", "claude-opus-5-5", 2_400, 55, 81, 9_100],
-  [[14, 51, 58], "claude", "claude-sonnet-5-5", 1_100, 88, 69, 2_400],
+  [[14, 51, 58], "gemini", "gemini-4-hydrogen", 1_100, 88, 69, 2_400],
   [[14, 51, 40], "local", "qwen3-coder:30b", 500, 41, 0, 900],
 ];
 export const HIZ_HARCAMASI: Harcama = {
@@ -297,4 +297,4 @@ export const HIZ_HARCAMASI: Harcama = {
   kararlar: [],
 };
 export const hizinAjani = (oturum: string): AjanTuru => oturum as AjanTuru;
-export const harcayanAjan = (oturum: string): AjanTuru => (oturum === "codex" ? "codex" : "claude");
+export const harcayanAjan = (oturum: string): AjanTuru => oturum as AjanTuru;

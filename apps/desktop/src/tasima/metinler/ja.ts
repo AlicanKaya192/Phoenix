@@ -4,7 +4,7 @@ import type { TasimaMetinleri } from "./tr";
 export const ja: TasimaMetinleri = {
   ayar: "チャットを別のプロバイダーに移す",
   ayarAciklama:
-    "オンにすると、Claude のチャットを Codex へ、またはその逆へ移せます。送る文章は毎回先に確認できます。",
+    "オンにすると、Claude、Codex、Gemini の間でチャットを移せます。送る文章は毎回先に確認できます。",
   acBasligi: "チャットの移動をオンにする",
   uyari: "選んだチャット履歴は別のプロバイダーのサービスに送信されます。",
   koruma: "保護",
