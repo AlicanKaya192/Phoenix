@@ -36,7 +36,10 @@ describe.each(["phoenix", "koyu", "acik"])("the %s theme", (tema) => {
     }
   });
 
-  it.each(["claude", "codex", "local"])("keeps the letter on the %s avatar readable", (ajan) => {
-    expect(kontrast(t["avatar-fg"] ?? "", t[ajan] ?? "")).toBeGreaterThanOrEqual(EN_AZ);
-  });
+  it.each(["claude", "codex", "gemini", "local"])(
+    "keeps the letter on the %s avatar readable",
+    (ajan) => {
+      expect(kontrast(t["avatar-fg"] ?? "", t[ajan] ?? "")).toBeGreaterThanOrEqual(EN_AZ);
+    },
+  );
 });

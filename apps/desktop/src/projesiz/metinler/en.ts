@@ -14,8 +14,8 @@ export const en: ProjesizMetinleri = {
   kabuk:
     "Shell commands can reach outside the folder; Phoenix cannot prevent that, so it asks you about every command.",
   silinmez: "Phoenix does not delete this folder.",
-  codexOlmaz:
-    "Codex cannot be used without a project: the files it reads cannot be limited to this folder.",
+  ajanOlmaz: (ajan) =>
+    `${ajan} cannot be used without a project: the files it reads cannot be limited to this folder.`,
   dosyaEkle: "Add file",
   kopyalandi: (adlar) => `Copied into the session's folder: ${adlar}`,
   sirDosyasi: (ad) => `${ad} was not copied: files of that name hold keys or passwords.`,

@@ -2,8 +2,8 @@ import { createContext } from "react";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
-/** Claude's shell tool and Codex's command item. */
-const KOMUT_ARACLARI = new Set(["Bash", "commandExecution"]);
+/** The shell tools of Claude and Gemini, and Codex's command item. */
+const KOMUT_ARACLARI = new Set(["Bash", "PowerShell", "commandExecution"]);
 
 // The input field that best says what a call touches, in order of preference.
 const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "pattern", "url", "query"];
@@ -13,6 +13,7 @@ const VAULT_YAZMA = "mcp__phoenix__vault_write";
 
 const SIMGE: Record<string, SimgeAdi> = {
   Bash: "term",
+  PowerShell: "term",
   Edit: "edit",
   MultiEdit: "edit",
   NotebookEdit: "edit",

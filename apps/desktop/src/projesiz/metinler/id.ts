@@ -14,8 +14,8 @@ export const id: ProjesizMetinleri = {
   kabuk:
     "Perintah shell bisa menjangkau luar folder; Phoenix tidak dapat mencegahnya, jadi setiap perintah ditanyakan kepadamu.",
   silinmez: "Phoenix tidak menghapus folder ini.",
-  codexOlmaz:
-    "Codex tidak dapat dipakai tanpa proyek: berkas yang dibacanya tidak bisa dibatasi ke folder ini.",
+  ajanOlmaz: (ajan) =>
+    `${ajan} tidak dapat dipakai tanpa proyek: berkas yang dibacanya tidak bisa dibatasi ke folder ini.`,
   dosyaEkle: "Tambah berkas",
   kopyalandi: (adlar) => `Disalin ke folder sesi: ${adlar}`,
   sirDosyasi: (ad) =>

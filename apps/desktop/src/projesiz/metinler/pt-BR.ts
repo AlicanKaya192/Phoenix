@@ -15,8 +15,8 @@ export const ptBR: ProjesizMetinleri = {
   kabuk:
     "Comandos de shell podem sair da pasta; o Phoenix não consegue impedir isso e, por isso, pergunta a você sobre cada comando.",
   silinmez: "O Phoenix não apaga esta pasta.",
-  codexOlmaz:
-    "O Codex não pode ser usado sem projeto: não dá para limitar a esta pasta os arquivos que ele lê.",
+  ajanOlmaz: (ajan) =>
+    `O ${ajan} não pode ser usado sem projeto: não dá para limitar a esta pasta os arquivos que ele lê.`,
   dosyaEkle: "Adicionar arquivo",
   kopyalandi: (adlar) => `Copiado para a pasta da sessão: ${adlar}`,
   sirDosyasi: (ad) => `${ad} não foi copiado: arquivos com esse nome guardam chaves ou senhas.`,

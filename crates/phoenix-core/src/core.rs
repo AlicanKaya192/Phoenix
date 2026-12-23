@@ -1879,8 +1879,8 @@ impl Shared {
     }
 
     /// The way to the vault's tools for an agent that is about to start.
-    /// Codex is given none: Phoenix hands it no tools of its own yet. A local
-    /// model has no tools at all.
+    /// Codex and Gemini are given none: Phoenix hands them no tools of its own
+    /// yet. A local model has no tools at all.
     pub(crate) fn vault_key(
         &self,
         agent: AgentKind,
@@ -1890,7 +1890,7 @@ impl Shared {
         let permissions = self.permissions_of(definition_id);
         match agent {
             AgentKind::Claude => self.vault.key_for(session_id, permissions),
-            AgentKind::Codex | AgentKind::Local => None,
+            AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => None,
         }
     }
 

@@ -154,7 +154,7 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
             <ProjesizKutusu
               klasor={{ durum: "hazir", yol: YOL }}
               proje={veri.PROJE.ad}
-              ajanOlmaz={false}
+              ajanOlmaz={null}
               onProjede={hicbirSey}
               onYenidenDene={hicbirSey}
             />

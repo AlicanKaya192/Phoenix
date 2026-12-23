@@ -100,6 +100,7 @@ export class SahteCekirdek implements Cekirdek {
           agents: [
             { agent: "claude", state: { status: "ready" }, version: null },
             { agent: "codex", state: { status: "ready" }, version: null },
+            { agent: "gemini", state: { status: "ready" }, version: null },
           ],
         };
       case "list_agent_history":

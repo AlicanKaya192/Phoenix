@@ -11,6 +11,7 @@ serde_json.workspace = true
 [dev-dependencies]
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }
 phoenix-adapter-codex = { path = "../phoenix-adapter-codex" }
+phoenix-adapter-gemini = { path = "../phoenix-adapter-gemini" }
 phoenix-core = { path = "../phoenix-core" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }

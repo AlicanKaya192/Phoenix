@@ -15,8 +15,8 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
-    ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder, cli_files_in,
-    finish_restore, obsidian_list,
+    ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, Recorder,
+    cli_files_in, finish_restore, obsidian_list,
 };
 use phoenix_platform::SleepInhibitor;
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
@@ -204,6 +204,10 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 },
                 // Codex asks for every approval under its strictest policy.
                 codex: CodexLauncher::default(),
+                gemini: GeminiLauncher {
+                    cli: None,
+                    policy_folder: data_dir.join("gemini"),
+                },
             },
             Recorder::new(store),
             Awake(SleepInhibitor::start()),

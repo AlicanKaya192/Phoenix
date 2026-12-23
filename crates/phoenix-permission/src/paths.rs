@@ -12,31 +12,47 @@ use std::sync::LazyLock;
 
 /// Folders whose files run code or set up a tool: a write there takes
 /// effect later, outside any question Phoenix asks.
-const CODE_RUNNING_FOLDERS: &[&str] = &[".git", ".claude", ".codex", ".vscode", ".idea", ".husky"];
+const CODE_RUNNING_FOLDERS: &[&str] = &[
+    ".git", ".claude", ".codex", ".gemini", ".vscode", ".idea", ".husky",
+];
 const CODE_RUNNING_FILES: &[&str] = &[".mcp.json"];
 /// Folders that hold keys and access tokens.
 const KEY_FOLDERS: &[&str] = &[".ssh", ".gnupg", ".aws", ".azure", ".kube", ".docker"];
 /// Where the agent CLIs keep their sign-in, below the home folder.
-const SIGN_IN_FILES: &[&str] = &[".claude/.credentials.json", ".codex/auth.json"];
+const SIGN_IN_FILES: &[&str] = &[
+    ".claude/.credentials.json",
+    ".codex/auth.json",
+    ".gemini/oauth_creds.json",
+    ".gemini/gemini-credentials.json",
+];
 
 /// Where the agent CLIs look for what the user taught their agents, in the
 /// home folder and in a project.
-const AGENT_FOLDERS: &[&str] = &[".claude", ".codex", ".agents"];
+const AGENT_FOLDERS: &[&str] = &[".claude", ".codex", ".gemini", ".agents"];
 /// The folders in them that hold commands, skills and agents.
-const DEFINITION_FOLDERS: &[&str] = &["commands", "skills", "agents", "prompts"];
+const DEFINITION_FOLDERS: &[&str] = &[
+    "commands",
+    "skills",
+    "agents",
+    "prompts",
+    "policies",
+    "extensions",
+];
 
 /// An agent CLI's folder in a command, and any of its definition folders.
-static NAMES_AGENT_FOLDER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\.(claude|codex|agents)([^\w-]|$)").expect("pattern compiles"));
+static NAMES_AGENT_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\.(claude|codex|gemini|agents)([^\w-]|$)").expect("pattern compiles")
+});
 static NAMES_DEFINITION_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(commands|skills|agents|prompts)\b").expect("pattern compiles")
+    Regex::new(r"\b(commands|skills|agents|prompts|policies|extensions)\b")
+        .expect("pattern compiles")
 });
 /// What an agent CLI or git runs by itself: the agents' settings with their
 /// hooks and servers, and the hooks of a commit. `hooks` and `plugins` count
 /// only right below the agent's folder, as projects have folders of that name.
 static NAMES_WHAT_STARTS_ITSELF: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"\.(claude|codex)[./]*/(hooks|plugins)\b|\.mcp\.json\b|\.git[./]*/(hooks|config)\b|\.husky\b",
+        r"\.(claude|codex|gemini)[./]*/(hooks|plugins|extensions|policies)\b|\.mcp\.json\b|\.git[./]*/(hooks|config)\b|\.husky\b",
     )
     .expect("pattern compiles")
 });
@@ -46,7 +62,7 @@ static NAMES_AGENT_SETTINGS: LazyLock<Regex> = LazyLock::new(|| {
 /// The whole folder, or a part of it the text does not spell out: files
 /// put there may land among the definitions.
 static NAMES_ALL_OF_AGENT_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\.(claude|codex|agents)([./]*([^\w./-]|$)|/+[\w.-]*[*?\[{$%])")
+    Regex::new(r"\.(claude|codex|gemini|agents)([./]*([^\w./-]|$)|/+[\w.-]*[*?\[{$%])")
         .expect("pattern compiles")
 });
 

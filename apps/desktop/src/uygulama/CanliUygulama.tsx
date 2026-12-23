@@ -1136,6 +1136,7 @@ function CanliEkranlar({
     },
     "tasi-claude": tasimaKomutu("claude"),
     "tasi-codex": tasimaKomutu("codex"),
+    "tasi-gemini": tasimaKomutu("gemini"),
     "listeden-kaldir": {
       calistir: () => acik && void listedenKaldir(acik.kimlik),
       engel: oturumEngeli ?? (turSuruyor ? "turSuruyor" : undefined),
@@ -1361,7 +1362,7 @@ function CanliEkranlar({
     <ProjesizKutusu
       klasor={projesiz.klasor}
       proje={proje && klasorAdi(proje)}
-      ajanOlmaz={!projesizCalisirMi(secilenAjan)}
+      ajanOlmaz={projesizCalisirMi(secilenAjan) ? null : AJAN_ADLARI[secilenAjan].ad}
       onProjede={() => (proje ? projesiz.kapat() : void klasorSec())}
       onYenidenDene={projesiz.ac}
     />

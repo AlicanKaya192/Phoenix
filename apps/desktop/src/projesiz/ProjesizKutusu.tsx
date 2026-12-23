@@ -15,7 +15,8 @@ interface ProjesizKutusuProps {
   /** The project the session could start in instead; `null` when none is chosen. */
   proje: string | null;
   /** The chosen agent cannot be kept in the folder, so no session starts. */
-  ajanOlmaz: boolean;
+  /** The chosen agent's name when it cannot work without a project. */
+  ajanOlmaz: string | null;
   /** Leaves for the project, or for the folder dialog when there is none. */
   onProjede: () => void;
   onYenidenDene: () => void;
@@ -64,10 +65,10 @@ export function ProjesizKutusu({
       <Satir simge="lock">{m.sinir}</Satir>
       <Satir simge="term">{m.kabuk}</Satir>
       <Satir simge="info">{m.silinmez}</Satir>
-      {ajanOlmaz && (
+      {ajanOlmaz !== null && (
         <div className="note2" role="alert">
           <Simge ad="alert" boyut={14} renk="var(--warn)" />
-          {m.codexOlmaz}
+          {m.ajanOlmaz(ajanOlmaz)}
         </div>
       )}
     </section>

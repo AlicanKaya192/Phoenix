@@ -178,6 +178,7 @@ pub(crate) fn agent_name(agent: AgentKind) -> &'static str {
     match agent {
         AgentKind::Claude => "Claude",
         AgentKind::Codex => "Codex",
+        AgentKind::Gemini => "Gemini",
         AgentKind::Local => "A local model",
     }
 }

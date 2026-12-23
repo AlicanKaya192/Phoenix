@@ -868,6 +868,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-adapter-gemini"
+version = "0.1.0"
+dependencies = [
+ "phoenix-platform",
+ "phoenix-protocol",
+ "phoenix-testkit",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "phoenix-broker"
 version = "0.1.0"
 dependencies = [
@@ -884,6 +896,7 @@ dependencies = [
  "getrandom",
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
+ "phoenix-adapter-gemini",
  "phoenix-git",
  "phoenix-local",
  "phoenix-permission",
@@ -955,6 +968,7 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "phoenix-adapter-claude",
+ "phoenix-adapter-gemini",
  "phoenix-broker",
  "phoenix-core",
  "phoenix-permission",
@@ -996,6 +1010,7 @@ version = "0.1.0"
 dependencies = [
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
+ "phoenix-adapter-gemini",
  "phoenix-core",
  "phoenix-protocol",
  "phoenix-store",

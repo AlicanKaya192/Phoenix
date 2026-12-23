@@ -5,8 +5,8 @@ use phoenix_adapter_claude::{
     BrokerLink, ClaudeCli, ClaudeSession, PermissionMode, SessionConfig as ClaudeConfig,
 };
 use phoenix_core::{
-    AgentLauncher, CodexLauncher, Core, KeepAwake, LaunchRequest, Launchers, ModelsError,
-    NewSession, Recorder,
+    AgentLauncher, CodexLauncher, Core, GeminiCli, GeminiLauncher, KeepAwake, LaunchRequest,
+    Launchers, ModelsError, NewSession, Recorder,
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, Event, EventKind, WorkspaceSettings,
@@ -146,6 +146,10 @@ fn rig(name: &str) -> Rig {
         },
         codex: CodexLauncher {
             program: Some(codex),
+        },
+        gemini: GeminiLauncher {
+            cli: Some(GeminiCli::at(work_dir.join("yok"))),
+            policy_folder: work_dir.join("gemini"),
         },
     };
     let core = Core::new(launchers, Recorder::new(store), NoSleepControl);

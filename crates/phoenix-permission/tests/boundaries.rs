@@ -66,6 +66,7 @@ const CODE_RUNNING_FILES: &[&str] = &[
     ".claude/settings.local.json",
     ".mcp.json",
     ".codex/config.toml",
+    ".gemini/settings.json",
     ".vscode/tasks.json",
     ".idea/workspace.xml",
     ".husky/pre-commit",

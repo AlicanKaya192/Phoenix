@@ -46,11 +46,20 @@ const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
 /// run, in any mode. A shell can still reach a file without naming it (through
 /// a wildcard or a script); only the system's own file permissions stop that.
-const CREDENTIAL_PATH_MARKERS: &[&str] = &[".claude/.credentials", ".codex/auth.json"];
+const CREDENTIAL_PATH_MARKERS: &[&str] = &[
+    ".claude/.credentials",
+    ".codex/auth.json",
+    ".gemini/oauth_creds",
+    ".gemini/gemini-credentials",
+];
 /// The same files as a command may name them: the folder in one place, the
 /// file in another.
-const CREDENTIAL_PATH_PARTS: &[(&str, &str)] =
-    &[(".claude", ".credentials"), (".codex", "auth.json")];
+const CREDENTIAL_PATH_PARTS: &[(&str, &str)] = &[
+    (".claude", ".credentials"),
+    (".codex", "auth.json"),
+    (".gemini", "oauth_creds"),
+    (".gemini", "gemini-credentials"),
+];
 /// The packaged app's data folder (the app identifier) as a path part:
 /// `%APPDATA%\app.phoenix.desktop`, `~/.local/share/app.phoenix.desktop`.
 /// The leading separator keeps a bare mention, as in a search, allowed.
@@ -591,12 +600,13 @@ impl Policy {
 }
 
 /// Whether every call that needs a closed permission reaches Phoenix.
-/// Claude's hook sees every call. Codex asks before it changes files, but
+/// Claude's hook sees every call, and Gemini asks about every one under the
+/// policy it is started with. Codex asks before it changes files, but
 /// was not shown to ask before every command that only reads, and its web
 /// search is not asked at all.
 pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
     match agent {
-        AgentKind::Claude => true,
+        AgentKind::Claude | AgentKind::Gemini => true,
         AgentKind::Codex => {
             permissions.read_files && permissions.run_commands && permissions.use_web
         }
@@ -607,11 +617,11 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
 
 /// Whether an agent can be kept in one folder. Codex reads files through
 /// commands it was not shown to ask about, and its sandbox lets them read
-/// anywhere.
+/// anywhere. Gemini names the folder of a search only in words.
 pub fn can_confine(agent: AgentKind) -> bool {
     match agent {
         AgentKind::Claude | AgentKind::Local => true,
-        AgentKind::Codex => false,
+        AgentKind::Codex | AgentKind::Gemini => false,
     }
 }
 
@@ -887,10 +897,27 @@ mod tests {
             shell(&policy, "cat ~/.claude/.credentials.json"),
             Verdict::Deny(DenyReason::Floor)
         );
-        assert_eq!(
-            shell(&policy, "cat ~/.codex/auth.json"),
-            Verdict::Deny(DenyReason::Floor)
-        );
+        for file in [
+            "~/.codex/auth.json",
+            "~/.gemini/oauth_creds.json",
+            "~/.gemini/gemini-credentials.json",
+        ] {
+            assert_eq!(
+                shell(&policy, &format!("cat {file}")),
+                Verdict::Deny(DenyReason::Floor),
+                "{file}"
+            );
+            let path = file.replace('~', "C:/Users/biri");
+            let read = ToolCall {
+                tool: "Read",
+                input: &json!({ "file_path": path }),
+            };
+            assert_eq!(
+                policy.evaluate(read),
+                Verdict::Deny(DenyReason::Floor),
+                "{path}"
+            );
+        }
     }
 
     #[test]
@@ -1283,6 +1310,19 @@ mod tests {
         assert!(no_shell.session_grant(write).is_some());
         let unrestricted = restricted(AgentPermissions::ALL);
         assert!(unrestricted.session_grant(unknown).is_some());
+    }
+
+    #[test]
+    fn only_an_agent_whose_reads_are_seen_with_their_place_is_kept_in_a_folder() {
+        let kept = [
+            AgentKind::Claude,
+            AgentKind::Codex,
+            AgentKind::Gemini,
+            AgentKind::Local,
+        ]
+        .map(can_confine);
+
+        assert_eq!(kept, [true, false, false, true]);
     }
 
     #[test]

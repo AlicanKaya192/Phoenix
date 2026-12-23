@@ -72,9 +72,11 @@ pub(crate) fn place_in(record: &[Event], seq: u64) -> Option<AgentFork> {
         EventKind::AgentTurn { agent_turn_id } => Some(agent_turn_id.clone()),
         _ => None,
     });
+    // The Gemini CLI has no way to branch a session.
     let through_turn = turn.filter(|_| agent == AgentKind::Codex);
     let went_on = later.iter().any(is_part_of_the_conversation);
-    let can_branch = agent != AgentKind::Local && (through_turn.is_some() || !went_on);
+    let branches_itself = matches!(agent, AgentKind::Claude | AgentKind::Codex);
+    let can_branch = branches_itself && (through_turn.is_some() || !went_on);
     can_branch.then_some(AgentFork {
         agent_session_id,
         through_turn,
@@ -273,6 +275,12 @@ mod tests {
         assert_eq!(place_in(&claude, 5), None);
         assert_eq!(place_in(&codex, 9), at(Some("tur-2")));
         assert_eq!(place_in(&codex, 5), at(Some("tur-1")));
+    }
+
+    /// It is told a copy instead.
+    #[test]
+    fn gemini_is_branched_nowhere() {
+        assert_eq!(place_in(&two_turns(AgentKind::Gemini), 9), None);
     }
 
     #[test]

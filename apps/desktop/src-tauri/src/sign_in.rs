@@ -15,6 +15,7 @@ use std::process::Command;
 pub enum Agent {
     Claude,
     Codex,
+    Gemini,
 }
 
 impl Agent {
@@ -22,6 +23,7 @@ impl Agent {
         match self {
             Agent::Claude => "claude",
             Agent::Codex => "codex",
+            Agent::Gemini => "gemini",
         }
     }
 
@@ -29,6 +31,8 @@ impl Agent {
         match self {
             Agent::Claude => &["auth", "login"],
             Agent::Codex => &["login"],
+            // It has no command for it: it asks when nobody is signed in.
+            Agent::Gemini => &[],
         }
     }
 }
@@ -143,6 +147,7 @@ mod tests {
 
         assert_eq!(agent("claude").unwrap(), Agent::Claude);
         assert_eq!(agent("codex").unwrap(), Agent::Codex);
+        assert_eq!(agent("gemini").unwrap(), Agent::Gemini);
         assert!(agent("cmd").is_err());
         assert!(agent("claude & calc").is_err());
     }

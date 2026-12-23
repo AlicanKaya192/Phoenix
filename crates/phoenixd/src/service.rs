@@ -461,15 +461,15 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
             Request::AddAgentSessions {
-                agent: AgentKind::Codex | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
                 ..
             }
             | Request::RemoveAgentSession {
-                agent: AgentKind::Codex | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
                 ..
             }
             | Request::ReadAgentHistory {
-                agent: AgentKind::Codex | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
                 ..
             } => Err(error(
                 ErrorCode::InvalidRequest,

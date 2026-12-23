@@ -44,7 +44,7 @@ fn session_request_starts_the_agent_it_names() {
 #[test]
 fn session_request_naming_an_unknown_agent_is_refused() {
     let line = r#"{"id": 1, "method": "start_session",
-                   "params": {"cwd": "C:/kod", "prompt": "merhaba", "agent": "gemini"}}"#;
+                   "params": {"cwd": "C:/kod", "prompt": "merhaba", "agent": "baska"}}"#;
 
     assert!(serde_json::from_str::<RequestEnvelope>(line).is_err());
 }

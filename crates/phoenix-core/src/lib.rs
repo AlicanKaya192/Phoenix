@@ -26,7 +26,7 @@ mod vault;
 
 pub use agent::{
     AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher,
-    CodexLauncher, EitherSession, LaunchRequest, Launchers, ModelsError,
+    CodexLauncher, EitherSession, GeminiLauncher, LaunchRequest, Launchers, ModelsError,
 };
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
@@ -38,6 +38,7 @@ pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use mcp::{CliFile, McpServers, cli_files_in};
 pub use obsidian::{obsidian_list, obsidian_vaults};
 pub use phoenix_adapter_claude::Answer;
+pub use phoenix_adapter_gemini::GeminiCli;
 pub use phoenix_permission::may_change_files;
 pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;

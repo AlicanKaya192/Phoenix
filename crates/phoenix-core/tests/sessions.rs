@@ -2177,15 +2177,16 @@ async fn session_runs_the_agent_the_window_picked_and_keeps_it_when_restarted() 
 }
 
 #[tokio::test]
-async fn each_agent_is_started_by_its_own_launcher_and_both_are_reported() {
+async fn each_agent_is_started_by_its_own_launcher_and_all_are_reported() {
     let cwd = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "core-two-agents");
     let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
     let store = Store::open(&cwd.join("phoenix.db"), &key).expect("store opens");
-    let (claude, codex) = (Arc::new(Stage::default()), Arc::new(Stage::default()));
+    let [claude, codex, gemini] = [(); 3].map(|()| Arc::new(Stage::default()));
     let core = Core::new(
         Launchers {
             claude: ScriptedLauncher(Arc::clone(&claude), AgentKind::Claude),
             codex: ScriptedLauncher(Arc::clone(&codex), AgentKind::Codex),
+            gemini: ScriptedLauncher(Arc::clone(&gemini), AgentKind::Gemini),
         },
         Recorder::new(store),
         AwakeLog::default(),
@@ -2211,9 +2212,15 @@ async fn each_agent_is_started_by_its_own_launcher_and_both_are_reported() {
                 state: AgentState::LoginRequired,
                 version: None,
             },
+            AgentReport {
+                agent: AgentKind::Gemini,
+                state: AgentState::Ready,
+                version: None,
+            },
         ]
     );
     assert!(claude.launches.lock().unwrap().is_empty());
+    assert!(gemini.launches.lock().unwrap().is_empty());
     let started: Vec<AgentKind> = codex
         .launches
         .lock()

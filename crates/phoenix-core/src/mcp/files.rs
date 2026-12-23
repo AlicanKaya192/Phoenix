@@ -47,7 +47,9 @@ pub(super) fn read(file: &CliFile) -> (McpCliFileState, Vec<Found>) {
     };
     let (settings, key) = match file.agent {
         AgentKind::Codex => (toml::read(&text), "mcp_servers"),
-        AgentKind::Claude | AgentKind::Local => (serde_json::from_str(&text).ok(), "mcpServers"),
+        AgentKind::Claude | AgentKind::Gemini | AgentKind::Local => {
+            (serde_json::from_str(&text).ok(), "mcpServers")
+        }
     };
     let servers = match settings {
         Some(Value::Object(mut settings)) => settings.remove(key),

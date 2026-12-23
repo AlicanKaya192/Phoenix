@@ -8,13 +8,18 @@
 //! `--version` and `login status`, logs every message it receives and replays a cassette,
 //! waiting for the client's request before each recorded answer and for
 //! the client's answer after each recorded approval request.
+//!
+//! The `fake-gemini` binary stands in for `gemini --acp` in the same way,
+//! and writes down the arguments it was started with.
 
 mod model_server;
+mod replay;
 
 pub use model_server::{
     ModelServer, Step, model_list, reply, silent_port, stream_end, stream_event, stream_finish,
     stream_head, stream_text, whole,
 };
+pub use replay::replay;
 
 use std::env::consts::EXE_SUFFIX;
 use std::fs;
@@ -54,6 +59,13 @@ pub const CODEX_RECEIVED_FILE: &str = "fake-codex-received.jsonl";
 /// signed-in user.
 pub const CODEX_LOGIN_FILE: &str = "fake-codex-login.txt";
 
+/// Files next to the `fake-gemini` executable, as for `fake-codex`, and the
+/// arguments of its last start, one on a line.
+pub const GEMINI_VERSION_FILE: &str = "fake-gemini-version.txt";
+pub const GEMINI_CASSETTE_FILE: &str = "fake-gemini-cassette.txt";
+pub const GEMINI_RECEIVED_FILE: &str = "fake-gemini-received.jsonl";
+pub const GEMINI_ARGV_FILE: &str = "fake-gemini-argv.txt";
+
 static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 
 /// A fresh directory under `root`. The name carries a space and non-ASCII
@@ -78,18 +90,22 @@ pub fn cassette_path(relative: &str) -> PathBuf {
         .join(relative)
 }
 
-/// Installs the stand-in CLI as `claude` in `dir`, reporting
-/// `version_line` when one is given, and returns the installed program.
-///
 /// A hard link, not a copy: a copy is written through an open file, and on
 /// Linux a process another test thread forks meanwhile inherits that file
 /// and makes running it fail with "text file busy". A copy is the fallback
 /// where links are not possible.
-pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) -> PathBuf {
-    let program = dir.join(format!("claude{EXE_SUFFIX}"));
+fn link(fake: &Path, dir: &Path, name: &str) -> PathBuf {
+    let program = dir.join(format!("{name}{EXE_SUFFIX}"));
     if fs::hard_link(fake, &program).is_err() {
         fs::copy(fake, &program).expect("stand-in CLI is copied");
     }
+    program
+}
+
+/// Installs the stand-in CLI as `claude` in `dir`, reporting
+/// `version_line` when one is given, and returns the installed program.
+pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) -> PathBuf {
+    let program = link(fake, dir, "claude");
     if let Some(version_line) = version_line {
         fs::write(dir.join(VERSION_FILE), version_line).expect("version file is written");
     }
@@ -97,18 +113,14 @@ pub fn install_fake_claude(fake: &Path, dir: &Path, version_line: Option<&str>) 
 }
 
 /// Installs the stand-in Codex CLI as `codex` in `dir`, replaying
-/// `cassette`, and returns the installed program. Linked like
-/// [`install_fake_claude`].
+/// `cassette`, and returns the installed program.
 pub fn install_fake_codex(
     fake: &Path,
     dir: &Path,
     cassette: &Path,
     version_line: Option<&str>,
 ) -> PathBuf {
-    let program = dir.join(format!("codex{EXE_SUFFIX}"));
-    if fs::hard_link(fake, &program).is_err() {
-        fs::copy(fake, &program).expect("stand-in CLI is copied");
-    }
+    let program = link(fake, dir, "codex");
     fs::write(
         dir.join(CODEX_CASSETTE_FILE),
         cassette.display().to_string(),
@@ -120,9 +132,30 @@ pub fn install_fake_codex(
     program
 }
 
+/// Installs the stand-in Gemini CLI as `gemini` in `dir`, replaying
+/// `cassette`, and returns the installed program.
+pub fn install_fake_gemini(fake: &Path, dir: &Path, cassette: &Path) -> PathBuf {
+    let program = link(fake, dir, "gemini");
+    fs::write(
+        dir.join(GEMINI_CASSETTE_FILE),
+        cassette.display().to_string(),
+    )
+    .expect("cassette file is written");
+    program
+}
+
 /// Every message the stand-in Codex CLI installed in `dir` received.
 pub fn codex_received(dir: &Path) -> Vec<serde_json::Value> {
-    fs::read_to_string(dir.join(CODEX_RECEIVED_FILE))
+    received(dir, CODEX_RECEIVED_FILE)
+}
+
+/// Every message the stand-in Gemini CLI installed in `dir` received.
+pub fn gemini_received(dir: &Path) -> Vec<serde_json::Value> {
+    received(dir, GEMINI_RECEIVED_FILE)
+}
+
+fn received(dir: &Path, log: &str) -> Vec<serde_json::Value> {
+    fs::read_to_string(dir.join(log))
         .unwrap_or_default()
         .lines()
         .map(|line| serde_json::from_str(line).expect("the stand-in logs JSON lines"))

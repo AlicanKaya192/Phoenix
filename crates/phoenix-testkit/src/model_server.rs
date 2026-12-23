@@ -12,6 +12,7 @@ use std::time::Duration;
 /// Between two pieces, so that they arrive as two.
 const PIECE_PAUSE: Duration = Duration::from_millis(5);
 const HEAD_END: &str = "\r\n\r\n";
+const LAST_CHUNK: &str = "0\r\n\r\n";
 
 /// One step of an answer.
 #[derive(Debug, Clone)]
@@ -190,18 +191,29 @@ fn serve(mut stream: TcpStream, seen: &Seen, answer: &Answer) {
     }
 }
 
+/// Clients write a header's name in any letter case.
+fn header<'a>(head: &'a str, name: &str) -> Option<&'a str> {
+    head.lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(named, _)| named.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.trim())
+}
+
 fn read_request(stream: &mut TcpStream) -> Option<String> {
     let mut read = Vec::new();
     let mut piece = [0; 4096];
     loop {
         let text = String::from_utf8_lossy(&read);
-        if let Some((head, _)) = text.split_once(HEAD_END) {
-            let length: usize = head
-                .lines()
-                .find_map(|line| line.strip_prefix("Content-Length: "))
-                .and_then(|length| length.parse().ok())
-                .unwrap_or(0);
-            if read.len() >= head.len() + HEAD_END.len() + length {
+        if let Some((head, body)) = text.split_once(HEAD_END) {
+            let is_whole = match header(head, "transfer-encoding") {
+                Some("chunked") => body.ends_with(LAST_CHUNK),
+                _ => {
+                    let length = header(head, "content-length");
+                    let length: usize = length.and_then(|it| it.parse().ok()).unwrap_or(0);
+                    read.len() >= head.len() + HEAD_END.len() + length
+                }
+            };
+            if is_whole {
                 return Some(text.into_owned());
             }
         }

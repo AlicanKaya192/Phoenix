@@ -9,6 +9,7 @@ publish.workspace = true
 getrandom = "0.4.4"
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }
 phoenix-adapter-codex = { path = "../phoenix-adapter-codex" }
+phoenix-adapter-gemini = { path = "../phoenix-adapter-gemini" }
 phoenix-git = { path = "../phoenix-git" }
 phoenix-local = { path = "../phoenix-local" }
 phoenix-permission = { path = "../phoenix-permission" }

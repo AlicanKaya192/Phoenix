@@ -38,6 +38,11 @@ export function renkleriOku(oge: Element): Renkler {
     ok: oku("--ok"),
     sicak: oku("--harita-sicak"),
     kor: Array.from({ length: KOR_SAYISI }, (_, sira) => oku(`--harita-kor-${korSirasi(sira)}`)),
-    ajan: { claude: oku("--claude"), codex: oku("--codex"), local: oku("--local") },
+    ajan: {
+      claude: oku("--claude"),
+      codex: oku("--codex"),
+      gemini: oku("--gemini"),
+      local: oku("--local"),
+    },
   };
 }

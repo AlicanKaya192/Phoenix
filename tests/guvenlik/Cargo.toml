@@ -27,6 +27,7 @@ serde_json.workspace = true
 [dev-dependencies]
 phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }
+phoenix-adapter-gemini = { path = "../../crates/phoenix-adapter-gemini" }
 phoenix-core = { path = "../../crates/phoenix-core" }
 phoenix-permission = { path = "../../crates/phoenix-permission" }
 phoenix-protocol = { path = "../../crates/phoenix-protocol" }

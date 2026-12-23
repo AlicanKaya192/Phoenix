@@ -276,6 +276,7 @@ pub enum AgentKind {
     #[default]
     Claude,
     Codex,
+    Gemini,
     /// A model on this computer. It only writes text; it has no tools.
     Local,
 }

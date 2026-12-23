@@ -41,6 +41,7 @@
   --err: #ff6f5e;
   --claude: #f2a17a;
   --codex: #5ed3c6;
+  --gemini: #8fb8ff;
   --local: #c3a6ff;
   /* Text on an agent's coloured avatar. */
   --avatar-fg: #140b07;
@@ -96,6 +97,7 @@
   --err: #f0705f;
   --claude: #e08a62;
   --codex: #3cc4b8;
+  --gemini: #6f9ff0;
   --local: #a08cf5;
   --avatar-fg: #140b07;
   --send: #f47a2e;
@@ -142,6 +144,7 @@
   --err: #b42318;
   --claude: #b4532a;
   --codex: #0f766e;
+  --gemini: #2c5cb8;
   --local: #6d4fc2;
   --avatar-fg: #ffffff;
   --send: #c2410c;

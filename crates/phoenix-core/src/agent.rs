@@ -9,6 +9,7 @@ use phoenix_adapter_claude::{
 use phoenix_adapter_codex::{
     ApprovalPolicy, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
 };
+use phoenix_adapter_gemini::{GeminiCli, GeminiSession};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
@@ -475,6 +476,111 @@ impl AgentSession for CodexSession {
     }
 }
 
+/// Launches `gemini --acp`. Like Codex it asks for its approvals in its own
+/// stream, once the policy it is started with makes it ask about every call.
+#[derive(Debug, Clone)]
+pub struct GeminiLauncher {
+    /// The program to run; `None` looks for `gemini` in `PATH`.
+    pub cli: Option<GeminiCli>,
+    /// Where that policy is written; inside a folder closed to agents.
+    pub policy_folder: PathBuf,
+}
+
+impl GeminiLauncher {
+    fn cli(&self) -> Option<GeminiCli> {
+        self.cli.clone().or_else(GeminiCli::locate)
+    }
+}
+
+impl AgentLauncher for GeminiLauncher {
+    type Session = GeminiSession;
+
+    async fn status(&self) -> Vec<AgentReport> {
+        vec![match self.cli() {
+            Some(cli) => cli.report().await,
+            None => missing(AgentKind::Gemini),
+        }]
+    }
+
+    async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        let cli = self
+            .cli()
+            .filter(|_| agent == AgentKind::Gemini)
+            .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
+        ready(cli.state().await)?;
+        cli.models(&self.policy_folder)
+            .await
+            .ok_or(ModelsError::NoAnswer)
+    }
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<GeminiSession, AgentState> {
+        // The CLI cannot branch a session of its own.
+        if request.agent != AgentKind::Gemini || request.fork.is_some() {
+            return Err(AgentState::CliMissing);
+        }
+        let cli = self.cli().ok_or(AgentState::CliMissing)?;
+        let config = phoenix_adapter_gemini::SessionConfig {
+            cwd: request.cwd.clone(),
+            policy_folder: self.policy_folder.clone(),
+            model: request.model.clone(),
+            resume: request.resume.clone(),
+            instructions: request.instructions.clone(),
+        };
+        GeminiSession::start(&cli, &config)
+            .await
+            .map_err(|error| match error {
+                phoenix_adapter_gemini::AdapterError::NotReady(state) => state,
+                error => {
+                    eprintln!("phoenixd: {error}");
+                    AgentState::CliMissing
+                }
+            })
+    }
+}
+
+impl AgentSession for GeminiSession {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        GeminiSession::send_user_message(self, text).map_err(|error| error.to_string())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        use phoenix_adapter_gemini::SessionOutput as Output;
+        Some(match GeminiSession::next_output(self).await? {
+            Output::Event(event) => AgentOutput::Event(event),
+            Output::Typing(text) => AgentOutput::Typing(text),
+            Output::Approval(pending) => AgentOutput::Approval(AgentApproval::new(
+                Some(pending.tool_use_id().to_owned()),
+                pending.tool().to_owned(),
+                pending.input().clone(),
+                move |allow| pending.answer(allow),
+            )),
+            Output::Halted(error) => AgentOutput::Halted(error.to_string()),
+            Output::Diagnostic(line) => AgentOutput::Diagnostic(line),
+        })
+    }
+
+    async fn stop(&mut self) {
+        GeminiSession::stop(self).await;
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        GeminiSession::process_id(self)
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        GeminiSession::suspend(self).map_err(|error| error.to_string())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        GeminiSession::resume(self).map_err(|error| error.to_string())
+    }
+
+    /// The CLI waits for the answer to its request without a limit.
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
 /// Opens the conversation with the local model the core allowed; `None` when
 /// it allowed none.
 fn open_chat(request: &LaunchRequest) -> Option<ChatSession> {
@@ -542,50 +648,58 @@ fn missing(agent: AgentKind) -> AgentReport {
     }
 }
 
-/// Starts Claude with one launcher and Codex with the other; a local model
-/// needs none.
-pub struct Launchers<C, X> {
+/// Starts each agent with its own launcher; a local model needs none.
+pub struct Launchers<C, X, G = GeminiLauncher> {
     pub claude: C,
     pub codex: X,
+    pub gemini: G,
 }
 
-/// A session of either launcher of [`Launchers`], or with a local model.
-pub enum EitherSession<C, X> {
+/// A session of any launcher of [`Launchers`], or with a local model.
+pub enum EitherSession<C, X, G> {
     Claude(C),
     Codex(X),
+    Gemini(G),
     Local(ChatSession),
 }
 
-impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
-    type Session = EitherSession<C::Session, X::Session>;
+impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Launchers<C, X, G> {
+    type Session = EitherSession<C::Session, X::Session, G::Session>;
 
-    /// Both agents are asked at once; Claude is reported first.
+    /// The agents are asked at once; Claude is reported first.
     async fn status(&self) -> Vec<AgentReport> {
-        let (claude, codex) = tokio::join!(self.claude.status(), self.codex.status());
-        claude.into_iter().chain(codex).collect()
+        let (claude, codex, gemini) = tokio::join!(
+            self.claude.status(),
+            self.codex.status(),
+            self.gemini.status()
+        );
+        claude.into_iter().chain(codex).chain(gemini).collect()
     }
 
     async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
         match agent {
             AgentKind::Claude => self.claude.models(agent).await,
             AgentKind::Codex => self.codex.models(agent).await,
+            AgentKind::Gemini => self.gemini.models(agent).await,
             // They have a list of their own; see `LocalModels`.
             AgentKind::Local => Err(ModelsError::NoAnswer),
         }
     }
 
     async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
-        let (claude, codex) = tokio::join!(
+        let (claude, codex, gemini) = tokio::join!(
             self.claude.usage(utc_offset_mins),
-            self.codex.usage(utc_offset_mins)
+            self.codex.usage(utc_offset_mins),
+            self.gemini.usage(utc_offset_mins)
         );
-        claude.into_iter().chain(codex).collect()
+        claude.into_iter().chain(codex).chain(gemini).collect()
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<Self::Session, AgentState> {
         match request.agent {
             AgentKind::Claude => self.claude.launch(request).await.map(EitherSession::Claude),
             AgentKind::Codex => self.codex.launch(request).await.map(EitherSession::Codex),
+            AgentKind::Gemini => self.gemini.launch(request).await.map(EitherSession::Gemini),
             AgentKind::Local => open_chat(request)
                 .map(EitherSession::Local)
                 .ok_or(AgentState::CliMissing),
@@ -596,16 +710,18 @@ impl<C: AgentLauncher, X: AgentLauncher> AgentLauncher for Launchers<C, X> {
         match agent {
             AgentKind::Claude => self.claude.answer(agent, model, question).await,
             AgentKind::Codex => self.codex.answer(agent, model, question).await,
+            AgentKind::Gemini => self.gemini.answer(agent, model, question).await,
             AgentKind::Local => None,
         }
     }
 }
 
-impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
+impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherSession<C, X, G> {
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         match self {
             Self::Claude(session) => session.send_user_message(text).await,
             Self::Codex(session) => session.send_user_message(text).await,
+            Self::Gemini(session) => session.send_user_message(text).await,
             Self::Local(session) => AgentSession::send_user_message(session, text).await,
         }
     }
@@ -614,6 +730,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.next_output().await,
             Self::Codex(session) => session.next_output().await,
+            Self::Gemini(session) => session.next_output().await,
             Self::Local(session) => AgentSession::next_output(session).await,
         }
     }
@@ -622,6 +739,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.stop().await,
             Self::Codex(session) => session.stop().await,
+            Self::Gemini(session) => session.stop().await,
             Self::Local(session) => session.stop().await,
         }
     }
@@ -630,6 +748,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.last_words(),
             Self::Codex(session) => session.last_words(),
+            Self::Gemini(session) => session.last_words(),
             Self::Local(session) => session.last_words(),
         }
     }
@@ -638,6 +757,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.process_id(),
             Self::Codex(session) => session.process_id(),
+            Self::Gemini(session) => session.process_id(),
             Self::Local(session) => session.process_id(),
         }
     }
@@ -646,6 +766,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.suspend(),
             Self::Codex(session) => session.suspend(),
+            Self::Gemini(session) => session.suspend(),
             Self::Local(session) => session.suspend(),
         }
     }
@@ -654,6 +775,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.resume(),
             Self::Codex(session) => session.resume(),
+            Self::Gemini(session) => session.resume(),
             Self::Local(session) => session.resume(),
         }
     }
@@ -662,6 +784,7 @@ impl<C: AgentSession, X: AgentSession> AgentSession for EitherSession<C, X> {
         match self {
             Self::Claude(session) => session.suspension_limit(),
             Self::Codex(session) => session.suspension_limit(),
+            Self::Gemini(session) => session.suspension_limit(),
             Self::Local(session) => session.suspension_limit(),
         }
     }

@@ -3,7 +3,8 @@
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{
-    ClaudeLauncher, CodexLauncher, Core, CoreError, KeepAwake, Launchers, NewSession, Recorder,
+    ClaudeLauncher, CodexLauncher, Core, CoreError, GeminiCli, GeminiLauncher, KeepAwake,
+    Launchers, NewSession, Recorder,
 };
 use phoenix_local::Endpoint;
 use phoenix_protocol::{
@@ -54,7 +55,11 @@ fn harness_in(dir: &Path, port: u16) -> Harness {
             history: ClaudeHistory::new(unused.clone()),
         },
         codex: CodexLauncher {
-            program: Some(unused),
+            program: Some(unused.clone()),
+        },
+        gemini: GeminiLauncher {
+            cli: Some(GeminiCli::at(&unused)),
+            policy_folder: unused,
         },
     };
     let core =

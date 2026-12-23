@@ -177,7 +177,7 @@ function NotGovdesi({ not, onSec }: { not: VaultNote; onSec: (yol: string) => vo
 
 /** The agent's name as the rest of the window writes it; the note may hold any word. */
 function ajanAdi(ajan: string): string {
-  return ajan === "claude" || ajan === "codex" ? AJAN_ADLARI[ajan].ad : ajan;
+  return ajan === "claude" || ajan === "codex" || ajan === "gemini" ? AJAN_ADLARI[ajan].ad : ajan;
 }
 
 function Duzenleyici({

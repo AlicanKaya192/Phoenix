@@ -214,7 +214,7 @@ describe("a command that cannot run now", () => {
     await durul();
     await paletiAc();
     await userEvent.type(alan(), "taşı");
-    expect(satirlar()).toEqual(["Sohbeti Codex'e taşı"]);
+    expect(satirlar()).toEqual(["Sohbeti Codex'e taşı", "Sohbeti Gemini'ye taşı"]);
   });
 });
 
@@ -299,6 +299,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   devret: () => screen.getByRole("button", { name: "Devret" }),
   "tasi-claude": () => ogesi(IKINCI, "Sohbeti Claude'a taşı"),
   "tasi-codex": () => ogesi(BASLIK, "Sohbeti Codex'e taşı"),
+  "tasi-gemini": () => ogesi(BASLIK, "Sohbeti Gemini'ye taşı"),
   "listeden-kaldir": () => ogesi(BASLIK, "Listeden kaldır"),
   "ayar-hesaplar": () => ayarSayfasi("Hesaplar ve modeller"),
   "ayar-komutlar": () => ayarSayfasi("Komutlar ve beceriler"),
@@ -393,6 +394,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   devret: "Devret",
   "tasi-claude": "Sohbeti Claude'a taşı",
   "tasi-codex": "Sohbeti Codex'e taşı",
+  "tasi-gemini": "Sohbeti Gemini'ye taşı",
   "listeden-kaldir": "Listeden kaldır",
   "ayar-hesaplar": "Hesaplar ve modeller",
   "ayar-komutlar": "Komutlar ve beceriler",

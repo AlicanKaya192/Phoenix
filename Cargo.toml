@@ -4,6 +4,7 @@ members = [
     "crates/phoenix-protocol",
     "crates/phoenix-adapter-claude",
     "crates/phoenix-adapter-codex",
+    "crates/phoenix-adapter-gemini",
     "crates/phoenix-broker",
     "crates/phoenix-core",
     "crates/phoenix-git",

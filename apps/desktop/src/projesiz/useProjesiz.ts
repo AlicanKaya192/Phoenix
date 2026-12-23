@@ -4,9 +4,12 @@ import type { Istemci } from "../protokol/istemci";
 import type { SuggestedSession } from "../protokol/uretilen/SuggestedSession";
 import type { GeciciKlasor } from "./ProjesizKutusu";
 
-/** Codex does not ask before it reads, so the core cannot keep it in a folder. */
+/**
+ * Codex does not ask before it reads, and Gemini names the folder it searches
+ * only in words, so the core cannot keep them in a folder.
+ */
 export function projesizCalisirMi(ajan: AjanTuru): boolean {
-  return ajan !== "codex";
+  return ajan !== "codex" && ajan !== "gemini";
 }
 
 interface Projesiz {

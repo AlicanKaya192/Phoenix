@@ -228,6 +228,7 @@ export const KOMUTLAR = komutlariKaydet({
   devret: { grup: "oturum", simge: "devret", yer: "baslik" },
   "tasi-claude": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "tasi-codex": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
+  "tasi-gemini": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "listeden-kaldir": {
     grup: "oturum",
     simge: "x",

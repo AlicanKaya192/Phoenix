@@ -14,8 +14,8 @@ export const ja: ProjesizMetinleri = {
   kabuk:
     "シェルコマンドはフォルダーの外にも届きます。Phoenix では防げないため、コマンドごとに確認します。",
   silinmez: "Phoenix はこのフォルダーを削除しません。",
-  codexOlmaz:
-    "Codex はプロジェクトなしでは使えません。読み取るファイルをこのフォルダーに限定できないためです。",
+  ajanOlmaz: (ajan) =>
+    `${ajan} はプロジェクトなしでは使えません。読み取るファイルをこのフォルダーに限定できないためです。`,
   dosyaEkle: "ファイルを追加",
   kopyalandi: (adlar) => `セッションのフォルダーにコピーしました: ${adlar}`,
   sirDosyasi: (ad) => `${ad} はコピーしていません。鍵やパスワードを含むファイルの名前です。`,

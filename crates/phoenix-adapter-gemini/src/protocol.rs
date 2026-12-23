@@ -1,0 +1,529 @@
+//! The ACP conversation: what to send, and what each line means.
+//!
+//! JSON-RPC 2.0, one object per line. The client sends `initialize`, then
+//! `session/new`, or `session/load` to carry an earlier session on; every
+//! user message is a `session/prompt`, whose answer ends the turn. In
+//! between the CLI sends notifications and asks for permissions. Message
+//! names and fields are those of `gemini` 0.74.1, read from the installed
+//! package and from its conversations with a model server of our own.
+
+use crate::call::{Call, is_quiet, said};
+use phoenix_protocol::{
+    AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
+};
+use serde_json::{Value, json};
+use std::collections::{HashSet, VecDeque};
+use std::path::PathBuf;
+
+const PROTOCOL_VERSION: u64 = 1;
+const INITIALIZE_ID: u64 = 1;
+const SESSION_ID: u64 = 2;
+/// The mode in which the CLI's policy holds as it is written.
+const ASKING_MODE: &str = "default";
+const PERMISSION: &str = "session/request_permission";
+/// The CLI's answer when nobody is signed in.
+const SIGNED_OUT: i64 = -32000;
+/// The JSON-RPC answer to a request the client does not handle.
+const METHOD_NOT_FOUND: i64 = -32601;
+/// Stands before a message, so that none is taken for a command of the CLI:
+/// one that begins with `/` or `$` may install an extension unasked.
+const MESSAGE_FOLLOWS: &str = "The user's message:\n\n";
+const RULES_FOLLOW: &str = "The user's standing rules for this session:\n\n";
+/// Notifications that carry nothing a client shows.
+const QUIET_UPDATES: &[&str] = &[
+    "agent_thought_chunk",
+    "available_commands_update",
+    "user_message_chunk",
+];
+
+#[derive(Debug, thiserror::Error)]
+pub enum StreamError {
+    #[error("the CLI wrote a line that is not JSON: {0}")]
+    Malformed(#[from] serde_json::Error),
+    /// Carrying on could let a call run that nobody saw.
+    #[error("the CLI sent an approval request this version does not understand: {0}")]
+    UnrecognisedApproval(String),
+    /// The gate does not hold; whatever ran, nothing more may.
+    #[error("the CLI started a tool without asking: {0}")]
+    Unasked(String),
+    #[error("the CLI refused to start the conversation at {method}: {error}")]
+    StartFailed { method: String, error: String },
+}
+
+/// A call the CLI will not make until it is answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ApprovalRequest {
+    /// The call, as in its tool events.
+    pub tool_use_id: String,
+    pub tool: String,
+    /// The same as the call's `ToolStarted` input.
+    pub input: Value,
+    request_id: Value,
+    allow_option: String,
+}
+
+impl ApprovalRequest {
+    /// The message that answers this request; an approval is for this call
+    /// only.
+    pub fn reply(&self, allow: bool) -> Value {
+        answer(&self.request_id, allow.then_some(&self.allow_option))
+    }
+}
+
+#[derive(Debug)]
+pub enum Inbound {
+    Event(EventKind),
+    /// All of the reply so far.
+    Typing(String),
+    Approval(ApprovalRequest),
+    /// A message this version does not know, for the journal.
+    Diagnostic(String),
+}
+
+/// What one line from the CLI led to.
+#[derive(Debug, Default)]
+pub struct Step {
+    pub inbound: Vec<Inbound>,
+    /// Messages to send back, in order.
+    pub outgoing: Vec<Value>,
+    /// Set when the session must stop; sent after `outgoing`.
+    pub halt: Option<StreamError>,
+}
+
+/// One conversation; keeps what later lines refer back to.
+#[derive(Debug)]
+pub struct Conversation {
+    cwd: PathBuf,
+    /// The earlier session this conversation continues.
+    resume: Option<String>,
+    /// The user's rules, until the first message has carried them.
+    instructions: Option<String>,
+    next_id: u64,
+    cli_version: Option<String>,
+    session_id: Option<String>,
+    /// Messages for later turns: a new prompt would cut the running one off.
+    waiting: VecDeque<String>,
+    /// The request whose answer ends the running turn.
+    running: Option<u64>,
+    reply: String,
+    /// Calls that were asked about or announced as waiting.
+    asked: HashSet<String>,
+    /// Calls whose start was told.
+    started: HashSet<String>,
+    context: Option<ContextUsage>,
+    models: Vec<AgentModel>,
+}
+
+impl Conversation {
+    pub fn new(cwd: PathBuf) -> Self {
+        Self {
+            cwd,
+            resume: None,
+            instructions: None,
+            next_id: SESSION_ID + 1,
+            cli_version: None,
+            session_id: None,
+            waiting: VecDeque::new(),
+            running: None,
+            reply: String::new(),
+            asked: HashSet::new(),
+            started: HashSet::new(),
+            context: None,
+            models: Vec::new(),
+        }
+    }
+
+    /// Continues the session `resume`; `None` starts a new one.
+    pub fn with_resume(self, resume: Option<String>) -> Self {
+        Self { resume, ..self }
+    }
+
+    pub fn with_instructions(self, instructions: Option<String>) -> Self {
+        Self {
+            instructions,
+            ..self
+        }
+    }
+
+    /// The first message; the rest of the start follows its answer.
+    pub fn opening(&self) -> Value {
+        // Without a file system of the client the CLI uses its own, after
+        // it asked for the call.
+        let params = json!({
+            "protocolVersion": PROTOCOL_VERSION,
+            "clientInfo": { "name": "phoenix", "version": env!("CARGO_PKG_VERSION") },
+            "clientCapabilities": {
+                "fs": { "readTextFile": false, "writeTextFile": false },
+                "terminal": false,
+            },
+        });
+        request(INITIALIZE_ID, "initialize", params)
+    }
+
+    /// Starts a turn with `text`, or keeps it until the one before is over.
+    pub fn user_message(&mut self, text: &str) -> Option<Value> {
+        self.waiting.push_back(text.to_owned());
+        self.next_turn()
+    }
+
+    /// What the CLI offers this account, once the session is open.
+    pub fn models(&self) -> Option<&[AgentModel]> {
+        self.session_id.as_ref().map(|_| self.models.as_slice())
+    }
+
+    pub fn receive(&mut self, line: &str) -> Result<Step, StreamError> {
+        let message: Value = serde_json::from_str(line)?;
+        let mut step = Step::default();
+        match (message.get("id"), message["method"].as_str()) {
+            (Some(id), Some(method)) => {
+                self.cli_request(id, method, &message["params"], &mut step);
+            }
+            (Some(id), None) => self.response(id, &message, &mut step),
+            (None, Some("session/update")) if self.session_id.is_some() => {
+                self.update(&message["params"]["update"], &mut step);
+            }
+            // The CLI tells an earlier session again; Phoenix has its own
+            // record of it.
+            (None, Some("session/update")) => {}
+            (None, method) => step.inbound.push(Inbound::Diagnostic(format!(
+                "gemini: unrecognised message {}",
+                method.unwrap_or("without a method")
+            ))),
+        }
+        Ok(step)
+    }
+
+    fn next_turn(&mut self) -> Option<Value> {
+        let session_id = self
+            .session_id
+            .as_ref()
+            .filter(|_| self.running.is_none())?;
+        let text = self.waiting.pop_front()?;
+        let before = match self.instructions.take() {
+            Some(rules) => format!("{RULES_FOLLOW}{rules}\n\n{MESSAGE_FOLLOWS}"),
+            None => MESSAGE_FOLLOWS.to_owned(),
+        };
+        let params = json!({
+            "sessionId": session_id,
+            "prompt": [{ "type": "text", "text": format!("{before}{text}") }],
+        });
+        let id = self.next_id;
+        self.next_id += 1;
+        self.running = Some(id);
+        Some(request(id, "session/prompt", params))
+    }
+
+    fn response(&mut self, id: &Value, message: &Value, step: &mut Step) {
+        let (result, error) = (&message["result"], message.get("error"));
+        match id.as_u64() {
+            Some(INITIALIZE_ID) => match error {
+                Some(error) => step.halt = Some(start_failed("initialize", error)),
+                None => self.greeted(result, step),
+            },
+            Some(SESSION_ID) => match error {
+                Some(error) => {
+                    if error["code"] == SIGNED_OUT {
+                        step.inbound
+                            .push(Inbound::Event(EventKind::AgentStateChanged {
+                                agent: AgentKind::Gemini,
+                                state: AgentState::LoginRequired,
+                            }));
+                    }
+                    step.halt = Some(start_failed(self.session_method(), error));
+                }
+                None => self.session_opened(result, step),
+            },
+            Some(id) if self.running == Some(id) => self.turn_over(result, error, step),
+            _ => {}
+        }
+    }
+
+    fn greeted(&mut self, result: &Value, step: &mut Step) {
+        if result["protocolVersion"] != PROTOCOL_VERSION {
+            let spoken = format!("it speaks version {}", result["protocolVersion"]);
+            step.halt = Some(start_failed("initialize", &json!(spoken)));
+            return;
+        }
+        self.cli_version = text(&result["agentInfo"]["version"]);
+        let mut params = json!({ "cwd": self.cwd, "mcpServers": [] });
+        if let Some(resume) = &self.resume {
+            params["sessionId"] = json!(resume);
+        }
+        step.outgoing
+            .push(request(SESSION_ID, self.session_method(), params));
+    }
+
+    fn session_method(&self) -> &'static str {
+        if self.resume.is_some() {
+            "session/load"
+        } else {
+            "session/new"
+        }
+    }
+
+    fn session_opened(&mut self, result: &Value, step: &mut Step) {
+        // The answer to `session/load` does not repeat the id.
+        let Some(session_id) = self.resume.clone().or_else(|| text(&result["sessionId"])) else {
+            step.halt = Some(start_failed(self.session_method(), &json!("no session id")));
+            return;
+        };
+        // In another mode calls would run that Phoenix never sees.
+        let mode = &result["modes"]["currentModeId"];
+        if *mode != ASKING_MODE {
+            let error = json!(format!("the mode is {mode}"));
+            step.halt = Some(start_failed(self.session_method(), &error));
+            return;
+        }
+        let offered = &result["models"];
+        self.models = offered_models(offered);
+        step.inbound.push(Inbound::Event(EventKind::SessionStarted {
+            agent: AgentKind::Gemini,
+            agent_session_id: Some(session_id.clone()),
+            model: text(&offered["currentModelId"]),
+            cli_version: self.cli_version.clone(),
+            cwd: self.cwd.to_string_lossy().into_owned(),
+        }));
+        self.session_id = Some(session_id);
+        step.outgoing.extend(self.next_turn());
+    }
+
+    fn turn_over(&mut self, result: &Value, error: Option<&Value>, step: &mut Step) {
+        self.running = None;
+        self.asked.clear();
+        self.started.clear();
+        self.finish_reply(step);
+        if let Some(error) = error {
+            // Nothing else tells the user why there is no answer.
+            let said = text(&error["message"]).unwrap_or_else(|| error.to_string());
+            step.inbound.push(Inbound::Event(EventKind::AssistantText {
+                text: format!("Gemini CLI: {said}"),
+            }));
+        }
+        let spent = models_spent(result);
+        if !spent.is_empty() {
+            step.inbound.push(Inbound::Event(EventKind::TokensSpent {
+                models: spent,
+                timing: TurnTiming::default(),
+            }));
+        }
+        step.inbound.push(Inbound::Event(EventKind::TurnFinished {
+            is_error: result["stopReason"] != "end_turn",
+            context: self.context.take(),
+        }));
+        step.outgoing.extend(self.next_turn());
+    }
+
+    fn cli_request(&mut self, id: &Value, method: &str, params: &Value, step: &mut Step) {
+        if method != PERMISSION {
+            step.outgoing
+                .push(json!({ "jsonrpc": "2.0", "id": id, "error": {
+                    "code": METHOD_NOT_FOUND,
+                    "message": "Phoenix does not handle this request",
+                }}));
+            if looks_like_approval(method) {
+                step.halt = Some(StreamError::UnrecognisedApproval(method.to_owned()));
+            } else {
+                let refused = format!("gemini: refused request {method}");
+                step.inbound.push(Inbound::Diagnostic(refused));
+            }
+            return;
+        }
+        let call = Call::read(&params["toolCall"]);
+        let (Some(call), Some(allow_option)) = (call, allow_once(&params["options"])) else {
+            step.outgoing.push(answer(id, None));
+            step.halt = Some(StreamError::UnrecognisedApproval(params.to_string()));
+            return;
+        };
+        self.asked.insert(call.id.clone());
+        if is_quiet(&call.id) {
+            step.outgoing.push(answer(id, Some(&allow_option)));
+            return;
+        }
+        self.finish_reply(step);
+        self.start(&call, step);
+        step.inbound.push(Inbound::Approval(ApprovalRequest {
+            tool_use_id: call.id,
+            tool: call.tool,
+            input: call.input,
+            request_id: id.clone(),
+            allow_option,
+        }));
+    }
+
+    fn update(&mut self, update: &Value, step: &mut Step) {
+        match update["sessionUpdate"].as_str().unwrap_or_default() {
+            "agent_message_chunk" => {
+                if update["_meta"]["reset"] == true {
+                    self.reply.clear();
+                }
+                self.reply
+                    .push_str(update["content"]["text"].as_str().unwrap_or_default());
+                if !self.reply.is_empty() {
+                    step.inbound.push(Inbound::Typing(self.reply.clone()));
+                }
+            }
+            "tool_call" => self.call_told(update, step),
+            "tool_call_update" => self.call_over(update, step),
+            "usage_update" => {
+                let count = |field: &str| update[field].as_u64();
+                self.context =
+                    count("used")
+                        .zip(count("size"))
+                        .map(|(used_tokens, window_tokens)| ContextUsage {
+                            used_tokens,
+                            window_tokens,
+                        });
+            }
+            "current_mode_update" => {
+                if update["currentModeId"] != ASKING_MODE {
+                    let mode = format!("the mode is now {}", update["currentModeId"]);
+                    step.halt = Some(StreamError::Unasked(mode));
+                }
+            }
+            kind if QUIET_UPDATES.contains(&kind) => {}
+            kind => step.inbound.push(Inbound::Diagnostic(format!(
+                "gemini: unrecognised update {kind}"
+            ))),
+        }
+    }
+
+    /// A call that waits is asked about next. Any other one runs already,
+    /// which it may only after Phoenix's answer.
+    fn call_told(&mut self, told: &Value, step: &mut Step) {
+        let id = told["toolCallId"].as_str().unwrap_or_default();
+        if told["status"] != "pending" && !self.asked.contains(id) {
+            step.halt = Some(StreamError::Unasked(id.to_owned()));
+        }
+    }
+
+    fn call_over(&mut self, told: &Value, step: &mut Step) {
+        let id = told["toolCallId"].as_str().unwrap_or_default();
+        if is_quiet(id) {
+            return;
+        }
+        let failed = told["status"] == "failed";
+        if !self.asked.contains(id) && !failed {
+            step.halt = Some(StreamError::Unasked(id.to_owned()));
+            return;
+        }
+        if !matches!(told["status"].as_str(), Some("completed" | "failed")) {
+            return;
+        }
+        // One the CLI refused by itself was never asked about.
+        if !self.started.contains(id) {
+            let refused = json!({ "toolCallId": id, "title": "" });
+            let Some(call) = Call::read(&refused) else {
+                return;
+            };
+            self.finish_reply(step);
+            self.start(&call, step);
+        }
+        step.inbound.push(Inbound::Event(EventKind::ToolFinished {
+            tool_use_id: id.to_owned(),
+            is_error: failed,
+            output: said(told),
+        }));
+    }
+
+    fn start(&mut self, call: &Call, step: &mut Step) {
+        self.started.insert(call.id.clone());
+        step.inbound.push(Inbound::Event(EventKind::ToolStarted {
+            tool_use_id: call.id.clone(),
+            tool: call.tool.clone(),
+            input: call.input.clone(),
+        }));
+    }
+
+    fn finish_reply(&mut self, step: &mut Step) {
+        let text = std::mem::take(&mut self.reply);
+        if !text.trim().is_empty() {
+            step.inbound
+                .push(Inbound::Event(EventKind::AssistantText { text }));
+        }
+    }
+}
+
+fn request(id: u64, method: &str, params: Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })
+}
+
+fn answer(id: &Value, chosen: Option<&String>) -> Value {
+    let outcome = match chosen {
+        Some(option) => json!({ "outcome": "selected", "optionId": option }),
+        None => json!({ "outcome": "cancelled" }),
+    };
+    json!({ "jsonrpc": "2.0", "id": id, "result": { "outcome": outcome } })
+}
+
+/// The option that allows this call and no later one.
+fn allow_once(options: &Value) -> Option<String> {
+    let once = options
+        .as_array()?
+        .iter()
+        .find(|option| option["kind"] == "allow_once")?;
+    text(&once["optionId"])
+}
+
+fn looks_like_approval(method: &str) -> bool {
+    let method = method.to_lowercase();
+    method.contains("approval") || method.contains("permission")
+}
+
+fn start_failed(method: &str, error: &Value) -> StreamError {
+    StreamError::StartFailed {
+        method: method.to_owned(),
+        error: text(&error["message"])
+            .or_else(|| text(error))
+            .unwrap_or_else(|| error.to_string()),
+    }
+}
+
+fn offered_models(offered: &Value) -> Vec<AgentModel> {
+    offered["availableModels"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|model| {
+            let id = text(&model["modelId"])?;
+            Some(AgentModel {
+                name: text(&model["name"]).unwrap_or_else(|| id.clone()),
+                description: text(&model["description"]).unwrap_or_default(),
+                is_default: offered["currentModelId"] == *id,
+                id,
+            })
+        })
+        .collect()
+}
+
+/// What the turn used, by model. The CLI tells what came from its cache for
+/// all models together, so it is told apart only when there is one; and it
+/// names no price.
+fn models_spent(result: &Value) -> Vec<ModelSpend> {
+    let models: Vec<&Value> = result["_meta"]["quota"]["model_usage"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .collect();
+    let cached = match models.as_slice() {
+        [_] => result["usage"]["cachedReadTokens"].as_u64().unwrap_or(0),
+        _ => 0,
+    };
+    models
+        .into_iter()
+        .map(|model| {
+            let count = |field: &str| model["token_count"][field].as_u64().unwrap_or(0);
+            ModelSpend {
+                model: text(&model["model"]).unwrap_or_default(),
+                input_tokens: count("input_tokens").saturating_sub(cached),
+                cache_read_tokens: cached,
+                cache_write_tokens: 0,
+                output_tokens: count("output_tokens"),
+                cost_micro_usd: None,
+            }
+        })
+        .collect()
+}
+
+fn text(value: &Value) -> Option<String> {
+    value.as_str().map(str::to_owned)
+}

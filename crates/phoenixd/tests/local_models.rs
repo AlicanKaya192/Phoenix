@@ -1,7 +1,9 @@
 //! The window's requests about local models, with a stand-in model server.
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
-use phoenix_core::{ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Recorder};
+use phoenix_core::{
+    ClaudeLauncher, CodexLauncher, Core, GeminiCli, GeminiLauncher, KeepAwake, Launchers, Recorder,
+};
 use phoenix_local::Endpoint;
 use phoenix_protocol::{
     AgentKind, ErrorCode, Event, EventKind, LocalModel, LocalModels, LocalServer, Request,
@@ -60,6 +62,10 @@ fn bench(name: &str, port: u16) -> Bench {
         },
         codex: CodexLauncher {
             program: Some(unused.clone()),
+        },
+        gemini: GeminiLauncher {
+            cli: Some(GeminiCli::at(&unused)),
+            policy_folder: unused.clone(),
         },
     };
     let core = Core::new(launchers, Recorder::new(store), NoSleepControl);

@@ -13,7 +13,7 @@ export const zh: ProjesizMetinleri = {
   sinir: "智能体的文件工具只在这个临时文件夹中读写。",
   kabuk: "Shell 命令可以越出这个文件夹；Phoenix 无法阻止，因此每条命令都会问你。",
   silinmez: "Phoenix 不会删除这个文件夹。",
-  codexOlmaz: "无项目会话不能使用 Codex：无法把它读取的文件限制在这个文件夹内。",
+  ajanOlmaz: (ajan) => `无项目会话不能使用 ${ajan}：无法把它读取的文件限制在这个文件夹内。`,
   dosyaEkle: "添加文件",
   kopyalandi: (adlar) => `已复制到会话文件夹：${adlar}`,
   sirDosyasi: (ad) => `未复制 ${ad}：这类文件名通常存放密钥或密码。`,

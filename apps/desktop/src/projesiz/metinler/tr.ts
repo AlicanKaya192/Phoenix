@@ -14,7 +14,8 @@ export const tr = {
   kabuk:
     "Kabuk komutları klasörün dışına çıkabilir; Phoenix bunu engelleyemez, bu yüzden her komutu sana sorar.",
   silinmez: "Phoenix bu klasörü silmez.",
-  codexOlmaz: "Codex projesiz oturumda kullanılamaz: okuduğu dosyalar bu klasörle sınırlanamıyor.",
+  ajanOlmaz: (ajan: string) =>
+    `${ajan} projesiz oturumda kullanılamaz: okuduğu dosyalar bu klasörle sınırlanamıyor.`,
   dosyaEkle: "Dosya ekle",
   kopyalandi: (adlar: string) => `Oturumun klasörüne kopyalandı: ${adlar}`,
   sirDosyasi: (ad: string) => `${ad} kopyalanmadı: adı bir anahtar ya da parola dosyasının adı.`,
