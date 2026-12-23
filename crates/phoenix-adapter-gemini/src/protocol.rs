@@ -1,13 +1,13 @@
 //! The ACP conversation: what to send, and what each line means.
 //!
 //! JSON-RPC 2.0, one object per line. The client sends `initialize`, then
-//! `session/new`, or `session/load` to carry an earlier session on; every
-//! user message is a `session/prompt`, whose answer ends the turn. In
-//! between the CLI sends notifications and asks for permissions. Message
-//! names and fields are those of `gemini` 0.74.1, read from the installed
-//! package and from its conversations with a model server of our own.
+//! `session/new`, or `session/load` to carry an earlier session on, and
+//! `session/set_model` when the user chose one; every user message is a
+//! `session/prompt`, whose answer ends the turn. In between the CLI sends
+//! notifications and asks for permissions. Message names and fields are those
+//! of `agy` 1.6.3, read from its own conversations.
 
-use crate::call::{Call, is_quiet, said};
+use crate::call::{Call, Place, is_quiet, said};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
 };
@@ -18,21 +18,27 @@ use std::path::PathBuf;
 const PROTOCOL_VERSION: u64 = 1;
 const INITIALIZE_ID: u64 = 1;
 const SESSION_ID: u64 = 2;
-/// The mode in which the CLI's policy holds as it is written.
+const MODEL_ID: u64 = 3;
+/// The mode in which the CLI's settings hold as they are written.
 const ASKING_MODE: &str = "default";
 const PERMISSION: &str = "session/request_permission";
 /// The CLI's answer when nobody is signed in.
 const SIGNED_OUT: i64 = -32000;
 /// The JSON-RPC answer to a request the client does not handle.
 const METHOD_NOT_FOUND: i64 = -32601;
+/// Files in which a project tells agents how to work on it. The CLI reads
+/// them by itself only where its session opens.
+const PROJECT_RULES: &[&str] = &["AGENTS.md", "GEMINI.md"];
 /// Stands before a message, so that none is taken for a command of the CLI:
-/// one that begins with `/` or `$` may install an extension unasked.
+/// one that begins with `/` may start an agent of its own.
 const MESSAGE_FOLLOWS: &str = "The user's message:\n\n";
 const RULES_FOLLOW: &str = "The user's standing rules for this session:\n\n";
 /// Notifications that carry nothing a client shows.
 const QUIET_UPDATES: &[&str] = &[
     "agent_thought_chunk",
     "available_commands_update",
+    "config_option_update",
+    "session_info_update",
     "user_message_chunk",
 ];
 
@@ -44,7 +50,7 @@ pub enum StreamError {
     #[error("the CLI sent an approval request this version does not understand: {0}")]
     UnrecognisedApproval(String),
     /// The gate does not hold; whatever ran, nothing more may.
-    #[error("the CLI started a tool without asking: {0}")]
+    #[error("the CLI ran a tool without asking: {0}")]
     Unasked(String),
     #[error("the CLI refused to start the conversation at {method}: {error}")]
     StartFailed { method: String, error: String },
@@ -93,7 +99,15 @@ pub struct Step {
 /// One conversation; keeps what later lines refer back to.
 #[derive(Debug)]
 pub struct Conversation {
-    cwd: PathBuf,
+    place: Place,
+    /// Whether the model was told where the project is.
+    is_placed: bool,
+    /// The model the user chose; `None` leaves the choice to the CLI.
+    wanted_model: Option<String>,
+    /// The one that answers.
+    model: Option<String>,
+    /// A session that waits for its model.
+    opening: Option<String>,
     /// The earlier session this conversation continues.
     resume: Option<String>,
     /// The user's rules, until the first message has carried them.
@@ -106,7 +120,7 @@ pub struct Conversation {
     /// The request whose answer ends the running turn.
     running: Option<u64>,
     reply: String,
-    /// Calls that were asked about or announced as waiting.
+    /// Calls that were asked about.
     asked: HashSet<String>,
     /// Calls whose start was told.
     started: HashSet<String>,
@@ -115,12 +129,17 @@ pub struct Conversation {
 }
 
 impl Conversation {
-    pub fn new(cwd: PathBuf) -> Self {
+    /// A conversation about `project`, held in the empty folder `opened_in`.
+    pub fn new(project: PathBuf, opened_in: PathBuf) -> Self {
         Self {
-            cwd,
+            place: Place { project, opened_in },
+            is_placed: false,
+            wanted_model: None,
+            model: None,
+            opening: None,
             resume: None,
             instructions: None,
-            next_id: SESSION_ID + 1,
+            next_id: MODEL_ID + 1,
             cli_version: None,
             session_id: None,
             waiting: VecDeque::new(),
@@ -130,6 +149,13 @@ impl Conversation {
             started: HashSet::new(),
             context: None,
             models: Vec::new(),
+        }
+    }
+
+    pub fn with_model(self, wanted_model: Option<String>) -> Self {
+        Self {
+            wanted_model,
+            ..self
         }
     }
 
@@ -198,11 +224,16 @@ impl Conversation {
             .session_id
             .as_ref()
             .filter(|_| self.running.is_none())?;
+        let session_id = session_id.clone();
         let text = self.waiting.pop_front()?;
-        let before = match self.instructions.take() {
-            Some(rules) => format!("{RULES_FOLLOW}{rules}\n\n{MESSAGE_FOLLOWS}"),
-            None => MESSAGE_FOLLOWS.to_owned(),
-        };
+        let mut before = String::new();
+        if !std::mem::replace(&mut self.is_placed, true) {
+            before = format!("{}\n\n", whereabouts(&self.place));
+        }
+        if let Some(rules) = self.instructions.take() {
+            before = format!("{before}{RULES_FOLLOW}{rules}\n\n");
+        }
+        before.push_str(MESSAGE_FOLLOWS);
         let params = json!({
             "sessionId": session_id,
             "prompt": [{ "type": "text", "text": format!("{before}{text}") }],
@@ -233,6 +264,14 @@ impl Conversation {
                 }
                 None => self.session_opened(result, step),
             },
+            Some(MODEL_ID) => match (error, self.opening.take()) {
+                (Some(error), _) => step.halt = Some(start_failed("session/set_model", error)),
+                (None, Some(session_id)) => {
+                    self.model = self.wanted_model.clone();
+                    self.start_talking(session_id, step);
+                }
+                (None, None) => {}
+            },
             Some(id) if self.running == Some(id) => self.turn_over(result, error, step),
             _ => {}
         }
@@ -245,7 +284,7 @@ impl Conversation {
             return;
         }
         self.cli_version = text(&result["agentInfo"]["version"]);
-        let mut params = json!({ "cwd": self.cwd, "mcpServers": [] });
+        let mut params = json!({ "cwd": self.place.opened_in, "mcpServers": [] });
         if let Some(resume) = &self.resume {
             params["sessionId"] = json!(resume);
         }
@@ -276,12 +315,25 @@ impl Conversation {
         }
         let offered = &result["models"];
         self.models = offered_models(offered);
+        self.model = text(&offered["currentModelId"]);
+        match &self.wanted_model {
+            Some(wanted) if self.model.as_ref() != Some(wanted) => {
+                let params = json!({ "sessionId": session_id, "modelId": wanted });
+                step.outgoing
+                    .push(request(MODEL_ID, "session/set_model", params));
+                self.opening = Some(session_id);
+            }
+            _ => self.start_talking(session_id, step),
+        }
+    }
+
+    fn start_talking(&mut self, session_id: String, step: &mut Step) {
         step.inbound.push(Inbound::Event(EventKind::SessionStarted {
             agent: AgentKind::Gemini,
             agent_session_id: Some(session_id.clone()),
-            model: text(&offered["currentModelId"]),
+            model: self.model.clone(),
             cli_version: self.cli_version.clone(),
-            cwd: self.cwd.to_string_lossy().into_owned(),
+            cwd: self.place.project.to_string_lossy().into_owned(),
         }));
         self.session_id = Some(session_id);
         step.outgoing.extend(self.next_turn());
@@ -296,13 +348,12 @@ impl Conversation {
             // Nothing else tells the user why there is no answer.
             let said = text(&error["message"]).unwrap_or_else(|| error.to_string());
             step.inbound.push(Inbound::Event(EventKind::AssistantText {
-                text: format!("Gemini CLI: {said}"),
+                text: format!("Gemini: {said}"),
             }));
         }
-        let spent = models_spent(result);
-        if !spent.is_empty() {
+        if let Some(spent) = spent(&result["usage"], self.model.as_deref()) {
             step.inbound.push(Inbound::Event(EventKind::TokensSpent {
-                models: spent,
+                models: vec![spent],
                 timing: TurnTiming::default(),
             }));
         }
@@ -328,14 +379,15 @@ impl Conversation {
             }
             return;
         }
-        let call = Call::read(&params["toolCall"]);
+        let told = &params["toolCall"];
+        let call = Call::read(told, &self.place);
         let (Some(call), Some(allow_option)) = (call, allow_once(&params["options"])) else {
             step.outgoing.push(answer(id, None));
             step.halt = Some(StreamError::UnrecognisedApproval(params.to_string()));
             return;
         };
         self.asked.insert(call.id.clone());
-        if is_quiet(&call.id) {
+        if is_quiet(told) {
             step.outgoing.push(answer(id, Some(&allow_option)));
             return;
         }
@@ -362,8 +414,7 @@ impl Conversation {
                     step.inbound.push(Inbound::Typing(self.reply.clone()));
                 }
             }
-            "tool_call" => self.call_told(update, step),
-            "tool_call_update" => self.call_over(update, step),
+            "tool_call" | "tool_call_update" => self.call_told(update, step),
             "usage_update" => {
                 let count = |field: &str| update[field].as_u64();
                 self.context =
@@ -387,32 +438,27 @@ impl Conversation {
         }
     }
 
-    /// A call that waits is asked about next. Any other one runs already,
-    /// which it may only after Phoenix's answer.
+    /// The CLI announces every call as one that runs, and asks about it
+    /// after. So only the end tells: a call that was carried out must have
+    /// had Phoenix's answer.
     fn call_told(&mut self, told: &Value, step: &mut Step) {
-        let id = told["toolCallId"].as_str().unwrap_or_default();
-        if told["status"] != "pending" && !self.asked.contains(id) {
-            step.halt = Some(StreamError::Unasked(id.to_owned()));
-        }
-    }
-
-    fn call_over(&mut self, told: &Value, step: &mut Step) {
-        let id = told["toolCallId"].as_str().unwrap_or_default();
-        if is_quiet(id) {
+        let failed = match told["status"].as_str() {
+            Some("completed") => false,
+            Some("failed") => true,
+            _ => return,
+        };
+        if is_quiet(told) {
             return;
         }
-        let failed = told["status"] == "failed";
+        let id = told["toolCallId"].as_str().unwrap_or_default();
         if !self.asked.contains(id) && !failed {
-            step.halt = Some(StreamError::Unasked(id.to_owned()));
+            let name = told["name"].as_str().unwrap_or(id);
+            step.halt = Some(StreamError::Unasked(name.to_owned()));
             return;
         }
-        if !matches!(told["status"].as_str(), Some("completed" | "failed")) {
-            return;
-        }
-        // One the CLI refused by itself was never asked about.
+        // One the gate refused was never asked about.
         if !self.started.contains(id) {
-            let refused = json!({ "toolCallId": id, "title": "" });
-            let Some(call) = Call::read(&refused) else {
+            let Some(call) = Call::read(told, &self.place) else {
                 return;
             };
             self.finish_reply(step);
@@ -495,33 +541,42 @@ fn offered_models(offered: &Value) -> Vec<AgentModel> {
         .collect()
 }
 
-/// What the turn used, by model. The CLI tells what came from its cache for
-/// all models together, so it is told apart only when there is one; and it
-/// names no price.
-fn models_spent(result: &Value) -> Vec<ModelSpend> {
-    let models: Vec<&Value> = result["_meta"]["quota"]["model_usage"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .collect();
-    let cached = match models.as_slice() {
-        [_] => result["usage"]["cachedReadTokens"].as_u64().unwrap_or(0),
-        _ => 0,
+/// What the turn used. What came from the cache is told beside the input,
+/// not within it, and the CLI names no price.
+fn spent(usage: &Value, model: Option<&str>) -> Option<ModelSpend> {
+    let count = |field: &str| usage[field].as_u64().unwrap_or(0);
+    let spent = ModelSpend {
+        model: model.unwrap_or_default().to_owned(),
+        input_tokens: count("inputTokens"),
+        cache_read_tokens: count("cachedReadTokens"),
+        cache_write_tokens: count("cachedWriteTokens"),
+        output_tokens: count("outputTokens"),
+        cost_micro_usd: None,
     };
-    models
-        .into_iter()
-        .map(|model| {
-            let count = |field: &str| model["token_count"][field].as_u64().unwrap_or(0);
-            ModelSpend {
-                model: text(&model["model"]).unwrap_or_default(),
-                input_tokens: count("input_tokens").saturating_sub(cached),
-                cache_read_tokens: cached,
-                cache_write_tokens: 0,
-                output_tokens: count("output_tokens"),
-                cost_micro_usd: None,
-            }
-        })
-        .collect()
+    (usage["totalTokens"].as_u64()? > 0).then_some(spent)
+}
+
+/// Where the model is to work. It is started elsewhere, see [`crate::gate`].
+fn whereabouts(place: &Place) -> String {
+    let project = place.project.display();
+    let mut told = format!(
+        "The project of this session is the folder {project}. You were started in \
+         another folder, which is empty and not to be used. Name every file by its full \
+         path, and begin every shell command with: {}",
+        place.to_project()
+    );
+    let rules: Vec<&str> = PROJECT_RULES
+        .iter()
+        .copied()
+        .filter(|file| place.project.join(file).is_file())
+        .collect();
+    if !rules.is_empty() {
+        told.push_str(&format!(
+            "\nIt has rules for agents in {}: read them before you work on it.",
+            rules.join(" and ")
+        ));
+    }
+    told
 }
 
 fn text(value: &Value) -> Option<String> {

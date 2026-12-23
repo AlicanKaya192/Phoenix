@@ -23,16 +23,15 @@ impl Agent {
         match self {
             Agent::Claude => "claude",
             Agent::Codex => "codex",
-            Agent::Gemini => "gemini",
+            // Google's CLI for the Gemini models.
+            Agent::Gemini => "agy",
         }
     }
 
     fn sign_in_arguments(self) -> &'static [&'static str] {
         match self {
             Agent::Claude => &["auth", "login"],
-            Agent::Codex => &["login"],
-            // It has no command for it: it asks when nobody is signed in.
-            Agent::Gemini => &[],
+            Agent::Codex | Agent::Gemini => &["login"],
         }
     }
 }
@@ -42,6 +41,10 @@ impl Agent {
 const EXECUTABLE_SUFFIXES: &[&str] = &[".exe", ".cmd"];
 #[cfg(not(windows))]
 const EXECUTABLE_SUFFIXES: &[&str] = &[""];
+
+/// Where the installer of `agy` puts it, below the home folder; the core
+/// looks there too.
+const GEMINI_INSTALLED_IN: &str = ".gemini/bin";
 
 /// Terminals of the Linux desktops, with the option before the command to run.
 const LINUX_TERMINALS: &[(&str, &str)] = &[
@@ -66,7 +69,17 @@ type Launch = (OsString, Vec<OsString>);
 /// Opens the sign-in and waits until its window closes. On macOS, and with a
 /// Linux terminal that hands over to one already open, it returns at once.
 pub fn open(agent: Agent) -> Result<(), String> {
-    open_from(agent, &env::var_os("PATH").unwrap_or_default())
+    let mut folders: Vec<PathBuf> =
+        env::split_paths(&env::var_os("PATH").unwrap_or_default()).collect();
+    folders.extend(own_folder(agent, env::home_dir()));
+    let search_path = env::join_paths(folders).map_err(|error| error.to_string())?;
+    open_from(agent, &search_path)
+}
+
+/// Where an agent is installed without being in `PATH`.
+fn own_folder(agent: Agent, home: Option<PathBuf>) -> Option<PathBuf> {
+    home.filter(|_| agent == Agent::Gemini)
+        .map(|home| home.join(GEMINI_INSTALLED_IN))
 }
 
 fn open_from(agent: Agent, search_path: &OsStr) -> Result<(), String> {
@@ -179,6 +192,16 @@ mod tests {
 
         let arguments = fs::read_to_string(folder.join("arguments.txt")).unwrap();
         assert_eq!(arguments.trim(), "auth login");
+    }
+
+    #[test]
+    fn gemini_is_also_looked_for_where_its_installer_puts_it() {
+        let home = || Some(PathBuf::from("ev"));
+
+        let own = own_folder(Agent::Gemini, home()).unwrap();
+        assert_eq!(own, Path::new("ev").join(".gemini/bin"));
+        assert_eq!(own_folder(Agent::Claude, home()), None);
+        assert_eq!(own_folder(Agent::Gemini, None), None);
     }
 
     #[test]

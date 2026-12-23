@@ -601,7 +601,7 @@ impl Policy {
 
 /// Whether every call that needs a closed permission reaches Phoenix.
 /// Claude's hook sees every call, and Gemini asks about every one under the
-/// policy it is started with. Codex asks before it changes files, but
+/// settings it is started with. Codex asks before it changes files, but
 /// was not shown to ask before every command that only reads, and its web
 /// search is not asked at all.
 pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
@@ -617,7 +617,7 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
 
 /// Whether an agent can be kept in one folder. Codex reads files through
 /// commands it was not shown to ask about, and its sandbox lets them read
-/// anywhere. Gemini names the folder of a search only in words.
+/// anywhere. Gemini searches files only through commands.
 pub fn can_confine(agent: AgentKind) -> bool {
     match agent {
         AgentKind::Claude | AgentKind::Local => true,

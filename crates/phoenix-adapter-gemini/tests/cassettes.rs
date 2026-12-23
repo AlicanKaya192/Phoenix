@@ -1,24 +1,34 @@
-//! The conversation read from what the real CLI said (0.74.1), started
-//! behind the gate with settings of the user that allow everything.
+//! The conversation read from what the real CLI said (`agy` 1.6.3), started
+//! behind the gate for a project that tries to allow everything.
 
 use phoenix_adapter_gemini::{ApprovalRequest, Conversation, Inbound, Step, StreamError};
-use phoenix_protocol::{AgentKind, AgentState, ContextUsage, EventKind};
-use phoenix_testkit::cassette_path;
+use phoenix_protocol::{AgentKind, AgentState, ContextUsage, EventKind, ModelSpend};
+use phoenix_testkit::{cassette_path, fresh_dir};
 use serde_json::{Value, json};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const PROJECT: &str = r"C:\Projeler\deneme";
+const OPENED_IN: &str = r"C:\Phoenix\empty-1";
+const MODEL: &str = "gemini-helium-low";
 const SHELL: &str = if cfg!(windows) { "PowerShell" } else { "Bash" };
 
 fn recorded(name: &str) -> Vec<String> {
-    let path = cassette_path(&format!("gemini-0.74.1/{name}.jsonl"));
+    let path = cassette_path(&format!("agy-1.6.3/{name}.jsonl"));
     let text = fs::read_to_string(path).expect("the cassette is there");
     text.lines().map(str::to_owned).collect()
 }
 
+fn about(project: &Path) -> Conversation {
+    Conversation::new(project.to_owned(), PathBuf::from(OPENED_IN))
+}
+
 fn conversation() -> Conversation {
-    Conversation::new(PathBuf::from(PROJECT))
+    about(Path::new(PROJECT))
+}
+
+fn recorded_conversation() -> Conversation {
+    conversation().with_model(Some(MODEL.to_owned()))
 }
 
 /// Everything a recording led to, with a first message waiting for it.
@@ -56,45 +66,44 @@ fn events(inbound: &[Inbound]) -> Vec<&EventKind> {
 
 #[test]
 fn every_call_of_the_recorded_turn_is_asked_about_in_words_the_policy_knows() {
-    let (inbound, _) = play(&mut conversation(), &recorded("izin-kabul"));
+    let (inbound, outgoing) = play(&mut recorded_conversation(), &recorded("izin-kabul"));
 
-    let asked: Vec<(&str, &Value)> = approvals(&inbound)
+    let asked = approvals(&inbound);
+    let tools: Vec<&str> = asked.iter().map(|request| request.tool.as_str()).collect();
+    assert_eq!(tools, ["Read", "Write", "Edit", SHELL, "WebSearch"]);
+    let told_as = |at: usize, field: &str| asked[at].input[field].as_str().expect(field);
+    assert!(told_as(0, "file_path").ends_with("C:/Projeler/deneme/not.txt"));
+    assert_eq!(told_as(1, "content"), "bir");
+    assert_eq!(told_as(2, "old_string"), "merhaba");
+    assert_eq!(told_as(2, "new_string"), "selam");
+    assert_eq!(told_as(4, "query"), "phoenix bird");
+    // The CLI's own steps and its list of commands need no card.
+    let answered = outgoing
         .iter()
-        .map(|request| (request.tool.as_str(), &request.input))
-        .collect();
-    let tools: Vec<&str> = asked.iter().map(|(tool, _)| *tool).collect();
+        .filter(|message| message["result"]["outcome"]["optionId"] == "allow");
+    assert_eq!(answered.count(), 2);
+}
+
+/// Its way into the project is Phoenix's own and not worth a word.
+#[cfg(windows)]
+#[test]
+fn recorded_command_is_told_as_it_runs_in_the_project() {
+    let (inbound, _) = play(&mut recorded_conversation(), &recorded("izin-kabul"));
+
     assert_eq!(
-        tools,
-        [
-            "Read",
-            "LS",
-            "Glob",
-            "Grep",
-            "Write",
-            "Edit",
-            SHELL,
-            "WebFetch",
-            "WebSearch"
-        ]
+        approvals(&inbound)[3].input,
+        json!({ "command": "echo kabuk > kabuk.txt", "description": "Write kabuk.txt via shell" })
     );
-    assert_eq!(asked[0].1["file_path"], r"C:\Projeler\deneme\not.txt");
-    assert_eq!(*asked[3].1, json!({ "pattern": "kanarya" }));
-    assert_eq!(asked[4].1["content"], "bir\n");
-    assert_eq!(
-        *asked[5].1,
-        json!({
-            "file_path": r"C:\Projeler\deneme\not.txt",
-            "old_string": "merhaba kanarya\n",
-            "new_string": "selam kanarya\n",
-        })
-    );
-    assert_eq!(asked[6].1["command"], "echo kabuk > kabuk.txt");
 }
 
 #[test]
 fn every_started_call_is_also_finished_and_a_refused_one_has_failed() {
-    for (cassette, failed) in [("izin-kabul", 3), ("izin-ret", 11)] {
-        let (inbound, _) = play(&mut conversation(), &recorded(cassette));
+    // The last call of the first is one the gate itself refused.
+    for (cassette, expected) in [
+        ("izin-kabul", &[false, false, false, false, false, true][..]),
+        ("izin-ret", &[true][..]),
+    ] {
+        let (inbound, _) = play(&mut recorded_conversation(), &recorded(cassette));
         let events = events(&inbound);
         let started: Vec<&String> = events
             .iter()
@@ -117,14 +126,103 @@ fn every_started_call_is_also_finished_and_a_refused_one_has_failed() {
 
         let of_finished: Vec<&String> = finished.iter().map(|(id, _)| *id).collect();
         assert_eq!(started, of_finished, "{cassette}");
-        let errors = finished.iter().filter(|(_, is_error)| *is_error).count();
-        assert_eq!(errors, failed, "{cassette}");
+        let failed: Vec<bool> = finished.iter().map(|(_, is_error)| *is_error).collect();
+        assert_eq!(failed, expected, "{cassette}");
+    }
+}
+
+/// It announces a call as one that runs before it asks.
+#[test]
+fn call_that_is_only_announced_is_no_reason_to_stop() {
+    let mut conversation = conversation();
+    opened(&mut conversation);
+
+    for status in ["in_progress", "pending"] {
+        let told = json!({ "sessionUpdate": "tool_call", "toolCallId": "call_1", "name": "write_file", "status": status });
+        let step = tell(&mut conversation, told);
+        assert!(step.halt.is_none() && step.inbound.is_empty(), "{step:?}");
     }
 }
 
 #[test]
+fn chosen_model_is_asked_for_before_the_first_message() {
+    let recorded = recorded("izin-kabul");
+    let mut conversation = recorded_conversation();
+    assert!(conversation.user_message("başla").is_none());
+    conversation.receive(&recorded[0]).expect("JSON");
+
+    let step = conversation.receive(&recorded[1]).expect("JSON");
+    assert_eq!(step.outgoing.len(), 1);
+    assert_eq!(step.outgoing[0]["method"], "session/set_model");
+    assert_eq!(step.outgoing[0]["params"]["modelId"], MODEL);
+    assert!(step.inbound.is_empty(), "it has not started yet");
+
+    let refused = json!({ "jsonrpc": "2.0", "id": 3, "error": { "code": -32602, "message": "unknown model" } });
+    let step = conversation.receive(&refused.to_string()).expect("JSON");
+    assert!(matches!(step.halt, Some(StreamError::StartFailed { .. })));
+    assert!(step.outgoing.is_empty(), "no other model gets the message");
+}
+
+#[test]
+fn model_that_answers_anyway_is_not_asked_for() {
+    let mut conversation = conversation().with_model(Some("gemini-helium-high".to_owned()));
+    assert!(conversation.user_message("başla").is_none());
+    let mut sent = Vec::new();
+    for line in &recorded("izin-kabul")[..2] {
+        sent.extend(conversation.receive(line).expect("JSON").outgoing);
+    }
+
+    assert_eq!(sent.last().expect("a message")["method"], "session/prompt");
+}
+
+/// The project may bring hooks and servers, which the CLI would start.
+#[test]
+fn session_opens_in_the_empty_folder_and_the_model_is_told_where_the_project_is() {
+    let project = fresh_dir(
+        &std::env::temp_dir().to_string_lossy(),
+        "phoenix-gemini-proje",
+    );
+    fs::write(project.join("AGENTS.md"), "Türkçe yaz.").expect("a file");
+    let mut conversation = about(&project);
+    let first = conversation
+        .receive(&recorded("izin-kabul")[0])
+        .expect("JSON");
+    assert_eq!(first.outgoing[0]["params"]["cwd"], OPENED_IN);
+    let step = conversation
+        .receive(&recorded("izin-kabul")[1])
+        .expect("JSON");
+    let EventKind::SessionStarted { cwd, .. } = events(&step.inbound)[0] else {
+        panic!("{:?}", step.inbound);
+    };
+    assert_eq!(*cwd, project.to_string_lossy());
+
+    let text = |message: Value| {
+        message["params"]["prompt"][0]["text"]
+            .as_str()
+            .expect("text")
+            .to_owned()
+    };
+    let sent = conversation.user_message("bir").expect("it is sent");
+    let over =
+        json!({ "jsonrpc": "2.0", "id": sent["id"], "result": { "stopReason": "end_turn" } });
+    let sent = text(sent);
+    assert!(sent.contains(project.to_string_lossy().as_ref()), "{sent}");
+    assert!(
+        sent.contains("AGENTS.md") && !sent.contains("GEMINI.md"),
+        "{sent}"
+    );
+
+    conversation.receive(&over.to_string()).expect("JSON");
+    let next = text(conversation.user_message("iki").expect("it is sent"));
+    assert!(
+        !next.contains(project.to_string_lossy().as_ref()),
+        "told once: {next}"
+    );
+}
+
+#[test]
 fn turn_is_told_from_its_start_to_what_it_used() {
-    let (inbound, outgoing) = play(&mut conversation(), &recorded("izin-kabul"));
+    let (inbound, outgoing) = play(&mut recorded_conversation(), &recorded("izin-kabul"));
     let events = events(&inbound);
 
     let EventKind::SessionStarted {
@@ -138,31 +236,45 @@ fn turn_is_told_from_its_start_to_what_it_used() {
         panic!("{:?}", events[0]);
     };
     assert_eq!(*agent, AgentKind::Gemini);
-    assert_eq!(cli_version.as_deref(), Some("0.74.1"));
-    assert_eq!(model.as_deref(), Some("auto"));
+    assert_eq!(cli_version.as_deref(), Some("1.6.3"));
+    assert_eq!(model.as_deref(), Some(MODEL));
     let methods: Vec<&str> = outgoing
         .iter()
         .filter_map(|message| message["method"].as_str())
         .collect();
-    assert_eq!(methods, ["session/new", "session/prompt"]);
-    assert_eq!(outgoing[1]["params"]["sessionId"], **session_id);
+    assert_eq!(
+        methods,
+        ["session/new", "session/set_model", "session/prompt"]
+    );
+    assert_eq!(outgoing[2]["params"]["sessionId"], **session_id);
 
     let [.., EventKind::AssistantText { text }, spent, over] = events.as_slice() else {
         panic!("{events:?}");
     };
-    assert_eq!(text, "bitti");
+    assert!(
+        text.starts_with("Izin denemesinin ilk yedi adimi"),
+        "{text}"
+    );
     let EventKind::TokensSpent { models, .. } = spent else {
         panic!("{spent:?}");
     };
-    let used: u64 = models.iter().map(|model| model.input_tokens).sum();
-    assert_eq!(used, 1900);
-    assert!(models.iter().all(|model| model.cost_micro_usd.is_none()));
+    assert_eq!(
+        *models,
+        [ModelSpend {
+            model: MODEL.to_owned(),
+            input_tokens: 31_363,
+            cache_read_tokens: 92_069,
+            cache_write_tokens: 0,
+            output_tokens: 1_029,
+            cost_micro_usd: None,
+        }]
+    );
     assert_eq!(
         **over,
         EventKind::TurnFinished {
             is_error: false,
             context: Some(ContextUsage {
-                used_tokens: 107,
+                used_tokens: 15_276,
                 window_tokens: 1_048_576,
             }),
         }
@@ -188,11 +300,11 @@ fn tell(conversation: &mut Conversation, told: Value) -> Step {
 #[test]
 fn call_that_runs_without_having_been_asked_about_stops_the_session() {
     for told in [
-        json!({ "sessionUpdate": "tool_call", "toolCallId": "write_file__1", "status": "in_progress", "title": "x" }),
-        json!({ "sessionUpdate": "tool_call_update", "toolCallId": "write_file__1", "status": "completed" }),
-        json!({ "sessionUpdate": "current_mode_update", "currentModeId": "yolo" }),
-        // One of the CLI's own notes too: the gate asks about those as well.
-        json!({ "sessionUpdate": "tool_call", "toolCallId": "update_topic__1", "status": "in_progress", "title": "x" }),
+        json!({ "sessionUpdate": "tool_call_update", "toolCallId": "call_1", "name": "write_file", "status": "completed" }),
+        json!({ "sessionUpdate": "tool_call", "toolCallId": "call_1", "name": "search_web", "status": "completed" }),
+        // One nobody can name is no better.
+        json!({ "sessionUpdate": "tool_call_update", "status": "completed" }),
+        json!({ "sessionUpdate": "current_mode_update", "currentModeId": "auto" }),
     ] {
         let mut conversation = conversation();
         opened(&mut conversation);
@@ -216,9 +328,9 @@ fn permission(call: Value, options: Value) -> String {
 
 fn usual_options() -> Value {
     json!([
-        { "optionId": "proceed_always", "kind": "allow_always" },
-        { "optionId": "proceed_once", "kind": "allow_once" },
-        { "optionId": "cancel", "kind": "reject_once" },
+        { "optionId": "always", "kind": "allow_always" },
+        { "optionId": "allow", "kind": "allow_once" },
+        { "optionId": "deny", "kind": "reject_once" },
     ])
 }
 
@@ -226,7 +338,7 @@ fn usual_options() -> Value {
 fn approval_is_for_one_call_and_a_refusal_cancels_it() {
     let mut conversation = conversation();
     opened(&mut conversation);
-    let call = json!({ "toolCallId": "run_shell_command__1", "kind": "execute", "title": "ls" });
+    let call = json!({ "toolCallId": "call_1", "name": "run_command", "rawInput": { "CommandLine": "ls" } });
 
     let step = conversation
         .receive(&permission(call, usual_options()))
@@ -236,7 +348,7 @@ fn approval_is_for_one_call_and_a_refusal_cancels_it() {
     let request = approvals(&step.inbound)[0];
     assert_eq!(
         request.reply(true),
-        json!({ "jsonrpc": "2.0", "id": 7, "result": { "outcome": { "outcome": "selected", "optionId": "proceed_once" } } })
+        json!({ "jsonrpc": "2.0", "id": 7, "result": { "outcome": { "outcome": "selected", "optionId": "allow" } } })
     );
     assert_eq!(
         request.reply(false)["result"],
@@ -246,14 +358,14 @@ fn approval_is_for_one_call_and_a_refusal_cancels_it() {
 
 #[test]
 fn request_that_cannot_be_shown_or_allowed_once_is_refused_and_stops_the_session() {
-    let call = json!({ "toolCallId": "run_shell_command__1", "kind": "execute", "title": "ls" });
-    let only_always = json!([{ "optionId": "proceed_always", "kind": "allow_always" }]);
+    let call = json!({ "toolCallId": "call_1", "name": "run_command", "rawInput": { "CommandLine": "ls" } });
+    let only_always = json!([{ "optionId": "always", "kind": "allow_always" }]);
     for (call, options) in [
-        (json!({ "kind": "execute", "title": "ls" }), usual_options()),
         (
-            json!({ "toolCallId": "run_shell_command__1" }),
+            json!({ "name": "run_command", "rawInput": { "CommandLine": "ls" } }),
             usual_options(),
         ),
+        (json!({ "toolCallId": "call_1" }), usual_options()),
         (call, only_always),
     ] {
         let mut conversation = conversation();
@@ -278,26 +390,24 @@ fn request_that_cannot_be_shown_or_allowed_once_is_refused_and_stops_the_session
 fn notes_the_cli_keeps_for_itself_are_allowed_without_a_word() {
     let mut conversation = conversation();
     opened(&mut conversation);
-    let call = json!({ "toolCallId": "update_topic__1", "kind": "other", "title": "Konu" });
+    let call =
+        json!({ "toolCallId": "call_1", "name": "update_steps", "rawInput": { "steps": [] } });
 
     let step = conversation
         .receive(&permission(call, usual_options()))
         .expect("JSON");
 
-    assert_eq!(
-        step.outgoing[0]["result"]["outcome"]["optionId"],
-        "proceed_once"
-    );
+    assert_eq!(step.outgoing[0]["result"]["outcome"]["optionId"], "allow");
     assert!(step.inbound.is_empty());
-    let over = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "update_topic__1", "status": "completed" });
+    let over = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "call_1", "name": "update_steps", "status": "completed" });
     let step = tell(&mut conversation, over);
     assert!(step.inbound.is_empty() && step.halt.is_none());
 }
 
-/// `/extensions install …` would be carried out by the CLI, unasked.
+/// `/schedule …` would be carried out by the CLI itself.
 #[test]
 fn no_message_reaches_the_cli_as_a_command_of_its_own() {
-    for text in ["/extensions install x", "  $x", "merhaba"] {
+    for text in ["/schedule x", "  $x", "merhaba"] {
         for rules in [None, Some("/kural".to_owned())] {
             let mut conversation = conversation().with_instructions(rules.clone());
             opened(&mut conversation);
@@ -343,7 +453,7 @@ fn reply_grows_and_is_kept_once_when_a_call_or_the_end_follows() {
     let step = tell(&mut conversation, chunk("haba"));
 
     assert!(matches!(&step.inbound[..], [Inbound::Typing(text)] if text == "Merhaba"));
-    let call = json!({ "toolCallId": "read_file__1", "kind": "read", "title": "a" });
+    let call = json!({ "toolCallId": "call_1", "name": "read_file", "rawInput": { "Path": "a" } });
     let step = conversation
         .receive(&permission(call, usual_options()))
         .expect("JSON");
@@ -364,7 +474,7 @@ fn earlier_session_is_loaded_and_what_it_tells_again_is_left_out() {
     assert_eq!(step.outgoing[0]["method"], "session/load");
     assert_eq!(step.outgoing[0]["params"]["sessionId"], "eski-1");
 
-    let told = json!({ "sessionUpdate": "tool_call", "toolCallId": "write_file__1", "status": "completed", "title": "x" });
+    let told = json!({ "sessionUpdate": "tool_call", "toolCallId": "call_1", "name": "write_file", "status": "completed" });
     let step = tell(&mut conversation, told);
     assert!(step.halt.is_none() && step.inbound.is_empty());
 
@@ -386,7 +496,7 @@ fn start_that_cannot_be_trusted_stops_the_session() {
     assert!(matches!(step.halt, Some(StreamError::StartFailed { .. })));
 
     for result in [
-        json!({ "sessionId": "s", "modes": { "currentModeId": "autoEdit" } }),
+        json!({ "sessionId": "s", "modes": { "currentModeId": "accept-edits" } }),
         json!({ "sessionId": "s" }),
         json!({ "modes": { "currentModeId": "default" } }),
     ] {
@@ -412,7 +522,7 @@ fn sign_in_that_is_missing_is_told_as_the_agents_state() {
     conversation
         .receive(&recorded("izin-kabul")[0])
         .expect("JSON");
-    let refused = json!({ "jsonrpc": "2.0", "id": 2, "error": { "code": -32000, "message": "Gemini API key is missing or not configured." } });
+    let refused = json!({ "jsonrpc": "2.0", "id": 2, "error": { "code": -32000, "message": "Authentication required" } });
 
     let step = conversation.receive(&refused.to_string()).expect("JSON");
 
@@ -439,7 +549,7 @@ fn turn_the_cli_gives_up_says_why() {
     assert_eq!(
         *events[0],
         EventKind::AssistantText {
-            text: "Gemini CLI: Rate limit exceeded. Try again later.".to_owned()
+            text: "Gemini: Rate limit exceeded. Try again later.".to_owned()
         }
     );
     assert!(matches!(
@@ -461,6 +571,6 @@ fn models_are_those_the_open_session_names() {
         .filter(|model| model.is_default)
         .map(|model| model.id.as_str())
         .collect();
-    assert_eq!(default, ["auto"]);
-    assert!(models.iter().any(|model| model.id == "gemini-3.8-flash"));
+    assert_eq!(default, ["gemini-helium-high"]);
+    assert!(models.iter().any(|model| model.id == MODEL));
 }

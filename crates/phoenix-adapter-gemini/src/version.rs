@@ -1,13 +1,12 @@
-//! Which `gemini` versions this adapter will drive.
+//! Which `agy` versions this adapter will drive.
 
 use phoenix_protocol::AgentState;
 use std::fmt;
 
-/// The version whose gate was measured; an older one may know no
-/// `--admin-policy` or order the policies differently.
-pub const MINIMUM_SUPPORTED: CliVersion = CliVersion::new(0, 74, 1);
+/// The version whose gate was measured; an older one may ask less.
+pub const MINIMUM_SUPPORTED: CliVersion = CliVersion::new(1, 6, 3);
 /// The newest version the adapter has been tested against.
-pub const NEWEST_KNOWN: CliVersion = CliVersion::new(0, 74, 1);
+pub const NEWEST_KNOWN: CliVersion = CliVersion::new(1, 6, 3);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CliVersion {
@@ -25,7 +24,7 @@ impl CliVersion {
         }
     }
 
-    /// Reads the output of `gemini --version`, e.g. `0.74.1`. A preview or
+    /// Reads the output of `agy --version`, e.g. `1.6.3`. A preview or
     /// a nightly counts as the version it leads to.
     pub fn parse(output: &str) -> Option<Self> {
         let number = output.trim();
@@ -70,25 +69,14 @@ mod tests {
 
     #[test]
     fn version_of_the_cli_is_parsed() {
-        for output in [
-            "0.74.1\n",
-            "0.74.1-preview.1",
-            "0.74.1-nightly.20261218.gd2cc",
-        ] {
+        for output in ["1.6.3\n", "1.6.3-preview.1", "1.6.3-nightly.20261218.gd2cc"] {
             assert_eq!(CliVersion::parse(output), Some(MINIMUM_SUPPORTED));
         }
     }
 
     #[test]
     fn text_that_is_not_a_version_is_rejected() {
-        for output in [
-            "",
-            "gemini 0.74.1",
-            "0.74",
-            "0.74.x",
-            "0.74.1.2",
-            "0.74.1 extra",
-        ] {
+        for output in ["", "agy 1.6.3", "1.6", "1.6.x", "1.6.3.2", "1.6.3 extra"] {
             assert_eq!(CliVersion::parse(output), None, "{output:?}");
         }
     }
@@ -97,11 +85,11 @@ mod tests {
     fn older_is_refused_and_newer_is_warned_about() {
         assert_eq!(MINIMUM_SUPPORTED.gate(), AgentState::Ready);
         assert!(matches!(
-            CliVersion::new(0, 74, 0).gate(),
+            CliVersion::new(1, 6, 2).gate(),
             AgentState::VersionUnsupported { .. }
         ));
         assert!(matches!(
-            CliVersion::new(0, 75, 0).gate(),
+            CliVersion::new(1, 7, 0).gate(),
             AgentState::VersionUntested { .. }
         ));
     }

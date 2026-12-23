@@ -5,8 +5,8 @@ import type { SuggestedSession } from "../protokol/uretilen/SuggestedSession";
 import type { GeciciKlasor } from "./ProjesizKutusu";
 
 /**
- * Codex does not ask before it reads, and Gemini names the folder it searches
- * only in words, so the core cannot keep them in a folder.
+ * Codex does not ask before it reads, and Gemini searches files only through
+ * commands, so the core cannot keep them in a folder.
  */
 export function projesizCalisirMi(ajan: AjanTuru): boolean {
   return ajan !== "codex" && ajan !== "gemini";

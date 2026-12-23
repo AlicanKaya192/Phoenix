@@ -42,7 +42,7 @@ function yerelMetinleri() {
 export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
   claude: { ad: "Claude", urun: "Claude Code", komut: "claude" },
   codex: { ad: "Codex", urun: "Codex CLI", komut: "codex" },
-  gemini: { ad: "Gemini", urun: "Gemini CLI", komut: "gemini" },
+  gemini: { ad: "Gemini", urun: "Gemini (Antigravity)", komut: "agy" },
   local: {
     get ad() {
       return yerelMetinleri().ad;
@@ -68,8 +68,8 @@ export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: st
     guncelleme: "https://developers.openai.com/codex/cli",
   },
   gemini: {
-    kurulum: "https://geminicli.com/docs/get-started/installation",
-    guncelleme: "https://geminicli.com/docs/get-started/installation",
+    kurulum: "https://antigravity.google/download",
+    guncelleme: "https://antigravity.google/download",
   },
   local: { kurulum: "", guncelleme: "" },
 };

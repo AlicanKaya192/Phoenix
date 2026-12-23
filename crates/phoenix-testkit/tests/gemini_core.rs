@@ -1,5 +1,5 @@
 //! Gemini driven by the core through a stand-in process that plays what the
-//! real CLI said (0.74.1).
+//! real CLI said (`agy` 1.6.3).
 
 use phoenix_core::{
     AgentFork, AgentLauncher, Core, GeminiCli, GeminiLauncher, KeepAwake, LaunchRequest,
@@ -8,8 +8,8 @@ use phoenix_core::{
 use phoenix_protocol::{AgentKind, AgentState, CodexAccess, Decision, Event, EventKind};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
-    GEMINI_ARGV_FILE, GEMINI_VERSION_FILE, cassette_path, fresh_dir, gemini_received,
-    install_fake_gemini,
+    GEMINI_ARGV_FILE, GEMINI_SIGNED_OUT_FILE, GEMINI_USAGE_FILE, GEMINI_VERSION_FILE,
+    cassette_path, fresh_dir, gemini_received, install_fake_gemini,
 };
 use serde_json::Value;
 use std::fs;
@@ -31,14 +31,8 @@ impl KeepAwake for NoSleepControl {
 /// A signed-in stand-in in `dir`.
 fn launcher(dir: &Path, cassette: &str) -> GeminiLauncher {
     let program = install_fake_gemini(Path::new(FAKE_CLI), dir, &cassette_path(cassette));
-    let settings = dir.join("settings.json");
-    fs::write(
-        &settings,
-        r#"{"security":{"auth":{"selectedType":"oauth-personal"}}}"#,
-    )
-    .expect("settings are written");
     GeminiLauncher {
-        cli: Some(GeminiCli::at(program).with_settings(settings)),
+        cli: Some(GeminiCli::at(program)),
         policy_folder: dir.join("kapalı klasör"),
     }
 }
@@ -71,8 +65,8 @@ impl Rig {
             .start_session(NewSession {
                 agent: AgentKind::Gemini,
                 cwd: self.work_dir.clone(),
-                prompt: "/extensions install x".to_owned(),
-                model: Some("gemini-3.8-flash".to_owned()),
+                prompt: "/schedule x".to_owned(),
+                model: Some("gemini-helium-low".to_owned()),
                 definition_id: None,
             })
             .await
@@ -134,17 +128,16 @@ fn asked_tools(events: &[EventKind]) -> Vec<&str> {
 
 #[tokio::test]
 async fn calls_of_gemini_get_the_cards_of_any_other_agent() {
-    let mut rig = rig("gemini-allow", "gemini-0.74.1/izin-kabul.jsonl");
+    let mut rig = rig("gemini-allow", "agy-1.6.3/izin-kabul.jsonl");
 
     let events = rig.turn(Decision::AllowOnce).await;
 
     let asked = asked_tools(&events);
-    for tool in [SHELL, "WebFetch", "WebSearch"] {
+    for tool in ["Write", "Edit", SHELL, "WebSearch"] {
         assert!(asked.contains(&tool), "{asked:?}");
     }
-    // The searches stay in the project, which the user lets agents read.
-    assert!(!asked.contains(&"Grep"), "{asked:?}");
-    assert_eq!(rig.outcomes(), ["selected"; 9]);
+    // Two of them are the CLI's own notes, which need no card.
+    assert_eq!(rig.outcomes(), ["selected"; 7]);
     assert!(matches!(
         events.last(),
         Some(EventKind::TurnFinished {
@@ -154,26 +147,24 @@ async fn calls_of_gemini_get_the_cards_of_any_other_agent() {
     ));
 }
 
+/// The CLI ends its turn there; the next message starts a new one.
 #[tokio::test]
-async fn refused_call_is_cancelled_and_the_turn_goes_on() {
-    let mut rig = rig("gemini-deny", "gemini-0.74.1/izin-ret.jsonl");
+async fn refused_call_is_cancelled() {
+    let mut rig = rig("gemini-deny", "agy-1.6.3/izin-ret.jsonl");
 
     let events = rig.turn(Decision::Deny).await;
 
-    // In the cassette's order: the command, the page and the web search.
-    assert_eq!(rig.outcomes()[6..], ["cancelled"; 3]);
-    let asked = asked_tools(&events).len();
-    let cancelled = rig
-        .outcomes()
-        .iter()
-        .filter(|outcome| *outcome == "cancelled")
-        .count();
-    assert_eq!(cancelled, asked);
+    assert_eq!(rig.outcomes(), ["cancelled"]);
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, EventKind::ToolFinished { is_error: true, .. }))
+    );
 }
 
 #[tokio::test]
 async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
-    let mut rig = rig("gemini-gate", "gemini-0.74.1/izin-ret.jsonl");
+    let mut rig = rig("gemini-gate", "agy-1.6.3/izin-ret.jsonl");
 
     rig.turn(Decision::Deny).await;
 
@@ -183,14 +174,26 @@ async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
         let at = arguments.iter().position(|it| *it == name).expect(name);
         arguments[at + 1]
     };
-    let policy = fs::read_to_string(after("--admin-policy")).expect("the policy is there");
-    assert!(policy.contains("toolName = \"*\"\ndecision = \"ask_user\""));
-    assert!(Path::new(after("--admin-policy")).starts_with(rig.work_dir.join("kapalı klasör")));
-    assert_eq!(after("--approval-mode"), "default");
-    assert_eq!(after("--extensions"), "none");
-    assert_eq!(after("--model"), "gemini-3.8-flash");
+    let settings = Path::new(after("--gemini-dir"));
+    assert!(settings.starts_with(rig.work_dir.join("kapalı klasör")));
+    let asking = fs::read_to_string(settings.join("antigravity-cli/settings.json"));
+    assert_eq!(
+        asking.expect("it is there"),
+        r#"{"toolPermission":"strict"}"#
+    );
 
     let sent = gemini_received(&rig.work_dir);
+    let opened = sent
+        .iter()
+        .find(|message| message["method"] == "session/new")
+        .expect("a session opens");
+    let opened_in = Path::new(opened["params"]["cwd"].as_str().expect("a folder"));
+    assert!(opened_in.starts_with(rig.work_dir.join("kapalı klasör")));
+    let model = sent
+        .iter()
+        .find(|message| message["method"] == "session/set_model")
+        .expect("the model is asked for");
+    assert_eq!(model["params"]["modelId"], "gemini-helium-low");
     let prompt = sent
         .iter()
         .find(|message| message["method"] == "session/prompt")
@@ -198,7 +201,7 @@ async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
     let text = prompt["params"]["prompt"][0]["text"]
         .as_str()
         .expect("text");
-    assert!(text.ends_with("/extensions install x") && !text.starts_with('/'));
+    assert!(text.ends_with("/schedule x") && !text.starts_with('/'));
 }
 
 fn request(cwd: &Path) -> LaunchRequest {
@@ -220,15 +223,15 @@ fn request(cwd: &Path) -> LaunchRequest {
 #[tokio::test]
 async fn cli_nobody_signed_in_to_or_too_old_is_not_started() {
     let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), "gemini-state");
-    let launcher = launcher(&dir, "gemini-0.74.1/izin-ret.jsonl");
+    let launcher = launcher(&dir, "agy-1.6.3/izin-ret.jsonl");
     let state = async || launcher.status().await.remove(0).state;
     assert_eq!(state().await, AgentState::Ready);
 
-    fs::write(dir.join("settings.json"), "{}").expect("settings are written");
+    fs::write(dir.join(GEMINI_SIGNED_OUT_FILE), "").expect("a file is written");
     assert_eq!(state().await, AgentState::LoginRequired);
     assert!(launcher.launch(&request(&dir)).await.is_err());
 
-    fs::write(dir.join(GEMINI_VERSION_FILE), "0.73.9").expect("a version is written");
+    fs::write(dir.join(GEMINI_VERSION_FILE), "1.6.2").expect("a version is written");
     assert!(matches!(
         state().await,
         AgentState::VersionUnsupported { .. }
@@ -240,11 +243,11 @@ async fn cli_nobody_signed_in_to_or_too_old_is_not_started() {
     assert!(!dir.join(GEMINI_ARGV_FILE).exists(), "nothing was started");
 }
 
-/// The CLI cannot branch, and would answer in the session itself.
+/// The CLI branches a session only at its end, which Phoenix does not use.
 #[tokio::test]
 async fn branch_is_never_asked_of_the_cli() {
     let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), "gemini-fork");
-    let launcher = launcher(&dir, "gemini-0.74.1/izin-ret.jsonl");
+    let launcher = launcher(&dir, "agy-1.6.3/izin-ret.jsonl");
     let forked = LaunchRequest {
         fork: Some(AgentFork {
             agent_session_id: "asil".to_owned(),
@@ -260,7 +263,7 @@ async fn branch_is_never_asked_of_the_cli() {
 #[tokio::test]
 async fn models_are_listed_without_a_message() {
     let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), "gemini-models");
-    let launcher = launcher(&dir, "gemini-0.74.1/izin-ret.jsonl");
+    let launcher = launcher(&dir, "agy-1.6.3/izin-ret.jsonl");
 
     let models = launcher
         .models(AgentKind::Gemini)
@@ -270,11 +273,33 @@ async fn models_are_listed_without_a_message() {
     assert!(
         models
             .iter()
-            .any(|model| model.id == "auto" && model.is_default)
+            .any(|model| model.id == "gemini-helium-high" && model.is_default)
     );
     let methods: Vec<Value> = gemini_received(&dir)
         .iter()
         .map(|message| message["method"].clone())
         .collect();
     assert_eq!(methods, ["initialize", "session/new"]);
+}
+
+#[tokio::test]
+async fn what_is_left_of_the_account_is_told_without_a_turn() {
+    let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), "gemini-usage");
+    let launcher = launcher(&dir, "agy-1.6.3/izin-ret.jsonl");
+    let usage = r#"{"command":{"data":{"groups":[{"buckets":[{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5}]}]}}}"#;
+    fs::write(dir.join(GEMINI_USAGE_FILE), usage).expect("a file is written");
+
+    let told = launcher.usage(0).await;
+
+    let [(AgentKind::Gemini, windows)] = told.as_slice() else {
+        panic!("{told:?}");
+    };
+    assert_eq!(windows[0].utilization, Some(50.0));
+    assert!(
+        !dir.join(GEMINI_ARGV_FILE).exists(),
+        "no session was opened"
+    );
+
+    fs::write(dir.join(GEMINI_SIGNED_OUT_FILE), "").expect("a file is written");
+    assert!(launcher.usage(0).await.is_empty());
 }

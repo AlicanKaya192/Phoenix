@@ -9,7 +9,7 @@
 //! waiting for the client's request before each recorded answer and for
 //! the client's answer after each recorded approval request.
 //!
-//! The `fake-gemini` binary stands in for `gemini --acp` in the same way,
+//! The `fake-gemini` binary stands in for `agy acp` in the same way,
 //! and writes down the arguments it was started with.
 
 mod model_server;
@@ -65,6 +65,10 @@ pub const GEMINI_VERSION_FILE: &str = "fake-gemini-version.txt";
 pub const GEMINI_CASSETTE_FILE: &str = "fake-gemini-cassette.txt";
 pub const GEMINI_RECEIVED_FILE: &str = "fake-gemini-received.jsonl";
 pub const GEMINI_ARGV_FILE: &str = "fake-gemini-argv.txt";
+/// While it is there, nobody is signed in.
+pub const GEMINI_SIGNED_OUT_FILE: &str = "fake-gemini-signed-out.txt";
+/// What the stand-in says for `usage --json`; nothing without it.
+pub const GEMINI_USAGE_FILE: &str = "fake-gemini-usage.json";
 
 static NEXT_DIR: AtomicU32 = AtomicU32::new(0);
 
@@ -132,10 +136,10 @@ pub fn install_fake_codex(
     program
 }
 
-/// Installs the stand-in Gemini CLI as `gemini` in `dir`, replaying
+/// Installs the stand-in Gemini CLI as `agy` in `dir`, replaying
 /// `cassette`, and returns the installed program.
 pub fn install_fake_gemini(fake: &Path, dir: &Path, cassette: &Path) -> PathBuf {
-    let program = link(fake, dir, "gemini");
+    let program = link(fake, dir, "agy");
     fs::write(
         dir.join(GEMINI_CASSETTE_FILE),
         cassette.display().to_string(),

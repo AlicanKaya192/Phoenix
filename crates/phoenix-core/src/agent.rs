@@ -476,13 +476,13 @@ impl AgentSession for CodexSession {
     }
 }
 
-/// Launches `gemini --acp`. Like Codex it asks for its approvals in its own
-/// stream, once the policy it is started with makes it ask about every call.
+/// Launches `agy acp`. Like Codex it asks for its approvals in its own
+/// stream, once the settings it is started with make it ask about every call.
 #[derive(Debug, Clone)]
 pub struct GeminiLauncher {
-    /// The program to run; `None` looks for `gemini` in `PATH`.
+    /// The program to run; `None` looks for the installed one.
     pub cli: Option<GeminiCli>,
-    /// Where that policy is written; inside a folder closed to agents.
+    /// Where those settings are written; inside a folder closed to agents.
     pub policy_folder: PathBuf,
 }
 
@@ -513,8 +513,17 @@ impl AgentLauncher for GeminiLauncher {
             .ok_or(ModelsError::NoAnswer)
     }
 
+    async fn usage(&self, _utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        match self.cli() {
+            Some(cli) if ready(cli.state().await).is_ok() => {
+                vec![(AgentKind::Gemini, cli.usage().await)]
+            }
+            _ => Vec::new(),
+        }
+    }
+
     async fn launch(&self, request: &LaunchRequest) -> Result<GeminiSession, AgentState> {
-        // The CLI cannot branch a session of its own.
+        // The CLI branches a session only at its end.
         if request.agent != AgentKind::Gemini || request.fork.is_some() {
             return Err(AgentState::CliMissing);
         }

@@ -72,7 +72,7 @@ pub(crate) fn place_in(record: &[Event], seq: u64) -> Option<AgentFork> {
         EventKind::AgentTurn { agent_turn_id } => Some(agent_turn_id.clone()),
         _ => None,
     });
-    // The Gemini CLI has no way to branch a session.
+    // The Gemini CLI branches a session only at its end.
     let through_turn = turn.filter(|_| agent == AgentKind::Codex);
     let went_on = later.iter().any(is_part_of_the_conversation);
     let branches_itself = matches!(agent, AgentKind::Claude | AgentKind::Codex);

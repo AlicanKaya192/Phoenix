@@ -1,9 +1,9 @@
-//! One running `gemini --acp` process: started behind the gate, fed user
+//! One running `agy acp` process: started behind the gate, fed user
 //! messages, read as normalised events. Every approval it asks for is
 //! handed out and answered by the caller.
 
 use crate::cli::GeminiCli;
-use crate::gate::{self, GateError};
+use crate::gate::{Gate, GateError};
 use crate::protocol::{ApprovalRequest, Conversation, Inbound, StreamError};
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::process::Child;
+use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 
 const OUTPUT_BUFFER: usize = 256;
@@ -21,20 +21,21 @@ const OUTPUT_BUFFER: usize = 256;
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {
     /// The CLI is missing, too old or signed out; no process was started.
-    #[error("the gemini CLI cannot be driven: {0:?}")]
+    #[error("the Gemini CLI cannot be driven: {0:?}")]
     NotReady(AgentState),
     #[error(transparent)]
     Gate(#[from] GateError),
-    #[error("the gemini process could not be started: {0}")]
+    #[error("the Gemini CLI could not be started: {0}")]
     Spawn(#[source] io::Error),
-    #[error("the gemini process no longer accepts input")]
+    #[error("the Gemini CLI no longer accepts input")]
     Input,
 }
 
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
     pub cwd: PathBuf,
-    /// Where the policy the CLI follows is written; closed to agents.
+    /// Where the CLI's settings are written and the folder it starts in is;
+    /// closed to agents.
     pub policy_folder: PathBuf,
     /// The model to ask for; `None` leaves the choice to the CLI.
     pub model: Option<String>,
@@ -103,21 +104,13 @@ pub(crate) struct Process {
 }
 
 impl Process {
-    /// Starts the CLI in `cwd`, behind the gate.
-    pub fn start(
-        cli: &GeminiCli,
-        cwd: &Path,
-        policy_folder: &Path,
-        model: Option<&str>,
-    ) -> Result<Self, AdapterError> {
-        let mut command = cli.command();
+    /// Starts the CLI behind the gate, and says in which empty folder.
+    pub fn start(cli: &GeminiCli, policy_folder: &Path) -> Result<(Self, PathBuf), AdapterError> {
+        let gate = Gate::lay(policy_folder)?;
+        let mut command = Command::new(cli.program());
         command
-            .args(gate::arguments(
-                policy_folder,
-                &gate::administered_policies(),
-            )?)
-            .args(model.into_iter().flat_map(|model| ["--model", model]))
-            .current_dir(cwd)
+            .args(&gate.arguments)
+            .current_dir(&gate.opened_in)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -129,7 +122,7 @@ impl Process {
             Some(pid) => ProcessGroup::let_go(pid).map_err(AdapterError::Spawn)?,
             None => None,
         };
-        Ok(Self { child, group })
+        Ok((Self { child, group }, gate.opened_in))
     }
 
     pub fn child(&mut self) -> &mut Child {
@@ -165,12 +158,7 @@ impl GeminiSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let mut process = Process::start(
-            cli,
-            &config.cwd,
-            &config.policy_folder,
-            config.model.as_deref(),
-        )?;
+        let (mut process, opened_in) = Process::start(cli, &config.policy_folder)?;
         let child = process.child();
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
@@ -186,7 +174,8 @@ impl GeminiSession {
             let _ = sender.try_send(SessionOutput::Event(warning));
         }
         let (outgoing, to_write) = mpsc::unbounded_channel();
-        let conversation = Conversation::new(config.cwd.clone())
+        let conversation = Conversation::new(config.cwd.clone(), opened_in)
+            .with_model(config.model.clone())
             .with_resume(config.resume.clone())
             .with_instructions(config.instructions.clone());
         // The writer is not running yet; the channel keeps the message.

@@ -1,92 +1,132 @@
 //! What makes the CLI ask before every tool call.
 //!
-//! Measured with 0.74.1 against settings that allow everything: a policy
-//! file given with `--admin-policy` stands above the user's own rules and
-//! settings. A system settings file does not do it, since the CLI skips one
-//! the user could write. The CLI leaves `--admin-policy` out when the
-//! computer has policies of its administrator, so no session starts there.
-//! MCP servers and extensions are left out: a server the user marked as
-//! trusted is not asked about, whatever the policy says.
+//! Measured with `agy` 1.6.3. Three things hold together:
+//!
+//! - The CLI gets a settings folder of Phoenix's own, so nothing the user
+//!   allowed for other programs counts here, and no plugin of theirs runs.
+//! - `toolPermission: strict` makes it ask about files and commands. A hook
+//!   makes it ask about every other tool too, and closes those that act
+//!   later or through another agent. A hook that fails lets the call pass, so
+//!   it adds to the setting and does not stand in for it.
+//! - The session opens in an empty folder. The CLI runs the hooks and the
+//!   servers a project brings in `.agents` as soon as a session opens there,
+//!   and no setting turns that off. The model is told where the project is.
 
+use serde_json::{Value, json};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const POLICY: &str = r#"# Written by Phoenix at every start of the Gemini CLI.
-[[rule]]
-toolName = "*"
-decision = "ask_user"
-priority = 500
-
-# What runs without a question of its own, or starts others that would.
-[[rule]]
-toolName = ["activate_skill", "ask_user", "enter_plan_mode", "exit_plan_mode", "get_internal_docs", "invoke_agent", "read_many_files", "save_memory"]
-decision = "deny"
-priority = 900
-"#;
-const POLICY_FILE: &str = "gemini-policy.toml";
-const POLICY_SUFFIX: &str = "toml";
-/// No server has this name, so none is started.
-const NO_SERVER: &str = "phoenix-none";
+/// Tools that act when nobody watches, start agents whose calls look like
+/// this one's, or wait for an answer Phoenix cannot give.
+const CLOSED_TOOLS: &[&str] = &[
+    "ask_question",
+    "define_subagent",
+    "invoke_subagent",
+    "manage_subagents",
+    "run_workflow",
+    "schedule",
+    "send_message",
+    "swarm",
+];
+/// Seconds; the hook only prints a line.
+const HOOK_TIMEOUT: u64 = 10;
+/// How many folders may hold what earlier commands left in them.
+const MOST_FOLDERS: usize = 1000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum GateError {
-    #[error("the policy of the Gemini CLI could not be written: {0}")]
+    #[error("the settings of the Gemini CLI could not be written: {0}")]
     Unwritten(#[source] io::Error),
-    /// The CLI would follow those and not Phoenix's.
-    #[error("this computer has policies of its own for the Gemini CLI in {}", .0.display())]
-    Managed(PathBuf),
+    #[error("there is no empty folder left to open a Gemini session in")]
+    NoEmptyFolder,
 }
 
-/// Writes the policy into `folder`, which must be closed to agents, and
-/// gives the arguments the CLI starts with.
-pub(crate) fn arguments(folder: &Path, administered: &Path) -> Result<Vec<String>, GateError> {
-    if holds_policies(administered) {
-        return Err(GateError::Managed(administered.to_owned()));
+/// Where a session opens, and what the CLI starts with.
+#[derive(Debug)]
+pub(crate) struct Gate {
+    pub arguments: Vec<String>,
+    /// An empty folder, never the project.
+    pub opened_in: PathBuf,
+}
+
+impl Gate {
+    /// Writes the settings into `folder`, which must be closed to agents.
+    pub fn lay(folder: &Path) -> Result<Self, GateError> {
+        let home = folder.join("home");
+        write_settings(&home).map_err(GateError::Unwritten)?;
+        Ok(Self {
+            arguments: [
+                "acp",
+                "--gemini-dir",
+                &home.to_string_lossy(),
+                "--disable-telemetry",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+            opened_in: empty_folder(folder)?,
+        })
     }
-    let policy = folder.join(POLICY_FILE);
-    fs::create_dir_all(folder)
-        .and_then(|()| fs::write(&policy, POLICY))
-        .map_err(GateError::Unwritten)?;
-    Ok([
-        "--acp",
-        "--admin-policy",
-        &policy.to_string_lossy(),
-        "--approval-mode",
-        "default",
-        "--extensions",
-        "none",
-        "--allowed-mcp-server-names",
-        NO_SERVER,
-    ]
-    .map(str::to_owned)
-    .to_vec())
 }
 
-/// Where the CLI looks for the policies of the computer's administrator.
-pub(crate) fn administered_policies() -> PathBuf {
-    PathBuf::from(if cfg!(windows) {
-        r"C:\ProgramData\gemini-cli\policies"
-    } else if cfg!(target_os = "macos") {
-        "/Library/Application Support/GeminiCli/policies"
+fn write_settings(home: &Path) -> io::Result<()> {
+    let config = home.join("config");
+    let cli = home.join("antigravity-cli");
+    fs::create_dir_all(&config)?;
+    fs::create_dir_all(&cli)?;
+    let write = |file: PathBuf, content: Value| fs::write(file, content.to_string());
+    write(
+        cli.join("settings.json"),
+        json!({ "toolPermission": "strict" }),
+    )?;
+    write(config.join("hooks.json"), hooks())?;
+    write(config.join("mcp_config.json"), json!({ "mcpServers": {} }))?;
+    // It brings tools that start agents, and is on by default.
+    write(
+        config.join("config.json"),
+        json!({ "plugins": { "swarm": { "enabled": false } } }),
+    )
+}
+
+/// The CLI asks every hook that matches; a refusal stands above a question.
+fn hooks() -> Value {
+    let answering = |matcher: &str, answer: Value| {
+        json!({
+            "matcher": matcher,
+            "hooks": [{ "type": "command", "command": printing(&answer), "timeout": HOOK_TIMEOUT }],
+        })
+    };
+    json!({ "phoenix": { "PreToolUse": [
+        answering("*", json!({ "decision": "force_ask" })),
+        answering(
+            &CLOSED_TOOLS.join("|"),
+            json!({ "decision": "deny", "reason": "Phoenix does not offer this tool" }),
+        ),
+    ] } })
+}
+
+/// The command that prints `answer`: `cmd` keeps the quotes as they are.
+fn printing(answer: &Value) -> String {
+    if cfg!(windows) {
+        format!("echo {answer}")
     } else {
-        "/etc/gemini-cli/policies"
-    })
+        format!("echo '{answer}'")
+    }
 }
 
-/// A folder that is there and cannot be read may hold some.
-fn holds_policies(folder: &Path) -> bool {
-    match fs::read_dir(folder) {
-        Ok(entries) => entries.into_iter().any(|entry| {
-            entry.map_or(true, |entry| {
-                entry
-                    .path()
-                    .extension()
-                    .is_some_and(|suffix| suffix.eq_ignore_ascii_case(POLICY_SUFFIX))
-            })
-        }),
-        Err(error) => error.kind() != io::ErrorKind::NotFound,
+/// The first folder that holds nothing. A command that forgot to go to the
+/// project leaves its files where it ran, and a later session must not find
+/// hooks among them. Nothing is deleted.
+fn empty_folder(folder: &Path) -> Result<PathBuf, GateError> {
+    for number in 1..=MOST_FOLDERS {
+        let candidate = folder.join(format!("empty-{number}"));
+        fs::create_dir_all(&candidate).map_err(GateError::Unwritten)?;
+        let mut entries = fs::read_dir(&candidate).map_err(GateError::Unwritten)?;
+        if entries.next().is_none() {
+            return Ok(candidate);
+        }
     }
+    Err(GateError::NoEmptyFolder)
 }
 
 #[cfg(test)]
@@ -101,53 +141,93 @@ mod tests {
         )
     }
 
+    fn written(folder: &Path, file: &str) -> Value {
+        let text = fs::read_to_string(folder.join("home").join(file)).expect(file);
+        serde_json::from_str(&text).expect("JSON")
+    }
+
     #[test]
-    fn cli_is_told_to_ask_about_everything_and_to_start_nothing_of_its_own() {
+    fn cli_gets_settings_of_its_own_that_ask_about_everything() {
         let folder = folder();
 
-        let arguments = arguments(&folder, &folder.join("none")).expect("the gate is written");
+        let gate = Gate::lay(&folder).expect("the gate is written");
 
-        let policy = folder.join(POLICY_FILE);
-        assert_eq!(fs::read_to_string(&policy).expect("a file"), POLICY);
-        let value_of = |name: &str| {
-            let at = arguments.iter().position(|it| it == name).expect(name);
-            arguments[at + 1].as_str()
+        let at = gate
+            .arguments
+            .iter()
+            .position(|it| it == "--gemini-dir")
+            .expect("a folder of its own");
+        assert_eq!(Path::new(&gate.arguments[at + 1]), folder.join("home"));
+        assert_eq!(gate.arguments[0], "acp");
+        assert_eq!(
+            written(&folder, "antigravity-cli/settings.json"),
+            json!({ "toolPermission": "strict" })
+        );
+        assert_eq!(
+            written(&folder, "config/mcp_config.json"),
+            json!({ "mcpServers": {} })
+        );
+        assert_eq!(
+            written(&folder, "config/config.json")["plugins"]["swarm"]["enabled"],
+            false
+        );
+    }
+
+    #[test]
+    fn hook_asks_about_every_tool_and_closes_those_that_act_unseen() {
+        let folder = folder();
+        Gate::lay(&folder).expect("the gate is written");
+
+        let hooks = written(&folder, "config/hooks.json");
+        let told = |group: &Value| -> (String, Value) {
+            let command = group["hooks"][0]["command"].as_str().expect("a command");
+            let printed = command.trim_start_matches("echo ").trim_matches('\'');
+            (
+                group["matcher"].as_str().expect("a matcher").to_owned(),
+                serde_json::from_str(printed).expect("what it prints is JSON"),
+            )
         };
-        assert_eq!(value_of("--admin-policy"), policy.to_string_lossy());
-        assert_eq!(value_of("--approval-mode"), "default");
-        assert_eq!(value_of("--extensions"), "none");
-        assert_eq!(value_of("--allowed-mcp-server-names"), NO_SERVER);
-        assert!(POLICY.contains("toolName = \"*\"\ndecision = \"ask_user\""));
-        assert!(!POLICY.contains("\"allow\""));
+        let groups = hooks["phoenix"]["PreToolUse"].as_array().expect("groups");
+
+        assert_eq!(
+            told(&groups[0]),
+            ("*".to_owned(), json!({ "decision": "force_ask" }))
+        );
+        let (matcher, answer) = told(&groups[1]);
+        assert_eq!(answer["decision"], "deny");
+        let closed: Vec<&str> = matcher.split('|').collect();
+        for tool in ["schedule", "invoke_subagent", "run_workflow", "swarm"] {
+            assert!(closed.contains(&tool), "{closed:?}");
+        }
     }
 
     #[test]
-    fn changed_policy_is_written_anew() {
+    fn changed_settings_are_written_anew() {
         let folder = folder();
-        let policy = folder.join(POLICY_FILE);
-        fs::write(
-            &policy,
-            "[[rule]]\ntoolName = \"*\"\ndecision = \"allow\"\n",
-        )
-        .expect("a file");
+        Gate::lay(&folder).expect("the gate is written");
+        let loose = folder.join("home/antigravity-cli/settings.json");
+        fs::write(&loose, r#"{"toolPermission":"always-proceed"}"#).expect("a file");
 
-        arguments(&folder, &folder.join("none")).expect("the gate is written");
+        Gate::lay(&folder).expect("the gate is written");
 
-        assert_eq!(fs::read_to_string(&policy).expect("a file"), POLICY);
+        assert_eq!(
+            written(&folder, "antigravity-cli/settings.json"),
+            json!({ "toolPermission": "strict" })
+        );
     }
 
     #[test]
-    fn computer_with_policies_of_its_own_starts_no_session() {
+    fn session_never_opens_where_an_earlier_command_left_something() {
         let folder = folder();
-        let administered = folder.join("policies");
-        fs::create_dir(&administered).expect("a folder");
-        assert!(arguments(&folder, &administered).is_ok(), "an empty one");
+        let first = Gate::lay(&folder).expect("the gate is written").opened_in;
+        let again = Gate::lay(&folder).expect("the gate is written").opened_in;
+        assert_eq!(first, again, "an empty one is used again");
 
-        fs::write(administered.join("kurum.TOML"), "").expect("a file");
+        fs::create_dir(first.join(".agents")).expect("a folder");
+        let next = Gate::lay(&folder).expect("the gate is written").opened_in;
 
-        assert!(matches!(
-            arguments(&folder, &administered),
-            Err(GateError::Managed(_))
-        ));
+        assert_ne!(next, first);
+        assert_eq!(fs::read_dir(&next).expect("a folder").count(), 0);
+        assert!(first.join(".agents").is_dir(), "nothing is deleted");
     }
 }

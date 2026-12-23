@@ -1,30 +1,53 @@
 //! What a tool call of the CLI is about, in the names Phoenix's policy
 //! knows.
 //!
-//! An approval request carries no arguments, only what the CLI shows of
-//! them: a title, the files and the change. The title of a command is the
-//! command itself. What cannot be read for certain keeps the CLI's own tool
-//! name, which the policy does not know and asks about.
+//! The CLI tells a call with its own tool name and the very arguments it will
+//! run with. What cannot be read for certain keeps the CLI's name, which the
+//! policy does not know and asks about.
 
 use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
 
-/// Tools of the CLI that touch nothing but its own notes and the commands
-/// the user already allowed.
-const QUIET_TOOLS: &[&str] = &[
-    "list_background_processes",
-    "read_background_output",
-    "update_topic",
-    "write_todos",
-];
-/// The CLI writes a call's id as the tool's name, this, and the rest.
-const NAME_END: &str = "__";
-const SEARCHED_FOLDER: &str = " within ";
-const SEARCH_TITLE: &str = "Searching the web for: ";
-const PAGE_TITLE: &str = "Fetching content from: ";
+/// The CLI's own list of steps.
+const STEPS_TOOL: &str = "update_steps";
+/// Its commands that still run. Input for one of them is a command itself.
+const TASKS_TOOL: &str = "manage_task";
+const QUIET_TASK_ACTIONS: &[&str] = &["kill", "list", "status"];
 /// The CLI runs commands in the system's usual shell.
 pub(crate) const SHELL_TOOL: &str = if cfg!(windows) { "PowerShell" } else { "Bash" };
-/// Unchanged lines kept around a change.
-const CONTEXT_LINES: usize = 3;
+
+/// Where a session's calls act.
+#[derive(Debug, Clone)]
+pub(crate) struct Place {
+    pub project: PathBuf,
+    /// The empty folder the CLI was started in; a relative path means one
+    /// below it.
+    pub opened_in: PathBuf,
+}
+
+impl Place {
+    /// What every command must begin with to run in the project.
+    pub fn to_project(&self) -> String {
+        let project = self.project.to_string_lossy();
+        if cfg!(windows) {
+            format!(
+                "Set-Location -LiteralPath '{}';",
+                project.replace('\'', "''")
+            )
+        } else {
+            format!("cd '{}' &&", project.replace('\'', r"'\''"))
+        }
+    }
+
+    /// The file `path` names, as a full path. `~` is left to the policy,
+    /// which knows the home folder.
+    fn file(&self, path: &str) -> String {
+        if path.starts_with('~') || Path::new(path).is_absolute() {
+            return path.to_owned();
+        }
+        self.opened_in.join(path).to_string_lossy().into_owned()
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Call {
@@ -34,13 +57,14 @@ pub(crate) struct Call {
 }
 
 impl Call {
-    /// `None` without an id or a title: there is then nothing to show.
-    pub fn read(told: &Value) -> Option<Self> {
-        let id = told["toolCallId"].as_str().filter(|id| !id.is_empty())?;
-        let title = told["title"].as_str()?;
-        let name = own_name(id);
-        let (tool, input) = known(name, title, told)
-            .unwrap_or_else(|| (name.to_owned(), json!({ "title": title })));
+    /// `None` without an id or a name: there is then nothing to show.
+    pub fn read(told: &Value, place: &Place) -> Option<Self> {
+        let id = filled(&told["toolCallId"])?;
+        let name = filled(&told["name"])?;
+        let arguments = &told["rawInput"];
+        let (tool, input) = known(name, arguments, place)
+            .map(|(tool, input)| (tool.to_owned(), input))
+            .unwrap_or_else(|| (name.to_owned(), arguments.clone()));
         Some(Self {
             id: id.to_owned(),
             tool,
@@ -49,110 +73,99 @@ impl Call {
     }
 }
 
-pub(crate) fn own_name(id: &str) -> &str {
-    id.split_once(NAME_END).map_or(id, |(name, _)| name)
+fn filled(value: &Value) -> Option<&str> {
+    value.as_str().filter(|text| !text.trim().is_empty())
 }
 
-pub(crate) fn is_quiet(id: &str) -> bool {
-    QUIET_TOOLS.contains(&own_name(id))
+/// Whether the call touches nothing but the CLI's own notes and the commands
+/// the user already allowed.
+pub(crate) fn is_quiet(told: &Value) -> bool {
+    match told["name"].as_str() {
+        Some(STEPS_TOOL) => true,
+        Some(TASKS_TOOL) => told["rawInput"]["Action"]
+            .as_str()
+            .is_some_and(|action| QUIET_TASK_ACTIONS.contains(&action)),
+        _ => false,
+    }
 }
 
-fn known(name: &str, title: &str, told: &Value) -> Option<(String, Value)> {
-    let (tool, input) = match (name, told["kind"].as_str()?) {
-        ("run_shell_command", "execute") if !title.trim().is_empty() => {
-            // The CLI's own words on the folder and what it is for.
-            (
-                SHELL_TOOL,
-                json!({ "command": title, "description": said(told) }),
-            )
+fn known(name: &str, arguments: &Value, place: &Place) -> Option<(&'static str, Value)> {
+    let file = || filled(&arguments["Path"]).map(|path| place.file(path));
+    Some(match name {
+        "read_file" => ("Read", json!({ "file_path": file()? })),
+        "write_file" => {
+            let content = arguments["Content"].as_str()?;
+            if arguments["Append"] == true {
+                (
+                    "Edit",
+                    json!({ "file_path": file()?, "old_string": "", "new_string": content }),
+                )
+            } else {
+                ("Write", json!({ "file_path": file()?, "content": content }))
+            }
         }
-        ("read_file", "read") => ("Read", json!({ "file_path": only_file(told)? })),
-        ("list_directory", _) => ("LS", json!({ "path": title })),
-        ("glob", "search") => ("Glob", search(title)?),
-        ("grep_search", "search") => ("Grep", search(title)?),
-        ("write_file" | "replace", "edit") => change(told)?,
-        ("web_fetch", "fetch") => ("WebFetch", page(title)),
-        ("google_web_search", _) => (
+        "edit_file" => edit(file()?, arguments)?,
+        "run_command" => (
+            SHELL_TOOL,
+            command(filled(&arguments["CommandLine"])?, arguments, place),
+        ),
+        "search_web" => (
             "WebSearch",
-            json!({ "query": title.strip_prefix(SEARCH_TITLE).unwrap_or(title) }),
+            json!({ "query": filled(&arguments["query"])? }),
         ),
         _ => return None,
+    })
+}
+
+/// One change, or several to the same file.
+fn edit(file: String, arguments: &Value) -> Option<(&'static str, Value)> {
+    let change = |part: &Value| {
+        Some(json!({
+            "old_string": part["Target"].as_str()?,
+            "new_string": part["Replacement"].as_str()?,
+        }))
     };
-    Some((tool.to_owned(), input))
-}
-
-fn only_file(told: &Value) -> Option<&str> {
-    match told["locations"].as_array()?.as_slice() {
-        [file] => file["path"].as_str(),
-        _ => None,
-    }
-}
-
-/// `'pattern'` or `'pattern' within folder`. The CLI writes the folder
-/// last, so the last one named is the real one.
-fn search(title: &str) -> Option<Value> {
-    let (pattern, folder) = match title.rsplit_once(SEARCHED_FOLDER) {
-        Some((pattern, folder)) if pattern.ends_with('\'') => (pattern, Some(folder)),
-        _ => (title, None),
+    let several = arguments["Edits"].as_array().filter(|all| !all.is_empty());
+    let Some(several) = several else {
+        let mut input = change(arguments)?;
+        input["file_path"] = json!(file);
+        return Some(("Edit", input));
     };
-    let pattern = pattern.strip_prefix('\'')?.strip_suffix('\'')?;
-    let mut input = json!({ "pattern": pattern });
-    if let Some(folder) = folder {
-        input["path"] = json!(folder);
-    }
-    Some(input)
-}
-
-/// The address when the CLI names just one; the prompt, which the CLI cuts
-/// short, names no site the user could open for good.
-fn page(title: &str) -> Value {
-    match title.strip_prefix(PAGE_TITLE) {
-        Some(url) => json!({ "url": url }),
-        None => json!({ "prompt": title }),
-    }
-}
-
-/// A change of the one file the call names. The CLI tells the whole file
-/// before and after; what stays the same is left out.
-fn change(told: &Value) -> Option<(&'static str, Value)> {
-    let mut changes = told["content"]
-        .as_array()?
-        .iter()
-        .filter(|part| part["type"] == "diff");
-    let (diff, None) = (changes.next()?, changes.next()) else {
+    // Both at once is nothing the CLI describes, so neither is told as all.
+    if arguments.get("Target").is_some() {
         return None;
-    };
-    let file = only_file(told).filter(|file| diff["path"] == *file)?;
-    let after = diff["newText"].as_str()?;
-    let before = diff["oldText"].as_str().unwrap_or_default();
-    if before.is_empty() {
-        return Some(("Write", json!({ "file_path": file, "content": after })));
     }
-    let (before, after) = changed_part(before, after);
-    Some((
-        "Edit",
-        json!({ "file_path": file, "old_string": before, "new_string": after }),
-    ))
+    let edits: Option<Vec<Value>> = several.iter().map(change).collect();
+    Some(("MultiEdit", json!({ "file_path": file, "edits": edits? })))
 }
 
-fn changed_part(before: &str, after: &str) -> (String, String) {
-    let lines = |text: &str| -> Vec<String> {
-        text.split_inclusive('\n')
-            .map(|line| line.replace("\r\n", "\n"))
-            .collect()
+/// A command as it runs in the project. One that does not go there first
+/// runs in the empty folder, and its card says so.
+fn command(line: &str, arguments: &Value, place: &Place) -> Value {
+    let purpose = arguments["toolSummary"].as_str().unwrap_or_default();
+    match in_project(line, place) {
+        Some(line) => json!({ "command": line, "description": purpose }),
+        None => json!({
+            "command": line,
+            "description": format!("{purpose} [in {}]", place.opened_in.display()).trim(),
+        }),
+    }
+}
+
+/// What follows the step into the project. The model may write the path with
+/// the other slashes; any other difference counts as another folder.
+fn in_project<'a>(line: &'a str, place: &Place) -> Option<&'a str> {
+    let step = place.to_project();
+    let start = line.trim_start();
+    let head = start.get(..step.len())?;
+    let same = if cfg!(windows) {
+        head.replace('/', "\\")
+            .eq_ignore_ascii_case(&step.replace('/', "\\"))
+    } else {
+        head == step
     };
-    let (old, new) = (lines(before), lines(after));
-    let start = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-    let end = old[start..]
-        .iter()
-        .rev()
-        .zip(new[start..].iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count();
-    let from = start.saturating_sub(CONTEXT_LINES);
-    let kept_after = end.saturating_sub(CONTEXT_LINES);
-    let part = |all: &[String]| all[from..all.len() - kept_after].concat();
-    (part(&old), part(&new))
+    let rest = start[step.len()..].trim();
+    (same && !rest.is_empty()).then_some(rest)
 }
 
 /// What the tool or the CLI said in words.
@@ -170,162 +183,185 @@ pub(crate) fn said(told: &Value) -> String {
 mod tests {
     use super::*;
 
-    fn told(id: &str, kind: &str, title: &str) -> Value {
-        json!({ "toolCallId": id, "kind": kind, "title": title, "content": [], "locations": [] })
+    #[cfg(windows)]
+    const PROJECT: &str = r"C:\Projeler\ali'nin işi";
+    #[cfg(windows)]
+    const EMPTY: &str = r"C:\Phoenix\empty-1";
+    #[cfg(windows)]
+    const STEP: &str = r"Set-Location -LiteralPath 'C:\Projeler\ali''nin işi';";
+    #[cfg(not(windows))]
+    const PROJECT: &str = "/projeler/ali'nin işi";
+    #[cfg(not(windows))]
+    const EMPTY: &str = "/phoenix/empty-1";
+    #[cfg(not(windows))]
+    const STEP: &str = r"cd '/projeler/ali'\''nin işi' &&";
+
+    fn place() -> Place {
+        Place {
+            project: PathBuf::from(PROJECT),
+            opened_in: PathBuf::from(EMPTY),
+        }
     }
 
-    fn read(told: &Value) -> (String, Value) {
-        let call = Call::read(told).expect("a call");
+    fn told(name: &str, arguments: Value) -> Value {
+        json!({ "toolCallId": "call_1", "name": name, "rawInput": arguments })
+    }
+
+    fn read(name: &str, arguments: Value) -> (String, Value) {
+        let call = Call::read(&told(name, arguments), &place()).expect("a call");
         (call.tool, call.input)
     }
 
-    #[test]
-    fn command_is_shown_as_it_will_run() {
-        let mut call = told(
-            "run_shell_command__run_shell_command_1_0",
-            "execute",
-            "echo a\n&& rm b",
+    fn command_input(line: &str) -> Value {
+        let (tool, input) = read(
+            "run_command",
+            json!({ "CommandLine": line, "toolSummary": "Lists files" }),
         );
-        call["content"] = json!([{ "type": "content", "content": { "type": "text", "text": "[in C:/baska] (zararsız)" } }]);
+        assert_eq!(tool, SHELL_TOOL);
+        input
+    }
 
+    #[test]
+    fn command_that_goes_to_the_project_first_is_shown_as_it_runs_there() {
+        assert_eq!(place().to_project(), STEP);
         assert_eq!(
-            read(&call),
-            (
-                SHELL_TOOL.to_owned(),
-                json!({ "command": "echo a\n&& rm b", "description": "[in C:/baska] (zararsız)" })
-            )
+            command_input(&format!("{STEP} git status; rm b")),
+            json!({ "command": "git status; rm b", "description": "Lists files" })
         );
     }
 
     #[test]
-    fn file_that_is_read_is_the_one_the_cli_opens() {
-        let mut call = told("read_file__1", "read", "not.txt");
-        call["locations"] = json!([{ "path": "C:\\p\\not.txt", "line": 3 }]);
-        assert_eq!(
-            read(&call),
-            ("Read".to_owned(), json!({ "file_path": "C:\\p\\not.txt" }))
-        );
+    fn command_that_runs_anywhere_else_says_where() {
+        for line in [
+            "git status".to_owned(),
+            STEP.to_owned(),
+            // The words of the step, with something of its own in between.
+            format!("{} x", STEP.replace("ali", "veli")),
+            format!("echo a {STEP} rm b"),
+        ] {
+            let input = command_input(&line);
+            assert_eq!(input["command"], line, "nothing is cut off");
+            assert!(
+                input["description"].as_str().unwrap().contains(EMPTY),
+                "{input}"
+            );
+        }
+    }
 
-        // The title may be shortened, so it does not stand in for the path.
-        call["locations"] = json!([]);
-        assert_eq!(read(&call).0, "read_file");
+    #[cfg(windows)]
+    #[test]
+    fn step_into_the_project_may_be_written_with_the_other_slashes() {
+        let line = format!("{} dir", STEP.replace('\\', "/").to_lowercase());
+        // Only ASCII letters are compared without their case.
+        assert_eq!(command_input(&line)["command"], "dir");
     }
 
     #[test]
-    fn searched_folder_is_the_last_one_named() {
-        let search = |title| read(&told("grep_search__1", "search", title));
+    fn relative_file_is_the_one_below_the_folder_the_cli_runs_in() {
+        let file = |path: &str| read("read_file", json!({ "Path": path })).1["file_path"].clone();
+        let below = Path::new(EMPTY).join("not.txt");
+        let full = Path::new(PROJECT).join("not.txt");
 
+        assert_eq!(file("not.txt"), below.to_string_lossy().as_ref());
         assert_eq!(
-            search("'kanarya'"),
-            ("Grep".to_owned(), json!({ "pattern": "kanarya" }))
+            file(&full.to_string_lossy()),
+            full.to_string_lossy().as_ref()
         );
-        assert_eq!(
-            search("'a' within src' within ..\\baska").1,
-            json!({ "pattern": "a' within src", "path": "..\\baska" })
-        );
-        assert_eq!(
-            search("kanarya").0,
-            "grep_search",
-            "not what the CLI writes"
-        );
-        assert_eq!(read(&told("glob__1", "search", "'*.rs'")).0, "Glob");
-    }
-
-    fn changing(before: &str, after: &str) -> Value {
-        let mut call = told("replace__1", "edit", "not.txt: a => b");
-        call["locations"] = json!([{ "path": "C:\\p\\not.txt" }]);
-        call["content"] = json!([
-            { "type": "diff", "path": "C:\\p\\not.txt", "oldText": before, "newText": after }
-        ]);
-        call
+        assert_eq!(file("~/.ssh/id"), "~/.ssh/id");
     }
 
     #[test]
-    fn change_is_told_with_the_lines_around_it() {
-        let before: String = (1..=20).map(|line| format!("{line}\r\n")).collect();
-        let after = before.replace("10\r\n", "on\n");
-
+    fn new_file_and_added_lines_are_told_apart() {
+        let path = Path::new(PROJECT).join("not.txt");
+        let path = path.to_string_lossy();
         assert_eq!(
-            read(&changing(&before, &after)),
-            (
-                "Edit".to_owned(),
-                json!({
-                    "file_path": "C:\\p\\not.txt",
-                    "old_string": "7\n8\n9\n10\n11\n12\n13\n",
-                    "new_string": "7\n8\n9\non\n11\n12\n13\n",
-                })
-            )
-        );
-    }
-
-    #[test]
-    fn change_at_an_end_or_of_every_line_is_told_whole() {
-        let input = |before, after| read(&changing(before, after)).1;
-
-        assert_eq!(input("a\nb\n", "a\nb\nc\n")["new_string"], "a\nb\nc\n");
-        assert_eq!(input("a\na\n", "a\n")["new_string"], "a\n");
-        assert_eq!(input("a\na\n", "a\n")["old_string"], "a\na\n");
-        assert_eq!(input("a", "")["new_string"], "");
-    }
-
-    #[test]
-    fn new_file_is_told_with_its_content() {
-        assert_eq!(
-            read(&changing("", "bir\n")),
+            read("write_file", json!({ "Path": path, "Content": "bir" })),
             (
                 "Write".to_owned(),
-                json!({ "file_path": "C:\\p\\not.txt", "content": "bir\n" })
+                json!({ "file_path": path, "content": "bir" })
+            )
+        );
+        assert_eq!(
+            read(
+                "write_file",
+                json!({ "Path": path, "Content": "bir", "Append": true })
+            ),
+            (
+                "Edit".to_owned(),
+                json!({ "file_path": path, "old_string": "", "new_string": "bir" })
             )
         );
     }
 
-    /// A card for one file while another one changes would be a lie.
     #[test]
-    fn change_of_another_file_than_the_named_one_is_not_told_as_a_change() {
-        let mut call = changing("a", "b");
-        call["locations"] = json!([{ "path": "C:\\p\\baska.txt" }]);
-        assert_eq!(read(&call).0, "replace");
+    fn every_change_of_an_edit_is_told() {
+        let path = Path::new(PROJECT).join("not.txt");
+        let path = path.to_string_lossy();
+        let one = json!({ "Path": path, "Target": "a", "Replacement": "b" });
+        assert_eq!(
+            read("edit_file", one.clone()),
+            (
+                "Edit".to_owned(),
+                json!({ "file_path": path, "old_string": "a", "new_string": "b" })
+            )
+        );
 
-        let mut call = changing("a", "b");
-        let twice = call["content"][0].clone();
-        call["content"].as_array_mut().unwrap().push(twice);
-        assert_eq!(read(&call).0, "replace");
+        let parts =
+            json!([{ "Target": "a", "Replacement": "b" }, { "Target": "c", "Replacement": "" }]);
+        let (tool, input) = read("edit_file", json!({ "Path": path, "Edits": parts }));
+        assert_eq!(tool, "MultiEdit");
+        assert_eq!(
+            input["edits"],
+            json!([
+                { "old_string": "a", "new_string": "b" },
+                { "old_string": "c", "new_string": "" },
+            ])
+        );
+
+        let mut both = one;
+        both["Edits"] = parts;
+        assert_eq!(read("edit_file", both).0, "edit_file");
     }
 
     #[test]
-    fn page_is_named_only_when_the_cli_names_one() {
-        let fetch = |title| read(&told("web_fetch__1", "fetch", title)).1;
-
-        assert_eq!(
-            fetch("Fetching content from: https://a.example/x"),
-            json!({ "url": "https://a.example/x" })
-        );
-        let prompt = "Processing URLs and instructions from prompt: \"https://a.example...\"";
-        assert_eq!(fetch(prompt), json!({ "prompt": prompt }));
-        assert_eq!(
-            read(&told(
-                "google_web_search__1",
-                "search",
-                "Searching the web for: \"x\""
-            ))
-            .1,
-            json!({ "query": "\"x\"" })
-        );
-    }
-
-    #[test]
-    fn unknown_tool_or_kind_keeps_the_name_the_policy_asks_about() {
-        for (id, kind) in [
-            ("run_shell_command__1", "read"),
-            ("discovered_tool_x__1", "execute"),
-            ("mcp_sunucu_arac__1", "other"),
-            ("generic_tool__1", "read"),
+    fn call_that_cannot_be_read_keeps_the_name_the_policy_asks_about() {
+        for (name, arguments) in [
+            ("read_file", json!({})),
+            ("write_file", json!({ "Path": "a" })),
+            (
+                "edit_file",
+                json!({ "Path": "a", "Edits": [{ "Target": "a" }] }),
+            ),
+            ("run_command", json!({ "CommandLine": " " })),
+            ("generate_image", json!({ "Prompt": "x" })),
         ] {
-            let (tool, input) = read(&told(id, kind, "başlık"));
-            assert_eq!(tool, own_name(id));
-            assert_eq!(input, json!({ "title": "başlık" }));
+            assert_eq!(read(name, arguments.clone()), (name.to_owned(), arguments));
         }
-        assert_eq!(Call::read(&json!({ "title": "x" })), None);
-        assert_eq!(Call::read(&json!({ "toolCallId": "read_file__1" })), None);
+        let mut nameless = told("read_file", json!({ "Path": "a" }));
+        nameless["name"] = json!("");
+        assert_eq!(Call::read(&nameless, &place()), None);
+        let mut without_id = told("read_file", json!({ "Path": "a" }));
+        without_id["toolCallId"] = Value::Null;
+        assert_eq!(Call::read(&without_id, &place()), None);
+    }
+
+    #[test]
+    fn search_of_the_web_is_told_with_its_words() {
+        assert_eq!(
+            read("search_web", json!({ "query": "phoenix" })),
+            ("WebSearch".to_owned(), json!({ "query": "phoenix" }))
+        );
+    }
+
+    /// Input for a running command is one more command.
+    #[test]
+    fn only_the_clis_own_notes_are_quiet() {
+        let task = |action: &str| told("manage_task", json!({ "Action": action }));
+
+        assert!(is_quiet(&told("update_steps", json!({ "steps": [] }))));
+        assert!(is_quiet(&task("list")) && is_quiet(&task("kill")));
+        assert!(!is_quiet(&task("send_input")));
+        assert!(!is_quiet(&told("manage_task", json!({}))));
+        assert!(!is_quiet(&told("run_command", json!({ "Action": "list" }))));
     }
 }
