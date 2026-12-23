@@ -90,6 +90,24 @@ export const id: EkipOdasiMetinleri = {
     evet: "Hapus",
     vazgec: "Batal",
   },
+  bekleme: {
+    baslik: "Pemantauan dan penantian",
+    sayi: (sayi) => `${sayi} agen`,
+    bos: "Tidak ada agen yang menunggu saat ini.",
+    bitince: (ad) => `menunggu: ${ad} menyelesaikan gilirannya`,
+    bitinceYaDaSen: (ad) => `menunggu: ${ad} selesai atau membutuhkanmu`,
+    izliyor: (yol) => `memantau: ${yol}`,
+    bekliyor: "menunggu",
+    yalnizOkur: "hanya membaca",
+    aciklama:
+      "Agen yang memantau hanya membaca. Agen yang menunggu mendapat giliran saat yang ditunggu terjadi.",
+    haber: "kabar",
+    bitti: (ad) => `${ad} menyelesaikan gilirannya.`,
+    kapandi: (ad) => `${ad} tidak lagi berjalan.`,
+    seniBekliyor: (ad) => `${ad} menunggumu.`,
+    degistirdi: (ad, dosyalar) => `${ad} mengubah: ${dosyalar}`,
+    buTurdaOkur: "Hanya membaca pada giliran ini",
+  },
   sohbette: {
     odadan: "Dari ruang",
     sinirli: (ad) => `Di giliran ini izinnya paling banyak sama dengan ${ad}`,
@@ -107,6 +125,7 @@ export const id: EkipOdasiMetinleri = {
     okudu: "membaca ruang",
     not: "meninggalkan catatan di ruang",
     sordu: "meminta keputusan",
+    bekliyor: "menunggu kabar",
   },
   tirmanis: {
     ad: "bertahap",

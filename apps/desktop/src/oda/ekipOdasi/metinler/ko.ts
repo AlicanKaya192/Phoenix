@@ -88,6 +88,24 @@ export const ko: EkipOdasiMetinleri = {
     evet: "삭제",
     vazgec: "취소",
   },
+  bekleme: {
+    baslik: "감시와 대기",
+    sayi: (sayi) => `에이전트 ${sayi}개`,
+    bos: "지금 기다리는 에이전트가 없습니다.",
+    bitince: (ad) => `대기: ${ad}의 턴이 끝날 때`,
+    bitinceYaDaSen: (ad) => `대기: ${ad}이(가) 끝나거나 사용자를 기다릴 때`,
+    izliyor: (yol) => `감시: ${yol}`,
+    bekliyor: "대기 중",
+    yalnizOkur: "읽기만",
+    aciklama:
+      "감시하는 에이전트는 읽기만 합니다. 기다리는 에이전트는 기다리던 일이 생기면 차례를 받습니다.",
+    haber: "소식",
+    bitti: (ad) => `${ad}의 턴이 끝났습니다.`,
+    kapandi: (ad) => `${ad}은(는) 더 이상 실행되지 않습니다.`,
+    seniBekliyor: (ad) => `${ad}이(가) 사용자를 기다립니다.`,
+    degistirdi: (ad, dosyalar) => `${ad}의 변경: ${dosyalar}`,
+    buTurdaOkur: "이 턴에서는 읽기만 함",
+  },
   sohbette: {
     odadan: "룸에서",
     sinirli: (ad) => `이 턴에서는 ${ad}의 권한까지만 가능`,
@@ -104,6 +122,7 @@ export const ko: EkipOdasiMetinleri = {
     okudu: "룸을 읽음",
     not: "룸에 메모를 남김",
     sordu: "결정을 요청함",
+    bekliyor: "소식을 기다림",
   },
   tirmanis: {
     ad: "단계별 질문",

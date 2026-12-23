@@ -218,8 +218,10 @@ impl Recorder {
             // A message is refused for a secret the mask alone does not see.
             EventKind::ToolStarted { tool, input, .. }
             | EventKind::PermissionRequested { tool, input, .. }
-                if matches!(room_tool(tool), Some(RoomTool::Post | RoomTool::Ask))
-                    && self.input_holds_secret(session_id, input) =>
+                if matches!(
+                    room_tool(tool),
+                    Some(RoomTool::Post | RoomTool::Ask | RoomTool::Wait)
+                ) && self.input_holds_secret(session_id, input) =>
             {
                 if let EventKind::ToolStarted { input, .. }
                 | EventKind::PermissionRequested { input, .. } = told.to_mut()

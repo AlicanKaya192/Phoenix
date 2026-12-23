@@ -92,6 +92,24 @@ export const en: EkipOdasiMetinleri = {
     evet: "Delete",
     vazgec: "Cancel",
   },
+  bekleme: {
+    baslik: "Watching and waiting",
+    sayi: (sayi) => (sayi === 1 ? "1 agent" : `${sayi} agents`),
+    bos: "No agent is waiting now.",
+    bitince: (ad) => `waiting: for ${ad} to end its turn`,
+    bitinceYaDaSen: (ad) => `waiting: for ${ad} to end or need you`,
+    izliyor: (yol) => `watching: ${yol}`,
+    bekliyor: "waiting",
+    yalnizOkur: "only reads",
+    aciklama:
+      "An agent that watches only reads. One that waits gets its turn once what it waits for has happened.",
+    haber: "news",
+    bitti: (ad) => `${ad} has ended its turn.`,
+    kapandi: (ad) => `${ad} no longer runs.`,
+    seniBekliyor: (ad) => `${ad} is waiting for you.`,
+    degistirdi: (ad, dosyalar) => `${ad} changed: ${dosyalar}`,
+    buTurdaOkur: "Only reads in this turn",
+  },
   sohbette: {
     odadan: "From the room",
     sinirli: (ad) => `In this turn it may do no more than ${ad}`,
@@ -111,6 +129,7 @@ export const en: EkipOdasiMetinleri = {
     okudu: "read the room",
     not: "left a note in the room",
     sordu: "asked for a decision",
+    bekliyor: "waits for news",
   },
   tirmanis: {
     ad: "step by step",

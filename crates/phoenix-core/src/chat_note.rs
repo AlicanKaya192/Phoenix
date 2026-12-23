@@ -5,14 +5,13 @@
 use crate::handoff::agent_name;
 use crate::recorder::{Recorder, now_ms};
 use crate::vault::{DoorError, VaultDoor, utc};
-use phoenix_permission::named_for_writing;
+use crate::written::Written;
 use phoenix_platform::scratch_folder_of;
 use phoenix_protocol::{
     AgentKind, Event, EventKind, NoteAnswer, NoteStyle, VaultAuthor, VaultWrite,
 };
 use phoenix_store::mask_secrets;
 use phoenix_vault::{Appended, Vault, stamped};
-use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::Path;
 
@@ -149,17 +148,15 @@ fn file_name(path: &str) -> &str {
 /// The turns in `events`, `None` when nobody said anything.
 fn written_out(record: &[Event], since: u64, style: &NoteStyle) -> Option<String> {
     let agent = agent_of(record);
-    let project = crate::handoff::folder(record);
     let mut text = String::new();
-    let mut files: Vec<String> = Vec::new();
-    let mut begun = HashMap::new();
+    let mut written = Written::below(crate::handoff::folder(record));
     let mut agent_speaks = false;
     let mut anything = false;
     for event in record.iter().filter(|event| event.seq > since) {
         let clock = &local(event.at_ms, style)[11..16];
         match &event.kind {
             EventKind::UserMessage { text: said } => {
-                end_turn(&mut text, &mut files, style);
+                end_turn(&mut text, written.take(), style);
                 let _ = write!(text, "\n## {clock} · {}\n\n{}\n", style.user, said.trim());
                 (agent_speaks, anything) = (false, true);
             }
@@ -170,44 +167,18 @@ fn written_out(record: &[Event], since: u64, style: &NoteStyle) -> Option<String
                 let _ = write!(text, "\n{}\n", said.trim());
                 (agent_speaks, anything) = (true, true);
             }
-            EventKind::ToolStarted {
-                tool_use_id,
-                tool,
-                input,
-            } => {
-                begun.insert(tool_use_id, named_for_writing(tool, input));
-            }
-            // One that was refused or failed changed nothing.
-            EventKind::ToolFinished {
-                tool_use_id,
-                is_error: false,
-                ..
-            } => {
-                for file in begun.remove(tool_use_id).unwrap_or_default() {
-                    let file = below(project.as_deref(), &file);
-                    if !files.contains(&file) {
-                        files.push(file);
-                    }
-                }
-            }
-            _ => {}
+            kind => written.see(kind),
         }
     }
-    end_turn(&mut text, &mut files, style);
+    end_turn(&mut text, written.take(), style);
     anything.then(|| mask_secrets(&text).into_owned())
 }
 
-/// The file as the project knows it; one elsewhere keeps its whole path.
-fn below(project: Option<&Path>, file: &str) -> String {
-    let inside = project.and_then(|project| Path::new(file).strip_prefix(project).ok());
-    inside.map_or_else(|| file.to_owned(), |file| file.display().to_string())
-}
-
-fn end_turn(text: &mut String, files: &mut Vec<String>, style: &NoteStyle) {
+fn end_turn(text: &mut String, files: Vec<String>, style: &NoteStyle) {
     if files.is_empty() {
         return;
     }
-    let names: Vec<String> = files.drain(..).map(|file| format!("`{file}`")).collect();
+    let names: Vec<String> = files.into_iter().map(|file| format!("`{file}`")).collect();
     let _ = write!(text, "\n**{}:** {}\n", style.files, names.join(", "));
 }
 

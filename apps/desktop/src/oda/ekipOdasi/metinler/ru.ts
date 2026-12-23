@@ -100,6 +100,24 @@ export const ru: EkipOdasiMetinleri = {
     evet: "Удалить",
     vazgec: "Отмена",
   },
+  bekleme: {
+    baslik: "Наблюдение и ожидание",
+    sayi: (sayi) => (sayi === 1 ? "1 агент" : `агентов: ${sayi}`),
+    bos: "Сейчас никто из агентов не ждёт.",
+    bitince: (ad) => `ждёт: когда ${ad} закончит ход`,
+    bitinceYaDaSen: (ad) => `ждёт: когда ${ad} закончит или будет ждать вас`,
+    izliyor: (yol) => `наблюдает: ${yol}`,
+    bekliyor: "ждёт",
+    yalnizOkur: "только читает",
+    aciklama:
+      "Наблюдающий агент только читает. Ожидающий получает ход, когда происходит то, чего он ждал.",
+    haber: "новость",
+    bitti: (ad) => `${ad}: ход закончен.`,
+    kapandi: (ad) => `${ad} больше не работает.`,
+    seniBekliyor: (ad) => `${ad} ждёт вас.`,
+    degistirdi: (ad, dosyalar) => `${ad} — изменено: ${dosyalar}`,
+    buTurdaOkur: "В этом ходе только читает",
+  },
   sohbette: {
     odadan: "Из комнаты",
     sinirli: (ad) => `В этом ходе прав не больше, чем у ${ad}`,
@@ -116,6 +134,7 @@ export const ru: EkipOdasiMetinleri = {
     okudu: "прочитал комнату",
     not: "оставил заметку в комнате",
     sordu: "попросил решение",
+    bekliyor: "ждёт новостей",
   },
   tirmanis: {
     ad: "по ступеням",

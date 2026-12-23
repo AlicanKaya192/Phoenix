@@ -94,6 +94,24 @@ export const fr: EkipOdasiMetinleri = {
     evet: "Supprimer",
     vazgec: "Annuler",
   },
+  bekleme: {
+    baslik: "Surveillance et attente",
+    sayi: (sayi) => (sayi === 1 ? "1 agent" : `${sayi} agents`),
+    bos: "Aucun agent n’attend en ce moment.",
+    bitince: (ad) => `attend : la fin du tour de ${ad}`,
+    bitinceYaDaSen: (ad) => `attend : que ${ad} finisse ou ait besoin de toi`,
+    izliyor: (yol) => `surveille : ${yol}`,
+    bekliyor: "attend",
+    yalnizOkur: "lit seulement",
+    aciklama:
+      "Un agent qui surveille lit seulement. Celui qui attend a son tour dès que ce qu’il attend arrive.",
+    haber: "nouvelle",
+    bitti: (ad) => `${ad} a terminé son tour.`,
+    kapandi: (ad) => `${ad} ne tourne plus.`,
+    seniBekliyor: (ad) => `${ad} t’attend.`,
+    degistirdi: (ad, dosyalar) => `${ad} a modifié : ${dosyalar}`,
+    buTurdaOkur: "Lit seulement pendant ce tour",
+  },
   sohbette: {
     odadan: "Depuis la salle",
     sinirli: (ad) => `Dans ce tour, pas plus de droits que ${ad}`,
@@ -113,6 +131,7 @@ export const fr: EkipOdasiMetinleri = {
     okudu: "a lu la salle",
     not: "a laissé une note dans la salle",
     sordu: "a demandé une décision",
+    bekliyor: "attend une nouvelle",
   },
   tirmanis: {
     ad: "par étapes",

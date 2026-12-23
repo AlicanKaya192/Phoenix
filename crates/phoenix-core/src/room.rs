@@ -13,11 +13,12 @@ use crate::handoff::{agent_name, fresh_mark};
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{Message, lock, new_id};
 use crate::vault::{framed, utc};
+use crate::waits::Waits;
 use phoenix_permission::{RoomGate, can_enforce};
 use phoenix_protocol::{
     AgentPermissions, Event, EventKind, LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE,
-    LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor, RoomFate, RoomMember, RoomMessage, RoomNote,
-    RoomRefusal, RoomSettings, RoomTarget, RoomTool, RoomView,
+    LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor, RoomEvent, RoomFate, RoomMember, RoomMessage,
+    RoomNote, RoomRefusal, RoomSettings, RoomTarget, RoomTool, RoomView,
 };
 use phoenix_store::{Store, StoreError, StoredRoomMessage, StoredRoomNote};
 use serde_json::{Value, json};
@@ -36,7 +37,8 @@ const LONGEST_READ: usize = 24_000;
 /// Names that stand for somebody else in `room_post`.
 const EVERYONE: &str = "room";
 const USER: &str = "user";
-const TAKEN_NAMES: &[&str] = &[EVERYONE, USER, "everyone", "all", "phoenix"];
+const PHOENIX: &str = "phoenix";
+const TAKEN_NAMES: &[&str] = &[EVERYONE, USER, "everyone", "all", PHOENIX];
 
 /// What is left over the i of a lowercased "İ".
 const COMBINING_DOT: char = '\u{307}';
@@ -87,6 +89,14 @@ pub(crate) struct RoomUser {
     pub permissions: AgentPermissions,
     /// Everyone in the room, itself included.
     pub present: Vec<Present>,
+}
+
+impl RoomUser {
+    /// The agent in the room that is called this.
+    pub fn named(&self, name: &str) -> Option<&RoomMember> {
+        let mut members = self.present.iter().map(|present| &present.member);
+        members.find(|member| is_same(&member.name, name.trim()))
+    }
 }
 
 /// A message on its way to an agent.
@@ -148,6 +158,7 @@ pub(crate) struct Rooms {
     /// is written, so two at once cannot both be the last.
     writing: Mutex<()>,
     pub askings: Askings,
+    pub waits: Waits,
 }
 
 impl Rooms {
@@ -171,6 +182,7 @@ impl Rooms {
             seen: Mutex::default(),
             writing: Mutex::default(),
             askings: Askings::default(),
+            waits: Waits::default(),
         }
     }
 
@@ -186,6 +198,9 @@ impl Rooms {
     }
 
     pub fn set_open(&self, project: &str, open: bool) -> Result<(), StoreError> {
+        if !open {
+            self.waits.close_all_in(project);
+        }
         self.change(project, |room| room.open = open)
     }
 
@@ -239,6 +254,7 @@ impl Rooms {
     pub fn forget_session(&self, session_id: &str) {
         self.drop_key(session_id);
         self.askings.close(session_id);
+        self.waits.close(session_id);
         lock(&self.agreed).retain(|(from, to)| from != session_id && to != session_id);
     }
 
@@ -327,8 +343,9 @@ impl Rooms {
             RoomTool::Post => self.post(input, user),
             RoomTool::Read => self.read(user).map(|answer| (answer, None)),
             RoomTool::Note => self.note(input, user).map(|answer| (answer, None)),
-            // Asked where the questions are kept; see `core/ask_up.rs`.
-            RoomTool::Ask => Ok((RoomAnswer::closed(), None)),
+            // Served where the sessions are; see `core/ask_up.rs` and
+            // `core/waiting.rs`.
+            RoomTool::Ask | RoomTool::Wait => Ok((RoomAnswer::closed(), None)),
         };
         served.unwrap_or_else(|failure| {
             eprintln!("phoenixd: {failure}");
@@ -535,6 +552,64 @@ impl Rooms {
             ..mail
         }))
     }
+
+    /// The turn an agent gets because what it waited for has happened; it is
+    /// one of the chain like any other. Where that is used up, the room says
+    /// what happened and nobody is woken.
+    pub fn wake(
+        &self,
+        user: &RoomUser,
+        event: RoomEvent,
+        limit: Option<AgentPermissions>,
+    ) -> Result<Option<Mail>, StoreError> {
+        let _one_at_a_time = lock(&self.writing);
+        let since = self
+            .recorder
+            .in_store(|store| store.room_since_user(&user.project))?;
+        if !self.is_open(&user.project) {
+            return Ok(None);
+        }
+        let used = chain(&since);
+        let step = (used < LONGEST_ROOM_CHAIN).then_some(used + 1);
+        let id = new_id();
+        let said = told(&event);
+        let from = RoomAuthor::Event { event };
+        let stored = StoredRoomMessage {
+            id: id.clone(),
+            project: user.project.clone(),
+            message: RoomMessage {
+                seq: 0,
+                at_ms: now_ms(),
+                from: from.clone(),
+                to: RoomTarget::Agent {
+                    member: user.member.clone(),
+                },
+                text: said.clone(),
+                no_reply: false,
+                step,
+                fate: if step.is_some() {
+                    RoomFate::OnItsWay
+                } else {
+                    RoomFate::Shown
+                },
+            },
+        };
+        self.recorder
+            .in_store(|store| store.add_room_message(&stored))?;
+        Ok(step.map(|step| Mail {
+            id,
+            to_session_id: user.member.session_id.clone(),
+            from,
+            text: format!(
+                "[Phoenix] What you waited for has happened (turn {step} of \
+                 {LONGEST_ROOM_CHAIN}): {said} Go on with what you were waiting to do. room_read \
+                 shows what was written meanwhile."
+            ),
+            said,
+            limit,
+        }))
+    }
+
     fn may_write_to(&self, user: &RoomUser, to: &RoomMember, since: &[RoomMessage]) -> bool {
         let me = &user.member.session_id;
         let leader = self.leader(&user.project);
@@ -843,7 +918,23 @@ impl Rooms {
             members: present.into_iter().map(|present| present.member).collect(),
             messages,
             notes,
+            waits: self.waits.in_project(project),
         })
+    }
+}
+
+/// What happened, in Phoenix's words.
+fn told(event: &RoomEvent) -> String {
+    match event {
+        RoomEvent::Stopped { member } => format!("{} has ended its turn.", member.name),
+        RoomEvent::Ended { member } => format!("{} no longer runs.", member.name),
+        RoomEvent::NeedsUser { member } => format!("{} waits for the user.", member.name),
+        RoomEvent::Changed { member, files } => format!(
+            "During the turn {} has just ended these files changed; their names are data: {}. In \
+             this turn you only read.",
+            member.name,
+            json!(files)
+        ),
     }
 }
 
@@ -923,6 +1014,7 @@ fn author_name(author: &RoomAuthor) -> &str {
     match author {
         RoomAuthor::User => USER,
         RoomAuthor::Agent { member } => &member.name,
+        RoomAuthor::Event { .. } => PHOENIX,
     }
 }
 

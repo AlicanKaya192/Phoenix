@@ -17,6 +17,7 @@ import type { Event } from "../../protokol/uretilen/Event";
 import type { EventKind } from "../../protokol/uretilen/EventKind";
 import type { Request } from "../../protokol/uretilen/Request";
 import type { ResponseBody } from "../../protokol/uretilen/ResponseBody";
+import type { RoomEvent } from "../../protokol/uretilen/RoomEvent";
 import type { RoomRequest } from "../../protokol/uretilen/RoomRequest";
 import type { RoomView } from "../../protokol/uretilen/RoomView";
 import { IzinKarti } from "../../sohbet/IzinKarti";
@@ -61,6 +62,16 @@ describe("the design's frames of the room", () => {
     expect(screen.getByText("sen seçtin")).toBeTruthy();
     expect(screen.getByText("Test komutu: pytest -q")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Lider modu" }).ariaChecked).toBe("true");
+  });
+
+  it("draw who waits for whom, and who only watches", () => {
+    render(<TasarimKipi ekran="oda-ekip-odasi-lider" />);
+
+    const kart = within(screen.getByRole("region", { name: "İzleme ve bekleme" }));
+    expect(kart.getByText("2 ajan")).toBeTruthy();
+    expect(kart.getByText("bekliyor: Uygulayıcı turunu bitirince")).toBeTruthy();
+    expect(kart.getByText("izliyor: app/ders")).toBeTruthy();
+    expect(kart.getByText("yalnızca okur")).toBeTruthy();
   });
 
   it("draw the choice of a leader over the room", () => {
@@ -474,5 +485,55 @@ describe("the room stays inside the window", () => {
     expect(kural(".eko-liste")).toContain("overflow: hidden auto");
     expect(kural(".eko-notlar")).toContain("overflow: hidden auto");
     expect(kural(".oda .card.eko-oda")).toContain("overflow: hidden");
+  });
+});
+
+describe("what an agent had waited for", () => {
+  const HABER: RoomEvent = { what: "changed", member: UYGULAYICI, files: ["a.py", "b.py"] };
+
+  it("is told in the user's words in the room, and not in the ones the agent got", () => {
+    const [ilk] = LIDERLI_ODA.messages;
+    if (!ilk) {
+      throw new Error("the sample room has messages");
+    }
+    odayiCiz({
+      ...LIDERSIZ_ODA,
+      waits: [],
+      messages: [
+        {
+          ...ilk,
+          from: { kind: "event", event: { what: "stopped", member: UYGULAYICI } },
+          to: { kind: "agent", member: INCELEYICI },
+          text: "Uygulayıcı has ended its turn.",
+        },
+      ],
+    });
+
+    const oda = within(screen.getByRole("log", { name: "Oda" }));
+    expect(oda.getByText("Uygulayıcı turunu bitirdi.")).toBeTruthy();
+    expect(oda.getByText("haber")).toBeTruthy();
+    expect(oda.queryByText(/has ended/)).toBeNull();
+    expect(screen.getByText("Şu an bekleyen ajan yok.")).toBeTruthy();
+  });
+
+  it("says in the chat which files changed and that the turn only reads, in every language", () => {
+    for (const dil of DILLER) {
+      const { container, unmount } = render(
+        <DilBaglami value={dil}>
+          <OdadanMesaj
+            gelen={{
+              tur: "odadan",
+              kimlik: 1,
+              kimden: { kind: "event", event: HABER },
+              metin: "in English",
+            }}
+          />
+        </DilBaglami>,
+      );
+      expect(container.textContent).toContain("a.py, b.py");
+      expect(container.textContent).not.toContain("in English");
+      expect(container.querySelectorAll(".eko-hal")).toHaveLength(1);
+      unmount();
+    }
   });
 });

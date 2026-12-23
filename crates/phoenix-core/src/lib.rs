@@ -5,6 +5,7 @@ mod asking;
 mod awake;
 mod backup;
 mod board;
+mod changed;
 mod chat_note;
 mod core;
 mod cut_off;
@@ -38,6 +39,8 @@ mod text;
 mod transfer;
 mod tree;
 mod vault;
+mod waits;
+mod written;
 
 pub use agent::{
     AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher,

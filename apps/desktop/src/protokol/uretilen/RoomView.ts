@@ -2,6 +2,7 @@
 import type { RoomMember } from "./RoomMember";
 import type { RoomMessage } from "./RoomMessage";
 import type { RoomNote } from "./RoomNote";
+import type { RoomWait } from "./RoomWait";
 
 /**
  * The room of one project as the window shows it.
@@ -26,4 +27,8 @@ messages: Array<RoomMessage>,
 /**
  * The newest first.
  */
-notes: Array<RoomNote>, };
+notes: Array<RoomNote>, 
+/**
+ * Whom or what the agents wait for, by the agents' names.
+ */
+waits: Array<RoomWait>, };

@@ -5,6 +5,7 @@ import { SimgeDugmesi } from "../../ortak/Dugme";
 import { Simge } from "../../ortak/Simge";
 import type { RoomNote } from "../../protokol/uretilen/RoomNote";
 import type { RoomView } from "../../protokol/uretilen/RoomView";
+import type { RoomWait } from "../../protokol/uretilen/RoomWait";
 import { Saat } from "../parcalar";
 import { useEkipOdasiMetinleri } from "./metinler";
 import { Kimlik, UyeAvatari } from "./OdaMesaji";
@@ -146,6 +147,43 @@ export function OdaHafizasi({ notlar, sor, simdi }: NotlarProps) {
       ) : (
         <span className="help eko-not">{n.aciklama}</span>
       )}
+    </YanKart>
+  );
+}
+
+/** Which agents wait for another one, or watch files (v5e.py `ekip_odasi`). */
+export function BeklemeKarti({ bekleyenler }: { bekleyenler: readonly RoomWait[] }) {
+  const { bekleme: b } = useEkipOdasiMetinleri();
+  return (
+    <YanKart baslik={b.baslik} sag={b.sayi(bekleyenler.length)}>
+      {bekleyenler.length === 0 && <p className="help eko-bos">{b.bos}</p>}
+      <ul className="eko-notlar">
+        {bekleyenler.map(({ member: uye, until: neyi }) => {
+          const ne =
+            neyi.kind === "files"
+              ? b.izliyor(neyi.path)
+              : (neyi.or_needs_user ? b.bitinceYaDaSen : b.bitince)(neyi.member.name);
+          return (
+            <li key={uye.session_id} className="eko-lidersatiri">
+              <UyeAvatari uye={uye} boyut={18} />
+              <div className="pcol">
+                <b>{uye.name}</b>
+                <span title={ne}>{ne}</span>
+              </div>
+              <span className="sp" />
+              {neyi.kind === "files" ? (
+                <span className="pill">{b.yalnizOkur}</span>
+              ) : (
+                <span className="st st-wait">
+                  <i />
+                  {b.bekliyor}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <span className="help eko-not">{b.aciklama}</span>
     </YanKart>
   );
 }

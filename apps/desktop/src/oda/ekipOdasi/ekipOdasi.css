@@ -266,14 +266,18 @@
   flex-direction: column;
   gap: 14px;
   min-height: 0;
+  overflow: hidden auto;
 }
 
+/* In a low window the cards keep their size and the column scrolls. */
 .eko-yan > .card {
-  flex: 0 1 auto;
+  flex: none;
 }
 
-.eko-yan > .card:first-child {
-  flex: none;
+/* The notes give way first. */
+.eko-yan > .card:nth-child(2) {
+  flex: 0 1 auto;
+  min-height: 250px;
 }
 
 .eko-lidersatiri {
@@ -284,7 +288,7 @@
   border-top: 1px solid var(--line);
 }
 
-.eko-lidersatiri > :is(svg, .pill) {
+.eko-lidersatiri > :is(svg, .pill, .st) {
   flex: none;
 }
 
@@ -302,7 +306,7 @@
   overflow: hidden auto;
 }
 
-.eko-yan > .card:last-child {
+.eko-yan > .card:not(:first-child) {
   overflow: hidden;
 }
 

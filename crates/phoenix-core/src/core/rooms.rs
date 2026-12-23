@@ -86,7 +86,7 @@ impl Shared {
             .collect()
     }
 
-    fn room_user(&self, session_id: &str) -> Option<RoomUser> {
+    pub(super) fn room_user(&self, session_id: &str) -> Option<RoomUser> {
         let cwd = lock(&self.sessions).get(session_id)?.cwd.clone();
         let project = project_of(&cwd);
         let present = self.present_in(&project);
@@ -155,6 +155,9 @@ impl Shared {
         };
         if tool == RoomTool::Ask {
             return self.ask_up(session_id, input, &user).await;
+        }
+        if tool == RoomTool::Wait {
+            return self.wait_in_room(session_id, input, &user);
         }
         let (answer, mail) = self.rooms.serve(tool, input, &user);
         if let Some(mail) = mail

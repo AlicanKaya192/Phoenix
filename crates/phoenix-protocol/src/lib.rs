@@ -83,9 +83,9 @@ pub use policy::{
 pub use progress::{ProgressStep, StepState};
 pub use room::{
     LONGEST_ROOM_CHAIN, LONGEST_ROOM_CHOICE, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE,
-    LONGEST_ROOM_QUESTION, MOST_ROOM_CHOICES, MOST_ROOM_NOTES, RoomAuthor, RoomFate, RoomMember,
-    RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest, RoomSettings, RoomTarget, RoomTool,
-    RoomView,
+    LONGEST_ROOM_PATH, LONGEST_ROOM_QUESTION, MOST_ROOM_CHOICES, MOST_ROOM_NOTES, RoomAuthor,
+    RoomEvent, RoomFate, RoomMember, RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest,
+    RoomSettings, RoomTarget, RoomTool, RoomView, RoomWait, RoomWaitFor,
 };
 pub use routing::{
     ModelTier, RoutedRule, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,

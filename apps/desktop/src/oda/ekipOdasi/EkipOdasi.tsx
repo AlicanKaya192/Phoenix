@@ -4,7 +4,7 @@ import { Simge } from "../../ortak/Simge";
 import type { RoomView } from "../../protokol/uretilen/RoomView";
 import { useEkipOdasiMetinleri } from "./metinler";
 import { OdaMesaji } from "./OdaMesaji";
-import { LiderKarti, LiderPenceresi, OdaHafizasi } from "./OdaYani";
+import { BeklemeKarti, LiderKarti, LiderPenceresi, OdaHafizasi } from "./OdaYani";
 import { OdayaYaz } from "./OdayaYaz";
 import type { OdayaSor } from "./odaVerisi";
 import "./ekipOdasi.css";
@@ -23,7 +23,7 @@ interface EkipOdasiProps {
   liderSeciliyor?: boolean;
 }
 
-/** The room of a project (v5e.py `_ekip_odasi`). Waiting and watching come later. */
+/** The room of a project (v5e.py `_ekip_odasi`). */
 export function EkipOdasi({
   secici,
   proje,
@@ -95,6 +95,7 @@ export function EkipOdasi({
         <div className="eko-yan">
           <LiderKarti oda={oda} />
           <OdaHafizasi notlar={oda.notes} sor={sor} simdi={an} />
+          <BeklemeKarti bekleyenler={oda.waits} />
         </div>
       </div>
       {seciliyor && <LiderPenceresi oda={oda} sor={sor} onKapat={() => setSeciliyor(false)} />}

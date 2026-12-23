@@ -1,6 +1,7 @@
 import { AjanAvatari } from "../../ortak/Avatar";
 import { Simge } from "../../ortak/Simge";
 import type { RoomAuthor } from "../../protokol/uretilen/RoomAuthor";
+import type { RoomEvent } from "../../protokol/uretilen/RoomEvent";
 import type { RoomMember } from "../../protokol/uretilen/RoomMember";
 import type { RoomMessage } from "../../protokol/uretilen/RoomMessage";
 import type { RoomTarget } from "../../protokol/uretilen/RoomTarget";
@@ -19,6 +20,24 @@ export function UyeAvatari({ uye, boyut }: { uye: RoomMember; boyut: number }) {
   );
 }
 
+/** What an agent had waited for, in the user's words. */
+export function useOlayMetni(): (olay: RoomEvent) => string {
+  const { bekleme: b } = useEkipOdasiMetinleri();
+  return (olay) => {
+    const ad = olay.member.name;
+    switch (olay.what) {
+      case "stopped":
+        return b.bitti(ad);
+      case "ended":
+        return b.kapandi(ad);
+      case "needs_user":
+        return b.seniBekliyor(ad);
+      case "changed":
+        return b.degistirdi(ad, olay.files.join(", "));
+    }
+  };
+}
+
 /** Somebody in the room, or the room itself. */
 export function Kimlik({ kim }: { kim: RoomAuthor | RoomTarget }) {
   const m = useEkipOdasiMetinleri();
@@ -27,6 +46,16 @@ export function Kimlik({ kim }: { kim: RoomAuthor | RoomTarget }) {
       <span className="eko-kim">
         <UyeAvatari uye={kim.member} boyut={MESAJ_AVATARI} />
         <b>{kim.member.name}</b>
+      </span>
+    );
+  }
+  if (kim.kind === "event") {
+    return (
+      <span className="eko-kim">
+        <span className="eko-yuvarlak" aria-hidden="true">
+          <Simge ad="saat" boyut={13} />
+        </span>
+        <b>Phoenix</b>
       </span>
     );
   }
@@ -52,7 +81,9 @@ export function OdaMesaji({ mesaj, lider, simdi }: OdaMesajiProps) {
   const m = useEkipOdasiMetinleri();
   const { from: kimden, to: kime } = mesaj;
   const liderden = kimden.kind === "agent" && kimden.member.session_id === lider;
-  const tur = mesaj.no_reply ? m.yanitGerekmez : kimden.kind === "user" ? m.gorev : m.mesaj;
+  const olayMetni = useOlayMetni();
+  const turler = { user: m.gorev, agent: m.mesaj, event: m.bekleme.haber };
+  const tur = mesaj.no_reply ? m.yanitGerekmez : turler[kimden.kind];
   return (
     <li className="mrow">
       <div className="mh">
@@ -64,7 +95,9 @@ export function OdaMesaji({ mesaj, lider, simdi }: OdaMesajiProps) {
         <span className="sp" />
         <Saat anMs={mesaj.at_ms} simdi={simdi} />
       </div>
-      <div className="mt eko-metin">{mesaj.text}</div>
+      <div className="mt eko-metin">
+        {kimden.kind === "event" ? olayMetni(kimden.event) : mesaj.text}
+      </div>
       {mesaj.fate === "shown" && <div className="eko-hal">{m.turBaslamadi}</div>}
       {mesaj.fate === "on_its_way" && <div className="eko-hal">{m.yolda}</div>}
       {mesaj.fate === "lost" && (

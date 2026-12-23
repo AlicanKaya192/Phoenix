@@ -10,7 +10,7 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentRole, AgentState,
     AskedBefore, CodexAccess, CodexApproval, Decision, Delivery, Event, EventKind,
     LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor,
-    RoomFate, RoomRefusal, RoomReply, RoomRequest, RoomTarget, RoomView,
+    RoomEvent, RoomFate, RoomRefusal, RoomReply, RoomRequest, RoomTarget, RoomView, RoomWaitFor,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -1560,4 +1560,282 @@ async fn nobody_above_is_set_to_work_before_the_plan_is_approved() {
     assert!(done && text.contains("The user is asked"), "{text}");
     rig.card(&builder).await;
     assert_eq!(rig.count_heard(&planner).await, 1);
+}
+
+fn wait_for(name: &str) -> Value {
+    json!({ "agent": name })
+}
+
+impl Rig {
+    /// The user sets the agent to work; its turn goes on.
+    async fn set_to_work(&mut self, session: &str) {
+        let before = self.count_heard(session).await;
+        self.core
+            .send_message(session, "işe başla".to_owned(), Delivery::Queue)
+            .await
+            .expect("it is sent");
+        self.heard(session, before + 1).await;
+    }
+
+    fn file_changes(&self, path: &str) {
+        let file = self.project.join(path);
+        fs::create_dir_all(file.parent().expect("it is below the project")).expect("made");
+        fs::write(file, "x").expect("it is written");
+    }
+}
+
+#[tokio::test]
+async fn agent_that_waits_for_another_gets_one_turn_once_that_one_has_ended_its_own() {
+    let (mut rig, [_, builder, reviewer]) = team("bekle").await;
+    rig.set_to_work(&builder).await;
+
+    let (done, text) = rig
+        .call(&reviewer, "room_wait", wait_for("uygulayıcı"))
+        .await;
+
+    assert!(done && text.contains("End your turn"), "{text}");
+    let waits = rig.view().await.waits;
+    assert_eq!(waits.len(), 1);
+    assert_eq!(waits[0].member.name, "İnceleyici");
+    assert!(
+        matches!(&waits[0].until, RoomWaitFor::Agent { member, .. } if member.name == "Uygulayıcı")
+    );
+    assert_eq!(rig.count_heard(&reviewer).await, 1);
+
+    rig.ends_its_turn(&builder).await;
+
+    let heard = rig.heard(&reviewer, 2).await;
+    assert!(
+        heard[1].contains("Uygulayıcı has ended its turn."),
+        "{heard:?}"
+    );
+    let room = rig.view().await;
+    assert_eq!((room.chain, room.waits.len()), (1, 0));
+    let last = room.messages.last().expect("the room says so");
+    assert!(
+        matches!(&last.from, RoomAuthor::Event { event: RoomEvent::Stopped { member } }
+            if member.name == "Uygulayıcı"),
+        "{last:?}"
+    );
+    // It was told once.
+    rig.ends_its_turn(&reviewer).await;
+    rig.set_to_work(&builder).await;
+    rig.ends_its_turn(&builder).await;
+    assert_eq!(rig.count_heard(&reviewer).await, 2);
+}
+
+#[tokio::test]
+async fn there_is_nothing_to_wait_for_in_an_agent_that_does_not_work() {
+    let (rig, [planner, _, _]) = team("bekleme-yok").await;
+
+    for (input, why) in [
+        (wait_for("Uygulayıcı"), "is not working now"),
+        (wait_for("Planlayıcı"), "that is you"),
+        (wait_for("Kimse"), "nobody in the room"),
+        (json!({}), "name of an agent, or a path"),
+        (
+            json!({ "agent": "Uygulayıcı", "path": "a" }),
+            "name of an agent, or a path",
+        ),
+        (json!({ "path": "../baska" }), "below the project"),
+        (json!({ "path": "C:/Windows" }), "below the project"),
+        (json!({ "path": "a".repeat(301) }), "below the project"),
+    ] {
+        let (done, text) = rig.call(&planner, "room_wait", input.clone()).await;
+        assert!(!done && text.contains(why), "{input}: {text}");
+    }
+    assert_eq!(rig.view().await.waits, []);
+}
+
+#[tokio::test]
+async fn waiting_agent_hears_that_the_other_needs_the_user_only_if_it_asked_to() {
+    for (asked, count) in [(true, 2), (false, 1)] {
+        let (mut rig, [_, builder, reviewer]) = team(&format!("bekle-kart-{asked}")).await;
+        rig.set_to_work(&builder).await;
+        let input = json!({ "agent": "Uygulayıcı", "or_needs_user": asked });
+        assert!(rig.call(&reviewer, "room_wait", input).await.0);
+
+        rig.runs(&builder, "cargo publish", Decision::Deny).await;
+
+        assert_eq!(rig.count_heard(&reviewer).await, count);
+        if asked {
+            let heard = rig.heard(&reviewer, 2).await;
+            assert!(heard[1].contains("waits for the user"), "{heard:?}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn waiting_ends_with_the_session_of_either() {
+    let (mut rig, [planner, builder, reviewer]) = team("bekle-bitti").await;
+    rig.set_to_work(&builder).await;
+    for session in [&planner, &reviewer] {
+        assert!(
+            rig.call(session, "room_wait", wait_for("Uygulayıcı"))
+                .await
+                .0
+        );
+    }
+
+    rig.core.stop_session(&planner).await.expect("it runs");
+    rig.event(&planner, |kind| {
+        matches!(kind, EventKind::SessionEnded { .. })
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    let waits = rig.view().await.waits;
+    let left: Vec<&str> = waits.iter().map(|wait| wait.member.name.as_str()).collect();
+    assert_eq!(left, ["İnceleyici"]);
+    rig.core.stop_session(&builder).await.expect("it runs");
+
+    let heard = rig.heard(&reviewer, 2).await;
+    assert!(heard[1].contains("no longer runs"), "{heard:?}");
+    assert_eq!(rig.count_heard(&planner).await, 1);
+    assert_eq!(rig.view().await.waits, []);
+}
+
+#[tokio::test]
+async fn watcher_is_told_which_files_changed_there_and_only_reads_then() {
+    let mut rig = open_rig("izle").await;
+    rig.define(&[
+        ("Yazan", AgentPermissions::ALL),
+        ("İzleyen", AgentPermissions::ALL),
+    ])
+    .await;
+    let (writer, watcher) = (rig.start("Yazan").await, rig.start("İzleyen").await);
+    rig.set_to_work(&watcher).await;
+    let input = json!({ "path": "app/ders" });
+    assert!(rig.call(&watcher, "room_wait", input).await.0);
+    // Its own changes are no news.
+    rig.file_changes("app/ders/kendi.py");
+    rig.ends_its_turn(&watcher).await;
+
+    rig.set_to_work(&writer).await;
+    rig.file_changes("app/baska.py");
+    rig.file_changes("app/ders/node_modules/paket.py");
+    rig.ends_its_turn(&writer).await;
+    assert_eq!(rig.count_heard(&watcher).await, 2);
+
+    rig.set_to_work(&writer).await;
+    rig.file_changes("app/ders/adim/oynatici.py");
+    rig.ends_its_turn(&writer).await;
+
+    let heard = rig.heard(&watcher, 3).await;
+    assert!(heard[2].contains("oynatici.py"), "{heard:?}");
+    for other in ["baska.py", "paket.py", "kendi.py"] {
+        assert!(!heard[2].contains(other), "{other}: {heard:?}");
+    }
+    assert_eq!(rig.writes(&watcher).await, Asked::Settled(false));
+    assert_eq!(
+        rig.runs(&watcher, "ls", Decision::AllowOnce).await,
+        Asked::Settled(false)
+    );
+}
+
+#[tokio::test]
+async fn each_watcher_is_told_of_its_own_place_only_and_not_of_what_it_did_itself() {
+    let mut rig = open_rig("izle-ayri").await;
+    rig.define(&[
+        ("Ders", AgentPermissions::ALL),
+        ("Derste", AgentPermissions::ALL),
+        ("Belge", AgentPermissions::ALL),
+    ])
+    .await;
+    let lesson = rig.start("Ders").await;
+    let beside = rig.start("Derste").await;
+    let documents = rig.start("Belge").await;
+    for (session, path) in [(&lesson, "ders"), (&beside, "ders"), (&documents, "belge")] {
+        let input = json!({ "path": path });
+        assert!(rig.call(session, "room_wait", input).await.0);
+    }
+
+    rig.set_to_work(&lesson).await;
+    rig.file_changes("ders/adim.py");
+    rig.ends_its_turn(&lesson).await;
+
+    let heard = rig.heard(&beside, 2).await;
+    assert!(heard[1].contains("adim.py"), "{heard:?}");
+    assert_eq!(rig.count_heard(&documents).await, 1);
+    // Its first turn and the user's; none for its own file.
+    assert_eq!(rig.count_heard(&lesson).await, 2);
+    let waits = rig.view().await.waits;
+    let left: Vec<&str> = waits.iter().map(|wait| wait.member.name.as_str()).collect();
+    assert_eq!(left, ["Belge", "Ders"]);
+}
+
+#[tokio::test]
+async fn codex_cannot_be_held_to_reading_and_so_watches_nothing() {
+    let mut rig = open_rig("izle-codex").await;
+    let project = rig.project.clone();
+    let codex = rig.start_in(&project, AgentKind::Codex, None).await;
+
+    let (done, text) = rig
+        .call(&codex, "room_wait", json!({ "path": "app" }))
+        .await;
+
+    assert!(!done && text.contains("only reading"), "{text}");
+    assert_eq!(rig.view().await.waits, []);
+}
+
+#[tokio::test]
+async fn turn_that_was_waited_for_is_one_of_the_chain_and_none_comes_once_it_is_used_up() {
+    let (mut rig, [planner, builder, reviewer]) = team("bekle-zincir").await;
+    rig.lead(&planner).await;
+    rig.set_to_work(&builder).await;
+    for turn in 1..=LONGEST_ROOM_CHAIN {
+        let (done, text) = rig.post(&planner, to("İnceleyici", "sıradaki")).await;
+        assert!(done, "{turn}: {text}");
+        rig.heard(&reviewer, 1 + turn as usize).await;
+        rig.ends_its_turn(&reviewer).await;
+    }
+    assert!(
+        rig.call(&reviewer, "room_wait", wait_for("Uygulayıcı"))
+            .await
+            .0
+    );
+    let before = rig.count_heard(&reviewer).await;
+
+    rig.ends_its_turn(&builder).await;
+
+    assert_eq!(rig.count_heard(&reviewer).await, before);
+    let room = rig.view().await;
+    assert_eq!((room.chain, room.waits.len()), (LONGEST_ROOM_CHAIN, 0));
+    let last = room.messages.last().expect("the room says so");
+    assert!(matches!(last.from, RoomAuthor::Event { .. }) && last.fate == RoomFate::Shown);
+}
+
+#[tokio::test]
+async fn closing_the_room_ends_every_waiting_in_it() {
+    let (mut rig, [_, builder, reviewer]) = team("bekle-kapandi").await;
+    rig.set_to_work(&builder).await;
+    assert!(
+        rig.call(&reviewer, "room_wait", wait_for("Uygulayıcı"))
+            .await
+            .0
+    );
+
+    rig.open(false).await;
+    rig.open(true).await;
+    rig.ends_its_turn(&builder).await;
+
+    assert_eq!(rig.view().await.waits, []);
+    assert_eq!(rig.count_heard(&reviewer).await, 1);
+}
+
+#[tokio::test]
+async fn turn_with_another_behind_it_is_not_the_end_that_was_waited_for() {
+    let (mut rig, [_, builder, reviewer]) = team("bekle-sirada").await;
+    rig.set_to_work(&builder).await;
+    rig.core
+        .send_message(&builder, "sonra bu".to_owned(), Delivery::Queue)
+        .await
+        .expect("it waits");
+    let waits = rig.call(&reviewer, "room_wait", wait_for("Uygulayıcı"));
+    assert!(waits.await.0);
+
+    rig.ends_its_turn(&builder).await;
+    assert_eq!(rig.count_heard(&reviewer).await, 1);
+    rig.ends_its_turn(&builder).await;
+
+    rig.heard(&reviewer, 2).await;
 }

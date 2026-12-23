@@ -4,6 +4,7 @@
 mod ask_up;
 mod rooms;
 mod routed;
+mod waiting;
 
 pub use routed::{Picked, Start};
 
@@ -67,7 +68,7 @@ use std::hash::RandomState;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
@@ -506,6 +507,9 @@ pub(crate) struct Shared {
     /// How often each session's agent died: a card that waited then waits for
     /// a call nobody makes any more.
     losses: Mutex<HashMap<String, u32>>,
+    /// For what goes on by itself after a call that only borrowed this. Set
+    /// once the first session starts, when nothing changes it any more.
+    itself: OnceLock<Weak<Shared>>,
 }
 
 #[derive(Default)]
@@ -576,6 +580,7 @@ impl<L: AgentLauncher> Core<L> {
                 processes: Mutex::new(HashMap::new()),
                 opened: watch::Sender::new(()),
                 losses: Mutex::default(),
+                itself: OnceLock::new(),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
@@ -1405,6 +1410,9 @@ impl<L: AgentLauncher> Core<L> {
         first: impl Into<Opening>,
         on_ready: impl FnOnce() -> Result<(), CoreError>,
     ) -> Result<(), CoreError> {
+        self.shared
+            .itself
+            .get_or_init(|| Arc::downgrade(&self.shared));
         let agent = request.agent;
         self.shared.check_provider(agent)?;
         let permissions = self.shared.permissions_of(definition_id.as_deref());
@@ -2773,6 +2781,7 @@ impl Shared {
             .entry(session_id.to_owned())
             .or_default()
             .open += 1;
+        self.needs_user(session_id);
         OpenCard {
             shared: self,
             session_id: session_id.to_owned(),

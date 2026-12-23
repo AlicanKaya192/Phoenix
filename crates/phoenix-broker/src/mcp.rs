@@ -749,7 +749,13 @@ mod tests {
         };
         assert_eq!(
             names(&session),
-            ["room_post", "room_read", "room_note", "room_ask"]
+            [
+                "room_post",
+                "room_read",
+                "room_note",
+                "room_ask",
+                "room_wait"
+            ]
         );
         assert!(names(&in_session()).is_empty());
 

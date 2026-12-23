@@ -69,7 +69,7 @@ fn nobody_is_set_to_work_before_the_plan_is_approved() {
     let no_plan = Verdict::Deny(DenyReason::NoPlan);
     assert_eq!(
         held(RoomGate::Quiet, PlanGate::Closed),
-        [Verdict::Allow; 4],
+        [Verdict::Allow; 5],
         "what starts no turn changes nothing"
     );
     for room in [RoomGate::Wakes, RoomGate::AsksFirst] {

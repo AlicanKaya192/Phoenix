@@ -17,6 +17,8 @@ pub const MOST_ROOM_NOTES: usize = 50;
 pub const LONGEST_ROOM_QUESTION: usize = 500;
 pub const LONGEST_ROOM_CHOICE: usize = 200;
 pub const MOST_ROOM_CHOICES: usize = 3;
+/// Of a path an agent watches.
+pub const LONGEST_ROOM_PATH: usize = 300;
 /// How many turns agents may start for each other after one message of the
 /// user in the room. Nothing but another one starts the count again.
 pub const LONGEST_ROOM_CHAIN: u32 = 8;
@@ -40,10 +42,11 @@ pub enum RoomTool {
     Read,
     Note,
     Ask,
+    Wait,
 }
 
 impl RoomTool {
-    pub const ALL: [Self; 4] = [Self::Post, Self::Read, Self::Note, Self::Ask];
+    pub const ALL: [Self; 5] = [Self::Post, Self::Read, Self::Note, Self::Ask, Self::Wait];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -51,6 +54,7 @@ impl RoomTool {
             Self::Read => "room_read",
             Self::Note => "room_note",
             Self::Ask => "room_ask",
+            Self::Wait => "room_wait",
         }
     }
 
@@ -79,6 +83,14 @@ impl RoomTool {
                  names, if it is in the room, and from there or at once to the user. The call \
                  comes back at once: end your turn, and the answer reaches you as a message. It \
                  gives nobody a permission; do not ask with it for one."
+            }
+            Self::Wait => {
+                "Has you told of one thing in this project's room, so that you need not look \
+                 again and again. Give the name of an agent that is working now, to go on once \
+                 its turn has ended; or a path, to look once a file there has changed in another \
+                 agent's turn. The call comes back at once: end your turn, and \
+                 the news reaches you as a message. It comes once, and a new call takes the \
+                 place of an earlier one."
             }
         }
     }
@@ -143,6 +155,26 @@ impl RoomTool {
                 },
                 "required": ["question", "choices"],
             }),
+            Self::Wait => json!({
+                "type": "object",
+                "properties": {
+                    "agent": {
+                        "type": "string",
+                        "description": "The name of the agent to wait for, as room_read shows it.",
+                    },
+                    "or_needs_user": {
+                        "type": "boolean",
+                        "description": "True to hear of it too when that agent has to wait for \
+                            the user.",
+                    },
+                    "path": {
+                        "type": "string",
+                        "description": "In place of an agent: a file or folder of the project to \
+                            watch, seen from the project's folder. The turn you get then only \
+                            reads.",
+                    },
+                },
+            }),
         }
     }
 }
@@ -162,7 +194,57 @@ pub struct RoomMember {
 #[ts(export)]
 pub enum RoomAuthor {
     User,
-    Agent { member: RoomMember },
+    Agent {
+        member: RoomMember,
+    },
+    /// Nobody wrote it: an agent had asked to be told of this.
+    Event {
+        event: RoomEvent,
+    },
+}
+
+/// What an agent can wait for, once it has happened.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "what", rename_all = "snake_case")]
+#[ts(export)]
+pub enum RoomEvent {
+    /// The agent's turn is over and no other waits behind it.
+    Stopped {
+        member: RoomMember,
+    },
+    /// Its session is over.
+    Ended {
+        member: RoomMember,
+    },
+    NeedsUser {
+        member: RoomMember,
+    },
+    /// The first of the files that changed there while its turn went on.
+    Changed {
+        member: RoomMember,
+        files: Vec<String>,
+    },
+}
+
+/// What an agent in the room waits for now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RoomWait {
+    pub member: RoomMember,
+    pub until: RoomWaitFor,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum RoomWaitFor {
+    /// The end of the agent's turn, or also its waiting for the user.
+    Agent {
+        member: RoomMember,
+        or_needs_user: bool,
+    },
+    /// Another agent's change there. Whoever waits for this only reads.
+    Files { path: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -230,6 +312,8 @@ pub struct RoomView {
     pub messages: Vec<RoomMessage>,
     /// The newest first.
     pub notes: Vec<RoomNote>,
+    /// Whom or what the agents wait for, by the agents' names.
+    pub waits: Vec<RoomWait>,
 }
 
 /// Why something the user wrote was not taken.

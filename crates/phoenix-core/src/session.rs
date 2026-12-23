@@ -343,6 +343,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context
         .shared
         .pass_on_questions_of(&context.session_id, true);
+    context.shared.is_gone(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -1093,6 +1094,9 @@ async fn on_event<L: AgentLauncher>(
             context
                 .shared
                 .pass_on_questions_of(&context.session_id, false);
+            context
+                .shared
+                .turn_ended(&context.session_id, !turn.waiting.is_empty());
             match turn.waiting.pop_front() {
                 Some(next) => {
                     record(

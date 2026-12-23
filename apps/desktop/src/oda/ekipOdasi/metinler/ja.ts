@@ -89,6 +89,24 @@ export const ja: EkipOdasiMetinleri = {
     evet: "削除",
     vazgec: "キャンセル",
   },
+  bekleme: {
+    baslik: "監視と待機",
+    sayi: (sayi) => `エージェント ${sayi} 件`,
+    bos: "待機中のエージェントはいません。",
+    bitince: (ad) => `待機：${ad} のターン終了`,
+    bitinceYaDaSen: (ad) => `待機：${ad} の終了またはあなたの対応待ち`,
+    izliyor: (yol) => `監視：${yol}`,
+    bekliyor: "待機中",
+    yalnizOkur: "読み取りのみ",
+    aciklama:
+      "監視するエージェントは読み取りだけを行います。待機するエージェントは、待っていたことが起きると順番を得ます。",
+    haber: "お知らせ",
+    bitti: (ad) => `${ad} のターンが終わりました。`,
+    kapandi: (ad) => `${ad} はもう動いていません。`,
+    seniBekliyor: (ad) => `${ad} があなたを待っています。`,
+    degistirdi: (ad, dosyalar) => `${ad} が変更：${dosyalar}`,
+    buTurdaOkur: "このターンは読み取りのみ",
+  },
   sohbette: {
     odadan: "ルームから",
     sinirli: (ad) => `このターンの権限は ${ad} の範囲まで`,
@@ -106,6 +124,7 @@ export const ja: EkipOdasiMetinleri = {
     okudu: "ルームを確認",
     not: "ルームにメモを残した",
     sordu: "判断を求めた",
+    bekliyor: "知らせを待機",
   },
   tirmanis: {
     ad: "段階的な確認",

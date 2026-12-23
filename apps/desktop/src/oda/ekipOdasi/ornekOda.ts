@@ -91,6 +91,13 @@ export const LIDERLI_ODA: RoomView = {
     },
     { id: "n-2", at_ms: saat(14, 50), by: { kind: "user" }, text: "Test komutu: pytest -q" },
   ],
+  waits: [
+    {
+      member: INCELEYICI,
+      until: { kind: "agent", member: UYGULAYICI, or_needs_user: false },
+    },
+    { member: BELGECI, until: { kind: "files", path: "app/ders" } },
+  ],
 };
 
 export const LIDERSIZ_ODA: RoomView = { ...LIDERLI_ODA, leader: null };
@@ -103,4 +110,5 @@ export const KAPALI_ODA: RoomView = {
   members: [],
   messages: [],
   notes: [],
+  waits: [],
 };

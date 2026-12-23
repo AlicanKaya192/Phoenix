@@ -124,6 +124,10 @@ export function sonMesajlar(
       case "assistant_text":
         return [{ kimlik: olay.seq, kimden: kendi, kime: null, metin: olay.text }];
       case "room_received":
+        // Nobody wrote what an agent had waited for.
+        if (olay.from.kind === "event") {
+          return [];
+        }
         return [
           {
             kimlik: olay.seq,

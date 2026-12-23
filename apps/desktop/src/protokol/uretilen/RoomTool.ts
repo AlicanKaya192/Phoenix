@@ -3,4 +3,4 @@
 /**
  * What an agent can do in the room, by the names of its tools.
  */
-export type RoomTool = "post" | "read" | "note" | "ask";
+export type RoomTool = "post" | "read" | "note" | "ask" | "wait";

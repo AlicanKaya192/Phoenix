@@ -222,13 +222,15 @@ impl Said {
                 }
             }
             EventKind::RoomReceived { from, text, .. } => {
-                let from = match from {
-                    RoomAuthor::User => Speaker::User,
-                    RoomAuthor::Agent { member } => Speaker::Agent {
-                        agent: member.agent,
-                    },
-                };
-                self.push(from, text);
+                match from {
+                    RoomAuthor::User => self.push(Speaker::User, text),
+                    RoomAuthor::Agent { member } => {
+                        let agent = member.agent;
+                        self.push(Speaker::Agent { agent }, text);
+                    }
+                    // Nobody said it.
+                    RoomAuthor::Event { .. } => {}
+                }
             }
             // The user's own words, as if they had been typed in the chat.
             EventKind::CardReceived { title, details, .. } => {
