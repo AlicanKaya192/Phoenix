@@ -5,7 +5,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 0 var(--serit-sag) 0 20px;
   border-bottom: 1px solid var(--line);
   position: relative;
@@ -40,6 +40,12 @@
   align-items: center;
   gap: 6px;
   font-weight: 600;
+}
+
+/* The first message can be the title: it leaves the header room to breathe. */
+.ttl > span,
+.ttl-yazi > span {
+  max-width: 240px;
 }
 
 .oturum-menusu {

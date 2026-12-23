@@ -24,3 +24,7 @@ it("the chat never moves sideways", () => {
   expect(kural(".tools-hedef")).toContain("text-overflow: ellipsis");
   expect(kural(".thead")).toContain("white-space: nowrap");
 });
+
+it("a long title does not fill the header", () => {
+  expect(kural(".ttl > span,\n.ttl-yazi > span")).toContain("max-width: 240px");
+});

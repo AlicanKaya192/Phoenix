@@ -49,7 +49,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
 
   if (!islevler) {
     return (
-      <span className="ttl-yazi">
+      <span className="ttl-yazi" title={baslik}>
         <span>{baslik}</span>
       </span>
     );
@@ -75,6 +75,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
         ref={dugme}
         type="button"
         className="ttl"
+        title={baslik}
         aria-haspopup="menu"
         aria-expanded={acik}
         onClick={degistir}
