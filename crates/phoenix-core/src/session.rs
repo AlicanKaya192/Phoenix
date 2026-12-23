@@ -7,6 +7,7 @@ use crate::agent::{
 use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
+use crate::progress;
 use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_protocol::{AgentKind, CodexAccess, Delivery, EndReason, EventKind, WaitReason};
@@ -201,6 +202,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     forget_agent_ids(&context);
     context.shared.forget_cards(&context.session_id);
     context.shared.mcp.forget_session(&context.session_id);
+    context.shared.pages.start_over(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -611,6 +613,7 @@ async fn deliver<L: AgentLauncher>(
     turn.spoken_to = true;
     if !turn.running {
         turn.running = true;
+        context.shared.pages.start_over(&context.session_id);
         context.awake.turn_started();
     }
     note_activity(turn);
@@ -623,6 +626,9 @@ async fn on_event<L: AgentLauncher>(
     turn: &mut Turn,
     event: EventKind,
 ) -> Result<(), EndReason> {
+    let event = progress::tidied(event, |text| {
+        context.recorder.masked(&context.session_id, text)
+    });
     record(context, &event)?;
     match event {
         EventKind::SessionStarted {

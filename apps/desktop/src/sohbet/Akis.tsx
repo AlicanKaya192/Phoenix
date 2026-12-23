@@ -3,6 +3,8 @@ import { CatalBaslangici } from "../agac/CatalBaslangici";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru } from "../durum/sohbet";
+import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
+import { MiniUygulama } from "../ilerleme/MiniUygulama";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -216,6 +218,10 @@ function ParcaGorunumu({
       return <YerelBildirim bildirim={parca.bildirim} />;
     case "acilmayanSunucular":
       return <AcilmayanSunucular adlar={parca.adlar} />;
+    case "ilerleme":
+      return <IlerlemeKarti ilerleme={parca} />;
+    case "miniUygulama":
+      return <MiniUygulama uygulama={parca} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

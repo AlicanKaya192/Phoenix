@@ -8,7 +8,10 @@
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
 //! conversations; nothing else is assumed.
 
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
+use phoenix_protocol::{
+    AgentKind, ContextUsage, EventKind, ModelSpend, ProgressStep, QuotaWindow, StepState,
+    TurnTiming,
+};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -19,6 +22,9 @@ pub const FILE_CHANGE_TOOL: &str = "fileChange";
 
 const COMMAND_APPROVAL: &str = "item/commandExecution/requestApproval";
 const FILE_CHANGE_APPROVAL: &str = "item/fileChange/requestApproval";
+/// Codex's own list of what it is doing, whole. No recording holds one: its
+/// fields are those of the schema `codex-cli` 0.179.0 writes of itself.
+const PLAN_UPDATED: &str = "turn/plan/updated";
 /// Messages that carry nothing a client shows.
 const QUIET_METHODS: &[&str] = &[
     "account/updated",
@@ -430,6 +436,16 @@ impl Conversation {
                 None
             }
             "account/rateLimits/updated" => Some(quota_updated(&params["rateLimits"])),
+            PLAN_UPDATED if params["threadId"].as_str() != self.thread_id.as_deref() => None,
+            PLAN_UPDATED => match plan_steps(&params["plan"]) {
+                Some(steps) => EventKind::progress(steps),
+                None => {
+                    step.inbound.push(Inbound::Diagnostic(format!(
+                        "codex: a plan in {method} was not understood"
+                    )));
+                    None
+                }
+            },
             "turn/completed" => {
                 let turn = text(&params["turn"]["id"])
                     .map(|agent_turn_id| EventKind::AgentTurn { agent_turn_id });
@@ -586,6 +602,25 @@ fn note_unknown_item(kind: &str, step: &mut Step) {
             "codex: unrecognised item {kind}"
         )));
     }
+}
+
+/// `None` when any part of the plan is not as the schema says.
+fn plan_steps(plan: &Value) -> Option<Vec<ProgressStep>> {
+    plan.as_array()?
+        .iter()
+        .map(|step| {
+            let state = match step["status"].as_str()? {
+                "pending" => StepState::Pending,
+                "inProgress" => StepState::Running,
+                "completed" => StepState::Done,
+                _ => return None,
+            };
+            Some(ProgressStep {
+                text: text(&step["step"])?,
+                state,
+            })
+        })
+        .collect()
 }
 
 /// Tokens in the context after the last model call, against the model's

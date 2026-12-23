@@ -7,7 +7,7 @@ use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, Backups, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
+    AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
     guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::Worktree;
@@ -143,6 +143,26 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 let answer = self.core.use_vault(&key, tool, &input).await;
                 Ok(ResponseBody::VaultAnswer {
                     done: answer.done,
+                    text: answer.text,
+                })
+            }
+            (
+                Role::Broker,
+                Request::ShowApp {
+                    session_id,
+                    title,
+                    html,
+                    height,
+                },
+            ) => {
+                let draft = AppDraft {
+                    title,
+                    html,
+                    height,
+                };
+                let answer = self.core.show_app(&session_id, draft).await;
+                Ok(ResponseBody::AppAnswer {
+                    shown: answer.shown,
                     text: answer.text,
                 })
             }
@@ -688,6 +708,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::AskPermission { .. }
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. }
+            | Request::ShowApp { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }

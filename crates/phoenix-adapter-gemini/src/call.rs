@@ -5,6 +5,7 @@
 //! run with. What cannot be read for certain keeps the CLI's name, which the
 //! policy does not know and asks about.
 
+use phoenix_protocol::{ProgressStep, StepState};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -87,6 +88,30 @@ pub(crate) fn is_quiet(told: &Value) -> bool {
             .is_some_and(|action| QUIET_TASK_ACTIONS.contains(&action)),
         _ => false,
     }
+}
+
+/// The CLI's own list of what it is doing, whole; `None` when the call is
+/// not about it or a part of it is not understood.
+pub(crate) fn steps(told: &Value) -> Option<Vec<ProgressStep>> {
+    if told["name"] != STEPS_TOOL {
+        return None;
+    }
+    let mut steps = Vec::new();
+    for step in told["rawInput"]["steps"].as_array()? {
+        let state = match step["status"].as_str()? {
+            // One that failed is still to be done.
+            "pending" | "failed" => StepState::Pending,
+            "in_progress" => StepState::Running,
+            "done" => StepState::Done,
+            "skipped" => continue,
+            _ => return None,
+        };
+        steps.push(ProgressStep {
+            text: step["title"].as_str()?.to_owned(),
+            state,
+        });
+    }
+    Some(steps)
 }
 
 fn known(name: &str, arguments: &Value, place: &Place) -> Option<(&'static str, Value)> {
@@ -350,6 +375,41 @@ mod tests {
         assert_eq!(
             read("search_web", json!({ "query": "phoenix" })),
             ("WebSearch".to_owned(), json!({ "query": "phoenix" }))
+        );
+    }
+
+    #[test]
+    fn list_of_steps_is_read_whole_or_not_at_all() {
+        let step = |title: &str, status: &str| json!({ "title": title, "status": status });
+        let read = |list: Value| steps(&told("update_steps", json!({ "steps": list })));
+        let kept = |text: &str, state| ProgressStep {
+            text: text.to_owned(),
+            state,
+        };
+
+        assert_eq!(
+            read(json!([
+                step("a", "done"),
+                step("b", "in_progress"),
+                step("c", "pending"),
+                step("d", "skipped"),
+                step("e", "failed"),
+            ])),
+            Some(vec![
+                kept("a", StepState::Done),
+                kept("b", StepState::Running),
+                kept("c", StepState::Pending),
+                kept("e", StepState::Pending),
+            ])
+        );
+        assert_eq!(read(json!([step("a", "done"), step("b", "paused")])), None);
+        assert_eq!(read(json!([{ "status": "done" }])), None);
+        assert_eq!(
+            steps(&told(
+                "manage_task",
+                json!({ "steps": [step("a", "done")] })
+            )),
+            None
         );
     }
 

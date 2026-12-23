@@ -22,6 +22,7 @@ import {
   ORNEK_YAZILAN,
   ORNEK_YORUMLAR,
 } from "../fark/ornekFark";
+import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
@@ -798,6 +799,21 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <TasarimKipi ekran="sohbet" />
           <PaletOrnegi />
         </>
+      );
+    case "sohbet-ilerleme":
+    case "sohbet-mini-uygulama-engel":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis
+              ogeler={ekran === "sohbet-ilerleme" ? ORNEK_ILERLEME : ORNEK_ENGEL}
+              izinYanitla={hicbirSeyYapma}
+            />
+          </SohbetEkrani>
+        </Cerceve>
       );
     case "sohbet-agac":
       return <AgacTasarimi />;

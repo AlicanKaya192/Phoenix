@@ -42,6 +42,13 @@ export function resolveTheme(choice: ThemeChoice, systemPrefersDark: boolean): T
   return systemPrefersDark ? "koyu" : "acik";
 }
 
+/** Calls `changed` whenever another theme is applied, until the returned function is. */
+export function watchTheme(changed: () => void): () => void {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.documentElement, { attributeFilter: ["data-tema"] });
+  return () => observer.disconnect();
+}
+
 /** Makes `theme` the one every token resolves against. */
 export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {
   root.dataset.tema = theme;

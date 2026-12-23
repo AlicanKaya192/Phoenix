@@ -10,6 +10,7 @@ use crate::guidelines;
 use crate::handoff;
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
+use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::saved_rules::{SavedRules, offered_pattern};
@@ -388,6 +389,7 @@ pub(crate) struct Shared {
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
     vault: Arc<VaultDoor>,
+    pub(crate) pages: PagesShown,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -436,6 +438,7 @@ impl<L: AgentLauncher> Core<L> {
                 local: LocalServers::new(Arc::clone(&recorder)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder))),
                 mcp: McpServers::new(Arc::clone(&recorder)),
+                pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
@@ -645,6 +648,22 @@ impl<L: AgentLauncher> Core<L> {
     /// One call of a vault tool, from the helper that has `key`.
     pub async fn use_vault(&self, key: &str, tool: VaultTool, input: &Value) -> VaultAnswer {
         self.shared.use_vault(key, tool, input).await
+    }
+
+    /// Shows a small page of the agent's in its session's chat.
+    pub async fn show_app(&self, session_id: &str, draft: AppDraft) -> AppAnswer {
+        let is_running = lock(&self.shared.sessions)
+            .get(session_id)
+            .is_some_and(|entry| !entry.commands.is_closed());
+        if !is_running {
+            return AppAnswer::refused("Not shown: no such running session.");
+        }
+        let (shared, session_id) = (Arc::clone(&self.shared), session_id.to_owned());
+        tokio::task::spawn_blocking(move || {
+            page::show(&shared.recorder, &shared.pages, &session_id, &draft)
+        })
+        .await
+        .unwrap_or_else(|_| AppAnswer::refused("Phoenix could not finish this."))
     }
 
     /// The text of the file a user may attach to a bug report.

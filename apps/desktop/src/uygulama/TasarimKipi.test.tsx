@@ -46,6 +46,20 @@ describe("TasarimKipi: branches and sessions without a project", () => {
   });
 });
 
+describe("TasarimKipi: the agent's progress and its page", () => {
+  it.each([
+    ["sohbet-ilerleme", ["İlerleme", "3 / 8", "Test sonuçları", "ajan içeriği"]],
+    [
+      "sohbet-mini-uygulama-engel",
+      ["Çerçeve bir dış bağlantı açmak istedi; açılmadı.", "Codex bir komut çalıştırmak istiyor"],
+    ],
+  ] as const)("draws %s", (ekran, metinler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    gorunur(...metinler);
+  });
+});
+
 describe("TasarimKipi", () => {
   it("draws the chat screen with the design's sample data", () => {
     render(<TasarimKipi ekran="sohbet" />);

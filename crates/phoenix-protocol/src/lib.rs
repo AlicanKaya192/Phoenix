@@ -4,18 +4,21 @@
 //! The TypeScript side of these types is generated from this crate by
 //! `cargo test`; see `.cargo/config.toml` for the output directory.
 
+mod app;
 mod audit;
 mod backup;
 mod event;
 mod library;
 mod local;
 mod mcp;
+mod progress;
 mod rpc;
 mod settings;
 mod tree;
 mod vault;
 mod workspace;
 
+pub use app::{AppPage, AppPart};
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use backup::{
     BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
@@ -37,6 +40,7 @@ pub use mcp::{
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
 };
+pub use progress::{ProgressStep, StepState};
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,

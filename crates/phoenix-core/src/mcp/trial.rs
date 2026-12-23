@@ -3,8 +3,8 @@
 //! What it says is data from a program nobody has checked: it is read up to
 //! a limit, cleaned and cut before anyone sees it.
 
-use crate::guidelines::is_invisible;
 use crate::secret;
+use crate::text::one_line;
 use phoenix_platform::{ProcessGroup, ProgramError, program};
 use phoenix_protocol::{McpLaunch, McpTool, McpTrial};
 use phoenix_store::mask_secrets;
@@ -206,23 +206,10 @@ fn listed(result: &Value, launch: &McpLaunch) -> McpTrial {
 /// One line of the text, without what does not show and without any of the
 /// `values` the server was given, cut to `limit`.
 fn shown(text: &Value, limit: usize, values: &[&str]) -> String {
-    let visible: String = text
-        .as_str()
-        .unwrap_or_default()
-        .chars()
-        .filter(|char| char.is_whitespace() || !is_invisible(*char))
-        .collect();
-    // Before anything is cut: a part of a value would not be recognised.
-    let hidden = secret::hide_all(&visible, values.iter().copied());
-    let words = mask_secrets(&hidden)
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    if words.chars().count() <= limit {
-        return words;
-    }
-    let start: String = words.chars().take(limit - 1).collect();
-    format!("{}…", start.trim_end())
+    one_line(text.as_str().unwrap_or_default(), limit, |text| {
+        let hidden = secret::hide_all(text, values.iter().copied());
+        mask_secrets(&hidden).into_owned()
+    })
 }
 
 #[cfg(test)]

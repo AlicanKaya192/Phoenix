@@ -148,6 +148,10 @@ const SIMGELER = {
   panel: [kutu("3", "5", "18", "14", "2"), yol("M9 5v14")],
   tekbasina: [yol("M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5")],
   degis: [yol("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4")],
+  // The progress card and the page an agent shows (v5d.py).
+  cerceve: [kutu("3", "4", "18", "16", "2"), yol("M3 9h18M7 6.5h.01M10 6.5h.01")],
+  nokta: [daire("12", "12", "7")],
+  yarida: [daire("12", "12", "9"), yol("M10 9v6M14 9v6")],
   imlec: [yol("M5 3l14 7-6 2-2 6Z")],
   // The vault and its map (v3b.py, v6d).
   bag: [

@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { THEMES, type Theme } from "../tema/tema";
+import { THEMES, type Theme, watchTheme } from "../tema/tema";
 import type { ArkaPlanSorunu, CamKabugu } from "../uygulama/kabuk";
 import { CamGorseli } from "./CamGorseli";
 import type { CamAyari } from "./camAyari";
@@ -64,12 +64,6 @@ function azSaydamligiIzle(degisti: () => void): () => void {
   const sorgu = window.matchMedia?.(AZ_SAYDAMLIK);
   sorgu?.addEventListener("change", degisti);
   return () => sorgu?.removeEventListener("change", degisti);
-}
-
-function temayiIzle(degisti: () => void): () => void {
-  const gozcu = new MutationObserver(degisti);
-  gozcu.observe(document.documentElement, { attributeFilter: ["data-tema"] });
-  return () => gozcu.disconnect();
 }
 
 function kokTemasi(): Theme {
@@ -136,7 +130,7 @@ export function CamSaglayici({
     azSaydamligiIzle,
     () => window.matchMedia?.(AZ_SAYDAMLIK).matches ?? false,
   );
-  const tema = useSyncExternalStore(temayiIzle, kokTemasi);
+  const tema = useSyncExternalStore(watchTheme, kokTemasi);
 
   const dosyayiYerlestir = useCallback((okunan: OkunanDosya) => {
     setDosya(okunan.dosya);

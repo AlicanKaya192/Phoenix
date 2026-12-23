@@ -5,7 +5,7 @@
 use phoenix_core::{CodexLauncher, Core, KeepAwake, NewSession, Recorder};
 use phoenix_protocol::{
     AgentKind, CodexAccess, CodexApproval, CodexWriteScope, Decision, DecisionSource, Delivery,
-    EndReason, Event, EventKind, FileMode, PermissionConfig,
+    EndReason, Event, EventKind, FileMode, PermissionConfig, StepState,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
@@ -288,6 +288,30 @@ async fn codex_approval_touching_sign_in_files_is_refused_without_a_card() {
         [(Decision::Deny, DecisionSource::Rule)]
     );
     assert_eq!(rig.decisions(), ["decline"]);
+}
+
+#[tokio::test]
+async fn codex_plan_is_recorded_each_time_it_changes() {
+    let mut rig = rig("codex-core-plan", "sentetik/codex-plan.jsonl");
+
+    let events = rig.turn(Decision::Deny).await;
+
+    let told: Vec<(u32, Vec<StepState>)> = events
+        .iter()
+        .filter_map(|event| match event {
+            EventKind::ProgressUpdated { steps, done, .. } => {
+                Some((*done, steps.iter().map(|step| step.state).collect()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        told,
+        [
+            (0, vec![StepState::Running, StepState::Pending]),
+            (1, vec![StepState::Done, StepState::Running]),
+        ]
+    );
 }
 
 #[tokio::test]

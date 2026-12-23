@@ -100,6 +100,7 @@ export const ISTEK_SINIFI = {
   set_permission_settings: "onay",
   // The broker makes it for an agent, with the key of its session.
   use_vault: "onay",
+  show_app: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.

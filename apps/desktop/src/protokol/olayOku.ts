@@ -15,6 +15,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   mcp_servers_failed: true,
   tool_started: true,
   tool_finished: true,
+  progress_updated: true,
+  app_shown: true,
   permission_requested: true,
   permission_resolved: true,
   secret_requested: true,

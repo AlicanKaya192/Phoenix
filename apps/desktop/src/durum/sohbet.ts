@@ -1,5 +1,6 @@
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { AppPage } from "../protokol/uretilen/AppPage";
 import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
@@ -7,6 +8,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
 import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
 import type { Risk } from "../protokol/uretilen/Risk";
+import type { StepState } from "../protokol/uretilen/StepState";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
 export interface Arac {
@@ -147,6 +149,37 @@ export interface AcilmayanSunucular {
   adlar: string[];
 }
 
+export interface IlerlemeAdimi {
+  metin: string;
+  durum: StepState;
+  /** How far the step itself is, such as "3 / 8"; only the design's sample data has one. */
+  sayac?: string;
+}
+
+/** The agent's own list of what it is doing in one turn. */
+export interface Ilerleme {
+  tur: "ilerleme";
+  /** The first of them, when the list is very long. */
+  adimlar: IlerlemeAdimi[];
+  /** Counted over the whole list. */
+  biten: number;
+  toplam: number;
+  guncellemeMs: number;
+  /** The turn it belongs to still runs. */
+  suruyor: boolean;
+}
+
+/** A small page the agent shows. */
+export interface MiniUygulama {
+  tur: "miniUygulama";
+  baslik: string;
+  sayfa: AppPage;
+  yukseklik: number;
+  /** An address outside the page was taken out of it. */
+  baglantiCikarildi: boolean;
+  anMs: number;
+}
+
 export type Parca =
   | AjanMetni
   | AracGrubu
@@ -159,7 +192,9 @@ export type Parca =
   | Fark
   | Tekrar
   | YerelBildirimi
-  | AcilmayanSunucular;
+  | AcilmayanSunucular
+  | Ilerleme
+  | MiniUygulama;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -319,6 +354,16 @@ interface Bekleyen {
   girdi: JsonValue;
 }
 
+/** What the running turn shows in one place and changes there. */
+interface TurGosterimi {
+  ilerleme: Ilerleme | null;
+  /** By title. */
+  uygulamalar: Map<string, MiniUygulama>;
+}
+
+/** Phoenix's own tool that shows a page; the page stands for its call. */
+const SAYFA_ARACI = "mcp__phoenix__show_app";
+
 /** Queue ids of a message waiting for a turn slot; the core's own ids are hex. */
 const BEKLEYEN_TUR = "tur-bekliyor:";
 
@@ -343,6 +388,22 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
+  let turda: TurGosterimi = { ilerleme: null, uygulamalar: new Map() };
+  const turBaslat = () => {
+    // A message in the middle of a turn starts no new one.
+    if (!durum.turSuruyor) {
+      turda = { ilerleme: null, uygulamalar: new Map() };
+    }
+    durum.turSuruyor = true;
+  };
+  const turBitir = (seq: number) => {
+    durum.turSuruyor = false;
+    durum.bitenSeq = seq;
+    if (turda.ilerleme) {
+      turda.ilerleme.suruyor = false;
+    }
+  };
+  const sayfaCagrilari = new Map<string, Arac>();
 
   for (const olay of olaylar) {
     switch (olay.type) {
@@ -353,7 +414,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
-        durum.turSuruyor = true;
+        turBaslat();
         break;
       case "handoff_sent":
         durum.ogeler.push({
@@ -414,7 +475,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           durum.ogeler.push({ tur: "gelenDevir", kimlik: olay.seq, anMs: olay.at_ms, ...is });
         }
         // A turn on handed over work starts without a user message.
-        durum.turSuruyor = true;
+        turBaslat();
         break;
       }
       case "handoff_failed":
@@ -451,18 +512,52 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);
-        aracGrubu(durum, olay.seq, olay.at_ms).araclar.push({
-          kimlik: olay.tool_use_id,
-          ad: olay.tool,
-          girdi: olay.input,
-          bitti: false,
-          hatali: false,
-          ozet: null,
-        });
+        aracBaslat(durum, sayfaCagrilari, olay);
         break;
-      case "tool_finished":
+      case "tool_finished": {
+        const sayfaCagrisi = sayfaCagrilari.get(olay.tool_use_id);
+        sayfaCagrilari.delete(olay.tool_use_id);
+        if (sayfaCagrisi && olay.is_error) {
+          aracGrubu(durum, olay.seq, olay.at_ms).araclar.push(sayfaCagrisi);
+        }
         araciBitir(durum, olay.tool_use_id, olay.is_error, olay.at_ms);
         break;
+      }
+      case "progress_updated": {
+        const yeni: Ilerleme = {
+          tur: "ilerleme",
+          adimlar: olay.steps.map(({ text, state }) => ({ metin: text, durum: state })),
+          biten: olay.done,
+          toplam: olay.total,
+          guncellemeMs: olay.at_ms,
+          suruyor: durum.turSuruyor,
+        };
+        if (turda.ilerleme) {
+          Object.assign(turda.ilerleme, yeni);
+        } else {
+          turda.ilerleme = yeni;
+          ajanBlogu(durum, olay.seq).parcalar.push(yeni);
+        }
+        break;
+      }
+      case "app_shown": {
+        const yeni: MiniUygulama = {
+          tur: "miniUygulama",
+          baslik: olay.title,
+          sayfa: olay.page,
+          yukseklik: olay.height,
+          baglantiCikarildi: olay.link_removed,
+          anMs: olay.at_ms,
+        };
+        const onceki = turda.uygulamalar.get(olay.title);
+        if (onceki) {
+          Object.assign(onceki, yeni);
+        } else {
+          turda.uygulamalar.set(olay.title, yeni);
+          ajanBlogu(durum, olay.seq).parcalar.push(yeni);
+        }
+        break;
+      }
       case "permission_requested":
         if (olay.fingerprint === "") {
           kuralBekleyenleri.set(olay.request_id, { arac: olay.tool, girdi: olay.input });
@@ -531,8 +626,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         }
         break;
       case "turn_finished":
-        durum.turSuruyor = false;
-        durum.bitenSeq = olay.seq;
+        turBitir(olay.seq);
         durum.baglam = olay.context && {
           yuzde: Math.round((olay.context.used_tokens / olay.context.window_tokens) * 100),
           kullanilan: olay.context.used_tokens,
@@ -545,8 +639,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         }
         break;
       case "session_ended":
-        durum.turSuruyor = false;
-        durum.bitenSeq = olay.seq;
+        turBitir(olay.seq);
         durum.bitti = true;
         break;
       case "message_queued":
@@ -624,6 +717,27 @@ function aracGrubu(durum: SohbetDurumu, seq: number, anMs: number): AracGrubu {
   grupBaslangici.set(yeni, anMs);
   blok.parcalar.push(yeni);
   return yeni;
+}
+
+/** Adds the call to the running group; one that shows a page waits for its end. */
+function aracBaslat(
+  durum: SohbetDurumu,
+  sayfaCagrilari: Map<string, Arac>,
+  olay: Extract<Event, { type: "tool_started" }>,
+): void {
+  const arac: Arac = {
+    kimlik: olay.tool_use_id,
+    ad: olay.tool,
+    girdi: olay.input,
+    bitti: false,
+    hatali: false,
+    ozet: null,
+  };
+  if (olay.tool === SAYFA_ARACI) {
+    sayfaCagrilari.set(arac.kimlik, arac);
+    return;
+  }
+  aracGrubu(durum, olay.seq, olay.at_ms).araclar.push(arac);
 }
 
 function araciBitir(durum: SohbetDurumu, kimlik: string, hatali: boolean, anMs: number): void {

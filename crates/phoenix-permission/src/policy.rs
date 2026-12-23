@@ -27,6 +27,9 @@ pub(crate) const SHELL_TOOLS: &[&str] = &["Bash", "PowerShell"];
 /// Phoenix's own tool that runs a command with secrets the user types in.
 /// Its card is the question, so the call itself is not asked twice.
 pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
+/// Phoenix's own tool that shows a small page in the chat. It permits
+/// nothing and reads nothing.
+const SHOW_TOOL: &str = "mcp__phoenix__show_app";
 /// What stands before the name of a tool of Phoenix's own server.
 const OWN_SERVER: &str = "mcp__phoenix__";
 /// Tools that change a file named in the input.
@@ -41,8 +44,8 @@ const FILE_SEARCH_TOOL: &str = "Glob";
 const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 /// The tool that opens the web page in `input.url`.
 const PAGE_TOOL: &str = "WebFetch";
-/// Tools that touch nothing but the agent's own notes.
-const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch"];
+/// Tools that touch nothing but the agent's own notes and what it shows.
+const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL];
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
 /// run, in any mode. A shell can still reach a file without naming it (through
 /// a wildcard or a script); only the system's own file permissions stop that.
@@ -1268,6 +1271,29 @@ mod tests {
             ),
             Verdict::Allow
         );
+    }
+
+    /// It only shows something, so it opens no card; a name that merely looks
+    /// like it does.
+    #[test]
+    fn page_an_agent_shows_is_not_asked_about_whatever_is_closed() {
+        let input = || json!({ "title": "Test sonuçları", "html": "<b>4 geçti</b>" });
+        let confined = Policy {
+            confined: true,
+            ..restricted(AgentPermissions::NONE)
+        };
+
+        for policy in [restricted(AgentPermissions::ALL), confined] {
+            assert_eq!(verdict(&policy, SHOW_TOOL, input()), Verdict::Allow);
+            for other in [
+                "mcp__phoenix__show_app2",
+                "mcp__baska__show_app",
+                "show_app",
+            ] {
+                assert_ne!(verdict(&policy, other, input()), Verdict::Allow, "{other}");
+            }
+        }
+        assert!(!may_change_files(SHOW_TOOL));
     }
 
     #[test]

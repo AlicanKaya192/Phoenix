@@ -1,7 +1,7 @@
 //! The MCP server the agent CLI starts: one tool answers the CLI's
-//! permission prompts, another runs a command with secrets the user
-//! types into Phoenix, and three are for the user's vault while it is
-//! open to the agent.
+//! permission prompts, one runs a command with secrets the user types into
+//! Phoenix, one shows a small page in the chat, and three are for the
+//! user's vault while it is open to the agent.
 
 use crate::Decision;
 use phoenix_protocol::{Request, ResponseBody, VaultTool};
@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 pub const SERVER_NAME: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
 pub const SECRET_TOOL: &str = "run_with_secret";
+pub const SHOW_TOOL: &str = "show_app";
 const METHOD_NOT_FOUND: i32 = -32601;
 
 /// What Phoenix told the CLI, and so the helper, when it started it.
@@ -49,7 +50,7 @@ pub fn handle(
 /// The vault's tools are only named to an agent that may use them; the
 /// core decides on each call all the same.
 fn tools(session: &Session) -> Vec<Value> {
-    let mut tools = vec![approve_tool(), secret_tool()];
+    let mut tools = vec![approve_tool(), secret_tool(), show_tool()];
     if session.vault_key.is_some() {
         let open = VaultTool::ALL
             .into_iter()
@@ -134,6 +135,27 @@ fn secret_tool() -> Value {
     })
 }
 
+fn show_tool() -> Value {
+    json!({
+        "name": SHOW_TOOL,
+        "description": "Shows the user a small page in the chat, such as a table of results. It is \
+            only shown: no script runs in it, and forms, pictures, links and addresses are left \
+            out. Plain HTML holds the meaning: tables, lists, <progress value max> for a bar, and \
+            the attributes width, align, bgcolor and <font color>. Style rules may not be \
+            applied. Showing a page with the same title again in one turn updates it in place. \
+            Never put a secret in it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": { "type": "string", "description": "A few words that name the page." },
+                "html": { "type": "string", "description": "What the page holds, at most 128 KB." },
+                "height": { "type": "integer", "description": "How tall it is shown, in pixels, 60 to 420; the rest scrolls." },
+            },
+            "required": ["title", "html"],
+        },
+    })
+}
+
 fn call_tool(
     params: &Value,
     session: &Session,
@@ -142,6 +164,7 @@ fn call_tool(
     match params["name"].as_str() {
         Some(APPROVE_TOOL) => approve(&params["arguments"], call),
         Some(SECRET_TOOL) => run_with_secret(&params["arguments"], session.id.as_deref(), call),
+        Some(SHOW_TOOL) => show_app(&params["arguments"], session.id.as_deref(), call),
         name => {
             let tool = VaultTool::ALL
                 .into_iter()
@@ -237,6 +260,33 @@ fn run_with_secret(
     }
 }
 
+fn show_app(
+    arguments: &Value,
+    session_id: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let Some(session_id) = session_id else {
+        return tool_result(true, "Phoenix does not know which session this is.");
+    };
+    let (Some(title), Some(html)) = (arguments["title"].as_str(), arguments["html"].as_str())
+    else {
+        return tool_result(true, "Give a title and the page as HTML.");
+    };
+    let request = Request::ShowApp {
+        session_id: session_id.to_owned(),
+        title: title.to_owned(),
+        html: html.to_owned(),
+        height: arguments["height"]
+            .as_u64()
+            .map(|height| u32::try_from(height).unwrap_or(u32::MAX)),
+    };
+    match call(request) {
+        Ok(ResponseBody::AppAnswer { shown, text }) => tool_result(!shown, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not show the page: {error}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,6 +379,7 @@ mod tests {
         let reply = handle(&list, &Session::default(), never_asked).expect("reply");
         assert_eq!(reply["result"]["tools"][0]["name"], APPROVE_TOOL);
         assert_eq!(reply["result"]["tools"][1]["name"], SECRET_TOOL);
+        assert_eq!(reply["result"]["tools"][2]["name"], SHOW_TOOL);
     }
 
     fn with_vault(may_write_vault: bool) -> Session {
@@ -346,7 +397,7 @@ mod tests {
             let reply = handle(&list, session, never_asked).expect("reply");
             let tools = reply["result"]["tools"].as_array().expect("a list").clone();
             let names = tools.iter().filter_map(|tool| tool["name"].as_str());
-            names.map(str::to_owned).skip(2).collect()
+            names.map(str::to_owned).skip(3).collect()
         };
 
         assert!(named(&in_session()).is_empty());
@@ -385,6 +436,55 @@ mod tests {
         assert_eq!(reply["result"]["isError"], true);
         assert_eq!(reply["result"]["content"][0]["text"], "hayır");
         assert_eq!(without_a_key["result"]["isError"], true);
+        assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+    }
+
+    fn show_call(arguments: Value) -> Value {
+        json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {
+            "name": SHOW_TOOL, "arguments": arguments,
+        }})
+    }
+
+    #[test]
+    fn page_goes_to_the_core_for_this_session_and_its_answer_comes_back() {
+        let page = json!({ "title": "Test sonuçları", "html": "<b>4 geçti</b>", "height": 180 });
+        for shown in [true, false] {
+            let reply = handle(&show_call(page.clone()), &in_session(), |request| {
+                assert_eq!(
+                    request,
+                    Request::ShowApp {
+                        session_id: "oturum-1".to_owned(),
+                        title: "Test sonuçları".to_owned(),
+                        html: "<b>4 geçti</b>".to_owned(),
+                        height: Some(180),
+                    }
+                );
+                Ok(ResponseBody::AppAnswer {
+                    shown,
+                    text: "cevap".to_owned(),
+                })
+            })
+            .expect("reply");
+
+            assert_eq!(reply["result"]["isError"], !shown);
+            assert_eq!(reply["result"]["content"][0]["text"], "cevap");
+        }
+    }
+
+    #[test]
+    fn page_without_a_session_a_title_or_markup_asks_nobody() {
+        let whole = json!({ "title": "a", "html": "b" });
+        for (arguments, session) in [
+            (whole, Session::default()),
+            (json!({ "title": "a" }), in_session()),
+            (json!({ "html": "b" }), in_session()),
+            (json!({ "title": 1, "html": "b" }), in_session()),
+        ] {
+            let reply = handle(&show_call(arguments), &session, never_asked).expect("reply");
+            assert_eq!(reply["result"]["isError"], true);
+        }
+        let whole = show_call(json!({ "title": "a", "html": "b" }));
+        let no_core = handle(&whole, &in_session(), |_| Err("yok".to_owned()));
         assert_eq!(no_core.expect("reply")["result"]["isError"], true);
     }
 

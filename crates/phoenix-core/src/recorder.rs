@@ -4,7 +4,8 @@ use crate::secret;
 use crate::session::lock;
 use crate::tree::Forest;
 use phoenix_protocol::{
-    AgentQuota, Event, EventKind, SearchResult, SecretText, SessionSummary, TurnSpend, UserDecision,
+    AgentQuota, AppPart, Event, EventKind, SearchResult, SecretText, SessionSummary, TurnSpend,
+    UserDecision,
 };
 use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
 use serde_json::Value;
@@ -134,6 +135,15 @@ impl Recorder {
         lock(&self.hidden).remove(session_id);
     }
 
+    /// `text` as a record of the session would hold it. For what is cut
+    /// before it is recorded: a part of a secret would not be recognised.
+    pub(crate) fn masked(&self, session_id: &str, text: &str) -> String {
+        let hidden = lock(&self.hidden);
+        let values = hidden.get(session_id).into_iter().flatten();
+        let text = secret::hide_all(text, values.map(String::as_str));
+        mask_secrets(&text).into_owned()
+    }
+
     fn without_hidden<'a>(&self, session_id: &str, kind: &'a EventKind) -> Cow<'a, EventKind> {
         let hidden = lock(&self.hidden);
         let Some(values) = hidden.get(session_id).filter(|values| !values.is_empty()) else {
@@ -149,6 +159,20 @@ impl Recorder {
             }
             EventKind::ToolStarted { input, .. } | EventKind::PermissionRequested { input, .. } => {
                 each_text(input, &hide);
+            }
+            EventKind::ProgressUpdated { steps, .. } => {
+                steps.iter_mut().for_each(|step| hide(&mut step.text));
+            }
+            EventKind::AppShown { title, page, .. } => {
+                hide(title);
+                hide(&mut page.style);
+                for part in &mut page.parts {
+                    match part {
+                        AppPart::Text { text } => hide(text),
+                        AppPart::Open { attributes, .. } => attributes.values_mut().for_each(hide),
+                        AppPart::Close { .. } => {}
+                    }
+                }
             }
             _ => {}
         }

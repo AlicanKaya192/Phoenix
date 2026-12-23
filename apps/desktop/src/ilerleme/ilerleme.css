@@ -1,0 +1,143 @@
+/* The agent's list and its small page in the chat (v5d.py `progress_app`). */
+
+/* A long list scrolls here, so the card never takes the whole chat. */
+.ile-adimlar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 278px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+
+.ile-adim {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: none;
+  padding: 3px 0;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.ile-adim.bekliyor {
+  color: var(--faint);
+}
+
+.ile-simge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 20px;
+}
+
+.ile-adim > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ile-adim > .mono {
+  flex: none;
+}
+
+.ile-oran {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ile-oran .mono {
+  font-size: 12px;
+}
+
+.ile-cubuk {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.ile-cubuk i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* The dashed line marks what is the agent's. A layer of its own, cut at its
+   edge: nothing in the frame reaches what is around it. */
+.ile-app {
+  isolation: isolate;
+  overflow: hidden;
+  flex: none;
+  border: 1.5px dashed var(--cizgi-guclu);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+/* A card that asks something is always the upper one. */
+.ile-app ~ .perm {
+  position: relative;
+  z-index: 1;
+}
+
+.ile-app-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px dashed var(--cizgi-guclu);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ile-app-bas > svg {
+  flex: none;
+}
+
+.ile-app-bas b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
+.ile-app-bas .tag {
+  margin-left: 2px;
+}
+
+.ile-app-bas .tag,
+.ile-app-bas .pill {
+  white-space: nowrap;
+}
+
+.ile-cerceve {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  border: 0;
+}
+
+.ile-app-son {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px dashed var(--cizgi-guclu);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--faint);
+}
+
+.ile-app-son > svg {
+  flex: none;
+}
+
+.ile-app-son.ile-uyari {
+  color: var(--warn);
+}

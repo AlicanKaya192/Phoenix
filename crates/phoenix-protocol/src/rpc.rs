@@ -176,6 +176,16 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: show the user a small page of the agent's. It
+    /// permits nothing and reads nothing. Never sent by the window.
+    ShowApp {
+        session_id: String,
+        title: String,
+        html: String,
+        /// How tall the frame should be, in pixels.
+        #[serde(default)]
+        height: Option<u32>,
+    },
     /// The user's answer to a secret request; `None` means "do not give".
     AnswerSecret {
         request_id: String,
@@ -525,6 +535,11 @@ pub enum ResponseBody {
     SecretCommand {
         ran: bool,
         output: String,
+    },
+    /// Whether the agent's page is on show, and what the agent hears of it.
+    AppAnswer {
+        shown: bool,
+        text: String,
     },
     /// What a vault tool says to the agent; notes are framed as data.
     VaultAnswer {

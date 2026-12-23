@@ -1,4 +1,6 @@
+use crate::app::AppPage;
 use crate::local::LocalNotice;
+use crate::progress::ProgressStep;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -98,6 +100,25 @@ pub enum EventKind {
         tool_use_id: String,
         is_error: bool,
         output: String,
+    },
+    /// The agent's own list of what it is doing, whole. It takes the place of
+    /// the one the same turn had before.
+    ProgressUpdated {
+        /// The first of them; a very long list is cut.
+        steps: Vec<ProgressStep>,
+        /// How many of the whole list are done, and how many it has.
+        done: u32,
+        total: u32,
+    },
+    /// A small page the agent shows. One with the same title takes the place
+    /// of the one the same turn had before.
+    AppShown {
+        title: String,
+        page: AppPage,
+        /// How tall its frame is, in pixels.
+        height: u32,
+        /// It held an address outside the page, which was taken out.
+        link_removed: bool,
     },
     PermissionRequested {
         request_id: String,

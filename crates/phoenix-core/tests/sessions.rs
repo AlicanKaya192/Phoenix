@@ -1,7 +1,7 @@
 //! The session manager driven with a scripted agent.
 
 use phoenix_core::{
-    AgentApproval, AgentLauncher, AgentOutput, AgentSession, Core, CoreError, KeepAwake,
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, AppDraft, Core, CoreError, KeepAwake,
     LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
     SUGGEST_STOP_AT, WARN_AT,
 };
@@ -10,7 +10,8 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
     CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision, DecisionSource,
     Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, MovePreview,
-    PermissionConfig, Risk, SavedRule, Speaker, WaitReason, WorkspaceSettings,
+    PermissionConfig, ProgressStep, Risk, SavedRule, Speaker, StepState, WaitReason,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -4334,6 +4335,71 @@ async fn chat_with_nothing_to_carry_or_nowhere_to_go_is_refused_and_leaves_no_se
     assert!(matches!(nobody, Err(CoreError::UnknownSession)));
     assert!(matches!(not_ready, Err(CoreError::AgentNotReady(_))));
     assert_eq!(harness.core.sessions().expect("listed").len(), 1);
+}
+
+fn step(text: &str, state: StepState) -> ProgressStep {
+    ProgressStep {
+        text: text.to_owned(),
+        state,
+    }
+}
+
+#[tokio::test]
+async fn agents_list_is_recorded_masked_on_single_lines_and_cut() {
+    let mut harness = harness("progress");
+    harness.started_session().await;
+    let key = format!("ghp_{}", "aB3".repeat(12));
+    let mut steps = vec![
+        step(" Birim\n\ttestleri \u{202e}\u{7}", StepState::Done),
+        step(&format!("{} {key}", "a".repeat(180)), StepState::Running),
+        step(&"b".repeat(5000), StepState::Pending),
+    ];
+    steps.extend((0..200).map(|number| step(&number.to_string(), StepState::Pending)));
+    let whole = EventKind::progress(steps).expect("the list is not empty");
+
+    harness.stage.event(whole);
+
+    let EventKind::ProgressUpdated { steps, done, total } = harness.next().await else {
+        panic!("the list is recorded");
+    };
+    assert_eq!((steps.len(), done, total), (100, 1, 203));
+    assert_eq!(steps[0], step("Birim testleri", StepState::Done));
+    assert_eq!(steps[1].text, format!("{} {MASK}", "a".repeat(180)));
+    assert_eq!(steps[2].text, format!("{}…", "b".repeat(199)));
+}
+
+#[tokio::test]
+async fn turn_shows_only_so_many_pages_and_the_next_one_starts_over() {
+    let mut harness = harness("pages");
+    let session = harness.started_session().await;
+    let core = Arc::clone(&harness.core);
+    let show = async |html: &str| {
+        let draft = AppDraft {
+            title: "Sonuçlar".to_owned(),
+            html: html.to_owned(),
+            height: Some(9000),
+        };
+        core.show_app(&session, draft).await.shown
+    };
+    for number in 0..50 {
+        assert!(show(&number.to_string()).await, "{number}");
+        let expected = |kind: &EventKind| matches!(kind, EventKind::AppShown { height: 420, .. });
+        harness.expect(expected).await;
+    }
+
+    assert!(!show("bir fazla").await);
+    harness.send(&session, "araya", Delivery::Interject).await;
+    harness.until(&session, is_message).await;
+    assert!(!show("tur sürüyor").await);
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness.send(&session, "yeni tur", Delivery::Queue).await;
+    harness.until(&session, is_message).await;
+    assert!(show("yeni tur").await);
+}
+
+fn is_message(kind: &EventKind) -> bool {
+    matches!(kind, EventKind::UserMessage { .. })
 }
 
 #[tokio::test]

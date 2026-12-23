@@ -7,7 +7,7 @@
 //! notifications and asks for permissions. Message names and fields are those
 //! of `agy` 1.6.3, read from its own conversations.
 
-use crate::call::{Call, Place, is_quiet, said};
+use crate::call::{Call, Place, is_quiet, said, steps};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
 };
@@ -389,6 +389,8 @@ impl Conversation {
         self.asked.insert(call.id.clone());
         if is_quiet(told) {
             step.outgoing.push(answer(id, Some(&allow_option)));
+            let progress = steps(told).and_then(EventKind::progress);
+            step.inbound.extend(progress.map(Inbound::Event));
             return;
         }
         self.finish_reply(step);

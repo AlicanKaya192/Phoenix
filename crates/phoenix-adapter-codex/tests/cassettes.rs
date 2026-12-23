@@ -5,7 +5,10 @@ use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
     Sandbox, StreamError, ThreadFork, ThreadSettings,
 };
-use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
+use phoenix_protocol::{
+    AgentKind, ContextUsage, EventKind, ModelSpend, ProgressStep, QuotaWindow, StepState,
+    TurnTiming,
+};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::fs;
@@ -767,6 +770,89 @@ fn thread_that_cannot_be_continued_stops_the_session() {
         Some(StreamError::StartFailed { method, .. }) if method == "thread/resume"
     ));
     assert!(step.outgoing.is_empty());
+}
+
+/// One `turn/plan/updated`, with the fields of the schema `codex-cli` 0.179.0
+/// writes of itself; no recorded turn made a plan.
+fn plan_line(thread: &str, plan: &Value) -> String {
+    json!({ "method": "turn/plan/updated", "params": {
+        "explanation": null, "plan": plan, "threadId": thread, "turnId": "t-1",
+    }})
+    .to_string()
+}
+
+#[test]
+fn plan_of_the_turn_is_told_whole_with_how_much_of_it_is_done() {
+    let mut conversation = resuming();
+    conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("JSON");
+    let plan = json!([
+        { "status": "completed", "step": "Bağımlılıklar hazır" },
+        { "status": "inProgress", "step": "Birim testleri" },
+        { "status": "pending", "step": "Farkı gönder" },
+    ]);
+
+    let step = conversation
+        .receive(&plan_line(THREAD, &plan))
+        .expect("JSON");
+
+    let [Inbound::Event(event)] = step.inbound.as_slice() else {
+        panic!("unexpected: {:?}", step.inbound);
+    };
+    let listed = |text: &str, state| ProgressStep {
+        text: text.to_owned(),
+        state,
+    };
+    assert_eq!(
+        *event,
+        EventKind::ProgressUpdated {
+            steps: vec![
+                listed("Bağımlılıklar hazır", StepState::Done),
+                listed("Birim testleri", StepState::Running),
+                listed("Farkı gönder", StepState::Pending),
+            ],
+            done: 1,
+            total: 3,
+        }
+    );
+}
+
+#[test]
+fn plan_that_is_empty_or_of_another_thread_shows_nothing() {
+    let mut conversation = resuming();
+    conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("JSON");
+    let plan = json!([{ "status": "pending", "step": "a" }]);
+
+    for line in [
+        plan_line(THREAD, &json!([])),
+        plan_line("another-thread", &plan),
+    ] {
+        let step = conversation.receive(&line).expect("JSON");
+        assert!(step.inbound.is_empty(), "{line}: {:?}", step.inbound);
+    }
+}
+
+/// A state this version does not know is not guessed at.
+#[test]
+fn plan_with_an_unknown_state_goes_to_the_diagnostics() {
+    let mut conversation = resuming();
+    conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("JSON");
+    let plan = json!([{ "status": "skipped", "step": "a" }]);
+
+    let step = conversation
+        .receive(&plan_line(THREAD, &plan))
+        .expect("JSON");
+
+    assert!(
+        matches!(step.inbound.as_slice(), [Inbound::Diagnostic(text)] if text.contains("turn/plan/updated")),
+        "{:?}",
+        step.inbound
+    );
 }
 
 #[test]

@@ -82,6 +82,21 @@ fn every_call_of_the_recorded_turn_is_asked_about_in_words_the_policy_knows() {
         .iter()
         .filter(|message| message["result"]["outcome"]["optionId"] == "allow");
     assert_eq!(answered.count(), 2);
+    let progress: Vec<&EventKind> = events(&inbound)
+        .into_iter()
+        .filter(|event| matches!(event, EventKind::ProgressUpdated { .. }))
+        .collect();
+    let [
+        EventKind::ProgressUpdated {
+            steps,
+            done: 0,
+            total: 1,
+        },
+    ] = progress.as_slice()
+    else {
+        panic!("{progress:?}");
+    };
+    assert_eq!(steps[0].text, "Izin denemesi adimlarini tamamla");
 }
 
 /// Its way into the project is Phoenix's own and not worth a word.
