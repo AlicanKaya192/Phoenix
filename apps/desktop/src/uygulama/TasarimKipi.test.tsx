@@ -744,6 +744,36 @@ describe("TasarimKipi", () => {
     expect(screen.queryByText("Denetim günlüğü")).toBeNull();
   });
 
+  it("draws the user's agents, roles and rules with what holds and what only advises", () => {
+    const { unmount } = render(<TasarimKipi ekran="ayarlar-ajanlar" />);
+    ayarKabugu("Ajanlar");
+    gorunur(
+      "3 ajan",
+      "Kural (öneri) · bu ajana özel, model uymayabilir",
+      "Yetki (zorlanır) · Phoenix zorlar, ajan değiştiremez",
+      "başlatılmaz",
+    );
+    unmount();
+
+    const roller = render(<TasarimKipi ekran="ayarlar-roller" />);
+    ayarKabugu("Ajanlar");
+    gorunur("2 rol", "İzin üst sınırı", "rol daralttı", "ajanda kapalı; rol açamaz");
+    roller.unmount();
+
+    render(<TasarimKipi ekran="ayarlar-kurallar" />);
+    ayarKabugu("Kurallar");
+    gorunur("Ajana giden metnin önizlemesi", "Tüm ajanlar");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("draws rules out of a file on ayarlar-kurallar-dosyadan", () => {
+    render(<TasarimKipi ekran="ayarlar-kurallar-dosyadan" />);
+
+    ayarKabugu("Kurallar");
+    expect(screen.getByRole("dialog", { name: "Dosyadan kural al" })).toBeTruthy();
+    gorunur("Önizleme · 5 kural bulundu", "4 seçili", "gizli karakter", "4 kuralı al");
+  });
+
   it.each([
     ["ayarlar-hafiza-denetim", 0],
     ["ayarlar-hafiza-uyari", 1],

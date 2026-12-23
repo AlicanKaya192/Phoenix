@@ -39,6 +39,7 @@ class SahteCekirdek implements Cekirdek {
   tutulan: RoutingHeld | null = null;
   aranan: { kendi: SearchResult[]; cli: SearchResult[] } = { kendi: [], cli: [] };
   modeller: Partial<Record<AgentKind, AgentModel[]>> = {};
+  tanimlar: ReturnType<typeof kisi>[] = [];
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
   degisiklikler: ProjectChanges | null = null;
@@ -89,6 +90,17 @@ class SahteCekirdek implements Cekirdek {
           in_agent_history: bul(this.aranan.cli),
         };
       }
+      case "get_agent_definitions":
+        return {
+          type: "agent_definitions",
+          definitions: this.tanimlar.map(({ tanim }) => tanim),
+          roles: [],
+          standings: this.tanimlar.map(({ tanim, agents }) => ({
+            definition_id: tanim.id,
+            permissions: tanim.permissions,
+            agents,
+          })),
+        };
       case "agent_quota":
         return { type: "agent_quota", quotas: this.kotalar };
       case "list_agent_history":
@@ -270,6 +282,18 @@ function ac(kabuk: Kabuk = sahteKabuk()) {
   render(<CanliUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />);
   return kabuk;
 }
+
+/** An agent of the user's, and the programs that can be held to its permissions. */
+const kisi = (ad: string, agents: AgentKind[]) => ({
+  tanim: {
+    id: ad,
+    name: ad,
+    role: "",
+    permissions: { read_files: true, write_files: true, run_commands: true, use_web: true },
+    role_id: null,
+  },
+  agents,
+});
 
 const kenar = () => within(screen.getByRole("complementary"));
 const yazmaKutusu = () => screen.getByRole("textbox", { name: "Mesaj" });
@@ -1746,6 +1770,48 @@ describe("CanliUygulama: choosing the agent", () => {
     await codexSec();
 
     expect((await cip()).textContent).toBe("Codex · varsayılan model");
+  });
+
+  it("offers the user's own agents only where there are some", async () => {
+    ac();
+    await projeSec();
+    await cip();
+
+    expect(screen.queryByRole("button", { name: /^Kim olarak çalışsın/ })).toBeNull();
+  });
+
+  it("starts the session as the agent of the user's that was picked", async () => {
+    cekirdek.tanimlar = [kisi("Belgeci", ["claude", "codex"])];
+    ac();
+    await projeSec();
+
+    await userEvent.click(await screen.findByRole("button", { name: /: Ajansız$/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Belgeci" }));
+    await yazVeGonder("belgeyi güncelle");
+
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+      params: { agent: "claude", definition_id: "Belgeci" },
+    });
+  });
+
+  it("starts nothing where the program cannot be held to the agent's permissions, and says so", async () => {
+    cekirdek.tanimlar = [kisi("Okur", ["claude"]), kisi("Serbest", ["claude", "codex"])];
+    ac();
+    await projeSec();
+    await userEvent.click(await screen.findByRole("button", { name: /: Ajansız$/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Okur" }));
+
+    await codexSec();
+
+    expect(await screen.findByText(/^Okur, Codex ile başlatılmaz/)).toBeTruthy();
+    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: /: Okur$/ }));
+    expect(screen.getByRole("option", { name: /^Okur/ }).textContent).toContain(
+      "Codex ile başlatılmaz",
+    );
+    await userEvent.click(screen.getByRole("option", { name: "Serbest" }));
+    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(false);
   });
 
   it("starts the model picked from the agent's own list", async () => {

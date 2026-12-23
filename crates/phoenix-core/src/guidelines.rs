@@ -2,7 +2,7 @@
 //! text an agent is given.
 
 use phoenix_permission::is_inside;
-use phoenix_protocol::{AgentDefinition, Guideline, GuidelineCandidate, GuidelineScope};
+use phoenix_protocol::{AgentDefinition, AgentRole, Guideline, GuidelineCandidate, GuidelineScope};
 use regex::Regex;
 use std::collections::HashSet;
 use std::path::Path;
@@ -148,11 +148,12 @@ pub(crate) fn is_invisible(char: char) -> bool {
 pub(crate) fn instructions(
     guidelines: &[Guideline],
     agent: Option<&AgentDefinition>,
+    role: Option<&AgentRole>,
     cwd: &Path,
 ) -> String {
     let id = agent.map(|agent| agent.id.as_str());
     let (mut general, mut project, mut own) = (Vec::new(), Vec::new(), Vec::new());
-    for rule in guidelines {
+    for rule in guidelines.iter().filter(|rule| rule.on) {
         match &rule.scope {
             GuidelineScope::General { definition_ids }
                 if definition_ids.is_empty()
@@ -186,9 +187,15 @@ pub(crate) fn instructions(
             .trim_end()
             .to_owned()
     });
+    let role = role.map(|role| {
+        format!("Your role is {}. {}", role.name, role.instruction)
+            .trim_end()
+            .to_owned()
+    });
     let preamble = (!sections.is_empty()).then(|| PREAMBLE.to_owned());
     introduction
         .into_iter()
+        .chain(role)
         .chain(preamble)
         .chain(sections)
         .collect::<Vec<_>>()
@@ -213,6 +220,7 @@ mod tests {
             id: id.to_owned(),
             text: text.to_owned(),
             label: String::new(),
+            on: true,
             scope,
         }
     }
@@ -229,6 +237,33 @@ mod tests {
 
     fn texts(file: &str) -> Vec<String> {
         candidates(file).into_iter().map(|line| line.text).collect()
+    }
+
+    #[test]
+    fn rule_that_is_switched_off_is_given_to_no_one() {
+        let off = Guideline {
+            on: false,
+            ..general("2", "Commit atma.")
+        };
+
+        let given = instructions(
+            &[general("1", "Test et."), off],
+            None,
+            None,
+            Path::new("C:/a"),
+        );
+
+        assert!(
+            given.ends_with("## General rules (1)\n1. Test et."),
+            "{given}"
+        );
+    }
+
+    #[test]
+    fn rule_saved_before_it_could_be_switched_off_is_on() {
+        let saved = r#"{"id":"1","text":"Test et.","label":"","scope":{"kind":"general","definition_ids":[]}}"#;
+
+        assert!(serde_json::from_str::<Guideline>(saved).unwrap().on);
     }
 
     #[test]
@@ -310,6 +345,7 @@ mod tests {
             name: "Belgeci".to_owned(),
             role: "Belgeleri yazar.".to_owned(),
             permissions: AgentPermissions::NONE,
+            role_id: None,
         };
         let project = |folder: &str| GuidelineScope::Project {
             folder: folder.to_owned(),
@@ -332,8 +368,13 @@ mod tests {
             ),
         ];
 
-        let given = instructions(&guidelines, Some(&writer), Path::new("C:/kod/odyssey/app"));
-        let nameless = instructions(&guidelines, None, Path::new("C:/baska"));
+        let given = instructions(
+            &guidelines,
+            Some(&writer),
+            None,
+            Path::new("C:/kod/odyssey/app"),
+        );
+        let nameless = instructions(&guidelines, None, None, Path::new("C:/baska"));
 
         assert_eq!(
             given,
@@ -345,10 +386,10 @@ mod tests {
         );
         assert!(nameless.ends_with("## General rules (1)\n1. Cevaplar Türkçe."));
         assert_eq!(
-            instructions(&[], Some(&writer), Path::new("C:/kod")),
+            instructions(&[], Some(&writer), None, Path::new("C:/kod")),
             "In Phoenix you work as Belgeci. Belgeleri yazar."
         );
-        assert_eq!(instructions(&[], None, Path::new("C:/kod")), "");
+        assert_eq!(instructions(&[], None, None, Path::new("C:/kod")), "");
     }
 
     #[test]

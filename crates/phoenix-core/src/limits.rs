@@ -474,6 +474,7 @@ mod tests {
         ("saved_rules", Held::WhereUsed),
         // By the ceiling: a definition only takes away from what is allowed.
         ("agent_definitions", Held::WhereUsed),
+        ("agent_roles", Held::WhereUsed),
         // By the core: a rule that picks a provider that is shut out stops
         // the job, and nothing of it is started.
         ("model_routing", Held::WhereUsed),

@@ -531,6 +531,14 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="vault-cop" />;
     case "ayarlar-vault-obsidian":
       return <AyarlarTasarimi ekran="vault-obsidian" />;
+    case "ayarlar-ajanlar":
+      return <AyarlarTasarimi ekran="ajanlar" />;
+    case "ayarlar-roller":
+      return <AyarlarTasarimi ekran="roller" />;
+    case "ayarlar-kurallar":
+      return <AyarlarTasarimi ekran="kurallar" />;
+    case "ayarlar-kurallar-dosyadan":
+      return <AyarlarTasarimi ekran="kurallar-dosyadan" />;
     case "ayarlar-hafiza":
       return <AyarlarTasarimi ekran="hafiza" />;
     case "ayarlar-hafiza-denetim":

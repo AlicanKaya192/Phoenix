@@ -1,8 +1,8 @@
 use super::*;
 use crate::backup::setting_names;
 use phoenix_protocol::{
-    AgentDefinition, AgentLimits, AgentPermissions, CodexAccess, LocalModelSettings, LookTheme,
-    PermissionConfig, PolicyLimits, SecretText, VaultSettings, WorkspaceSettings,
+    AgentDefinition, AgentLimits, AgentPermissions, AgentRole, CodexAccess, LocalModelSettings,
+    LookTheme, PermissionConfig, PolicyLimits, SecretText, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use regex::Regex;
@@ -202,7 +202,14 @@ fn other_settings() -> BTreeSet<String> {
         id: "a".to_owned(),
         name: "a".to_owned(),
         role: String::new(),
+        role_id: None,
         permissions: AgentPermissions::ALL,
+    };
+    let role = AgentRole {
+        id: "r".to_owned(),
+        name: "r".to_owned(),
+        instruction: String::new(),
+        limit: AgentPermissions::ALL,
     };
     for value in [
         json!(PermissionConfig::default()),
@@ -213,6 +220,7 @@ fn other_settings() -> BTreeSet<String> {
         json!(AgentLimits::default()),
         json!(PolicyLimits::widest()),
         json!(agent),
+        json!(role),
     ] {
         names_in(&value, &mut names);
     }

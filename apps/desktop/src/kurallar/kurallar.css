@@ -1,0 +1,253 @@
+/* The rules (v3.py `rules_page`, v4c.py `kural_dosyadan`). */
+
+.krl-liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.krl-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.krl-satir:first-child {
+  border-top: 0;
+}
+
+.krl-no {
+  flex: none;
+  color: var(--faint);
+}
+
+.krl-metin {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 20px;
+}
+
+.krl-satir[data-kapali] > .krl-metin {
+  color: var(--faint);
+}
+
+.krl-kimin {
+  max-width: 30%;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.krl-bos,
+.krl-not {
+  margin: 0;
+}
+
+.krl-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.inp.krl-yazi {
+  height: auto;
+  min-height: 56px;
+  padding: 8px 12px;
+  resize: vertical;
+  font: inherit;
+  line-height: 20px;
+  color: var(--fg);
+}
+
+.krl-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inp.krl-etiket {
+  width: 150px;
+  height: 32px;
+  font: inherit;
+  color: var(--fg);
+}
+
+.krl-kime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.mchip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.mchip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.krl-arac {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.krl-onizleme {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.krl-obas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.krl-obas .flbl {
+  margin-bottom: 0;
+}
+
+.krl-onizleme pre {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.krl-onizleme > .krl-bos {
+  margin-top: 10px;
+}
+
+.krl-dosya {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.krl-dosya .inp {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  color: var(--fg);
+}
+
+.krl-dosya .btn2 {
+  height: 36px;
+}
+
+.krl-adaylar {
+  /* The window itself does not scroll: in a low one the list gives way. */
+  max-height: clamp(84px, 100vh - 512px, 240px);
+  margin: 8px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.krl-adaylar li + li {
+  border-top: 1px solid var(--line);
+}
+
+.krl-adaylar label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+/* The box is drawn; the control behind it keeps the keyboard and its name. */
+.krl-adaylar input {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.krl-kutu {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: transparent;
+}
+
+.krl-adaylar input:checked + .krl-kutu {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.krl-adaylar input:focus-visible + .krl-kutu {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.krl-adaylar input:not(:checked) ~ .krl-metin {
+  color: var(--faint);
+}
+
+.pill.krl-gizli {
+  flex: none;
+  color: var(--warn);
+}
+
+.krl-kapsam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}
+
+.krl-kapsam .faint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}

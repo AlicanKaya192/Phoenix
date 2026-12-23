@@ -659,6 +659,7 @@ async fn what_the_agent_may_do_is_told_from_the_settings_that_hold() {
         id: "okur".to_owned(),
         name: "İnceleyici".to_owned(),
         role: String::new(),
+        role_id: None,
         permissions: AgentPermissions {
             write_files: false,
             ..AgentPermissions::ALL

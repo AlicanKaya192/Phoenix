@@ -5,9 +5,9 @@ use phoenix_core::{
     AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
 };
 use phoenix_protocol::{
-    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    ErrorCode, EventKind, Guideline, GuidelineCandidate, GuidelineScope, QuotaWindow, Request,
-    ResponseBody,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
+    AgentStanding, AgentState, ErrorCode, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
+    QuotaWindow, Request, ResponseBody,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -405,13 +405,23 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
         id: "belgeci".to_owned(),
         name: "Belgeci".to_owned(),
         role: String::new(),
+        role_id: None,
         permissions: AgentPermissions::NONE,
     }];
     let set = Request::SetAgentDefinitions {
         definitions: definitions.clone(),
     };
 
-    for request in [Request::GetAgentDefinitions, set.clone()] {
+    let set_roles = Request::SetAgentRoles {
+        roles: vec![AgentRole {
+            id: "genis".to_owned(),
+            name: "Geniş".to_owned(),
+            instruction: String::new(),
+            limit: AgentPermissions::ALL,
+        }],
+    };
+
+    for request in [Request::GetAgentDefinitions, set.clone(), set_roles] {
         let refusal = service
             .call(Role::Broker, request)
             .await
@@ -432,7 +442,19 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
         .await
         .expect_err("Codex cannot be held to it");
 
-    assert_eq!(read, ResponseBody::AgentDefinitions { definitions });
+    assert_eq!(
+        read,
+        ResponseBody::AgentDefinitions {
+            standings: vec![AgentStanding {
+                definition_id: definitions[0].id.clone(),
+                permissions: AgentPermissions::NONE,
+                // Codex runs commands that only read without asking.
+                agents: vec![AgentKind::Claude, AgentKind::Gemini, AgentKind::Local],
+            }],
+            definitions,
+            roles: Vec::new(),
+        }
+    );
     assert_eq!(refusal.code, ErrorCode::PermissionNotEnforceable);
     assert!(launcher.0.lock().unwrap().is_empty());
 }
@@ -535,6 +557,7 @@ async fn helper_reaches_no_guideline_and_a_bad_list_or_file_changes_nothing() {
         id: "1".to_owned(),
         text: text.to_owned(),
         label: "git".to_owned(),
+        on: true,
         scope: GuidelineScope::General {
             definition_ids: Vec::new(),
         },

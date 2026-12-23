@@ -109,6 +109,7 @@ export const ptBR: YedekMetinleri = {
     kept_answers: (sayi) => adet(sayi, "permissão salva", "permissões salvas"),
     agent_permissions: (sayi) =>
       `Permissões maiores que as de hoje para ${adet(sayi, "agente", "agentes")}`,
+    role_limits: (sayi) => `Limites maiores que os de hoje para ${adet(sayi, "papel", "papéis")}`,
     vault_for_agents: () => "Vault aberto aos agentes",
     memory_for_agents: () => "Memória aberta aos agentes",
     memories: (sayi) => `${adet(sayi, "registro", "registros")} da memória sem sua aprovação`,

@@ -110,6 +110,7 @@ export const ja: YedekMetinleri = {
     keeping_answers: () => "許可カードからのルールの保存",
     kept_answers: (sayi) => `保存された許可 ${s(sayi)} 件`,
     agent_permissions: (sayi) => `今より広いエージェントの許可 ${s(sayi)} 件`,
+    role_limits: (sayi) => `今より広いロールの上限 ${s(sayi)} 件`,
     vault_for_agents: () => "エージェントへの Vault の公開",
     memory_for_agents: () => "エージェントへのメモリーの公開",
     memories: (sayi) => `未承認のメモリー ${s(sayi)} 件`,

@@ -63,6 +63,7 @@ const tanim = (name: string): AgentDefinition => ({
   name,
   role: "",
   permissions: { read_files: true, write_files: true, run_commands: true, use_web: false },
+  role_id: null,
 });
 
 interface Ayar {
@@ -114,7 +115,7 @@ function sahteCekirdek({ kartlar = UC_KART, cevap, raporlar, tanimlar = [] }: Ay
       return { type: "agent_status", agents: raporlar ?? [HAZIR("claude"), HAZIR("codex")] };
     }
     if (gelen.method === "get_agent_definitions") {
-      return { type: "agent_definitions", definitions: tanimlar };
+      return { type: "agent_definitions", definitions: tanimlar, roles: [], standings: [] };
     }
     if (gelen.method !== "board") {
       throw new Error(`nobody asks ${gelen.method} here`);

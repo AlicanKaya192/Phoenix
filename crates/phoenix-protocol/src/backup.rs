@@ -220,6 +220,10 @@ pub enum BackupClosed {
     AgentPermissions {
         count: u32,
     },
+    /// How many roles would have let their agents do more.
+    RoleLimits {
+        count: u32,
+    },
     VaultForAgents,
     /// The agents' memory was on.
     MemoryForAgents,

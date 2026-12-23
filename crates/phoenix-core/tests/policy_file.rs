@@ -224,6 +224,7 @@ fn everything() -> AgentDefinition {
         id: "her-sey".to_owned(),
         name: "Her şeyi yapan".to_owned(),
         role: String::new(),
+        role_id: None,
         permissions: AgentPermissions::ALL,
     }
 }

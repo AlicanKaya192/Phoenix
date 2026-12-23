@@ -106,6 +106,7 @@ export const id: YedekMetinleri = {
     keeping_answers: () => "Menyimpan aturan dari kartu izin",
     kept_answers: (sayi) => `${s(sayi)} izin tersimpan`,
     agent_permissions: (sayi) => `Izin lebih luas dari sekarang untuk ${s(sayi)} agen`,
+    role_limits: (sayi) => `Batas lebih luas dari sekarang untuk ${s(sayi)} peran`,
     vault_for_agents: () => "Vault terbuka bagi agen",
     memory_for_agents: () => "Memori terbuka bagi agen",
     memories: (sayi) => `${s(sayi)} catatan memori tanpa persetujuanmu`,

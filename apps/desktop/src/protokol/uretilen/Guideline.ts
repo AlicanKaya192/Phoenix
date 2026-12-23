@@ -13,4 +13,8 @@ text: string,
 /**
  * For the user's own overview, such as "git"; the agent does not see it.
  */
-label: string, scope: GuidelineScope, };
+label: string, scope: GuidelineScope, 
+/**
+ * Whether it is given to agents; the user can rest one and keep it.
+ */
+on: boolean, };

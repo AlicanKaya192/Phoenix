@@ -207,6 +207,8 @@ describe("Ayarlar: what is shown in the live app", () => {
       .map((dugme) => dugme.textContent);
     expect(adlar).toEqual([
       "Genel",
+      "Ajanlar",
+      "Kurallar",
       "Komutlar ve beceriler",
       "Hesaplar ve modeller",
       "MCP sunucuları",

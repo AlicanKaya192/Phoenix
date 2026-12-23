@@ -413,6 +413,7 @@ async fn agent_that_is_denied_something_is_asked_about_every_call_of_a_server() 
         id: id.to_owned(),
         name: id.to_owned(),
         role: String::new(),
+        role_id: None,
         permissions,
     };
     let no_shell = AgentPermissions {
@@ -460,6 +461,7 @@ async fn agent_without_the_shell_cannot_reach_one_through_a_server() {
             id: "kabuksuz".to_owned(),
             name: "Kabuksuz".to_owned(),
             role: String::new(),
+            role_id: None,
             permissions: AgentPermissions {
                 run_commands: false,
                 ..AgentPermissions::ALL

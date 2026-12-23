@@ -110,6 +110,7 @@ export const en: YedekMetinleri = {
     kept_answers: (sayi) => adet(sayi, "saved permission", "saved permissions"),
     agent_permissions: (sayi) =>
       `Wider permissions than today's for ${adet(sayi, "agent", "agents")}`,
+    role_limits: (sayi) => `Wider limits than today's for ${adet(sayi, "role", "roles")}`,
     vault_for_agents: () => "The vault being open to agents",
     memory_for_agents: () => "The memory being open to agents",
     memories: (sayi) => `${adet(sayi, "memory", "memories")} without your approval`,

@@ -26,6 +26,9 @@ export const tr = {
   aciklamalar: {
     ada: "Phoenix'in ekranın üstündeki küçük penceresi.",
     genel: "Uygulamanın temel davranışı.",
+    ajanlar: "Ekibini kur: her ajana ad, rol, yetki ve kendine özel kurallar ver.",
+    kurallar:
+      "Bütün ajanlara ve modellere uygulanan genel kurallar; projeye özel kurallar ayrı sekmede.",
     komutlar: "Bu bilgisayardaki komut ve beceri dosyaları.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",

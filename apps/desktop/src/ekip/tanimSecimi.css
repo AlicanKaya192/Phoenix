@@ -1,0 +1,60 @@
+/* Beside the composer's buttons: which of the user's agents a new session runs as. */
+
+.tns {
+  position: relative;
+  min-width: 0;
+}
+
+.tns-dugme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tns-dugme > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tns-dugme:hover,
+.tns-dugme[aria-expanded="true"] {
+  color: var(--fg);
+}
+
+/* The composer stands at the foot of the window. */
+.acilir-kutu.tns-liste {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+}
+
+.tns-liste .acilir-oge > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tns-liste .acilir-oge > svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.tns-liste em {
+  margin-left: auto;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--faint);
+}
+
+.tns-liste [aria-selected="true"] {
+  background: var(--accent-soft);
+}

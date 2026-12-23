@@ -24,6 +24,7 @@ mod plan;
 mod progress;
 mod question;
 mod recorder;
+mod roles;
 mod routing;
 mod saved_rules;
 mod secret;

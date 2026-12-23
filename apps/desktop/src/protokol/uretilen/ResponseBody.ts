@@ -5,6 +5,8 @@ import type { AgentLimits } from "./AgentLimits";
 import type { AgentModel } from "./AgentModel";
 import type { AgentQuota } from "./AgentQuota";
 import type { AgentReport } from "./AgentReport";
+import type { AgentRole } from "./AgentRole";
+import type { AgentStanding } from "./AgentStanding";
 import type { BackupKeyExport } from "./BackupKeyExport";
 import type { BackupListing } from "./BackupListing";
 import type { BackupOpening } from "./BackupOpening";
@@ -69,7 +71,11 @@ in_agent_history: Array<SearchResult>, } | { "type": "events", events: Array<Eve
 /**
  * What the tool is to run with instead of the input asked about.
  */
-updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "app_answer", shown: boolean, text: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "memory_answer", done: boolean, text: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "policy", policy: PolicyReport, } | { "type": "agent_limits", limits: AgentLimits, 
+updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output: string, } | { "type": "app_answer", shown: boolean, text: string, } | { "type": "vault_answer", done: boolean, text: string, } | { "type": "memory_answer", done: boolean, text: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
+/**
+ * One for each definition, in their order.
+ */
+standings: Array<AgentStanding>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "policy", policy: PolicyReport, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */

@@ -277,6 +277,7 @@ impl Rig {
                 id: id.to_owned(),
                 name: "Kısıtlı".to_owned(),
                 role: String::new(),
+                role_id: None,
                 permissions,
             }])
             .await

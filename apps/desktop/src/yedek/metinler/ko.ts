@@ -100,6 +100,7 @@ export const ko: YedekMetinleri = {
     keeping_answers: () => "권한 카드에서 규칙 저장",
     kept_answers: (sayi) => `저장된 허용 ${s(sayi)}개`,
     agent_permissions: (sayi) => `지금보다 넓은 에이전트 ${s(sayi)}개의 권한`,
+    role_limits: (sayi) => `지금보다 넓은 역할 ${s(sayi)}개의 상한`,
     vault_for_agents: () => "에이전트에게 열린 Vault",
     memory_for_agents: () => "에이전트에게 열린 메모리",
     memories: (sayi) => `승인되지 않은 메모리 기록 ${s(sayi)}개`,

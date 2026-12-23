@@ -1,5 +1,6 @@
 //! The settings the window shows and edits.
 
+use crate::event::AgentKind;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -172,6 +173,22 @@ impl AgentPermissions {
         run_commands: false,
         use_web: false,
     };
+
+    /// What is left of these where `limit` holds too.
+    pub fn within(self, limit: Self) -> Self {
+        let Self {
+            read_files,
+            write_files,
+            run_commands,
+            use_web,
+        } = limit;
+        Self {
+            read_files: self.read_files && read_files,
+            write_files: self.write_files && write_files,
+            run_commands: self.run_commands && run_commands,
+            use_web: self.use_web && use_web,
+        }
+    }
 }
 
 /// An agent the user set up. It names no model: the same name and
@@ -186,6 +203,35 @@ pub struct AgentDefinition {
     #[serde(default)]
     pub role: String,
     pub permissions: AgentPermissions,
+    /// The [`AgentRole`] it has. With one that is not there it may do
+    /// nothing.
+    #[serde(default)]
+    pub role_id: Option<String>,
+}
+
+/// A part the user gives to agents of theirs: the most they may do in it
+/// and a line on how to go about it. It takes permissions away and never
+/// gives one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentRole {
+    pub id: String,
+    pub name: String,
+    /// One line for the agents that have the role; may be empty.
+    #[serde(default)]
+    pub instruction: String,
+    pub limit: AgentPermissions,
+}
+
+/// What the core makes of one of the user's agents now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentStanding {
+    pub definition_id: String,
+    /// What is left of its permissions within its role.
+    pub permissions: AgentPermissions,
+    /// Those that can be held to that; it is started with no other.
+    pub agents: Vec<AgentKind>,
 }
 
 /// Advice the agent reads with its instructions. Unlike a permission it is
@@ -199,6 +245,14 @@ pub struct Guideline {
     /// For the user's own overview, such as "git"; the agent does not see it.
     pub label: String,
     pub scope: GuidelineScope,
+    /// Whether it is given to agents; the user can rest one and keep it.
+    #[serde(default = "is_given")]
+    pub on: bool,
+}
+
+/// Those saved before they could be switched off were all given.
+fn is_given() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

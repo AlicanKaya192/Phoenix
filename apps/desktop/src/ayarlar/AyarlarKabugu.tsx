@@ -34,6 +34,8 @@ export type AyarSayfasi = (typeof AYAR_SAYFALARI)[number];
 /** The pages this task draws; each has its title and description. */
 export type CizilenSayfa =
   | "genel"
+  | "ajanlar"
+  | "kurallar"
   | "komutlar"
   | "hesaplar"
   | "mcp"

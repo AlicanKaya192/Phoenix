@@ -28,6 +28,9 @@ export const en: AyarMetinleri = {
   aciklamalar: {
     ada: "Phoenix's small window at the top of the screen.",
     genel: "How the app behaves.",
+    ajanlar: "Set up your team: give each agent a name, a role, permissions and rules of its own.",
+    kurallar:
+      "General rules for every agent and model; rules for one project are on their own tab.",
     komutlar: "The command and skill files on this computer.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     mcp: "Tool servers the agents use: add, import, try.",

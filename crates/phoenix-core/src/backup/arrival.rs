@@ -19,13 +19,14 @@ use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::recorder::now_ms;
+use crate::roles::AGENT_ROLES;
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
-    AgentDefinition, AgentLimits, AgentPermissions, BackupChange, BackupClosed, BackupPart,
-    FileMode, LocalModelSettings, MemorySettings, PermissionConfig, RoutingSettings, RuleDecision,
-    SavedRule, ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
+    AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, FileMode,
+    LocalModelSettings, MemorySettings, PermissionConfig, RoutingSettings, RuleDecision, SavedRule,
+    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -73,6 +74,12 @@ const SETTINGS: &[Setting] = &[
         name: AGENT_DEFINITIONS,
         part: Some(BackupPart::Agents),
         comes: Comes::HeldBack(agents),
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: AGENT_ROLES,
+        part: Some(BackupPart::Agents),
+        comes: Comes::HeldBack(roles),
         unsaved: || json!([]),
     },
     Setting {
@@ -366,10 +373,13 @@ fn agents(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         let Some(now) = here.iter().find(|now| now.id == agent.id) else {
             continue;
         };
-        let kept = both(agent.permissions, now.permissions);
-        if kept != agent.permissions {
+        let permissions = agent.permissions.within(now.permissions);
+        // The role it has here may be what it is held back by.
+        let role_id = now.role_id.clone().or_else(|| agent.role_id.clone());
+        if permissions != agent.permissions || role_id != agent.role_id {
             held_back += 1;
-            agent.permissions = kept;
+            agent.permissions = permissions;
+            agent.role_id = role_id;
         }
     }
     if held_back > 0 {
@@ -378,19 +388,31 @@ fn agents(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
     json!(agents)
 }
 
-fn both(one: AgentPermissions, other: AgentPermissions) -> AgentPermissions {
-    let AgentPermissions {
-        read_files,
-        write_files,
-        run_commands,
-        use_web,
-    } = one;
-    AgentPermissions {
-        read_files: read_files && other.read_files,
-        write_files: write_files && other.write_files,
-        run_commands: run_commands && other.run_commands,
-        use_web: use_web && other.use_web,
+/// A role lets its agents do no more than the same one does here.
+fn roles(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let read = |saved: Option<&str>| -> Vec<AgentRole> {
+        saved
+            .and_then(|saved| serde_json::from_str(saved).ok())
+            .unwrap_or_default()
+    };
+    let mut held_back = 0;
+    let mut roles = read(was);
+    for now in read(is) {
+        let Some(role) = roles.iter_mut().find(|role| role.id == now.id) else {
+            // The backup does not know it, but an agent here may have it.
+            roles.push(now);
+            continue;
+        };
+        let limit = role.limit.within(now.limit);
+        if limit != role.limit {
+            held_back += 1;
+            role.limit = limit;
+        }
     }
+    if held_back > 0 {
+        closed.push(BackupClosed::RoleLimits { count: held_back });
+    }
+    json!(roles)
 }
 
 fn workspace(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
@@ -505,7 +527,10 @@ fn mcp_servers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed
 #[cfg(test)]
 mod tests {
     use super::*;
-    use phoenix_protocol::{CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig};
+    use crate::roles::permissions;
+    use phoenix_protocol::{
+        AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
+    };
     use regex::Regex;
     use std::collections::BTreeSet;
     use std::fs;
@@ -855,6 +880,7 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             role: String::new(),
+            role_id: None,
             permissions,
         };
         let reads_only = AgentPermissions {
@@ -886,6 +912,79 @@ mod tests {
         assert_eq!(
             arrival.closed,
             [BackupClosed::AgentPermissions { count: 1 }]
+        );
+    }
+
+    #[test]
+    fn role_that_holds_an_agent_back_here_goes_on_doing_so() {
+        let agent = |id: &str, role_id: Option<&str>| AgentDefinition {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            role: String::new(),
+            role_id: role_id.map(str::to_owned),
+            permissions: AgentPermissions::ALL,
+        };
+        let role = |id: &str, limit: AgentPermissions| AgentRole {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            instruction: String::new(),
+            limit,
+        };
+        let reads_only = AgentPermissions {
+            read_files: true,
+            ..AgentPermissions::NONE
+        };
+        let saved = settings(&[
+            (
+                AGENT_DEFINITIONS,
+                json!([
+                    agent("serbestti", None),
+                    agent("bagliydi", Some("eski")),
+                    agent("ayni", Some("genis")),
+                ]),
+            ),
+            (
+                AGENT_ROLES,
+                json!([
+                    role("genis", AgentPermissions::ALL),
+                    role("eski", reads_only)
+                ]),
+            ),
+        ]);
+        let here = settings(&[
+            (
+                AGENT_DEFINITIONS,
+                json!([
+                    agent("serbestti", Some("yeni")),
+                    agent("bagliydi", None),
+                    agent("ayni", Some("genis")),
+                ]),
+            ),
+            (
+                AGENT_ROLES,
+                json!([role("genis", reads_only), role("yeni", reads_only)]),
+            ),
+        ]);
+
+        let arrival = arrive(&saved, &here);
+
+        let agents: Vec<AgentDefinition> =
+            serde_json::from_value(read(&arrival, AGENT_DEFINITIONS)).unwrap();
+        let roles: Vec<AgentRole> = serde_json::from_value(read(&arrival, AGENT_ROLES)).unwrap();
+        let tied: Vec<_> = agents
+            .iter()
+            .map(|agent| agent.role_id.as_deref())
+            .collect();
+        assert_eq!(tied, [Some("yeni"), Some("eski"), Some("genis")]);
+        for agent in &agents {
+            assert_eq!(permissions(agent, &roles), reads_only, "{}", agent.id);
+        }
+        assert_eq!(
+            arrival.closed,
+            [
+                BackupClosed::AgentPermissions { count: 1 },
+                BackupClosed::RoleLimits { count: 1 }
+            ]
         );
     }
 

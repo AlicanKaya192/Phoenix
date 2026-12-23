@@ -97,6 +97,7 @@ export const PANO_AJANLARI: BaslatilabilirAjanlar = {
     name,
     role: "",
     permissions: HEPSI,
+    role_id: null,
   })),
 };
 

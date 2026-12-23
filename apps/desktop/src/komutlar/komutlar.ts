@@ -134,6 +134,7 @@ export const ISTEK_SINIFI = {
   start_mcp_server: "onay",
   mcp_headers: "onay",
   set_agent_definitions: "yerinde",
+  set_agent_roles: "yerinde",
   set_guidelines: "yerinde",
   import_guidelines: "yerinde",
   set_agent_limits: "yerinde",
@@ -328,6 +329,8 @@ export const KOMUTLAR = komutlariKaydet({
     degistirir: ["remove_session", "remove_agent_session"],
   },
 
+  "ayar-ajanlar": { grup: "ayarlar", simge: "bot", yer: "ayarlar" },
+  "ayar-kurallar": { grup: "ayarlar", simge: "book", yer: "ayarlar" },
   "ayar-hesaplar": { grup: "ayarlar", simge: "key", yer: "ayarlar" },
   "ayar-komutlar": { grup: "ayarlar", simge: "term", yer: "ayarlar" },
   "ayar-mcp": { grup: "ayarlar", simge: "fis", yer: "ayarlar" },

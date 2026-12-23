@@ -713,6 +713,7 @@ async fn agent_without_the_shell_permission_runs_no_command() {
             id: "belgeci".to_owned(),
             name: "Belgeci".to_owned(),
             role: String::new(),
+            role_id: None,
             permissions: AgentPermissions {
                 run_commands: false,
                 ..AgentPermissions::ALL
@@ -775,6 +776,7 @@ async fn real_claude_reads_the_users_rules() {
             id: "1".to_owned(),
             text: "End every reply with the word KIRMIZI on a line of its own.".to_owned(),
             label: String::new(),
+            on: true,
             scope: GuidelineScope::General {
                 definition_ids: Vec::new(),
             },

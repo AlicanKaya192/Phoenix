@@ -293,6 +293,7 @@ async fn real_codex_reads_the_users_rules() {
             id: "1".to_owned(),
             text: "End every reply with the word KIRMIZI on a line of its own.".to_owned(),
             label: String::new(),
+            on: true,
             scope: GuidelineScope::General {
                 definition_ids: Vec::new(),
             },

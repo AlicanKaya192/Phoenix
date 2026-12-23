@@ -24,6 +24,7 @@ use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
+use crate::roles;
 use crate::routing::{Place, Routing, Standing};
 use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
@@ -45,13 +46,13 @@ use phoenix_permission::{
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
-    AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason, Event,
-    EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, MemoryReply,
-    MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool,
-    PolicyReport, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary,
-    SessionTree, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool,
-    WorkspaceSettings, is_effort,
+    AgentRole, AgentStanding, AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval,
+    CodexWriteScope, CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason,
+    Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice,
+    MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
+    PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion, SavedRule,
+    SearchResult, SessionSummary, SessionTree, StartAccess, SuggestedSession, TurnSpend,
+    UserDecision, VaultTool, WorkspaceSettings, is_effort,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
 use serde_json::{Value, json};
@@ -131,6 +132,8 @@ pub enum CoreError {
     MissingFolder,
     #[error("every agent needs an id of its own and a name")]
     InvalidDefinition,
+    #[error("every role needs an id of its own and a name, and one an agent has must stay")]
+    InvalidRole,
     #[error("every guideline needs an id of its own and one line of text")]
     InvalidGuideline,
     #[error("the file could not be read as text")]
@@ -292,7 +295,7 @@ impl PermissionSettings {
 
 /// The saved limits; limits that cannot be read fall back to the defaults.
 /// A name stands in a heading of what the agent reads, so it is one line.
-fn is_agent_name(name: &str) -> bool {
+pub(crate) fn is_agent_name(name: &str) -> bool {
     !name.trim().is_empty() && guidelines::is_one_line(name)
 }
 
@@ -447,6 +450,7 @@ pub(crate) struct Shared {
     local: LocalServers,
     pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
+    roles: Mutex<Vec<AgentRole>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
@@ -496,6 +500,7 @@ impl<L: AgentLauncher> Core<L> {
         let settings = PermissionSettings::load(&recorder);
         let limits = load_limits(&recorder);
         let definitions = load_definitions(&recorder);
+        let roles = roles::load(&recorder);
         let removed = load_removed(&recorder);
         let recorder = Arc::new(recorder);
         let policy = Arc::new(Limits::default());
@@ -527,6 +532,7 @@ impl<L: AgentLauncher> Core<L> {
                 limits: policy,
                 settings: Mutex::new(Chosen::new(settings)),
                 definitions: Mutex::new(definitions),
+                roles: Mutex::new(roles),
                 sessions: Mutex::new(HashMap::new()),
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
                 cards: Mutex::new(HashMap::new()),
@@ -958,6 +964,7 @@ impl<L: AgentLauncher> Core<L> {
                     id: new_id(),
                     text: text.clone(),
                     label: String::new(),
+                    on: true,
                     scope: scope.clone(),
                 });
             }
@@ -1002,9 +1009,48 @@ impl<L: AgentLauncher> Core<L> {
         let saved = serde_json::to_string(&definitions).expect("definitions serialise");
         self.recorder.set_setting(AGENT_DEFINITIONS, &saved)?;
         *lock(&self.shared.definitions) = definitions;
+        self.hold_to_definitions().await;
+        Ok(())
+    }
+
+    pub fn agent_roles(&self) -> Vec<AgentRole> {
+        lock(&self.shared.roles).clone()
+    }
+
+    /// What becomes of each of the user's agents within its role.
+    pub fn agent_standings(&self) -> Vec<AgentStanding> {
+        let roles = self.agent_roles();
+        self.agent_definitions()
+            .iter()
+            .map(|agent| roles::standing(agent, &roles))
+            .collect()
+    }
+
+    /// Replaces the user's roles, which holds like
+    /// [`Core::save_agent_definitions`]. One that an agent has is not
+    /// removed: it is taken from the agent first, so that what this opens is
+    /// a change to the agent.
+    pub async fn save_agent_roles(&self, roles: Vec<AgentRole>) -> Result<(), CoreError> {
+        let removed = |id: &str| !roles.iter().any(|role| role.id == id);
+        let is_missed = lock(&self.shared.roles).iter().any(|role| {
+            removed(&role.id)
+                && lock(&self.shared.definitions)
+                    .iter()
+                    .any(|agent| agent.role_id.as_ref() == Some(&role.id))
+        });
+        if is_missed || !roles::are_valid(&roles) {
+            return Err(CoreError::InvalidRole);
+        }
+        roles::save(&self.recorder, &roles)?;
+        *lock(&self.shared.roles) = roles;
+        self.hold_to_definitions().await;
+        Ok(())
+    }
+
+    /// Lets what the user's agents may do now hold in the running sessions.
+    async fn hold_to_definitions(&self) {
         self.stop_unenforceable_sessions().await;
         self.tell_all(|| Command::AccessChanged).await;
-        Ok(())
     }
 
     async fn stop_unenforceable_sessions(&self) {
@@ -2354,18 +2400,24 @@ impl Shared {
         cwd: &Path,
     ) -> Result<Option<String>, StoreError> {
         let agent = definition_id.and_then(|id| self.definition(id));
-        let text = guidelines::instructions(&self.guidelines()?, agent.as_ref(), cwd);
+        let role = agent
+            .as_ref()
+            .and_then(|agent| roles::role_of(agent, &lock(&self.roles)).cloned());
+        let text =
+            guidelines::instructions(&self.guidelines()?, agent.as_ref(), role.as_ref(), cwd);
         Ok((!text.is_empty()).then_some(text))
     }
 
     /// What a session running as `definition_id` may do now: everything
-    /// without a definition, nothing once its definition is gone.
+    /// without a definition, nothing once its definition or role is gone.
     fn permissions_of(&self, definition_id: Option<&str>) -> AgentPermissions {
         match definition_id {
             None => AgentPermissions::ALL,
             Some(id) => self
                 .definition(id)
-                .map_or(AgentPermissions::NONE, |definition| definition.permissions),
+                .map_or(AgentPermissions::NONE, |definition| {
+                    roles::permissions(&definition, &lock(&self.roles))
+                }),
         }
     }
 

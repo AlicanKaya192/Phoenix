@@ -98,6 +98,7 @@ export const zh: YedekMetinleri = {
     keeping_answers: () => "从权限卡片保存规则",
     kept_answers: (sayi) => `${s(sayi)} 条已保存的权限`,
     agent_permissions: (sayi) => `${s(sayi)} 个智能体比现在更宽的权限`,
+    role_limits: (sayi) => `${s(sayi)} 个角色比现在更宽的上限`,
     vault_for_agents: () => "向智能体开放 Vault",
     memory_for_agents: () => "向智能体开放记忆",
     memories: (sayi) => `${s(sayi)} 条未经你同意的记忆`,

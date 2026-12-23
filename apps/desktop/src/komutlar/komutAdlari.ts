@@ -59,6 +59,8 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "tasi-codex": tasima.baslik(AJAN_ADLARI.codex.ad),
     "tasi-gemini": tasima.baslik(AJAN_ADLARI.gemini.ad),
     "listeden-kaldir": sohbet.listedenKaldir,
+    "ayar-ajanlar": ayar.sayfalar.ajanlar,
+    "ayar-kurallar": ayar.sayfalar.kurallar,
     "ayar-hesaplar": ayar.sayfalar.hesaplar,
     "ayar-komutlar": ayar.sayfalar.komutlar,
     "ayar-mcp": ayar.sayfalar.mcp,

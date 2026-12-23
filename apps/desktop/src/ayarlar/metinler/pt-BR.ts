@@ -28,6 +28,8 @@ export const ptBR: AyarMetinleri = {
   aciklamalar: {
     ada: "A janelinha do Phoenix no topo da tela.",
     genel: "O comportamento básico do aplicativo.",
+    ajanlar: "Monte sua equipe: dê a cada agente um nome, um papel, permissões e regras próprias.",
+    kurallar: "Regras gerais para todos os agentes e modelos; as de um projeto ficam em outra aba.",
     komutlar: "Os arquivos de comandos e habilidades deste computador.",
     hesaplar: "CLIs de agentes conectadas, uso e modelos locais encontrados neste computador.",
     mcp: "Servidores de ferramentas usados pelos agentes: adicionar, importar, testar.",

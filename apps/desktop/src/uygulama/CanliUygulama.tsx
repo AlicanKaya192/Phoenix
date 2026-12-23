@@ -21,6 +21,8 @@ import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
 import { altindakiAsil, oturumGruplari } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
+import { useEkipMetinleri } from "../ekip/metinler";
+import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
 import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
@@ -256,6 +258,7 @@ function CanliEkranlar({
   const yerelMetni = useYerelMetinleri();
   const politikaMetni = usePolitikaMetinleri();
   const yonlendirmeMetni = useYonlendirmeMetinleri();
+  const ekipMetni = useEkipMetinleri();
   const tutulanlar = useTutulanlar();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
@@ -275,6 +278,8 @@ function CanliEkranlar({
   const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   // `null` until the user picks one.
   const [istenenAjan, setIstenenAjan] = useState<AjanTuru | null>(null);
+  /** The user's own agent new sessions run as; `null` is without one. */
+  const [istenenTanim, setIstenenTanim] = useState<string | null>(null);
   const yerelDurum = useYerelModeller(cekirdek);
   const { yerel, tara: yereliTara, aramayiAyarla: yerelAramayiAyarla } = yerelDurum;
   // By session: why its last message was not taken.
@@ -449,6 +454,7 @@ function CanliEkranlar({
 
   // Asked for at the same moments as the setting below.
   const kurallarAcik = useKurallarAcik(cekirdek, duzenOkundu && !ayarlarAcik);
+  const tanimlar = useTanimlar(cekirdek, duzenOkundu && !ayarlarAcik);
 
   // Read once the core has answered, and again whenever the settings close.
   useEffect(() => {
@@ -545,6 +551,8 @@ function CanliEkranlar({
   const secilenModel =
     secilenModeller.get(secilenAjan) ??
     (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
+  const secilenTanim = tanimlar.tanimlar.find(({ id }) => id === istenenTanim) ?? null;
+  const tanimOlmaz = secilenTanim !== null && !baslarMi(tanimlar, secilenTanim.id, secilenAjan);
   const kurallarSecer = kurallarAcik && istenenAjan === null;
   const cabaAnahtari = `${secilenAjan} ${secilenModel?.id ?? ""}`;
   const secilenCaba = kurallarSecer ? null : (secilenCabalar.get(cabaAnahtari) ?? null);
@@ -660,13 +668,12 @@ function CanliEkranlar({
     const anahtar = taslakAnahtari(bolme);
     // Without a choice of the user's the core lets the rules pick, if they are on.
     const elle = istenenAjan !== null;
-    // The agent page is not built yet: only the permission settings hold the agent back.
     const params = {
       prompt: istem,
       agent: ajan,
       model: secilenModel?.id ?? null,
       ...(secilenCaba && { effort: secilenCaba }),
-      definition_id: null,
+      definition_id: secilenTanim?.id ?? null,
       ...(!elle && { routing: { attached: dosyaEkleme?.sayi(anahtar) ?? 0, answer: yanit } }),
     };
     try {
@@ -1100,9 +1107,11 @@ function CanliEkranlar({
       : m.ipucu(projeAdi);
   const ipucu = yazmaKapali
     ? baglantiMetni.ipucu(projeAdi)
-    : !yazilabilir
-      ? m.ipucuSaltOkunur(projeAdi)
-      : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
+    : secili === null && secilenTanim && tanimOlmaz
+      ? ekipMetni.ipucuOlmaz(secilenTanim.name, AJAN_ADLARI[secilenAjan].ad)
+      : !yazilabilir
+        ? m.ipucuSaltOkunur(projeAdi)
+        : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
   const bolmeYerTutucusu = !yazilabilir
     ? bolmeMetni.yerTutucuSaltOkunur
     : secili === null
@@ -1314,6 +1323,8 @@ function CanliEkranlar({
       calistir: () => acik && void listedenKaldir(acik.kimlik),
       engel: oturumEngeli ?? (turSuruyor ? "turSuruyor" : undefined),
     },
+    "ayar-ajanlar": ayarSayfasi("ajanlar"),
+    "ayar-kurallar": ayarSayfasi("kurallar"),
     "ayar-hesaplar": ayarSayfasi("hesaplar"),
     "ayar-komutlar": ayarSayfasi("komutlar"),
     "ayar-mcp": ayarSayfasi("mcp"),
@@ -1685,7 +1696,9 @@ function CanliEkranlar({
                 metin={taslak.metin}
                 onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
                 onGonder={
-                  yazilabilir && !yazmaKapali && (secili || (projesiz.acik ? projesizHazir : proje))
+                  yazilabilir &&
+                  !yazmaKapali &&
+                  (secili || (!tanimOlmaz && (projesiz.acik ? projesizHazir : proje)))
                     ? () => void gonder()
                     : undefined
                 }
@@ -1752,6 +1765,13 @@ function CanliEkranlar({
                     <GonderimSecici
                       secili={taslak.gonderim}
                       onSec={(gonderim) => taslagiYaz(taslakAnahtari(odak), { gonderim })}
+                    />
+                  ) : secili === null && !yazmaKapali && tanimlar.tanimlar.length > 0 ? (
+                    <TanimSecimi
+                      tanimlar={tanimlar}
+                      ajan={secilenAjan}
+                      secili={secilenTanim}
+                      onSec={setIstenenTanim}
                     />
                   ) : null
                 }

@@ -1,0 +1,101 @@
+import type { EkipMetinleri } from "./tr";
+
+export const ja: EkipMetinleri = {
+  bolumler: "エージェントとロール",
+  ajanlar: "エージェント",
+  roller: "ロール",
+  yeniAjan: "新しいエージェント",
+  yeniRol: "新しいロール",
+  yeniAjanAdi: "新しいエージェント",
+  yeniRolAdi: "新しいロール",
+  ajanSayisi: (n) => `エージェント ${n} 件`,
+  rolSayisi: (n) => `ロール ${n} 件`,
+  kuralSayisi: (n) => `ルール ${n} 件`,
+  yetkiSayisi: (n) => `権限 ${n} 件`,
+  rolsuz: "ロールなし",
+  rolBulunamadi: "ロールが見つかりません",
+  kimsede: "使用中のエージェントなし",
+  ajanIpucu:
+    "エージェントはモデルに依存しません。どのモデルが動いても、この名前、ロール、ルールが適用されます。エージェントは自分の定義や権限を変更できません。",
+  rolIpucu:
+    "ロールはエージェントの権限に上限を設け、指示を 1 行添えます。権限を狭めるだけで、広げることはありません。",
+  ajanYok: "エージェントはまだありません",
+  ajanYokAciklama:
+    "エージェントを追加し、名前、ルール、許可する内容を決めてください。新しいエージェントはファイルを読むだけです。",
+  rolYok: "ロールはまだありません",
+  rolYokAciklama:
+    "自分でロールを追加するか、用意されたものから始めてください。用意されたロールが自動で割り当てられることはありません。",
+  ekle: "追加",
+  cogalt: "複製",
+  sil: "削除",
+  degistir: "変更",
+  ajanAdi: "エージェント名",
+  rolAdi: "ロール名",
+  tanitim: "自己紹介",
+  tanitimAciklama: "エージェントが自己紹介に使う一文",
+  rol: "ロール",
+  rolKayip:
+    "このエージェントのロールはもうありません。別のロールを割り当てるかロールを外すまで、ツールは使えません。",
+  kurallar: "ルール（助言）· このエージェント専用。モデルが従わないこともあります",
+  kuralYok: "このエージェント専用のルールはありません。",
+  yetkiler: "権限（強制）· Phoenix が強制し、エージェントは変更できません",
+  yetki: {
+    read_files: "ファイルの読み取り",
+    write_files: "ファイルの書き込み",
+    run_commands: "シェルコマンド",
+    use_web: "Web",
+  },
+  rolDaraltti: "ロールが制限",
+  ajandaKapali: "エージェントでオフ。ロールでは開けません",
+  programlar: "起動できるプログラム",
+  baslar: "起動できます",
+  baslatilmaz: "起動しません",
+  codexNeden:
+    "Codex はファイルの読み取り、読み取りだけのコマンド、Web 検索を Phoenix に確認しません。これらの権限のどれかがオフだと強制できないため、このエージェントは Codex では起動しません。",
+  rolAlanlar: "このロールのエージェント",
+  talimat: "指示のプリセット",
+  talimatAciklama: "このロールのエージェントに渡す 1 行",
+  sinir: "権限の上限",
+  hangiAjan: "表のエージェント",
+  yetkiSutunu: "権限",
+  ajanSutunu: "エージェントの権限",
+  ajaninYetkisi: (ad) => `エージェントの権限（${ad}）`,
+  rolSiniri: "ロールの上限",
+  gecerli: "有効",
+  acik: "オン",
+  kapali: "オフ",
+  sinirAciklama:
+    "有効になるのは、エージェントとロールの両方が許可した権限です。エージェントでオフの権限はロールでは開きません。",
+  yetkiDegismez: "どのエージェントの権限も変わりません。",
+  yetkiAcilir: "ロールによる制限がなくなり、次の権限が開きます:",
+  rolDegisir: (ad) => `ロールを「${ad}」に変更しますか？`,
+  rolAlinir: "エージェントをロールなしにしますか？",
+  rolSilBasligi: (ad) => `ロール「${ad}」を削除しますか？`,
+  ajanSilBasligi: (ad) => `「${ad}」を削除しますか？`,
+  ajanSilAciklama:
+    "このエージェントで開いたセッションは一覧に残りますが、ツールは使えなくなります。",
+  kurallariDaSilinir: (n) => `専用のルール ${n} 件も削除されます。`,
+  kimOlarak: "担当エージェント",
+  ajansiz: "指定なし",
+  programlaOlmaz: (program) => `${program} では起動しません`,
+  ipucuOlmaz: (ad, program) =>
+    `${ad} は ${program} では起動しません。別のプログラムかエージェントを選んでください`,
+  hazirRoller: {
+    planlayici: {
+      name: "プランナー",
+      instruction: "作業を小さな手順に分けて計画を書く。ファイルは自分で変更しない。",
+    },
+    uygulayici: {
+      name: "実装担当",
+      instruction: "渡された手順を実装し、テストを実行して、したことを短く書く。",
+    },
+    inceleyici: {
+      name: "レビュアー",
+      instruction: "差分を読み、問題を行番号つきで書く。コードは自分で変更しない。",
+    },
+    belgeci: {
+      name: "ドキュメント担当",
+      instruction: "終わった作業をドキュメントと変更履歴に記録する。コードは書かない。",
+    },
+  },
+};

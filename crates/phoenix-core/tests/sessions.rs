@@ -7,10 +7,10 @@ use phoenix_core::{
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
-    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision, DecisionSource,
-    Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, MovePreview,
-    PermissionConfig, ProgressStep, Risk, SavedRule, Speaker, StepState, WaitReason,
+    AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
+    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
+    DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope,
+    MovePreview, PermissionConfig, ProgressStep, Risk, SavedRule, Speaker, StepState, WaitReason,
     WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
@@ -3509,6 +3509,7 @@ fn definition(id: &str, permissions: AgentPermissions) -> AgentDefinition {
         id: id.to_owned(),
         name: format!("Ajan {id}"),
         role: String::new(),
+        role_id: None,
         permissions,
     }
 }
@@ -3827,6 +3828,201 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
     assert_eq!(restarted(&harness).agent_definitions(), saved);
 }
 
+fn role(id: &str, limit: AgentPermissions) -> AgentRole {
+    AgentRole {
+        id: id.to_owned(),
+        name: format!("Rol {id}"),
+        instruction: String::new(),
+        limit,
+    }
+}
+
+fn with_role(definition: AgentDefinition, role_id: &str) -> AgentDefinition {
+    AgentDefinition {
+        role_id: Some(role_id.to_owned()),
+        ..definition
+    }
+}
+
+impl Harness {
+    async fn give_roles(&self, roles: &[AgentRole]) {
+        self.core
+            .save_agent_roles(roles.to_vec())
+            .await
+            .expect("roles are saved");
+    }
+}
+
+#[tokio::test]
+async fn role_holds_from_the_next_call_on_and_opens_nothing_the_agent_may_not() {
+    let mut harness = harness("role-change");
+    harness.core.set_permission_settings(ask_nothing());
+    harness
+        .give_roles(&[role("r", AgentPermissions::ALL)])
+        .await;
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "r")])
+        .await;
+    harness.started_as(AgentKind::Claude, "a").await;
+    let command = json!({ "command": "cargo test" });
+    let read = json!({ "file_path": "a" });
+    assert_eq!(harness.allowed("Bash", command.clone()).await, Some(true));
+
+    harness.give_roles(&[role("r", NO_SHELL)]).await;
+    assert_eq!(harness.allowed("Bash", command.clone()).await, Some(false));
+    assert_eq!(harness.allowed("Read", read.clone()).await, Some(true));
+
+    harness
+        .give_roles(&[role("r", AgentPermissions::ALL)])
+        .await;
+    harness
+        .define(&[with_role(definition("a", NO_SHELL), "r")])
+        .await;
+    assert_eq!(harness.allowed("Bash", command).await, Some(false));
+
+    // As after a backup or a damaged setting: strictest, not without a role.
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "yok")])
+        .await;
+    assert_eq!(harness.allowed("Read", read).await, Some(false));
+}
+
+#[tokio::test]
+async fn late_yes_does_not_open_what_the_role_has_closed_meanwhile() {
+    let mut harness = harness("role-late-yes");
+    harness
+        .give_roles(&[role("r", AgentPermissions::ALL)])
+        .await;
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "r")])
+        .await;
+    harness.started_as(AgentKind::Claude, "a").await;
+    let core = Arc::clone(&harness.core);
+    let asked = tokio::spawn(async move {
+        let command = json!({ "command": "cargo test" });
+        core.ask_permission(Some(AGENT_SESSION), None, "Bash", &command)
+            .await
+    });
+    let (request_id, fingerprint) = harness.expect_request(Risk::Normal).await;
+
+    harness.give_roles(&[role("r", NO_SHELL)]).await;
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("the card is still open");
+
+    assert!(!asked.await.expect("asked").allow);
+}
+
+#[tokio::test]
+async fn codex_is_stopped_and_not_started_when_its_role_cannot_be_enforced() {
+    let mut harness = harness("role-codex");
+    harness
+        .give_roles(&[role("r", AgentPermissions::ALL)])
+        .await;
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "r")])
+        .await;
+    let session = harness.started_as(AgentKind::Codex, "a").await;
+
+    harness.give_roles(&[role("r", NO_SHELL)]).await;
+
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    let refused = harness
+        .core
+        .start_session(NewSession {
+            definition_id: Some("a".to_owned()),
+            ..new_session(AgentKind::Codex, &harness.cwd, "ilk")
+        })
+        .await;
+    assert!(matches!(refused, Err(CoreError::PermissionNotEnforceable)));
+    let standings = harness.core.agent_standings();
+    assert_eq!(standings[0].permissions, NO_SHELL);
+    assert!(!standings[0].agents.contains(&AgentKind::Codex));
+}
+
+#[tokio::test]
+async fn role_an_agent_has_is_not_removed_and_roles_survive_a_restart() {
+    let harness = harness("role-kept");
+    let roles = [role("r", NO_SHELL), role("s", AgentPermissions::ALL)];
+    harness.give_roles(&roles).await;
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "r")])
+        .await;
+
+    for bad in [
+        vec![roles[1].clone()],
+        Vec::new(),
+        vec![roles[0].clone(), roles[0].clone()],
+    ] {
+        let outcome = harness.core.save_agent_roles(bad).await;
+        assert!(matches!(outcome, Err(CoreError::InvalidRole)));
+    }
+    harness.give_roles(&roles[..1]).await;
+    assert_eq!(restarted(&harness).agent_roles(), roles[..1]);
+
+    harness
+        .define(&[definition("a", AgentPermissions::ALL)])
+        .await;
+    harness.give_roles(&[]).await;
+    assert!(harness.core.agent_roles().is_empty());
+}
+
+#[tokio::test]
+async fn agent_is_told_its_role_after_who_it_is_and_before_the_rules() {
+    let mut harness = harness("role-told");
+    harness
+        .core
+        .save_guidelines(&[Guideline {
+            id: "1".to_owned(),
+            text: "Cevaplar Türkçe.".to_owned(),
+            label: String::new(),
+            on: true,
+            scope: GuidelineScope::General {
+                definition_ids: Vec::new(),
+            },
+        }])
+        .expect("saved");
+    harness
+        .give_roles(&[AgentRole {
+            instruction: "Farkı oku, kodu değiştirme.".to_owned(),
+            ..role("r", AgentPermissions::ALL)
+        }])
+        .await;
+    harness
+        .define(&[with_role(definition("a", AgentPermissions::ALL), "r")])
+        .await;
+
+    harness.started_as(AgentKind::Claude, "a").await;
+
+    let given = harness.stage.launches.lock().unwrap()[0]
+        .instructions
+        .clone()
+        .expect("the agent is told");
+    let places: Vec<usize> = [
+        "In Phoenix you work as Ajan a.",
+        "Your role is Rol r. Farkı oku, kodu değiştirme.",
+        "## General rules (1)",
+    ]
+    .iter()
+    .map(|part| {
+        given
+            .find(part)
+            .unwrap_or_else(|| panic!("{part}: {given}"))
+    })
+    .collect();
+    assert!(places.is_sorted(), "{given}");
+    assert_eq!(
+        harness.core.instructions(Some("a"), &harness.cwd).unwrap(),
+        given,
+        "the preview is what the agent gets"
+    );
+}
+
 fn ask_nothing() -> PermissionSettings {
     PermissionSettings {
         shell_mode: ShellMode::NeverAsk,
@@ -3935,6 +4131,7 @@ async fn agent_is_given_the_rules_of_the_moment_whenever_it_is_started() {
         id: "1".to_owned(),
         text: text.to_owned(),
         label: String::new(),
+        on: true,
         scope: GuidelineScope::General {
             definition_ids: Vec::new(),
         },

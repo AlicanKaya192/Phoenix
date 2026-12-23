@@ -13,4 +13,9 @@ id: string, name: string,
 /**
  * One sentence the agent is introduced to its work with; may be empty.
  */
-role: string, permissions: AgentPermissions, };
+role: string, permissions: AgentPermissions, 
+/**
+ * The [`AgentRole`] it has. With one that is not there it may do
+ * nothing.
+ */
+role_id: string | null, };

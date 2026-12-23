@@ -446,10 +446,18 @@ impl<L: AgentLauncher> CoreService<L> {
             }),
             Request::GetAgentDefinitions => Ok(ResponseBody::AgentDefinitions {
                 definitions: self.core.agent_definitions(),
+                roles: self.core.agent_roles(),
+                standings: self.core.agent_standings(),
             }),
             Request::SetAgentDefinitions { definitions } => self
                 .core
                 .save_agent_definitions(definitions)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
+            Request::SetAgentRoles { roles } => self
+                .core
+                .save_agent_roles(roles)
                 .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
@@ -1207,7 +1215,8 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::InvalidRequest,
             "every agent needs an id of its own and a name",
         ),
-        CoreError::InvalidGuideline
+        CoreError::InvalidRole
+        | CoreError::InvalidGuideline
         | CoreError::UnreadableFile
         | CoreError::FileChanged
         | CoreError::MovingIsOff

@@ -103,6 +103,7 @@ export const tr = {
     keeping_answers: () => "İzin kartından kural kaydetme",
     kept_answers: (sayi: number) => `Kayıtlı ${s(sayi)} izin`,
     agent_permissions: (sayi: number) => `${s(sayi)} ajanın bugünkünden geniş izni`,
+    role_limits: (sayi: number) => `${s(sayi)} rolün bugünkünden geniş sınırı`,
     vault_for_agents: () => "Vault'un ajanlara açık olması",
     memory_for_agents: () => "Hafızanın ajanlara açık olması",
     memories: (sayi: number) => `Onaysız geri gelen ${s(sayi)} hafıza kaydı`,

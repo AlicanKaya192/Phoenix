@@ -116,6 +116,10 @@ export const TASARIM_EKRANLARI = [
   "oda-pano-silme",
   "ayarlar-yonlendirme",
   "sohbet-yukseltme",
+  "ayarlar-ajanlar",
+  "ayarlar-roller",
+  "ayarlar-kurallar",
+  "ayarlar-kurallar-dosyadan",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

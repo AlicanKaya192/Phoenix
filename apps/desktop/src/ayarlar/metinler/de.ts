@@ -28,6 +28,10 @@ export const de: AyarMetinleri = {
   aciklamalar: {
     ada: "Das kleine Fenster von Phoenix am oberen Bildschirmrand.",
     genel: "Das grundlegende Verhalten der App.",
+    ajanlar:
+      "Stell dein Team zusammen: Gib jedem Agenten einen Namen, eine Rolle, Rechte und eigene Regeln.",
+    kurallar:
+      "Allgemeine Regeln für alle Agenten und Modelle; Projektregeln stehen in einem eigenen Tab.",
     komutlar: "Die Befehls- und Skill-Dateien auf diesem Computer.",
     hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     mcp: "Werkzeugserver, die die Agenten nutzen: hinzufügen, importieren, testen.",

@@ -320,6 +320,7 @@ async fn agent_that_runs_commands_reads_nothing_until_that_is_opened_too() {
         id: "okur".to_owned(),
         name: "Okur".to_owned(),
         role: String::new(),
+        role_id: None,
         permissions: AgentPermissions {
             run_commands: false,
             ..AgentPermissions::ALL

@@ -17,7 +17,8 @@ use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
 use crate::settings::{
-    AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
+    AgentDefinition, AgentLimits, AgentRole, AgentStanding, Guideline, GuidelineCandidate,
+    PermissionConfig, SavedRule,
 };
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::vault::{
@@ -352,6 +353,11 @@ pub enum Request {
     /// Replaces the user's agents; refused whole if one is not valid.
     SetAgentDefinitions {
         definitions: Vec<AgentDefinition>,
+    },
+    /// Replaces the user's roles; refused whole if one is not valid or if
+    /// one is left out that an agent still has.
+    SetAgentRoles {
+        roles: Vec<AgentRole>,
     },
     GetGuidelines,
     /// Replaces the user's guidelines; refused whole if one is not valid.
@@ -734,6 +740,9 @@ pub enum ResponseBody {
     },
     AgentDefinitions {
         definitions: Vec<AgentDefinition>,
+        roles: Vec<AgentRole>,
+        /// One for each definition, in their order.
+        standings: Vec<AgentStanding>,
     },
     Guidelines {
         guidelines: Vec<Guideline>,

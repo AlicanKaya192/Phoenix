@@ -4,9 +4,11 @@ import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { CanliEkip } from "../ekip/CanliEkip";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
+import { CanliKurallar } from "../kurallar/CanliKurallar";
 import { CanliMcp } from "../mcp/CanliMcp";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { type Cikis, type CikisYeri, cikarken } from "../ortak/cikis";
@@ -51,6 +53,8 @@ export type AyarlarKabuk = Pick<
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = [
   "genel",
+  "ajanlar",
+  "kurallar",
   "komutlar",
   "hesaplar",
   "mcp",
@@ -377,6 +381,10 @@ export function Ayarlar({
             simdi={simdi}
           />
         );
+      case "ajanlar":
+        return <CanliEkip cekirdek={cekirdek} />;
+      case "kurallar":
+        return <CanliKurallar cekirdek={cekirdek} />;
       case "hafiza":
         return <CanliHafiza cekirdek={cekirdek} onMesajaGit={onMesajaGit} simdi={simdi} />;
       case "gorunum":

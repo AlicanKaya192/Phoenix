@@ -28,6 +28,8 @@ export const ko: AyarMetinleri = {
   aciklamalar: {
     ada: "화면 위쪽에 있는 Phoenix의 작은 창.",
     genel: "앱의 기본 동작.",
+    ajanlar: "팀을 꾸리세요. 에이전트마다 이름, 역할, 권한, 전용 규칙을 정할 수 있습니다.",
+    kurallar: "모든 에이전트와 모델에 적용되는 공통 규칙이며, 프로젝트 규칙은 별도 탭에 있습니다.",
     komutlar: "이 컴퓨터에 있는 명령 및 스킬 파일.",
     hesaplar: "연결된 에이전트 CLI, 사용량, 이 컴퓨터에서 찾은 로컬 모델.",
     mcp: "에이전트가 쓰는 도구 서버: 추가, 가져오기, 시험.",
