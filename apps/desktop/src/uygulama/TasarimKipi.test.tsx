@@ -718,7 +718,7 @@ describe("TasarimKipi", () => {
       "Açılışta denetle",
       "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",
       "Phoenix hakkında",
-      "Claude Code ve Codex ile çalışır; Anthropic ve OpenAI ile bağlantısı yoktur.",
+      "Claude Code, Codex ve Gemini ile çalışır; Anthropic, OpenAI ve Google ile bağlantısı yoktur.",
       "Sürüm notları",
       "Kaynak kodu",
       "Açık kaynak bildirimleri",
