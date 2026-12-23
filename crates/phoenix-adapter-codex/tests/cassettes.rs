@@ -3,7 +3,7 @@
 
 use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
-    Sandbox, StreamError, ThreadFork, ThreadSettings,
+    Sandbox, Step, StreamError, ThreadFork, ThreadSettings,
 };
 use phoenix_protocol::{
     AgentKind, ContextUsage, EventKind, ModelSpend, ProgressStep, QuotaWindow, StepState,
@@ -59,6 +59,25 @@ fn recorded_settings(name: &str) -> ThreadSettings {
     }
 }
 
+fn tell_servers(conversation: &mut Conversation) -> Step {
+    conversation
+        .receive(r#"{"id":0,"result":{"config":{}}}"#)
+        .expect("JSON")
+}
+
+/// Answers what comes before the thread; the thread is asked for then.
+fn initialized(conversation: &mut Conversation) -> Step {
+    conversation
+        .receive(r#"{"id":1,"result":{}}"#)
+        .expect("JSON");
+    tell_servers(conversation)
+}
+
+/// What every thread is told beside what the user picked.
+fn closed() -> Value {
+    json!({ "features": { "apps": false, "plugins": false } })
+}
+
 /// Opens a conversation, writes the prompt before the thread exists, as the
 /// session does, and feeds it every line of the cassette.
 fn replay(name: &str) -> Replay {
@@ -70,7 +89,15 @@ fn replay(name: &str) -> Replay {
         let step = conversation.receive(&line).expect("cassette line is JSON");
         assert!(step.halt.is_none(), "{name}: halted on {line}");
         inbound.extend(step.inbound);
+        let asks_for_servers = step
+            .outgoing
+            .iter()
+            .any(|sent| sent["method"] == "config/read");
         outgoing.extend(step.outgoing);
+        // The cassettes are older than this question.
+        if asks_for_servers {
+            outgoing.extend(tell_servers(&mut conversation).outgoing);
+        }
     }
     Replay { inbound, outgoing }
 }
@@ -322,18 +349,26 @@ fn only_the_untrusted_policy_asks_for_every_completed_call() {
 fn conversation_opens_a_thread_with_the_settings_then_sends_the_waiting_prompt() {
     let outgoing = replay("t1-untrusted-read-only.jsonl").outgoing;
 
-    let [initialize, initialized, thread_start, turn_start] = outgoing.as_slice() else {
+    let [
+        initialize,
+        initialized,
+        config_read,
+        thread_start,
+        turn_start,
+    ] = outgoing.as_slice()
+    else {
         panic!("unexpected messages: {outgoing:#?}");
     };
     assert_eq!(initialize["id"], 1);
     assert_eq!(initialize["method"], "initialize");
     assert_eq!(initialize["params"]["clientInfo"]["name"], "phoenix");
     assert_eq!(*initialized, json!({ "method": "initialized" }));
+    assert_eq!(config_read["method"], "config/read");
     assert_eq!(
         *thread_start,
         json!({ "id": 2, "method": "thread/start", "params": {
             "cwd": cwd(), "approvalPolicy": "untrusted", "approvalsReviewer": "user",
-            "sandbox": "read-only"
+            "sandbox": "read-only", "config": closed()
         }})
     );
     assert_eq!(
@@ -607,10 +642,7 @@ fn line_that_is_not_json_is_an_error() {
 fn failed_thread_start_stops_the_session() {
     let mut conversation = Conversation::new(cwd(), ThreadSettings::default());
     conversation.opening();
-    let initialized = conversation
-        .receive(&json!({ "id": 1, "result": {} }).to_string())
-        .expect("JSON");
-    assert_eq!(initialized.outgoing.len(), 2);
+    assert_eq!(initialized(&mut conversation).outgoing.len(), 1);
 
     let step = conversation
         .receive(&json!({ "id": 2, "error": { "code": -1, "message": "no" } }).to_string())
@@ -657,20 +689,18 @@ fn earlier_thread_is_continued_with_todays_settings_before_the_prompt_goes_out()
     let mut conversation = resuming();
     conversation.user_message(PROMPT);
 
-    let opened = conversation
-        .receive(r#"{"id":1,"result":{}}"#)
-        .expect("JSON");
+    let opened = initialized(&mut conversation);
     let resumed = conversation
         .receive(&thread_answer("untrusted", "user"))
         .expect("JSON");
 
     assert_eq!(
-        opened.outgoing[1],
+        opened.outgoing[0],
         json!({ "id": 2, "method": "thread/resume", "params": {
             "threadId": THREAD, "excludeTurns": true, "cwd": cwd(),
             "approvalPolicy": "untrusted", "approvalsReviewer": "user",
             "sandbox": "workspace-write", "model": "gpt-6-luna",
-            "developerInstructions": "1. Kısa yaz."
+            "developerInstructions": "1. Kısa yaz.", "config": closed()
         }})
     );
     assert!(matches!(
@@ -690,10 +720,8 @@ fn fork_request(last_turn_id: Option<&str>) -> Value {
             last_turn_id: last_turn_id.map(str::to_owned),
         }));
     conversation.opening();
-    let opened = conversation
-        .receive(r#"{"id":1,"result":{}}"#)
-        .expect("JSON");
-    opened.outgoing[1].clone()
+    let opened = initialized(&mut conversation);
+    opened.outgoing[0].clone()
 }
 
 #[test]
@@ -703,7 +731,8 @@ fn branch_asks_for_a_thread_of_its_own_up_to_the_turn_under_todays_settings() {
         json!({ "id": 2, "method": "thread/fork", "params": {
             "threadId": THREAD, "lastTurnId": "tur-2", "excludeTurns": true, "cwd": cwd(),
             "approvalPolicy": "untrusted", "approvalsReviewer": "user",
-            "sandbox": "workspace-write", "developerInstructions": "1. Kısa yaz."
+            "sandbox": "workspace-write", "developerInstructions": "1. Kısa yaz.",
+            "config": closed()
         }})
     );
     let whole = fork_request(None);
@@ -740,9 +769,7 @@ fn thread_in_another_sandbox_than_asked_for_stops_the_session() {
     ] {
         let mut conversation = resuming();
         conversation.user_message(PROMPT);
-        conversation
-            .receive(r#"{"id":1,"result":{}}"#)
-            .expect("JSON");
+        initialized(&mut conversation);
 
         let step = conversation
             .receive(&thread_answer_in(sandbox, "untrusted", "user"))
@@ -757,9 +784,7 @@ fn thread_in_another_sandbox_than_asked_for_stops_the_session() {
 #[test]
 fn thread_that_cannot_be_continued_stops_the_session() {
     let mut conversation = resuming();
-    conversation
-        .receive(r#"{"id":1,"result":{}}"#)
-        .expect("JSON");
+    initialized(&mut conversation);
 
     let step = conversation
         .receive(r#"{"id":2,"error":{"code":-32600,"message":"no such thread"}}"#)
@@ -882,9 +907,7 @@ fn thread_that_would_not_ask_phoenix_is_never_given_a_prompt() {
 #[test]
 fn thread_is_summed_up_on_request_once_it_is_there() {
     let mut conversation = resuming();
-    conversation
-        .receive(r#"{"id":1,"result":{}}"#)
-        .expect("a line");
+    initialized(&mut conversation);
     assert!(conversation.compact().is_empty(), "there is no thread yet");
 
     let step = conversation
@@ -926,12 +949,13 @@ fn thread_is_told_where_to_be_summed_up_only_when_the_user_picked_it() {
     for picked in [None, Some(200_000)] {
         let mut conversation = resuming().with_compact_at(picked);
 
-        let step = conversation
-            .receive(r#"{"id":1,"result":{}}"#)
-            .expect("a line");
+        let step = initialized(&mut conversation);
 
         let thread = step.outgoing.last().expect("a thread is asked for");
-        let at = picked.map(|tokens| json!({ "model_auto_compact_token_limit": tokens }));
-        assert_eq!(thread["params"].get("config"), at.as_ref());
+        let mut told = closed();
+        if let Some(tokens) = picked {
+            told["model_auto_compact_token_limit"] = json!(tokens);
+        }
+        assert_eq!(thread["params"]["config"], told);
     }
 }

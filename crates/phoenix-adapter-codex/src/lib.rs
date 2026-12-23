@@ -4,6 +4,7 @@
 mod cli;
 mod models;
 mod protocol;
+mod servers;
 mod session;
 mod version;
 

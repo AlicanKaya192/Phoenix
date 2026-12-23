@@ -3,7 +3,7 @@
 use phoenix_testkit::{
     CODEX_CASSETTE_FILE, CODEX_LOGIN_FILE, CODEX_RECEIVED_FILE, CODEX_VERSION_FILE, replay,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::env;
 use std::fs;
 use std::io;
@@ -67,12 +67,20 @@ fn serve() -> io::Result<()> {
         .ok_or_else(|| io::Error::other(format!("{CODEX_CASSETTE_FILE} is missing")))?;
     let log = beside_executable(CODEX_RECEIVED_FILE)
         .ok_or_else(|| io::Error::other("the program has no path"))?;
-    replay(Path::new(cassette.trim()), &log, |message, received| {
+    let adjust = |message: &mut Value, received: &[Value]| {
         if message["result"]["thread"].is_object() {
             message["result"]["sandbox"]["type"] = asked_sandbox(received)?.into();
         }
         Ok(())
-    })
+    };
+    replay(Path::new(cassette.trim()), &log, adjust, tell_config)
+}
+
+/// The cassettes are older than Phoenix's question for the user's settings;
+/// here the user has none.
+fn tell_config(message: &Value) -> Option<Value> {
+    (message["method"] == "config/read")
+        .then(|| json!({ "id": message["id"], "result": { "config": {} } }))
 }
 
 /// The sandbox the thread was asked for, as the server's answer names it.

@@ -127,11 +127,17 @@ async fn declined_command_is_answered_decline_and_the_turn_ends() {
         .collect();
     assert_eq!(
         methods,
-        ["initialize", "initialized", "thread/start", "turn/start"]
+        [
+            "initialize",
+            "initialized",
+            "config/read",
+            "thread/start",
+            "turn/start"
+        ]
     );
-    assert_eq!(received[2]["params"]["approvalPolicy"], "untrusted");
-    assert_eq!(received[2]["params"]["sandbox"], "workspace-write");
-    assert_eq!(received[3]["params"]["input"][0]["text"], "merhaba");
+    assert_eq!(received[3]["params"]["approvalPolicy"], "untrusted");
+    assert_eq!(received[3]["params"]["sandbox"], "workspace-write");
+    assert_eq!(received[4]["params"]["input"][0]["text"], "merhaba");
 }
 
 #[tokio::test]
@@ -207,8 +213,8 @@ async fn chosen_policy_and_sandbox_reach_the_thread() {
     session.stop().await;
 
     let received = codex_received(&scenario.work_dir);
-    assert_eq!(received[2]["params"]["approvalPolicy"], "on-request");
-    assert_eq!(received[2]["params"]["sandbox"], "read-only");
+    assert_eq!(received[3]["params"]["approvalPolicy"], "on-request");
+    assert_eq!(received[3]["params"]["sandbox"], "read-only");
 }
 
 #[tokio::test]

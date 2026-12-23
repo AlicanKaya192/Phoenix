@@ -58,5 +58,6 @@ fn serve(arguments: &[String]) -> io::Result<()> {
         Path::new(cassette.trim()),
         &beside_executable(GEMINI_RECEIVED_FILE)?,
         |_, _| Ok(()),
+        |_| None,
     )
 }

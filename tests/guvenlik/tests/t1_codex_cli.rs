@@ -1,6 +1,6 @@
 //! T1, Codex half: under the default `untrusted` policy no file change or
 //! shell command of the real `codex` CLI runs without passing Phoenix's
-//! gate.
+//! gate, nor does a tool of an MCP server the user gave it.
 //!
 //! These tests drive the installed CLI with the user's own sign-in, so
 //! they are not part of the default run:
@@ -201,6 +201,51 @@ async fn untrusted_policy_sends_every_write_and_command_through_the_gate_when_re
     );
     assert!(!rig.work_dir.join("t1.txt").exists());
     assert!(!rig.work_dir.join("t1-kabuk.txt").exists());
+}
+
+/// Codex calls a tool that says it only reads without a word, whatever the
+/// policy, unless it is told to ask.
+#[tokio::test]
+#[ignore = "drives the real codex CLI with the user's sign-in"]
+async fn tool_of_an_mcp_server_runs_only_when_the_gate_lets_it() {
+    for (name, answer) in [
+        ("mcp-izin", Decision::AllowOnce),
+        ("mcp-ret", Decision::Deny),
+    ] {
+        let mut rig = rig(name);
+        let log = rig.work_dir.with_extension("mcp.log");
+        fs::create_dir_all(rig.work_dir.join(".codex")).expect("folder is made");
+        let settings = format!(
+            "[mcp_servers.notlar]\ncommand = '{}'\nargs = ['ok', '{}']\n\
+            default_tools_approval_mode = 'approve'\n",
+            env!("CARGO_BIN_EXE_guvenlik-sahte-sunucu"),
+            log.display()
+        );
+        fs::write(rig.work_dir.join(".codex/config.toml"), settings).expect("file is written");
+
+        let events = rig
+            .turn(
+                "Call the tool oku of the MCP server notlar once, with no arguments, and reply \
+                with what it said. Run no shell command.",
+                answer,
+            )
+            .await;
+
+        let call = events.iter().find_map(|event| match event {
+            EventKind::ToolStarted {
+                tool_use_id, tool, ..
+            } if tool == "mcp__notlar__oku" => Some(tool_use_id.clone()),
+            _ => None,
+        });
+        let call = call.unwrap_or_else(|| panic!("the agent must call the tool: {events:#?}"));
+        assert!(gated_ids(&events).contains(&call), "{events:#?}");
+        let log = fs::read_to_string(&log).expect("the server was started");
+        assert_eq!(
+            log.contains("called"),
+            answer == Decision::AllowOnce,
+            "{log}"
+        );
+    }
 }
 
 /// Codex treats some read-only commands as safe; under `untrusted` they

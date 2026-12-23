@@ -10,6 +10,7 @@ struct Client {
     lines: Lines<StdinLock<'static>>,
     log: File,
     received: Vec<Value>,
+    answer: fn(&Value) -> Option<Value>,
 }
 
 impl Client {
@@ -19,8 +20,13 @@ impl Client {
             return Ok(false);
         };
         writeln!(self.log, "{line}")?;
-        self.received
-            .push(serde_json::from_str(&line).map_err(io::Error::other)?);
+        let message = serde_json::from_str(&line).map_err(io::Error::other)?;
+        if let Some(answer) = (self.answer)(&message) {
+            let mut output = io::stdout().lock();
+            writeln!(output, "{answer}")?;
+            output.flush()?;
+        }
+        self.received.push(message);
         Ok(true)
     }
 
@@ -41,18 +47,20 @@ impl Client {
 /// Plays `cassette` on standard output as the recorded program would: an
 /// answer to one of the client's requests waits for that request, and every
 /// request of the program waits for the client's answer. `adjust` may change
-/// an answer to what the client asked for. Everything the client sends goes
-/// to `log`. Then it waits for input to end.
+/// an answer to what the client asked for, and `answer` gives one to a request
+/// that was not recorded. Everything the client sends goes to `log`. Then it waits for input to end.
 pub fn replay(
     cassette: &Path,
     log: &Path,
     mut adjust: impl FnMut(&mut Value, &[Value]) -> io::Result<()>,
+    answer: fn(&Value) -> Option<Value>,
 ) -> io::Result<()> {
     let recorded = fs::read_to_string(cassette)?;
     let mut client = Client {
         lines: io::stdin().lock().lines(),
         log: OpenOptions::new().create(true).append(true).open(log)?,
         received: Vec::new(),
+        answer,
     };
     let mut output = io::stdout().lock();
     for line in recorded.lines() {

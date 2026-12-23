@@ -26,7 +26,11 @@ fn receive(conversation: &mut Conversation, message: &Value) -> Step {
 
 /// The request for a thread, once `initialize` is answered.
 fn thread_request(conversation: &mut Conversation) -> Value {
-    let step = receive(conversation, &json!({ "id": 1, "result": {} }));
+    receive(conversation, &json!({ "id": 1, "result": {} }));
+    let step = receive(
+        conversation,
+        &json!({ "id": 0, "result": { "config": {} } }),
+    );
     step.outgoing.last().expect("a thread is asked for").clone()
 }
 

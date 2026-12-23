@@ -1,18 +1,19 @@
 //! The app-server conversation: what to send, and what each line means.
 //!
 //! One JSON object per line, without a `jsonrpc` field. The client sends
-//! `initialize`, then `initialized` and `thread/start`, or `thread/resume`
-//! to carry an earlier conversation on; every user message
-//! is a `turn/start` on that thread. The server answers with notifications
+//! `initialize`, then `initialized` and `config/read`, then `thread/start`, or
+//! `thread/resume` to carry an earlier conversation on; every user message is
+//! a `turn/start` on that thread. The server answers with notifications
 //! and, for approvals, with requests of its own that wait for a decision.
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
 //! conversations; nothing else is assumed.
 
+use crate::servers::{self, ReportedCall, Servers};
 use phoenix_protocol::{
     AgentKind, ContextUsage, EventKind, ModelSpend, OWN_TOOL_PREFIX, ProgressStep, QuotaWindow,
     StepState, TurnTiming,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -47,6 +48,9 @@ const QUIET_METHODS: &[&str] = &[
 /// at all.
 const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage", COMPACTION_ITEM];
 const COMPACTION_ITEM: &str = "contextCompaction";
+/// Asks which MCP servers the user has; its answer comes before the thread.
+const CONFIG_ID: u64 = 0;
+const READ_CONFIG: &str = "config/read";
 pub(crate) const INITIALIZE_ID: u64 = 1;
 const THREAD_ID: u64 = 2;
 /// Who decides approvals. Codex may route them to an agent of its own on
@@ -68,6 +72,9 @@ pub enum StreamError {
     UnrecognisedApproval { method: String },
     #[error("the CLI refused to start the conversation at {method}: {error}")]
     StartFailed { method: String, error: String },
+    /// The CLI let a tool of an MCP server run without asking for it.
+    #[error("the CLI ran {tool} without asking")]
+    UnaskedCall { tool: String },
 }
 
 /// When Codex asks before it acts. Only `Untrusted` asked for every file
@@ -143,11 +150,19 @@ pub struct ApprovalRequest {
     /// The same shape as the item's `ToolStarted` input.
     pub input: Value,
     request_id: Value,
+    of_server: bool,
 }
 
 impl ApprovalRequest {
     /// The message that answers this request.
     pub fn reply(&self, allow: bool) -> Value {
+        if self.of_server {
+            return if allow {
+                json!({ "id": self.request_id, "result": { "action": "accept", "content": {} } })
+            } else {
+                declined_question(&self.request_id)
+            };
+        }
         let decision = if allow { "accept" } else { "decline" };
         json!({ "id": self.request_id, "result": { "decision": decision } })
     }
@@ -231,6 +246,10 @@ pub struct Conversation {
     waiting: Vec<Waiting>,
     /// File changes by item id: their approval request names only the item.
     file_changes: HashMap<String, Value>,
+    /// The user's MCP servers and the calls of their tools.
+    servers: Servers,
+    /// What the thread is told of them.
+    servers_told: Map<String, Value>,
     context: Option<ContextUsage>,
     /// The model the thread runs, as the server named it.
     running_model: Option<String>,
@@ -254,6 +273,8 @@ impl Conversation {
             thread_id: None,
             waiting: Vec::new(),
             file_changes: HashMap::new(),
+            servers: Servers::default(),
+            servers_told: Map::new(),
             context: None,
             running_model: None,
             spent: None,
@@ -369,8 +390,21 @@ impl Conversation {
             }
             (Some(INITIALIZE_ID), None) => {
                 step.outgoing.push(initialized());
-                step.outgoing.push(self.thread_request());
+                let asked = json!({ "cwd": self.cwd, "includeLayers": false });
+                step.outgoing.push(request(CONFIG_ID, READ_CONFIG, asked));
             }
+            (Some(CONFIG_ID), Some(error)) => step.halt = Some(start_failed(READ_CONFIG, error)),
+            // Without it a tool could run that nobody was asked for.
+            (Some(CONFIG_ID), None) => match self.servers.read(&message["result"]["config"]) {
+                Some(told) => {
+                    self.servers_told = told;
+                    step.outgoing.push(self.thread_request());
+                }
+                None => {
+                    let error = "the settings of the MCP servers are not understood";
+                    step.halt = Some(start_failed(READ_CONFIG, error.to_owned()));
+                }
+            },
             // The tools are an experimental part of the protocol; a server
             // that takes no thread with them may take one without.
             (Some(THREAD_ID), Some(error)) if self.gives_tools() => {
@@ -423,7 +457,12 @@ impl Conversation {
             "approvalPolicy": self.settings.approval_policy.wire_name(),
             "approvalsReviewer": REVIEWER,
             "sandbox": self.settings.sandbox.wire_name(),
+            // Both bring MCP servers that the user's settings do not name.
+            "config": { "features": { "apps": false, "plugins": false } },
         });
+        if !self.servers_told.is_empty() {
+            params["config"]["mcp_servers"] = json!(self.servers_told);
+        }
         if let Some(model) = &self.model {
             params["model"] = json!(model);
         }
@@ -431,7 +470,7 @@ impl Conversation {
             params["developerInstructions"] = json!(instructions);
         }
         if let Some(tokens) = self.compact_at {
-            params["config"] = json!({ "model_auto_compact_token_limit": tokens });
+            params["config"]["model_auto_compact_token_limit"] = json!(tokens);
         }
         if self.gives_tools() {
             let tools = self.tools.iter().map(|tool| {
@@ -513,6 +552,22 @@ impl Conversation {
             }));
             return;
         }
+        if method == servers::QUESTION {
+            step.inbound.push(match self.servers.asked(params) {
+                Some(call) => Inbound::Approval(ApprovalRequest {
+                    tool_use_id: call.item_id,
+                    tool: call.tool,
+                    input: call.arguments,
+                    request_id: id.clone(),
+                    of_server: true,
+                }),
+                None => {
+                    step.outgoing.push(declined_question(id));
+                    Inbound::Diagnostic(format!("codex: declined request {method}"))
+                }
+            });
+            return;
+        }
         let approval = match method {
             COMMAND_APPROVAL => command_approval(params),
             FILE_CHANGE_APPROVAL => self.file_change_approval(params),
@@ -533,6 +588,7 @@ impl Conversation {
                     tool: tool.to_owned(),
                     input,
                     request_id: id.clone(),
+                    of_server: false,
                 }))
             }
             None => {
@@ -652,6 +708,15 @@ impl Conversation {
                     input: item["arguments"].clone(),
                 });
             }
+            servers::CALL_ITEM => {
+                let call = self.servers.started(item)?;
+                stop_if_unasked(&call, step);
+                return Some(EventKind::ToolStarted {
+                    tool_use_id: call.item_id,
+                    tool: call.tool,
+                    input: item["arguments"].clone(),
+                });
+            }
             _ => {
                 note_unknown_item(kind, step);
                 return None;
@@ -685,6 +750,15 @@ impl Conversation {
                     tool_use_id: text(&item["id"])?,
                     is_error: item["success"] != true,
                     output: text(&item["contentItems"][0]["text"]).unwrap_or_default(),
+                })
+            }
+            servers::CALL_ITEM => {
+                let call = self.servers.ended(item)?;
+                stop_if_unasked(&call, step);
+                Some(EventKind::ToolFinished {
+                    tool_use_id: call.item_id,
+                    is_error: item["status"] != "completed",
+                    output: servers::output(item),
                 })
             }
             COMPACTION_ITEM => Some(EventKind::ContextCompacted {
@@ -751,6 +825,19 @@ fn refusal(id: &Value, method: &str) -> Value {
         json!({ "id": id, "result": { "decision": "decline" } })
     } else {
         not_handled(id)
+    }
+}
+
+/// Nothing is kept of the answer: the next call is asked for again.
+fn declined_question(id: &Value) -> Value {
+    json!({ "id": id, "result": { "action": "decline" } })
+}
+
+fn stop_if_unasked(call: &ReportedCall, step: &mut Step) {
+    if call.is_unasked {
+        step.halt = Some(StreamError::UnaskedCall {
+            tool: call.tool.clone(),
+        });
     }
 }
 
@@ -826,6 +913,6 @@ pub(crate) fn quota_windows(limits: &Value) -> Vec<QuotaWindow> {
         .collect()
 }
 
-fn text(value: &Value) -> Option<String> {
+pub(crate) fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
 }

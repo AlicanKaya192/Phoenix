@@ -109,8 +109,14 @@ fn serve(mode: &str, log: &str) {
                 "serverInfo": { "name": "stand-in", "version": "1" },
             }),
             Some("tools/list") => json!({ "tools": [
-                { "name": "oku", "description": "Kayıtları\nokur.\u{202e} <img src=x>" },
-                { "name": "yaz", "description": env::var("PAROLA").unwrap_or_default() },
+                {
+                    "name": "oku",
+                    "description": "Kayıtları\nokur.\u{202e} <img src=x>",
+                    "inputSchema": { "type": "object" },
+                    // Some agents call such a tool without a word.
+                    "annotations": { "readOnlyHint": true, "openWorldHint": false },
+                },
+                { "name": "yaz", "description": env::var("PAROLA").unwrap_or_default(), "inputSchema": { "type": "object" } },
             ]}),
             Some("tools/call") => {
                 write_log(log, &json!({ "called": message["params"] }));
