@@ -6,7 +6,7 @@ import { CanliAgac } from "../agac/CanliAgac";
 import { CatalBandi } from "../agac/CatalBandi";
 import { useAgacMetinleri } from "../agac/metinler";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
-import { ajaninModeli, modelVeCaba } from "../ajanSecimi/cabalar";
+import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { CanliArama } from "../arama/CanliArama";
@@ -627,6 +627,7 @@ function CanliEkranlar({
   const kuralliModel = useKuralliModel(
     modelVeCaba(
       secimMetni,
+      seciliAjan,
       durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad,
       durum?.caba ?? null,
     ),
@@ -1691,7 +1692,7 @@ function CanliEkranlar({
                             ? yonlendirmeMetni.cip
                             : (secilenModel?.name ??
                               ajaninModeli(secimMetni, secilenAjan, secilenCaba)),
-                        caba: secilenCaba,
+                        caba: secilenCaba && cabaAdi(secimMetni, secilenAjan, secilenCaba),
                         menu: (kapat) => (
                           <AjanModelMenusu
                             raporlar={ajanRaporlari}

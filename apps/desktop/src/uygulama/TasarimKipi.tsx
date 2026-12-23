@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { AdaDurumlari } from "../ada/AdaDurumlari";
 import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
-import { ajaninModeli } from "../ajanSecimi/cabalar";
+import { ajaninModeli, cabaAdi } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
@@ -226,7 +226,7 @@ function AjanMenusuTasarimi() {
             cip={null}
             ajanSecici={{
               etiket: model?.name ?? ajaninModeli(secim, ajan, caba),
-              caba,
+              caba: caba && cabaAdi(secim, ajan, caba),
               menu: () => (
                 <AjanModelMenusu
                   raporlar={veri.MENU_RAPORLARI}

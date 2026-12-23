@@ -24,10 +24,13 @@ export const ko: SecimMetinleri = {
   cabalar: {
     none: "끔",
     minimal: "최소",
+    light: "가벼움",
     low: "낮음",
     medium: "보통",
     high: "높음",
-    xhigh: "매우 높음",
+    extra: "엑스트라",
+    extraHigh: "매우 높음",
     max: "최대",
+    ultra: "울트라",
   },
 };

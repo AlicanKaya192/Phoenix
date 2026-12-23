@@ -24,10 +24,13 @@ export const ja: SecimMetinleri = {
   cabalar: {
     none: "オフ",
     minimal: "最小",
+    light: "軽め",
     low: "低",
     medium: "中",
     high: "高",
-    xhigh: "特高",
+    extra: "エクストラ",
+    extraHigh: "特高",
     max: "最大",
+    ultra: "ウルトラ",
   },
 };

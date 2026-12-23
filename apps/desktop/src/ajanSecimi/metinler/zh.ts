@@ -24,10 +24,13 @@ export const zh: SecimMetinleri = {
   cabalar: {
     none: "关闭",
     minimal: "极低",
+    light: "轻度",
     low: "低",
     medium: "中",
     high: "高",
-    xhigh: "超高",
+    extra: "特高",
+    extraHigh: "超高",
     max: "最高",
+    ultra: "极致",
   },
 };

@@ -200,7 +200,9 @@ export function AjanModelMenusu({
           onYeniden={yenidenListele}
         />
       )}
-      {cabalar && <CabaSecimi duzeyler={cabalar} secili={secilenCaba} urun={urun} onSec={onCaba} />}
+      {cabalar && (
+        <CabaSecimi ajan={bakilan} duzeyler={cabalar} secili={secilenCaba} onSec={onCaba} />
+      )}
       <div className="sec-alt" data-sira="2" data-yon="yatay">
         <button type="button" onClick={onHesaplar}>
           <Simge ad="key" boyut={13} />

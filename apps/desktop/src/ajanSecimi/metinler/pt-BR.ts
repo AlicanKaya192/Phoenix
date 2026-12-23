@@ -24,10 +24,13 @@ export const ptBR: SecimMetinleri = {
   cabalar: {
     none: "Nenhum",
     minimal: "Mínimo",
+    light: "Leve",
     low: "Baixo",
     medium: "Médio",
     high: "Alto",
-    xhigh: "Muito alto",
+    extra: "Extra",
+    extraHigh: "Muito alto",
     max: "Máximo",
+    ultra: "Ultra",
   },
 };

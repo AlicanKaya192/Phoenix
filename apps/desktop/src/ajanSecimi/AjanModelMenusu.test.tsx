@@ -148,7 +148,7 @@ describe("the agent and model menu", () => {
     expect(await bas("{ArrowUp}")).toBe(dugme(/^Opus/));
     expect(await bas("{ArrowDown}{ArrowDown}")).toBe(dugme(/^Luna/));
     expect(await bas("{ArrowRight}")).toBe(dugme(/^Luna/));
-    expect(await bas("{ArrowDown}")).toBe(dugme("Ekstra yüksek"));
+    expect(await bas("{ArrowDown}")).toBe(dugme("Ekstra"));
     expect(await bas("{ArrowRight}")).toBe(dugme("Maksimum"));
     expect(await bas("{ArrowRight}")).toBe(dugme("Maksimum"));
     expect(await bas("{ArrowDown}")).toBe(dugme("Hesaplar ve modeller"));
@@ -190,7 +190,7 @@ describe("the effort in the menu", () => {
       "Varsayılan",
       "Düşük",
       "Yüksek",
-      "Ekstra yüksek",
+      "Ekstra",
       "Maksimum",
     ]);
     expect(basili(caba())).toEqual(["Varsayılan"]);
@@ -201,8 +201,39 @@ describe("the effort in the menu", () => {
   it("goes with the chosen model, and keeps a word Phoenix does not know as it is", () => {
     ac({ listeler: [HAZIR], secilenModel: LUNA, secilenCaba: "turbo" });
 
-    expect(adlar(caba().getAllByRole("button"))).toEqual(["Varsayılan", "En az", "Orta", "turbo"]);
+    expect(adlar(caba().getAllByRole("button"))).toEqual([
+      "Varsayılan",
+      "minimal",
+      "Orta",
+      "turbo",
+    ]);
     expect(basili(caba())).toEqual(["turbo"]);
+  });
+
+  it("has the names of the agent that is picked", () => {
+    render(
+      <AjanModelMenusu
+        raporlar={[CLAUDE, CODEX]}
+        secilenAjan="codex"
+        secilenModel={null}
+        secilenCaba="low"
+        listeler={new Map([["codex", { durum: "hazir", modeller: [{ ...OPUS, name: "GPT" }] }]])}
+        onAjan={vi.fn()}
+        onModel={vi.fn()}
+        onCaba={vi.fn()}
+        onBak={vi.fn()}
+        onListele={vi.fn()}
+        onYenidenTara={vi.fn()}
+        onHesaplar={vi.fn()}
+      />,
+    );
+
+    expect(basili(caba())).toEqual(["Hafif"]);
+    expect(adlar(caba().getAllByRole("button")).slice(2)).toEqual([
+      "Yüksek",
+      "Ekstra yüksek",
+      "Maksimum",
+    ]);
   });
 
   it("can be left to the agent again", async () => {
@@ -222,18 +253,49 @@ describe("the effort in the menu", () => {
 });
 
 describe("the name of an effort", () => {
-  it("is each language's own, one for each level", () => {
+  const m = ceviriler.tr;
+  const adlari = (ajan: AjanTuru, ...cabalar: string[]) =>
+    cabalar.map((aday) => cabaAdi(m, ajan, aday));
+
+  it("is the one its agent's own program shows", () => {
+    expect(adlari("claude", "low", "medium", "high", "xhigh", "max")).toEqual([
+      "Düşük",
+      "Orta",
+      "Yüksek",
+      "Ekstra",
+      "Maksimum",
+    ]);
+    expect(adlari("codex", "low", "medium", "high", "xhigh", "max", "ultra")).toEqual([
+      "Hafif",
+      "Orta",
+      "Yüksek",
+      "Ekstra yüksek",
+      "Maksimum",
+      "Ultra",
+    ]);
+    expect(adlari("gemini", "low", "medium", "high", "xhigh")).toEqual([
+      "Düşük",
+      "Orta",
+      "Yüksek",
+      "Ekstra",
+    ]);
+  });
+
+  it("is the CLI's own word where that agent has no such name", () => {
+    expect(adlari("claude", "ultra", "constructor")).toEqual(["ultra", "constructor"]);
+    expect(adlari("gemini", "max")).toEqual(["max"]);
+  });
+
+  it("is another one for each level in every language", () => {
     for (const dil of DILLER) {
-      const adlari = Object.values(ceviriler[dil].cabalar);
-      expect(new Set(adlari).size, dil).toBe(adlari.length);
+      const hepsi = Object.values(ceviriler[dil].cabalar);
+      expect(new Set(hepsi).size, dil).toBe(hepsi.length);
     }
-    expect(cabaAdi(ceviriler.tr, "constructor")).toBe("constructor");
   });
 
   it("follows the model, which Gemini's CLI has already named with it", () => {
-    const m = ceviriler.tr;
-    expect(modelVeCaba(m, "Opus 5.5", "xhigh")).toBe("Opus 5.5 · Ekstra yüksek");
-    expect(modelVeCaba(m, "gemini-helium-low", "low")).toBe("gemini-helium · Düşük");
-    expect(modelVeCaba(m, "gemini-helium-low", null)).toBe("gemini-helium-low");
+    expect(modelVeCaba(m, "claude", "Opus 5.5", "xhigh")).toBe("Opus 5.5 · Ekstra");
+    expect(modelVeCaba(m, "gemini", "gemini-helium-low", "low")).toBe("gemini-helium · Düşük");
+    expect(modelVeCaba(m, "gemini", "gemini-helium-low", null)).toBe("gemini-helium-low");
   });
 });

@@ -19,15 +19,18 @@ export const tr = {
   yenilenemedi: "liste yenilenemedi",
   caba: "Çaba",
   cabaVarsayilan: "Varsayılan",
-  /** The CLIs' own words for how hard a model works. */
+  /** Which agent uses which of them stands in `cabalar.ts`. */
   cabalar: {
     none: "Kapalı",
     minimal: "En az",
+    light: "Hafif",
     low: "Düşük",
     medium: "Orta",
     high: "Yüksek",
-    xhigh: "Ekstra yüksek",
+    extra: "Ekstra",
+    extraHigh: "Ekstra yüksek",
     max: "Maksimum",
+    ultra: "Ultra",
   },
 };
 

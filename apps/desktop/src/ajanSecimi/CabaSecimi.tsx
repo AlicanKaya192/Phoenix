@@ -1,18 +1,19 @@
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { cabaAdi } from "./cabalar";
 import { useSecimMetinleri } from "./metinler";
 
 interface CabaSecimiProps {
+  /** Whose model works; its CLI picks the effort when the user does not. */
+  ajan: AjanTuru;
   /** The efforts the chosen model can work with, from the least on. */
   duzeyler: readonly string[];
   /** `null` leaves it to the agent. */
   secili: string | null;
-  /** The agent's CLI, which picks when the user does not. */
-  urun: string;
   onSec: (caba: string | null) => void;
 }
 
 /** How hard the chosen model works. */
-export function CabaSecimi({ duzeyler, secili, urun, onSec }: CabaSecimiProps) {
+export function CabaSecimi({ ajan, duzeyler, secili, onSec }: CabaSecimiProps) {
   const m = useSecimMetinleri();
   return (
     <fieldset className="sec-caba" aria-label={m.caba} data-sira="1" data-yon="yatay">
@@ -21,7 +22,7 @@ export function CabaSecimi({ duzeyler, secili, urun, onSec }: CabaSecimiProps) {
         <button
           type="button"
           aria-pressed={secili === null}
-          title={m.kendisiSecer(urun)}
+          title={m.kendisiSecer(AJAN_ADLARI[ajan].urun)}
           onClick={() => onSec(null)}
         >
           {m.cabaVarsayilan}
@@ -31,9 +32,10 @@ export function CabaSecimi({ duzeyler, secili, urun, onSec }: CabaSecimiProps) {
             key={duzey}
             type="button"
             aria-pressed={duzey === secili}
+            title={duzey}
             onClick={() => onSec(duzey)}
           >
-            {cabaAdi(m, duzey)}
+            {cabaAdi(m, ajan, duzey)}
           </button>
         ))}
       </div>

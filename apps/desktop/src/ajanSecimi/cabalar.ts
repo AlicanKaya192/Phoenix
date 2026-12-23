@@ -1,21 +1,49 @@
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { SecimMetinleri } from "./metinler/tr";
 
-/** An effort as the interface calls it; one it does not know keeps the CLI's own word. */
-export function cabaAdi(m: SecimMetinleri, caba: string): string {
-  const adlar: Record<string, string> = m.cabalar;
-  return (Object.hasOwn(adlar, caba) ? adlar[caba] : undefined) ?? caba;
+/**
+ * What each agent's own program calls its efforts. The same word sent to two
+ * CLIs has another name in each: `xhigh` is "Extra" in Claude Code and
+ * "Extra High" in Codex, whose `low` is "Light". Read from Claude Code 2.1.332,
+ * Codex 0.179.0 and Antigravity 1.6.3.
+ */
+const ADLARI: Record<AjanTuru, Readonly<Record<string, keyof SecimMetinleri["cabalar"]>>> = {
+  claude: { low: "low", medium: "medium", high: "high", xhigh: "extra", max: "max" },
+  codex: {
+    none: "none",
+    minimal: "minimal",
+    low: "light",
+    medium: "medium",
+    high: "high",
+    xhigh: "extraHigh",
+    max: "max",
+    ultra: "ultra",
+  },
+  gemini: { low: "low", medium: "medium", high: "high", xhigh: "extra" },
+  local: {},
+};
+
+/** An effort by the name its agent uses; one it had none for keeps the CLI's own word. */
+export function cabaAdi(m: SecimMetinleri, ajan: AjanTuru, caba: string): string {
+  const adlar = ADLARI[ajan];
+  const ad = Object.hasOwn(adlar, caba) ? adlar[caba] : undefined;
+  return ad ? m.cabalar[ad] : caba;
 }
 
-/** "Opus 5.5 · Yüksek"; the model alone while its effort is left to the agent. */
-export function modelVeCaba(m: SecimMetinleri, model: string, caba: string | null): string {
+/** "Opus 5.5 · Ekstra"; the model alone while its effort is left to the agent. */
+export function modelVeCaba(
+  m: SecimMetinleri,
+  ajan: AjanTuru,
+  model: string,
+  caba: string | null,
+): string {
   if (caba === null) {
     return model;
   }
   // Gemini's CLI names the two in one word.
   const ek = `-${caba}`;
   const ad = model.endsWith(ek) ? model.slice(0, -ek.length) : model;
-  return `${ad} · ${cabaAdi(m, caba)}`;
+  return `${ad} · ${cabaAdi(m, ajan, caba)}`;
 }
 
 /** What stands for the model when the agent picks it; an effort leaves it little room. */

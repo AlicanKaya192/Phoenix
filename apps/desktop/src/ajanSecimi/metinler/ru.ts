@@ -22,12 +22,15 @@ export const ru: SecimMetinleri = {
   caba: "Усилие",
   cabaVarsayilan: "По умолчанию",
   cabalar: {
-    none: "Без размышлений",
+    none: "Нет",
     minimal: "Минимальное",
+    light: "Лёгкое",
     low: "Низкое",
     medium: "Среднее",
     high: "Высокое",
-    xhigh: "Очень высокое",
+    extra: "Экстра",
+    extraHigh: "Очень высокое",
     max: "Максимальное",
+    ultra: "Ультра",
   },
 };

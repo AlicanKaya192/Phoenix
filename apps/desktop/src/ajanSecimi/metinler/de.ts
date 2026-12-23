@@ -25,10 +25,13 @@ export const de: SecimMetinleri = {
   cabalar: {
     none: "Aus",
     minimal: "Minimal",
+    light: "Leicht",
     low: "Niedrig",
     medium: "Mittel",
     high: "Hoch",
-    xhigh: "Sehr hoch",
+    extra: "Extra",
+    extraHigh: "Sehr hoch",
     max: "Maximal",
+    ultra: "Ultra",
   },
 };

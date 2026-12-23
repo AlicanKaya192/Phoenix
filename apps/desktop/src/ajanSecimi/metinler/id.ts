@@ -25,10 +25,13 @@ export const id: SecimMetinleri = {
   cabalar: {
     none: "Mati",
     minimal: "Minimal",
+    light: "Ringan",
     low: "Rendah",
     medium: "Sedang",
     high: "Tinggi",
-    xhigh: "Sangat tinggi",
+    extra: "Ekstra",
+    extraHigh: "Sangat tinggi",
     max: "Maksimal",
+    ultra: "Ultra",
   },
 };

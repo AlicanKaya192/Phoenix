@@ -1785,13 +1785,13 @@ describe("CanliUygulama: choosing the agent", () => {
     await projeSec();
     await userEvent.click(await cip());
     await userEvent.click(await menu().findByRole("button", { name: /^Opus/ }));
-    await userEvent.click(menu().getByRole("button", { name: "Ekstra yüksek" }));
-    expect((await cip()).textContent).toBe("Opus· Ekstra yüksek");
+    await userEvent.click(menu().getByRole("button", { name: "Ekstra" }));
+    expect((await cip()).textContent).toBe("Opus· Ekstra");
 
     await userEvent.click(menu().getByRole("button", { name: /^Default/ }));
     expect((await cip()).textContent).toBe("Claude · varsayılan model");
     await userEvent.click(menu().getByRole("button", { name: /^Opus/ }));
-    expect((await cip()).textContent).toBe("Opus· Ekstra yüksek");
+    expect((await cip()).textContent).toBe("Opus· Ekstra");
 
     await yazVeGonder("testleri çalıştır");
     await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
