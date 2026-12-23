@@ -18,7 +18,7 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { RoutingHeld } from "../protokol/uretilen/RoutingHeld";
 import type { SearchResult } from "../protokol/uretilen/SearchResult";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { SahteVault } from "../vault/sahteVault";
+import { ACIK_AYAR, SahteVault } from "../vault/sahteVault";
 import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
 import type { Kabuk } from "./kabuk";
 
@@ -29,6 +29,7 @@ const PROJE = "C:/kod/odyssey";
 class SahteCekirdek implements Cekirdek {
   readonly istekler: Request[] = [];
   oturumlar: SessionSummary[] = [];
+  vaultAyari = { ...ACIK_AYAR, on: false };
   kayitlar: Record<string, Event[]> = {};
   baslatmaHatasi: AgentState | null = null;
   ajanDurumu: AgentState = { status: "ready" };
@@ -61,6 +62,13 @@ class SahteCekirdek implements Cekirdek {
     switch (istek.method) {
       case "list_sessions":
         return { type: "sessions", sessions: this.oturumlar };
+      case "list_vault_notes":
+        return {
+          type: "vault_notes",
+          listing: { notes: [], folders: [], left_out: 0 },
+        };
+      case "get_vault_settings":
+        return { type: "vault_settings", settings: this.vaultAyari, folder: "C:/ev/Phoenix/vault" };
       case "remove_session": {
         const { session_id } = istek.params;
         this.oturumlar = this.oturumlar.map((oturum) =>
@@ -1782,14 +1790,14 @@ describe("CanliUygulama: the Discord profile", () => {
   });
 });
 
-describe("CanliUygulama: whether a new chat is kept", () => {
+describe("CanliUygulama: whether a new chat gets a note in the vault", () => {
   const soranAc = (tercih: KayitTercihi) =>
     render(
       <KayitSaglayici ilkTercih={tercih} kaydet={() => {}}>
         <CanliUygulama cekirdek={cekirdek} kabuk={sahteKabuk()} simdi={() => SIMDI} />
       </KayitSaglayici>,
     );
-  const soru = () => screen.queryByRole("group", { name: "Bu sohbet kaydedilsin mi?" });
+  const soru = () => screen.queryByRole("group", { name: "Bu sohbet vault'una kaydedilsin mi?" });
   const baslatilan = () => cekirdek.gonderilen("start_session");
 
   it("holds the first message until the user has answered, and then sends it", async () => {
@@ -1804,7 +1812,7 @@ describe("CanliUygulama: whether a new chat is kept", () => {
     await userEvent.click(screen.getByRole("button", { name: "Hayır, kaydetme" }));
     await waitFor(() => expect(baslatilan()).toHaveLength(1));
     expect(baslatilan()[0]).toMatchObject({
-      params: { prompt: "testleri çalıştır", kept: false },
+      params: { prompt: "testleri çalıştır", choices: { note: { answer: "no" } } },
     });
     await waitFor(() => expect(soru()).toBeNull());
   });
@@ -1818,13 +1826,15 @@ describe("CanliUygulama: whether a new chat is kept", () => {
     await yazVeGonder("testleri çalıştır");
 
     await waitFor(() => expect(baslatilan()).toHaveLength(1));
-    expect(baslatilan()[0]).toMatchObject({ params: { kept: true } });
+    expect(baslatilan()[0]).toMatchObject({
+      params: { choices: { note: { answer: "yes", style: { folder: "Sohbetler", user: "Sen" } } } },
+    });
   });
 
   it.each([
-    ["hep", true],
-    ["hic", false],
-  ] as const)("does not ask when it was answered for all: %s", async (tercih, kept) => {
+    ["hep", "yes"],
+    ["hic", "no"],
+  ] as const)("does not ask when it was answered for all: %s", async (tercih, answer) => {
     soranAc(tercih);
     await projeSec();
     expect(soru()).toBeNull();
@@ -1832,20 +1842,84 @@ describe("CanliUygulama: whether a new chat is kept", () => {
     await yazVeGonder("testleri çalıştır");
 
     await waitFor(() => expect(baslatilan()).toHaveLength(1));
-    expect(baslatilan()[0]).toMatchObject({ params: { kept } });
+    expect(baslatilan()[0]).toMatchObject({ params: { choices: { note: { answer } } } });
   });
 
-  it("marks a chat that is not kept, in the list and beside its title", async () => {
-    cekirdek.oturumlar = [{ ...oturum("s-1", "Geri tuşu", SIMDI), unkept: true }];
+  it("opens the note of a chat from beside its title, and only where there is one", async () => {
+    cekirdek.vaultAyari = { ...cekirdek.vaultAyari, on: true };
+    cekirdek.oturumlar = [oturum("s-1", "Geri tuşu", SIMDI), oturum("s-2", "Notsuz", SIMDI)];
+    cekirdek.kayitlar["s-1"] = [
+      olay("s-1", { type: "note_saved", folder: "C:/v", path: "Sohbetler/Geri tuşu.md" }),
+    ];
     soranAc("sor");
+    const isaret = { name: "vault'ta" };
 
-    await userEvent.click(await screen.findByRole("button", { name: /Geri tuşu/ }));
+    await userEvent.click(await kenar().findByText("Notsuz"));
+    expect(screen.queryByRole("button", isaret)).toBeNull();
+    await userEvent.click(kenar().getByText("Geri tuşu"));
+    await userEvent.click(await screen.findByRole("button", isaret));
 
-    expect(kenar().getByRole("img", { name: "kaydedilmiyor" })).toBeTruthy();
-    expect(
-      screen.getByTitle("Bu sohbet diske yazılmaz ve Phoenix kapanınca silinir."),
-    ).toBeTruthy();
-    expect(soru()).toBeNull();
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("read_vault_note").at(-1)).toMatchObject({
+        params: { path: "Sohbetler/Geri tuşu.md" },
+      }),
+    );
+  });
+});
+
+describe("CanliUygulama: a chat under another", () => {
+  const alt = (): SessionSummary => ({
+    ...oturum("s-alt", "Alttaki iş", SIMDI),
+    under: "s-1",
+  });
+  const satir = (ad: string) => kenar().getByText(ad).closest("button");
+
+  it("opens from the row, in the same project, and tells the core whose it is", async () => {
+    cekirdek.oturumlar = [{ ...oturum("s-1", "Geri tuşu", SIMDI), cwd: "C:/code/baska" }];
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: "Alt sohbet aç" }));
+    expect(screen.getByText("Alt sohbet: “Geri tuşu” altında açılacak")).toBeTruthy();
+
+    await yazVeGonder("önce testi yaz");
+
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+      params: { cwd: "C:/code/baska", choices: { under: "s-1" } },
+    });
+  });
+
+  it("is an ordinary chat again once the user says so, or opens a new one", async () => {
+    cekirdek.oturumlar = [oturum("s-1", "Geri tuşu", SIMDI)];
+    ac();
+    const ekle = await kenar().findByRole("button", { name: "Alt sohbet aç" });
+    await userEvent.click(ekle);
+    await userEvent.click(screen.getByRole("button", { name: "Alt sohbet olmasın" }));
+    expect(screen.queryByText(/altında açılacak/)).toBeNull();
+    await userEvent.click(ekle);
+    await userEvent.click(kenar().getByRole("button", { name: /^Yeni oturum/ }));
+
+    await yazVeGonder("önce testi yaz");
+
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    const [istek] = cekirdek.gonderilen("start_session");
+    expect(JSON.stringify(istek)).not.toContain("under");
+  });
+
+  it("stands under it in the list, and is folded away until the user opens it again", async () => {
+    cekirdek.oturumlar = [alt(), oturum("s-1", "Geri tuşu", SIMDI)];
+    ac();
+    const katla = await kenar().findByRole("button", { name: "Alt sohbetleri gizle" });
+    expect(satir("Alttaki iş")?.parentElement?.style.getPropertyValue("--derinlik")).toBe("1");
+    expect(satir("Alttaki iş")?.closest("[inert]")).toBeNull();
+
+    await userEvent.click(katla);
+
+    expect(katla.getAttribute("aria-expanded")).toBe("false");
+    expect(satir("Alttaki iş")?.closest("[inert]")).toBeTruthy();
+    cleanup();
+    ac();
+    await userEvent.click(await kenar().findByRole("button", { name: "Alt sohbetleri göster" }));
+    expect(satir("Alttaki iş")?.closest("[inert]")).toBeNull();
   });
 });
 

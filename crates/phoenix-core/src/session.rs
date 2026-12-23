@@ -6,9 +6,9 @@ use crate::agent::{
     OwnToolCall,
 };
 use crate::awake::AwakeCounter;
-use crate::core::{Shared, keeping};
+use crate::chat_note;
+use crate::core::Shared;
 use crate::cut_off::{self, CutOffCall};
-use crate::fork;
 use crate::loop_guard::LoopGuard;
 use crate::memory::MemoryAnswer;
 use crate::plan::PlanReply;
@@ -19,8 +19,8 @@ use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
-    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion, RoutingStanding,
-    WaitReason,
+    MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
+    RoutingStanding, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -178,9 +178,9 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub confined: bool,
     /// What the agent was started with.
     pub codex: CodexAccess,
+    /// The user's answer to whether it gets a note in the vault.
+    pub note: Option<NoteAnswer>,
     /// Whether it was given the tools for the project's room.
-    /// The user's answer to whether the session is to be kept.
-    pub kept: Option<bool>,
     pub compact_at: Option<u32>,
     pub has_room_tools: bool,
     pub launcher: Arc<L>,
@@ -349,6 +349,23 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     let _ = context
         .recorder
         .record(&context.session_id, &EventKind::SessionEnded { reason });
+    keep_note(&context).await;
+}
+
+/// Brings the session's note in the vault up to now. A vault that is away or
+/// off holds nothing up; what is missing is written the next time.
+async fn keep_note<L: AgentLauncher>(context: &SessionContext<L>) {
+    if !matches!(context.note, Some(NoteAnswer::Yes { .. })) {
+        return;
+    }
+    let recorder = Arc::clone(&context.recorder);
+    let vault = Arc::clone(&context.shared.vault);
+    let session_id = context.session_id.clone();
+    let writing =
+        tokio::task::spawn_blocking(move || chat_note::keep_up(&recorder, &vault, &session_id));
+    if let Ok(Err(failure)) = writing.await {
+        eprintln!("phoenixd: a chat's note was not written: {failure}");
+    }
 }
 
 /// Stops the agent and records what it had said by then.
@@ -721,12 +738,10 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
     context.shared.hold_turn(&context.session_id, message);
-    let has_room_tools = context.shared.has_room_tools(
-        context.agent,
-        &context.session_id,
-        &context.cwd,
-        context.confined,
-    );
+    let has_room_tools =
+        context
+            .shared
+            .has_room_tools(context.agent, &context.cwd, context.confined);
     let (is_another_model, routed) = take_route(context, turn, message);
     if is_another_model
         || turn.changed_by_user
@@ -775,12 +790,11 @@ async fn restart<L: AgentLauncher>(
     note_process(context, None);
     stop_agent(context, agent).await?;
     check_provider(context)?;
-    let is_unkept = context.recorder.is_unkept(&context.session_id);
     let instructions = context
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
         .map_err(|_| EndReason::Halted)?;
-    let instructions = keeping::with_answer(instructions, context.kept);
+    let instructions = chat_note::with_answer(instructions, context.note.as_ref());
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
@@ -791,13 +805,11 @@ async fn restart<L: AgentLauncher>(
         )
         .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
-    let resume = own_session
-        .or_else(|| context.resume.clone())
-        .filter(|_| !is_unkept);
+    let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
     let request = LaunchRequest {
-        kept: context.kept,
         compact_at: context.shared.compact_at(),
+        note: context.note.clone(),
         agent: context.agent,
         session_id: context.session_id.clone(),
         cwd: context.cwd.clone(),
@@ -851,14 +863,7 @@ async fn restart<L: AgentLauncher>(
     turn.compact_at = request.compact_at;
     turn.has_room_tools = request.room_key.is_some();
     turn.open_tools.clear();
-    if is_unkept && turn.spoken_to {
-        // Nobody else has kept what was said.
-        let record = context
-            .recorder
-            .events_after(&context.session_id, 0)
-            .map_err(|_| EndReason::Halted)?;
-        turn.preface = Some(fork::reminder(&record, context.agent));
-    } else if starts_over {
+    if starts_over {
         turn.preface.clone_from(&turn.copied_past);
     }
     Ok(())
@@ -1043,6 +1048,9 @@ async fn on_event<L: AgentLauncher>(
         context.recorder.masked(&context.session_id, text)
     });
     record(context, &event)?;
+    if matches!(event, EventKind::TurnFinished { .. }) {
+        keep_note(context).await;
+    }
     match event {
         EventKind::SessionStarted {
             agent_session_id: Some(agent_session_id),

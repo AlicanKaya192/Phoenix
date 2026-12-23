@@ -5,6 +5,7 @@ mod asking;
 mod awake;
 mod backup;
 mod board;
+mod chat_note;
 mod core;
 mod cut_off;
 mod diagnostics;

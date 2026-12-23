@@ -142,14 +142,6 @@ pub(crate) fn open_current(
     }
 }
 
-/// The same schema in a database that is on no disk, nor what it sorts.
-pub(crate) fn in_memory(migrations: &[&str]) -> Result<Connection, StoreError> {
-    let mut connection = Connection::open_in_memory()?;
-    connection.pragma_update(None, "temp_store", "MEMORY")?;
-    apply_pending(&mut connection, 0, migrations).map_err(|(_, cause)| cause)?;
-    Ok(connection)
-}
-
 /// Opens a database that is only looked at: it is neither made nor upgraded.
 pub(crate) fn open_to_read(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;

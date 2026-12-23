@@ -1,18 +1,23 @@
 import type { KayitMetinleri } from "./tr";
 
 export const fr: KayitMetinleri = {
-  soru: "Conserver ce chat ?",
-  aciklama: "Sinon, il n’existe que tant que Phoenix est ouvert et disparaît à la fermeture.",
-  evet: "Oui, le conserver",
-  hayir: "Non, ne pas le conserver",
-  once: "Choisissez avant l’envoi de votre message.",
-  gemini:
-    "Gemini peut tout de même garder une trace dans son propre dossier ; Phoenix ne peut pas l’empêcher.",
-  kayitsiz: "non conservé",
-  kayitsizAciklama: "Ce chat n’est pas écrit sur le disque et disparaît à la fermeture de Phoenix.",
-  ayar: "Conservation des nouveaux chats",
-  ayarAciklama: "Phoenix peut demander à chaque nouveau chat, ou suivre la réponse donnée ici.",
+  soru: "Enregistrer ce chat dans ton vault ?",
+  aciklama:
+    "Si oui, une note est créée dans ton vault et s’écrit au fil du chat. Le chat reste à gauche dans tous les cas.",
+  kapali: (klasor: string) =>
+    `Si oui, le vault est activé et le chat y est écrit dans une note : ${klasor}. Le chat reste à gauche dans tous les cas.`,
+  evet: "Oui, l’enregistrer",
+  hayir: "Non, ne pas l’enregistrer",
+  once: "Choisis avant l’envoi de ton message.",
+  isaret: "dans le vault",
+  isaretAciklama: "Ouvrir la note de ce chat dans le vault",
+  ayar: "Enregistrer les chats dans le vault",
+  ayarAciklama:
+    "Phoenix peut demander à chaque nouveau chat, ou suivre la réponse donnée ici. Les chats restent à gauche dans tous les cas.",
   sor: "Demander",
-  hep: "Toujours conserver",
-  hic: "Ne jamais conserver",
+  hep: "Toujours enregistrer",
+  hic: "Ne jamais enregistrer",
+  klasor: "Chats",
+  sen: "Toi",
+  dosyalar: "Fichiers modifiés",
 };

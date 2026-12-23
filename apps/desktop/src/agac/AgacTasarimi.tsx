@@ -169,6 +169,7 @@ const CATALLI_GRUPLAR: SatirGrubu[] = veri.OTURUM_GRUPLARI.map((grup) => ({
             ajanlar: ["claude" as const],
             rozet: null,
             catal: true,
+            derinlik: 1,
           },
         ]
       : [satir],

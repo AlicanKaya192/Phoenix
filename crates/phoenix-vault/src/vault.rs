@@ -20,6 +20,16 @@ use std::sync::{Mutex, MutexGuard};
 pub const NOTE_LIMIT: u64 = 1024 * 1024;
 const BYTE_ORDER_MARK: &str = "\u{feff}";
 
+/// What came of [`Vault::append`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Appended {
+    Done,
+    /// There is no such note, or none Phoenix can show.
+    Missing,
+    /// The text holds something shaped like a key, or the note is full.
+    Refused,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum VaultError {
     #[error("a link stands on the way to the note")]
@@ -173,6 +183,33 @@ impl Vault {
         based_on: Option<&str>,
     ) -> Result<VaultWrite, VaultError> {
         self.write_while(path, text, based_on, || ())
+    }
+
+    /// Puts `text` at the end of a note that is there. What stands in it is
+    /// not touched, so nothing goes to the trash.
+    pub fn append(&self, path: &str, text: &str) -> Result<Appended, VaultError> {
+        if secret_line(text).is_some() {
+            return Ok(Appended::Refused);
+        }
+        let _changing = self.change();
+        let Some(place) = self.place(path)?.filter(|place| place.exists) else {
+            return Ok(Appended::Missing);
+        };
+        let before = fs::read(&place.file)?;
+        let Some(there) = decoded(&before) else {
+            return Ok(Appended::Missing);
+        };
+        let line_end = if there.is_empty() || there.ends_with('\n') {
+            ""
+        } else {
+            "\n"
+        };
+        let bytes = as_before(&format!("{there}{line_end}{text}"), Some(&before));
+        if u64::try_from(bytes.len()).is_ok_and(|length| length > NOTE_LIMIT) {
+            return Ok(Appended::Refused);
+        }
+        Draft::write(&place.file, &bytes)?.replace(&place.file)?;
+        Ok(Appended::Done)
     }
 
     /// `meanwhile` runs just before the last look at the file; tests change
@@ -412,5 +449,25 @@ mod tests {
         );
         assert_eq!(as_before("a\r\nb\n", Some(b"x\ny\n")), b"a\nb\n");
         assert_eq!(as_before("a\nb", None), b"a\nb");
+    }
+
+    #[test]
+    fn text_goes_to_the_end_of_a_note_and_leaves_no_old_version() {
+        let folder = folder("sona-ekle");
+        let vault = Vault::open(&folder).expect("the vault opens");
+        fs::write(folder.join("a.md"), "bir\r\niki").expect("the note is written");
+
+        let appended = vault.append("a.md", "üç\n").expect("it is answered");
+
+        assert_eq!(appended, Appended::Done);
+        let now = fs::read_to_string(folder.join("a.md")).expect("the file is there");
+        assert_eq!(now, "bir\r\niki\r\nüç\r\n");
+        assert_eq!(vault.versions().expect("they are listed"), []);
+        let missing = vault.append("yok.md", "üç").expect("it is answered");
+        assert_eq!(missing, Appended::Missing);
+        assert!(!folder.join("yok.md").exists());
+        let key = format!("anahtar: sk-ant-api03-{}", "a1B2".repeat(24));
+        let refused = vault.append("a.md", &key).expect("it is answered");
+        assert_eq!(refused, Appended::Refused);
     }
 }

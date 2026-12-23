@@ -52,7 +52,10 @@ describe("TasarimKipi: the agent's progress and its page", () => {
       "sohbet-onceki",
       ["Önceki oturumlara sordu", "1 sır maskelendi", "2.1.0 sürüm notu ve etiket"],
     ],
-    ["sohbet-kayit-sorusu", ["Bu sohbet kaydedilsin mi?", "Evet, kaydet", "Hayır, kaydetme"]],
+    [
+      "sohbet-kayit-sorusu",
+      ["Bu sohbet vault'una kaydedilsin mi?", "Evet, kaydet", "Hayır, kaydetme"],
+    ],
     ["sohbet-baglam", ["%66 kullanılmış", "Mesajlar", "Sohbeti sıkıştır"]],
     ["sohbet-tirmanis", ["Planlayıcı adlı ajana soruldu · 14:55", "Sana soruluyor · şimdi"]],
     ["sohbet-ilerleme", ["İlerleme", "3 / 8", "Test sonuçları", "ajan içeriği"]],

@@ -1,4 +1,4 @@
-/** Whether a new chat is kept: asked each time, or answered once for all. */
+/** Whether a new chat gets a note in the vault: asked each time, or answered once for all. */
 export type KayitTercihi = "sor" | "hep" | "hic";
 
 const KAYIT_ANAHTARI = "phoenix.kayitTercihi";

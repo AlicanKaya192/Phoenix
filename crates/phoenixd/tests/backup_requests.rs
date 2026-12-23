@@ -12,7 +12,7 @@ use phoenix_protocol::{
     BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState, BackupWrite, BoardCard,
     BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig, ErrorCode, EventKind,
     PermissionConfig, Request, ResponseBody, RoomReply, RoomRequest, RoomView, RuleDecision,
-    ShellMode, VaultSettings, WorkspaceSettings,
+    SessionChoices, ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredCard, StoredEvent,
@@ -943,9 +943,9 @@ async fn nothing_is_restored_while_an_agent_works() {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         })
         .await;
     let works = async {

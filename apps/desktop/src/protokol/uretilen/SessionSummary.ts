@@ -24,6 +24,6 @@ forked_from?: string,
  */
 scratch?: boolean, 
 /**
- * It is on no disk and gone when Phoenix ends.
+ * The session the user opened it below.
  */
-unkept?: boolean, };
+under?: string, };

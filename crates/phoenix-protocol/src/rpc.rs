@@ -23,8 +23,8 @@ use crate::settings::{
 };
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::vault::{
-    VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings, VaultTool,
-    VaultVersion, VaultWay, VaultWrite,
+    NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
+    VaultTool, VaultVersion, VaultWay, VaultWrite,
 };
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
@@ -69,11 +69,6 @@ pub enum Request {
         effort: Option<String>,
         /// The user's agent the session runs as; without one nothing but
         /// the permission settings holds it back.
-        /// The user's answer to whether the session is to be kept; without
-        /// one nobody asked, and it is.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        kept: Option<bool>,
         #[serde(default)]
         definition_id: Option<String>,
         /// Set when the user picked neither the agent nor the model: while
@@ -82,6 +77,9 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         routing: Option<RoutingInput>,
+        #[serde(default, skip_serializing_if = "SessionChoices::is_empty")]
+        #[ts(as = "Option<SessionChoices>", optional)]
+        choices: SessionChoices,
     },
     /// While the routing rules are on they have a say in every message of a
     /// session whose model the user did not pick.
@@ -170,16 +168,14 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         effort: Option<String>,
-        /// The user's answer to whether the session is to be kept; without
-        /// one nobody asked, and it is.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        kept: Option<bool>,
         #[serde(default)]
         definition_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         routing: Option<RoutingInput>,
+        #[serde(default, skip_serializing_if = "SessionChoices::is_empty")]
+        #[ts(as = "Option<SessionChoices>", optional)]
+        choices: SessionChoices,
     },
     /// The few sessions that look left in the middle, by their records alone.
     SuggestSessions,
@@ -1093,10 +1089,31 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub scratch: bool,
-    /// It is on no disk and gone when Phoenix ends.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(optional, as = "Option<bool>")]
-    pub unkept: bool,
+    /// The session the user opened it below.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub under: Option<String>,
+}
+
+/// What the user said of a new session beside its agent and its model.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct SessionChoices {
+    /// Absent when nobody asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub note: Option<NoteAnswer>,
+    /// The session it is opened below.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub under: Option<String>,
+}
+
+impl SessionChoices {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// A session the agent CLI keeps in its own folder. Phoenix lists it and

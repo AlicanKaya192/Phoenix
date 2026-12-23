@@ -10,7 +10,7 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, AuditCheck, AuditState, ErrorCode,
     MOST_MERGE_BRANCHES, MergeApproval, MergeBranchState, MergeEnd, MergeFinding, MergeOutcome,
     MergeQueue, MergeRefusal, MergeReply, MergeRequest, MergeRun, MergeSetup, MergeTrialKind,
-    Request, ResponseBody, WorkspaceSettings,
+    Request, ResponseBody, SessionChoices, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -554,9 +554,9 @@ async fn project_an_agent_works_in_is_not_changed_under_it() {
         agent: AgentKind::Claude,
         model: None,
         effort: None,
-        kept: None,
         definition_id: None,
         routing: None,
+        choices: SessionChoices::default(),
     };
     let settings = WorkspaceSettings {
         worktree_per_session: true,

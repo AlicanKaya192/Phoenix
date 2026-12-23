@@ -6,7 +6,8 @@ use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, AuditCheck, AuditState, ErrorCode, NetworkAccess, PolicyLimits, PolicyProblem,
-    PolicyReport, PolicyState, Request, ResponseBody, VaultSettings, WorkspaceSettings,
+    PolicyReport, PolicyState, Request, ResponseBody, SessionChoices, VaultSettings,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -141,9 +142,9 @@ async fn window_hears_that_it_was_the_policy_that_refused() {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         },
         Request::SetWorkspaceSettings {
             settings: WorkspaceSettings {

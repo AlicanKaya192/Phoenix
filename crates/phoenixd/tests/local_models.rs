@@ -7,7 +7,7 @@ use phoenix_core::{
 use phoenix_local::Endpoint;
 use phoenix_protocol::{
     AgentKind, ErrorCode, Event, EventKind, LocalModel, LocalModels, LocalServer, Request,
-    ResponseBody, WorkspaceSettings,
+    ResponseBody, SessionChoices, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{ModelServer, reply};
@@ -130,9 +130,9 @@ impl Bench {
             agent: AgentKind::Local,
             model: Some(MODEL_ID.to_owned()),
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         }
     }
 }

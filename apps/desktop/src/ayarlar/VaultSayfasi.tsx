@@ -7,6 +7,7 @@ import type { VaultWay } from "../protokol/uretilen/VaultWay";
 import { useTarihMetni } from "../uygulama/tarihMetni";
 import { klasoru, notAdi } from "../vault/agac";
 import { useVaultMetinleri } from "../vault/metinler";
+import { ObsidianBaglama, type ObsidianBaglantisi } from "./ObsidianBaglama";
 import { Acilir, Anahtar, GecisSatiri, Grup, Satir, Secim } from "./parcalar";
 
 interface VaultSayfasiProps {
@@ -19,6 +20,8 @@ interface VaultSayfasiProps {
   onVaultAc?: () => void;
   /** Opens the trash; absent while the vault is off. */
   onCopKutusu?: () => void;
+  /** Connects a vault of Obsidian's; absent where it cannot be done. */
+  obsidian?: ObsidianBaglantisi;
   /** Copies the vault from or to an Obsidian folder; absent while the vault is off. */
   onAktar?: (yon: VaultWay) => void;
   /** While a change is being saved, the switches wait. */
@@ -36,6 +39,7 @@ export function VaultSayfasi({
   onKlasorSec,
   onVaultAc,
   onCopKutusu,
+  obsidian,
   onAktar,
   bekliyor = false,
   hata,
@@ -97,18 +101,29 @@ export function VaultSayfasi({
           <GecisSatiri ad={m.copKutusu} aciklama={m.copAciklama} onClick={onCopKutusu} />
         )}
       </Grup>
-      {onAktar && (
+      {(obsidian || onAktar) && (
         <Grup baslik="Obsidian">
-          <GecisSatiri
-            ad={m.obsidian.icAd}
-            aciklama={m.obsidian.icAciklama}
-            onClick={() => onAktar("in")}
-          />
-          <GecisSatiri
-            ad={m.obsidian.disAd}
-            aciklama={m.obsidian.disAciklama}
-            onClick={() => onAktar("out")}
-          />
+          {obsidian && (
+            <ObsidianBaglama
+              {...obsidian}
+              vaultKlasoru={ayar.on ? klasor : null}
+              bekliyor={bekliyor}
+            />
+          )}
+          {onAktar && (
+            <>
+              <GecisSatiri
+                ad={m.obsidian.icAd}
+                aciklama={m.obsidian.icAciklama}
+                onClick={() => onAktar("in")}
+              />
+              <GecisSatiri
+                ad={m.obsidian.disAd}
+                aciklama={m.obsidian.disAciklama}
+                onClick={() => onAktar("out")}
+              />
+            </>
+          )}
         </Grup>
       )}
       <Grup baslik={a.ajanlar}>

@@ -28,16 +28,8 @@ impl Shared {
     /// Whether an agent that starts now is given the tools for the room. A
     /// thread of Codex takes tools only when it begins, and the user may
     /// open the room later, so it always has them; each call is decided on.
-    pub(crate) fn has_room_tools(
-        &self,
-        agent: AgentKind,
-        session_id: &str,
-        cwd: &Path,
-        confined: bool,
-    ) -> bool {
-        // What it wrote there would be kept.
-        !self.recorder.is_unkept(session_id)
-            && can_be_in_a_room(agent, confined)
+    pub(crate) fn has_room_tools(&self, agent: AgentKind, cwd: &Path, confined: bool) -> bool {
+        can_be_in_a_room(agent, confined)
             && (agent == AgentKind::Codex || self.rooms.is_open(&project_of(cwd)))
     }
 
@@ -52,7 +44,7 @@ impl Shared {
         confined: bool,
     ) -> Option<String> {
         self.rooms.drop_key(session_id);
-        self.has_room_tools(agent, session_id, cwd, confined)
+        self.has_room_tools(agent, cwd, confined)
             .then(|| self.rooms.new_key(session_id, &project_of(cwd)))
     }
 
@@ -75,9 +67,7 @@ impl Shared {
         running.sort_by(|one, other| one.0.cmp(&other.0));
         running
             .into_iter()
-            .filter(|(id, agent, cwd, _)| {
-                self.allows(*agent) && project_of(cwd) == project && !self.recorder.is_unkept(id)
-            })
+            .filter(|(_, agent, cwd, _)| self.allows(*agent) && project_of(cwd) == project)
             .map(|(session_id, agent, _, definition_id)| {
                 let definition = definition_id.as_deref().and_then(|id| self.definition(id));
                 let wanted = definition.map_or_else(

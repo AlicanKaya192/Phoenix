@@ -1,6 +1,7 @@
-import type { PointerEvent, ReactNode } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useState } from "react";
+import { useAltSohbetMetinleri } from "../altSohbet/metinler";
+import { kapaliAltlar, kapaliAltlariKaydet } from "../durum/kapaliAltlar";
 import type { TarihGrubu } from "../durum/oturumlar";
-import { useKayitMetinleri } from "../kayit/metinler";
 import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -12,6 +13,9 @@ import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
 import { useUygulamaMetinleri } from "./metinler";
 
+/** Rows deeper than this are indented no further. */
+const EN_DERIN = 3;
+
 export interface OturumSatiri {
   kimlik: string;
   baslik: string;
@@ -20,8 +24,10 @@ export interface OturumSatiri {
   rozet: "onay" | "calisiyor" | null;
   /** A branch, drawn under the session it came from. */
   catal?: boolean;
-  /** On no disk; gone when Phoenix closes. */
-  kayitsiz?: boolean;
+  /** How many sessions it stands under; the rows above it say which. */
+  derinlik?: number;
+  /** A chat can be opened under it. */
+  altiAcilir?: boolean;
 }
 
 export interface SatirGrubu {
@@ -61,6 +67,8 @@ interface KenarCubuguProps {
   onVault?: () => void;
   /** The number of the pane each open session is in, with more than one pane. */
   bolmeNumaralari?: ReadonlyMap<string, number>;
+  /** Opens a new chat under the session. */
+  onAltSohbet?: (kimlik: string) => void;
   /** A press on a session's row, which may become a drag. */
   onOturumBasildi?: (kimlik: string, olay: PointerEvent) => void;
 }
@@ -87,9 +95,19 @@ export function KenarCubugu({
   onHesaplar,
   onVault,
   bolmeNumaralari,
+  onAltSohbet,
   onOturumBasildi,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
+  const [kapali, setKapali] = useState(kapaliAltlar);
+  const katla = (kimlik: string) => {
+    const sonraki = new Set(kapali);
+    if (!sonraki.delete(kimlik)) {
+      sonraki.add(kimlik);
+    }
+    setKapali(sonraki);
+    kapaliAltlariKaydet(sonraki);
+  };
   const { vault } = useVaultMetinleri();
   const projesizMetni = useProjesizMetinleri();
   const kisayolYeni = useKisayolYazisi("yeni-oturum");
@@ -154,6 +172,9 @@ export function KenarCubugu({
               seciliKimlik={seciliKimlik}
               onOturumSec={onOturumSec}
               bolmeNumaralari={bolmeNumaralari}
+              onAltSohbet={onAltSohbet}
+              kapali={kapali}
+              onKatla={katla}
               onOturumBasildi={onOturumBasildi}
             />
           ))
@@ -173,66 +194,153 @@ export function KenarCubugu({
   );
 }
 
-interface OturumGrubuProps
+interface SatirIsleri
   extends Pick<
     KenarCubuguProps,
-    "seciliKimlik" | "onOturumSec" | "bolmeNumaralari" | "onOturumBasildi"
+    "seciliKimlik" | "onOturumSec" | "bolmeNumaralari" | "onAltSohbet" | "onOturumBasildi"
   > {
-  grup: SatirGrubu;
+  /** The sessions whose sub-chats are folded away. */
+  kapali: ReadonlySet<string>;
+  onKatla: (kimlik: string) => void;
 }
 
-function OturumGrubu({
-  grup,
-  seciliKimlik,
-  onOturumSec,
-  bolmeNumaralari,
-  onOturumBasildi,
-}: OturumGrubuProps) {
+function OturumGrubu({ grup, ...isler }: SatirIsleri & { grup: SatirGrubu }) {
   const m = useUygulamaMetinleri();
-  const bolmeMetni = useYanYanaMetinleri();
-  const kayit = useKayitMetinleri();
   return (
     <>
       <div className="grp">{m.gruplar[grup.grup]}</div>
-      {grup.satirlar.map((satir) => {
-        const secili = satir.kimlik === seciliKimlik;
-        const bolme = bolmeNumaralari?.get(satir.kimlik);
-        return (
-          <button
-            type="button"
-            key={satir.kimlik}
-            className={["srow", secili && "on", satir.catal && "catal"].filter(Boolean).join(" ")}
-            aria-current={secili ? "true" : undefined}
-            onClick={() => onOturumSec?.(satir.kimlik)}
-            onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
-          >
-            {satir.catal && <Simge ad="catal" boyut={13} />}
-            {satir.kayitsiz && (
-              <span className="srow-kayitsiz" role="img" aria-label={kayit.kayitsiz}>
-                <Simge ad="kayitsiz" boyut={13} />
-              </span>
-            )}
-            {bolme !== undefined && (
-              <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />
-            )}
-            <span className="stitle">{satir.baslik}</span>
-            {satir.rozet === "onay" && <span className="pill warnp">{m.onay}</span>}
-            {satir.rozet === "calisiyor" && (
-              <span className="pulse" role="img" aria-label={m.calisiyor} />
-            )}
-            <span className="stack">
-              {satir.ajanlar.map((ajan) => (
-                <AjanAvatari
-                  key={ajan}
-                  tur={ajan}
-                  boyut={18}
-                  halka={secili ? "var(--raised)" : "var(--side)"}
-                />
-              ))}
-            </span>
-          </button>
-        );
-      })}
+      <Satirlar satirlar={grup.satirlar} {...isler} />
     </>
+  );
+}
+
+/** The buttons beside a title are told apart by it. */
+function baslikKimligi({ kimlik }: OturumSatiri): string {
+  return `oturum-${kimlik}`;
+}
+
+/** Each row with the ones that stand under it, which come right after it. */
+function aileler(
+  satirlar: readonly OturumSatiri[],
+): { satir: OturumSatiri; alti: OturumSatiri[] }[] {
+  const ilk = Math.min(...satirlar.map(({ derinlik = 0 }) => derinlik));
+  const sonuc: { satir: OturumSatiri; alti: OturumSatiri[] }[] = [];
+  for (const satir of satirlar) {
+    const son = sonuc.at(-1);
+    if (son && (satir.derinlik ?? 0) > ilk) {
+      son.alti.push(satir);
+    } else {
+      sonuc.push({ satir, alti: [] });
+    }
+  }
+  return sonuc;
+}
+
+function Satirlar({ satirlar, ...isler }: SatirIsleri & { satirlar: readonly OturumSatiri[] }) {
+  const m = useAltSohbetMetinleri();
+  return aileler(satirlar).map(({ satir, alti }) => {
+    if (alti.length === 0) {
+      return <Satir key={satir.kimlik} satir={satir} {...isler} />;
+    }
+    const acik = !isler.kapali.has(satir.kimlik);
+    const etiket = acik ? m.gizle : m.goster;
+    return (
+      <div key={satir.kimlik} className="saile">
+        <Satir
+          satir={satir}
+          {...isler}
+          katlama={
+            <button
+              type="button"
+              className="srow-katla"
+              aria-expanded={acik}
+              aria-label={etiket}
+              aria-describedby={baslikKimligi(satir)}
+              title={etiket}
+              onClick={() => isler.onKatla(satir.kimlik)}
+            >
+              <Simge ad="chev" boyut={12} />
+            </button>
+          }
+        />
+        <div className="salt" inert={!acik}>
+          <div>
+            <Satirlar satirlar={alti} {...isler} />
+          </div>
+        </div>
+      </div>
+    );
+  });
+}
+
+interface SatirProps extends SatirIsleri {
+  satir: OturumSatiri;
+  /** The button that folds what stands under the row. */
+  katlama?: ReactNode;
+}
+
+function Satir({
+  satir,
+  katlama,
+  seciliKimlik,
+  onOturumSec,
+  bolmeNumaralari,
+  onAltSohbet,
+  onOturumBasildi,
+}: SatirProps) {
+  const m = useUygulamaMetinleri();
+  const altMetni = useAltSohbetMetinleri();
+  const bolmeMetni = useYanYanaMetinleri();
+  const secili = satir.kimlik === seciliKimlik;
+  const bolme = bolmeNumaralari?.get(satir.kimlik);
+  const altiAcilir = satir.altiAcilir && onAltSohbet;
+  return (
+    <div
+      className={altiAcilir ? "srow-yeri acilir" : "srow-yeri"}
+      style={{ "--derinlik": Math.min(satir.derinlik ?? 0, EN_DERIN) } as CSSProperties}
+    >
+      <button
+        type="button"
+        className={["srow", secili && "on", satir.catal && "catal"].filter(Boolean).join(" ")}
+        aria-current={secili ? "true" : undefined}
+        onClick={() => onOturumSec?.(satir.kimlik)}
+        onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
+      >
+        {satir.catal && <Simge ad="catal" boyut={13} />}
+        {bolme !== undefined && (
+          <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />
+        )}
+        <span className="stitle" id={baslikKimligi(satir)}>
+          {satir.baslik}
+        </span>
+        {satir.rozet === "onay" && <span className="pill warnp">{m.onay}</span>}
+        {satir.rozet === "calisiyor" && (
+          <span className="pulse" role="img" aria-label={m.calisiyor} />
+        )}
+        <span className="stack">
+          {satir.ajanlar.map((ajan) => (
+            <AjanAvatari
+              key={ajan}
+              tur={ajan}
+              boyut={18}
+              halka={secili ? "var(--raised)" : "var(--side)"}
+            />
+          ))}
+        </span>
+      </button>
+      {katlama}
+      {altiAcilir && (
+        <button
+          type="button"
+          className="srow-ekle"
+          aria-label={altMetni.ac}
+          aria-describedby={baslikKimligi(satir)}
+          title={altMetni.ac}
+          onClick={() => onAltSohbet(satir.kimlik)}
+        >
+          <Simge ad="plus" boyut={14} />
+        </button>
+      )}
+    </div>
   );
 }

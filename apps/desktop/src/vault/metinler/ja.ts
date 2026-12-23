@@ -177,6 +177,15 @@ export const ja: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Obsidian に接続",
+    baglanAciklama:
+      "接続したフォルダーが Phoenix の vault になります。両方のアプリが同じノートを使い、コピーは作られません。エージェントのアクセスはオフで始まります。",
+    bagla: "接続",
+    bagli: "接続済み",
+    kes: "接続を解除",
+    kesAciklama: "Phoenix は自分のフォルダーに戻ります。Obsidian のノートには触れません。",
+    bulunamadi:
+      "このコンピューターに Obsidian の vault が見つかりません。フォルダーを自分で選べます。",
     icAd: "Obsidian から取り込む",
     icAciklama:
       "フォルダー、ノート、添付ファイルのコピーが Phoenix に入ります。Obsidian のファイルは変わりません。",

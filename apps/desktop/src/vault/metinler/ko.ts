@@ -170,6 +170,14 @@ export const ko: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Obsidian에 연결",
+    baglanAciklama:
+      "연결한 폴더가 Phoenix의 vault가 됩니다. 두 앱이 같은 노트를 사용하며 복사되지 않습니다. 에이전트 접근은 꺼진 상태로 시작합니다.",
+    bagla: "연결",
+    bagli: "연결됨",
+    kes: "연결 끊기",
+    kesAciklama: "Phoenix가 자체 폴더로 돌아갑니다. Obsidian의 노트는 그대로입니다.",
+    bulunamadi: "이 컴퓨터에서 Obsidian vault를 찾지 못했습니다. 폴더를 직접 선택할 수 있습니다.",
     icAd: "Obsidian에서 가져오기",
     icAciklama:
       "폴더, 노트, 첨부 파일의 사본이 Phoenix로 들어옵니다. Obsidian의 파일은 바뀌지 않습니다.",

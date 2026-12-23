@@ -935,18 +935,3 @@ fn thread_is_told_where_to_be_summed_up_only_when_the_user_picked_it() {
         assert_eq!(thread["params"].get("config"), at.as_ref());
     }
 }
-
-#[test]
-fn thread_that_is_not_to_be_kept_is_asked_for_as_ephemeral() {
-    for unkept in [false, true] {
-        let mut conversation = resuming().with_unkept(unkept);
-
-        let step = conversation
-            .receive(r#"{"id":1,"result":{}}"#)
-            .expect("a line");
-
-        let thread = step.outgoing.last().expect("a thread is asked for");
-        let told = thread["params"].get("ephemeral");
-        assert_eq!(told, unkept.then(|| json!(true)).as_ref());
-    }
-}

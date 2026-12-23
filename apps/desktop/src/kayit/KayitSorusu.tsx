@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { useKayitMetinleri } from "./metinler";
 import "./kayit.css";
@@ -7,14 +6,15 @@ import "./kayit.css";
 interface KayitSorusuProps {
   /** The answer so far. */
   secili: boolean | null;
-  ajan: AjanTuru;
   /** The message was to go without an answer; it goes with the next one. */
   bekliyor: boolean;
+  /** The folder the vault would have; `null` once it is on. */
+  acilacakVault: string | null;
   onSec: (kaydedilsin: boolean) => void;
 }
 
 /** Asked above the composer of a new chat, before its first message goes. */
-export function KayitSorusu({ secili, ajan, bekliyor, onSec }: KayitSorusuProps) {
+export function KayitSorusu({ secili, bekliyor, acilacakVault, onSec }: KayitSorusuProps) {
   const m = useKayitMetinleri();
   const ilk = useRef<HTMLButtonElement>(null);
 
@@ -24,31 +24,33 @@ export function KayitSorusu({ secili, ajan, bekliyor, onSec }: KayitSorusuProps)
     }
   }, [bekliyor]);
 
-  const not = bekliyor ? m.once : secili === false && ajan === "gemini" ? m.gemini : m.aciklama;
   return (
     <fieldset className={bekliyor ? "kyt bekliyor" : "kyt"} aria-label={m.soru}>
-      <Simge ad="kayitsiz" boyut={16} />
-      <div>
+      <Simge ad="note" boyut={16} />
+      <div className="kyt-soru">
         <b>{m.soru}</b>
-        <span role={bekliyor ? "alert" : undefined}>{not}</span>
+        <span>{acilacakVault === null ? m.aciklama : m.kapali(acilacakVault)}</span>
+        {bekliyor && <span role="alert">{m.once}</span>}
       </div>
-      <button ref={ilk} type="button" aria-pressed={secili === true} onClick={() => onSec(true)}>
-        {m.evet}
-      </button>
-      <button type="button" aria-pressed={secili === false} onClick={() => onSec(false)}>
-        {m.hayir}
-      </button>
+      <div className="kyt-cevap">
+        <button ref={ilk} type="button" aria-pressed={secili === true} onClick={() => onSec(true)}>
+          {m.evet}
+        </button>
+        <button type="button" aria-pressed={secili === false} onClick={() => onSec(false)}>
+          {m.hayir}
+        </button>
+      </div>
     </fieldset>
   );
 }
 
-/** Beside the title of a chat that is not kept. */
-export function KayitsizIsareti() {
+/** Beside the title of a chat with a note in the vault; opens the note. */
+export function VaultIsareti({ onAc }: { onAc?: () => void }) {
   const m = useKayitMetinleri();
   return (
-    <span className="kyt-isaret" title={m.kayitsizAciklama}>
-      <Simge ad="kayitsiz" boyut={14} />
-      <span>{m.kayitsiz}</span>
-    </span>
+    <button type="button" className="kyt-isaret" title={m.isaretAciklama} onClick={onAc}>
+      <Simge ad="note" boyut={14} />
+      <span>{m.isaret}</span>
+    </button>
   );
 }

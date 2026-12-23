@@ -33,8 +33,6 @@ pub enum AdapterError {
 
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
-    /// The CLI writes the thread to no file, so it cannot be continued.
-    pub unkept: bool,
     /// Where the CLI sums the thread up, in tokens; `None` leaves it to the CLI.
     pub compact_at: Option<u32>,
     pub cwd: PathBuf,
@@ -193,7 +191,6 @@ impl CodexSession {
             .with_model(config.model.clone())
             .with_effort(config.effort.clone())
             .with_compact_at(config.compact_at)
-            .with_unkept(config.unkept)
             .with_resume(config.resume.clone())
             .with_fork(config.fork.clone())
             .with_instructions(config.instructions.clone())

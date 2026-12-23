@@ -37,6 +37,7 @@ export function CanliVaultSayfasi({
   const [surumler, setSurumler] = useState<VaultVersion[] | null>(null);
   const [geriGelen, setGeriGelen] = useState<string | null>(null);
   const [yon, setYon] = useState<VaultWay | null>(null);
+  const [obsidianVaultlari, setObsidianVaultlari] = useState<readonly string[]>([]);
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<Hata | null>(null);
 
@@ -50,6 +51,18 @@ export function CanliVaultSayfasi({
   useEffect(() => {
     ayariOku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
   }, [ayariOku, m.okunamadi]);
+
+  useEffect(() => {
+    cekirdek.istek({ method: "list_obsidian_vaults" }).then(
+      (cevap) => {
+        if (cevap.type === "obsidian_vaults") {
+          setObsidianVaultlari(cevap.folders);
+        }
+      },
+      // Without the list the user still picks the folder.
+      (sorun: unknown) => console.error("phoenix: Obsidian's vaults could not be listed", sorun),
+    );
+  }, [cekirdek]);
 
   const dene = async (baslik: string, is: () => Promise<void>) => {
     setBekliyor(true);
@@ -69,14 +82,9 @@ export function CanliVaultSayfasi({
       await ayariOku();
     });
 
-  const klasorDegistir = async () => {
-    const klasor = await klasorSec?.();
-    if (!klasor || !ayar) {
-      return;
-    }
-    await dene(m.kaydedilemedi, async () => {
+  const klasoruYaz = (settings: VaultSettings) =>
+    dene(m.kaydedilemedi, async () => {
       try {
-        const settings = { ...ayar.ayar, folder: klasor };
         await cekirdek.istek({ method: "set_vault_settings", params: { settings } });
       } catch (sorun) {
         // The core refuses a folder that holds more than notes; the rule is said in the user's words.
@@ -87,6 +95,20 @@ export function CanliVaultSayfasi({
       }
       await ayariOku();
     });
+
+  const klasorDegistir = async () => {
+    const klasor = await klasorSec?.();
+    if (klasor && ayar) {
+      await klasoruYaz({ ...ayar.ayar, folder: klasor });
+    }
+  };
+
+  /** Agents were let into the notes that were there, not into the ones of another vault. */
+  const bagla = async (folder: string | null) => {
+    if (ayar) {
+      const kapali = { agents_read: false, shell_agents_read: false, agents_write: false };
+      await klasoruYaz({ ...ayar.ayar, ...kapali, on: true, folder });
+    }
   };
 
   const surumleriOku = async () => {
@@ -135,6 +157,17 @@ export function CanliVaultSayfasi({
         onKlasorSec={() => void klasorDegistir()}
         onVaultAc={ayar.ayar.on ? onVaultAc : undefined}
         onCopKutusu={ayar.ayar.on ? () => void dene(m.okunamadi, surumleriOku) : undefined}
+        obsidian={{
+          vaultlar: obsidianVaultlari,
+          onBagla: (yol) => void bagla(yol),
+          onKes: () => void bagla(null),
+          onKlasorSec: async () => {
+            const yol = await klasorSec?.();
+            if (yol) {
+              await bagla(yol);
+            }
+          },
+        }}
         onAktar={ayar.ayar.on ? setYon : undefined}
         bekliyor={bekliyor}
         hata={hataKarti}

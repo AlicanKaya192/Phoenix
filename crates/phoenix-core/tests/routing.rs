@@ -253,7 +253,7 @@ impl Rig {
         let Picked::Go(start) = self.pick(prompt, input).await else {
             panic!("{prompt:?} is held");
         };
-        let session = self.core.start_session(start).await.expect("it starts");
+        let session = self.core.start_session(*start).await.expect("it starts");
         self.wait_for(&session, 1).await;
         session
     }
@@ -921,7 +921,7 @@ async fn agent_that_is_not_ready_is_told_of_with_the_rule_that_picked_it() {
         panic!("nothing is known of the agent yet");
     };
 
-    let refused = rig.core.start_session(start.clone()).await;
+    let refused = rig.core.start_session((*start).clone()).await;
 
     let Err(CoreError::AgentNotReady(state)) = refused else {
         panic!("it started");

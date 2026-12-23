@@ -1,4 +1,4 @@
-/* Whether a new chat is kept, asked above its composer. */
+/* Whether a new chat gets a note in the vault, asked above its composer. */
 
 .kyt {
   display: flex;
@@ -25,11 +25,18 @@
   color: var(--muted);
 }
 
-.kyt > div {
+.kyt-soru {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 380px;
   flex-direction: column;
   min-width: 0;
+}
+
+.kyt-cevap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .kyt b {
@@ -41,11 +48,11 @@
   color: var(--muted);
 }
 
-.kyt.bekliyor span {
+.kyt [role="alert"] {
   color: var(--accent);
 }
 
-.kyt > button {
+.kyt-cevap > button {
   flex: none;
   height: 30px;
   padding: 0 12px;
@@ -56,11 +63,7 @@
   color: var(--fg);
 }
 
-.kyt > button:hover {
-  background: var(--raised);
-}
-
-.kyt > button[aria-pressed="true"] {
+.kyt-cevap > button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -71,6 +74,9 @@
   flex: none;
   align-items: center;
   gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
   font-size: 12.5px;
   color: var(--muted);
 }

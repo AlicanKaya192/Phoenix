@@ -111,22 +111,98 @@
   color: var(--fg);
 }
 
-/* A branch, under the session it came from. */
+/* A session's row with the buttons over it: one folds what stands under it,
+   the other opens a new chat there. */
+.srow-yeri {
+  --girinti: calc(var(--derinlik) * 16px);
+  position: relative;
+}
+
+.srow-yeri > .srow {
+  width: 100%;
+  padding-left: calc(10px + var(--girinti));
+}
+
+.salt .srow,
+.srow-yeri:has(> .srow-katla) > .srow {
+  padding-left: calc(24px + var(--girinti));
+}
+
+.srow-katla,
+.srow-ekle {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--faint);
+  translate: 0 -50%;
+}
+
+.srow-katla {
+  left: calc(4px + var(--girinti));
+  width: 18px;
+  height: 22px;
+}
+
+.srow-katla[aria-expanded="false"] > svg {
+  rotate: -90deg;
+}
+
+.srow-ekle {
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.srow-ekle:focus-visible,
+.srow:focus-visible ~ .srow-ekle,
+.srow-yeri:hover > .srow-ekle {
+  opacity: 1;
+}
+
+/* The button takes the avatars' place. */
+.srow-yeri.acilir:hover .stack,
+.srow-yeri.acilir:has(.srow-ekle:focus-visible, .srow:focus-visible) .stack {
+  visibility: hidden;
+}
+
+.salt {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.salt > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.salt[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+
+[data-hareket="tam"] .srow-katla > svg {
+  transition: rotate 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-hareket="tam"] .salt {
+  transition:
+    grid-template-rows 0.22s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.22s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0.22s;
+}
+
 .srow.catal {
   gap: 6px;
-  padding-left: 26px;
 }
 
 .srow.catal > svg {
   flex: none;
   color: var(--accent);
-}
-
-.srow-kayitsiz {
-  display: inline-grid;
-  flex: none;
-  margin-right: 6px;
-  color: var(--faint);
 }
 
 .stitle {

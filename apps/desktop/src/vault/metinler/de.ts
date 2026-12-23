@@ -182,6 +182,16 @@ export const de: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Mit Obsidian verbinden",
+    baglanAciklama:
+      "Der verbundene Ordner wird zum Vault von Phoenix; beide Apps nutzen dieselben Notizen, nichts wird kopiert. Agenten starten ohne Zugriff.",
+    bagla: "Verbinden",
+    bagli: "Verbunden",
+    kes: "Trennen",
+    kesAciklama:
+      "Phoenix kehrt zu seinem eigenen Ordner zurück. Deine Notizen in Obsidian bleiben unberührt.",
+    bulunamadi:
+      "Auf diesem Computer wurde kein Obsidian-Vault gefunden. Du kannst den Ordner selbst wählen.",
     icAd: "Aus Obsidian übernehmen",
     icAciklama:
       "Eine Kopie deiner Ordner, Notizen und Anhänge kommt zu Phoenix. Deine Dateien in Obsidian ändern sich nicht.",

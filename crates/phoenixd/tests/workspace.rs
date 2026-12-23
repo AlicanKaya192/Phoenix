@@ -7,8 +7,8 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ChangeKind, CheckpointInfo, CheckpointReason,
-    CheckpointRestore, ErrorCode, EventKind, Request, ResponseBody, WorkspaceSettings,
-    WorktreeInfo, WorktreeRemoval,
+    CheckpointRestore, ErrorCode, EventKind, Request, ResponseBody, SessionChoices,
+    WorkspaceSettings, WorktreeInfo, WorktreeRemoval,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace, keep_checkpoints};
@@ -173,9 +173,9 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         }
     }
 
@@ -537,9 +537,9 @@ fn scratch_session() -> Request {
         agent: AgentKind::Claude,
         model: None,
         effort: None,
-        kept: None,
         definition_id: None,
         routing: None,
+        choices: SessionChoices::default(),
     }
 }
 

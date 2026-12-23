@@ -1,7 +1,7 @@
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::mask::{mask_json, mask_secrets};
-use crate::schema::{MIGRATIONS, in_memory, open_current};
+use crate::schema::{MIGRATIONS, open_current};
 use crate::search::SearchWords;
 use phoenix_protocol::{
     AgentQuota, Decision, DecisionSource, Event, EventKind, SearchResult, SessionSummary,
@@ -30,17 +30,6 @@ pub struct StoredMessage {
 impl Store {
     pub fn open(path: &Path, key: &DatabaseKey) -> Result<Self, StoreError> {
         let connection = open_current(path, key, MIGRATIONS)?;
-        Ok(Self { connection })
-    }
-
-    /// A log that is on no disk and gone with this value. Its events are
-    /// numbered from `first_seq` on, apart from those of any other log.
-    pub fn in_memory(first_seq: u64) -> Result<Self, StoreError> {
-        let connection = in_memory(MIGRATIONS)?;
-        connection.execute(
-            "INSERT INTO sqlite_sequence (name, seq) VALUES ('events', ?1)",
-            params![to_sql_integer(first_seq.saturating_sub(1))?],
-        )?;
         Ok(Self { connection })
     }
 
@@ -267,12 +256,13 @@ impl Store {
         };
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms), coalesce({title}, {forked_title}),
-                    {cwd}, {agent}, {forked_from}
+                    {cwd}, {agent}, {forked_from}, {under}
              FROM events GROUP BY session_id ORDER BY max(seq) DESC",
             forked_title = first_field("session_forked", "title"),
             cwd = started_or_forked("cwd"),
             agent = started_or_forked("agent"),
             forked_from = first_field("session_forked", "from_session_id"),
+            under = first_field("opened_under", "parent_session_id"),
         );
         let mut statement = self.connection.prepare(&sql)?;
         let rows = statement.query_map([], |row| {
@@ -284,11 +274,12 @@ impl Store {
                 row.get::<_, Option<String>>(4)?,
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
             ))
         })?;
         let mut sessions = Vec::new();
         for row in rows {
-            let (session_id, started, last, title, cwd, agent, forked_from) = row?;
+            let (session_id, started, last, title, cwd, agent, forked_from, under) = row?;
             sessions.push(SessionSummary {
                 session_id,
                 title: title.unwrap_or_default(),
@@ -298,11 +289,11 @@ impl Store {
                 started_at_ms: from_sql_integer(started)?,
                 last_event_at_ms: from_sql_integer(last)?,
                 forked_from,
+                under,
                 // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
                 scratch: false,
-                unkept: false,
             });
         }
         Ok(sessions)
@@ -927,6 +918,7 @@ mod tests {
                     running: false,
                     removed: false,
                     forked_from: None,
+                    under: None,
                     scratch: false,
                 },
                 SessionSummary {
@@ -939,6 +931,7 @@ mod tests {
                     running: false,
                     removed: false,
                     forked_from: None,
+                    under: None,
                     scratch: false,
                 },
             ]

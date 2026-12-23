@@ -301,6 +301,7 @@ mod tests {
             running: false,
             removed: event.session_id == "kaldırılan",
             forked_from: None,
+            under: None,
             scratch: false,
         };
         Forest {

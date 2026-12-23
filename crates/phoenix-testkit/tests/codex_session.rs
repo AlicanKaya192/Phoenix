@@ -38,7 +38,6 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         CodexCli::locate_in(&work_dir.clone().into_os_string()).expect("installed CLI is found");
     let config = SessionConfig {
         compact_at: None,
-        unkept: false,
         cwd: work_dir.clone(),
         thread: ThreadSettings::default(),
         model: None,
@@ -492,7 +491,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
     };
     let request = LaunchRequest {
         compact_at: None,
-        kept: None,
+        note: None,
         agent: AgentKind::Codex,
         session_id: "dal".to_owned(),
         cwd: work_dir.clone(),

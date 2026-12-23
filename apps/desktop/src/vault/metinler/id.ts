@@ -178,6 +178,14 @@ export const id: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Hubungkan ke Obsidian",
+    baglanAciklama:
+      "Folder yang dihubungkan menjadi vault Phoenix; kedua aplikasi memakai catatan yang sama dan tidak ada yang disalin. Agen mulai tanpa akses.",
+    bagla: "Hubungkan",
+    bagli: "Terhubung",
+    kes: "Putuskan",
+    kesAciklama: "Phoenix kembali ke foldernya sendiri. Catatanmu di Obsidian tidak diubah.",
+    bulunamadi: "Tidak ada vault Obsidian di komputer ini. Kamu dapat memilih foldernya sendiri.",
     icAd: "Ambil dari Obsidian",
     icAciklama:
       "Salinan folder, catatan, dan lampiranmu masuk ke Phoenix. Berkasmu di Obsidian tidak berubah.",

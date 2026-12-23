@@ -5,8 +5,9 @@ use phoenix_core::{
     AgentLauncher, AgentOutput, AgentSession, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
 };
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, ErrorCode, Request, ResponseBody, VaultRemoval,
-    VaultSettings, VaultStructure, VaultTool, VaultWay, VaultWrite,
+    AgentKind, AgentModel, AgentReport, AgentState, ErrorCode, NoteAnswer, NoteStyle, Request,
+    ResponseBody, SessionChoices, VaultRemoval, VaultSettings, VaultStructure, VaultTool, VaultWay,
+    VaultWrite,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -145,9 +146,9 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         }
     }
 }
@@ -229,6 +230,49 @@ async fn while_it_is_off_every_request_about_notes_is_refused() {
         fs::read_to_string(bench.folder().join("a.md")).expect("the note is there"),
         "not"
     );
+}
+
+#[tokio::test]
+async fn yes_to_a_note_turns_the_vault_on_and_opens_it_to_no_agent() {
+    let bench = bench("evet");
+    let project = bench.dir.join("proje");
+    fs::create_dir(&project).expect("the folder is made");
+    let off = VaultSettings {
+        on: false,
+        ..bench.turned_on()
+    };
+    bench.save(off.clone()).await.expect("they are saved");
+    let start = |note| match Bench::start_in(&project) {
+        Request::StartSession { cwd, prompt, .. } => Request::StartSession {
+            cwd,
+            prompt,
+            agent: AgentKind::Claude,
+            model: None,
+            effort: None,
+            definition_id: None,
+            routing: None,
+            choices: SessionChoices {
+                note: Some(note),
+                under: None,
+            },
+        },
+        other => other,
+    };
+
+    let refused = bench.ask(start(NoteAnswer::No)).await;
+    assert!(refused.is_ok(), "{refused:?}");
+    assert_eq!(bench.settings().await.0, off);
+
+    let style = NoteStyle {
+        folder: "Sohbetler".to_owned(),
+        user: "Sen".to_owned(),
+        files: "Dosyalar".to_owned(),
+        utc_offset_minutes: 0,
+    };
+    let wanted = bench.ask(start(NoteAnswer::Yes { style })).await;
+
+    assert!(wanted.is_ok(), "{wanted:?}");
+    assert_eq!(bench.settings().await.0, bench.turned_on());
 }
 
 #[tokio::test]

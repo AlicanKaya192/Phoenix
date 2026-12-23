@@ -929,6 +929,20 @@ fn writes_files(tool: &str) -> bool {
     FILE_WRITE_TOOLS.contains(&tool) || tool == CODEX_FILE_CHANGE_TOOL
 }
 
+/// The files a tool that writes files names, as the agent wrote them; none
+/// for any other tool.
+pub fn named_for_writing(tool: &str, input: &Value) -> Vec<String> {
+    if !writes_files(tool) {
+        return Vec::new();
+    }
+    FILE_PATH_FIELDS
+        .iter()
+        .filter_map(|field| input[*field].as_str())
+        .chain(changed_paths(input))
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The files a Codex file change touches, and where it moves them.
 fn changed_paths(input: &Value) -> impl Iterator<Item = &str> {
     input["changes"]

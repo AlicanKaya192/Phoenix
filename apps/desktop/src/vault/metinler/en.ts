@@ -176,6 +176,14 @@ export const en: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Connect to Obsidian",
+    baglanAciklama:
+      "The folder you connect becomes Phoenix's vault; both apps use the same notes and nothing is copied. Agents start without access.",
+    bagla: "Connect",
+    bagli: "Connected",
+    kes: "Disconnect",
+    kesAciklama: "Phoenix goes back to its own folder. Your notes in Obsidian are not touched.",
+    bulunamadi: "No Obsidian vault was found on this computer. You can pick its folder yourself.",
     icAd: "Bring in from Obsidian",
     icAciklama:
       "A copy of your folders, notes and attachments comes to Phoenix. Your files in Obsidian do not change.",

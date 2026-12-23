@@ -182,6 +182,16 @@ export const fr: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Connecter Obsidian",
+    baglanAciklama:
+      "Le dossier connecté devient le vault de Phoenix ; les deux applications utilisent les mêmes notes, rien n’est copié. Les agents commencent sans accès.",
+    bagla: "Connecter",
+    bagli: "Connecté",
+    kes: "Déconnecter",
+    kesAciklama:
+      "Phoenix revient à son propre dossier. Tes notes dans Obsidian ne sont pas modifiées.",
+    bulunamadi:
+      "Aucun vault Obsidian trouvé sur cet ordinateur. Tu peux choisir son dossier toi-même.",
     icAd: "Importer depuis Obsidian",
     icAciklama:
       "Une copie de tes dossiers, notes et pièces jointes arrive dans Phoenix. Tes fichiers dans Obsidian ne changent pas.",

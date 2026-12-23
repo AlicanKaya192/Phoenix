@@ -26,6 +26,8 @@ const ARAMA_BEKLEME_MS = 150;
 
 interface CanliVaultProps {
   cekirdek: VaultCekirdegi;
+  /** The note it opens on. */
+  ilkNot?: string | null;
   onSohbeteDon: () => void;
   /** Opens the settings on the vault's page. */
   onAyarlar: () => void;
@@ -57,13 +59,20 @@ function useSabit<P extends unknown[]>(is: (...girdiler: P) => void): (...girdil
 }
 
 /** The vault with the core behind it. */
-export function CanliVault({ cekirdek, onSohbeteDon, onAyarlar, cikis, simdi }: CanliVaultProps) {
+export function CanliVault({
+  cekirdek,
+  ilkNot = null,
+  onSohbeteDon,
+  onAyarlar,
+  cikis,
+  simdi,
+}: CanliVaultProps) {
   const m = useVaultMetinleri();
   const surukleme = useSurukleme();
   const { notlar: durum, ayar, yenile, ayariYaz } = useVault(cekirdek);
   const liste = durum.durum === "hazir" ? durum.liste : null;
   const [sekme, setSekme] = useState<VaultSekmesi>("notlar");
-  const [acikYol, setAcikYol] = useState<string | null>(null);
+  const [acikYol, setAcikYol] = useState(ilkNot);
   // `null` is a note that cannot be read; `undefined`, one that was not read yet.
   const [not, setNot] = useState<VaultNote | null | undefined>(undefined);
   const [taslak, setTaslak] = useState<Taslak | null>(null);

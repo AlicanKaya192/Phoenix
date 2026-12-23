@@ -8,6 +8,7 @@ use crate::progress::ProgressStep;
 use crate::room::RoomAuthor;
 use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
+use crate::vault::NoteAnswer;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -39,11 +40,21 @@ pub enum EventKind {
         cli_version: Option<String>,
         cwd: String,
     },
-    /// The message reached the agent; its turn has started.
-    /// The user was asked, before the session started, whether it is to be
-    /// kept. One that is not is on no disk and gone when Phoenix ends.
-    KeepingChosen {
-        kept: bool,
+    /// The user was asked, before the session started, whether it gets a note
+    /// in the vault.
+    NoteAnswered {
+        answer: NoteAnswer,
+    },
+    /// What was said up to here is in the note at `path` of the vault in
+    /// `folder`.
+    NoteSaved {
+        folder: String,
+        path: String,
+    },
+    /// The user opened the session below another one in the list. It hears
+    /// nothing of what was said there.
+    OpenedUnder {
+        parent_session_id: String,
     },
     /// The user chose the model when starting the session; a continued
     /// session keeps it.

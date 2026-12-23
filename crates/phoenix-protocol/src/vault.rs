@@ -23,6 +23,32 @@ pub struct VaultSettings {
     pub agents_write: bool,
 }
 
+/// What the user said when asked whether a chat gets a note in the vault.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "answer", rename_all = "snake_case")]
+#[ts(export)]
+pub enum NoteAnswer {
+    /// The chat stays in Phoenix's own list and nowhere else.
+    No,
+    /// Phoenix writes it down in the vault, turn by turn.
+    Yes { style: NoteStyle },
+}
+
+/// How the note of a chat is written; the window knows the user's language
+/// and clock, the core does not.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NoteStyle {
+    /// The folder of such notes, seen from the vault's.
+    pub folder: String,
+    /// What stands above the user's messages.
+    pub user: String,
+    /// What stands before the names of the files a turn changed.
+    pub files: String,
+    /// How far the user's clock is ahead of UTC.
+    pub utc_offset_minutes: i32,
+}
+
 /// Who decides which folders the vault has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]

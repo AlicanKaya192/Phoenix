@@ -246,18 +246,32 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
   );
 }
 
-/** A new chat asks whether it is kept; beside it one that is not. */
+/** A new chat asks whether it gets a note in the vault. */
 function KayitSorusuTasarimi() {
   const m = useSohbetMetinleri();
   const [kayit, setKayit] = useState<boolean | null>(null);
   return (
     <Cerceve kenar={<SohbetKenari secili={null} />}>
       <SohbetEkrani
-        ust={<UstSerit baslik={m.yeniOturum} dal={null} kayitsiz={kayit === false} ajanlar={[]} />}
+        ust={
+          <UstSerit
+            baslik={m.yeniOturum}
+            dal={null}
+            onNot={kayit ? hicbirSey : undefined}
+            ajanlar={[]}
+          />
+        }
         yazmaKutusu={
           <SohbetYazmaKutusu
             ipucu={m.ipucu(veri.PROJE.ad)}
-            ust={<KayitSorusu secili={kayit} ajan="claude" bekliyor={false} onSec={setKayit} />}
+            ust={
+              <KayitSorusu
+                secili={kayit}
+                bekliyor={false}
+                acilacakVault="~/Phoenix/vault"
+                onSec={setKayit}
+              />
+            }
           />
         }
       />

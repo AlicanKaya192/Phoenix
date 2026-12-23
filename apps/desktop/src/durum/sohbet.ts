@@ -439,6 +439,8 @@ export interface SohbetDurumu {
   baglam: Baglam | null;
   turSuruyor: boolean;
   bitti: boolean;
+  /** Where the chat's note is in the vault; `null` while it has none. */
+  not: string | null;
   model: string | null;
   /** What the user picked, in the CLI's own word; `null` where it was left to the agent. */
   secilenModel: string | null;
@@ -522,6 +524,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   const durum: SohbetDurumu = {
     ogeler: [],
     baglam: null,
+    not: null,
     turSuruyor: false,
     bitti: false,
     model: null,
@@ -959,6 +962,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "turn_finished":
         turBitir(olay.seq);
         durum.baglam = turdan(olay.context, durum.baglam);
+        break;
+      case "note_saved":
+        durum.not = olay.path;
         break;
       case "context_measured":
         durum.baglam = olcumden(olay.context, durum.baglam);

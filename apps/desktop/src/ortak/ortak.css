@@ -181,6 +181,13 @@ svg {
   font-size: 13px;
 }
 
+/* It has no room around its words, so the veil brings some. */
+.lnk:enabled:hover {
+  box-shadow:
+    inset 0 0 0 100vmax var(--uzerinde),
+    0 0 0 4px var(--uzerinde);
+}
+
 .help {
   font-size: 12.5px;
   color: var(--faint);
@@ -261,4 +268,14 @@ svg {
 .btn2:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* These draw a shadow of their own, so the veil lies in their background. */
+:is(.tg, .on, .sel, .sec, .ks-hatali, .x4a-x):is(button:enabled, label):hover {
+  background-image: linear-gradient(var(--uzerinde) 0 0);
+}
+
+/* Rows of a list reach from edge to edge. */
+:where(button):is(.srow2, .bcr-satir, .vlt-bag) {
+  border-radius: 0;
 }

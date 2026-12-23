@@ -1,20 +1,23 @@
 import type { KayitMetinleri } from "./tr";
 
 export const de: KayitMetinleri = {
-  soru: "Diesen Chat behalten?",
+  soru: "Diesen Chat in deinem Vault speichern?",
   aciklama:
-    "Wenn nicht, bleibt er nur, solange Phoenix geöffnet ist, und wird beim Schließen gelöscht.",
-  evet: "Ja, behalten",
-  hayir: "Nein, nicht behalten",
+    "Wenn ja, entsteht in deinem Vault eine Notiz, die mit dem Chat weitergeschrieben wird. Der Chat bleibt in jedem Fall links stehen.",
+  kapali: (klasor: string) =>
+    `Wenn ja, wird der Vault eingeschaltet und der Chat dort in eine Notiz geschrieben: ${klasor}. Der Chat bleibt in jedem Fall links stehen.`,
+  evet: "Ja, speichern",
+  hayir: "Nein, nicht speichern",
   once: "Wähle zuerst, dann geht deine Nachricht raus.",
-  gemini:
-    "Gemini kann in seinem eigenen Ordner trotzdem etwas speichern; Phoenix kann das nicht abschalten.",
-  kayitsiz: "nicht gespeichert",
-  kayitsizAciklama:
-    "Dieser Chat wird nicht auf die Festplatte geschrieben und beim Schließen von Phoenix gelöscht.",
-  ayar: "Neue Chats behalten",
-  ayarAciklama: "Phoenix kann bei jedem neuen Chat fragen oder sich an deine Antwort hier halten.",
+  isaret: "im Vault",
+  isaretAciklama: "Notiz dieses Chats im Vault öffnen",
+  ayar: "Chats im Vault speichern",
+  ayarAciklama:
+    "Phoenix kann bei jedem neuen Chat fragen oder sich an deine Antwort hier halten. Chats bleiben in jedem Fall links stehen.",
   sor: "Fragen",
-  hep: "Immer behalten",
-  hic: "Nie behalten",
+  hep: "Immer speichern",
+  hic: "Nie speichern",
+  klasor: "Chats",
+  sen: "Du",
+  dosyalar: "Geänderte Dateien",
 };

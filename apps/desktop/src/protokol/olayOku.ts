@@ -6,7 +6,9 @@ type EventType = Event["type"];
 // from the generated bindings, so it cannot drift from the Rust side.
 const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   session_started: true,
-  keeping_chosen: true,
+  note_answered: true,
+  note_saved: true,
+  opened_under: true,
   model_chosen: true,
   model_left_to_agent: true,
   effort_chosen: true,

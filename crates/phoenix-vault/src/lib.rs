@@ -17,7 +17,7 @@ pub use carry::{CarryError, carry, look_over};
 pub use files::{Draft, read_within};
 pub use markdown::{ForgedAuthor, stamped};
 pub use name::NotePath;
-pub use vault::{NOTE_LIMIT, Vault, VaultError};
+pub use vault::{Appended, NOTE_LIMIT, Vault, VaultError};
 
 use std::path::{Path, PathBuf};
 

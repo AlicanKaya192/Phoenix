@@ -85,7 +85,11 @@ export class SahteVault {
     }
     switch (istek.method) {
       case "get_vault_settings":
-        return { type: "vault_settings", settings: this.ayar, folder: "C:/ev/Phoenix/vault" };
+        return {
+          type: "vault_settings",
+          settings: this.ayar,
+          folder: this.ayar.folder ?? "C:/ev/Phoenix/vault",
+        };
       case "set_vault_settings":
         this.ayar = istek.params.settings;
         return { type: "accepted" };

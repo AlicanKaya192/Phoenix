@@ -165,6 +165,14 @@ export const zh: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "连接 Obsidian",
+    baglanAciklama:
+      "连接的文件夹会成为 Phoenix 的 vault；两个应用使用同一批笔记，不会复制。智能体默认无权访问。",
+    bagla: "连接",
+    bagli: "已连接",
+    kes: "断开连接",
+    kesAciklama: "Phoenix 会回到自己的文件夹。Obsidian 中的笔记不会被改动。",
+    bulunamadi: "在这台电脑上没有找到 Obsidian vault。你可以自己选择文件夹。",
     icAd: "从 Obsidian 导入",
     icAciklama: "文件夹、笔记和附件的副本会进入 Phoenix。Obsidian 中的文件不会改变。",
     disAd: "导出到 Obsidian",

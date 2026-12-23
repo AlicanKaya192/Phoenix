@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAgacMetinleri } from "../agac/metinler";
+import { useAltSohbetMetinleri } from "../altSohbet/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
@@ -14,6 +15,8 @@ const OGE = "[role=menuitem]";
 
 export interface OturumMenusuIslevleri {
   onDegisiklikler: () => void;
+  /** Opens a new chat under this one; absent for the CLI's own sessions. */
+  onAltSohbet?: () => void;
   onNoktalar: () => void;
   /** Absent for the CLI's own sessions: Phoenix keeps no record of them. */
   onAgac?: () => void;
@@ -39,6 +42,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
   const plan = usePlanMetinleri();
+  const alt = useAltSohbetMetinleri();
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu();
 
   useEffect(() => {
@@ -91,6 +95,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
           aria-label={baslik}
           onKeyDown={(olay) => oklarlaGez(olay, OGE)}
         >
+          {islevler.onAltSohbet && oge("plus", alt.ac, islevler.onAltSohbet)}
           {oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
           {oge("saat", nokta.noktalar, islevler.onNoktalar)}
           {islevler.onAgac && oge("catal", agac.agac, islevler.onAgac)}

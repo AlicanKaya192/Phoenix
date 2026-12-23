@@ -74,8 +74,6 @@ pub struct BrokerLink {
 
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
-    /// The CLI writes the session to no file, so it cannot be continued.
-    pub unkept: bool,
     /// Where the CLI sums the conversation up, in tokens; `None` leaves it to
     /// the CLI and the user's own settings of it.
     pub compact_at: Option<u32>,
@@ -288,9 +286,6 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     }
     if let Some(session) = &config.resume {
         command.args(["--resume", session]);
-        if config.unkept {
-            command.arg("--no-session-persistence");
-        }
         if config.fork {
             command.arg("--fork-session");
         }

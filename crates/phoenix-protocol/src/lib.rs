@@ -95,7 +95,8 @@ pub use routing::{
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,
-    SearchResult, ServerMessage, SessionSummary, SnippetPart, TurnSpend, UserDecision,
+    SearchResult, ServerMessage, SessionChoices, SessionSummary, SnippetPart, TurnSpend,
+    UserDecision,
 };
 
 pub use settings::{
@@ -109,9 +110,9 @@ pub use tree::{
 };
 
 pub use vault::{
-    VaultAuthor, VaultCarry, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry,
-    VaultRemoval, VaultSettings, VaultSkipped, VaultStructure, VaultTool, VaultVersion,
-    VaultVersionReason, VaultWay, VaultWrite,
+    NoteAnswer, NoteStyle, VaultAuthor, VaultCarry, VaultHit, VaultLink, VaultListing, VaultNote,
+    VaultNoteEntry, VaultRemoval, VaultSettings, VaultSkipped, VaultStructure, VaultTool,
+    VaultVersion, VaultVersionReason, VaultWay, VaultWrite,
 };
 
 pub use workspace::{

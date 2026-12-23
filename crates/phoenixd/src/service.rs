@@ -12,8 +12,9 @@ use phoenix_core::{
 };
 use phoenix_git::{Worktree, repository_of};
 use phoenix_protocol::{
-    AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION,
-    Request, ResponseBody, RoutingInput, RpcError, SearchResult, WorktreeRemoval,
+    AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, NoteAnswer,
+    PROTOCOL_VERSION, Request, ResponseBody, RoutingInput, RpcError, SearchResult, SessionChoices,
+    VaultSettings, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, StoreError, mask_json, mask_secrets};
 use phoenix_vault::{CarryError, VaultError};
@@ -238,8 +239,8 @@ impl<L: AgentLauncher> CoreService<L> {
                 model,
                 effort,
                 definition_id,
-                kept,
                 routing,
+                choices,
             } => {
                 let new = NewSession {
                     agent,
@@ -248,7 +249,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     model,
                     definition_id,
                 };
-                self.start_session(new, effort, kept, routing).await
+                self.start_session(new, effort, choices, routing).await
             }
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
@@ -370,8 +371,8 @@ impl<L: AgentLauncher> CoreService<L> {
                 model,
                 effort,
                 definition_id,
-                kept,
                 routing,
+                choices,
             } => {
                 let new = NewSession {
                     agent,
@@ -384,12 +385,13 @@ impl<L: AgentLauncher> CoreService<L> {
                 let start = match routing {
                     None => new.into(),
                     Some(input) => match self.core.pick_for_scratch(new, &input).await {
-                        Ok(Picked::Go(start)) => start,
+                        Ok(Picked::Go(start)) => *start,
                         Ok(Picked::Held(held)) => return Ok(ResponseBody::RoutingHeld { held }),
                         Err(failure) => return Err(core_error(failure)),
                     },
                 };
-                let start = start.with_effort(effort).with_kept(kept);
+                self.open_vault_for(&choices).await?;
+                let start = start.with_effort(effort).with_choices(choices);
                 let started = self.core.start_scratch_session(start.clone()).await;
                 answer_to_start(&start, started)
             }
@@ -698,11 +700,8 @@ impl<L: AgentLauncher> CoreService<L> {
                 })
             }
             Request::SetVaultSettings { settings } => {
-                let mut kept = self.core.folders_in_use();
-                kept.extend(self.program_folder.clone());
-                self.at_vault(move |door| door.save(settings, &kept))
-                    .await
-                    .map(|()| ResponseBody::Accepted)
+                self.save_vault(settings).await?;
+                Ok(ResponseBody::Accepted)
             }
             Request::ListVaultNotes => self
                 .at_vault(|door| Ok(door.open()?.list()?))
@@ -883,6 +882,26 @@ impl<L: AgentLauncher> CoreService<L> {
             .map_err(vault_error)
     }
 
+    async fn save_vault(&self, settings: VaultSettings) -> Result<(), RpcError> {
+        let mut kept = self.core.folders_in_use();
+        kept.extend(self.program_folder.clone());
+        self.at_vault(move |door| door.save(settings, &kept)).await
+    }
+
+    /// Turns the vault on for a chat the user wants a note of. Nothing else
+    /// about it changes: no agent may read or write more than before.
+    async fn open_vault_for(&self, choices: &SessionChoices) -> Result<(), RpcError> {
+        let settings = self.core.vault().settings();
+        if settings.on || !matches!(choices.note, Some(NoteAnswer::Yes { .. })) {
+            return Ok(());
+        }
+        self.save_vault(VaultSettings {
+            on: true,
+            ..settings
+        })
+        .await
+    }
+
     /// Where the user's notes are not copied to or from.
     fn not_for_notes(&self) -> Vec<PathBuf> {
         let own = self.core.own_folders().into_iter();
@@ -951,7 +970,7 @@ impl<L: AgentLauncher> CoreService<L> {
         &self,
         new: NewSession,
         effort: Option<String>,
-        kept: Option<bool>,
+        choices: SessionChoices,
         routing: Option<RoutingInput>,
     ) -> Result<ResponseBody, RpcError> {
         if !new.cwd.is_dir() {
@@ -964,12 +983,13 @@ impl<L: AgentLauncher> CoreService<L> {
         let start = match routing {
             None => new.into(),
             Some(input) => match self.core.pick_for(new, &input).await.map_err(core_error)? {
-                Picked::Go(start) => start,
+                Picked::Go(start) => *start,
                 Picked::Held(held) => return Ok(ResponseBody::RoutingHeld { held }),
             },
         };
-        let mut start = start.with_effort(effort).with_kept(kept);
-        let worktree = self.worktree_for(&start.new, kept).await?;
+        self.open_vault_for(&choices).await?;
+        let mut start = start.with_effort(effort).with_choices(choices);
+        let worktree = self.worktree_for(&start.new).await?;
         if let Some(worktree) = &worktree {
             start.new.cwd.clone_from(&worktree.path);
         }
@@ -992,21 +1012,12 @@ impl<L: AgentLauncher> CoreService<L> {
 
     /// A worktree of its own for a new session, when the user wants one and
     /// its folder can have one. A local model changes no file.
-    async fn worktree_for(
-        &self,
-        new: &NewSession,
-        kept: Option<bool>,
-    ) -> Result<Option<Worktree>, RpcError> {
+    async fn worktree_for(&self, new: &NewSession) -> Result<Option<Worktree>, RpcError> {
         let wanted = self.core.workspace_settings().worktree_per_session;
         if !wanted || new.agent == AgentKind::Local {
             return Ok(None);
         }
-        // The branch is named after the prompt and stays behind.
-        let named_after = match kept {
-            Some(false) => String::new(),
-            _ => new.prompt.clone(),
-        };
-        let (folder, prompt, unique) = (new.cwd.clone(), named_after, short_id()?);
+        let (folder, prompt, unique) = (new.cwd.clone(), new.prompt.clone(), short_id()?);
         self.in_workspace(move |work| work.open_for_session(&folder, &prompt, &unique))
             .await
     }

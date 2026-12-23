@@ -129,4 +129,35 @@ describe("the vault's settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Vault" }));
     expect(await anahtar(KULLAN)).toBeTruthy();
   });
+
+  it("make a vault of Obsidian's their own, closed to agents, and let go of it again", async () => {
+    const vault = new SahteVault();
+    vault.ayar = { ...ACIK_AYAR, on: false, agents_read: true, agents_write: true };
+    vault.obsidian = ["C:/ev/Notlarım", "C:/ev/İş"];
+    ac(vault);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Bağla: Notlarım" }));
+
+    const kes = await screen.findByRole("button", { name: "Bağlantıyı kes: Notlarım" });
+    expect(vault.ayar).toEqual({ ...ACIK_AYAR, folder: "C:/ev/Notlarım" });
+    expect(screen.getByRole("button", { name: "Bağla: İş" })).toBeTruthy();
+
+    await userEvent.click(kes);
+
+    expect(await screen.findByRole("button", { name: "Bağla: Notlarım" })).toBeTruthy();
+    expect(vault.ayar).toEqual(ACIK_AYAR);
+  });
+
+  it("say that no vault of Obsidian's was found, and take a folder the user picks", async () => {
+    const vault = new SahteVault();
+    ac(
+      vault,
+      vi.fn(async () => "C:/ev/Notlarım"),
+    );
+    expect(await screen.findByText(/^Bu bilgisayarda Obsidian vault'u bulunamadı/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Klasör seç" }));
+
+    await waitFor(() => expect(vault.ayar.folder).toBe("C:/ev/Notlarım"));
+  });
 });

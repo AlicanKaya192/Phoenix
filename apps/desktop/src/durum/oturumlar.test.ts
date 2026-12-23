@@ -29,7 +29,9 @@ describe("oturumGruplari", () => {
       SIMDI,
     );
 
-    expect(gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.session_id)])).toEqual([
+    expect(
+      gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.oturum.session_id)]),
+    ).toEqual([
       ["bugun", ["bugun-gec", "bugun-erken"]],
       ["dun", ["dun"]],
       ["son7", ["hafta"]],
@@ -50,9 +52,31 @@ describe("oturumGruplari", () => {
       SIMDI,
     );
 
-    expect(gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.session_id)])).toEqual([
+    expect(
+      gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.oturum.session_id)]),
+    ).toEqual([
       ["bugun", ["asil", "catal", "catalin-catali"]],
       ["dun", ["dun", "asli-gitmis"]],
+    ]);
+  });
+
+  it("keeps a sub-chat under its chat too, and says how deep each stands", () => {
+    const an = (gun: number) => new Date(2026, 11, gun, 9);
+    const gruplar = oturumGruplari(
+      [
+        oturum("ust", an(1)),
+        { ...oturum("alt", an(18)), under: "ust" },
+        { ...oturum("altin-catali", an(17)), forked_from: "alt" },
+        { ...oturum("ustu-gitmis", new Date(2026, 11, 18, 8)), under: "yok" },
+      ],
+      SIMDI,
+    );
+
+    expect(gruplar[0]?.oturumlar.map((o) => [o.oturum.session_id, o.derinlik])).toEqual([
+      ["ust", 0],
+      ["alt", 1],
+      ["altin-catali", 2],
+      ["ustu-gitmis", 0],
     ]);
   });
 

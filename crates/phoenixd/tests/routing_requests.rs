@@ -8,7 +8,7 @@ use phoenix_core::{
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, AuditCheck, AuditState, Delivery, ErrorCode,
     ModelTier, Request, ResponseBody, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,
-    RoutingProblem, RoutingRule, RoutingSettings, RoutingTarget, WorkspaceSettings,
+    RoutingProblem, RoutingRule, RoutingSettings, RoutingTarget, SessionChoices, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -145,9 +145,9 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing,
+            choices: SessionChoices::default(),
         }
     }
 

@@ -181,6 +181,15 @@ export const ptBR: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Conectar ao Obsidian",
+    baglanAciklama:
+      "A pasta conectada vira o vault do Phoenix; os dois aplicativos usam as mesmas notas e nada é copiado. Os agentes começam sem acesso.",
+    bagla: "Conectar",
+    bagli: "Conectado",
+    kes: "Desconectar",
+    kesAciklama: "O Phoenix volta para a própria pasta. Suas notas no Obsidian não são alteradas.",
+    bulunamadi:
+      "Nenhum vault do Obsidian foi encontrado neste computador. Você mesmo pode escolher a pasta.",
     icAd: "Trazer do Obsidian",
     icAciklama:
       "Uma cópia das suas pastas, notas e anexos vem para o Phoenix. Seus arquivos no Obsidian não mudam.",

@@ -8,7 +8,7 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ErrorCode, EventKind, LibraryListing,
-    LibraryOpening, LibraryPreview, LibrarySave, Request, ResponseBody, VaultTool,
+    LibraryOpening, LibraryPreview, LibrarySave, Request, ResponseBody, SessionChoices, VaultTool,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -138,9 +138,9 @@ impl Bench {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         };
         let mut events = self.core.subscribe();
         let ResponseBody::SessionStarted { session_id } = self.ask(request).await else {

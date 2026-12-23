@@ -13,7 +13,7 @@ use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
     AgentKind, CommandRuleConfig, Decision, ErrorCode, Event, EventKind, PermissionConfig,
     PolicyProblem, PolicyReport, PolicyState, Request, RequestEnvelope, ResponseBody, RpcError,
-    RuleDecision, SUB_PROTOCOL, ServerMessage, ShellMode,
+    RuleDecision, SUB_PROTOCOL, ServerMessage, SessionChoices, ShellMode,
 };
 use phoenix_store::OsKeyVault;
 use phoenix_testkit::{fresh_dir, install_fake_claude};
@@ -198,9 +198,9 @@ impl Core {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         })
         .await
     }

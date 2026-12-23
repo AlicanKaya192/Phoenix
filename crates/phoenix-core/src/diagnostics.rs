@@ -149,7 +149,7 @@ fn told(event: &Event, aliases: &mut HashMap<String, String>) -> Value {
             tell("source", json!(source));
         }
         EventKind::PlanGateChanged { on, .. } => tell("on", json!(on)),
-        EventKind::KeepingChosen { kept } => tell("kept", json!(kept)),
+        EventKind::NoteAnswered { answer } => tell("answer", tag(json!(answer), "answer")),
         EventKind::PlanResolved {
             approved, source, ..
         } => {
@@ -237,7 +237,9 @@ mod tests {
         // In two parts: the macro reads only so many in one.
         let first = json!([
             {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
-            {"type": "keeping_chosen", "kept": true},
+            {"type": "note_answered", "answer": {"answer": "yes", "style": {"folder": MARK, "user": MARK, "files": MARK, "utc_offset_minutes": 0}}},
+            {"type": "note_saved", "folder": MARK, "path": MARK},
+            {"type": "opened_under", "parent_session_id": MARK},
             {"type": "model_chosen", "model": MARK},
             {"type": "definition_chosen", "definition_id": MARK, "name": MARK},
             {"type": "user_message", "text": MARK},

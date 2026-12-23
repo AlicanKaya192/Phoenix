@@ -10,8 +10,9 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
     AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ContextBreakdown,
     ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery, EndReason, Event,
-    EventKind, FileMode, Guideline, GuidelineScope, MovePreview, PermissionConfig, ProgressStep,
-    Risk, SavedRule, Speaker, StepState, WaitReason, WorkspaceSettings,
+    EventKind, FileMode, Guideline, GuidelineScope, MovePreview, NoteAnswer, NoteStyle,
+    PermissionConfig, ProgressStep, Risk, SavedRule, SessionChoices, Speaker, StepState,
+    VaultSettings, WaitReason, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -3774,168 +3775,308 @@ async fn agent_that_cannot_sum_up_is_not_told_to() {
     assert_eq!(harness.stage.compactions.load(Ordering::SeqCst), 0);
 }
 
+fn yes() -> NoteAnswer {
+    NoteAnswer::Yes {
+        style: NoteStyle {
+            folder: "Sohbetler".to_owned(),
+            user: "Sen".to_owned(),
+            files: "Değişen dosyalar".to_owned(),
+            utc_offset_minutes: 60,
+        },
+    }
+}
+
 impl Harness {
-    async fn start_answered(&mut self, kept: Option<bool>) -> String {
-        let new = new_session(AgentKind::Claude, &self.cwd, "gizli iş");
-        let start = Start::from(new).with_kept(kept);
+    /// Turns the vault on, in a folder of the test's own.
+    fn open_vault(&self) -> PathBuf {
+        self.open_vault_in("vault")
+    }
+
+    fn open_vault_in(&self, name: &str) -> PathBuf {
+        let folder = self.cwd.join(name);
+        let settings = VaultSettings {
+            on: true,
+            folder: Some(folder.display().to_string()),
+            ..VaultSettings::default()
+        };
+        self.core.vault().save(settings, &[]).expect("it is saved");
+        folder
+    }
+
+    async fn start_with_answer(&mut self, note: Option<NoteAnswer>) -> String {
+        let project = self.cwd.join("proje");
+        std::fs::create_dir_all(&project).expect("the folder is made");
+        let new = new_session(AgentKind::Claude, &project, "Vergi: nasıl/hesaplanır?");
+        let choices = SessionChoices { note, under: None };
+        let start = Start::from(new).with_choices(choices);
         let session = self.core.start_session(start).await.expect("starts");
-        self.announce(&session).await;
+        self.stage.event(EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: Some(AGENT_SESSION.to_owned()),
+            model: Some("claude-opus-5".to_owned()),
+            cli_version: None,
+            cwd: project.display().to_string(),
+        });
         session
     }
 
-    /// What is on the disk, as another program that has the key would read it.
-    fn on_disk(&self) -> Vec<Event> {
-        let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
-        let store = Store::open(&self.cwd.join("phoenix.db"), &key).expect("store opens");
-        store.events_since(0).expect("events are read")
+    /// Sends `text` and waits until the agent has it, so that what the agent
+    /// says next comes after it.
+    async fn say(&mut self, session: &str, text: &str) {
+        self.send(session, text, Delivery::Queue).await;
+        self.until(
+            session,
+            |kind| matches!(kind, EventKind::UserMessage { text: said } if said == text),
+        )
+        .await;
     }
 
-    async fn stops(&mut self, session: &str) {
-        self.core.stop_session(session).await.expect("running");
-        self.until(session, |kind| {
+    /// The agent says `text` and ends its turn; waits for the note after it
+    /// when one is `noted`.
+    async fn reply(&mut self, session: &str, text: &str, noted: bool) {
+        self.stage.event(EventKind::AssistantText {
+            text: text.to_owned(),
+        });
+        self.stage.event(finished());
+        self.until(session, |kind| match kind {
+            EventKind::NoteSaved { .. } => true,
+            EventKind::TurnFinished { .. } => !noted,
+            _ => false,
+        })
+        .await;
+    }
+}
+
+/// Every note below `folder`, by its path and with its text.
+fn notes_in(folder: &Path) -> Vec<(String, String)> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    entries
+        .map(|entry| entry.expect("it can be read").path())
+        .filter(|path| path.extension().is_some_and(|end| end == "md"))
+        .map(|path| {
+            let name = path.file_name().expect("it has a name");
+            let text = std::fs::read_to_string(&path).expect("it can be read");
+            (name.to_string_lossy().into_owned(), text)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn chat_the_user_wants_noted_is_written_into_the_vault_turn_by_turn() {
+    let mut harness = harness("chat-note");
+    let vault = harness.open_vault();
+    let session = harness.start_with_answer(Some(yes())).await;
+    let file = harness.cwd.join("proje").join("vergi.rs");
+    for (id, name, is_error) in [("t-1", "vergi.rs", false), ("t-2", "olmadi.rs", true)] {
+        harness.stage.event(EventKind::ToolStarted {
+            tool_use_id: id.to_owned(),
+            tool: "Edit".to_owned(),
+            input: json!({ "file_path": file.with_file_name(name) }),
+        });
+        harness.stage.event(EventKind::ToolFinished {
+            tool_use_id: id.to_owned(),
+            is_error,
+            output: String::new(),
+        });
+    }
+    harness.reply(&session, "Şöyle hesaplanır.", true).await;
+
+    let notes = notes_in(&vault.join("Sohbetler"));
+    let [(name, text)] = notes.as_slice() else {
+        panic!("{notes:?}");
+    };
+    assert_eq!(name[10..], *" Vergi nasıl hesaplanır.md", "{name}");
+    assert!(text.contains(&format!("phoenix-session: \"{session}\"")));
+    assert!(text.contains("project: \"proje\"") && text.contains("model: \"claude-opus-5\""));
+    assert!(text.contains("# Vergi nasıl hesaplanır\n"), "{text}");
+    assert!(
+        text.contains(" · Sen\n\nVergi: nasıl/hesaplanır?\n"),
+        "{text}"
+    );
+    assert!(text.contains(" · Claude\n\nŞöyle hesaplanır.\n"), "{text}");
+    assert!(
+        text.contains("**Değişen dosyalar:** `vergi.rs`\n"),
+        "{text}"
+    );
+    assert!(!text.contains("olmadi.rs"), "{text}");
+
+    // What the user adds stays, and what was said is there once.
+    let own = format!("{text}\nbenim notum\n");
+    std::fs::write(vault.join("Sohbetler").join(name), own).expect("it is written");
+    harness.say(&session, "peki").await;
+    harness.reply(&session, "Olur.", true).await;
+
+    let notes = notes_in(&vault.join("Sohbetler"));
+    assert_eq!(notes.len(), 1);
+    let now = &notes[0].1;
+    let place = |wanted: &str| {
+        now.find(wanted)
+            .unwrap_or_else(|| panic!("{wanted}: {now}"))
+    };
+    assert!(place("Şöyle hesaplanır.") < place("benim notum"));
+    assert!(place("benim notum") < place("peki") && place("peki") < place("Olur."));
+    assert_eq!(now.matches("Şöyle hesaplanır.").count(), 1);
+    let launches = harness.stage.launches.lock().unwrap();
+    let told = launches[0].instructions.clone().expect("it is told");
+    assert!(told.contains("said yes"), "{told}");
+}
+
+#[tokio::test]
+async fn chat_the_user_wants_no_note_of_stays_on_the_list_and_out_of_the_vault() {
+    let mut harness = harness("no-chat-note");
+    let vault = harness.open_vault();
+    let refused = harness.start_with_answer(Some(NoteAnswer::No)).await;
+    harness.reply(&refused, "Cevap.", false).await;
+    let not_asked = harness.start_with_answer(None).await;
+    harness.reply(&not_asked, "Cevap.", false).await;
+    for session in [&refused, &not_asked] {
+        harness.core.stop_session(session).await.expect("it runs");
+        harness
+            .until(session, |kind| {
+                matches!(kind, EventKind::SessionEnded { .. })
+            })
+            .await;
+    }
+
+    assert_eq!(notes_in(&vault.join("Sohbetler")), []);
+    let listed = harness.core.sessions().expect("they are listed");
+    let mut ids: Vec<&str> = listed.iter().map(|one| one.session_id.as_str()).collect();
+    ids.sort_unstable();
+    let mut expected = [refused.as_str(), not_asked.as_str()];
+    expected.sort_unstable();
+    assert_eq!(ids, expected);
+    assert!(listed.iter().all(|one| !one.removed));
+    let launches = harness.stage.launches.lock().unwrap();
+    let told = launches[0].instructions.clone().expect("it is told");
+    assert!(told.contains("said no") && told.contains("Write nothing of it"));
+    assert_eq!(launches[1].instructions, None);
+}
+
+#[tokio::test]
+async fn note_the_user_moved_goes_on_where_it_is_and_one_removed_stays_away() {
+    let mut harness = harness("moved-chat-note");
+    let vault = harness.open_vault();
+    let session = harness.start_with_answer(Some(yes())).await;
+    harness.reply(&session, "Bir.", true).await;
+    let name = notes_in(&vault.join("Sohbetler"))[0].0.clone();
+    std::fs::create_dir_all(vault.join("Vergi")).expect("the folder is made");
+    let moved = vault.join("Vergi").join(&name);
+    std::fs::rename(vault.join("Sohbetler").join(&name), &moved).expect("it is moved");
+
+    harness.say(&session, "iki").await;
+    harness.reply(&session, "İki.", true).await;
+
+    let text = std::fs::read_to_string(&moved).expect("it is there");
+    assert!(text.contains("Bir.") && text.contains("İki."), "{text}");
+    assert_eq!(notes_in(&vault.join("Sohbetler")), []);
+
+    std::fs::remove_file(&moved).expect("the user removes it");
+    harness.say(&session, "üç").await;
+    harness.reply(&session, "Üç.", false).await;
+    harness.core.stop_session(&session).await.expect("it runs");
+    harness
+        .until(&session, |kind| {
             matches!(kind, EventKind::SessionEnded { .. })
         })
         .await;
-    }
+    assert_eq!(notes_in(&vault.join("Sohbetler")), []);
+    assert_eq!(notes_in(&vault.join("Vergi")), []);
 }
 
 #[tokio::test]
-async fn session_the_user_does_not_want_kept_is_there_but_on_no_disk() {
-    let mut harness = harness("unkept");
+async fn vault_the_user_changes_to_gets_the_whole_chat() {
+    let mut harness = harness("other-vault-note");
+    let first = harness.open_vault();
+    let session = harness.start_with_answer(Some(yes())).await;
+    harness.reply(&session, "Bir.", true).await;
+    let second = harness.open_vault_in("obsidian");
 
-    let session = harness.start_answered(Some(false)).await;
-    harness.stage.event(EventKind::AssistantText {
-        text: "gizli cevap".to_owned(),
-    });
-    harness
-        .until(&session, |kind| {
-            matches!(kind, EventKind::AssistantText { .. })
-        })
-        .await;
+    harness.say(&session, "iki").await;
+    harness.reply(&session, "İki.", true).await;
 
-    let stored = harness.stored(&session);
-    assert_eq!(stored[0], EventKind::KeepingChosen { kept: false });
-    assert!(stored.len() > 3, "{stored:?}");
-    let listed = harness.core.sessions().expect("they are listed");
-    let [listed] = listed.as_slice() else {
-        panic!("{listed:?}");
-    };
-    assert!(listed.unkept && listed.running && listed.title == "gizli iş");
-    assert_eq!(harness.on_disk(), []);
-    harness.stops(&session).await;
-    assert_eq!(harness.on_disk(), []);
-
-    let launches = harness.stage.launches.lock().unwrap();
-    assert_eq!(launches[0].kept, Some(false));
-    let told = launches[0].instructions.clone().expect("it is told");
-    assert!(told.contains("said no") && told.contains("Write nothing of it"));
+    let there = notes_in(&second.join("Sohbetler"));
+    assert_eq!(there.len(), 1, "{there:?}");
+    assert!(there[0].1.contains("Bir.") && there[0].1.contains("İki."));
+    let before = notes_in(&first.join("Sohbetler"));
+    assert!(before.len() == 1 && !before[0].1.contains("İki."));
 }
 
 #[tokio::test]
-async fn unkept_session_goes_on_with_a_copy_of_what_was_said() {
-    let mut harness = harness("unkept-again");
-    let session = harness.start_answered(Some(false)).await;
-    harness.stage.event(EventKind::AssistantText {
-        text: "ilk cevap".to_owned(),
-    });
-    harness.stage.event(finished());
-    harness
-        .until(&session, |kind| {
-            matches!(kind, EventKind::TurnFinished { .. })
-        })
-        .await;
+async fn note_catches_up_once_the_vault_is_back() {
+    let mut harness = harness("late-chat-note");
+    let session = harness.start_with_answer(Some(yes())).await;
+    harness.reply(&session, "Vault yokken.", false).await;
+    // The session is past the note of its first turn once it takes this.
+    harness.say(&session, "devam").await;
+    let vault = harness.open_vault();
 
-    // Another model starts the agent again, and so does a stop.
-    let (model, effort) = picked("claude-opus-5", "");
-    let changed = harness.core.change_model(&session, model, effort).await;
-    changed.expect("the session is there");
-    harness.send(&session, "ikinci", Delivery::Queue).await;
-    harness.announce(&session).await;
-    harness.stops(&session).await;
-    harness.send(&session, "üçüncü", Delivery::Queue).await;
-    harness
-        .until(
-            &session,
-            |kind| matches!(kind, EventKind::UserMessage { text } if text == "üçüncü"),
-        )
-        .await;
+    harness.reply(&session, "Artık var.", true).await;
 
-    let launches = harness.stage.launches.lock().unwrap().clone();
-    assert_eq!(launches.len(), 3);
-    assert!(launches.iter().all(|launch| launch.resume.is_none()));
-    let received = harness.stage.received();
-    for (nth, own) in [(1, "ikinci"), (2, "üçüncü")] {
-        let text = &received[nth];
-        assert!(text.contains("started again in the middle"), "{text}");
-        assert!(text.contains("gizli iş") && text.contains("ilk cevap"));
-        assert_eq!(text.matches(own).count(), 1, "{text}");
-        assert!(text.ends_with(own));
-    }
-    assert_eq!(harness.on_disk(), []);
+    let notes = notes_in(&vault.join("Sohbetler"));
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].1.contains("Vault yokken.") && notes[0].1.contains("Artık var."));
 }
 
 #[tokio::test]
-async fn unkept_session_taken_off_the_list_leaves_nothing() {
-    let mut harness = harness("unkept-removed");
-    let session = harness.start_answered(Some(false)).await;
-
-    harness.core.remove_session(&session).await.expect("there");
-    // Whatever its agent still says as it ends goes nowhere.
-    tokio::time::sleep(Duration::from_millis(50)).await;
-
-    assert_eq!(harness.stored(&session), []);
-    assert_eq!(harness.core.sessions().expect("listed"), []);
-    assert_eq!(harness.on_disk(), []);
-}
-
-#[tokio::test]
-async fn branch_of_an_unkept_session_is_not_kept_either() {
-    let mut harness = harness("unkept-branch");
-    let session = harness.start_answered(Some(false)).await;
-    harness.stage.event(EventKind::AssistantText {
-        text: "ilk cevap".to_owned(),
-    });
-    harness.stage.event(finished());
-    harness
-        .until(&session, |kind| {
-            matches!(kind, EventKind::TurnFinished { .. })
-        })
-        .await;
+async fn branch_of_a_noted_chat_gets_a_note_of_its_own() {
+    let mut harness = harness("branch-chat-note");
+    let vault = harness.open_vault();
+    let session = harness.start_with_answer(Some(yes())).await;
+    harness.reply(&session, "Asıl cevap.", true).await;
     let record = harness.core.events_after(&session, 0).expect("read");
     let said = record
         .iter()
         .find(|event| matches!(event.kind, EventKind::AssistantText { .. }))
         .expect("it said something");
-
     let branch = harness.core.fork_session(&session, said.seq);
-
     let branch = branch.expect("it is branched");
-    harness.send(&branch, "daldan", Delivery::Queue).await;
-    assert_eq!(harness.on_disk(), []);
-    assert_eq!(harness.core.sessions().expect("listed").len(), 2);
-    let launches = harness.stage.launches.lock().unwrap();
-    assert_eq!(launches[1].kept, Some(false));
+
+    harness.say(&branch, "daldan").await;
+    harness.reply(&branch, "Dalın cevabı.", true).await;
+
+    let notes = notes_in(&vault.join("Sohbetler"));
+    let of_branch: Vec<_> = notes
+        .iter()
+        .filter(|note| note.1.contains(&branch))
+        .collect();
+    assert_eq!((notes.len(), of_branch.len()), (2, 1), "{notes:?}");
+    assert!(of_branch[0].1.contains("Dalın cevabı.") && !of_branch[0].1.contains("Asıl cevap."));
 }
 
 #[tokio::test]
-async fn session_the_user_wants_kept_is_and_its_agent_does_not_ask_again() {
-    let mut harness = harness("kept");
-
-    let asked = harness.start_answered(Some(true)).await;
-    let not_asked = harness.start_answered(None).await;
-
-    let chosen = |session: &str| {
-        let events = harness.on_disk().into_iter();
-        let of_it = events.filter(|event| event.session_id == session);
-        of_it
-            .filter(|event| matches!(event.kind, EventKind::KeepingChosen { .. }))
-            .count()
+async fn chat_opened_below_another_is_listed_under_it() {
+    let mut harness = harness("chat-below");
+    let parent = harness.started_session().await;
+    let below = |under: &str| {
+        let choices = SessionChoices {
+            under: Some(under.to_owned()),
+            note: None,
+        };
+        Start::from(new_session(AgentKind::Claude, &harness.cwd, "altında")).with_choices(choices)
     };
-    assert_eq!((chosen(&asked), chosen(&not_asked)), (1, 0));
-    let launches = harness.stage.launches.lock().unwrap();
-    let told = launches[0].instructions.clone().expect("it is told");
-    assert!(told.contains("said yes"));
-    assert_eq!(launches[1].instructions, None);
+
+    let refused = harness.core.start_session(below("yok")).await;
+    let child = harness.core.start_session(below(&parent)).await;
+
+    assert!(matches!(refused, Err(CoreError::UnknownSession)));
+    let child = child.expect("it starts");
+    let listed = harness.core.sessions().expect("they are listed");
+    assert_eq!(listed.len(), 2);
+    for session in listed {
+        let expected = (session.session_id == child).then(|| parent.clone());
+        assert_eq!(session.under, expected);
+        assert_eq!(session.forked_from, None);
+    }
+    harness
+        .until(&child, |kind| matches!(kind, EventKind::UserMessage { .. }))
+        .await;
+    // It hears nothing of the other one.
+    assert_eq!(
+        harness.stage.received().last().map(String::as_str),
+        Some("altında")
+    );
 }
 
 #[tokio::test]

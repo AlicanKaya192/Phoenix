@@ -18,6 +18,7 @@ import type { RoomRequest } from "./RoomRequest";
 import type { RoomTool } from "./RoomTool";
 import type { RoutingInput } from "./RoutingInput";
 import type { RoutingSettings } from "./RoutingSettings";
+import type { SessionChoices } from "./SessionChoices";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultTool } from "./VaultTool";
 import type { VaultWay } from "./VaultWay";
@@ -43,16 +44,14 @@ effort?: string,
 /**
  * The user's agent the session runs as; without one nothing but
  * the permission settings holds it back.
- * The user's answer to whether the session is to be kept; without
- * one nobody asked, and it is.
  */
-kept?: boolean, definition_id: string | null, 
+definition_id: string | null, 
 /**
  * Set when the user picked neither the agent nor the model: while
  * the routing rules are on they pick both, and the two above are
  * not looked at.
  */
-routing?: RoutingInput, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, routing?: RoutingInput, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
+routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, routing?: RoutingInput, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
 /**
  * The preview's.
  */
@@ -66,12 +65,7 @@ seq: number, } } | { "method": "get_session_tree", "params": { session_id: strin
  * `ListModels` gave for the model. Not looked at when a rule picks
  * the model.
  */
-effort?: string, 
-/**
- * The user's answer to whether the session is to be kept; without
- * one nobody asked, and it is.
- */
-kept?: boolean, definition_id: string | null, routing?: RoutingInput, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
+effort?: string, definition_id: string | null, routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

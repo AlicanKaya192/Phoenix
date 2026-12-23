@@ -6,7 +6,7 @@ export interface KayitSecimi {
   onDegistir: (tercih: KayitTercihi) => void;
 }
 
-/** `null` where nobody asks; every chat is then kept. */
+/** `null` where nobody asks; no chat gets a note then. */
 export const KayitBaglami = createContext<KayitSecimi | null>(null);
 
 interface KayitSaglayiciProps {

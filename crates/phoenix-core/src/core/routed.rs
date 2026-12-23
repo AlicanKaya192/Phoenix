@@ -12,6 +12,7 @@ use phoenix_permission::can_confine;
 use phoenix_protocol::{
     AgentKind, AgentState, Delivery, EventKind, RoutedRule, RoutingHeld, RoutingInput,
     RoutingOutcome, RoutingProblem, RoutingSettings, RoutingStanding, RoutingTarget, RoutingTrial,
+    SessionChoices,
 };
 
 /// A session about to start.
@@ -24,8 +25,8 @@ pub struct Start {
     /// What the rules had to say of it, for its record; `None` when the user
     /// picked the agent and the model, or the rules are off.
     pub(super) routed: Option<EventKind>,
-    /// The user's answer to whether it is to be kept.
-    pub(super) kept: Option<bool>,
+    /// What else the user said of it.
+    pub(super) choices: SessionChoices,
 }
 
 impl From<NewSession> for Start {
@@ -34,7 +35,7 @@ impl From<NewSession> for Start {
             new,
             effort: None,
             routed: None,
-            kept: None,
+            choices: SessionChoices::default(),
         }
     }
 }
@@ -47,9 +48,8 @@ impl Start {
         Self { effort, ..self }
     }
 
-    /// What the user answered when asked whether to keep it.
-    pub fn with_kept(self, kept: Option<bool>) -> Self {
-        Self { kept, ..self }
+    pub fn with_choices(self, choices: SessionChoices) -> Self {
+        Self { choices, ..self }
     }
 
     /// What to tell the user when the agent a rule picked turned out not to
@@ -73,7 +73,7 @@ impl Start {
 /// What the rules make of a new session.
 #[derive(Debug)]
 pub enum Picked {
-    Go(Start),
+    Go(Box<Start>),
     Held(RoutingHeld),
 }
 
@@ -146,7 +146,7 @@ impl<L: AgentLauncher> Core<L> {
     ) -> Result<Picked, CoreError> {
         let settings = self.routing();
         if !settings.on {
-            return Ok(Picked::Go(new.into()));
+            return Ok(Picked::Go(Box::new(new.into())));
         }
         let from = standing_of(&settings.fallback);
         let work = Work {
@@ -184,7 +184,7 @@ impl<L: AgentLauncher> Core<L> {
             return Ok(stopped(None, settings.fallback, problem));
         }
         let RoutingStanding { agent, model, .. } = runs;
-        Ok(Picked::Go(Start {
+        Ok(Picked::Go(Box::new(Start {
             new: NewSession {
                 agent,
                 model,
@@ -192,8 +192,8 @@ impl<L: AgentLauncher> Core<L> {
             },
             effort: None,
             routed: Some(event),
-            kept: None,
-        }))
+            choices: SessionChoices::default(),
+        })))
     }
 
     /// Sends a message to a session whichever way it goes on: at once, behind

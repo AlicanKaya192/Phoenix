@@ -10,6 +10,7 @@ import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { cabaAnahtari, kayitliSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
@@ -22,7 +23,7 @@ import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
-import { altindakiAsil, oturumGruplari } from "../durum/oturumlar";
+import { oturumGruplari } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { useEkipMetinleri } from "../ekip/metinler";
 import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
@@ -32,6 +33,8 @@ import type { FarkYorumu } from "../fark/yorum";
 import { hafizaSorucu } from "../hafiza/istek";
 import { KayitBaglami } from "../kayit/KayitSaglayici";
 import { KayitSorusu } from "../kayit/KayitSorusu";
+import { useKayitMetinleri } from "../kayit/metinler";
+import { notCevabi } from "../kayit/notCevabi";
 import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/KomutSaglayici";
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
@@ -154,11 +157,13 @@ function cliOturumuMu(kimlik: string): boolean {
 interface Taslak {
   metin: string;
   gonderim: Delivery;
-  /** For a new chat: whether it is to be kept; `null` until the user says. */
+  /** For a new chat: whether it gets a note in the vault; `null` until the user says. */
   kayit: boolean | null;
+  /** For a new chat: the one it opens under. */
+  ust: string | null;
 }
 
-const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null };
+const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null, ust: null };
 
 /**
  * Whose draft a pane shows: its session's, so a text never ends up in
@@ -329,8 +334,11 @@ function CanliEkranlar({
   const [ayarAcilisi, setAyarAcilisi] = useState(0);
   const adaVar = useContext(AdaBaglami) !== null;
   const [odaAcik, setOdaAcik] = useState(false);
-  const [vaultVar, setVaultVar] = useState(false);
+  const [vault, setVault] = useState<{ acik: boolean; klasor: string } | null>(null);
+  const vaultVar = vault?.acik === true;
   const [vaultAcik, setVaultAcik] = useState(false);
+  // The note the vault opens on; none when it is opened by itself.
+  const [acilacakNot, setAcilacakNot] = useState<string | null>(null);
   const ekranCikisi = useRef<Cikis | null>(null);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
@@ -407,7 +415,7 @@ function CanliEkranlar({
   const vaultuSor = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "get_vault_settings" });
     if (cevap.type === "vault_settings") {
-      setVaultVar(cevap.settings.on);
+      setVault({ acik: cevap.settings.on, klasor: cevap.folder });
     }
   }, [cekirdek]);
   useEffect(() => {
@@ -544,6 +552,7 @@ function CanliEkranlar({
       new Map(onceki).set(anahtar, { ...(onceki.get(anahtar) ?? BOS_TASLAK), ...yeni }),
     );
   const kayitTercihi = useContext(KayitBaglami)?.tercih ?? null;
+  const kayitMetni = useKayitMetinleri();
   // The panes whose message waits for the answer.
   const [kayitBekleyen, setKayitBekleyen] = useState<string | null>(null);
   /** The answer that goes with a new chat; `undefined` where nobody asks. */
@@ -754,6 +763,7 @@ function CanliEkranlar({
       return;
     }
     setKayitBekleyen(null);
+    const { ust } = taslaklar.get(anahtar) ?? BOS_TASLAK;
     // Without a choice of the user's the core lets the rules pick, if they are on.
     const elle = istenenAjan !== null;
     const params = {
@@ -761,7 +771,12 @@ function CanliEkranlar({
       agent: ajan,
       model: secilenModel?.id ?? null,
       ...(secilenCaba && { effort: secilenCaba }),
-      ...(kayit !== undefined && { kept: kayit }),
+      ...((kayit !== undefined || ust !== null) && {
+        choices: {
+          ...(kayit !== undefined && { note: notCevabi(kayit, kayitMetni, simdi()) }),
+          ...(ust !== null && { under: ust }),
+        },
+      }),
       definition_id: secilenTanim?.id ?? null,
       ...(!elle && { routing: { attached: dosyaEkleme?.sayi(anahtar) ?? 0, answer: yanit } }),
     };
@@ -791,6 +806,10 @@ function CanliEkranlar({
         dosyaEkleme?.unut(anahtar);
         projesiz.kapat();
         void listeyiYenile();
+        if (kayit) {
+          // The yes may have turned it on.
+          void vaultuSor();
+        }
       }
     } catch (hata) {
       if (!(hata instanceof IstekHatasi)) {
@@ -1037,13 +1056,30 @@ function CanliEkranlar({
 
   const yeniOturumEkrani = () => {
     const sonraki = yeniOturumBolmesi(duzen);
-    metniTasi(taslakAnahtari(odaktaki(sonraki)));
+    const anahtar = taslakAnahtari(odaktaki(sonraki));
+    metniTasi(anahtar);
+    taslagiYaz(anahtar, { ust: null });
     setDuzen(sonraki);
     sorunuYaz(sonraki.odak, null);
     setKartlarAcik(false);
     projesiz.kapat();
     if (yer.kenarGizli) {
       cekmeceyiKapat();
+    }
+  };
+
+  /** A new chat under `kimlik`, in the folder of that one's project. */
+  const altSohbetAc = (kimlik: string) => {
+    const ust = oturumOzeti(kimlik);
+    if (!ust) {
+      return;
+    }
+    yeniOturumEkrani();
+    taslagiYaz(taslakAnahtari(odaktaki(yeniOturumBolmesi(duzen))), { ust: kimlik });
+    if (ust.scratch) {
+      projesiz.ac();
+    } else {
+      setProje(projeKlasoru(ust.cwd));
     }
   };
 
@@ -1153,18 +1189,20 @@ function CanliEkranlar({
     await (cli ? gecmisiYenile() : listeyiYenile());
   };
 
-  const listelenenKimlikler = new Set(listelenenler.map((aday) => aday.session_id));
   const gruplar: SatirGrubu[] = oturumGruplari(listelenenler, simdi()).map((grup) => ({
     grup: grup.grup,
-    satirlar: grup.oturumlar.map((aday) => ({
+    satirlar: grup.oturumlar.map(({ oturum: aday, derinlik }) => ({
       kimlik: aday.session_id,
       baslik: oturumBasligi(aday),
       ajanlar: [oturumAjani(aday)],
       rozet: null,
-      catal: altindakiAsil(aday, listelenenKimlikler) !== null,
-      kayitsiz: aday.unkept === true,
+      catal: derinlik > 0 && aday.forked_from !== undefined,
+      derinlik,
+      altiAcilir: !cliOturumuMu(aday.session_id),
     })),
   }));
+  const ustOturum = taslak.ust === null ? undefined : oturumOzeti(taslak.ust);
+  const ustBaslik = ustOturum ? oturumBasligi(ustOturum) : null;
   const projesizde = secili === null ? projesiz.acik : oturum?.scratch === true;
   // Where files can be added: the folder of the session, or of the one about to start.
   const ekKlasoru = !projesizde
@@ -1563,7 +1601,11 @@ function CanliEkranlar({
       <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
         <CanliVault
           cekirdek={cekirdek}
-          onSohbeteDon={() => setVaultAcik(false)}
+          ilkNot={acilacakNot}
+          onSohbeteDon={() => {
+            setVaultAcik(false);
+            setAcilacakNot(null);
+          }}
           onAyarlar={() => setAcikAyar("vault")}
           cikis={ekranCikisi}
           simdi={simdi}
@@ -1740,6 +1782,7 @@ function CanliEkranlar({
       onHesaplar={() => setAcikAyar("hesaplar")}
       onVault={vaultVar ? () => setVaultAcik(true) : undefined}
       bolmeNumaralari={bolmeli ? numaralar : undefined}
+      onAltSohbet={altSohbetAc}
       onOturumBasildi={suruklemeyeBasla}
     />
   );
@@ -1771,15 +1814,24 @@ function CanliEkranlar({
     yorumlariYaz(kimlik, []);
     setFarkiAcik(null);
   };
+  const acikNot = acik?.durum.not ?? null;
   const ustSerit = (
     <UstSerit
       baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
       dal={degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
-      kayitsiz={oturum?.unkept === true}
+      onNot={
+        vaultVar && acikNot !== null
+          ? () => {
+              setAcilacakNot(acikNot);
+              setVaultAcik(true);
+            }
+          : undefined
+      }
       projesizYeri={secili !== null && projesizde ? projesizYeri : undefined}
       menu={
         acik && klasor
           ? {
+              onAltSohbet: acik.yazilabilir ? () => altSohbetAc(acik.kimlik) : undefined,
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setYanPanel("noktalar"),
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
@@ -1991,10 +2043,16 @@ function CanliEkranlar({
                         {gitmeyenler.get(secili)}
                       </div>
                     )}
+                    {secili === null && ustBaslik !== null && (
+                      <AltSohbetSeridi
+                        baslik={ustBaslik}
+                        onVazgec={() => taslagiYaz(taslakAnahtari(odak), { ust: null })}
+                      />
+                    )}
                     {secili === null && kayitTercihi === "sor" && !yazmaKapali && (
                       <KayitSorusu
                         secili={taslak.kayit}
-                        ajan={secilenAjan}
+                        acilacakVault={vault && !vault.acik ? vault.klasor : null}
                         bekliyor={kayitBekleyen === taslakAnahtari(odak)}
                         onSec={(kayit) => {
                           taslagiYaz(taslakAnahtari(odak), { kayit });

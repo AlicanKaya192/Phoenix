@@ -185,6 +185,14 @@ export const ru: VaultMetinleri = {
   },
 
   obsidian: {
+    baglan: "Подключить Obsidian",
+    baglanAciklama:
+      "Подключённая папка становится vault Phoenix; оба приложения работают с одними заметками, ничего не копируется. Доступ агентов поначалу выключен.",
+    bagla: "Подключить",
+    bagli: "Подключено",
+    kes: "Отключить",
+    kesAciklama: "Phoenix вернётся к своей папке. Ваши заметки в Obsidian не изменятся.",
+    bulunamadi: "На этом компьютере не найден vault Obsidian. Папку можно выбрать самостоятельно.",
     icAd: "Перенести из Obsidian",
     icAciklama:
       "Копия папок, заметок и вложений появится в Phoenix. Файлы в Obsidian не изменятся.",

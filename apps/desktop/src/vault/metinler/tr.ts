@@ -169,6 +169,14 @@ export const tr = {
   },
 
   obsidian: {
+    baglan: "Obsidian'a bağlan",
+    baglanAciklama:
+      "Bağladığın klasör Phoenix'in vault'u olur; iki uygulama aynı notları kullanır, kopya çıkmaz. Ajanların erişimi kapalı başlar.",
+    bagla: "Bağla",
+    bagli: "Bağlı",
+    kes: "Bağlantıyı kes",
+    kesAciklama: "Phoenix kendi klasörüne döner. Obsidian'daki notlarına dokunulmaz.",
+    bulunamadi: "Bu bilgisayarda Obsidian vault'u bulunamadı. Klasörünü kendin seçebilirsin.",
     icAd: "Obsidian'dan aktar",
     icAciklama:
       "Klasörlerin, notların ve eklerin kopyası Phoenix'e gelir. Obsidian'daki dosyaların değişmez.",

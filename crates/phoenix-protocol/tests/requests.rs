@@ -2,7 +2,7 @@
 
 use phoenix_protocol::{
     AgentKind, CodexAccess, CodexApproval, CodexWriteScope, PermissionConfig, Request,
-    RequestEnvelope, WorkspaceSettings,
+    RequestEnvelope, SessionChoices, WorkspaceSettings,
 };
 
 fn start_request(params: &str) -> Request {
@@ -24,9 +24,9 @@ fn session_request_that_names_no_agent_starts_claude() {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
-            kept: None,
             definition_id: None,
             routing: None,
+            choices: SessionChoices::default(),
         }
     );
 }

@@ -30,6 +30,9 @@
   --raised: #251610;
   --line: #34211a;
   --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
+  /* Over what can be pressed: under the pointer, and while it is pressed. */
+  --uzerinde: color-mix(in srgb, var(--fg) 9%, transparent);
+  --basiliyken: color-mix(in srgb, var(--fg) 15%, transparent);
   --fg: #f5e9de;
   --muted: #b89c8b;
   --faint: #997c6f;
@@ -86,6 +89,9 @@
   --raised: #272a2f;
   --line: #2f3238;
   --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
+  /* Over what can be pressed: under the pointer, and while it is pressed. */
+  --uzerinde: color-mix(in srgb, var(--fg) 9%, transparent);
+  --basiliyken: color-mix(in srgb, var(--fg) 15%, transparent);
   --fg: #eceae6;
   --muted: #a6a29c;
   --faint: #95918c;
@@ -133,6 +139,9 @@
   --raised: #f5f3ef;
   --line: #e3dfd7;
   --cizgi-guclu: color-mix(in srgb, var(--fg) 18%, transparent);
+  /* Over what can be pressed: under the pointer, and while it is pressed. */
+  --uzerinde: color-mix(in srgb, var(--fg) 9%, transparent);
+  --basiliyken: color-mix(in srgb, var(--fg) 15%, transparent);
   --fg: #1d1c1a;
   --muted: #615d56;
   --faint: #716d65;

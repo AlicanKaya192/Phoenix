@@ -2,7 +2,6 @@
 //! settles the permission questions their agents raise.
 
 mod ask_up;
-pub(crate) mod keeping;
 mod rooms;
 mod routed;
 
@@ -12,6 +11,7 @@ use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
+use crate::chat_note;
 use crate::cut_off;
 use crate::diagnostics;
 use crate::draft::{DraftError, DraftReply, Drafts};
@@ -489,7 +489,7 @@ pub(crate) struct Shared {
     agent_ids: Arc<Mutex<AgentIds>>,
     /// Phoenix's own folders, closed to every tool in every mode.
     protected_paths: Vec<PathBuf>,
-    vault: Arc<VaultDoor>,
+    pub(crate) vault: Arc<VaultDoor>,
     pub(crate) memory: Arc<Memories>,
     pub(crate) rooms: Rooms,
     pub(crate) pages: PagesShown,
@@ -1290,7 +1290,7 @@ impl<L: AgentLauncher> Core<L> {
             new,
             effort,
             routed,
-            kept,
+            choices,
         }: Start,
         first: Message,
         on_ready: impl FnOnce(&str) -> Result<(), CoreError>,
@@ -1301,9 +1301,14 @@ impl<L: AgentLauncher> Core<L> {
         {
             return Err(CoreError::InvalidDefinition);
         }
+        if let Some(parent) = &choices.under
+            && self.recorder.events_after(parent, 0)?.is_empty()
+        {
+            return Err(CoreError::UnknownSession);
+        }
         let request = LaunchRequest {
             compact_at: None,
-            kept,
+            note: choices.note,
             agent: new.agent,
             session_id: new_id(),
             cwd: new.cwd,
@@ -1324,6 +1329,10 @@ impl<L: AgentLauncher> Core<L> {
         let chosen = routed.or_else(|| self.choice_by_hand(&request));
         self.launch_session(request, new.definition_id, first, || {
             self.record_routing(&session_id, chosen.as_ref())?;
+            if let Some(parent_session_id) = choices.under {
+                let opened = EventKind::OpenedUnder { parent_session_id };
+                self.recorder.record(&session_id, &opened)?;
+            }
             on_ready(&session_id)
         })
         .await?;
@@ -1359,7 +1368,7 @@ impl<L: AgentLauncher> Core<L> {
             new,
             effort,
             routed,
-            kept,
+            choices,
         } = start.into();
         // Before a folder is made for it.
         self.shared.check_provider(new.agent)?;
@@ -1376,7 +1385,7 @@ impl<L: AgentLauncher> Core<L> {
                 },
                 effort,
                 routed,
-                kept,
+                choices,
             })
             .await;
         if started.is_err() {
@@ -1419,12 +1428,8 @@ impl<L: AgentLauncher> Core<L> {
             .instructions(definition_id.as_deref(), &request.cwd)?;
         request.compact_at = self.shared.compact_at();
         let record = self.recorder.events_after(&request.session_id, 0)?;
-        request.kept = request.kept.or_else(|| keeping::chosen(&record));
-        request.instructions = keeping::with_answer(request.instructions, request.kept);
-        let is_to_be_unkept = request.kept == Some(false);
-        if is_to_be_unkept && !self.recorder.is_unkept(&request.session_id) {
-            self.recorder.keep_nothing_of(&request.session_id)?;
-        }
+        request.note = request.note.or_else(|| chat_note::answer(&record));
+        request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
@@ -1451,9 +1456,6 @@ impl<L: AgentLauncher> Core<L> {
             self.shared.plans.forget_session(&request.session_id);
             self.shared.memory.forget_session(&request.session_id);
             self.shared.rooms.forget_session(&request.session_id);
-            if record.is_empty() {
-                self.recorder.forget(&request.session_id);
-            }
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1480,7 +1482,7 @@ impl<L: AgentLauncher> Core<L> {
             fork: request.fork,
             confined,
             codex: request.codex,
-            kept: request.kept,
+            note: request.note,
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             launcher: Arc::clone(&self.launcher),
@@ -1519,9 +1521,9 @@ impl<L: AgentLauncher> Core<L> {
         request: &LaunchRequest,
         definition_id: Option<&str>,
     ) -> Result<(), CoreError> {
-        if let Some(kept) = request.kept {
-            let chosen = EventKind::KeepingChosen { kept };
-            self.recorder.record(&request.session_id, &chosen)?;
+        if let Some(answer) = request.note.clone() {
+            let answered = EventKind::NoteAnswered { answer };
+            self.recorder.record(&request.session_id, &answered)?;
         }
         if let Some(id) = definition_id {
             let name = self.shared.definition(id).map(|agent| agent.name);
@@ -1625,7 +1627,7 @@ impl<L: AgentLauncher> Core<L> {
         if let Some(branch) = fork::waiting(&events) {
             let request = LaunchRequest {
                 compact_at: None,
-                kept: None,
+                note: None,
                 agent,
                 session_id: session_id.to_owned(),
                 cwd,
@@ -1649,10 +1651,7 @@ impl<L: AgentLauncher> Core<L> {
         let effort = chosen_effort(&events);
         let opening = Opening {
             message,
-            preface: self
-                .recorder
-                .is_unkept(session_id)
-                .then(|| fork::reminder(&events, agent)),
+            preface: None,
             cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
         };
         let started = events.into_iter().rev().find_map(|event| match event.kind {
@@ -1662,15 +1661,13 @@ impl<L: AgentLauncher> Core<L> {
             _ => None,
         });
         let agent_session_id = started.ok_or(CoreError::UnknownSession)?;
-        // Its CLI kept nothing either, so the agent is told what was said.
-        let is_unkept = self.recorder.is_unkept(session_id);
         let request = LaunchRequest {
             compact_at: None,
-            kept: None,
+            note: None,
             agent,
             session_id: session_id.to_owned(),
             cwd,
-            resume: Some(agent_session_id).filter(|_| !is_unkept),
+            resume: Some(agent_session_id),
             fork: None,
             model,
             effort,
@@ -1736,14 +1733,11 @@ impl<L: AgentLauncher> Core<L> {
         }
         let forked = fork::begun(session_id, &record, seq)?;
         let branch_id = new_id();
-        if self.recorder.is_unkept(session_id) {
-            self.recorder.keep_nothing_of(&branch_id)?;
-        }
         // First, so a branch cannot be on record without what it may not do.
         let choices = record.iter().filter(|event| {
             matches!(
                 event.kind,
-                EventKind::KeepingChosen { .. }
+                EventKind::NoteAnswered { .. }
                     | EventKind::DefinitionChosen { .. }
                     | EventKind::ModelChosen { .. }
                     | EventKind::ModelLeftToAgent
@@ -1843,10 +1837,6 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.check_provider(AgentKind::Claude)?;
         let _summarising = self.summarising.lock().await;
         let record = self.recorder.events_after(session_id, 0)?;
-        if self.recorder.is_unkept(session_id) {
-            // It would be written down.
-            return Err(CoreError::NothingToSummarise);
-        }
         let question = summary_question(&record, self.running(session_id))
             .ok_or(CoreError::NothingToSummarise)?;
         let answer = self
@@ -1952,7 +1942,7 @@ impl<L: AgentLauncher> Core<L> {
         let work = handoff::Work::from_record(from_session_id, &sender, note)?;
         let request = LaunchRequest {
             compact_at: None,
-            kept: self.recorder.is_unkept(from_session_id).then_some(false),
+            note: chat_note::answer(&sender),
             agent,
             session_id: new_id(),
             cwd: handoff::folder(&sender).ok_or(CoreError::UnknownSession)?,
@@ -2025,7 +2015,7 @@ impl<L: AgentLauncher> Core<L> {
         }
         let request = LaunchRequest {
             compact_at: None,
-            kept: self.recorder.is_unkept(session_id).then_some(false),
+            note: chat_note::answer(&record),
             agent,
             session_id: new_id(),
             cwd,
@@ -2147,10 +2137,6 @@ impl<L: AgentLauncher> Core<L> {
         }
         if self.running(session_id) {
             self.stop_session(session_id).await?;
-        }
-        if self.recorder.is_unkept(session_id) {
-            self.recorder.forget(session_id);
-            return Ok(());
         }
         self.board.forget_session(session_id)?;
         self.change_removed(|removed| removed.insert(session_id.to_owned()))
@@ -2621,9 +2607,6 @@ impl Shared {
         session_id: &str,
         definition_id: Option<&str>,
     ) -> Option<VaultKey> {
-        if self.recorder.is_unkept(session_id) {
-            return None;
-        }
         let permissions = self.permissions_of(definition_id);
         match agent {
             AgentKind::Claude | AgentKind::Gemini => self.vault.key_for(session_id, permissions),
@@ -2641,7 +2624,7 @@ impl Shared {
         session_id: &str,
         confined: bool,
     ) -> Option<String> {
-        if confined || agent == AgentKind::Local || self.recorder.is_unkept(session_id) {
+        if confined || agent == AgentKind::Local {
             return None;
         }
         self.memory.key_for(session_id)

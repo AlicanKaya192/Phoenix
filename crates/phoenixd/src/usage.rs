@@ -138,8 +138,8 @@ mod tests {
             running: false,
             removed: false,
             forked_from: None,
+            under: None,
             scratch: false,
-            unkept: false,
         }
     }
 

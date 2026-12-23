@@ -173,6 +173,7 @@ describe("the way to move a chat", () => {
     await sohbetiAc();
 
     expect(await menu()).toEqual([
+      "Alt sohbet aç",
       "Değişiklikler",
       "Kontrol noktaları",
       "Oturum ağacı",
@@ -202,6 +203,7 @@ describe("the way to move a chat", () => {
     await sohbetiAc();
 
     expect(await menu()).toEqual([
+      "Alt sohbet aç",
       "Değişiklikler",
       "Kontrol noktaları",
       "Oturum ağacı",

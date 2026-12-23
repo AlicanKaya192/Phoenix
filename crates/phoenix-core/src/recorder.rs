@@ -12,25 +12,15 @@ use phoenix_protocol::{
 use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
 use serde_json::{Value, json};
 use std::borrow::Cow;
-use std::cmp::Reverse;
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::broadcast;
 
 const LIVE_BUFFER: usize = 1024;
-/// Past any number the store itself gives, and within what a window can
-/// count exactly.
-const FIRST_UNKEPT_SEQ: u64 = 1 << 50;
-const MOST_UNKEPT_EVENTS: u64 = 1 << 32;
 
 pub struct Recorder {
     store: Mutex<Store>,
-    /// The sessions the user does not want kept, each with a log of its own
-    /// that is on no disk; `None` once it is let go of.
-    unkept: Mutex<BTreeMap<String, Option<Store>>>,
-    next_unkept: AtomicU64,
     live: broadcast::Sender<Event>,
     /// Values programs of a running session hold, by session; none of them
     /// may come back through what the agent says or a tool prints.
@@ -43,8 +33,6 @@ impl Recorder {
     pub fn new(store: Store) -> Self {
         Self {
             store: Mutex::new(store),
-            unkept: Mutex::default(),
-            next_unkept: AtomicU64::new(0),
             live: broadcast::Sender::new(LIVE_BUFFER),
             hidden: Mutex::default(),
             memory_calls: Mutex::default(),
@@ -55,16 +43,7 @@ impl Recorder {
     pub fn record(&self, session_id: &str, kind: &EventKind) -> Result<Event, StoreError> {
         let kind = self.without_memories(session_id, kind);
         let kind = self.without_hidden(session_id, &kind);
-        let at_ms = now_ms();
-        let Some(event) = self.in_log_of(session_id, |log| log.append(session_id, at_ms, &kind))?
-        else {
-            return Ok(Event {
-                seq: 0,
-                session_id: session_id.to_owned(),
-                at_ms,
-                kind: kind.into_owned(),
-            });
-        };
+        let event = self.store().append(session_id, now_ms(), &kind)?;
         // Nobody listening is fine; the event is in the store.
         let _ = self.live.send(event.clone());
         Ok(event)
@@ -86,76 +65,21 @@ impl Recorder {
     }
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
-        let events = self.in_log_of(session_id, |log| log.events_after(session_id, after_seq))?;
-        Ok(events.unwrap_or_default())
-    }
-
-    /// Has nothing of the session written to a disk. For one that has no
-    /// record yet.
-    pub(crate) fn keep_nothing_of(&self, session_id: &str) -> Result<(), StoreError> {
-        let nth = self.next_unkept.fetch_add(1, Ordering::Relaxed);
-        let log = Store::in_memory(FIRST_UNKEPT_SEQ + nth * MOST_UNKEPT_EVENTS)?;
-        lock(&self.unkept).insert(session_id.to_owned(), Some(log));
-        Ok(())
-    }
-
-    pub(crate) fn is_unkept(&self, session_id: &str) -> bool {
-        lock(&self.unkept).contains_key(session_id)
-    }
-
-    /// Lets go of all there is of a session that is not kept. What its agent
-    /// says while it ends goes nowhere.
-    pub(crate) fn forget(&self, session_id: &str) {
-        if let Some(log) = lock(&self.unkept).get_mut(session_id) {
-            *log = None;
-        }
-    }
-
-    /// `None` for a session that was let go of.
-    fn in_log_of<T>(
-        &self,
-        session_id: &str,
-        work: impl FnOnce(&Store) -> Result<T, StoreError>,
-    ) -> Result<Option<T>, StoreError> {
-        let unkept = lock(&self.unkept);
-        if let Some(log) = unkept.get(session_id) {
-            return log.as_ref().map(work).transpose();
-        }
-        drop(unkept);
-        work(&self.store()).map(Some)
-    }
-
-    /// What `read` finds in the store, and behind it what it finds of the
-    /// sessions that are not kept.
-    fn everywhere<T>(
-        &self,
-        read: impl Fn(&Store) -> Result<Vec<T>, StoreError>,
-    ) -> Result<Vec<T>, StoreError> {
-        let mut found = read(&self.store())?;
-        for log in lock(&self.unkept).values().flatten() {
-            found.extend(read(log)?);
-        }
-        Ok(found)
+        self.store().events_after(session_id, after_seq)
     }
 
     pub fn events_since(&self, from_ms: u64) -> Result<Vec<Event>, StoreError> {
-        self.everywhere(|log| log.events_since(from_ms))
+        self.store().events_since(from_ms)
     }
 
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
-        let mut sessions = self.everywhere(Store::sessions)?;
-        for session in &mut sessions {
-            session.unkept = self.is_unkept(&session.session_id);
-        }
-        sessions.sort_by_key(|session| Reverse(session.last_event_at_ms));
-        Ok(sessions)
+        self.store().sessions()
     }
 
     pub(crate) fn sessions_in_a_turn(&self) -> Result<Vec<String>, StoreError> {
         self.store().sessions_in_a_turn()
     }
 
-    /// Sessions that are not kept are not found.
     pub fn search(
         &self,
         words: &SearchWords,
@@ -168,38 +92,28 @@ impl Recorder {
         &self,
         from_ms: u64,
     ) -> Result<(Vec<TurnSpend>, Vec<UserDecision>), StoreError> {
+        let store = self.store();
         Ok((
-            self.everywhere(|log| log.spending_since(from_ms))?,
-            self.everywhere(|log| log.user_decisions_since(from_ms))?,
+            store.spending_since(from_ms)?,
+            store.user_decisions_since(from_ms)?,
         ))
     }
 
     /// How the sessions hang together, without the list of them: what of that
     /// is no part of the record, the core knows.
     pub(crate) fn forest(&self) -> Result<Forest, StoreError> {
-        let pairs = |read: fn(&Store) -> Result<HashMap<String, u32>, StoreError>| {
-            self.everywhere(|log| Ok(read(log)?.into_iter().collect()))
-        };
-        let names = self.everywhere(|log| Ok(log.definition_names()?.into_iter().collect()))?;
+        let store = self.store();
         Ok(Forest {
             sessions: HashMap::new(),
-            origins: self.everywhere(Store::origins)?,
-            forks: self.everywhere(Store::forks)?,
-            messages: pairs(Store::message_counts)?.into_iter().collect(),
-            names: names.into_iter().collect(),
+            origins: store.origins()?,
+            forks: store.forks()?,
+            messages: store.message_counts()?,
+            names: store.definition_names()?,
         })
     }
 
     pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {
-        let mut newest: Vec<AgentQuota> = Vec::new();
-        for heard in self.everywhere(Store::latest_quotas)? {
-            match newest.iter_mut().find(|quota| quota.agent == heard.agent) {
-                Some(quota) if quota.at_ms < heard.at_ms => *quota = heard,
-                Some(_) => {}
-                None => newest.push(heard),
-            }
-        }
-        Ok(newest)
+        self.store().latest_quotas()
     }
 
     pub fn setting(&self, name: &str) -> Result<Option<String>, StoreError> {

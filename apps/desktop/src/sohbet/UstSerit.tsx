@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
-import { KayitsizIsareti } from "../kayit/KayitSorusu";
+import { VaultIsareti } from "../kayit/KayitSorusu";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
@@ -16,8 +16,8 @@ interface UstSeritProps {
   menu?: OturumMenusuIslevleri;
   /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
-  /** The chat is on no disk and gone when Phoenix closes. */
-  kayitsiz?: boolean;
+  /** Opens the chat's note in the vault; absent while it has none. */
+  onNot?: () => void;
   /** Where a session without a project works. */
   projesizYeri?: string;
   /** The agents in the session; a new session shows none. */
@@ -44,7 +44,7 @@ export function UstSerit({
   baslik,
   menu,
   dal,
-  kayitsiz = false,
+  onNot,
   projesizYeri,
   ajanlar,
   ek,
@@ -64,7 +64,7 @@ export function UstSerit({
     <header className="top" {...surukleme} data-calisiyor={calisiyor || undefined}>
       {bas}
       <OturumMenusu baslik={baslik} islevler={menu} />
-      {kayitsiz && <KayitsizIsareti />}
+      {onNot && <VaultIsareti onAc={onNot} />}
       {dal && (
         <span className="meta mono">
           <Simge ad="branch" boyut={14} />
