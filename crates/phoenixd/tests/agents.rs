@@ -251,7 +251,10 @@ async fn limits(service: &CoreService<RefusingLauncher>) -> (AgentLimits, bool) 
 
 fn set_limit(max_running_turns: u32) -> Request {
     Request::SetAgentLimits {
-        limits: AgentLimits { max_running_turns },
+        limits: AgentLimits {
+            max_running_turns,
+            ..AgentLimits::default()
+        },
     }
 }
 
@@ -282,7 +285,8 @@ async fn window_reads_and_saves_the_limit_and_pauses_everything() {
         before,
         (
             AgentLimits {
-                max_running_turns: 4
+                max_running_turns: 4,
+                ..AgentLimits::default()
             },
             false
         )
@@ -298,7 +302,8 @@ async fn window_reads_and_saves_the_limit_and_pauses_everything() {
         paused,
         (
             AgentLimits {
-                max_running_turns: 9
+                max_running_turns: 9,
+                ..AgentLimits::default()
             },
             true
         )

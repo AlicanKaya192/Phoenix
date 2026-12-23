@@ -101,7 +101,7 @@ pub use rpc::{
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, AgentRole, AgentStanding, CodexAccess,
     CodexApproval, CodexWriteScope, CommandRuleConfig, FileMode, Guideline, GuidelineCandidate,
-    GuidelineScope, PermissionConfig, RuleDecision, SavedRule, ShellMode,
+    GuidelineScope, LEAST_COMPACT_AT, PermissionConfig, RuleDecision, SavedRule, ShellMode,
 };
 
 pub use tree::{

@@ -15,6 +15,7 @@ import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { useGorunumDurumu } from "../ayarTaslagi/useGorunumDurumu";
 import { useBaglamMetinleri } from "../baglam/metinler";
+import { useSikistirmaEsigi } from "../baglam/useSikistirmaEsigi";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CanliDevir } from "../devir/CanliDevir";
@@ -259,6 +260,7 @@ function CanliEkranlar({
 }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
   const secimMetni = useSecimMetinleri();
+  const { esik, oku: esigiOku } = useSikistirmaEsigi(cekirdek);
   const baglamMetni = useBaglamMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
@@ -1217,6 +1219,7 @@ function CanliEkranlar({
 
   /** The answer comes as an event; without one the last stays. */
   const baglamaBak = async (kimlik: string) => {
+    void esigiOku();
     try {
       await cekirdek.istek({ method: "measure_context", params: { session_id: kimlik } });
     } catch (hata) {
@@ -1872,6 +1875,7 @@ function CanliEkranlar({
                           yazilabilir && SIKISTIRANLAR.has(seciliAjan)
                             ? () => void sikistir(secili)
                             : undefined,
+                        esik: SIKISTIRANLAR.has(seciliAjan) ? esik : undefined,
                       }
                     : undefined
                 }

@@ -99,6 +99,10 @@ fn converse(arguments: &[String]) -> Outcome<()> {
     }
     for (nth, line) in io::stdin().lock().lines().enumerate() {
         let message: Value = serde_json::from_str(&line?)?;
+        // Phoenix asks what fills the context; that is no turn.
+        if message["type"] != "user" {
+            continue;
+        }
         let text = message["message"]["content"].as_str().unwrap_or_default();
         say(&json!({
             "type": "system", "subtype": "init", "session_id": AGENT_SESSION,

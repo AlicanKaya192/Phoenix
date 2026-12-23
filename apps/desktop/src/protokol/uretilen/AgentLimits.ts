@@ -8,4 +8,10 @@ export type AgentLimits = {
 /**
  * At least one; there is no upper bound.
  */
-max_running_turns: number, };
+max_running_turns: number, 
+/**
+ * Claude and Codex sum a chat up once its context comes near this many
+ * tokens, or their model's window if that is smaller. `None` leaves the
+ * point to them.
+ */
+compact_at_tokens?: number, };

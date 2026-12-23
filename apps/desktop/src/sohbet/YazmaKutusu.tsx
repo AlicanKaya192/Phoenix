@@ -1,6 +1,6 @@
 import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
-import { BaglamPenceresi } from "../baglam/BaglamPenceresi";
+import { BaglamPenceresi, type EsikSecimi } from "../baglam/BaglamPenceresi";
 import type { Baglam } from "../baglam/dokum";
 import { useBaglamMetinleri } from "../baglam/metinler";
 import { useAcilirMenu } from "../ortak/acilirMenu";
@@ -48,6 +48,7 @@ export interface BaglamIsleri {
   /** The window is opened: the agent is asked how full its context is now. */
   onBak?: () => void;
   onSikistir?: () => void;
+  esik?: EsikSecimi;
 }
 
 export interface AjanSecici {
@@ -117,6 +118,7 @@ export function YazmaKutusu({
             baglam={baglam}
             ajan={baglamIsleri?.ajan ?? "claude"}
             yeniSohbet={!baglamIsleri}
+            esik={baglamIsleri?.esik}
             onSikistir={
               baglamIsleri?.onSikistir &&
               (() => {

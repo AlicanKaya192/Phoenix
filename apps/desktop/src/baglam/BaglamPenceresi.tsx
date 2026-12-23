@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -12,6 +13,15 @@ import type { BaglamMetinleri } from "./metinler/tr";
 import "./baglam.css";
 
 const SONRADAN = "_deferred";
+const OTOMATIK = "otomatik";
+/** Claude Code takes nothing below the first. */
+const ESIKLER = [100_000, 200_000, 300_000, 500_000, 750_000];
+
+export interface EsikSecimi {
+  /** `null` leaves the point to the agent. */
+  secili: number | null;
+  onSec: (tokens: number | null) => void;
+}
 
 interface BaglamPenceresiProps {
   baglam: Baglam | null;
@@ -20,10 +30,18 @@ interface BaglamPenceresiProps {
   yeniSohbet?: boolean;
   /** Has the agent sum the chat up; absent for one that cannot be told to. */
   onSikistir?: () => void;
+  /** Where the agent sums chats up by itself; absent for one that takes no such point. */
+  esik?: EsikSecimi;
 }
 
 /** What fills the chat's context, as the agent's own program shows it. */
-export function BaglamPenceresi({ baglam, ajan, yeniSohbet, onSikistir }: BaglamPenceresiProps) {
+export function BaglamPenceresi({
+  baglam,
+  ajan,
+  yeniSohbet,
+  onSikistir,
+  esik,
+}: BaglamPenceresiProps) {
   const m = useBaglamMetinleri();
   const kok = useRef<HTMLDivElement>(null);
   const dokum = baglam?.dokum;
@@ -47,6 +65,7 @@ export function BaglamPenceresi({ baglam, ajan, yeniSohbet, onSikistir }: Baglam
       </div>
       {!baglam && <p className="bag-not">{yeniSohbet ? m.yeniSohbet : m.olculmedi}</p>}
       {baglam && <Cubuk baglam={baglam} />}
+      {baglam && esik && <Esik esik={esik} enCok={ajan === "claude" ? null : baglam.pencere} />}
       {baglam && dokum && (
         <div className="bag-ic">
           <Satirlar dokum={dokum} pencere={baglam.pencere} />
@@ -60,6 +79,32 @@ export function BaglamPenceresi({ baglam, ajan, yeniSohbet, onSikistir }: Baglam
           {onSikistir && <IkincilDugme onClick={onSikistir}>{m.sikistir}</IkincilDugme>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Claude's window is told as the picked point, so it does not say which ones it could take. */
+function Esik({ esik, enCok }: { esik: EsikSecimi; enCok: number | null }) {
+  const m = useBaglamMetinleri();
+  const uygun = ESIKLER.filter((tokens) => enCok === null || tokens < enCok);
+  const hepsi = [...new Set([...uygun, ...(esik.secili ? [esik.secili] : [])])].sort(
+    (bir, oteki) => bir - oteki,
+  );
+  return (
+    <div className="bag-esik">
+      <div>
+        <span>{m.esik}</span>
+        <AcilirSecim
+          etiket={m.esik}
+          secenekler={[
+            { deger: OTOMATIK, ad: m.esikOtomatik },
+            ...hepsi.map((tokens) => ({ deger: String(tokens), ad: kisaSayi(tokens) })),
+          ]}
+          secili={esik.secili === null ? OTOMATIK : String(esik.secili)}
+          onSec={(deger) => esik.onSec(deger === OTOMATIK ? null : Number(deger))}
+        />
+      </div>
+      <p>{m.esikAciklama}</p>
     </div>
   );
 }

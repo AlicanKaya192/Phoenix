@@ -138,13 +138,23 @@ pub struct SavedRule {
 pub struct AgentLimits {
     /// At least one; there is no upper bound.
     pub max_running_turns: u32,
+    /// Claude and Codex sum a chat up once its context comes near this many
+    /// tokens, or their model's window if that is smaller. `None` leaves the
+    /// point to them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub compact_at_tokens: Option<u32>,
 }
+
+/// The least Claude Code takes; below it a chat would be summed up all the time.
+pub const LEAST_COMPACT_AT: u32 = 100_000;
 
 impl Default for AgentLimits {
     /// The design's suggestion, to stay within subscription terms.
     fn default() -> Self {
         Self {
             max_running_turns: 4,
+            compact_at_tokens: None,
         }
     }
 }

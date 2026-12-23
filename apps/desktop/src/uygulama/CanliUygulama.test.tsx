@@ -1154,6 +1154,13 @@ describe("CanliUygulama", () => {
     expect(cekirdek.gonderilen("measure_context")).toMatchObject([
       { params: { session_id: "s-yeni" } },
     ]);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Otomatik sıkıştırma eşiği: Otomatik" }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: "200k" }));
+    expect(cekirdek.gonderilen("set_agent_limits")).toMatchObject([
+      { params: { limits: { max_running_turns: 4, compact_at_tokens: 200_000 } } },
+    ]);
     await userEvent.click(screen.getByRole("button", { name: "Sohbeti sıkıştır" }));
     expect(cekirdek.gonderilen("compact_session")).toMatchObject([
       { params: { session_id: "s-yeni" } },

@@ -670,6 +670,7 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
     say(&bench.dir, "s-2", "Sonraki sohbet");
     let limits = AgentLimits {
         max_running_turns: 2,
+        ..AgentLimits::default()
     };
     bench.ask(Request::SetAgentLimits { limits }).await;
 
@@ -917,6 +918,7 @@ async fn only_what_the_user_saw_is_restored() {
     let preview = bench.preview(&file, None).await;
     let limits = AgentLimits {
         max_running_turns: 2,
+        ..AgentLimits::default()
     };
     bench.ask(Request::SetAgentLimits { limits }).await;
 

@@ -74,6 +74,9 @@ pub struct BrokerLink {
 
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
+    /// Where the CLI sums the conversation up, in tokens; `None` leaves it to
+    /// the CLI and the user's own settings of it.
+    pub compact_at: Option<u32>,
     pub cwd: PathBuf,
     pub model: Option<String>,
     /// One of the efforts the CLI lists for the model.
@@ -234,22 +237,30 @@ impl ClaudeSession {
     }
 }
 
-fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
-    let broker = &config.broker;
-    let mcp_config = mcp_config(broker, &config.tool_servers);
-    // The CLI blocks a call only on exit code 2. After any other failure, a
-    // missing helper included, its own rules would decide.
-    let hook_command = format!("{} || exit 2", shell_command(broker, &["hook".to_owned()]));
-    // Passed inline so that nothing is written to the user's settings file.
-    // Inline settings win over the files the CLI loads, so a settings file in
-    // the project, which an agent may write, cannot switch the hook off.
-    let settings = json!({
+/// Passed inline so that nothing is written to the user's settings file.
+/// Inline settings win over the files the CLI loads, so a settings file in
+/// the project, which an agent may write, cannot switch the hook off.
+fn settings(hook_command: &str, compact_at: Option<u32>) -> Value {
+    let mut settings = json!({
         "disableAllHooks": false,
         "hooks": { "PreToolUse": [{
             "matcher": "*",
             "hooks": [{ "type": "command", "command": hook_command, "timeout": HOOK_TIMEOUT.as_secs() }]
         }]},
     });
+    if let Some(tokens) = compact_at {
+        settings["autoCompactWindow"] = json!(tokens);
+    }
+    settings
+}
+
+fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
+    let broker = &config.broker;
+    let mcp_config = mcp_config(broker, &config.tool_servers);
+    // The CLI blocks a call only on exit code 2. After any other failure, a
+    // missing helper included, its own rules would decide.
+    let hook_command = format!("{} || exit 2", shell_command(broker, &["hook".to_owned()]));
+    let settings = settings(&hook_command, config.compact_at);
 
     let mut command = Command::new(cli.program());
     command
@@ -322,5 +333,20 @@ async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sende
         if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
             return;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn point_to_sum_up_at_is_given_only_when_the_user_picked_one() {
+        let given = settings("sor", Some(200_000));
+        assert_eq!(given["autoCompactWindow"], 200_000);
+        assert_eq!(given["disableAllHooks"], false);
+
+        let left = settings("sor", None);
+        assert!(left.get("autoCompactWindow").is_none());
     }
 }

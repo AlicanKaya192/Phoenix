@@ -7,6 +7,10 @@ export const fr: BaglamMetinleri = {
   yeniSohbet: "Dès que le chat commence, vous voyez ici à quel point son contexte est rempli.",
   dokumYok: (ajan: string) => `${ajan} ne dit pas ce qui remplit son contexte.`,
   esige: (n: string) => `Encore ${n} jetons avant la compression automatique`,
+  esik: "Compresser automatiquement à",
+  esikOtomatik: "Automatique",
+  esikAciklama:
+    "Une valeur plus basse consomme moins de votre limite ; l’agent résume plus tôt les anciens messages. Vaut pour tous les chats.",
   sikistir: "Compresser le chat",
   sikistirilamadi: "Impossible de compresser le chat ; il continue comme avant.",
   sikistirildi: "Contexte compressé",

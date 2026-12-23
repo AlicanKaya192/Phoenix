@@ -920,3 +920,18 @@ fn summing_up_is_told_once_and_is_no_tool_call() {
     };
     assert!(matches!(&done[..], [Inbound::Event(kind)] if *kind == compacted));
 }
+
+#[test]
+fn thread_is_told_where_to_be_summed_up_only_when_the_user_picked_it() {
+    for picked in [None, Some(200_000)] {
+        let mut conversation = resuming().with_compact_at(picked);
+
+        let step = conversation
+            .receive(r#"{"id":1,"result":{}}"#)
+            .expect("a line");
+
+        let thread = step.outgoing.last().expect("a thread is asked for");
+        let at = picked.map(|tokens| json!({ "model_auto_compact_token_limit": tokens }));
+        assert_eq!(thread["params"].get("config"), at.as_ref());
+    }
+}

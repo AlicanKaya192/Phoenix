@@ -7,6 +7,10 @@ export const en: BaglamMetinleri = {
   yeniSohbet: "Once the chat starts, you see here how full its context is.",
   dokumYok: (ajan: string) => `${ajan} does not say what fills its context.`,
   esige: (n: string) => `${n} tokens until it is summed up`,
+  esik: "Compact automatically at",
+  esikOtomatik: "Automatic",
+  esikAciklama:
+    "A lower value uses less of your limit; the agent sums older messages up sooner. It holds for every chat.",
   sikistir: "Compact the chat",
   sikistirilamadi: "The chat could not be compacted; it goes on as before.",
   sikistirildi: "Context compacted",

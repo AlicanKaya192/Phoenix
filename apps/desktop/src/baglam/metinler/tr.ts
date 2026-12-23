@@ -5,6 +5,10 @@ export const tr = {
   yeniSohbet: "Sohbet başlayınca bağlamın ne kadar dolduğu burada görünür.",
   dokumYok: (ajan: string) => `${ajan} bağlamının neyle dolduğunu söylemiyor.`,
   esige: (n: string) => `Otomatik sıkıştırmaya ${n} token`,
+  esik: "Otomatik sıkıştırma eşiği",
+  esikOtomatik: "Otomatik",
+  esikAciklama:
+    "Düşük değer kullanım sınırından daha az harcar; ajan eski mesajları daha erken özetler. Bütün sohbetlerde geçerlidir.",
   sikistir: "Sohbeti sıkıştır",
   sikistirilamadi: "Sohbet sıkıştırılamadı; eskisi gibi sürüyor.",
   sikistirildi: "Bağlam sıkıştırıldı",

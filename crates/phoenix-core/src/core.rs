@@ -51,8 +51,8 @@ use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentRole, AgentStanding, AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval,
     CodexWriteScope, CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason,
-    Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice,
-    MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
+    Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope, LEAST_COMPACT_AT, LocalModels,
+    LookChoice, MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
     PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion, SavedRule,
     SearchResult, SessionSummary, SessionTree, StartAccess, SuggestedSession, TurnSpend,
     UserDecision, VaultTool, WorkspaceSettings, is_effort,
@@ -339,8 +339,15 @@ fn load_limits(recorder: &Recorder) -> AgentLimits {
         .ok()
         .flatten()
         .and_then(|saved| serde_json::from_str::<AgentLimits>(&saved).ok())
-        .filter(|limits| limits.max_running_turns > 0)
+        .filter(|limits| are_valid(*limits))
         .unwrap_or_default()
+}
+
+fn are_valid(limits: AgentLimits) -> bool {
+    limits.max_running_turns > 0
+        && limits
+            .compact_at_tokens
+            .is_none_or(|at| at >= LEAST_COMPACT_AT)
 }
 
 /// What became of a command that asked for secrets.
@@ -440,7 +447,6 @@ pub struct Core<L: AgentLauncher> {
     listing: Mutex<()>,
     /// Held while guidelines are read and written back.
     editing_guidelines: Mutex<()>,
-    limits: Mutex<AgentLimits>,
     slots: Arc<TurnSlots>,
     merges: Arc<MergeQueues>,
     /// Held while a stopped session is continued, so two messages at once
@@ -465,6 +471,7 @@ pub struct Core<L: AgentLauncher> {
 /// stream (Codex) is answered from the session, through the same path as
 /// a question from the helper.
 pub(crate) struct Shared {
+    agent_limits: Mutex<AgentLimits>,
     recorder: Arc<Recorder>,
     approvals: Approvals,
     questions: Approvals<Option<Answers>>,
@@ -558,6 +565,7 @@ impl<L: AgentLauncher> Core<L> {
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
                 limits: policy,
+                agent_limits: Mutex::new(limits),
                 settings: Mutex::new(Chosen::new(settings)),
                 definitions: Mutex::new(definitions),
                 roles: Mutex::new(roles),
@@ -573,7 +581,6 @@ impl<L: AgentLauncher> Core<L> {
             listing: Mutex::new(()),
             editing_guidelines: Mutex::new(()),
             slots,
-            limits: Mutex::new(limits),
             resuming: tokio::sync::Mutex::new(()),
             removed: Mutex::new(removed),
             transfer_key: RandomState::new(),
@@ -676,19 +683,19 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     pub fn agent_limits(&self) -> AgentLimits {
-        *lock(&self.limits)
+        *lock(&self.shared.agent_limits)
     }
 
     /// Saves the limits and applies them to the next turn; running turns go
     /// on. Answers whether the window should now warn about usage: the
     /// first time the limit goes past eight, and never again.
     pub fn save_agent_limits(&self, limits: AgentLimits) -> Result<bool, CoreError> {
-        if limits.max_running_turns == 0 {
+        if !are_valid(limits) {
             return Err(CoreError::InvalidLimit);
         }
         let saved = serde_json::to_string(&limits).expect("agent limits serialise");
         self.recorder.set_setting(AGENT_LIMITS, &saved)?;
-        *lock(&self.limits) = limits;
+        *lock(&self.shared.agent_limits) = limits;
         self.slots.set_limit(limits.max_running_turns);
         let warn = limits.max_running_turns > USAGE_WARNING_ABOVE
             && self.recorder.setting(USAGE_WARNING_SHOWN)?.is_none();
@@ -1293,6 +1300,7 @@ impl<L: AgentLauncher> Core<L> {
             return Err(CoreError::InvalidDefinition);
         }
         let request = LaunchRequest {
+            compact_at: None,
             agent: new.agent,
             session_id: new_id(),
             cwd: new.cwd,
@@ -1404,6 +1412,7 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
+        request.compact_at = self.shared.compact_at();
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
@@ -1460,6 +1469,7 @@ impl<L: AgentLauncher> Core<L> {
             fork: request.fork,
             confined,
             codex: request.codex,
+            compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
@@ -1598,6 +1608,7 @@ impl<L: AgentLauncher> Core<L> {
         }
         if let Some(branch) = fork::waiting(&events) {
             let request = LaunchRequest {
+                compact_at: None,
                 agent,
                 session_id: session_id.to_owned(),
                 cwd,
@@ -1632,6 +1643,7 @@ impl<L: AgentLauncher> Core<L> {
         });
         let agent_session_id = started.ok_or(CoreError::UnknownSession)?;
         let request = LaunchRequest {
+            compact_at: None,
             agent,
             session_id: session_id.to_owned(),
             cwd,
@@ -1757,6 +1769,7 @@ impl<L: AgentLauncher> Core<L> {
         let falls_back = is_copy && !was_to_be_copied && !branch.fell_back;
         let session_id = request.session_id.clone();
         let request = LaunchRequest {
+            compact_at: None,
             fork: place,
             ..request
         };
@@ -1908,6 +1921,7 @@ impl<L: AgentLauncher> Core<L> {
         let sender = self.recorder.events_after(from_session_id, 0)?;
         let work = handoff::Work::from_record(from_session_id, &sender, note)?;
         let request = LaunchRequest {
+            compact_at: None,
             agent,
             session_id: new_id(),
             cwd: handoff::folder(&sender).ok_or(CoreError::UnknownSession)?,
@@ -1979,6 +1993,7 @@ impl<L: AgentLauncher> Core<L> {
             return Err(CoreError::MissingFolder);
         }
         let request = LaunchRequest {
+            compact_at: None,
             agent,
             session_id: new_id(),
             cwd,
@@ -2510,6 +2525,11 @@ impl Shared {
     }
 
     /// Whether the session talks to a local model it may no longer talk to.
+    /// Where the user wants conversations summed up now.
+    pub(crate) fn compact_at(&self) -> Option<u32> {
+        lock(&self.agent_limits).compact_at_tokens
+    }
+
     fn is_closed_local(&self, agent: AgentKind, model: Option<&str>) -> bool {
         agent == AgentKind::Local && model.is_none_or(|id| self.local.place_of(id).is_none())
     }

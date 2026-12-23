@@ -120,6 +120,30 @@
   flex: 1;
 }
 
+.bag-esik > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bag-esik > p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.bag-esik .dil-alan {
+  min-width: 118px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.bag-esik .dil-liste {
+  width: 160px;
+}
+
 .bag > .bag-ic {
   flex: 0 1 auto;
   min-height: 0;

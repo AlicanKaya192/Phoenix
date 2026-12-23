@@ -178,6 +178,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     /// What the agent was started with.
     pub codex: CodexAccess,
     /// Whether it was given the tools for the project's room.
+    pub compact_at: Option<u32>,
     pub has_room_tools: bool,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
@@ -206,6 +207,7 @@ struct Turn {
     preface: Option<String>,
     /// What the running agent process was started with.
     codex: CodexAccess,
+    compact_at: Option<u32>,
     has_room_tools: bool,
     runs: RoutingStanding,
     effort: Option<String>,
@@ -244,6 +246,7 @@ impl Turn {
             copied_past: preface.clone(),
             preface,
             codex,
+            compact_at: None,
             runs,
             effort: None,
             context: None,
@@ -309,6 +312,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         cut_off,
         has_room_tools: context.has_room_tools,
         effort: context.effort.clone(),
+        compact_at: context.compact_at,
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
     };
     note_process(&context, agent.process_id());
@@ -721,6 +725,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     let (is_another_model, routed) = take_route(context, turn, message);
     if is_another_model
         || turn.changed_by_user
+        || turn.compact_at != context.shared.compact_at()
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
     {
@@ -782,6 +787,7 @@ async fn restart<L: AgentLauncher>(
     let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
     let request = LaunchRequest {
+        compact_at: context.shared.compact_at(),
         agent: context.agent,
         session_id: context.session_id.clone(),
         cwd: context.cwd.clone(),
@@ -832,6 +838,7 @@ async fn restart<L: AgentLauncher>(
     measure(agent).await;
     turn.changed_by_user = false;
     turn.codex = request.codex;
+    turn.compact_at = request.compact_at;
     turn.has_room_tools = request.room_key.is_some();
     turn.open_tools.clear();
     if starts_over {

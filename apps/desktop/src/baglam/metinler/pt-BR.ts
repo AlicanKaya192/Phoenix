@@ -7,6 +7,10 @@ export const ptBR: BaglamMetinleri = {
   yeniSohbet: "Quando a conversa começar, você verá aqui o quanto o contexto está cheio.",
   dokumYok: (ajan: string) => `${ajan} não informa o que ocupa o contexto.`,
   esige: (n: string) => `Faltam ${n} tokens para a compactação automática`,
+  esik: "Compactar automaticamente em",
+  esikOtomatik: "Automático",
+  esikAciklama:
+    "Um valor menor consome menos do seu limite; o agente resume as mensagens antigas mais cedo. Vale para todas as conversas.",
   sikistir: "Compactar a conversa",
   sikistirilamadi: "Não foi possível compactar a conversa; ela continua como antes.",
   sikistirildi: "Contexto compactado",

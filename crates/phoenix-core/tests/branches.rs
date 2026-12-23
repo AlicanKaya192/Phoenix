@@ -684,6 +684,7 @@ async fn branch_waiting_for_a_turn_slot_hears_the_past_with_its_message_not_befo
     rig.core
         .save_agent_limits(AgentLimits {
             max_running_turns: 1,
+            ..AgentLimits::default()
         })
         .expect("saved");
     rig.say(&session, "uzun iş").await;
@@ -984,6 +985,7 @@ async fn at_most_three_sessions_left_in_the_middle_are_suggested_and_nothing_is_
     rig.core
         .save_agent_limits(AgentLimits {
             max_running_turns: 10,
+            ..AgentLimits::default()
         })
         .expect("saved");
     let finished = rig.talked(AgentKind::Claude, None).await;

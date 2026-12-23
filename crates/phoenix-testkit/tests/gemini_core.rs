@@ -226,6 +226,7 @@ async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
 
 fn request(cwd: &Path) -> LaunchRequest {
     LaunchRequest {
+        compact_at: None,
         agent: AgentKind::Gemini,
         session_id: "oturum".to_owned(),
         cwd: cwd.to_owned(),

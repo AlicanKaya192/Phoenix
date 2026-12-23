@@ -7,6 +7,10 @@ export const id: BaglamMetinleri = {
   yeniSohbet: "Setelah obrolan dimulai, seberapa penuh konteksnya terlihat di sini.",
   dokumYok: (ajan: string) => `${ajan} tidak memberi tahu apa yang mengisi konteksnya.`,
   esige: (n: string) => `${n} token lagi sebelum dipadatkan otomatis`,
+  esik: "Ambang pemadatan otomatis",
+  esikOtomatik: "Otomatis",
+  esikAciklama:
+    "Nilai lebih rendah memakai lebih sedikit batas Anda; agen merangkum pesan lama lebih awal. Berlaku untuk semua obrolan.",
   sikistir: "Padatkan obrolan",
   sikistirilamadi: "Obrolan tidak dapat dipadatkan; berlanjut seperti sebelumnya.",
   sikistirildi: "Konteks dipadatkan",

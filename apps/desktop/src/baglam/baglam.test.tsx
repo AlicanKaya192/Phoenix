@@ -96,6 +96,46 @@ describe("the context window", () => {
     expect(onSikistir).toHaveBeenCalledOnce();
   });
 
+  it("lets the user pick where chats are summed up, or leave it to the agent", async () => {
+    const onSec = vi.fn();
+    const { rerender } = render(
+      <BaglamPenceresi baglam={ORNEK_BAGLAM} ajan="claude" esik={{ secili: null, onSec }} />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Otomatik sıkıştırma eşiği: Otomatik" }),
+    );
+    expect(screen.getAllByRole("option").map((secenek) => secenek.textContent)).toEqual([
+      "Otomatik",
+      "100k",
+      "200k",
+      "300k",
+      "500k",
+      "750k",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "300k" }));
+    expect(onSec).toHaveBeenLastCalledWith(300_000);
+
+    rerender(
+      <BaglamPenceresi baglam={ORNEK_BAGLAM} ajan="claude" esik={{ secili: 300_000, onSec }} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Otomatik sıkıştırma eşiği: 300k" }));
+    await userEvent.click(screen.getByRole("option", { name: "Otomatik" }));
+    expect(onSec).toHaveBeenLastCalledWith(null);
+  });
+
+  it("offers no point past what the agent's window holds", async () => {
+    const dar = { yuzde: 5, kullanilan: 12_000, pencere: 258_400 };
+    render(<BaglamPenceresi baglam={dar} ajan="codex" esik={{ secili: null, onSec: vi.fn() }} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Otomatik sıkıştırma eşiği/ }));
+
+    expect(screen.getAllByRole("option").map((secenek) => secenek.textContent)).toEqual([
+      "Otomatik",
+      "100k",
+      "200k",
+    ]);
+  });
+
   it("says that an agent tells the total alone", () => {
     render(<BaglamPenceresi baglam={{ yuzde: 20, kullanilan: 200, pencere: 1000 }} ajan="codex" />);
 

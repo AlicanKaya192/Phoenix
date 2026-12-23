@@ -33,6 +33,8 @@ pub enum AdapterError {
 
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
+    /// Where the CLI sums the thread up, in tokens; `None` leaves it to the CLI.
+    pub compact_at: Option<u32>,
     pub cwd: PathBuf,
     pub thread: ThreadSettings,
     /// The model to ask for; `None` leaves the choice to the CLI.
@@ -188,6 +190,7 @@ impl CodexSession {
         let mut conversation = Conversation::new(config.cwd.clone(), config.thread)
             .with_model(config.model.clone())
             .with_effort(config.effort.clone())
+            .with_compact_at(config.compact_at)
             .with_resume(config.resume.clone())
             .with_fork(config.fork.clone())
             .with_instructions(config.instructions.clone())

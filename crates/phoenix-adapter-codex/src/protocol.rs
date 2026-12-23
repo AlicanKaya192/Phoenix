@@ -216,6 +216,7 @@ pub struct Conversation {
     settings: ThreadSettings,
     model: Option<String>,
     effort: Option<String>,
+    compact_at: Option<u32>,
     /// The earlier thread this conversation continues.
     resume: Option<String>,
     /// The earlier thread this conversation branches off.
@@ -244,6 +245,7 @@ impl Conversation {
             settings,
             model: None,
             effort: None,
+            compact_at: None,
             resume: None,
             fork: None,
             instructions: None,
@@ -261,6 +263,11 @@ impl Conversation {
     /// Asks for `model`; `None` leaves the choice to the server.
     pub fn with_model(self, model: Option<String>) -> Self {
         Self { model, ..self }
+    }
+
+    /// Has the server sum the thread up at this many tokens.
+    pub fn with_compact_at(self, compact_at: Option<u32>) -> Self {
+        Self { compact_at, ..self }
     }
 
     /// How hard the model works; `None` leaves that to the server.
@@ -422,6 +429,9 @@ impl Conversation {
         }
         if let Some(instructions) = &self.instructions {
             params["developerInstructions"] = json!(instructions);
+        }
+        if let Some(tokens) = self.compact_at {
+            params["config"] = json!({ "model_auto_compact_token_limit": tokens });
         }
         if self.gives_tools() {
             let tools = self.tools.iter().map(|tool| {

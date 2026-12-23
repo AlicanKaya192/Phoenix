@@ -7,6 +7,10 @@ export const ko: BaglamMetinleri = {
   yeniSohbet: "대화를 시작하면 컨텍스트가 얼마나 찼는지 여기에 표시됩니다.",
   dokumYok: (ajan: string) => `${ajan}은(는) 컨텍스트가 무엇으로 채워졌는지 알려 주지 않습니다.`,
   esige: (n: string) => `자동 압축까지 ${n} 토큰`,
+  esik: "자동 압축 기준",
+  esikOtomatik: "자동",
+  esikAciklama:
+    "값이 낮을수록 사용 한도를 덜 씁니다. 에이전트가 이전 메시지를 더 일찍 요약합니다. 모든 대화에 적용됩니다.",
   sikistir: "대화 압축",
   sikistirilamadi: "대화를 압축하지 못했습니다. 이전처럼 계속됩니다.",
   sikistirildi: "컨텍스트를 압축했습니다",

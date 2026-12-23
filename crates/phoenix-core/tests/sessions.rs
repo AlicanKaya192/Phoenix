@@ -279,7 +279,10 @@ impl Harness {
 
     fn limit_turns(&self, max_running_turns: u32) {
         self.core
-            .save_agent_limits(AgentLimits { max_running_turns })
+            .save_agent_limits(AgentLimits {
+                max_running_turns,
+                ..AgentLimits::default()
+            })
             .expect("limits are saved");
     }
 
@@ -2443,11 +2446,13 @@ fn limits_are_kept_and_a_limit_of_zero_is_refused() {
 
     let refused = harness.core.save_agent_limits(AgentLimits {
         max_running_turns: 0,
+        ..AgentLimits::default()
     });
     harness
         .core
         .save_agent_limits(AgentLimits {
             max_running_turns: 6,
+            ..AgentLimits::default()
         })
         .expect("limits are saved");
     let after_restart = restarted(&harness).agent_limits();
@@ -2455,14 +2460,16 @@ fn limits_are_kept_and_a_limit_of_zero_is_refused() {
     assert_eq!(
         untouched,
         AgentLimits {
-            max_running_turns: 4
+            max_running_turns: 4,
+            ..AgentLimits::default()
         }
     );
     assert!(matches!(refused, Err(CoreError::InvalidLimit)));
     assert_eq!(
         after_restart,
         AgentLimits {
-            max_running_turns: 6
+            max_running_turns: 6,
+            ..AgentLimits::default()
         }
     );
 }
@@ -2475,6 +2482,7 @@ fn usage_warning_is_asked_for_once_the_first_time_the_limit_passes_eight() {
             .core
             .save_agent_limits(AgentLimits {
                 max_running_turns: turns,
+                ..AgentLimits::default()
             })
             .expect("limits are saved")
     };
@@ -2485,6 +2493,7 @@ fn usage_warning_is_asked_for_once_the_first_time_the_limit_passes_eight() {
     let after_restart = restarted(&harness)
         .save_agent_limits(AgentLimits {
             max_running_turns: 10,
+            ..AgentLimits::default()
         })
         .expect("limits are saved");
 
@@ -3720,6 +3729,38 @@ async fn conversation_is_summed_up_in_a_turn_of_its_own_behind_the_running_one()
     );
     let unknown = harness.core.compact_session("yok").await;
     assert!(matches!(unknown, Err(CoreError::UnknownSession)));
+}
+
+#[tokio::test]
+async fn point_to_sum_up_at_reaches_new_agents_at_once_and_open_ones_with_their_next_turn() {
+    let mut harness = harness("context-point");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+    let limits = |tokens| AgentLimits {
+        compact_at_tokens: tokens,
+        ..AgentLimits::default()
+    };
+
+    let too_low = harness.core.save_agent_limits(limits(Some(99_999)));
+    assert!(matches!(too_low, Err(CoreError::InvalidLimit)));
+    let saved = harness.core.save_agent_limits(limits(Some(200_000)));
+    saved.expect("it is saved");
+    harness.stage.event(finished());
+    for text in ["ikinci", "üçüncü"] {
+        harness.send(&session, text, Delivery::Queue).await;
+        harness
+            .until(
+                &session,
+                |kind| matches!(kind, EventKind::UserMessage { text: said } if said == text),
+            )
+            .await;
+        harness.stage.event(finished());
+    }
+    harness.start("yeni").await;
+
+    let launches = harness.stage.launches.lock().unwrap();
+    let points: Vec<_> = launches.iter().map(|launch| launch.compact_at).collect();
+    assert_eq!(points, [None, Some(200_000), Some(200_000)]);
 }
 
 #[tokio::test]

@@ -7,6 +7,10 @@ export const de: BaglamMetinleri = {
   yeniSohbet: "Sobald der Chat beginnt, siehst du hier, wie voll sein Kontext ist.",
   dokumYok: (ajan: string) => `${ajan} verrät nicht, was den Kontext füllt.`,
   esige: (n: string) => `Noch ${n} Token bis zur automatischen Verdichtung`,
+  esik: "Automatisch verdichten ab",
+  esikOtomatik: "Automatisch",
+  esikAciklama:
+    "Ein niedriger Wert verbraucht weniger von deinem Limit; der Agent fasst ältere Nachrichten früher zusammen. Gilt für alle Chats.",
   sikistir: "Chat verdichten",
   sikistirilamadi: "Der Chat konnte nicht verdichtet werden; er läuft wie bisher weiter.",
   sikistirildi: "Kontext verdichtet",

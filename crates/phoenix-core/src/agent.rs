@@ -30,6 +30,9 @@ const MODEL_USE_WINDOW: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
+    /// Where the user wants the conversation summed up, in tokens; the core
+    /// fills it in.
+    pub compact_at: Option<u32>,
     pub agent: AgentKind,
     /// The Phoenix session the agent runs for.
     pub session_id: String,
@@ -299,6 +302,7 @@ impl ClaudeLauncher {
     pub fn config_for(&self, request: &LaunchRequest) -> SessionConfig {
         let fork = request.fork.as_ref();
         SessionConfig {
+            compact_at: request.compact_at,
             cwd: request.cwd.clone(),
             model: request.model.clone().or_else(|| self.model.clone()),
             effort: request.effort.clone(),
@@ -572,6 +576,7 @@ impl AgentLauncher for CodexLauncher {
         }
         let cli = self.cli().ok_or(AgentState::CliMissing)?;
         let config = phoenix_adapter_codex::SessionConfig {
+            compact_at: request.compact_at,
             cwd: request.cwd.clone(),
             thread: thread_settings(request.codex),
             model: request.model.clone(),
@@ -1009,6 +1014,7 @@ mod tests {
 
     fn request(agent: AgentKind) -> LaunchRequest {
         LaunchRequest {
+            compact_at: None,
             agent,
             session_id: "oturum-1".to_owned(),
             cwd: PathBuf::from("."),

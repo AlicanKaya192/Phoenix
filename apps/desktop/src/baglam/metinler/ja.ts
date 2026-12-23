@@ -7,6 +7,10 @@ export const ja: BaglamMetinleri = {
   yeniSohbet: "チャットを始めると、コンテキストの使用量がここに表示されます。",
   dokumYok: (ajan: string) => `${ajan} はコンテキストの内訳を知らせません。`,
   esige: (n: string) => `自動圧縮まで ${n} トークン`,
+  esik: "自動圧縮のしきい値",
+  esikOtomatik: "自動",
+  esikAciklama:
+    "低い値ほど利用上限の消費が少なくなり、古いメッセージが早めに要約されます。すべてのチャットに適用されます。",
   sikistir: "チャットを圧縮",
   sikistirilamadi: "チャットを圧縮できませんでした。これまでどおり続きます。",
   sikistirildi: "コンテキストを圧縮しました",

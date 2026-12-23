@@ -60,6 +60,10 @@ impl Cli {
     fn serve(&self) -> Outcome<()> {
         for line in io::stdin().lock().lines() {
             let message: Value = serde_json::from_str(&line?)?;
+            // Phoenix asks what fills the context; that is no turn.
+            if message["type"] != "user" {
+                continue;
+            }
             say(&json!({
                 "type": "system", "subtype": "init", "session_id": self.session_id,
                 "model": "sahte", "claude_code_version": "2.1.332",

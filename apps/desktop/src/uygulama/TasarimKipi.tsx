@@ -135,7 +135,12 @@ function SohbetYazmaKutusu({
       onGonder={hicbirSey}
       ipucu={ipucu}
       baglam={baglam}
-      baglamIsleri={{ ajan: "claude", acikBaslar: baglamAcik, onSikistir: hicbirSey }}
+      baglamIsleri={{
+        ajan: "claude",
+        acikBaslar: baglamAcik,
+        onSikistir: hicbirSey,
+        esik: { secili: null, onSec: hicbirSey },
+      }}
       model={veri.MODEL}
       cip={
         <span className="chip">
