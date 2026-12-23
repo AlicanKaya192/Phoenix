@@ -110,5 +110,13 @@ export const en: EkipOdasiMetinleri = {
     yazdi: (kime) => `wrote in the room → ${kime}`,
     okudu: "read the room",
     not: "left a note in the room",
+    sordu: "asked for a decision",
+  },
+  tirmanis: {
+    ad: "step by step",
+    soruldu: (ad, saat) => `${ad} was asked · ${saat}`,
+    birakti: "left it to you",
+    simdi: "You are asked · now",
+    yetkisiz: "Your answer is only a decision; it gives no agent a new permission.",
   },
 };

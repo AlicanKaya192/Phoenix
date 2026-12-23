@@ -55,12 +55,14 @@ export const ORNEK_EKIP: Ekip = {
       name: "İnceleyici",
       instruction: "Farkı oku, sorunu satırıyla yaz; kodu kendin değiştirme.",
       limit: { read_files: true, write_files: false, run_commands: true, use_web: false },
+      asks: null,
     },
     {
       id: "belgeci",
       name: "Belgeci",
       instruction: "Yapılanı belgelere ve sürüm notuna işle; kod yazma.",
       limit: { read_files: true, write_files: true, run_commands: false, use_web: false },
+      asks: null,
     },
   ],
   durumlar: [

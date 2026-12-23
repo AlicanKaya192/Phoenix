@@ -39,7 +39,7 @@ import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
 import { PanoTasarimi } from "../oda/pano/PanoTasarimi";
-import { ORNEK_ONCEKI } from "../onceki/ornekOnceki";
+import { ORNEK_ONCEKI, ORNEK_TIRMANIS } from "../onceki/ornekOnceki";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
@@ -84,6 +84,7 @@ const hicbirSeyYapma = async () => {};
 
 const SOHBET_ORNEKLERI = {
   "sohbet-onceki": ORNEK_ONCEKI,
+  "sohbet-tirmanis": ORNEK_TIRMANIS,
   "sohbet-ilerleme": ORNEK_ILERLEME,
   "sohbet-mini-uygulama-engel": ORNEK_ENGEL,
 };
@@ -866,6 +867,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
         </>
       );
     case "sohbet-onceki":
+    case "sohbet-tirmanis":
     case "sohbet-ilerleme":
     case "sohbet-mini-uygulama-engel":
       return (

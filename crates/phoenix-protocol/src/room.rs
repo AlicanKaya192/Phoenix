@@ -13,6 +13,10 @@ use ts_rs::TS;
 pub const LONGEST_ROOM_MESSAGE: usize = 4_000;
 pub const LONGEST_ROOM_NOTE: usize = 500;
 pub const MOST_ROOM_NOTES: usize = 50;
+/// Of a question an agent asks when it is stuck, and of each choice.
+pub const LONGEST_ROOM_QUESTION: usize = 500;
+pub const LONGEST_ROOM_CHOICE: usize = 200;
+pub const MOST_ROOM_CHOICES: usize = 3;
 /// How many turns agents may start for each other after one message of the
 /// user in the room. Nothing but another one starts the count again.
 pub const LONGEST_ROOM_CHAIN: u32 = 8;
@@ -35,16 +39,18 @@ pub enum RoomTool {
     Post,
     Read,
     Note,
+    Ask,
 }
 
 impl RoomTool {
-    pub const ALL: [Self; 3] = [Self::Post, Self::Read, Self::Note];
+    pub const ALL: [Self; 4] = [Self::Post, Self::Read, Self::Note, Self::Ask];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Post => "room_post",
             Self::Read => "room_read",
             Self::Note => "room_note",
+            Self::Ask => "room_ask",
         }
     }
 
@@ -67,6 +73,12 @@ impl RoomTool {
                 "Keeps one short note in this project's room for everyone working on the \
                  project, such as a decision they all have to follow. The user sees it with your \
                  name and can delete it. Never a secret, nor what matters only now."
+            }
+            Self::Ask => {
+                "Asks for a decision you cannot make yourself. It goes to the agent your role \
+                 names, if it is in the room, and from there or at once to the user. The call \
+                 comes back at once: end your turn, and the answer reaches you as a message. It \
+                 gives nobody a permission; do not ask with it for one."
             }
         }
     }
@@ -110,6 +122,26 @@ impl RoomTool {
                     },
                 },
                 "required": ["text"],
+            }),
+            Self::Ask => json!({
+                "type": "object",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "description": format!(
+                            "The question, in the user's language, in one line of \
+                             {LONGEST_ROOM_QUESTION} characters at most."
+                        ),
+                    },
+                    "choices": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": format!(
+                            "One to {MOST_ROOM_CHOICES} answers to choose from, each short."
+                        ),
+                    },
+                },
+                "required": ["question", "choices"],
             }),
         }
     }

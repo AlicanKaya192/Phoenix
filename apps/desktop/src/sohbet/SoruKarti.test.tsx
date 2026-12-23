@@ -189,3 +189,35 @@ describe("SoruKarti once settled", () => {
     expect(secenek(/Mavi/)).toHaveProperty("disabled", true);
   });
 });
+
+describe("SoruKarti for an agent that is stuck in the room", () => {
+  const an = new Date(2026, 11, 23, 14, 55).getTime();
+  const oncekiler = [{ name: "Planlayıcı", agent: "claude", at_ms: an }] as const;
+
+  it("says whom it asked before, and that the answer gives no permission", async () => {
+    const onYanit = ciz({ oncekiler });
+
+    expect(kart().getByText("kademeli tırmanış")).toBeTruthy();
+    expect(
+      kart()
+        .getAllByRole("listitem")
+        .map((satir) => satir.textContent),
+    ).toEqual([
+      "Planlayıcı adlı ajana soruldu · 14:55kararı sana bıraktı",
+      "Sana soruluyor · şimdi",
+    ]);
+    expect(kart().getByText(/hiçbir ajana yeni yetki vermez/)).toBeTruthy();
+    await userEvent.click(secenek(/Mavi/));
+    expect(onYanit).toHaveBeenCalledWith({ "Hangi renk?": "Mavi" });
+  });
+
+  it("names no step when the user is the first, and does not wait once answered", () => {
+    ciz({ oncekiler: [] });
+    expect(kart().queryByRole("list")).toBeNull();
+  });
+
+  it("does not say that the user is asked once they have answered", () => {
+    ciz({ oncekiler, yanitlar: { "Hangi renk?": "Mavi" }, kaynak: "desktop" });
+    expect(kart().getAllByRole("listitem")).toHaveLength(1);
+  });
+});

@@ -10,4 +10,9 @@ export type AgentRole = { id: string, name: string,
 /**
  * One line for the agents that have the role; may be empty.
  */
-instruction: string, limit: AgentPermissions, };
+instruction: string, limit: AgentPermissions, 
+/**
+ * The role whose agent is asked first when one with this role is stuck;
+ * `None` asks the user at once.
+ */
+asks: string | null, };

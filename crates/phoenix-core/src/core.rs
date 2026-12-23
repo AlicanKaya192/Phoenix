@@ -1,6 +1,7 @@
 //! The session manager: starts sessions, routes messages to them and
 //! settles the permission questions their agents raise.
 
+mod ask_up;
 mod rooms;
 mod routed;
 
@@ -2675,6 +2676,7 @@ impl Shared {
     /// yes opens anything.
     pub(crate) fn withdraw_cards(&self, session_id: &str) {
         *lock(&self.losses).entry(session_id.to_owned()).or_default() += 1;
+        self.rooms.askings.close_card(session_id);
         self.opened.send_replace(());
     }
 
@@ -2970,6 +2972,7 @@ impl Shared {
             fingerprint: ticket.fingerprint.clone(),
             tool_use_id,
             questions: questions.clone(),
+            escalated: None,
         };
         if self.recorder.record(session_id, &asked).is_err() {
             return BrokerAnswer::denied("Refused: the question could not be recorded.");

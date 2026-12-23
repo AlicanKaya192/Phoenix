@@ -210,6 +210,7 @@ fn other_settings() -> BTreeSet<String> {
         name: "r".to_owned(),
         instruction: String::new(),
         limit: AgentPermissions::ALL,
+        asks: None,
     };
     for value in [
         json!(PermissionConfig::default()),

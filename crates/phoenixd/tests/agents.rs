@@ -418,6 +418,7 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
             name: "Geniş".to_owned(),
             instruction: String::new(),
             limit: AgentPermissions::ALL,
+            asks: None,
         }],
     };
 

@@ -1,6 +1,7 @@
 //! The session manager behind the Phoenix core process.
 
 mod agent;
+mod asking;
 mod awake;
 mod backup;
 mod board;

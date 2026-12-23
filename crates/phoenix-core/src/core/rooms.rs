@@ -16,6 +16,7 @@ use phoenix_protocol::{
 };
 use serde_json::Value;
 use std::path::Path;
+use std::sync::Arc;
 use tokio::sync::oneshot;
 
 /// A session without a project has no room, and a local model no tools.
@@ -127,7 +128,7 @@ impl Shared {
     /// decided on before where a hook asked; one that comes without, as from
     /// Codex or from a program that found the key, is decided on here.
     pub(crate) async fn use_room(
-        &self,
+        self: &Arc<Self>,
         session_id: &str,
         tool: RoomTool,
         input: &Value,
@@ -152,6 +153,9 @@ impl Shared {
         let Some(user) = self.room_user(session_id) else {
             return RoomAnswer::closed();
         };
+        if tool == RoomTool::Ask {
+            return self.ask_up(session_id, input, &user).await;
+        }
         let (answer, mail) = self.rooms.serve(tool, input, &user);
         if let Some(mail) = mail
             && !self.send_mail(mail).await
@@ -164,7 +168,7 @@ impl Shared {
     /// Hands a message to the agent it is for, on that session's record
     /// first. It waits behind whatever the agent is at. Whether the session
     /// took it.
-    async fn send_mail(&self, mail: Mail) -> bool {
+    pub(super) async fn send_mail(&self, mail: Mail) -> bool {
         let commands = lock(&self.sessions)
             .get(&mail.to_session_id)
             .map(|entry| entry.commands.clone());

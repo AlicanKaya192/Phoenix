@@ -100,6 +100,14 @@ export const tr = {
     yazdi: (kime: string) => `odaya yazdı → ${kime}`,
     okudu: "odayı okudu",
     not: "odaya not bıraktı",
+    sordu: "karar için sordu",
+  },
+  tirmanis: {
+    ad: "kademeli tırmanış",
+    soruldu: (ad: string, saat: string) => `${ad} adlı ajana soruldu · ${saat}`,
+    birakti: "kararı sana bıraktı",
+    simdi: "Sana soruluyor · şimdi",
+    yetkisiz: "Cevabın yalnızca bir karardır; hiçbir ajana yeni yetki vermez.",
   },
 };
 

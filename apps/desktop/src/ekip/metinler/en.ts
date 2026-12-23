@@ -64,6 +64,10 @@ export const en: EkipMetinleri = {
   gecerli: "In effect",
   acik: "on",
   kapali: "off",
+  kimeSorar: "Whom it asks when stuck",
+  kimeSorarAciklama:
+    "If an agent with that role is in the room, it is asked first; without an answer, you are. It asks a question and gets no permission.",
+  sana: "You",
   sinirAciklama:
     "What is in effect is what both the agent and the role allow. A role does not open what is off for the agent.",
   yetkiDegismez: "No agent's permissions change.",

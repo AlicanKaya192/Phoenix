@@ -64,6 +64,10 @@ export const ptBR: EkipMetinleri = {
   gecerli: "Em vigor",
   acik: "ligado",
   kapali: "desligado",
+  kimeSorar: "A quem pergunta quando trava",
+  kimeSorarAciklama:
+    "Se um agente com esse papel estiver na sala, ele é consultado primeiro; sem resposta, você. Ele faz uma pergunta e não recebe permissão.",
+  sana: "A você",
   sinirAciklama:
     "Vale o que o agente e o papel permitem juntos. Um papel não abre o que está desligado no agente.",
   yetkiDegismez: "As permissões de nenhum agente mudam.",

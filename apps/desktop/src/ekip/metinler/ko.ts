@@ -64,6 +64,10 @@ export const ko: EkipMetinleri = {
   gecerli: "적용됨",
   acik: "켜짐",
   kapali: "꺼짐",
+  kimeSorar: "막혔을 때 물어볼 대상",
+  kimeSorarAciklama:
+    "그 역할의 에이전트가 룸에 있으면 먼저 묻고, 답이 없으면 나에게 묻습니다. 질문만 하며 권한은 얻지 않습니다.",
+  sana: "나",
   sinirAciklama:
     "적용되는 권한은 에이전트와 역할이 모두 허용한 것입니다. 에이전트에서 꺼진 권한은 역할로 열리지 않습니다.",
   yetkiDegismez: "어떤 에이전트의 권한도 바뀌지 않습니다.",

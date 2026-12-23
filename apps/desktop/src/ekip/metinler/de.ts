@@ -64,6 +64,10 @@ export const de: EkipMetinleri = {
   gecerli: "Gilt",
   acik: "an",
   kapali: "aus",
+  kimeSorar: "Wen er fragt, wenn er nicht weiterkommt",
+  kimeSorarAciklama:
+    "Ist ein Agent mit dieser Rolle im Raum, wird er zuerst gefragt; ohne Antwort wirst du gefragt. Er stellt nur eine Frage und bekommt keine Berechtigung.",
+  sana: "Dich",
   sinirAciklama:
     "Es gilt, was Agent und Rolle beide erlauben. Was beim Agenten aus ist, öffnet eine Rolle nicht.",
   yetkiDegismez: "Bei keinem Agenten ändern sich die Rechte.",

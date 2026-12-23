@@ -190,6 +190,11 @@ pub enum EventKind {
         /// The tool call the questions came in.
         tool_use_id: Option<String>,
         questions: Vec<AskedQuestion>,
+        /// Whom the agent had asked before, when it was stuck in a project's
+        /// room; the answer comes to it as a message then.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        escalated: Option<Vec<AskedBefore>>,
     },
     QuestionAnswered {
         request_id: String,
@@ -529,6 +534,16 @@ pub struct AskedQuestion {
     pub options: Vec<QuestionOption>,
     /// Whether more than one option may be picked.
     pub multi_select: bool,
+}
+
+/// Another agent that was asked and left the question to the user.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AskedBefore {
+    /// As the room calls it.
+    pub name: String,
+    pub agent: AgentKind,
+    pub at_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

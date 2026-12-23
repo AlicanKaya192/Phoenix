@@ -249,3 +249,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ekp-zincir {
+  margin: 10px 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.ekp-zincir > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ekp-zincir svg {
+  flex: none;
+  color: var(--faint);
+}

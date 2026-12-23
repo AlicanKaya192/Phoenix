@@ -1,7 +1,7 @@
 import type { OdadanGelen } from "../../durum/sohbet";
 import { Simge } from "../../ortak/Simge";
 import type { JsonValue } from "../../protokol/uretilen/serde_json/JsonValue";
-import { ODAYA_NOT, ODAYA_YAZMA, ODAYI_OKUMA, odaMesaji } from "../../sohbet/arac";
+import { ODADA_SORMA, ODAYA_NOT, ODAYA_YAZMA, ODAYI_OKUMA, odaMesaji } from "../../sohbet/arac";
 import { useEkipOdasiMetinleri } from "./metinler";
 import { Kimlik } from "./OdaMesaji";
 import "./ekipOdasi.css";
@@ -53,6 +53,8 @@ export function useOdaEylemi(): (arac: string, girdi: JsonValue) => string | nul
         return m.arac.okudu;
       case ODAYA_NOT:
         return m.arac.not;
+      case ODADA_SORMA:
+        return m.arac.sordu;
       default:
         return null;
     }

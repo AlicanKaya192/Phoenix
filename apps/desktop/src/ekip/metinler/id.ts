@@ -64,6 +64,10 @@ export const id: EkipMetinleri = {
   gecerli: "Berlaku",
   acik: "aktif",
   kapali: "mati",
+  kimeSorar: "Bertanya kepada siapa saat buntu",
+  kimeSorarAciklama:
+    "Jika agen dengan peran itu ada di ruang, ia ditanya lebih dulu; tanpa jawaban, kamu yang ditanya. Ia hanya bertanya dan tidak mendapat izin.",
+  sana: "Kamu",
   sinirAciklama:
     "Yang berlaku adalah yang diizinkan agen dan peran sekaligus. Peran tidak membuka yang mati pada agen.",
   yetkiDegismez: "Izin agen mana pun tidak berubah.",

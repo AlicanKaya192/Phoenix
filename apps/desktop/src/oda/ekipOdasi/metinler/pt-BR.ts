@@ -111,5 +111,13 @@ export const ptBR: EkipOdasiMetinleri = {
     yazdi: (kime) => `escreveu na sala → ${kime}`,
     okudu: "leu a sala",
     not: "deixou uma nota na sala",
+    sordu: "pediu uma decisão",
+  },
+  tirmanis: {
+    ad: "por etapas",
+    soruldu: (ad, saat) => `${ad} foi consultado · ${saat}`,
+    birakti: "deixou para você",
+    simdi: "Perguntando a você · agora",
+    yetkisiz: "Sua resposta é só uma decisão; não dá nova permissão a nenhum agente.",
   },
 };

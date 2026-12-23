@@ -115,7 +115,13 @@ export function useEkip(cekirdek: EkipCekirdegi) {
               tanimlar.map((tanim) => (tanim.role_id === id ? { ...tanim, role_id: null } : tanim)),
             );
           }
-          await rolleriYaz(roller.filter((rol) => rol.id !== id));
+          // Who asked it asks whom it would have asked.
+          const sonraki = roller.find((rol) => rol.id === id)?.asks ?? null;
+          await rolleriYaz(
+            roller
+              .filter((rol) => rol.id !== id)
+              .map((rol) => (rol.asks === id ? { ...rol, asks: sonraki } : rol)),
+          );
         }),
       kuralKaydet: (kural) => siraya(({ kurallar }) => kurallariYaz(yerine(kurallar, kural))),
       kuralSil: (id) =>

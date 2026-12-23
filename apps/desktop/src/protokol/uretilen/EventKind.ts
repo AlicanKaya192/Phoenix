@@ -3,6 +3,7 @@ import type { AgentKind } from "./AgentKind";
 import type { AgentPermissions } from "./AgentPermissions";
 import type { AgentState } from "./AgentState";
 import type { AppPage } from "./AppPage";
+import type { AskedBefore } from "./AskedBefore";
 import type { AskedQuestion } from "./AskedQuestion";
 import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
@@ -88,7 +89,12 @@ names: Array<string>, } | { "type": "secret_resolved", request_id: string, given
 /**
  * The tool call the questions came in.
  */
-tool_use_id: string | null, questions: Array<AskedQuestion>, } | { "type": "question_answered", request_id: string, 
+tool_use_id: string | null, questions: Array<AskedQuestion>, 
+/**
+ * Whom the agent had asked before, when it was stuck in a project's
+ * room; the answer comes to it as a message then.
+ */
+escalated?: Array<AskedBefore>, } | { "type": "question_answered", request_id: string, 
 /**
  * The answer to each question, by its text; absent when the user
  * gave none.

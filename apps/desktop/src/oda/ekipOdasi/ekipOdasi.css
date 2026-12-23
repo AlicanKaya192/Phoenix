@@ -515,6 +515,44 @@
   white-space: normal;
 }
 
+.eko-adimlar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.eko-adimlar > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+
+.eko-adimlar > li > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.eko-adimlar > .on {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.eko-simdi {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 /* A narrow window: the notes stand below the messages instead of beside them. */
 @media (max-width: 1040px) {
   .oda .eko:not(.eko-kapali) {

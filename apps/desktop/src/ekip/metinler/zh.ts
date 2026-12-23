@@ -60,6 +60,10 @@ export const zh: EkipMetinleri = {
   gecerli: "实际生效",
   acik: "开",
   kapali: "关",
+  kimeSorar: "卡住时问谁",
+  kimeSorarAciklama:
+    "如果该角色的智能体在房间里，会先问它；没有回答时再问你。它只是提问，不会获得权限。",
+  sana: "你",
   sinirAciklama: "实际生效的是智能体和角色都允许的权限。智能体已关闭的权限不会被角色打开。",
   yetkiDegismez: "没有智能体的权限会改变。",
   yetkiAcilir: "角色不再限制，以下权限将打开：",

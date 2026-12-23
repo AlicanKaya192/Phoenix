@@ -105,5 +105,13 @@ export const ja: EkipOdasiMetinleri = {
     yazdi: (kime) => `ルームに書き込み → ${kime}`,
     okudu: "ルームを確認",
     not: "ルームにメモを残した",
+    sordu: "判断を求めた",
+  },
+  tirmanis: {
+    ad: "段階的な確認",
+    soruldu: (ad, saat) => `${ad} に確認・${saat}`,
+    birakti: "あなたに任せました",
+    simdi: "あなたに確認中・今",
+    yetkisiz: "回答は判断だけです。どのエージェントにも新しい権限は与えません。",
   },
 };

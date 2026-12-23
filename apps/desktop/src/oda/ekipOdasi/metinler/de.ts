@@ -112,5 +112,14 @@ export const de: EkipOdasiMetinleri = {
     yazdi: (kime) => `hat in den Raum geschrieben → ${kime}`,
     okudu: "hat den Raum gelesen",
     not: "hat eine Notiz im Raum hinterlassen",
+    sordu: "hat um eine Entscheidung gebeten",
+  },
+  tirmanis: {
+    ad: "schrittweise",
+    soruldu: (ad, saat) => `${ad} wurde gefragt · ${saat}`,
+    birakti: "überlässt es dir",
+    simdi: "Du wirst gefragt · jetzt",
+    yetkisiz:
+      "Deine Antwort ist nur eine Entscheidung; sie gibt keinem Agenten eine neue Berechtigung.",
   },
 };

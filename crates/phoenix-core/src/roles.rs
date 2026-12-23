@@ -40,11 +40,47 @@ pub(crate) fn are_valid(roles: &[AgentRole]) -> bool {
     let ids: HashSet<&str> = roles.iter().map(|role| role.id.as_str()).collect();
     ids.len() == roles.len()
         && !ids.contains("")
+        && !asks_in_a_circle(roles)
         && roles.iter().all(|role| {
             is_agent_name(&role.name)
                 && is_one_line(&role.instruction)
                 && role.instruction.chars().count() <= LONGEST_INSTRUCTION
         })
+}
+
+/// Whether some role's question would come back to it, or go to a role that
+/// is not there.
+fn asks_in_a_circle(roles: &[AgentRole]) -> bool {
+    roles.iter().any(|role| {
+        let mut asked = Some(role);
+        for _ in roles {
+            let Some(next) = asked.and_then(|role| role.asks.as_ref()) else {
+                return false;
+            };
+            asked = roles.iter().find(|role| role.id == *next);
+            if asked.is_none() {
+                return true;
+            }
+        }
+        true
+    })
+}
+
+/// Lets each role ask only another that is there, and none in a circle: put
+/// together from two lists, they may.
+pub(crate) fn ask_only_who_is_there(roles: &mut [AgentRole]) {
+    for at in 0..roles.len() {
+        let mut asked = roles[at].asks.clone();
+        let mut seen = HashSet::from([roles[at].id.clone()]);
+        while let Some(id) = asked {
+            let next = roles.iter().find(|role| role.id == id);
+            if next.is_none() || !seen.insert(id) {
+                roles[at].asks = None;
+                break;
+            }
+            asked = next.and_then(|role| role.asks.clone());
+        }
+    }
 }
 
 pub(crate) fn role_of<'a>(
@@ -118,6 +154,7 @@ mod tests {
             name: "İnceleyici".to_owned(),
             instruction: String::new(),
             limit,
+            asks: None,
         }
     }
 
@@ -198,6 +235,36 @@ mod tests {
             })],
         ] {
             assert!(!are_valid(&bad), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn role_asks_another_that_is_there_and_no_question_comes_back_to_it() {
+        let asking = |id: &str, asks: Option<&str>| AgentRole {
+            asks: asks.map(str::to_owned),
+            ..role(id, AgentPermissions::ALL)
+        };
+        let chain = [
+            asking("uygular", Some("inceler")),
+            asking("inceler", Some("planlar")),
+            asking("planlar", None),
+        ];
+        assert!(are_valid(&chain));
+
+        for wrong in [
+            vec![asking("a", Some("a"))],
+            vec![asking("a", Some("yok"))],
+            vec![asking("a", Some("b")), asking("b", Some("a"))],
+            vec![
+                asking("dışta", Some("a")),
+                asking("a", Some("b")),
+                asking("b", Some("a")),
+            ],
+        ] {
+            assert!(!are_valid(&wrong), "{wrong:?}");
+            let mut mended = wrong;
+            ask_only_who_is_there(&mut mended);
+            assert!(are_valid(&mended), "{mended:?}");
         }
     }
 }

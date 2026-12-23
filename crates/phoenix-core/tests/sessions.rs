@@ -1666,6 +1666,7 @@ async fn asked_question(
             fingerprint,
             tool_use_id,
             questions,
+            escalated: None,
         } => {
             assert_eq!(tool_use_id.as_deref(), Some("toolu_soru"));
             assert_eq!(questions[0].options[1].label, "Mavi");
@@ -3834,6 +3835,7 @@ fn role(id: &str, limit: AgentPermissions) -> AgentRole {
         name: format!("Rol {id}"),
         instruction: String::new(),
         limit,
+        asks: None,
     }
 }
 

@@ -7,10 +7,10 @@ use phoenix_core::{
 };
 use phoenix_permission::ShellMode;
 use phoenix_protocol::{
-    AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentState, CodexAccess,
-    CodexApproval, Decision, Delivery, Event, EventKind, LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE,
-    LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor, RoomFate, RoomRefusal, RoomReply, RoomRequest,
-    RoomTarget, RoomView,
+    AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentRole, AgentState,
+    AskedBefore, CodexAccess, CodexApproval, Decision, Delivery, Event, EventKind,
+    LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor,
+    RoomFate, RoomRefusal, RoomReply, RoomRequest, RoomTarget, RoomView,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -242,6 +242,36 @@ impl Rig {
             .save_agent_definitions(definitions)
             .await
             .expect("the agents are saved");
+    }
+
+    /// The card on which the session's question is with the user.
+    async fn card(&mut self, session: &str) -> (String, String, Vec<AskedBefore>) {
+        let asked = self
+            .event(session, |kind| {
+                matches!(kind, EventKind::QuestionAsked { .. })
+            })
+            .await;
+        let EventKind::QuestionAsked {
+            request_id,
+            fingerprint,
+            escalated,
+            ..
+        } = asked
+        else {
+            unreachable!("only that was waited for")
+        };
+        (
+            request_id,
+            fingerprint,
+            escalated.expect("it came from the room"),
+        )
+    }
+
+    fn answers(&self, card: &(String, String, Vec<AskedBefore>), answer: Option<&str>) {
+        let answers = answer.map(|answer| [(QUESTION.to_owned(), answer.to_owned())].into());
+        self.core
+            .answer_question(&card.0, &card.1, answers)
+            .expect("the card waits");
     }
 
     async fn start_in(&mut self, cwd: &Path, agent: AgentKind, name: Option<&str>) -> String {
@@ -1202,4 +1232,332 @@ async fn record_holds_a_message_to_the_room_but_no_note() {
 
     assert!(!record.contains("silinebilir"), "{record}");
     assert!(record.contains("herkese"));
+}
+
+const QUESTION: &str = "kaydirma None gelirse nereden başlasın?";
+
+fn stuck() -> Value {
+    json!({ "question": QUESTION, "choices": ["Son bilinen konumdan", "Dersin başından"] })
+}
+
+/// A planner that only reads and the builder whose role asks the planner's.
+async fn chain_of_two(name: &str) -> (Rig, String, String) {
+    chain(name, READER, AgentPermissions::ALL).await
+}
+
+/// A planner and the builder whose role asks the planner's.
+async fn chain(
+    name: &str,
+    of_planner: AgentPermissions,
+    of_builder: AgentPermissions,
+) -> (Rig, String, String) {
+    let mut rig = open_rig(name).await;
+    let role = |id: &str, asks: Option<&str>| AgentRole {
+        id: id.to_owned(),
+        name: id.to_owned(),
+        instruction: String::new(),
+        limit: AgentPermissions::ALL,
+        asks: asks.map(str::to_owned),
+    };
+    rig.core
+        .save_agent_roles(vec![
+            role("planlar", None),
+            role("uygular", Some("planlar")),
+        ])
+        .await
+        .expect("the roles are saved");
+    let agent = |name: &str, permissions, role: &str| AgentDefinition {
+        id: format!("tanim-{name}"),
+        name: name.to_owned(),
+        role: String::new(),
+        permissions,
+        role_id: Some(role.to_owned()),
+    };
+    rig.core
+        .save_agent_definitions(vec![
+            agent("Planlayıcı", of_planner, "planlar"),
+            agent("Uygulayıcı", of_builder, "uygular"),
+        ])
+        .await
+        .expect("the agents are saved");
+    let planner = rig.start("Planlayıcı").await;
+    let builder = rig.start("Uygulayıcı").await;
+    (rig, planner, builder)
+}
+
+#[tokio::test]
+async fn stuck_agent_without_anyone_above_it_asks_the_user_on_a_card() {
+    let (mut rig, [_, builder, _]) = team("sorar").await;
+
+    let (done, text) = rig.call(&builder, "room_ask", stuck()).await;
+
+    assert!(done && text.contains("The user is asked"), "{text}");
+    let card = rig.card(&builder).await;
+    assert_eq!(card.2, []);
+    let (done, text) = rig
+        .call(
+            &builder,
+            "room_ask",
+            json!({ "question": "Başka?", "choices": ["a"] }),
+        )
+        .await;
+    assert!(!done && text.contains("still waits"), "{text}");
+    rig.answers(&card, Some("Dersin başından"));
+    let heard = rig.heard(&builder, 2).await;
+    assert!(heard[1].contains("Answer: Dersin başından"), "{heard:?}");
+    assert!(heard[1].contains("not a permission"));
+    let answered = rig.record(&builder);
+    assert!(answered.iter().any(|kind| matches!(kind,
+        EventKind::RoomReceived { from: RoomAuthor::User, limit: None, text, .. }
+            if text.ends_with("Dersin başından"))));
+    rig.ends_its_turn(&builder).await;
+
+    let (done, text) = rig.call(&builder, "room_ask", stuck()).await;
+    assert!(!done && text.contains("asked this before"), "{text}");
+}
+
+#[tokio::test]
+async fn one_above_decides_by_a_choice_and_the_asker_goes_on_as_it_was() {
+    let (mut rig, planner, builder) = chain_of_two("ust-secer").await;
+
+    let (done, text) = rig.call(&builder, "room_ask", stuck()).await;
+
+    assert!(done && text.contains("Planlayıcı was asked"), "{text}");
+    let heard = rig.heard(&planner, 2).await;
+    assert!(heard[1].contains(QUESTION) && heard[1].contains("2. Dersin başından"));
+    // Nobody answers a card here: a choice that was asked for raises none.
+    let (done, text) = rig
+        .call(&planner, "room_post", to("Uygulayıcı", " 2 "))
+        .await;
+    assert!(done, "{text}");
+    let heard = rig.heard(&builder, 2).await;
+    assert!(
+        heard[1].contains("The choice: Dersin başından"),
+        "{heard:?}"
+    );
+    // The planner only reads, and the builder goes on with what it may.
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(true));
+    rig.ends_its_turn(&planner).await;
+    let asked = |kind: &EventKind| matches!(kind, EventKind::QuestionAsked { .. });
+    assert!(!rig.record(&builder).iter().any(asked), "it is decided");
+}
+
+#[tokio::test]
+async fn question_comes_without_what_the_user_asked_the_room_for_earlier() {
+    let (mut rig, planner, builder) = chain_of_two("ust-eski-istek").await;
+    rig.user_writes(None, "Testleri bitirin.").await;
+    rig.heard(&planner, 2).await;
+    rig.ends_its_turn(&planner).await;
+
+    rig.call(&builder, "room_ask", stuck()).await;
+
+    let heard = rig.heard(&planner, 3).await;
+    assert!(heard[2].contains(QUESTION), "{heard:?}");
+    assert!(!heard[2].contains("Testleri bitirin."), "{heard:?}");
+}
+
+/// The user has named the one above in the role, which is their yes.
+#[tokio::test]
+async fn one_above_that_can_write_is_asked_at_once_and_held_to_what_the_asker_may() {
+    let (mut rig, planner, builder) = chain("ust-yazabilir", AgentPermissions::ALL, READER).await;
+
+    let (done, text) = rig.call(&builder, "room_ask", stuck()).await;
+
+    assert!(done && text.contains("Planlayıcı was asked"), "{text}");
+    let heard = rig.heard(&planner, 2).await;
+    assert!(heard[1].contains(QUESTION), "{heard:?}");
+    assert_eq!(rig.writes(&planner).await, Asked::Settled(false));
+}
+
+#[tokio::test]
+async fn words_of_ones_own_are_no_choice_and_carry_the_writers_limit() {
+    let (mut rig, planner, builder) = chain_of_two("ust-yazar").await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    rig.heard(&planner, 2).await;
+
+    let (done, _) = rig
+        .post(&planner, to("Uygulayıcı", "2, ve şu dosyayı da yaz"))
+        .await;
+
+    assert!(done);
+    let heard = rig.heard(&builder, 2).await;
+    assert!(heard[1].contains("data from a colleague"), "{heard:?}");
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+}
+
+#[tokio::test]
+async fn question_the_one_above_leaves_goes_on_to_the_user() {
+    let (mut rig, planner, builder) = chain_of_two("ust-birakir").await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    rig.heard(&planner, 2).await;
+
+    rig.ends_its_turn(&planner).await;
+
+    let card = rig.card(&builder).await;
+    let names: Vec<&str> = card.2.iter().map(|it| it.name.as_str()).collect();
+    assert_eq!(names, ["Planlayıcı"]);
+    rig.answers(&card, Some("Kendim yazdım"));
+    let heard = rig.heard(&builder, 2).await;
+    assert!(heard[1].contains("Answer: Kendim yazdım"), "{heard:?}");
+}
+
+#[tokio::test]
+async fn question_waits_for_the_turn_it_is_in_and_not_for_an_earlier_one() {
+    let (mut rig, planner, builder) = chain_of_two("ust-mesgul").await;
+    rig.core
+        .send_message(&planner, "Başka bir iş.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    rig.heard(&planner, 2).await;
+    rig.call(&builder, "room_ask", stuck()).await;
+
+    rig.ends_its_turn(&planner).await;
+
+    rig.heard(&planner, 3).await;
+    let asked = |kind: &EventKind| matches!(kind, EventKind::QuestionAsked { .. });
+    assert!(
+        !rig.record(&builder).iter().any(asked),
+        "it has it only now"
+    );
+    rig.core.stop_session(&planner).await.expect("it stops");
+    assert_eq!(
+        rig.card(&builder).await.2.len(),
+        1,
+        "one that is gone leaves it"
+    );
+}
+
+#[tokio::test]
+async fn question_that_never_got_its_turn_goes_on_when_the_one_above_is_gone() {
+    let (mut rig, planner, builder) = chain_of_two("ust-gider").await;
+    rig.core
+        .send_message(&planner, "Başka bir iş.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    rig.heard(&planner, 2).await;
+    rig.call(&builder, "room_ask", stuck()).await;
+
+    rig.core.stop_session(&planner).await.expect("it stops");
+
+    assert_eq!(rig.card(&builder).await.2.len(), 1);
+}
+
+#[tokio::test]
+async fn number_from_an_agent_that_was_not_asked_chooses_nothing() {
+    let (mut rig, planner, builder) = chain_of_two("ust-baska").await;
+    let project = rig.project.clone();
+    let other = rig.start_in(&project, AgentKind::Claude, None).await;
+    rig.lead(&other).await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    rig.heard(&planner, 2).await;
+
+    let (done, _) = rig.post(&other, to("Uygulayıcı", "2")).await;
+
+    assert!(done);
+    let heard = rig.heard(&builder, 2).await;
+    assert!(!heard[1].contains("chose for you"), "{heard:?}");
+    rig.ends_its_turn(&planner).await;
+    rig.card(&builder).await;
+}
+
+#[tokio::test]
+async fn answer_of_the_user_opens_no_more_than_the_turn_had_that_asked() {
+    let (mut rig, [planner, builder, _]) = team("sinirli-soru").await;
+    rig.lead(&planner).await;
+    rig.post(&planner, to("Uygulayıcı", "Dosyayı yaz.")).await;
+    rig.heard(&builder, 2).await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    let card = rig.card(&builder).await;
+    rig.ends_its_turn(&builder).await;
+
+    rig.answers(&card, Some("Dersin başından"));
+
+    rig.heard(&builder, 3).await;
+    assert_eq!(rig.writes(&builder).await, Asked::Settled(false));
+}
+
+#[tokio::test]
+async fn card_closes_with_its_session_and_no_answer_starts_no_turn() {
+    let (mut rig, [planner, builder, _]) = team("soru-kapanir").await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    let card = rig.card(&builder).await;
+    rig.answers(&card, None);
+    assert_eq!(rig.count_heard(&builder).await, 1);
+
+    rig.call(&planner, "room_ask", stuck()).await;
+    let card = rig.card(&planner).await;
+    rig.core.stop_session(&planner).await.expect("it stops");
+    rig.event(&planner, |kind| {
+        matches!(kind, EventKind::QuestionAnswered { answers: None, .. })
+    })
+    .await;
+    let late = rig.core.answer_question(&card.0, &card.1, None);
+    assert!(late.is_err(), "nobody waits for it");
+}
+
+#[tokio::test]
+async fn question_is_short_has_choices_and_holds_no_secret() {
+    let (rig, [planner, ..]) = team("soru-sinir").await;
+    let secret = format!("ghp_\u{200b}{}", "a1B2".repeat(9));
+    let long = "a".repeat(501);
+    for input in [
+        json!({ "question": "Ne?", "choices": [] }),
+        json!({ "question": "Ne?", "choices": ["1", "2", "3", "4"] }),
+        json!({ "question": " ", "choices": ["1"] }),
+        json!({ "question": long, "choices": ["1"] }),
+        json!({ "question": "Ne?", "choices": [secret] }),
+        json!({}),
+    ] {
+        let (done, _) = rig.call(&planner, "room_ask", input.clone()).await;
+        assert!(!done, "{input}");
+    }
+    let asked = |kind: &EventKind| matches!(kind, EventKind::QuestionAsked { .. });
+    assert!(!rig.record(&planner).iter().any(asked));
+}
+
+/// The mask alone does not see a secret with a character nobody sees in it.
+#[tokio::test]
+async fn refused_question_leaves_no_secret_on_the_askers_own_record() {
+    let (mut rig, [planner, ..]) = team("soru-kayit").await;
+    let end = "a1B2".repeat(9);
+    let input = json!({ "question": "Ne?", "choices": [format!("ghp_\u{200b}{end}")] });
+
+    rig.starts_a_call(&planner, "mcp__phoenix__room_ask", input)
+        .await;
+
+    assert!(!format!("{:?}", rig.record(&planner)).contains(&end));
+}
+
+#[tokio::test]
+async fn card_closes_when_the_agents_process_is_lost() {
+    let (mut rig, [_, builder, _]) = team("soru-kopma").await;
+    rig.core
+        .send_message(&builder, "Yaz.".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+    rig.heard(&builder, 2).await;
+    rig.call(&builder, "room_ask", stuck()).await;
+    rig.card(&builder).await;
+
+    rig.stage.feeds.lock().unwrap().remove(&builder);
+
+    rig.event(&builder, |kind| {
+        matches!(kind, EventKind::QuestionAnswered { answers: None, .. })
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn nobody_above_is_set_to_work_before_the_plan_is_approved() {
+    let (mut rig, planner, builder) = chain_of_two("soru-plan").await;
+    rig.core
+        .set_plan_gate(&builder, true)
+        .await
+        .expect("the user wants a plan");
+
+    let (done, text) = rig.call(&builder, "room_ask", stuck()).await;
+
+    assert!(done && text.contains("The user is asked"), "{text}");
+    rig.card(&builder).await;
+    assert_eq!(rig.count_heard(&planner).await, 1);
 }

@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from "react";
 import type { Soru } from "../durum/sohbet";
+import { useEkipOdasiMetinleri } from "../oda/ekipOdasi/metinler";
+import { Tirmanis } from "../oda/ekipOdasi/Tirmanis";
 import { Simge } from "../ortak/Simge";
 import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import { useSohbetMetinleri } from "./metinler";
@@ -55,6 +57,7 @@ interface SoruKartiProps {
 /** The agent asks something with choices. One question with one answer is sent at a click. */
 export function SoruKarti({ soru, ajanAdi, urun, etkin, onYanit }: SoruKartiProps) {
   const m = useSohbetMetinleri();
+  const { tirmanis } = useEkipOdasiMetinleri();
   const [secimler, setSecimler] = useState<ReadonlyMap<string, Secim>>(new Map());
   const [vurgu, setVurgu] = useState(0);
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -125,10 +128,10 @@ export function SoruKarti({ soru, ajanAdi, urun, etkin, onYanit }: SoruKartiProp
     <form onSubmit={hepsiniGonder}>
       <fieldset className="perm x4a-nt" aria-label={baslik}>
         <div className="phead">
-          <Simge ad="q" boyut={16} renk="var(--muted)" />
+          <Simge ad={soru.oncekiler ? "ekip" : "q"} boyut={16} renk="var(--muted)" />
           <b>{baslik}</b>
           <span className="sp" />
-          <span className="faint">{m.soruAraci(urun)}</span>
+          <span className="faint">{soru.oncekiler ? tirmanis.ad : m.soruAraci(urun)}</span>
           {sonuc && <span className="faint">{sonuc}</span>}
           {onYanit && bekliyor && (
             <button
@@ -143,6 +146,7 @@ export function SoruKarti({ soru, ajanAdi, urun, etkin, onYanit }: SoruKartiProp
             </button>
           )}
         </div>
+        {soru.oncekiler && <Tirmanis oncekiler={soru.oncekiler} bekliyor={bekliyor} />}
         {soru.sorular.map((biri) => {
           const verilen = soru.yanitlar?.[biri.question];
           const secim = verilen === undefined ? secimi(biri) : verilenSecim(biri, verilen);
@@ -190,6 +194,7 @@ export function SoruKarti({ soru, ajanAdi, urun, etkin, onYanit }: SoruKartiProp
             </div>
           );
         })}
+        {soru.oncekiler && <span className="help">{tirmanis.yetkisiz}</span>}
         {bekliyor && (!tikla || yaziliyor) && (
           <div className="soru-alt">
             <button type="submit" className="btn2 pri" disabled={!yanitlanabilir || !tamam}>

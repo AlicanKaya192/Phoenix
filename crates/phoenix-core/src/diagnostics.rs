@@ -254,7 +254,7 @@ mod tests {
             {"type": "permission_resolved", "request_id": MARK, "decision": "deny", "source": "desktop"},
             {"type": "secret_requested", "request_id": MARK, "fingerprint": MARK, "command": MARK, "names": [MARK]},
             {"type": "secret_resolved", "request_id": MARK, "given": true, "source": "desktop"},
-            {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}]},
+            {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}], "escalated": [{"name": MARK, "agent": "claude", "at_ms": 1}]},
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
         ]);
         let second = json!([

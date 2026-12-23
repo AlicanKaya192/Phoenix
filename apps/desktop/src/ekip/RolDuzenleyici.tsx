@@ -2,11 +2,13 @@ import { useState } from "react";
 import { Anahtar, Secim } from "../ayarlar/parcalar";
 import { Avatar } from "../ortak/Avatar";
 import { IkincilDugme } from "../ortak/Dugme";
+import { Simge } from "../ortak/Simge";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import { AcmaPenceresi } from "./EkipPencereleri";
 import { basHarf, type Ekip, type EkipEylemleri, EN_UZUN_AD } from "./ekip";
 import { useEkipMetinleri } from "./metinler";
+import { sormaZinciri, sorulabilenler } from "./sormaZinciri";
 import { YaziAlani } from "./YaziAlani";
 import { type Acilis, acilacaklar, YETKILER } from "./yetkiler";
 
@@ -25,6 +27,48 @@ interface Soru {
   acilislar: Acilis[];
   onayla: string;
   yap: () => void;
+}
+
+interface KimeSorarProps {
+  rol: AgentRole;
+  roller: readonly AgentRole[];
+  onSec: (id: string | null) => void;
+}
+
+/** Whom an agent with the role asks when it is stuck; the user is always the last. */
+function KimeSorar({ rol, roller, onSec }: KimeSorarProps) {
+  const m = useEkipMetinleri();
+  const zincir = sormaZinciri(rol, roller);
+  return (
+    <div className="field">
+      <span className="flbl">{m.kimeSorar}</span>
+      <fieldset className="krl-kime" aria-label={m.kimeSorar}>
+        {[{ id: null, name: m.sana }, ...sorulabilenler(rol, roller)].map(({ id, name }) => (
+          <button
+            key={id}
+            type="button"
+            className="mchip"
+            aria-pressed={rol.asks === id}
+            onClick={() => onSec(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </fieldset>
+      {zincir.length > 0 && (
+        <span className="ekp-zincir">
+          {[rol, ...zincir].map(({ id, name }) => (
+            <span key={id}>
+              {name}
+              <Simge ad="arrow" boyut={13} />
+            </span>
+          ))}
+          <b>{m.sana}</b>
+        </span>
+      )}
+      <span className="help">{m.kimeSorarAciklama}</span>
+    </div>
+  );
 }
 
 /** One role: who has it, what it tells them and the most it lets them do (v5e.py `roller`). */
@@ -195,6 +239,7 @@ export function RolDuzenleyici({ rol, ekip, eylemler, onCogalt }: RolDuzenleyici
         </table>
         <span className="help ekp-not">{m.sinirAciklama}</span>
       </div>
+      <KimeSorar rol={rol} roller={ekip.roller} onSec={(asks) => degistir({ asks })} />
       {soru && (
         <AcmaPenceresi
           baslik={soru.baslik}

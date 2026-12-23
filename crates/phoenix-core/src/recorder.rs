@@ -183,6 +183,19 @@ impl Recorder {
             .any(|text| self.masked(session_id, text) != *text)
     }
 
+    fn input_holds_secret(&self, session_id: &str, input: &Value) -> bool {
+        match input {
+            Value::String(text) => self.holds_secret(session_id, text),
+            Value::Array(items) => items
+                .iter()
+                .any(|item| self.input_holds_secret(session_id, item)),
+            Value::Object(fields) => fields
+                .values()
+                .any(|field| self.input_holds_secret(session_id, field)),
+            _ => false,
+        }
+    }
+
     /// The record is kept for good, and a memory or a note of a room can be
     /// deleted: what their tools are given and give back stays out of it.
     fn without_memories<'a>(&self, session_id: &str, kind: &'a EventKind) -> Cow<'a, EventKind> {
@@ -205,9 +218,8 @@ impl Recorder {
             // A message is refused for a secret the mask alone does not see.
             EventKind::ToolStarted { tool, input, .. }
             | EventKind::PermissionRequested { tool, input, .. }
-                if room_tool(tool) == Some(RoomTool::Post)
-                    && self
-                        .holds_secret(session_id, input["text"].as_str().unwrap_or_default()) =>
+                if matches!(room_tool(tool), Some(RoomTool::Post | RoomTool::Ask))
+                    && self.input_holds_secret(session_id, input) =>
             {
                 if let EventKind::ToolStarted { input, .. }
                 | EventKind::PermissionRequested { input, .. } = told.to_mut()

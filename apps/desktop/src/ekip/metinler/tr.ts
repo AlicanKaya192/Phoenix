@@ -62,6 +62,10 @@ export const tr = {
   gecerli: "Geçerli",
   acik: "açık",
   kapali: "kapalı",
+  kimeSorar: "Takılınca kime sorar",
+  kimeSorarAciklama:
+    "Bu role sahip ajan odadaysa önce ona sorulur; cevap vermezse sana. Soru sorar, yetki almaz.",
+  sana: "Sana",
   sinirAciklama:
     "Geçerli yetki, ajanın yetkisiyle rol sınırının kesişimidir. Ajanda kapalı olan bir yetki rolle açılmaz.",
   yetkiDegismez: "Hiçbir ajanın yetkisi değişmez.",

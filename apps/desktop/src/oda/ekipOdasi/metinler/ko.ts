@@ -103,5 +103,13 @@ export const ko: EkipOdasiMetinleri = {
     yazdi: (kime) => `룸에 씀 → ${kime}`,
     okudu: "룸을 읽음",
     not: "룸에 메모를 남김",
+    sordu: "결정을 요청함",
+  },
+  tirmanis: {
+    ad: "단계별 질문",
+    soruldu: (ad, saat) => `${ad}에게 물어봄 · ${saat}`,
+    birakti: "결정을 넘김",
+    simdi: "지금 나에게 묻는 중",
+    yetkisiz: "답변은 결정일 뿐이며 어떤 에이전트에도 새 권한을 주지 않습니다.",
   },
 };

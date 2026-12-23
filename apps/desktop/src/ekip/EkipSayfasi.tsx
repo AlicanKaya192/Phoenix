@@ -49,7 +49,8 @@ export function EkipSayfasi({
   };
   const yeniAjan = () =>
     ajanEkle({ name: m.yeniAjanAdi, role: "", permissions: YENI_AJAN_YETKISI, role_id: null });
-  const yeniRol = () => rolEkle({ name: m.yeniRolAdi, instruction: "", limit: BUTUN_YETKILER });
+  const yeniRol = () =>
+    rolEkle({ name: m.yeniRolAdi, instruction: "", limit: BUTUN_YETKILER, asks: null });
 
   // The one just added is in the list only once the core has it.
   const tanim = tanimlar.find(({ id }) => id === secili) ?? tanimlar[0];
@@ -148,7 +149,7 @@ export function EkipSayfasi({
                       type="button"
                       className="btn2"
                       aria-label={`${m.ekle}: ${name}`}
-                      onClick={() => rolEkle({ name, instruction, limit })}
+                      onClick={() => rolEkle({ name, instruction, limit, asks: null })}
                     >
                       {m.ekle}
                     </button>

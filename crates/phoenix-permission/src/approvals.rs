@@ -140,6 +140,17 @@ impl<A> Approvals<A> {
         }
     }
 
+    /// Waits for as long as it takes, for a request nothing stands still for.
+    /// Whoever stops waiting withdraws it.
+    pub async fn wait_on(&self, ticket: Ticket<A>) -> Option<A> {
+        ticket.answer.await.ok()
+    }
+
+    /// The request is no longer open; an answer finds nothing waiting.
+    pub fn withdraw(&self, request_id: &str) {
+        self.lock().remove(request_id);
+    }
+
     fn lock(&self) -> MutexGuard<'_, HashMap<String, Waiting<A>>> {
         self.waiting
             .lock()
@@ -189,6 +200,26 @@ mod tests {
             .expect("the request is waiting");
 
         assert_eq!(approvals.resolution(ticket).await, ALLOWED);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn request_nothing_stands_still_for_waits_until_it_is_answered_or_withdrawn() {
+        let approvals = Approvals::default();
+        let (first, second) = (open(&approvals, "a"), open(&approvals, "b"));
+        let (id, fingerprint) = (first.request_id.clone(), first.fingerprint.clone());
+        let late = async {
+            tokio::time::sleep(ANSWER_TIMEOUT * 100).await;
+            approvals.answer(&id, &fingerprint, ALLOWED)
+        };
+
+        let (answer, answered) = tokio::join!(approvals.wait_on(first), late);
+
+        assert_eq!((answer, answered), (Some(ALLOWED), Ok(())));
+        approvals.withdraw(&second.request_id);
+        assert_eq!(
+            approvals.answer(&second.request_id, &second.fingerprint, ALLOWED),
+            Err(AnswerError::NotWaiting)
+        );
     }
 
     #[tokio::test]

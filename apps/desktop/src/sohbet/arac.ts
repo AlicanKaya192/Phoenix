@@ -18,6 +18,7 @@ export const ONCEKI_ARAMASI = "mcp__phoenix__search_past_sessions";
 export const ODAYA_YAZMA = "mcp__phoenix__room_post";
 export const ODAYI_OKUMA = "mcp__phoenix__room_read";
 export const ODAYA_NOT = "mcp__phoenix__room_note";
+export const ODADA_SORMA = "mcp__phoenix__room_ask";
 
 /** Phoenix's own tool with which an agent writes a note. */
 const VAULT_YAZMA = "mcp__phoenix__vault_write";
@@ -44,6 +45,7 @@ const SIMGE: Record<string, SimgeAdi> = {
   [ODAYA_YAZMA]: "ekip",
   [ODAYI_OKUMA]: "ekip",
   [ODAYA_NOT]: "ekip",
+  [ODADA_SORMA]: "ekip",
 };
 
 /** The message an agent asks to write in the room; `null` for every other call. */

@@ -298,6 +298,9 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.plans.forget_session(&context.session_id);
     context.shared.memory.forget_session(&context.session_id);
     context.shared.rooms.forget_session(&context.session_id);
+    context
+        .shared
+        .pass_on_questions_of(&context.session_id, true);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
@@ -959,29 +962,34 @@ async fn on_event<L: AgentLauncher>(
         // A turn that already ended, or never reached the agent, has no turn
         // to end: a stray end must not start the queued messages twice.
         EventKind::TurnFinished { .. } if !turn.running || turn.pending.is_some() => {}
-        EventKind::TurnFinished { .. } => match turn.waiting.pop_front() {
-            Some(next) => {
-                record(
-                    context,
-                    &EventKind::MessageDequeued {
-                        message_id: next.message_id,
-                    },
-                )?;
-                // With nobody waiting the next message keeps the slot; else
-                // it queues behind the others, so no session holds a slot
-                // for good.
-                if context.slots.has_waiters()
-                    || context.slots.paused()
-                    || context.slots.over_limit()
-                {
-                    end_turn(context, turn);
-                    begin_turn(context, agent, turn, next.message).await?;
-                } else {
-                    deliver_as_new_turn(context, agent, turn, &next.message).await?;
+        EventKind::TurnFinished { .. } => {
+            context
+                .shared
+                .pass_on_questions_of(&context.session_id, false);
+            match turn.waiting.pop_front() {
+                Some(next) => {
+                    record(
+                        context,
+                        &EventKind::MessageDequeued {
+                            message_id: next.message_id,
+                        },
+                    )?;
+                    // With nobody waiting the next message keeps the slot; else
+                    // it queues behind the others, so no session holds a slot
+                    // for good.
+                    if context.slots.has_waiters()
+                        || context.slots.paused()
+                        || context.slots.over_limit()
+                    {
+                        end_turn(context, turn);
+                        begin_turn(context, agent, turn, next.message).await?;
+                    } else {
+                        deliver_as_new_turn(context, agent, turn, &next.message).await?;
+                    }
                 }
+                None => end_turn(context, turn),
             }
-            None => end_turn(context, turn),
-        },
+        }
         _ => {}
     }
     Ok(())

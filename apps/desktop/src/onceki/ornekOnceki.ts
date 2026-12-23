@@ -51,3 +51,41 @@ export const ORNEK_ONCEKI: Oge[] = [
     ],
   },
 ];
+
+/** The whole frame: then the one who does the work is stuck, and its question reaches the user. */
+export const ORNEK_TIRMANIS: Oge[] = [
+  ...ORNEK_ONCEKI,
+  {
+    tur: "ajan",
+    kimlik: 4,
+    ajan: "codex",
+    alt: "gpt-5-codex · Uygulayıcı · takıldı",
+    parcalar: [
+      {
+        tur: "soru",
+        istekKimligi: "tirmanis-1",
+        parmakIzi: "f",
+        sorular: [
+          {
+            question: "kaydirma None gelirse oynatıcı nereden başlasın?",
+            header: "",
+            options: [
+              { label: "Son bilinen konumdan", description: "" },
+              { label: "Dersin başından", description: "" },
+            ],
+            multi_select: false,
+          },
+        ],
+        oncekiler: [
+          {
+            name: "Planlayıcı",
+            agent: "claude",
+            at_ms: new Date(2026, 11, 23, 14, 55).getTime(),
+          },
+        ],
+        yanitlar: null,
+        kaynak: null,
+      },
+    ],
+  },
+];

@@ -19,7 +19,7 @@ use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::recorder::now_ms;
-use crate::roles::AGENT_ROLES;
+use crate::roles::{AGENT_ROLES, ask_only_who_is_there};
 use crate::room::ROOMS;
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
@@ -420,6 +420,7 @@ fn roles(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) ->
     if held_back > 0 {
         closed.push(BackupClosed::RoleLimits { count: held_back });
     }
+    ask_only_who_is_there(&mut roles);
     json!(roles)
 }
 
@@ -963,6 +964,7 @@ mod tests {
             name: id.to_owned(),
             instruction: String::new(),
             limit,
+            asks: None,
         };
         let reads_only = AgentPermissions {
             read_files: true,

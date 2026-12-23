@@ -41,9 +41,9 @@ pub use board::{
 };
 pub use effort::{efforts_to_choose, is_effort};
 pub use event::{
-    AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
-    EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, TurnTiming,
-    WaitReason, read_event_line,
+    AgentKind, AgentState, AskedBefore, AskedQuestion, ContextUsage, Decision, DecisionSource,
+    EndReason, Event, EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk,
+    Speaker, TurnTiming, WaitReason, read_event_line,
 };
 pub use library::{
     LibraryEntry, LibraryFolder, LibraryKind, LibraryListing, LibraryOpening, LibraryPreview,
@@ -80,9 +80,10 @@ pub use policy::{
 };
 pub use progress::{ProgressStep, StepState};
 pub use room::{
-    LONGEST_ROOM_CHAIN, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE, MOST_ROOM_NOTES, RoomAuthor,
-    RoomFate, RoomMember, RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest, RoomSettings,
-    RoomTarget, RoomTool, RoomView,
+    LONGEST_ROOM_CHAIN, LONGEST_ROOM_CHOICE, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE,
+    LONGEST_ROOM_QUESTION, MOST_ROOM_CHOICES, MOST_ROOM_NOTES, RoomAuthor, RoomFate, RoomMember,
+    RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest, RoomSettings, RoomTarget, RoomTool,
+    RoomView,
 };
 pub use routing::{
     ModelTier, RoutedRule, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,

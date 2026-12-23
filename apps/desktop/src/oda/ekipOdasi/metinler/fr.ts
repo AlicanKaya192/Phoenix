@@ -112,5 +112,14 @@ export const fr: EkipOdasiMetinleri = {
     yazdi: (kime) => `a écrit dans la salle → ${kime}`,
     okudu: "a lu la salle",
     not: "a laissé une note dans la salle",
+    sordu: "a demandé une décision",
+  },
+  tirmanis: {
+    ad: "par étapes",
+    soruldu: (ad, saat) => `${ad} a été interrogé · ${saat}`,
+    birakti: "te laisse décider",
+    simdi: "On te demande · maintenant",
+    yetkisiz:
+      "Ta réponse n’est qu’une décision ; elle ne donne aucune nouvelle autorisation à un agent.",
   },
 };

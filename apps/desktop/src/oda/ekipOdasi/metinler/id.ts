@@ -106,5 +106,13 @@ export const id: EkipOdasiMetinleri = {
     yazdi: (kime) => `menulis di ruang → ${kime}`,
     okudu: "membaca ruang",
     not: "meninggalkan catatan di ruang",
+    sordu: "meminta keputusan",
+  },
+  tirmanis: {
+    ad: "bertahap",
+    soruldu: (ad, saat) => `${ad} sudah ditanya · ${saat}`,
+    birakti: "menyerahkannya kepadamu",
+    simdi: "Kamu ditanya · sekarang",
+    yetkisiz: "Jawabanmu hanya sebuah keputusan; tidak memberi izin baru kepada agen mana pun.",
   },
 };

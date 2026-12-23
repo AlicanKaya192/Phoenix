@@ -98,5 +98,13 @@ export const zh: EkipOdasiMetinleri = {
     yazdi: (kime) => `在房间留言 → ${kime}`,
     okudu: "查看了房间",
     not: "在房间留了笔记",
+    sordu: "请求做决定",
+  },
+  tirmanis: {
+    ad: "逐级询问",
+    soruldu: (ad, saat) => `已询问 ${ad} · ${saat}`,
+    birakti: "交给你决定",
+    simdi: "正在问你 · 现在",
+    yetkisiz: "你的回答只是一个决定，不会给任何智能体新的权限。",
   },
 };

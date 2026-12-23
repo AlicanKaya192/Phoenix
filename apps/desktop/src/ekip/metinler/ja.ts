@@ -64,6 +64,10 @@ export const ja: EkipMetinleri = {
   gecerli: "有効",
   acik: "オン",
   kapali: "オフ",
+  kimeSorar: "行き詰まったときに尋ねる相手",
+  kimeSorarAciklama:
+    "その役割のエージェントがルームにいれば先に尋ね、回答がなければあなたに尋ねます。質問するだけで、権限は得ません。",
+  sana: "あなた",
   sinirAciklama:
     "有効になるのは、エージェントとロールの両方が許可した権限です。エージェントでオフの権限はロールでは開きません。",
   yetkiDegismez: "どのエージェントの権限も変わりません。",

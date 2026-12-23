@@ -221,6 +221,10 @@ pub struct AgentRole {
     #[serde(default)]
     pub instruction: String,
     pub limit: AgentPermissions,
+    /// The role whose agent is asked first when one with this role is stuck;
+    /// `None` asks the user at once.
+    #[serde(default)]
+    pub asks: Option<String>,
 }
 
 /// What the core makes of one of the user's agents now.

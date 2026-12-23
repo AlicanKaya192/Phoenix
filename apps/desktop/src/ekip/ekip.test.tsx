@@ -11,6 +11,7 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { CanliEkip } from "./CanliEkip";
 import { bosAd } from "./ekip";
 import { ORNEK_EKIP } from "./ornekEkip";
+import { sormaZinciri, sorulabilenler } from "./sormaZinciri";
 import { acilacaklar, BUTUN_YETKILER, YENI_AJAN_YETKISI, YETKILER } from "./yetkiler";
 
 const HICBIRI: AgentPermissions = {
@@ -94,10 +95,11 @@ const ajan = (id: string, ek: Partial<AgentDefinition> = {}): AgentDefinition =>
   ...ek,
 });
 
-const rol = (id: string, limit: AgentPermissions): AgentRole => ({
+const rol = (id: string, limit: AgentPermissions, asks: string | null = null): AgentRole => ({
   id,
   name: id,
   instruction: "",
+  asks,
   limit,
 });
 
@@ -382,6 +384,55 @@ describe("roles", () => {
 
     expect(screen.getByRole("dialog", { name: "Ajan rolsüz kalsın mı?" })).toBeTruthy();
     expect(cekirdek.tanimlar[0]?.role_id).toBe("İnceleyici");
+  });
+});
+
+describe("whom a role asks when it is stuck", () => {
+  const roller = [
+    rol("Uygulayıcı", BUTUN_YETKILER, "İnceleyici"),
+    rol("İnceleyici", BUTUN_YETKILER, "Planlayıcı"),
+    rol("Planlayıcı", BUTUN_YETKILER),
+  ];
+  const [uygulayici, inceleyici, planlayici] = roller as [AgentRole, AgentRole, AgentRole];
+
+  it("follows the chain, and offers nobody whose question would come back", () => {
+    const adlar = (liste: AgentRole[]) => liste.map(({ id }) => id);
+
+    expect(adlar(sormaZinciri(uygulayici, roller))).toEqual(["İnceleyici", "Planlayıcı"]);
+    expect(adlar(sorulabilenler(uygulayici, roller))).toEqual(["İnceleyici", "Planlayıcı"]);
+    expect(adlar(sorulabilenler(inceleyici, roller))).toEqual(["Planlayıcı"]);
+    expect(adlar(sorulabilenler(planlayici, roller))).toEqual([]);
+  });
+
+  it("is chosen by a click, and the user is the last one asked", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.roller = [rol("Uygulayıcı", BUTUN_YETKILER), inceleyici, planlayici];
+    await ac(cekirdek);
+    await userEvent.click(dugme("Roller"));
+    const alan = () => within(screen.getByRole("group", { name: "Takılınca kime sorar" }));
+    expect(alan().getByText("Sana").getAttribute("aria-pressed")).toBe("true");
+
+    await userEvent.click(alan().getByText("İnceleyici"));
+
+    await waitFor(() => expect(cekirdek.roller[0]?.asks).toBe("İnceleyici"));
+    await waitFor(() =>
+      expect(document.querySelector(".ekp-zincir")?.textContent).toBe(
+        "UygulayıcıİnceleyiciPlanlayıcıSana",
+      ),
+    );
+  });
+
+  it("is handed on when the role in between is deleted", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.roller = [inceleyici, uygulayici, planlayici];
+    await ac(cekirdek);
+    await userEvent.click(dugme("Roller"));
+
+    await userEvent.click(dugme("Sil"));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sil" }));
+
+    await waitFor(() => expect(cekirdek.roller).toHaveLength(2));
+    expect(cekirdek.roller[0]).toMatchObject({ id: "Uygulayıcı", asks: "Planlayıcı" });
   });
 });
 

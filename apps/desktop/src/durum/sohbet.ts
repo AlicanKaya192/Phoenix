@@ -14,6 +14,7 @@ import {
 } from "../plan/planDurumu";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { AppPage } from "../protokol/uretilen/AppPage";
+import type { AskedBefore } from "../protokol/uretilen/AskedBefore";
 import type { AskedQuestion } from "../protokol/uretilen/AskedQuestion";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
@@ -89,6 +90,8 @@ export interface Soru {
   istekKimligi: string;
   parmakIzi: string;
   sorular: AskedQuestion[];
+  /** Whom the agent had asked before the user, when it was stuck in the room. */
+  oncekiler?: readonly AskedBefore[];
   /** The answer to each question, by its text; `null` while it waits and when none was given. */
   yanitlar: Record<string, string> | null;
   /** `null` while the card waits for an answer. */
@@ -925,6 +928,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           istekKimligi: olay.request_id,
           parmakIzi: olay.fingerprint,
           sorular: olay.questions,
+          ...(olay.escalated && { oncekiler: olay.escalated }),
           yanitlar: null,
           kaynak: null,
         });

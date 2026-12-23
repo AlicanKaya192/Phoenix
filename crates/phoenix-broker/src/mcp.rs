@@ -747,7 +747,10 @@ mod tests {
             let names = tools.iter().filter_map(|tool| tool["name"].as_str());
             names.map(str::to_owned).skip(3).collect()
         };
-        assert_eq!(names(&session), ["room_post", "room_read", "room_note"]);
+        assert_eq!(
+            names(&session),
+            ["room_post", "room_read", "room_note", "room_ask"]
+        );
         assert!(names(&in_session()).is_empty());
 
         let arguments = json!({ "to": "room", "text": "Bitti.", "x": 1 });
