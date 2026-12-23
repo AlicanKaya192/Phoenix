@@ -47,6 +47,9 @@ export const ja: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "どの操作も確認されません",
   gecerliIzin: (sayi) => `有効な許可 ${sayi} 件`,
   uygulanmayanIzin: (sayi) => `保存 ${sayi} 件、適用されていません`,
+  yedekAnahtari: "バックアップの鍵",
+  anahtarAktarilmadi: "書き出していません",
+  anahtarAktarildi: (zaman) => `書き出し：${zaman}`,
   ayaraGit: "設定へ移動",
   denetimNotu:
     "チェックは読み取るだけで、結果はこの画面にだけ残ります。新規インストールより確認が少ない設定は、緩めた設定として数えます。",

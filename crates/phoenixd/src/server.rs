@@ -144,9 +144,11 @@ enum Slow {
     Transcripts,
     /// The start of another program or the copy of a whole vault.
     Long,
+    /// The whole record, maybe on a slow stick.
+    Backups,
 }
 
-const LANES: usize = Slow::Long as usize + 1;
+const LANES: usize = Slow::Backups as usize + 1;
 
 /// `None` for what the core answers at once, and in its turn.
 fn slow(request: &Request) -> Option<Slow> {
@@ -169,6 +171,12 @@ fn slow(request: &Request) -> Option<Slow> {
         | Request::Mcp {
             request: McpRequest::Try { .. },
         } => Some(Slow::Long),
+        Request::ListBackups
+        | Request::SetBackupFolder { .. }
+        | Request::MakeBackup { .. }
+        | Request::PreviewBackup { .. }
+        | Request::RestoreBackup { .. }
+        | Request::ExportBackupKey { .. } => Some(Slow::Backups),
         _ => None,
     }
 }

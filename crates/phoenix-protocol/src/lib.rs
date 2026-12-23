@@ -5,6 +5,7 @@
 //! `cargo test`; see `.cargo/config.toml` for the output directory.
 
 mod audit;
+mod backup;
 mod event;
 mod library;
 mod local;
@@ -16,6 +17,11 @@ mod vault;
 mod workspace;
 
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
+pub use backup::{
+    BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
+    BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret,
+    BackupSecrets, BackupSettings, BackupState, BackupWrite,
+};
 pub use event::{
     AgentKind, AgentState, AskedQuestion, ContextUsage, Decision, DecisionSource, EndReason, Event,
     EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk, Speaker, TurnTiming,

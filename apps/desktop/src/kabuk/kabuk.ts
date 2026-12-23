@@ -89,6 +89,15 @@ export function tanilamaKaydet(metin: string): Promise<boolean> {
   return cagir("save_diagnostics", { text: metin });
 }
 
+/** See `Kabuk`; the file itself is read by the core alone. */
+export function anahtarDosyasiSec(): Promise<string | null> {
+  return cagir("pick_key_file");
+}
+
+export function yenidenBaslat(): Promise<void> {
+  return cagir("restart_app");
+}
+
 /** See `AdaKabugu`; each window may call only its own of the three. */
 export function adaAyarla(secenekler: AdaSecenekleri | null): Promise<void> {
   return cagir("set_island", { options: secenekler });

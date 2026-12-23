@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The store's name for the vault's settings.
-const VAULT_SETTINGS: &str = "vault_settings";
+pub(crate) const VAULT_SETTINGS: &str = "vault_settings";
 /// Below the home folder; the design's own suggestion.
 const SUGGESTED_FOLDER: &str = "Phoenix/vault";
 /// How long after the yes to a call the call itself may come.

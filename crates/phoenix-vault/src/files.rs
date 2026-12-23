@@ -162,6 +162,15 @@ impl Draft {
         Ok(Some(draft))
     }
 
+    /// An empty one, for what is written by something that takes a path.
+    pub fn empty(target: &Path) -> io::Result<Self> {
+        Self::begin(target).map(|(draft, _)| draft)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
     fn begin(target: &Path) -> io::Result<(Self, File)> {
         let folder = target.parent().unwrap_or(target);
         for number in 0_u32.. {

@@ -62,6 +62,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "ayar-vault": vaultAyarlari,
     "ayar-gorunum": ayar.sayfalar.gorunum,
     "ayar-guvenlik": ayar.sayfalar.guvenlik,
+    "ayar-yedek": ayar.sayfalar.yedek,
     "ayar-kisayollar": ayar.sayfalar.kisayollar,
     "ayar-hakkinda": ayar.sayfalar.hakkinda,
   };

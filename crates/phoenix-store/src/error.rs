@@ -29,6 +29,10 @@ pub enum StoreError {
     Encoding(#[from] serde_json::Error),
     #[error("an event of unknown type cannot be written")]
     UnknownEvent,
+    #[error("the file is no event store, or an unfinished one")]
+    NoStore,
+    #[error("the file holds no key of an event store")]
+    NoKey,
     #[error("the stored key has {found} bytes, expected {expected}")]
     KeyLength { found: usize, expected: usize },
     #[error("no random bytes available for a new key: {0}")]

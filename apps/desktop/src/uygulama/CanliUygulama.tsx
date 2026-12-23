@@ -1147,6 +1147,7 @@ function CanliEkranlar({
     "ayar-vault": ayarSayfasi("vault"),
     "ayar-gorunum": ayarSayfasi("gorunum"),
     "ayar-guvenlik": ayarSayfasi("guvenlik"),
+    "ayar-yedek": ayarSayfasi("yedek"),
     "ayar-kisayollar": ayarSayfasi("kisayollar"),
     "ayar-hakkinda": ayarSayfasi("hakkinda"),
   });

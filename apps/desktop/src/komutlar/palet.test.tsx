@@ -307,6 +307,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "ayar-vault": () => ayarSayfasi("Vault"),
   "ayar-gorunum": () => ayarSayfasi("Görünüm"),
   "ayar-guvenlik": () => ayarSayfasi("Güvenlik ve izinler"),
+  "ayar-yedek": () => ayarSayfasi("Yedek ve anlık görüntü"),
   "ayar-kisayollar": () => ayarSayfasi("Kısayollar"),
   "ayar-hakkinda": () => ayarSayfasi("Hakkında"),
 };
@@ -400,6 +401,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   "ayar-vault": "Vault ayarlarını aç",
   "ayar-gorunum": "Görünüm",
   "ayar-guvenlik": "Güvenlik ve izinler",
+  "ayar-yedek": "Yedek ve anlık görüntü",
   "ayar-kisayollar": "Kısayollar",
   "ayar-hakkinda": "Hakkında",
 };

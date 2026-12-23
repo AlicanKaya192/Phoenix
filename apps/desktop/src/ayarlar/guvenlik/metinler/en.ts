@@ -51,6 +51,9 @@ export const en: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "no action is asked about",
   gecerliIzin: (sayi) => adet(sayi, "valid permission"),
   uygulanmayanIzin: (sayi) => `${sayi} saved, not applied`,
+  yedekAnahtari: "Key to the backups",
+  anahtarAktarilmadi: "never exported",
+  anahtarAktarildi: (zaman) => `exported: ${zaman}`,
   ayaraGit: "Go to setting",
   denetimNotu:
     "The check only reads; its result stays on this screen. A setting counts as loosened when it asks less than a new installation does.",

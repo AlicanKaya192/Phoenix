@@ -53,6 +53,9 @@ export const fr: GuvenlikMetinleri = {
   gecerliIzin: (sayi) => adet(sayi, "autorisation valide", "autorisations valides"),
   uygulanmayanIzin: (sayi) =>
     adet(sayi, "enregistrée, non appliquée", "enregistrées, non appliquées"),
+  yedekAnahtari: "Clé des sauvegardes",
+  anahtarAktarilmadi: "jamais exportée",
+  anahtarAktarildi: (zaman) => `exportée : ${zaman}`,
   ayaraGit: "Aller au réglage",
   denetimNotu:
     "Le contrôle ne fait que lire ; son résultat reste sur cet écran. Un réglage est dit assoupli s’il demande moins souvent qu’une nouvelle installation.",

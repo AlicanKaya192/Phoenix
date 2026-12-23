@@ -5,6 +5,7 @@ import { Ayarlar } from "../ayarlar/Ayarlar";
 import { LISTE, METIN } from "../beceriler/ornekVeri";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import { ONIZLEME, LISTE as YEDEKLER } from "../yedek/ornekVeri";
 import { TASARIM_EKRANLARI } from "./adres";
 import { TasarimKipi } from "./TasarimKipi";
 
@@ -157,6 +158,16 @@ describe("the live settings", () => {
             type: "library_file",
             opening: { outcome: "opened", text: METIN, version: "1", read_only: false },
           };
+        case "list_backups":
+          return {
+            type: "backups",
+            listing: { ...YEDEKLER, backups: YEDEKLER.backups.slice(0, 1) },
+          };
+        case "preview_backup":
+          return {
+            type: "backup_preview",
+            opening: { outcome: "ready", preview: ONIZLEME },
+          };
         case "get_agent_limits":
           return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
         default:
@@ -195,6 +206,9 @@ describe("the live settings", () => {
     ["Görünüm", null],
     ["Güvenlik ve izinler", null],
     ["Güvenlik ve izinler", "Komut kuralları"],
+    ["Yedek ve anlık görüntü", null],
+    ["Yedek ve anlık görüntü", "^Geri yükle: "],
+    ["Yedek ve anlık görüntü", "Anahtarı dışa aktar"],
     ["Hakkında", null],
   ];
 

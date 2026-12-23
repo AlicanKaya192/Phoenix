@@ -2,6 +2,7 @@
 
 mod agent;
 mod awake;
+mod backup;
 mod core;
 mod diagnostics;
 mod fork;
@@ -28,6 +29,7 @@ pub use agent::{
     CodexLauncher, EitherSession, LaunchRequest, Launchers, ModelsError,
 };
 pub use awake::KeepAwake;
+pub use backup::{Backups, finish_restore};
 pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };

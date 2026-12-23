@@ -3,6 +3,7 @@
 
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
+use crate::backup::Backups;
 use crate::diagnostics;
 use crate::fork;
 use crate::guidelines;
@@ -37,7 +38,7 @@ use phoenix_protocol::{
     Risk, SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
     UserDecision, VaultTool, WorkspaceSettings,
 };
-use phoenix_store::{SearchWords, SecretVault, StoreError};
+use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::env;
@@ -59,22 +60,22 @@ const SESSION_LOOKUP_PAUSE: Duration = Duration::from_millis(100);
 /// How long stopping everything waits for one session's agent to go.
 const STOP_WAIT: Duration = Duration::from_secs(5);
 /// The store's name for the permission settings.
-const PERMISSION_SETTINGS: &str = "permission_settings";
+pub(crate) const PERMISSION_SETTINGS: &str = "permission_settings";
 /// The store's name for the agent CLI's sessions the user put in the list.
-const LISTED_AGENT_SESSIONS: &str = "listed_agent_sessions";
+pub(crate) const LISTED_AGENT_SESSIONS: &str = "listed_agent_sessions";
 /// The store's names for the agent limits, and for the usage warning having
 /// been shown once.
-const AGENT_LIMITS: &str = "agent_limits";
-const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
+pub(crate) const AGENT_LIMITS: &str = "agent_limits";
+pub(crate) const USAGE_WARNING_SHOWN: &str = "usage_warning_shown";
 /// The store's name for the agents the user set up.
-const AGENT_DEFINITIONS: &str = "agent_definitions";
-const GUIDELINES: &str = "guidelines";
-const WORKSPACE_SETTINGS: &str = "workspace_settings";
-const REMOVED_SESSIONS: &str = "removed_sessions";
+pub(crate) const AGENT_DEFINITIONS: &str = "agent_definitions";
+pub(crate) const GUIDELINES: &str = "guidelines";
+pub(crate) const WORKSPACE_SETTINGS: &str = "workspace_settings";
+pub(crate) const REMOVED_SESSIONS: &str = "removed_sessions";
 /// What the CLIs answered when they were asked, beside what sessions heard.
-const ASKED_QUOTAS: &str = "asked_quotas";
+pub(crate) const ASKED_QUOTAS: &str = "asked_quotas";
 /// The store's name for what branches came to, by session.
-const BRANCH_SUMMARIES: &str = "branch_summaries";
+pub(crate) const BRANCH_SUMMARIES: &str = "branch_summaries";
 /// A line or two needs no more. The CLI's own short name for it, so the
 /// newest one of its kind answers.
 const SUMMARY_MODEL: &str = "sonnet";
@@ -616,6 +617,12 @@ impl<L: AgentLauncher> Core<L> {
     /// The user's vault, for the window.
     pub fn vault(&self) -> &Arc<VaultDoor> {
         &self.shared.vault
+    }
+
+    /// Backups of the store at `database`, which `key` opens.
+    pub fn backups(&self, database: PathBuf, key: DatabaseKey) -> Backups {
+        let vault = Arc::clone(&self.shared.vault);
+        Backups::new(Arc::clone(&self.recorder), vault, database, key)
     }
 
     /// Folders that cannot hold the vault: Phoenix's own, and those an
@@ -1437,6 +1444,11 @@ impl<L: AgentLauncher> Core<L> {
     /// when an agent works there now.
     pub fn hold_turns_in(&self, folder: &Path) -> Option<HeldTurns> {
         self.slots.hold(folder)
+    }
+
+    /// Keeps every turn from starting; `None` when any agent works now.
+    pub fn hold_every_turn(&self) -> Option<HeldTurns> {
+        self.slots.hold_all()
     }
 
     /// The sessions with an agent process in `folder` or below it.

@@ -13,6 +13,7 @@ import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { SesOrnegi } from "../sesler/SesOrnegi";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
+import { YedekTasarimi } from "../yedek/YedekTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
@@ -52,6 +53,8 @@ export type AyarEkrani =
   | "kisayollar"
   | "sesler-kapali"
   | "sesler-acik"
+  | "yedek"
+  | "yedek-geri-yukle"
   | DenetimEkrani
   | CodexEkrani
   | CamEkrani
@@ -120,6 +123,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "vault-cop" || ekran === "vault-obsidian") {
     return "vault";
+  }
+  if (ekran === "yedek-geri-yukle") {
+    return "yedek";
   }
   if (ekran === "sesler-kapali" || ekran === "sesler-acik") {
     return "ada";
@@ -193,6 +199,10 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <SesOrnegi acik={false} />;
     case "sesler-acik":
       return <SesOrnegi acik />;
+    case "yedek":
+      return <YedekTasarimi />;
+    case "yedek-geri-yukle":
+      return <YedekTasarimi onizleme />;
     case "tasima":
       return (
         <GenelSayfasi

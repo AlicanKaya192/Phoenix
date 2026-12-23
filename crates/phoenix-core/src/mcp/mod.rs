@@ -31,7 +31,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 /// The store's name for the servers.
-const MCP_SERVERS: &str = "mcp_servers";
+pub(crate) const MCP_SERVERS: &str = "mcp_servers";
 /// How the helper is told to become a server, and to print its headers.
 const SERVER_ARGUMENT: &str = "server";
 const HEADERS_ARGUMENT: &str = "headers";
@@ -84,6 +84,12 @@ impl From<StoreError> for Fault {
 struct Kept {
     servers: Vec<McpServer>,
     approved: HashMap<String, String>,
+}
+
+impl Kept {
+    fn to_json(&self) -> serde_json::Value {
+        json!({ "servers": self.servers, "approved": self.approved })
+    }
 }
 
 /// Without a credential store no value can be kept, and nothing is lost.
@@ -348,7 +354,7 @@ impl McpServers {
             servers,
             approved: now_approved,
         });
-        let saved = json!({ "servers": kept.servers, "approved": kept.approved }).to_string();
+        let saved = kept.to_json().to_string();
         // The store would hide it, and another command would then stand there.
         if matches!(mask_secrets(&saved), Cow::Owned(_)) {
             return Err(McpRefusal::SecretInText.into());
@@ -575,17 +581,32 @@ fn settled(mut kept: Kept) -> Kept {
     kept
 }
 
-/// Servers that cannot be read are none: nothing then runs.
 fn load(recorder: &Recorder) -> Kept {
+    read(recorder.setting(MCP_SERVERS).ok().flatten().as_deref())
+}
+
+/// Servers that cannot be read are none: nothing then runs.
+fn read(saved: Option<&str>) -> Kept {
     let read = || {
-        let saved = recorder.setting(MCP_SERVERS).ok()??;
-        let mut saved: serde_json::Value = serde_json::from_str(&saved).ok()?;
+        let mut saved: serde_json::Value = serde_json::from_str(saved?).ok()?;
         Some(Kept {
             servers: serde_json::from_value(saved["servers"].take()).ok()?,
             approved: serde_json::from_value(saved["approved"].take()).ok()?,
         })
     };
     settled(read().unwrap_or_default())
+}
+
+/// The servers as they come out of a backup, and how many of them were on:
+/// each waits for the user to look at it again.
+pub(crate) fn without_approvals(saved: Option<&str>) -> (serde_json::Value, usize) {
+    let kept = read(saved);
+    let were_on = kept.servers.iter().filter(|server| server.enabled).count();
+    let closed = settled(Kept {
+        servers: kept.servers,
+        approved: HashMap::new(),
+    });
+    (closed.to_json(), were_on)
 }
 
 /// The files of the agent CLIs in the user's home folder.

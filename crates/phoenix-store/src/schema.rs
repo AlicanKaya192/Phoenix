@@ -2,7 +2,7 @@
 
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
-use rusqlite::{Connection, ErrorCode};
+use rusqlite::{Connection, ErrorCode, OpenFlags};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -41,11 +41,10 @@ pub(crate) fn open_current(
     migrations: &[&str],
 ) -> Result<Connection, StoreError> {
     let connection = open_keyed(path, key)?;
-    let found = schema_version(&connection)?;
-    let supported = u32::try_from(migrations.len()).expect("migration count fits in u32");
-    if found > supported {
-        return Err(StoreError::SchemaTooNew { found, supported });
-    }
+    let (found, supported) = (
+        supported_version(&connection, migrations)?,
+        version_after(migrations),
+    );
     if found == supported {
         return Ok(connection);
     }
@@ -68,8 +67,33 @@ pub(crate) fn open_current(
     }
 }
 
+/// Opens a database that is only looked at: it is neither made nor upgraded.
+pub(crate) fn open_to_read(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let connection = unlock(Connection::open_with_flags(path, flags)?, key)?;
+    supported_version(&connection, MIGRATIONS)?;
+    Ok(connection)
+}
+
+/// Makes the current schema in the empty file at `path` and begins the
+/// transaction that fills it. Nothing else reads the file meanwhile, so what
+/// would undo a half-done write is kept in memory, not in a file beside it.
+pub(crate) fn begin_new(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
+    let connection = open_keyed(path, key)?;
+    connection.pragma_update(None, "journal_mode", "MEMORY")?;
+    connection.execute_batch("BEGIN")?;
+    for migration in MIGRATIONS {
+        connection.execute_batch(migration)?;
+    }
+    connection.pragma_update(None, "user_version", version_after(MIGRATIONS))?;
+    Ok(connection)
+}
+
 fn open_keyed(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
-    let connection = Connection::open(path)?;
+    unlock(Connection::open(path)?, key)
+}
+
+fn unlock(connection: Connection, key: &DatabaseKey) -> Result<Connection, StoreError> {
     connection.pragma_update(None, "key", key.to_sqlcipher_literal().as_str())?;
     // SQLCipher only notices a wrong key on the first read of the file.
     match connection.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())) {
@@ -81,8 +105,21 @@ fn open_keyed(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> 
     }
 }
 
-fn schema_version(connection: &Connection) -> Result<u32, StoreError> {
+pub(crate) fn schema_version(connection: &Connection) -> Result<u32, StoreError> {
     Ok(connection.pragma_query_value(None, "user_version", |row| row.get(0))?)
+}
+
+/// The schema version of the file, which must be one that is known here.
+fn supported_version(connection: &Connection, migrations: &[&str]) -> Result<u32, StoreError> {
+    let (found, supported) = (schema_version(connection)?, version_after(migrations));
+    if found > supported {
+        return Err(StoreError::SchemaTooNew { found, supported });
+    }
+    Ok(found)
+}
+
+fn version_after(migrations: &[&str]) -> u32 {
+    u32::try_from(migrations.len()).expect("migration count fits in u32")
 }
 
 /// Applies each pending migration in its own transaction. On failure returns

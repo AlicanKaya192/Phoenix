@@ -46,6 +46,9 @@ export const tr = {
   hicbirIslemSorulmaz: "hiçbir işlem sorulmaz",
   gecerliIzin: (sayi: number) => `${sayi} geçerli izin`,
   uygulanmayanIzin: (sayi: number) => `${sayi} kayıt uygulanmıyor`,
+  yedekAnahtari: "Yedeklerin anahtarı",
+  anahtarAktarilmadi: "dışa aktarılmadı",
+  anahtarAktarildi: (zaman: string) => `dışa aktarıldı: ${zaman}`,
   ayaraGit: "Ayara git",
   denetimNotu:
     "Denetim yalnızca okur; sonuç bu ekranda kalır. Bir ayar, yeni kurulumdaki hâlinden daha az soruyorsa gevşetilmiş sayılır.",

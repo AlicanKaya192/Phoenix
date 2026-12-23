@@ -71,6 +71,8 @@ export const ISTEK_SINIFI = {
   list_obsidian_vaults: "okur",
   get_session_tree: "okur",
   suggest_sessions: "okur",
+  list_backups: "okur",
+  preview_backup: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
@@ -120,6 +122,11 @@ export const ISTEK_SINIFI = {
   remove_vault_note: "yerinde",
   restore_vault_version: "yerinde",
   carry_vault: "yerinde",
+  set_backup_folder: "yerinde",
+  make_backup: "yerinde",
+  restore_backup: "yerinde",
+  // Whoever has the key can read every backup.
+  export_backup_key: "onay",
 } as const satisfies Record<Request["method"], IstekSinifi>;
 
 /** The same for what one `mcp` request holds. */
@@ -235,6 +242,7 @@ export const KOMUTLAR = komutlariKaydet({
   "ayar-vault": { grup: "ayarlar", simge: "note", yer: "ayarlar" },
   "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },
   "ayar-guvenlik": { grup: "ayarlar", simge: "lock", yer: "ayarlar" },
+  "ayar-yedek": { grup: "ayarlar", simge: "yedek", yer: "ayarlar" },
   "ayar-kisayollar": { grup: "ayarlar", simge: "kbd", yer: "ayarlar" },
   "ayar-hakkinda": { grup: "ayarlar", simge: "info", yer: "ayarlar" },
 });

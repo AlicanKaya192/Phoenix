@@ -34,6 +34,7 @@ export const ptBR: AyarMetinleri = {
     vault: "Uma memória para suas notas, decisões e agentes, se você quiser.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide para que os agentes precisam pedir permissão.",
+    yedek: "Um backup criptografado das configurações, regras e histórico de sessões do Phoenix.",
     kisayollar:
       "Para mudar, clique no lápis da linha e pressione as novas teclas. Um atalho já em uso não é salvo.",
     hakkinda: "Versão, atualizações e licenças.",

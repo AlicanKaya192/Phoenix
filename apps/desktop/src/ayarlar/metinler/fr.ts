@@ -34,6 +34,7 @@ export const fr: AyarMetinleri = {
     vault: "Une mémoire pour tes notes, tes décisions et tes agents, si tu le souhaites.",
     gorunum: "Thème, texte et animations.",
     guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
+    yedek: "Une sauvegarde chiffrée des réglages, des règles et de l’historique des sessions.",
     kisayollar:
       "Pour modifier, cliquer sur le crayon de la ligne puis appuyer sur les nouvelles touches. Un raccourci déjà pris n’est pas enregistré.",
     hakkinda: "Version, mises à jour et licences.",

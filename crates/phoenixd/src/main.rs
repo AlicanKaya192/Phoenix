@@ -16,10 +16,10 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
     ClaudeLauncher, CodexLauncher, Core, KeepAwake, Launchers, Library, Recorder, cli_files_in,
-    obsidian_list,
+    finish_restore, obsidian_list,
 };
 use phoenix_platform::SleepInhibitor;
-use phoenix_store::{OsKeyVault, OsSecretVault, Store, load_or_create_key};
+use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
 use serde_json::json;
 use std::env;
@@ -110,19 +110,34 @@ fn main() -> ExitCode {
     }
 }
 
-fn open_store(options: &Options) -> Result<Store, Box<dyn Error>> {
+fn open_store(options: &Options) -> Result<(Store, DatabaseKey), Box<dyn Error>> {
     std::fs::create_dir_all(&options.data_dir)?;
     let vault = match &options.vault_account {
         Some(account) => OsKeyVault::named(VAULT_SERVICE, account)?,
         None => OsKeyVault::for_application()?,
     };
     let key = load_or_create_key(&vault)?;
-    Ok(Store::open(&options.data_dir.join(DATABASE_FILE), &key)?)
+    let store = Store::open(&options.data_dir.join(DATABASE_FILE), &key)?;
+    Ok((store, key))
+}
+
+/// The store to work with: the one a restore has prepared, if there is one.
+fn open_newest_store(options: &Options) -> Result<(Store, DatabaseKey), Box<dyn Error>> {
+    let (store, key) = open_store(options)?;
+    // It takes the place of a file nobody has open.
+    drop(store);
+    match finish_restore(&options.data_dir.join(DATABASE_FILE), &key) {
+        Ok(true) => eprintln!("phoenixd: the restored store is in place"),
+        Ok(false) => {}
+        Err(failure) => eprintln!("phoenixd: the restore was not finished: {failure}"),
+    }
+    open_store(options)
 }
 
 fn print_usage(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
-    let sessions = open_store(&options)?.sessions()?;
+    let (store, _) = open_store(&options)?;
+    let sessions = store.sessions()?;
     let report = usage::report(
         &sessions,
         &claude_projects_dir(&options)?,
@@ -152,7 +167,7 @@ fn home_dir() -> Result<PathBuf, String> {
 
 async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
-    let store = open_store(&options)?;
+    let (store, key) = open_newest_store(&options)?;
     let claude_history = ClaudeHistory::new(claude_projects_dir(&options)?);
     // Agents may never read or change Phoenix's own data, whatever the
     // settings say.
@@ -212,6 +227,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     ));
     let program = env::current_exe()?;
     let program_folder = program.parent().unwrap_or(&program).to_owned();
+    let backups = core.backups(data_dir.join(DATABASE_FILE), key);
     let service = Arc::new(
         CoreService::new(Arc::clone(&core), claude_history, workspace)
             .auditing(AuditSources {
@@ -223,7 +239,8 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 data_dir.join(LIBRARY_COPIES_FOLDER),
             ))
             .with_obsidian(obsidian_list())
-            .keeping_notes_out_of(program_folder),
+            .keeping_notes_out_of(program_folder)
+            .with_backups(backups),
     );
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;

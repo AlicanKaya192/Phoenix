@@ -92,6 +92,33 @@ pub fn first_secret(text: &str) -> Option<usize> {
         .min()
 }
 
+/// Whether a secret is still readable in `text`. Unlike [`first_secret`] it
+/// takes text that went through the mask for what it is: `password: ••••••••`
+/// looks like an assigned secret itself.
+pub fn holds_secret(text: &str) -> bool {
+    [&*TOKENS, &*BEARER, &*BASIC, &*ASSIGNMENT]
+        .into_iter()
+        .any(|pattern| {
+            pattern.captures_iter(text).any(|found| {
+                let readable = found.get(1).map_or(0, |group| group.len());
+                let secret = &found[0][readable..];
+                !secret.trim_start_matches(['"', '\'']).starts_with(MASK)
+            })
+        })
+}
+
+/// The same for every string inside a JSON value, object keys included.
+pub fn json_holds_secret(value: &Value) -> bool {
+    match value {
+        Value::String(text) => holds_secret(text),
+        Value::Array(items) => items.iter().any(json_holds_secret),
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, field)| holds_secret(key) || json_holds_secret(field)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => false,
+    }
+}
+
 /// Masks every string inside a JSON value, object keys included.
 pub fn mask_json(value: &mut Value) {
     match value {
@@ -269,6 +296,45 @@ mod tests {
         for text in texts {
             assert!(matches!(mask_secrets(text), Cow::Borrowed(_)), "{text}");
         }
+    }
+
+    #[test]
+    fn a_secret_is_seen_until_it_is_masked_and_not_after() {
+        let private_key =
+            "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----";
+        let samples = SECRET_SAMPLES.iter().copied().chain([
+            private_key,
+            "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345",
+            "Authorization: Basic YWQ6cGFyb2xh",
+            "API_KEY=hunter2hunter2",
+            "password: \"correct horse\"",
+            "db_parola = 'çok gizli'",
+            // The mask takes the brace for a part of the value the second
+            // time, so masking again would change it.
+            "{\"client_secret\": \"abc123def\"}",
+            "TOKEN=abcdef123456 password=hunter2hunter2",
+        ]);
+        for sample in samples {
+            assert!(holds_secret(sample), "{sample}");
+            assert!(!holds_secret(&mask_secrets(sample)), "{sample}");
+        }
+        assert!(holds_secret(&format!(
+            "a_token={MASK} b_token=hunter2hunter2"
+        )));
+        assert!(!holds_secret("password reset page"));
+    }
+
+    #[test]
+    fn secret_is_seen_in_a_key_and_at_any_depth_of_json() {
+        let secret = "TOKEN=abcdef123456";
+        for value in [json!([{ "env": secret }]), json!({ secret: 1 })] {
+            assert!(json_holds_secret(&value), "{value}");
+            let mut masked = value;
+            mask_json(&mut masked);
+            assert!(!json_holds_secret(&masked), "{masked}");
+        }
+        // Masked by the name of the field only as text, never as JSON.
+        assert!(!json_holds_secret(&json!({ "password": "hunter2" })));
     }
 
     #[test]

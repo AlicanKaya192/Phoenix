@@ -7,15 +7,15 @@ use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
+    AgentLauncher, Backups, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
     guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::Worktree;
 use phoenix_protocol::{
-    AgentKind, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION, Request,
-    ResponseBody, RpcError, SearchResult, WorktreeRemoval,
+    AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, PROTOCOL_VERSION,
+    Request, ResponseBody, RpcError, SearchResult, WorktreeRemoval,
 };
-use phoenix_store::{SearchWords, mask_json, mask_secrets};
+use phoenix_store::{SearchWords, StoreError, mask_json, mask_secrets};
 use phoenix_vault::{CarryError, VaultError};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,6 +34,7 @@ pub struct CoreService<L: AgentLauncher> {
     library: Option<Arc<Library>>,
     obsidian_list: Option<PathBuf>,
     program_folder: Option<PathBuf>,
+    backups: Option<Arc<Backups>>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -51,6 +52,7 @@ impl<L: AgentLauncher> CoreService<L> {
             library: None,
             obsidian_list: None,
             program_folder: None,
+            backups: None,
         }
     }
 
@@ -74,6 +76,14 @@ impl<L: AgentLauncher> CoreService<L> {
     pub fn with_obsidian(self, list: Option<PathBuf>) -> Self {
         Self {
             obsidian_list: list,
+            ..self
+        }
+    }
+
+    /// Lets the window make backups and restore them.
+    pub fn with_backups(self, backups: Backups) -> Self {
+        Self {
+            backups: Some(Arc::new(backups)),
             ..self
         }
     }
@@ -525,7 +535,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
             Request::AuditSecurity => Ok(ResponseBody::SecurityAudit {
-                audit: audit(&self.core, self.audit_sources.as_ref()).map_err(core_error)?,
+                audit: audit(
+                    &self.core,
+                    self.audit_sources.as_ref(),
+                    self.backups.as_deref(),
+                )
+                .map_err(core_error)?,
             }),
             Request::DiagnosticPackage => self.diagnostic_package().await,
             Request::GetVaultSettings => {
@@ -626,6 +641,50 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
+            Request::ListBackups => self
+                .in_backups(|backups| Ok(backups.list()))
+                .await
+                .map(|listing| ResponseBody::Backups { listing }),
+            Request::SetBackupFolder { folder } => self
+                .in_backups(move |backups| backups.set_folder(&folder))
+                .await
+                .map(|problem| ResponseBody::BackupFolder { problem }),
+            Request::MakeBackup { hide_secrets } => self
+                .in_backups(move |backups| backups.make(hide_secrets))
+                .await
+                .map(|write| ResponseBody::BackupWrite { write }),
+            Request::PreviewBackup { file, key_file } => self
+                .in_backups(move |backups| {
+                    backups.preview(&file, key_file.as_deref().map(Path::new))
+                })
+                .await
+                .map(|opening| ResponseBody::BackupPreview { opening }),
+            Request::RestoreBackup {
+                file,
+                key_file,
+                fingerprint,
+                hide_secrets,
+            } => {
+                let Some(held) = self.core.hold_every_turn() else {
+                    return Ok(ResponseBody::BackupRestore {
+                        restore: BackupRestore::Busy,
+                    });
+                };
+                let restore = self
+                    .in_backups(move |backups| {
+                        let key_file = key_file.as_deref().map(Path::new);
+                        backups.restore(&file, key_file, &fingerprint, hide_secrets)
+                    })
+                    .await?;
+                drop(held);
+                Ok(ResponseBody::BackupRestore { restore })
+            }
+            Request::ExportBackupKey { folder } => {
+                let projects = self.projects()?;
+                self.in_backups(move |backups| backups.export_key(Path::new(&folder), &projects))
+                    .await
+                    .map(|export| ResponseBody::BackupKeyExport { export })
+            }
             Request::AskPermission { .. }
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. }
@@ -665,6 +724,23 @@ impl<L: AgentLauncher> CoreService<L> {
         tokio::task::spawn_blocking(move || work(&library))
             .await
             .map_err(|_| unavailable("the work on the files was interrupted"))
+    }
+
+    /// A backup reads and writes the whole record.
+    async fn in_backups<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Backups) -> Result<T, StoreError> + Send + 'static,
+    ) -> Result<T, RpcError> {
+        let failed = |what| error(ErrorCode::Internal, what);
+        let backups = self.backups.clone();
+        let backups = backups.ok_or_else(|| failed("this core makes no backups"))?;
+        tokio::task::spawn_blocking(move || work(&backups))
+            .await
+            .map_err(|_| failed("the work on the backup was interrupted"))?
+            .map_err(|failure| {
+                eprintln!("phoenixd: {failure}");
+                failed("the event store failed")
+            })
     }
 
     /// The folders of the listed sessions, the last used first. A worktree

@@ -68,4 +68,17 @@ version: string, } } | { "method": "save_library_file", "params": { id: string, 
 /**
  * The preview's.
  */
-fingerprint: string, } });
+fingerprint: string, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
+/**
+ * Hides what is shaped like a secret in the backup, now that the
+ * user has seen where it is. The record stays as it is.
+ */
+hide_secrets: boolean, } } | { "method": "preview_backup", "params": { file: string, 
+/**
+ * The exported key of the computer that made it, by its path.
+ */
+key_file: string | null, } } | { "method": "restore_backup", "params": { file: string, key_file: string | null, 
+/**
+ * The preview's.
+ */
+fingerprint: string, hide_secrets: boolean, } } | { "method": "export_backup_key", "params": { folder: string, } });

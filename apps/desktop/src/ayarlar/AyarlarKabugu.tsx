@@ -41,6 +41,7 @@ export type CizilenSayfa =
   | "vault"
   | "gorunum"
   | "guvenlik"
+  | "yedek"
   | "kisayollar"
   | "hakkinda";
 

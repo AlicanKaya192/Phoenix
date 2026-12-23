@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/core", () => tauri);
 import {
   acilistaBaslat,
   acilistaBaslatAyarla,
+  anahtarDosyasiSec,
   cekirdekBaglantisi,
   disaridaAc,
   dosyaEkle,
@@ -13,6 +14,7 @@ import {
   KabukYokHatasi,
   klasorSec,
   tanilamaKaydet,
+  yenidenBaslat,
   zilOku,
   zilSec,
 } from "./kabuk";
@@ -78,6 +80,21 @@ describe("uygulamanın içinde", () => {
 
     await expect(tanilamaKaydet("{}")).resolves.toBe(false);
     expect(tauri.invoke).toHaveBeenCalledWith("save_diagnostics", { text: "{}" });
+  });
+
+  it("anahtar dosyasının yalnızca yerini öğrenir", async () => {
+    tauri.invoke.mockResolvedValue("E:\\kasa\\phoenix.phoenix-key");
+
+    await expect(anahtarDosyasiSec()).resolves.toBe("E:\\kasa\\phoenix.phoenix-key");
+    expect(tauri.invoke).toHaveBeenCalledWith("pick_key_file", undefined);
+  });
+
+  it("uygulamayı yeniden başlattırır, başlamazsa reddeder", async () => {
+    tauri.invoke.mockResolvedValueOnce(null).mockRejectedValueOnce("olmadı");
+
+    await yenidenBaslat();
+    expect(tauri.invoke).toHaveBeenCalledWith("restart_app", undefined);
+    await expect(yenidenBaslat()).rejects.toBe("olmadı");
   });
 
   it("zil sesini hiçbir yol söylemeden seçtirir ve baytlarıyla alır", async () => {

@@ -2,9 +2,12 @@
 
 use crate::error::StoreError;
 use std::fmt;
+use std::io::{self, Write};
 use zeroize::Zeroizing;
 
 pub const KEY_LEN: usize = 32;
+/// Part of the file, so it is the same in every language.
+const KEY_FILE_TITLE: &str = "Phoenix backup key 1";
 
 const VAULT_SERVICE: &str = "Phoenix";
 const VAULT_ACCOUNT: &str = "event-store-key";
@@ -32,13 +35,43 @@ impl DatabaseKey {
         self.0.as_slice()
     }
 
+    /// Writes the key as a file the user keeps, below a line that says what
+    /// it is. Nothing but the file ever gets it.
+    pub fn write_file(&self, file: &mut impl Write) -> io::Result<()> {
+        writeln!(file, "{KEY_FILE_TITLE}")?;
+        file.write_all(self.to_hex().as_bytes())?;
+        writeln!(file)
+    }
+
+    /// Reads such a file. What else it may hold is in no error.
+    pub fn from_file(text: &str) -> Result<Self, StoreError> {
+        let mut lines = text.trim_start_matches('\u{feff}').lines().map(str::trim);
+        let (title, hex) = (lines.next(), lines.next().unwrap_or_default());
+        if title != Some(KEY_FILE_TITLE) || hex.len() != KEY_LEN * 2 {
+            return Err(StoreError::NoKey);
+        }
+        let mut bytes = Zeroizing::new([0u8; KEY_LEN]);
+        for (byte, pair) in bytes.iter_mut().zip(hex.as_bytes().chunks(2)) {
+            let digit = |at: usize| char::from(pair[at]).to_digit(16);
+            let (high, low) = digit(0).zip(digit(1)).ok_or(StoreError::NoKey)?;
+            *byte = u8::try_from(high * 16 + low).map_err(|_| StoreError::NoKey)?;
+        }
+        Ok(Self(bytes))
+    }
+
+    fn to_hex(&self) -> Zeroizing<String> {
+        let mut hex = Zeroizing::new(String::with_capacity(KEY_LEN * 2));
+        for byte in self.as_bytes() {
+            hex.push_str(&format!("{byte:02x}"));
+        }
+        hex
+    }
+
     /// The key as SQLCipher's raw-key literal, which skips key derivation.
     pub(crate) fn to_sqlcipher_literal(&self) -> Zeroizing<String> {
         let mut literal = Zeroizing::new(String::with_capacity(KEY_LEN * 2 + 3));
         literal.push_str("x'");
-        for byte in self.as_bytes() {
-            literal.push_str(&format!("{byte:02x}"));
-        }
+        literal.push_str(&self.to_hex());
         literal.push('\'');
         literal
     }
@@ -163,6 +196,40 @@ mod tests {
     fn debug_output_does_not_show_key_bytes() {
         let key = DatabaseKey::from_bytes(&[0xAB; KEY_LEN]).expect("valid length");
         assert_eq!(format!("{key:?}"), "DatabaseKey(hidden)");
+    }
+
+    #[test]
+    fn key_comes_back_from_its_file_however_the_lines_end() {
+        let bytes: Vec<u8> = (0..32).map(|number| number * 8 + 3).collect();
+        let key = DatabaseKey::from_bytes(&bytes).expect("valid length");
+        let mut file = Vec::new();
+        key.write_file(&mut file).expect("it is written");
+        let text = String::from_utf8(file).expect("the file is text");
+
+        for text in [text.clone(), text.replace('\n', "\r\n")] {
+            let read = DatabaseKey::from_file(&text).expect("it is read");
+            assert_eq!(read.as_bytes(), bytes);
+        }
+    }
+
+    #[test]
+    fn any_other_file_holds_no_key_and_the_error_says_nothing_of_it() {
+        let hex = "0f".repeat(KEY_LEN);
+        for text in [
+            String::new(),
+            hex.clone(),
+            format!("Phoenix backup key 2\n{hex}"),
+            format!("{KEY_FILE_TITLE}\n{}", &hex[2..]),
+            format!("{KEY_FILE_TITLE}\n{}zz", &hex[2..]),
+            format!("{KEY_FILE_TITLE}\n{}ğ", &hex[2..]),
+        ] {
+            let error = DatabaseKey::from_file(&text).expect_err("it is refused");
+            assert_eq!(
+                error.to_string(),
+                "the file holds no key of an event store",
+                "{text}"
+            );
+        }
     }
 
     #[test]

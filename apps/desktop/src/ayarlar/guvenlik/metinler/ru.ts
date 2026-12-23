@@ -60,6 +60,9 @@ export const ru: GuvenlikMetinleri = {
   gecerliIzin: (sayi) =>
     adet(sayi, "действующее разрешение", "действующих разрешения", "действующих разрешений"),
   uygulanmayanIzin: (sayi) => `${sayi} сохранено, не действует`,
+  yedekAnahtari: "Ключ к копиям",
+  anahtarAktarilmadi: "не экспортировался",
+  anahtarAktarildi: (zaman) => `экспортирован: ${zaman}`,
   ayaraGit: "К настройке",
   denetimNotu:
     "Проверка только читает; результат остаётся на этом экране. Настройка считается ослабленной, если спрашивает реже, чем в новой установке.",

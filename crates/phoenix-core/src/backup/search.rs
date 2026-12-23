@@ -1,0 +1,130 @@
+//! Looks for secrets in everything that goes into a backup. The record is
+//! masked when it is written; what an older version wrote may not be.
+
+use super::arrival::part_of;
+use phoenix_protocol::{BackupPart, BackupSecret, BackupSecrets, SessionSummary};
+use phoenix_store::{
+    StoreError, StoredEvent, holds_secret, json_holds_secret, mask_json, mask_secrets,
+};
+use serde_json::Value;
+use std::collections::HashMap;
+
+/// More places than anyone looks at one by one.
+const PLACES_TOLD: usize = 20;
+
+enum Place {
+    Event {
+        session_id: String,
+        event: u32,
+        at_ms: u64,
+    },
+    Setting(BackupPart),
+}
+
+pub(super) struct Search {
+    /// The user has seen the places and wants the backup without them.
+    hide: bool,
+    /// How many events of each session went by.
+    seen: HashMap<String, u32>,
+    places: Vec<Place>,
+    total: u32,
+}
+
+impl Search {
+    pub fn new(hide: bool) -> Self {
+        Self {
+            hide,
+            seen: HashMap::new(),
+            places: Vec::new(),
+            total: 0,
+        }
+    }
+
+    /// The value as it goes into the backup; `None` when it must not.
+    pub fn take_setting(&mut self, name: &str, value: &str) -> Option<String> {
+        let mut value = value.to_owned();
+        if self.hide && holds_secret(&value) {
+            value = mask_secrets(&value).into_owned();
+        }
+        if holds_secret(&value) {
+            self.found(Place::Setting(part_of(name)));
+            return None;
+        }
+        Some(value)
+    }
+
+    /// The same for an event.
+    pub fn take_event(
+        &mut self,
+        mut event: StoredEvent,
+    ) -> Result<Option<StoredEvent>, StoreError> {
+        let count = self.seen.entry(event.session_id.clone()).or_default();
+        *count += 1;
+        let place = Place::Event {
+            session_id: event.session_id.clone(),
+            event: *count,
+            at_ms: u64::try_from(event.at_ms).unwrap_or_default(),
+        };
+        let mut payload: Value = serde_json::from_str(&event.payload)?;
+        if self.hide && json_holds_secret(&payload) {
+            mask_json(&mut payload);
+            event.payload = payload.to_string();
+        }
+        if json_holds_secret(&payload) {
+            self.found(place);
+            return Ok(None);
+        }
+        Ok(Some(event))
+    }
+
+    fn found(&mut self, place: Place) {
+        self.total = self.total.saturating_add(1);
+        if self.places.len() < PLACES_TOLD {
+            self.places.push(place);
+        }
+    }
+
+    pub fn found_any(&self) -> bool {
+        self.total > 0
+    }
+
+    pub fn sessions(&self) -> u32 {
+        u32::try_from(self.seen.len()).unwrap_or(u32::MAX)
+    }
+
+    pub fn events(&self) -> u32 {
+        self.seen.values().sum()
+    }
+
+    /// The places as the user knows them: by the titles of the sessions,
+    /// which may hold the very secret.
+    pub fn told(self, sessions: &[SessionSummary]) -> BackupSecrets {
+        let title_of = |id: &str| {
+            let session = sessions.iter().find(|session| session.session_id == id);
+            session.map_or_else(String::new, |session| {
+                mask_secrets(&session.title).into_owned()
+            })
+        };
+        let places = self
+            .places
+            .into_iter()
+            .map(|place| match place {
+                Place::Event {
+                    session_id,
+                    event,
+                    at_ms,
+                } => BackupSecret::Event {
+                    title: title_of(&session_id),
+                    session_id,
+                    event,
+                    at_ms,
+                },
+                Place::Setting(part) => BackupSecret::Setting { part },
+            })
+            .collect();
+        BackupSecrets {
+            places,
+            total: self.total,
+        }
+    }
+}

@@ -47,6 +47,9 @@ export const ko: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "어떤 작업도 묻지 않습니다",
   gecerliIzin: (sayi) => `유효한 허용 ${sayi}개`,
   uygulanmayanIzin: (sayi) => `저장된 ${sayi}개는 적용되지 않음`,
+  yedekAnahtari: "백업의 키",
+  anahtarAktarilmadi: "내보낸 적 없음",
+  anahtarAktarildi: (zaman) => `내보냄: ${zaman}`,
   ayaraGit: "설정으로 이동",
   denetimNotu:
     "점검은 읽기만 하며 결과는 이 화면에만 남습니다. 새로 설치했을 때보다 덜 묻는 설정은 완화된 것으로 봅니다.",

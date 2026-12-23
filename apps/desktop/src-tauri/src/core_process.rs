@@ -9,7 +9,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::Url;
 
 /// Points at a `phoenixd` outside the app's own folder; during development
@@ -18,6 +18,9 @@ use tauri::Url;
 pub const CORE_PATH_VARIABLE: &str = "PHOENIX_CORE_PATH";
 /// How long the core may take to open its port before the window gives up.
 pub const READY_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long a closing core may take to stop its agents before a restart.
+pub const CLOSING_TIMEOUT: Duration = Duration::from_secs(10);
+const CLOSING_PAUSE: Duration = Duration::from_millis(50);
 const CORE_NAME: &str = "phoenixd";
 
 /// What the window needs to open its connection to the core.
@@ -179,6 +182,20 @@ impl CoreLink {
         self.settled.notify_all();
     }
 
+    /// Lets the core finish by itself, as it does when the app goes. The
+    /// next core then has the record to itself. One that takes longer than
+    /// `limit` is left to finish; it is never killed.
+    pub fn close(&self, limit: Duration) {
+        let Some(mut process) = lock(&self.process).take() else {
+            return;
+        };
+        drop(process.stdin.take());
+        let began = Instant::now();
+        while matches!(process.try_wait(), Ok(None)) && began.elapsed() < limit {
+            thread::sleep(CLOSING_PAUSE);
+        }
+    }
+
     pub fn wait(&self, limit: Duration) -> Result<CoreConnection, String> {
         let (outcome, _) = self
             .settled
@@ -338,6 +355,56 @@ mod tests {
         link.settle(Err("Çekirdek başlatılamadı.".to_owned()));
         let error = waiting.join().unwrap().unwrap_err();
         assert_eq!(error, "Çekirdek başlatılamadı.");
+    }
+
+    /// Stands in for the core: it answers, and ends when its input closes.
+    fn stand_in() -> (PathBuf, Vec<OsString>) {
+        let ready = r#"{"port": 7, "client_token": "ab"}"#;
+        if cfg!(windows) {
+            let script = format!("Write-Output '{ready}'; [Console]::In.ReadToEnd() | Out-Null");
+            let arguments = ["-NoProfile", "-NonInteractive", "-Command", &script];
+            (
+                PathBuf::from("powershell.exe"),
+                arguments.map(OsString::from).to_vec(),
+            )
+        } else {
+            let script = format!("echo '{ready}'; cat > /dev/null");
+            (
+                PathBuf::from("sh"),
+                vec!["-c".into(), OsString::from(script)],
+            )
+        }
+    }
+
+    #[test]
+    fn closing_waits_until_the_core_is_gone_and_does_nothing_the_second_time() {
+        let (program, arguments) = stand_in();
+        let link = CoreLink::default();
+        link.settle(start(&program, &arguments, READY_TIMEOUT));
+        assert!(link.wait(Duration::ZERO).is_ok());
+        let id = lock(&link.process).as_ref().expect("it runs").id();
+
+        link.close(CLOSING_TIMEOUT);
+
+        assert!(lock(&link.process).is_none());
+        assert!(!is_running(id), "the core is gone when closing is over");
+        link.close(CLOSING_TIMEOUT);
+    }
+
+    fn is_running(id: u32) -> bool {
+        let (program, arguments) = if cfg!(windows) {
+            (
+                "tasklist",
+                vec!["/NH".into(), "/FI".into(), format!("PID eq {id}")],
+            )
+        } else {
+            ("ps", vec!["-p".into(), id.to_string()])
+        };
+        let output = Command::new(program)
+            .args(arguments)
+            .output()
+            .expect("the processes are listed");
+        String::from_utf8_lossy(&output.stdout).contains(&id.to_string())
     }
 
     #[test]

@@ -34,6 +34,7 @@ export const en: AyarMetinleri = {
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents have to ask permission for.",
+    yedek: "An encrypted backup of Phoenix's settings, rules and session history.",
     kisayollar:
       "To change one, click the pencil in its row and press the new keys. A shortcut already in use is not saved.",
     hakkinda: "Version, updates and licence information.",
