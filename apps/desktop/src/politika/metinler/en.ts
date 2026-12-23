@@ -37,6 +37,7 @@ export const en: PolitikaMetinleri = {
     tetikleyici: "The policy turns triggers off.",
     rutin: "The policy turns routines off.",
     eklenti: "The policy turns plugins off.",
+    bilgisayar: "The policy turns using the computer off.",
   },
   izinVerir: "The policy allows it.",
   izinVerirMcp: "The policy allows them; only approved servers run.",

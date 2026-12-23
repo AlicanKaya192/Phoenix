@@ -257,6 +257,18 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: one call of the tool for other programs' windows.
+    /// Never sent by the window.
+    UseComputer {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// Closes every program to the chat that the user opened to it.
+    CloseComputer {
+        session_id: String,
+    },
     /// Sent by the helper: one call of a tool for the agent's plan. Never
     /// sent by the window.
     UsePlan {
@@ -724,6 +736,15 @@ pub enum ResponseBody {
     RoomAnswer {
         done: bool,
         text: String,
+    },
+    /// What the tool for other programs' windows says to the agent.
+    ComputerAnswer {
+        done: bool,
+        text: String,
+        /// A PNG in base64.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        picture: Option<String>,
     },
     /// What a tool for the plan says to the agent.
     PlanAnswer {

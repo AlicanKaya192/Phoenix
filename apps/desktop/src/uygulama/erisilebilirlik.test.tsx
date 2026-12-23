@@ -131,6 +131,7 @@ describe("the live settings", () => {
               codex: { approval: "when_needed", write_scope: "everywhere" },
               codex_warning_hidden: true,
               saved_rules_on: true,
+              computer: "off",
             },
           };
         case "list_saved_rules":

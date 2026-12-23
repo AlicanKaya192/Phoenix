@@ -13,11 +13,12 @@ use phoenix_adapter_gemini::{GeminiCli, GeminiSession};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer, PLAN_KEY_VARIABLE,
-    PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE,
-    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, propose_settings_description,
-    propose_settings_schema,
+    AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
+    CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
+    PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
+    SESSION_VARIABLE, USE_COMPUTER_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    propose_settings_description, propose_settings_schema, use_computer_description,
+    use_computer_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -68,6 +69,9 @@ pub struct LaunchRequest {
     /// Set when the agent is given the tools for its project's room: the
     /// session's key to them.
     pub room_key: Option<String>,
+    /// Set when the agent is given the tool for other programs' windows: the
+    /// session's key to it.
+    pub computer_key: Option<String>,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -148,7 +152,8 @@ impl fmt::Debug for AgentApproval {
 }
 
 /// Hands an agent whether its call did what it asked, and the text for it.
-type ToolReply = Box<dyn FnOnce(bool, &str) + Send>;
+/// Whether it was done, what is said to the agent, and a PNG in base64.
+type ToolReply = Box<dyn FnOnce(bool, &str, Option<&str>) + Send>;
 
 /// A call of a tool of Phoenix's own. Dropping it unanswered must tell the
 /// agent that nothing was done.
@@ -165,6 +170,15 @@ impl OwnToolCall {
         input: Value,
         reply: impl FnOnce(bool, &str) + Send + 'static,
     ) -> Self {
+        Self::taking_pictures(tool, input, move |done, text, _| reply(done, text))
+    }
+
+    /// One whose agent can also be handed a picture, as a PNG in base64.
+    pub fn taking_pictures(
+        tool: String,
+        input: Value,
+        reply: impl FnOnce(bool, &str, Option<&str>) + Send + 'static,
+    ) -> Self {
         Self {
             tool,
             input,
@@ -173,7 +187,11 @@ impl OwnToolCall {
     }
 
     pub fn answer(self, done: bool, text: &str) {
-        (self.reply)(done, text);
+        (self.reply)(done, text, None);
+    }
+
+    pub fn answer_with_picture(self, done: bool, text: &str, picture: Option<&str>) {
+        (self.reply)(done, text, picture);
     }
 }
 
@@ -344,6 +362,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     }
     if let Some(key) = &request.room_key {
         tell(ROOM_KEY_VARIABLE, key);
+    }
+    if let Some(key) = &request.computer_key {
+        tell(COMPUTER_KEY_VARIABLE, key);
     }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
@@ -529,12 +550,18 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: propose_settings_description(),
         input_schema: propose_settings_schema(),
     };
+    let computer = request.computer_key.is_some().then(|| ClientTool {
+        name: USE_COMPUTER_TOOL,
+        description: use_computer_description(),
+        input_schema: use_computer_schema(),
+    });
     let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
     let room = request.room_key.is_some().then_some(RoomTool::ALL);
     PlanTool::ALL
         .into_iter()
         .map(client_tool)
         .chain([settings])
+        .chain(computer)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
         .collect()
@@ -620,10 +647,10 @@ impl AgentSession for CodexSession {
                 pending.input().clone(),
                 move |allow| pending.answer(allow),
             )),
-            Output::ToolCall(pending) => AgentOutput::OwnTool(OwnToolCall::new(
+            Output::ToolCall(pending) => AgentOutput::OwnTool(OwnToolCall::taking_pictures(
                 pending.tool().to_owned(),
                 pending.input().clone(),
-                move |done, text| pending.answer(done, text),
+                move |done, text, picture| pending.answer(done, text, picture),
             )),
             Output::Halted(error) => AgentOutput::Halted(error.to_string()),
             Output::Diagnostic(line) => AgentOutput::Diagnostic(line),
@@ -1033,6 +1060,7 @@ mod tests {
             plan_key: None,
             memory_key: None,
             room_key: None,
+            computer_key: None,
             tool_servers: Vec::new(),
         }
     }

@@ -402,6 +402,14 @@ pub enum EventKind {
         /// user, who holds back nothing.
         limit: Option<AgentPermissions>,
     },
+    /// The programs whose windows are open to the chat from now on, by name.
+    ComputerApps {
+        apps: Vec<String>,
+        /// Whether the one key that closes them all works meanwhile; another
+        /// program may hold it.
+        #[serde(default)]
+        stop_key: bool,
+    },
     /// The session is a branch the user made of an earlier one, which says
     /// nothing of it. Its agent starts with the first message written here.
     SessionForked {

@@ -3,6 +3,7 @@ import type { AdaMetinleri } from "./tr";
 export const ja: AdaMetinleri = {
   calisiyor: (kim) => `${kim} が作業中`,
   dusunuyor: (kim) => `${kim} が考え中`,
+  bilgisayarda: (kim) => `${kim} がコンピューターを使用中`,
   izinIstiyor: (kim) => `${kim} が許可を求めています`,
   cevapBekliyor: (kim) => `${kim} が回答を待っています`,
   durdu: (kim) => `${kim} が停止しました`,

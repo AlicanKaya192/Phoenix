@@ -36,6 +36,7 @@ export const zh: PolitikaMetinleri = {
     tetikleyici: "策略关闭了触发器。",
     rutin: "策略关闭了例行任务。",
     eklenti: "策略关闭了插件。",
+    bilgisayar: "策略关闭了使用电脑的功能。",
   },
   izinVerir: "策略允许。",
   izinVerirMcp: "策略允许；只有已批准的服务器会运行。",

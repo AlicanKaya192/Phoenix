@@ -39,7 +39,7 @@ const DEGISEN: Plan = {
     satir("Notu yaz", ["NOTLAR.md"], "removed"),
   ],
   not: "Eski kayıtlarda alan yok.",
-  onceki: { satirlar: ILK.satirlar, anMs: new Date(2026, 11, 23, 14, 52).getTime() },
+  onceki: { satirlar: ILK.satirlar, anMs: new Date().setHours(14, 52, 0, 0) },
 };
 
 function ciz(plan: Plan, onYanit?: (onay: boolean) => Promise<void>) {

@@ -3,6 +3,7 @@ import type { AdaMetinleri } from "./tr";
 export const zh: AdaMetinleri = {
   calisiyor: (kim) => `${kim} 正在工作`,
   dusunuyor: (kim) => `${kim} 正在思考`,
+  bilgisayarda: (kim) => `${kim} 正在使用电脑`,
   izinIstiyor: (kim) => `${kim} 请求许可`,
   cevapBekliyor: (kim) => `${kim} 在等你回答`,
   durdu: (kim) => `${kim} 已停止`,

@@ -109,6 +109,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-tirmanis",
   "sohbet-baglam",
   "sohbet-kayit-sorusu",
+  "sohbet-bilgisayar",
+  "ayarlar-bilgisayar",
   "sohbet-ilerleme",
   "sohbet-mini-uygulama-engel",
   "ayarlar-politika",

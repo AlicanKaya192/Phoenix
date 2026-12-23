@@ -85,6 +85,7 @@ export const ISTEK_SINIFI = {
   try_routing: "okur",
 
   stop_session: "degistirir",
+  close_computer: "degistirir",
   remove_session: "degistirir",
   remove_agent_session: "degistirir",
   add_agent_sessions: "degistirir",
@@ -128,6 +129,7 @@ export const ISTEK_SINIFI = {
   show_app: "onay",
   use_memory: "onay",
   use_room: "onay",
+  use_computer: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.

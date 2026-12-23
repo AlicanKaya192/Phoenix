@@ -53,6 +53,27 @@ describe("sohbetDurumu: a turn waiting for its slot", () => {
   });
 });
 
+describe("sohbetDurumu: the user's programs", () => {
+  it("are open as last said, and none is once the session ends", () => {
+    const acik = [
+      olay({ type: "computer_apps", apps: ["chrome"], stop_key: true }),
+      olay({ type: "computer_apps", apps: ["chrome", "notepad"], stop_key: false }),
+    ];
+
+    expect(sohbetDurumu(acik.slice(0, 1))).toMatchObject({
+      acikProgramlar: ["chrome"],
+      durdurmaTusu: true,
+    });
+    expect(sohbetDurumu(acik)).toMatchObject({
+      acikProgramlar: ["chrome", "notepad"],
+      durdurmaTusu: false,
+    });
+    // The core may have gone away without closing them itself.
+    const bitti = [...acik, olay({ type: "session_ended", reason: "agent_exited" })];
+    expect(sohbetDurumu(bitti).acikProgramlar).toEqual([]);
+  });
+});
+
 describe("sohbetDurumu: where a branch can start", () => {
   it("is after the last finished text of a block, never in a turn that still runs", () => {
     const olaylar = [

@@ -1,0 +1,155 @@
+//! How an agent's call of the tool for other programs comes to be done.
+
+use super::{Core, Shared};
+use crate::agent::AgentLauncher;
+use crate::computer::{ComputerAnswer, Computers, Desktop};
+use crate::recorder::Recorder;
+use phoenix_permission::{COMPUTER_TOOL, Policy, ToolCall};
+use phoenix_protocol::{AgentKind, ComputerUse, EventKind};
+use serde_json::Value;
+use std::sync::Arc;
+
+const TURNED_OFF: &str = "Refused: the user has working in other programs off.";
+
+impl Shared {
+    /// The way to the tool for an agent that is about to start. A thread of
+    /// Codex takes tools only when it begins, so it is decided here for
+    /// every agent alike.
+    pub(crate) fn computer_key(
+        &self,
+        agent: AgentKind,
+        session_id: &str,
+        confined: bool,
+    ) -> Option<String> {
+        let is_given = self.computers.is_offered()
+            && self.computer_use() != ComputerUse::Off
+            && !confined
+            && agent != AgentKind::Local;
+        is_given.then(|| self.computers.new_key(session_id))
+    }
+
+    fn computer_use(&self) -> ComputerUse {
+        self.settings().computer
+    }
+
+    /// What the step would do as the screen is now.
+    pub(super) fn with_computer(
+        &self,
+        policy: Policy,
+        session_id: &str,
+        call: ToolCall<'_>,
+    ) -> Policy {
+        // Nothing is asked of the screen for a call that is refused anyway.
+        if call.tool != COMPUTER_TOOL || policy.for_an_agent || policy.confined {
+            return policy;
+        }
+        let computer = self
+            .computers
+            .gate(session_id, call.input, self.computer_use());
+        Policy { computer, ..policy }
+    }
+
+    /// One call of the tool, from the session's own agent. It was decided on
+    /// before where a hook asked; one that comes without is decided on here.
+    pub(crate) async fn use_computer(&self, session_id: &str, input: &Value) -> ComputerAnswer {
+        if !self.computers.take_pass(session_id, input) {
+            let answer = self.decide(session_id, None, COMPUTER_TOOL, input).await;
+            if !answer.allow {
+                return ComputerAnswer::refused(answer.message);
+            }
+        }
+        if self.computer_use() == ComputerUse::Off {
+            return ComputerAnswer::refused(TURNED_OFF);
+        }
+        let before = self.computers.opened(session_id);
+        let (computers, id, step) = (
+            Arc::clone(&self.computers),
+            session_id.to_owned(),
+            input.clone(),
+        );
+        let answer = tokio::task::spawn_blocking(move || computers.serve(&id, &step))
+            .await
+            .unwrap_or_else(|_| ComputerAnswer::refused("Refused: the step broke off."));
+        self.tell_opened(session_id, &before);
+        answer
+    }
+
+    /// Closes every program to the chat; what waits for an answer is refused
+    /// once it is given.
+    pub(crate) fn close_computer(&self, session_id: &str) {
+        close(&self.computers, &self.recorder, session_id);
+    }
+
+    fn tell_opened(&self, session_id: &str, before: &[String]) {
+        tell_opened(&self.computers, &self.recorder, session_id, before);
+    }
+
+    /// The user turned it off; no chat keeps a program.
+    pub(super) fn close_computers_if_off(&self) {
+        if self.computer_use() != ComputerUse::Off {
+            return;
+        }
+        close_all(&self.computers, &self.recorder);
+    }
+}
+
+fn close_all(computers: &Arc<Computers>, recorder: &Arc<Recorder>) {
+    for session_id in computers.chats() {
+        close(computers, recorder, &session_id);
+    }
+}
+
+fn close(computers: &Arc<Computers>, recorder: &Arc<Recorder>, session_id: &str) {
+    let before = computers.opened(session_id);
+    computers.close(session_id);
+    tell_opened(computers, recorder, session_id, &before);
+}
+
+fn tell_opened(
+    computers: &Arc<Computers>,
+    recorder: &Arc<Recorder>,
+    session_id: &str,
+    before: &[String],
+) {
+    let apps = computers.opened(session_id);
+    if apps == before {
+        return;
+    }
+    let (open, chats) = (Arc::downgrade(computers), Arc::clone(recorder));
+    let stop_key = computers.hold_stop_key(move || {
+        if let Some(computers) = open.upgrade() {
+            close_all(&computers, &chats);
+        }
+    });
+    // The chat then shows an older state; what is open is not decided by it.
+    let _ = recorder.record(session_id, &EventKind::ComputerApps { apps, stop_key });
+}
+
+impl<L: AgentLauncher> Core<L> {
+    /// Works in `desktop` instead of this computer's own; `None` offers the
+    /// tool to nobody. Only for tests.
+    pub fn working_in(mut self, desktop: Option<Arc<dyn Desktop>>) -> Self {
+        Arc::get_mut(&mut self.shared)
+            .expect("the desktop is set before any session starts")
+            .computers = Arc::new(Computers::new(desktop));
+        self
+    }
+
+    /// One call of the tool, through the helper.
+    pub async fn use_computer(&self, key: &str, input: &Value) -> ComputerAnswer {
+        match self.shared.computers.session_of(key) {
+            Some(session_id) => self.shared.use_computer(&session_id, input).await,
+            None => ComputerAnswer::refused("Refused: Phoenix does not know this session."),
+        }
+    }
+
+    /// The user's "stop" beside the programs a chat has open.
+    pub fn close_computer(&self, session_id: &str) {
+        self.shared.close_computer(session_id);
+    }
+
+    /// Whether agents can work in other programs on this system at all.
+    pub fn can_use_computer(&self) -> bool {
+        self.shared.computers.is_offered()
+    }
+}

@@ -38,6 +38,7 @@ export const fr: PolitikaMetinleri = {
     tetikleyici: "La politique désactive les déclencheurs.",
     rutin: "La politique désactive les routines.",
     eklenti: "La politique désactive les extensions.",
+    bilgisayar: "La politique désactive l’utilisation de l’ordinateur.",
   },
   izinVerir: "La politique l'autorise.",
   izinVerirMcp: "La politique les autorise ; seuls les serveurs approuvés fonctionnent.",

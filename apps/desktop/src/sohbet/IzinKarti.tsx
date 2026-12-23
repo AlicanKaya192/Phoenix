@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { bilgisayarAdimi } from "../bilgisayar/adim";
+import { BilgisayarIzni } from "../bilgisayar/BilgisayarIzni";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import type { Izin } from "../durum/sohbet";
 import { useEkipOdasiMetinleri } from "../oda/ekipOdasi/metinler";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -31,6 +34,8 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const ajanAdi = AJAN_ADLARI[ajan].ad;
   const not = yazilacakNot(izin.arac, izin.girdi);
   const oda = odaMesaji(izin.arac, izin.girdi);
+  const { kart: bilgisayarMetni } = useBilgisayarMetinleri();
+  const adim = bilgisayarAdimi(izin.arac, izin.girdi);
   const yikici = izin.risk === "destructive";
   // Codex starts every command from the same shell, so the core never remembers one.
   const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
@@ -77,14 +82,18 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   });
 
   const baslik =
-    oda !== null
-      ? odaMetni.baslik(ajanAdi, oda.kime)
-      : not !== null
-        ? vaultMetni.yazmak(ajanAdi)
-        : komutMu(izin.arac)
-          ? m.komutIstiyor(ajanAdi)
-          : m.aracIstiyor(ajanAdi, izin.arac);
+    adim !== null && adim.eylem in bilgisayarMetni
+      ? bilgisayarMetni[adim.eylem as keyof typeof bilgisayarMetni](ajanAdi, adim.uygulama)
+      : oda !== null
+        ? odaMetni.baslik(ajanAdi, oda.kime)
+        : not !== null
+          ? vaultMetni.yazmak(ajanAdi)
+          : komutMu(izin.arac)
+            ? m.komutIstiyor(ajanAdi)
+            : m.aracIstiyor(ajanAdi, izin.arac);
   const cevaplandi = izin.karar !== null;
+  // Its own word: the usual one speaks of a command.
+  const riskli = useBilgisayarMetinleri().riskli;
   const secili = izin.karar ? secenekler.findIndex((s) => s.karar === izin.karar) : vurgu;
 
   return (
@@ -96,7 +105,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {yikici && (
           <span className="x4a-flag">
             <Simge ad="alert" boyut={12} kalinlik={2} />
-            {m.yikiciKomut}
+            {adim === null ? m.yikiciKomut : riskli}
           </span>
         )}
         {izin.telefonaGitti && (
@@ -107,7 +116,9 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {izin.kaynak === "timeout" && <span className="faint">{m.zamanAsimi}</span>}
         {izin.kaynak === "plan" && <OnaysizRozeti />}
       </div>
-      {oda === null ? (
+      {adim !== null ? (
+        <BilgisayarIzni adim={adim} />
+      ) : oda === null ? (
         <div className="cmd mono">
           {komutMu(izin.arac) && <span className="faint">$ </span>}
           {aracHedefi(izin.arac, izin.girdi)}
@@ -143,7 +154,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
             </button>
           ),
         )}
-        {!cevaplandi && (yikici || yalnizBuKomut) && (
+        {!cevaplandi && ((yikici && adim === null) || yalnizBuKomut) && (
           <div className="x4a-note">
             <Simge ad="info" boyut={13} />
             {yikici ? m.yikiciNot : m.yalnizBuKomut}

@@ -8,6 +8,7 @@ mod app;
 mod audit;
 mod backup;
 mod board;
+mod computer;
 mod context;
 mod effort;
 mod event;
@@ -39,6 +40,10 @@ pub use board::{
     BoardCard, BoardLane, BoardRefusal, BoardReply, BoardRequest, CardDraft, CardStartPlan,
     CommandAccess, FileAccess, LONGEST_CARD_DETAILS, LONGEST_CARD_LABEL, LONGEST_CARD_TITLE,
     MOST_CARDS, StartAccess,
+};
+pub use computer::{
+    ComputerAction, ComputerButton, ComputerUse, LONGEST_TYPED, USE_COMPUTER_TOOL,
+    use_computer_description, use_computer_schema,
 };
 pub use context::{ContextBreakdown, ContextItem, ContextLists, ContextPart, ContextPartKind};
 pub use effort::{efforts_to_choose, is_effort};
@@ -155,3 +160,7 @@ pub const MEMORY_KEY_VARIABLE: &str = "PHOENIX_MEMORY_KEY";
 /// Set to the session's key to the tools of its project's room, only while
 /// the user has the room open.
 pub const ROOM_KEY_VARIABLE: &str = "PHOENIX_ROOM_KEY";
+
+/// Set to the session's key to the tool for other programs' windows, only
+/// while the user has it on.
+pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";

@@ -3,7 +3,7 @@
 #![cfg(windows)]
 #![allow(unsafe_code)]
 
-use phoenix_platform::{area_of, element_at, open_windows, picture_of, window_at};
+use phoenix_platform::{StopKey, area_of, element_at, open_windows, picture_of, window_at};
 use std::ptr;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SW_MINIMIZE,
@@ -45,19 +45,32 @@ fn with_window<T>(look: impl FnOnce(isize) -> T) -> T {
 
 #[test]
 fn window_is_listed_with_its_title_and_program_while_it_is_open() {
-    let mine = || open_windows().into_iter().find(|open| open.title == TITLE);
+    // Other tests have windows of the same title open meanwhile.
+    let listed = |handle| {
+        open_windows()
+            .into_iter()
+            .find(|open| open.handle == handle)
+    };
 
-    let open = with_window(|window| {
-        let open = mine().expect("it is listed");
-        assert_eq!(open.handle, window);
-        open
-    });
+    let open = with_window(|window| listed(window).expect("it is listed"));
 
+    assert_eq!(open.title, TITLE);
     assert_eq!(
         open.program.file_name(),
         std::env::current_exe().expect("this program").file_name()
     );
-    assert_eq!(mine(), None);
+    assert_eq!(listed(open.handle), None);
+}
+
+/// The key itself is not pressed here.
+#[test]
+fn stop_key_is_held_only_while_it_is_wanted() {
+    let first = StopKey::watch(|| {}).expect("nobody else holds it");
+    assert!(StopKey::watch(|| {}).is_none());
+
+    drop(first);
+
+    assert!(StopKey::watch(|| {}).is_some());
 }
 
 #[test]

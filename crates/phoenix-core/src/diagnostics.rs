@@ -240,6 +240,7 @@ mod tests {
             {"type": "note_answered", "answer": {"answer": "yes", "style": {"folder": MARK, "user": MARK, "files": MARK, "utc_offset_minutes": 0}}},
             {"type": "note_saved", "folder": MARK, "path": MARK},
             {"type": "opened_under", "parent_session_id": MARK},
+            {"type": "computer_apps", "apps": [MARK], "stop_key": true},
             {"type": "model_chosen", "model": MARK},
             {"type": "definition_chosen", "definition_id": MARK, "name": MARK},
             {"type": "user_message", "text": MARK},

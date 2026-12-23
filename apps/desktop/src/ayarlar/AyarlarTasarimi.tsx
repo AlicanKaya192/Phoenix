@@ -4,6 +4,7 @@ import { AdaBaglami } from "../ada/AdaSaglayici";
 import { BeceriDuzenleyici } from "../beceriler/BeceriDuzenleyici";
 import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
 import * as ornekBeceri from "../beceriler/ornekVeri";
+import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
@@ -61,6 +62,7 @@ export type AyarEkrani =
   | "sesler-acik"
   | "yedek"
   | "yedek-geri-yukle"
+  | "bilgisayar"
   | PolitikaEkrani
   | DenetimEkrani
   | CodexEkrani
@@ -134,7 +136,12 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "kayitli-izinler" || denetimMi(ekran) || politikaMi(ekran)) {
     return "guvenlik";
   }
-  if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
+  if (
+    ekran === "komut-kurallari" ||
+    ekran === "yardim" ||
+    ekran === "bilgisayar" ||
+    codexMi(ekran)
+  ) {
     return "guvenlik";
   }
   if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima") {
@@ -184,6 +191,17 @@ export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {
 }
 
 function Govde({ ekran }: { ekran: AyarEkrani }) {
+  if (ekran === "bilgisayar") {
+    return (
+      <GuvenlikSayfasi
+        kabuk="ask_always"
+        dosya="free_in_project"
+        codex={{ erisim: VARSAYILAN, uyariGizli: false }}
+        ekler={<BilgisayarAyari kip="ask_every_action" onKip={ETKISIZ} />}
+        tumu={false}
+      />
+    );
+  }
   if (codexMi(ekran)) {
     return (
       <GuvenlikSayfasi

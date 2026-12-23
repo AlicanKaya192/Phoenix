@@ -102,6 +102,7 @@ export const tr = {
     codex: () => "Codex'in gevşetilmiş izinleri",
     allow_rules: (sayi: number) => `İzin veren ${s(sayi)} komut kuralı`,
     keeping_answers: () => "İzin kartından kural kaydetme",
+    computer: () => "Ajanların bilgisayarı kullanması",
     kept_answers: (sayi: number) => `Kayıtlı ${s(sayi)} izin`,
     agent_permissions: (sayi: number) => `${s(sayi)} ajanın bugünkünden geniş izni`,
     role_limits: (sayi: number) => `${s(sayi)} rolün bugünkünden geniş sınırı`,

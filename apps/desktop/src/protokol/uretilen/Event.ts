@@ -184,7 +184,12 @@ left_out: number, } | { "type": "card_received", handoff_id: string, card_id: st
  * What the writer itself might do when it wrote; `None` for the
  * user, who holds back nothing.
  */
-limit: AgentPermissions | null, } | { "type": "session_forked", from_session_id: string, 
+limit: AgentPermissions | null, } | { "type": "computer_apps", apps: Array<string>, 
+/**
+ * Whether the one key that closes them all works meanwhile; another
+ * program may hold it.
+ */
+stop_key: boolean, } | { "type": "session_forked", from_session_id: string, 
 /**
  * The message it branched off at, by its place in that session's
  * log, and when that was written.

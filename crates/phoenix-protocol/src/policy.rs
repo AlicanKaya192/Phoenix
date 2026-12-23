@@ -62,6 +62,8 @@ pub struct PolicyLimits {
     pub triggers: bool,
     pub routines: bool,
     pub plugins: bool,
+    /// Whether agents may work in the windows of other programs.
+    pub computer_use: bool,
     pub network: NetworkAccess,
 }
 
@@ -92,6 +94,7 @@ impl PolicyLimits {
             triggers: true,
             routines: true,
             plugins: true,
+            computer_use: true,
             network: NetworkAccess::On,
         }
     }
@@ -118,6 +121,7 @@ impl PolicyLimits {
             triggers: false,
             routines: false,
             plugins: false,
+            computer_use: false,
             network: NetworkAccess::Off,
         }
     }
@@ -210,6 +214,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     plugins: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    computer_use: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     max_network_access: Option<NetworkAccess>,
 }
 
@@ -263,6 +269,7 @@ impl PolicyFile {
             triggers: self.triggers.unwrap_or(widest.triggers),
             routines: self.routines.unwrap_or(widest.routines),
             plugins: self.plugins.unwrap_or(widest.plugins),
+            computer_use: self.computer_use.unwrap_or(widest.computer_use),
             network: self.max_network_access.unwrap_or(widest.network),
         }
     }
@@ -454,6 +461,13 @@ mod tests {
                 r#""routines": false"#,
                 PolicyLimits {
                     routines: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""computer_use": false"#,
+                PolicyLimits {
+                    computer_use: false,
                     ..widest()
                 },
             ),

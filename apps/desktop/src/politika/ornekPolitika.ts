@@ -23,6 +23,7 @@ export const EN_SIKI: PolicyLimits = {
   triggers: false,
   routines: false,
   plugins: false,
+  computer_use: false,
   network: "off",
 };
 

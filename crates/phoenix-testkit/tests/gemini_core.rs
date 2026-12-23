@@ -242,6 +242,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         plan_key: None,
         memory_key: None,
         room_key: None,
+        computer_key: None,
         tool_servers: Vec::new(),
     }
 }

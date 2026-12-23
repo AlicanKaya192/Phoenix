@@ -3,13 +3,15 @@
 //! Phoenix, one shows a small page in the chat, one shows a draft of
 //! settings, three are for the user's vault while it is open to the agent,
 //! two for what is remembered about the project while the user has that on,
-//! three for the project's room while it is open, and two for the plan the
-//! user may want to see first.
+//! three for the project's room while it is open, one for the windows of
+//! other programs while the user has that on, and two for the plan the user
+//! may want to see first.
 
 use crate::Decision;
 use phoenix_protocol::{
-    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool, VaultTool,
-    propose_settings_description, propose_settings_schema,
+    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
+    USE_COMPUTER_TOOL, VaultTool, propose_settings_description, propose_settings_schema,
+    use_computer_description, use_computer_schema,
 };
 use serde_json::{Value, json};
 
@@ -34,6 +36,9 @@ pub struct Session {
     /// The session's key to the tools for its project's room, while that is
     /// open.
     pub room_key: Option<String>,
+    /// The session's key to the tool for other programs' windows, while the
+    /// user has that on.
+    pub computer_key: Option<String>,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -76,6 +81,9 @@ fn tools(session: &Session) -> Vec<Value> {
     if session.room_key.is_some() {
         tools.extend(RoomTool::ALL.map(room_tool));
     }
+    if session.computer_key.is_some() {
+        tools.push(computer_tool());
+    }
     if session.plan_key.is_some() {
         tools.push(settings_tool());
         tools.extend(PlanTool::ALL.map(plan_tool));
@@ -104,6 +112,14 @@ fn room_tool(tool: RoomTool) -> Value {
         "name": tool.name(),
         "description": tool.description(),
         "inputSchema": tool.input_schema(),
+    })
+}
+
+fn computer_tool() -> Value {
+    json!({
+        "name": USE_COMPUTER_TOOL,
+        "description": use_computer_description(),
+        "inputSchema": use_computer_schema(),
     })
 }
 
@@ -242,6 +258,9 @@ fn call_tool(
             if let (Some(tool), Some(key)) = (room_tool, &session.room_key) {
                 return use_room(tool, key, &params["arguments"], call);
             }
+            if let (Some(USE_COMPUTER_TOOL), Some(key)) = (name, &session.computer_key) {
+                return use_computer(key, &params["arguments"], call);
+            }
             let tool = VaultTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -307,6 +326,32 @@ fn use_room(
         Ok(ResponseBody::RoomAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not reach the room: {error}")),
+    }
+}
+
+fn use_computer(
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UseComputer {
+        key: key.to_owned(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::ComputerAnswer {
+            done,
+            text,
+            picture,
+        }) => {
+            let mut result = tool_result(!done, &text);
+            if let (Some(png), Some(content)) = (picture, result["content"].as_array_mut()) {
+                content.push(json!({ "type": "image", "data": png, "mimeType": "image/png" }));
+            }
+            result
+        }
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }
 }
 

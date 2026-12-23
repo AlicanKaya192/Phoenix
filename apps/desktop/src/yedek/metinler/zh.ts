@@ -97,6 +97,7 @@ export const zh: YedekMetinleri = {
     codex: () => "放宽的 Codex 权限",
     allow_rules: (sayi) => `${s(sayi)} 条允许命令的规则`,
     keeping_answers: () => "从权限卡片保存规则",
+    computer: () => "智能体使用电脑",
     kept_answers: (sayi) => `${s(sayi)} 条已保存的权限`,
     agent_permissions: (sayi) => `${s(sayi)} 个智能体比现在更宽的权限`,
     role_limits: (sayi) => `${s(sayi)} 个角色比现在更宽的上限`,

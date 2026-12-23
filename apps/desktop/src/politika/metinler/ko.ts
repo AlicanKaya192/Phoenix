@@ -37,6 +37,7 @@ export const ko: PolitikaMetinleri = {
     tetikleyici: "정책이 트리거를 끕니다.",
     rutin: "정책이 루틴을 끕니다.",
     eklenti: "정책이 플러그인을 끕니다.",
+    bilgisayar: "정책이 컴퓨터 사용을 끕니다.",
   },
   izinVerir: "정책이 허용합니다.",
   izinVerirMcp: "정책이 허용합니다. 승인된 서버만 실행됩니다.",

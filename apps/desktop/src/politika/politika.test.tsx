@@ -49,6 +49,7 @@ class SahteCekirdek implements AyarlarCekirdegi {
     codex: { approval: "every_action", write_scope: "project_folder" },
     codex_warning_hidden: false,
     saved_rules_on: false,
+    computer: "off",
   };
 
   istek = async (istek: Request): Promise<ResponseBody> => {
@@ -172,6 +173,7 @@ describe("the locks", () => {
     triggers: ["tetikleyici"],
     routines: ["rutin"],
     plugins: ["eklenti"],
+    computer_use: ["bilgisayar"],
     network: ["ag"],
   };
 

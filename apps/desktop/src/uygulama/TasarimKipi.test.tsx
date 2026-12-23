@@ -56,6 +56,14 @@ describe("TasarimKipi: the agent's progress and its page", () => {
       "sohbet-kayit-sorusu",
       ["Bu sohbet vault'una kaydedilsin mi?", "Evet, kaydet", "Hayır, kaydetme"],
     ],
+    [
+      "sohbet-bilgisayar",
+      ["Gemini başka programlarda çalışabilir", "Cevabı gönder", "Riskli olabilir"],
+    ],
+    [
+      "ayarlar-bilgisayar",
+      ["Bilgisayarı kullanma", "Her eylemde sor", "Parola alanına ajan yazamaz; onu sen yazarsın."],
+    ],
     ["sohbet-baglam", ["%66 kullanılmış", "Mesajlar", "Sohbeti sıkıştır"]],
     ["sohbet-tirmanis", ["Planlayıcı adlı ajana soruldu · 14:55", "Sana soruluyor · şimdi"]],
     ["sohbet-ilerleme", ["İlerleme", "3 / 8", "Test sonuçları", "ajan içeriği"]],

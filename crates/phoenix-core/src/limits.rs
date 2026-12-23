@@ -10,8 +10,8 @@ use crate::core::PermissionSettings;
 use crate::session::lock;
 use phoenix_permission::{Ceiling, RuleDecision};
 use phoenix_protocol::{
-    AgentKind, LocalModelSettings, MemorySettings, NetworkAccess, PolicyLimits, PolicyProblem,
-    PolicyReport, PolicyState, VaultSettings, WorkspaceSettings, read_policy,
+    AgentKind, ComputerUse, LocalModelSettings, MemorySettings, NetworkAccess, PolicyLimits,
+    PolicyProblem, PolicyReport, PolicyState, VaultSettings, WorkspaceSettings, read_policy,
 };
 use serde_json::json;
 use std::fs::{self, File};
@@ -271,6 +271,7 @@ impl Limited for PermissionSettings {
             // It says only that a warning was read.
             codex_warning_hidden,
             saved_rules_on,
+            computer,
         } = self;
         rules.retain(|rule| limits.allow_rules || rule.decision() != RuleDecision::Allow);
         Self {
@@ -280,6 +281,11 @@ impl Limited for PermissionSettings {
             codex: codex.strictest(limits.codex),
             codex_warning_hidden,
             saved_rules_on: saved_rules_on && limits.saved_rules,
+            computer: if limits.computer_use {
+                computer
+            } else {
+                ComputerUse::Off
+            },
         }
     }
 
@@ -314,6 +320,7 @@ impl Limited for PermissionSettings {
                 &before.saved_rules_on,
                 &shown.saved_rules_on,
             ),
+            computer: field(self.computer, &before.computer, &shown.computer),
         }
     }
 }
@@ -703,6 +710,7 @@ mod tests {
             },
             codex_warning_hidden: true,
             saved_rules_on: true,
+            computer: ComputerUse::AskRiskyOnly,
         }
     }
 
@@ -724,6 +732,7 @@ mod tests {
                 codex: strictest.codex,
                 codex_warning_hidden: true,
                 saved_rules_on: false,
+                computer: ComputerUse::Off,
             }
         );
         let workspace = WorkspaceSettings {

@@ -3,6 +3,7 @@ import type { AdaMetinleri } from "./tr";
 export const en: AdaMetinleri = {
   calisiyor: (kim) => `${kim} is working`,
   dusunuyor: (kim) => `${kim} is thinking`,
+  bilgisayarda: (kim) => `${kim} is using the computer`,
   izinIstiyor: (kim) => `${kim} asks for permission`,
   cevapBekliyor: (kim) => `${kim} waits for your answer`,
   durdu: (kim) => `${kim} stopped`,

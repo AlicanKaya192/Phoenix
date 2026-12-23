@@ -1,5 +1,6 @@
 //! The settings the window shows and edits.
 
+use crate::computer::ComputerUse;
 use crate::event::AgentKind;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -115,6 +116,9 @@ pub struct PermissionConfig {
     /// it is off, no kept rule is offered, looked at or applied.
     #[serde(default)]
     pub saved_rules_on: bool,
+    /// Whether agents may work in the windows of other programs.
+    #[serde(default)]
+    pub computer: ComputerUse,
 }
 
 /// A yes to a command that was kept for its project until it runs out.

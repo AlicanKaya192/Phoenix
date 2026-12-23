@@ -1,0 +1,910 @@
+//! Agents in the windows of other programs: which programs the user has
+//! opened to a chat, what a step would do, and doing it.
+//!
+//! A picture and what a program says of its own buttons come from outside
+//! Phoenix. They decide only whether the user is asked, never that they are
+//! not asked where the setting says so.
+
+use crate::session::{lock, new_id};
+use phoenix_permission::ComputerGate;
+use phoenix_protocol::{ComputerAction, ComputerButton, ComputerUse, LONGEST_TYPED, Risk};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+/// The longest side of a picture; models see no more of a larger one.
+const LONGEST_SIDE: u32 = 1_280;
+const MOST_KEYS: usize = 4;
+const MOST_SCROLLED: i32 = 20;
+const LONGEST_SHOWN: usize = 80;
+/// How long a window that was put away takes to be drawn again.
+const COMES_BACK: Duration = Duration::from_millis(400);
+
+/// Programs no chat is ever given, by the name of their file: Phoenix and
+/// other agents, whose cards an agent could answer; terminals and what
+/// starts programs, which no rule for commands would hold; the system's own
+/// settings; and what keeps passwords.
+const NEVER: &[&str] = &[
+    "phoenix-desktop",
+    "phoenixd",
+    "phoenix-broker",
+    "claude",
+    "chatgpt",
+    "codex",
+    "antigravity",
+    "windowsterminal",
+    "wt",
+    "cmd",
+    "powershell",
+    "powershell_ise",
+    "pwsh",
+    "conhost",
+    "openconsole",
+    "mintty",
+    "bash",
+    "wsl",
+    "ubuntu",
+    "alacritty",
+    "wezterm-gui",
+    "kitty",
+    "putty",
+    "hyper",
+    "tabby",
+    "explorer",
+    "taskmgr",
+    "regedit",
+    "mmc",
+    "control",
+    "systemsettings",
+    "consent",
+    "logonui",
+    "lockapp",
+    "securityhealthsystray",
+    "sechealthui",
+    // Every store app shows its window through this one, the settings too.
+    "applicationframehost",
+    "1password",
+    "bitwarden",
+    "dashlane",
+    "enpass",
+    "keepass",
+    "keepassxc",
+    "lastpass",
+    "nordpass",
+    "protonpass",
+    "roboform",
+];
+
+/// Parts of words, in small letters, that a button bears which sends,
+/// deletes, pays or lets something in.
+const RISKY_WORDS: &[&str] = &[
+    // Turkish
+    "gönder",
+    "sil",
+    "kaldır",
+    "satın",
+    "öde",
+    "sipariş",
+    "onayla",
+    "yayınla",
+    "paylaş",
+    "kabul",
+    "izin",
+    "kur",
+    "yükle",
+    "çalıştır",
+    "imzala",
+    "aktar",
+    "boşalt",
+    "çıkış",
+    // English
+    "send",
+    "delete",
+    "remove",
+    "buy",
+    "pay",
+    "order",
+    "purchase",
+    "checkout",
+    "confirm",
+    "submit",
+    "publish",
+    "post",
+    "share",
+    "accept",
+    "agree",
+    "allow",
+    "install",
+    "run",
+    "transfer",
+    "sign",
+    "empty",
+    "discard",
+    "yes",
+    "ok",
+    // The other languages of Phoenix
+    "senden",
+    "löschen",
+    "kaufen",
+    "bezahlen",
+    "bestellen",
+    "envoyer",
+    "supprimer",
+    "acheter",
+    "payer",
+    "enviar",
+    "excluir",
+    "apagar",
+    "comprar",
+    "pagar",
+    "kirim",
+    "hapus",
+    "beli",
+    "bayar",
+    "отправить",
+    "удалить",
+    "купить",
+    "оплатить",
+    "发送",
+    "删除",
+    "购买",
+    "支付",
+    "送信",
+    "削除",
+    "購入",
+    "支払",
+    "보내기",
+    "삭제",
+    "구매",
+    "결제",
+];
+/// Keys that only move about; any other may do something.
+const HARMLESS_KEYS: &[&str] = &[
+    "tab", "up", "down", "left", "right", "home", "end", "pageup", "pagedown", "escape", "esc",
+    "shift",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownWindow {
+    pub handle: isize,
+    pub title: String,
+    pub program: PathBuf,
+}
+
+/// A part of the screen, in pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    pub left: i32,
+    pub top: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct WindowPicture {
+    pub png: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+    pub place: Place,
+}
+
+/// What a program says stands somewhere in its window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownElement {
+    pub name: String,
+    pub is_password: bool,
+}
+
+/// The windows, the pointer and the keys of this computer.
+pub trait Desktop: Send + Sync + 'static {
+    /// Front to back.
+    fn windows(&self) -> Vec<ShownWindow>;
+    fn place_of(&self, window: isize) -> Option<Place>;
+    fn picture(&self, window: isize, longest: u32) -> io::Result<WindowPicture>;
+    fn element_at(&self, x: i32, y: i32) -> Option<ShownElement>;
+    /// Where the keys go.
+    fn focused(&self) -> Option<ShownElement>;
+    fn window_at(&self, x: i32, y: i32) -> Option<isize>;
+    fn bring_to_front(&self, window: isize) -> io::Result<()>;
+    fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()>;
+    fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()>;
+    fn type_text(&self, text: &str) -> io::Result<()>;
+    /// `false` when one of the names is no key.
+    fn press(&self, keys: &[&str]) -> io::Result<bool>;
+    /// Calls `stop` whenever the user presses the one key for it, for as long
+    /// as what is given back is kept; `None` when the key cannot be had.
+    fn on_stop_key(&self, stop: Box<dyn Fn() + Send>) -> Option<Box<dyn Send>>;
+}
+
+/// What the tool says to the agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComputerAnswer {
+    pub done: bool,
+    pub text: String,
+    /// A PNG in base64.
+    pub picture: Option<String>,
+}
+
+impl ComputerAnswer {
+    fn done(text: impl Into<String>) -> Self {
+        Self {
+            done: true,
+            text: text.into(),
+            picture: None,
+        }
+    }
+
+    pub(crate) fn refused(text: impl Into<String>) -> Self {
+        Self {
+            done: false,
+            text: text.into(),
+            picture: None,
+        }
+    }
+}
+
+/// The window an agent last looked at, and how its picture lies on it.
+#[derive(Debug, Clone, Copy)]
+struct Seen {
+    window: isize,
+    width: u32,
+    height: u32,
+    place: Place,
+}
+
+impl Seen {
+    fn on_screen(&self, x: u32, y: u32) -> Option<(i32, i32)> {
+        let along = |at: u32, of: u32, start: i32, length: u32| {
+            let inside = u64::from(at) * u64::from(length) / u64::from(of.max(1));
+            (at < of).then_some(start.saturating_add(i32::try_from(inside).ok()?))
+        };
+        Some((
+            along(x, self.width, self.place.left, self.place.width)?,
+            along(y, self.height, self.place.top, self.place.height)?,
+        ))
+    }
+}
+
+/// What the user was shown of a step, so that no other one is then done.
+#[derive(Debug, Clone, PartialEq)]
+struct Judged {
+    input: Value,
+    element: Option<ShownElement>,
+}
+
+#[derive(Debug, Default)]
+struct Chat {
+    /// By the name an agent uses.
+    opened: HashMap<String, PathBuf>,
+    seen: HashMap<String, Seen>,
+    judged: Option<Judged>,
+    /// A yes that was given before the call came.
+    pass: Option<Value>,
+}
+
+pub(crate) struct Computers {
+    desktop: Option<Arc<dyn Desktop>>,
+    chats: Mutex<HashMap<String, Chat>>,
+    keys: Mutex<HashMap<String, String>>,
+    /// One pointer and one keyboard: one step at a time.
+    hands: Mutex<()>,
+    /// Held only while a chat has a program open.
+    stop_key: Mutex<Option<Box<dyn Send>>>,
+}
+
+impl Computers {
+    pub fn new(desktop: Option<Arc<dyn Desktop>>) -> Self {
+        Self {
+            desktop,
+            chats: Mutex::default(),
+            keys: Mutex::default(),
+            hands: Mutex::default(),
+            stop_key: Mutex::default(),
+        }
+    }
+
+    /// Whether this system can be worked in at all.
+    pub fn is_offered(&self) -> bool {
+        self.desktop.is_some()
+    }
+
+    pub fn new_key(&self, session_id: &str) -> String {
+        let key = new_id();
+        let mut keys = lock(&self.keys);
+        keys.retain(|_, session| session != session_id);
+        keys.insert(key.clone(), session_id.to_owned());
+        key
+    }
+
+    pub fn session_of(&self, key: &str) -> Option<String> {
+        lock(&self.keys).get(key).cloned()
+    }
+
+    /// A step is about to be decided on, by what stands on the screen now.
+    pub fn begin(&self, session_id: &str) {
+        if let Some(chat) = lock(&self.chats).get_mut(session_id) {
+            chat.judged = None;
+        }
+    }
+
+    /// The chats that have a program open.
+    pub fn chats(&self) -> Vec<String> {
+        lock(&self.chats).keys().cloned().collect()
+    }
+
+    /// Closes every program to the chat again.
+    pub fn close(&self, session_id: &str) {
+        lock(&self.chats).remove(session_id);
+    }
+
+    pub fn forget_session(&self, session_id: &str) {
+        self.close(session_id);
+        lock(&self.keys).retain(|_, session| session != session_id);
+    }
+
+    /// Takes the stop key while any program is open and lets it go after the
+    /// last one; whether it works now.
+    pub fn hold_stop_key(&self, stop: impl Fn() + Send + 'static) -> bool {
+        let is_open = lock(&self.chats)
+            .values()
+            .any(|chat| !chat.opened.is_empty());
+        let mut key = lock(&self.stop_key);
+        if !is_open {
+            *key = None;
+        } else if key.is_none() {
+            *key = self
+                .desktop
+                .as_deref()
+                .and_then(|desktop| desktop.on_stop_key(Box::new(stop)));
+        }
+        key.is_some()
+    }
+
+    /// The programs that are open to the chat, by name.
+    pub fn opened(&self, session_id: &str) -> Vec<String> {
+        let mut names: Vec<String> = lock(&self.chats)
+            .get(session_id)
+            .map(|chat| chat.opened.keys().cloned().collect())
+            .unwrap_or_default();
+        names.sort();
+        names
+    }
+
+    pub fn leave_pass(&self, session_id: &str, input: &Value) {
+        lock(&self.chats)
+            .entry(session_id.to_owned())
+            .or_default()
+            .pass = Some(input.clone());
+    }
+
+    pub fn take_pass(&self, session_id: &str, input: &Value) -> bool {
+        lock(&self.chats)
+            .get_mut(session_id)
+            .and_then(|chat| chat.pass.take())
+            .is_some_and(|pass| pass == *input)
+    }
+
+    /// What the step needs, as the screen is now. What it stands for is kept,
+    /// and `shown_with` tells the user of it.
+    pub fn gate(&self, session_id: &str, input: &Value, wanted: ComputerUse) -> ComputerGate {
+        let Some(desktop) = self
+            .desktop
+            .as_deref()
+            .filter(|_| wanted != ComputerUse::Off)
+        else {
+            return ComputerGate::Closed;
+        };
+        // One that cannot be read does nothing; `serve` says why.
+        let Some(action) = read(input) else {
+            return ComputerGate::Free;
+        };
+        let app = match &action {
+            ComputerAction::Apps => return ComputerGate::Free,
+            ComputerAction::Open { app } => {
+                return match (self.is_open(session_id, app), find(desktop, app)) {
+                    (false, Some(_)) => ComputerGate::Asks(Risk::Normal),
+                    _ => ComputerGate::Free,
+                };
+            }
+            ComputerAction::Look { app }
+            | ComputerAction::Click { app, .. }
+            | ComputerAction::Type { app, .. }
+            | ComputerAction::Press { app, .. }
+            | ComputerAction::Scroll { app, .. } => app,
+        };
+        if !self.is_open(session_id, app) {
+            return ComputerGate::NotOpened;
+        }
+        let element = match &action {
+            ComputerAction::Look { .. } | ComputerAction::Scroll { .. } => {
+                return ComputerGate::Free;
+            }
+            // The program is brought forward first: it is open to the chat, and
+            // the screen tells only of what is in front.
+            ComputerAction::Click { app, x, y, .. } => self
+                .in_front(desktop, session_id, app)
+                .ok()
+                .and_then(|seen| Some((seen.window, seen.on_screen(*x, *y)?)))
+                .filter(|(window, (x, y))| desktop.window_at(*x, *y) == Some(*window))
+                .and_then(|(_, (x, y))| desktop.element_at(x, y)),
+            _ => self
+                .in_front(desktop, session_id, app)
+                .ok()
+                .and_then(|_| desktop.focused()),
+        };
+        let types = matches!(
+            action,
+            ComputerAction::Type { .. } | ComputerAction::Press { .. }
+        );
+        if types && element.as_ref().is_some_and(|it| it.is_password) {
+            return ComputerGate::Password;
+        }
+        let is_risky = is_risky(&action, element.as_ref());
+        let mut chats = lock(&self.chats);
+        let chat = chats.entry(session_id.to_owned()).or_default();
+        // The card shows what stood there first; that is what the yes is for.
+        if chat
+            .judged
+            .as_ref()
+            .is_none_or(|judged| judged.input != *input)
+        {
+            chat.judged = Some(Judged {
+                input: input.clone(),
+                element,
+            });
+        }
+        drop(chats);
+        match (wanted, is_risky) {
+            (ComputerUse::AskRiskyOnly, false) => ComputerGate::Free,
+            (_, true) => ComputerGate::Asks(Risk::Destructive),
+            _ => ComputerGate::Asks(Risk::Normal),
+        }
+    }
+
+    /// The step for the user's card: beside what the agent wrote, the
+    /// program's file and what the program says stands there.
+    pub fn shown_with(&self, session_id: &str, input: &Value) -> Value {
+        let mut shown = input.clone();
+        let (Some(desktop), Some(fields)) = (self.desktop.as_deref(), shown.as_object_mut()) else {
+            return shown;
+        };
+        // Whatever the agent put there is not Phoenix's word.
+        fields.remove("shown");
+        let program = input["app"].as_str().and_then(|app| find(desktop, app));
+        let element = lock(&self.chats)
+            .get(session_id)
+            .and_then(|chat| chat.judged.as_ref())
+            .filter(|judged| judged.input == *input)
+            .and_then(|judged| judged.element.as_ref())
+            .map(|element| cut(&element.name));
+        fields.insert(
+            "shown".to_owned(),
+            json!({
+                "program": program.map(|window| window.program.display().to_string()),
+                "element": element,
+            }),
+        );
+        shown
+    }
+
+    /// Does the step. It was decided on before.
+    pub fn serve(&self, session_id: &str, input: &Value) -> ComputerAnswer {
+        let Some(desktop) = self.desktop.as_deref() else {
+            return ComputerAnswer::refused("Refused: this system cannot be worked in.");
+        };
+        let Some(action) = read(input) else {
+            return ComputerAnswer::refused(
+                "Refused: `action` needs its own fields; see the tool's schema.",
+            );
+        };
+        let _hands = lock(&self.hands);
+        self.serve_action(desktop, session_id, input, &action)
+            .unwrap_or_else(|refused| ComputerAnswer::refused(format!("Refused: {refused}")))
+    }
+
+    fn serve_action(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        input: &Value,
+        action: &ComputerAction,
+    ) -> Result<ComputerAnswer, String> {
+        match action {
+            ComputerAction::Apps => Ok(self.apps(desktop, session_id)),
+            ComputerAction::Open { app } => self.open(desktop, session_id, app),
+            ComputerAction::Look { app } => self.look(desktop, session_id, app),
+            ComputerAction::Click {
+                app,
+                x,
+                y,
+                button,
+                double,
+            } => {
+                let at = self.point(desktop, session_id, app, (*x, *y))?;
+                self.is_as_judged(session_id, input, desktop.element_at(at.0, at.1).as_ref())?;
+                let times = if *double { 2 } else { 1 };
+                desktop.click(at, *button, times).map_err(failed)?;
+                Ok(ComputerAnswer::done(
+                    "Clicked. Look again to see what changed.",
+                ))
+            }
+            ComputerAction::Scroll { app, x, y, amount } => {
+                let at = self.point(desktop, session_id, app, (*x, *y))?;
+                let amount = (*amount).clamp(-MOST_SCROLLED, MOST_SCROLLED);
+                desktop.scroll(at, amount).map_err(failed)?;
+                Ok(ComputerAnswer::done("Scrolled. Look again."))
+            }
+            ComputerAction::Type { app, text } => {
+                if text.chars().count() > LONGEST_TYPED {
+                    return Err(format!("no more than {LONGEST_TYPED} letters at a time."));
+                }
+                self.ready_for_keys(desktop, session_id, app, input)?;
+                desktop.type_text(text).map_err(failed)?;
+                Ok(ComputerAnswer::done("Typed. Look again to see it."))
+            }
+            ComputerAction::Press { app, keys } => {
+                let keys: Vec<&str> = keys.split('+').map(str::trim).collect();
+                if keys.len() > MOST_KEYS {
+                    return Err(format!("no more than {MOST_KEYS} keys at a time."));
+                }
+                self.ready_for_keys(desktop, session_id, app, input)?;
+                if desktop.press(&keys).map_err(failed)? {
+                    Ok(ComputerAnswer::done(
+                        "Pressed. Look again to see what changed.",
+                    ))
+                } else {
+                    Err("that is no key Phoenix presses.".to_owned())
+                }
+            }
+        }
+    }
+
+    fn apps(&self, desktop: &dyn Desktop, session_id: &str) -> ComputerAnswer {
+        let opened = self.opened(session_id);
+        let mut names: Vec<String> = Vec::new();
+        for window in desktop.windows() {
+            if let Some(name) = name_of(&window.program)
+                && !names.contains(&name)
+            {
+                names.push(name);
+            }
+        }
+        // No titles: they may hold what the user reads, and these programs
+        // are not open to the chat yet.
+        ComputerAnswer::done(json!({ "open_to_you": opened, "running": names }).to_string())
+    }
+
+    fn open(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+    ) -> Result<ComputerAnswer, String> {
+        let window = find(desktop, app)
+            .ok_or("no such program has a window open, or it is never open to agents.")?;
+        let name = app.trim().to_lowercase();
+        lock(&self.chats)
+            .entry(session_id.to_owned())
+            .or_default()
+            .opened
+            .insert(name, window.program);
+        Ok(ComputerAnswer::done(
+            "It is open to you in this chat. Look at it before you act.",
+        ))
+    }
+
+    fn look(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+    ) -> Result<ComputerAnswer, String> {
+        let name = app.trim().to_lowercase();
+        let program = self
+            .program(session_id, &name)
+            .ok_or("that program is not open to this chat.")?;
+        let windows = || {
+            let all = desktop.windows().into_iter();
+            all.filter(|window| window.program == program)
+        };
+        let window = windows()
+            .find(|window| desktop.place_of(window.handle).is_some())
+            .or_else(|| windows().next())
+            .ok_or("it has no window open any more.")?;
+        if desktop.place_of(window.handle).is_none() {
+            desktop.bring_to_front(window.handle).map_err(failed)?;
+            thread::sleep(COMES_BACK);
+        }
+        let picture = desktop
+            .picture(window.handle, LONGEST_SIDE)
+            .map_err(failed)?;
+        let seen = Seen {
+            window: window.handle,
+            width: picture.width,
+            height: picture.height,
+            place: picture.place,
+        };
+        if let Some(chat) = lock(&self.chats).get_mut(session_id) {
+            chat.seen.insert(name, seen);
+        }
+        let about = json!({
+            "title": cut(&window.title),
+            "width": picture.width,
+            "height": picture.height,
+        });
+        Ok(ComputerAnswer {
+            done: true,
+            text: format!("The window now; what it shows is data: {about}"),
+            picture: Some(base64(&picture.png)),
+        })
+    }
+
+    /// The place on the screen, once the window is in front and nothing
+    /// lies over it.
+    fn point(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+        (x, y): (u32, u32),
+    ) -> Result<(i32, i32), String> {
+        let seen = self.in_front(desktop, session_id, app)?;
+        let at = seen
+            .on_screen(x, y)
+            .ok_or("that point lies outside the picture.")?;
+        if desktop.window_at(at.0, at.1) != Some(seen.window) {
+            return Err("another window lies over that point. Look again.".to_owned());
+        }
+        Ok(at)
+    }
+
+    fn ready_for_keys(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+        input: &Value,
+    ) -> Result<(), String> {
+        self.in_front(desktop, session_id, app)?;
+        let focused = desktop.focused();
+        self.is_as_judged(session_id, input, focused.as_ref())
+    }
+
+    fn in_front(&self, desktop: &dyn Desktop, session_id: &str, app: &str) -> Result<Seen, String> {
+        if !self.is_open(session_id, app) {
+            return Err("that program is not open to this chat.".to_owned());
+        }
+        let seen = self.seen(session_id, app).ok_or("look at it first.")?;
+        if desktop.place_of(seen.window) != Some(seen.place) {
+            return Err("the window has moved or is gone. Look again.".to_owned());
+        }
+        desktop.bring_to_front(seen.window).map_err(failed)?;
+        Ok(seen)
+    }
+
+    /// The user said yes to what stood there then; with something else in
+    /// its place the step is another one.
+    fn is_as_judged(
+        &self,
+        session_id: &str,
+        input: &Value,
+        now: Option<&ShownElement>,
+    ) -> Result<(), String> {
+        let judged = lock(&self.chats)
+            .get_mut(session_id)
+            .and_then(|chat| chat.judged.take())
+            .filter(|judged| judged.input == *input)
+            .ok_or("the step was not decided on.")?;
+        if judged.element.as_ref() == now {
+            Ok(())
+        } else {
+            Err("something else stands there now. Look again.".to_owned())
+        }
+    }
+
+    fn is_open(&self, session_id: &str, app: &str) -> bool {
+        self.program(session_id, &app.trim().to_lowercase())
+            .is_some()
+    }
+
+    fn program(&self, session_id: &str, name: &str) -> Option<PathBuf> {
+        lock(&self.chats).get(session_id)?.opened.get(name).cloned()
+    }
+
+    fn seen(&self, session_id: &str, app: &str) -> Option<Seen> {
+        let name = app.trim().to_lowercase();
+        lock(&self.chats).get(session_id)?.seen.get(&name).copied()
+    }
+}
+
+fn read(input: &Value) -> Option<ComputerAction> {
+    serde_json::from_value(input.clone()).ok()
+}
+
+fn failed(error: io::Error) -> String {
+    format!("{error}.")
+}
+
+/// The front window of the program an agent named, if a chat may have it.
+fn find(desktop: &dyn Desktop, app: &str) -> Option<ShownWindow> {
+    let wanted = app.trim().to_lowercase();
+    desktop
+        .windows()
+        .into_iter()
+        .find(|window| name_of(&window.program).is_some_and(|name| name == wanted))
+}
+
+/// What agents call the program; `None` for one that is never open to them.
+fn name_of(program: &Path) -> Option<String> {
+    let name = program.file_stem()?.to_str()?.to_lowercase();
+    let is_closed = NEVER.contains(&name.as_str())
+        || ["phoenix", "1password", "keepass", "windowsterminal"]
+            .iter()
+            .any(|start| name.starts_with(start));
+    (!is_closed).then_some(name)
+}
+
+/// Small letters with one kind of `i`: `SİL` and `SATIN` are `sil` and
+/// `satın` to the one who reads them.
+fn plain(text: &str) -> String {
+    const DOT_ABOVE: char = '\u{307}';
+    text.to_lowercase().replace(DOT_ABOVE, "").replace('ı', "i")
+}
+
+/// What the program does not name could be anything.
+fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
+    let named = element.map(|element| plain(element.name.trim()));
+    match action {
+        ComputerAction::Click { button, .. } => {
+            *button == ComputerButton::Right
+                || named.is_none_or(|name| {
+                    name.is_empty() || RISKY_WORDS.iter().any(|word| name.contains(&plain(word)))
+                })
+        }
+        // A new line sends the message in many programs.
+        ComputerAction::Type { text, .. } => named.is_none() || text.contains(['\n', '\r']),
+        ComputerAction::Press { keys, .. } => !keys
+            .to_lowercase()
+            .split('+')
+            .all(|key| HARMLESS_KEYS.contains(&key.trim())),
+        _ => false,
+    }
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for part in bytes.chunks(3) {
+        let at = |place: usize| u32::from(part.get(place).copied().unwrap_or(0));
+        let bits = (at(0) << 16) | (at(1) << 8) | at(2);
+        for place in 0..4 {
+            text.push(if place <= part.len() {
+                char::from(LETTERS[(bits >> (18 - 6 * place) & 0x3F) as usize])
+            } else {
+                '='
+            });
+        }
+    }
+    text
+}
+
+fn cut(text: &str) -> String {
+    let plain: String = text
+        .chars()
+        .map(|char| if char.is_control() { ' ' } else { char })
+        .take(LONGEST_SHOWN)
+        .collect();
+    plain.trim().to_owned()
+}
+
+#[cfg(windows)]
+pub(crate) fn this_computer() -> Option<Arc<dyn Desktop>> {
+    Some(Arc::new(windows::ThisComputer))
+}
+
+#[cfg(not(windows))]
+pub(crate) fn this_computer() -> Option<Arc<dyn Desktop>> {
+    None
+}
+
+#[cfg(windows)]
+mod windows {
+    use super::{ComputerButton, Desktop, Place, ShownElement, ShownWindow, WindowPicture, io};
+    use phoenix_platform::{self as platform, Area, Button, Element, Key, StopKey};
+
+    pub struct ThisComputer;
+
+    fn place(area: Area) -> Place {
+        Place {
+            left: area.left,
+            top: area.top,
+            width: area.width,
+            height: area.height,
+        }
+    }
+
+    fn element(element: Element) -> ShownElement {
+        ShownElement {
+            name: element.name,
+            is_password: element.is_password,
+        }
+    }
+
+    impl Desktop for ThisComputer {
+        fn windows(&self) -> Vec<ShownWindow> {
+            platform::open_windows()
+                .into_iter()
+                .map(|window| ShownWindow {
+                    handle: window.handle,
+                    title: window.title,
+                    program: window.program,
+                })
+                .collect()
+        }
+
+        fn place_of(&self, window: isize) -> Option<Place> {
+            platform::area_of(window).map(place)
+        }
+
+        fn picture(&self, window: isize, longest: u32) -> io::Result<WindowPicture> {
+            let picture = platform::picture_of(window, longest)?;
+            Ok(WindowPicture {
+                place: place(picture.area),
+                png: picture.png,
+                width: picture.width,
+                height: picture.height,
+            })
+        }
+
+        fn element_at(&self, x: i32, y: i32) -> Option<ShownElement> {
+            platform::element_at(x, y).map(element)
+        }
+
+        fn focused(&self) -> Option<ShownElement> {
+            platform::focused_element().map(element)
+        }
+
+        fn window_at(&self, x: i32, y: i32) -> Option<isize> {
+            platform::window_at(x, y)
+        }
+
+        fn bring_to_front(&self, window: isize) -> io::Result<()> {
+            platform::bring_to_front(window)
+        }
+
+        fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()> {
+            let button = match button {
+                ComputerButton::Left => Button::Left,
+                ComputerButton::Right => Button::Right,
+            };
+            platform::click(at.0, at.1, button, times)
+        }
+
+        fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()> {
+            platform::scroll(at.0, at.1, amount)
+        }
+
+        fn type_text(&self, text: &str) -> io::Result<()> {
+            platform::type_text(text)
+        }
+
+        fn press(&self, keys: &[&str]) -> io::Result<bool> {
+            let Some(keys) = keys
+                .iter()
+                .map(|name| Key::named(name))
+                .collect::<Option<Vec<_>>>()
+            else {
+                return Ok(false);
+            };
+            platform::press(&keys).map(|()| true)
+        }
+
+        fn on_stop_key(&self, stop: Box<dyn Fn() + Send>) -> Option<Box<dyn Send>> {
+            StopKey::watch(stop).map(|key| Box::new(key) as Box<dyn Send>)
+        }
+    }
+}

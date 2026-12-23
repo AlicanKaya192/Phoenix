@@ -191,11 +191,12 @@ pub struct ToolRequest {
 
 impl ToolRequest {
     /// The message that answers this call.
-    pub fn reply(&self, done: bool, text: &str) -> Value {
-        json!({ "id": self.request_id, "result": {
-            "success": done,
-            "contentItems": [{ "type": "inputText", "text": text }],
-        }})
+    pub fn reply(&self, done: bool, text: &str, picture: Option<&str>) -> Value {
+        let mut items = vec![json!({ "type": "inputText", "text": text })];
+        items.extend(picture.map(|png| {
+            json!({ "type": "inputImage", "imageUrl": format!("data:image/png;base64,{png}") })
+        }));
+        json!({ "id": self.request_id, "result": { "success": done, "contentItems": items } })
     }
 }
 

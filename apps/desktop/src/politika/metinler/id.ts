@@ -38,6 +38,7 @@ export const id: PolitikaMetinleri = {
     tetikleyici: "Kebijakan mematikan pemicu.",
     rutin: "Kebijakan mematikan rutinitas.",
     eklenti: "Kebijakan mematikan plugin.",
+    bilgisayar: "Kebijakan mematikan pemakaian komputer.",
   },
   izinVerir: "Kebijakan mengizinkannya.",
   izinVerirMcp: "Kebijakan mengizinkannya; hanya server yang disetujui yang berjalan.",

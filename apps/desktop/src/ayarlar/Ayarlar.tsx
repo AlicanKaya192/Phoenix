@@ -3,6 +3,7 @@ import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
+import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { CanliEkip } from "../ekip/CanliEkip";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
@@ -427,16 +428,23 @@ export function Ayarlar({
             onPolitikayiOku={() => void politikayiYenidenOku()}
             hata={hataKarti}
             ekler={
-              <GuvenlikEkleri
-                cekirdek={cekirdek}
-                tanilamaKaydet={kabuk.tanilamaKaydet}
-                kayitAcik={ayar.saved_rules_on}
-                onKayitAcik={(acik) => void kaydet({ ...ayar, saved_rules_on: acik })}
-                bekliyor={bekliyor}
-                denetim={denetim}
-                onDenetim={setDenetim}
-                simdi={simdi}
-              />
+              <>
+                <BilgisayarAyari
+                  kip={ayar.computer}
+                  onKip={(kip) => void kaydet({ ...ayar, computer: kip })}
+                  bekliyor={bekliyor}
+                />
+                <GuvenlikEkleri
+                  cekirdek={cekirdek}
+                  tanilamaKaydet={kabuk.tanilamaKaydet}
+                  kayitAcik={ayar.saved_rules_on}
+                  onKayitAcik={(acik) => void kaydet({ ...ayar, saved_rules_on: acik })}
+                  bekliyor={bekliyor}
+                  denetim={denetim}
+                  onDenetim={setDenetim}
+                  simdi={simdi}
+                />
+              </>
             }
             tumu={false}
           />

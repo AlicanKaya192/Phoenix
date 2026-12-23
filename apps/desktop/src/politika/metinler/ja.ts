@@ -38,6 +38,7 @@ export const ja: PolitikaMetinleri = {
     tetikleyici: "ポリシーによりトリガーはオフです。",
     rutin: "ポリシーによりルーチンはオフです。",
     eklenti: "ポリシーによりプラグインはオフです。",
+    bilgisayar: "ポリシーによりコンピューターの使用はオフです。",
   },
   izinVerir: "ポリシーで許可されています。",
   izinVerirMcp: "ポリシーで許可されています。動くのは承認済みのサーバーだけです。",

@@ -8,11 +8,13 @@ mod element;
 mod input;
 mod open;
 mod picture;
+mod stop_key;
 
 pub use element::{Element, element_at, focused_element};
 pub use input::{Button, Key, click, press, scroll, type_text};
 pub use open::{Area, OpenWindow, area_of, bring_to_front, open_windows, window_at};
 pub use picture::{Picture, picture_of};
+pub use stop_key::StopKey;
 
 use windows_sys::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,

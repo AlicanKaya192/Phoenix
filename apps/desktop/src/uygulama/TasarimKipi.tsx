@@ -12,6 +12,8 @@ import { ORNEK_BAGLAM } from "../baglam/ornekBaglam";
 import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
+import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
 import { CamOrnegi } from "../cam/CamOrnegi";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
@@ -922,6 +924,31 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       );
     case "sohbet-kayit-sorusu":
       return <KayitSorusuTasarimi />;
+    case "sohbet-bilgisayar":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={
+              <SohbetYazmaKutusu
+                ipucu={m.ipucu(veri.PROJE.ad)}
+                ust={
+                  <AcikProgramlar
+                    programlar={["chrome"]}
+                    ajan="Gemini"
+                    tusVar
+                    onKapat={hicbirSey}
+                  />
+                }
+              />
+            }
+          >
+            <Akis ogeler={ornekBilgisayar("gemini")} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "ayarlar-bilgisayar":
+      return <AyarlarTasarimi ekran="bilgisayar" />;
     case "sohbet-baglam":
       return (
         <Cerceve kenar={<SohbetKenari />}>

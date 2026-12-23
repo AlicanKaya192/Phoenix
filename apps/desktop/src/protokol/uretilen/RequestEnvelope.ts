@@ -106,7 +106,15 @@ key: string, tool: RoomTool,
 /**
  * The tool's input as the agent gave it.
  */
-input: JsonValue, } } | { "method": "use_plan", "params": { 
+input: JsonValue, } } | { "method": "use_computer", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "close_computer", "params": { session_id: string, } } | { "method": "use_plan", "params": { 
 /**
  * The key the helper received at launch; it stands for one session.
  */

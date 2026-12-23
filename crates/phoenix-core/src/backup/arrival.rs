@@ -25,8 +25,8 @@ use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
-    AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, FileMode,
-    LocalModelSettings, MemorySettings, PermissionConfig, RoomSettings, RoutingSettings,
+    AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, ComputerUse,
+    FileMode, LocalModelSettings, MemorySettings, PermissionConfig, RoomSettings, RoutingSettings,
     RuleDecision, SavedRule, ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
@@ -301,6 +301,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         codex,
         codex_warning_hidden: _,
         saved_rules_on,
+        computer,
     } = read(was);
 
     if shell_mode != ShellMode::AskAlways {
@@ -341,6 +342,9 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
     if saved_rules_on {
         closed.push(BackupClosed::KeepingAnswers);
     }
+    if computer != ComputerUse::Off {
+        closed.push(BackupClosed::Computer);
+    }
     json!(PermissionConfig {
         shell_mode: ShellMode::AskAlways,
         file_mode: file_mode_kept,
@@ -348,6 +352,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         codex: codex_kept,
         codex_warning_hidden: false,
         saved_rules_on: false,
+        computer: ComputerUse::Off,
     })
 }
 
@@ -675,6 +680,7 @@ mod tests {
                     },
                     codex_warning_hidden: true,
                     saved_rules_on: true,
+                    computer: ComputerUse::AskRiskyOnly,
                 }),
             ),
             (
@@ -778,6 +784,7 @@ mod tests {
                 BackupClosed::Codex,
                 BackupClosed::AllowRules { count: 1 },
                 BackupClosed::KeepingAnswers,
+                BackupClosed::Computer,
                 BackupClosed::KeptAnswers { count: 1 },
                 BackupClosed::MovingChats,
                 BackupClosed::VaultForAgents,

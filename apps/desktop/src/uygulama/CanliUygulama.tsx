@@ -19,6 +19,7 @@ import { useBaglamMetinleri } from "../baglam/metinler";
 import { useSikistirmaEsigi } from "../baglam/useSikistirmaEsigi";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
@@ -2037,6 +2038,19 @@ function CanliEkranlar({
                       <BekleyenDevirler isler={durum.bekleyenDevirler} />
                     )}
                     {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                    {durum && secili !== null && durum.acikProgramlar.length > 0 && (
+                      <AcikProgramlar
+                        programlar={durum.acikProgramlar}
+                        tusVar={durum.durdurmaTusu}
+                        ajan={AJAN_ADLARI[durum.ajan].ad}
+                        onKapat={() =>
+                          void cekirdek.istek({
+                            method: "close_computer",
+                            params: { session_id: secili },
+                          })
+                        }
+                      />
+                    )}
                     {secili !== null && gitmeyenler.has(secili) && (
                       <div className="note2" role="alert">
                         <Simge ad="alert" boyut={14} renk="var(--warn)" />

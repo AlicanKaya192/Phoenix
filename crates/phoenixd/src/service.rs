@@ -182,6 +182,14 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::UseComputer { key, input }) => {
+                let answer = self.core.use_computer(&key, &input).await;
+                Ok(ResponseBody::ComputerAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                    picture: answer.picture,
+                })
+            }
             (Role::Broker, Request::UsePlan { key, tool, input }) => {
                 let reply = self.core.use_plan(&key, tool, &input).await;
                 Ok(ResponseBody::PlanAnswer {
@@ -855,12 +863,17 @@ impl<L: AgentLauncher> CoreService<L> {
                     .await
                     .map(|export| ResponseBody::BackupKeyExport { export })
             }
+            Request::CloseComputer { session_id } => {
+                self.core.close_computer(&session_id);
+                Ok(ResponseBody::Accepted)
+            }
             Request::AskPermission { .. }
             | Request::RunWithSecret { .. }
             | Request::UseVault { .. }
             | Request::ShowApp { .. }
             | Request::UseMemory { .. }
             | Request::UseRoom { .. }
+            | Request::UseComputer { .. }
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::StartMcpServer { .. }

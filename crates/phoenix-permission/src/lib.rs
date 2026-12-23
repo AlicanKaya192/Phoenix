@@ -20,10 +20,10 @@ pub use grants::{Access, SessionGrant};
 pub use paths::{is_inside, names_the_whole_project};
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
-    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, PlanGate, Policy, QUESTION_TOOL,
-    RoomGate, SECRET_TOOL, ToolCall, VaultAccess, Verdict, can_confine, can_enforce,
-    may_change_files, memory_tool, memory_tool_name, named_for_writing, plan_tool, room_tool,
-    room_tool_name, vault_tool, vault_tool_name,
+    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, COMPUTER_TOOL, ComputerGate, DenyReason, PlanGate,
+    Policy, QUESTION_TOOL, RoomGate, SECRET_TOOL, ToolCall, VaultAccess, Verdict, can_confine,
+    can_enforce, may_change_files, memory_tool, memory_tool_name, named_for_writing, plan_tool,
+    room_tool, room_tool_name, vault_tool, vault_tool_name,
 };
 pub use rule::{CommandRule, RuleError};
 pub use saved::SavedGrant;

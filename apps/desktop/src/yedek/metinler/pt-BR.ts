@@ -107,6 +107,7 @@ export const ptBR: YedekMetinleri = {
     allow_rules: (sayi) =>
       adet(sayi, "regra de comando que permite", "regras de comando que permitem"),
     keeping_answers: () => "Salvar regras pelo cartão de permissão",
+    computer: () => "Agentes usando o computador",
     kept_answers: (sayi) => adet(sayi, "permissão salva", "permissões salvas"),
     agent_permissions: (sayi) =>
       `Permissões maiores que as de hoje para ${adet(sayi, "agente", "agentes")}`,

@@ -441,6 +441,10 @@ export interface SohbetDurumu {
   bitti: boolean;
   /** Where the chat's note is in the vault; `null` while it has none. */
   not: string | null;
+  /** The programs whose windows are open to the chat's agent. */
+  acikProgramlar: readonly string[];
+  /** Whether Ctrl+Alt+Esc closes them, whatever program the user is in. */
+  durdurmaTusu: boolean;
   model: string | null;
   /** What the user picked, in the CLI's own word; `null` where it was left to the agent. */
   secilenModel: string | null;
@@ -525,6 +529,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     ogeler: [],
     baglam: null,
     not: null,
+    acikProgramlar: [],
+    durdurmaTusu: false,
     turSuruyor: false,
     bitti: false,
     model: null,
@@ -966,6 +972,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "note_saved":
         durum.not = olay.path;
         break;
+      case "computer_apps":
+        durum.acikProgramlar = olay.apps;
+        durum.durdurmaTusu = olay.stop_key;
+        break;
       case "context_measured":
         durum.baglam = olcumden(olay.context, durum.baglam);
         break;
@@ -1023,6 +1033,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "session_ended":
         turBitir(olay.seq);
         durum.bitti = true;
+        durum.acikProgramlar = [];
         // Phoenix itself was ended in the turn; the next message starts the agent again.
         kopaniSor(olay.seq);
         // Nobody can answer the card any more.

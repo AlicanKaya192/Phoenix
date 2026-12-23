@@ -115,6 +115,7 @@ export const de: YedekMetinleri = {
     codex: () => "Gelockerte Berechtigungen von Codex",
     allow_rules: (sayi) => adet(sayi, "Befehlsregel, die erlaubt", "Befehlsregeln, die erlauben"),
     keeping_answers: () => "Regeln aus der Berechtigungskarte speichern",
+    computer: () => "Agenten, die den Computer benutzen",
     kept_answers: (sayi) => adet(sayi, "gespeicherte Freigabe", "gespeicherte Freigaben"),
     agent_permissions: (sayi) =>
       `Weitere Berechtigungen als heute für ${adet(sayi, "Agenten", "Agenten")}`,

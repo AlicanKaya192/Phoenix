@@ -38,6 +38,7 @@ export const de: PolitikaMetinleri = {
     tetikleyici: "Die Richtlinie schaltet Auslöser ab.",
     rutin: "Die Richtlinie schaltet Routinen ab.",
     eklenti: "Die Richtlinie schaltet Erweiterungen ab.",
+    bilgisayar: "Die Richtlinie schaltet das Benutzen des Computers ab.",
   },
   izinVerir: "Die Richtlinie erlaubt es.",
   izinVerirMcp: "Die Richtlinie erlaubt sie; nur bestätigte Server laufen.",

@@ -24,6 +24,7 @@ const YENI_KURULUM: PermissionConfig = {
   codex: { approval: "every_action", write_scope: "project_folder" },
   codex_warning_hidden: false,
   saved_rules_on: false,
+  computer: "off",
 };
 
 /** The core's answers about permissions, checked the way the core checks them. */

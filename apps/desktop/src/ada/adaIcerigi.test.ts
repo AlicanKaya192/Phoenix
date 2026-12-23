@@ -208,6 +208,22 @@ describe("when the island shows it", () => {
     expect(icerik([bekleyen], { neZaman: "olay" })).toMatchObject({ tur: "izin" });
   });
 
+  it("always tells of an agent that has the user's programs open, before any other", () => {
+    const acik = { type: "computer_apps", apps: ["chrome"], stop_key: true };
+    const kapali = { ...acik, apps: [] };
+    const a = kayit("a", [9000, BASLADI], [8000, MESAJ], [7000, acik]);
+    const b = kayit("b", [9000, BASLADI], [4000, MESAJ]);
+
+    expect(icerik([a, b], { neZaman: "olay" })).toMatchObject({
+      tur: "dusunuyor",
+      oturum: "a",
+      programlar: ["chrome"],
+      calisan: 2,
+    });
+    const biten = kayit("a", [9000, BASLADI], [8000, MESAJ], [7000, acik], [6000, kapali]);
+    expect(icerik([biten], { neZaman: "olay" })).toEqual({ tur: "yok" });
+  });
+
   it("can be always", () => {
     expect(icerik([], { neZaman: "her" })).toEqual({ tur: "bosta" });
   });

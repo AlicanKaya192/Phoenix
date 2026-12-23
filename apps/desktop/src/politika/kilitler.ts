@@ -30,6 +30,7 @@ export type Kilit =
   | "tetikleyici"
   | "rutin"
   | "eklenti"
+  | "bilgisayar"
   | "ag";
 
 /** Why each setting is locked, in the user's words; `null` for one that is not. */
@@ -54,6 +55,7 @@ export const SINIRSIZ: PolicyLimits = {
   triggers: true,
   routines: true,
   plugins: true,
+  computer_use: true,
   network: "on",
 };
 
@@ -98,6 +100,7 @@ export function useKilitler(): Kilitler {
     tetikleyici: neden(limits.triggers, m.kapatir.tetikleyici),
     rutin: neden(limits.routines, m.kapatir.rutin),
     eklenti: neden(limits.plugins, m.kapatir.eklenti),
+    bilgisayar: neden(limits.computer_use, m.kapatir.bilgisayar),
     ag: neden(network === "on", network === "ask" ? m.izinVermez(ayar.acik) : m.enCok(ayar.kapali)),
   };
 }

@@ -29,4 +29,8 @@ moving_chats: boolean, vault_for_agents: boolean, memory_for_agents: boolean, mc
 /**
  * Whether a merge queue may run its command on what the agents wrote.
  */
-merge_queue: boolean, remote_access: boolean, triggers: boolean, routines: boolean, plugins: boolean, network: NetworkAccess, };
+merge_queue: boolean, remote_access: boolean, triggers: boolean, routines: boolean, plugins: boolean, 
+/**
+ * Whether agents may work in the windows of other programs.
+ */
+computer_use: boolean, network: NetworkAccess, };

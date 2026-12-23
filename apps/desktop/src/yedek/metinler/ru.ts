@@ -118,6 +118,7 @@ export const ru: YedekMetinleri = {
         "разрешающих правил команд",
       ),
     keeping_answers: () => "Сохранение правил из карточки разрешения",
+    computer: () => "Работа агентов с компьютером",
     kept_answers: (sayi) =>
       adet(sayi, "сохранённое разрешение", "сохранённых разрешения", "сохранённых разрешений"),
     agent_permissions: (sayi) =>

@@ -109,6 +109,7 @@ export const ja: YedekMetinleri = {
     codex: () => "ゆるめた Codex の許可",
     allow_rules: (sayi) => `許可するコマンドルール ${s(sayi)} 件`,
     keeping_answers: () => "許可カードからのルールの保存",
+    computer: () => "エージェントによるコンピューターの使用",
     kept_answers: (sayi) => `保存された許可 ${s(sayi)} 件`,
     agent_permissions: (sayi) => `今より広いエージェントの許可 ${s(sayi)} 件`,
     role_limits: (sayi) => `今より広いロールの上限 ${s(sayi)} 件`,

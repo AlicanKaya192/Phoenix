@@ -1,4 +1,6 @@
 import { useContext, useState } from "react";
+import { bilgisayarAdimi } from "../bilgisayar/adim";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
 import { useHafizaMetinleri } from "../hafiza/metinler";
 import { YaridaRozeti } from "../kopma/KopmaSatirlari";
@@ -24,8 +26,13 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const { ara } = useHafizaMetinleri();
   const { arac: onceki } = useOncekiMetinleri();
   const odaEylemi = useOdaEylemi();
+  const { adimlar } = useBilgisayarMetinleri();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
+  const bilgisayarSozu = ({ ad, girdi }: AracGrubuVerisi["araclar"][number]) => {
+    const adim = bilgisayarAdimi(ad, girdi);
+    return adim && [adim.uygulama, adimlar[adim.eylem]].filter(Boolean).join(" · ");
+  };
   const gizli = acik ? 0 : Math.max(0, grup.araclar.length - KAPALIYKEN_GORUNEN);
 
   const gorunen = grup.araclar.slice(gizli);
@@ -48,7 +55,9 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
               ? ara
               : arac.ad === ONCEKI_ARAMASI
                 ? onceki
-                : (odaEylemi(arac.ad, arac.girdi) ?? aracHedefi(arac.ad, arac.girdi));
+                : (odaEylemi(arac.ad, arac.girdi) ??
+                  bilgisayarSozu(arac) ??
+                  aracHedefi(arac.ad, arac.girdi));
           return (
             <div
               className={gorunen.length === 1 ? "tline tools-satir tek" : "tline tools-satir"}

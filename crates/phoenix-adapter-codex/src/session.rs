@@ -107,21 +107,22 @@ impl PendingToolCall {
         &self.request.input
     }
 
-    pub fn answer(mut self, done: bool, text: &str) {
-        self.send(done, text);
+    /// `picture` is a PNG in base64.
+    pub fn answer(mut self, done: bool, text: &str, picture: Option<&str>) {
+        self.send(done, text, picture);
     }
 
-    fn send(&mut self, done: bool, text: &str) {
+    fn send(&mut self, done: bool, text: &str, picture: Option<&str>) {
         if let Some(outgoing) = self.outgoing.take() {
             // A closed channel means the process is gone.
-            let _ = outgoing.send(self.request.reply(done, text));
+            let _ = outgoing.send(self.request.reply(done, text, picture));
         }
     }
 }
 
 impl Drop for PendingToolCall {
     fn drop(&mut self) {
-        self.send(false, "Phoenix could not answer this call.");
+        self.send(false, "Phoenix could not answer this call.", None);
     }
 }
 

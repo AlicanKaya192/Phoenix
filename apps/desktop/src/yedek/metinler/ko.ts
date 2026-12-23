@@ -99,6 +99,7 @@ export const ko: YedekMetinleri = {
     codex: () => "완화된 Codex 권한",
     allow_rules: (sayi) => `허용하는 명령 규칙 ${s(sayi)}개`,
     keeping_answers: () => "권한 카드에서 규칙 저장",
+    computer: () => "에이전트의 컴퓨터 사용",
     kept_answers: (sayi) => `저장된 허용 ${s(sayi)}개`,
     agent_permissions: (sayi) => `지금보다 넓은 에이전트 ${s(sayi)}개의 권한`,
     role_limits: (sayi) => `지금보다 넓은 역할 ${s(sayi)}개의 상한`,

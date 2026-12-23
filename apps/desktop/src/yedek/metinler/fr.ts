@@ -112,6 +112,7 @@ export const fr: YedekMetinleri = {
     allow_rules: (sayi) =>
       adet(sayi, "règle de commande qui autorise", "règles de commande qui autorisent"),
     keeping_answers: () => "Enregistrer des règles depuis la carte d’autorisation",
+    computer: () => "Utilisation de l’ordinateur par les agents",
     kept_answers: (sayi) => adet(sayi, "autorisation enregistrée", "autorisations enregistrées"),
     agent_permissions: (sayi) =>
       `Autorisations plus larges qu’aujourd’hui pour ${adet(sayi, "agent", "agents")}`,

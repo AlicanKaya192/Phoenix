@@ -74,6 +74,8 @@ const CREDENTIAL_PATH_PARTS: &[(&str, &str)] = &[
 /// `%APPDATA%\app.phoenix.desktop`, `~/.local/share/app.phoenix.desktop`.
 /// The leading separator keeps a bare mention, as in a search, allowed.
 const PHOENIX_DATA_MARKER: &str = "/app.phoenix.desktop";
+/// Phoenix's tool for the windows of other programs.
+pub const COMPUTER_TOOL: &str = "mcp__phoenix__use_computer";
 /// Input fields that name a file or folder.
 const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
@@ -93,6 +95,13 @@ pub enum DenyReason {
     Memory,
     /// The project's room is closed, or the session has no project.
     Room,
+    /// Agents may not work in other programs, or not in a turn that another
+    /// agent asked for.
+    Computer,
+    /// The user has not opened that program to the chat.
+    ProgramClosed,
+    /// What is typed there is hidden.
+    PasswordField,
     /// The call leads out of the one folder the session may use.
     Outside,
     /// The user wants a plan first, and none is approved.
@@ -125,6 +134,20 @@ pub enum RoomGate {
     Wakes,
     /// It would, and the user has not been asked yet.
     AsksFirst,
+}
+
+/// What a step in the window of another program needs now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ComputerGate {
+    /// The user has it off.
+    #[default]
+    Closed,
+    /// The program is not open to this chat.
+    NotOpened,
+    /// What is typed there is hidden, so only the user types it.
+    Password,
+    Free,
+    Asks(Risk),
 }
 
 /// How far the user has opened the vault to one agent.
@@ -167,6 +190,7 @@ pub struct Policy {
     /// project.
     pub memory: bool,
     pub room: RoomGate,
+    pub computer: ComputerGate,
     /// Another agent asked for the turn: what the user has allowed for
     /// longer than one call was for their own work.
     pub for_an_agent: bool,
@@ -194,6 +218,7 @@ impl Policy {
             vault: VaultAccess::default(),
             memory: false,
             room: RoomGate::Closed,
+            computer: ComputerGate::Closed,
             for_an_agent: false,
             grants: Vec::new(),
             saved: Vec::new(),
@@ -205,7 +230,7 @@ impl Policy {
     /// What "yes, and don't ask again in this session" would open when it
     /// answers `call`; `None` when such a call is asked every time.
     pub fn session_grant(&self, call: ToolCall<'_>) -> Option<SessionGrant> {
-        if self.for_an_agent || room_tool(call.tool).is_some() {
+        if self.for_an_agent || room_tool(call.tool).is_some() || call.tool == COMPUTER_TOOL {
             return None;
         }
         if runs_a_command(call.tool) {
@@ -344,6 +369,9 @@ impl Policy {
         if let Some(reason) = self.held_by_plan(call) {
             return Verdict::Deny(reason);
         }
+        if call.tool == COMPUTER_TOOL {
+            return self.evaluate_step();
+        }
         match self.evaluate_permitted(call) {
             // A command can read, write and reach the web too, so while any
             // of that is held back the user sees every command first.
@@ -351,6 +379,19 @@ impl Policy {
                 Verdict::Ask(Risk::Normal)
             }
             verdict => verdict,
+        }
+    }
+
+    /// A program does what the user could do in it, so no other agent sets
+    /// one to work there.
+    fn evaluate_step(&self) -> Verdict {
+        match self.computer {
+            _ if self.for_an_agent => Verdict::Deny(DenyReason::Computer),
+            ComputerGate::Closed => Verdict::Deny(DenyReason::Computer),
+            ComputerGate::NotOpened => Verdict::Deny(DenyReason::ProgramClosed),
+            ComputerGate::Password => Verdict::Deny(DenyReason::PasswordField),
+            ComputerGate::Free => Verdict::Allow,
+            ComputerGate::Asks(risk) => Verdict::Ask(risk),
         }
     }
 
@@ -847,6 +888,9 @@ fn need_of(call: ToolCall<'_>) -> Need {
             MemoryTool::Propose => Need::Nothing,
             MemoryTool::Search | MemoryTool::AskPast => Need::ReadFiles,
         }
+    } else if tool == COMPUTER_TOOL {
+        // Another program can do whatever a command can.
+        Need::RunCommands
     } else if writes_files(tool) {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {

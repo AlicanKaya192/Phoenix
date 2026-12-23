@@ -10,10 +10,10 @@ use phoenix_core::{
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentModel, AgentPermissions, AgentReport, AgentState,
     BackupOpening, BackupRestore, BackupWrite, CodexAccess, CodexApproval, CodexWriteScope,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
-    McpEndpoint, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, PermissionConfig,
-    PolicyProblem, PolicyState, QuotaWindow, RuleDecision, SavedRule, ShellMode, VaultSettings,
-    VaultTool, WorkspaceSettings,
+    CommandRuleConfig, ComputerUse, Decision, DecisionSource, Delivery, EndReason, Event,
+    EventKind, FileMode, McpEndpoint, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft,
+    PermissionConfig, PolicyProblem, PolicyState, QuotaWindow, RuleDecision, SavedRule, ShellMode,
+    VaultSettings, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -200,6 +200,7 @@ fn loose_permissions() -> PermissionConfig {
         },
         codex_warning_hidden: false,
         saved_rules_on: true,
+        computer: ComputerUse::AskRiskyOnly,
     }
 }
 
@@ -598,7 +599,8 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
     let strict = json!({
         "max_shell_mode": "ask_always", "max_file_mode": "ask_always",
         "max_codex_write_scope": "read_only", "allow_rules": false,
-        "saved_rules": false, "moving_chats": false, "vault_for_agents": false,
+        "saved_rules": false, "computer_use": false, "moving_chats": false,
+        "vault_for_agents": false,
         "mcp_servers": false,
     });
     let rig = loosened_then("depo", strict).await;
@@ -616,6 +618,7 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
             },
             codex_warning_hidden: false,
             saved_rules_on: false,
+            computer: ComputerUse::Off,
         }
     );
     assert!(!rig.core.workspace_settings().moving_chats_on);

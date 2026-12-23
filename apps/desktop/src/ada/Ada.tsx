@@ -20,6 +20,8 @@ const GENISLIK: Record<Exclude<AdaIcerigi["tur"], "yok">, number> = {
   hata: 296,
   izin: 520,
 };
+/** The closed island while an agent has the user's programs open. */
+const BILGISAYARDA_GENISLIK = 330;
 const ACIK_GENISLIK = 420;
 const SERIT = { width: 240, height: 6 };
 const KAPALI_YUKSEKLIK = 50;
@@ -58,11 +60,17 @@ export function Ada(ozellikler: AdaProps) {
   }
   const buyuk = acik && icerik.tur !== "bosta";
   return (
-    <Kutu acik={acik} genislik={acik ? ACIK_GENISLIK : GENISLIK[icerik.tur]} tur={icerik.tur}>
+    <Kutu acik={acik} genislik={acik ? ACIK_GENISLIK : kapaliGenislik(icerik)} tur={icerik.tur}>
       <Ozet {...ozellikler} acik={acik} />
       {acik && <Eylemler {...ozellikler} oturum={buyuk ? icerik.oturum : null} />}
     </Kutu>
   );
+}
+
+function kapaliGenislik(icerik: AdaProps["icerik"]): number {
+  return "programlar" in icerik && icerik.programlar.length > 0
+    ? BILGISAYARDA_GENISLIK
+    : GENISLIK[icerik.tur];
 }
 
 interface KutuProps {
@@ -119,12 +127,19 @@ function yazilar(
   const kim = ajanAdi(icerik.kim.ajan, icerik.kim.ad);
   switch (icerik.tur) {
     case "calisiyor":
-      return { baslik: m.calisiyor(kim), alt: icerik.hedef ?? icerik.baslik };
+      return (
+        bilgisayarda(m, icerik, kim) ?? {
+          baslik: m.calisiyor(kim),
+          alt: icerik.hedef ?? icerik.baslik,
+        }
+      );
     case "dusunuyor":
-      return {
-        baslik: m.dusunuyor(kim),
-        alt: icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik,
-      };
+      return (
+        bilgisayarda(m, icerik, kim) ?? {
+          baslik: m.dusunuyor(kim),
+          alt: icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik,
+        }
+      );
     case "bitti":
       return { baslik: m.bitti, alt: icerik.baslik };
     case "hata":
@@ -137,6 +152,14 @@ function yazilar(
         alt: [icerik.proje, icerik.baslik].filter(Boolean).join(" · "),
       };
   }
+}
+
+function bilgisayarda(
+  m: AdaMetinleri,
+  { programlar }: { programlar: readonly string[] },
+  kim: string,
+): { baslik: string; alt: string } | null {
+  return programlar.length > 0 ? { baslik: m.bilgisayarda(kim), alt: programlar.join(", ") } : null;
 }
 
 function Isaret({ icerik, simdiMs }: Pick<AdaProps, "icerik" | "simdiMs">) {

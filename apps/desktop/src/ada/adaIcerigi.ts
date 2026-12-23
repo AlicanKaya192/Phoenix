@@ -37,6 +37,13 @@ interface Bekleyen extends Kimden {
   baskaBekleyen: number;
 }
 
+interface Calisan extends Kimden {
+  baslik: string;
+  calisan: number;
+  /** The programs whose windows it may work in now. */
+  programlar: readonly string[];
+}
+
 /** What there is to say about the agents now, the most pressing thing first. */
 export type AdaIcerigi =
   | { tur: "yok" }
@@ -46,8 +53,8 @@ export type AdaIcerigi =
   | ({ tur: "cevap" } & Bekleyen)
   | ({ tur: "hata"; neden: "tur" | "kapandi" } & Kimden)
   | ({ tur: "bitti"; baslik: string } & Kimden)
-  | ({ tur: "calisiyor"; hedef: string | null; baslik: string; calisan: number } & Kimden)
-  | ({ tur: "dusunuyor"; arac: number; baslik: string; calisan: number } & Kimden);
+  | ({ tur: "calisiyor"; hedef: string | null } & Calisan)
+  | ({ tur: "dusunuyor"; arac: number } & Calisan);
 
 /** How long a turn's end stays; a failure is given longer to be read. */
 const BITTI_MS = 6_000;
@@ -141,7 +148,7 @@ export function adaIcerigi(
   return (
     bekleyen(oturumlar, olaylar, ayar, kimden) ??
     yeniBiten(oturumlar, olaylar, simdiMs, kimden) ??
-    (ayar.neZaman === "olay" ? null : calisan(oturumlar, olaylar, ayar)) ??
+    calisan(oturumlar, olaylar, ayar) ??
     (ayar.neZaman === "her" ? { tur: "bosta" } : { tur: "yok" })
   );
 }
@@ -222,16 +229,30 @@ function yeniBiten(
   return null;
 }
 
+/** The programs that are open to the session's agent. */
+function acikProgramlar(olaylar: readonly Event[]): readonly string[] {
+  const son = olaylar
+    .filter(({ type }) => type === "computer_apps" || type === "session_ended")
+    .at(-1);
+  return son?.type === "computer_apps" ? son.apps : [];
+}
+
 function calisan(
   oturumlar: readonly SessionSummary[],
   olaylar: OturumOlaylari,
-  ayar: Pick<AdaAyari, "komut">,
+  ayar: Pick<AdaAyari, "neZaman" | "komut">,
 ): AdaIcerigi | null {
   const calisanlar = ajanSatirlari(oturumlar, olaylar)
     .filter((ajan) => ajan.durum === "calisiyor" || ajan.durum === "sessiz")
-    .sort((a, b) => (b.turBasladiMs ?? 0) - (a.turBasladiMs ?? 0));
+    .map((ajan) => ({ ...ajan, programlar: acikProgramlar(olaylar.get(ajan.kimlik) ?? []) }))
+    .sort(
+      (a, b) =>
+        Number(b.programlar.length > 0) - Number(a.programlar.length > 0) ||
+        (b.turBasladiMs ?? 0) - (a.turBasladiMs ?? 0),
+    );
   const [son] = calisanlar;
-  if (!son) {
+  // An agent at the user's computer is always told of.
+  if (!son || (ayar.neZaman === "olay" && son.programlar.length === 0)) {
     return null;
   }
   const { sayi, calisan: arac } = turunAraclari(olaylar.get(son.kimlik) ?? []);
@@ -240,6 +261,7 @@ function calisan(
     kim: { ajan: son.ajan, ad: son.ad },
     baslik: basligi(oturumlar, son.kimlik),
     calisan: calisanlar.length,
+    programlar: son.programlar,
   };
   if (arac?.type !== "tool_started") {
     return { tur: "dusunuyor", arac: sayi, ...ortak };

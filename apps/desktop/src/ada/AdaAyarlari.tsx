@@ -14,6 +14,7 @@ const ORNEK = {
   oturum: "",
   kim: { ajan: "claude", ad: null },
   hedef: "pytest -q",
+  programlar: [],
   baslik: "",
   calisan: 1,
 } satisfies AdaIcerigi;

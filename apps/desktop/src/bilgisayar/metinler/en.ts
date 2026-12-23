@@ -1,0 +1,44 @@
+import type { BilgisayarMetinleri } from "./tr";
+
+export const en: BilgisayarMetinleri = {
+  baslik: "Using the computer",
+  ayar: "Let agents work in other programs",
+  aciklama:
+    "Claude, Codex and Gemini see the window of a program you allow, click and type in it. It holds for chats that start from now on.",
+  kipler: {
+    off: "Off",
+    ask_every_action: "Ask for every action",
+    ask_risky_only: "Ask only when risky",
+  },
+  sinirlar: [
+    "Which program is asked for in each chat.",
+    "Phoenix, terminals, system settings and password managers can never be opened.",
+    "No agent types into a password field; you do.",
+    "Buttons that seem to send, delete or buy are always asked about. Phoenix knows a button by the name its program gives; a misleading name goes unnoticed.",
+    "The picture of the window goes to the agent's model; the agent's program may keep it in its own record.",
+    "Ctrl+Alt+Esc closes them all at once, whichever program you are in.",
+  ],
+  acik: (ajan) => `${ajan} can work in other programs`,
+  kapat: "Stop",
+  kart: {
+    open: (ajan, uygulama) => `${ajan} wants to use ${uygulama}`,
+    click: (ajan, uygulama) => `${ajan} wants to click in ${uygulama}`,
+    type: (ajan, uygulama) => `${ajan} wants to type in ${uygulama}`,
+    press: (ajan, uygulama) => `${ajan} wants to press keys in ${uygulama}`,
+  },
+  riskli: "May be risky",
+  acmaNotu:
+    "If you say yes, this chat sees that program’s window with everything shown in it. You can stop it at any time.",
+  yazilacak: "What will be typed",
+  programinAdi: "Name given by the program:",
+  adYok: "The program gives no name for this place.",
+  adimlar: {
+    apps: "looked at the programs",
+    open: "asked for a program",
+    look: "looked at the window",
+    click: "clicked",
+    type: "typed",
+    press: "pressed keys",
+    scroll: "scrolled",
+  },
+};

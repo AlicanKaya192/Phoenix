@@ -40,6 +40,7 @@ export const tr = {
     tetikleyici: "Politika tetikleyicileri kapatır.",
     rutin: "Politika rutinleri kapatır.",
     eklenti: "Politika eklentileri kapatır.",
+    bilgisayar: "Politika bilgisayarı kullanmayı kapatır.",
   },
   izinVerir: "Politika izin verir.",
   izinVerirMcp: "Politika izin verir; yalnızca onaylı sunucular çalışır.",

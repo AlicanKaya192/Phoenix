@@ -9,8 +9,8 @@ use phoenix_core::{
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, PlanLine, PlanMark,
-    PlanTool, VaultSettings, VaultTool, WorkspaceSettings,
+    ComputerUse, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
+    PlanLine, PlanMark, PlanTool, VaultSettings, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use serde_json::{Value, json};
@@ -345,6 +345,7 @@ fn loosest(shell_mode: ShellMode, approval: CodexApproval) -> PermissionSettings
         },
         codex_warning_hidden: true,
         saved_rules_on: true,
+        computer: ComputerUse::Off,
     }
 }
 

@@ -2,6 +2,7 @@
 export const tr = {
   calisiyor: (kim: string) => `${kim} çalışıyor`,
   dusunuyor: (kim: string) => `${kim} düşünüyor`,
+  bilgisayarda: (kim: string) => `${kim} bilgisayarı kullanıyor`,
   izinIstiyor: (kim: string) => `${kim} izin istiyor`,
   cevapBekliyor: (kim: string) => `${kim} senden cevap bekliyor`,
   durdu: (kim: string) => `${kim} durdu`,

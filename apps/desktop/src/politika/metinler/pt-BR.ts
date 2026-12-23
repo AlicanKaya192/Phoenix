@@ -38,6 +38,7 @@ export const ptBR: PolitikaMetinleri = {
     tetikleyici: "A política desliga os gatilhos.",
     rutin: "A política desliga as rotinas.",
     eklenti: "A política desliga as extensões.",
+    bilgisayar: "A política desliga o uso do computador.",
   },
   izinVerir: "A política permite.",
   izinVerirMcp: "A política permite; só servidores aprovados funcionam.",

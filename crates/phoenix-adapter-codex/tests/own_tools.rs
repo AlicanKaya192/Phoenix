@@ -106,7 +106,7 @@ fn call_is_handed_out_and_its_answer_has_the_shape_the_server_reads() {
     assert_eq!(request.tool, TOOL);
     assert_eq!(request.input, json!({ "steps": [] }));
     assert_eq!(
-        request.reply(false, "hayır"),
+        request.reply(false, "hayır", None),
         json!({ "id": 7, "result": {
             "success": false, "contentItems": [{ "type": "inputText", "text": "hayır" }],
         }})

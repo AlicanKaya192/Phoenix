@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import { BILGISAYAR_ARACI } from "../bilgisayar/adim";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
@@ -48,6 +49,7 @@ const SIMGE: Record<string, SimgeAdi> = {
   [ODAYA_NOT]: "ekip",
   [ODADA_SORMA]: "ekip",
   [ODADA_BEKLEME]: "ekip",
+  [BILGISAYAR_ARACI]: "monitor",
 };
 
 /** The message an agent asks to write in the room; `null` for every other call. */

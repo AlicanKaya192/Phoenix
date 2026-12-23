@@ -7,6 +7,7 @@ mod backup;
 mod board;
 mod changed;
 mod chat_note;
+mod computer;
 mod core;
 mod cut_off;
 mod diagnostics;
@@ -50,6 +51,7 @@ pub use agent::{
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
 pub use board::{Board, BoardFault, CardStart};
+pub use computer::{ComputerAnswer, Desktop, Place, ShownElement, ShownWindow, WindowPicture};
 pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun, Start,
     guideline_candidates,

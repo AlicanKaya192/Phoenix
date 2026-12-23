@@ -2,6 +2,7 @@
 //! settles the permission questions their agents raise.
 
 mod ask_up;
+mod computers;
 mod rooms;
 mod routed;
 mod waiting;
@@ -13,6 +14,7 @@ use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
 use crate::chat_note;
+use crate::computer::{Computers, this_computer};
 use crate::cut_off;
 use crate::diagnostics;
 use crate::draft::{DraftError, DraftReply, Drafts};
@@ -44,20 +46,21 @@ use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
-    AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
-    SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess, Verdict,
-    can_confine, can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
+    AnswerError, Approvals, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy, Resolution,
+    RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess,
+    Verdict, can_confine, can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentRole, AgentStanding, AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval,
-    CodexWriteScope, CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason,
-    Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope, LEAST_COMPACT_AT, LocalModels,
-    LookChoice, MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
-    PermissionConfig, PlanTool, PolicyReport, Risk, RoutingHeld, RoutingQuestion, SavedRule,
-    SearchResult, SessionSummary, SessionTree, StartAccess, SuggestedSession, TurnSpend,
-    UserDecision, VaultTool, WorkspaceSettings, is_effort,
+    CodexWriteScope, CommandRuleConfig, ComputerUse, Decision, DecisionSource, Delivery,
+    DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
+    LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest, MemorySettings,
+    MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk,
+    RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
+    StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
+    is_effort,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
 use serde_json::{Value, json};
@@ -267,6 +270,7 @@ pub struct PermissionSettings {
     pub codex: CodexAccess,
     pub codex_warning_hidden: bool,
     pub saved_rules_on: bool,
+    pub computer: ComputerUse,
 }
 
 impl PermissionSettings {
@@ -284,6 +288,7 @@ impl PermissionSettings {
             codex: config.codex,
             codex_warning_hidden: config.codex_warning_hidden,
             saved_rules_on: config.saved_rules_on,
+            computer: config.computer,
         })
     }
 
@@ -302,6 +307,7 @@ impl PermissionSettings {
             codex: self.codex,
             codex_warning_hidden: self.codex_warning_hidden,
             saved_rules_on: self.saved_rules_on,
+            computer: self.computer,
         }
     }
 
@@ -369,6 +375,38 @@ impl SecretRun {
     }
 }
 
+/// What the agent is told of a call that may not run.
+fn refusal(reason: DenyReason) -> &'static str {
+    match reason {
+        DenyReason::Outside => {
+            "Refused: this session has no project. Its file tools reach only its own \
+                         temporary folder; the user can add a file to it."
+        }
+        DenyReason::Floor => {
+            "Refused: agents may not touch sign-in files or folders Phoenix keeps."
+        }
+        DenyReason::PolicyFile => REFUSED_BY_POLICY,
+        DenyReason::UserRule => "Refused by a rule the user wrote.",
+        DenyReason::Permission => "Refused: this agent may not do that.",
+        DenyReason::Vault => "Refused: the vault is not open to this agent.",
+        DenyReason::Memory => {
+            "Refused: the user has the memory off, or this session has no project."
+        }
+        DenyReason::Room => "Refused: the project's room is closed.",
+        DenyReason::Computer => {
+            "Refused: the user has working in other programs off, or another agent \
+                         asked for this turn."
+        }
+        DenyReason::ProgramClosed => {
+            "Refused: that program is not open to this chat. Ask for it with `open`."
+        }
+        DenyReason::PasswordField => PASSWORD_FIELD,
+        DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
+    }
+}
+
+const PASSWORD_FIELD: &str =
+    "Refused: what is typed there is hidden, so only the user types it. Ask them to.";
 const REFUSED_BY_POLICY: &str = "Refused: the policy file of this computer does not allow it.";
 /// How Phoenix closes a card whose call the plan has come to hold back.
 /// The agent that asked is gone.
@@ -493,6 +531,7 @@ pub(crate) struct Shared {
     pub(crate) vault: Arc<VaultDoor>,
     pub(crate) memory: Arc<Memories>,
     pub(crate) rooms: Rooms,
+    pub(crate) computers: Arc<Computers>,
     pub(crate) pages: PagesShown,
     pub(crate) plans: Plans,
     pub(crate) drafts: Drafts,
@@ -562,6 +601,7 @@ impl<L: AgentLauncher> Core<L> {
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 rooms: Rooms::new(Arc::clone(&recorder)),
+                computers: Arc::new(Computers::new(this_computer())),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
@@ -763,6 +803,7 @@ impl<L: AgentLauncher> Core<L> {
                 .set_setting(PERMISSION_SETTINGS, &changed.to_saved())?;
             *settings = changed;
         }
+        self.shared.close_computers_if_off();
         self.tell_all(|| Command::AccessChanged).await;
         Ok(())
     }
@@ -1328,6 +1369,7 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             memory_key: None,
             room_key: None,
+            computer_key: None,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1446,6 +1488,9 @@ impl<L: AgentLauncher> Core<L> {
         request.room_key = self
             .shared
             .room_key(agent, &request.session_id, &request.cwd, confined);
+        request.computer_key = self
+            .shared
+            .computer_key(agent, &request.session_id, confined);
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1464,6 +1509,7 @@ impl<L: AgentLauncher> Core<L> {
             self.shared.plans.forget_session(&request.session_id);
             self.shared.memory.forget_session(&request.session_id);
             self.shared.rooms.forget_session(&request.session_id);
+            self.shared.computers.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1650,6 +1696,7 @@ impl<L: AgentLauncher> Core<L> {
                 plan_key: None,
                 memory_key: None,
                 room_key: None,
+                computer_key: None,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -1686,6 +1733,7 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             memory_key: None,
             room_key: None,
+            computer_key: None,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -1965,6 +2013,7 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             memory_key: None,
             room_key: None,
+            computer_key: None,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -2038,6 +2087,7 @@ impl<L: AgentLauncher> Core<L> {
             plan_key: None,
             memory_key: None,
             room_key: None,
+            computer_key: None,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -2842,6 +2892,9 @@ impl Shared {
         if let Some(tool) = vault_tool(tool).filter(|_| answer.allow) {
             self.vault.leave_pass(session_id, tool, input);
         }
+        if tool == COMPUTER_TOOL && answer.allow {
+            self.computers.leave_pass(session_id, input);
+        }
         answer
     }
 
@@ -2858,7 +2911,16 @@ impl Shared {
         // Before the settings are read, so no answer falls between the two.
         let opened = self.opened.subscribe();
         let losses = self.losses_of(session_id);
+        let is_step = tool == COMPUTER_TOOL;
+        if is_step {
+            self.computers.begin(session_id);
+        }
         let policy = self.policy_for_call(session_id, call);
+        let shown = if is_step {
+            self.computers.shown_with(session_id, input)
+        } else {
+            input.clone()
+        };
         let request =
             |request_id: String, fingerprint: String, risk, session_scope, project_scope| {
                 EventKind::PermissionRequested {
@@ -2866,7 +2928,7 @@ impl Shared {
                     fingerprint,
                     tool_use_id: tool_use_id.clone(),
                     tool: tool.to_owned(),
-                    input: input.clone(),
+                    input: shown.clone(),
                     risk,
                     session_scope,
                     project_scope,
@@ -2905,24 +2967,7 @@ impl Shared {
                 };
                 // Refused whether or not the refusal could be recorded.
                 let _ = self.record_rule_decision(session_id, &asked, Decision::Deny, source);
-                BrokerAnswer::denied(match reason {
-                    DenyReason::Outside => {
-                        "Refused: this session has no project. Its file tools reach only its own \
-                         temporary folder; the user can add a file to it."
-                    }
-                    DenyReason::Floor => {
-                        "Refused: agents may not touch sign-in files or folders Phoenix keeps."
-                    }
-                    DenyReason::PolicyFile => REFUSED_BY_POLICY,
-                    DenyReason::UserRule => "Refused by a rule the user wrote.",
-                    DenyReason::Permission => "Refused: this agent may not do that.",
-                    DenyReason::Vault => "Refused: the vault is not open to this agent.",
-                    DenyReason::Memory => {
-                        "Refused: the user has the memory off, or this session has no project."
-                    }
-                    DenyReason::Room => "Refused: the project's room is closed.",
-                    DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
-                })
+                BrokerAnswer::denied(refusal(reason))
             }
             Verdict::Ask(risk) => {
                 let ticket = self.approvals.open(tool, input);
@@ -2952,17 +2997,20 @@ impl Shared {
                 // what the agent may do may have changed while the card
                 // waited: an answer opens no more than it would now.
                 let now = self.policy_for_call(session_id, call);
-                let is_shut = now.as_ref().is_some_and(|policy| {
-                    matches!(
-                        policy.evaluate(call),
-                        Verdict::Deny(
-                            DenyReason::PolicyFile | DenyReason::Permission | DenyReason::Room
-                        )
-                    )
+                let shut = now.as_ref().and_then(|policy| match policy.evaluate(call) {
+                    Verdict::Deny(
+                        reason @ (DenyReason::PolicyFile
+                        | DenyReason::Permission
+                        | DenyReason::Room
+                        | DenyReason::Computer
+                        | DenyReason::ProgramClosed
+                        | DenyReason::PasswordField),
+                    ) => Some(reason),
+                    _ => None,
                 });
                 let held = now.as_ref().and_then(|policy| policy.held_by_plan(call));
                 let resolution = match held {
-                    _ if is_shut => Resolution {
+                    _ if shut.is_some() => Resolution {
                         decision: Decision::Deny,
                         source: DecisionSource::Rule,
                     },
@@ -3003,7 +3051,7 @@ impl Shared {
                         BrokerAnswer::denied("Refused: nobody answered in time.")
                     }
                     (Decision::Deny, DecisionSource::Rule) => {
-                        BrokerAnswer::denied(REFUSED_BY_POLICY)
+                        BrokerAnswer::denied(refusal(shut.unwrap_or(DenyReason::PolicyFile)))
                     }
                     (Decision::Deny, DecisionSource::Plan) => {
                         BrokerAnswer::denied(plan_refusal(held.unwrap_or(DenyReason::NoPlan)))

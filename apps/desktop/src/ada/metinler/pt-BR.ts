@@ -3,6 +3,7 @@ import type { AdaMetinleri } from "./tr";
 export const ptBR: AdaMetinleri = {
   calisiyor: (kim) => `${kim} está trabalhando`,
   dusunuyor: (kim) => `${kim} está pensando`,
+  bilgisayarda: (kim) => `${kim} está usando o computador`,
   izinIstiyor: (kim) => `${kim} pede permissão`,
   cevapBekliyor: (kim) => `${kim} espera sua resposta`,
   durdu: (kim) => `${kim} parou`,

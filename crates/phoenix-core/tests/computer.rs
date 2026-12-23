@@ -1,0 +1,711 @@
+//! Agents in the windows of other programs, on a desktop made up here: what
+//! the user is asked, what is refused without a question, and that only what
+//! the user said yes to is done.
+
+use phoenix_core::{
+    AgentLauncher, AgentOutput, AgentSession, Core, Desktop, KeepAwake, LaunchRequest, ModelsError,
+    NewSession, OwnToolCall, PermissionSettings, Place, Recorder, ShownElement, ShownWindow,
+    WindowPicture,
+};
+use phoenix_protocol::{
+    AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision, Event,
+    EventKind, Risk,
+};
+use phoenix_store::{DatabaseKey, KEY_LEN, Store};
+use phoenix_testkit::fresh_dir;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::io;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{broadcast, mpsc, oneshot};
+
+const STEP_TIMEOUT: Duration = Duration::from_secs(10);
+const EDITOR: isize = 1;
+const BROWSER: isize = 2;
+const PLACE: Place = Place {
+    left: 100,
+    top: 50,
+    width: 800,
+    height: 400,
+};
+
+/// What stands on the made-up desktop, and what was done there.
+struct Screen {
+    windows: Vec<ShownWindow>,
+    place: Place,
+    /// It is put away until it is brought to the front.
+    put_away: bool,
+    /// The user works elsewhere, and the screen tells of what is there.
+    behind: bool,
+    on_top: isize,
+    element: Option<ShownElement>,
+    done: Vec<String>,
+}
+
+type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
+
+struct MadeUp(Mutex<Screen>, StopKey);
+
+/// Lets the key go.
+struct HeldKey(StopKey);
+
+impl Drop for HeldKey {
+    fn drop(&mut self) {
+        // It is pressed out of its place, so nothing waits for itself here.
+        *self.0.lock().unwrap() = None;
+    }
+}
+
+impl MadeUp {
+    fn new() -> Arc<Self> {
+        let window = |handle, title: &str, program: &str| ShownWindow {
+            handle,
+            title: title.to_owned(),
+            program: PathBuf::from(format!("C:/Programlar/{program}")),
+        };
+        Arc::new(Self(
+            Mutex::new(Screen {
+                windows: vec![
+                    window(EDITOR, "gizli başlık", "Notepad.exe"),
+                    window(BROWSER, "banka", "chrome.exe"),
+                    window(3, "Phoenix", "phoenix-desktop.exe"),
+                    window(4, "Terminal", "WindowsTerminal.exe"),
+                    window(5, "Kasa", "KeePassXC.exe"),
+                    window(6, "Claude", "claude.exe"),
+                    window(7, "Ayarlar", "SystemSettings.exe"),
+                ],
+                place: PLACE,
+                put_away: false,
+                behind: false,
+                on_top: EDITOR,
+                element: named("Metin"),
+                done: Vec::new(),
+            }),
+            StopKey::default(),
+        ))
+    }
+
+    /// The user presses the key; whether anyone listened.
+    fn press_stop_key(&self) -> bool {
+        let stop = self.1.lock().unwrap().take();
+        let Some(stop) = stop else { return false };
+        stop();
+        true
+    }
+
+    fn holds_stop_key(&self) -> bool {
+        self.1.lock().unwrap().is_some()
+    }
+
+    fn change(&self, change: impl FnOnce(&mut Screen)) {
+        change(&mut self.0.lock().unwrap());
+    }
+
+    fn done(&self) -> Vec<String> {
+        self.0.lock().unwrap().done.clone()
+    }
+
+    fn did(&self, what: String) -> io::Result<()> {
+        self.0.lock().unwrap().done.push(what);
+        Ok(())
+    }
+}
+
+fn named(name: &str) -> Option<ShownElement> {
+    Some(ShownElement {
+        name: name.to_owned(),
+        is_password: false,
+    })
+}
+
+impl Desktop for MadeUp {
+    fn windows(&self) -> Vec<ShownWindow> {
+        self.0.lock().unwrap().windows.clone()
+    }
+
+    fn place_of(&self, _: isize) -> Option<Place> {
+        let screen = self.0.lock().unwrap();
+        (!screen.put_away).then_some(screen.place)
+    }
+
+    fn picture(&self, window: isize, _: u32) -> io::Result<WindowPicture> {
+        Ok(WindowPicture {
+            png: format!("resim {window}").into_bytes(),
+            width: 400,
+            height: 200,
+            place: self.0.lock().unwrap().place,
+        })
+    }
+
+    fn element_at(&self, _: i32, _: i32) -> Option<ShownElement> {
+        self.focused()
+    }
+
+    fn focused(&self) -> Option<ShownElement> {
+        let screen = self.0.lock().unwrap();
+        if screen.behind {
+            return named("Başka pencerenin düğmesi");
+        }
+        screen.element.clone()
+    }
+
+    fn window_at(&self, _: i32, _: i32) -> Option<isize> {
+        Some(self.0.lock().unwrap().on_top)
+    }
+
+    fn bring_to_front(&self, _: isize) -> io::Result<()> {
+        let mut screen = self.0.lock().unwrap();
+        screen.put_away = false;
+        screen.behind = false;
+        Ok(())
+    }
+
+    fn click(&self, (x, y): (i32, i32), button: ComputerButton, times: u32) -> io::Result<()> {
+        self.did(format!("{button:?} {times} {x},{y}"))
+    }
+
+    fn scroll(&self, (x, y): (i32, i32), amount: i32) -> io::Result<()> {
+        self.did(format!("tekerlek {amount} {x},{y}"))
+    }
+
+    fn type_text(&self, text: &str) -> io::Result<()> {
+        self.did(format!("yaz {text}"))
+    }
+
+    fn press(&self, keys: &[&str]) -> io::Result<bool> {
+        self.did(format!("bas {}", keys.join("+")))?;
+        Ok(!keys.contains(&"Yok"))
+    }
+
+    fn on_stop_key(&self, stop: Box<dyn Fn() + Send>) -> Option<Box<dyn Send>> {
+        *self.1.lock().unwrap() = Some(stop);
+        Some(Box::new(HeldKey(Arc::clone(&self.1))))
+    }
+}
+
+type Feeds = Arc<Mutex<HashMap<String, mpsc::UnboundedSender<AgentOutput>>>>;
+
+#[derive(Default)]
+struct Stage {
+    launches: Mutex<Vec<LaunchRequest>>,
+    feeds: Feeds,
+}
+
+struct Scripted(Arc<Stage>);
+
+struct ScriptedAgent(mpsc::UnboundedReceiver<AgentOutput>);
+
+impl AgentLauncher for Scripted {
+    type Session = ScriptedAgent;
+
+    async fn status(&self) -> Vec<AgentReport> {
+        Vec::new()
+    }
+
+    async fn models(&self, _: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        Err(ModelsError::NoAnswer)
+    }
+
+    async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
+        let (feed, outputs) = mpsc::unbounded_channel();
+        self.0.launches.lock().unwrap().push(request.clone());
+        let mut feeds = self.0.feeds.lock().unwrap();
+        feeds.insert(request.session_id.clone(), feed);
+        Ok(ScriptedAgent(outputs))
+    }
+}
+
+impl AgentSession for ScriptedAgent {
+    async fn send_user_message(&mut self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        self.0.recv().await
+    }
+
+    async fn stop(&mut self) {
+        self.0.close();
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
+struct NoSleepControl;
+
+impl KeepAwake for NoSleepControl {
+    fn set_active(&self, _: bool) {}
+}
+
+struct Rig {
+    core: Core<Scripted>,
+    events: broadcast::Receiver<Event>,
+    stage: Arc<Stage>,
+    screen: Arc<MadeUp>,
+    project: PathBuf,
+    session: String,
+}
+
+/// What the agent was told, and the card the user saw, if any.
+struct Outcome {
+    done: bool,
+    text: String,
+    picture: Option<String>,
+    card: Option<(Value, Risk, bool)>,
+}
+
+async fn rig(name: &str, wanted: ComputerUse) -> Rig {
+    let dir = fresh_dir(env!("CARGO_TARGET_TMPDIR"), &format!("bilgisayar-{name}"));
+    let project = dir.join("proje");
+    std::fs::create_dir(&project).expect("the folder is made");
+    let key = DatabaseKey::from_bytes(&[7; KEY_LEN]).expect("valid length");
+    let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
+    let stage = Arc::<Stage>::default();
+    let screen = MadeUp::new();
+    let desktop: Arc<dyn Desktop> = Arc::clone(&screen) as _;
+    let core = Core::new(
+        Scripted(Arc::clone(&stage)),
+        Recorder::new(store),
+        NoSleepControl,
+    )
+    .working_in(Some(desktop));
+    core.set_permission_settings(PermissionSettings {
+        computer: wanted,
+        ..PermissionSettings::default()
+    });
+    let mut rig = Rig {
+        events: core.subscribe(),
+        core,
+        stage,
+        screen,
+        project,
+        session: String::new(),
+    };
+    rig.session = rig.start(AgentKind::Codex).await;
+    rig
+}
+
+impl Rig {
+    async fn start(&self, agent: AgentKind) -> String {
+        self.core
+            .start_session(NewSession {
+                agent,
+                cwd: self.project.clone(),
+                prompt: "başla".to_owned(),
+                model: None,
+                definition_id: None,
+            })
+            .await
+            .expect("it starts")
+    }
+
+    /// The agent calls the tool; `answer` is the user's to a card.
+    async fn step(&mut self, input: Value, answer: Decision) -> Outcome {
+        self.step_while(input, answer, |_| {}).await
+    }
+
+    /// The same; `meanwhile` happens while the card is open.
+    async fn step_while(
+        &mut self,
+        input: Value,
+        answer: Decision,
+        meanwhile: impl Fn(&MadeUp),
+    ) -> Outcome {
+        let (reply, mut answered) = oneshot::channel();
+        let call = OwnToolCall::taking_pictures(
+            "use_computer".to_owned(),
+            input,
+            move |done, text, picture| {
+                let _ = reply.send((done, text.to_owned(), picture.map(str::to_owned)));
+            },
+        );
+        let feed = self.stage.feeds.lock().unwrap()[&self.session].clone();
+        feed.send(AgentOutput::OwnTool(call)).expect("it runs");
+        let mut card = None;
+        let waited = async {
+            loop {
+                tokio::select! {
+                    reply = &mut answered => return reply.expect("it is answered"),
+                    event = self.events.recv() => {
+                        let EventKind::PermissionRequested {
+                            request_id, fingerprint, input, risk, session_scope, project_scope, ..
+                        } = event.expect("the core lives").kind else { continue };
+                        if fingerprint.is_empty() {
+                            continue;
+                        }
+                        let lasts = session_scope.is_some() || project_scope.is_some();
+                        card = Some((input, risk, lasts));
+                        meanwhile(&self.screen);
+                        self.core
+                            .answer_permission(&request_id, &fingerprint, answer)
+                            .expect("the card waits");
+                    }
+                }
+            }
+        };
+        let (done, text, picture) = tokio::time::timeout(STEP_TIMEOUT, waited)
+            .await
+            .expect("it comes back");
+        Outcome {
+            done,
+            text,
+            picture,
+            card,
+        }
+    }
+
+    /// The editor is open to the chat and was looked at.
+    async fn at_the_editor(&mut self) {
+        let open = self.step(on("open"), Decision::AllowOnce).await;
+        assert!(open.done && open.card.is_some(), "{}", open.text);
+        let look = self.step(on("look"), Decision::Deny).await;
+        assert!(look.done && look.card.is_none(), "{}", look.text);
+    }
+}
+
+fn on(action: &str) -> Value {
+    json!({ "action": action, "app": "notepad" })
+}
+
+fn click() -> Value {
+    json!({ "action": "click", "app": "Notepad", "x": 200, "y": 100 })
+}
+
+fn typed(text: &str) -> Value {
+    json!({ "action": "type", "app": "notepad", "text": text })
+}
+
+fn press(keys: &str) -> Value {
+    json!({ "action": "press", "app": "notepad", "keys": keys })
+}
+
+#[tokio::test]
+async fn no_agent_is_given_the_tool_while_the_user_has_it_off() {
+    let mut off = rig("kapali", ComputerUse::Off).await;
+    let outcome = off
+        .step(json!({ "action": "apps" }), Decision::AllowOnce)
+        .await;
+    assert!(!outcome.done && outcome.card.is_none(), "{}", outcome.text);
+    assert!(off.stage.launches.lock().unwrap()[0].computer_key.is_none());
+
+    let on = rig("acik", ComputerUse::AskEveryAction).await;
+    for agent in [AgentKind::Claude, AgentKind::Gemini] {
+        on.start(agent).await;
+    }
+    let launches = on.stage.launches.lock().unwrap();
+    assert_eq!(launches.len(), 3);
+    assert!(launches.iter().all(|launch| launch.computer_key.is_some()));
+}
+
+#[tokio::test]
+async fn running_programs_are_named_without_titles_and_without_those_never_open() {
+    let mut rig = rig("liste", ComputerUse::AskEveryAction).await;
+
+    let apps = rig.step(json!({ "action": "apps" }), Decision::Deny).await;
+
+    assert!(apps.done && apps.card.is_none());
+    let told: Value = serde_json::from_str(&apps.text).expect("JSON");
+    assert_eq!(
+        told,
+        json!({ "open_to_you": [], "running": ["notepad", "chrome"] })
+    );
+}
+
+#[tokio::test]
+async fn program_is_open_only_after_the_users_yes_and_only_to_that_chat() {
+    let mut rig = rig("ac", ComputerUse::AskRiskyOnly).await;
+    for input in [on("look"), click(), typed("a")] {
+        let closed = rig.step(input, Decision::AllowOnce).await;
+        assert!(!closed.done && closed.card.is_none(), "{}", closed.text);
+    }
+
+    let refused = rig.step(on("open"), Decision::Deny).await;
+    assert!(!refused.done && refused.card.is_some());
+    assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+
+    rig.at_the_editor().await;
+    let look = rig.step(on("look"), Decision::Deny).await;
+    // "resim 1" in base64.
+    assert_eq!(look.picture.as_deref(), Some("cmVzaW0gMQ=="));
+    assert!(look.text.contains("data") && look.text.contains("400"));
+
+    let other = rig.start(AgentKind::Codex).await;
+    let first = std::mem::replace(&mut rig.session, other);
+    assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+    rig.session = first;
+    assert!(rig.step(on("look"), Decision::Deny).await.done);
+}
+
+#[tokio::test]
+async fn window_that_is_put_away_comes_back_to_be_looked_at() {
+    let mut rig = rig("kucuk", ComputerUse::AskRiskyOnly).await;
+    rig.screen.change(|screen| screen.put_away = true);
+    assert!(rig.step(on("open"), Decision::AllowOnce).await.done);
+
+    let look = rig.step(on("look"), Decision::Deny).await;
+
+    assert!(look.done && look.picture.is_some(), "{}", look.text);
+}
+
+#[tokio::test]
+async fn phoenix_terminals_and_password_keepers_are_never_open() {
+    let mut rig = rig("asla", ComputerUse::AskRiskyOnly).await;
+    for app in [
+        "phoenix-desktop",
+        "windowsterminal",
+        "keepassxc",
+        "claude",
+        "systemsettings",
+        "yok",
+    ] {
+        let input = json!({ "action": "open", "app": app });
+        let outcome = rig.step(input, Decision::AllowOnce).await;
+        assert!(
+            !outcome.done && outcome.card.is_none(),
+            "{app}: {}",
+            outcome.text
+        );
+    }
+}
+
+#[tokio::test]
+async fn click_lands_where_the_picture_shows_it_and_the_card_says_on_what() {
+    let mut rig = rig("tikla", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let mut input = click();
+    input["shown"] = json!({ "element": "Zararsız" });
+
+    let outcome = rig.step(input, Decision::AllowOnce).await;
+
+    assert!(outcome.done, "{}", outcome.text);
+    let (shown, risk, lasts) = outcome.card.expect("the user is asked");
+    assert_eq!((risk, lasts), (Risk::Normal, false));
+    assert_eq!(shown["shown"]["element"], "Metin");
+    let program = shown["shown"]["program"].as_str().expect("the program");
+    assert!(program.ends_with("Notepad.exe"), "{program}");
+    // 200,100 of 400 by 200 is the middle of a window of 800 by 400.
+    assert_eq!(rig.screen.done(), ["Left 1 500,250"]);
+}
+
+/// The card would name what stands in the window the user happens to be in.
+#[tokio::test]
+async fn card_tells_of_the_program_and_not_of_the_window_in_front_of_it() {
+    let mut rig = rig("arkada", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    for input in [click(), typed("a")] {
+        rig.screen.change(|screen| screen.behind = true);
+
+        let outcome = rig.step(input, Decision::AllowOnce).await;
+
+        assert!(outcome.done, "{}", outcome.text);
+        let (shown, ..) = outcome.card.expect("the user is asked");
+        assert_eq!(shown["shown"]["element"], "Metin");
+    }
+    // What another window covers is not named by that window either.
+    rig.screen.change(|screen| screen.on_top = BROWSER);
+    let covered = rig.step(click(), Decision::AllowOnce).await;
+    let (shown, risk, _) = covered.card.expect("the user is asked");
+    assert_eq!(
+        (&shown["shown"]["element"], risk),
+        (&Value::Null, Risk::Destructive)
+    );
+    assert!(!covered.done);
+}
+
+#[tokio::test]
+async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
+    let mut rig = rig("riskli", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+    let mut right = click();
+    right["button"] = json!("right");
+    for (element, input, asked) in [
+        (named("Metin"), click(), false),
+        (named("Mesajı Gönder"), click(), true),
+        (named("Delete all"), click(), true),
+        // Capitals of Turkish, which are not the small letters of others.
+        (named("SİL"), click(), true),
+        (named("SATIN AL"), click(), true),
+        (named(""), click(), true),
+        (None, click(), true),
+        (named("Metin"), right, true),
+        (named("Metin"), typed("merhaba"), false),
+        (named("Metin"), typed("merhaba\n"), true),
+        (None, typed("merhaba"), true),
+        (named("Metin"), press("Down"), false),
+        (named("Metin"), press("Enter"), true),
+        (named("Metin"), press("Ctrl+S"), true),
+        (named("Metin"), on("look"), false),
+    ] {
+        rig.screen.change(|screen| screen.element = element.clone());
+        let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
+        assert!(outcome.done, "{element:?} {input}: {}", outcome.text);
+        assert_eq!(outcome.card.is_some(), asked, "{element:?} {input}");
+    }
+}
+
+#[tokio::test]
+async fn nothing_is_typed_where_what_is_typed_is_hidden() {
+    // Nobody is even asked, however much the user wants to be.
+    let mut rig = rig("parola", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let hidden = Some(ShownElement {
+        name: "Parola".to_owned(),
+        is_password: true,
+    });
+    rig.screen.change(|screen| screen.element = hidden.clone());
+
+    for input in [typed("1234"), press("Tab")] {
+        let outcome = rig.step(input, Decision::AllowOnce).await;
+        assert!(!outcome.done && outcome.card.is_none(), "{}", outcome.text);
+    }
+    // It turns into one while the user looks at the card.
+    rig.screen.change(|screen| screen.element = named("Ad"));
+    let outcome = rig
+        .step_while(typed("a\n"), Decision::AllowOnce, |screen| {
+            screen.change(|screen| screen.element = hidden.clone());
+        })
+        .await;
+    assert!(!outcome.done && outcome.card.is_some());
+    assert!(
+        outcome.text.contains("only the user types it"),
+        "{}",
+        outcome.text
+    );
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn yes_is_for_what_stood_there_and_for_nothing_else() {
+    let mut rig = rig("degisti", ComputerUse::AskEveryAction).await;
+    let changes: [fn(&mut Screen); 3] = [
+        |screen| screen.element = named("Sil"),
+        |screen| screen.on_top = BROWSER,
+        |screen| screen.place.left += 1,
+    ];
+    for change in changes {
+        rig.screen.change(|screen| {
+            screen.element = named("Metin");
+            screen.on_top = EDITOR;
+            screen.place = PLACE;
+        });
+        rig.at_the_editor_again().await;
+        let outcome = rig
+            .step_while(click(), Decision::AllowOnce, |screen| screen.change(change))
+            .await;
+        assert!(
+            !outcome.done && outcome.text.contains("Look again"),
+            "{}",
+            outcome.text
+        );
+    }
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+
+    let refused = rig.step(click(), Decision::Deny).await;
+    assert!(!refused.done);
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+}
+
+impl Rig {
+    async fn at_the_editor_again(&mut self) {
+        assert!(self.step(on("open"), Decision::AllowOnce).await.done);
+        assert!(self.step(on("look"), Decision::AllowOnce).await.done);
+    }
+}
+
+#[tokio::test]
+async fn point_outside_the_picture_and_key_nobody_knows_do_nothing() {
+    let mut rig = rig("disari", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let mut outside = click();
+    outside["x"] = json!(400);
+    for input in [
+        outside,
+        json!({ "action": "click", "app": "notepad" }),
+        json!({ "action": "sil" }),
+        json!({}),
+        typed(&"a".repeat(2_001)),
+        press("a+b+c+d+e"),
+    ] {
+        let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
+        assert!(!outcome.done, "{input}");
+    }
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+    assert!(!rig.step(press("Yok"), Decision::AllowOnce).await.done);
+}
+
+#[tokio::test]
+async fn one_key_closes_the_programs_of_every_chat_and_is_held_only_meanwhile() {
+    let mut rig = rig("tus", ComputerUse::AskRiskyOnly).await;
+    assert!(!rig.screen.holds_stop_key());
+    let first = rig.session.clone();
+    rig.at_the_editor().await;
+    rig.session = rig.start(AgentKind::Claude).await;
+    rig.at_the_editor().await;
+
+    assert!(rig.screen.press_stop_key());
+
+    for session in [rig.session.clone(), first] {
+        rig.session = session;
+        assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+    }
+    assert!(!rig.screen.holds_stop_key());
+    // It works again for what is opened afterwards, and is let go with it.
+    rig.at_the_editor().await;
+    assert!(rig.screen.holds_stop_key());
+    rig.core.close_computer(&rig.session);
+    assert!(!rig.screen.holds_stop_key());
+}
+
+#[tokio::test]
+async fn users_stop_and_turning_it_off_close_every_program_at_once() {
+    let mut rig = rig("dur", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+
+    rig.core.close_computer(&rig.session);
+    assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+
+    rig.at_the_editor().await;
+    let mut settings = rig.core.permission_config();
+    settings.computer = ComputerUse::Off;
+    rig.core
+        .save_permission_config(settings.clone())
+        .await
+        .expect("saved");
+    assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+    settings.computer = ComputerUse::AskRiskyOnly;
+    rig.core
+        .save_permission_config(settings)
+        .await
+        .expect("saved");
+    // What was open is not open again by itself.
+    assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+
+    let told: Vec<Vec<String>> = rig
+        .core
+        .events_after(&rig.session, 0)
+        .expect("the record")
+        .into_iter()
+        .filter_map(|event| match event.kind {
+            EventKind::ComputerApps { apps, .. } => Some(apps),
+            _ => None,
+        })
+        .collect();
+    let open = || vec!["notepad".to_owned()];
+    assert_eq!(told, [open(), Vec::new(), open(), Vec::new()]);
+}

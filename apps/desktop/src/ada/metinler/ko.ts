@@ -3,6 +3,7 @@ import type { AdaMetinleri } from "./tr";
 export const ko: AdaMetinleri = {
   calisiyor: (kim) => `${kim} 작업 중`,
   dusunuyor: (kim) => `${kim} 생각 중`,
+  bilgisayarda: (kim) => `${kim}이(가) 컴퓨터 사용 중`,
   izinIstiyor: (kim) => `${kim}: 허락 요청`,
   cevapBekliyor: (kim) => `${kim}: 답을 기다리는 중`,
   durdu: (kim) => `${kim} 멈춤`,

@@ -1,0 +1,78 @@
+/* Agents in the windows of other programs: the setting and what is open. */
+
+.blg-sinirlar {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 16px 14px;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.blg-sinirlar li {
+  display: flex;
+  gap: 8px;
+}
+
+.blg-sinirlar svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.blg-serit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(740px, 100% - 40px);
+  min-width: 0;
+  margin: 0 auto 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.blg-serit > svg {
+  flex: none;
+}
+
+.blg-serit > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.blg-serit b {
+  font-weight: 600;
+}
+
+.blg-serit .mono {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blg-tuslar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.blg-serit > button {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}

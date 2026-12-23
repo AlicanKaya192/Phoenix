@@ -20,7 +20,7 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, WaitReason,
+    RoutingStanding, USE_COMPUTER_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -340,6 +340,8 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.plans.forget_session(&context.session_id);
     context.shared.memory.forget_session(&context.session_id);
     context.shared.rooms.forget_session(&context.session_id);
+    context.shared.close_computer(&context.session_id);
+    context.shared.computers.forget_session(&context.session_id);
     context
         .shared
         .pass_on_questions_of(&context.session_id, true);
@@ -840,6 +842,11 @@ async fn restart<L: AgentLauncher>(
             &context.cwd,
             context.confined,
         ),
+        computer_key: context.shared.computer_key(
+            context.agent,
+            &context.session_id,
+            context.confined,
+        ),
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -1168,6 +1175,11 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         .into_iter()
         .find(|tool| tool.name() == call.tool);
     tokio::spawn(async move {
+        if call.tool == USE_COMPUTER_TOOL {
+            let answer = shared.use_computer(&session_id, &call.input).await;
+            let picture = answer.picture.as_deref();
+            return call.answer_with_picture(answer.done, &answer.text, picture);
+        }
         if let Some(tool) = room_tool {
             let answer = shared.use_room(&session_id, tool, &call.input).await;
             return call.answer(answer.done, &answer.text);

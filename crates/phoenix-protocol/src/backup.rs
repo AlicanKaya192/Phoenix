@@ -215,6 +215,8 @@ pub enum BackupClosed {
     },
     /// Answers may be kept as rules.
     KeepingAnswers,
+    /// Agents in the windows of other programs.
+    Computer,
     KeptAnswers {
         count: u32,
     },

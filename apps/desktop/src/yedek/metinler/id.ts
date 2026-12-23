@@ -105,6 +105,7 @@ export const id: YedekMetinleri = {
     codex: () => "Izin Codex yang dilonggarkan",
     allow_rules: (sayi) => `${s(sayi)} aturan perintah yang mengizinkan`,
     keeping_answers: () => "Menyimpan aturan dari kartu izin",
+    computer: () => "Agen memakai komputer",
     kept_answers: (sayi) => `${s(sayi)} izin tersimpan`,
     agent_permissions: (sayi) => `Izin lebih luas dari sekarang untuk ${s(sayi)} agen`,
     role_limits: (sayi) => `Batas lebih luas dari sekarang untuk ${s(sayi)} peran`,

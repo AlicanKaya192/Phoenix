@@ -104,7 +104,7 @@ impl Shared {
     /// The rules that hold for this very call: only of one for the room it
     /// has to be known what it would do.
     pub(super) fn policy_for_call(&self, session_id: &str, call: ToolCall<'_>) -> Option<Policy> {
-        let policy = self.policy_for(session_id)?;
+        let policy = self.with_computer(self.policy_for(session_id)?, session_id, call);
         let Some(tool) = room_tool(call.tool) else {
             return Some(policy);
         };
