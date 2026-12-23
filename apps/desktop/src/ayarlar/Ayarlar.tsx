@@ -9,10 +9,12 @@ import type { Kota } from "../kullanim/kota";
 import { CanliMcp } from "../mcp/CanliMcp";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { type Cikis, type CikisYeri, cikarken } from "../ortak/cikis";
+import { PolitikaBaglami } from "../politika/kilitler";
 import type { Istemci } from "../protokol/istemci";
 import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
+import type { PolicyReport } from "../protokol/uretilen/PolicyReport";
 import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import { SesAyarlari } from "../sesler/SesAyarlari";
@@ -133,6 +135,7 @@ export function Ayarlar({
   const [sinirlar, setSinirlar] = useState<AgentLimits | null>(null);
   const [sinirUyarisi, setSinirUyarisi] = useState(false);
   const [denetim, setDenetim] = useState<SecurityAudit | null>(null);
+  const [politika, setPolitika] = useState<PolicyReport | null>(null);
   const [hata, setHata] = useState<Hata | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
@@ -161,6 +164,16 @@ export function Ayarlar({
     }
   }, [cekirdek]);
 
+  const politikayiSor = useCallback(
+    async (method: "get_policy" | "read_policy_again") => {
+      const cevap = await cekirdek.istek({ method });
+      if (cevap.type === "policy") {
+        setPolitika(cevap.policy);
+      }
+    },
+    [cekirdek],
+  );
+
   const okumayiDene = useCallback(
     (oku: () => Promise<void>) => {
       oku().catch((sorun: unknown) => setHata({ baslik: m.okunamadi, neden: neden(sorun) }));
@@ -171,6 +184,7 @@ export function Ayarlar({
   // The first page is the general one; each other page reads its settings when opened.
   useEffect(() => okumayiDene(acilisiOku), [okumayiDene, acilisiOku]);
   useEffect(() => okumayiDene(calismayiOku), [okumayiDene, calismayiOku]);
+  useEffect(() => okumayiDene(() => politikayiSor("get_policy")), [okumayiDene, politikayiSor]);
   // The accounts page can also be the one it opens on.
   useEffect(() => {
     if (sayfa === "hesaplar") {
@@ -188,7 +202,8 @@ export function Ayarlar({
   /** Writes a change, then reads back what was kept; resolves to whether it was taken. */
   const degistir = async (
     yaz: () => Promise<unknown>,
-    oku: () => Promise<void> = async () => {},
+    oku: () => Promise<unknown> = async () => {},
+    baslik = m.kaydedilemedi,
   ) => {
     setBekliyor(true);
     try {
@@ -197,7 +212,7 @@ export function Ayarlar({
       await oku();
       return true;
     } catch (sorun) {
-      setHata({ baslik: m.kaydedilemedi, neden: neden(sorun) });
+      setHata({ baslik, neden: neden(sorun) });
       return false;
     } finally {
       setBekliyor(false);
@@ -215,6 +230,17 @@ export function Ayarlar({
     degistir(
       () => cekirdek.istek({ method: "set_workspace_settings", params: { settings: yeni } }),
       calismayiOku,
+    );
+
+  /** What is left of the settings changes with the limits, and so do the agents that may work. */
+  const politikayiYenidenOku = () =>
+    degistir(
+      () => politikayiSor("read_policy_again"),
+      () => {
+        onYenidenTara();
+        return Promise.all([ayariOku(), calismayiOku()]);
+      },
+      m.okunamadi,
     );
 
   const siniriKaydet = (yeni: AgentLimits) =>
@@ -375,6 +401,7 @@ export function Ayarlar({
               setKurallarAcik(true);
               setHata(null);
             }}
+            onPolitikayiOku={() => void politikayiYenidenOku()}
             hata={hataKarti}
             ekler={
               <GuvenlikEkleri
@@ -408,7 +435,7 @@ export function Ayarlar({
       onSec={sec}
       onKapat={() => cikarken(cikisYeri, onKapat)}
     >
-      {govde()}
+      <PolitikaBaglami value={politika}>{govde()}</PolitikaBaglami>
     </AyarlarKabugu>
   );
 }

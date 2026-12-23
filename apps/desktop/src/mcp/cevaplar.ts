@@ -1,9 +1,13 @@
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { McpRefusal } from "../protokol/uretilen/McpRefusal";
 import type { McpTrial } from "../protokol/uretilen/McpTrial";
 import type { McpMetinleri } from "./metinler/tr";
 
 /** Why the core changed or started nothing. */
-export function retMetni(m: McpMetinleri, neden: McpRefusal): string {
+export function retMetni(m: McpMetinleri, politika: PolitikaMetinleri, neden: McpRefusal): string {
+  if (neden.reason === "locked_by_policy") {
+    return politika.reddedildi;
+  }
   return "name" in neden ? m.retAdli[neden.reason](neden.name) : m.ret[neden.reason];
 }
 

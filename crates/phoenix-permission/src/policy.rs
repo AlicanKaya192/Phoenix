@@ -1,13 +1,16 @@
 //! Decides what happens to a tool call before anyone is asked.
 //!
-//! Order: floor rules, then the user's restricting rules, then what the
-//! user has allowed, then the mode. Anything not understood is asked.
+//! Order: floor rules, then the ceiling of the policy file, then the user's
+//! restricting rules, then what the user has allowed, then the mode.
+//! Anything not understood is asked.
 
+use crate::ceiling::{Ceiling, OWN_SERVER};
 use crate::command::{arguments, is_destructive, is_on_safe_list, only_reads};
 use crate::grants::{Access, SessionGrant};
 use crate::paths::{
-    is_agent_folder, is_inside, leads_inside, names_agent_definitions, needs_a_look_every_time,
-    normalised, resolved, searched_folder, sign_in_files, text_fields, unified,
+    ends_up_inside, is_agent_folder, is_inside, leads_inside, names_agent_definitions,
+    names_policy_place, needs_a_look_every_time, normalised, readings, resolved, searched_folder,
+    sign_in_files, text_fields, unified,
 };
 use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
@@ -30,8 +33,6 @@ pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
 /// Phoenix's own tool that shows a small page in the chat. It permits
 /// nothing and reads nothing.
 const SHOW_TOOL: &str = "mcp__phoenix__show_app";
-/// What stands before the name of a tool of Phoenix's own server.
-const OWN_SERVER: &str = "mcp__phoenix__";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -74,6 +75,8 @@ const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 pub enum DenyReason {
     /// A rule no setting can lift.
     Floor,
+    /// The policy file of the computer does not allow it.
+    PolicyFile,
     /// A rule the user wrote.
     UserRule,
     /// The agent's definition closes what the call needs.
@@ -124,6 +127,8 @@ pub struct Policy {
     pub grants: Vec<SessionGrant>,
     /// What the user allowed in this project for a while.
     pub saved: Vec<SavedGrant>,
+    /// What none of the above goes past.
+    pub ceiling: Ceiling,
 }
 
 impl Policy {
@@ -141,6 +146,7 @@ impl Policy {
             vault: VaultAccess::default(),
             grants: Vec::new(),
             saved: Vec::new(),
+            ceiling: Ceiling::default(),
         }
     }
 
@@ -157,10 +163,14 @@ impl Policy {
             if is_destructive(command)
                 || self.has_rule_against(command)
                 || self.may_change_an_agent(command)
+                || !self.may_run_unasked(command)
             {
                 return None;
             }
             return SessionGrant::for_command(command);
+        }
+        if need_of(call) == Need::WriteFiles && self.ceiling.asks_every_change() {
+            return None;
         }
         if FILE_READ_TOOLS.contains(&call.tool) {
             let folders = self.read_folders(call)?;
@@ -267,6 +277,9 @@ impl Policy {
         {
             return Verdict::Deny(DenyReason::Floor);
         }
+        if self.ceiling.forbids(call.tool) {
+            return Verdict::Deny(DenyReason::PolicyFile);
+        }
         if self.confined && self.leaves_the_folder(call) {
             return Verdict::Deny(DenyReason::Outside);
         }
@@ -339,9 +352,10 @@ impl Policy {
     /// Reading is what the user opened the vault for; a change is asked
     /// about unless the user said yes for the session.
     fn evaluate_vault(&self, tool: VaultTool, call: ToolCall<'_>) -> Verdict {
+        let is_opened = !self.ceiling.asks_every_change() && self.is_opened(call);
         match tool {
             VaultTool::Search | VaultTool::Read if self.vault.read => Verdict::Allow,
-            VaultTool::Write if self.vault.write && self.is_opened(call) => Verdict::Allow,
+            VaultTool::Write if self.vault.write && is_opened => Verdict::Allow,
             VaultTool::Write if self.vault.write => Verdict::Ask(Risk::Normal),
             _ => Verdict::Deny(DenyReason::Vault),
         }
@@ -358,12 +372,23 @@ impl Policy {
     }
 
     /// Whether a path the call names, or its shell command, reaches into
-    /// Phoenix's own data. File contents are not searched: an agent working
-    /// on Phoenix itself may write the app identifier into its code.
+    /// Phoenix's own data or to the policy file. File contents are not
+    /// searched: an agent working on Phoenix itself may write the app
+    /// identifier into its code.
     fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
-        let named = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
-            text_fields(call, &["command"]).map(unified).collect()
+        let named: Vec<String> = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
+            let commands: Vec<&str> = text_fields(call, &["command"]).collect();
+            if commands.iter().any(|command| names_policy_place(command)) {
+                return true;
+            }
+            commands
+                .into_iter()
+                .flat_map(|command| [unified(command)].into_iter().chain(readings(command)))
+                .collect()
         } else {
+            if self.ends_up_in_phoenix_data(call) {
+                return true;
+            }
             self.named_paths(call)
         };
         let protected: Vec<String> = self
@@ -382,6 +407,19 @@ impl Policy {
                 .iter()
                 .any(|marker| text.contains(marker.as_str()))
         })
+    }
+
+    /// The same for a path that does not show it: a link on the way, or
+    /// another name of a folder.
+    fn ends_up_in_phoenix_data(&self, call: ToolCall<'_>) -> bool {
+        text_fields(call, PATH_FIELDS)
+            .chain(changed_paths(call.input))
+            .map(|path| resolved(path, &self.project_root))
+            .any(|path| {
+                self.protected_paths
+                    .iter()
+                    .any(|folder| ends_up_inside(&path, folder))
+            })
     }
 
     fn touches_credentials(&self, call: ToolCall<'_>) -> bool {
@@ -475,6 +513,9 @@ impl Policy {
         if rules_with(RuleDecision::Ask).any(|rule| rule.appears_in(command)) {
             return Verdict::Ask(risk);
         }
+        if !self.may_run_unasked(command) {
+            return Verdict::Ask(risk);
+        }
         let changes_an_agent = self.may_change_an_agent(command);
         if rules_with(RuleDecision::Allow).any(|rule| {
             rule.covers(command) && (!changes_an_agent || names_agent_definitions(rule.pattern()))
@@ -496,12 +537,22 @@ impl Policy {
         }
         match self.shell_mode {
             ShellMode::NeverAsk => Verdict::Allow,
-            ShellMode::SkipSafeList
-                if is_on_safe_list(command) && self.reads_only_the_project(command) =>
-            {
-                Verdict::Allow
-            }
+            ShellMode::SkipSafeList if self.is_safe(command) => Verdict::Allow,
             ShellMode::SkipSafeList | ShellMode::AskAlways => Verdict::Ask(risk),
+        }
+    }
+
+    fn is_safe(&self, command: &str) -> bool {
+        is_on_safe_list(command) && self.reads_only_the_project(command)
+    }
+
+    /// Whether the policy file lets anything allow this command without a
+    /// look at it.
+    fn may_run_unasked(&self, command: &str) -> bool {
+        match self.ceiling.shell_mode {
+            ShellMode::NeverAsk => true,
+            ShellMode::SkipSafeList => self.is_safe(command),
+            ShellMode::AskAlways => false,
         }
     }
 
@@ -541,7 +592,8 @@ impl Policy {
                 self.is_granted(path, Access::Write)
             }
         };
-        if !targets.is_empty() && targets.iter().all(is_free) {
+        let may_go_unasked = !self.ceiling.asks_every_change();
+        if may_go_unasked && !targets.is_empty() && targets.iter().all(is_free) {
             Verdict::Allow
         } else {
             Verdict::Ask(Risk::Normal)

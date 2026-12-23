@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { KayitHatasi } from "../ayarlar/GuvenlikSayfasi";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { neden } from "../ayarlar/neden";
+import { usePolitikaMetinleri } from "../politika/metinler";
 import type { Istemci } from "../protokol/istemci";
 import type { McpCliFile } from "../protokol/uretilen/McpCliFile";
 import type { McpReply } from "../protokol/uretilen/McpReply";
@@ -32,6 +33,7 @@ interface CanliMcpProps {
 /** The page over what the core holds: every change goes there and comes back as the new list. */
 export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) {
   const m = useMcpMetinleri();
+  const politika = usePolitikaMetinleri();
   const ayar = useAyarMetinleri();
   const [sunucular, setSunucular] = useState<McpServer[] | null>(null);
   const [pencere, setPencere] = useState<AcikPencere | null>(null);
@@ -70,7 +72,7 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
       if (cevap.kind !== "refused") {
         return cevap;
       }
-      setSorun(retMetni(m, cevap.refusal));
+      setSorun(retMetni(m, politika, cevap.refusal));
       // What was refused may be out of date on the screen too.
       await sor({ kind: "list" });
     } catch (hata) {

@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ORNEK_POLITIKA, POLITIKA_YOK } from "../../politika/ornekPolitika";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { PermissionConfig } from "../../protokol/uretilen/PermissionConfig";
 import type { Request } from "../../protokol/uretilen/Request";
@@ -45,6 +46,7 @@ class SahteCekirdek implements AyarlarCekirdegi {
   readonly reddedilen = new Map<Request["method"], string>();
   izinler: SavedRule[] = [];
   bulgular = SAGLAM;
+  politika = POLITIKA_YOK;
   ayar: PermissionConfig = {
     shell_mode: "ask_always",
     file_mode: "free_in_project",
@@ -78,6 +80,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
         };
       case "diagnostic_package":
         return { type: "diagnostic_package", text: '{"events": []}' };
+      case "get_policy":
+        return { type: "policy", policy: this.politika };
       default:
         throw new Error(`unexpected request ${istek.method}`);
     }
@@ -295,6 +299,63 @@ describe("Güvenlik denetimi", () => {
       expect(maddeler()).toEqual(["Yedeklerin anahtarıdışa aktarıldı: 17 Aralık 09:05"]),
     );
     expect(screen.getByText("1 madde · 1 uyarı")).toBeTruthy();
+  });
+
+  it.each([
+    [{ kind: "absent" }, "passed", "Politika dosyası yokayarları yalnızca sen belirliyorsun", 0],
+    [{ kind: "active" }, "stricter", "Politika dosyası etkinayarların üst sınırını belirliyor", 0],
+    [
+      { kind: "broken", problem: "key_unknown", line: 4 },
+      "failed",
+      "Politika dosyası okunamadısatır 4: tanınmayan anahtar · en sıkı varsayılan geçerli",
+      1,
+    ],
+  ] as const)("tells of a policy file: %j", async (found, state, metin, uyari) => {
+    cekirdek.bulgular = [{ check: "policy_file", found, state }];
+    await guvenligiAc();
+
+    await userEvent.click(dugme("Şimdi denetle"));
+
+    await waitFor(() => expect(maddeler()).toEqual([metin]));
+    expect(screen.getByText(`1 madde · ${uyari} uyarı`)).toBeTruthy();
+  });
+
+  it("warns that this account may change the policy file, and what really guards it", async () => {
+    cekirdek.bulgular = [{ check: "policy_file_protected", state: "loosened" }];
+    await guvenligiAc();
+    await userEvent.click(dugme("Şimdi denetle"));
+
+    await waitFor(() =>
+      expect(maddeler()).toEqual([
+        "Politika dosyasını bu hesap değiştirebiliyorajanlar da bu hesapla çalışır; Phoenix gizlenmiş bir yolu göremez, dosyayı asıl koruyan işletim sisteminin iznidir",
+      ]),
+    );
+    // It is a warning, not a setting that was loosened.
+    expect(screen.getByText("1 madde · 1 uyarı")).toBeTruthy();
+
+    cekirdek.bulgular = [{ check: "policy_file_protected", state: "passed" }];
+    await userEvent.click(dugme("Şimdi denetle"));
+    await waitFor(() => expect(maddeler()).toEqual(["Politika dosyasını bu hesap değiştiremiyor"]));
+
+    cekirdek.bulgular = [{ check: "policy_file_protected", state: "unchecked" }];
+    await userEvent.click(dugme("Şimdi denetle"));
+    await waitFor(() =>
+      expect(maddeler()).toEqual(["Politika dosyasının işletim sistemi iznine bakılamadı"]),
+    );
+  });
+
+  it("leads to the reason of a setting that the policy file locks", async () => {
+    cekirdek.politika = ORNEK_POLITIKA;
+    cekirdek.ayar.shell_mode = "skip_safe_list";
+    cekirdek.bulgular = [{ check: "shell_commands", mode: "skip_safe_list", state: "loosened" }];
+    await guvenligiAc();
+    await userEvent.click(dugme("Şimdi denetle"));
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Ayara git: Kabuk/ }));
+
+    expect(document.activeElement?.textContent).toBe(
+      'Politika en yüksek modu "Güvenli komutlara sorma" ile sınırlar.',
+    );
   });
 
   it("says when the record itself is not encrypted", async () => {

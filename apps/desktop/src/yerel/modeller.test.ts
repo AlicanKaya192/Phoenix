@@ -19,7 +19,8 @@ function model(ek: Partial<LocalModel>): LocalModel {
 describe("the local models", () => {
   it("are usable only once they are switched on", () => {
     const acik = model({ id: "ollama/b", enabled: true });
-    expect(acikModeller({ find: true, models: [model({}), acik] })).toEqual([acik]);
+    const bulunan = { find: true, models: [model({}), acik], locked_by_policy: false };
+    expect(acikModeller(bulunan)).toEqual([acik]);
     expect(acikModeller(null)).toEqual([]);
   });
 

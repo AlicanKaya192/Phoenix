@@ -13,6 +13,7 @@ mod trial;
 
 pub use files::CliFile;
 
+use crate::limits::{Limits, Surface};
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
 use check::{check, check_endpoint};
@@ -39,6 +40,7 @@ const HEADERS_ARGUMENT: &str = "headers";
 /// The servers of this installation. A new one has none, and looks for none.
 pub struct McpServers {
     recorder: Arc<Recorder>,
+    limits: Arc<Limits>,
     vault: Box<dyn SecretVault>,
     /// The agent CLIs' settings files, read only when the user asks.
     cli_files: Vec<CliFile>,
@@ -110,10 +112,11 @@ impl SecretVault for NoVault {
 }
 
 impl McpServers {
-    pub(crate) fn new(recorder: Arc<Recorder>) -> Self {
+    pub(crate) fn new(recorder: Arc<Recorder>, limits: Arc<Limits>) -> Self {
         let kept = load(&recorder);
         Self {
             recorder,
+            limits,
             vault: Box::new(NoVault),
             cli_files: Vec::new(),
             servers: Mutex::new(kept.servers),
@@ -159,18 +162,34 @@ impl McpServers {
         }
     }
 
+    /// The servers as they are now: while the policy file allows none, none
+    /// is switched on.
     pub fn list(&self) -> Vec<McpServer> {
+        let are_allowed = self.are_allowed();
+        let mut servers = self.kept();
+        for server in &mut servers {
+            server.enabled &= are_allowed;
+        }
+        servers
+    }
+
+    fn are_allowed(&self) -> bool {
+        self.limits.allows(Surface::McpServers)
+    }
+
+    /// The servers as the user left them, to be changed and saved again.
+    fn kept(&self) -> Vec<McpServer> {
         lock(&self.servers).clone()
     }
 
     /// How many servers a session started now would be given.
     pub fn switched_on(&self) -> usize {
-        lock(&self.servers).iter().filter(|it| is_on(it)).count()
+        self.list().iter().filter(|it| is_on(it)).count()
     }
 
     fn save(&self, id: Option<&str>, draft: McpServerDraft) -> Result<(), Fault> {
         let _editing = lock(&self.editing);
-        let mut servers = self.list();
+        let mut servers = self.kept();
         let others = servers
             .iter()
             .filter(|server| Some(server.id.as_str()) != id)
@@ -251,7 +270,7 @@ impl McpServers {
     fn remove(&self, id: &str) -> Result<(), Fault> {
         let _editing = lock(&self.editing);
         let server = self.find(id)?;
-        let mut servers = self.list();
+        let mut servers = self.kept();
         servers.retain(|server| server.id != id);
         self.store(servers, None)?;
         let values: Vec<String> = server
@@ -271,7 +290,16 @@ impl McpServers {
         }
     }
 
+    fn check_allowed(&self) -> Result<(), McpRefusal> {
+        if self.are_allowed() {
+            Ok(())
+        } else {
+            Err(McpRefusal::LockedByPolicy)
+        }
+    }
+
     fn switch_on(&self, id: &str, seen: &str) -> Result<(), Fault> {
+        self.check_allowed()?;
         let server = self.as_seen(id, seen)?;
         if let Some(missing) = server.variables.iter().find(|it| !it.has_value) {
             let name = missing.name.clone();
@@ -286,6 +314,8 @@ impl McpServers {
     }
 
     async fn try_once(&self, id: &str, seen: &str) -> Result<McpTrial, Fault> {
+        // To try one is to run it.
+        self.check_allowed()?;
         let server = self.as_seen(id, seen)?;
         let McpEndpoint::Command { command, args } = &server.endpoint else {
             return Ok(McpTrial::AddressNotTried);
@@ -335,7 +365,7 @@ impl McpServers {
         approve: Option<&str>,
     ) -> Result<(), Fault> {
         let _editing = lock(&self.editing);
-        let mut servers = self.list();
+        let mut servers = self.kept();
         if let Some(server) = servers.iter_mut().find(|server| server.id == id) {
             change(server);
         }
@@ -533,7 +563,9 @@ impl McpServers {
             let ticket = given.get(session_id)?.get(name)?;
             (ticket.id.clone(), ticket.fingerprint.clone())
         };
-        self.as_seen(&id, &fingerprint).ok().filter(is_on)
+        self.as_seen(&id, &fingerprint)
+            .ok()
+            .filter(|server| self.are_allowed() && is_on(server))
     }
 }
 

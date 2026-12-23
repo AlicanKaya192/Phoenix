@@ -35,6 +35,7 @@ import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
+import { usePolitikaMetinleri } from "../politika/metinler";
 import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -201,6 +202,7 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
 function AjanMenusuTasarimi() {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
+  const politika = usePolitikaMetinleri();
   const [ajan, setAjan] = useState<AjanTuru>("claude");
   const [model, setModel] = useState<AgentModel | null>(null);
   return (
@@ -249,7 +251,7 @@ function AjanMenusuTasarimi() {
         }
       >
         <IlkAcilis
-          ajanlar={veri.KULLANIM_RAPORLARI.map((rapor) => ajanSatiri(rapor, m))}
+          ajanlar={veri.KULLANIM_RAPORLARI.map((rapor) => ajanSatiri(rapor, m, politika))}
           onKlasorSec={hicbirSey}
         />
       </SohbetEkrani>
@@ -336,6 +338,7 @@ function BaglantiTasarimi({ raporlar, yerel, oturumVar }: BaglantiTasarimiProps)
   const m = useSohbetMetinleri();
   const baglanti = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const politika = usePolitikaMetinleri();
   const ajanYok = raporlar.every((rapor) => rapor.state.status !== "ready");
   const projeAdi = oturumVar ? veri.PROJE.ad : m.projeSecilmedi;
   return (
@@ -373,7 +376,7 @@ function BaglantiTasarimi({ raporlar, yerel, oturumVar }: BaglantiTasarimiProps)
             yerel && [
               yerelKart(
                 yerel,
-                { yerel: yerelMetni, sohbet: m, baglanti },
+                { yerel: yerelMetni, sohbet: m, baglanti, politika },
                 {
                   onAra: hicbirSey,
                   onTara: hicbirSey,
@@ -843,6 +846,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="yedek" />;
     case "ayarlar-yedek-geri-yukle":
       return <AyarlarTasarimi ekran="yedek-geri-yukle" />;
+    case "ayarlar-politika":
+      return <AyarlarTasarimi ekran="politika" />;
+    case "ayarlar-politika-bozuk":
+      return <AyarlarTasarimi ekran="politika-bozuk" />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

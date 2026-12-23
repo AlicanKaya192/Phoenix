@@ -3,6 +3,7 @@ import { AJAN_ADLARI, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { useSohbetMetinleri } from "./metinler";
 import type { SohbetMetinleri } from "./metinler/tr";
@@ -23,7 +24,11 @@ export interface AjanSatiri {
  * An agent's row from what the core reports. No terminal button: the shell
  * cannot open a terminal yet, and a button that does nothing is not drawn.
  */
-export function ajanSatiri(rapor: AgentReport, m: SohbetMetinleri): AjanSatiri {
+export function ajanSatiri(
+  rapor: AgentReport,
+  m: SohbetMetinleri,
+  politika: PolitikaMetinleri,
+): AjanSatiri {
   const ortak = {
     harf: AVATAR_HARFI[rapor.agent],
     renk: AVATAR_RENGI[rapor.agent],
@@ -51,6 +56,8 @@ export function ajanSatiri(rapor: AgentReport, m: SohbetMetinleri): AjanSatiri {
         durum: "wait",
         durumMetni: m.desteklenmiyor,
       };
+    case "not_allowed":
+      return { ...ortak, surum: bulundu, durum: "idle", durumMetni: politika.ajanDurumu };
     case "cli_missing":
       return { ...ortak, surum: m.kuruluDegil, durum: "idle", durumMetni: m.bulunamadi };
   }

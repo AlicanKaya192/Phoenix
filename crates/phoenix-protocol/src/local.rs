@@ -24,6 +24,8 @@ pub struct LocalModels {
     /// and `models` is empty.
     pub find: bool,
     pub models: Vec<LocalModel>,
+    /// The policy file keeps them out; the search cannot be turned on.
+    pub locked_by_policy: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

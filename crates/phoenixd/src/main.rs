@@ -1,8 +1,11 @@
 //! The Phoenix core process.
 //!
 //! usage: phoenixd --data-dir <dir> [--origin <origin>]... [--vault-account <name>]
-//!                 [--claude-dir <dir>]
+//!                 [--claude-dir <dir>] [--policy-file <file>]
 //!        phoenixd usage --data-dir <dir> [--days <n>] [--claude-dir <dir>]
+//!
+//! `--policy-file` is for tests, which cannot write to the place of the
+//! system the policy file is otherwise looked for at.
 //!
 //! The second form prints how many sessions were active in the last days
 //! in Phoenix and in the CLI's own transcript folder, and exits.
@@ -18,7 +21,7 @@ use phoenix_core::{
     ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, Recorder,
     cli_files_in, finish_restore, obsidian_list,
 };
-use phoenix_platform::SleepInhibitor;
+use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{AuditSources, CoreService, Server, Workspace, keep_checkpoints, usage};
 use serde_json::json;
@@ -47,6 +50,7 @@ struct Options {
     vault_account: Option<String>,
     usage_days: u64,
     claude_projects_dir: Option<PathBuf>,
+    policy_file: Option<PathBuf>,
 }
 
 impl Options {
@@ -57,6 +61,7 @@ impl Options {
             vault_account: None,
             usage_days: DEFAULT_USAGE_DAYS,
             claude_projects_dir: None,
+            policy_file: None,
         };
         while let Some(flag) = arguments.next() {
             let value = arguments
@@ -72,6 +77,7 @@ impl Options {
                         .map_err(|_| format!("--days needs a whole number, got {value}"))?;
                 }
                 "--claude-dir" => options.claude_projects_dir = Some(PathBuf::from(value)),
+                "--policy-file" => options.policy_file = Some(PathBuf::from(value)),
                 _ => return Err(format!("unknown option {flag}")),
             }
         }
@@ -173,6 +179,11 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     // settings say.
     let data_dir = std::path::absolute(&options.data_dir)?;
 
+    let policy = match &options.policy_file {
+        Some(file) => Some(std::path::absolute(file)?),
+        None => policy_file(),
+    };
+
     let workspace = Arc::new(Workspace::new(data_dir.join(CHECKPOINTS_FOLDER)));
 
     let origins = WINDOW_ORIGINS
@@ -213,6 +224,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             Awake(SleepInhibitor::start()),
         )
         .protecting(vec![data_dir.clone()])
+        .held_to_policy(policy)
         .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
         // Read only when the user asks to import from them.
         .importing_from(

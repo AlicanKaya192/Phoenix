@@ -1,6 +1,7 @@
 //! What "Check now" on the security page answers: a code and a state for
 //! each thing looked at that moment. The window has the words.
 
+use crate::policy::PolicyState;
 use crate::settings::{CodexAccess, FileMode, ShellMode};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -66,6 +67,13 @@ pub enum AuditCheck {
     BackupKey {
         exported_at_ms: Option<u64>,
     },
+    /// Whether a policy file limits this installation.
+    PolicyFile {
+        found: PolicyState,
+    },
+    /// The account Phoenix runs as, and so its agents, cannot change or
+    /// replace the policy file. Said only while there is one.
+    PolicyFileProtected,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

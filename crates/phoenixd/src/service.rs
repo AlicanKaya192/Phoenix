@@ -442,6 +442,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::GetPolicy => Ok(ResponseBody::Policy {
+                policy: self.core.limits().report(),
+            }),
+            Request::ReadPolicyAgain => Ok(ResponseBody::Policy {
+                policy: self.core.read_policy_again().await,
+            }),
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
                 limits: self.core.agent_limits(),
                 paused: self.core.paused(),
@@ -730,7 +736,7 @@ impl<L: AgentLauncher> CoreService<L> {
 
     /// Where the user's notes are not copied to or from.
     fn not_for_notes(&self) -> Vec<PathBuf> {
-        let own = self.core.own_folders().iter().cloned();
+        let own = self.core.own_folders().into_iter();
         own.chain(self.program_folder.clone()).collect()
     }
 
@@ -1028,6 +1034,7 @@ fn short_id() -> Result<String, RpcError> {
 fn vault_error(failure: DoorError) -> RpcError {
     let code = match &failure {
         DoorError::Off => ErrorCode::VaultOff,
+        DoorError::LockedByPolicy => ErrorCode::LockedByPolicy,
         DoorError::UnusableFolder
         | DoorError::Vault(VaultError::LeadsOut)
         | DoorError::Carry(CarryError::SameFolder) => ErrorCode::InvalidRequest,
@@ -1089,6 +1096,7 @@ fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::LocalModelUnavailable,
             "this local model is not switched on",
         ),
+        CoreError::LockedByPolicy => error(ErrorCode::LockedByPolicy, &failure.to_string()),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }
 }

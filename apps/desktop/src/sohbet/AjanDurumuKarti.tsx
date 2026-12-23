@@ -3,6 +3,7 @@ import { birlestir } from "../dil/dil";
 import { AJAN_ADLARI, type AjanTuru, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import { useSohbetMetinleri } from "./metinler";
 
@@ -56,10 +57,19 @@ export function AjanDurumuKarti({
   onSayfaAc,
 }: AjanDurumuKartiProps) {
   const m = useSohbetMetinleri();
+  const politika = usePolitikaMetinleri();
   const { ad, urun, komut } = AJAN_ADLARI[ajan];
   const { kurulum, guncelleme } = KURULUM_SAYFASI[ajan];
 
   switch (durum.status) {
+    case "not_allowed":
+      return (
+        <Kart cesit="hata" simge="lock" baslik={politika.ajanBaslik(urun)}>
+          <div className="x4a-act">
+            <span>{politika.ajanAciklama}</span>
+          </div>
+        </Kart>
+      );
     case "cli_missing":
       return (
         <Kart cesit="hata" simge="alert" baslik={m.cliYok(urun)}>

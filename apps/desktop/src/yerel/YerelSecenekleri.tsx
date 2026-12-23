@@ -5,6 +5,8 @@ import { DilBaglami } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { LocalModel } from "../protokol/uretilen/LocalModel";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -14,7 +16,10 @@ import { acikModeller, boyutMetni, SUNUCU_ADLARI, sunucuAdlari, sunucuyaGore } f
 import "./yerel.css";
 
 /** Why there is no model to pick; `null` when there is one. */
-function eksik(yerel: LocalModels): "kapali" | "bulunamadi" | "acikYok" | null {
+function eksik(yerel: LocalModels): "izinsiz" | "kapali" | "bulunamadi" | "acikYok" | null {
+  if (yerel.locked_by_policy) {
+    return "izinsiz";
+  }
   if (!yerel.find) {
     return "kapali";
   }
@@ -24,10 +29,15 @@ function eksik(yerel: LocalModels): "kapali" | "bulunamadi" | "acikYok" | null {
   return acikModeller(yerel).length === 0 ? "acikYok" : null;
 }
 
-function kisaDurum(yerel: LocalModels, m: YerelMetinleri): string {
+function kisaDurum(yerel: LocalModels, m: YerelMetinleri, politika: PolitikaMetinleri): string {
   const neden = eksik(yerel);
   if (neden) {
-    return { kapali: m.kapaliKisa, bulunamadi: m.bulunamadiKisa, acikYok: m.acikYokKisa }[neden];
+    return {
+      izinsiz: politika.ajanDurumu,
+      kapali: m.kapaliKisa,
+      bulunamadi: m.bulunamadiKisa,
+      acikYok: m.acikYokKisa,
+    }[neden];
   }
   const acik = acikModeller(yerel);
   return m.modelVeSunucu(acik.length, sunucuAdlari(acik));
@@ -43,7 +53,8 @@ interface YerelSatiriProps {
 /** The menu's row for the models on this computer, below the agents (v6b.py `sol_sutun`). */
 export function YerelSatiri({ yerel, bakilan, secili, onBas }: YerelSatiriProps) {
   const m = useYerelMetinleri();
-  const hazir = eksik(yerel) === null;
+  const politika = usePolitikaMetinleri();
+  const neden = eksik(yerel);
   return (
     <>
       <div className="sec-etiket sec-ara" aria-hidden="true">
@@ -51,7 +62,7 @@ export function YerelSatiri({ yerel, bakilan, secili, onBas }: YerelSatiriProps)
       </div>
       <button
         type="button"
-        className={`sec-ajan${bakilan ? " on" : ""}`}
+        className={`sec-ajan${neden === "izinsiz" ? " sec-not_allowed" : ""}${bakilan ? " on" : ""}`}
         aria-pressed={secili}
         onClick={onBas}
       >
@@ -59,12 +70,14 @@ export function YerelSatiri({ yerel, bakilan, secili, onBas }: YerelSatiriProps)
         <span className="sec-ad">
           <b>{m.urun}</b>
           <span className="sec-durum">
-            {hazir ? (
+            {neden === null ? (
               <Simge ad="check" boyut={11} kalinlik={2.6} renk="var(--ok)" />
+            ) : neden === "izinsiz" ? (
+              <Simge ad="lock" boyut={12} kalinlik={2} />
             ) : (
               <i className="sec-kul" />
             )}
-            <span className="yer-durum">{kisaDurum(yerel, m)}</span>
+            <span className="yer-durum">{kisaDurum(yerel, m, politika)}</span>
           </span>
         </span>
         {secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
@@ -99,10 +112,17 @@ export function YerelPaneli({
   const a = useAyarMetinleri();
   const s = useSohbetMetinleri();
   const secim = useSecimMetinleri();
+  const politika = usePolitikaMetinleri();
   const dil = useContext(DilBaglami);
   const neden = eksik(yerel);
   const acik = acikModeller(yerel);
   const paneller = {
+    // Nothing here can change it.
+    izinsiz: {
+      baslik: politika.ajanBaslik(m.urun),
+      aciklama: politika.ajanAciklama,
+      dugme: null,
+    },
     kapali: {
       baslik: m.kapali,
       aciklama: m.kapaliAciklama,
@@ -125,7 +145,7 @@ export function YerelPaneli({
       <div className="sec-bas">
         <b>{m.urun}</b>
         <span className="sec-bilgi">
-          {araniyor ? m.araniyor : panel ? kisaDurum(yerel, m) : secim.model(acik.length)}
+          {araniyor ? m.araniyor : panel ? kisaDurum(yerel, m, politika) : secim.model(acik.length)}
         </span>
         <span className="sp" />
         {!panel && (
@@ -139,9 +159,11 @@ export function YerelPaneli({
           </span>
           <b>{panel.baslik}</b>
           <p>{panel.aciklama}</p>
-          <IkincilDugme cesit="birincil" simge={panel.dugme.simge} onClick={panel.dugme.onClick}>
-            {panel.dugme.metin}
-          </IkincilDugme>
+          {panel.dugme && (
+            <IkincilDugme cesit="birincil" simge={panel.dugme.simge} onClick={panel.dugme.onClick}>
+              {panel.dugme.metin}
+            </IkincilDugme>
+          )}
         </div>
       ) : (
         <fieldset className="sec-modeller" aria-label={m.urun} aria-busy={araniyor}>

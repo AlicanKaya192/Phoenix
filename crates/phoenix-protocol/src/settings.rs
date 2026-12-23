@@ -3,8 +3,11 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// How shell commands are treated when no rule decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+/// How shell commands are treated when no rule decides, from the strictest
+/// on.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, TS,
+)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum ShellMode {
@@ -14,8 +17,10 @@ pub enum ShellMode {
     NeverAsk,
 }
 
-/// How file changes are treated when no rule decides.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+/// How file changes are treated when no rule decides, from the strictest on.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Serialize, Deserialize, TS,
+)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum FileMode {
@@ -76,6 +81,14 @@ pub struct CodexAccess {
 }
 
 impl CodexAccess {
+    /// The stricter of the two in each respect.
+    pub fn strictest(self, other: Self) -> Self {
+        Self {
+            approval: self.approval.min(other.approval),
+            write_scope: self.write_scope.min(other.write_scope),
+        }
+    }
+
     /// Whether this lets Codex do anything `other` does not.
     pub fn exceeds(self, other: Self) -> bool {
         self.approval > other.approval || self.write_scope > other.write_scope

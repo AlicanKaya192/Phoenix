@@ -3,6 +3,7 @@ import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
+import { useKilitler } from "../politika/kilitler";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { useYerelMetinleri } from "./metinler";
@@ -32,6 +33,7 @@ export function YerelModellerGrubu({
   const s = useSohbetMetinleri();
   const y = useYerelMetinleri();
   const dil = useContext(DilBaglami);
+  const { yerel: kilit } = useKilitler();
   return (
     <Grup
       baslik={m.yerelModeller}
@@ -46,7 +48,7 @@ export function YerelModellerGrubu({
         )
       }
     >
-      <Satir ad={m.otomatikBul} aciklama={m.otomatikBulAciklama}>
+      <Satir ad={m.otomatikBul} aciklama={m.otomatikBulAciklama} kilit={kilit}>
         <Anahtar
           acik={yerel.find}
           etiket={m.otomatikBul}

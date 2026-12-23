@@ -2,6 +2,8 @@ import { type ReactNode, useId, useState } from "react";
 import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Grup, Satir } from "../ayarlar/parcalar";
 import { IkincilDugme } from "../ortak/Dugme";
+import { KilitNedeni } from "../politika/KilitNedeni";
+import { useKilitler } from "../politika/kilitler";
 import type { CodexAccess } from "../protokol/uretilen/CodexAccess";
 import { useYardimMetinleri } from "../yardim/metinler";
 import { YardimBalonu } from "../yardim/YardimBalonu";
@@ -47,6 +49,7 @@ export function CodexIzinleri({
 }: CodexIzinleriProps) {
   const m = useCodexIzinMetinleri();
   const yardim = useYardimMetinleri();
+  const kilitler = useKilitler();
   const [sorulan, setSorulan] = useState<Gevseme | null>(ilkSoru ?? null);
 
   const sec = (yeni: CodexAccess) => {
@@ -70,6 +73,7 @@ export function CodexIzinleri({
             secili={erisim.approval}
             varsayilan={VARSAYILAN.approval}
             gevsek={onayGevsekMi(erisim.approval)}
+            kilit={kilitler.codexOnay}
             bekliyor={bekliyor}
             onSec={(approval) => sec({ ...erisim, approval })}
           />
@@ -81,6 +85,7 @@ export function CodexIzinleri({
             secili={erisim.write_scope}
             varsayilan={VARSAYILAN.write_scope}
             gevsek={erisim.write_scope === "everywhere"}
+            kilit={kilitler.codexYazma}
             bekliyor={bekliyor}
             onSec={(write_scope) => sec({ ...erisim, write_scope })}
           />
@@ -122,6 +127,8 @@ interface SeceneklerProps<T extends string> {
   secili: T;
   varsayilan: T;
   gevsek: boolean;
+  /** Why the policy file locks the choice; `null` when it does not. */
+  kilit: string | null;
   bekliyor: boolean;
   onSec: (deger: T) => void;
 }
@@ -134,11 +141,14 @@ function Secenekler<T extends string>({
   secili,
   varsayilan,
   gevsek,
+  kilit,
   bekliyor,
   onSec,
 }: SeceneklerProps<T>): ReactNode {
   const m = useCodexIzinMetinleri();
   const ad = useId();
+  const kilitli = kilit !== null;
+  const neden = `${ad}-kilit`;
   return (
     <div className="cxi-kume" role="radiogroup" aria-labelledby={ad} aria-busy={bekliyor}>
       <div className="cxi-bas">
@@ -148,33 +158,47 @@ function Secenekler<T extends string>({
           <>
             <GevsetildiIsareti />
             <span className="sp" />
-            <button
-              type="button"
-              className="lnk"
-              disabled={bekliyor}
-              onClick={() => onSec(varsayilan)}
-            >
-              {m.varsayilanaDon}
-            </button>
+            {!kilitli && (
+              <button
+                type="button"
+                className="lnk"
+                disabled={bekliyor}
+                onClick={() => onSec(varsayilan)}
+              >
+                {m.varsayilanaDon}
+              </button>
+            )}
           </>
         )}
       </div>
+      {kilitli && (
+        <div className="pol-tek">
+          <KilitNedeni kimlik={neden}>{kilit}</KilitNedeni>
+        </div>
+      )}
       {degerler.map((deger) => {
         const { ad: secenekAdi, aciklama } = metinler[deger];
         const secildi = deger === secili;
         return (
           <label
             key={deger}
-            className={`cxi-secenek${secildi ? " on" : ""}${secildi && gevsek ? " cxi-gevsek" : ""}`}
+            className={[
+              "cxi-secenek",
+              secildi && "on",
+              secildi && gevsek && "cxi-gevsek",
+              kilitli && "pol-kapali",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <input
               type="radio"
               className="x4a-cb-girdi"
               name={ad}
               aria-label={secenekAdi}
-              aria-describedby={`${ad}-${deger}`}
+              aria-describedby={kilitli ? `${ad}-${deger} ${neden}` : `${ad}-${deger}`}
               checked={secildi}
-              disabled={bekliyor}
+              disabled={bekliyor || kilitli}
               onChange={() => onSec(deger)}
             />
             <i className="cxi-isaret" aria-hidden="true" />

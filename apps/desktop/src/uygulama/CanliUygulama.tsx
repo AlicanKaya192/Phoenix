@@ -34,6 +34,7 @@ import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
+import { usePolitikaMetinleri } from "../politika/metinler";
 import { EklenenDosyalar, useDosyaEkleme } from "../projesiz/EklenenDosyalar";
 import { useProjesizMetinleri } from "../projesiz/metinler";
 import { OnerilenOturumlar } from "../projesiz/OnerilenOturumlar";
@@ -44,6 +45,7 @@ import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
@@ -241,6 +243,7 @@ function CanliEkranlar({
   const secimMetni = useSecimMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const politikaMetni = usePolitikaMetinleri();
   const [proje, setProje] = useState<string | null>(null);
   const [oturumlar, setOturumlar] = useState<SessionSummary[]>([]);
   const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
@@ -680,11 +683,16 @@ function CanliEkranlar({
       });
       gitmeyeniYaz(secili, null);
     } catch (hata) {
-      // Its model was switched off; the text stays where it is, and the user is told why.
-      if (!(hata instanceof IstekHatasi) || hata.kod !== "local_model_unavailable") {
+      const kod = hata instanceof IstekHatasi ? hata.kod : null;
+      // Its model was switched off, or the policy file no longer allows its agent;
+      // the text stays where it is, and the user is told why.
+      if (kod === "local_model_unavailable") {
+        gitmeyeniYaz(secili, yerelMetni.kullanilamiyor);
+      } else if (kod === "locked_by_policy") {
+        gitmeyeniYaz(secili, politikaMetni.reddedildi);
+      } else {
         throw hata;
       }
-      gitmeyeniYaz(secili, yerelMetni.kullanilamiyor);
       return;
     }
     // Interrupting is a strong choice; it applies to one message only.
@@ -1606,7 +1614,12 @@ function CanliEkranlar({
                     ? [
                         yerelKart(
                           yerel,
-                          { yerel: yerelMetni, sohbet: m, baglanti: baglantiMetni },
+                          {
+                            yerel: yerelMetni,
+                            sohbet: m,
+                            baglanti: baglantiMetni,
+                            politika: politikaMetni,
+                          },
                           {
                             onAra: () => void yerelAramayiAyarla(true),
                             onTara: () => void yereliTara(),
@@ -1629,7 +1642,9 @@ function CanliEkranlar({
                 {projesizKutusu || (
                   <>
                     <IlkAcilis
-                      ajanlar={ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m)) ?? null}
+                      ajanlar={
+                        ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m, politikaMetni)) ?? null
+                      }
                       onKlasorSec={() => void klasorSec()}
                       onYenidenTara={() => void yenidenTara()}
                     />
@@ -1780,7 +1795,8 @@ interface BaslatmaHatasiProps {
 function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaHatasiProps) {
   const m = useSohbetMetinleri();
   const yerelMetni = useYerelMetinleri();
-  const ajanDurumu = hata.ajanDurumu;
+  const ajanDurumu: AgentState | null =
+    hata.kod === "locked_by_policy" ? { status: "not_allowed" } : hata.ajanDurumu;
   return (
     <div className="amsg">
       <Kim ajan={ajan} alt={m.baslatilamadi} />

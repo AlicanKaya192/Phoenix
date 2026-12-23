@@ -5,6 +5,8 @@ import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_HARFI, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import type { SohbetMetinleri } from "../sohbet/metinler/tr";
@@ -32,14 +34,27 @@ export function HesapSatiri({ rapor, kota, an, ornekHesap, onGiris, onSayfaAc }:
   const m = useAyarMetinleri();
   const s = useSohbetMetinleri();
   const k = useKullanimMetinleri();
+  const politika = usePolitikaMetinleri();
   const ajan = rapor.agent;
   const { urun } = AJAN_ADLARI[ajan];
   const durum = kullanimDurumu(rapor, kota, an.getTime());
   const eksik = eksigi(rapor, s, { onGiris, onSayfaAc });
 
+  if (rapor.state.status === "not_allowed") {
+    return (
+      <BagliOlmayan
+        harf={AVATAR_HARFI[ajan]}
+        ad={urun}
+        alt={hesapMetni(rapor, s, politika)}
+        baglanabilir={false}
+      >
+        <Simge ad="lock" boyut={14} renk="var(--muted)" />
+      </BagliOlmayan>
+    );
+  }
   if (eksik) {
     return (
-      <BagliOlmayan harf={AVATAR_HARFI[ajan]} ad={urun} alt={hesapMetni(rapor, s)}>
+      <BagliOlmayan harf={AVATAR_HARFI[ajan]} ad={urun} alt={hesapMetni(rapor, s, politika)}>
         <IkincilDugme etiket={`${urun}: ${eksik.metin}`} onClick={eksik.onClick}>
           {eksik.metin}
         </IkincilDugme>
@@ -52,7 +67,7 @@ export function HesapSatiri({ rapor, kota, an, ornekHesap, onGiris, onSayfaAc }:
         <AjanAvatari tur={ajan} boyut={AVATAR_BOYUTU} halka="var(--surface)" />
         <div className="pcol">
           <b>{urun}</b>
-          <span>{ornekHesap ?? hesapMetni(rapor, s)}</span>
+          <span>{ornekHesap ?? hesapMetni(rapor, s, politika)}</span>
         </div>
       </div>
       <Pencereler durum={durum} an={an} />
@@ -107,11 +122,13 @@ interface BagliOlmayanProps {
   harf: string;
   ad: string;
   alt: string;
+  /** Whether the user can connect it, and so see its usage here. */
+  baglanabilir?: boolean;
   children: React.ReactNode;
 }
 
 /** An agent without an account to show; the button is what it needs. */
-export function BagliOlmayan({ harf, ad, alt, children }: BagliOlmayanProps) {
+export function BagliOlmayan({ harf, ad, alt, baglanabilir = true, children }: BagliOlmayanProps) {
   const m = useAyarMetinleri();
   return (
     <fieldset className="hes hes-soluk" aria-label={ad}>
@@ -124,15 +141,21 @@ export function BagliOlmayan({ harf, ad, alt, children }: BagliOlmayanProps) {
           <span>{alt}</span>
         </div>
       </div>
-      <span className="hes-yok">{m.baglaninca}</span>
+      <span className="hes-yok">{baglanabilir && m.baglaninca}</span>
       {children}
     </fieldset>
   );
 }
 
-function hesapMetni({ state, version }: AgentReport, s: SohbetMetinleri): string {
+function hesapMetni(
+  { state, version }: AgentReport,
+  s: SohbetMetinleri,
+  politika: PolitikaMetinleri,
+): string {
   const surumlu = (surum: string | null, durum: string) => (surum ? `${surum} · ${durum}` : durum);
   switch (state.status) {
+    case "not_allowed":
+      return surumlu(version, politika.ajanDurumu);
     case "ready":
       return surumlu(version, s.girisYapildi);
     case "version_untested":
@@ -146,7 +169,7 @@ function hesapMetni({ state, version }: AgentReport, s: SohbetMetinleri): string
   }
 }
 
-/** The one thing to do about an agent that cannot be used; `null` for one that can. */
+/** The one thing to do about an agent that cannot be used; `null` where there is none. */
 function eksigi(
   { agent, state }: AgentReport,
   s: SohbetMetinleri,
@@ -156,6 +179,7 @@ function eksigi(
   switch (state.status) {
     case "ready":
     case "version_untested":
+    case "not_allowed":
       return null;
     case "login_required":
       return { metin: s.terminaliAc, onClick: () => onGiris(agent) };

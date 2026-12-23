@@ -6,6 +6,8 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
@@ -67,6 +69,7 @@ export function AjanModelMenusu({
   const m = useSecimMetinleri();
   const s = useSohbetMetinleri();
   const a = useAyarMetinleri();
+  const politika = usePolitikaMetinleri();
   const kok = useRef<HTMLDivElement>(null);
   // An agent that cannot start can still be looked at, to see why.
   const [bakilan, setBakilan] = useState(secilenAjan);
@@ -156,7 +159,9 @@ export function AjanModelMenusu({
               {hazir && liste?.durum === "yukleniyor" && (
                 <Halka yuzde={28} boyut={14} kalinlik={2} />
               )}
-              {rapor && !hazir ? durumMetni(rapor.state, m) : listeMetni(liste, bakilan, m)}
+              {rapor && !hazir
+                ? durumMetni(rapor.state, m, politika)
+                : listeMetni(liste, bakilan, m)}
             </span>
             <span className="sp" />
             {hazir && liste?.durum === "hazir" && (
@@ -220,8 +225,9 @@ function okTusu(olay: KeyboardEvent, kok: HTMLElement | null): void {
   }
 }
 
-function durumMetni(durum: AgentState, m: SecimMetinleri): string {
+function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMetinleri): string {
   return {
+    not_allowed: politika.ajanDurumu,
     ready: m.hazir,
     version_untested: m.denenmemis,
     login_required: m.giris,
@@ -250,6 +256,7 @@ interface AjanSatiriProps {
 
 function AjanSatiri({ rapor, bakilan, secili, onBas }: AjanSatiriProps) {
   const m = useSecimMetinleri();
+  const politika = usePolitikaMetinleri();
   const durum = rapor.state.status;
   return (
     <button
@@ -267,7 +274,8 @@ function AjanSatiri({ rapor, bakilan, secili, onBas }: AjanSatiriProps) {
           {durum === "cli_missing" && <i className="sec-kul" />}
           {durum === "login_required" && <Simge ad="key" boyut={12} kalinlik={2} />}
           {durum === "version_unsupported" && <Simge ad="alert" boyut={12} kalinlik={2} />}
-          <span>{durumMetni(rapor.state, m)}</span>
+          {durum === "not_allowed" && <Simge ad="lock" boyut={12} kalinlik={2} />}
+          <span>{durumMetni(rapor.state, m, politika)}</span>
         </span>
       </span>
       {secili && <Simge ad="check" boyut={15} kalinlik={2.4} renk="var(--accent)" />}
@@ -388,9 +396,16 @@ interface HazirDegilProps {
  */
 function HazirDegil({ ajan, durum, onYeniden }: HazirDegilProps) {
   const s = useSohbetMetinleri();
+  const politika = usePolitikaMetinleri();
   const { urun, komut } = AJAN_ADLARI[ajan];
   const icerik = (): { simge: SimgeAdi; baslik: string; aciklama: ReactNode } => {
     switch (durum.status) {
+      case "not_allowed":
+        return {
+          simge: "lock",
+          baslik: politika.ajanBaslik(urun),
+          aciklama: politika.ajanAciklama,
+        };
       case "login_required":
         return { simge: "key", baslik: s.girisYok(urun), aciklama: s.girisAciklama(urun) };
       case "cli_missing":
@@ -415,7 +430,10 @@ function HazirDegil({ ajan, durum, onYeniden }: HazirDegilProps) {
       </span>
       <b>{baslik}</b>
       <p>{aciklama}</p>
-      <IkincilDugme onClick={onYeniden}>{s.yenidenDene}</IkincilDugme>
+      {/* Trying again changes nothing while the policy file says no. */}
+      {durum.status !== "not_allowed" && (
+        <IkincilDugme onClick={onYeniden}>{s.yenidenDene}</IkincilDugme>
+      )}
     </div>
   );
 }

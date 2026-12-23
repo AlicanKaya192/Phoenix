@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Simge } from "../ortak/Simge";
+import { useKilitler } from "../politika/kilitler";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
 import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
 import type { VaultWay } from "../protokol/uretilen/VaultWay";
@@ -42,6 +43,7 @@ export function VaultSayfasi({
 }: VaultSayfasiProps) {
   const m = useVaultMetinleri();
   const a = m.ayar;
+  const { vault: kilit } = useKilitler();
   const degistir = (yeni: Partial<VaultSettings>) => onAyar?.({ ...ayar, ...yeni });
   const okunur = ayar.on && ayar.agents_read;
   return (
@@ -110,7 +112,7 @@ export function VaultSayfasi({
         </Grup>
       )}
       <Grup baslik={a.ajanlar}>
-        <Satir ad={a.oku} aciklama={a.okuAciklama}>
+        <Satir ad={a.oku} aciklama={a.okuAciklama} kilit={kilit}>
           <Anahtar
             acik={ayar.agents_read}
             etiket={a.oku}
@@ -126,7 +128,7 @@ export function VaultSayfasi({
             }
           />
         </Satir>
-        <Satir ad={a.kabuk} aciklama={a.kabukAciklama}>
+        <Satir ad={a.kabuk} aciklama={a.kabukAciklama} kilit={kilit}>
           <Anahtar
             acik={ayar.shell_agents_read}
             etiket={a.kabuk}
@@ -135,7 +137,7 @@ export function VaultSayfasi({
             onDegistir={(shell_agents_read) => degistir({ shell_agents_read })}
           />
         </Satir>
-        <Satir ad={a.yaz} aciklama={a.yazAciklama}>
+        <Satir ad={a.yaz} aciklama={a.yazAciklama} kilit={kilit}>
           <Anahtar
             acik={ayar.agents_write}
             etiket={a.yaz}

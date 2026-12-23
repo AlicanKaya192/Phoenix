@@ -4,6 +4,7 @@
 //! Nothing here talks to an agent or a screen; the core wires it up.
 
 mod approvals;
+mod ceiling;
 mod command;
 mod grants;
 mod paths;
@@ -13,13 +14,14 @@ mod saved;
 mod site;
 
 pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, Unanswered};
+pub use ceiling::Ceiling;
 pub use command::{is_destructive, is_on_safe_list};
 pub use grants::{Access, SessionGrant};
 pub use paths::is_inside;
 pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
 pub use policy::{
-    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, ToolCall, VaultAccess, Verdict,
-    can_confine, can_enforce, may_change_files, vault_tool, vault_tool_name,
+    CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, DenyReason, Policy, SECRET_TOOL, ToolCall,
+    VaultAccess, Verdict, can_confine, can_enforce, may_change_files, vault_tool, vault_tool_name,
 };
 pub use rule::{CommandRule, RuleError};
 pub use saved::SavedGrant;

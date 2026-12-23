@@ -9,6 +9,7 @@ import { DilSaglayici, useDilSecimi } from "../dil/DilSaglayici";
 import { DILLER, type Dil, DilBaglami } from "../dil/dil";
 import { Kullanim } from "../kullanim/Kullanim";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
+import { ceviriler as politika } from "../politika/metinler";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
@@ -20,16 +21,17 @@ import css from "./yerel.css?raw";
 import { yerelKart } from "./yerelKart";
 
 const CLAUDE: AgentReport = { agent: "claude", state: { status: "ready" }, version: null };
-const KAPALI: LocalModels = { find: false, models: [] };
-const BULUNAMADI: LocalModels = { find: true, models: [] };
+const KAPALI: LocalModels = { find: false, models: [], locked_by_policy: false };
+const IZINSIZ: LocalModels = { ...KAPALI, locked_by_policy: true };
+const BULUNAMADI: LocalModels = { ...KAPALI, find: true };
 const ACIK_YOK: LocalModels = {
-  find: true,
+  ...YEREL_MODELLER,
   models: YEREL_MODELLER.models.map((model) => ({ ...model, enabled: false })),
 };
 const [QWEN, DEEPSEEK] = YEREL_MODELLER.models;
 /** One of the two found models is switched on. */
 const BIRI_ACIK: LocalModels = {
-  find: true,
+  ...YEREL_MODELLER,
   models: YEREL_MODELLER.models.map((model) => ({ ...model, enabled: model.id === QWEN?.id })),
 };
 /** The menu's row; the button beside it is called "Yerel modelleri ara". */
@@ -112,6 +114,18 @@ describe("the local models in the agent and model menu", () => {
     expect(document.activeElement).toBe(dugme(YEREL));
   });
 
+  it("say that the policy file keeps them out, and offer nothing to press", async () => {
+    const { onAra, onTara } = ac(IZINSIZ);
+    expect(dugme(YEREL).textContent).toContain("politika izin vermiyor");
+    await userEvent.click(dugme(YEREL));
+
+    expect(screen.getByText("Yerel modeller kullanılamaz")).toBeTruthy();
+    const panel = screen.getByText("Yerel modeller kullanılamaz").parentElement as HTMLElement;
+    expect(within(panel).queryByRole("button")).toBeNull();
+    expect(onAra).not.toHaveBeenCalled();
+    expect(onTara).not.toHaveBeenCalled();
+  });
+
   it("lead to the switches when none of the found ones is on", async () => {
     const { onHesaplar } = ac(ACIK_YOK);
     await userEvent.click(dugme(YEREL));
@@ -169,7 +183,12 @@ describe("the local models on the accounts page", () => {
 describe("the local models' card", () => {
   function kart(yerel: LocalModels) {
     const eylemler = { onAra: vi.fn(), onTara: vi.fn(), onModelSec: vi.fn(), onBasla: vi.fn() };
-    const metinler = { yerel: ceviriler.tr, sohbet: sohbet.tr, baglanti: baglanti.tr };
+    const metinler = {
+      yerel: ceviriler.tr,
+      sohbet: sohbet.tr,
+      baglanti: baglanti.tr,
+      politika: politika.tr,
+    };
     render(
       <BaglantiKartlari
         raporlar={[{ ...CLAUDE, state: { status: "login_required" } }]}
@@ -197,6 +216,13 @@ describe("the local models' card", () => {
     expect(oge.getByText(durum)).toBeTruthy();
     await userEvent.click(oge.getByRole("button", { name: `Yerel modeller: ${ad}` }));
     expect(eylemler[eylem]).toHaveBeenCalledOnce();
+  });
+
+  it("kept out by the policy file says so and offers no step", () => {
+    const { oge } = kart(IZINSIZ);
+
+    expect(oge.getByText("politika izin vermiyor")).toBeTruthy();
+    expect(oge.queryByRole("button")).toBeNull();
   });
 });
 

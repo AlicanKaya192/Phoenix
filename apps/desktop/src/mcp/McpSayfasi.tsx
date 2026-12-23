@@ -1,6 +1,8 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { Simge } from "../ortak/Simge";
+import { KilitBaglami, KilitNedeni } from "../politika/KilitNedeni";
+import { useKilitler } from "../politika/kilitler";
 import type { McpServer } from "../protokol/uretilen/McpServer";
 import { useTarihMetni } from "../uygulama/tarihMetni";
 import { ucMetni } from "./komut";
@@ -49,6 +51,8 @@ export function McpSayfasi({
 }: McpSayfasiProps) {
   const m = useMcpMetinleri();
   const tarih = useTarihMetni(simdi);
+  const { mcp: kilit } = useKilitler();
+  const neden = useId();
   const acik = sunucular.filter((sunucu) => sunucu.enabled).length;
 
   const sonDeneme = ({ endpoint, last_trial }: McpServer): string => {
@@ -68,6 +72,7 @@ export function McpSayfasi({
         <div>
           <h2>{m.sunucular}</h2>
           <p>{m.ozet(sunucular.length, acik)}</p>
+          {kilit !== null && <KilitNedeni kimlik={neden}>{kilit}</KilitNedeni>}
         </div>
         <span className="sp" />
         {tasarim && (
@@ -139,17 +144,21 @@ export function McpSayfasi({
                               type="button"
                               className="btn2 mcp-kucuk"
                               aria-label={m.deneAdi(sunucu.name)}
+                              aria-describedby={kilit === null ? undefined : neden}
+                              disabled={kilit !== null}
                               onClick={() => onDene?.(sunucu)}
                             >
                               {m.dene}
                             </button>
                           )}
-                          <Anahtar
-                            acik={sunucu.enabled}
-                            etiket={sunucu.name}
-                            bekliyor={bekliyor}
-                            onDegistir={(yeni) => onAnahtar?.(sunucu, yeni)}
-                          />
+                          <KilitBaglami value={kilit === null ? null : neden}>
+                            <Anahtar
+                              acik={sunucu.enabled}
+                              etiket={sunucu.name}
+                              bekliyor={bekliyor}
+                              onDegistir={(yeni) => onAnahtar?.(sunucu, yeni)}
+                            />
+                          </KilitBaglami>
                         </span>
                       </td>
                     </tr>

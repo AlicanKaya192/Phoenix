@@ -182,6 +182,8 @@ pub enum McpRefusal {
     NotWhatWasSeen,
     /// The system's credential store did not take or give the values.
     VaultFailed,
+    /// The policy file allows no MCP server to run.
+    LockedByPolicy,
 }
 
 /// What came of trying a server.

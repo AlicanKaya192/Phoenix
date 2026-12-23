@@ -3,6 +3,7 @@ import { Anahtar, Satir } from "../ayarlar/parcalar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge } from "../ortak/Simge";
+import { useKilitler } from "../politika/kilitler";
 import { useTasimaMetinleri } from "./metinler";
 import "./tasima.css";
 
@@ -17,10 +18,11 @@ interface TasimaAyariProps {
 /** The setting that lets a chat go to another provider; it is turned on only after the warning. */
 export function TasimaAyari({ acik, onDegistir, bekliyor, ilkSoru = false }: TasimaAyariProps) {
   const m = useTasimaMetinleri();
+  const { tasima: kilit } = useKilitler();
   const [soruyor, setSoruyor] = useState(ilkSoru);
   return (
     <>
-      <Satir ad={m.ayar} aciklama={m.ayarAciklama}>
+      <Satir ad={m.ayar} aciklama={m.ayarAciklama} kilit={kilit}>
         <Anahtar
           acik={acik}
           etiket={m.ayar}

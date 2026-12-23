@@ -1,6 +1,7 @@
-import type { Kart } from "../baglanti/BaglantiKartlari";
+import { izinsizKart, type Kart } from "../baglanti/BaglantiKartlari";
 import type { BaglantiMetinleri } from "../baglanti/metinler/tr";
 import { AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { SohbetMetinleri } from "../sohbet/metinler/tr";
 import type { YerelMetinleri } from "./metinler/tr";
@@ -10,6 +11,7 @@ interface KartMetinleri {
   yerel: YerelMetinleri;
   sohbet: SohbetMetinleri;
   baglanti: BaglantiMetinleri;
+  politika: PolitikaMetinleri;
 }
 
 interface KartEylemleri {
@@ -27,7 +29,7 @@ const ADRES = "127.0.0.1";
 /** The local models' card beside the agents' (v6a.py `K_YEREL`). */
 export function yerelKart(
   yerel: LocalModels,
-  { yerel: m, sohbet, baglanti }: KartMetinleri,
+  { yerel: m, sohbet, baglanti, politika }: KartMetinleri,
   { onAra, onTara, onModelSec, onBasla }: KartEylemleri,
 ): Kart {
   const ortak = {
@@ -37,6 +39,9 @@ export function yerelKart(
     surum: ADRES,
   };
   const [ilkAcik] = acikModeller(yerel);
+  if (yerel.locked_by_policy) {
+    return { ...ortak, ...izinsizKart(politika) };
+  }
   if (!yerel.find) {
     return {
       ...ortak,

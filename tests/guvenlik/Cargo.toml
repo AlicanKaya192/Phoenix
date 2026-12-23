@@ -17,22 +17,28 @@ name = "guvenlik-sahte-sunucu"
 path = "../../crates/phoenix-testkit/src/bin/fake-mcp-server.rs"
 test = false
 
-# For the stand-ins, which the tests start.
-[dependencies]
-phoenix-broker = { path = "../../crates/phoenix-broker" }
-phoenix-protocol = { path = "../../crates/phoenix-protocol" }
-phoenix-testkit = { path = "../../crates/phoenix-testkit" }
-serde_json.workspace = true
+# The product's core process, built where the tests can start it.
+[[bin]]
+name = "guvenlik-phoenixd"
+path = "../../crates/phoenixd/src/main.rs"
+test = false
 
-[dev-dependencies]
-phoenix-testkit = { path = "../../crates/phoenix-testkit" }
+# For the programs above and the stand-ins, which the tests start.
+[dependencies]
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }
 phoenix-adapter-gemini = { path = "../../crates/phoenix-adapter-gemini" }
+phoenix-broker = { path = "../../crates/phoenix-broker" }
 phoenix-core = { path = "../../crates/phoenix-core" }
-phoenix-permission = { path = "../../crates/phoenix-permission" }
+phoenix-platform = { path = "../../crates/phoenix-platform" }
 phoenix-protocol = { path = "../../crates/phoenix-protocol" }
 phoenix-store = { path = "../../crates/phoenix-store" }
+phoenix-testkit = { path = "../../crates/phoenix-testkit" }
 phoenixd = { path = "../../crates/phoenixd" }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+phoenix-permission = { path = "../../crates/phoenix-permission" }
 futures-util = "0.3"
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-tungstenite = "0.30.0"

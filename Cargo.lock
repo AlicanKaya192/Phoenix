@@ -972,6 +972,7 @@ dependencies = [
  "phoenix-broker",
  "phoenix-core",
  "phoenix-permission",
+ "phoenix-platform",
  "phoenix-protocol",
  "phoenix-store",
  "phoenix-testkit",

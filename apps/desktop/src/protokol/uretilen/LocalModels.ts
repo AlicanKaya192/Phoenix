@@ -9,4 +9,8 @@ export type LocalModels = {
  * Whether Phoenix may look at all. While it is off no port is touched
  * and `models` is empty.
  */
-find: boolean, models: Array<LocalModel>, };
+find: boolean, models: Array<LocalModel>, 
+/**
+ * The policy file keeps them out; the search cannot be turned on.
+ */
+locked_by_policy: boolean, };

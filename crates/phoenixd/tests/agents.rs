@@ -83,7 +83,12 @@ impl AgentLauncher for RefusingLauncher {
     }
 
     /// Codex does not say.
-    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+    async fn usage(
+        &self,
+        agents: &[AgentKind],
+        utc_offset_mins: i32,
+    ) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        assert!(agents.contains(&AgentKind::Claude) && agents.contains(&AgentKind::Codex));
         vec![
             (AgentKind::Claude, vec![used(utc_offset_mins.into())]),
             (AgentKind::Codex, Vec::new()),

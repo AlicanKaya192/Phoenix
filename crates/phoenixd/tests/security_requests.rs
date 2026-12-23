@@ -6,8 +6,8 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, McpEndpoint, McpReply,
-    McpRequest, McpServerDraft, PermissionConfig, Request, ResponseBody, SavedRule, SecurityAudit,
-    ShellMode, VaultSettings, WorkspaceSettings,
+    McpRequest, McpServerDraft, PermissionConfig, PolicyState, Request, ResponseBody, SavedRule,
+    SecurityAudit, ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -219,6 +219,9 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 write: false
             },
             AuditCheck::McpServers { count: 0 },
+            AuditCheck::PolicyFile {
+                found: PolicyState::Absent
+            },
         ]
     );
     for finding in audit.findings {

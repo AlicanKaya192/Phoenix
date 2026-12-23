@@ -1,6 +1,6 @@
 //! What a path in a tool call points at, judged from its text alone: the
 //! file may not exist yet, and links are not followed. Only
-//! [`leads_inside`] looks at the disk.
+//! [`leads_inside`] and [`ends_up_inside`] look at the disk.
 
 use crate::grants::Access;
 use crate::policy::ToolCall;
@@ -66,6 +66,14 @@ static NAMES_ALL_OF_AGENT_FOLDER: LazyLock<Regex> = LazyLock::new(|| {
         .expect("pattern compiles")
 });
 
+static NAMES_POLICY_FILE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\bphoenix/+policy\.json").expect("pattern compiles"));
+static NAMES_PROGRAM_DATA: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"programdata|allusersprofile").expect("pattern compiles"));
+/// The name alone, not as a part of a longer one such as `phoenix-core`.
+static NAMES_PHOENIX: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(^|[^\w.-])phoenix([^\w-]|$)").expect("pattern compiles"));
+
 /// The short name Windows gives a long one, such as `GIT~1`.
 static SHORT_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"~\d").expect("short name pattern compiles"));
@@ -100,6 +108,39 @@ pub(crate) fn leads_inside(path: &Path, folder: &Path) -> bool {
                 .and_then(|path| followed(&path))
                 .is_some_and(|path| is_inside(&path, &folder))
         })
+}
+
+/// Whether a tool that opens `path` ends up in `folder` through a link or
+/// another spelling. Where a path leads that cannot be followed is not
+/// known, so only a yes says something.
+pub(crate) fn ends_up_inside(path: &Path, folder: &Path) -> bool {
+    if !path.is_absolute() || drive_of(path) == Drive::Elsewhere {
+        return false;
+    }
+    followed(folder).is_some_and(|folder| {
+        [normalised(path), Some(path.to_owned())]
+            .into_iter()
+            .flatten()
+            .filter_map(|path| followed(&path))
+            .any(|path| is_inside(&path, &folder))
+    })
+}
+
+/// Whether a command names the folder of the policy file in one of the ways
+/// its whole path does not show: by a variable of Windows, or below a folder
+/// the command goes to first.
+pub(crate) fn names_policy_place(command: &str) -> bool {
+    readings(command).iter().any(|text| {
+        NAMES_POLICY_FILE.is_match(text)
+            || (NAMES_PROGRAM_DATA.is_match(text) && NAMES_PHOENIX.is_match(text))
+    })
+}
+
+/// What a command may mean, without quotes: a backslash separates names in
+/// PowerShell and disappears in a POSIX shell, so either reading counts.
+pub(crate) fn readings(command: &str) -> [String; 2] {
+    let unquoted = command.replace(['"', '\''], "").to_lowercase();
+    [unquoted.replace('\\', "/"), unquoted.replace('\\', "")]
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -272,19 +313,13 @@ fn lies_in_definitions(names: &[String]) -> bool {
 /// Whether `text`, a command or a path, names a place where an agent CLI
 /// finds its commands, skills, agents or settings, a folder that holds them
 /// all, or something else that starts by itself.
-/// A backslash separates names in PowerShell and disappears in a POSIX
-/// shell, so either reading counts.
 pub(crate) fn names_agent_definitions(text: &str) -> bool {
-    let unquoted = text.replace(['"', '\''], "").to_lowercase();
-    [unquoted.replace('\\', "/"), unquoted.replace('\\', "")]
-        .iter()
-        .any(|text| {
-            NAMES_ALL_OF_AGENT_FOLDER.is_match(text)
-                || NAMES_WHAT_STARTS_ITSELF.is_match(text)
-                || (NAMES_AGENT_FOLDER.is_match(text)
-                    && (NAMES_DEFINITION_FOLDER.is_match(text)
-                        || NAMES_AGENT_SETTINGS.is_match(text)))
-        })
+    readings(text).iter().any(|text| {
+        NAMES_ALL_OF_AGENT_FOLDER.is_match(text)
+            || NAMES_WHAT_STARTS_ITSELF.is_match(text)
+            || (NAMES_AGENT_FOLDER.is_match(text)
+                && (NAMES_DEFINITION_FOLDER.is_match(text) || NAMES_AGENT_SETTINGS.is_match(text)))
+    })
 }
 
 /// Whether what is done in `folder` lands among an agent CLI's definitions

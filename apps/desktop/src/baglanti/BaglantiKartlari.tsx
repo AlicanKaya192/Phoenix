@@ -9,6 +9,8 @@ import {
 } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
+import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { GirisNotu, ProjeKlasoru, Tanitim } from "../sohbet/IlkAcilis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -17,7 +19,7 @@ import "./baglanti.css";
 import { useBaglantiMetinleri } from "./metinler";
 import type { BaglantiMetinleri } from "./metinler/tr";
 
-type Hal = "hazir" | "giris" | "yok" | "eski" | "yeni" | "bulunamadi" | "kapali";
+type Hal = "hazir" | "giris" | "yok" | "eski" | "yeni" | "bulunamadi" | "kapali" | "izinsiz";
 
 const HAL_SIMGESI: Record<Hal, SimgeAdi> = {
   hazir: "check",
@@ -27,9 +29,10 @@ const HAL_SIMGESI: Record<Hal, SimgeAdi> = {
   yeni: "info",
   bulunamadi: "search",
   kapali: "pause",
+  izinsiz: "lock",
 };
 
-/** What one card shows; its button is the only thing to do about that state. */
+/** What one card shows; its button is the only thing to do about that state, if there is one. */
 export interface Kart {
   harf: string;
   /** A colour token, such as `var(--claude)`. */
@@ -39,7 +42,14 @@ export interface Kart {
   hal: Hal;
   durumMetni: string;
   metin: string;
-  dugme: { metin: string; simge?: SimgeAdi; birincil?: boolean; onClick?: () => void };
+  dugme?: { metin: string; simge?: SimgeAdi; birincil?: boolean; onClick?: () => void };
+}
+
+/** What a card says of a provider that the policy file keeps out; the user can do nothing here. */
+export function izinsizKart(
+  m: PolitikaMetinleri,
+): Pick<Kart, "hal" | "durumMetni" | "metin" | "dugme"> {
+  return { hal: "izinsiz", durumMetni: m.ajanDurumu, metin: m.ajanAciklama };
 }
 
 interface Eylemler {
@@ -54,6 +64,7 @@ function ajanKarti(
   { agent, state, version }: AgentReport,
   m: BaglantiMetinleri,
   sohbet: SohbetMetinleri,
+  politika: PolitikaMetinleri,
   { onGiris, onSayfaAc, onBasla }: Eylemler,
 ): Kart {
   const { ad, urun } = AJAN_ADLARI[agent];
@@ -123,6 +134,12 @@ function ajanKarti(
         metin: m.yeniMetni(state.newest_known),
         dugme: { metin: m.uyariylaBaglan, onClick: () => onBasla(agent) },
       };
+    case "not_allowed":
+      return {
+        ...ortak,
+        surum: version ? sohbet.surumBulundu(version) : sohbet.ajanBulundu,
+        ...izinsizKart(politika),
+      };
   }
 }
 
@@ -147,7 +164,11 @@ export function BaglantiKartlari({
 }: BaglantiKartlariProps) {
   const m = useBaglantiMetinleri();
   const sohbet = useSohbetMetinleri();
-  const kartlar = [...raporlar.map((rapor) => ajanKarti(rapor, m, sohbet, eylemler)), ...ekKartlar];
+  const politika = usePolitikaMetinleri();
+  const kartlar = [
+    ...raporlar.map((rapor) => ajanKarti(rapor, m, sohbet, politika, eylemler)),
+    ...ekKartlar,
+  ];
   const baslik = oturumVar ? m.baslik : m.ilkBaslik;
   const kopuk =
     oturumVar &&
@@ -217,14 +238,16 @@ function BaglantiKarti({ kart }: { kart: Kart }) {
         {durumMetni}
       </span>
       <p>{metin}</p>
-      <IkincilDugme
-        simge={dugme.simge}
-        cesit={dugme.birincil ? "birincil" : "normal"}
-        etiket={`${ad}: ${dugme.metin}`}
-        onClick={dugme.onClick}
-      >
-        {dugme.metin}
-      </IkincilDugme>
+      {dugme && (
+        <IkincilDugme
+          simge={dugme.simge}
+          cesit={dugme.birincil ? "birincil" : "normal"}
+          etiket={`${ad}: ${dugme.metin}`}
+          onClick={dugme.onClick}
+        >
+          {dugme.metin}
+        </IkincilDugme>
+      )}
     </article>
   );
 }

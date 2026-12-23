@@ -2,12 +2,14 @@
 //! models may be talked to. The core holds to it, whatever the window asks:
 //! a request names a model, never an address.
 
+use crate::core::CoreError;
+use crate::limits::{Chosen, Limits, Surface};
 use crate::recorder::Recorder;
 use crate::session::lock;
 use phoenix_local::{
     ChatConfig, ChatMessage, Endpoint, KNOWN_ENDPOINTS, look, model_id, read_model_id,
 };
-use phoenix_protocol::{Event, EventKind, LocalModel, LocalModelSettings, LocalModels};
+use phoenix_protocol::{AgentKind, Event, EventKind, LocalModel, LocalModelSettings, LocalModels};
 use phoenix_store::StoreError;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -17,8 +19,9 @@ pub(crate) const LOCAL_MODELS: &str = "local_models";
 
 pub(crate) struct LocalServers {
     recorder: Arc<Recorder>,
+    limits: Arc<Limits>,
     endpoints: Vec<Endpoint>,
-    settings: Mutex<LocalModelSettings>,
+    settings: Mutex<Chosen<LocalModelSettings>>,
     /// The ids the last look gave; only one of them can be switched on.
     found: Mutex<HashSet<String>>,
 }
@@ -26,7 +29,7 @@ pub(crate) struct LocalServers {
 impl LocalServers {
     /// Choices that cannot be read fall back to the defaults: not looking,
     /// and no model switched on.
-    pub fn new(recorder: Arc<Recorder>) -> Self {
+    pub fn new(recorder: Arc<Recorder>, limits: Arc<Limits>) -> Self {
         let settings = recorder
             .setting(LOCAL_MODELS)
             .ok()
@@ -35,8 +38,9 @@ impl LocalServers {
             .unwrap_or_default();
         Self {
             recorder,
+            limits,
             endpoints: KNOWN_ENDPOINTS.to_vec(),
-            settings: Mutex::new(settings),
+            settings: Mutex::new(Chosen::new(settings)),
             found: Mutex::default(),
         }
     }
@@ -45,16 +49,21 @@ impl LocalServers {
         self.endpoints = endpoints;
     }
 
+    /// What holds of the choices now.
+    fn settings(&self) -> LocalModelSettings {
+        lock(&self.settings).within(&self.limits)
+    }
+
     /// What the servers offer now. Touches no port while looking is off.
     pub async fn look(&self) -> LocalModels {
-        if !lock(&self.settings).find {
-            return LocalModels::default();
+        if !self.settings().find {
+            return self.nothing();
         }
         let servers = look(&self.endpoints).await;
-        let settings = lock(&self.settings);
+        let settings = self.settings();
         // Switched off while the servers were asked.
         if !settings.find {
-            return LocalModels::default();
+            return self.nothing();
         }
         let models: Vec<LocalModel> = servers
             .into_iter()
@@ -74,16 +83,28 @@ impl LocalServers {
             })
             .collect();
         *lock(&self.found) = models.iter().map(|model| model.id.clone()).collect();
-        LocalModels { find: true, models }
+        LocalModels {
+            find: true,
+            models,
+            locked_by_policy: false,
+        }
     }
 
-    pub fn set_find(&self, find: bool) -> Result<(), StoreError> {
+    /// The answer while Phoenix may not look.
+    fn nothing(&self) -> LocalModels {
+        LocalModels {
+            locked_by_policy: !self.limits.allows(Surface::Provider(AgentKind::Local)),
+            ..LocalModels::default()
+        }
+    }
+
+    pub fn set_find(&self, find: bool) -> Result<(), CoreError> {
         self.change(|settings| settings.find = find)
     }
 
     /// Whether the model was switched; one that no look has found cannot be
     /// switched on.
-    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<bool, StoreError> {
+    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<bool, CoreError> {
         if enabled && !lock(&self.found).contains(id) {
             return Ok(false);
         }
@@ -98,12 +119,13 @@ impl LocalServers {
     }
 
     /// Saves the choice, then applies it.
-    fn change(&self, apply: impl FnOnce(&mut LocalModelSettings)) -> Result<(), StoreError> {
+    fn change(&self, apply: impl FnOnce(&mut LocalModelSettings)) -> Result<(), CoreError> {
         let mut settings = lock(&self.settings);
-        let mut changed = settings.clone();
-        apply(&mut changed);
-        let saved = serde_json::to_string(&changed).expect("local model settings serialise");
-        self.recorder.set_setting(LOCAL_MODELS, &saved)?;
+        let mut wanted = settings.within(&self.limits);
+        apply(&mut wanted);
+        let changed = settings.changed_to(wanted, &self.limits)?;
+        self.recorder
+            .set_setting(LOCAL_MODELS, &changed.to_saved())?;
         *settings = changed;
         Ok(())
     }
@@ -111,7 +133,7 @@ impl LocalServers {
     /// Where the model is and what it is called there; `None` unless the
     /// user lets Phoenix look and has switched this very model on.
     pub fn place_of(&self, id: &str) -> Option<(Endpoint, String)> {
-        let settings = lock(&self.settings);
+        let settings = self.settings();
         if !settings.find || !settings.enabled.contains(id) {
             return None;
         }

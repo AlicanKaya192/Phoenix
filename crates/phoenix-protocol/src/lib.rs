@@ -11,6 +11,7 @@ mod event;
 mod library;
 mod local;
 mod mcp;
+mod policy;
 mod progress;
 mod rpc;
 mod settings;
@@ -39,6 +40,9 @@ pub use mcp::{
     McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+};
+pub use policy::{
+    NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,
 };
 pub use progress::{ProgressStep, StepState};
 pub use rpc::{

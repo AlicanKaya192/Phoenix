@@ -289,17 +289,18 @@ async fn what_is_left_of_the_account_is_told_without_a_turn() {
     let usage = r#"{"command":{"data":{"groups":[{"buckets":[{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.5}]}]}}}"#;
     fs::write(dir.join(GEMINI_USAGE_FILE), usage).expect("a file is written");
 
-    let told = launcher.usage(0).await;
+    let told = launcher.usage(&[AgentKind::Gemini], 0).await;
 
     let [(AgentKind::Gemini, windows)] = told.as_slice() else {
         panic!("{told:?}");
     };
     assert_eq!(windows[0].utilization, Some(50.0));
+    assert!(launcher.usage(&[AgentKind::Codex], 0).await.is_empty());
     assert!(
         !dir.join(GEMINI_ARGV_FILE).exists(),
         "no session was opened"
     );
 
     fs::write(dir.join(GEMINI_SIGNED_OUT_FILE), "").expect("a file is written");
-    assert!(launcher.usage(0).await.is_empty());
+    assert!(launcher.usage(&[AgentKind::Gemini], 0).await.is_empty());
 }

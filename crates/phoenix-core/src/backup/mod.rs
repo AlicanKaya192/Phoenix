@@ -14,6 +14,8 @@ mod place;
 mod restart;
 mod search;
 
+#[cfg(test)]
+pub(crate) use arrival::setting_names;
 pub use restart::finish_restore;
 
 use crate::recorder::{Recorder, now_ms};

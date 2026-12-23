@@ -64,7 +64,11 @@ class SahteCekirdek implements Cekirdek {
         await this.aramaBekler;
         return {
           type: "local_models",
-          local: { find: this.bul, models: this.bul ? [{ ...QWEN, enabled: this.acik }] : [] },
+          local: {
+            find: this.bul,
+            models: this.bul ? [{ ...QWEN, enabled: this.acik }] : [],
+            locked_by_policy: false,
+          },
         };
       case "set_local_model_finding":
         this.bul = istek.params.find;

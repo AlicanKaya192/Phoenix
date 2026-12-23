@@ -323,7 +323,7 @@ export const YEREL_MODELLER: LocalModels = {
   ),
 };
 /** The search is on and no model server runs. */
-export const YEREL_BULUNAMADI: LocalModels = { find: true, models: [] };
+export const YEREL_BULUNAMADI: LocalModels = { find: true, models: [], locked_by_policy: false };
 
 /** Codex CLI is the row that waits for a sign-in in the design. */
 export const GIRIS_BEKLEYEN = "Codex CLI";

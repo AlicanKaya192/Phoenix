@@ -169,6 +169,7 @@ async fn window_lets_the_core_look_chooses_a_model_and_talks_to_it() {
                 quantization: None,
                 enabled: false,
             }],
+            locked_by_policy: false,
         }
     );
     assert_eq!(

@@ -1,0 +1,67 @@
+import type { PolitikaMetinleri } from "./tr";
+
+export const zh: PolitikaMetinleri = {
+  etkin: "策略文件已生效",
+  etkinAciklama: "锁定的设置不能通过界面、智能体或手机放宽。",
+  okunamadi: "无法读取策略文件",
+  okunamadiAciklama: "Phoenix 以最严格的默认值打开。在文件修好之前，这些设置保持锁定。",
+  yenidenOku: "重新读取",
+  satir: (sayi) => `第 ${sayi} 行`,
+  sorunlar: {
+    place_unknown: "系统没有给出文件的位置",
+    not_a_file: "这里是文件夹或链接，不是文件",
+    too_large: "文件太大",
+    unreadable: "系统不允许读取该文件",
+    not_text: "文件不是 UTF-8 文本",
+    syntax: "JSON 写法有误",
+    version_unknown: "缺少版本号或版本号无法识别",
+    key_unknown: "有无法识别的键",
+    key_repeated: "同一个键写了两次",
+    value_unknown: "有无法识别的值",
+  },
+
+  enSiki: "最严格的默认值。",
+  enYuksekMod: (ad) => `策略将模式上限设为“${ad}”。`,
+  enCok: (ad) => `策略最多允许“${ad}”。`,
+  izinVermez: (ad) => `策略不允许“${ad}”。`,
+  yalnizBunlar: "策略只允许这些提供商。",
+  hicbiri: "策略不允许任何提供商。",
+  kapatir: {
+    mcp: "策略关闭了 MCP 服务器。",
+    tasima: "策略关闭了对话转移。",
+    vault: "策略不向智能体开放 vault。",
+    kayit: "策略关闭了权限保存。",
+    yerel: "策略不允许本地模型。",
+    uzak: "策略关闭了远程访问。",
+    tetikleyici: "策略关闭了触发器。",
+    rutin: "策略关闭了例行任务。",
+    eklenti: "策略关闭了插件。",
+  },
+  izinVerir: "策略允许。",
+  izinVerirMcp: "策略允许；只有已批准的服务器会运行。",
+
+  izinliSaglayicilar: "允许的提供商",
+  yuzeyler: "策略涵盖的范围",
+  uzakErisim: "远程访问",
+  rutinler: "例行任务",
+  sohbetTasima: "对话转移",
+  vaultAjanlara: "向智能体开放 vault",
+  not: "只有编辑该文件的人才能更改策略。Phoenix 不会写入此文件，并会拒绝智能体提到它的调用。",
+
+  ajanDurumu: "策略不允许",
+  ajanBaslik: (urun) => `无法使用 ${urun}`,
+  ajanAciklama: "这台电脑的策略文件不允许此提供商。",
+  reddedildi: "这台电脑的策略文件不允许此操作。",
+
+  denetim: {
+    yok: "没有策略文件",
+    yokAyrinti: "设置只由你决定",
+    etkinAyrinti: "它规定了设置的上限",
+    bozukAyrinti: "当前采用最严格的默认值",
+    korunuyor: "此账户无法更改策略文件",
+    korunmuyor: "此账户可以更改策略文件",
+    korunmuyorAyrinti:
+      "智能体也以此账户运行；Phoenix 看不出被隐藏的路径，真正保护文件的是操作系统权限",
+    bakilamadi: "无法检查策略文件的操作系统权限",
+  },
+};

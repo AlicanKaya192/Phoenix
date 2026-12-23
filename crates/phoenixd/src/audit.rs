@@ -2,9 +2,10 @@
 //! this moment. It only reads, and nothing of it is kept or sent.
 
 use phoenix_core::{AgentLauncher, Backups, Core, CoreError, now_ms};
+use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, PermissionConfig, SecurityAudit,
-    ShellMode, VaultSettings,
+    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, PermissionConfig, PolicyState,
+    SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -51,6 +52,8 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     findings.push(vault_for_agents(&core.vault().settings()));
     findings.push(mcp_servers(core.mcp().switched_on()));
+    findings.push(policy_file(core.limits().report().state));
+    findings.extend(core.limits().file().as_deref().map(policy_file_protected));
     findings.extend(backups.map(|backups| backup_key(backups.key_exported_at_ms())));
     Ok(SecurityAudit {
         at_ms: now_ms(),
@@ -133,6 +136,31 @@ fn mcp_servers(switched_on: usize) -> AuditFinding {
             AuditState::Loosened
         } else {
             AuditState::Passed
+        },
+    }
+}
+
+fn policy_file(found: PolicyState) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::PolicyFile { found },
+        state: match found {
+            PolicyState::Absent => AuditState::Passed,
+            PolicyState::Active => AuditState::Stricter,
+            PolicyState::Broken { .. } => AuditState::Failed,
+        },
+    }
+}
+
+/// Phoenix refuses the calls that name the file, but a command can reach it
+/// without naming it. Only the system's own permissions stop that, and an
+/// agent has those of the account Phoenix runs as.
+fn policy_file_protected(file: &Path) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::PolicyFileProtected,
+        state: match may_be_changed(file) {
+            Some(false) => AuditState::Passed,
+            Some(true) => AuditState::Loosened,
+            None => AuditState::Unchecked,
         },
     }
 }

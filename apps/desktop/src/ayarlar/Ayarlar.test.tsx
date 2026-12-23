@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
+import { POLITIKA_YOK } from "../politika/ornekPolitika";
 import { IstekHatasi } from "../protokol/istemci";
 import type { AgentLimits } from "../protokol/uretilen/AgentLimits";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -63,6 +64,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
           type: "workspace_settings",
           settings: { worktree_per_session: false, moving_chats_on: false },
         };
+      case "get_policy":
+        return { type: "policy", policy: POLITIKA_YOK };
       case "get_agent_limits":
         return { type: "agent_limits", limits: { ...this.sinirlar }, paused: false };
       case "set_agent_limits": {

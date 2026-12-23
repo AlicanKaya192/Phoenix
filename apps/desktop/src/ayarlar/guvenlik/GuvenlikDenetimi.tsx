@@ -3,8 +3,11 @@ import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { Simge } from "../../ortak/Simge";
+import { usePolitikaMetinleri } from "../../politika/metinler";
+import { politikaSorunu } from "../../politika/PolitikaSeridi";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { AuditState } from "../../protokol/uretilen/AuditState";
+import type { PolicyState } from "../../protokol/uretilen/PolicyState";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
 import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
@@ -25,6 +28,9 @@ interface Madde {
 
 const UYARILAR: readonly AuditState[] = ["loosened", "failed", "unchecked"];
 
+/** Worth a warning, but no settings: an exported key, and a policy file this account may change. */
+const AYAR_OLMAYANLAR: readonly AuditFinding["check"][] = ["backup_key", "policy_file_protected"];
+
 function uyariMi({ state }: AuditFinding): boolean {
   return UYARILAR.includes(state);
 }
@@ -41,6 +47,8 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
+  const politika = usePolitikaMetinleri();
+  const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
   const kucuk = useKucukBaslat();
   const zaman = useKucukZaman(simdi);
@@ -52,6 +60,19 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
         return m.dahaSiki;
       default:
         return m.yeniKurulumdaki;
+    }
+  };
+  const politikaMaddesi = (found: PolicyState): Madde => {
+    switch (found.kind) {
+      case "absent":
+        return { metin: denetim.yok, ayrinti: denetim.yokAyrinti };
+      case "active":
+        return { metin: politika.etkin, ayrinti: denetim.etkinAyrinti };
+      case "broken":
+        return {
+          metin: politika.okunamadi,
+          ayrinti: birlesik(politikaSorunu(found, politika), denetim.bozukAyrinti),
+        };
     }
   };
   return (bulgu) => {
@@ -120,6 +141,13 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
             bulgu.write && vault.yaz,
           ),
         };
+      case "policy_file":
+        return politikaMaddesi(bulgu.found);
+      case "policy_file_protected":
+        if (state === "loosened") {
+          return { metin: denetim.korunmuyor, ayrinti: denetim.korunmuyorAyrinti };
+        }
+        return { metin: state === "passed" ? denetim.korunuyor : denetim.bakilamadi };
       case "backup_key": {
         const { exported_at_ms: an } = bulgu;
         return {
@@ -160,9 +188,8 @@ export function GuvenlikDenetimi({
   const kucuk = useKucukBaslat();
   const madde = useMadde(simdi);
   const bulgular = denetim?.findings ?? [];
-  // That a key was exported is worth a warning, but it is no setting.
   const gevsek = bulgular.filter(
-    ({ check, state }) => state === "loosened" && check !== "backup_key",
+    ({ check, state }) => state === "loosened" && !AYAR_OLMAYANLAR.includes(check),
   ).length;
   const ozet = birlesik(
     m.madde(bulgular.length),

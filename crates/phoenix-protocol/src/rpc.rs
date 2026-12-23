@@ -9,6 +9,7 @@ use crate::event::{
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
+use crate::policy::PolicyReport;
 use crate::settings::{
     AgentDefinition, AgentLimits, Guideline, GuidelineCandidate, PermissionConfig, SavedRule,
 };
@@ -281,6 +282,10 @@ pub enum Request {
     SetPermissionSettings {
         settings: PermissionConfig,
     },
+    /// What the policy file limits, as it was last read.
+    GetPolicy,
+    /// Reads the policy file again; what it says holds from the answer on.
+    ReadPolicyAgain,
     GetAgentLimits,
     /// Replaces the limits; refused if a limit is not valid.
     SetAgentLimits {
@@ -589,8 +594,13 @@ pub enum ResponseBody {
     Instructions {
         text: String,
     },
+    /// What holds now: the user's choice, or less where the policy file
+    /// allows less.
     PermissionSettings {
         settings: PermissionConfig,
+    },
+    Policy {
+        policy: PolicyReport,
     },
     AgentLimits {
         limits: AgentLimits,
@@ -916,5 +926,7 @@ pub enum ErrorCode {
     VaultOff,
     /// The vault's folder is gone or cannot be read or written.
     VaultUnavailable,
+    /// The policy file does not allow it; nothing was changed or started.
+    LockedByPolicy,
     Internal,
 }

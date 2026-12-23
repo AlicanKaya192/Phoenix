@@ -110,12 +110,14 @@
 }
 
 .sec-cli_missing .av,
+.sec-not_allowed .av,
 .sec-version_unsupported .av {
   filter: grayscale(1);
   opacity: 0.55;
 }
 
 .sec-cli_missing b,
+.sec-not_allowed b,
 .sec-version_unsupported b {
   color: var(--muted);
 }

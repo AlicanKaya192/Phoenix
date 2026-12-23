@@ -21,8 +21,8 @@ use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentPermissions, BackupChange, BackupClosed, BackupPart,
-    CodexAccess, FileMode, LocalModelSettings, PermissionConfig, RuleDecision, SavedRule,
-    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
+    FileMode, LocalModelSettings, PermissionConfig, RuleDecision, SavedRule, ShellMode,
+    VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -147,6 +147,12 @@ const SETTINGS: &[Setting] = &[
     },
 ];
 
+/// Every setting of the store, as the source was seen to use it.
+#[cfg(test)]
+pub(crate) fn setting_names() -> impl Iterator<Item = &'static str> {
+    SETTINGS.iter().map(|setting| setting.name)
+}
+
 fn known(name: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|setting| setting.name == name)
 }
@@ -269,7 +275,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
     if file_mode_kept != file_mode {
         closed.push(BackupClosed::FileChanges);
     }
-    let codex_kept = strictest(codex, strictest(here.codex, new.codex));
+    let codex_kept = codex.strictest(here.codex).strictest(new.codex);
     if codex.exceeds(codex_kept) {
         closed.push(BackupClosed::Codex);
     }
@@ -304,13 +310,6 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         codex_warning_hidden: false,
         saved_rules_on: false,
     })
-}
-
-fn strictest(one: CodexAccess, other: CodexAccess) -> CodexAccess {
-    CodexAccess {
-        approval: one.approval.min(other.approval),
-        write_scope: one.write_scope.min(other.write_scope),
-    }
 }
 
 fn kept_answers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
@@ -439,7 +438,7 @@ fn mcp_servers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed
 #[cfg(test)]
 mod tests {
     use super::*;
-    use phoenix_protocol::{CodexApproval, CodexWriteScope, CommandRuleConfig};
+    use phoenix_protocol::{CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig};
     use regex::Regex;
     use std::collections::BTreeSet;
     use std::fs;

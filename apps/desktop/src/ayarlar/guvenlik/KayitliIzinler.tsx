@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { klasorAdi } from "../../ortak/projeKlasoru";
 import { Simge } from "../../ortak/Simge";
+import { useKilitler } from "../../politika/kilitler";
 import type { SavedRule } from "../../protokol/uretilen/SavedRule";
 import { GevsetildiIsareti } from "../GevsetildiIsareti";
 import { Anahtar, Grup, Satir } from "../parcalar";
@@ -48,6 +49,7 @@ export function KayitliIzinler({
   ornek = false,
 }: KayitliIzinlerProps) {
   const m = useGuvenlikMetinleri();
+  const { kayit: kilit } = useKilitler();
   // One that ran out while the page was open no longer holds; the core drops it too.
   const gecerli = izinler.filter((izin) => izin.expires_at_ms > simdi.getTime());
   const not = ornek ? m.ornekNotu : !acik && m.uygulanmiyor;
@@ -59,6 +61,7 @@ export function KayitliIzinler({
           aciklama={m.kaydetmeyeIzinVerAciklama}
           isaret={acik && <GevsetildiIsareti />}
           kimlik={ayarKimligi("kayitli")}
+          kilit={kilit}
         >
           <Anahtar
             acik={acik}

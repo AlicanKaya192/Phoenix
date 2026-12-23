@@ -454,6 +454,16 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     deliver(context, agent, turn, message).await
 }
 
+/// Ends the session of a provider the policy file has shut out since the
+/// agent was started.
+fn check_provider<L: AgentLauncher>(context: &SessionContext<L>) -> Result<(), EndReason> {
+    if context.shared.allows(context.agent) {
+        Ok(())
+    } else {
+        Err(EndReason::Stopped)
+    }
+}
+
 fn codex_access<L: AgentLauncher>(context: &SessionContext<L>) -> CodexAccess {
     context
         .shared
@@ -474,6 +484,7 @@ async fn restart<L: AgentLauncher>(
 ) -> Result<(), EndReason> {
     note_process(context, None);
     stop_agent(context, agent).await?;
+    check_provider(context)?;
     let instructions = context
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
@@ -592,6 +603,7 @@ async fn deliver<L: AgentLauncher>(
     turn: &mut Turn,
     message: &Message,
 ) -> Result<(), EndReason> {
+    check_provider(context)?;
     let delivered = match &message.handoff_id {
         Some(handoff_id) => EventKind::HandoffDelivered {
             handoff_id: handoff_id.clone(),

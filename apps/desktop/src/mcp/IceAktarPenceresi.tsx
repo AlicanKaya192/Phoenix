@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
+import { usePolitikaMetinleri } from "../politika/metinler";
 import type { McpCandidate } from "../protokol/uretilen/McpCandidate";
 import type { McpCliFile } from "../protokol/uretilen/McpCliFile";
 import type { McpImportPick } from "../protokol/uretilen/McpImportPick";
@@ -125,11 +126,12 @@ interface AdayProps {
 
 function Aday({ aday, secili, onDegistir }: AdayProps) {
   const m = useMcpMetinleri();
+  const politika = usePolitikaMetinleri();
   const { state } = aday;
   const alinir = state.kind === "offered";
   const neden =
     state.kind === "refused"
-      ? retMetni(m, state.refusal)
+      ? retMetni(m, politika, state.refusal)
       : state.kind === "not_understood"
         ? m.okunamayanTanim
         : null;

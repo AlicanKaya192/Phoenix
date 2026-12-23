@@ -1,0 +1,85 @@
+/* The policy file's strip and the locked settings (v5c.py `.x5c-pol`, `.x5c-why`, `.x5c-dis`). */
+
+.pol-serit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.pol-serit > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+/* The path may be long, and nothing in it is a place to break. */
+.pol-ne {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.pol-ne .mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pol-aciklama {
+  flex: 0 1 360px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.pol-bozuk {
+  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+}
+
+.pol-bozuk > svg,
+.pol-bozuk .pol-ne b {
+  color: var(--err);
+}
+
+.pol-neden {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pol-neden > svg {
+  flex: none;
+  margin-top: 0.3em;
+}
+
+.pol-neden:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* One choice of a rule that the policy file does not allow. */
+.ay-menu button:disabled,
+.ay-taslak .seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pol-kapali {
+  opacity: 0.5;
+}
+
+/* The row is dimmed as a whole; what is in it is not dimmed again. */
+.ctl.pol-kapali :disabled {
+  opacity: 1;
+}
+
+/* Where the reason is not under a setting's name. */
+.pol-tek {
+  padding: 0 8px 6px;
+}

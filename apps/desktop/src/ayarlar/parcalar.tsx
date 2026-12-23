@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext, useId } from "react";
 import { Simge } from "../ortak/Simge";
+import { KilitBaglami, KilitNedeni } from "../politika/KilitNedeni";
 
 // The settings pages' building blocks (v3.py `group`, `row`, `toggle`, `seg`).
 // Controls of the design-data mode get no handler and do nothing when pressed.
@@ -33,10 +34,22 @@ interface SatirProps {
   isaret?: ReactNode;
   /** The element id, where something else on the page leads to the row. */
   kimlik?: string;
+  /** Why the policy file locks the row: it stands for the description and closes the controls. */
+  kilit?: string | null;
   children?: ReactNode;
 }
 
-export function Satir({ ad, aciklama = "", yardim, isaret, kimlik, children }: SatirProps) {
+export function Satir({
+  ad,
+  aciklama = "",
+  yardim,
+  isaret,
+  kimlik,
+  kilit = null,
+  children,
+}: SatirProps) {
+  const neden = useId();
+  const kilitli = kilit !== null;
   return (
     <div className="srow2" id={kimlik}>
       <div className="lbl">
@@ -45,9 +58,11 @@ export function Satir({ ad, aciklama = "", yardim, isaret, kimlik, children }: S
           {yardim}
           {isaret}
         </div>
-        <span>{aciklama}</span>
+        {kilitli ? <KilitNedeni kimlik={neden}>{kilit}</KilitNedeni> : <span>{aciklama}</span>}
       </div>
-      <div className="ctl">{children}</div>
+      <div className={kilitli ? "ctl pol-kapali" : "ctl"}>
+        <KilitBaglami value={kilitli ? neden : null}>{children}</KilitBaglami>
+      </div>
     </div>
   );
 }
@@ -90,15 +105,17 @@ export function Anahtar({
   bekliyor = false,
   kapali = false,
 }: AnahtarProps) {
+  const kilit = useContext(KilitBaglami);
   return (
     <button
       type="button"
       role="switch"
       aria-checked={acik}
       aria-label={etiket}
+      aria-describedby={kilit ?? undefined}
       aria-busy={bekliyor || undefined}
       className={acik ? "tg on" : "tg"}
-      disabled={bekliyor || kapali}
+      disabled={bekliyor || kapali || kilit !== null}
       onClick={() => onDegistir?.(!acik)}
     >
       <i />
@@ -109,6 +126,8 @@ export function Anahtar({
 export interface Secenek<T extends string> {
   deger: T;
   ad: string;
+  /** The element id of why this one cannot be chosen. */
+  kapaliNedeni?: string;
 }
 
 interface SecimProps<T extends string> {
@@ -128,18 +147,20 @@ export function Secim<T extends string>({
   onSec,
   bekliyor = false,
 }: SecimProps<T>) {
+  const kilit = useContext(KilitBaglami);
   return (
     <fieldset className="seg" aria-label={etiket} aria-busy={bekliyor || undefined}>
-      {secenekler.map((secenek) => (
+      {secenekler.map(({ deger, ad, kapaliNedeni = kilit }) => (
         <button
-          key={secenek.deger}
+          key={deger}
           type="button"
-          className={secenek.deger === secili ? "on" : undefined}
-          aria-pressed={secenek.deger === secili}
-          disabled={bekliyor}
-          onClick={() => onSec?.(secenek.deger)}
+          className={deger === secili ? "on" : undefined}
+          aria-pressed={deger === secili}
+          aria-describedby={kapaliNedeni ?? undefined}
+          disabled={bekliyor || kapaliNedeni !== null}
+          onClick={() => onSec?.(deger)}
         >
-          {secenek.ad}
+          {ad}
         </button>
       ))}
     </fieldset>

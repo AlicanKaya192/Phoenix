@@ -160,10 +160,12 @@ pub trait AgentLauncher: Send + Sync + 'static {
         agent: AgentKind,
     ) -> impl Future<Output = Result<Vec<AgentModel>, ModelsError>> + Send;
 
-    /// How much of each account's quota is used now; no turn is started.
-    /// An agent that does not say is left out.
+    /// How much of the quota of each of `agents` is used now; no turn is
+    /// started and no other agent's CLI is asked. An agent that does not say
+    /// is left out.
     fn usage(
         &self,
+        _agents: &[AgentKind],
         _utc_offset_mins: i32,
     ) -> impl Future<Output = Vec<(AgentKind, Vec<QuotaWindow>)>> + Send {
         std::future::ready(Vec::new())
@@ -278,8 +280,13 @@ impl AgentLauncher for ClaudeLauncher {
             .ok_or(ModelsError::NoAnswer)
     }
 
-    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
-        let Some(cli) = ClaudeCli::locate() else {
+    async fn usage(
+        &self,
+        agents: &[AgentKind],
+        utc_offset_mins: i32,
+    ) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        let is_asked = agents.contains(&AgentKind::Claude);
+        let Some(cli) = ClaudeCli::locate().filter(|_| is_asked) else {
             return Vec::new();
         };
         let windows = cli.usage(now_ms(), utc_offset_mins).await;
@@ -400,8 +407,13 @@ impl AgentLauncher for CodexLauncher {
         cli.models().await.ok_or(ModelsError::NoAnswer)
     }
 
-    async fn usage(&self, _utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
-        match self.cli() {
+    async fn usage(
+        &self,
+        agents: &[AgentKind],
+        _utc_offset_mins: i32,
+    ) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        let is_asked = agents.contains(&AgentKind::Codex);
+        match self.cli().filter(|_| is_asked) {
             Some(cli) if ready(cli.state().await).is_ok() => {
                 vec![(AgentKind::Codex, cli.usage().await)]
             }
@@ -513,8 +525,13 @@ impl AgentLauncher for GeminiLauncher {
             .ok_or(ModelsError::NoAnswer)
     }
 
-    async fn usage(&self, _utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
-        match self.cli() {
+    async fn usage(
+        &self,
+        agents: &[AgentKind],
+        _utc_offset_mins: i32,
+    ) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+        let is_asked = agents.contains(&AgentKind::Gemini);
+        match self.cli().filter(|_| is_asked) {
             Some(cli) if ready(cli.state().await).is_ok() => {
                 vec![(AgentKind::Gemini, cli.usage().await)]
             }
@@ -695,11 +712,15 @@ impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Lau
         }
     }
 
-    async fn usage(&self, utc_offset_mins: i32) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
+    async fn usage(
+        &self,
+        agents: &[AgentKind],
+        utc_offset_mins: i32,
+    ) -> Vec<(AgentKind, Vec<QuotaWindow>)> {
         let (claude, codex, gemini) = tokio::join!(
-            self.claude.usage(utc_offset_mins),
-            self.codex.usage(utc_offset_mins),
-            self.gemini.usage(utc_offset_mins)
+            self.claude.usage(agents, utc_offset_mins),
+            self.codex.usage(agents, utc_offset_mins),
+            self.gemini.usage(agents, utc_offset_mins)
         );
         claude.into_iter().chain(codex).chain(gemini).collect()
     }

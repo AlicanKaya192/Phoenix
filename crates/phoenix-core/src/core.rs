@@ -8,6 +8,7 @@ use crate::diagnostics;
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
+use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
@@ -27,8 +28,8 @@ use phoenix_adapter_claude::is_session_id;
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
-    SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess, Verdict, can_confine,
-    can_enforce, is_inside, vault_tool, vault_tool_name,
+    SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess, Verdict,
+    can_confine, can_enforce, is_inside, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
@@ -36,11 +37,11 @@ use phoenix_protocol::{
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
     CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
     GuidelineCandidate, GuidelineScope, LocalModels, ModelSpend, MovePreview, PermissionConfig,
-    Risk, SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
-    UserDecision, VaultTool, WorkspaceSettings,
+    PolicyReport, Risk, SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession,
+    TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::env;
 use std::fs;
@@ -139,8 +140,16 @@ pub enum CoreError {
     NoSummary,
     #[error("no temporary folder could be made: {0}")]
     NoScratchFolder(io::Error),
+    #[error("the policy file does not allow this")]
+    LockedByPolicy,
     #[error(transparent)]
     Store(#[from] StoreError),
+}
+
+impl From<PastLimit> for CoreError {
+    fn from(_: PastLimit) -> Self {
+        Self::LockedByPolicy
+    }
 }
 
 /// Longer than any model id, cloud ones included.
@@ -204,7 +213,7 @@ pub struct PermissionSettings {
 
 impl PermissionSettings {
     /// Compiles the rules; one invalid rule refuses the whole set.
-    fn from_config(config: &PermissionConfig) -> Result<Self, RuleError> {
+    pub(crate) fn from_config(config: &PermissionConfig) -> Result<Self, RuleError> {
         let rules = config
             .rules
             .iter()
@@ -220,7 +229,7 @@ impl PermissionSettings {
         })
     }
 
-    fn to_config(&self) -> PermissionConfig {
+    pub(crate) fn to_config(&self) -> PermissionConfig {
         PermissionConfig {
             shell_mode: self.shell_mode,
             file_mode: self.file_mode,
@@ -294,6 +303,8 @@ impl SecretRun {
         }
     }
 }
+
+const REFUSED_BY_POLICY: &str = "Refused: the policy file of this computer does not allow it.";
 
 /// What a secret request's fingerprint is taken over, beside its input.
 const SECRET_REQUEST: &str = "run_with_secret";
@@ -379,7 +390,9 @@ pub(crate) struct Shared {
     recorder: Arc<Recorder>,
     approvals: Approvals,
     questions: Approvals<Option<Answers>>,
-    settings: Mutex<PermissionSettings>,
+    /// What the policy file of this computer leaves of every choice.
+    limits: Arc<Limits>,
+    settings: Mutex<Chosen<PermissionSettings>>,
     saved_rules: SavedRules,
     local: LocalServers,
     pub(crate) mcp: McpServers,
@@ -429,20 +442,22 @@ impl<L: AgentLauncher> Core<L> {
         let definitions = load_definitions(&recorder);
         let removed = load_removed(&recorder);
         let recorder = Arc::new(recorder);
+        let policy = Arc::new(Limits::default());
         Self {
             launcher: Arc::new(launcher),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
-                local: LocalServers::new(Arc::clone(&recorder)),
-                vault: Arc::new(VaultDoor::new(Arc::clone(&recorder))),
-                mcp: McpServers::new(Arc::clone(&recorder)),
+                local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
+                mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
                 questions: Approvals::default(),
-                settings: Mutex::new(settings),
+                limits: policy,
+                settings: Mutex::new(Chosen::new(settings)),
                 definitions: Mutex::new(definitions),
                 sessions: Mutex::new(HashMap::new()),
                 agent_ids: Arc::new(Mutex::new(AgentIds::default())),
@@ -493,6 +508,29 @@ impl<L: AgentLauncher> Core<L> {
         self
     }
 
+    /// Holds everything to the policy file at `path`, if there is one, and
+    /// closes its folder to every tool. `None` when the system did not say
+    /// where the file belongs; the strictest limits hold then.
+    pub fn held_to_policy(self, path: Option<PathBuf>) -> Self {
+        self.shared.limits.follow(path);
+        self
+    }
+
+    /// What the policy file allows.
+    pub fn limits(&self) -> &Limits {
+        &self.shared.limits
+    }
+
+    /// Reads the policy file again. What it says holds from the next tool
+    /// call on, and for a card that waits when it is answered; a session it
+    /// allows no longer is stopped.
+    pub async fn read_policy_again(&self) -> PolicyReport {
+        self.shared.limits.read_again();
+        self.stop_closed_sessions().await;
+        self.tell_all(|| Command::AccessChanged).await;
+        self.shared.limits.report()
+    }
+
     /// Keeps the values of MCP servers in `vault`. Called before any session
     /// starts, like the next one.
     pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
@@ -520,7 +558,13 @@ impl<L: AgentLauncher> Core<L> {
     /// Whether a session of each agent could be started now, and if not,
     /// why.
     pub async fn agent_status(&self) -> Vec<AgentReport> {
-        self.launcher.status().await
+        let mut reports = self.launcher.status().await;
+        for report in &mut reports {
+            if !self.shared.allows(report.agent) {
+                report.state = AgentState::NotAllowed;
+            }
+        }
+        reports
     }
 
     pub fn agent_limits(&self) -> AgentLimits {
@@ -575,23 +619,29 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Applies settings for this run only; nothing is saved.
     pub fn set_permission_settings(&self, settings: PermissionSettings) {
-        *lock(&self.shared.settings) = settings;
+        *lock(&self.shared.settings) = Chosen::new(settings);
     }
 
+    /// What holds now: the user's choice, or less where the policy file
+    /// allows less.
     pub fn permission_config(&self) -> PermissionConfig {
-        lock(&self.shared.settings).to_config()
+        self.shared.settings().to_config()
     }
 
     /// Saves the settings, then applies them to the next tool call. What
     /// Codex may do unasked holds from its next turn; a turn that runs with
     /// more than it may have now is stopped. Nothing
-    /// changes when a rule is not valid or the settings cannot be saved.
+    /// changes when a rule is not valid, the policy file allows less or the
+    /// settings cannot be saved.
     pub async fn save_permission_config(&self, config: PermissionConfig) -> Result<(), CoreError> {
-        let settings = PermissionSettings::from_config(&config)?;
-        let saved =
-            serde_json::to_string(&settings.to_config()).expect("permission settings serialise");
-        self.recorder.set_setting(PERMISSION_SETTINGS, &saved)?;
-        *lock(&self.shared.settings) = settings;
+        let wanted = PermissionSettings::from_config(&config)?;
+        {
+            let mut settings = lock(&self.shared.settings);
+            let changed = settings.changed_to(wanted, &self.shared.limits)?;
+            self.recorder
+                .set_setting(PERMISSION_SETTINGS, &changed.to_saved())?;
+            *settings = changed;
+        }
         self.tell_all(|| Command::AccessChanged).await;
         Ok(())
     }
@@ -636,13 +686,13 @@ impl<L: AgentLauncher> Core<L> {
             .values()
             .filter(|entry| !entry.commands.is_closed())
             .map(|entry| entry.cwd.clone());
-        let own = self.shared.protected_paths.iter().cloned();
-        own.chain(working).collect()
+        self.own_folders().into_iter().chain(working).collect()
     }
 
-    /// Phoenix's own data, which nothing else may lie in.
-    pub fn own_folders(&self) -> &[PathBuf] {
-        &self.shared.protected_paths
+    /// Phoenix's own data and the policy file's folder, which nothing else
+    /// may lie in.
+    pub fn own_folders(&self) -> Vec<PathBuf> {
+        self.shared.own_folders()
     }
 
     /// One call of a vault tool, from the helper that has `key`.
@@ -795,6 +845,7 @@ impl<L: AgentLauncher> Core<L> {
 
     /// The models `agent` offers now.
     pub async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, CoreError> {
+        self.shared.check_provider(agent)?;
         self.launcher
             .models(agent)
             .await
@@ -813,7 +864,7 @@ impl<L: AgentLauncher> Core<L> {
     /// that talks to one.
     pub async fn set_local_model_finding(&self, find: bool) -> Result<(), CoreError> {
         self.shared.local.set_find(find)?;
-        self.stop_closed_local_sessions().await;
+        self.stop_closed_sessions().await;
         Ok(())
     }
 
@@ -822,16 +873,18 @@ impl<L: AgentLauncher> Core<L> {
         if !self.shared.local.set_enabled(id, enabled)? {
             return Err(CoreError::LocalModelUnavailable);
         }
-        self.stop_closed_local_sessions().await;
+        self.stop_closed_sessions().await;
         Ok(())
     }
 
-    async fn stop_closed_local_sessions(&self) {
+    /// Stops the sessions of a provider or a local model that may no longer
+    /// be talked to.
+    async fn stop_closed_sessions(&self) {
         let closed: Vec<mpsc::Sender<Command>> = lock(&self.shared.sessions)
             .values()
             .filter(|entry| {
-                self.shared
-                    .is_closed_local(entry.agent, entry.model.as_deref())
+                let model = entry.model.as_deref();
+                !self.shared.allows(entry.agent) || self.shared.is_closed_local(entry.agent, model)
             })
             .map(|entry| entry.commands.clone())
             .collect();
@@ -896,6 +949,8 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Starts a session without a project, in a folder no other has.
     pub async fn start_scratch_session(&self, new: NewSession) -> Result<String, CoreError> {
+        // Before a folder is made for it.
+        self.shared.check_provider(new.agent)?;
         if !can_confine(new.agent) {
             return Err(CoreError::PermissionNotEnforceable);
         }
@@ -925,6 +980,7 @@ impl<L: AgentLauncher> Core<L> {
         on_ready: impl FnOnce() -> Result<(), CoreError>,
     ) -> Result<(), CoreError> {
         let agent = request.agent;
+        self.shared.check_provider(agent)?;
         let permissions = self.shared.permissions_of(definition_id.as_deref());
         // Judged by the folder, so whatever way a session comes to work in a
         // scratch folder, it is kept there.
@@ -996,6 +1052,7 @@ impl<L: AgentLauncher> Core<L> {
         // Listed before the session looks at the settings, so a change made
         // meanwhile is either seen or told.
         let mut sessions = lock(&self.shared.sessions);
+        self.shared.check_provider(agent)?;
         if self.shared.is_closed_local(agent, model.as_deref()) {
             return Err(CoreError::LocalModelUnavailable);
         }
@@ -1152,6 +1209,9 @@ impl<L: AgentLauncher> Core<L> {
     /// not do stays closed; no answer given in the session holds in it.
     pub fn fork_session(&self, session_id: &str, seq: u64) -> Result<String, CoreError> {
         let record = self.recorder.events_after(session_id, 0)?;
+        if let Some(agent) = handoff::started_agent(&record) {
+            self.shared.check_provider(agent)?;
+        }
         let forked = fork::begun(session_id, &record, seq)?;
         let branch_id = new_id();
         // First, so a branch cannot be on record without what it may not do.
@@ -1240,6 +1300,7 @@ impl<L: AgentLauncher> Core<L> {
     /// Has a model say what a branch came to, and keeps it beside the
     /// records: neither the branch nor any other session hears of it.
     pub async fn summarise_branch(&self, session_id: &str) -> Result<BranchSummary, CoreError> {
+        self.shared.check_provider(AgentKind::Claude)?;
         let _summarising = self.summarising.lock().await;
         let record = self.recorder.events_after(session_id, 0)?;
         let question = summary_question(&record, self.running(session_id))
@@ -1280,6 +1341,7 @@ impl<L: AgentLauncher> Core<L> {
             .sessions()?
             .into_iter()
             .filter(|session| !session.running && !session.removed)
+            .filter(|session| session.agent.is_none_or(|agent| self.shared.allows(agent)))
             .take(SUGGESTED_AMONG);
         for session in candidates {
             if suggested.len() == MOST_SUGGESTIONS {
@@ -1314,6 +1376,7 @@ impl<L: AgentLauncher> Core<L> {
         let work = handoff::Work::from_record(from_session_id, &sender, note)?;
         let receiver = self.recorder.events_after(to_session_id, 0)?;
         let to_agent = handoff::started_agent(&receiver).ok_or(CoreError::UnknownSession)?;
+        self.shared.check_provider(to_agent)?;
         if !self.running(to_session_id) && !handoff::resumable(&receiver) {
             return Err(CoreError::UnknownSession);
         }
@@ -1449,6 +1512,7 @@ impl<L: AgentLauncher> Core<L> {
         record: &[Event],
         agent: AgentKind,
     ) -> Result<Transfer, CoreError> {
+        self.shared.check_provider(agent)?;
         let running = self.running(session_id);
         Transfer::from_record(session_id, record, running, agent, &self.transfer_key)
     }
@@ -1486,20 +1550,31 @@ impl<L: AgentLauncher> Core<L> {
             .map(|entry| (entry.agent, entry.cwd.clone()))
     }
 
-    /// What the user chose under "General"; settings that cannot be read
-    /// fall back to the defaults.
+    /// What holds of the choices under "General".
     pub fn workspace_settings(&self) -> WorkspaceSettings {
-        self.recorder
-            .setting(WORKSPACE_SETTINGS)
-            .ok()
-            .flatten()
-            .and_then(|saved| serde_json::from_str(&saved).ok())
-            .unwrap_or_default()
+        self.chosen_workspace().within(&self.shared.limits)
+    }
+
+    /// What the user chose; settings that cannot be read fall back to the
+    /// defaults.
+    fn chosen_workspace(&self) -> Chosen<WorkspaceSettings> {
+        Chosen::new(
+            self.recorder
+                .setting(WORKSPACE_SETTINGS)
+                .ok()
+                .flatten()
+                .and_then(|saved| serde_json::from_str(&saved).ok())
+                .unwrap_or_default(),
+        )
     }
 
     pub fn save_workspace_settings(&self, settings: WorkspaceSettings) -> Result<(), CoreError> {
-        let saved = serde_json::to_string(&settings).expect("workspace settings serialise");
-        Ok(self.recorder.set_setting(WORKSPACE_SETTINGS, &saved)?)
+        let changed = self
+            .chosen_workspace()
+            .changed_to(settings, &self.shared.limits)?;
+        Ok(self
+            .recorder
+            .set_setting(WORKSPACE_SETTINGS, &changed.to_saved())?)
     }
 
     /// Takes a session off the list, stopping its agent. Nothing of its
@@ -1652,9 +1727,11 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// Asks the CLIs themselves, which uses nothing up. An agent that does
-    /// not say keeps what is known of it.
+    /// not say keeps what is known of it, and so does one the policy file
+    /// does not allow: its CLI is not asked.
     pub async fn ask_quotas(&self, utc_offset_mins: i32) -> Result<Vec<AgentQuota>, CoreError> {
-        let answers = self.launcher.usage(utc_offset_mins).await;
+        let allowed = self.shared.limits.report().limits.providers;
+        let answers = self.launcher.usage(&allowed, utc_offset_mins).await;
         let mut asked = self.asked_quotas()?;
         for (agent, windows) in answers {
             if !windows.is_empty() {
@@ -1719,9 +1796,14 @@ impl<L: AgentLauncher> Core<L> {
         if !permissions.run_commands {
             return SecretRun::not_run("Refused: this agent may not run commands.");
         }
+        // The hook refuses it too, but the helper's token is readable by the
+        // agent's own tools, so a call may come without the hook.
+        if self.shared.refuses_command(session_id, command) {
+            return SecretRun::not_run("Refused: this command may not run.");
+        }
         let ticket = self.secrets.open(
             SECRET_REQUEST,
-            &serde_json::json!({ "command": command, "names": names }),
+            &json!({ "command": command, "names": names }),
         );
         let request_id = ticket.request_id.clone();
         let asked = EventKind::SecretRequested {
@@ -1745,6 +1827,8 @@ impl<L: AgentLauncher> Core<L> {
         // Only the names asked for reach the command: another name, such as
         // PATH, would change what the command runs.
         let values = values
+            // The policy file may have been read again while the card waited.
+            .filter(|_| !self.shared.refuses_command(session_id, command))
             .filter(|values| names.iter().all(|name| values.contains_key(name)))
             .map(|mut values| {
                 values.retain(|name, _| names.contains(name));
@@ -1809,6 +1893,36 @@ impl<L: AgentLauncher> Core<L> {
 }
 
 impl Shared {
+    /// What holds of the permission settings now.
+    fn settings(&self) -> PermissionSettings {
+        lock(&self.settings).within(&self.limits)
+    }
+
+    /// Whether the policy file lets agents of this provider work.
+    pub(crate) fn allows(&self, agent: AgentKind) -> bool {
+        self.limits.allows(Surface::Provider(agent))
+    }
+
+    fn check_provider(&self, agent: AgentKind) -> Result<(), CoreError> {
+        if self.allows(agent) {
+            Ok(())
+        } else {
+            Err(CoreError::LockedByPolicy)
+        }
+    }
+
+    /// Whether a command that is to run with secrets is refused without a
+    /// question, whatever the user would answer.
+    fn refuses_command(&self, session_id: &str, command: &str) -> bool {
+        let input = json!({ "command": command });
+        let call = ToolCall {
+            tool: SECRET_TOOL,
+            input: &input,
+        };
+        self.policy_for(session_id)
+            .is_some_and(|policy| matches!(policy.evaluate(call), Verdict::Deny(_)))
+    }
+
     pub(crate) fn set_process(&self, session_id: &str, process: Option<u32>) {
         let mut processes = lock(&self.processes);
         match process {
@@ -1887,7 +2001,7 @@ impl Shared {
         if agent != AgentKind::Codex {
             return CodexAccess::default();
         }
-        let chosen = lock(&self.settings).codex;
+        let chosen = self.settings().codex;
         if self.permissions_of(definition_id) == AgentPermissions::ALL {
             return chosen;
         }
@@ -2073,6 +2187,7 @@ impl Shared {
                     DenyReason::Floor => {
                         "Refused: agents may not touch sign-in files or folders Phoenix keeps."
                     }
+                    DenyReason::PolicyFile => REFUSED_BY_POLICY,
                     DenyReason::UserRule => "Refused by a rule the user wrote.",
                     DenyReason::Permission => "Refused: this agent may not do that.",
                     DenyReason::Vault => "Refused: the vault is not open to this agent.",
@@ -2098,10 +2213,24 @@ impl Shared {
                     return BrokerAnswer::denied("Refused: the question could not be recorded.");
                 }
                 let card = self.card_opened(session_id);
-                let resolution = self.resolution(session_id, call, ticket, opened).await;
+                let mut resolution = self.resolution(session_id, call, ticket, opened).await;
                 drop(card);
+                // The policy file may have been read again while the card
+                // waited: an answer opens no more than it would now.
+                let now = self.policy_for(session_id);
+                let is_shut = now.as_ref().is_some_and(|policy| {
+                    policy.evaluate(call) == Verdict::Deny(DenyReason::PolicyFile)
+                });
+                if is_shut {
+                    resolution = Resolution {
+                        decision: Decision::Deny,
+                        source: DecisionSource::Rule,
+                    };
+                }
+                let opens_more = now.is_none_or(|policy| policy.session_grant(call).is_some());
                 let decision = match resolution.decision {
-                    Decision::AllowInProject => self.keep_answer(tool, keep),
+                    Decision::AllowForSession if !opens_more => Decision::AllowOnce,
+                    Decision::AllowInProject => self.keep_answer(tool, keep.filter(|_| opens_more)),
                     other => other,
                 };
                 let resolved = EventKind::PermissionResolved {
@@ -2127,6 +2256,9 @@ impl Shared {
                 match (decision, resolution.source) {
                     (Decision::Deny, DecisionSource::Timeout) => {
                         BrokerAnswer::denied("Refused: nobody answered in time.")
+                    }
+                    (Decision::Deny, DecisionSource::Rule) => {
+                        BrokerAnswer::denied(REFUSED_BY_POLICY)
                     }
                     (Decision::Deny, _) => BrokerAnswer::denied("The user said no."),
                     (
@@ -2169,7 +2301,7 @@ impl Shared {
     }
 
     fn saved_rules_on(&self) -> bool {
-        lock(&self.settings).saved_rules_on
+        self.settings().saved_rules_on
     }
 
     /// Keeps the user's yes for the project, and says what it then stands
@@ -2253,15 +2385,21 @@ impl Shared {
         Ok(())
     }
 
-    /// Folders no tool may touch: Phoenix's own and the vault, which has
-    /// tools of its own.
+    /// Folders no tool may touch: Phoenix's own, the policy file's and the
+    /// vault, which has tools of its own.
     fn closed_paths(&self) -> Vec<PathBuf> {
-        [self.protected_paths.clone(), self.vault.guarded()].concat()
+        [self.own_folders(), self.vault.guarded()].concat()
+    }
+
+    fn own_folders(&self) -> Vec<PathBuf> {
+        let mut folders = self.protected_paths.clone();
+        folders.extend(self.limits.folder());
+        folders
     }
 
     /// The rules that hold for the session now; `None` once it is gone.
     fn policy_for(&self, session_id: &str) -> Option<Policy> {
-        let settings = lock(&self.settings).clone();
+        let settings = self.settings();
         let sessions = lock(&self.sessions);
         let entry = sessions.get(session_id)?;
         let mut permissions = self.permissions_of(entry.definition_id.as_deref());
@@ -2280,6 +2418,7 @@ impl Shared {
             protected_paths: self.closed_paths(),
             vault: self.vault_access(entry),
             permissions,
+            ceiling: self.limits.ceiling(entry.agent),
             grants: entry.grants.clone(),
             saved: if settings.saved_rules_on {
                 self.saved_rules.grants_in(&entry.cwd)

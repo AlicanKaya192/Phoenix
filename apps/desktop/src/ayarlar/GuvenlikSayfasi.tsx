@@ -1,8 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { CodexIzinleri, type CodexIzni } from "../codexIzinleri/CodexIzinleri";
 import { type Gevseme, onayGevsekMi } from "../codexIzinleri/erisim";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
 import { Simge } from "../ortak/Simge";
+import { PolitikaBaglami, useKilitler } from "../politika/kilitler";
+import { usePolitikaMetinleri } from "../politika/metinler";
+import { IzinliSaglayicilar, PolitikaYuzeyleri } from "../politika/PolitikaSatirlari";
+import { PolitikaSeridi } from "../politika/PolitikaSeridi";
 import type { FileMode } from "../protokol/uretilen/FileMode";
 import type { ShellMode } from "../protokol/uretilen/ShellMode";
 import { useYardimMetinleri } from "../yardim/metinler";
@@ -32,6 +36,8 @@ interface GuvenlikSayfasiProps {
   bekliyor?: boolean;
   /** Opens the command rules; the design draws no row for it, so only the live app has one. */
   onKomutKurallari?: () => void;
+  /** Reads the policy file again, offered while it is not understood. */
+  onPolitikayiOku?: () => void;
   /** Why the last change was not saved, shown above the settings. */
   hata?: ReactNode;
   /** The groups after the settings; see `GuvenlikEkleri`. */
@@ -52,6 +58,7 @@ export function GuvenlikSayfasi({
   onCodex,
   bekliyor = false,
   onKomutKurallari,
+  onPolitikayiOku,
   hata,
   ekler,
   tumu,
@@ -59,16 +66,23 @@ export function GuvenlikSayfasi({
   const m = useAyarMetinleri();
   const codexMetinleri = useCodexIzinMetinleri();
   const yardim = useYardimMetinleri();
+  const politikaMetinleri = usePolitikaMetinleri();
+  const politika = useContext(PolitikaBaglami);
+  const politikaHali = politika?.state.kind ?? "absent";
+  const kilitler = useKilitler();
   const codexOnayi = codex?.erisim.approval;
   const codexGevsek = codexOnayi !== undefined && onayGevsekMi(codexOnayi);
   const agKipleri = [
-    { deger: "kapali", ad: m.kapali },
-    { deger: "sor", ad: m.sor },
-    { deger: "acik", ad: m.acik },
+    { deger: "off", ad: m.kapali },
+    { deger: "ask", ad: m.sor },
+    { deger: "on", ad: m.acik },
   ] as const;
+  // The design's frames of a policy file and of Codex's settings leave these out.
+  const otekiGruplar = tumu && politikaHali === "absent";
   const isaret = (gevsek: boolean) => gevsek && <GevsetildiIsareti />;
   return (
     <>
+      <PolitikaSeridi onYenidenOku={onPolitikayiOku} bekliyor={bekliyor} />
       {hata}
       <Grup baslik={m.izinler}>
         <Satir
@@ -81,6 +95,7 @@ export function GuvenlikSayfasi({
           }
           isaret={isaret(kabukGevsekMi(kabuk) || codexGevsek)}
           kimlik={ayarKimligi("kabuk")}
+          kilit={kilitler.kabuk}
         >
           <Secim
             etiket={m.kabukKomutlari}
@@ -94,6 +109,7 @@ export function GuvenlikSayfasi({
           ad={m.dosyaYazma}
           yardim={<YardimBalonu ad={m.dosyaYazma} {...yardim.dosyaYazma} />}
           isaret={isaret(dosyaGevsekMi(dosya))}
+          kilit={kilitler.dosya}
         >
           <Secim
             etiket={m.dosyaYazma}
@@ -111,10 +127,17 @@ export function GuvenlikSayfasi({
           />
         )}
         {tumu && (
+          <Satir ad={m.agErisimi} aciklama={m.agErisimiAciklama} kilit={kilitler.ag}>
+            <Secim
+              etiket={m.agErisimi}
+              secenekler={agKipleri}
+              secili={politika?.limits.network ?? "ask"}
+            />
+          </Satir>
+        )}
+        <IzinliSaglayicilar />
+        {otekiGruplar && (
           <>
-            <Satir ad={m.agErisimi} aciklama={m.agErisimiAciklama}>
-              <Secim etiket={m.agErisimi} secenekler={agKipleri} secili="sor" />
-            </Satir>
             <Satir
               ad={m.telefondanSiki}
               aciklama={m.kapatilamaz}
@@ -138,8 +161,8 @@ export function GuvenlikSayfasi({
           />
         </div>
       )}
-      {/* The design's frames of Codex's settings leave the other groups out. */}
-      {tumu && !codex && (
+      {politikaHali !== "absent" && <PolitikaYuzeyleri tumu={tumu} />}
+      {otekiGruplar && !codex && (
         <>
           <Grup baslik={m.veri}>
             <Satir ad={m.sirlariMaskele} aciklama={m.sirlariMaskeleAciklama}>
@@ -165,10 +188,18 @@ export function GuvenlikSayfasi({
           </Grup>
         </>
       )}
-      <div className="note2">
-        <Simge ad="shield" boyut={14} />
-        {m.guvenlikNotu}
-      </div>
+      {politikaHali === "active" && (
+        <div className="note2">
+          <Simge ad="shield" boyut={14} />
+          {politikaMetinleri.not}
+        </div>
+      )}
+      {(!tumu || otekiGruplar) && (
+        <div className="note2">
+          <Simge ad="shield" boyut={14} />
+          {m.guvenlikNotu}
+        </div>
+      )}
       {ekler}
     </>
   );

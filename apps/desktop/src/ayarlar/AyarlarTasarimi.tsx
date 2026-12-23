@@ -10,6 +10,8 @@ import { DilBaglami } from "../dil/dil";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
+import { PolitikaBaglami } from "../politika/kilitler";
+import { BOZUK_POLITIKA, ORNEK_POLITIKA } from "../politika/ornekPolitika";
 import { SesOrnegi } from "../sesler/SesOrnegi";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
@@ -55,6 +57,7 @@ export type AyarEkrani =
   | "sesler-acik"
   | "yedek"
   | "yedek-geri-yukle"
+  | PolitikaEkrani
   | DenetimEkrani
   | CodexEkrani
   | CamEkrani
@@ -97,13 +100,24 @@ function denetimMi(ekran: AyarEkrani): ekran is DenetimEkrani {
   return ekran in DENETIM_EKRANLARI;
 }
 
+/** The frames of the policy file: in effect, and not understood. */
+const POLITIKA_EKRANLARI = {
+  politika: ORNEK_POLITIKA,
+  "politika-bozuk": BOZUK_POLITIKA,
+} as const;
+type PolitikaEkrani = keyof typeof POLITIKA_EKRANLARI;
+
+function politikaMi(ekran: AyarEkrani): ekran is PolitikaEkrani {
+  return ekran in POLITIKA_EKRANLARI;
+}
+
 function mcpMi(ekran: AyarEkrani): ekran is McpEkrani {
   return MCP_EKRANLARI.some((mcp) => mcp === ekran);
 }
 
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
-  if (ekran === "kayitli-izinler" || denetimMi(ekran)) {
+  if (ekran === "kayitli-izinler" || denetimMi(ekran) || politikaMi(ekran)) {
     return "guvenlik";
   }
   if (ekran === "komut-kurallari" || ekran === "yardim" || codexMi(ekran)) {
@@ -170,6 +184,14 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
   }
   if (mcpMi(ekran)) {
     return <McpTasarimi ekran={ekran} />;
+  }
+  if (politikaMi(ekran)) {
+    const politika = POLITIKA_EKRANLARI[ekran];
+    return (
+      <PolitikaBaglami value={politika}>
+        <GuvenlikSayfasi kabuk="ask_always" dosya={politika.limits.file_mode} tumu />
+      </PolitikaBaglami>
+    );
   }
   if (denetimMi(ekran)) {
     return (

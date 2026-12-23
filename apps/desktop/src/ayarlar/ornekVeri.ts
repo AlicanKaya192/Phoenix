@@ -83,6 +83,7 @@ export const DOLAN_KOTALAR: ReadonlyMap<AjanTuru, Kota> = new Map([
 
 export const YEREL_MODELLER: LocalModels = {
   find: true,
+  locked_by_policy: false,
   models: [
     {
       id: "ollama/qwen3-coder:30b",

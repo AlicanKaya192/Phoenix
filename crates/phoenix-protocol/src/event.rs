@@ -464,6 +464,8 @@ pub enum AgentState {
         installed: String,
         newest_known: String,
     },
+    /// The policy file does not allow this provider.
+    NotAllowed,
 }
 
 /// Reads one line of an event stream.

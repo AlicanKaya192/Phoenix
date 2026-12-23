@@ -1,6 +1,8 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { KilitNedeni } from "../politika/KilitNedeni";
+import { useKilitler } from "../politika/kilitler";
 import type { CommandRuleConfig } from "../protokol/uretilen/CommandRuleConfig";
 import type { RuleDecision } from "../protokol/uretilen/RuleDecision";
 import { useAyarMetinleri } from "./metinler";
@@ -44,6 +46,11 @@ export function KomutKurallari({
   const m = useAyarMetinleri();
   const [taslak, setTaslak] = useState<CommandRuleConfig | null>(null);
   const [menu, setMenu] = useState<number | null>(null);
+  const { izinKurali: kilit } = useKilitler();
+  const neden = useId();
+  /** Where it says why a rule may not allow; the others always may be set. */
+  const kapaliNedeni = (karar: RuleDecision) =>
+    kilit !== null && karar === "allow" ? neden : undefined;
   const duz = (): CommandRuleConfig[] =>
     kurallar.map(({ pattern, decision }) => ({ pattern, decision }));
 
@@ -72,6 +79,7 @@ export function KomutKurallari({
         <div>
           <h2>{m.komutKurallari}</h2>
           <p>{m.komutKurallariAciklama}</p>
+          {kilit !== null && <KilitNedeni kimlik={neden}>{kilit}</KilitNedeni>}
         </div>
         <span className="sp" />
         <button
@@ -113,6 +121,7 @@ export function KomutKurallari({
                 {menu === sira && (
                   <KuralMenusu
                     karar={kural.decision}
+                    kapaliNedeni={kapaliNedeni}
                     bekliyor={bekliyor}
                     onKarar={(karar) => kararVer(sira, karar)}
                     onKaldir={() => kaldir(sira)}
@@ -139,7 +148,11 @@ export function KomutKurallari({
             <span className="flbl">{m.karar}</span>
             <Secim
               etiket={m.karar}
-              secenekler={KARARLAR.map((karar) => ({ deger: karar, ad: m.kararlar[karar] }))}
+              secenekler={KARARLAR.map((karar) => ({
+                deger: karar,
+                ad: m.kararlar[karar],
+                kapaliNedeni: kapaliNedeni(karar),
+              }))}
               secili={taslak.decision}
               onSec={(karar) => setTaslak({ ...taslak, decision: karar })}
             />
@@ -184,6 +197,8 @@ export function KomutKurallari({
 
 interface KuralMenusuProps {
   karar: RuleDecision;
+  /** The element id of why a decision cannot be chosen; `undefined` for one that can. */
+  kapaliNedeni: (karar: RuleDecision) => string | undefined;
   bekliyor: boolean;
   onKarar: (karar: RuleDecision) => void;
   onKaldir: () => void;
@@ -191,7 +206,14 @@ interface KuralMenusuProps {
 }
 
 /** A rule's decisions and its removal; not drawn in the design, which shows only the "⋯" button. */
-function KuralMenusu({ karar, bekliyor, onKarar, onKaldir, onKapat }: KuralMenusuProps) {
+function KuralMenusu({
+  karar,
+  kapaliNedeni,
+  bekliyor,
+  onKarar,
+  onKaldir,
+  onKapat,
+}: KuralMenusuProps) {
   const m = useAyarMetinleri();
   return (
     <div
@@ -209,7 +231,8 @@ function KuralMenusu({ karar, bekliyor, onKarar, onKaldir, onKapat }: KuralMenus
           type="button"
           role="menuitemradio"
           aria-checked={secenek === karar}
-          disabled={bekliyor}
+          aria-describedby={kapaliNedeni(secenek)}
+          disabled={bekliyor || kapaliNedeni(secenek) !== undefined}
           onClick={() => onKarar(secenek)}
         >
           <span className={`pill ${KARAR_SINIFI[secenek]}`}>{m.kararlar[secenek]}</span>

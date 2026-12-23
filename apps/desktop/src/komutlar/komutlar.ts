@@ -73,6 +73,7 @@ export const ISTEK_SINIFI = {
   suggest_sessions: "okur",
   list_backups: "okur",
   preview_backup: "okur",
+  get_policy: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
@@ -126,6 +127,8 @@ export const ISTEK_SINIFI = {
   set_backup_folder: "yerinde",
   make_backup: "yerinde",
   restore_backup: "yerinde",
+  // What the file says may be looser than what held until then.
+  read_policy_again: "yerinde",
   // Whoever has the key can read every backup.
   export_backup_key: "onay",
 } as const satisfies Record<Request["method"], IstekSinifi>;

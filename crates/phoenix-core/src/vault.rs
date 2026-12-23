@@ -6,6 +6,7 @@
 //! the agent.
 
 use crate::handoff::fresh_mark;
+use crate::limits::{Chosen, Limits, PastLimit};
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
 use phoenix_permission::{VaultAccess, is_inside};
@@ -39,12 +40,20 @@ pub enum DoorError {
     Off,
     #[error("this folder cannot hold the vault")]
     UnusableFolder,
+    #[error("the policy file does not allow this")]
+    LockedByPolicy,
     #[error(transparent)]
     Vault(#[from] VaultError),
     #[error(transparent)]
     Carry(#[from] CarryError),
     #[error(transparent)]
     Store(#[from] StoreError),
+}
+
+impl From<PastLimit> for DoorError {
+    fn from(_: PastLimit) -> Self {
+        Self::LockedByPolicy
+    }
 }
 
 /// What a vault tool says to the agent.
@@ -91,9 +100,8 @@ struct Pass {
     given: Instant,
 }
 
-#[derive(Default)]
 struct State {
-    settings: VaultSettings,
+    settings: Chosen<VaultSettings>,
     /// Opened when it is first needed.
     vault: Option<Arc<Vault>>,
     /// Closed to every other tool of every agent, also while the vault is
@@ -103,6 +111,7 @@ struct State {
 
 pub struct VaultDoor {
     recorder: Arc<Recorder>,
+    limits: Arc<Limits>,
     state: Mutex<State>,
     /// The session each key stands for.
     keys: Mutex<HashMap<String, String>>,
@@ -110,7 +119,7 @@ pub struct VaultDoor {
 }
 
 impl VaultDoor {
-    pub(crate) fn new(recorder: Arc<Recorder>) -> Self {
+    pub(crate) fn new(recorder: Arc<Recorder>, limits: Arc<Limits>) -> Self {
         let saved: Option<VaultSettings> = recorder
             .setting(VAULT_SETTINGS)
             .ok()
@@ -120,8 +129,9 @@ impl VaultDoor {
         let guarded = saved.iter().flat_map(guarded_by).collect();
         Self {
             recorder,
+            limits,
             state: Mutex::new(State {
-                settings: saved.unwrap_or_default(),
+                settings: Chosen::new(saved.unwrap_or_default()),
                 vault: None,
                 guarded,
             }),
@@ -130,8 +140,10 @@ impl VaultDoor {
         }
     }
 
+    /// What holds now: the user's choice, or less where the policy file
+    /// allows less.
     pub fn settings(&self) -> VaultSettings {
-        lock(&self.state).settings.clone()
+        lock(&self.state).settings.within(&self.limits)
     }
 
     /// Where the notes are, or would be.
@@ -143,6 +155,10 @@ impl VaultDoor {
     /// is made when the vault is turned on, and refused if it is or holds
     /// one of `kept`, folders that are not for notes, or lies in one.
     pub fn save(&self, settings: VaultSettings, kept: &[PathBuf]) -> Result<(), DoorError> {
+        // Before a folder is made for settings that will not be kept.
+        lock(&self.state)
+            .settings
+            .changed_to(settings.clone(), &self.limits)?;
         let folder = chosen_folder(&settings);
         if !may_hold_notes(&folder, kept) {
             return Err(DoorError::UnusableFolder);
@@ -158,11 +174,13 @@ impl VaultDoor {
         } else {
             None
         };
-        let saved = serde_json::to_string(&settings).expect("vault settings serialise");
-        self.recorder.set_setting(VAULT_SETTINGS, &saved)?;
+        let guarded = guarded_by(&settings);
         let mut state = lock(&self.state);
-        state.guarded = guarded_by(&settings);
-        state.settings = settings;
+        let changed = state.settings.changed_to(settings, &self.limits)?;
+        self.recorder
+            .set_setting(VAULT_SETTINGS, &changed.to_saved())?;
+        state.guarded = guarded;
+        state.settings = changed;
         state.vault = vault;
         Ok(())
     }
@@ -170,7 +188,8 @@ impl VaultDoor {
     /// The vault, while it is on.
     pub fn open(&self) -> Result<Arc<Vault>, DoorError> {
         let mut state = lock(&self.state);
-        if !state.settings.on {
+        let settings = state.settings.within(&self.limits);
+        if !settings.on {
             return Err(DoorError::Off);
         }
         // A folder that went away and came back, such as on a stick, is
@@ -178,7 +197,7 @@ impl VaultDoor {
         if let Some(vault) = &state.vault {
             return Ok(Arc::clone(vault));
         }
-        let vault = Arc::new(Vault::open(&chosen_folder(&state.settings))?);
+        let vault = Arc::new(Vault::open(&chosen_folder(&settings))?);
         state.vault = Some(Arc::clone(&vault));
         Ok(vault)
     }
@@ -230,8 +249,7 @@ impl VaultDoor {
     /// that runs commands could carry a note anywhere, so it needs a yes
     /// of its own.
     pub(crate) fn access(&self, permissions: AgentPermissions) -> VaultAccess {
-        let state = lock(&self.state);
-        let settings = &state.settings;
+        let settings = self.settings();
         let read = settings.on
             && settings.agents_read
             && (settings.shell_agents_read || !permissions.run_commands);
