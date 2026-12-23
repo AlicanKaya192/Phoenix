@@ -40,6 +40,11 @@ pub enum EventKind {
         cwd: String,
     },
     /// The message reached the agent; its turn has started.
+    /// The user was asked, before the session started, whether it is to be
+    /// kept. One that is not is on no disk and gone when Phoenix ends.
+    KeepingChosen {
+        kept: bool,
+    },
     /// The user chose the model when starting the session; a continued
     /// session keeps it.
     ModelChosen {

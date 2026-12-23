@@ -6,8 +6,9 @@ use crate::agent::{
     OwnToolCall,
 };
 use crate::awake::AwakeCounter;
-use crate::core::Shared;
+use crate::core::{Shared, keeping};
 use crate::cut_off::{self, CutOffCall};
+use crate::fork;
 use crate::loop_guard::LoopGuard;
 use crate::memory::MemoryAnswer;
 use crate::plan::PlanReply;
@@ -178,6 +179,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     /// What the agent was started with.
     pub codex: CodexAccess,
     /// Whether it was given the tools for the project's room.
+    /// The user's answer to whether the session is to be kept.
+    pub kept: Option<bool>,
     pub compact_at: Option<u32>,
     pub has_room_tools: bool,
     pub launcher: Arc<L>,
@@ -718,10 +721,12 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
     context.shared.hold_turn(&context.session_id, message);
-    let has_room_tools =
-        context
-            .shared
-            .has_room_tools(context.agent, &context.cwd, context.confined);
+    let has_room_tools = context.shared.has_room_tools(
+        context.agent,
+        &context.session_id,
+        &context.cwd,
+        context.confined,
+    );
     let (is_another_model, routed) = take_route(context, turn, message);
     if is_another_model
         || turn.changed_by_user
@@ -770,10 +775,12 @@ async fn restart<L: AgentLauncher>(
     note_process(context, None);
     stop_agent(context, agent).await?;
     check_provider(context)?;
+    let is_unkept = context.recorder.is_unkept(&context.session_id);
     let instructions = context
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
         .map_err(|_| EndReason::Halted)?;
+    let instructions = keeping::with_answer(instructions, context.kept);
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
@@ -784,9 +791,12 @@ async fn restart<L: AgentLauncher>(
         )
         .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
-    let resume = own_session.or_else(|| context.resume.clone());
+    let resume = own_session
+        .or_else(|| context.resume.clone())
+        .filter(|_| !is_unkept);
     let starts_over = resume.is_none();
     let request = LaunchRequest {
+        kept: context.kept,
         compact_at: context.shared.compact_at(),
         agent: context.agent,
         session_id: context.session_id.clone(),
@@ -841,7 +851,14 @@ async fn restart<L: AgentLauncher>(
     turn.compact_at = request.compact_at;
     turn.has_room_tools = request.room_key.is_some();
     turn.open_tools.clear();
-    if starts_over {
+    if is_unkept && turn.spoken_to {
+        // Nobody else has kept what was said.
+        let record = context
+            .recorder
+            .events_after(&context.session_id, 0)
+            .map_err(|_| EndReason::Halted)?;
+        turn.preface = Some(fork::reminder(&record, context.agent));
+    } else if starts_over {
         turn.preface.clone_from(&turn.copied_past);
     }
     Ok(())

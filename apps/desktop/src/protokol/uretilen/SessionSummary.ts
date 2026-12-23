@@ -22,4 +22,8 @@ forked_from?: string,
 /**
  * It has no project, only a folder of its own it cannot leave.
  */
-scratch?: boolean, };
+scratch?: boolean, 
+/**
+ * It is on no disk and gone when Phoenix ends.
+ */
+unkept?: boolean, };

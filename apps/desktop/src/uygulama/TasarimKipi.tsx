@@ -28,6 +28,7 @@ import {
   ORNEK_YORUMLAR,
 } from "../fark/ornekFark";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
+import { KayitSorusu } from "../kayit/KayitSorusu";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { KopmaTasarimi } from "../kopma/KopmaTasarimi";
 import { Kullanim } from "../kullanim/Kullanim";
@@ -118,6 +119,7 @@ interface SohbetYazmaKutusuProps {
   ekler?: ReactNode;
   baglam?: Baglam;
   baglamAcik?: boolean;
+  ust?: ReactNode;
 }
 
 function SohbetYazmaKutusu({
@@ -126,11 +128,13 @@ function SohbetYazmaKutusu({
   ekler,
   baglam = veri.BAGLAM,
   baglamAcik,
+  ust,
 }: SohbetYazmaKutusuProps) {
   return (
     <YazmaKutusu
       metin={metin}
       ekler={ekler}
+      ust={ust}
       onMetin={hicbirSey}
       onGonder={hicbirSey}
       ipucu={ipucu}
@@ -239,6 +243,25 @@ function HaritaTasarimi({ bos = false, secim }: { bos?: boolean; secim?: string 
       onSurdur={hicbirSey}
       onKapat={hicbirSey}
     />
+  );
+}
+
+/** A new chat asks whether it is kept; beside it one that is not. */
+function KayitSorusuTasarimi() {
+  const m = useSohbetMetinleri();
+  const [kayit, setKayit] = useState<boolean | null>(null);
+  return (
+    <Cerceve kenar={<SohbetKenari secili={null} />}>
+      <SohbetEkrani
+        ust={<UstSerit baslik={m.yeniOturum} dal={null} kayitsiz={kayit === false} ajanlar={[]} />}
+        yazmaKutusu={
+          <SohbetYazmaKutusu
+            ipucu={m.ipucu(veri.PROJE.ad)}
+            ust={<KayitSorusu secili={kayit} ajan="claude" bekliyor={false} onSec={setKayit} />}
+          />
+        }
+      />
+    </Cerceve>
   );
 }
 
@@ -883,6 +906,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <PaletOrnegi />
         </>
       );
+    case "sohbet-kayit-sorusu":
+      return <KayitSorusuTasarimi />;
     case "sohbet-baglam":
       return (
         <Cerceve kenar={<SohbetKenari />}>

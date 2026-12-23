@@ -43,8 +43,10 @@ effort?: string,
 /**
  * The user's agent the session runs as; without one nothing but
  * the permission settings holds it back.
+ * The user's answer to whether the session is to be kept; without
+ * one nobody asked, and it is.
  */
-definition_id: string | null, 
+kept?: boolean, definition_id: string | null, 
 /**
  * Set when the user picked neither the agent nor the model: while
  * the routing rules are on they pick both, and the two above are
@@ -64,7 +66,12 @@ seq: number, } } | { "method": "get_session_tree", "params": { session_id: strin
  * `ListModels` gave for the model. Not looked at when a rule picks
  * the model.
  */
-effort?: string, definition_id: string | null, routing?: RoutingInput, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
+effort?: string, 
+/**
+ * The user's answer to whether the session is to be kept; without
+ * one nobody asked, and it is.
+ */
+kept?: boolean, definition_id: string | null, routing?: RoutingInput, } } | { "method": "suggest_sessions" } | { "method": "ask_permission", "params": { 
 /**
  * The agent's own id for the session the tool call belongs to.
  * The hook knows it; the permission tool only knows the tool call.

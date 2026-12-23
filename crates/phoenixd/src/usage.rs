@@ -139,6 +139,7 @@ mod tests {
             removed: false,
             forked_from: None,
             scratch: false,
+            unkept: false,
         }
     }
 

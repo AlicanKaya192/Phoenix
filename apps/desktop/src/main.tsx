@@ -10,6 +10,8 @@ import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
+import { KayitSaglayici } from "./kayit/KayitSaglayici";
+import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
 import { Istemci } from "./protokol/istemci";
 import { SesSaglayici } from "./sesler/SesSaglayici";
 import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
@@ -77,7 +79,9 @@ async function canliUygulamayiAc(): Promise<void> {
                 ilkAyar={kayitliSesler()}
                 kaydet={sesleriKaydet}
               >
-                <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+                <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
+                  <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+                </KayitSaglayici>
               </SesSaglayici>
             </AdaSaglayici>
           </CamSaglayici>

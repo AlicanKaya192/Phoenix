@@ -943,6 +943,7 @@ async fn nothing_is_restored_while_an_agent_works() {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
+            kept: None,
             definition_id: None,
             routing: None,
         })

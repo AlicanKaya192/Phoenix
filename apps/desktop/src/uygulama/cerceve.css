@@ -122,6 +122,13 @@
   color: var(--accent);
 }
 
+.srow-kayitsiz {
+  display: inline-grid;
+  flex: none;
+  margin-right: 6px;
+  color: var(--faint);
+}
+
 .stitle {
   flex: 1;
   min-width: 0;

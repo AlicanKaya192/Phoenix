@@ -554,6 +554,7 @@ async fn project_an_agent_works_in_is_not_changed_under_it() {
         agent: AgentKind::Claude,
         model: None,
         effort: None,
+        kept: None,
         definition_id: None,
         routing: None,
     };

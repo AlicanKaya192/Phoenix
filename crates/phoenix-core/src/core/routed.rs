@@ -24,6 +24,8 @@ pub struct Start {
     /// What the rules had to say of it, for its record; `None` when the user
     /// picked the agent and the model, or the rules are off.
     pub(super) routed: Option<EventKind>,
+    /// The user's answer to whether it is to be kept.
+    pub(super) kept: Option<bool>,
 }
 
 impl From<NewSession> for Start {
@@ -32,6 +34,7 @@ impl From<NewSession> for Start {
             new,
             effort: None,
             routed: None,
+            kept: None,
         }
     }
 }
@@ -42,6 +45,11 @@ impl Start {
     pub fn with_effort(self, effort: Option<String>) -> Self {
         let effort = effort.filter(|_| self.routed.is_none());
         Self { effort, ..self }
+    }
+
+    /// What the user answered when asked whether to keep it.
+    pub fn with_kept(self, kept: Option<bool>) -> Self {
+        Self { kept, ..self }
     }
 
     /// What to tell the user when the agent a rule picked turned out not to
@@ -184,6 +192,7 @@ impl<L: AgentLauncher> Core<L> {
             },
             effort: None,
             routed: Some(event),
+            kept: None,
         }))
     }
 

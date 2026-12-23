@@ -30,6 +30,8 @@ import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
 import { hafizaSorucu } from "../hafiza/istek";
+import { KayitBaglami } from "../kayit/KayitSaglayici";
+import { KayitSorusu } from "../kayit/KayitSorusu";
 import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/KomutSaglayici";
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
@@ -152,9 +154,11 @@ function cliOturumuMu(kimlik: string): boolean {
 interface Taslak {
   metin: string;
   gonderim: Delivery;
+  /** For a new chat: whether it is to be kept; `null` until the user says. */
+  kayit: boolean | null;
 }
 
-const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue" };
+const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null };
 
 /**
  * Whose draft a pane shows: its session's, so a text never ends up in
@@ -539,6 +543,20 @@ function CanliEkranlar({
     setTaslaklar((onceki) =>
       new Map(onceki).set(anahtar, { ...(onceki.get(anahtar) ?? BOS_TASLAK), ...yeni }),
     );
+  const kayitTercihi = useContext(KayitBaglami)?.tercih ?? null;
+  // The panes whose message waits for the answer.
+  const [kayitBekleyen, setKayitBekleyen] = useState<string | null>(null);
+  /** The answer that goes with a new chat; `undefined` where nobody asks. */
+  const kayitCevabi = (anahtar: string): boolean | null | undefined => {
+    switch (kayitTercihi) {
+      case null:
+        return undefined;
+      case "sor":
+        return (taslaklar.get(anahtar) ?? BOS_TASLAK).kayit;
+      default:
+        return kayitTercihi === "hep";
+    }
+  };
   const baslatmaSorunu = baslatmaSorunlari.get(odak.kimlik) ?? null;
   const sorunuYaz = (bolme: number, sorun: BaslatmaSorunu | null) =>
     setBaslatmaSorunlari((onceki) => {
@@ -720,12 +738,22 @@ function CanliEkranlar({
     }
   }, [kaydiniOku, okunacaklar]);
 
-  const oturumBaslat = async (bolme: Bolme, istem: string, yanit: RoutingAnswer | null = null) => {
+  const oturumBaslat = async (
+    bolme: Bolme,
+    istem: string,
+    yanit: RoutingAnswer | null = null,
+    kayit = kayitCevabi(taslakAnahtari(bolme)),
+  ) => {
     if (!proje && !projesiz.acik) {
       return;
     }
     const ajan = secilenAjan;
     const anahtar = taslakAnahtari(bolme);
+    if (kayit === null) {
+      setKayitBekleyen(anahtar);
+      return;
+    }
+    setKayitBekleyen(null);
     // Without a choice of the user's the core lets the rules pick, if they are on.
     const elle = istenenAjan !== null;
     const params = {
@@ -733,6 +761,7 @@ function CanliEkranlar({
       agent: ajan,
       model: secilenModel?.id ?? null,
       ...(secilenCaba && { effort: secilenCaba }),
+      ...(kayit !== undefined && { kept: kayit }),
       definition_id: secilenTanim?.id ?? null,
       ...(!elle && { routing: { attached: dosyaEkleme?.sayi(anahtar) ?? 0, answer: yanit } }),
     };
@@ -793,7 +822,7 @@ function CanliEkranlar({
 
   const mesajYolla = async (
     oturumKimligi: string,
-    { metin, gonderim }: Taslak,
+    { metin, gonderim }: Pick<Taslak, "metin" | "gonderim">,
     yanit: RoutingAnswer | null = null,
   ) => {
     // A message written while a turn runs is delivered as the user picked; an idle
@@ -1133,6 +1162,7 @@ function CanliEkranlar({
       ajanlar: [oturumAjani(aday)],
       rozet: null,
       catal: altindakiAsil(aday, listelenenKimlikler) !== null,
+      kayitsiz: aday.unkept === true,
     })),
   }));
   const projesizde = secili === null ? projesiz.acik : oturum?.scratch === true;
@@ -1745,6 +1775,7 @@ function CanliEkranlar({
     <UstSerit
       baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
       dal={degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
+      kayitsiz={oturum?.unkept === true}
       projesizYeri={secili !== null && projesizde ? projesizYeri : undefined}
       menu={
         acik && klasor
@@ -1959,6 +1990,19 @@ function CanliEkranlar({
                         <Simge ad="alert" boyut={14} renk="var(--warn)" />
                         {gitmeyenler.get(secili)}
                       </div>
+                    )}
+                    {secili === null && kayitTercihi === "sor" && !yazmaKapali && (
+                      <KayitSorusu
+                        secili={taslak.kayit}
+                        ajan={secilenAjan}
+                        bekliyor={kayitBekleyen === taslakAnahtari(odak)}
+                        onSec={(kayit) => {
+                          taslagiYaz(taslakAnahtari(odak), { kayit });
+                          if (kayitBekleyen === taslakAnahtari(odak)) {
+                            void oturumBaslat(odak, taslak.metin, null, kayit);
+                          }
+                        }}
+                      />
                     )}
                     {/* A pane of its own has no page for a new session. */}
                     {bolmeli && secili === null && projesizKutusu}

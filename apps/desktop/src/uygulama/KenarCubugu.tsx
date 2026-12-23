@@ -1,5 +1,6 @@
 import type { PointerEvent, ReactNode } from "react";
 import type { TarihGrubu } from "../durum/oturumlar";
+import { useKayitMetinleri } from "../kayit/metinler";
 import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -19,6 +20,8 @@ export interface OturumSatiri {
   rozet: "onay" | "calisiyor" | null;
   /** A branch, drawn under the session it came from. */
   catal?: boolean;
+  /** On no disk; gone when Phoenix closes. */
+  kayitsiz?: boolean;
 }
 
 export interface SatirGrubu {
@@ -187,6 +190,7 @@ function OturumGrubu({
 }: OturumGrubuProps) {
   const m = useUygulamaMetinleri();
   const bolmeMetni = useYanYanaMetinleri();
+  const kayit = useKayitMetinleri();
   return (
     <>
       <div className="grp">{m.gruplar[grup.grup]}</div>
@@ -203,6 +207,11 @@ function OturumGrubu({
             onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
           >
             {satir.catal && <Simge ad="catal" boyut={13} />}
+            {satir.kayitsiz && (
+              <span className="srow-kayitsiz" role="img" aria-label={kayit.kayitsiz}>
+                <Simge ad="kayitsiz" boyut={13} />
+              </span>
+            )}
             {bolme !== undefined && (
               <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />
             )}

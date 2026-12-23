@@ -130,6 +130,7 @@ impl Bench {
             agent: AgentKind::Local,
             model: Some(MODEL_ID.to_owned()),
             effort: None,
+            kept: None,
             definition_id: None,
             routing: None,
         }

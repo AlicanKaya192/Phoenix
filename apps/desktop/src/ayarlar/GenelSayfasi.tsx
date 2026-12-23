@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
+import { KayitAyari } from "../kayit/KayitAyari";
 import { TasimaAyari } from "../tasima/TasimaAyari";
 import { DilSecici } from "./DilSecici";
 import { useAyarMetinleri } from "./metinler";
@@ -82,6 +83,7 @@ export function GenelSayfasi({
       </Grup>
       {(tumu || worktree) && (
         <Grup baslik={m.oturumlar}>
+          <KayitAyari />
           <Satir ad={m.worktree} aciklama={m.worktreeAciklama}>
             <Anahtar
               acik={worktree?.acik ?? true}

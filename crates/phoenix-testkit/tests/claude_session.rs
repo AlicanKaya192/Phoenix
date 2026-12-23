@@ -33,6 +33,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         ClaudeCli::locate_in(&work_dir.clone().into_os_string()).expect("installed CLI is found");
     let config = SessionConfig {
         compact_at: None,
+        unkept: false,
         cwd: work_dir.clone(),
         model: None,
         effort: None,

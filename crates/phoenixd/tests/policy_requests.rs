@@ -141,6 +141,7 @@ async fn window_hears_that_it_was_the_policy_that_refused() {
             agent: AgentKind::Claude,
             model: None,
             effort: None,
+            kept: None,
             definition_id: None,
             routing: None,
         },

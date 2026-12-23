@@ -3774,6 +3774,170 @@ async fn agent_that_cannot_sum_up_is_not_told_to() {
     assert_eq!(harness.stage.compactions.load(Ordering::SeqCst), 0);
 }
 
+impl Harness {
+    async fn start_answered(&mut self, kept: Option<bool>) -> String {
+        let new = new_session(AgentKind::Claude, &self.cwd, "gizli iş");
+        let start = Start::from(new).with_kept(kept);
+        let session = self.core.start_session(start).await.expect("starts");
+        self.announce(&session).await;
+        session
+    }
+
+    /// What is on the disk, as another program that has the key would read it.
+    fn on_disk(&self) -> Vec<Event> {
+        let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+        let store = Store::open(&self.cwd.join("phoenix.db"), &key).expect("store opens");
+        store.events_since(0).expect("events are read")
+    }
+
+    async fn stops(&mut self, session: &str) {
+        self.core.stop_session(session).await.expect("running");
+        self.until(session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    }
+}
+
+#[tokio::test]
+async fn session_the_user_does_not_want_kept_is_there_but_on_no_disk() {
+    let mut harness = harness("unkept");
+
+    let session = harness.start_answered(Some(false)).await;
+    harness.stage.event(EventKind::AssistantText {
+        text: "gizli cevap".to_owned(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::AssistantText { .. })
+        })
+        .await;
+
+    let stored = harness.stored(&session);
+    assert_eq!(stored[0], EventKind::KeepingChosen { kept: false });
+    assert!(stored.len() > 3, "{stored:?}");
+    let listed = harness.core.sessions().expect("they are listed");
+    let [listed] = listed.as_slice() else {
+        panic!("{listed:?}");
+    };
+    assert!(listed.unkept && listed.running && listed.title == "gizli iş");
+    assert_eq!(harness.on_disk(), []);
+    harness.stops(&session).await;
+    assert_eq!(harness.on_disk(), []);
+
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(launches[0].kept, Some(false));
+    let told = launches[0].instructions.clone().expect("it is told");
+    assert!(told.contains("said no") && told.contains("Write nothing of it"));
+}
+
+#[tokio::test]
+async fn unkept_session_goes_on_with_a_copy_of_what_was_said() {
+    let mut harness = harness("unkept-again");
+    let session = harness.start_answered(Some(false)).await;
+    harness.stage.event(EventKind::AssistantText {
+        text: "ilk cevap".to_owned(),
+    });
+    harness.stage.event(finished());
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::TurnFinished { .. })
+        })
+        .await;
+
+    // Another model starts the agent again, and so does a stop.
+    let (model, effort) = picked("claude-opus-5", "");
+    let changed = harness.core.change_model(&session, model, effort).await;
+    changed.expect("the session is there");
+    harness.send(&session, "ikinci", Delivery::Queue).await;
+    harness.announce(&session).await;
+    harness.stops(&session).await;
+    harness.send(&session, "üçüncü", Delivery::Queue).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "üçüncü"),
+        )
+        .await;
+
+    let launches = harness.stage.launches.lock().unwrap().clone();
+    assert_eq!(launches.len(), 3);
+    assert!(launches.iter().all(|launch| launch.resume.is_none()));
+    let received = harness.stage.received();
+    for (nth, own) in [(1, "ikinci"), (2, "üçüncü")] {
+        let text = &received[nth];
+        assert!(text.contains("started again in the middle"), "{text}");
+        assert!(text.contains("gizli iş") && text.contains("ilk cevap"));
+        assert_eq!(text.matches(own).count(), 1, "{text}");
+        assert!(text.ends_with(own));
+    }
+    assert_eq!(harness.on_disk(), []);
+}
+
+#[tokio::test]
+async fn unkept_session_taken_off_the_list_leaves_nothing() {
+    let mut harness = harness("unkept-removed");
+    let session = harness.start_answered(Some(false)).await;
+
+    harness.core.remove_session(&session).await.expect("there");
+    // Whatever its agent still says as it ends goes nowhere.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+
+    assert_eq!(harness.stored(&session), []);
+    assert_eq!(harness.core.sessions().expect("listed"), []);
+    assert_eq!(harness.on_disk(), []);
+}
+
+#[tokio::test]
+async fn branch_of_an_unkept_session_is_not_kept_either() {
+    let mut harness = harness("unkept-branch");
+    let session = harness.start_answered(Some(false)).await;
+    harness.stage.event(EventKind::AssistantText {
+        text: "ilk cevap".to_owned(),
+    });
+    harness.stage.event(finished());
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::TurnFinished { .. })
+        })
+        .await;
+    let record = harness.core.events_after(&session, 0).expect("read");
+    let said = record
+        .iter()
+        .find(|event| matches!(event.kind, EventKind::AssistantText { .. }))
+        .expect("it said something");
+
+    let branch = harness.core.fork_session(&session, said.seq);
+
+    let branch = branch.expect("it is branched");
+    harness.send(&branch, "daldan", Delivery::Queue).await;
+    assert_eq!(harness.on_disk(), []);
+    assert_eq!(harness.core.sessions().expect("listed").len(), 2);
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(launches[1].kept, Some(false));
+}
+
+#[tokio::test]
+async fn session_the_user_wants_kept_is_and_its_agent_does_not_ask_again() {
+    let mut harness = harness("kept");
+
+    let asked = harness.start_answered(Some(true)).await;
+    let not_asked = harness.start_answered(None).await;
+
+    let chosen = |session: &str| {
+        let events = harness.on_disk().into_iter();
+        let of_it = events.filter(|event| event.session_id == session);
+        of_it
+            .filter(|event| matches!(event.kind, EventKind::KeepingChosen { .. }))
+            .count()
+    };
+    assert_eq!((chosen(&asked), chosen(&not_asked)), (1, 0));
+    let launches = harness.stage.launches.lock().unwrap();
+    let told = launches[0].instructions.clone().expect("it is told");
+    assert!(told.contains("said yes"));
+    assert_eq!(launches[1].instructions, None);
+}
+
 #[tokio::test]
 async fn text_that_is_no_effort_never_reaches_the_agent() {
     let harness = harness("bad-effort");

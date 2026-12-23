@@ -238,6 +238,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 model,
                 effort,
                 definition_id,
+                kept,
                 routing,
             } => {
                 let new = NewSession {
@@ -247,7 +248,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     model,
                     definition_id,
                 };
-                self.start_session(new, effort, routing).await
+                self.start_session(new, effort, kept, routing).await
             }
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
@@ -369,6 +370,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 model,
                 effort,
                 definition_id,
+                kept,
                 routing,
             } => {
                 let new = NewSession {
@@ -387,7 +389,7 @@ impl<L: AgentLauncher> CoreService<L> {
                         Err(failure) => return Err(core_error(failure)),
                     },
                 };
-                let start = start.with_effort(effort);
+                let start = start.with_effort(effort).with_kept(kept);
                 let started = self.core.start_scratch_session(start.clone()).await;
                 answer_to_start(&start, started)
             }
@@ -949,6 +951,7 @@ impl<L: AgentLauncher> CoreService<L> {
         &self,
         new: NewSession,
         effort: Option<String>,
+        kept: Option<bool>,
         routing: Option<RoutingInput>,
     ) -> Result<ResponseBody, RpcError> {
         if !new.cwd.is_dir() {
@@ -965,8 +968,8 @@ impl<L: AgentLauncher> CoreService<L> {
                 Picked::Held(held) => return Ok(ResponseBody::RoutingHeld { held }),
             },
         };
-        let mut start = start.with_effort(effort);
-        let worktree = self.worktree_for(&start.new).await?;
+        let mut start = start.with_effort(effort).with_kept(kept);
+        let worktree = self.worktree_for(&start.new, kept).await?;
         if let Some(worktree) = &worktree {
             start.new.cwd.clone_from(&worktree.path);
         }
@@ -989,12 +992,21 @@ impl<L: AgentLauncher> CoreService<L> {
 
     /// A worktree of its own for a new session, when the user wants one and
     /// its folder can have one. A local model changes no file.
-    async fn worktree_for(&self, new: &NewSession) -> Result<Option<Worktree>, RpcError> {
+    async fn worktree_for(
+        &self,
+        new: &NewSession,
+        kept: Option<bool>,
+    ) -> Result<Option<Worktree>, RpcError> {
         let wanted = self.core.workspace_settings().worktree_per_session;
         if !wanted || new.agent == AgentKind::Local {
             return Ok(None);
         }
-        let (folder, prompt, unique) = (new.cwd.clone(), new.prompt.clone(), short_id()?);
+        // The branch is named after the prompt and stays behind.
+        let named_after = match kept {
+            Some(false) => String::new(),
+            _ => new.prompt.clone(),
+        };
+        let (folder, prompt, unique) = (new.cwd.clone(), named_after, short_id()?);
         self.in_workspace(move |work| work.open_for_session(&folder, &prompt, &unique))
             .await
     }

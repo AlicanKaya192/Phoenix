@@ -1,6 +1,8 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { KayitSaglayici } from "../kayit/KayitSaglayici";
+import type { KayitTercihi } from "../kayit/kayitTercihi";
 import { IstekHatasi } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
@@ -1777,6 +1779,73 @@ describe("CanliUygulama: the Discord profile", () => {
 
     expect(screen.queryByRole("switch", { name: "Discord'da göster" })).toBeNull();
     expect(gosterilenler()).toEqual([]);
+  });
+});
+
+describe("CanliUygulama: whether a new chat is kept", () => {
+  const soranAc = (tercih: KayitTercihi) =>
+    render(
+      <KayitSaglayici ilkTercih={tercih} kaydet={() => {}}>
+        <CanliUygulama cekirdek={cekirdek} kabuk={sahteKabuk()} simdi={() => SIMDI} />
+      </KayitSaglayici>,
+    );
+  const soru = () => screen.queryByRole("group", { name: "Bu sohbet kaydedilsin mi?" });
+  const baslatilan = () => cekirdek.gonderilen("start_session");
+
+  it("holds the first message until the user has answered, and then sends it", async () => {
+    soranAc("sor");
+    await projeSec();
+    expect(soru()).toBeTruthy();
+
+    await yazVeGonder("testleri çalıştır");
+
+    expect(baslatilan()).toHaveLength(0);
+    expect(document.activeElement?.textContent).toBe("Evet, kaydet");
+    await userEvent.click(screen.getByRole("button", { name: "Hayır, kaydetme" }));
+    await waitFor(() => expect(baslatilan()).toHaveLength(1));
+    expect(baslatilan()[0]).toMatchObject({
+      params: { prompt: "testleri çalıştır", kept: false },
+    });
+    await waitFor(() => expect(soru()).toBeNull());
+  });
+
+  it("goes by an answer given before the message was written", async () => {
+    soranAc("sor");
+    await projeSec();
+    await userEvent.click(screen.getByRole("button", { name: "Evet, kaydet" }));
+    expect(baslatilan()).toHaveLength(0);
+
+    await yazVeGonder("testleri çalıştır");
+
+    await waitFor(() => expect(baslatilan()).toHaveLength(1));
+    expect(baslatilan()[0]).toMatchObject({ params: { kept: true } });
+  });
+
+  it.each([
+    ["hep", true],
+    ["hic", false],
+  ] as const)("does not ask when it was answered for all: %s", async (tercih, kept) => {
+    soranAc(tercih);
+    await projeSec();
+    expect(soru()).toBeNull();
+
+    await yazVeGonder("testleri çalıştır");
+
+    await waitFor(() => expect(baslatilan()).toHaveLength(1));
+    expect(baslatilan()[0]).toMatchObject({ params: { kept } });
+  });
+
+  it("marks a chat that is not kept, in the list and beside its title", async () => {
+    cekirdek.oturumlar = [{ ...oturum("s-1", "Geri tuşu", SIMDI), unkept: true }];
+    soranAc("sor");
+
+    await userEvent.click(await screen.findByRole("button", { name: /Geri tuşu/ }));
+
+    expect(kenar().getByRole("img", { name: "kaydedilmiyor" })).toBeTruthy();
+    expect(
+      screen.getByTitle("Bu sohbet diske yazılmaz ve Phoenix kapanınca silinir."),
+    ).toBeTruthy();
+    expect(soru()).toBeNull();
   });
 });
 

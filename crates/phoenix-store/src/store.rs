@@ -1,7 +1,7 @@
 use crate::error::StoreError;
 use crate::key::DatabaseKey;
 use crate::mask::{mask_json, mask_secrets};
-use crate::schema::{MIGRATIONS, open_current};
+use crate::schema::{MIGRATIONS, in_memory, open_current};
 use crate::search::SearchWords;
 use phoenix_protocol::{
     AgentQuota, Decision, DecisionSource, Event, EventKind, SearchResult, SessionSummary,
@@ -30,6 +30,17 @@ pub struct StoredMessage {
 impl Store {
     pub fn open(path: &Path, key: &DatabaseKey) -> Result<Self, StoreError> {
         let connection = open_current(path, key, MIGRATIONS)?;
+        Ok(Self { connection })
+    }
+
+    /// A log that is on no disk and gone with this value. Its events are
+    /// numbered from `first_seq` on, apart from those of any other log.
+    pub fn in_memory(first_seq: u64) -> Result<Self, StoreError> {
+        let connection = in_memory(MIGRATIONS)?;
+        connection.execute(
+            "INSERT INTO sqlite_sequence (name, seq) VALUES ('events', ?1)",
+            params![to_sql_integer(first_seq.saturating_sub(1))?],
+        )?;
         Ok(Self { connection })
     }
 
@@ -291,6 +302,7 @@ impl Store {
                 running: false,
                 removed: false,
                 scratch: false,
+                unkept: false,
             });
         }
         Ok(sessions)

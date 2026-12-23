@@ -69,6 +69,11 @@ pub enum Request {
         effort: Option<String>,
         /// The user's agent the session runs as; without one nothing but
         /// the permission settings holds it back.
+        /// The user's answer to whether the session is to be kept; without
+        /// one nobody asked, and it is.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        kept: Option<bool>,
         #[serde(default)]
         definition_id: Option<String>,
         /// Set when the user picked neither the agent nor the model: while
@@ -165,6 +170,11 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         effort: Option<String>,
+        /// The user's answer to whether the session is to be kept; without
+        /// one nobody asked, and it is.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        kept: Option<bool>,
         #[serde(default)]
         definition_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1083,6 +1093,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub scratch: bool,
+    /// It is on no disk and gone when Phoenix ends.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub unkept: bool,
 }
 
 /// A session the agent CLI keeps in its own folder. Phoenix lists it and
