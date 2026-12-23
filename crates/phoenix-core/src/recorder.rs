@@ -2,6 +2,7 @@
 
 use crate::secret;
 use crate::session::lock;
+use crate::tree::Forest;
 use phoenix_protocol::{
     AgentQuota, Event, EventKind, SearchResult, SecretText, SessionSummary, TurnSpend, UserDecision,
 };
@@ -85,6 +86,19 @@ impl Recorder {
             store.spending_since(from_ms)?,
             store.user_decisions_since(from_ms)?,
         ))
+    }
+
+    /// How the sessions hang together, without the list of them: what of that
+    /// is no part of the record, the core knows.
+    pub(crate) fn forest(&self) -> Result<Forest, StoreError> {
+        let store = self.store();
+        Ok(Forest {
+            sessions: HashMap::new(),
+            origins: store.origins()?,
+            forks: store.forks()?,
+            messages: store.message_counts()?,
+            names: store.definition_names()?,
+        })
     }
 
     pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {

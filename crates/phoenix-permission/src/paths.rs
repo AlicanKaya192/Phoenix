@@ -1,11 +1,13 @@
 //! What a path in a tool call points at, judged from its text alone: the
-//! file may not exist yet, and links are not followed.
+//! file may not exist yet, and links are not followed. Only
+//! [`leads_inside`] looks at the disk.
 
 use crate::grants::Access;
 use crate::policy::ToolCall;
 use regex::Regex;
 use std::env;
-use std::path::{Component, Path, PathBuf};
+use std::fs;
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::LazyLock;
 
 /// Folders whose files run code or set up a tool: a write there takes
@@ -58,6 +60,72 @@ pub fn is_inside(path: &Path, folder: &Path) -> bool {
         (Some(path), Some(folder)) => path.starts_with(folder),
         _ => false,
     }
+}
+
+/// Whether a tool that opens `path` stays in `folder`, whatever links and
+/// other spellings lie on the way. A file that is not there yet counts by
+/// the folder it would be made in; a path that cannot be followed is out.
+pub(crate) fn leads_inside(path: &Path, folder: &Path) -> bool {
+    // Another drive or computer is out, and is not even looked at: asking
+    // another computer for a file signs in to it.
+    let drive = drive_of(path);
+    if !path.is_absolute() || drive == Drive::Elsewhere || drive != drive_of(folder) {
+        return false;
+    }
+    let Some(folder) = followed(folder) else {
+        return false;
+    };
+    // Windows applies `..` to the names, other systems to where a link has
+    // led. The path has to stay inside either way.
+    [normalised(path), Some(path.to_owned())]
+        .into_iter()
+        .all(|reading| {
+            reading
+                .and_then(|path| followed(&path))
+                .is_some_and(|path| is_inside(&path, &folder))
+        })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Drive {
+    /// The system has no drives, or the path names none.
+    None,
+    Letter(u8),
+    /// On another computer, or a device.
+    Elsewhere,
+}
+
+fn drive_of(path: &Path) -> Drive {
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return Drive::None;
+    };
+    match prefix.kind() {
+        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+            Drive::Letter(letter.to_ascii_uppercase())
+        }
+        _ => Drive::Elsewhere,
+    }
+}
+
+/// Where the path leads once the links in the part of it that exists are
+/// followed; `None` when that cannot be told.
+fn followed(path: &Path) -> Option<PathBuf> {
+    for part in path.ancestors() {
+        match fs::canonicalize(part) {
+            Ok(found) => {
+                let rest = path.strip_prefix(part).ok()?;
+                let is_plain = rest
+                    .components()
+                    .all(|name| matches!(name, Component::Normal(_)));
+                return is_plain.then(|| found.join(rest));
+            }
+            // A link that leads nowhere yet: writing to it would make a file
+            // wherever it points.
+            Err(_) if fs::symlink_metadata(part).is_ok() => return None,
+            Err(_) => {}
+        }
+    }
+    None
 }
 
 /// The path with `.` removed and `..` applied; `None` when `..` climbs

@@ -9,7 +9,11 @@ export const de: KomutMetinleri = {
   onayNotu: "Befehle, die etwas erlauben, fehlen hier; das geht nur auf der Karte selbst.",
   gez: "bewegen",
   calistir: "ausführen",
-  yerler: { oturumMenusu: "Sitzungsmenü", baslik: "Kopfzeile des Chats" },
+  yerler: {
+    oturumMenusu: "Sitzungsmenü",
+    baslik: "Kopfzeile des Chats",
+    cevapAlti: "Unter einer Antwort",
+  },
   bolmeyeGec: "Mit einer Ziffer zu einem Bereich wechseln",
   engeller: {
     sohbeteDon: "Zuerst zum Chat zurückkehren",

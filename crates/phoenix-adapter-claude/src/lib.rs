@@ -1,6 +1,7 @@
 //! Drives the `claude` CLI as a child process and reports what it does as
 //! normalised events.
 
+mod answer;
 mod cli;
 mod history;
 mod instructions;
@@ -11,6 +12,7 @@ mod translate;
 mod usage;
 mod version;
 
+pub use answer::{Answer, AnswerError};
 pub use cli::ClaudeCli;
 pub use history::{ClaudeHistory, HistoryError, is_session_id};
 pub use servers::{ServerReach, ToolServer};

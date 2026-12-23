@@ -78,6 +78,9 @@ pub struct SessionConfig {
     pub permission_mode: PermissionMode,
     /// The CLI's own session id, to continue an earlier session.
     pub resume: Option<String>,
+    /// Go on in a copy of that session under an id of its own, as far as it
+    /// has come, and leave the session as it is.
+    pub fork: bool,
     /// Whether the user's own settings, hooks and instructions load, as
     /// they do when the user runs the CLI directly. Off only for runs that
     /// must not depend on, or write to, the user's setup.
@@ -256,6 +259,9 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     }
     if let Some(session) = &config.resume {
         command.args(["--resume", session]);
+        if config.fork {
+            command.arg("--fork-session");
+        }
     }
     if !config.load_user_settings {
         command.args(["--setting-sources", "project"]);

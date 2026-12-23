@@ -9,7 +9,7 @@ export const id: KomutMetinleri = {
   onayNotu: "Perintah pemberi izin tidak ada di sini; izin hanya diberikan pada kartunya.",
   gez: "pindah",
   calistir: "jalankan",
-  yerler: { oturumMenusu: "Menu sesi", baslik: "Kepala obrolan" },
+  yerler: { oturumMenusu: "Menu sesi", baslik: "Kepala obrolan", cevapAlti: "Di bawah jawaban" },
   bolmeyeGec: "Pindah ke panel dengan angka",
   engeller: {
     sohbeteDon: "Kembali ke obrolan dulu",

@@ -54,7 +54,7 @@ export function KontrolNoktalari({
         ? m.bos
         : null;
   return (
-    <aside className="nok" aria-label={m.noktalar}>
+    <aside className="yan-panel nok" aria-label={m.noktalar}>
       <div className="nok-bas">
         <b>{m.noktalar}</b>
         <span className="sp" />

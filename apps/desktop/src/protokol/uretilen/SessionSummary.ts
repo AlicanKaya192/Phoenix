@@ -14,4 +14,12 @@ running: boolean,
 /**
  * The user took it off the list; the search still finds it.
  */
-removed?: boolean, };
+removed?: boolean, 
+/**
+ * The session it is a branch of.
+ */
+forked_from?: string, 
+/**
+ * It has no project, only a folder of its own it cannot leave.
+ */
+scratch?: boolean, };

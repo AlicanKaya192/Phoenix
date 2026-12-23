@@ -132,11 +132,10 @@ fn bench_with(name: &str, agents: ToldAgents) -> Bench {
     fs::create_dir_all(&data).expect("the data folder is made");
     let key = DatabaseKey::from_bytes(&[6; KEY_LEN]).expect("valid length");
     let store = Store::open(&data.join("phoenix.db"), &key).expect("store opens");
-    let core = Arc::new(Core::new(
-        agents.clone(),
-        Recorder::new(store),
-        NoSleepControl,
-    ));
+    let scratch = dir.join("gecici");
+    fs::create_dir_all(&scratch).expect("the temporary folder is made");
+    let core = Core::new(agents.clone(), Recorder::new(store), NoSleepControl);
+    let core = Arc::new(core.making_scratch_folders_in(scratch));
     let workspace = Arc::new(Workspace::new(data.join("checkpoints")));
     tokio::spawn(keep_checkpoints(
         Arc::clone(&core),
@@ -506,6 +505,19 @@ async fn agents_helper_may_do_none_of_this() {
         Request::SetWorkspaceSettings {
             settings: WorkspaceSettings::default(),
         },
+        Request::ForkSession {
+            session_id: "x".to_owned(),
+            seq: 1,
+        },
+        Request::GetSessionTree {
+            session_id: "x".to_owned(),
+        },
+        Request::SummariseBranch {
+            session_id: "x".to_owned(),
+        },
+        Request::ScratchFolder,
+        scratch_session(),
+        Request::SuggestSessions,
     ] {
         let refusal = bench
             .service
@@ -514,4 +526,101 @@ async fn agents_helper_may_do_none_of_this() {
             .expect_err("the helper is refused");
         assert_eq!(refusal.code, ErrorCode::Forbidden);
     }
+}
+
+fn scratch_session() -> Request {
+    Request::StartScratchSession {
+        prompt: "birkaç dosyayı karşılaştır".to_owned(),
+        agent: AgentKind::Claude,
+        model: None,
+        definition_id: None,
+    }
+}
+
+/// What an agent says of itself when it starts.
+fn announced(folder: &Path) -> EventKind {
+    EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some("cli-1".to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: folder.display().to_string(),
+    }
+}
+
+/// The folder is no repository, so a worktree of it would be an error.
+#[tokio::test]
+async fn session_without_a_project_works_in_the_folder_the_window_was_shown() {
+    let bench = bench("scratch");
+    bench.use_worktrees().await;
+    let ResponseBody::ScratchFolder { path } = bench.ask(Request::ScratchFolder).await else {
+        panic!("expected a folder");
+    };
+
+    let started = bench.ask(scratch_session()).await;
+
+    let ResponseBody::SessionStarted { session_id } = started else {
+        panic!("expected a session, got {started:?}");
+    };
+    let (folder, script) = bench.newest_agent();
+    assert_eq!(folder, PathBuf::from(&path));
+    script.send(announced(&folder)).expect("the agent runs");
+    bench.finish_turn(&session_id, &script).await;
+    let ResponseBody::Sessions { sessions } = bench.ask(Request::ListSessions).await else {
+        panic!("expected sessions");
+    };
+    assert_eq!(
+        (sessions[0].cwd.as_str(), sessions[0].scratch),
+        (&*path, true)
+    );
+}
+
+#[tokio::test]
+async fn session_is_branched_and_its_tree_read_over_requests() {
+    let bench = bench("branch");
+    let session = bench.start("dersi yaz").await;
+    let (folder, script) = bench.newest_agent();
+    let text = "Yazdım.".to_owned();
+    for event in [announced(&folder), EventKind::AssistantText { text }] {
+        script.send(event).expect("the agent runs");
+    }
+    bench.finish_turn(&session, &script).await;
+    let replay = Request::ReplayEvents {
+        session_id: session.clone(),
+        after_seq: 0,
+    };
+    let ResponseBody::Events { events } = bench.ask(replay).await else {
+        panic!("expected events");
+    };
+    let said =
+        |event: &&phoenix_protocol::Event| matches!(event.kind, EventKind::AssistantText { .. });
+    let seq = events.iter().find(said).expect("the reply").seq;
+    let fork = |seq| Request::ForkSession {
+        session_id: session.clone(),
+        seq,
+    };
+
+    let ResponseBody::SessionStarted { session_id: branch } = bench.ask(fork(seq)).await else {
+        panic!("expected a session");
+    };
+
+    let tree = Request::GetSessionTree {
+        session_id: branch.clone(),
+    };
+    let ResponseBody::SessionTree { tree } = bench.ask(tree).await else {
+        panic!("expected a tree");
+    };
+    let ids: Vec<_> = tree.branches.iter().map(|one| &one.session_id).collect();
+    assert_eq!(ids, [&session, &branch]);
+    let summarise = Request::SummariseBranch { session_id: branch };
+    for refused in [fork(999), summarise] {
+        let refusal = bench.service.call(Role::Client, refused).await;
+        let refusal = refusal.expect_err("nothing to do");
+        assert_eq!(refusal.code, ErrorCode::InvalidRequest);
+    }
+    let ResponseBody::Suggestions { suggestions } = bench.ask(Request::SuggestSessions).await
+    else {
+        panic!("expected suggestions");
+    };
+    assert_eq!(suggestions, []);
 }

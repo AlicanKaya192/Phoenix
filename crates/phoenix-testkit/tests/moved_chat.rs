@@ -58,6 +58,7 @@ impl AgentLauncher for StandInClaude {
             model: None,
             permission_mode: PermissionMode::Manual,
             resume: None,
+            fork: false,
             load_user_settings: false,
             instructions: None,
             broker: BrokerLink {

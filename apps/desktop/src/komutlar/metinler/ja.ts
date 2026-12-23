@@ -9,7 +9,11 @@ export const ja: KomutMetinleri = {
   onayNotu: "許可を与えるコマンドはここにありません。許可はカード上でのみ与えられます。",
   gez: "移動",
   calistir: "実行",
-  yerler: { oturumMenusu: "セッションのメニュー", baslik: "チャットの見出し" },
+  yerler: {
+    oturumMenusu: "セッションのメニュー",
+    baslik: "チャットの見出し",
+    cevapAlti: "返答の下",
+  },
   bolmeyeGec: "番号でペインへ移動",
   engeller: {
     sohbeteDon: "先にチャットに戻ってください",

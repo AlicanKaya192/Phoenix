@@ -14,6 +14,7 @@ thiserror = "2.0.21"
 tokio = { workspace = true, features = ["sync", "time"] }
 
 [dev-dependencies]
+phoenix-testkit = { path = "../phoenix-testkit" }
 tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
 
 [lints]

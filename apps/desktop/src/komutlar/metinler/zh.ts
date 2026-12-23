@@ -9,7 +9,7 @@ export const zh: KomutMetinleri = {
   onayNotu: "这里没有授予许可的命令；许可只能在卡片上授予。",
   gez: "移动",
   calistir: "运行",
-  yerler: { oturumMenusu: "会话菜单", baslik: "对话标题栏" },
+  yerler: { oturumMenusu: "会话菜单", baslik: "对话标题栏", cevapAlti: "回复下方" },
   bolmeyeGec: "按数字切换窗格",
   engeller: {
     sohbeteDon: "请先返回对话",

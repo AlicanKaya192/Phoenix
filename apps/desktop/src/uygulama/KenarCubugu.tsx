@@ -5,6 +5,7 @@ import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { useProjesizMetinleri } from "../projesiz/metinler";
 import { useVaultMetinleri } from "../vault/metinler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
@@ -16,6 +17,8 @@ export interface OturumSatiri {
   ajanlar: AjanTuru[];
   /** The design's markers: waiting for approval, or running. */
   rozet: "onay" | "calisiyor" | null;
+  /** A branch, drawn under the session it came from. */
+  catal?: boolean;
 }
 
 export interface SatirGrubu {
@@ -31,6 +34,8 @@ export interface Proje {
 
 interface KenarCubuguProps {
   proje: Proje | null;
+  /** The session shown, or about to start, has no project. */
+  projesiz?: boolean;
   gruplar: SatirGrubu[];
   /** The sessions are not known yet, so nothing is said about them. */
   okunuyor?: boolean;
@@ -63,6 +68,7 @@ interface KenarCubuguProps {
  */
 export function KenarCubugu({
   proje,
+  projesiz = false,
   gruplar,
   okunuyor = false,
   seciliKimlik,
@@ -82,6 +88,7 @@ export function KenarCubugu({
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
   const { vault } = useVaultMetinleri();
+  const projesizMetni = useProjesizMetinleri();
   const kisayolYeni = useKisayolYazisi("yeni-oturum");
   const kisayolAra = useKisayolYazisi("ara");
   return (
@@ -115,10 +122,17 @@ export function KenarCubugu({
       </nav>
       <button type="button" className="proj" onClick={onProjeSec}>
         <span className="pdot" />
-        <span className="pcol">
-          <b>{proje ? proje.ad : m.projeSecilmedi}</b>
-          {proje ? <span className="mono">{proje.yol}</span> : <span>{m.klasorSec}</span>}
-        </span>
+        {projesiz ? (
+          <span className="pcol">
+            <b>{projesizMetni.projesiz}</b>
+            <span>{projesizMetni.geciciKlasor}</span>
+          </span>
+        ) : (
+          <span className="pcol">
+            <b>{proje ? proje.ad : m.projeSecilmedi}</b>
+            {proje ? <span className="mono">{proje.yol}</span> : <span>{m.klasorSec}</span>}
+          </span>
+        )}
         <span className="sp" />
         <Simge ad="chev" boyut={14} />
       </button>
@@ -183,11 +197,12 @@ function OturumGrubu({
           <button
             type="button"
             key={satir.kimlik}
-            className={secili ? "srow on" : "srow"}
+            className={["srow", secili && "on", satir.catal && "catal"].filter(Boolean).join(" ")}
             aria-current={secili ? "true" : undefined}
             onClick={() => onOturumSec?.(satir.kimlik)}
             onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
           >
+            {satir.catal && <Simge ad="catal" boyut={13} />}
             {bolme !== undefined && (
               <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />
             )}

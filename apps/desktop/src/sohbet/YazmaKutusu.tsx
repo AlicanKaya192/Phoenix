@@ -32,6 +32,8 @@ interface YazmaKutusuProps {
   hedef?: ReactNode;
   /** The message field, for moving the focus to it. */
   alan?: Ref<HTMLTextAreaElement>;
+  /** Adds files to the session; only one without a project takes them so far. */
+  onEkle?: () => void;
 }
 
 export interface AjanSecici {
@@ -56,6 +58,7 @@ export function YazmaKutusu({
   kapali = false,
   hedef,
   alan,
+  onEkle,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
@@ -104,7 +107,13 @@ export function YazmaKutusu({
           onKeyDown={tusaBas}
         />
         <div className="cbar">
-          <SimgeDugmesi simge="plus" boyut={18} cesit="cerceveli" etiket={m.ekle} />
+          <SimgeDugmesi
+            simge="plus"
+            boyut={18}
+            cesit="cerceveli"
+            etiket={m.ekle}
+            onClick={onEkle}
+          />
           <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
           {cip}
           <span className="sp" />

@@ -8,7 +8,7 @@ use phoenix_protocol::{
     TurnSpend, UserDecision,
 };
 use rusqlite::{Connection, Row, params};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// The encrypted, append-only event log.
@@ -172,7 +172,8 @@ impl Store {
 
     /// Every session in the log, most recently active first. The title is
     /// the session's first user message, the note it was handed work with, or
-    /// what the conversation moved to it started with.
+    /// what the conversation moved to it started with; a branch nothing was
+    /// written in yet has the name of what it branched off.
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         let first_field = |kind: &str, field: &str| {
             format!(
@@ -190,11 +191,20 @@ impl Store {
                         AND json_extract(first.payload, '$.type')
                             IN ('user_message', 'handoff_received', 'conversation_received')
                       ORDER BY first.seq LIMIT 1)";
+        // A branch says what it is before its agent has started.
+        let started_or_forked = |field: &str| {
+            let started = first_field("session_started", field);
+            let forked = first_field("session_forked", field);
+            format!("coalesce({started}, {forked})")
+        };
         let sql = format!(
-            "SELECT session_id, min(at_ms), max(at_ms), {title}, {cwd}, {agent}
+            "SELECT session_id, min(at_ms), max(at_ms), coalesce({title}, {forked_title}),
+                    {cwd}, {agent}, {forked_from}
              FROM events GROUP BY session_id ORDER BY max(seq) DESC",
-            cwd = first_field("session_started", "cwd"),
-            agent = first_field("session_started", "agent"),
+            forked_title = first_field("session_forked", "title"),
+            cwd = started_or_forked("cwd"),
+            agent = started_or_forked("agent"),
+            forked_from = first_field("session_forked", "from_session_id"),
         );
         let mut statement = self.connection.prepare(&sql)?;
         let rows = statement.query_map([], |row| {
@@ -205,11 +215,12 @@ impl Store {
                 row.get::<_, Option<String>>(3)?,
                 row.get::<_, Option<String>>(4)?,
                 row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<String>>(6)?,
             ))
         })?;
         let mut sessions = Vec::new();
         for row in rows {
-            let (session_id, started, last, title, cwd, agent) = row?;
+            let (session_id, started, last, title, cwd, agent, forked_from) = row?;
             sessions.push(SessionSummary {
                 session_id,
                 title: title.unwrap_or_default(),
@@ -218,12 +229,57 @@ impl Store {
                 agent: agent.and_then(|name| serde_json::from_value(name.into()).ok()),
                 started_at_ms: from_sql_integer(started)?,
                 last_event_at_ms: from_sql_integer(last)?,
-                // The record knows neither; the core fills them in.
+                forked_from,
+                // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
+                scratch: false,
             });
         }
         Ok(sessions)
+    }
+
+    /// What each session began with: the user's message, or what came from
+    /// another session. Oldest session first.
+    pub fn origins(&self) -> Result<Vec<Event>, StoreError> {
+        self.select_events(
+            "SELECT seq, session_id, at_ms, payload FROM events WHERE seq IN (
+                 SELECT min(seq) FROM events
+                 WHERE json_extract(payload, '$.type')
+                       IN ('user_message', 'turn_waiting', 'handoff_received',
+                           'conversation_received', 'session_forked')
+                 GROUP BY session_id
+             ) ORDER BY seq",
+            params![],
+        )
+    }
+
+    /// Every branch, the oldest first.
+    pub fn forks(&self) -> Result<Vec<Event>, StoreError> {
+        self.events_of_type_since("session_forked", 0)
+    }
+
+    /// The name each session's agent of the user's had when it was chosen.
+    pub fn definition_names(&self) -> Result<HashMap<String, String>, StoreError> {
+        let chosen = self.events_of_type_since("definition_chosen", 0)?;
+        Ok(chosen
+            .into_iter()
+            .filter_map(|event| match event.kind {
+                EventKind::DefinitionChosen { name, .. } => Some((event.session_id, name)),
+                _ => None,
+            })
+            .collect())
+    }
+
+    /// How many messages the user and the agent wrote in each session.
+    pub fn message_counts(&self) -> Result<HashMap<String, u32>, StoreError> {
+        let mut statement = self.connection.prepare(
+            "SELECT session_id, count(*) FROM events
+             WHERE json_extract(payload, '$.type') IN ('user_message', 'assistant_text')
+             GROUP BY session_id",
+        )?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// The newest quota each agent reported, in any session. A report that
@@ -498,6 +554,75 @@ mod tests {
         );
     }
 
+    fn forked(from: &str) -> EventKind {
+        EventKind::SessionForked {
+            from_session_id: from.to_owned(),
+            from_seq: 2,
+            from_at_ms: 11,
+            agent: AgentKind::Codex,
+            cwd: "C:/projeler/örnek".to_owned(),
+            title: "ilk iş".to_owned(),
+            messages: Vec::new(),
+            left_out: 0,
+            copied: false,
+        }
+    }
+
+    #[test]
+    fn branch_is_listed_as_what_it_branched_off_until_something_is_written_in_it() {
+        let (store, _) = open_store("fork-listed");
+        store.append("dal", 10, &forked("asıl")).expect("written");
+
+        let listed = || store.sessions().expect("readable").remove(0);
+        let empty = listed();
+        store
+            .append("dal", 20, &user_message("başka yoldan"))
+            .expect("written");
+        let written_in = listed();
+
+        assert_eq!(empty.title, "ilk iş");
+        assert_eq!(empty.cwd, "C:/projeler/örnek");
+        assert_eq!(empty.agent, Some(AgentKind::Codex));
+        assert_eq!(empty.forked_from.as_deref(), Some("asıl"));
+        assert_eq!(written_in.title, "başka yoldan");
+        assert_eq!(written_in.forked_from, empty.forked_from);
+    }
+
+    #[test]
+    fn each_session_began_with_the_first_thing_that_came_to_it() {
+        let (store, _) = open_store("origins");
+        for (session, kind) in [
+            ("asıl", started(AgentKind::Claude)),
+            ("asıl", user_message("ilk")),
+            ("dal", forked("asıl")),
+            ("asıl", user_message("ikinci")),
+            (
+                "asıl",
+                EventKind::AssistantText {
+                    text: "cevap".to_owned(),
+                },
+            ),
+            ("dal", user_message("dalda")),
+            ("boş", started(AgentKind::Codex)),
+        ] {
+            store.append(session, 10, &kind).expect("written");
+        }
+
+        let origins = store.origins().expect("readable");
+        let counts = store.message_counts().expect("readable");
+
+        let read: Vec<_> = origins
+            .iter()
+            .map(|event| (event.session_id.as_str(), event.seq))
+            .collect();
+        assert_eq!(read, [("asıl", 2), ("dal", 3)]);
+        assert_eq!(
+            counts,
+            HashMap::from([("asıl".into(), 3), ("dal".into(), 1)])
+        );
+        assert_eq!(store.forks().expect("readable"), origins[1..]);
+    }
+
     #[test]
     fn session_that_began_with_handed_over_work_is_named_after_the_note() {
         let (store, _) = open_store("handoff-title");
@@ -653,6 +778,8 @@ mod tests {
                     last_event_at_ms: 40,
                     running: false,
                     removed: false,
+                    forked_from: None,
+                    scratch: false,
                 },
                 SessionSummary {
                     session_id: "eski".to_owned(),
@@ -663,6 +790,8 @@ mod tests {
                     last_event_at_ms: 30,
                     running: false,
                     removed: false,
+                    forked_from: None,
+                    scratch: false,
                 },
             ]
         );

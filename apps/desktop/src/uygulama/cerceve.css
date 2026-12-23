@@ -111,6 +111,17 @@
   color: var(--fg);
 }
 
+/* A branch, under the session it came from. */
+.srow.catal {
+  gap: 6px;
+  padding-left: 26px;
+}
+
+.srow.catal > svg {
+  flex: none;
+  color: var(--accent);
+}
+
 .stitle {
   flex: 1;
   min-width: 0;
@@ -273,5 +284,45 @@
   .cerceve:not(.vlt, .kenarsiz) .top > .btn2 {
     gap: 0;
     font-size: 0;
+  }
+}
+
+/* What stands beside the chat for a while: the checkpoints, the session tree. */
+.yan-panel {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 12px;
+  border-left: 1px solid var(--line);
+  background: var(--side);
+}
+
+/* It reaches the window's edge: its head stands under the window's buttons, the chat's header does not. */
+:root:not([data-cam]) .yan-panel {
+  padding-top: calc(var(--serit-yukseklik) + 4px);
+}
+
+:root:not([data-cam]) .main:has(+ .yan-panel) {
+  --serit-sag: 20px;
+}
+
+@media (max-width: 1500px) {
+  .main:has(+ .yan-panel) > .top > :is(.stack, .meta) {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .main:has(+ .yan-panel) > .top > .btn2 {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .main:has(+ .yan-panel) > .top > .yy-duzen {
+    display: none;
   }
 }

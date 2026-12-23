@@ -8,6 +8,7 @@ import {
   acilistaBaslatAyarla,
   cekirdekBaglantisi,
   disaridaAc,
+  dosyaEkle,
   girisTerminaliAc,
   KabukYokHatasi,
   klasorSec,
@@ -46,6 +47,16 @@ describe("uygulamanın içinde", () => {
     tauri.invoke.mockResolvedValue(null);
 
     await expect(klasorSec()).resolves.toBeNull();
+  });
+
+  it("dosyaları seçtirirken kabuğa yalnızca klasörün adını söyler", async () => {
+    tauri.invoke.mockResolvedValue({ names: ["notlar.csv"], refused: [] });
+
+    await expect(dosyaEkle("phoenix-session-1")).resolves.toEqual({
+      names: ["notlar.csv"],
+      refused: [],
+    });
+    expect(tauri.invoke).toHaveBeenCalledWith("add_session_files", { folder: "phoenix-session-1" });
   });
 
   it("adresi açması için kabuğa gönderir", async () => {

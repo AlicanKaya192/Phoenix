@@ -1,13 +1,16 @@
 //! One session: an agent process, the turn it is working on and the
 //! messages waiting behind that turn.
 
-use crate::agent::{AgentApproval, AgentLauncher, AgentOutput, AgentSession, LaunchRequest};
+use crate::agent::{
+    AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, LaunchRequest,
+};
 use crate::awake::AwakeCounter;
 use crate::core::Shared;
 use crate::loop_guard::LoopGuard;
 use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_protocol::{AgentKind, CodexAccess, Delivery, EndReason, EventKind, WaitReason};
+use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -55,6 +58,23 @@ impl Message {
     }
 }
 
+/// What a session's agent hears first.
+pub(crate) struct Opening {
+    pub message: Message,
+    /// Goes to the agent before the message and is not the user's: what was
+    /// said before a branch, for an agent that does not know it.
+    pub preface: Option<String>,
+}
+
+impl From<Message> for Opening {
+    fn from(message: Message) -> Self {
+        Self {
+            message,
+            preface: None,
+        }
+    }
+}
+
 pub(crate) enum Command {
     Send {
         message: Message,
@@ -88,6 +108,10 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub definition_id: Option<String>,
     /// The agent's own session this one continued when it started.
     pub resume: Option<String>,
+    /// Where it branched off an earlier one instead.
+    pub fork: Option<AgentFork>,
+    /// Kept in a scratch folder of its own.
+    pub confined: bool,
     /// What the agent was started with.
     pub codex: CodexAccess,
     pub launcher: Arc<L>,
@@ -111,6 +135,11 @@ struct Turn {
     /// Whether the agent was handed a message; without one its own session
     /// holds nothing to continue.
     spoken_to: bool,
+    /// What was said before the branch, for a session that has no
+    /// conversation of its agent's to go on from.
+    copied_past: Option<String>,
+    /// The same, until the running agent has heard it.
+    preface: Option<String>,
     /// What the running agent process was started with.
     codex: CodexAccess,
     /// The slot the running turn holds; given back when the turn ends.
@@ -146,15 +175,18 @@ enum Input {
 pub(crate) async fn run_session<L: AgentLauncher>(
     context: SessionContext<L>,
     mut agent: L::Session,
-    first: Message,
+    first: Opening,
     mut commands: mpsc::Receiver<Command>,
 ) {
+    let Opening { message, preface } = first;
     let mut turn = Turn {
         codex: context.codex,
+        preface: preface.clone(),
+        copied_past: preface,
         ..Turn::default()
     };
     note_process(&context, agent.process_id());
-    let reason = match begin_turn(&context, &mut agent, &mut turn, first).await {
+    let reason = match begin_turn(&context, &mut agent, &mut turn, message).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
     };
@@ -450,24 +482,35 @@ async fn restart<L: AgentLauncher>(
         .local_conversation(context.agent, &context.session_id, context.model.as_deref())
         .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
+    let resume = own_session.or_else(|| context.resume.clone());
+    let starts_over = resume.is_none();
     let request = LaunchRequest {
         agent: context.agent,
         session_id: context.session_id.clone(),
         cwd: context.cwd.clone(),
-        resume: own_session.or_else(|| context.resume.clone()),
+        resume,
+        fork: context.fork.clone().filter(|_| starts_over),
         model: context.model.clone(),
         instructions,
         codex: codex_access(context),
         local,
-        vault: context.shared.vault_key(
-            context.agent,
-            &context.session_id,
-            context.definition_id.as_deref(),
-        ),
-        tool_servers: context
-            .shared
-            .mcp
-            .give_to(&context.session_id, context.agent),
+        vault: if context.confined {
+            None
+        } else {
+            context.shared.vault_key(
+                context.agent,
+                &context.session_id,
+                context.definition_id.as_deref(),
+            )
+        },
+        tool_servers: if context.confined {
+            Vec::new()
+        } else {
+            context
+                .shared
+                .mcp
+                .give_to(&context.session_id, context.agent)
+        },
     };
     *agent = context
         .launcher
@@ -477,6 +520,9 @@ async fn restart<L: AgentLauncher>(
     note_process(context, agent.process_id());
     turn.codex = request.codex;
     turn.open_tools.clear();
+    if starts_over {
+        turn.preface.clone_from(&turn.copied_past);
+    }
     Ok(())
 }
 
@@ -554,8 +600,12 @@ async fn deliver<L: AgentLauncher>(
     };
     record(context, &delivered)?;
     turn.loop_guard.reset();
+    let text = match turn.preface.take() {
+        Some(preface) => Cow::Owned(format!("{preface}\n\n{}", message.text)),
+        None => Cow::Borrowed(message.text.as_str()),
+    };
     agent
-        .send_user_message(&message.text)
+        .send_user_message(&text)
         .await
         .map_err(|_| EndReason::AgentExited)?;
     turn.spoken_to = true;

@@ -1,42 +1,6 @@
 /* The checkpoints beside the chat (v4d.py `sohbet_noktalar`). */
 .nok {
-  flex: none;
-  width: 340px;
-  display: flex;
-  flex-direction: column;
   gap: 6px;
-  min-height: 0;
-  padding: 14px 12px;
-  border-left: 1px solid var(--line);
-  background: var(--side);
-}
-
-/* The panel reaches the window's edge: its head stands under the window's buttons, the chat's header does not. */
-:root:not([data-cam]) .nok {
-  padding-top: calc(var(--serit-yukseklik) + 4px);
-}
-
-:root:not([data-cam]) .main:has(+ .nok) {
-  --serit-sag: 20px;
-}
-
-@media (max-width: 1500px) {
-  .main:has(+ .nok) > .top > :is(.stack, .meta) {
-    display: none;
-  }
-}
-
-@media (max-width: 1280px) {
-  .main:has(+ .nok) > .top > .btn2 {
-    gap: 0;
-    font-size: 0;
-  }
-}
-
-@media (max-width: 1100px) {
-  .main:has(+ .nok) > .top > .yy-duzen {
-    display: none;
-  }
 }
 
 .nok-bas {

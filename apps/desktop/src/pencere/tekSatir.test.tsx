@@ -3,8 +3,14 @@ import { expect, it } from "vitest";
 import oda from "../oda/oda.css?raw";
 import sohbet from "../sohbet/sohbet.css?raw";
 import { UstSerit } from "../sohbet/UstSerit";
+import cerceve from "../uygulama/cerceve.css?raw";
 import css from "./pencere.css?raw";
 import { ORNEK_PENCERE, PencereBaglami } from "./usePencere";
+
+const PANELLER = import.meta.glob<string>(
+  ["../noktalar/KontrolNoktalari.tsx", "../agac/OturumAgaci.tsx"],
+  { eager: true, query: "?raw", import: "default" },
+);
 
 const kural = (metin: string, secici: string): string => {
   const bas = metin.replaceAll("\r\n", "\n").indexOf(`${secici} {`);
@@ -25,6 +31,15 @@ const serit = (kendiCercevesi: boolean) => {
 it("the header moves the window where Phoenix draws the frame", () => {
   expect(serit(true)?.getAttribute("data-tauri-drag-region")).toBe("deep");
   expect(serit(false)?.hasAttribute("data-tauri-drag-region")).toBe(false);
+});
+
+it("a panel beside the chat begins under the window's buttons", () => {
+  expect(kural(cerceve, ":root:not([data-cam]) .yan-panel")).toContain(
+    "padding-top: calc(var(--serit-yukseklik)",
+  );
+  for (const [yol, kaynak] of Object.entries(PANELLER)) {
+    expect(kaynak, yol).toMatch(/<aside className="yan-panel/);
+  }
 });
 
 it("the bar and the header are one line, clear of the window's buttons", () => {

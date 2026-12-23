@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { AdaDurumlari } from "../ada/AdaDurumlari";
+import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
@@ -33,6 +34,7 @@ import * as oda from "../oda/ornekVeri";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
+import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
@@ -797,6 +799,14 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <PaletOrnegi />
         </>
       );
+    case "sohbet-agac":
+      return <AgacTasarimi />;
+    case "sohbet-catal":
+      return <AgacTasarimi catal />;
+    case "sohbet-projesiz":
+      return <ProjesizTasarimi />;
+    case "sohbet-projesiz-sinir":
+      return <ProjesizTasarimi calisma />;
     case "ayarlar-kisayollar":
       return <AyarlarTasarimi ekran="kisayollar" />;
     case "ayarlar-sesler-kapali":

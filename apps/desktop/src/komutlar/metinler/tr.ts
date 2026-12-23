@@ -8,7 +8,7 @@ export const tr = {
   onayNotu: "Onay veren komutlar palette yoktur; izin yalnızca kartın kendisinden verilir.",
   gez: "gez",
   calistir: "çalıştır",
-  yerler: { oturumMenusu: "Oturum menüsü", baslik: "Sohbet başlığı" },
+  yerler: { oturumMenusu: "Oturum menüsü", baslik: "Sohbet başlığı", cevapAlti: "Cevabın altı" },
   bolmeyeGec: "Rakamla bölmeye geç",
   /** Why a command cannot run now. */
   engeller: {

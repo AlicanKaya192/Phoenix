@@ -25,7 +25,11 @@ export const DevirBaglami = createContext<DevirIslevleri>({
 
 /** A moment as the rows write it: the time, with the day before it unless it is today. */
 export function useZaman(): (an: Date) => string {
-  const { simdi } = useContext(DevirBaglami);
+  return useZamanYazisi(useContext(DevirBaglami).simdi);
+}
+
+/** The same for what is drawn outside a chat. */
+export function useZamanYazisi(simdi: Date): (an: Date) => string {
   const dil = useContext(DilBaglami);
   return (an) => {
     const saat = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;

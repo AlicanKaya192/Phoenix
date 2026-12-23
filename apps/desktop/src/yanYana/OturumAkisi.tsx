@@ -3,14 +3,18 @@ import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { sonBitenCevap } from "../durum/devir";
 import {
+  type AjanBlogu,
+  bitenMetin,
   type GidenDevir,
   type Izin,
   type Sir,
   type SohbetDurumu,
   type Soru,
   sohbetDurumu,
+  sonBitenMetin,
 } from "../durum/sohbet";
 import type { AjanTuru } from "../ortak/ajanlar";
+import { DosyaEkleBaglami } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import type { Event } from "../protokol/uretilen/Event";
 import { Akis } from "../sohbet/Akis";
@@ -42,6 +46,18 @@ export interface OturumEylemleri {
   yenidenDevret: (oturum: string, devir: GidenDevir, not: string) => void;
   /** Reads the record of a session the shown one handed work to. */
   kaydiniOku: (oturum: string) => void;
+  /** Starts a branch after the message with that number in the session's record. */
+  catalla: (oturum: string, seq: number) => void;
+  /** Copies files into the session's folder; absent for a session with a project. */
+  dosyaEkle: (oturum: string) => (() => void) | undefined;
+}
+
+/** Whether the session can have branches; a local model keeps no conversation of its own. */
+export function catallanabilirMi({
+  yazilabilir,
+  ajan,
+}: Pick<AcikOturum, "yazilabilir" | "ajan">): boolean {
+  return yazilabilir && ajan !== "local";
 }
 
 const durumlar = new WeakMap<readonly Event[], { ajan: AjanTuru; durum: SohbetDurumu }>();
@@ -102,6 +118,17 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
   }, [kaydiniOku, alicilar]);
 
   const sonCevap = devredilecekCevap(oturum);
+  const kopyala = (metin: string) => void navigator.clipboard.writeText(metin);
+  const catallama = (yer: { seq: number } | null) =>
+    yer && catallanabilirMi(oturum) ? () => eylemler.catalla(kimlik, yer.seq) : undefined;
+  const eskiCevapEylemleri = (blok: AjanBlogu) => {
+    const cevap = yazilabilir ? bitenMetin(blok, durum.bitenSeq) : null;
+    return (
+      cevap && (
+        <CevapEylemleri eski onKopyala={() => kopyala(cevap.metin)} onCatalla={catallama(cevap)} />
+      )
+    );
+  };
   return (
     <DevirBaglami
       // Events are numbered alike in every session: without this a card would keep
@@ -113,24 +140,28 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
       }}
     >
       <KlasorBaglami value={klasor}>
-        <Akis
-          ogeler={durum.ogeler}
-          izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-          sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-          soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-          oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-          cevapEylemleri={
-            sonCevap !== null && (
-              <CevapEylemleri
-                onKopyala={() => void navigator.clipboard.writeText(sonCevap)}
-                onDevret={() => eylemler.devret(kimlik)}
-                onFark={
-                  dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
-                }
-              />
-            )
-          }
-        />
+        <DosyaEkleBaglami value={eylemler.dosyaEkle(kimlik)}>
+          <Akis
+            ogeler={durum.ogeler}
+            izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+            sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+            soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+            oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+            cevapEylemleri={
+              sonCevap !== null && (
+                <CevapEylemleri
+                  onKopyala={() => kopyala(sonCevap)}
+                  onCatalla={catallama(sonBitenMetin(durum))}
+                  onDevret={() => eylemler.devret(kimlik)}
+                  onFark={
+                    dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
+                  }
+                />
+              )
+            }
+            blokEylemleri={eskiCevapEylemleri}
+          />
+        </DosyaEkleBaglami>
       </KlasorBaglami>
     </DevirBaglami>
   );

@@ -137,6 +137,8 @@ mod tests {
             last_event_at_ms: u64::try_from(last.as_millis()).expect("fits"),
             running: false,
             removed: false,
+            forked_from: None,
+            scratch: false,
         }
     }
 

@@ -4,6 +4,7 @@
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::diagnostics;
+use crate::fork;
 use crate::guidelines;
 use crate::handoff;
 use crate::local::LocalServers;
@@ -12,29 +13,37 @@ use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
-use crate::session::{AgentIds, Command, Message, SessionContext, lock, new_id, run_session};
+use crate::session::{
+    AgentIds, Command, Message, Opening, SessionContext, lock, new_id, run_session,
+};
 use crate::slots::{HeldTurns, TurnSlots};
+use crate::suggest;
 use crate::transfer::Transfer;
+use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, CommandRule, DenyReason, FileMode, Policy, Resolution, RuleError,
-    SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, Verdict, can_enforce, is_inside,
-    vault_tool, vault_tool_name,
+    SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess, Verdict, can_confine,
+    can_enforce, is_inside, vault_tool, vault_tool_name,
 };
+use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
-    AgentState, AskedQuestion, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
-    Decision, DecisionSource, Delivery, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, LocalModels, MovePreview, PermissionConfig, Risk, SavedRule, SearchResult,
-    SessionSummary, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
+    AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, Event, EventKind, Guideline,
+    GuidelineCandidate, GuidelineScope, LocalModels, ModelSpend, MovePreview, PermissionConfig,
+    Risk, SavedRule, SearchResult, SessionSummary, SessionTree, SuggestedSession, TurnSpend,
+    UserDecision, VaultTool, WorkspaceSettings,
 };
 use phoenix_store::{SearchWords, SecretVault, StoreError};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::env;
 use std::fs;
 use std::hash::RandomState;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::sync::{Arc, Mutex};
@@ -64,6 +73,14 @@ const WORKSPACE_SETTINGS: &str = "workspace_settings";
 const REMOVED_SESSIONS: &str = "removed_sessions";
 /// What the CLIs answered when they were asked, beside what sessions heard.
 const ASKED_QUOTAS: &str = "asked_quotas";
+/// The store's name for what branches came to, by session.
+const BRANCH_SUMMARIES: &str = "branch_summaries";
+/// A line or two needs no more. The CLI's own short name for it, so the
+/// newest one of its kind answers.
+const SUMMARY_MODEL: &str = "sonnet";
+/// Only a few, and only among those used lately.
+const MOST_SUGGESTIONS: usize = 3;
+const SUGGESTED_AMONG: usize = 60;
 /// Far more than a file of rules needs, in bytes.
 const GUIDELINE_FILE_LIMIT: u64 = 256 * 1024;
 /// More sessions than anyone reads through; the next word narrows it down.
@@ -112,6 +129,14 @@ pub enum CoreError {
     LocalModelUnavailable,
     #[error("no agent works in the folder of the vault")]
     InVault,
+    #[error("a session can be branched only at a finished message of an agent that allows it")]
+    InvalidFork,
+    #[error("there is nothing in this session to sum up")]
+    NothingToSummarise,
+    #[error("the model gave no summary")]
+    NoSummary,
+    #[error("no temporary folder could be made: {0}")]
+    NoScratchFolder(io::Error),
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -138,6 +163,10 @@ fn load_removed(recorder: &Recorder) -> BTreeSet<String> {
         .flatten()
         .and_then(|saved| serde_json::from_str(&saved).ok())
         .unwrap_or_default()
+}
+
+fn all_tokens(spent: &ModelSpend) -> u64 {
+    spent.input_tokens + spent.cache_read_tokens + spent.cache_write_tokens + spent.output_tokens
 }
 
 /// The user's agent a session runs as.
@@ -305,6 +334,8 @@ struct SessionEntry {
     commands: mpsc::Sender<Command>,
     task: Option<JoinHandle<()>>,
     cwd: PathBuf,
+    /// It has no project; `cwd` is a scratch folder it is kept in.
+    confined: bool,
     /// What the user allowed "for this session".
     grants: Vec<SessionGrant>,
 }
@@ -330,6 +361,12 @@ pub struct Core<L: AgentLauncher> {
     /// What the texts of moved conversations are marked and named with. New
     /// in each run, so nothing in a chat can guess either.
     transfer_key: RandomState,
+    /// Where scratch folders are made.
+    scratch_base: PathBuf,
+    /// The one no session has been started in yet.
+    next_scratch: Mutex<Option<PathBuf>>,
+    /// Held while a summary is written and kept: one at a time.
+    summarising: tokio::sync::Mutex<()>,
 }
 
 /// What the core shares with its running sessions: the sessions and the
@@ -418,6 +455,18 @@ impl<L: AgentLauncher> Core<L> {
             resuming: tokio::sync::Mutex::new(()),
             removed: Mutex::new(removed),
             transfer_key: RandomState::new(),
+            scratch_base: env::temp_dir(),
+            next_scratch: Mutex::new(None),
+            summarising: tokio::sync::Mutex::new(()),
+        }
+    }
+
+    /// Makes the folders of sessions without a project in `base` instead of
+    /// the system's temporary folder. Only for tests, as Phoenix removes none.
+    pub fn making_scratch_folders_in(self, base: PathBuf) -> Self {
+        Self {
+            scratch_base: base,
+            ..self
         }
     }
 
@@ -784,6 +833,7 @@ impl<L: AgentLauncher> Core<L> {
             session_id: new_id(),
             cwd: new.cwd,
             resume: None,
+            fork: None,
             model: new.model,
             instructions: None,
             codex: CodexAccess::default(),
@@ -798,6 +848,46 @@ impl<L: AgentLauncher> Core<L> {
         Ok(session_id)
     }
 
+    /// The folder the next session without a project will have. It is made
+    /// once, so looking at it again leaves no other behind.
+    pub fn scratch_folder(&self) -> Result<PathBuf, CoreError> {
+        let mut next = lock(&self.next_scratch);
+        if let Some(folder) = next.as_ref().filter(|folder| folder.is_dir()) {
+            return Ok(folder.clone());
+        }
+        // Everything in a folder closed to agents would be closed to this
+        // session as well.
+        if self.is_closed_to_agents(&self.scratch_base) {
+            return Err(CoreError::NoScratchFolder(
+                io::ErrorKind::PermissionDenied.into(),
+            ));
+        }
+        let made = make_scratch_folder(&self.scratch_base, &new_id())
+            .map_err(CoreError::NoScratchFolder)?;
+        *next = Some(made.clone());
+        Ok(made)
+    }
+
+    /// Starts a session without a project, in a folder no other has.
+    pub async fn start_scratch_session(&self, new: NewSession) -> Result<String, CoreError> {
+        if !can_confine(new.agent) {
+            return Err(CoreError::PermissionNotEnforceable);
+        }
+        let folder = self.scratch_folder()?;
+        lock(&self.next_scratch).take_if(|next| *next == folder);
+        let started = self
+            .start_session(NewSession {
+                cwd: folder.clone(),
+                ..new
+            })
+            .await;
+        if started.is_err() {
+            // What the user put in it is still there for the next attempt.
+            lock(&self.next_scratch).get_or_insert(folder);
+        }
+        started
+    }
+
     /// Starts the agent `request` names, fresh or continuing its own
     /// earlier session, and hands it `first`. `on_ready` runs once the agent
     /// is up, before it hears anything.
@@ -805,13 +895,20 @@ impl<L: AgentLauncher> Core<L> {
         &self,
         mut request: LaunchRequest,
         definition_id: Option<String>,
-        first: Message,
+        first: impl Into<Opening>,
         on_ready: impl FnOnce() -> Result<(), CoreError>,
     ) -> Result<(), CoreError> {
         let agent = request.agent;
         let permissions = self.shared.permissions_of(definition_id.as_deref());
-        if !can_enforce(agent, permissions) {
+        // Judged by the folder, so whatever way a session comes to work in a
+        // scratch folder, it is kept there.
+        let scratch = scratch_folder_of(&request.cwd);
+        let confined = scratch.is_some();
+        if !can_enforce(agent, permissions) || (confined && !can_confine(agent)) {
             return Err(CoreError::PermissionNotEnforceable);
+        }
+        if let Some(folder) = scratch {
+            request.cwd = folder;
         }
         // There the agent would reach the notes without naming their folder.
         let vault = self.shared.vault.guarded();
@@ -825,19 +922,28 @@ impl<L: AgentLauncher> Core<L> {
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
-        request.vault = self
-            .shared
-            .vault_key(agent, &request.session_id, definition_id.as_deref());
-        // Before the agent runs: its CLI asks for them as it starts.
-        request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
+        // Without a project the agent is kept to its folder; the vault and the
+        // user's servers would lead out of it.
+        if !confined {
+            request.vault =
+                self.shared
+                    .vault_key(agent, &request.session_id, definition_id.as_deref());
+            // Before the agent runs: its CLI asks for them as it starts.
+            request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
+        }
         let launched = self.launcher.launch(&request).await;
         let process = launched.map_err(|state| {
             self.shared.mcp.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
-        // reads its choices back from here.
-        if request.resume.is_none() {
+        // reads its choices back from here. A branch has them already.
+        let is_new = request.resume.is_none()
+            && self
+                .recorder
+                .events_after(&request.session_id, 0)?
+                .is_empty();
+        if is_new {
             self.record_choices(&request, definition_id.as_deref())?;
         }
         on_ready()?;
@@ -852,6 +958,8 @@ impl<L: AgentLauncher> Core<L> {
             model: request.model,
             definition_id: definition_id.clone(),
             resume: request.resume,
+            fork: request.fork,
+            confined,
             codex: request.codex,
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
@@ -865,7 +973,7 @@ impl<L: AgentLauncher> Core<L> {
         if self.shared.is_closed_local(agent, model.as_deref()) {
             return Err(CoreError::LocalModelUnavailable);
         }
-        let task = tokio::spawn(run_session(context, process, first, receiver));
+        let task = tokio::spawn(run_session(context, process, first.into(), receiver));
         sessions.insert(
             session_id,
             SessionEntry {
@@ -875,6 +983,7 @@ impl<L: AgentLauncher> Core<L> {
                 commands,
                 task: Some(task),
                 cwd,
+                confined,
                 grants: Vec::new(),
             },
         );
@@ -965,21 +1074,41 @@ impl<L: AgentLauncher> Core<L> {
             _ => None,
         });
         let definition_id = chosen_definition(&events);
+        let cwd = handoff::folder(&events).ok_or(CoreError::UnknownSession)?;
+        if let Some(branch) = fork::waiting(&events) {
+            let agent = handoff::started_agent(&events).ok_or(CoreError::UnknownSession)?;
+            let request = LaunchRequest {
+                agent,
+                session_id: session_id.to_owned(),
+                cwd,
+                resume: None,
+                fork: None,
+                model,
+                instructions: None,
+                codex: CodexAccess::default(),
+                local: None,
+                vault: None,
+                tool_servers: Vec::new(),
+            };
+            return self
+                .start_branch(request, definition_id, &events, &branch, message)
+                .await;
+        }
         let started = events.into_iter().rev().find_map(|event| match event.kind {
             EventKind::SessionStarted {
                 agent,
                 agent_session_id: Some(agent_session_id),
-                cwd,
                 ..
-            } => Some((agent, agent_session_id, cwd)),
+            } => Some((agent, agent_session_id)),
             _ => None,
         });
-        let (agent, agent_session_id, cwd) = started.ok_or(CoreError::UnknownSession)?;
+        let (agent, agent_session_id) = started.ok_or(CoreError::UnknownSession)?;
         let request = LaunchRequest {
             agent,
             session_id: session_id.to_owned(),
-            cwd: PathBuf::from(cwd),
+            cwd,
             resume: Some(agent_session_id),
+            fork: None,
             model,
             instructions: None,
             codex: CodexAccess::default(),
@@ -989,6 +1118,160 @@ impl<L: AgentLauncher> Core<L> {
         };
         self.launch_session(request, definition_id, message, || Ok(()))
             .await
+    }
+
+    /// Makes a branch of the session at its agent's message `seq` and gives
+    /// the branch's id. The session itself is only read. The branch runs as
+    /// the same agent of the user's in the same folder, so what that one may
+    /// not do stays closed; no answer given in the session holds in it.
+    pub fn fork_session(&self, session_id: &str, seq: u64) -> Result<String, CoreError> {
+        let record = self.recorder.events_after(session_id, 0)?;
+        let forked = fork::begun(session_id, &record, seq)?;
+        let branch_id = new_id();
+        // First, so a branch cannot be on record without what it may not do.
+        let choices = record.iter().filter(|event| {
+            matches!(
+                event.kind,
+                EventKind::DefinitionChosen { .. } | EventKind::ModelChosen { .. }
+            )
+        });
+        for choice in choices {
+            self.recorder.record(&branch_id, &choice.kind)?;
+        }
+        self.recorder.record(&branch_id, &forked)?;
+        Ok(branch_id)
+    }
+
+    /// Starts the agent of a branch with the first message written in it: on
+    /// its CLI's own conversation, where that can still be branched at the
+    /// message, or on a copy of what was said.
+    async fn start_branch(
+        &self,
+        request: LaunchRequest,
+        definition_id: Option<String>,
+        events: &[Event],
+        branch: &fork::Waiting,
+        message: Message,
+    ) -> Result<(), CoreError> {
+        let place = if branch.copied {
+            None
+        } else {
+            let earlier = self.recorder.events_after(&branch.from_session_id, 0)?;
+            fork::place_in(&earlier, branch.from_seq)
+        };
+        let is_copy = place.is_none();
+        let opening = Opening {
+            message,
+            preface: is_copy.then(|| fork::preface(events, request.agent)),
+        };
+        let was_to_be_copied = events
+            .iter()
+            .any(|event| matches!(event.kind, EventKind::SessionForked { copied: true, .. }));
+        let falls_back = is_copy && !was_to_be_copied && !branch.fell_back;
+        let session_id = request.session_id.clone();
+        let request = LaunchRequest {
+            fork: place,
+            ..request
+        };
+        self.launch_session(request, definition_id, opening, || {
+            if falls_back {
+                self.recorder.record(&session_id, &EventKind::ForkCopied)?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
+    /// The branches around a session, and who started whom.
+    pub fn session_tree(&self, session_id: &str) -> Result<SessionTree, CoreError> {
+        let forest = Forest {
+            sessions: self
+                .sessions()?
+                .into_iter()
+                .map(|session| (session.session_id.clone(), session))
+                .collect(),
+            ..self.recorder.forest()?
+        };
+        if !forest.sessions.contains_key(session_id) {
+            return Err(CoreError::UnknownSession);
+        }
+        let kept = self.branch_summaries()?;
+        let mut branches = forest.branches(session_id);
+        for branch in &mut branches {
+            let record = self.recorder.events_after(&branch.session_id, 0)?;
+            branch.summary = kept
+                .get(&branch.session_id)
+                .and_then(KeptSummary::from_json)
+                .map(|summary| summary.shown(&record));
+            branch.summary_tokens = summary_tokens(&record, self.running(&branch.session_id));
+        }
+        Ok(SessionTree {
+            branches,
+            lineage: forest.lineage(session_id),
+        })
+    }
+
+    /// Has a model say what a branch came to, and keeps it beside the
+    /// records: neither the branch nor any other session hears of it.
+    pub async fn summarise_branch(&self, session_id: &str) -> Result<BranchSummary, CoreError> {
+        let _summarising = self.summarising.lock().await;
+        let record = self.recorder.events_after(session_id, 0)?;
+        let question = summary_question(&record, self.running(session_id))
+            .ok_or(CoreError::NothingToSummarise)?;
+        let answer = self
+            .launcher
+            .answer(AgentKind::Claude, SUMMARY_MODEL, &question)
+            .await
+            .ok_or(CoreError::NoSummary)?;
+        let writer = answer.models.iter().max_by_key(|spent| spent.output_tokens);
+        let summary = KeptSummary {
+            text: answer.text,
+            model: writer.map_or_else(|| SUMMARY_MODEL.to_owned(), |spent| spent.model.clone()),
+            tokens: answer.models.iter().map(all_tokens).sum(),
+            at_ms: now_ms(),
+            through_seq: record.last().map_or(0, |event| event.seq),
+        };
+        let mut kept = self.branch_summaries()?;
+        kept.insert(session_id.to_owned(), summary.to_json());
+        let saved = Value::Object(kept).to_string();
+        self.recorder.set_setting(BRANCH_SUMMARIES, &saved)?;
+        Ok(summary.shown(&self.recorder.events_after(session_id, 0)?))
+    }
+
+    fn branch_summaries(&self) -> Result<serde_json::Map<String, Value>, CoreError> {
+        Ok(self
+            .recorder
+            .setting(BRANCH_SUMMARIES)?
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default())
+    }
+
+    /// The latest few sessions that look left in the middle. Only the records
+    /// are read; nothing is asked and nothing is sent.
+    pub fn suggested_sessions(&self) -> Result<Vec<SuggestedSession>, CoreError> {
+        let mut suggested = Vec::new();
+        let candidates = self
+            .sessions()?
+            .into_iter()
+            .filter(|session| !session.running && !session.removed)
+            .take(SUGGESTED_AMONG);
+        for session in candidates {
+            if suggested.len() == MOST_SUGGESTIONS {
+                break;
+            }
+            let record = self.recorder.events_after(&session.session_id, 0)?;
+            let Some(reason) = suggest::reason(&record) else {
+                continue;
+            };
+            let can_go_on = handoff::resumable(&record) && Path::new(&session.cwd).is_dir();
+            if can_go_on {
+                suggested.push(SuggestedSession {
+                    session_id: session.session_id,
+                    reason,
+                });
+            }
+        }
+        Ok(suggested)
     }
 
     /// Hands the work of `from` to `to`, recorded in both before it goes.
@@ -1039,6 +1322,7 @@ impl<L: AgentLauncher> Core<L> {
             session_id: new_id(),
             cwd: handoff::folder(&sender).ok_or(CoreError::UnknownSession)?,
             resume: None,
+            fork: None,
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
@@ -1102,6 +1386,7 @@ impl<L: AgentLauncher> Core<L> {
             session_id: new_id(),
             cwd,
             resume: None,
+            fork: None,
             model: None,
             instructions: None,
             codex: CodexAccess::default(),
@@ -1291,6 +1576,7 @@ impl<L: AgentLauncher> Core<L> {
         let entries = lock(&self.shared.sessions);
         for session in &mut listed {
             session.removed = removed.contains(&session.session_id);
+            session.scratch = names_scratch_folder(Path::new(&session.cwd));
             // An ended session keeps its entry, with nobody taking commands.
             session.running = entries
                 .get(&session.session_id)
@@ -1633,9 +1919,19 @@ impl Shared {
                 Some(agent) => format!("{kind} · {}", agent.name),
                 None => kind.to_owned(),
             },
-            access: self.vault.access(self.permissions_of(definition_id)),
+            access: self.vault_access(entry),
             session_id,
         })
+    }
+
+    /// The vault is outside the folder a session without a project is kept
+    /// in, so to that one it is closed.
+    fn vault_access(&self, entry: &SessionEntry) -> VaultAccess {
+        if entry.confined {
+            return VaultAccess::default();
+        }
+        let permissions = self.permissions_of(entry.definition_id.as_deref());
+        self.vault.access(permissions)
     }
 
     pub(crate) fn card_opened(&self, session_id: &str) -> OpenCard<'_> {
@@ -1724,16 +2020,25 @@ impl Shared {
                 let asked = request(new_id(), String::new(), Risk::Normal, None, None);
                 // Nothing an agent does may go unrecorded, so a call that
                 // cannot be recorded does not run.
-                match self.record_rule_decision(session_id, &asked, Decision::AllowOnce) {
+                let source = DecisionSource::Rule;
+                match self.record_rule_decision(session_id, &asked, Decision::AllowOnce, source) {
                     Ok(()) => BrokerAnswer::allowed("Allowed by the user's settings."),
                     Err(_) => BrokerAnswer::denied("Refused: the decision could not be recorded."),
                 }
             }
             Verdict::Deny(reason) => {
                 let asked = request(new_id(), String::new(), Risk::Normal, None, None);
+                let source = match reason {
+                    DenyReason::Outside => DecisionSource::Folder,
+                    _ => DecisionSource::Rule,
+                };
                 // Refused whether or not the refusal could be recorded.
-                let _ = self.record_rule_decision(session_id, &asked, Decision::Deny);
+                let _ = self.record_rule_decision(session_id, &asked, Decision::Deny, source);
                 BrokerAnswer::denied(match reason {
+                    DenyReason::Outside => {
+                        "Refused: this session has no project. Its file tools reach only its own \
+                         temporary folder; the user can add a file to it."
+                    }
                     DenyReason::Floor => {
                         "Refused: agents may not touch sign-in files or folders Phoenix keeps."
                     }
@@ -1902,6 +2207,7 @@ impl Shared {
         session_id: &str,
         asked: &EventKind,
         decision: Decision,
+        source: DecisionSource,
     ) -> Result<(), StoreError> {
         let EventKind::PermissionRequested { request_id, .. } = asked else {
             return Ok(());
@@ -1909,7 +2215,7 @@ impl Shared {
         let resolved = EventKind::PermissionResolved {
             request_id: request_id.clone(),
             decision,
-            source: DecisionSource::Rule,
+            source,
         };
         self.recorder.record(session_id, asked)?;
         self.recorder.record(session_id, &resolved)?;
@@ -1938,9 +2244,10 @@ impl Shared {
             shell_mode: settings.shell_mode,
             file_mode: settings.file_mode,
             project_root: entry.cwd.clone(),
+            confined: entry.confined,
             rules: settings.rules,
             protected_paths: self.closed_paths(),
-            vault: self.vault.access(permissions),
+            vault: self.vault_access(entry),
             permissions,
             grants: entry.grants.clone(),
             saved: if settings.saved_rules_on {

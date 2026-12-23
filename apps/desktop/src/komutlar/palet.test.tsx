@@ -59,7 +59,7 @@ describe("the palette", () => {
     expect(alan()).toBe(document.activeElement);
     expect(satirlar()).toContain("Yeni oturum");
     expect(satirlar()).not.toContain("Komut paleti");
-    expect(screen.getByRole("option", { name: /Yeni oturum/ }).textContent).toContain("CtrlN");
+    expect(satir("Yeni oturum").textContent).toContain("CtrlN");
   });
 
   it("finds a command in its own language, whatever the letters look like", async () => {
@@ -280,6 +280,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   ara: () => kenar().getByRole("button", { name: /^Ara/ }),
   ayarlar: () => kenar().getByRole("button", { name: "Ayarlar" }),
   "klasor-sec": () => kenar().getByRole("button", { name: /Klasör seç/ }),
+  "projesiz-oturum": () => screen.getByRole("button", { name: "Projesiz başla" }),
   "claude-oturumlari": () => ogesi("Menü", "Claude Code oturumlarını listele"),
   "kontrol-odasi": () => screen.getByRole("button", { name: "Kontrol odası" }),
   "sohbete-don": () => screen.getByRole("button", { name: "Sohbete dön" }),
@@ -293,6 +294,8 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "bolme-degistir": () => ogesi("Bölme menüsü", "Başka oturumla değiştir"),
   degisiklikler: () => ogesi(BASLIK, "Değişiklikler"),
   "kontrol-noktalari": () => ogesi(BASLIK, "Kontrol noktaları"),
+  "oturum-agaci": () => ogesi(BASLIK, "Oturum ağacı"),
+  catalla: () => screen.getByRole("button", { name: "Buradan çatalla" }),
   devret: () => screen.getByRole("button", { name: "Devret" }),
   "tasi-claude": () => ogesi(IKINCI, "Sohbeti Claude'a taşı"),
   "tasi-codex": () => ogesi(BASLIK, "Sohbeti Codex'e taşı"),
@@ -328,11 +331,18 @@ async function hazirla(
   localStorage.clear();
   kisayollariKaydet(kisayollar);
   const cekirdek = await uygulamayiAc();
-  if (kimlik === "klasor-sec") {
+  if (kimlik === "klasor-sec" || kimlik === "projesiz-oturum") {
     return cekirdek;
   }
   await oturumuAc(kimlik === "tasi-claude" ? IKINCI : BASLIK);
   await durul();
+  if (kimlik === "catalla") {
+    cekirdek.yayinla(
+      "s-1",
+      { type: "assistant_text", text: "Düzelttim." },
+      { type: "turn_finished", is_error: false, context: null },
+    );
+  }
   if (kimlik.startsWith("bolme") || kimlik === "duzen-1") {
     // The new, empty pane has the focus.
     await userEvent.click(screen.getByRole("button", { name: "2 bölme" }));
@@ -363,6 +373,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   ara: "Ara",
   ayarlar: "Ayarlar",
   "klasor-sec": "Klasör seç",
+  "projesiz-oturum": "Projesiz oturum",
   "claude-oturumlari": "Claude Code oturumlarını listele",
   "kontrol-odasi": "Kontrol odası",
   "sohbete-don": "Sohbete dön",
@@ -376,6 +387,8 @@ const ADLAR: Record<PaletKomutu, string> = {
   "bolme-degistir": "Başka oturumla değiştir",
   degisiklikler: "Değişiklikler",
   "kontrol-noktalari": "Kontrol noktaları",
+  "oturum-agaci": "Oturum ağacı",
+  catalla: "Buradan çatalla",
   devret: "Devret",
   "tasi-claude": "Sohbeti Claude'a taşı",
   "tasi-codex": "Sohbeti Codex'e taşı",

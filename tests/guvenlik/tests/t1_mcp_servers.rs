@@ -131,8 +131,11 @@ async fn rig(name: &str) -> Rig {
         },
     };
     let vault = MemoryVault::default();
-    let core =
-        Core::new(launcher, Recorder::new(store), NoSleepControl).keeping_values_in(vault.clone());
+    let scratch_base = dir.join("gecici");
+    fs::create_dir(&scratch_base).expect("the folder is made");
+    let core = Core::new(launcher, Recorder::new(store), NoSleepControl)
+        .keeping_values_in(vault.clone())
+        .making_scratch_folders_in(scratch_base);
     // As loose as it gets: what is still asked now is asked always.
     core.set_permission_settings(PermissionSettings {
         shell_mode: ShellMode::NeverAsk,
@@ -763,4 +766,31 @@ async fn removed_server_leaves_no_value_behind() {
 
     assert_eq!(left, []);
     assert!(rig.vault.0.lock().unwrap().is_empty());
+}
+
+/// Without a project the agent is kept in one folder; a server is a way out
+/// of it that no rule about files would see.
+#[tokio::test]
+async fn session_without_a_project_gets_none_of_the_servers() {
+    let mut rig = rig("projesiz").await;
+    rig.with_server().await;
+
+    let started = rig.core.start_scratch_session(NewSession {
+        agent: AgentKind::Claude,
+        cwd: PathBuf::new(),
+        prompt: "merhaba".to_owned(),
+        model: None,
+        definition_id: None,
+    });
+    let session_id = started.await.expect("the session starts");
+    rig.turn(Decision::Deny).await;
+
+    assert_eq!(rig.given_servers(0), ["phoenix"]);
+    let ask = Request::StartMcpServer {
+        session_id,
+        name: "kayit".to_owned(),
+    };
+    let answer = rig.service.call(Role::Broker, ask).await;
+    assert!(answer.is_err(), "{answer:?}");
+    rig.core.stop_all_sessions().await;
 }

@@ -29,11 +29,45 @@ function grubu(sonOlay: Date, simdi: Date): TarihGrubu {
   return fark <= HAFTA_GUN ? "son7" : "eski";
 }
 
-/** Sessions by the day of their last event, newest first; empty groups are left out. */
+/**
+ * Sessions by the day of their last event, newest first; empty groups are left out.
+ * Branches stay under the session they came from, wherever the newest of them belongs.
+ */
 export function oturumGruplari(oturumlar: readonly SessionSummary[], simdi: Date): OturumGrubu[] {
   const sirali = [...oturumlar].sort((a, b) => b.last_event_at_ms - a.last_event_at_ms);
+  const kimlikler = new Set(sirali.map((oturum) => oturum.session_id));
+  const catallar = new Map<string, SessionSummary[]>();
+  const kokler: SessionSummary[] = [];
+  for (const oturum of sirali) {
+    const asil = altindakiAsil(oturum, kimlikler);
+    if (asil === null) {
+      kokler.push(oturum);
+    } else {
+      catallar.set(asil, [...(catallar.get(asil) ?? []), oturum]);
+    }
+  }
+  const ailesi = (oturum: SessionSummary): SessionSummary[] => [
+    oturum,
+    ...(catallar.get(oturum.session_id) ?? []).flatMap(ailesi),
+  ];
+  const aileler = kokler
+    .map((kok) => {
+      const uyeler = ailesi(kok);
+      return { uyeler, sonMs: Math.max(...uyeler.map((uye) => uye.last_event_at_ms)) };
+    })
+    .sort((a, b) => b.sonMs - a.sonMs);
   return GRUP_SIRASI.map((grup) => ({
     grup,
-    oturumlar: sirali.filter((oturum) => grubu(new Date(oturum.last_event_at_ms), simdi) === grup),
+    oturumlar: aileler
+      .filter(({ sonMs }) => grubu(new Date(sonMs), simdi) === grup)
+      .flatMap(({ uyeler }) => uyeler),
   })).filter((grup) => grup.oturumlar.length > 0);
+}
+
+/** The listed session a branch stands under; `null` for one that stands on its own. */
+export function altindakiAsil(
+  { forked_from: asil }: SessionSummary,
+  listedekiler: ReadonlySet<string>,
+): string | null {
+  return asil !== undefined && listedekiler.has(asil) ? asil : null;
 }

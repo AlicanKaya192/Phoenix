@@ -3,7 +3,7 @@
 
 use phoenix_adapter_codex::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, Conversation, FILE_CHANGE_TOOL, Inbound,
-    Sandbox, StreamError, ThreadSettings,
+    Sandbox, StreamError, ThreadFork, ThreadSettings,
 };
 use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::{Value, json};
@@ -72,10 +72,12 @@ fn replay(name: &str) -> Replay {
     Replay { inbound, outgoing }
 }
 
-/// A short name for each thing the adapter reported.
+/// A short name for each thing the adapter reported; what the server calls
+/// the turn has a test of its own.
 fn summary(inbound: &[Inbound]) -> Vec<String> {
     inbound
         .iter()
+        .filter(|item| !matches!(item, Inbound::Event(EventKind::AgentTurn { .. })))
         .map(|item| match item {
             Inbound::Event(EventKind::SessionStarted { .. }) => "started".to_owned(),
             Inbound::Event(EventKind::AssistantText { .. }) => "text".to_owned(),
@@ -674,6 +676,55 @@ fn earlier_thread_is_continued_with_todays_settings_before_the_prompt_goes_out()
     ));
     assert_eq!(resumed.outgoing[0]["method"], "turn/start");
     assert_eq!(resumed.outgoing[0]["params"]["threadId"], THREAD);
+}
+
+/// The request that opens the thread of a conversation that branches off.
+fn fork_request(last_turn_id: Option<&str>) -> Value {
+    let mut conversation = Conversation::new(cwd(), ThreadSettings::default())
+        .with_instructions(Some("1. Kısa yaz.".to_owned()))
+        .with_fork(Some(ThreadFork {
+            thread_id: THREAD.to_owned(),
+            last_turn_id: last_turn_id.map(str::to_owned),
+        }));
+    conversation.opening();
+    let opened = conversation
+        .receive(r#"{"id":1,"result":{}}"#)
+        .expect("JSON");
+    opened.outgoing[1].clone()
+}
+
+#[test]
+fn branch_asks_for_a_thread_of_its_own_up_to_the_turn_under_todays_settings() {
+    assert_eq!(
+        fork_request(Some("tur-2")),
+        json!({ "id": 2, "method": "thread/fork", "params": {
+            "threadId": THREAD, "lastTurnId": "tur-2", "excludeTurns": true, "cwd": cwd(),
+            "approvalPolicy": "untrusted", "approvalsReviewer": "user",
+            "sandbox": "workspace-write", "developerInstructions": "1. Kısa yaz."
+        }})
+    );
+    let whole = fork_request(None);
+    assert_eq!(whole["method"], "thread/fork");
+    assert!(whole["params"].get("lastTurnId").is_none(), "{whole}");
+}
+
+#[test]
+fn turn_is_named_as_the_server_names_it_just_before_it_ends() {
+    let Replay { inbound, .. } = replay("onay-ret.jsonl");
+
+    let named = inbound.iter().position(|item| {
+        matches!(item, Inbound::Event(EventKind::AgentTurn { agent_turn_id })
+            if agent_turn_id == "01a28a3e-f2d9-7510-b2bc-3750756346cf")
+    });
+
+    let named = named.expect("the turn is named");
+    assert!(matches!(
+        &inbound[named + 1..],
+        [
+            Inbound::Event(EventKind::TokensSpent { .. }),
+            Inbound::Event(EventKind::TurnFinished { .. })
+        ]
+    ));
 }
 
 #[test]

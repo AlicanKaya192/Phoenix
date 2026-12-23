@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import cassette from "../../../../tests/kasetler/protokol-v1/olaylar.jsonl?raw";
 import { readEventLine } from "../protokol/olayOku";
 import type { Event } from "../protokol/uretilen/Event";
-import { type AjanBlogu, sohbetDurumu } from "./sohbet";
+import { type AjanBlogu, sohbetDurumu, sonBitenMetin } from "./sohbet";
 
 const kasetOlaylari = cassette
   .split("\n")
@@ -50,6 +50,29 @@ describe("sohbetDurumu: a turn waiting for its slot", () => {
     expect(sohbetDurumu(bekliyor).ogeler).toEqual([]);
     expect(sohbetDurumu(ulasti).kuyruk).toEqual([]);
     expect(sohbetDurumu(ulasti).ogeler.map((oge) => oge.tur)).toEqual(["kullanici"]);
+  });
+});
+
+describe("sohbetDurumu: where a branch can start", () => {
+  it("is after the last finished text of a block, never in a turn that still runs", () => {
+    const olaylar = [
+      olay({ type: "user_message", text: "bir" }),
+      olay({ type: "assistant_text", text: "ara söz" }),
+      ...arac("a"),
+      olay({ type: "assistant_text", text: "cevap" }),
+      olay({ type: "turn_finished", is_error: false, context: null }),
+      olay({ type: "user_message", text: "iki" }),
+      olay({ type: "assistant_text", text: "yarım" }),
+    ];
+    const suren = sohbetDurumu(olaylar);
+    const bitince = sohbetDurumu([
+      ...olaylar,
+      olay({ type: "session_ended", reason: "stopped_by_user" }),
+    ]);
+
+    expect(sonBitenMetin(suren)?.metin).toBe("cevap");
+    expect(sonBitenMetin(bitince)?.metin).toBe("yarım");
+    expect(sonBitenMetin(sohbetDurumu(olaylar.slice(0, 5)))).toBeNull();
   });
 });
 

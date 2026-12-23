@@ -1,0 +1,244 @@
+/* The session tree beside the chat, and the start of a branch (v5d.py `tree`). */
+.aga-panel {
+  gap: 4px;
+}
+
+.aga-bas {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px 0 6px;
+}
+
+.aga-govde {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.aga-govde h3 {
+  margin: 0;
+  padding: 12px 6px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.aga-bos {
+  margin: 0;
+  padding: 8px 6px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.aga-dal-yeri.icerde {
+  margin-left: 22px;
+}
+
+.aga-dal {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--muted);
+}
+
+.aga-dal:hover {
+  background: var(--raised);
+}
+
+.aga-dal:focus-visible {
+  outline-offset: -2px;
+}
+
+.aga-dal > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--faint);
+}
+
+.aga-dal .pcol {
+  min-width: 0;
+}
+
+.aga-dal .pcol b {
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aga-dal.on {
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.aga-dal.on > svg {
+  color: var(--accent);
+}
+
+.aga-ozet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 0 6px 32px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.aga-ozet .faint {
+  font-size: 12px;
+}
+
+.aga-ozet-metni {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.aga-olmadi {
+  color: var(--err);
+}
+
+.aga-ozet-cikar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aga-ozet-cikar .btn2 {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.aga-soy {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aga-kisi {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding-right: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.aga-kisi > .av {
+  flex: none;
+}
+
+/* The user's own mark has no agent's colour behind it. */
+.aga-sen > .av {
+  color: var(--fg);
+}
+
+.aga-ad {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+.aga-nasil {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--faint);
+}
+
+.aga-kisi .mono {
+  flex: none;
+  font-size: 12px;
+}
+
+.aga-alt {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.aga-bant {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 38px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+
+.aga-bant .faint {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Beside an open panel the band is narrow: the words wrap next to their icon. */
+.aga-bant > .aga-ayrildi {
+  max-width: calc(100% - 25px);
+}
+
+/* Quieter than the branch itself, but still text to be read. */
+.aga-gecmis {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--muted);
+}
+
+.aga-gecmis .umsg,
+.aga-gecmis .who b {
+  color: var(--muted);
+}
+
+.aga-gecmis .av {
+  opacity: 0.55;
+}
+
+.aga-gecmis > .lnk {
+  align-self: center;
+}
+
+.aga-gecmis > .help {
+  text-align: center;
+}
+
+.aga-araclar {
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--line);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

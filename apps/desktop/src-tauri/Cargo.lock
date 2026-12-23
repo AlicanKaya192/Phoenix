@@ -2452,6 +2452,7 @@ dependencies = [
 name = "phoenix-desktop"
 version = "0.1.0"
 dependencies = [
+ "phoenix-git",
  "phoenix-platform",
  "serde",
  "serde_json",
@@ -2461,6 +2462,14 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+]
+
+[[package]]
+name = "phoenix-git"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

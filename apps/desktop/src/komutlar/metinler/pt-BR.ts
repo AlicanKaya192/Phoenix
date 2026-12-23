@@ -9,7 +9,11 @@ export const ptBR: KomutMetinleri = {
   onayNotu: "Comandos que autorizam não ficam aqui; a permissão só é dada no próprio cartão.",
   gez: "mover",
   calistir: "executar",
-  yerler: { oturumMenusu: "Menu da sessão", baslik: "Cabeçalho do chat" },
+  yerler: {
+    oturumMenusu: "Menu da sessão",
+    baslik: "Cabeçalho do chat",
+    cevapAlti: "Abaixo de uma resposta",
+  },
   bolmeyeGec: "Ir para um painel pelo número",
   engeller: {
     sohbeteDon: "Volte primeiro ao chat",

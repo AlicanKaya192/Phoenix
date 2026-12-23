@@ -90,6 +90,10 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-mcp-fark",
   "ayarlar-mcp-ice-aktar",
   "ayarlar-mcp-dene",
+  "sohbet-agac",
+  "sohbet-catal",
+  "sohbet-projesiz",
+  "sohbet-projesiz-sinir",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

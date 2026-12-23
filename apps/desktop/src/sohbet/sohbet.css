@@ -250,6 +250,13 @@
   color: var(--muted);
 }
 
+/* The time is one word; the sentence beside it may take a second line. */
+.handoff > .faint,
+.handoff > .dev-zaman {
+  flex: none;
+  white-space: nowrap;
+}
+
 .hl {
   flex: 1;
   height: 1px;

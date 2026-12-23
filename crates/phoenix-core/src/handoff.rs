@@ -3,6 +3,7 @@
 
 use crate::core::CoreError;
 use crate::session::{Message, new_id};
+use phoenix_platform::scratch_folder_of;
 use phoenix_protocol::{AgentKind, Event, EventKind};
 use std::path::PathBuf;
 
@@ -69,19 +70,31 @@ impl Work {
     }
 }
 
-/// The folder a session works in, as its agent announced it.
+/// The folder a session works in, as its agent announced it. One that was
+/// ever kept in a scratch folder stays there: an agent that announces another
+/// folder later does not get out.
 pub(crate) fn folder(events: &[Event]) -> Option<PathBuf> {
-    events.iter().rev().find_map(|event| match &event.kind {
-        EventKind::SessionStarted { cwd, .. } => Some(PathBuf::from(cwd)),
+    let announced = events.iter().rev().filter_map(|event| match &event.kind {
+        EventKind::SessionStarted { cwd, .. } | EventKind::SessionForked { cwd, .. } => {
+            Some(PathBuf::from(cwd))
+        }
         _ => None,
-    })
+    });
+    let mut places: Vec<PathBuf> = announced.collect();
+    places.dedup();
+    places
+        .iter()
+        .find_map(|cwd| scratch_folder_of(cwd))
+        .or_else(|| places.into_iter().next())
 }
 
 /// The agent a session runs, as the core recorded it when the session
 /// started; never what any message claims.
 pub(crate) fn started_agent(events: &[Event]) -> Option<AgentKind> {
     events.iter().rev().find_map(|event| match event.kind {
-        EventKind::SessionStarted { agent, .. } => Some(agent),
+        EventKind::SessionStarted { agent, .. } | EventKind::SessionForked { agent, .. } => {
+            Some(agent)
+        }
         _ => None,
     })
 }
@@ -94,7 +107,7 @@ pub(crate) fn resumable(events: &[Event]) -> bool {
             EventKind::SessionStarted {
                 agent_session_id: Some(_),
                 ..
-            }
+            } | EventKind::SessionForked { .. }
         )
     })
 }

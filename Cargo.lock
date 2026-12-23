@@ -924,6 +924,7 @@ version = "0.1.0"
 dependencies = [
  "getrandom",
  "phoenix-protocol",
+ "phoenix-testkit",
  "regex",
  "serde_json",
  "thiserror",

@@ -6,6 +6,7 @@
   "permissions": [
     "allow-core-connection",
     "allow-pick-folder",
+    "allow-add-session-files",
     "allow-pick-background-image",
     "allow-background-image",
     "allow-pick-ringtone",
