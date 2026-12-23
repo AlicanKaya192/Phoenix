@@ -30,6 +30,8 @@ import { KopmaTasarimi } from "../kopma/KopmaTasarimi";
 import { Kullanim } from "../kullanim/Kullanim";
 import { KontrolNoktalari } from "../noktalar/KontrolNoktalari";
 import { ORNEK_NOKTALAR, ORNEK_ONIZLEME, ORNEK_SECILI } from "../noktalar/ornekNoktalar";
+import type { BirlestirmeVerisi } from "../oda/birlestirme/birlestirmeVerisi";
+import * as kuyruk from "../oda/birlestirme/ornekBirlestirme";
 import * as dosyalar from "../oda/dosyalar/ornekDosyalar";
 import * as harita from "../oda/harita/ornekHarita";
 import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
@@ -128,6 +130,8 @@ interface OdaTasarimiProps {
   sekme?: OdaSekmesi;
   /** The dialog that asks whether to remove a worktree is open. */
   kaldirma?: boolean;
+  /** The merge queue stands in the files tab. */
+  kuyruk?: BirlestirmeVerisi;
   /** The usage tab shows the speed. */
   hiz?: boolean;
 }
@@ -136,6 +140,7 @@ function OdaTasarimi({
   durduruldu = false,
   sekme,
   kaldirma = false,
+  kuyruk: birlestirme,
   hiz = false,
 }: OdaTasarimiProps) {
   const ajanlar = oda.AJANLAR.map((ajan) =>
@@ -148,9 +153,16 @@ function OdaTasarimi({
       ilkSekme={sekme}
       ekip={oda.EKIP}
       dosyalar={
-        sekme === "dosyalar"
-          ? { ...dosyalar.DOSYALAR, kaldirma: kaldirma ? dosyalar.KALDIRMA : null }
-          : dosyalar.KART_DOSYALARI
+        birlestirme
+          ? {
+              ...dosyalar.DOSYALAR,
+              birlestirme,
+              worktreeler: { hata: false, deger: kuyruk.KUYRUK_WORKTREELERI },
+              ajanlari: kuyruk.kuyrukAjanlari,
+            }
+          : sekme === "dosyalar"
+            ? { ...dosyalar.DOSYALAR, kaldirma: kaldirma ? dosyalar.KALDIRMA : null }
+            : dosyalar.KART_DOSYALARI
       }
       olcumler={oda.OLCUMLER}
       kullanim={
@@ -518,6 +530,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <OdaTasarimi sekme="dosyalar" />;
     case "kontrol-odasi-worktree-kaldir":
       return <OdaTasarimi sekme="dosyalar" kaldirma />;
+    case "oda-kuyruk-kapali":
+      return <OdaTasarimi sekme="dosyalar" kuyruk={kuyruk.KUYRUK_KAPALI} />;
+    case "oda-kuyruk-bolme":
+      return <OdaTasarimi sekme="dosyalar" kuyruk={kuyruk.KUYRUK_BOLUNUYOR} />;
+    case "oda-kuyruk-onay":
+      return <OdaTasarimi sekme="dosyalar" kuyruk={kuyruk.KUYRUK_ONAY} />;
     case "sohbet":
     case "pencere-menusu":
       return (

@@ -2,6 +2,7 @@ import { type ReactNode, useContext } from "react";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
 import { useMcpMetinleri } from "../../mcp/metinler";
+import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
 import { Simge } from "../../ortak/Simge";
 import { usePolitikaMetinleri } from "../../politika/metinler";
 import { politikaSorunu } from "../../politika/PolitikaSeridi";
@@ -48,6 +49,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
+  const kuyruk = useBirlestirmeMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
@@ -129,6 +131,8 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: mcp.denetim(bulgu.count),
           ayrinti: birlesik(ayarHali(state), bulgu.count > 0 && ayar.sayfalar.mcp),
         };
+      case "merge_queues":
+        return { metin: kuyruk.denetim(bulgu.count), ayrinti: ayarHali(state) };
       case "moving_chats":
         return {
           metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,

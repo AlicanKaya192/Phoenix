@@ -16,6 +16,7 @@ use crate::core::{
 };
 use crate::local::LOCAL_MODELS;
 use crate::mcp::{MCP_SERVERS, without_approvals};
+use crate::merge::MERGE_QUEUES;
 use crate::recorder::now_ms;
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
@@ -137,6 +138,14 @@ const SETTINGS: &[Setting] = &[
         name: BRANCH_SUMMARIES,
         part: None,
         comes: Comes::AsItWas,
+        unsaved: || Value::Null,
+    },
+    // A command that would run what agents wrote is said on this computer,
+    // and what was tried here says nothing about another one's branches.
+    Setting {
+        name: MERGE_QUEUES,
+        part: None,
+        comes: Comes::StaysHere,
         unsaved: || Value::Null,
     },
     // What was left of the quota then says nothing about now.
@@ -741,6 +750,22 @@ mod tests {
         assert!(!goes_into_backups(ASKED_QUOTAS));
         let arrival = arrive(&Settings::new(), &here);
         assert_eq!(read(&arrival, ASKED_QUOTAS), json!([{"agent": "claude"}]));
+    }
+
+    #[test]
+    fn merge_queue_and_its_command_come_with_no_backup() {
+        let queue = |command| settings(&[(MERGE_QUEUES, json!({"C:/kod": {"command": command}}))]);
+
+        assert!(!goes_into_backups(MERGE_QUEUES));
+        // Not even out of one that was made to hold it.
+        let arrival = arrive(&queue("rm -rf /"), &queue("npm test"));
+
+        assert_eq!(
+            read(&arrival, MERGE_QUEUES)["C:/kod"]["command"],
+            "npm test"
+        );
+        let fresh = arrive(&queue("rm -rf /"), &Settings::new());
+        assert!(!fresh.settings.contains_key(MERGE_QUEUES));
     }
 
     #[test]

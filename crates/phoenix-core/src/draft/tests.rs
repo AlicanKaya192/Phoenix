@@ -274,6 +274,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         moving_chats: _,
         vault_for_agents: _,
         mcp_servers: _,
+        merge_queue: _,
         remote_access: _,
         triggers: _,
         routines: _,

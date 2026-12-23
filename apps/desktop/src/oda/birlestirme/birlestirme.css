@@ -1,0 +1,399 @@
+/*
+ * The merge queue in the files tab, and its two dialogs (v5e.py `_kuyruk`,
+ * `birlestirme`). The strip, the dialogs' frame and the short names come from
+ * the files tab's own sheet.
+ */
+
+.bk-bolum {
+  flex: none;
+}
+
+.bk-izgara {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+}
+
+.bk-izgara > .dos-tam {
+  align-self: start;
+}
+
+/* No name pushes the others out; the switch between the parts never gives way. */
+.bk-serit > .dos-ad {
+  max-width: 260px;
+}
+
+.bk-serit > .bk-komut-ozeti {
+  min-width: 90px;
+}
+
+.bk-kilit {
+  flex: 0 1 auto;
+  min-width: 90px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.bk-kilit > svg {
+  flex: none;
+}
+
+.bk-yan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bk-yan > .card {
+  flex: none;
+}
+
+.bk-anahtar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.oda .bk-kart > *,
+.bk-yan .card > * {
+  flex-shrink: 0;
+}
+
+.bk-komut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 2px 0 12px;
+  font-size: 12.5px;
+}
+
+.bk-komut .cmd {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.bk-komut .lnk:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bk-kart > .dos-engel {
+  margin-bottom: 12px;
+}
+
+.bk-liste,
+.bk-dosyalar,
+.bk-girenler,
+.bk-girmeyenler {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bk-dosyalar {
+  overflow-wrap: anywhere;
+}
+
+.bk-satir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 130px) 72px minmax(0, 160px) 132px;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.bk-satir.bk-bas {
+  min-height: 34px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.bk-dal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A branch that waits for no trial is there to be picked, not read first. */
+.bk-disarida .bk-dal {
+  color: var(--muted);
+}
+
+.bk-dal > svg {
+  flex: none;
+}
+
+.bk-satir .st {
+  min-width: 0;
+}
+
+.bk-satir .st i {
+  flex: none;
+}
+
+.btn2.bk-dugme {
+  justify-self: end;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.st.bk-hata {
+  color: var(--err);
+}
+
+.bk-cakisma {
+  margin: 0;
+  padding: 0 0 10px 19px;
+}
+
+.bk-satir-not {
+  margin: 0;
+  padding-top: 8px;
+}
+
+.bk-agac-bas {
+  margin: 14px 0 4px;
+}
+
+.bk-deneme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.bk-deneme > svg,
+.bk-deneme > .st,
+.bk-sure {
+  flex: none;
+}
+
+.bk-deneme > b {
+  flex: 0 1 auto;
+  min-width: 52px;
+  color: var(--fg);
+}
+
+/* What the command wrote scrolls inside its frame and never sideways. */
+.bk-yan > .bk-cikti {
+  flex: 0 1 auto;
+  min-height: 240px;
+}
+
+.bk-yan .bk-cikti > .bk-log {
+  flex: 0 1 auto;
+  min-height: 96px;
+  overflow-y: auto;
+  line-height: 20px;
+  font-size: 12.5px;
+}
+
+.bk-kesik {
+  padding-bottom: 6px;
+}
+
+.bk-ana {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bk-ana > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.bk-bitis {
+  margin: 0;
+  padding-top: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--warn);
+}
+
+.bk-yan .card > .btn2 {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
+/*
+ * The dialogs. Only what they tell scrolls, should it be long: the title, the
+ * reason of a refusal and the buttons stay where they are.
+ */
+.dos-pencere.bk-pencere {
+  width: 520px;
+  overflow: hidden;
+}
+
+.dos-pencere.bk-pencere > *,
+.bk-pencere .bk-form > *,
+.bk-pencere .bk-govde > * {
+  flex: none;
+}
+
+.bk-form,
+.bk-govde {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dos-pencere.bk-pencere > .bk-form {
+  flex: 0 1 auto;
+}
+
+/* The room around keeps the ring of a focused field from being cut. */
+.dos-pencere.bk-pencere .bk-govde {
+  flex: 0 1 auto;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.bk-pencere .dos-engel {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.bk-p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.bk-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+
+.bk-uyari > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.bk-not {
+  margin-top: 6px;
+}
+
+.bk-iki {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.bk-hedef {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 0;
+}
+
+.bk-hedef > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.bk-kes {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.bk-girenler {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.bk-girenler > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.bk-girenler > li:first-child {
+  border-top: 0;
+}
+
+.bk-girenler > li > svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.bk-girenler > li > .acell {
+  flex: none;
+  max-width: 40%;
+}
+
+/* Side by side neither part has room: they stand under each other and the tab scrolls. */
+@media (max-width: 1240px) {
+  .bk-izgara {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+  }
+
+  .oda .bk-izgara .card,
+  .bk-yan {
+    overflow: visible;
+  }
+
+  .bk-yan > .bk-cikti {
+    min-height: 0;
+  }
+
+  .bk-yan .bk-cikti > .bk-log {
+    max-height: 300px;
+  }
+
+  /* The command stands in full in the card right below. */
+  .bk-serit > .bk-komut-ozeti {
+    display: none;
+  }
+
+  .bk-serit > .bk-kilit {
+    flex-shrink: 4;
+  }
+}

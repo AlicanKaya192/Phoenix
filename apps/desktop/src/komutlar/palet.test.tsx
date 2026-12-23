@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import { type KisayolKaydi, kisayollariKaydet } from "./kisayolAyari";
 import {
   ISTEK_SINIFI,
@@ -498,6 +499,11 @@ describe("approvals", () => {
       const request = { kind, id: "s", fingerprint: "f" };
       expect(istekSinifi({ method: "mcp", params: { request } })).toBe("onay");
     }
+    // Nor is looking at the merge queue; running its command or writing the target is.
+    const kuyruk = (request: MergeRequest) => istekSinifi({ method: "merge", params: { request } });
+    expect(kuyruk({ kind: "look", folder: "C:/kod" })).toBe("okur");
+    expect(kuyruk({ kind: "start", folder: "C:/kod", command: "npm test" })).toBe("onay");
+    expect(kuyruk({ kind: "approve", folder: "C:/kod", fingerprint: "f" })).toBe("onay");
     for (const kimlik of KOMUT_KIMLIKLERI) {
       for (const istek of komutTanimi(kimlik).degistirir ?? []) {
         expect(ISTEK_SINIFI[istek]).toBe("degistirir");

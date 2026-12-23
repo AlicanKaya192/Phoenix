@@ -53,6 +53,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(model_routing(core.routing().on));
     findings.push(vault_for_agents(&core.vault().settings()));
     findings.push(mcp_servers(core.mcp().switched_on()));
+    findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
     findings.extend(core.limits().file().as_deref().map(policy_file_protected));
     findings.extend(backups.map(|backups| backup_key(backups.key_exported_at_ms())));
@@ -142,6 +143,20 @@ fn vault_for_agents(settings: &VaultSettings) -> AuditFinding {
 fn mcp_servers(switched_on: usize) -> AuditFinding {
     AuditFinding {
         check: AuditCheck::McpServers {
+            count: u32::try_from(switched_on).unwrap_or(u32::MAX),
+        },
+        state: if switched_on > 0 {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Its command runs what the agents wrote, with the user's own rights.
+fn merge_queues(switched_on: usize) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::MergeQueues {
             count: u32::try_from(switched_on).unwrap_or(u32::MAX),
         },
         state: if switched_on > 0 {

@@ -63,6 +63,13 @@ impl ProcessGroup {
         self.inner.terminate()
     }
 
+    /// Ends the group with this value, and so with Phoenix however Phoenix
+    /// ends. Only Windows can promise this; elsewhere nothing changes and
+    /// `terminate` is still to be called.
+    pub fn end_with_us(&self) -> io::Result<()> {
+        self.inner.end_with_us()
+    }
+
     /// Whether no process is left in the group.
     pub fn is_empty(&self) -> io::Result<bool> {
         self.inner.is_empty()
@@ -82,7 +89,9 @@ mod platform {
     };
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob,
-        JOBOBJECT_BASIC_PROCESS_ID_LIST, JobObjectBasicProcessIdList, QueryInformationJobObject,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_BASIC_PROCESS_ID_LIST,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicProcessIdList,
+        JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
         TerminateJobObject,
     };
     use windows_sys::Win32::System::Threading::{
@@ -206,6 +215,30 @@ mod platform {
                 return Err(io::Error::last_os_error());
             }
             suspended.clear();
+            Ok(())
+        }
+
+        /// The system ends the processes of such a job with its last handle,
+        /// and this is the only one.
+        pub fn end_with_us(&self) -> io::Result<()> {
+            let size = u32::try_from(size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>())
+                .expect("the limits are small");
+            #[allow(unsafe_code)]
+            // SAFETY: the structure is plain numbers, for which zero is no
+            // limit; the call reads only as far as the size it is given.
+            let set = unsafe {
+                let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+                limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                SetInformationJobObject(
+                    self.job,
+                    JobObjectExtendedLimitInformation,
+                    (&raw const limits).cast(),
+                    size,
+                )
+            };
+            if set == 0 {
+                return Err(io::Error::last_os_error());
+            }
             Ok(())
         }
 
@@ -477,6 +510,11 @@ mod platform {
             self.signal(libc::SIGKILL)
         }
 
+        #[allow(clippy::unnecessary_wraps)]
+        pub fn end_with_us(&self) -> io::Result<()> {
+            Ok(())
+        }
+
         pub fn is_empty(&self) -> io::Result<bool> {
             let Some(leader) = *self.lock() else {
                 return Ok(true);
@@ -552,6 +590,10 @@ mod platform {
         }
 
         pub fn terminate(&self) -> io::Result<()> {
+            unreachable!("no group exists here")
+        }
+
+        pub fn end_with_us(&self) -> io::Result<()> {
             unreachable!("no group exists here")
         }
 

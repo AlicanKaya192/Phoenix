@@ -113,8 +113,28 @@ impl TurnSlots {
     /// Holds back every new turn while `folder` is worked on; `None` when a
     /// turn already works in it, below it or above it.
     pub(crate) fn hold(self: &Arc<Self>, folder: &Path) -> Option<HeldTurns> {
+        self.hold_unless(folder, |running| overlap(running, folder))
+    }
+
+    /// The same, but a turn that already works below `apart` may go on: what
+    /// is there is not part of what the caller changes.
+    pub(crate) fn hold_apart_from(
+        self: &Arc<Self>,
+        folder: &Path,
+        apart: &Path,
+    ) -> Option<HeldTurns> {
+        self.hold_unless(folder, |running| {
+            overlap(running, folder) && !is_inside(running, apart)
+        })
+    }
+
+    fn hold_unless(
+        self: &Arc<Self>,
+        folder: &Path,
+        is_in_the_way: impl Fn(&Path) -> bool,
+    ) -> Option<HeldTurns> {
         let mut state = self.lock();
-        if state.running.iter().any(|running| overlap(running, folder)) {
+        if state.running.iter().any(|running| is_in_the_way(running)) {
             return None;
         }
         state.held.push(folder.to_path_buf());
@@ -351,6 +371,24 @@ mod tests {
         assert!(slots.try_take(Path::new("D:/baska")).is_none());
         drop(held);
         assert!(slots.try_take(Path::new("D:/baska")).is_some());
+    }
+
+    #[test]
+    fn turn_in_a_worktree_does_not_keep_the_project_from_being_held() {
+        let slots = TurnSlots::new(4);
+        let pool = folder().join(".wt");
+        let apart = slots.try_take(&pool.join("ders")).expect("a slot is free");
+
+        assert!(slots.hold(folder()).is_none());
+        let held = slots
+            .hold_apart_from(folder(), &pool)
+            .expect("nobody works in the project itself");
+
+        assert!(slots.try_take(folder()).is_none());
+        drop(held);
+        let _inside = slots.try_take(folder()).expect("it was let go");
+        assert!(slots.hold_apart_from(folder(), &pool).is_none());
+        drop(apart);
     }
 
     #[test]

@@ -41,6 +41,14 @@ const SETTINGS: &[&str] = &[
     "core.bigFileThreshold=10m",
 ];
 
+/// Who makes the commits that are Phoenix's own.
+const OWN_NAME: [(&str, &str); 4] = [
+    ("GIT_AUTHOR_NAME", "Phoenix"),
+    ("GIT_AUTHOR_EMAIL", "phoenix@localhost"),
+    ("GIT_COMMITTER_NAME", "Phoenix"),
+    ("GIT_COMMITTER_EMAIL", "phoenix@localhost"),
+];
+
 /// Git reads this as an empty file, on Windows too.
 const EMPTY_FILE: &str = "/dev/null";
 /// `git` answers a question with this code when the answer is no.
@@ -95,17 +103,15 @@ impl Git {
             ("GIT_CONFIG_GLOBAL", EMPTY_FILE),
             ("GIT_CONFIG_NOSYSTEM", "1"),
             ("GIT_ATTR_NOSYSTEM", "1"),
-            ("GIT_AUTHOR_NAME", "Phoenix"),
-            ("GIT_AUTHOR_EMAIL", "phoenix@localhost"),
-            ("GIT_COMMITTER_NAME", "Phoenix"),
-            ("GIT_COMMITTER_EMAIL", "phoenix@localhost"),
         ];
         Self {
             folder: folder.to_path_buf(),
             settings: Vec::new(),
             variables: variables
+                .into_iter()
+                .chain(OWN_NAME)
                 .map(|(name, value)| (name.into(), value.into()))
-                .into(),
+                .collect(),
         }
     }
 
@@ -132,6 +138,20 @@ impl Git {
         self
     }
 
+    /// The same, with Phoenix as the author where the user has not said who
+    /// they are; git would refuse or make a name up.
+    pub fn with_an_author(mut self) -> Result<Self, GitError> {
+        let is_known = |key| {
+            self.ask(&["config", "--get", key])
+                .map(|value| value.is_some_and(|value| !value.is_empty()))
+        };
+        if !is_known("user.name")? || !is_known("user.email")? {
+            let own = OWN_NAME.map(|(name, value)| (name.into(), value.into()));
+            self.variables.extend(own);
+        }
+        Ok(self)
+    }
+
     /// What `git` writes for `args`.
     pub fn run(&self, args: &[&str]) -> Result<Vec<u8>, GitError> {
         self.run_with_input(args, &[])
@@ -144,10 +164,16 @@ impl Git {
 
     /// The first line `git` writes, or `None` when its answer is no.
     pub fn ask(&self, args: &[&str]) -> Result<Option<String>, GitError> {
+        let (is_yes, output) = self.answer(args)?;
+        Ok(is_yes.then(|| first_line(&output)))
+    }
+
+    /// Whether the answer is yes, and all that `git` writes with it.
+    pub fn answer(&self, args: &[&str]) -> Result<(bool, Vec<u8>), GitError> {
         let (status, output, message) = self.finish(args, &[])?;
         match status.code() {
-            Some(0) => Ok(Some(first_line(&output))),
-            Some(NO) => Ok(None),
+            Some(0) => Ok((true, output)),
+            Some(NO) => Ok((false, output)),
             _ => Err(failed(args, &message)),
         }
     }
@@ -265,13 +291,15 @@ impl Git {
     }
 }
 
-/// The settings that keep every filter and hook in a list of setting names
-/// from running: a filter whose command is empty passes content as it is.
-/// A name that cannot be said on the command line is an error, not a gap.
+/// The settings that keep every filter, hook and merge driver in a list of
+/// setting names from running: a filter whose command is empty passes
+/// content as it is, and a driver that fails leaves a conflict. A name that
+/// cannot be said on the command line is an error, not a gap.
 fn switched_off(names: &[u8]) -> Result<Vec<String>, GitError> {
     let mut sections = BTreeSet::new();
     for name in names.split(|byte| *byte == 0) {
-        if !name.starts_with(b"filter.") && !name.starts_with(b"hook.") {
+        let is_driver = name.starts_with(b"merge.") && name.ends_with(b".driver");
+        if !name.starts_with(b"filter.") && !name.starts_with(b"hook.") && !is_driver {
             continue;
         }
         let name = std::str::from_utf8(name)
@@ -279,9 +307,11 @@ fn switched_off(names: &[u8]) -> Result<Vec<String>, GitError> {
             .filter(|name| !name.contains('='))
             .ok_or_else(|| GitError::Failed {
                 command: "config".to_owned(),
-                message: "a filter or hook has a name that cannot be switched off".to_owned(),
+                message: "a filter, hook or merge driver has a name that cannot be switched off"
+                    .to_owned(),
             })?;
-        if let Some((section, _)) = name.rsplit_once('.') {
+        // `merge.driver` names no driver.
+        if let Some((section, _)) = name.rsplit_once('.').filter(|(it, _)| *it != "merge") {
             sections.insert(section);
         }
     }
@@ -293,6 +323,9 @@ fn switched_off(names: &[u8]) -> Result<Vec<String>, GitError> {
                 format!("{section}.process="),
                 format!("{section}.required=false"),
             ]
+        } else if section.starts_with("merge.") {
+            // An empty command would take one side for the whole answer.
+            vec![format!("{section}.driver=exit 1")]
         } else {
             // Hooks in the settings run whatever `core.hooksPath` says.
             vec![format!("{section}.enabled=false")]
@@ -422,6 +455,19 @@ mod tests {
     fn a_name_that_cannot_be_said_is_an_error() {
         assert!(switched_off(b"filter.a=b.clean\0").is_err());
         assert!(switched_off(b"hook.\xff.command\0").is_err());
+        assert!(switched_off(b"merge.a=b.driver\0").is_err());
         assert!(switched_off(b"alias.a=b\0").is_ok());
+    }
+
+    #[test]
+    fn merge_driver_is_made_to_leave_a_conflict_and_other_merge_settings_stay() {
+        let names = b"merge.ff\0merge.driver\0merge.a.b.driver\0merge.text.driver\0merge.x.name\0";
+
+        let settings = switched_off(names).expect("the names can be said");
+
+        assert_eq!(
+            settings,
+            ["merge.a.b.driver=exit 1", "merge.text.driver=exit 1"]
+        );
     }
 }

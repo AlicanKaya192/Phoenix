@@ -158,6 +158,29 @@ fn ending_a_suspended_group_ends_every_process_in_it() {
     assert!(emptied, "nothing it started is left");
 }
 
+/// The system closes what a process holds when it ends in any way, so this
+/// is what happens when Phoenix is killed.
+#[cfg(windows)]
+#[test]
+fn group_that_ends_with_us_leaves_no_process_when_it_is_let_go() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "grup-bizimle");
+    let file = dir.join("sayac.txt");
+    let mut shell = counting_tree(&dir);
+    let group = ProcessGroup::holding(shell.0.id()).expect("the shell joins a group");
+    group.end_with_us().expect("the group is tied to us");
+    assert!(wait_until(Duration::from_secs(20), || lines(&file) >= 2));
+
+    drop(group);
+
+    let exited = wait_until(Duration::from_secs(10), || {
+        matches!(shell.0.try_wait(), Ok(Some(_)))
+    });
+    assert!(exited, "the shell ends with the group");
+    let counted = lines(&file);
+    thread::sleep(HELD_FOR);
+    assert_eq!(lines(&file), counted, "nothing it started goes on");
+}
+
 /// Phoenix must never signal the group it runs in itself.
 #[cfg(unix)]
 #[test]

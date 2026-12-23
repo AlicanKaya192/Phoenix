@@ -16,7 +16,7 @@ const LOCK: &str = ".lock";
 /// Where a worktree's base is noted: beside git's own notes on it, so that
 /// it goes when the worktree goes.
 const BASE_NOTE: &str = "phoenix-base";
-const BRANCHES: &str = "refs/heads/";
+pub(crate) const BRANCHES: &str = "refs/heads/";
 /// Leaves room below the 260 characters many Windows programs allow.
 const MAX_FOLDER_NAME: usize = 40;
 const NAMELESS: &str = "worktree";
@@ -90,9 +90,9 @@ pub struct WorktreePool {
 }
 
 /// One entry of `git worktree list`.
-struct Entry {
-    path: PathBuf,
-    branch: Option<String>,
+pub(crate) struct Entry {
+    pub path: PathBuf,
+    pub branch: Option<String>,
 }
 
 impl WorktreePool {
@@ -126,7 +126,7 @@ impl WorktreePool {
             })?;
         let _lock = self.lock()?;
         self.exclude_pool()?;
-        let entries = self.entries(&git)?;
+        let entries = entries(&git)?;
         let open = entries
             .iter()
             .find(|entry| entry.branch.as_deref() == Some(branch));
@@ -167,7 +167,7 @@ impl WorktreePool {
     pub fn list(&self) -> Result<Vec<WorktreeState>, WorktreeError> {
         let git = Git::in_folder(&self.root)?;
         let mut states = Vec::new();
-        for entry in self.entries(&git)? {
+        for entry in entries(&git)? {
             let Some(path) = self.ours(&entry.path) else {
                 continue;
             };
@@ -255,8 +255,7 @@ impl WorktreePool {
         if !is_direct {
             return Err(not_ours());
         }
-        let entries = self.entries(&Git::in_folder(&self.root)?)?;
-        let entry = entries
+        let entry = entries(&Git::in_folder(&self.root)?)?
             .into_iter()
             .find(|entry| self.ours(&entry.path).as_deref() == Some(path))
             .ok_or_else(not_ours)?;
@@ -315,20 +314,8 @@ impl WorktreePool {
         })
     }
 
-    /// Git inside a worktree, and the folder of git's notes on it. Without
-    /// its link to the repository git would answer for the repository
-    /// around it instead, or for one an agent put there.
     fn inside(&self, path: &Path) -> Result<(Git, PathBuf), WorktreeError> {
-        let git = Git::in_folder(path)?;
-        let notes = git
-            .line(&["rev-parse", "--absolute-git-dir"])
-            .ok()
-            .and_then(|notes| true_path(Path::new(&notes)).ok())
-            .filter(|notes| notes.parent() == Some(&self.common_dir.join("worktrees")))
-            .ok_or_else(|| WorktreeError::Broken {
-                path: path.to_path_buf(),
-            })?;
-        Ok((git, notes))
+        inside(&self.common_dir, path)
     }
 
     /// Puts the files in a new worktree and notes its base. The note comes
@@ -352,25 +339,6 @@ impl WorktreePool {
         }
         fs::write(note, lasting_name(git, base, start)?)?;
         Ok(())
-    }
-
-    fn entries(&self, git: &Git) -> Result<Vec<Entry>, WorktreeError> {
-        let output = git.run(&["worktree", "list", "--porcelain", "-z"])?;
-        let mut entries: Vec<Entry> = Vec::new();
-        for line in fields(&output) {
-            if let Some(path) = line.strip_prefix("worktree ") {
-                entries.push(Entry {
-                    path: PathBuf::from(path),
-                    branch: None,
-                });
-            } else if let Some(reference) = line.strip_prefix("branch ")
-                && let Some(entry) = entries.last_mut()
-            {
-                let branch = reference.strip_prefix(BRANCHES).unwrap_or(reference);
-                entry.branch = Some(branch.to_owned());
-            }
-        }
-        Ok(entries)
     }
 
     /// The path of a worktree directly in the pool, written our way; git
@@ -443,6 +411,42 @@ impl WorktreePool {
     }
 }
 
+/// Git inside a worktree of the repository at `common_dir`, and the folder
+/// of git's notes on it. Without its link to the repository git would answer
+/// for the repository around it instead, or for one an agent put there.
+pub(crate) fn inside(common_dir: &Path, path: &Path) -> Result<(Git, PathBuf), WorktreeError> {
+    let git = Git::in_folder(path)?;
+    let notes = git
+        .line(&["rev-parse", "--absolute-git-dir"])
+        .ok()
+        .and_then(|notes| true_path(Path::new(&notes)).ok())
+        .filter(|notes| notes.parent() == Some(&common_dir.join("worktrees")))
+        .ok_or_else(|| WorktreeError::Broken {
+            path: path.to_path_buf(),
+        })?;
+    Ok((git, notes))
+}
+
+/// Every worktree of the repository, its own folder first.
+pub(crate) fn entries(git: &Git) -> Result<Vec<Entry>, GitError> {
+    let output = git.run(&["worktree", "list", "--porcelain", "-z"])?;
+    let mut entries: Vec<Entry> = Vec::new();
+    for line in fields(&output) {
+        if let Some(path) = line.strip_prefix("worktree ") {
+            entries.push(Entry {
+                path: PathBuf::from(path),
+                branch: None,
+            });
+        } else if let Some(reference) = line.strip_prefix("branch ")
+            && let Some(entry) = entries.last_mut()
+        {
+            let branch = reference.strip_prefix(BRANCHES).unwrap_or(reference);
+            entry.branch = Some(branch.to_owned());
+        }
+    }
+    Ok(entries)
+}
+
 fn worktree(branch: &str, path: PathBuf) -> Worktree {
     Worktree {
         branch: branch.to_owned(),
@@ -487,7 +491,7 @@ fn lasting_name(git: &Git, base: &str, commit: String) -> Result<String, GitErro
 
 /// The files `git status` would name. Changes inside a submodule are not
 /// looked for: `kept_nowhere` stops those worktrees.
-fn changed_files(inside: &Git) -> Result<Vec<String>, GitError> {
+pub(crate) fn changed_files(inside: &Git) -> Result<Vec<String>, GitError> {
     let output = inside.run(&[
         "status",
         "--porcelain=v1",
@@ -506,7 +510,7 @@ fn changed_files(inside: &Git) -> Result<Vec<String>, GitError> {
 /// What `git status` is silent about and removing the worktree would lose
 /// for good: ignored files of keys, and submodules, whose commits are kept
 /// with the worktree.
-fn kept_nowhere(inside: &Git, path: &Path) -> Result<Vec<String>, WorktreeError> {
+pub(crate) fn kept_nowhere(inside: &Git, path: &Path) -> Result<Vec<String>, WorktreeError> {
     let ignored = inside.run(&[
         "ls-files",
         "--others",

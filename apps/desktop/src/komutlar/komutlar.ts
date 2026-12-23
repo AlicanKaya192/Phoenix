@@ -1,5 +1,6 @@
 import type { SimgeAdi } from "../ortak/Simge";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
+import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import { type Kisayol, RAKAM } from "./tus";
 
@@ -119,6 +120,8 @@ export const ISTEK_SINIFI = {
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
   mcp: "onay",
+  // As the strictest of what it holds; `KUYRUK_ISTEK_SINIFI` tells them apart.
+  merge: "onay",
   // The helper makes these for the CLI of a session.
   start_mcp_server: "onay",
   mcp_headers: "onay",
@@ -162,10 +165,29 @@ export const MCP_ISTEK_SINIFI = {
   try: "onay",
 } as const satisfies Record<McpRequest["kind"], IstekSinifi>;
 
+/** The same for what one `merge` request holds. */
+export const KUYRUK_ISTEK_SINIFI = {
+  look: "okur",
+  put: "yerinde",
+  take_out: "yerinde",
+  stop: "yerinde",
+  switch_off: "yerinde",
+  // These let the user's command run what agents wrote.
+  set_up: "onay",
+  start: "onay",
+  // It writes the target branch.
+  approve: "onay",
+} as const satisfies Record<MergeRequest["kind"], IstekSinifi>;
+
 export function istekSinifi(istek: Request): IstekSinifi {
-  return istek.method === "mcp"
-    ? MCP_ISTEK_SINIFI[istek.params.request.kind]
-    : ISTEK_SINIFI[istek.method];
+  switch (istek.method) {
+    case "mcp":
+      return MCP_ISTEK_SINIFI[istek.params.request.kind];
+    case "merge":
+      return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
+    default:
+      return ISTEK_SINIFI[istek.method];
+  }
 }
 
 type Siniflar = typeof ISTEK_SINIFI;

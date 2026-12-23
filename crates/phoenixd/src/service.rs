@@ -744,6 +744,15 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
+            Request::Merge { request } => {
+                let reply = self.core.merges().answer(request).await;
+                reply
+                    .map(|reply| ResponseBody::Merge { reply })
+                    .map_err(|failure| {
+                        eprintln!("phoenixd: {failure}");
+                        error(ErrorCode::Internal, "the merge queue could not do this")
+                    })
+            }
             Request::ListBackups => self
                 .in_backups(|backups| Ok(backups.list()))
                 .await

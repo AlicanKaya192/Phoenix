@@ -55,8 +55,14 @@ pub fn program(command: &str, args: &[String]) -> Result<Command, ProgramError> 
     }
     let mut ready = Command::new(found);
     ready.args(args);
-    keep_own_variables_from(&mut ready, env::vars_os().map(|(name, _)| name));
+    without_own_variables(&mut ready);
     Ok(ready)
+}
+
+/// Keeps every variable of Phoenix's own, keys among them, from what
+/// `command` starts.
+pub fn without_own_variables(command: &mut Command) {
+    keep_own_variables_from(command, env::vars_os().map(|(name, _)| name));
 }
 
 fn keep_own_variables_from(command: &mut Command, inherited: impl Iterator<Item = OsString>) {

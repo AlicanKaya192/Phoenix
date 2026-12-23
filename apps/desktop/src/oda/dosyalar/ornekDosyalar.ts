@@ -7,6 +7,7 @@ import type { ChangedFile } from "../../protokol/uretilen/ChangedFile";
 import type { ChangeKind } from "../../protokol/uretilen/ChangeKind";
 import type { DiffLine } from "../../protokol/uretilen/DiffLine";
 import type { WorktreeInfo } from "../../protokol/uretilen/WorktreeInfo";
+import { KUYRUK_KAPALI } from "../birlestirme/ornekBirlestirme";
 import type { DosyaIzi } from "./dosyaGecmisi";
 import type { DosyaVerisi, Kim } from "./dosyaVerisi";
 
@@ -135,6 +136,7 @@ export const DOSYALAR: DosyaVerisi = {
   onKaldir: hicbirSey,
   onKaldirmaOnayi: hicbirSey,
   onKaldirmaIptali: hicbirSey,
+  birlestirme: { ...KUYRUK_KAPALI, acik: false, pencere: null },
   simdi: new Date(saat(54, 5)),
   onFarkiAc: () => {},
   tumu: true,

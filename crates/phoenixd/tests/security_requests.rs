@@ -220,6 +220,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 write: false
             },
             AuditCheck::McpServers { count: 0 },
+            AuditCheck::MergeQueues { count: 0 },
             AuditCheck::PolicyFile {
                 found: PolicyState::Absent
             },

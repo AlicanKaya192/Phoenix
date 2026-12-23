@@ -3,6 +3,7 @@ import { klasorAnahtari, projeAnahtari, projeKlasoru } from "../../ortak/projeKl
 import type { Istemci } from "../../protokol/istemci";
 import type { SessionSummary } from "../../protokol/uretilen/SessionSummary";
 import type { WorktreeInfo } from "../../protokol/uretilen/WorktreeInfo";
+import { useBirlestirme } from "../birlestirme/useBirlestirme";
 import { type OturumOlaylari, oturumKimi } from "../odaDurumu";
 import { dosyaIzleri } from "./dosyaGecmisi";
 import type { DosyaVerisi, Kaldirma, Kim } from "./dosyaVerisi";
@@ -73,6 +74,7 @@ export function useDosyaVerisi(
   return {
     ...okuma,
     ...useKaldirma(cekirdek, okuma, klasoruSec),
+    birlestirme: useBirlestirme(cekirdek, { klasor, sekmede }),
     izler,
     secili,
     onDosya: setSecili,

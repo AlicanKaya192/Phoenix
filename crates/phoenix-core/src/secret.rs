@@ -197,7 +197,7 @@ fn cut(mut text: String) -> String {
 
 /// The shell the agent's own commands run in: Git Bash on Windows, as the
 /// Claude CLI uses, else `cmd`; `sh` elsewhere.
-fn shell(command: &str) -> Command {
+pub(crate) fn shell(command: &str) -> Command {
     if cfg!(windows) {
         if let Some(bash) = git_bash() {
             let mut shell = Command::new(bash);

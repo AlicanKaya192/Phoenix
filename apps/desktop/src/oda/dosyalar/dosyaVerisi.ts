@@ -1,6 +1,7 @@
 import type { AjanTuru } from "../../ortak/ajanlar";
 import type { WorktreeInfo } from "../../protokol/uretilen/WorktreeInfo";
 import type { WorktreeRemoval } from "../../protokol/uretilen/WorktreeRemoval";
+import type { BirlestirmeVerisi } from "../birlestirme/birlestirmeVerisi";
 import type { IzBul } from "./dosyaGecmisi";
 import type { DosyaOkumasi } from "./useDosyalar";
 
@@ -37,6 +38,8 @@ export interface DosyaVerisi extends Omit<DosyaOkumasi, "yenile"> {
   /** Removes the one asked about. */
   onKaldirmaOnayi: () => void;
   onKaldirmaIptali: () => void;
+  /** The merge queue of the same project, which can stand in the tab instead. */
+  birlestirme: BirlestirmeVerisi;
   simdi: Date;
   /** Opens a file's difference in the chat; absent where no chat works in the folder. */
   onFarkiAc?: (yol: string) => void;

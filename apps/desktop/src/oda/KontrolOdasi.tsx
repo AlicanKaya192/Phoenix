@@ -92,10 +92,11 @@ export function KontrolOdasi({
   const calisan = ajanlar.filter((ajan) => ajan.durum === "calisiyor").length;
   const askida = ajanlar.filter((ajan) => ajan.durum === "askida").length;
   const ozet = m.ozet(etkin, ajanlar.length - etkin);
+  const pencereAcik = dosyalar.kaldirma !== null || dosyalar.birlestirme.pencere !== null;
   return (
     <Pencere yerlesim="oda">
       <main className="oda" aria-label={m.kontrolOdasi}>
-        <header className="rtop" {...surukleme} inert={dosyalar.kaldirma !== null}>
+        <header className="rtop" {...surukleme} inert={pencereAcik}>
           <nav className="tabs" aria-label={m.kontrolOdasi}>
             {sekmeler.map(([ad, metin]) => (
               <button

@@ -1,0 +1,163 @@
+import type { BirlestirmeMetinleri } from "./tr";
+
+export const ko: BirlestirmeMetinleri = {
+  bolum: "파일 탭의 보기",
+  degisiklikler: "변경 사항",
+  baslik: "병합 대기열",
+  alt: "브랜치를 함께 시험합니다",
+
+  hazirDal: (n) => `병합할 수 있는 브랜치 ${n}개`,
+  kuyruktaDal: (n) => `대기열의 브랜치 ${n}개`,
+  kuyrukKapali: "대기열 꺼짐",
+  test: "테스트:",
+  bulunanaKadar: (hedef) => `문제가 있는 브랜치를 찾을 때까지 ${hedef}: 변경 없음`,
+  onayindaDegisir: (hedef) => `${hedef}: 사용자가 승인할 때만 바뀝니다`,
+  onayBekliyor: (hedef) => `${hedef}: 승인을 기다리는 중`,
+
+  acik: "켜짐",
+  kapali: "꺼짐",
+  politika: "정책에서 병합 대기열을 껐습니다.",
+  seninKomutun: "직접 작성한 명령",
+  enCok: (dakika) => `최대 ${dakika}분`,
+  degistir: "변경",
+  dene: "시험",
+  durdur: "중지",
+  durduruluyor: "중지하는 중…",
+
+  dal: "브랜치",
+  ajan: "에이전트",
+  deneme: "시험",
+  durum: "상태",
+  durumlar: {
+    ready: "준비됨",
+    waiting: "대기 중",
+    trying: "시험 중",
+    passed: "통과",
+    culprit: "실패 원인",
+    conflicted: "충돌",
+    not_together: "함께하면 실패",
+    nothing: "새 내용 없음",
+    missing: "브랜치를 찾을 수 없음",
+  },
+  kuyrugaKoy: "대기열에 추가",
+  kuyrugaKoyDal: (dal) => `대기열에 추가: ${dal}`,
+  cikar: "빼기",
+  cikarDal: (dal) => `대기열에서 빼기: ${dal}`,
+  hedefleCakisan: (hedef) => `${hedef} 브랜치와 충돌하는 파일:`,
+  oncekilerleCakisan: "대기열의 앞선 브랜치와 충돌하는 파일:",
+  ortakGecmisYok: (hedef) => `이 브랜치는 ${hedef} 브랜치와 공통 기록이 없어 병합할 수 없습니다.`,
+  cakismaNotu: "충돌은 저절로 해결되지 않습니다.",
+  dalYok: "기본 브랜치에 없는 커밋을 가진 다른 브랜치가 없습니다.",
+  dahaVar: (n) => `외 ${n}개`,
+  kapaliNotu: "대기열이 꺼져 있으면 브랜치를 직접 병합합니다.",
+  bosNotu: "대기열이 비어 있습니다. 시험할 브랜치를 추가하세요.",
+
+  agac: (no) => `시험 ${no} · 실패한 묶음은 반으로 나뉩니다`,
+  dalSayisi: (n) => `브랜치 ${n}개`,
+  tekBasina: (hedef) => `${hedef} 단독`,
+  sonDeneme: "마지막 시험",
+  sonuclar: {
+    running: "실행 중",
+    passed: "통과",
+    failed: "실패",
+    timed_out: "시간 초과",
+    stopped: "중지됨",
+    interrupted: "중단됨",
+    not_started: "실행할 수 없음",
+  },
+  bulgular: {
+    split: "반으로 나눔",
+    culprit: "문제가 있는 브랜치",
+    not_together: "함께하면 실패",
+  },
+  sure: (saniye) => `${saniye}초`,
+
+  cikti: (ad) => `테스트 출력 · ${ad}`,
+  ciktiYok: "명령이 아무것도 출력하지 않았습니다.",
+  ciktiKesik: "출력의 끝부분만 표시합니다.",
+  bolundu: (ad) => `어느 브랜치가 원인인지 아직 모릅니다. 반으로 나눈 묶음: ${ad}`,
+  suclu: (dal) => `단독으로도 실패하여 대기열에서 뺀 브랜치: ${dal}`,
+  birlikte:
+    "브랜치가 하나씩은 통과하지만 함께하면 실패합니다. 한 브랜치를 탓하지 않습니다. 하나를 빼고 다시 시험하세요.",
+
+  anaDal: "기본 브랜치",
+  degismedi: "변경 없음",
+  araniyor: "변경 없음 · 문제가 있는 브랜치를 찾는 중",
+  onayBekleniyor: "승인 대기 중",
+  birlesti: "병합됨",
+  sonBirlestirme: (an) => `마지막 병합: ${an}`,
+  oncekiCommit: (commit) => `그 이전 커밋: ${commit}`,
+  anaDalNotu:
+    "기본 브랜치에 쓰는 모든 병합에는 사용자의 승인이 필요합니다. 테스트 명령은 사용자가 정합니다.",
+  incele: "검토 후 병합",
+  bitisler: {
+    nothing_left: "병합할 수 있는 브랜치가 남지 않았습니다.",
+    target_fails:
+      "브랜치가 없어도 명령이 실패하므로 어떤 브랜치도 탓하지 않습니다. 먼저 명령이나 기본 브랜치를 고치세요.",
+    stopped: "시험을 중지했습니다.",
+    interrupted: "Phoenix가 닫혀 시험이 중단되었습니다. 저절로 이어지지 않으니 다시 시험하세요.",
+    broken: "시험할 수 없습니다. git 또는 명령을 시작하지 못했습니다.",
+  },
+  eskidi:
+    "기본 브랜치나 다른 브랜치에 새 커밋이 생겨 이 시험은 더 이상 승인할 수 없습니다. 다시 시험하세요.",
+  kalanKlasorler: "삭제하지 않은 시험 폴더입니다. 다른 곳에 없는 내용이 들어 있습니다:",
+
+  okunuyor: "대기열을 읽는 중…",
+  okunamadi: "대기열을 읽지 못했습니다. 몇 초 뒤 다시 시도합니다.",
+  projeYok: "병합 대기열을 사용하려면 먼저 프로젝트 폴더를 선택하세요.",
+  depoDegil:
+    "이 폴더는 커밋이 있는 git 저장소가 아닙니다. 여기서는 병합 대기열을 사용할 수 없습니다.",
+
+  kur: {
+    ac: "병합 대기열 켜기",
+    ayarla: "병합 대기열 설정",
+    aciklama:
+      "대기열은 기다리는 브랜치를 Phoenix의 별도 폴더에서 병합하고 그곳에서 테스트 명령을 실행합니다. 기본 브랜치에 쓰기 전에 다시 승인을 요청합니다.",
+    uyari: "이 명령은 에이전트가 작성한 코드를 이 컴퓨터에서 사용자의 권한으로 실행합니다.",
+    komut: "테스트 명령",
+    komutNotu:
+      "명령은 사용자가 작성합니다. 대기열은 명령을 바꾸거나 추측하지 않습니다. 시험은 매번 빈 폴더에서 시작하므로 설치가 필요하면 명령에 넣으세요.",
+    sure: "최대 실행 시간(분)",
+    anaDal: "기본 브랜치",
+    bunuKullan: (dal) => `대신 사용: ${dal}`,
+    dalsiz: "프로젝트 폴더에 열려 있는 브랜치가 없습니다. 먼저 기본 브랜치를 여세요.",
+    onay: "켜기",
+    kaydet: "저장",
+  },
+  onay: {
+    baslik: "기본 브랜치에 병합할까요?",
+    ozet: (hedef, n) => `${hedef} ← 브랜치 ${n}개`,
+    gecti: (komut) => `${komut} 통과`,
+    simdiki: (hedef, commit) => `${hedef}의 현재 커밋: ${commit}`,
+    cikarildi: (dal) => `포함되지 않는 브랜치: ${dal}`,
+    onaylamazsan: (hedef) =>
+      `승인하지 않으면 ${hedef} 브랜치는 바뀌지 않습니다. 브랜치는 삭제되지 않습니다.`,
+    birlestir: "병합",
+    birlestiriliyor: "병합하는 중…",
+  },
+  iptal: "취소",
+  kapat: "닫기",
+
+  redler: {
+    locked_by_policy: "이 컴퓨터의 정책 파일이 병합 대기열을 허용하지 않습니다.",
+    not_a_repository: "이 폴더는 git 저장소가 아닙니다.",
+    off: "병합 대기열이 꺼져 있습니다.",
+    invalid_command:
+      "명령은 비어 있지 않은 한 줄이어야 하고, 1,000자 이하이며, 보이지 않는 문자가 없어야 합니다.",
+    invalid_limit: "시간은 1분에서 240분 사이여야 합니다.",
+    unknown_branch: "이 브랜치는 더 이상 없거나 대기열에 넣을 수 없습니다.",
+    empty: "대기열이 비어 있습니다.",
+    full: "대기열이 가득 찼습니다. 브랜치는 최대 20개입니다.",
+    running: "시험 중에는 할 수 없습니다. 먼저 중지하세요.",
+    not_what_was_seen: "확인한 내용이 바뀌어 아무것도 하지 않았습니다. 다시 확인하세요.",
+    moved: "기본 브랜치나 다른 브랜치에 새 커밋이 생겨 승인이 무효가 되었습니다. 다시 시험하세요.",
+    unfinished: "프로젝트 폴더에 끝나지 않은 병합이나 rebase가 있습니다. 먼저 끝내거나 취소하세요.",
+    agent_working: "에이전트가 프로젝트 폴더에서 작업 중입니다. 차례가 끝나면 다시 시도하세요.",
+  },
+  kaydedilmemis: (n) =>
+    `병합하지 않음: 프로젝트 폴더에 저장되지 않은 파일이 ${n}개 있습니다. 먼저 커밋하거나 옮기세요:`,
+  baskaYerde: (yol) => `병합하지 않음: 기본 브랜치가 다른 폴더에 열려 있습니다: ${yol}`,
+  yapilamadi: (neden) => `할 수 없음: ${neden}`,
+
+  denetim: (n) => (n === 0 ? "병합 대기열 꺼짐" : `병합 대기열이 프로젝트 ${n}개에서 켜짐`),
+};

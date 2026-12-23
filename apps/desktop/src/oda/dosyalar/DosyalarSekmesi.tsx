@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from "react";
 import { Simge } from "../../ortak/Simge";
 import type { ProjectChanges } from "../../protokol/uretilen/ProjectChanges";
+import { BirlestirmeKuyrugu } from "../birlestirme/BirlestirmeKuyrugu";
+import { BolumSecici } from "../birlestirme/BolumSecici";
 import { DosyaAgaci } from "./DosyaAgaci";
 import type { DosyaVerisi } from "./dosyaVerisi";
 import { bosMetni, durumMetni } from "./durumMetni";
@@ -28,6 +30,9 @@ export function DosyalarSekmesi(veri: DosyaVerisi) {
     }
   }, [pencereAcik]);
   const liste = worktreeler.deger ?? [];
+  if (veri.birlestirme.acik) {
+    return <BirlestirmeKuyrugu {...veri} />;
+  }
   return (
     <>
       <div className="dos-izgara" ref={izgara} tabIndex={-1} inert={pencereAcik}>
@@ -83,6 +88,7 @@ function Degisiklikler({ bulunan, worktreeSayisi, ...veri }: DegisikliklerProps)
         worktreeSayisi={worktreeSayisi}
         eski={veri.degisiklikler.hata}
         tumu={veri.tumu}
+        birlestirme={veri.birlestirme}
       />
       {files.length === 0 ? (
         <section className="card dos-tam">
@@ -120,13 +126,22 @@ function Degisiklikler({ bulunan, worktreeSayisi, ...veri }: DegisikliklerProps)
 }
 
 type DalSeridiProps = Pick<ProjectChanges, "branch" | "base" | "ahead" | "behind"> &
-  Pick<DosyaVerisi, "tumu"> & {
+  Pick<DosyaVerisi, "tumu" | "birlestirme"> & {
     worktreeSayisi: number;
     /** The last reading failed. */
     eski: boolean;
   };
 
-function DalSeridi({ branch, base, ahead, behind, worktreeSayisi, eski, tumu }: DalSeridiProps) {
+function DalSeridi({
+  branch,
+  base,
+  ahead,
+  behind,
+  worktreeSayisi,
+  eski,
+  tumu,
+  birlestirme,
+}: DalSeridiProps) {
   const m = useDosyaMetinleri();
   const uzaklik = uzakliklar(ahead, behind, m);
   return (
@@ -164,6 +179,7 @@ function DalSeridi({ branch, base, ahead, behind, worktreeSayisi, eski, tumu }: 
           {m.ciGecti}
         </span>
       )}
+      <BolumSecici {...birlestirme} />
     </div>
   );
 }

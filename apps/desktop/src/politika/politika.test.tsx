@@ -166,6 +166,7 @@ describe("the locks", () => {
     moving_chats: ["tasima"],
     vault_for_agents: ["vault"],
     mcp_servers: ["mcp"],
+    merge_queue: ["kuyruk"],
     remote_access: ["uzak"],
     triggers: ["tetikleyici"],
     routines: ["rutin"],

@@ -29,6 +29,7 @@ pub enum Surface {
     /// Agents of this provider.
     Provider(AgentKind),
     McpServers,
+    MergeQueue,
     RemoteAccess,
     Triggers,
     Routines,
@@ -84,6 +85,7 @@ impl Limits {
         match surface {
             Surface::Provider(agent) => limits.providers.contains(&agent),
             Surface::McpServers => limits.mcp_servers,
+            Surface::MergeQueue => limits.merge_queue,
             Surface::RemoteAccess => limits.remote_access,
             Surface::Triggers => limits.triggers,
             Surface::Routines => limits.routines,
@@ -435,6 +437,8 @@ mod tests {
         ("local_models", Held::Chosen),
         // By `McpServers::are_allowed`, and call by call by the ceiling.
         ("mcp_servers", Held::WhereUsed),
+        // By `MergeQueues::is_allowed`, before each trial too.
+        ("merge_queues", Held::WhereUsed),
         // By the switch that applies them, and by the ceiling for commands.
         ("saved_rules", Held::WhereUsed),
         // By the ceiling: a definition only takes away from what is allowed.
@@ -618,6 +622,7 @@ mod tests {
         let all = [
             Surface::Provider(AgentKind::Codex),
             Surface::McpServers,
+            Surface::MergeQueue,
             Surface::RemoteAccess,
             Surface::Triggers,
             Surface::Routines,

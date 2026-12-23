@@ -83,7 +83,7 @@ function enAzBasilan(ekran: string): number {
   if (ekran === "ada-durumlar") {
     return 0;
   }
-  return /^(kontrol-odasi|oda-harita|vault)/.test(ekran) ? 2 : 11;
+  return /^(kontrol-odasi|oda-harita|oda-kuyruk|vault)/.test(ekran) ? 2 : 11;
 }
 
 describe.each(TASARIM_EKRANLARI)("the %s screen", (ekran) => {

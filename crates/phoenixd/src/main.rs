@@ -35,6 +35,8 @@ use std::time::SystemTime;
 
 const DATABASE_FILE: &str = "phoenix.db";
 const CHECKPOINTS_FOLDER: &str = "checkpoints";
+/// Holds the files of branches while the merge queue tries them.
+const MERGE_TRIALS_FOLDER: &str = "merges";
 /// Holds the commands and skills the user wrote over.
 const LIBRARY_COPIES_FOLDER: &str = "library-copies";
 const VAULT_SERVICE: &str = "Phoenix";
@@ -234,6 +236,10 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 .unwrap_or_default(),
         ),
     );
+    // Without it the window hears that the queue cannot run; all else works.
+    if let Err(failure) = core.merges().trying_in(&data_dir.join(MERGE_TRIALS_FOLDER)) {
+        eprintln!("phoenixd: no place to try merges in: {failure}");
+    }
     // Told before anybody listens; a record that cannot take it still opens.
     if let Err(failure) = core.close_left_open() {
         eprintln!("sessions left open could not be closed: {failure}");
@@ -266,6 +272,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();
+    core.merges().close().await;
     core.stop_all_sessions().await;
     Ok(())
 }

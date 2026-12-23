@@ -55,6 +55,8 @@ pub struct PolicyLimits {
     pub moving_chats: bool,
     pub vault_for_agents: bool,
     pub mcp_servers: bool,
+    /// Whether a merge queue may run its command on what the agents wrote.
+    pub merge_queue: bool,
     pub remote_access: bool,
     pub triggers: bool,
     pub routines: bool,
@@ -83,6 +85,7 @@ impl PolicyLimits {
             moving_chats: true,
             vault_for_agents: true,
             mcp_servers: true,
+            merge_queue: true,
             remote_access: true,
             triggers: true,
             routines: true,
@@ -107,6 +110,7 @@ impl PolicyLimits {
             moving_chats: false,
             vault_for_agents: false,
             mcp_servers: false,
+            merge_queue: false,
             remote_access: false,
             triggers: false,
             routines: false,
@@ -191,6 +195,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     mcp_servers: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    merge_queue: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     remote_access: Option<bool>,
     #[serde(default, deserialize_with = "written")]
     triggers: Option<bool>,
@@ -246,6 +252,7 @@ impl PolicyFile {
             moving_chats: self.moving_chats.unwrap_or(widest.moving_chats),
             vault_for_agents: self.vault_for_agents.unwrap_or(widest.vault_for_agents),
             mcp_servers: self.mcp_servers.unwrap_or(widest.mcp_servers),
+            merge_queue: self.merge_queue.unwrap_or(widest.merge_queue),
             remote_access: self.remote_access.unwrap_or(widest.remote_access),
             triggers: self.triggers.unwrap_or(widest.triggers),
             routines: self.routines.unwrap_or(widest.routines),
@@ -406,6 +413,13 @@ mod tests {
                 r#""mcp_servers": false"#,
                 PolicyLimits {
                     mcp_servers: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""merge_queue": false"#,
+                PolicyLimits {
+                    merge_queue: false,
                     ..widest()
                 },
             ),

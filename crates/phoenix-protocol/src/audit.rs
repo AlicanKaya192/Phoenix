@@ -51,6 +51,11 @@ pub enum AuditCheck {
     McpServers {
         count: u32,
     },
+    /// In how many projects the merge queue is on: its command runs what the
+    /// agents wrote, and no permission is asked for that.
+    MergeQueues {
+        count: u32,
+    },
     /// Whether a chat may be moved to another provider's agent.
     MovingChats {
         on: bool,

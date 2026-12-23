@@ -17,6 +17,7 @@ use crate::handoff;
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
+use crate::merge::MergeQueues;
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
@@ -407,6 +408,7 @@ pub struct Core<L: AgentLauncher> {
     editing_guidelines: Mutex<()>,
     limits: Mutex<AgentLimits>,
     slots: Arc<TurnSlots>,
+    merges: Arc<MergeQueues>,
     /// Held while a stopped session is continued, so two messages at once
     /// start one agent between them.
     resuming: tokio::sync::Mutex<()>,
@@ -490,7 +492,14 @@ impl<L: AgentLauncher> Core<L> {
         let removed = load_removed(&recorder);
         let recorder = Arc::new(recorder);
         let policy = Arc::new(Limits::default());
+        let slots = TurnSlots::new(limits.max_running_turns);
+        let merges = MergeQueues::new(
+            Arc::clone(&recorder),
+            Arc::clone(&policy),
+            Arc::clone(&slots),
+        );
         Self {
+            merges: Arc::new(merges),
             launcher: Arc::new(launcher),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -520,7 +529,7 @@ impl<L: AgentLauncher> Core<L> {
             secrets: Approvals::default(),
             listing: Mutex::new(()),
             editing_guidelines: Mutex::new(()),
-            slots: TurnSlots::new(limits.max_running_turns),
+            slots,
             limits: Mutex::new(limits),
             resuming: tokio::sync::Mutex::new(()),
             removed: Mutex::new(removed),
@@ -604,6 +613,11 @@ impl<L: AgentLauncher> Core<L> {
     /// The MCP servers the user gives to the agents.
     pub fn mcp(&self) -> &McpServers {
         &self.shared.mcp
+    }
+
+    /// The merge queues of the user's projects, for the window alone.
+    pub fn merges(&self) -> &Arc<MergeQueues> {
+        &self.merges
     }
 
     /// Whether a session of each agent could be started now, and if not,

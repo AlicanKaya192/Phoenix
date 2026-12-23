@@ -10,6 +10,7 @@ use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave
 use crate::local::LocalModels;
 use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
+use crate::merge::{MergeReply, MergeRequest};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
@@ -322,6 +323,11 @@ pub enum Request {
     /// The MCP servers the agents may use.
     Mcp {
         request: McpRequest,
+    },
+    /// The merge queue of a project. Only the window may ask: no agent puts
+    /// a branch in it or hears its command.
+    Merge {
+        request: MergeRequest,
     },
     GetAgentDefinitions,
     /// Replaces the user's agents; refused whole if one is not valid.
@@ -683,6 +689,9 @@ pub enum ResponseBody {
     },
     Mcp {
         reply: McpReply,
+    },
+    Merge {
+        reply: MergeReply,
     },
     /// For the helper only.
     McpLaunch {

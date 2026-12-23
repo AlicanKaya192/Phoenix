@@ -25,4 +25,8 @@ providers: Array<AgentKind>,
 /**
  * Whether a chat may be moved to another provider's agent.
  */
-moving_chats: boolean, vault_for_agents: boolean, mcp_servers: boolean, remote_access: boolean, triggers: boolean, routines: boolean, plugins: boolean, network: NetworkAccess, };
+moving_chats: boolean, vault_for_agents: boolean, mcp_servers: boolean, 
+/**
+ * Whether a merge queue may run its command on what the agents wrote.
+ */
+merge_queue: boolean, remote_access: boolean, triggers: boolean, routines: boolean, plugins: boolean, network: NetworkAccess, };

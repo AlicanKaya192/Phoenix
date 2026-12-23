@@ -13,6 +13,7 @@ mod library;
 mod local;
 mod look;
 mod mcp;
+mod merge;
 mod plan;
 mod policy;
 mod progress;
@@ -50,6 +51,12 @@ pub use mcp::{
     McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+};
+pub use merge::{
+    LONGEST_MERGE_COMMAND, LONGEST_MERGE_LIMIT_MINUTES, MOST_MERGE_BRANCHES, MergeApproval,
+    MergeBranch, MergeBranchState, MergeEnd, MergeFinding, MergeOutcome, MergePart, MergeQueue,
+    MergeRecord, MergeRefusal, MergeReply, MergeRequest, MergeRun, MergeSetup, MergeTrial,
+    MergeTrialKind, MergeTried,
 };
 pub use plan::{
     LONGEST_PLAN_PATH, LONGEST_PLAN_TEXT, MOST_PLAN_PATHS, MOST_PLAN_STEPS, PlanLine, PlanMark,
