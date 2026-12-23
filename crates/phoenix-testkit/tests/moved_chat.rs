@@ -54,6 +54,7 @@ impl AgentLauncher for StandInClaude {
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ClaudeSession, AgentState> {
         let config = ClaudeConfig {
+            compact_at: None,
             cwd: request.cwd.clone(),
             model: None,
             effort: None,

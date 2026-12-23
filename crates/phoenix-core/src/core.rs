@@ -1769,7 +1769,6 @@ impl<L: AgentLauncher> Core<L> {
         let falls_back = is_copy && !was_to_be_copied && !branch.fell_back;
         let session_id = request.session_id.clone();
         let request = LaunchRequest {
-            compact_at: None,
             fork: place,
             ..request
         };
@@ -2524,12 +2523,12 @@ impl Shared {
         }
     }
 
-    /// Whether the session talks to a local model it may no longer talk to.
     /// Where the user wants conversations summed up now.
     pub(crate) fn compact_at(&self) -> Option<u32> {
         lock(&self.agent_limits).compact_at_tokens
     }
 
+    /// Whether the session talks to a local model it may no longer talk to.
     fn is_closed_local(&self, agent: AgentKind, model: Option<&str>) -> bool {
         agent == AgentKind::Local && model.is_none_or(|id| self.local.place_of(id).is_none())
     }
