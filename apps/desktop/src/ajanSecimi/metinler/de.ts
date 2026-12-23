@@ -21,6 +21,7 @@ export const de: SecimMetinleri = {
   yenileniyor: "Liste wird aktualisiert",
   yenilenemedi: "Liste nicht aktualisiert",
   caba: "Denkaufwand",
+  degistirilemedi: "Das Modell konnte nicht geändert werden; der Chat läuft wie bisher weiter.",
   cabaVarsayilan: "Standard",
   cabalar: {
     none: "Aus",

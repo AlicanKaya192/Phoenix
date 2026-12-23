@@ -68,7 +68,7 @@ import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
-import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { type AjanSecici, YazmaKutusu } from "../sohbet/YazmaKutusu";
 import { CanliTasima } from "../tasima/CanliTasima";
 import {
   applyTheme,
@@ -296,10 +296,16 @@ function CanliEkranlar({
   const [secilenModeller, setSecilenModeller] = useState(ilkSecim.modeller);
   // By agent and model: how hard it is to work. One without an entry is left to the agent.
   const [secilenCabalar, setSecilenCabalar] = useState(ilkSecim.cabalar);
-  useEffect(
-    () => secimiKaydet({ ajan: sonAjan, modeller: secilenModeller, cabalar: secilenCabalar }),
-    [sonAjan, secilenModeller, secilenCabalar],
-  );
+  useEffect(() => {
+    const secim = { ajan: sonAjan, modeller: secilenModeller, cabalar: secilenCabalar };
+    const ayni =
+      secim.ajan === ilkSecim.ajan &&
+      secim.modeller === ilkSecim.modeller &&
+      secim.cabalar === ilkSecim.cabalar;
+    if (!ayni) {
+      secimiKaydet(secim);
+    }
+  }, [ilkSecim, sonAjan, secilenModeller, secilenCabalar]);
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
@@ -564,17 +570,19 @@ function CanliEkranlar({
       ? ilkYerel !== undefined || yerelBelirsiz
       : ajanRaporlari === null ||
         ajanRaporlari.some((rapor) => rapor.agent === ajan && kullanilabilir(rapor));
+  const yereldeki = (kimlik: string | null | undefined): AgentModel | null =>
+    acikModeller(yerel)
+      .map(secimModeli)
+      .find(({ id }) => id === kimlik) ?? null;
   /** A model picked earlier, unless its agent no longer offers it. */
-  const listedeki = (model: AgentModel | undefined): AgentModel | null => {
+  const listedeki = (ajan: AjanTuru, model: AgentModel | undefined): AgentModel | null => {
     if (!model) {
       return null;
     }
-    if (secilenAjan === "local") {
-      return yerel === null || acikModeller(yerel).some((aday) => secimModeli(aday).id === model.id)
-        ? model
-        : null;
+    if (ajan === "local") {
+      return yerel === null ? model : yereldeki(model.id);
     }
-    const liste = modelListeleri.get(secilenAjan);
+    const liste = modelListeleri.get(ajan);
     return liste?.durum === "hazir"
       ? (liste.modeller.find((aday) => aday.id === model.id) ?? null)
       : model;
@@ -584,7 +592,7 @@ function CanliEkranlar({
     istenenAjan ??
     (sonAjan && hazirMi(sonAjan) ? sonAjan : cliYok && ilkYerel ? "local" : VARSAYILAN_AJAN);
   const secilenModel =
-    listedeki(secilenModeller.get(secilenAjan)) ??
+    listedeki(secilenAjan, secilenModeller.get(secilenAjan)) ??
     (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
   const secilenTanim = tanimlar.tanimlar.find(({ id }) => id === istenenTanim) ?? null;
   const tanimOlmaz = secilenTanim !== null && !baslarMi(tanimlar, secilenTanim.id, secilenAjan);
@@ -669,11 +677,21 @@ function CanliEkranlar({
   const durum = acik?.durum ?? null;
   const seciliAjan = acik?.ajan ?? VARSAYILAN_AJAN;
   const klasor = oturum?.cwd || null;
+  const ajaninListesi = modelListeleri.get(seciliAjan);
+  const oturumunModeli =
+    (ajaninListesi?.durum === "hazir" &&
+      ajaninListesi.modeller.find(({ id }) => id === durum?.secilenModel)) ||
+    null;
+  // A model just picked has the list's name until the agent says its own.
+  const modelinAdi =
+    oturumunModeli && durum?.model === oturumunModeli.id
+      ? oturumunModeli.name
+      : durum?.model && modelAdi(durum.model);
   const kuralliModel = useKuralliModel(
     modelVeCaba(
       secimMetni,
       seciliAjan,
-      durum?.model ? modelAdi(durum.model) : AJAN_ADLARI[seciliAjan].ad,
+      modelinAdi || AJAN_ADLARI[seciliAjan].ad,
       durum?.caba ?? null,
     ),
     durum?.kural,
@@ -1160,8 +1178,7 @@ function CanliEkranlar({
         ? bolmeYerTutucusu
         : undefined;
 
-  const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
-    ajanSec(ajan);
+  const modeliYaz = (ajan: AjanTuru, model: AgentModel | null) =>
     setSecilenModeller((onceki) => {
       const sonraki = new Map(onceki);
       if (model) {
@@ -1171,20 +1188,94 @@ function CanliEkranlar({
       }
       return sonraki;
     });
+
+  const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
+    ajanSec(ajan);
+    modeliYaz(ajan, model);
   };
 
-  const cabaSec = (caba: string | null) => {
-    ajanSec(secilenAjan);
+  const cabayiYaz = (anahtar: string, caba: string | null) =>
     setSecilenCabalar((onceki) => {
       const sonraki = new Map(onceki);
       if (caba) {
-        sonraki.set(buCaba, caba);
+        sonraki.set(anahtar, caba);
       } else {
-        sonraki.delete(buCaba);
+        sonraki.delete(anahtar);
       }
       return sonraki;
     });
+
+  const cabaSec = (caba: string | null) => {
+    ajanSec(secilenAjan);
+    cabayiYaz(buCaba, caba);
   };
+
+  /** Another model or effort for the open chat; the next new one starts with it too. */
+  const modeliDegistir = async (kimlik: string, model: AgentModel | null, caba: string | null) => {
+    try {
+      await cekirdek.istek({
+        method: "change_model",
+        params: { session_id: kimlik, model: model?.id ?? null, effort: caba },
+      });
+      gitmeyeniYaz(kimlik, null);
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+      gitmeyeniYaz(kimlik, secimMetni.degistirilemedi);
+      return;
+    }
+    if (kurallarAcik) {
+      // Choosing for this chat leaves the next one to the rules.
+      setSonAjan(seciliAjan);
+    } else {
+      ajanSec(seciliAjan);
+    }
+    modeliYaz(seciliAjan, model);
+    cabayiYaz(cabaAnahtari(seciliAjan, model), caba);
+  };
+
+  const oturumSecici: AjanSecici | undefined =
+    secili !== null && yazilabilir && ajanRaporlari
+      ? {
+          etiket: kuralliModel,
+          caba: null,
+          menu: () => (
+            <AjanModelMenusu
+              raporlar={ajanRaporlari.filter((rapor) => rapor.agent === seciliAjan)}
+              secilenAjan={seciliAjan}
+              secilenModel={
+                seciliAjan === "local" ? yereldeki(durum?.secilenModel) : oturumunModeli
+              }
+              secilenCaba={durum?.caba ?? null}
+              listeler={modelListeleri}
+              onAjan={() => {}}
+              onModel={(ajan, model) =>
+                void modeliDegistir(
+                  secili,
+                  model,
+                  secilenCabalar.get(cabaAnahtari(ajan, model)) ?? null,
+                )
+              }
+              onCaba={(caba) => void modeliDegistir(secili, oturumunModeli, caba)}
+              onBak={modellereBak}
+              onListele={(ajan) => void modelleriYenile(ajan)}
+              onYenidenTara={() => void yenidenTara()}
+              onHesaplar={() => setAcikAyar("hesaplar")}
+              yerel={
+                seciliAjan === "local" && yerel
+                  ? {
+                      modeller: yerel,
+                      araniyor: yerelDurum.araniyor,
+                      onAra: () => void yerelAramayiAyarla(true),
+                      onTara: () => void yereliTara(),
+                    }
+                  : undefined
+              }
+            />
+          ),
+        }
+      : undefined;
 
   const devirler = {
     sonuc: (devir: GidenDevir) =>
@@ -1746,7 +1837,8 @@ function CanliEkranlar({
                 baglam={durum?.baglam ?? null}
                 model={kuralliModel}
                 ajanSecici={
-                  secili === null && ajanRaporlari
+                  oturumSecici ??
+                  (secili === null && ajanRaporlari
                     ? {
                         etiket: yazmaKapali
                           ? baglantiMetni.ajanBagliDegil
@@ -1793,7 +1885,7 @@ function CanliEkranlar({
                           />
                         ),
                       }
-                    : undefined
+                    : undefined)
                 }
                 cip={
                   turSuruyor ? (

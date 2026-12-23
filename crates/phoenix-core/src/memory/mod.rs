@@ -339,7 +339,10 @@ impl Memories {
         let record = self.recorder.events_after(&user.session_id, 0)?;
         let model = record.iter().rev().find_map(|event| match &event.kind {
             EventKind::SessionStarted { model, .. } => model.clone(),
-            EventKind::ModelChosen { model } => Some(model.clone()),
+            EventKind::ModelChosen { model }
+            | EventKind::ModelChanged {
+                model: Some(model), ..
+            } => Some(model.clone()),
             _ => None,
         });
         let message = record.iter().rev().find(|event| {

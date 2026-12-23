@@ -113,7 +113,11 @@ key: string, tool: PlanTool,
 /**
  * The tool's input as the agent gave it.
  */
-input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: string, on: boolean, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "propose_settings", "params": { 
+input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: string, on: boolean, } } | { "method": "change_model", "params": { session_id: string, 
+/**
+ * `None` leaves it to the agent, as with `effort`.
+ */
+model: string | null, effort: string | null, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "propose_settings", "params": { 
 /**
  * The key the helper received at launch; it stands for one session.
  */

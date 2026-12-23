@@ -20,6 +20,7 @@ export const ru: SecimMetinleri = {
   yenileniyor: "список обновляется",
   yenilenemedi: "список не обновлён",
   caba: "Усилие",
+  degistirilemedi: "Не удалось сменить модель; чат продолжается с прежней.",
   cabaVarsayilan: "По умолчанию",
   cabalar: {
     none: "Нет",

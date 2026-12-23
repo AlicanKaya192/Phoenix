@@ -3462,6 +3462,134 @@ async fn chosen_effort_is_kept_when_the_session_is_interrupted_resumed_and_branc
     assert_eq!(told.count(), 1, "the choice is on record once");
 }
 
+impl Harness {
+    /// Model and effort of every start of the agent so far.
+    fn runs(&self) -> Vec<(Option<String>, Option<String>)> {
+        let launches = self.stage.launches.lock().unwrap();
+        let runs = launches
+            .iter()
+            .map(|launch| (launch.model.clone(), launch.effort.clone()));
+        runs.collect()
+    }
+
+    async fn announce(&mut self, session: &str) {
+        self.stage.event(EventKind::SessionStarted {
+            agent: AgentKind::Claude,
+            agent_session_id: Some(AGENT_SESSION.to_owned()),
+            model: None,
+            cli_version: None,
+            cwd: self.cwd.display().to_string(),
+        });
+        self.until(session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+    }
+}
+
+fn picked(model: &str, effort: &str) -> (Option<String>, Option<String>) {
+    let given = |text: &str| (!text.is_empty()).then(|| text.to_owned());
+    (given(model), given(effort))
+}
+
+#[tokio::test]
+async fn model_picked_in_an_open_session_holds_from_the_next_turn_on() {
+    let mut harness = harness("change-model");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+
+    let (model, effort) = picked("claude-opus-5", "max");
+    let changed = harness.core.change_model(&session, model, effort).await;
+
+    changed.expect("the session is there");
+    assert_eq!(
+        harness.runs(),
+        [picked("", "")],
+        "the turn goes on as it is"
+    );
+    harness.stage.event(EventKind::TurnFinished {
+        is_error: false,
+        context: None,
+    });
+    harness.send(&session, "ikinci", Delivery::Queue).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "ikinci"),
+        )
+        .await;
+    let now = picked("claude-opus-5", "max");
+    assert_eq!(harness.runs(), [picked("", ""), now.clone()]);
+
+    // It is started again once, not for every turn.
+    harness.stage.event(EventKind::TurnFinished {
+        is_error: false,
+        context: None,
+    });
+    harness.send(&session, "üçüncü", Delivery::Queue).await;
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "üçüncü"),
+        )
+        .await;
+    assert_eq!(harness.runs().len(), 2);
+
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.send(&session, "devam", Delivery::Queue).await;
+    assert_eq!(harness.runs()[2], now);
+}
+
+#[tokio::test]
+async fn model_can_be_picked_for_a_session_that_does_not_run_and_be_left_to_the_agent_again() {
+    let mut harness = harness("change-model-stopped");
+    let start = Start::from(session_with_model(&harness.cwd, "claude-opus-5"))
+        .with_effort(Some("max".to_owned()));
+    let session = harness.core.start_session(start).await.expect("starts");
+    harness.announce(&session).await;
+    harness.core.stop_session(&session).await.expect("running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+
+    let changed = harness.core.change_model(&session, None, None).await;
+
+    changed.expect("the session is there");
+    harness.send(&session, "devam", Delivery::Queue).await;
+    assert_eq!(
+        harness.runs(),
+        [picked("claude-opus-5", "max"), picked("", "")]
+    );
+}
+
+#[tokio::test]
+async fn what_is_no_model_or_effort_changes_nothing() {
+    let mut harness = harness("change-model-bad");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+    let change = async |session: &str, model: &str, effort: &str| {
+        let (model, effort) = picked(model, effort);
+        harness.core.change_model(session, model, effort).await
+    };
+
+    let model = change(&session, "opus --verbose", "").await;
+    assert!(matches!(model, Err(CoreError::InvalidModel)));
+    let effort = change(&session, "opus", "--verbose").await;
+    assert!(matches!(effort, Err(CoreError::InvalidEffort)));
+    let unknown = change("yok", "opus", "").await;
+    assert!(matches!(unknown, Err(CoreError::UnknownSession)));
+
+    let changed = |kind: &EventKind| matches!(kind, EventKind::ModelChanged { .. });
+    assert!(!harness.stored(&session).iter().any(changed));
+}
+
 #[tokio::test]
 async fn text_that_is_no_effort_never_reaches_the_agent() {
     let harness = harness("bad-effort");

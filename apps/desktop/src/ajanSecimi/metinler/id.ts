@@ -21,6 +21,7 @@ export const id: SecimMetinleri = {
   yenileniyor: "menyegarkan daftar",
   yenilenemedi: "daftar gagal disegarkan",
   caba: "Upaya",
+  degistirilemedi: "Model tidak dapat diganti; obrolan berlanjut seperti sebelumnya.",
   cabaVarsayilan: "Bawaan",
   cabalar: {
     none: "Mati",

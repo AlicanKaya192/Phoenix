@@ -52,6 +52,13 @@ pub enum EventKind {
     /// The user picked the agent and left the model to it; no routing rule
     /// picks another in this session.
     ModelLeftToAgent,
+    /// The user picked something else for a session that is there already. It
+    /// takes the place of what was picked before and holds from the next turn
+    /// on; what is absent is left to the agent.
+    ModelChanged {
+        model: Option<String>,
+        effort: Option<String>,
+    },
     /// The routing rules had a say in the message that follows, and this is
     /// what the session runs on from here.
     ModelRouted {

@@ -598,6 +598,16 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::ChangeModel {
+                session_id,
+                model,
+                effort,
+            } => self
+                .core
+                .change_model(&session_id, model, effort)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::AnswerPlan {
                 request_id,
                 fingerprint,

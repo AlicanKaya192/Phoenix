@@ -18,6 +18,7 @@ export const tr = {
   yenileniyor: "liste yenileniyor",
   yenilenemedi: "liste yenilenemedi",
   caba: "Çaba",
+  degistirilemedi: "Model değiştirilemedi; sohbet eskisiyle sürüyor.",
   cabaVarsayilan: "Varsayılan",
   /** Which agent uses which of them stands in `cabalar.ts`. */
   cabalar: {

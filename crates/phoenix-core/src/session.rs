@@ -127,6 +127,11 @@ pub(crate) enum Command {
     /// What the agent may do has changed. One that was started with more
     /// than it may have now is stopped if it is at work.
     AccessChanged,
+    /// The user picked another model or effort; it holds from the next turn.
+    ModelChanged {
+        model: Option<String>,
+        effort: Option<String>,
+    },
 }
 
 /// Which Phoenix session an agent's own session id, or one of its running
@@ -188,6 +193,9 @@ struct Turn {
     codex: CodexAccess,
     has_room_tools: bool,
     runs: RoutingStanding,
+    effort: Option<String>,
+    /// The user picked another model or effort since the process was started.
+    changed_by_user: bool,
     /// The slot the running turn holds; given back when the turn ends.
     slot: Option<TurnSlot>,
     /// A message that waits for a slot before its turn can start.
@@ -220,6 +228,8 @@ impl Turn {
             preface,
             codex,
             runs,
+            effort: None,
+            changed_by_user: false,
             slot: None,
             pending: None,
             last_activity: None,
@@ -229,6 +239,11 @@ impl Turn {
             was_lost: false,
             cut_off: Vec::new(),
         }
+    }
+
+    fn messages_to_come(&mut self) -> impl Iterator<Item = &mut Message> {
+        let pending = self.pending.iter_mut().map(|pending| &mut pending.message);
+        pending.chain(self.waiting.iter_mut().map(|queued| &mut queued.message))
     }
 
     /// What the session will run on once everything that waits has gone out.
@@ -275,6 +290,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     let mut turn = Turn {
         cut_off,
         has_room_tools: context.has_room_tools,
+        effort: context.effort.clone(),
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
     };
     note_process(&context, agent.process_id());
@@ -359,6 +375,19 @@ async fn drive<L: AgentLauncher>(
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
+            Input::Command(Some(Command::ModelChanged { model, effort })) => {
+                turn.runs = RoutingStanding {
+                    agent: context.agent,
+                    model,
+                    tier: None,
+                };
+                turn.effort = effort;
+                turn.changed_by_user = true;
+                for message in turn.messages_to_come() {
+                    message.route = None;
+                }
+                Ok(())
+            }
             Input::Command(Some(Command::AccessChanged)) => {
                 let has_too_much = turn.codex.exceeds(codex_access(context));
                 if turn.running && has_too_much {
@@ -668,6 +697,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
             .has_room_tools(context.agent, &context.cwd, context.confined);
     let (is_another_model, routed) = take_route(context, turn, message);
     if is_another_model
+        || turn.changed_by_user
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
     {
@@ -735,7 +765,7 @@ async fn restart<L: AgentLauncher>(
         resume,
         fork: context.fork.clone().filter(|_| starts_over),
         model: turn.runs.model.clone(),
-        effort: context.effort.clone(),
+        effort: turn.effort.clone(),
         instructions,
         codex: codex_access(context),
         local,
@@ -776,6 +806,7 @@ async fn restart<L: AgentLauncher>(
     context
         .shared
         .note_model(&context.session_id, request.model);
+    turn.changed_by_user = false;
     turn.codex = request.codex;
     turn.has_room_tools = request.room_key.is_some();
     turn.open_tools.clear();

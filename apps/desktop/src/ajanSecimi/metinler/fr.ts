@@ -21,6 +21,7 @@ export const fr: SecimMetinleri = {
   yenileniyor: "actualisation de la liste",
   yenilenemedi: "liste non actualisée",
   caba: "Effort",
+  degistirilemedi: "Impossible de changer de modèle ; la conversation continue comme avant.",
   cabaVarsayilan: "Par défaut",
   cabalar: {
     none: "Aucun",

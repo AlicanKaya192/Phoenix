@@ -438,6 +438,8 @@ export interface SohbetDurumu {
   turSuruyor: boolean;
   bitti: boolean;
   model: string | null;
+  /** What the user picked, in the CLI's own word; `null` where it was left to the agent. */
+  secilenModel: string | null;
   /** How hard the user has the model work; `null` where that was left to the agent. */
   caba: string | null;
   /** The agent the session runs; its blocks carry its name. */
@@ -521,6 +523,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     turSuruyor: false,
     bitti: false,
     model: null,
+    secilenModel: null,
     caba: null,
     ajan,
     kuyruk: [],
@@ -577,6 +580,16 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.model = olay.model;
         durum.ajan = olay.agent;
         klasor = olay.cwd;
+        break;
+      case "model_chosen":
+        durum.secilenModel = olay.model;
+        break;
+      case "model_changed":
+        // What the agent calls it comes with its next start.
+        durum.model = olay.model;
+        durum.secilenModel = olay.model;
+        durum.caba = olay.effort;
+        durum.kural = null;
         break;
       case "effort_chosen":
         durum.caba = olay.effort;

@@ -20,6 +20,7 @@ export const zh: SecimMetinleri = {
   yenileniyor: "正在刷新列表",
   yenilenemedi: "列表未能刷新",
   caba: "思考强度",
+  degistirilemedi: "无法更换模型；对话将照旧继续。",
   cabaVarsayilan: "默认",
   cabalar: {
     none: "关闭",

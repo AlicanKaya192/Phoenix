@@ -331,6 +331,11 @@ impl Standing {
                     standing.by_user = true;
                 }
                 EventKind::ModelLeftToAgent => standing.by_user = true,
+                EventKind::ModelChanged { model, .. } => {
+                    standing.runs.model.clone_from(model);
+                    standing.runs.tier = None;
+                    standing.by_user = true;
+                }
                 EventKind::ModelRouted { standing: runs, .. } => {
                     standing.runs = RoutingStanding {
                         agent,

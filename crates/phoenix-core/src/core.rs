@@ -218,10 +218,28 @@ fn chosen_definition(events: &[Event]) -> Option<String> {
 }
 
 fn chosen_effort(events: &[Event]) -> Option<String> {
-    events.iter().find_map(|event| match &event.kind {
-        EventKind::EffortChosen { effort } => Some(effort.clone()),
+    let last = events.iter().rev().find_map(|event| match &event.kind {
+        EventKind::EffortChosen { effort } => Some(Some(effort)),
+        EventKind::ModelChanged { effort, .. } => Some(effort.as_ref()),
         _ => None,
-    })
+    });
+    last.flatten().cloned()
+}
+
+/// What the user picked for an agent, as far as its form tells. A local
+/// model's id is not checked by it: it must be one the user has switched on.
+fn check_choice(
+    agent: AgentKind,
+    model: Option<&str>,
+    effort: Option<&str>,
+) -> Result<(), CoreError> {
+    if agent != AgentKind::Local && !model.is_none_or(is_model_id) {
+        return Err(CoreError::InvalidModel);
+    }
+    if !effort.is_none_or(is_effort) {
+        return Err(CoreError::InvalidEffort);
+    }
+    Ok(())
 }
 
 /// What the user starts a session with.
@@ -878,6 +896,41 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    /// Has the session run on another model, or work harder, from its next
+    /// turn on. Only the user does; no routing rule has a say in it any more.
+    pub async fn change_model(
+        &self,
+        session_id: &str,
+        model: Option<String>,
+        effort: Option<String>,
+    ) -> Result<(), CoreError> {
+        // So that a session that is just being continued hears of it too.
+        let _resuming = self.resuming.lock().await;
+        let record = self.recorder.events_after(session_id, 0)?;
+        // One that has just been started has not announced itself yet.
+        let running = lock(&self.shared.sessions)
+            .get(session_id)
+            .map(|entry| entry.agent);
+        let agent = handoff::started_agent(&record)
+            .or(running)
+            .ok_or(CoreError::UnknownSession)?;
+        self.shared.check_provider(agent)?;
+        check_choice(agent, model.as_deref(), effort.as_deref())?;
+        if self.shared.is_closed_local(agent, model.as_deref()) {
+            return Err(CoreError::LocalModelUnavailable);
+        }
+        let changed = EventKind::ModelChanged {
+            model: model.clone(),
+            effort: effort.clone(),
+        };
+        self.recorder.record(session_id, &changed)?;
+        // One that does not run reads it off its record when it goes on.
+        let _ = self
+            .command(session_id, Command::ModelChanged { model, effort })
+            .await;
+        Ok(())
+    }
+
     /// The user's answer to the plan they saw.
     pub fn answer_plan(
         &self,
@@ -1213,15 +1266,7 @@ impl<L: AgentLauncher> Core<L> {
         first: Message,
         on_ready: impl FnOnce(&str) -> Result<(), CoreError>,
     ) -> Result<String, CoreError> {
-        // A local model's id is not checked by its form: it must be one the
-        // user has switched on.
-        let is_local = new.agent == AgentKind::Local;
-        if !is_local && !new.model.as_deref().is_none_or(is_model_id) {
-            return Err(CoreError::InvalidModel);
-        }
-        if !effort.as_deref().is_none_or(is_effort) {
-            return Err(CoreError::InvalidEffort);
-        }
+        check_choice(new.agent, new.model.as_deref(), effort.as_deref())?;
         if let Some(id) = &new.definition_id
             && self.shared.definition(id).is_none()
         {
@@ -1646,11 +1691,15 @@ impl<L: AgentLauncher> Core<L> {
                     | EventKind::EffortChosen { .. }
             )
         });
-        let routed = record
-            .iter()
-            .rev()
-            .find(|event| event.seq <= seq && matches!(event.kind, EventKind::ModelRouted { .. }));
-        for choice in choices.chain(routed) {
+        // The later of the two is what it ran on there.
+        let since = record.iter().rev().find(|event| {
+            event.seq <= seq
+                && matches!(
+                    event.kind,
+                    EventKind::ModelRouted { .. } | EventKind::ModelChanged { .. }
+                )
+        });
+        for choice in choices.chain(since) {
             self.recorder.record(&branch_id, &choice.kind)?;
         }
         self.shared.plans.pass_on(session_id, &branch_id, false)?;

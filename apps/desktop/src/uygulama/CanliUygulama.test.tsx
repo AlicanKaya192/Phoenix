@@ -42,6 +42,7 @@ class SahteCekirdek implements Cekirdek {
   tanimlar: ReturnType<typeof kisi>[] = [];
   dokumler: Record<string, EventKind[]> = {};
   duraklatildi = false;
+  modelDegismez = false;
   degisiklikler: ProjectChanges | null = null;
   devirHatasi: "unknown" | "not_ready" | null = null;
   /** Without one the core knows no vault, as before the user turns it on. */
@@ -140,6 +141,11 @@ class SahteCekirdek implements Cekirdek {
         };
       case "list_checkpoints":
         return { type: "checkpoints", checkpoints: [] };
+      case "change_model":
+        if (this.modelDegismez) {
+          throw new IstekHatasi({ code: "internal", message: "no", agent_state: null });
+        }
+        return { type: "accepted" };
       case "send_message":
         return this.tutulan ? { type: "routing_held", held: this.tutulan } : { type: "accepted" };
       case "get_agent_limits":
@@ -1914,6 +1920,59 @@ describe("CanliUygulama: choosing the agent", () => {
       await waitFor(async () =>
         expect((await cip()).textContent).toBe("Claude · varsayılan model"),
       );
+    });
+  });
+
+  describe("in an open chat", () => {
+    const efforts = ["low", "high", "xhigh"];
+    const acikSohbet = async () => {
+      cekirdek.modeller = {
+        claude: [
+          { id: "default", name: "Default", description: "", is_default: true, efforts },
+          { id: "opus", name: "Opus 5.6", description: "", is_default: false, efforts },
+        ],
+      };
+      ac();
+      await projeSec();
+      await yazVeGonder("testleri çalıştır");
+      await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    };
+
+    it("picks another model and effort, and the next chat starts with them", async () => {
+      await acikSohbet();
+      await userEvent.click(await cip());
+      expect(menu().queryByRole("button", { name: /^Codex CLI/ })).toBeNull();
+      await userEvent.click(await menu().findByRole("button", { name: /^Opus 5.6/ }));
+      expect(cekirdek.gonderilen("change_model").at(-1)).toMatchObject({
+        params: { session_id: "s-yeni", model: "opus", effort: null },
+      });
+      cekirdek.yayinla(olay("s-yeni", { type: "model_changed", model: "opus", effort: null }));
+
+      expect((await cip()).textContent).toBe("Opus 5.6");
+      await userEvent.click(menu().getByRole("button", { name: "Ekstra" }));
+
+      expect(cekirdek.gonderilen("change_model").at(-1)).toMatchObject({
+        params: { session_id: "s-yeni", model: "opus", effort: "xhigh" },
+      });
+      cekirdek.yayinla(olay("s-yeni", { type: "model_changed", model: "opus", effort: "xhigh" }));
+      expect((await cip()).textContent).toBe("Opus 5.6 · Ekstra");
+
+      cleanup();
+      ac();
+      await userEvent.click(await screen.findByRole("button", { name: /^Yeni oturum/ }));
+      expect((await cip()).textContent).toBe("Opus 5.6· Ekstra");
+    });
+
+    it("says so when the model stays as it was", async () => {
+      await acikSohbet();
+      cekirdek.modelDegismez = true;
+      await userEvent.click(await cip());
+      await userEvent.click(await menu().findByRole("button", { name: /^Opus 5.6/ }));
+
+      expect(
+        await screen.findByText("Model değiştirilemedi; sohbet eskisiyle sürüyor."),
+      ).toBeTruthy();
+      expect(localStorage.getItem("phoenix.sonSecim")).toBeNull();
     });
   });
 

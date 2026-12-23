@@ -266,6 +266,14 @@ pub enum Request {
         session_id: String,
         on: bool,
     },
+    /// The user picks another model, or another effort, for a session that is
+    /// there already; its agent stays. Holds from the next turn on.
+    ChangeModel {
+        session_id: String,
+        /// `None` leaves it to the agent, as with `effort`.
+        model: Option<String>,
+        effort: Option<String>,
+    },
     /// The user's yes or no to the plan they saw.
     AnswerPlan {
         request_id: String,

@@ -20,6 +20,7 @@ export const ja: SecimMetinleri = {
   yenileniyor: "リストを更新中",
   yenilenemedi: "リストを更新できませんでした",
   caba: "推論の強さ",
+  degistirilemedi: "モデルを変更できませんでした。チャットはこれまでの設定で続きます。",
   cabaVarsayilan: "既定",
   cabalar: {
     none: "オフ",

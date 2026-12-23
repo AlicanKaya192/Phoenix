@@ -20,6 +20,7 @@ export const ptBR: SecimMetinleri = {
   yenileniyor: "atualizando a lista",
   yenilenemedi: "a lista não foi atualizada",
   caba: "Esforço",
+  degistirilemedi: "Não foi possível trocar o modelo; a conversa continua como antes.",
   cabaVarsayilan: "Padrão",
   cabalar: {
     none: "Nenhum",

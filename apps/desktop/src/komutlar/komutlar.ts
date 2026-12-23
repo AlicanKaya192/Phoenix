@@ -93,6 +93,8 @@ export const ISTEK_SINIFI = {
   fork_session: "degistirir",
   // Says whether an agent has to show a plan first; it approves none and allows no call.
   set_plan_gate: "degistirir",
+  // Another model or effort for a session that is there; its agent stays.
+  change_model: "degistirir",
   // Makes an empty folder, the same one until a session starts in it.
   scratch_folder: "degistirir",
 

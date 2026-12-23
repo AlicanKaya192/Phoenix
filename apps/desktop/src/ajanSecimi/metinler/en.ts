@@ -20,6 +20,7 @@ export const en: SecimMetinleri = {
   yenileniyor: "refreshing the list",
   yenilenemedi: "the list was not refreshed",
   caba: "Effort",
+  degistirilemedi: "The model could not be changed; the chat goes on as before.",
   cabaVarsayilan: "Default",
   cabalar: {
     none: "None",

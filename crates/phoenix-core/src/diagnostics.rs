@@ -259,6 +259,7 @@ mod tests {
         ]);
         let second = json!([
             {"type": "plan_gate_changed", "on": true, "follows": MARK},
+            {"type": "model_changed", "model": MARK, "effort": MARK},
             {"type": "plan_proposed", "request_id": MARK, "fingerprint": MARK, "note": MARK, "lines": [{"text": MARK, "paths": [MARK], "mark": "added"}]},
             {"type": "plan_resolved", "request_id": MARK, "approved": true, "source": "desktop", "digest": MARK},
             {"type": "plan_step_finished", "request_id": MARK, "step": 1},

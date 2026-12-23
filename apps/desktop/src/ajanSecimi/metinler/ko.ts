@@ -20,6 +20,7 @@ export const ko: SecimMetinleri = {
   yenileniyor: "목록 새로 고치는 중",
   yenilenemedi: "목록을 새로 고치지 못함",
   caba: "추론 강도",
+  degistirilemedi: "모델을 바꾸지 못했습니다. 대화는 이전 설정으로 계속됩니다.",
   cabaVarsayilan: "기본값",
   cabalar: {
     none: "끔",
