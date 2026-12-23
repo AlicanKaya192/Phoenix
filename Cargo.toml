@@ -37,5 +37,11 @@ regex = "1"
 serde_json = "1"
 tokio = { version = "1", features = ["io-util", "process", "rt", "time"] }
 
+# Debug information and incremental files filled the disk: 140 GB in a few
+# weeks. A panic still names its file and line without them.
+[profile.dev]
+debug = false
+incremental = false
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
