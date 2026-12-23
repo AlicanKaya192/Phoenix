@@ -96,6 +96,7 @@ describe("with the glass on", () => {
     ["the handoff dialog", ".dev-pencere"],
     ["the dialog that moves a chat", ".tas-pencere"],
     ["the warning before chats may move", ".tas-acma"],
+    ["the dialogs about backups", ".yed-pencere"],
     ["the connection card", ".bag-kart"],
     ["the lost connection's card", ".bag-kopuk"],
     ["the handoff's card", ".dev-kart"],

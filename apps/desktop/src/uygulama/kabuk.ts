@@ -31,6 +31,13 @@ export interface Kabuk extends PencereKabugu {
    * cancel. Where it is absent the package is not offered.
    */
   tanilamaKaydet?(metin: string): Promise<boolean>;
+  /**
+   * The place of the key file the user picked, or `null` if they cancelled. Only the core
+   * reads the file.
+   */
+  anahtarDosyasiSec?(): Promise<string | null>;
+  /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
+  yenidenBaslat?(): Promise<void>;
 }
 
 /** How the shell keeps the island's window. */

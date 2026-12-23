@@ -1,0 +1,709 @@
+//! What becomes of each setting when a backup is restored. This is the one
+//! place that knows which settings let an agent do more.
+//!
+//! What comes back never allows more than a new installation does, nor
+//! more than this one does now. Whatever else the backup allowed is left
+//! out and named, and the user opens it again where it belongs.
+//!
+//! Every setting of the store has its line in [`SETTINGS`]; a test looks
+//! through the source for one that has not. The settings are taken apart
+//! field by field, so a new field does not compile until it has its rule.
+
+use crate::core::{
+    AGENT_DEFINITIONS, AGENT_LIMITS, GUIDELINES, LISTED_AGENT_SESSIONS, PERMISSION_SETTINGS,
+    REMOVED_SESSIONS, USAGE_WARNING_SHOWN, WORKSPACE_SETTINGS,
+};
+use crate::local::LOCAL_MODELS;
+use crate::recorder::now_ms;
+use crate::saved_rules::SAVED_RULES;
+use crate::vault::VAULT_SETTINGS;
+use phoenix_protocol::{
+    AgentDefinition, AgentLimits, AgentPermissions, BackupChange, BackupClosed, BackupPart,
+    CodexAccess, FileMode, LocalModelSettings, PermissionConfig, RuleDecision, SavedRule,
+    ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
+};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+/// The store's name for what it keeps about backups.
+pub(super) const BACKUP_SETTINGS: &str = "backup_settings";
+
+/// The settings of a store by name.
+pub(super) type Settings = BTreeMap<String, String>;
+
+/// How a setting comes back.
+enum Comes {
+    /// It opens nothing to an agent.
+    AsItWas,
+    /// What it opens stays closed. From the value in the backup and the one
+    /// here, if there are any, to the one that is kept.
+    HeldBack(fn(Option<&str>, Option<&str>, &mut Vec<BackupClosed>) -> Value),
+    /// It is about this computer and goes into no backup.
+    StaysHere,
+}
+
+struct Setting {
+    name: &'static str,
+    /// `None` for one that is not worth telling the user about.
+    part: Option<BackupPart>,
+    comes: Comes,
+    /// What it reads as while it was never saved.
+    unsaved: fn() -> Value,
+}
+
+const SETTINGS: &[Setting] = &[
+    Setting {
+        name: PERMISSION_SETTINGS,
+        part: Some(BackupPart::Permissions),
+        comes: Comes::HeldBack(permissions),
+        unsaved: || json!(PermissionConfig::default()),
+    },
+    Setting {
+        name: SAVED_RULES,
+        part: Some(BackupPart::KeptAnswers),
+        comes: Comes::HeldBack(kept_answers),
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: AGENT_DEFINITIONS,
+        part: Some(BackupPart::Agents),
+        comes: Comes::HeldBack(agents),
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: WORKSPACE_SETTINGS,
+        part: Some(BackupPart::Workspace),
+        comes: Comes::HeldBack(workspace),
+        unsaved: || json!(WorkspaceSettings::default()),
+    },
+    Setting {
+        name: VAULT_SETTINGS,
+        part: Some(BackupPart::Vault),
+        comes: Comes::HeldBack(vault),
+        unsaved: || json!(VaultSettings::default()),
+    },
+    Setting {
+        name: LOCAL_MODELS,
+        part: Some(BackupPart::LocalModels),
+        comes: Comes::HeldBack(local_models),
+        unsaved: || json!(LocalModelSettings::default()),
+    },
+    Setting {
+        name: AGENT_LIMITS,
+        part: Some(BackupPart::AgentLimits),
+        comes: Comes::AsItWas,
+        unsaved: || json!(AgentLimits::default()),
+    },
+    Setting {
+        name: USAGE_WARNING_SHOWN,
+        part: None,
+        comes: Comes::AsItWas,
+        unsaved: || Value::Null,
+    },
+    Setting {
+        name: GUIDELINES,
+        part: Some(BackupPart::Guidelines),
+        comes: Comes::AsItWas,
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: REMOVED_SESSIONS,
+        part: Some(BackupPart::SessionList),
+        comes: Comes::AsItWas,
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: LISTED_AGENT_SESSIONS,
+        part: Some(BackupPart::SessionList),
+        comes: Comes::AsItWas,
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: BACKUP_SETTINGS,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+];
+
+fn known(name: &str) -> Option<&'static Setting> {
+    SETTINGS.iter().find(|setting| setting.name == name)
+}
+
+pub(super) fn goes_into_backups(name: &str) -> bool {
+    !known(name).is_some_and(|setting| matches!(setting.comes, Comes::StaysHere))
+}
+
+pub(super) fn part_of(name: &str) -> BackupPart {
+    known(name)
+        .and_then(|setting| setting.part)
+        .unwrap_or(BackupPart::Other)
+}
+
+/// The settings after a restore, and what is to be told about them.
+#[derive(Debug)]
+pub(super) struct Arrival {
+    pub settings: Settings,
+    pub changes: Vec<BackupChange>,
+    pub closed: Vec<BackupClosed>,
+}
+
+/// Brings the settings of a backup to a store that has `here`.
+pub(super) fn arrive(saved: &Settings, here: &Settings) -> Arrival {
+    let mut arrival = Arrival {
+        settings: Settings::new(),
+        changes: Vec::new(),
+        closed: Vec::new(),
+    };
+    for setting in SETTINGS {
+        let was = saved.get(setting.name).map(String::as_str);
+        let is = here.get(setting.name).map(String::as_str);
+        let comes = match setting.comes {
+            Comes::AsItWas => was.map(str::to_owned),
+            Comes::StaysHere => is.map(str::to_owned),
+            Comes::HeldBack(hold) => (was.is_some() || is.is_some())
+                .then(|| hold(was, is, &mut arrival.closed).to_string()),
+        };
+        let (before, after) = (value(setting, is), value(setting, comes.as_deref()));
+        if let Some(part) = setting.part.filter(|_| before != after) {
+            arrival.tell(BackupChange {
+                part,
+                before: count(part, &before),
+                after: count(part, &after),
+            });
+        }
+        if let Some(comes) = comes {
+            arrival.settings.insert(setting.name.to_owned(), comes);
+        }
+    }
+    let unknown = saved.keys().filter(|name| known(name).is_none()).count();
+    if unknown > 0 {
+        arrival.closed.push(BackupClosed::Unknown {
+            count: number(unknown),
+        });
+    }
+    arrival
+}
+
+impl Arrival {
+    /// Two settings can be one thing to the user.
+    fn tell(&mut self, change: BackupChange) {
+        if !self.changes.iter().any(|told| told.part == change.part) {
+            self.changes.push(change);
+        }
+    }
+}
+
+fn value(setting: &Setting, saved: Option<&str>) -> Value {
+    saved
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_else(setting.unsaved)
+}
+
+/// The one number that says something about the setting, if there is one.
+fn count(part: BackupPart, value: &Value) -> Option<u32> {
+    match part {
+        BackupPart::Agents | BackupPart::Guidelines | BackupPart::KeptAnswers => {
+            value.as_array().map(|entries| number(entries.len()))
+        }
+        BackupPart::AgentLimits => value["max_running_turns"]
+            .as_u64()
+            .and_then(|turns| u32::try_from(turns).ok()),
+        _ => None,
+    }
+}
+
+fn number(count: usize) -> u32 {
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let read = |saved: Option<&str>| -> PermissionConfig {
+        saved
+            .and_then(|saved| serde_json::from_str(saved).ok())
+            .unwrap_or_default()
+    };
+    let new = PermissionConfig::default();
+    let here = read(is);
+    let PermissionConfig {
+        shell_mode,
+        file_mode,
+        rules,
+        codex,
+        codex_warning_hidden: _,
+        saved_rules_on,
+    } = read(was);
+
+    if shell_mode != ShellMode::AskAlways {
+        closed.push(BackupClosed::ShellCommands);
+    }
+    let file_mode_kept = if here.file_mode == FileMode::AskAlways {
+        FileMode::AskAlways
+    } else {
+        file_mode
+    };
+    if file_mode_kept != file_mode {
+        closed.push(BackupClosed::FileChanges);
+    }
+    let codex_kept = strictest(codex, strictest(here.codex, new.codex));
+    if codex.exceeds(codex_kept) {
+        closed.push(BackupClosed::Codex);
+    }
+    let restricts = |decision: RuleDecision| match decision {
+        RuleDecision::Ask | RuleDecision::Deny => true,
+        RuleDecision::Allow => false,
+    };
+    let total = rules.len();
+    let mut rules_kept: Vec<_> = rules
+        .into_iter()
+        .filter(|rule| restricts(rule.decision))
+        .collect();
+    if rules_kept.len() < total {
+        closed.push(BackupClosed::AllowRules {
+            count: number(total - rules_kept.len()),
+        });
+    }
+    // What the user has forbidden since stays forbidden.
+    for rule in here.rules {
+        if restricts(rule.decision) && !rules_kept.contains(&rule) {
+            rules_kept.push(rule);
+        }
+    }
+    if saved_rules_on {
+        closed.push(BackupClosed::KeepingAnswers);
+    }
+    json!(PermissionConfig {
+        shell_mode: ShellMode::AskAlways,
+        file_mode: file_mode_kept,
+        rules: rules_kept,
+        codex: codex_kept,
+        codex_warning_hidden: false,
+        saved_rules_on: false,
+    })
+}
+
+fn strictest(one: CodexAccess, other: CodexAccess) -> CodexAccess {
+    CodexAccess {
+        approval: one.approval.min(other.approval),
+        write_scope: one.write_scope.min(other.write_scope),
+    }
+}
+
+fn kept_answers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let rules: Vec<SavedRule> = was
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    let now = now_ms();
+    // One that has run out opened nothing any more.
+    let still_held = rules.iter().filter(|rule| rule.expires_at_ms > now).count();
+    if still_held > 0 {
+        closed.push(BackupClosed::KeptAnswers {
+            count: number(still_held),
+        });
+    }
+    json!([])
+}
+
+fn agents(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let read = |saved: Option<&str>| -> Vec<AgentDefinition> {
+        saved
+            .and_then(|saved| serde_json::from_str(saved).ok())
+            .unwrap_or_default()
+    };
+    let here = read(is);
+    let mut held_back = 0;
+    let mut agents = read(was);
+    for agent in &mut agents {
+        // An agent that is not here is not held to less than a session
+        // without one, which may do all of this.
+        let Some(now) = here.iter().find(|now| now.id == agent.id) else {
+            continue;
+        };
+        let kept = both(agent.permissions, now.permissions);
+        if kept != agent.permissions {
+            held_back += 1;
+            agent.permissions = kept;
+        }
+    }
+    if held_back > 0 {
+        closed.push(BackupClosed::AgentPermissions { count: held_back });
+    }
+    json!(agents)
+}
+
+fn both(one: AgentPermissions, other: AgentPermissions) -> AgentPermissions {
+    let AgentPermissions {
+        read_files,
+        write_files,
+        run_commands,
+        use_web,
+    } = one;
+    AgentPermissions {
+        read_files: read_files && other.read_files,
+        write_files: write_files && other.write_files,
+        run_commands: run_commands && other.run_commands,
+        use_web: use_web && other.use_web,
+    }
+}
+
+fn workspace(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let WorkspaceSettings {
+        worktree_per_session,
+        moving_chats_on,
+    } = was
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    if moving_chats_on {
+        closed.push(BackupClosed::MovingChats);
+    }
+    json!(WorkspaceSettings {
+        worktree_per_session,
+        moving_chats_on: false,
+    })
+}
+
+fn vault(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let read = |saved: Option<&str>| -> Option<VaultSettings> { serde_json::from_str(saved?).ok() };
+    let VaultSettings {
+        on,
+        folder,
+        structure,
+        agents_read,
+        shell_agents_read,
+        agents_write,
+    } = read(was).unwrap_or_default();
+    if agents_read
+        || shell_agents_read
+        || agents_write
+        || structure == VaultStructure::AgentsPropose
+    {
+        closed.push(BackupClosed::VaultForAgents);
+    }
+    // The notes are not in the backup. Where they are is known here, and
+    // the folder is closed to the agents by that.
+    let (on, folder) = read(is).map_or((on, folder), |here| (here.on, here.folder));
+    json!(VaultSettings {
+        on,
+        folder,
+        structure: VaultStructure::User,
+        agents_read: false,
+        shell_agents_read: false,
+        agents_write: false,
+    })
+}
+
+fn local_models(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let LocalModelSettings { find, enabled } = was
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    if find || !enabled.is_empty() {
+        closed.push(BackupClosed::LocalModels);
+    }
+    json!(LocalModelSettings::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use phoenix_protocol::{CodexApproval, CodexWriteScope, CommandRuleConfig};
+    use regex::Regex;
+    use std::collections::BTreeSet;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn sources(folder: &Path) -> Vec<PathBuf> {
+        fs::read_dir(folder)
+            .expect("the source is there")
+            .flat_map(|entry| {
+                let path = entry.expect("the entry is read").path();
+                if path.is_dir() {
+                    sources(&path)
+                } else {
+                    vec![path]
+                }
+            })
+            .collect()
+    }
+
+    /// What the store is asked for by name anywhere in the core, however
+    /// it is spelled: a constant or the name itself.
+    fn names_in_use() -> BTreeSet<String> {
+        let asks = Regex::new(r"\.(?:set_)?setting\(\s*([^,)]+)").unwrap();
+        let constant = Regex::new(r#"const (\w+): &str = "([^"]*)""#).unwrap();
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let files: Vec<(PathBuf, String)> = ["phoenix-core/src", "phoenixd/src"]
+            .iter()
+            .flat_map(|source| sources(&crates.join(source)))
+            .map(|file| {
+                let text = fs::read_to_string(&file).expect("the source is text");
+                (file, text)
+            })
+            .collect();
+        let constants: BTreeMap<&str, &str> = files
+            .iter()
+            .flat_map(|(_, text)| constant.captures_iter(text))
+            .map(|found| found.extract::<2>().1)
+            .map(|[name, value]| (name, value))
+            .collect();
+        let mut names = BTreeSet::new();
+        for (file, text) in &files {
+            for asked in asks.captures_iter(text) {
+                let asked = asked[1].trim();
+                // The recorder hands the name of its caller on.
+                if file.ends_with("recorder.rs") && asked == "name" {
+                    continue;
+                }
+                let name = constants.get(asked).copied();
+                let name = name.or_else(|| asked.strip_prefix('"')?.strip_suffix('"'));
+                let name =
+                    name.unwrap_or_else(|| panic!("{}: which setting is {asked}?", file.display()));
+                names.insert(name.to_owned());
+            }
+        }
+        names
+    }
+
+    /// A setting that is forgotten here fails this test, whether or not it
+    /// lets an agent do more. Give it its line in `SETTINGS`.
+    #[test]
+    fn every_setting_of_the_store_says_how_it_comes_back() {
+        let listed: BTreeSet<String> = SETTINGS
+            .iter()
+            .map(|setting| setting.name.to_owned())
+            .collect();
+
+        assert_eq!(names_in_use(), listed);
+        assert_eq!(listed.len(), SETTINGS.len(), "each has one line");
+    }
+
+    fn settings(entries: &[(&str, Value)]) -> Settings {
+        entries
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), value.to_string()))
+            .collect()
+    }
+
+    fn read(arrival: &Arrival, name: &str) -> Value {
+        serde_json::from_str(&arrival.settings[name]).expect("the setting is JSON")
+    }
+
+    fn rule(pattern: &str, decision: RuleDecision) -> CommandRuleConfig {
+        CommandRuleConfig {
+            pattern: pattern.to_owned(),
+            decision,
+        }
+    }
+
+    /// As open as each setting can be.
+    fn wide_open() -> Settings {
+        settings(&[
+            (
+                PERMISSION_SETTINGS,
+                json!(PermissionConfig {
+                    shell_mode: ShellMode::NeverAsk,
+                    file_mode: FileMode::FreeInProject,
+                    rules: vec![
+                        rule("npm run *", RuleDecision::Allow),
+                        rule("git push *", RuleDecision::Deny),
+                    ],
+                    codex: CodexAccess {
+                        approval: CodexApproval::Never,
+                        write_scope: CodexWriteScope::Everywhere,
+                    },
+                    codex_warning_hidden: true,
+                    saved_rules_on: true,
+                }),
+            ),
+            (
+                SAVED_RULES,
+                json!([
+                    {"id": "1", "project": "C:/kod", "tool": "Bash", "pattern": "npm *", "expires_at_ms": now_ms() + 60_000},
+                    {"id": "2", "project": "C:/kod", "tool": "Bash", "pattern": "git *", "expires_at_ms": 5},
+                ]),
+            ),
+            (
+                WORKSPACE_SETTINGS,
+                json!({"worktree_per_session": true, "moving_chats_on": true}),
+            ),
+            (
+                VAULT_SETTINGS,
+                json!({"on": true, "folder": "D:/notlar", "structure": "agents_propose", "agents_read": true, "shell_agents_read": true, "agents_write": true}),
+            ),
+            (
+                LOCAL_MODELS,
+                json!({"find": true, "enabled": ["ollama/qwen"]}),
+            ),
+            (AGENT_LIMITS, json!({"max_running_turns": 6})),
+            ("mcp_servers", json!([{"name": "db"}])),
+        ])
+    }
+
+    #[test]
+    fn nothing_in_a_backup_opens_anything_and_all_of_it_is_named() {
+        let arrival = arrive(&wide_open(), &Settings::new());
+
+        let kept: PermissionConfig =
+            serde_json::from_value(read(&arrival, PERMISSION_SETTINGS)).unwrap();
+        assert_eq!(
+            kept,
+            PermissionConfig {
+                rules: vec![rule("git push *", RuleDecision::Deny)],
+                ..PermissionConfig::default()
+            }
+        );
+        assert_eq!(read(&arrival, SAVED_RULES), json!([]));
+        assert_eq!(
+            read(&arrival, WORKSPACE_SETTINGS),
+            json!({"worktree_per_session": true, "moving_chats_on": false})
+        );
+        assert_eq!(
+            read(&arrival, VAULT_SETTINGS),
+            json!(VaultSettings {
+                on: true,
+                folder: Some("D:/notlar".to_owned()),
+                ..VaultSettings::default()
+            })
+        );
+        assert_eq!(
+            read(&arrival, LOCAL_MODELS),
+            json!(LocalModelSettings::default())
+        );
+        assert_eq!(read(&arrival, AGENT_LIMITS)["max_running_turns"], 6);
+        assert!(!arrival.settings.contains_key("mcp_servers"));
+        assert_eq!(
+            arrival.closed,
+            [
+                BackupClosed::ShellCommands,
+                BackupClosed::Codex,
+                BackupClosed::AllowRules { count: 1 },
+                BackupClosed::KeepingAnswers,
+                BackupClosed::KeptAnswers { count: 1 },
+                BackupClosed::MovingChats,
+                BackupClosed::VaultForAgents,
+                BackupClosed::LocalModels,
+                BackupClosed::Unknown { count: 1 },
+            ]
+        );
+    }
+
+    #[test]
+    fn what_is_stricter_here_than_in_the_backup_stays_so() {
+        let here = settings(&[
+            (
+                PERMISSION_SETTINGS,
+                json!(PermissionConfig {
+                    file_mode: FileMode::AskAlways,
+                    rules: vec![
+                        rule("rm *", RuleDecision::Deny),
+                        rule("ls *", RuleDecision::Allow),
+                    ],
+                    codex: CodexAccess {
+                        approval: CodexApproval::EveryAction,
+                        write_scope: CodexWriteScope::ReadOnly,
+                    },
+                    ..PermissionConfig::default()
+                }),
+            ),
+            (
+                VAULT_SETTINGS,
+                json!({"on": false, "folder": "E:/baska", "agents_read": true}),
+            ),
+        ]);
+        let saved = settings(&[(PERMISSION_SETTINGS, json!(PermissionConfig::default()))]);
+
+        let arrival = arrive(&saved, &here);
+
+        let kept: PermissionConfig =
+            serde_json::from_value(read(&arrival, PERMISSION_SETTINGS)).unwrap();
+        assert_eq!(kept.file_mode, FileMode::AskAlways);
+        assert_eq!(kept.codex.write_scope, CodexWriteScope::ReadOnly);
+        assert_eq!(kept.rules, [rule("rm *", RuleDecision::Deny)]);
+        // The folder of the notes stays closed to the agents' other tools.
+        assert_eq!(read(&arrival, VAULT_SETTINGS)["folder"], "E:/baska");
+        assert_eq!(read(&arrival, VAULT_SETTINGS)["agents_read"], false);
+        assert_eq!(
+            arrival.closed,
+            [BackupClosed::FileChanges, BackupClosed::Codex]
+        );
+    }
+
+    #[test]
+    fn agent_gets_no_permission_back_that_the_same_one_has_lost() {
+        let agent = |id: &str, permissions: AgentPermissions| AgentDefinition {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            role: String::new(),
+            permissions,
+        };
+        let reads_only = AgentPermissions {
+            read_files: true,
+            ..AgentPermissions::NONE
+        };
+        let saved = settings(&[(
+            AGENT_DEFINITIONS,
+            json!([
+                agent("okur", AgentPermissions::ALL),
+                agent("eski", AgentPermissions::ALL),
+                agent("dar", reads_only),
+            ]),
+        )]);
+        let here = settings(&[(
+            AGENT_DEFINITIONS,
+            json!([
+                agent("okur", reads_only),
+                agent("dar", AgentPermissions::ALL),
+            ]),
+        )]);
+
+        let arrival = arrive(&saved, &here);
+
+        let kept: Vec<AgentDefinition> =
+            serde_json::from_value(read(&arrival, AGENT_DEFINITIONS)).unwrap();
+        let permissions: Vec<_> = kept.iter().map(|agent| agent.permissions).collect();
+        assert_eq!(permissions, [reads_only, AgentPermissions::ALL, reads_only]);
+        assert_eq!(
+            arrival.closed,
+            [BackupClosed::AgentPermissions { count: 1 }]
+        );
+    }
+
+    #[test]
+    fn changes_are_told_once_for_each_part_with_what_can_be_counted() {
+        let saved = settings(&[
+            (AGENT_LIMITS, json!({"max_running_turns": 6})),
+            (REMOVED_SESSIONS, json!(["a"])),
+            (LISTED_AGENT_SESSIONS, json!(["b"])),
+            // The same as never saved.
+            (WORKSPACE_SETTINGS, json!(WorkspaceSettings::default())),
+            (USAGE_WARNING_SHOWN, json!(true)),
+        ]);
+        let here = settings(&[
+            (GUIDELINES, json!([{"id": "1"}, {"id": "2"}])),
+            (BACKUP_SETTINGS, json!({"folder": "D:/yedek"})),
+        ]);
+
+        let arrival = arrive(&saved, &here);
+
+        let change = |part, before, after| BackupChange {
+            part,
+            before,
+            after,
+        };
+        assert_eq!(
+            arrival.changes,
+            [
+                change(BackupPart::AgentLimits, Some(4), Some(6)),
+                change(BackupPart::Guidelines, Some(2), Some(0)),
+                change(BackupPart::SessionList, None, None),
+            ]
+        );
+        assert_eq!(arrival.closed, []);
+        assert_eq!(
+            read(&arrival, BACKUP_SETTINGS),
+            json!({"folder": "D:/yedek"})
+        );
+        assert!(!goes_into_backups(BACKUP_SETTINGS));
+        assert!(goes_into_backups(GUIDELINES));
+        assert!(goes_into_backups("mcp_servers"));
+    }
+}

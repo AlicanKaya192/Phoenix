@@ -51,6 +51,9 @@ export const ptBR: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "nenhuma ação é perguntada",
   gecerliIzin: (sayi) => adet(sayi, "permissão válida", "permissões válidas"),
   uygulanmayanIzin: (sayi) => adet(sayi, "salva, não aplicada", "salvas, não aplicadas"),
+  yedekAnahtari: "Chave dos backups",
+  anahtarAktarilmadi: "nunca exportada",
+  anahtarAktarildi: (zaman) => `exportada: ${zaman}`,
   ayaraGit: "Ir para a configuração",
   denetimNotu:
     "A verificação só lê; o resultado fica nesta tela. Uma configuração conta como afrouxada quando pergunta menos que em uma instalação nova.",

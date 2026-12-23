@@ -47,6 +47,9 @@ export const zh: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "任何操作都不会询问",
   gecerliIzin: (sayi) => `${sayi} 项有效权限`,
   uygulanmayanIzin: (sayi) => `${sayi} 项已保存但不生效`,
+  yedekAnahtari: "备份的密钥",
+  anahtarAktarilmadi: "从未导出",
+  anahtarAktarildi: (zaman) => `已导出：${zaman}`,
   ayaraGit: "前往设置",
   denetimNotu:
     "检查只读取信息，结果只留在此屏幕上。如果某项设置比全新安装时询问得更少，就视为已放宽。",

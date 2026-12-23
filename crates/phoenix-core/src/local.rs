@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 /// The store's name for the choices about local models.
-const LOCAL_MODELS: &str = "local_models";
+pub(crate) const LOCAL_MODELS: &str = "local_models";
 
 pub(crate) struct LocalServers {
     recorder: Arc<Recorder>,

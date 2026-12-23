@@ -1,4 +1,7 @@
 use crate::audit::SecurityAudit;
+use crate::backup::{
+    BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
+};
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
     TurnTiming,
@@ -339,6 +342,36 @@ pub enum Request {
         /// The preview's.
         fingerprint: String,
     },
+    /// The backups in the folder the user picked.
+    ListBackups,
+    /// Where backups go from now on; those that are there are not moved.
+    SetBackupFolder {
+        folder: String,
+    },
+    MakeBackup {
+        /// Hides what is shaped like a secret in the backup, now that the
+        /// user has seen where it is. The record stays as it is.
+        hide_secrets: bool,
+    },
+    /// What restoring it would change; changes nothing.
+    PreviewBackup {
+        file: String,
+        /// The exported key of the computer that made it, by its path.
+        key_file: Option<String>,
+    },
+    /// Prepares the restore the user saw, once what is there now is backed
+    /// up. It takes effect when Phoenix starts again.
+    RestoreBackup {
+        file: String,
+        key_file: Option<String>,
+        /// The preview's.
+        fingerprint: String,
+        hide_secrets: bool,
+    },
+    /// Writes the key to a new file in `folder`. No answer ever holds it.
+    ExportBackupKey {
+        folder: String,
+    },
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -542,6 +575,25 @@ pub enum ResponseBody {
     },
     LibrarySave {
         save: LibrarySave,
+    },
+    Backups {
+        listing: BackupListing,
+    },
+    BackupFolder {
+        /// Why the folder was not taken; `None` when it was.
+        problem: Option<BackupPlaceProblem>,
+    },
+    BackupWrite {
+        write: BackupWrite,
+    },
+    BackupPreview {
+        opening: BackupOpening,
+    },
+    BackupRestore {
+        restore: BackupRestore,
+    },
+    BackupKeyExport {
+        export: BackupKeyExport,
     },
 }
 

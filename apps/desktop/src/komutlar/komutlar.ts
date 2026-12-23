@@ -63,6 +63,8 @@ export const ISTEK_SINIFI = {
   read_vault_note: "okur",
   search_vault_notes: "okur",
   list_vault_versions: "okur",
+  list_backups: "okur",
+  preview_backup: "okur",
 
   stop_session: "degistirir",
   remove_session: "degistirir",
@@ -100,6 +102,11 @@ export const ISTEK_SINIFI = {
   write_vault_note: "yerinde",
   remove_vault_note: "yerinde",
   restore_vault_version: "yerinde",
+  set_backup_folder: "yerinde",
+  make_backup: "yerinde",
+  restore_backup: "yerinde",
+  // Whoever has the key can read every backup.
+  export_backup_key: "onay",
 } as const satisfies Record<Request["method"], "okur" | "degistirir" | "yerinde" | "onay">;
 
 type Siniflar = typeof ISTEK_SINIFI;
@@ -184,6 +191,7 @@ export const KOMUTLAR = komutlariKaydet({
   "ayar-vault": { grup: "ayarlar", simge: "note", yer: "ayarlar" },
   "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },
   "ayar-guvenlik": { grup: "ayarlar", simge: "lock", yer: "ayarlar" },
+  "ayar-yedek": { grup: "ayarlar", simge: "yedek", yer: "ayarlar" },
   "ayar-kisayollar": { grup: "ayarlar", simge: "kbd", yer: "ayarlar" },
   "ayar-hakkinda": { grup: "ayarlar", simge: "info", yer: "ayarlar" },
 });

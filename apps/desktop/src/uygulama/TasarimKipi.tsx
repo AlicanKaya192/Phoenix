@@ -801,6 +801,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="sesler-kapali" />;
     case "ayarlar-sesler-acik":
       return <AyarlarTasarimi ekran="sesler-acik" />;
+    case "ayarlar-yedek":
+      return <AyarlarTasarimi ekran="yedek" />;
+    case "ayarlar-yedek-geri-yukle":
+      return <AyarlarTasarimi ekran="yedek-geri-yukle" />;
     case "devir-gonderen":
       return <DevirTasarimi ogeler={veri.DEVIR_GONDEREN_SOHBETI} />;
     case "devir-alici":

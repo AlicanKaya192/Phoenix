@@ -138,16 +138,27 @@ pub struct Draft(PathBuf);
 
 impl Draft {
     pub fn write(target: &Path, bytes: &[u8]) -> io::Result<Self> {
+        let (draft, mut file) = Self::begin(target)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        Ok(draft)
+    }
+
+    /// An empty one, for what is written by something that takes a path.
+    pub fn empty(target: &Path) -> io::Result<Self> {
+        Self::begin(target).map(|(draft, _)| draft)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    fn begin(target: &Path) -> io::Result<(Self, File)> {
         let folder = target.parent().unwrap_or(target);
         for number in 0_u32.. {
             let path = folder.join(format!(".phoenix-{number}.tmp"));
             match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(mut file) => {
-                    let draft = Self(path);
-                    file.write_all(bytes)?;
-                    file.sync_all()?;
-                    return Ok(draft);
-                }
+                Ok(file) => return Ok((Self(path), file)),
                 // Another one, or one left by a computer that went off.
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
                 Err(error) => return Err(error),

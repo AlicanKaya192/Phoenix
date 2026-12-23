@@ -124,6 +124,20 @@ impl TurnSlots {
         })
     }
 
+    /// The same for every folder there is; `None` while any turn works.
+    pub(crate) fn hold_all(self: &Arc<Self>) -> Option<HeldTurns> {
+        let everywhere = PathBuf::new();
+        let mut state = self.lock();
+        if !state.running.is_empty() {
+            return None;
+        }
+        state.held.push(everywhere.clone());
+        Some(HeldTurns {
+            slots: Arc::clone(self),
+            folder: everywhere,
+        })
+    }
+
     /// Gives free slots to the waiters, oldest first. A waiter that has
     /// gone is skipped and its slot goes to the next one.
     fn hand_out(self: &Arc<Self>) {
@@ -323,6 +337,20 @@ mod tests {
         drop(held);
 
         assert!(granted(&mut waiting).is_some());
+    }
+
+    #[test]
+    fn every_folder_can_be_held_only_while_no_turn_works_anywhere() {
+        let slots = TurnSlots::new(4);
+        let working = slots.try_take(folder()).expect("a slot is free");
+        assert!(slots.hold_all().is_none());
+        drop(working);
+
+        let held = slots.hold_all().expect("nobody works");
+
+        assert!(slots.try_take(Path::new("D:/baska")).is_none());
+        drop(held);
+        assert!(slots.try_take(Path::new("D:/baska")).is_some());
     }
 
     #[test]

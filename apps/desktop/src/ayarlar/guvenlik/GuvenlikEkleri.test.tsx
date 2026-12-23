@@ -279,6 +279,22 @@ describe("Güvenlik denetimi", () => {
     ]);
   });
 
+  it("tells when the key to the backups was exported, which is no loosened setting", async () => {
+    const an = new Date(2026, 11, 17, 9, 5).getTime();
+    cekirdek.bulgular = [{ check: "backup_key", exported_at_ms: null, state: "passed" }];
+    await guvenligiAc();
+    await userEvent.click(dugme("Şimdi denetle"));
+    await waitFor(() => expect(maddeler()).toEqual(["Yedeklerin anahtarıdışa aktarılmadı"]));
+
+    cekirdek.bulgular = [{ check: "backup_key", exported_at_ms: an, state: "loosened" }];
+    await userEvent.click(dugme("Şimdi denetle"));
+
+    await waitFor(() =>
+      expect(maddeler()).toEqual(["Yedeklerin anahtarıdışa aktarıldı: 17 Aralık 09:05"]),
+    );
+    expect(screen.getByText("1 madde · 1 uyarı")).toBeTruthy();
+  });
+
   it("says when the record itself is not encrypted", async () => {
     cekirdek.bulgular = [{ check: "store_encrypted", state: "failed" }];
     await guvenligiAc();

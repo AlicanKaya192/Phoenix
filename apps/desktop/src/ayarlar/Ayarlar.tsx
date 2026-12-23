@@ -17,6 +17,7 @@ import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
+import { CanliYedek } from "../yedek/CanliYedek";
 import type { YerelDurum } from "../yerel/useYerelModeller";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
@@ -39,8 +40,8 @@ export type AyarlarKabuk = Pick<
   Kabuk,
   "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet"
 > &
-  // Where it is absent the vault stays in the folder it has.
-  Partial<Pick<Kabuk, "klasorSec">>;
+  // Where one is absent, what needs it is not offered.
+  Partial<Pick<Kabuk, "klasorSec" | "anahtarDosyasiSec" | "yenidenBaslat">>;
 
 /** The pages with something that works today, in the design's menu order. */
 const CANLI_SAYFALAR = [
@@ -51,6 +52,7 @@ const CANLI_SAYFALAR = [
   "vault",
   "gorunum",
   "guvenlik",
+  "yedek",
   "kisayollar",
   "hakkinda",
 ] as const;
@@ -385,6 +387,8 @@ export function Ayarlar({
             tumu={false}
           />
         );
+      case "yedek":
+        return <CanliYedek cekirdek={cekirdek} kabuk={kabuk} simdi={simdi} />;
       case "kisayollar":
         return <KisayollarSayfasi />;
       case "hakkinda":

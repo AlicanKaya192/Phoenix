@@ -3,8 +3,8 @@
 
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Event, EventKind, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL,
-    ServerMessage,
+    Decision, ErrorCode, Event, EventKind, Request, RequestEnvelope, ResponseBody, RpcError,
+    SUB_PROTOCOL, ServerMessage,
 };
 use phoenixd::{Role, Server, Service};
 use std::sync::Arc;
@@ -17,7 +17,8 @@ use tokio_tungstenite::{WebSocketStream, client_async};
 const WINDOW_ORIGIN: &str = "http://tauri.localhost";
 const LONG_ENOUGH: Duration = Duration::from_secs(3);
 
-/// Reads the folder's changes only when the test lets it.
+/// Reads the folder's changes only when the test lets it, and never gets
+/// done with anything about backups.
 struct SlowGit {
     let_read: Arc<Semaphore>,
     events: broadcast::Sender<Event>,
@@ -25,6 +26,9 @@ struct SlowGit {
 
 impl Service for SlowGit {
     async fn call(&self, _role: Role, request: Request) -> Result<ResponseBody, RpcError> {
+        if about_backups().contains(&request) {
+            return std::future::pending().await;
+        }
         if let Request::ProjectChanges { folder } = &request {
             let permit = self.let_read.acquire().await.expect("it stays open");
             permit.forget();
@@ -41,6 +45,28 @@ impl Service for SlowGit {
     fn events(&self) -> broadcast::Receiver<Event> {
         self.events.subscribe()
     }
+}
+
+fn about_backups() -> [Request; 6] {
+    let text = String::new;
+    [
+        Request::ListBackups,
+        Request::SetBackupFolder { folder: text() },
+        Request::MakeBackup {
+            hide_secrets: false,
+        },
+        Request::PreviewBackup {
+            file: text(),
+            key_file: None,
+        },
+        Request::RestoreBackup {
+            file: text(),
+            key_file: None,
+            fingerprint: text(),
+            hide_secrets: false,
+        },
+        Request::ExportBackupKey { folder: text() },
+    ]
 }
 
 struct Window {
@@ -130,6 +156,31 @@ async fn an_answer_to_a_card_does_not_wait_for_a_slow_look_at_the_folder() {
     assert_eq!(window.answered().await, 2);
     window.let_read.add_permits(1);
     assert_eq!(window.answered().await, 1);
+}
+
+/// A backup of a long record onto a slow stick takes as long as it takes.
+#[tokio::test]
+async fn neither_an_answer_to_a_card_nor_a_look_at_the_folder_waits_for_a_backup() {
+    for request in about_backups() {
+        let mut window = Window::open().await;
+        window.let_read.add_permits(1);
+
+        window.ask(1, request).await;
+        window
+            .ask(
+                2,
+                Request::AnswerPermission {
+                    request_id: "r-1".to_owned(),
+                    fingerprint: "f".to_owned(),
+                    decision: Decision::AllowOnce,
+                },
+            )
+            .await;
+        assert_eq!(window.answered().await, 2);
+        window.ask_for_changes(3).await;
+
+        assert_eq!(window.answered().await, 3);
+    }
 }
 
 #[tokio::test]

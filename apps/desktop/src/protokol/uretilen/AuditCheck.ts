@@ -3,4 +3,4 @@ import type { CodexAccess } from "./CodexAccess";
 import type { FileMode } from "./FileMode";
 import type { ShellMode } from "./ShellMode";
 
-export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, };
+export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "backup_key", exported_at_ms: number | null, };

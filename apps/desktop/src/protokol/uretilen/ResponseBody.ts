@@ -5,6 +5,12 @@ import type { AgentLimits } from "./AgentLimits";
 import type { AgentModel } from "./AgentModel";
 import type { AgentQuota } from "./AgentQuota";
 import type { AgentReport } from "./AgentReport";
+import type { BackupKeyExport } from "./BackupKeyExport";
+import type { BackupListing } from "./BackupListing";
+import type { BackupOpening } from "./BackupOpening";
+import type { BackupPlaceProblem } from "./BackupPlaceProblem";
+import type { BackupRestore } from "./BackupRestore";
+import type { BackupWrite } from "./BackupWrite";
 import type { ChangedFile } from "./ChangedFile";
 import type { CheckpointInfo } from "./CheckpointInfo";
 import type { CheckpointRestore } from "./CheckpointRestore";
@@ -78,4 +84,8 @@ note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | {
 /**
  * Where the note is now; `None` when there is no such version.
  */
-path: string | null, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, };
+path: string | null, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, } | { "type": "backups", listing: BackupListing, } | { "type": "backup_folder", 
+/**
+ * Why the folder was not taken; `None` when it was.
+ */
+problem: BackupPlaceProblem | null, } | { "type": "backup_write", write: BackupWrite, } | { "type": "backup_preview", opening: BackupOpening, } | { "type": "backup_restore", restore: BackupRestore, } | { "type": "backup_key_export", export: BackupKeyExport, };

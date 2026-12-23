@@ -8,6 +8,7 @@ import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
 import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
+import { useKucukZaman } from "../../yedek/zaman";
 import { useAyarMetinleri } from "../metinler";
 import { Grup, Satir } from "../parcalar";
 import type { AyarYeri } from "./ayarYeri";
@@ -33,13 +34,14 @@ function useKucukBaslat(): (metin: string) => string {
   return (metin) => metin.charAt(0).toLocaleLowerCase(dil) + metin.slice(1);
 }
 
-function useMadde(): (bulgu: AuditFinding) => Madde {
+function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const m = useGuvenlikMetinleri();
   const ayar = useAyarMetinleri();
   const codex = useCodexIzinMetinleri();
   const tasima = useTasimaMetinleri();
   const { ayar: vault } = useVaultMetinleri();
   const kucuk = useKucukBaslat();
+  const zaman = useKucukZaman(simdi);
   const ayarHali = (state: AuditState): string => {
     switch (state) {
       case "loosened":
@@ -111,6 +113,13 @@ function useMadde(): (bulgu: AuditFinding) => Madde {
             bulgu.write && vault.yaz,
           ),
         };
+      case "backup_key": {
+        const { exported_at_ms: an } = bulgu;
+        return {
+          metin: m.yedekAnahtari,
+          ayrinti: an === null ? m.anahtarAktarilmadi : m.anahtarAktarildi(zaman(an)),
+        };
+      }
     }
   };
 }
@@ -142,9 +151,12 @@ export function GuvenlikDenetimi({
   const m = useGuvenlikMetinleri();
   const tarih = useTarihMetni(simdi);
   const kucuk = useKucukBaslat();
-  const madde = useMadde();
+  const madde = useMadde(simdi);
   const bulgular = denetim?.findings ?? [];
-  const gevsek = bulgular.filter(({ state }) => state === "loosened").length;
+  // That a key was exported is worth a warning, but it is no setting.
+  const gevsek = bulgular.filter(
+    ({ check, state }) => state === "loosened" && check !== "backup_key",
+  ).length;
   const ozet = birlesik(
     m.madde(bulgular.length),
     m.uyari(bulgular.filter(uyariMi).length),

@@ -1,0 +1,388 @@
+/* Backups and snapshots (v5c.py `yedek`, `geri_yukle`). */
+
+.yed-baslik {
+  display: flex;
+  /* The button goes below the title rather than off the page. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.yed-baslik > div {
+  min-width: 0;
+}
+
+.yed-baslik h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.yed-baslik p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* What cuts its own edges would otherwise shrink to nothing when the page is
+   longer than the window. */
+.yed-tablo {
+  flex: none;
+  overflow: hidden;
+}
+
+.yed-tablo ul,
+.yed-icerik ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yed-satir {
+  display: grid;
+  grid-template-columns: 140px 70px 90px minmax(0, 1fr) minmax(110px, auto);
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding: 8px 14px 8px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.yed-tablo > .yed-satir:first-child,
+.yed-tablo > ul:first-child > .yed-satir:first-child {
+  border-top: 0;
+}
+
+.yed-satir > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yed-satir > .pill {
+  justify-self: start;
+}
+
+.yed-satir > .btn2 {
+  justify-self: end;
+}
+
+.yed-anlati {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pill.yed-iyi {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+
+.pill.yed-uyarili {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
+.pill.yed-hatali {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+
+.btn2.yed-kucuk {
+  flex: none;
+  height: auto;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.yed-bos {
+  margin: 0;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.yed-haber {
+  overflow-wrap: anywhere;
+}
+
+/* A path is shown whole: which folder it is matters more than the row's height. */
+.select.yed-klasor {
+  max-width: 420px;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+
+.yed-klasor > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yed-klasor > svg {
+  flex: none;
+}
+
+.yed-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--warn);
+}
+
+.yed-uyari > svg,
+.yed-risk > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.yed-icerik {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px 24px;
+  padding: 14px 18px;
+}
+
+.yed-icerik li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 6px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.yed-icerik svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.yed-dim {
+  position: fixed;
+  /* The title bar stays free: the window can still be moved and closed. */
+  inset: var(--serit-yukseklik) 0 0;
+  z-index: 5;
+  display: grid;
+  /* A long name must not widen the only column. */
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: var(--perde);
+}
+
+/* All of it is in sight; only a long list scrolls, in its own place. */
+.yed-pencere {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(600px, 100% - 40px);
+  max-height: calc(100vh - var(--serit-yukseklik) - 24px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px var(--golge);
+}
+
+.yed-pencere > * {
+  flex: none;
+}
+
+.yed-bas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.yed-bas h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.yed-koruma {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.yed-koruma > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yed-koruma svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.yed-etiket {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.yed-listeler {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.yed-liste {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.yed-liste > .yed-etiket {
+  margin-bottom: 2px;
+}
+
+.yed-liste > .help {
+  margin: 6px 0 0;
+}
+
+.yed-degisim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.yed-etiket + .yed-degisim {
+  border-top: 0;
+}
+
+.yed-degisim > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yed-degisim > .faint {
+  text-align: end;
+}
+
+.yed-degisim > .pill {
+  flex: none;
+}
+
+.yed-degisim > .yed-yer {
+  flex: none;
+}
+
+.yed-isaret {
+  flex: none;
+  width: 14px;
+  font-weight: 700;
+}
+
+.yed-isaret.yed-A {
+  color: var(--ok);
+}
+
+.yed-isaret.yed-M {
+  color: var(--warn);
+}
+
+.yed-isaret.yed-D {
+  color: var(--err);
+}
+
+/* A title can be as long as a message. */
+.yed-oturum {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.yed-risk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--warn);
+}
+
+.yed-pencere > .help {
+  margin: 0;
+}
+
+.yed-sorun {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--err);
+  overflow-wrap: anywhere;
+}
+
+.yed-anahtar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.yed-anahtar > span {
+  flex: 1 1 260px;
+}
+
+.yed-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.yed-dugmeler > [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* What stands elsewhere than usual, after what it changes. */
+.yed-haber .pcol span {
+  white-space: normal;
+}
+
+.yed-icerik section:first-child svg {
+  color: var(--ok);
+}
+
+.yed-pencere > .yed-listeler {
+  flex: 0 1 auto;
+  min-height: 60px;
+  overflow: hidden auto;
+}
+
+@media (max-width: 1100px) {
+  .yed-satir {
+    grid-template-columns: 104px 58px auto minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+}

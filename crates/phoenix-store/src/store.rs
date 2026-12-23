@@ -296,12 +296,12 @@ fn read_row(row: &Row) -> rusqlite::Result<(i64, String, i64, String)> {
     Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
 }
 
-fn to_sql_integer(value: u64) -> Result<i64, StoreError> {
+pub(crate) fn to_sql_integer(value: u64) -> Result<i64, StoreError> {
     i64::try_from(value)
         .map_err(|error| rusqlite::Error::ToSqlConversionFailure(error.into()).into())
 }
 
-fn from_sql_integer(value: i64) -> Result<u64, StoreError> {
+pub(crate) fn from_sql_integer(value: i64) -> Result<u64, StoreError> {
     u64::try_from(value).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, value).into())
 }
 

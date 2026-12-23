@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 /// The store's name for the kept answers.
-const SAVED_RULES: &str = "saved_rules";
+pub(crate) const SAVED_RULES: &str = "saved_rules";
 const KEPT_FOR_MS: u64 = 24 * 60 * 60 * 1000;
 
 pub(crate) struct SavedRules {

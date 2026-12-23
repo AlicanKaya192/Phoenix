@@ -17,7 +17,9 @@ mod sign_in;
 mod tray;
 
 use crate::background::BACKGROUND;
-use crate::core_process::{CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT};
+use crate::core_process::{
+    CLOSING_TIMEOUT, CORE_PATH_VARIABLE, CoreConnection, CoreLink, READY_TIMEOUT,
+};
 use crate::kept_file::{Kind, Picked};
 use crate::ringtone::RINGTONE;
 use serde::Serialize;
@@ -56,6 +58,35 @@ async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
     picked
         .map(|folder| folder.into_path().map_err(|error| error.to_string()))
         .transpose()
+}
+
+/// Lets the user pick the file a backup's key was exported to. The page gets
+/// its path and hands it to the core, which reads it; nobody else does.
+#[tauri::command]
+async fn pick_key_file(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("Phoenix", &["phoenix-key"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    picked
+        .map(|file| file.into_path().map_err(|error| error.to_string()))
+        .transpose()
+}
+
+/// Starts Phoenix anew, once the core is done: a restore waits for the next
+/// core. The lock that keeps a second Phoenix out is let go on the way.
+#[tauri::command]
+async fn restart_app(app: AppHandle, link: State<'_, Arc<CoreLink>>) -> Result<(), String> {
+    let link = Arc::clone(&link);
+    tauri::async_runtime::spawn_blocking(move || link.close(CLOSING_TIMEOUT))
+        .await
+        .map_err(|error| error.to_string())?;
+    app.request_restart();
+    Ok(())
 }
 
 /// Lets the user pick the picture behind the window and keeps it. The page
@@ -265,6 +296,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_connection,
             pick_folder,
+            pick_key_file,
+            restart_app,
             pick_background_image,
             background_image,
             pick_ringtone,

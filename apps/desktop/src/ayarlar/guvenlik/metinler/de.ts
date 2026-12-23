@@ -51,6 +51,9 @@ export const de: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "bei keiner Aktion wird nachgefragt",
   gecerliIzin: (sayi) => adet(sayi, "gültige Freigabe", "gültige Freigaben"),
   uygulanmayanIzin: (sayi) => `${sayi} gespeichert, nicht angewendet`,
+  yedekAnahtari: "Schlüssel der Sicherungen",
+  anahtarAktarilmadi: "nie exportiert",
+  anahtarAktarildi: (zaman) => `exportiert: ${zaman}`,
   ayaraGit: "Zur Einstellung",
   denetimNotu:
     "Die Prüfung liest nur; ihr Ergebnis bleibt auf diesem Bildschirm. Eine Einstellung gilt als gelockert, wenn sie seltener nachfragt als bei einer Neuinstallation.",

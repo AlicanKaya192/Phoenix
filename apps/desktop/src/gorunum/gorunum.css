@@ -40,6 +40,7 @@
     .dos-pencere,
     .tas-pencere,
     .tas-acma,
+    .yed-pencere,
     .perm,
     .nok,
     .harita-panel
@@ -67,7 +68,8 @@
     .x4a-modal,
     .dos-pencere,
     .tas-pencere,
-    .tas-acma
+    .tas-acma,
+    .yed-pencere
   ) {
   animation-name: yay-pencere;
 }

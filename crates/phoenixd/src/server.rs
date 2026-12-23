@@ -87,12 +87,17 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
     // Only the window is told what happens; the helper just asks.
     let mut events = (role == Role::Client).then(|| service.events());
     let mut slow = SlowLane::open(Arc::clone(&service), role);
+    let mut backups = SlowLane::open(Arc::clone(&service), role);
     loop {
         let outgoing_message = tokio::select! {
             message = incoming.next() => match message {
                 Some(Ok(Message::Text(text))) => match read(&text) {
                     Ok(envelope) if is_slow_look(&envelope.request) => {
                         slow.take(envelope);
+                        continue;
+                    }
+                    Ok(envelope) if is_about_backups(&envelope.request) => {
+                        backups.take(envelope);
                         continue;
                     }
                     Ok(envelope) => answer(&*service, role, envelope).await,
@@ -104,6 +109,7 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
                 Some(Err(_)) | None => return,
             },
             Some(answer) = slow.answers.recv() => answer,
+            Some(answer) = backups.answers.recv() => answer,
             event = next_event(&mut events) => match event {
                 Ok(event) => ServerMessage::Event { event },
                 // The window fell too far behind; it reconnects and replays
@@ -147,6 +153,21 @@ fn is_slow_look(request: &Request) -> bool {
             | Request::ReadAgentHistory { .. }
             | Request::SearchSessions { .. }
             | Request::ListLibrary
+    )
+}
+
+/// Requests that read or write a whole record, maybe on a slow stick. They
+/// have a lane of their own: a look at the project does not wait for a
+/// backup either.
+fn is_about_backups(request: &Request) -> bool {
+    matches!(
+        request,
+        Request::ListBackups
+            | Request::SetBackupFolder { .. }
+            | Request::MakeBackup { .. }
+            | Request::PreviewBackup { .. }
+            | Request::RestoreBackup { .. }
+            | Request::ExportBackupKey { .. }
     )
 }
 

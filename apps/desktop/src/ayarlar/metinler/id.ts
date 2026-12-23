@@ -33,6 +33,7 @@ export const id: AyarMetinleri = {
     vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
+    yedek: "Cadangan terenkripsi untuk pengaturan, aturan, dan riwayat sesi Phoenix.",
     kisayollar:
       "Untuk mengubah, klik pensil di barisnya lalu tekan tombol baru. Pintasan yang sudah dipakai tidak disimpan.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",

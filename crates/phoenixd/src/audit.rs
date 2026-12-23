@@ -1,7 +1,7 @@
 //! "Check now": what can be found out about this installation's security at
 //! this moment. It only reads, and nothing of it is kept or sent.
 
-use phoenix_core::{AgentLauncher, Core, CoreError, now_ms};
+use phoenix_core::{AgentLauncher, Backups, Core, CoreError, now_ms};
 use phoenix_protocol::{
     AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, PermissionConfig, SecurityAudit,
     ShellMode, VaultSettings,
@@ -27,6 +27,7 @@ pub struct AuditSources {
 pub(crate) fn audit<L: AgentLauncher>(
     core: &Core<L>,
     sources: Option<&AuditSources>,
+    backups: Option<&Backups>,
 ) -> Result<SecurityAudit, CoreError> {
     let mut findings = Vec::new();
     if let Some(sources) = sources {
@@ -49,6 +50,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.extend(settings(&core.permission_config(), count));
     findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     findings.push(vault_for_agents(&core.vault().settings()));
+    findings.extend(backups.map(|backups| backup_key(backups.key_exported_at_ms())));
     Ok(SecurityAudit {
         at_ms: now_ms(),
         findings,
@@ -82,6 +84,19 @@ fn moving_chats(on: bool) -> AuditFinding {
     AuditFinding {
         check: AuditCheck::MovingChats { on },
         state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// A second key to the record is somewhere outside the system's own place
+/// for keys.
+fn backup_key(exported_at_ms: Option<u64>) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::BackupKey { exported_at_ms },
+        state: if exported_at_ms.is_some() {
             AuditState::Loosened
         } else {
             AuditState::Passed

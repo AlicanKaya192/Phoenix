@@ -57,6 +57,11 @@ pub enum AuditCheck {
         commands: bool,
         write: bool,
     },
+    /// When the key that opens the backups was last written to a file; not
+    /// where.
+    BackupKey {
+        exported_at_ms: Option<u64>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

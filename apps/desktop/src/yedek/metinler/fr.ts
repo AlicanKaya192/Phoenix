@@ -1,0 +1,182 @@
+import type { YedekMetinleri } from "./tr";
+
+const s = (sayi: number) => sayi.toLocaleString("fr");
+const adet = (sayi: number, tek: string, cok: string) => `${s(sayi)} ${sayi < 2 ? tek : cok}`;
+
+export const fr: YedekMetinleri = {
+  goruntuler: "Instantanés",
+  sonYedek: (zaman) => `Dernière sauvegarde : ${zaman}`,
+  yedekYok: "Aucune sauvegarde pour l’instant",
+  toplam: (sayi, boyut) => `${adet(sayi, "sauvegarde", "sauvegardes")}, ${boyut}`,
+  oturum: (sayi) => adet(sayi, "session", "sessions"),
+  simdiYedekle: "Sauvegarder maintenant",
+  yedekleniyor: "Sauvegarde en cours…",
+  bakiliyor: "Lecture des sauvegardes…",
+  yenidenDene: "Réessayer",
+  bos: "Choisis un dossier puis « Sauvegarder maintenant » ; les sauvegardes apparaîtront ici.",
+  temiz: "propre",
+  taramaTemiz: "Aucun secret trouvé",
+  yazilmadi: "non écrite",
+  yazilmadiNeden: (yer) => `Non écrite · secrets trouvés à ${adet(yer, "endroit", "endroits")}`,
+  acilmiyor: "ne s’ouvre pas",
+  oncekiDurum: "État avant une restauration",
+  bulguyuGor: "Voir les emplacements",
+  geriYukle: "Restaurer",
+
+  hedefGrubu: "Destination de la sauvegarde",
+  hedef: "Destination",
+  yerelKlasor: "Dossier local",
+  sectiginDepo: "Dépôt de ton choix",
+  klasor: "Dossier",
+  klasorAciklama:
+    "Les sauvegardes ne sont écrites qu’ici. Phoenix ne supprime jamais les anciennes.",
+  klasorYok: "Non choisi. Rien n’est écrit tant qu’aucun dossier n’est choisi.",
+  klasorSec: "Choisir un dossier",
+  klasoruDegistir: (yol) => `Changer de dossier : ${yol}`,
+  uzakGonder: "Envoyer vers un dépôt distant",
+  uzakAciklama: "La sauvegarde est aussi envoyée au dépôt distant de ton choix.",
+  uzakUyari: "Si c’est activé, la sauvegarde chiffrée quitte cet ordinateur à chaque exécution.",
+
+  koruma: "Protection",
+  herZaman: "toujours actif",
+  sirTaramasi: "Recherche de secrets",
+  sirAciklama:
+    "Une sauvegarde contenant un secret n’est pas écrite ; tu vois où il se trouve, pas ce qu’il dit.",
+  sifreleme: "Chiffrement",
+  sifrelemeAciklama:
+    "La clé reste dans le trousseau de cet ordinateur et n’entre pas dans la sauvegarde.",
+  baskaBilgisayar: "Restaurer sur un autre ordinateur",
+  baskaAciklama:
+    "Exporte la clé et garde-la à part. La restauration demande le dossier de sauvegarde et cette clé.",
+  anahtarAktar: "Exporter la clé",
+  aktarildi: (zaman) => `Dernier export : ${zaman}.`,
+
+  icerik: "Contenu d’une sauvegarde",
+  girenler: "Inclus",
+  girenListesi: [
+    "L’historique de toutes les sessions",
+    "Les réglages et les règles d’autorisation",
+    "Tes agents et les règles que tu as écrites",
+  ],
+  girmeyenler: "Non inclus",
+  girmeyenListesi: [
+    "Les valeurs du trousseau et les fichiers de connexion des CLI",
+    "Les fichiers des projets et les points de contrôle",
+    "Les notes du vault : elles sont dans leur propre dossier, à sauvegarder à part",
+    "La langue, l’apparence, les raccourcis, l’image de fond et la sonnerie",
+  ],
+
+  yer: {
+    missing:
+      "Le dossier n’est pas là. S’il est sur une clé USB, branche-la, ou choisis un autre dossier.",
+    phoenix_data:
+      "C’est le dossier de Phoenix lui-même. Si l’historique est abîmé, la sauvegarde l’est aussi ; choisis un autre endroit.",
+    git_folder: "On ne sauvegarde pas dans le dossier .git d’un projet. Choisis un autre dossier.",
+    vault: "C’est l’intérieur du vault, réservé aux notes. Choisis un autre dossier.",
+    holds_key:
+      "Une clé exportée se trouve dans ce dossier. La sauvegarde et la clé ne doivent pas être au même endroit.",
+    holds_backups: "Ce dossier contient des sauvegardes. La clé n’est pas écrite au même endroit.",
+    project:
+      "Des agents travaillent dans ce projet et pourraient lire la clé. Choisis un autre dossier.",
+    unwritable: "Impossible d’écrire dans le dossier. Il est peut-être plein ou en lecture seule.",
+  },
+  sorun: {
+    gone: "La sauvegarde ou son dossier n’est plus là.",
+    other_key:
+      "La clé essayée n’ouvre pas cette sauvegarde. Elle a été faite avec une autre clé, ou le fichier a changé.",
+    not_a_key_file: "Le fichier choisi n’est pas une clé Phoenix.",
+    newer: "Elle vient d’un Phoenix plus récent. Mets d’abord Phoenix à jour.",
+    damaged: "Le fichier est abîmé ou a été modifié après coup. Il ne sera pas restauré.",
+  },
+  parca: {
+    permissions: "Autorisations",
+    kept_answers: "Autorisations enregistrées",
+    agent_limits: "Agents en même temps",
+    agents: "Agents",
+    guidelines: "Règles",
+    workspace: "Réglages des sessions",
+    local_models: "Modèles locaux",
+    vault: "Réglages du vault",
+    session_list: "Liste des sessions",
+    other: "Autres réglages",
+  },
+  kapanan: {
+    shell_commands: () => "Commandes shell sans demander",
+    file_changes: () => "Modifier des fichiers sans demander",
+    codex: () => "Autorisations assouplies de Codex",
+    allow_rules: (sayi) =>
+      adet(sayi, "règle de commande qui autorise", "règles de commande qui autorisent"),
+    keeping_answers: () => "Enregistrer des règles depuis la carte d’autorisation",
+    kept_answers: (sayi) => adet(sayi, "autorisation enregistrée", "autorisations enregistrées"),
+    agent_permissions: (sayi) =>
+      `Autorisations plus larges qu’aujourd’hui pour ${adet(sayi, "agent", "agents")}`,
+    vault_for_agents: () => "Vault ouvert aux agents",
+    moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
+    local_models: () => "Chercher et utiliser des modèles locaux",
+    unknown: (sayi) => `${adet(sayi, "réglage inconnu", "réglages inconnus")} de cette version`,
+  },
+
+  geriYukleBaslik: (zaman) => `Restaurer · ${zaman}`,
+  once: "D’abord",
+  yedekAlinir: "L’état actuel est sauvegardé",
+  silinmez: "Aucun fichier n’est supprimé",
+  degisecekler: "Ce qui change",
+  eklenir: (sayi) => adet(sayi, "session ajoutée", "sessions ajoutées"),
+  cikar: (sayi) =>
+    `${adet(sayi, "session quitte", "sessions quittent")} la liste et ${sayi < 2 ? "reste" : "restent"} dans la sauvegarde faite d’abord`,
+  oturumlar: "Sessions",
+  degisir: "change",
+  degismez: "Les sessions et les réglages restent les mêmes.",
+  kapaliGelecekler: "Revient désactivé · sans effet tant que tu ne le réactives pas",
+  kapali: "désactivé",
+  yedekBilgisi: (surum, oturumlar) => `Faite avec Phoenix ${surum}, ${oturumlar}`,
+  yedegeBakiliyor: "Vérification de toute la sauvegarde…",
+  yenidenBaslar: "Phoenix redémarre et s’ouvre dans l’état de la sauvegarde.",
+  geriYukleniyor: "Préparation…",
+  anahtarGerek:
+    "Cette sauvegarde a été faite avec une autre clé. Choisis le fichier de clé exporté sur cet ordinateur-là.",
+  anahtarSec: "Choisir le fichier de clé",
+  mesgul: "Un agent travaille. Réessaie quand il aura fini ou que tu l’auras arrêté.",
+  degisti:
+    "La sauvegarde ou les réglages ont changé entre-temps. Regarde ce qui change maintenant et confirme à nouveau.",
+  saklanamadi: "L’état actuel n’a pas pu être sauvegardé, donc rien n’a été restauré.",
+  iptal: "Annuler",
+  kapat: "Fermer",
+
+  hazir: "La restauration est prête",
+  hazirAciklama:
+    "Elle prend effet au redémarrage de Phoenix. Ce qui est écrit d’ici là ne sera pas dans l’historique restauré.",
+  yenidenBaslat: "Redémarrer",
+  baslatilamadi:
+    "Phoenix n’a pas pu redémarrer. Quitte-le depuis l’icône de la zone de notification puis rouvre-le.",
+
+  bulguBaslik: "Sauvegarde non écrite",
+  bulguAciklama:
+    "L’historique contient du texte qui ressemble à une clé ou à un mot de passe. Tu vois où ci-dessous, pas ce qu’il dit.",
+  bulgular: "Emplacements",
+  olay: (sira) => `événement ${s(sira)}`,
+  adsiz: "Session sans titre",
+  ayar: "Réglage",
+  bulguDaha: (sayi) => adet(sayi, "autre endroit", "autres endroits"),
+  neYapmali: "Ce que tu peux faire",
+  gercekse: "Si c’est une vraie clé, remplace-la là où tu l’as obtenue.",
+  gizleAciklama:
+    "Si tu sauvegardes en masquant, des points couvrent ces endroits dans la sauvegarde. L’historique de Phoenix ne change pas.",
+  gizleyerek: "Sauvegarder en masquant",
+  gizleyerekGeri: "Sauvegarder en masquant et restaurer",
+
+  anahtarUyari:
+    "Ce fichier est la clé de tes sauvegardes. Quiconque l’obtient avec une sauvegarde peut lire toutes tes sessions.",
+  anahtarNerede: "Garde-le à part des sauvegardes, par exemple sur une autre clé USB.",
+  anahtarBesideDegil: "Il n’est pas écrit dans un dossier de sauvegardes",
+  anahtarGosterilmez: "Sa valeur n’est affichée sur aucun écran",
+  anahtarYaz: "Choisir un dossier et écrire",
+  anahtarYazildi: (dosya) => `Clé écrite : ${dosya}`,
+
+  okunamadi: "Impossible de lire les sauvegardes",
+  yedeklenemedi: "Aucune sauvegarde faite",
+  klasorOlmaz: "Ce dossier ne convient pas",
+  geriYuklenemedi: "Restauration non faite",
+  anahtarYazilamadi: "Clé non écrite",
+  yazildi: (dosya) => `Sauvegarde écrite : ${dosya}`,
+};

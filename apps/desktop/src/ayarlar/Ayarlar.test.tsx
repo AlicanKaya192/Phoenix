@@ -200,6 +200,7 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Vault",
       "Görünüm",
       "Güvenlik ve izinler",
+      "Yedek ve anlık görüntü",
       "Kısayollar",
       "Hakkında",
     ]);

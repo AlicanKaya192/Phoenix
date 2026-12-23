@@ -47,6 +47,9 @@ export const id: GuvenlikMetinleri = {
   hicbirIslemSorulmaz: "tidak ada tindakan yang ditanyakan",
   gecerliIzin: (sayi) => `${sayi} izin berlaku`,
   uygulanmayanIzin: (sayi) => `${sayi} tersimpan, tidak berlaku`,
+  yedekAnahtari: "Kunci cadangan",
+  anahtarAktarilmadi: "belum pernah diekspor",
+  anahtarAktarildi: (zaman) => `diekspor: ${zaman}`,
   ayaraGit: "Buka pengaturan",
   denetimNotu:
     "Pemeriksaan hanya membaca; hasilnya tetap di layar ini. Pengaturan dianggap dilonggarkan bila lebih jarang bertanya daripada pemasangan baru.",

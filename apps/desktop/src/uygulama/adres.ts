@@ -84,6 +84,8 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-kisayollar",
   "ayarlar-sesler-kapali",
   "ayarlar-sesler-acik",
+  "ayarlar-yedek",
+  "ayarlar-yedek-geri-yukle",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 
