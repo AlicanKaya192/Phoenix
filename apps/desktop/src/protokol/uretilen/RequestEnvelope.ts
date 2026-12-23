@@ -117,7 +117,7 @@ input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: str
 /**
  * `None` leaves it to the agent, as with `effort`.
  */
-model: string | null, effort: string | null, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "propose_settings", "params": { 
+model: string | null, effort: string | null, } } | { "method": "measure_context", "params": { session_id: string, } } | { "method": "compact_session", "params": { session_id: string, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "propose_settings", "params": { 
 /**
  * The key the helper received at launch; it stands for one session.
  */

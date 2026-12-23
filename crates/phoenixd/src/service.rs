@@ -608,6 +608,16 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|()| ResponseBody::Accepted)
                 .map_err(core_error),
+            Request::MeasureContext { session_id } => {
+                self.core.measure_context(&session_id).await;
+                Ok(ResponseBody::Accepted)
+            }
+            Request::CompactSession { session_id } => self
+                .core
+                .compact_session(&session_id)
+                .await
+                .map(|()| ResponseBody::Accepted)
+                .map_err(core_error),
             Request::AnswerPlan {
                 request_id,
                 fingerprint,
@@ -1250,6 +1260,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::InvalidRouting
         | CoreError::HeldByRouting(_)
         | CoreError::NothingInterrupted
+        | CoreError::NotCompactable
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NotAskedWithoutTools => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {

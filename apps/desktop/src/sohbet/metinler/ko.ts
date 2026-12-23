@@ -14,7 +14,6 @@ export const ko: SohbetMetinleri = {
   ajan: "에이전트",
   gonder: "보내기",
   baglamBaslik: (ayrinti) => `컨텍스트: ${ayrinti}`,
-  bilinmiyor: "알 수 없음",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) => `도구 ${sayi}개 사용`,
   gizli: (sayi) => `· ${sayi}개 숨김`,

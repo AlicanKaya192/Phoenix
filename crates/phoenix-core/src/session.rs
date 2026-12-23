@@ -2,7 +2,8 @@
 //! messages waiting behind that turn.
 
 use crate::agent::{
-    AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, LaunchRequest, OwnToolCall,
+    AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, COMPACT, LaunchRequest,
+    OwnToolCall,
 };
 use crate::awake::AwakeCounter;
 use crate::core::Shared;
@@ -16,8 +17,9 @@ use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, CodexAccess, Delivery, EndReason, EventKind, MemoryTool,
-    PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion, RoutingStanding, WaitReason,
+    AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
+    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion, RoutingStanding,
+    WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -63,6 +65,8 @@ pub(crate) struct Message {
     /// Nobody wrote it: the agent is asked to go on with a turn that was cut
     /// off, and to make the calls again that were cut off with it.
     pub goes_on: bool,
+    /// The user wants the conversation summed up; no words go to the model.
+    pub compacts: bool,
     /// What the agent that wrote it might do itself: its turn may do no more.
     /// `None` for whatever the user sent.
     pub limit: Option<AgentPermissions>,
@@ -75,7 +79,15 @@ impl Message {
             handoff_id: None,
             route: None,
             goes_on: false,
+            compacts: false,
             limit: None,
+        }
+    }
+
+    pub fn to_compact() -> Self {
+        Self {
+            compacts: true,
+            ..Self::from_user(COMPACT.to_owned())
         }
     }
 
@@ -85,6 +97,7 @@ impl Message {
             handoff_id: None,
             route: None,
             goes_on: true,
+            compacts: false,
             limit: None,
         }
     }
@@ -127,6 +140,8 @@ pub(crate) enum Command {
     /// What the agent may do has changed. One that was started with more
     /// than it may have now is stopped if it is at work.
     AccessChanged,
+    /// The user looks at what fills the context.
+    MeasureContext,
     /// The user picked another model or effort; it holds from the next turn.
     ModelChanged {
         model: Option<String>,
@@ -194,6 +209,8 @@ struct Turn {
     has_room_tools: bool,
     runs: RoutingStanding,
     effort: Option<String>,
+    /// What filled the context when the agent last told, with its lists.
+    context: Option<ContextBreakdown>,
     /// The user picked another model or effort since the process was started.
     changed_by_user: bool,
     /// The slot the running turn holds; given back when the turn ends.
@@ -229,6 +246,7 @@ impl Turn {
             codex,
             runs,
             effort: None,
+            context: None,
             changed_by_user: false,
             slot: None,
             pending: None,
@@ -294,6 +312,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
     };
     note_process(&context, agent.process_id());
+    measure(&mut agent).await;
     let reason = match begin_turn(&context, &mut agent, &mut turn, message).await {
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
@@ -375,6 +394,10 @@ async fn drive<L: AgentLauncher>(
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
+            Input::Command(Some(Command::MeasureContext)) => {
+                measure(agent).await;
+                Ok(())
+            }
             Input::Command(Some(Command::ModelChanged { model, effort })) => {
                 turn.runs = RoutingStanding {
                     agent: context.agent,
@@ -806,6 +829,7 @@ async fn restart<L: AgentLauncher>(
     context
         .shared
         .note_model(&context.session_id, request.model);
+    measure(agent).await;
     turn.changed_by_user = false;
     turn.codex = request.codex;
     turn.has_room_tools = request.room_key.is_some();
@@ -915,6 +939,13 @@ async fn deliver<L: AgentLauncher>(
     } else if !cut_off.is_empty() {
         text = Cow::Owned(format!("{}\n\n{text}", cut_off::notice(&cut_off, false)));
     }
+    if message.compacts {
+        // What would go along with words waits for the next ones.
+        turn.cut_off = cut_off;
+        agent.compact().await.map_err(|_| EndReason::AgentExited)?;
+        started(context, turn);
+        return Ok(());
+    }
     // A local model has no tools, so there is nothing to hold back.
     if context.agent != AgentKind::Local
         && let Some(notice) = context.shared.plans.notice(&context.session_id)
@@ -936,6 +967,11 @@ async fn deliver<L: AgentLauncher>(
         .await
         .map_err(|_| EndReason::AgentExited)?;
     turn.spoken_to = true;
+    started(context, turn);
+    Ok(())
+}
+
+fn started<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
     if !turn.running {
         turn.running = true;
         context.shared.pages.start_over(&context.session_id);
@@ -943,7 +979,27 @@ async fn deliver<L: AgentLauncher>(
         context.awake.turn_started();
     }
     note_activity(turn);
-    Ok(())
+}
+
+/// Asks the agent what fills its context. One that cannot be written to has
+/// ended, which its output tells.
+async fn measure(agent: &mut impl AgentSession) {
+    let _ = agent.measure_context().await;
+}
+
+/// What the agent told, without the lists it told before; `None` when nothing
+/// is new.
+fn news(turn: &mut Turn, told: ContextBreakdown) -> Option<ContextBreakdown> {
+    if turn.context.as_ref() == Some(&told) {
+        return None;
+    }
+    let same_lists = turn
+        .context
+        .as_ref()
+        .is_some_and(|last| last.lists == told.lists);
+    let lists = told.lists.clone().filter(|_| !same_lists);
+    turn.context = Some(told.clone());
+    Some(ContextBreakdown { lists, ..told })
 }
 
 async fn on_event<L: AgentLauncher>(
@@ -952,6 +1008,13 @@ async fn on_event<L: AgentLauncher>(
     turn: &mut Turn,
     event: EventKind,
 ) -> Result<(), EndReason> {
+    let event = match event {
+        EventKind::ContextMeasured { context } => match news(turn, context) {
+            Some(context) => EventKind::ContextMeasured { context },
+            None => return Ok(()),
+        },
+        event => event,
+    };
     let event = progress::tidied(event, |text| {
         context.recorder.masked(&context.session_id, text)
     });
@@ -994,6 +1057,7 @@ async fn on_event<L: AgentLauncher>(
         // to end: a stray end must not start the queued messages twice.
         EventKind::TurnFinished { .. } if !turn.running || turn.pending.is_some() => {}
         EventKind::TurnFinished { .. } => {
+            measure(agent).await;
             context
                 .shared
                 .pass_on_questions_of(&context.session_id, false);

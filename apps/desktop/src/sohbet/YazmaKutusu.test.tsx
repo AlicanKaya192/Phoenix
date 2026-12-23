@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { Baglam } from "../durum/sohbet";
+import type { Baglam } from "../baglam/dokum";
 import { YazmaKutusu } from "./YazmaKutusu";
 
 function Kutu({ baglam, onGonder }: { baglam: Baglam | null; onGonder?: () => void }) {
@@ -28,10 +28,16 @@ describe("YazmaKutusu", () => {
     expect(screen.getByTitle("Bağlam: 82k / 200k")).toBeTruthy();
   });
 
-  it("says the share is unknown when no turn reported it", () => {
+  it("draws the ring alone before the agent tells, and says why in its window", async () => {
     render(<Kutu baglam={null} />);
+    const halka = screen.getByTitle("Bağlam: Bağlam henüz ölçülmedi.");
 
-    expect(screen.getByText("bilinmiyor")).toBeTruthy();
+    expect(halka.textContent).toBe("");
+    await userEvent.click(halka);
+
+    expect(screen.getByRole("dialog", { name: "Bağlam" }).textContent).toContain(
+      "Sohbet başlayınca",
+    );
   });
 
   it("sends with Enter, and Shift+Enter starts a new line", async () => {

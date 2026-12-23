@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
 import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
+import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
@@ -248,6 +249,8 @@ function ParcaGorunumu({
   switch (parca.tur) {
     case "metin":
       return <AjanMesaji metin={parca.metin} seq={parca.seq} />;
+    case "sikistirma":
+      return <SikistirmaSatiri once={parca.once} sonra={parca.sonra} />;
     case "yerelBildirim":
       return <YerelBildirim bildirim={parca.bildirim} />;
     case "acilmayanSunucular":

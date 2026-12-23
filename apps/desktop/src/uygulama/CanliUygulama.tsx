@@ -14,6 +14,7 @@ import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { useGorunumDurumu } from "../ayarTaslagi/useGorunumDurumu";
+import { useBaglamMetinleri } from "../baglam/metinler";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CanliDevir } from "../devir/CanliDevir";
@@ -215,6 +216,9 @@ function sistemKoyuMu(): boolean {
 }
 
 /** Whether the core would start the agent; an untested newer version runs with a warning. */
+/** The agents that sum a chat up when told to; the core knows the same ones. */
+const SIKISTIRANLAR: ReadonlySet<AjanTuru> = new Set(["claude", "codex"]);
+
 function kullanilabilir({ state }: AgentReport): boolean {
   return state.status === "ready" || state.status === "version_untested";
 }
@@ -255,6 +259,7 @@ function CanliEkranlar({
 }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
   const secimMetni = useSecimMetinleri();
+  const baglamMetni = useBaglamMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
   const politikaMetni = usePolitikaMetinleri();
@@ -1210,6 +1215,29 @@ function CanliEkranlar({
     cabayiYaz(buCaba, caba);
   };
 
+  /** The answer comes as an event; without one the last stays. */
+  const baglamaBak = async (kimlik: string) => {
+    try {
+      await cekirdek.istek({ method: "measure_context", params: { session_id: kimlik } });
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+    }
+  };
+
+  const sikistir = async (kimlik: string) => {
+    try {
+      await cekirdek.istek({ method: "compact_session", params: { session_id: kimlik } });
+      gitmeyeniYaz(kimlik, null);
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+      gitmeyeniYaz(kimlik, baglamMetni.sikistirilamadi);
+    }
+  };
+
   /** Another model or effort for the open chat; the next new one starts with it too. */
   const modeliDegistir = async (kimlik: string, model: AgentModel | null, caba: string | null) => {
     try {
@@ -1835,6 +1863,18 @@ function CanliEkranlar({
                 }
                 ipucu={ipucu}
                 baglam={durum?.baglam ?? null}
+                baglamIsleri={
+                  secili !== null
+                    ? {
+                        ajan: seciliAjan,
+                        onBak: yazilabilir ? () => void baglamaBak(secili) : undefined,
+                        onSikistir:
+                          yazilabilir && SIKISTIRANLAR.has(seciliAjan)
+                            ? () => void sikistir(secili)
+                            : undefined,
+                      }
+                    : undefined
+                }
                 model={kuralliModel}
                 ajanSecici={
                   oturumSecici ??

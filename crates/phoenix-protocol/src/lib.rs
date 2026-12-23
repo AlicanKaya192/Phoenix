@@ -8,6 +8,7 @@ mod app;
 mod audit;
 mod backup;
 mod board;
+mod context;
 mod effort;
 mod event;
 mod library;
@@ -39,6 +40,7 @@ pub use board::{
     CommandAccess, FileAccess, LONGEST_CARD_DETAILS, LONGEST_CARD_LABEL, LONGEST_CARD_TITLE,
     MOST_CARDS, StartAccess,
 };
+pub use context::{ContextBreakdown, ContextItem, ContextLists, ContextPart, ContextPartKind};
 pub use effort::{efforts_to_choose, is_effort};
 pub use event::{
     AgentKind, AgentState, AskedBefore, AskedQuestion, ContextUsage, Decision, DecisionSource,

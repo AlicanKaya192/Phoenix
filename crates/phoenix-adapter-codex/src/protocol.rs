@@ -37,6 +37,7 @@ const QUIET_METHODS: &[&str] = &[
     "remoteControl/status/changed",
     "serverRequest/resolved",
     "skills/changed",
+    "thread/compacted",
     "thread/started",
     "thread/status/changed",
     "turn/diff/updated",
@@ -44,7 +45,8 @@ const QUIET_METHODS: &[&str] = &[
 ];
 /// Items that are not tool calls: shown through their own messages or not
 /// at all.
-const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage"];
+const QUIET_ITEMS: &[&str] = &["agentMessage", "reasoning", "userMessage", COMPACTION_ITEM];
+const COMPACTION_ITEM: &str = "contextCompaction";
 pub(crate) const INITIALIZE_ID: u64 = 1;
 const THREAD_ID: u64 = 2;
 /// Who decides approvals. Codex may route them to an agent of its own on
@@ -201,6 +203,12 @@ pub struct Step {
     pub halt: Option<StreamError>,
 }
 
+#[derive(Debug)]
+enum Waiting {
+    Message(String),
+    Compact,
+}
+
 /// One app-server conversation; keeps what later lines refer back to.
 #[derive(Debug)]
 pub struct Conversation {
@@ -219,7 +227,7 @@ pub struct Conversation {
     next_id: u64,
     thread_id: Option<String>,
     /// Messages written before the thread existed.
-    waiting: Vec<String>,
+    waiting: Vec<Waiting>,
     /// File changes by item id: their approval request names only the item.
     file_changes: HashMap<String, Value>,
     context: Option<ContextUsage>,
@@ -296,7 +304,18 @@ impl Conversation {
         match self.thread_id.clone() {
             Some(thread_id) => vec![self.turn_start(&thread_id, text)],
             None => {
-                self.waiting.push(text.to_owned());
+                self.waiting.push(Waiting::Message(text.to_owned()));
+                Vec::new()
+            }
+        }
+    }
+
+    /// Has the server sum the thread up, which is a turn of its own.
+    pub fn compact(&mut self) -> Vec<Value> {
+        match self.thread_id.clone() {
+            Some(thread_id) => vec![self.compact_start(&thread_id)],
+            None => {
+                self.waiting.push(Waiting::Compact);
                 Vec::new()
             }
         }
@@ -327,6 +346,12 @@ impl Conversation {
             params["effort"] = json!(effort);
         }
         request(id, "turn/start", params)
+    }
+
+    fn compact_start(&mut self, thread_id: &str) -> Value {
+        let id = self.next_id;
+        self.next_id += 1;
+        request(id, "thread/compact/start", json!({ "threadId": thread_id }))
     }
 
     fn response(&mut self, id: &Value, message: &Value, step: &mut Step) {
@@ -458,7 +483,10 @@ impl Conversation {
         }));
         self.thread_id = Some(thread_id.clone());
         for message in std::mem::take(&mut self.waiting) {
-            let turn = self.turn_start(&thread_id, &message);
+            let turn = match message {
+                Waiting::Message(text) => self.turn_start(&thread_id, &text),
+                Waiting::Compact => self.compact_start(&thread_id),
+            };
             step.outgoing.push(turn);
         }
     }
@@ -649,6 +677,10 @@ impl Conversation {
                     output: text(&item["contentItems"][0]["text"]).unwrap_or_default(),
                 })
             }
+            COMPACTION_ITEM => Some(EventKind::ContextCompacted {
+                before_tokens: None,
+                after_tokens: None,
+            }),
             _ => {
                 note_unknown_item(kind, step);
                 None

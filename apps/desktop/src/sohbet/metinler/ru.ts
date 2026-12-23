@@ -27,7 +27,6 @@ export const ru: SohbetMetinleri = {
   ajan: "Агент",
   gonder: "Отправить",
   baglamBaslik: (ayrinti) => `Контекст: ${ayrinti}`,
-  bilinmiyor: "неизвестно",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) =>
     `Использовано ${sayi} ${cogul(sayi, "инструмент", "инструмента", "инструментов")}`,

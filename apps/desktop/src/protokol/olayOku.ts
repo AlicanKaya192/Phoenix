@@ -38,6 +38,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   quota_updated: true,
   tokens_spent: true,
   turn_finished: true,
+  context_measured: true,
+  context_compacted: true,
   agent_state_changed: true,
   message_queued: true,
   message_dequeued: true,

@@ -93,6 +93,10 @@ export const ISTEK_SINIFI = {
   fork_session: "degistirir",
   // Says whether an agent has to show a plan first; it approves none and allows no call.
   set_plan_gate: "degistirir",
+  // The agent is asked how full its context is; the answer comes as an event.
+  measure_context: "okur",
+  // The agent sums its own chat up; what was said stays on record.
+  compact_session: "degistirir",
   // Another model or effort for a session that is there; its agent stays.
   change_model: "degistirir",
   // Makes an empty folder, the same one until a session starts in it.

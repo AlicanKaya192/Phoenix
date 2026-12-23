@@ -123,6 +123,7 @@ impl Transfer {
             // The user picked the agent it moves to.
             route: None,
             goes_on: false,
+            compacts: false,
             limit: None,
         }
     }

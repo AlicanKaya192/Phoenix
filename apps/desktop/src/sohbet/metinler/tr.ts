@@ -17,7 +17,6 @@ export const tr = {
   ajan: "Ajan",
   gonder: "Gönder",
   baglamBaslik: (ayrinti: string) => `Bağlam: ${ayrinti}`,
-  bilinmiyor: "bilinmiyor",
   yuzde: (sayi: number) => `%${sayi}`,
   aracKullandi: (sayi: number) => `${sayi} araç kullandı`,
   gizli: (sayi: number) => `· ${sayi}${belirtmeEki(sayi)} gizli`,

@@ -1,5 +1,5 @@
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
-import type { Baglam } from "../durum/sohbet";
+import type { Baglam } from "../baglam/dokum";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { Halka } from "../ortak/Halka";

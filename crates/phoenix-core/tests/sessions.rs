@@ -8,10 +8,10 @@ use phoenix_core::{
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
-    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, Decision,
-    DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope,
-    MovePreview, PermissionConfig, ProgressStep, Risk, SavedRule, Speaker, StepState, WaitReason,
-    WorkspaceSettings,
+    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ContextBreakdown,
+    ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery, EndReason, Event,
+    EventKind, FileMode, Guideline, GuidelineScope, MovePreview, PermissionConfig, ProgressStep,
+    Risk, SavedRule, Speaker, StepState, WaitReason, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -38,6 +38,8 @@ struct Stage {
     suspends: AtomicU32,
     resumes: AtomicU32,
     refuse_suspend: AtomicBool,
+    measures: AtomicU32,
+    compactions: AtomicU32,
     suspension_limit: Mutex<Option<Duration>>,
 }
 
@@ -121,6 +123,16 @@ impl AgentLauncher for ScriptedLauncher {
 impl AgentSession for ScriptedAgent {
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         self.stage.received.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+
+    async fn measure_context(&mut self) -> Result<(), String> {
+        self.stage.measures.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+
+    async fn compact(&mut self) -> Result<(), String> {
+        self.stage.compactions.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 
@@ -3588,6 +3600,137 @@ async fn what_is_no_model_or_effort_changes_nothing() {
 
     let changed = |kind: &EventKind| matches!(kind, EventKind::ModelChanged { .. });
     assert!(!harness.stored(&session).iter().any(changed));
+}
+
+fn filled(used_tokens: u64, skill: &str) -> EventKind {
+    let skills = vec![ContextItem {
+        name: skill.to_owned(),
+        from: None,
+        tokens: 40,
+    }];
+    EventKind::ContextMeasured {
+        context: ContextBreakdown {
+            usage: ContextUsage {
+                used_tokens,
+                window_tokens: 1000,
+            },
+            compacts_at_tokens: None,
+            parts: Vec::new(),
+            lists: Some(ContextLists {
+                skills,
+                ..ContextLists::default()
+            }),
+        },
+    }
+}
+
+fn finished() -> EventKind {
+    EventKind::TurnFinished {
+        is_error: false,
+        context: None,
+    }
+}
+
+#[tokio::test]
+async fn agent_is_asked_what_fills_its_context_at_the_start_after_a_turn_and_when_looked_at() {
+    let mut harness = harness("context-asked");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+    let asked = |harness: &Harness| harness.stage.measures.load(Ordering::SeqCst);
+    assert_eq!(asked(&harness), 1);
+
+    harness.stage.event(finished());
+    harness.stage.event(filled(10, "pano"));
+    let measured = |kind: &EventKind| matches!(kind, EventKind::ContextMeasured { .. });
+    harness.until(&session, measured).await;
+    assert_eq!(asked(&harness), 2);
+
+    harness.core.measure_context(&session).await;
+    harness.core.measure_context("yok").await;
+    harness.stage.event(filled(20, "pano"));
+    harness.until(&session, measured).await;
+    assert_eq!(asked(&harness), 3);
+}
+
+#[tokio::test]
+async fn record_holds_each_answer_once_and_its_lists_only_when_they_change() {
+    let mut harness = harness("context-news");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+
+    for told in [
+        filled(10, "pano"),
+        filled(10, "pano"),
+        filled(20, "pano"),
+        filled(20, "fikir"),
+        finished(),
+    ] {
+        harness.stage.event(told);
+    }
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::TurnFinished { .. })
+        })
+        .await;
+
+    let told: Vec<(u64, bool)> = harness
+        .stored(&session)
+        .into_iter()
+        .filter_map(|kind| match kind {
+            EventKind::ContextMeasured { context } => {
+                Some((context.usage.used_tokens, context.lists.is_some()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told, [(10, true), (20, false), (20, true)]);
+}
+
+#[tokio::test]
+async fn conversation_is_summed_up_in_a_turn_of_its_own_behind_the_running_one() {
+    let mut harness = harness("context-compact");
+    let session = harness.start("ilk").await;
+    harness.announce(&session).await;
+    let compactions = |harness: &Harness| harness.stage.compactions.load(Ordering::SeqCst);
+
+    let compacted = harness.core.compact_session(&session).await;
+    compacted.expect("Claude can");
+    assert_eq!(compactions(&harness), 0, "it waits for the turn");
+    harness.stage.event(finished());
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "/compact"),
+        )
+        .await;
+    harness.send(&session, "sonra", Delivery::Queue).await;
+    harness.stage.event(finished());
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "sonra"),
+        )
+        .await;
+
+    assert_eq!(compactions(&harness), 1);
+    let received = harness.stage.received();
+    assert!(
+        received.iter().all(|text| !text.contains("/compact")),
+        "{received:?}"
+    );
+    let unknown = harness.core.compact_session("yok").await;
+    assert!(matches!(unknown, Err(CoreError::UnknownSession)));
+}
+
+#[tokio::test]
+async fn agent_that_cannot_sum_up_is_not_told_to() {
+    let mut harness = harness("context-no-compact");
+    let session = harness.started_session_of(AgentKind::Gemini).await;
+
+    let refused = harness.core.compact_session(&session).await;
+
+    assert!(matches!(refused, Err(CoreError::NotCompactable)));
+    assert_eq!(harness.stage.compactions.load(Ordering::SeqCst), 0);
 }
 
 #[tokio::test]

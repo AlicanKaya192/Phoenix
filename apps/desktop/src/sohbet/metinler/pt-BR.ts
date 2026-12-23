@@ -14,7 +14,6 @@ export const ptBR: SohbetMetinleri = {
   ajan: "Agente",
   gonder: "Enviar",
   baglamBaslik: (ayrinti) => `Contexto: ${ayrinti}`,
-  bilinmiyor: "desconhecido",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) => (sayi === 1 ? "Usou 1 ferramenta" : `Usou ${sayi} ferramentas`),
   gizli: (sayi) => (sayi === 1 ? "· 1 oculta" : `· ${sayi} ocultas`),

@@ -286,6 +286,7 @@ impl<'a> CardWork<'a> {
             // The user picked the agent beside the card.
             route: None,
             goes_on: false,
+            compacts: false,
             limit: None,
         }
     }

@@ -1,4 +1,4 @@
-import type { Baglam } from "../durum/sohbet";
+import { type Baglam, olcumden, turdan } from "../baglam/dokum";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { Event } from "../protokol/uretilen/Event";
@@ -244,11 +244,10 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "turn_finished":
         hal.turBasladiMs = null;
-        hal.baglam = olay.context && {
-          yuzde: Math.round((olay.context.used_tokens / olay.context.window_tokens) * 100),
-          kullanilan: olay.context.used_tokens,
-          pencere: olay.context.window_tokens,
-        };
+        hal.baglam = turdan(olay.context, hal.baglam);
+        break;
+      case "context_measured":
+        hal.baglam = olcumden(olay.context, hal.baglam);
         break;
       case "session_ended":
         hal.bitti = true;

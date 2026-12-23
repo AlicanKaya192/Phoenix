@@ -878,3 +878,45 @@ fn thread_that_would_not_ask_phoenix_is_never_given_a_prompt() {
         }
     }
 }
+
+#[test]
+fn thread_is_summed_up_on_request_once_it_is_there() {
+    let mut conversation = resuming();
+    conversation
+        .receive(r#"{"id":1,"result":{}}"#)
+        .expect("a line");
+    assert!(conversation.compact().is_empty(), "there is no thread yet");
+
+    let step = conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("a line");
+
+    let asked = |message: &Value| {
+        assert_eq!(message["method"], "thread/compact/start");
+        assert_eq!(message["params"], json!({ "threadId": THREAD }));
+        message["id"].as_u64().expect("an id")
+    };
+    let first = asked(&step.outgoing[0]);
+    let second = asked(&conversation.compact()[0]);
+    assert_ne!(first, second);
+}
+
+#[test]
+fn summing_up_is_told_once_and_is_no_tool_call() {
+    let mut conversation = resuming();
+    let mut told = |method: &str, params: Value| {
+        let line = json!({ "method": method, "params": params }).to_string();
+        conversation.receive(&line).expect("a line").inbound
+    };
+    let item = json!({ "item": { "type": "contextCompaction", "id": "o" }, "threadId": THREAD });
+
+    assert!(told("item/started", item.clone()).is_empty());
+    let done = told("item/completed", item);
+    assert!(told("thread/compacted", json!({ "threadId": THREAD })).is_empty());
+
+    let compacted = EventKind::ContextCompacted {
+        before_tokens: None,
+        after_tokens: None,
+    };
+    assert!(matches!(&done[..], [Inbound::Event(kind)] if *kind == compacted));
+}

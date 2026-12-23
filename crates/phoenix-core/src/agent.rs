@@ -182,11 +182,30 @@ impl fmt::Debug for OwnToolCall {
 }
 
 /// One running agent process.
+/// What the user would write to have a conversation summed up; Claude Code
+/// takes it as it stands.
+pub(crate) const COMPACT: &str = "/compact";
+
+/// The agents that sum a conversation up when told to.
+pub fn can_compact(agent: AgentKind) -> bool {
+    matches!(agent, AgentKind::Claude | AgentKind::Codex)
+}
+
 pub trait AgentSession: Send + 'static {
     fn send_user_message(&mut self, text: &str) -> impl Future<Output = Result<(), String>> + Send;
     /// The next output; `None` once the agent has exited. Must be safe to
     /// drop while it waits.
     fn next_output(&mut self) -> impl Future<Output = Option<AgentOutput>> + Send;
+    /// Asks the agent what fills its context; what it says comes as an
+    /// output. Nothing happens for one that cannot tell.
+    fn measure_context(&mut self) -> impl Future<Output = Result<(), String>> + Send {
+        std::future::ready(Ok(()))
+    }
+    /// Has the agent sum the conversation up, in a turn of its own. Only
+    /// asked of an agent that `can_compact`.
+    fn compact(&mut self) -> impl Future<Output = Result<(), String>> + Send {
+        std::future::ready(Err("this agent cannot compact".to_owned()))
+    }
     fn stop(&mut self) -> impl Future<Output = ()> + Send;
     /// What the agent had said when `stop` cut it off and `next_output` has
     /// not given; asked once, after `stop`.
@@ -382,6 +401,18 @@ impl AgentLauncher for ClaudeLauncher {
 }
 
 impl AgentSession for ClaudeSession {
+    async fn measure_context(&mut self) -> Result<(), String> {
+        ClaudeSession::measure_context(self)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
+    async fn compact(&mut self) -> Result<(), String> {
+        ClaudeSession::send_user_message(self, COMPACT)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         ClaudeSession::send_user_message(self, text)
             .await
@@ -563,6 +594,10 @@ impl AgentLauncher for CodexLauncher {
 }
 
 impl AgentSession for CodexSession {
+    async fn compact(&mut self) -> Result<(), String> {
+        CodexSession::compact(self).map_err(|error| error.to_string())
+    }
+
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         CodexSession::send_user_message(self, text).map_err(|error| error.to_string())
     }
@@ -883,6 +918,24 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.send_user_message(text).await,
             Self::Gemini(session) => session.send_user_message(text).await,
             Self::Local(session) => AgentSession::send_user_message(session, text).await,
+        }
+    }
+
+    async fn measure_context(&mut self) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.measure_context().await,
+            Self::Codex(session) => session.measure_context().await,
+            Self::Gemini(session) => session.measure_context().await,
+            Self::Local(session) => session.measure_context().await,
+        }
+    }
+
+    async fn compact(&mut self) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.compact().await,
+            Self::Codex(session) => session.compact().await,
+            Self::Gemini(session) => session.compact().await,
+            Self::Local(session) => session.compact().await,
         }
     }
 

@@ -222,7 +222,18 @@ impl CodexSession {
 
     /// Starts a turn with `text`; before the thread exists it waits for it.
     pub fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
-        for message in lock(&self.conversation).user_message(text) {
+        let messages = lock(&self.conversation).user_message(text);
+        self.send(messages)
+    }
+
+    /// Has the CLI sum the conversation up, in a turn of its own.
+    pub fn compact(&mut self) -> Result<(), AdapterError> {
+        let messages = lock(&self.conversation).compact();
+        self.send(messages)
+    }
+
+    fn send(&self, messages: Vec<Value>) -> Result<(), AdapterError> {
+        for message in messages {
             self.outgoing
                 .send(message)
                 .map_err(|_| AdapterError::Input)?;

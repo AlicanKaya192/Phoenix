@@ -1,4 +1,5 @@
 use crate::app::AppPage;
+use crate::context::ContextBreakdown;
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::memory::PastPassage;
@@ -277,6 +278,17 @@ pub enum EventKind {
         /// Not in the events of earlier versions.
         #[serde(default)]
         timing: TurnTiming,
+    },
+    /// What fills the agent's context now; Phoenix asks for it before the first
+    /// turn, after each one and when the user looks.
+    ContextMeasured {
+        context: ContextBreakdown,
+    },
+    /// The agent has summed the conversation up and goes on with that.
+    ContextCompacted {
+        /// `None` when the agent does not say.
+        before_tokens: Option<u64>,
+        after_tokens: Option<u64>,
     },
     TurnFinished {
         is_error: bool,

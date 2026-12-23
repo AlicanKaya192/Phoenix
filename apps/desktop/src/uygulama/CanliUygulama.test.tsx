@@ -141,6 +141,9 @@ class SahteCekirdek implements Cekirdek {
         };
       case "list_checkpoints":
         return { type: "checkpoints", checkpoints: [] };
+      case "measure_context":
+      case "compact_session":
+        return { type: "accepted" };
       case "change_model":
         if (this.modelDegismez) {
           throw new IstekHatasi({ code: "internal", message: "no", agent_state: null });
@@ -1121,7 +1124,7 @@ describe("CanliUygulama", () => {
     await projeSec();
     await yazVeGonder("yaz");
     await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
-    expect(screen.getByTitle("Bağlam: bilinmiyor")).toBeTruthy();
+    expect(screen.getByTitle("Bağlam: Bağlam henüz ölçülmedi.").textContent).toBe("");
 
     cekirdek.yayinla(
       olay("s-yeni", { type: "user_message", text: "yaz" }),
@@ -1133,6 +1136,29 @@ describe("CanliUygulama", () => {
     );
 
     expect(screen.getByText("%5")).toBeTruthy();
+  });
+
+  it("asks for the context when its window opens, and has the chat summed up from it", async () => {
+    ac();
+    await projeSec();
+    await yazVeGonder("yaz");
+    await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+    const kullanim = { used_tokens: 400, window_tokens: 1000 };
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "user_message", text: "yaz" }),
+      olay("s-yeni", { type: "turn_finished", is_error: false, context: kullanim }),
+    );
+
+    await userEvent.click(await screen.findByTitle("Bağlam: 400 / 1k"));
+
+    expect(cekirdek.gonderilen("measure_context")).toMatchObject([
+      { params: { session_id: "s-yeni" } },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Sohbeti sıkıştır" }));
+    expect(cekirdek.gonderilen("compact_session")).toMatchObject([
+      { params: { session_id: "s-yeni" } },
+    ]);
+    expect(screen.queryByRole("dialog", { name: "Bağlam" })).toBeNull();
   });
 });
 

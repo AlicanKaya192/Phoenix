@@ -2,13 +2,14 @@
 //! in, fed user messages, read as normalised events.
 
 use crate::cli::ClaudeCli;
+use crate::context;
 use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
 use crate::servers::{ToolServer, mcp_config, shell_command};
 use crate::translate::{StreamError, StreamTranslator};
 use phoenix_platform::{ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentState, EventKind};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -169,7 +170,17 @@ impl ClaudeSession {
     }
 
     pub async fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
-        let message = json!({ "type": "user", "message": { "role": "user", "content": text } });
+        self.write(&json!({ "type": "user", "message": { "role": "user", "content": text } }))
+            .await
+    }
+
+    /// Asks what fills the context; the answer comes as an event, in the
+    /// middle of a turn too.
+    pub async fn measure_context(&mut self) -> Result<(), AdapterError> {
+        self.write(&context::request()).await
+    }
+
+    async fn write(&mut self, message: &Value) -> Result<(), AdapterError> {
         self.stdin
             .write_all(format!("{message}\n").as_bytes())
             .await

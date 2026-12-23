@@ -1,0 +1,270 @@
+/* What fills the chat's context, above the ring in the composer. Only the middle
+ * scrolls, so the total and the button stay in sight in a low window. */
+
+.bag {
+  position: absolute;
+  z-index: 15;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(392px, 100%);
+  max-height: min(520px, calc(100vh - 226px));
+  padding: 14px 0 12px;
+  border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 20px 48px -16px var(--golge-koyu);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--fg);
+}
+
+.bag:focus {
+  outline: none;
+}
+
+.bag > * {
+  flex: none;
+  margin: 0 16px;
+}
+
+.bag-bas {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-bas > b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.bag-sag {
+  margin-left: auto;
+}
+
+.bag-not {
+  color: var(--muted);
+}
+
+.bag [data-parca] {
+  background: var(--faint);
+}
+
+.bag [data-parca="messages"] {
+  background: var(--accent);
+}
+
+.bag [data-parca="system_tools"] {
+  background: var(--gemini);
+}
+
+.bag [data-parca="mcp_tools"] {
+  background: var(--codex);
+}
+
+.bag [data-parca="mcp_instructions"] {
+  background: color-mix(in srgb, var(--codex) 45%, var(--fg));
+}
+
+.bag [data-parca="system_prompt"] {
+  background: var(--muted);
+}
+
+.bag [data-parca="skills"] {
+  background: var(--warn);
+}
+
+.bag [data-parca="memory_files"] {
+  background: var(--ok);
+}
+
+.bag [data-parca="custom_agents"] {
+  background: var(--local);
+}
+
+.bag [data-parca="buffer"] {
+  background: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 4px);
+}
+
+.bag [data-parca="free"] {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.bag [data-parca="deferred"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--faint);
+}
+
+.bag-cubuk {
+  display: flex;
+  gap: 1px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.bag-cubuk > i {
+  flex: none;
+  min-width: 2px;
+}
+
+.bag-cubuk > span {
+  flex: 1;
+}
+
+.bag > .bag-ic {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 16px;
+  overflow: hidden auto;
+}
+
+.bag ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bag li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 25px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bag li > :not(.bag-ad) {
+  flex: none;
+}
+
+.bag-satirlar i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.bag-ad {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bag-satirlar .bag-ad {
+  color: var(--fg);
+}
+
+.bag-satirlar .bag-sonradan .bag-ad {
+  color: var(--muted);
+}
+
+.bag-yuzde {
+  width: 50px;
+  text-align: right;
+}
+
+.bag-listeler {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.bag-liste {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.bag-liste:hover {
+  color: var(--fg);
+}
+
+.bag-liste[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+.bag-sayi {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-govde {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.bag-govde > ul {
+  min-height: 0;
+  padding-left: 21px;
+  overflow: hidden;
+}
+
+.bag-govde[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+
+[data-hareket="tam"] .bag-liste > svg {
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-hareket="tam"] .bag-govde {
+  transition:
+    grid-template-rows 0.22s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.22s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0.22s;
+}
+
+.bag-kaynak {
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--faint);
+}
+
+.bag-alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.bag-alt > button {
+  flex: none;
+}
+
+/* The chat's line once the agent has summed it up. */
+.bag-sikisti {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.bag-sikisti::before,
+.bag-sikisti::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

@@ -5,6 +5,7 @@ import type { AgentState } from "./AgentState";
 import type { AppPage } from "./AppPage";
 import type { AskedBefore } from "./AskedBefore";
 import type { AskedQuestion } from "./AskedQuestion";
+import type { ContextBreakdown } from "./ContextBreakdown";
 import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
@@ -121,7 +122,11 @@ fingerprint: string, rows: Array<DraftRow>, } | { "type": "settings_draft_settle
 /**
  * Not in the events of earlier versions.
  */
-timing: TurnTiming, } | { "type": "turn_finished", is_error: boolean, 
+timing: TurnTiming, } | { "type": "context_measured", context: ContextBreakdown, } | { "type": "context_compacted", 
+/**
+ * `None` when the agent does not say.
+ */
+before_tokens: number | null, after_tokens: number | null, } | { "type": "turn_finished", is_error: boolean, 
 /**
  * Absent when the agent did not report token usage.
  */

@@ -7,7 +7,7 @@ mod routed;
 
 pub use routed::{Picked, Start};
 
-use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
+use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
@@ -129,6 +129,8 @@ pub enum CoreError {
     InvalidMove,
     #[error("the chat is no longer the one the user saw")]
     ConversationChanged,
+    #[error("this agent does not sum its conversation up when told to")]
+    NotCompactable,
     #[error("no call that was cut off waits for an answer here")]
     NothingInterrupted,
     #[error("the project folder does not exist")]
@@ -928,6 +930,24 @@ impl<L: AgentLauncher> Core<L> {
         let _ = self
             .command(session_id, Command::ModelChanged { model, effort })
             .await;
+        Ok(())
+    }
+
+    /// Asks the session's agent what fills its context.
+    pub async fn measure_context(&self, session_id: &str) {
+        // One that does not run has nobody to ask.
+        let _ = self.command(session_id, Command::MeasureContext).await;
+    }
+
+    /// Has the session's agent sum the conversation up.
+    pub async fn compact_session(&self, session_id: &str) -> Result<(), CoreError> {
+        let record = self.recorder.events_after(session_id, 0)?;
+        let agent = handoff::started_agent(&record).ok_or(CoreError::UnknownSession)?;
+        if !can_compact(agent) {
+            return Err(CoreError::NotCompactable);
+        }
+        self.send(session_id, Message::to_compact(), Delivery::Queue)
+            .await?;
         Ok(())
     }
 

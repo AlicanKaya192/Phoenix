@@ -7,6 +7,9 @@ import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { TaslakTasarimi } from "../ayarTaslagi/TaslakTasarimi";
+import type { Baglam } from "../baglam/dokum";
+import { ORNEK_BAGLAM } from "../baglam/ornekBaglam";
+import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CamOrnegi } from "../cam/CamOrnegi";
@@ -113,9 +116,17 @@ interface SohbetYazmaKutusuProps {
   ipucu: string;
   metin?: string;
   ekler?: ReactNode;
+  baglam?: Baglam;
+  baglamAcik?: boolean;
 }
 
-function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps) {
+function SohbetYazmaKutusu({
+  ipucu,
+  metin = "",
+  ekler,
+  baglam = veri.BAGLAM,
+  baglamAcik,
+}: SohbetYazmaKutusuProps) {
   return (
     <YazmaKutusu
       metin={metin}
@@ -123,7 +134,8 @@ function SohbetYazmaKutusu({ ipucu, metin = "", ekler }: SohbetYazmaKutusuProps)
       onMetin={hicbirSey}
       onGonder={hicbirSey}
       ipucu={ipucu}
-      baglam={veri.BAGLAM}
+      baglam={baglam}
+      baglamIsleri={{ ajan: "claude", acikBaslar: baglamAcik, onSikistir: hicbirSey }}
       model={veri.MODEL}
       cip={
         <span className="chip">
@@ -865,6 +877,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <TasarimKipi ekran="sohbet" />
           <PaletOrnegi />
         </>
+      );
+    case "sohbet-baglam":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={
+              <SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} baglam={ORNEK_BAGLAM} baglamAcik />
+            }
+          >
+            <SikistirmaSatiri once={184_300} sonra={21_800} />
+          </SohbetEkrani>
+        </Cerceve>
       );
     case "sohbet-onceki":
     case "sohbet-tirmanis":

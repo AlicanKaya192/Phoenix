@@ -1,7 +1,10 @@
 import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
-import type { Baglam } from "../durum/sohbet";
+import { BaglamPenceresi } from "../baglam/BaglamPenceresi";
+import type { Baglam } from "../baglam/dokum";
+import { useBaglamMetinleri } from "../baglam/metinler";
 import { useAcilirMenu } from "../ortak/acilirMenu";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
@@ -15,6 +18,8 @@ interface YazmaKutusuProps {
   onGonder?: () => void;
   ipucu: string;
   baglam: Baglam | null;
+  /** The open chat's agent and what can be done about its context; absent for a new chat. */
+  baglamIsleri?: BaglamIsleri;
   model: string;
   /** The design's agent chip, or the delivery picker while a turn runs. */
   cip: ReactNode;
@@ -36,6 +41,15 @@ interface YazmaKutusuProps {
   onEkle?: () => void;
 }
 
+export interface BaglamIsleri {
+  ajan: AjanTuru;
+  /** It is open from the start, as on the design's page. */
+  acikBaslar?: boolean;
+  /** The window is opened: the agent is asked how full its context is now. */
+  onBak?: () => void;
+  onSikistir?: () => void;
+}
+
 export interface AjanSecici {
   /** What the chip shows. */
   etiket: string;
@@ -51,6 +65,7 @@ export function YazmaKutusu({
   onGonder,
   ipucu,
   baglam,
+  baglamIsleri,
   model,
   cip,
   yerTutucu,
@@ -64,7 +79,9 @@ export function YazmaKutusu({
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
+  const b = useBaglamMetinleri();
   const secici = useAcilirMenu();
+  const pencere = useAcilirMenu(baglamIsleri?.acikBaslar);
 
   const gonder = (olay?: FormEvent) => {
     olay?.preventDefault();
@@ -82,7 +99,7 @@ export function YazmaKutusu({
 
   const ayrinti = baglam
     ? `${kisaSayi(baglam.kullanilan)} / ${kisaSayi(baglam.pencere)}`
-    : m.bilinmiyor;
+    : b.olculmedi;
 
   return (
     <div
@@ -92,6 +109,22 @@ export function YazmaKutusu({
       {ajanSecici && secici.acik && (
         <div ref={secici.menu} className="sec-yer">
           {ajanSecici.menu(secici.kapat)}
+        </div>
+      )}
+      {pencere.acik && (
+        <div ref={pencere.menu} className="sec-yer">
+          <BaglamPenceresi
+            baglam={baglam}
+            ajan={baglamIsleri?.ajan ?? "claude"}
+            yeniSohbet={!baglamIsleri}
+            onSikistir={
+              baglamIsleri?.onSikistir &&
+              (() => {
+                pencere.kapat();
+                baglamIsleri.onSikistir?.();
+              })
+            }
+          />
         </div>
       )}
       {hedef}
@@ -120,10 +153,24 @@ export function YazmaKutusu({
           {cip}
           <span className="sp" />
           {!kapali && (
-            <span className="ctx" title={m.baglamBaslik(ayrinti)}>
+            <button
+              ref={pencere.dugme}
+              type="button"
+              className="ctx"
+              title={m.baglamBaslik(ayrinti)}
+              aria-label={m.baglamBaslik(ayrinti)}
+              aria-haspopup="dialog"
+              aria-expanded={pencere.acik}
+              onClick={() => {
+                if (!pencere.acik) {
+                  baglamIsleri?.onBak?.();
+                }
+                pencere.degistir();
+              }}
+            >
               <Halka yuzde={baglam?.yuzde ?? 0} />
-              <span className="mono">{baglam ? m.yuzde(baglam.yuzde) : m.bilinmiyor}</span>
-            </span>
+              {baglam && <span className="mono">{m.yuzde(baglam.yuzde)}</span>}
+            </button>
           )}
           {ajanSecici ? (
             <button

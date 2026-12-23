@@ -274,6 +274,16 @@ pub enum Request {
         model: Option<String>,
         effort: Option<String>,
     },
+    /// The user looks at what fills the session's context. The agent's answer
+    /// comes as an event; one that gives none, or does not run, says nothing.
+    MeasureContext {
+        session_id: String,
+    },
+    /// Has the agent sum the conversation up now, in a turn of its own behind
+    /// what already waits.
+    CompactSession {
+        session_id: String,
+    },
     /// The user's yes or no to the plan they saw.
     AnswerPlan {
         request_id: String,

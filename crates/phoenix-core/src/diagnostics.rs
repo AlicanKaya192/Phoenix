@@ -260,6 +260,8 @@ mod tests {
         let second = json!([
             {"type": "plan_gate_changed", "on": true, "follows": MARK},
             {"type": "model_changed", "model": MARK, "effort": MARK},
+            {"type": "context_measured", "context": {"usage": {"used_tokens": 1, "window_tokens": 2}, "compacts_at_tokens": 1, "parts": [{"id": MARK, "name": MARK, "tokens": 1, "kind": "used"}], "lists": {"mcp_tools": [], "memory_files": [{"name": MARK, "from": MARK, "tokens": 1}], "agents": [], "skills": []}}},
+            {"type": "context_compacted", "before_tokens": 2, "after_tokens": 1},
             {"type": "plan_proposed", "request_id": MARK, "fingerprint": MARK, "note": MARK, "lines": [{"text": MARK, "paths": [MARK], "mark": "added"}]},
             {"type": "plan_resolved", "request_id": MARK, "approved": true, "source": "desktop", "digest": MARK},
             {"type": "plan_step_finished", "request_id": MARK, "step": 1},

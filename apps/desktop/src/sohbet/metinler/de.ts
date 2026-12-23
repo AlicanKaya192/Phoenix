@@ -14,7 +14,6 @@ export const de: SohbetMetinleri = {
   ajan: "Agent",
   gonder: "Senden",
   baglamBaslik: (ayrinti) => `Kontext: ${ayrinti}`,
-  bilinmiyor: "unbekannt",
   yuzde: (sayi) => `${sayi} %`,
   aracKullandi: (sayi) => (sayi === 1 ? "1 Werkzeug benutzt" : `${sayi} Werkzeuge benutzt`),
   gizli: (sayi) => `· ${sayi} ausgeblendet`,

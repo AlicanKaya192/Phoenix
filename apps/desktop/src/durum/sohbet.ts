@@ -1,4 +1,5 @@
 import { type AyarTaslagi, gelenTaslak, taslakHali } from "../ayarTaslagi/taslakDurumu";
+import { type Baglam, olcumden, turdan } from "../baglam/dokum";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -158,6 +159,13 @@ export interface Fark {
   satirlar: FarkSatiri[];
 }
 
+/** The agent summed the chat up; it may not say by how much. */
+export interface Sikistirma {
+  tur: "sikistirma";
+  once: number | null;
+  sonra: number | null;
+}
+
 /** What a local model's reply does not say itself. */
 export interface YerelBildirimi {
   tur: "yerelBildirim";
@@ -247,6 +255,7 @@ export type Parca =
   | AjanDurumuParcasi
   | Fark
   | Tekrar
+  | Sikistirma
   | YerelBildirimi
   | AcilmayanSunucular
   | Ilerleme
@@ -424,16 +433,9 @@ export interface SiradakiMesaj {
   metin: string;
 }
 
-export interface Baglam {
-  /** Share of the context window in use, rounded to a whole percent. */
-  yuzde: number;
-  kullanilan: number;
-  pencere: number;
-}
-
 export interface SohbetDurumu {
   ogeler: Oge[];
-  /** `null` until a turn reports its token use. */
+  /** `null` until the agent first tells. */
   baglam: Baglam | null;
   turSuruyor: boolean;
   bitti: boolean;
@@ -956,11 +958,17 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "turn_finished":
         turBitir(olay.seq);
-        durum.baglam = olay.context && {
-          yuzde: Math.round((olay.context.used_tokens / olay.context.window_tokens) * 100),
-          kullanilan: olay.context.used_tokens,
-          pencere: olay.context.window_tokens,
-        };
+        durum.baglam = turdan(olay.context, durum.baglam);
+        break;
+      case "context_measured":
+        durum.baglam = olcumden(olay.context, durum.baglam);
+        break;
+      case "context_compacted":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "sikistirma",
+          once: olay.before_tokens,
+          sonra: olay.after_tokens,
+        });
         break;
       case "agent_state_changed":
         if (olay.state.status !== "ready") {

@@ -14,7 +14,6 @@ export const zh: SohbetMetinleri = {
   ajan: "智能体",
   gonder: "发送",
   baglamBaslik: (ayrinti) => `上下文：${ayrinti}`,
-  bilinmiyor: "未知",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) => `使用了 ${sayi} 个工具`,
   gizli: (sayi) => `· 隐藏 ${sayi} 个`,

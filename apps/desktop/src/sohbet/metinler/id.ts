@@ -14,7 +14,6 @@ export const id: SohbetMetinleri = {
   ajan: "Agen",
   gonder: "Kirim",
   baglamBaslik: (ayrinti) => `Konteks: ${ayrinti}`,
-  bilinmiyor: "tidak diketahui",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) => `Memakai ${sayi} alat`,
   gizli: (sayi) => `· ${sayi} tersembunyi`,

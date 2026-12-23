@@ -1,5 +1,6 @@
 //! Turns lines of the CLI's stream-json output into normalised events.
 
+use crate::context;
 use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::Value;
 
@@ -54,6 +55,8 @@ impl StreamTranslator {
                 .filter_map(assistant_block)
                 .collect(),
             ("user", _) => content_blocks(&message).filter_map(tool_result).collect(),
+            ("control_response", _) => context::measured(&message).into_iter().collect(),
+            ("system", "compact_boundary") => vec![compacted(&message["compact_metadata"])],
             ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
             ("result", _) => {
                 let timing = self.turn_timing(&message);
@@ -245,6 +248,13 @@ fn window_length(name: &str) -> Option<u64> {
         "five_hour" => Some(FIVE_HOURS_MINS),
         "seven_day" => Some(SEVEN_DAYS_MINS),
         _ => None,
+    }
+}
+
+fn compacted(told: &Value) -> EventKind {
+    EventKind::ContextCompacted {
+        before_tokens: told["pre_tokens"].as_u64(),
+        after_tokens: told["post_tokens"].as_u64(),
     }
 }
 

@@ -14,7 +14,6 @@ export const ja: SohbetMetinleri = {
   ajan: "エージェント",
   gonder: "送信",
   baglamBaslik: (ayrinti) => `コンテキスト: ${ayrinti}`,
-  bilinmiyor: "不明",
   yuzde: (sayi) => `${sayi}%`,
   aracKullandi: (sayi) => `${sayi} 個のツールを使用`,
   gizli: (sayi) => `· ${sayi} 個を非表示`,

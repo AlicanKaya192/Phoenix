@@ -3,6 +3,7 @@
 
 mod answer;
 mod cli;
+mod context;
 mod history;
 mod instructions;
 mod models;

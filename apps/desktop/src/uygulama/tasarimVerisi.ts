@@ -7,17 +7,10 @@
 
 import type { ModelListesi } from "../ajanSecimi/modelListeleri";
 import { YEREL_MODELLER as HESAP_MODELLERI } from "../ayarlar/ornekVeri";
+import type { Baglam } from "../baglam/dokum";
 import type { Alici } from "../devir/DevirPenceresi";
 import type { DevirSonucu } from "../durum/devir";
-import type {
-  AjanBlogu,
-  Arac,
-  Baglam,
-  DevredilenIs,
-  Oge,
-  Rol,
-  SiradakiMesaj,
-} from "../durum/sohbet";
+import type { AjanBlogu, Arac, DevredilenIs, Oge, Rol, SiradakiMesaj } from "../durum/sohbet";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";

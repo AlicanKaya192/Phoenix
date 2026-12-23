@@ -117,6 +117,7 @@ impl Mail {
             // Whoever wrote it wrote to an agent, and so to its model.
             route: None,
             goes_on: false,
+            compacts: false,
             limit: self.limit,
         }
     }
