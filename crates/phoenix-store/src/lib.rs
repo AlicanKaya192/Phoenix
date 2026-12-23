@@ -26,5 +26,5 @@ pub use memory::{StoredMemory, StoredMemoryLine};
 pub use room::{StoredRoomMessage, StoredRoomNote};
 pub use search::SearchWords;
 pub use secret_vault::{OsSecretVault, SecretVault, VALUE_LIMIT};
-pub use store::Store;
+pub use store::{Store, StoredMessage};
 pub use whole::{AboutCopy, Moment, StoreReader, StoreWriter, StoredEvent};

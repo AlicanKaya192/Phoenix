@@ -27,7 +27,7 @@ const SAGLAM: AuditFinding[] = [
   { check: "saved_rules", on: false, count: 0, state: "passed" },
   { check: "moving_chats", on: false, state: "passed" },
   { check: "vault_for_agents", read: false, commands: false, write: false, state: "passed" },
-  { check: "memory", on: false, merging: false, state: "passed" },
+  { check: "memory", on: false, merging: false, past_sessions: false, state: "passed" },
 ];
 
 function izin(pattern: string, kalanMs: number, ek: Partial<SavedRule> = {}): SavedRule {
@@ -266,7 +266,7 @@ describe("Güvenlik denetimi", () => {
       { check: "saved_rules", on: true, count: 2, state: "loosened" },
       { check: "moving_chats", on: true, state: "loosened" },
       { check: "vault_for_agents", read: true, commands: false, write: true, state: "loosened" },
-      { check: "memory", on: true, merging: true, state: "loosened" },
+      { check: "memory", on: true, merging: true, past_sessions: true, state: "loosened" },
       { check: "mcp_servers", count: 2, state: "loosened" },
       { check: "merge_queues", count: 1, state: "loosened" },
     ];
@@ -285,7 +285,7 @@ describe("Güvenlik denetimi", () => {
       "Kayıtlı izinler: açıkgevşetildi · 2 geçerli izinAyara git",
       "Sohbeti başka sağlayıcıya taşıma: açıkgevşetildi · Genel",
       "Ajanlar ve vault: açıkgevşetildi · Ajanlar vault'a yazabilsin",
-      "Ajan hafızası: açıkgevşetildi · Otomatik birleştirme",
+      "Ajan hafızası: açıkgevşetildi · Otomatik birleştirme · önceki oturumlar açık",
       "2 MCP sunucusu açıkgevşetildi · MCP sunucuları",
       "Birleştirme kuyruğu 1 projede açıkgevşetildi",
     ]);

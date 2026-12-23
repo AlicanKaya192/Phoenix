@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 fn call(tool: MemoryTool) -> (String, Value) {
     let input = match tool {
         MemoryTool::Propose => json!({ "text": "Testler pytest ile çalışır." }),
-        MemoryTool::Search => json!({ "query": "test" }),
+        MemoryTool::Search | MemoryTool::AskPast => json!({ "query": "test" }),
     };
     (memory_tool_name(tool), input)
 }
@@ -55,10 +55,9 @@ fn agent_that_may_not_read_files_looks_through_no_memory() {
         ..Policy::for_project("C:/kod")
     };
 
-    assert_eq!(
-        verdict(&blind, MemoryTool::Search),
-        Verdict::Deny(DenyReason::Permission)
-    );
+    for tool in [MemoryTool::Search, MemoryTool::AskPast] {
+        assert_eq!(verdict(&blind, tool), Verdict::Deny(DenyReason::Permission));
+    }
     assert_eq!(verdict(&blind, MemoryTool::Propose), Verdict::Allow);
 }
 

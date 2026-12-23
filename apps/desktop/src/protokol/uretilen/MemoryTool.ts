@@ -3,4 +3,4 @@
 /**
  * What an agent can do with the memory, by the names of its tools.
  */
-export type MemoryTool = "propose" | "search";
+export type MemoryTool = "propose" | "search" | "ask_past";

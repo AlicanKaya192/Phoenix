@@ -704,7 +704,9 @@ mod tests {
 
         let offered = names_offered(&session);
         assert!(
-            offered.ends_with(&["propose_memory".to_owned(), "search_memory".to_owned()]),
+            offered.ends_with(
+                &["propose_memory", "search_memory", "search_past_sessions"].map(str::to_owned)
+            ),
             "{offered:?}"
         );
         assert!(

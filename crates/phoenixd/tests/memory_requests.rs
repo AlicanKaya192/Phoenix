@@ -230,7 +230,8 @@ async fn audit_tells_that_the_memory_is_on() {
         finding.check,
         AuditCheck::Memory {
             on: true,
-            merging: true
+            merging: true,
+            past_sessions: false,
         }
     );
 }

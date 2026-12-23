@@ -21,6 +21,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   progress_updated: true,
   app_shown: true,
   memory_proposed: true,
+  past_sessions_read: true,
   permission_requested: true,
   permission_resolved: true,
   secret_requested: true,

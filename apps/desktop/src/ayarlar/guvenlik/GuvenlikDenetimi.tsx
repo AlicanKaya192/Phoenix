@@ -5,6 +5,7 @@ import { useHafizaMetinleri } from "../../hafiza/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
 import { useEkipOdasiMetinleri } from "../../oda/ekipOdasi/metinler";
+import { useOncekiMetinleri } from "../../onceki/metinler";
 import { Simge } from "../../ortak/Simge";
 import { usePolitikaMetinleri } from "../../politika/metinler";
 import { politikaSorunu } from "../../politika/PolitikaSeridi";
@@ -58,6 +59,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
   const hafiza = useHafizaMetinleri();
+  const onceki = useOncekiMetinleri();
   const kucuk = useKucukBaslat();
   const zaman = useKucukZaman(simdi);
   const ayarHali = (state: AuditState): string => {
@@ -159,7 +161,11 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
       case "memory":
         return {
           metin: hafiza.acikMi(bulgu.on),
-          ayrinti: birlesik(ayarHali(state), bulgu.merging && hafiza.otomatik),
+          ayrinti: birlesik(
+            ayarHali(state),
+            bulgu.merging && hafiza.otomatik,
+            bulgu.past_sessions && onceki.denetim,
+          ),
         };
       case "rooms":
         return { metin: odalar.denetim(bulgu.count), ayrinti: ayarHali(state) };

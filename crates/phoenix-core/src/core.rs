@@ -195,7 +195,7 @@ fn is_model_id(text: &str) -> bool {
 
 /// Which sessions are off the list. Without a readable answer they are all
 /// on it.
-fn load_removed(recorder: &Recorder) -> BTreeSet<String> {
+pub(crate) fn load_removed(recorder: &Recorder) -> BTreeSet<String> {
     recorder
         .setting(REMOVED_SESSIONS)
         .ok()

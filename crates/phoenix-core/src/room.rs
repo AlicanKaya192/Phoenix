@@ -895,7 +895,7 @@ fn shown(raw: &str) -> String {
 }
 
 /// The text as it was written, without what nobody can see in it.
-fn visible(raw: &str) -> String {
+pub(crate) fn visible(raw: &str) -> String {
     let text: String = raw
         .replace("\r\n", "\n")
         .chars()

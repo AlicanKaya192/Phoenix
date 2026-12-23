@@ -22,4 +22,9 @@ merge_agent: AgentKind,
 /**
  * What that may cost in 24 hours, in cents of a dollar.
  */
-merge_limit_cents: number, };
+merge_limit_cents: number, 
+/**
+ * Agents may also look through what was said in the project's other
+ * sessions, whichever agent it was said to.
+ */
+past_sessions: boolean, };

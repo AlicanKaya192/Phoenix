@@ -13,6 +13,7 @@ import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
+import { OncekiOturum } from "../onceki/OncekiOturum";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -257,6 +258,8 @@ function ParcaGorunumu({
       return <MiniUygulama uygulama={parca} />;
     case "hafiza":
       return <HafizaSatiri kimlik={parca.kimlik} />;
+    case "oncekiOturum":
+      return <OncekiOturum cevap={parca} />;
     case "araclar":
       return <AracGrubu grup={parca} />;
     case "izin":

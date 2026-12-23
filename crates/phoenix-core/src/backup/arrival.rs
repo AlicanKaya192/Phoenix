@@ -480,8 +480,9 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         merge_on,
         merge_agent,
         merge_limit_cents,
+        past_sessions,
     } = read(was);
-    if on || merge_on {
+    if on || merge_on || past_sessions {
         closed.push(BackupClosed::MemoryForAgents);
     }
     json!(MemorySettings {
@@ -490,6 +491,7 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         merge_agent,
         // What may be spent here now is not raised by a backup.
         merge_limit_cents: merge_limit_cents.min(read(is).merge_limit_cents),
+        past_sessions: false,
     })
 }
 
@@ -691,7 +693,7 @@ mod tests {
             ),
             (
                 MEMORY_SETTINGS,
-                json!({"on": true, "merge_on": true, "merge_limit_cents": 900}),
+                json!({"on": true, "merge_on": true, "past_sessions": true, "merge_limit_cents": 900}),
             ),
             (
                 ROOMS,

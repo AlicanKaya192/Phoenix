@@ -845,7 +845,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
     } else if let Some(tool) = memory_tool(tool) {
         match tool {
             MemoryTool::Propose => Need::Nothing,
-            MemoryTool::Search => Need::ReadFiles,
+            MemoryTool::Search | MemoryTool::AskPast => Need::ReadFiles,
         }
     } else if writes_files(tool) {
         Need::WriteFiles

@@ -105,6 +105,7 @@ export const TASARIM_EKRANLARI = [
   "sohbet-ayar-taslagi-disi",
   "ayarlar-yedek",
   "ayarlar-yedek-geri-yukle",
+  "sohbet-onceki",
   "sohbet-ilerleme",
   "sohbet-mini-uygulama-engel",
   "ayarlar-politika",

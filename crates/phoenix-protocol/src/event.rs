@@ -1,6 +1,7 @@
 use crate::app::AppPage;
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
+use crate::memory::PastPassage;
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
 use crate::room::RoomAuthor;
@@ -235,6 +236,12 @@ pub enum EventKind {
     /// one place, where it can be deleted.
     MemoryProposed {
         memory_id: String,
+    },
+    /// The agent looked for words in the project's other sessions and was
+    /// given this. Nobody there was asked, and nothing there has changed.
+    PastSessionsRead {
+        query: String,
+        passages: Vec<PastPassage>,
     },
     /// The agent drafts changes to the window's look; nothing has changed.
     /// The draft takes the place of the session's earlier one if that is

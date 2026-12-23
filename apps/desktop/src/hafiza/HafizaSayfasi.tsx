@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
+import { useOncekiMetinleri } from "../onceki/metinler";
 import { useKilitler } from "../politika/kilitler";
 import type { MemoryEntry } from "../protokol/uretilen/MemoryEntry";
 import type { MemoryFinding } from "../protokol/uretilen/MemoryFinding";
@@ -53,6 +54,7 @@ export function HafizaSayfasi({
   ilkUyari = false,
 }: HafizaSayfasiProps) {
   const m = useHafizaMetinleri();
+  const o = useOncekiMetinleri();
   const { hafiza: kilit } = useKilitler();
   const [silinecek, setSilinecek] = useState<MemoryEntry | null>(null);
   const [uyari, setUyari] = useState(ilkUyari);
@@ -73,12 +75,29 @@ export function HafizaSayfasi({
                 acik={ayar.on}
                 etiket={m.kullan}
                 bekliyor={bekliyor}
-                // Merging rests on it, and does not come back unasked.
+                // The rest hangs on it, and does not come back unasked.
                 onDegistir={(on) =>
-                  eylemler.ayarla(on ? { ...ayar, on } : { ...ayar, on, merge_on: false })
+                  eylemler.ayarla(
+                    on ? { ...ayar, on } : { ...ayar, on, merge_on: false, past_sessions: false },
+                  )
                 }
               />
             </Satir>
+            {ayar.on && (
+              <Satir
+                ad={o.ayar}
+                aciklama={o.ayarAciklama}
+                kilit={kilit}
+                isaret={ayar.past_sessions && <GevsetildiIsareti />}
+              >
+                <Anahtar
+                  acik={ayar.past_sessions}
+                  etiket={o.ayar}
+                  bekliyor={bekliyor}
+                  onDegistir={(past_sessions) => eylemler.ayarla({ ...ayar, past_sessions })}
+                />
+              </Satir>
+            )}
           </Grup>
           <p className="help hfz-not">{m.yeniOturumda}</p>
           <KayitBolumu

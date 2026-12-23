@@ -12,6 +12,7 @@
 
 mod lint;
 mod merge;
+mod past;
 
 use crate::core::CoreError;
 use crate::guidelines::{revealed, single_spaced};
@@ -112,6 +113,8 @@ pub(crate) struct Memories {
     /// The session each key stands for.
     keys: Mutex<HashMap<String, String>>,
     sessions: Mutex<HashMap<String, Proposals>>,
+    /// How often each session looked through the others.
+    asked_past: Mutex<HashMap<String, u32>>,
     /// Makes fingerprints no one can work out.
     marks: RandomState,
     /// Held while a model is asked: one question at a time.
@@ -132,6 +135,7 @@ impl Memories {
             settings: Mutex::new(Chosen::new(saved)),
             keys: Mutex::default(),
             sessions: Mutex::default(),
+            asked_past: Mutex::default(),
             marks: RandomState::new(),
             merging: tokio::sync::Mutex::default(),
         }
@@ -183,6 +187,7 @@ impl Memories {
         let answer = match tool {
             MemoryTool::Propose => self.propose(input, user),
             MemoryTool::Search => self.search(input, user),
+            MemoryTool::AskPast => self.ask_past(input, user),
         };
         answer.unwrap_or_else(|failure| {
             eprintln!("phoenixd: {failure}");

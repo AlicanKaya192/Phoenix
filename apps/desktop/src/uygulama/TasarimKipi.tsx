@@ -39,6 +39,7 @@ import { KontrolOdasi, type OdaSekmesi } from "../oda/KontrolOdasi";
 import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
 import { PanoTasarimi } from "../oda/pano/PanoTasarimi";
+import { ORNEK_ONCEKI } from "../onceki/ornekOnceki";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
@@ -80,6 +81,12 @@ const hicbirSey = () => {};
 const ETKISIZ_MENU = { onDegisiklikler: () => {}, onNoktalar: () => {} };
 
 const hicbirSeyYapma = async () => {};
+
+const SOHBET_ORNEKLERI = {
+  "sohbet-onceki": ORNEK_ONCEKI,
+  "sohbet-ilerleme": ORNEK_ILERLEME,
+  "sohbet-mini-uygulama-engel": ORNEK_ENGEL,
+};
 
 function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null }) {
   return (
@@ -858,6 +865,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <PaletOrnegi />
         </>
       );
+    case "sohbet-onceki":
     case "sohbet-ilerleme":
     case "sohbet-mini-uygulama-engel":
       return (
@@ -866,10 +874,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             ust={ust}
             yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
           >
-            <Akis
-              ogeler={ekran === "sohbet-ilerleme" ? ORNEK_ILERLEME : ORNEK_ENGEL}
-              izinYanitla={hicbirSeyYapma}
-            />
+            <Akis ogeler={SOHBET_ORNEKLERI[ekran]} izinYanitla={hicbirSeyYapma} />
           </SohbetEkrani>
         </Cerceve>
       );

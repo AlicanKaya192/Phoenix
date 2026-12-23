@@ -63,7 +63,7 @@ pub use mcp::{
 pub use memory::{
     LONGEST_MEMORY, MemoryAct, MemoryActor, MemoryEntry, MemoryFinding, MemoryListing,
     MemoryLogEntry, MemoryMessage, MemoryOrigin, MemoryProject, MemoryRefusal, MemoryReply,
-    MemoryRequest, MemorySettings, MemorySource, MemoryState, MemoryTool,
+    MemoryRequest, MemorySettings, MemorySource, MemoryState, MemoryTool, PastPassage,
 };
 pub use merge::{
     LONGEST_MERGE_COMMAND, LONGEST_MERGE_LIMIT_MINUTES, MOST_MERGE_BRANCHES, MergeApproval,

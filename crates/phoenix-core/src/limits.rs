@@ -400,12 +400,14 @@ impl Limited for MemorySettings {
             // Neither whose model it is nor what it may cost turns it on.
             merge_agent,
             merge_limit_cents,
+            past_sessions,
         } = self;
         Self {
             on: on && limits.memory_for_agents,
             merge_on: merge_on && limits.memory_for_agents,
             merge_agent,
             merge_limit_cents,
+            past_sessions: past_sessions && limits.memory_for_agents,
         }
     }
 
@@ -413,6 +415,11 @@ impl Limited for MemorySettings {
         Self {
             on: field(self.on, &before.on, &shown.on),
             merge_on: field(self.merge_on, &before.merge_on, &shown.merge_on),
+            past_sessions: field(
+                self.past_sessions,
+                &before.past_sessions,
+                &shown.past_sessions,
+            ),
             ..self
         }
     }
@@ -745,6 +752,7 @@ mod tests {
         let memory = MemorySettings {
             on: true,
             merge_on: true,
+            past_sessions: true,
             ..MemorySettings::default()
         };
         assert_eq!(memory.within(&strictest), MemorySettings::default());

@@ -20,6 +20,7 @@ import type { DecisionSource } from "../protokol/uretilen/DecisionSource";
 import type { Event } from "../protokol/uretilen/Event";
 import type { LocalNotice } from "../protokol/uretilen/LocalNotice";
 import type { MovedMessage } from "../protokol/uretilen/MovedMessage";
+import type { PastPassage } from "../protokol/uretilen/PastPassage";
 import type { Risk } from "../protokol/uretilen/Risk";
 import type { RoomAuthor } from "../protokol/uretilen/RoomAuthor";
 import type { RoutingOutcome } from "../protokol/uretilen/RoutingOutcome";
@@ -206,6 +207,13 @@ export interface HafizaOnerisi {
   kimlik: string;
 }
 
+/** What the agent was given of the project's other sessions. */
+export interface OncekiCevap {
+  tur: "oncekiOturum";
+  sorgu: string;
+  parcalar: readonly PastPassage[];
+}
+
 /** Calls that were cut off with the agent's process; the user says what to do. */
 export interface YaridaKalan {
   tur: "yaridaKalan";
@@ -226,6 +234,7 @@ export type Parca =
   | Surdurulemedi
   | AjanMetni
   | HafizaOnerisi
+  | OncekiCevap
   | AracGrubu
   | Izin
   | Sir
@@ -833,6 +842,13 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       }
       case "memory_proposed":
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "hafiza", kimlik: olay.memory_id });
+        break;
+      case "past_sessions_read":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "oncekiOturum",
+          sorgu: olay.query,
+          parcalar: olay.passages,
+        });
         break;
       case "permission_requested":
         if (olay.fingerprint === "") {

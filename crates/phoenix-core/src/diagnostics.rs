@@ -263,6 +263,7 @@ mod tests {
             {"type": "plan_resolved", "request_id": MARK, "approved": true, "source": "desktop", "digest": MARK},
             {"type": "plan_step_finished", "request_id": MARK, "step": 1},
             {"type": "memory_proposed", "memory_id": MARK},
+            {"type": "past_sessions_read", "query": MARK, "passages": [{"session_id": MARK, "session_title": MARK, "agent": "codex", "seq": 1, "at_ms": 1, "by_user": true, "text": MARK, "masked": 1}]},
             {"type": "settings_drafted", "draft_id": MARK, "fingerprint": MARK, "rows": [{"kind": "locked", "area": null, "name": MARK, "value": MARK}, {"kind": "unfit", "setting": "theme", "value": MARK}]},
             {"type": "settings_draft_settled", "draft_id": MARK, "outcome": {"kind": "saved", "before": [{"setting": "text_size", "value": 100}]}},
             {"type": "quota_updated", "windows": [{"name": MARK, "utilization": 73.0, "resets_at_ms": 1, "duration_mins": 300}]},

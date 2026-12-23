@@ -16,6 +16,17 @@ pub struct Store {
     pub(crate) connection: Connection,
 }
 
+/// What someone wrote in a session, whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredMessage {
+    pub seq: u64,
+    pub session_id: String,
+    pub at_ms: u64,
+    pub text: String,
+    /// Not by an agent.
+    pub by_user: bool,
+}
+
 impl Store {
     pub fn open(path: &Path, key: &DatabaseKey) -> Result<Self, StoreError> {
         let connection = open_current(path, key, MIGRATIONS)?;
@@ -64,11 +75,61 @@ impl Store {
         words: &SearchWords,
         limit: usize,
     ) -> Result<Vec<SearchResult>, StoreError> {
+        let mut found_in = HashSet::new();
+        let mut results = Vec::new();
+        self.each_message(|message| {
+            if !found_in.contains(&message.session_id)
+                && let Some(snippet) = words.snippet(&message.text)
+            {
+                found_in.insert(message.session_id.clone());
+                results.push(SearchResult {
+                    seq: message.seq,
+                    session_id: message.session_id,
+                    at_ms: message.at_ms,
+                    snippet,
+                });
+            }
+            results.len() < limit
+        })?;
+        Ok(results)
+    }
+
+    /// The newest message with every word of each of `sessions`, the newest
+    /// first and whole, for at most `limit` of them.
+    pub fn newest_with(
+        &self,
+        words: &SearchWords,
+        sessions: &HashSet<String>,
+        limit: usize,
+    ) -> Result<Vec<StoredMessage>, StoreError> {
+        let mut found_in = HashSet::new();
+        let mut found = Vec::new();
+        self.each_message(|message| {
+            if sessions.contains(&message.session_id)
+                && !found_in.contains(&message.session_id)
+                && words.first_place(&message.text).is_some()
+            {
+                found_in.insert(message.session_id.clone());
+                found.push(message);
+            }
+            found.len() < limit
+        })?;
+        Ok(found)
+    }
+
+    /// Hands over what the user and the agents wrote, the newest first, for
+    /// as long as `goes_on` says so.
+    fn each_message(
+        &self,
+        mut goes_on: impl FnMut(StoredMessage) -> bool,
+    ) -> Result<(), StoreError> {
         let mut statement = self.connection.prepare(
             "SELECT seq, session_id, at_ms,
                     coalesce(json_extract(payload, '$.text'), json_extract(payload, '$.note'),
                              json_extract(payload, '$.title') || char(10) ||
-                             json_extract(payload, '$.details'))
+                             json_extract(payload, '$.details')),
+                    json_extract(payload, '$.type') IN ('user_message', 'card_received')
+                    OR json_extract(payload, '$.from.kind') IS 'user'
              FROM events
              WHERE json_extract(payload, '$.type')
                    IN ('user_message', 'assistant_text', 'handoff_received', 'card_received',
@@ -76,28 +137,19 @@ impl Store {
              ORDER BY seq DESC",
         )?;
         let mut rows = statement.query([])?;
-        let mut found_in = HashSet::new();
-        let mut results = Vec::new();
         while let Some(row) = rows.next()? {
-            if results.len() == limit {
+            let message = StoredMessage {
+                seq: from_sql_integer(row.get(0)?)?,
+                session_id: row.get(1)?,
+                at_ms: from_sql_integer(row.get(2)?)?,
+                text: row.get(3)?,
+                by_user: row.get(4)?,
+            };
+            if !goes_on(message) {
                 break;
             }
-            let session_id: String = row.get(1)?;
-            if found_in.contains(&session_id) {
-                continue;
-            }
-            let text: String = row.get(3)?;
-            if let Some(snippet) = words.snippet(&text) {
-                found_in.insert(session_id.clone());
-                results.push(SearchResult {
-                    seq: from_sql_integer(row.get(0)?)?,
-                    session_id,
-                    at_ms: from_sql_integer(row.get(2)?)?,
-                    snippet,
-                });
-            }
         }
-        Ok(results)
+        Ok(())
     }
 
     /// What each turn used since `from_ms`, oldest first.
@@ -698,6 +750,42 @@ mod tests {
             let found = store.search(&words, 9).expect("search runs");
             assert_eq!(found.len(), 1, "{word}");
         }
+    }
+
+    #[test]
+    fn newest_message_with_the_words_comes_whole_and_only_from_the_sessions_named() {
+        let (store, _) = open_store("newest-with");
+        let long = format!("kaydırma {}", "uzun ".repeat(100));
+        let answer = |text: &str| EventKind::AssistantText {
+            text: text.to_owned(),
+        };
+        for (session, kind) in [
+            ("bir", user_message("kaydırma bozuk")),
+            ("bir", answer(&long)),
+            ("iki", user_message("Kaydirma yavaş")),
+            ("üç", user_message("kaydırma gizli")),
+            ("dört", user_message("başka")),
+        ] {
+            store.append(session, 10, &kind).expect("event is written");
+        }
+        let words = SearchWords::new("kaydırma").expect("a word");
+        let among = ["bir", "iki", "dört"].map(str::to_owned).into();
+
+        let found = store.newest_with(&words, &among, 9).expect("it reads");
+
+        let told: Vec<(&str, &str, bool)> = found
+            .iter()
+            .map(|it| (it.session_id.as_str(), it.text.as_str(), it.by_user))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("iki", "Kaydirma yavaş", true),
+                ("bir", long.as_str(), false)
+            ]
+        );
+        let one = store.newest_with(&words, &among, 1).expect("it reads");
+        assert_eq!(one.len(), 1);
     }
 
     #[test]

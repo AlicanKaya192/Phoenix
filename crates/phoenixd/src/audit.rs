@@ -148,6 +148,7 @@ fn memory(settings: &MemorySettings) -> AuditFinding {
         check: AuditCheck::Memory {
             on: settings.on,
             merging: settings.on && settings.merge_on,
+            past_sessions: settings.on && settings.past_sessions,
         },
         state: if settings.on {
             AuditState::Loosened
@@ -294,6 +295,7 @@ mod tests {
             memory(&MemorySettings {
                 on,
                 merge_on,
+                past_sessions: true,
                 ..MemorySettings::default()
             })
         };
@@ -305,7 +307,8 @@ mod tests {
             on.check,
             AuditCheck::Memory {
                 on: true,
-                merging: true
+                merging: true,
+                past_sessions: true,
             }
         );
     }

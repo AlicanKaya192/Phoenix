@@ -75,7 +75,13 @@ export const TESTLER = kayit(
 );
 
 export const LISTE: MemoryListing = {
-  settings: { on: true, merge_on: false, merge_agent: "claude", merge_limit_cents: 50 },
+  settings: {
+    on: true,
+    merge_on: false,
+    merge_agent: "claude",
+    merge_limit_cents: 50,
+    past_sessions: false,
+  },
   merge_agents: ["claude"],
   projects: [
     { folder: PROJE, waiting: 1, kept: 4 },

@@ -3,8 +3,16 @@ import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
 import { useHafizaMetinleri } from "../hafiza/metinler";
 import { YaridaRozeti } from "../kopma/KopmaSatirlari";
 import { useOdaEylemi } from "../oda/ekipOdasi/OdadanMesaj";
+import { useOncekiMetinleri } from "../onceki/metinler";
 import { Simge } from "../ortak/Simge";
-import { aracHedefi, aracSimgesi, goreliYol, HAFIZA_ARAMASI, KlasorBaglami } from "./arac";
+import {
+  aracHedefi,
+  aracSimgesi,
+  goreliYol,
+  HAFIZA_ARAMASI,
+  KlasorBaglami,
+  ONCEKI_ARAMASI,
+} from "./arac";
 import { useSohbetMetinleri } from "./metinler";
 
 /** A closed group shows only its latest calls, as the design does. */
@@ -14,6 +22,7 @@ const SANIYE_MS = 1_000;
 export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const m = useSohbetMetinleri();
   const { ara } = useHafizaMetinleri();
+  const { arac: onceki } = useOncekiMetinleri();
   const odaEylemi = useOdaEylemi();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
@@ -37,7 +46,9 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
           const hedef =
             arac.ad === HAFIZA_ARAMASI
               ? ara
-              : (odaEylemi(arac.ad, arac.girdi) ?? aracHedefi(arac.ad, arac.girdi));
+              : arac.ad === ONCEKI_ARAMASI
+                ? onceki
+                : (odaEylemi(arac.ad, arac.girdi) ?? aracHedefi(arac.ad, arac.girdi));
           return (
             <div
               className={gorunen.length === 1 ? "tline tools-satir tek" : "tline tools-satir"}

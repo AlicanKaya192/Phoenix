@@ -13,6 +13,7 @@ import type { EndReason } from "./EndReason";
 import type { LocalNotice } from "./LocalNotice";
 import type { ModelSpend } from "./ModelSpend";
 import type { MovedMessage } from "./MovedMessage";
+import type { PastPassage } from "./PastPassage";
 import type { PlanLine } from "./PlanLine";
 import type { ProgressStep } from "./ProgressStep";
 import type { QuotaWindow } from "./QuotaWindow";
@@ -106,7 +107,7 @@ note: string | null, lines: Array<PlanLine>, } | { "type": "plan_resolved", requ
  * The steps the user said yes to, written out: an approval is only
  * ever brought back for these.
  */
-digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "memory_proposed", memory_id: string, } | { "type": "settings_drafted", draft_id: string, 
+digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "memory_proposed", memory_id: string, } | { "type": "past_sessions_read", query: string, passages: Array<PastPassage>, } | { "type": "settings_drafted", draft_id: string, 
 /**
  * Echoed in the answer, so only what was shown can be saved.
  */

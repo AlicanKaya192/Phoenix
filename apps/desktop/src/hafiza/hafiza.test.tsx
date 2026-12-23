@@ -134,13 +134,34 @@ describe("the memory's page", () => {
     expect(await screen.findByText("Gevşetildi")).toBeTruthy();
   });
 
-  it("turns merging off with the memory, so that it does not come back unasked", async () => {
-    await sayfayiAc({ ...LISTE, settings: { ...LISTE.settings, merge_on: true } });
+  it("opens the project's other sessions by themselves, and only while the memory is on", async () => {
+    await sayfayiAc(LISTE);
+    await bas(anahtar("Ajanlar önceki oturumlara sorabilsin"));
+
+    expect(hafiza.isler).toEqual([
+      { ask: "set_settings", settings: { ...LISTE.settings, past_sessions: true } },
+    ]);
+  });
+
+  it("does not offer them while the memory is off", async () => {
+    await sayfayiAc({ ...LISTE, settings: { ...LISTE.settings, on: false } });
+
+    expect(screen.queryByText("Ajanlar önceki oturumlara sorabilsin")).toBeNull();
+  });
+
+  it("turns off with the memory what hangs on it, so that it does not come back unasked", async () => {
+    await sayfayiAc({
+      ...LISTE,
+      settings: { ...LISTE.settings, merge_on: true, past_sessions: true },
+    });
 
     await bas(anahtar("Ajanlar hafızayı kullansın"));
 
     expect(hafiza.isler).toEqual([
-      { ask: "set_settings", settings: { ...LISTE.settings, on: false, merge_on: false } },
+      {
+        ask: "set_settings",
+        settings: { ...LISTE.settings, on: false, merge_on: false, past_sessions: false },
+      },
     ]);
   });
 

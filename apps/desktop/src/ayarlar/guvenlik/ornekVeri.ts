@@ -42,7 +42,13 @@ const VAULT: AuditFinding = {
   state: "passed",
 };
 
-const HAFIZA: AuditFinding = { check: "memory", on: false, merging: false, state: "passed" };
+const HAFIZA: AuditFinding = {
+  check: "memory",
+  on: false,
+  merging: false,
+  past_sessions: false,
+  state: "passed",
+};
 
 const ODALAR: AuditFinding = { check: "rooms", count: 0, state: "passed" };
 

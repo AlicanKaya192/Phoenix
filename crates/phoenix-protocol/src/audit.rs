@@ -77,6 +77,8 @@ pub enum AuditCheck {
     Memory {
         on: bool,
         merging: bool,
+        /// Agents look through the project's other sessions too.
+        past_sessions: bool,
     },
     /// In how many projects the room is open, where agents may give each
     /// other work.

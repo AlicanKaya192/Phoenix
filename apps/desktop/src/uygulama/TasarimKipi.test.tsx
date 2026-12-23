@@ -48,6 +48,10 @@ describe("TasarimKipi: branches and sessions without a project", () => {
 
 describe("TasarimKipi: the agent's progress and its page", () => {
   it.each([
+    [
+      "sohbet-onceki",
+      ["Önceki oturumlara sordu", "1 sır maskelendi", "2.1.0 sürüm notu ve etiket"],
+    ],
     ["sohbet-ilerleme", ["İlerleme", "3 / 8", "Test sonuçları", "ajan içeriği"]],
     [
       "sohbet-mini-uygulama-engel",

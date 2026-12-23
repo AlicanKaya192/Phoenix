@@ -1,0 +1,133 @@
+/* What an agent was given of the project's other sessions (v5e.py, `x5e-src`). */
+
+.onc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.onc-bas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.onc-bas > :not(.onc-kes) {
+  flex: none;
+}
+
+.onc-bas > b {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.onc-kes {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.onc-parca {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.onc-baslik {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: start;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.onc-baslik:hover {
+  color: var(--fg);
+}
+
+.onc-baslik:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+
+.onc-baslik > :not(.onc-kes, .sp) {
+  flex: none;
+}
+
+.onc-baslik > .faint {
+  font-weight: 400;
+}
+
+.onc-baslik[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+.onc-govde {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.onc-govde > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.onc-govde[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.onc-metin {
+  display: flow-root;
+  max-height: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 21px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.onc-veri {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.onc-maske {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+[data-hareket="tam"] .onc-baslik > svg {
+  transition: transform 0.22s ease;
+}
+
+[data-hareket="tam"] .onc-govde {
+  transition:
+    grid-template-rows 0.22s ease,
+    visibility 0.22s;
+}

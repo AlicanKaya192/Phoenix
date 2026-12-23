@@ -222,6 +222,7 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
             AuditCheck::Memory {
                 on: false,
                 merging: false,
+                past_sessions: false,
             },
             AuditCheck::Rooms { count: 0 },
             AuditCheck::McpServers { count: 0 },

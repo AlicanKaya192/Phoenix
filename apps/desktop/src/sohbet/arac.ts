@@ -11,6 +11,9 @@ const HEDEF_ALANLARI = ["command", "file_path", "notebook_path", "path", "patter
 /** Phoenix's own tool with which an agent looks through what is remembered. */
 export const HAFIZA_ARAMASI = "mcp__phoenix__search_memory";
 
+/** The one with which it looks through the project's other sessions. */
+export const ONCEKI_ARAMASI = "mcp__phoenix__search_past_sessions";
+
 /** Phoenix's own tools for the project's room. */
 export const ODAYA_YAZMA = "mcp__phoenix__room_post";
 export const ODAYI_OKUMA = "mcp__phoenix__room_read";
@@ -36,6 +39,7 @@ const SIMGE: Record<string, SimgeAdi> = {
   mcp__phoenix__vault_read: "note",
   mcp__phoenix__propose_memory: "hafiza",
   [HAFIZA_ARAMASI]: "hafiza",
+  [ONCEKI_ARAMASI]: "chat",
   [VAULT_YAZMA]: "note",
   [ODAYA_YAZMA]: "ekip",
   [ODAYI_OKUMA]: "ekip",

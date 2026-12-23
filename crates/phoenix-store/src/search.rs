@@ -27,10 +27,7 @@ impl SearchWords {
     pub fn snippet(&self, text: &str) -> Option<Vec<SnippetPart>> {
         let shown: Vec<char> = text.chars().map(on_one_line).collect();
         let searched: Vec<char> = shown.iter().copied().map(folded).collect();
-        let mut first = usize::MAX;
-        for word in &self.0 {
-            first = first.min(find(&searched, word, 0)?);
-        }
+        let first = self.first_in(&searched)?;
 
         let start = first.saturating_sub(BEFORE);
         let end = (first + AFTER).min(shown.len());
@@ -61,6 +58,21 @@ impl SearchWords {
             push(CUT, false);
         }
         Some(parts)
+    }
+}
+
+impl SearchWords {
+    /// Where the first word found begins in `text`, in characters; `None`
+    /// when a word is missing.
+    pub fn first_place(&self, text: &str) -> Option<usize> {
+        let searched: Vec<char> = text.chars().map(on_one_line).map(folded).collect();
+        self.first_in(&searched)
+    }
+
+    fn first_in(&self, searched: &[char]) -> Option<usize> {
+        self.0.iter().try_fold(usize::MAX, |first, word| {
+            find(searched, word, 0).map(|at| at.min(first))
+        })
     }
 }
 
