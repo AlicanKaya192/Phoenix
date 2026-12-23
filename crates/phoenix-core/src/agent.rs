@@ -284,29 +284,31 @@ impl ClaudeLauncher {
                 text,
                 folder: self.instructions_folder.clone(),
             }),
-            broker: self.broker_for(request),
+            broker: broker_for(&self.broker, request),
             tool_servers: request.tool_servers.clone(),
         }
     }
+}
 
-    fn broker_for(&self, request: &LaunchRequest) -> BrokerLink {
-        let mut broker = self.broker.clone();
-        let mut tell = |name: &str, value: &str| {
-            let variable = (name.to_owned(), value.to_owned());
-            broker.environment.push(variable);
-        };
-        tell(SESSION_VARIABLE, &request.session_id);
-        if let Some(key) = &request.plan_key {
-            tell(PLAN_KEY_VARIABLE, key);
-        }
-        if let Some(vault) = &request.vault {
-            tell(VAULT_KEY_VARIABLE, &vault.key);
-            if vault.may_write {
-                tell(VAULT_WRITE_VARIABLE, "1");
-            }
-        }
-        broker
+/// The helper as the agent of `request` gets it: it speaks for this session
+/// and opens what the session may use.
+fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
+    let mut broker = broker.clone();
+    let mut tell = |name: &str, value: &str| {
+        let variable = (name.to_owned(), value.to_owned());
+        broker.environment.push(variable);
+    };
+    tell(SESSION_VARIABLE, &request.session_id);
+    if let Some(key) = &request.plan_key {
+        tell(PLAN_KEY_VARIABLE, key);
     }
+    if let Some(vault) = &request.vault {
+        tell(VAULT_KEY_VARIABLE, &vault.key);
+        if vault.may_write {
+            tell(VAULT_WRITE_VARIABLE, "1");
+        }
+    }
+    broker
 }
 
 impl AgentLauncher for ClaudeLauncher {
@@ -561,6 +563,8 @@ pub struct GeminiLauncher {
     pub cli: Option<GeminiCli>,
     /// Where those settings are written; inside a folder closed to agents.
     pub policy_folder: PathBuf,
+    /// The helper with Phoenix's own tools.
+    pub broker: BrokerLink,
 }
 
 impl GeminiLauncher {
@@ -610,12 +614,18 @@ impl AgentLauncher for GeminiLauncher {
             return Err(AgentState::CliMissing);
         }
         let cli = self.cli().ok_or(AgentState::CliMissing)?;
+        let broker = broker_for(&self.broker, request);
         let config = phoenix_adapter_gemini::SessionConfig {
             cwd: request.cwd.clone(),
             policy_folder: self.policy_folder.clone(),
             model: request.model.clone(),
             resume: request.resume.clone(),
             instructions: request.instructions.clone(),
+            helper: Some(phoenix_adapter_gemini::Helper {
+                program: broker.program,
+                arguments: vec!["mcp".to_owned()],
+                environment: broker.environment,
+            }),
         };
         GeminiSession::start(&cli, &config)
             .await
@@ -1006,7 +1016,7 @@ mod tests {
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
         };
 
-        let broker = launcher.broker_for(&request(AgentKind::Claude));
+        let broker = broker_for(&launcher.broker, &request(AgentKind::Claude));
 
         assert_eq!(
             broker.environment,
@@ -1024,20 +1034,26 @@ mod tests {
                 key: "anahtar".to_owned(),
                 may_write,
             };
-            let broker = launcher.broker_for(&LaunchRequest {
-                vault: Some(vault),
-                ..request(AgentKind::Claude)
-            });
+            let broker = broker_for(
+                &launcher.broker,
+                &LaunchRequest {
+                    vault: Some(vault),
+                    ..request(AgentKind::Claude)
+                },
+            );
             let added = broker.environment.into_iter().skip(2);
             added.map(|(name, _)| name).collect()
         };
         assert_eq!(names_with(false), [VAULT_KEY_VARIABLE]);
         assert_eq!(names_with(true), [VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE]);
 
-        let with_a_plan = launcher.broker_for(&LaunchRequest {
-            plan_key: Some("plan-anahtari".to_owned()),
-            ..request(AgentKind::Claude)
-        });
+        let with_a_plan = broker_for(
+            &launcher.broker,
+            &LaunchRequest {
+                plan_key: Some("plan-anahtari".to_owned()),
+                ..request(AgentKind::Claude)
+            },
+        );
         assert_eq!(
             with_a_plan.environment[2],
             (PLAN_KEY_VARIABLE.to_owned(), "plan-anahtari".to_owned())

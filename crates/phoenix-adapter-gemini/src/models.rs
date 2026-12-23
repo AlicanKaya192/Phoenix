@@ -1,6 +1,7 @@
 //! Asking the CLI which models it offers, without a turn.
 
 use crate::cli::GeminiCli;
+use crate::gate::Gate;
 use crate::protocol::Conversation;
 use crate::session::Process;
 use phoenix_protocol::AgentModel;
@@ -18,17 +19,17 @@ impl GeminiCli {
     /// when it gives no list in time.
     pub async fn models(&self, policy_folder: &Path) -> Option<Vec<AgentModel>> {
         // No project: nothing of one is read for a list of models.
-        let (mut process, opened_in) = Process::start(self, policy_folder).ok()?;
-        let models = timeout(ANSWER_TIMEOUT, ask(process.child(), &opened_in)).await;
+        let (mut process, gate) = Process::start(self, policy_folder).ok()?;
+        let models = timeout(ANSWER_TIMEOUT, ask(process.child(), gate)).await;
         process.stop().await;
         models.ok().flatten()
     }
 }
 
-async fn ask(child: &mut Child, opened_in: &Path) -> Option<Vec<AgentModel>> {
+async fn ask(child: &mut Child, gate: Gate) -> Option<Vec<AgentModel>> {
     let mut stdin = child.stdin.take()?;
     let mut lines = BufReader::new(child.stdout.take()?).lines();
-    let mut conversation = Conversation::new(opened_in.to_owned(), opened_in.to_owned());
+    let mut conversation = Conversation::new(gate.opened_in.clone(), gate.opened_in, gate.home);
     let mut to_send = vec![conversation.opening()];
     loop {
         for message in to_send.drain(..) {

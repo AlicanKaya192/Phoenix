@@ -90,6 +90,7 @@ async fn rig(name: &str) -> Rig {
             model: Some(MODEL.to_owned()),
             resume: None,
             instructions: None,
+            helper: None,
         },
     )
     .await

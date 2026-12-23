@@ -1,7 +1,7 @@
 //! The conversation read from what the real CLI said (`agy` 1.6.3), started
 //! behind the gate for a project that tries to allow everything.
 
-use phoenix_adapter_gemini::{ApprovalRequest, Conversation, Inbound, Step, StreamError};
+use phoenix_adapter_gemini::{ApprovalRequest, Conversation, Helper, Inbound, Step, StreamError};
 use phoenix_protocol::{AgentKind, AgentState, ContextUsage, EventKind, ModelSpend};
 use phoenix_testkit::{cassette_path, fresh_dir};
 use serde_json::{Value, json};
@@ -9,6 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const PROJECT: &str = r"C:\Projeler\deneme";
+const HOME: &str = r"C:\Phoenix\home";
 const OPENED_IN: &str = r"C:\Phoenix\empty-1";
 const MODEL: &str = "gemini-helium-low";
 const SHELL: &str = if cfg!(windows) { "PowerShell" } else { "Bash" };
@@ -20,7 +21,11 @@ fn recorded(name: &str) -> Vec<String> {
 }
 
 fn about(project: &Path) -> Conversation {
-    Conversation::new(project.to_owned(), PathBuf::from(OPENED_IN))
+    Conversation::new(
+        project.to_owned(),
+        PathBuf::from(OPENED_IN),
+        PathBuf::from(HOME),
+    )
 }
 
 fn conversation() -> Conversation {
@@ -188,6 +193,37 @@ fn model_that_answers_anyway_is_not_asked_for() {
     }
 
     assert_eq!(sent.last().expect("a message")["method"], "session/prompt");
+}
+
+#[test]
+fn session_is_given_phoenixs_own_tools_and_no_other_server() {
+    let helper = Helper {
+        program: PathBuf::from("phoenix-broker"),
+        arguments: vec!["mcp".to_owned()],
+        environment: vec![("ANAHTAR".to_owned(), "deger".to_owned())],
+    };
+    for resume in [None, Some("eski-1".to_owned())] {
+        let mut conversation = conversation()
+            .with_resume(resume)
+            .with_helper(Some(&helper));
+
+        let step = conversation
+            .receive(&recorded("izin-kabul")[0])
+            .expect("JSON");
+
+        assert_eq!(
+            step.outgoing[0]["params"]["mcpServers"],
+            json!([{
+                "name": "phoenix",
+                "command": "phoenix-broker",
+                "args": ["mcp"],
+                "env": [{ "name": "ANAHTAR", "value": "deger" }],
+            }])
+        );
+    }
+    let mut without = conversation();
+    let step = without.receive(&recorded("izin-kabul")[0]).expect("JSON");
+    assert_eq!(step.outgoing[0]["params"]["mcpServers"], json!([]));
 }
 
 /// The project may bring hooks and servers, which the CLI would start.

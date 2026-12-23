@@ -1,11 +1,15 @@
 //! Gemini driven by the core through a stand-in process that plays what the
 //! real CLI said (`agy` 1.6.3).
 
+use phoenix_adapter_claude::BrokerLink;
 use phoenix_core::{
     AgentFork, AgentLauncher, Core, GeminiCli, GeminiLauncher, KeepAwake, LaunchRequest,
     ModelsError, NewSession, Recorder,
 };
-use phoenix_protocol::{AgentKind, AgentState, CodexAccess, Decision, Event, EventKind};
+use phoenix_protocol::{
+    AgentKind, AgentState, CodexAccess, Decision, Event, EventKind, PLAN_KEY_VARIABLE,
+    SESSION_VARIABLE,
+};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
     GEMINI_ARGV_FILE, GEMINI_SIGNED_OUT_FILE, GEMINI_USAGE_FILE, GEMINI_VERSION_FILE,
@@ -34,6 +38,10 @@ fn launcher(dir: &Path, cassette: &str) -> GeminiLauncher {
     GeminiLauncher {
         cli: Some(GeminiCli::at(program)),
         policy_folder: dir.join("kapalı klasör"),
+        broker: BrokerLink {
+            program: dir.join("yardimci"),
+            environment: vec![("ADRES".to_owned(), "core".to_owned())],
+        },
     }
 }
 
@@ -189,6 +197,18 @@ async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
         .expect("a session opens");
     let opened_in = Path::new(opened["params"]["cwd"].as_str().expect("a folder"));
     assert!(opened_in.starts_with(rig.work_dir.join("kapalı klasör")));
+    let servers = opened["params"]["mcpServers"].as_array().expect("servers");
+    let [own] = servers.as_slice() else {
+        panic!("{servers:?}");
+    };
+    assert_eq!(own["name"], "phoenix");
+    let told: Vec<&str> = own["env"]
+        .as_array()
+        .expect("variables")
+        .iter()
+        .filter_map(|variable| variable["name"].as_str())
+        .collect();
+    assert_eq!(told, ["ADRES", SESSION_VARIABLE, PLAN_KEY_VARIABLE]);
     let model = sent
         .iter()
         .find(|message| message["method"] == "session/set_model")

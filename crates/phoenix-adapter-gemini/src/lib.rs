@@ -18,5 +18,7 @@ mod version;
 pub use cli::GeminiCli;
 pub use gate::GateError;
 pub use protocol::{ApprovalRequest, Conversation, Inbound, Step, StreamError};
-pub use session::{AdapterError, GeminiSession, PendingApproval, SessionConfig, SessionOutput};
+pub use session::{
+    AdapterError, GeminiSession, Helper, PendingApproval, SessionConfig, SessionOutput,
+};
 pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

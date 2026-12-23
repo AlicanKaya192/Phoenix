@@ -31,6 +31,16 @@ pub enum AdapterError {
     Input,
 }
 
+/// The program that gives the agent Phoenix's own tools. It tells the core
+/// about every call, and holds nothing itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Helper {
+    pub program: PathBuf,
+    pub arguments: Vec<String>,
+    /// How it finds the core and the session it stands for.
+    pub environment: Vec<(String, String)>,
+}
+
 #[derive(Debug, Clone)]
 pub struct SessionConfig {
     pub cwd: PathBuf,
@@ -43,6 +53,7 @@ pub struct SessionConfig {
     pub resume: Option<String>,
     /// The user's rules, told with the first message.
     pub instructions: Option<String>,
+    pub helper: Option<Helper>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -104,8 +115,8 @@ pub(crate) struct Process {
 }
 
 impl Process {
-    /// Starts the CLI behind the gate, and says in which empty folder.
-    pub fn start(cli: &GeminiCli, policy_folder: &Path) -> Result<(Self, PathBuf), AdapterError> {
+    /// Starts the CLI behind the gate, which says where.
+    pub fn start(cli: &GeminiCli, policy_folder: &Path) -> Result<(Self, Gate), AdapterError> {
         let gate = Gate::lay(policy_folder)?;
         let mut command = Command::new(cli.program());
         command
@@ -122,7 +133,7 @@ impl Process {
             Some(pid) => ProcessGroup::let_go(pid).map_err(AdapterError::Spawn)?,
             None => None,
         };
-        Ok((Self { child, group }, gate.opened_in))
+        Ok((Self { child, group }, gate))
     }
 
     pub fn child(&mut self) -> &mut Child {
@@ -158,7 +169,7 @@ impl GeminiSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let (mut process, opened_in) = Process::start(cli, &config.policy_folder)?;
+        let (mut process, gate) = Process::start(cli, &config.policy_folder)?;
         let child = process.child();
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
@@ -174,7 +185,8 @@ impl GeminiSession {
             let _ = sender.try_send(SessionOutput::Event(warning));
         }
         let (outgoing, to_write) = mpsc::unbounded_channel();
-        let conversation = Conversation::new(config.cwd.clone(), opened_in)
+        let conversation = Conversation::new(config.cwd.clone(), gate.opened_in, gate.home)
+            .with_helper(config.helper.as_ref())
             .with_model(config.model.clone())
             .with_resume(config.resume.clone())
             .with_instructions(config.instructions.clone());

@@ -66,6 +66,10 @@ fn bench(name: &str, port: u16) -> Bench {
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(&unused)),
             policy_folder: unused.clone(),
+            broker: BrokerLink {
+                program: unused.clone(),
+                environment: Vec::new(),
+            },
         },
     };
     let core = Core::new(launchers, Recorder::new(store), NoSleepControl);

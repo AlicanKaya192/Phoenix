@@ -7,7 +7,8 @@
 //! notifications and asks for permissions. Message names and fields are those
 //! of `agy` 1.6.3, read from its own conversations.
 
-use crate::call::{Call, Place, is_quiet, said, steps};
+use crate::call::{Call, OWN_SERVER, Place, is_quiet, said, steps};
+use crate::session::Helper;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
 };
@@ -100,6 +101,8 @@ pub struct Step {
 #[derive(Debug)]
 pub struct Conversation {
     place: Place,
+    /// The MCP servers the session is given.
+    servers: Vec<Value>,
     /// Whether the model was told where the project is.
     is_placed: bool,
     /// The model the user chose; `None` leaves the choice to the CLI.
@@ -129,10 +132,16 @@ pub struct Conversation {
 }
 
 impl Conversation {
-    /// A conversation about `project`, held in the empty folder `opened_in`.
-    pub fn new(project: PathBuf, opened_in: PathBuf) -> Self {
+    /// A conversation about `project`, held in the empty folder `opened_in`
+    /// by a CLI whose settings are in `home`.
+    pub fn new(project: PathBuf, opened_in: PathBuf, home: PathBuf) -> Self {
         Self {
-            place: Place { project, opened_in },
+            place: Place {
+                project,
+                opened_in,
+                home,
+            },
+            servers: Vec::new(),
             is_placed: false,
             wanted_model: None,
             model: None,
@@ -149,6 +158,27 @@ impl Conversation {
             started: HashSet::new(),
             context: None,
             models: Vec::new(),
+        }
+    }
+
+    /// Gives the agent Phoenix's own tools; `None` gives it none.
+    pub fn with_helper(self, helper: Option<&Helper>) -> Self {
+        let server = |helper: &Helper| {
+            let environment: Vec<Value> = helper
+                .environment
+                .iter()
+                .map(|(name, value)| json!({ "name": name, "value": value }))
+                .collect();
+            json!({
+                "name": OWN_SERVER,
+                "command": helper.program,
+                "args": helper.arguments,
+                "env": environment,
+            })
+        };
+        Self {
+            servers: helper.map(server).into_iter().collect(),
+            ..self
         }
     }
 
@@ -284,7 +314,7 @@ impl Conversation {
             return;
         }
         self.cli_version = text(&result["agentInfo"]["version"]);
-        let mut params = json!({ "cwd": self.place.opened_in, "mcpServers": [] });
+        let mut params = json!({ "cwd": self.place.opened_in, "mcpServers": self.servers });
         if let Some(resume) = &self.resume {
             params["sessionId"] = json!(resume);
         }
@@ -387,7 +417,7 @@ impl Conversation {
             return;
         };
         self.asked.insert(call.id.clone());
-        if is_quiet(told) {
+        if is_quiet(told, &self.place) {
             step.outgoing.push(answer(id, Some(&allow_option)));
             let progress = steps(told).and_then(EventKind::progress);
             step.inbound.extend(progress.map(Inbound::Event));
@@ -449,7 +479,7 @@ impl Conversation {
             Some("failed") => true,
             _ => return,
         };
-        if is_quiet(told) {
+        if is_quiet(told, &self.place) {
             return;
         }
         let id = told["toolCallId"].as_str().unwrap_or_default();

@@ -48,6 +48,8 @@ pub(crate) struct Gate {
     pub arguments: Vec<String>,
     /// An empty folder, never the project.
     pub opened_in: PathBuf,
+    /// Where the CLI keeps its settings and what it writes for itself.
+    pub home: PathBuf,
 }
 
 impl Gate {
@@ -65,6 +67,7 @@ impl Gate {
             .map(str::to_owned)
             .to_vec(),
             opened_in: empty_folder(folder)?,
+            home,
         })
     }
 }

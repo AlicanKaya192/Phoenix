@@ -2091,8 +2091,7 @@ impl Shared {
     }
 
     /// The way to the vault's tools for an agent that is about to start.
-    /// Codex and Gemini are given none: Phoenix hands them no tools of its own
-    /// yet. A local model has no tools at all.
+    /// Codex is given none: Phoenix hands it no tools for the vault yet. A local model has no tools at all.
     pub(crate) fn vault_key(
         &self,
         agent: AgentKind,
@@ -2101,15 +2100,16 @@ impl Shared {
     ) -> Option<VaultKey> {
         let permissions = self.permissions_of(definition_id);
         match agent {
-            AgentKind::Claude => self.vault.key_for(session_id, permissions),
-            AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => None,
+            AgentKind::Claude | AgentKind::Gemini => self.vault.key_for(session_id, permissions),
+            AgentKind::Codex | AgentKind::Local => None,
         }
     }
 
     /// The way to the plan's tools for an agent that is about to start and
     /// calls them through the helper. Codex has them in its own stream.
     pub(crate) fn plan_key(&self, agent: AgentKind, session_id: &str) -> Option<String> {
-        (agent == AgentKind::Claude).then(|| self.plans.key_for(session_id))
+        matches!(agent, AgentKind::Claude | AgentKind::Gemini)
+            .then(|| self.plans.key_for(session_id))
     }
 
     /// One call of a tool for the plan, from the session's own agent.
@@ -2238,9 +2238,23 @@ impl Shared {
         else {
             return BrokerAnswer::denied("Phoenix does not know this session.");
         };
-        let answer = self.decide(&session_id, tool_use_id, tool, input).await;
+        self.decide_before_it_runs(&session_id, tool_use_id, tool, input)
+            .await
+    }
+
+    /// Decides a call its agent asks about before it makes it. One to the
+    /// vault comes to the core once more, through the helper, and is not
+    /// asked about again then.
+    pub(crate) async fn decide_before_it_runs(
+        &self,
+        session_id: &str,
+        tool_use_id: Option<String>,
+        tool: &str,
+        input: &Value,
+    ) -> BrokerAnswer {
+        let answer = self.decide(session_id, tool_use_id, tool, input).await;
         if let Some(tool) = vault_tool(tool).filter(|_| answer.allow) {
-            self.vault.leave_pass(&session_id, tool, input);
+            self.vault.leave_pass(session_id, tool, input);
         }
         answer
     }

@@ -785,9 +785,8 @@ async fn yes_to_a_call_counts_no_more_once_a_plan_is_wanted_before_it_runs() {
     assert_eq!(harness.asked_and_held(&session).1, ["Bash"]);
 }
 
-#[tokio::test]
-async fn note_the_user_agreed_to_is_not_written_once_a_plan_is_wanted() {
-    let mut harness = harness("not");
+/// A vault every agent may read and write, by its folder.
+fn open_vault(harness: &Harness) -> PathBuf {
     let vault = harness.folder.join("vault");
     std::fs::create_dir(&vault).expect("the vault is made");
     let settings = VaultSettings {
@@ -801,6 +800,68 @@ async fn note_the_user_agreed_to_is_not_written_once_a_plan_is_wanted() {
     let door = Arc::clone(harness.core.vault());
     door.save(settings, &harness.core.folders_in_use())
         .expect("the settings are saved");
+    vault
+}
+
+/// What the agent started last opens the vault with.
+fn vault_key(harness: &Harness) -> String {
+    let launches = harness.stage.launches.lock().unwrap();
+    let launch = launches.last().expect("launched");
+    launch
+        .vault
+        .as_ref()
+        .expect("the vault is open")
+        .key
+        .clone()
+}
+
+/// Gemini asks in its own stream, and then the helper brings the call.
+#[tokio::test]
+async fn note_agreed_to_in_the_agents_stream_is_written_without_a_second_card() {
+    let mut harness = harness("not-akis");
+    let vault = open_vault(&harness);
+    let session = harness.session(AgentKind::Gemini).await;
+    let note = json!({ "path": "a.md", "text": "x" });
+    let (reply, heard) = oneshot::channel();
+    harness.feed(AgentOutput::Approval(AgentApproval::new(
+        Some("cagri-1".to_owned()),
+        "mcp__phoenix__vault_write".to_owned(),
+        note.clone(),
+        move |allow| {
+            let _ = reply.send(allow);
+        },
+    )));
+    let asked = |kind: &EventKind| matches!(kind, EventKind::PermissionRequested { .. });
+    let EventKind::PermissionRequested {
+        request_id,
+        fingerprint,
+        ..
+    } = harness.event(&session, asked).await
+    else {
+        unreachable!("waited for it")
+    };
+    harness
+        .core
+        .answer_permission(&request_id, &fingerprint, Decision::AllowOnce)
+        .expect("the card waits");
+    assert!(heard.await.expect("answered"));
+
+    let key = vault_key(&harness);
+    let written = harness.core.use_vault(&key, VaultTool::Write, &note);
+    let answer = tokio::time::timeout(Duration::from_secs(5), written)
+        .await
+        .expect("nobody is asked again");
+
+    assert!(answer.done, "{}", answer.text);
+    assert!(vault.join("a.md").exists());
+    let stored = harness.stored(&session);
+    assert_eq!(stored.iter().filter(|kind| asked(kind)).count(), 1);
+}
+
+#[tokio::test]
+async fn note_the_user_agreed_to_is_not_written_once_a_plan_is_wanted() {
+    let mut harness = harness("not");
+    let vault = open_vault(&harness);
     let session = harness.session(AgentKind::Claude).await;
     let note = json!({ "path": "a.md", "text": "x" });
     let tool = "mcp__phoenix__vault_write";
@@ -814,16 +875,7 @@ async fn note_the_user_agreed_to_is_not_written_once_a_plan_is_wanted() {
     .await;
     harness.want_a_plan(&session).await;
 
-    let key = {
-        let launches = harness.stage.launches.lock().unwrap();
-        let launch = launches.last().expect("launched");
-        launch
-            .vault
-            .as_ref()
-            .expect("the vault is open")
-            .key
-            .clone()
-    };
+    let key = vault_key(&harness);
     let answer = harness.core.use_vault(&key, VaultTool::Write, &note).await;
 
     assert!(!answer.done);

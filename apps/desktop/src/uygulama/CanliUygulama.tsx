@@ -1080,8 +1080,8 @@ function CanliEkranlar({
   const catallanacak = acik && catallanabilirMi(acik) ? sonBitenMetin(acik.durum) : null;
   const kayitEngeli =
     ekranEngeli ?? (acik === null ? "oturumYok" : !acik.yazilabilir ? "saltOkunur" : undefined);
-  // Neither has tools of Phoenix's, so it can show no plan.
-  const planGosterir = acik?.ajan !== "local" && acik?.ajan !== "gemini";
+  // Its own agent has no tools of Phoenix's, so a local model can show no plan.
+  const planGosterir = acik?.ajan !== "local";
   const planIsteniyor = durum !== null && durum.plan !== "yok";
   // Work handed on may bring the wish along; it can always be taken back.
   const planIstenir = acik?.yazilabilir === true && (planGosterir || planIsteniyor);

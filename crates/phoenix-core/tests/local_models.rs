@@ -59,7 +59,11 @@ fn harness_in(dir: &Path, port: u16) -> Harness {
         },
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(&unused)),
-            policy_folder: unused,
+            policy_folder: unused.clone(),
+            broker: BrokerLink {
+                program: unused,
+                environment: Vec::new(),
+            },
         },
     };
     let core =

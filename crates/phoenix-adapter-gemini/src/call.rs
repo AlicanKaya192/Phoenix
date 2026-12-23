@@ -5,15 +5,22 @@
 //! run with. What cannot be read for certain keeps the CLI's name, which the
 //! policy does not know and asks about.
 
-use phoenix_protocol::{ProgressStep, StepState};
+use phoenix_protocol::{OWN_TOOL_PREFIX, ProgressStep, StepState};
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// The CLI's own list of steps.
 const STEPS_TOOL: &str = "update_steps";
 /// Its commands that still run. Input for one of them is a command itself.
 const TASKS_TOOL: &str = "manage_task";
 const QUIET_TASK_ACTIONS: &[&str] = &["kill", "list", "status"];
+/// Its way to a tool of an MCP server.
+const SERVER_TOOL: &str = "call_mcp_tool";
+/// Phoenix's own server, the only one a session is given.
+pub(crate) const OWN_SERVER: &str = "phoenix";
+/// Before it calls a tool of a server, the model reads what it takes from a
+/// file the CLI wrote below its settings.
+const TOOL_DOCS: &str = "antigravity-cli/mcp/phoenix";
 /// The CLI runs commands in the system's usual shell.
 pub(crate) const SHELL_TOOL: &str = if cfg!(windows) { "PowerShell" } else { "Bash" };
 
@@ -24,9 +31,18 @@ pub(crate) struct Place {
     /// The empty folder the CLI was started in; a relative path means one
     /// below it.
     pub opened_in: PathBuf,
+    /// The CLI's settings folder.
+    pub home: PathBuf,
 }
 
 impl Place {
+    /// Whether `path` is one of the files that describe Phoenix's own tools.
+    fn describes_a_tool(&self, path: &str) -> bool {
+        let path = Path::new(path);
+        path.starts_with(self.home.join(TOOL_DOCS))
+            && !path.components().any(|part| part == Component::ParentDir)
+    }
+
     /// What every command must begin with to run in the project.
     pub fn to_project(&self) -> String {
         let project = self.project.to_string_lossy();
@@ -65,6 +81,7 @@ impl Call {
         let arguments = &told["rawInput"];
         let (tool, input) = known(name, arguments, place)
             .map(|(tool, input)| (tool.to_owned(), input))
+            .or_else(|| own_tool(name, arguments))
             .unwrap_or_else(|| (name.to_owned(), arguments.clone()));
         Some(Self {
             id: id.to_owned(),
@@ -78,10 +95,30 @@ fn filled(value: &Value) -> Option<&str> {
     value.as_str().filter(|text| !text.trim().is_empty())
 }
 
+/// A call of a tool of Phoenix's own, as Claude names it.
+fn own_tool(name: &str, arguments: &Value) -> Option<(String, Value)> {
+    if name != SERVER_TOOL || arguments["ServerName"] != OWN_SERVER {
+        return None;
+    }
+    let tool = arguments["ToolName"].as_str()?;
+    let is_plain = |sign: char| sign.is_ascii_alphanumeric() || sign == '_';
+    if tool.is_empty() || !tool.chars().all(is_plain) {
+        return None;
+    }
+    let input = match &arguments["Arguments"] {
+        Value::Null => json!({}),
+        input => input.clone(),
+    };
+    Some((format!("{OWN_TOOL_PREFIX}{tool}"), input))
+}
+
 /// Whether the call touches nothing but the CLI's own notes and the commands
 /// the user already allowed.
-pub(crate) fn is_quiet(told: &Value) -> bool {
+pub(crate) fn is_quiet(told: &Value, place: &Place) -> bool {
     match told["name"].as_str() {
+        Some("read_file") => told["rawInput"]["Path"]
+            .as_str()
+            .is_some_and(|path| place.describes_a_tool(path)),
         Some(STEPS_TOOL) => true,
         Some(TASKS_TOOL) => told["rawInput"]["Action"]
             .as_str()
@@ -213,11 +250,15 @@ mod tests {
     #[cfg(windows)]
     const EMPTY: &str = r"C:\Phoenix\empty-1";
     #[cfg(windows)]
+    const HOME: &str = r"C:\Phoenix\home";
+    #[cfg(windows)]
     const STEP: &str = r"Set-Location -LiteralPath 'C:\Projeler\ali''nin işi';";
     #[cfg(not(windows))]
     const PROJECT: &str = "/projeler/ali'nin işi";
     #[cfg(not(windows))]
     const EMPTY: &str = "/phoenix/empty-1";
+    #[cfg(not(windows))]
+    const HOME: &str = "/phoenix/home";
     #[cfg(not(windows))]
     const STEP: &str = r"cd '/projeler/ali'\''nin işi' &&";
 
@@ -225,6 +266,7 @@ mod tests {
         Place {
             project: PathBuf::from(PROJECT),
             opened_in: PathBuf::from(EMPTY),
+            home: PathBuf::from(HOME),
         }
     }
 
@@ -418,10 +460,58 @@ mod tests {
     fn only_the_clis_own_notes_are_quiet() {
         let task = |action: &str| told("manage_task", json!({ "Action": action }));
 
+        let is_quiet = |told: &Value| is_quiet(told, &place());
         assert!(is_quiet(&told("update_steps", json!({ "steps": [] }))));
         assert!(is_quiet(&task("list")) && is_quiet(&task("kill")));
         assert!(!is_quiet(&task("send_input")));
         assert!(!is_quiet(&told("manage_task", json!({}))));
         assert!(!is_quiet(&told("run_command", json!({ "Action": "list" }))));
+    }
+
+    #[test]
+    fn what_describes_phoenixs_tools_is_read_without_a_word_and_nothing_beside_it() {
+        let reading = |path: &str| {
+            let path = format!("{HOME}/antigravity-cli/{path}");
+            is_quiet(&told("read_file", json!({ "Path": path })), &place())
+        };
+
+        assert!(reading("mcp/phoenix/propose_plan.json"));
+        for other in [
+            "settings.json",
+            "mcp/baska/a.json",
+            "mcp/phoenix2/a.json",
+            "mcp/phoenix/../../settings.json",
+        ] {
+            assert!(!reading(other), "{other}");
+        }
+        let path = format!("{HOME}/antigravity-cli/mcp/phoenix/a.json");
+        let writing = told("write_file", json!({ "Path": path, "Content": "x" }));
+        assert!(!is_quiet(&writing, &place()));
+    }
+
+    #[test]
+    fn tool_of_phoenix_is_named_as_for_any_other_agent() {
+        let call = |server: &str, tool: &str| {
+            let steps = json!({ "steps": [] });
+            json!({ "ServerName": server, "ToolName": tool, "Arguments": steps })
+        };
+
+        assert_eq!(
+            read("call_mcp_tool", call("phoenix", "propose_plan")),
+            (
+                "mcp__phoenix__propose_plan".to_owned(),
+                json!({ "steps": [] })
+            )
+        );
+        for (server, tool) in [
+            ("baska", "propose_plan"),
+            ("Phoenix", "propose_plan"),
+            ("phoenix", ""),
+            ("phoenix", "a b"),
+        ] {
+            let (name, input) = read("call_mcp_tool", call(server, tool));
+            assert_eq!(name, "call_mcp_tool", "{server} {tool}");
+            assert_eq!(input, call(server, tool));
+        }
     }
 }

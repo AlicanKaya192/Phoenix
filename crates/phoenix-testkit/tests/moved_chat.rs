@@ -150,6 +150,10 @@ fn rig(name: &str) -> Rig {
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(work_dir.join("yok"))),
             policy_folder: work_dir.join("gemini"),
+            broker: BrokerLink {
+                program: work_dir.join("yok"),
+                environment: Vec::new(),
+            },
         },
     };
     let core = Core::new(launchers, Recorder::new(store), NoSleepControl);

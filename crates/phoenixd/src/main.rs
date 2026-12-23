@@ -207,7 +207,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         Core::new(
             Launchers {
                 claude: ClaudeLauncher {
-                    broker,
+                    broker: broker.clone(),
                     model: None,
                     load_user_settings: true,
                     instructions_folder: data_dir.join("instructions"),
@@ -218,6 +218,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 gemini: GeminiLauncher {
                     cli: None,
                     policy_folder: data_dir.join("gemini"),
+                    broker,
                 },
             },
             Recorder::new(store),

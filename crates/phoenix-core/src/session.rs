@@ -732,7 +732,7 @@ fn decide_in_background<L: AgentLauncher>(context: &SessionContext<L>, approval:
     let session_id = context.session_id.clone();
     tokio::spawn(async move {
         let answer = shared
-            .decide(
+            .decide_before_it_runs(
                 &session_id,
                 approval.tool_use_id.clone(),
                 &approval.tool,
