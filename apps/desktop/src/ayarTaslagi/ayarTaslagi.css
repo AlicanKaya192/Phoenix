@@ -1,0 +1,135 @@
+/* The draft of settings an agent shows (v5d.py `draft_card`). */
+.ayt-bas {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.ayt-yer {
+  font-size: 12.5px;
+}
+
+.ayt-satirlar {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* A narrow pane puts the value under the name. */
+.ayt-satir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+
+.ayt-satir:first-child {
+  border-top: 0;
+}
+
+.ayt-ad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ayt-ad > span {
+  min-width: 0;
+}
+
+.ayt-deger {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  flex: 1 1 140px;
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ayt-deger > .mono {
+  min-width: 0;
+}
+
+.ayt-ad > svg,
+.ayt-deger > svg,
+.ayt-satir > .tag,
+.ayt-satir > .okc {
+  flex: none;
+}
+
+.ayt-satir > .tag {
+  margin-left: 0;
+}
+
+.ayt-kapali {
+  color: var(--muted);
+}
+
+.ayt-eski {
+  text-decoration: line-through;
+}
+
+.ayt-yeni {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.ayt-not {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.ayt-not > span {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.ayt-not > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.ayt-uyari {
+  color: var(--warn);
+}
+
+.ayt-durum:empty {
+  display: none;
+}
+
+.ayt-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ayt-dugmeler > .help {
+  flex: 1 1 200px;
+}
+
+.ayt-dugmeler > .btn2:disabled {
+  opacity: 0.45;
+}

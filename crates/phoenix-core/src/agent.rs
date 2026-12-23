@@ -14,8 +14,9 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
-    EventKind, PLAN_KEY_VARIABLE, PlanTool, QuotaWindow, SESSION_VARIABLE, VAULT_KEY_VARIABLE,
-    VAULT_WRITE_VARIABLE,
+    EventKind, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, SESSION_VARIABLE,
+    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, propose_settings_description,
+    propose_settings_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -449,6 +450,20 @@ fn client_tool(tool: PlanTool) -> ClientTool {
     }
 }
 
+/// Phoenix's tools that Codex calls in its own conversation.
+fn client_tools() -> Vec<ClientTool> {
+    let settings = ClientTool {
+        name: PROPOSE_SETTINGS_TOOL,
+        description: propose_settings_description(),
+        input_schema: propose_settings_schema(),
+    };
+    PlanTool::ALL
+        .into_iter()
+        .map(client_tool)
+        .chain([settings])
+        .collect()
+}
+
 impl AgentLauncher for CodexLauncher {
     type Session = CodexSession;
 
@@ -497,7 +512,7 @@ impl AgentLauncher for CodexLauncher {
                 last_turn_id: fork.through_turn,
             }),
             instructions: request.instructions.clone(),
-            tools: PlanTool::ALL.into_iter().map(client_tool).collect(),
+            tools: client_tools(),
         };
         CodexSession::start(&cli, &config)
             .await

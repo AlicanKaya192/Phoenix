@@ -1,11 +1,14 @@
 //! The MCP server the agent CLI starts: one tool answers the CLI's
 //! permission prompts, one runs a command with secrets the user types into
-//! Phoenix, one shows a small page in the chat, three are for the user's
-//! vault while it is open to the agent, and two for the plan the user may
-//! want to see first.
+//! Phoenix, one shows a small page in the chat, one shows a draft of
+//! settings, three are for the user's vault while it is open to the agent,
+//! and two for the plan the user may want to see first.
 
 use crate::Decision;
-use phoenix_protocol::{PlanTool, Request, ResponseBody, VaultTool};
+use phoenix_protocol::{
+    PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, VaultTool,
+    propose_settings_description, propose_settings_schema,
+};
 use serde_json::{Value, json};
 
 pub const SERVER_NAME: &str = "phoenix";
@@ -22,7 +25,7 @@ pub struct Session {
     /// The session's key to the vault, while the agent may read it.
     pub vault_key: Option<String>,
     pub may_write_vault: bool,
-    /// The session's key to the plan's tools.
+    /// The session's key to the plan's tools and the draft of settings.
     pub plan_key: Option<String>,
 }
 
@@ -61,6 +64,7 @@ fn tools(session: &Session) -> Vec<Value> {
         tools.extend(open.map(vault_tool));
     }
     if session.plan_key.is_some() {
+        tools.push(settings_tool());
         tools.extend(PlanTool::ALL.map(plan_tool));
     }
     tools
@@ -71,6 +75,14 @@ fn plan_tool(tool: PlanTool) -> Value {
         "name": tool.name(),
         "description": tool.description(),
         "inputSchema": tool.input_schema(),
+    })
+}
+
+fn settings_tool() -> Value {
+    json!({
+        "name": PROPOSE_SETTINGS_TOOL,
+        "description": propose_settings_description(),
+        "inputSchema": propose_settings_schema(),
     })
 }
 
@@ -179,6 +191,9 @@ fn call_tool(
         Some(APPROVE_TOOL) => approve(&params["arguments"], call),
         Some(SECRET_TOOL) => run_with_secret(&params["arguments"], session.id.as_deref(), call),
         Some(SHOW_TOOL) => show_app(&params["arguments"], session.id.as_deref(), call),
+        Some(PROPOSE_SETTINGS_TOOL) => {
+            propose_settings(&params["arguments"], session.plan_key.as_deref(), call)
+        }
         name => {
             let plan_tool = PlanTool::ALL
                 .into_iter()
@@ -233,6 +248,25 @@ fn use_plan(
             true,
             &format!("Phoenix could not show the plan, so it is not approved: {error}"),
         ),
+    }
+}
+
+fn propose_settings(
+    arguments: &Value,
+    key: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let Some(key) = key else {
+        return tool_result(true, "Phoenix does not know which session this is.");
+    };
+    let request = Request::ProposeSettings {
+        key: key.to_owned(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::SettingsProposed { shown, text }) => tool_result(!shown, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not show the draft: {error}")),
     }
 }
 
@@ -586,6 +620,55 @@ mod tests {
             names.ends_with(&["propose_plan", "finish_plan_step"]),
             "{names:?}"
         );
+    }
+
+    #[test]
+    fn draft_of_settings_carries_the_key_and_the_input_as_it_was_given() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+        let arguments = json!({ "settings": [{ "setting": "theme", "value": "dark" }], "x": 1 });
+        let message = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "propose_settings", "arguments": arguments,
+        }});
+        let answered = |shown| {
+            let reply = handle(&message, &session, |request| {
+                let expected = Request::ProposeSettings {
+                    key: "anahtar".to_owned(),
+                    input: arguments.clone(),
+                };
+                assert_eq!(request, expected);
+                let text = "cevap".to_owned();
+                Ok(ResponseBody::SettingsProposed { shown, text })
+            });
+            reply.expect("reply")["result"].clone()
+        };
+
+        assert_eq!(answered(true)["isError"], false);
+        assert_eq!(answered(true)["content"][0]["text"], "cevap");
+        assert_eq!(answered(false)["isError"], true);
+        let no_core = handle(&message, &session, |_| Err("yok".to_owned()));
+        assert_eq!(no_core.expect("reply")["result"]["isError"], true);
+        let no_key = handle(&message, &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+    }
+
+    #[test]
+    fn draft_of_settings_is_offered_beside_the_plans_tools() {
+        let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+        let is_offered = |session: &Session| {
+            let reply = handle(&list, session, never_asked).expect("reply");
+            let tools = reply["result"]["tools"].as_array().expect("a list").clone();
+            tools.iter().any(|tool| tool["name"] == "propose_settings")
+        };
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+
+        assert!(is_offered(&session));
+        assert!(!is_offered(&in_session()));
     }
 
     #[test]

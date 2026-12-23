@@ -10,6 +10,7 @@ import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
+import { useGorunumDurumu } from "../ayarTaslagi/useGorunumDurumu";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CanliDevir } from "../devir/CanliDevir";
@@ -301,6 +302,12 @@ function CanliEkranlar({
   const [geriYukleme, setGeriYukleme] = useState(0);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
+  const temaSec = (secim: ThemeChoice) => {
+    setTema(secim);
+    saveThemeChoice(secim);
+    applyTheme(resolveTheme(secim, sistemKoyuMu()));
+  };
+  const gorunum = useGorunumDurumu(tema, temaSec);
   const discord = useDiscordDurumu(kabuk, discordKimligi, canliOlaylar);
   const bolmeMetni = useYanYanaMetinleri();
   const agacMetni = useAgacMetinleri();
@@ -751,6 +758,25 @@ function CanliEkranlar({
         params: { request_id: plan.istekKimligi, fingerprint: plan.parmakIzi, approve: onay },
       });
     },
+    ayarTaslagi: {
+      simdi: gorunum.simdi,
+      sayfaAc: setAcikAyar,
+      // The core says what may change; this window keeps these settings, so it sets them.
+      yanitla: async (kimlik, taslak, answer) => {
+        const cevap = await cekirdek.istek({
+          method: "answer_settings_draft",
+          params: {
+            session_id: kimlik,
+            draft_id: taslak.taslakKimligi,
+            fingerprint: taslak.parmakIzi,
+            answer,
+          },
+        });
+        if (cevap.type === "look_to_apply") {
+          gorunum.uygula(cevap.choices);
+        }
+      },
+    },
     yaridaKalaniYinele: async (kimlik, seq) => {
       await cekirdek.istek({ method: "repeat_interrupted", params: { session_id: kimlik, seq } });
     },
@@ -938,12 +964,6 @@ function CanliEkranlar({
     );
     bolmeleriDegistir(bosalt(duzen, odak.kimlik));
     await (cli ? gecmisiYenile() : listeyiYenile());
-  };
-
-  const temaSec = (secim: ThemeChoice) => {
-    setTema(secim);
-    saveThemeChoice(secim);
-    applyTheme(resolveTheme(secim, sistemKoyuMu()));
   };
 
   const listelenenKimlikler = new Set(listelenenler.map((aday) => aday.session_id));

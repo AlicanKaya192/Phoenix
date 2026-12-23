@@ -33,6 +33,9 @@ pub const SECRET_TOOL: &str = "mcp__phoenix__run_with_secret";
 /// Phoenix's own tool that shows a small page in the chat. It permits
 /// nothing and reads nothing.
 const SHOW_TOOL: &str = "mcp__phoenix__show_app";
+/// Phoenix's own tool that shows the user a draft of settings. It changes
+/// none of them: only the user saves a draft.
+const DRAFT_TOOL: &str = "mcp__phoenix__propose_settings";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -46,7 +49,7 @@ const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 /// The tool that opens the web page in `input.url`.
 const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes and what it shows.
-const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL];
+const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL, DRAFT_TOOL];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
@@ -1435,6 +1438,34 @@ mod tests {
             }
         }
         assert!(!may_change_files(SHOW_TOOL));
+    }
+
+    /// The user's Save is the question; a plan that is not approved yet does
+    /// not keep a draft from being shown either.
+    #[test]
+    fn draft_of_settings_is_not_asked_about_whatever_is_closed() {
+        let input = || json!({ "settings": [{ "setting": "text_size", "value": "110" }] });
+        let confined = Policy {
+            confined: true,
+            plan: PlanGate::Closed,
+            ..restricted(AgentPermissions::NONE)
+        };
+
+        for policy in [restricted(AgentPermissions::ALL), confined] {
+            assert_eq!(verdict(&policy, DRAFT_TOOL, input()), Verdict::Allow);
+            for other in [
+                "mcp__phoenix__propose_settings2",
+                "mcp__baska__propose_settings",
+                "propose_settings",
+            ] {
+                assert_ne!(verdict(&policy, other, input()), Verdict::Allow, "{other}");
+            }
+        }
+        assert!(!may_change_files(DRAFT_TOOL));
+        assert_eq!(
+            DRAFT_TOOL,
+            format!("{OWN_SERVER}{}", phoenix_protocol::PROPOSE_SETTINGS_TOOL)
+        );
     }
 
     #[test]

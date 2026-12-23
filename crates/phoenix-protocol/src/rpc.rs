@@ -8,6 +8,7 @@ use crate::event::{
 };
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
+use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
@@ -220,6 +221,22 @@ pub enum Request {
         request_id: String,
         fingerprint: String,
         approve: bool,
+    },
+    /// Sent by the helper: show the user a draft of settings. It changes
+    /// nothing. Never sent by the window.
+    ProposeSettings {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// What the user does with the draft they see. The answer names the
+    /// settings the window is to change; the core keeps none of them.
+    AnswerSettingsDraft {
+        session_id: String,
+        draft_id: String,
+        fingerprint: String,
+        answer: DraftAnswer,
     },
     /// The user wants the calls that were cut off made again. The agent makes
     /// them itself, and asks as it always does.
@@ -584,6 +601,17 @@ pub enum ResponseBody {
     PlanAnswer {
         done: bool,
         text: String,
+    },
+    /// Whether the agent's draft of settings is on show, and what the agent
+    /// hears of it.
+    SettingsProposed {
+        shown: bool,
+        text: String,
+    },
+    /// The settings the window is to change now, for the user's answer to a
+    /// draft; none when they dismissed it.
+    LookToApply {
+        choices: Vec<LookChoice>,
     },
     AgentStatus {
         agents: Vec<AgentReport>,

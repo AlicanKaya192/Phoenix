@@ -5,6 +5,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
+import { TaslakTasarimi } from "../ayarTaslagi/TaslakTasarimi";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { CamOrnegi } from "../cam/CamOrnegi";
@@ -836,6 +837,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <PlanTasarimi />;
     case "sohbet-plan-degisti":
       return <PlanTasarimi degisti />;
+    case "sohbet-ayar-taslagi":
+      return <TaslakTasarimi />;
+    case "sohbet-ayar-taslagi-disi":
+      return <TaslakTasarimi listeDisi />;
     case "ayarlar-kisayollar":
       return <AyarlarTasarimi ekran="kisayollar" />;
     case "ayarlar-sesler-kapali":

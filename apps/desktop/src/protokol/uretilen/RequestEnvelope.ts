@@ -4,6 +4,7 @@ import type { AgentKind } from "./AgentKind";
 import type { AgentLimits } from "./AgentLimits";
 import type { Decision } from "./Decision";
 import type { Delivery } from "./Delivery";
+import type { DraftAnswer } from "./DraftAnswer";
 import type { Guideline } from "./Guideline";
 import type { McpRequest } from "./McpRequest";
 import type { PermissionConfig } from "./PermissionConfig";
@@ -69,7 +70,15 @@ key: string, tool: PlanTool,
 /**
  * The tool's input as the agent gave it.
  */
-input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: string, on: boolean, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "repeat_interrupted", "params": { session_id: string, 
+input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: string, on: boolean, } } | { "method": "answer_plan", "params": { request_id: string, fingerprint: string, approve: boolean, } } | { "method": "propose_settings", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "answer_settings_draft", "params": { session_id: string, draft_id: string, fingerprint: string, answer: DraftAnswer, } } | { "method": "repeat_interrupted", "params": { session_id: string, 
 /**
  * The `AgentLost` event the user saw them under.
  */

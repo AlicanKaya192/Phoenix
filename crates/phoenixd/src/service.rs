@@ -7,8 +7,8 @@ use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, repository_of, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, Library, NewSession, VaultDoor,
-    guideline_candidates, obsidian_vaults,
+    AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, NewSession,
+    VaultDoor, guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::Worktree;
 use phoenix_protocol::{
@@ -171,6 +171,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 let reply = self.core.use_plan(&key, tool, &input).await;
                 Ok(ResponseBody::PlanAnswer {
                     done: reply.done,
+                    text: reply.text,
+                })
+            }
+            (Role::Broker, Request::ProposeSettings { key, input }) => {
+                let reply = self.core.propose_settings(&key, &input);
+                Ok(ResponseBody::SettingsProposed {
+                    shown: reply.shown,
                     text: reply.text,
                 })
             }
@@ -554,6 +561,19 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(|refusal| {
                     error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
                 }),
+            Request::AnswerSettingsDraft {
+                session_id,
+                draft_id,
+                fingerprint,
+                answer,
+            } => self
+                .core
+                .answer_settings_draft(&session_id, &draft_id, &fingerprint, answer)
+                .map(|choices| ResponseBody::LookToApply { choices })
+                .map_err(|refusal| match refusal {
+                    DraftError::Store(failure) => core_error(failure.into()),
+                    refusal => error(ErrorCode::UnknownPermissionRequest, &refusal.to_string()),
+                }),
             Request::GetWorkspaceSettings => Ok(ResponseBody::WorkspaceSettings {
                 settings: self.core.workspace_settings(),
             }),
@@ -747,6 +767,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseVault { .. }
             | Request::ShowApp { .. }
             | Request::UsePlan { .. }
+            | Request::ProposeSettings { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }

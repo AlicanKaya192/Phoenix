@@ -10,6 +10,7 @@ mod backup;
 mod event;
 mod library;
 mod local;
+mod look;
 mod mcp;
 mod plan;
 mod policy;
@@ -37,6 +38,11 @@ pub use library::{
     LibraryProblem, LibrarySave,
 };
 pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
+pub use look::{
+    DraftAnswer, DraftOutcome, DraftRow, LARGEST_TEXT, LockedArea, LookChoice, LookDensity,
+    LookFont, LookSetting, LookTheme, MOST_DRAFT_ROWS, PROPOSE_SETTINGS_TOOL, SMALLEST_TEXT,
+    TEXT_STEP, TextSize, propose_settings_description, propose_settings_schema,
+};
 pub use mcp::{
     McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
@@ -100,6 +106,7 @@ pub const VAULT_KEY_VARIABLE: &str = "PHOENIX_VAULT_KEY";
 /// Set beside it when the agent may also write.
 pub const VAULT_WRITE_VARIABLE: &str = "PHOENIX_VAULT_WRITE";
 
-/// Set to the session's key to the plan's tools. It opens nothing; it keeps
-/// one session's agent from speaking for another.
+/// Set to the session's key to the plan's tools and to the one that drafts
+/// settings. It opens nothing; it keeps one session's agent from speaking for
+/// another.
 pub const PLAN_KEY_VARIABLE: &str = "PHOENIX_PLAN_KEY";

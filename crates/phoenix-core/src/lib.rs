@@ -6,6 +6,7 @@ mod backup;
 mod core;
 mod cut_off;
 mod diagnostics;
+mod draft;
 mod fork;
 mod guidelines;
 mod handoff;
@@ -40,6 +41,7 @@ pub use backup::{Backups, finish_restore};
 pub use core::{
     BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, SecretRun, guideline_candidates,
 };
+pub use draft::{DraftError, DraftReply};
 pub use library::Library;
 pub use limits::{Limits, Surface};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};

@@ -99,6 +99,9 @@ export const ISTEK_SINIFI = {
   repeat_interrupted: "onay",
   // The helper makes it for an agent, with the key of its session.
   use_plan: "onay",
+  // The helper makes it for an agent; the draft it shows is saved by its card alone.
+  propose_settings: "onay",
+  answer_settings_draft: "yerinde",
   ask_permission: "onay",
   run_with_secret: "onay",
   hand_off: "yerinde",

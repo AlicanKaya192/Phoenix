@@ -1,4 +1,9 @@
 import { useEffect } from "react";
+import {
+  type AyarTaslagi,
+  AyarTaslagiBaglami,
+  type TaslakIslevleri,
+} from "../ayarTaslagi/taslakDurumu";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { sonBitenCevap } from "../durum/devir";
@@ -18,6 +23,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { Plan } from "../plan/planDurumu";
 import { DosyaEkleBaglami } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
+import type { DraftAnswer } from "../protokol/uretilen/DraftAnswer";
 import type { Event } from "../protokol/uretilen/Event";
 import { Akis } from "../sohbet/Akis";
 import { dosyaYazarMi, KlasorBaglami } from "../sohbet/arac";
@@ -41,6 +47,10 @@ export interface OturumEylemleri {
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   planYanitla: (plan: Plan, onay: boolean) => Promise<void>;
+  /** The look a draft of settings is held against, and what its card can do. */
+  ayarTaslagi: Omit<TaslakIslevleri, "yanitla"> & {
+    yanitla: (oturum: string, taslak: AyarTaslagi, yanit: DraftAnswer) => Promise<void>;
+  };
   /** Has the calls made again that were cut off at the event `seq`. */
   yaridaKalaniYinele: (oturum: string, seq: number) => Promise<void>;
   /** Opens the session to write in it. */
@@ -112,7 +122,7 @@ interface OturumAkisiProps {
 /** One session's flow and everything that can be done in it; it knows no other session. */
 export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
   const { kimlik, durum, yazilabilir } = oturum;
-  const { kaydiniOku } = eylemler;
+  const { kaydiniOku, ayarTaslagi } = eylemler;
   const klasor = calismaKlasoru(oturum.olaylar);
 
   // How a handoff went is in the receiver's record.
@@ -149,39 +159,51 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
     >
       <KlasorBaglami value={klasor}>
         <DosyaEkleBaglami value={eylemler.dosyaEkle(kimlik)}>
-          <KopmaBaglami
-            value={
-              yazilabilir
-                ? {
-                    yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
-                    mesajYaz: () => eylemler.mesajYaz(kimlik),
-                    yeniOturum: eylemler.yeniOturum,
-                  }
-                : null
-            }
+          <AyarTaslagiBaglami
+            value={{
+              simdi: ayarTaslagi.simdi,
+              sayfaAc: ayarTaslagi.sayfaAc,
+              yanitla: yazilabilir
+                ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
+                : undefined,
+            }}
           >
-            <Akis
-              ogeler={durum.ogeler}
-              izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-              sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-              soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-              planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-              oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-              cevapEylemleri={
-                sonCevap !== null && (
-                  <CevapEylemleri
-                    onKopyala={() => kopyala(sonCevap)}
-                    onCatalla={catallama(sonBitenMetin(durum))}
-                    onDevret={() => eylemler.devret(kimlik)}
-                    onFark={
-                      dosyaDegistirdiMi(oturum.olaylar) ? () => eylemler.farkiAc(kimlik) : undefined
+            <KopmaBaglami
+              value={
+                yazilabilir
+                  ? {
+                      yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
+                      mesajYaz: () => eylemler.mesajYaz(kimlik),
+                      yeniOturum: eylemler.yeniOturum,
                     }
-                  />
-                )
+                  : null
               }
-              blokEylemleri={eskiCevapEylemleri}
-            />
-          </KopmaBaglami>
+            >
+              <Akis
+                ogeler={durum.ogeler}
+                izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                cevapEylemleri={
+                  sonCevap !== null && (
+                    <CevapEylemleri
+                      onKopyala={() => kopyala(sonCevap)}
+                      onCatalla={catallama(sonBitenMetin(durum))}
+                      onDevret={() => eylemler.devret(kimlik)}
+                      onFark={
+                        dosyaDegistirdiMi(oturum.olaylar)
+                          ? () => eylemler.farkiAc(kimlik)
+                          : undefined
+                      }
+                    />
+                  )
+                }
+                blokEylemleri={eskiCevapEylemleri}
+              />
+            </KopmaBaglami>
+          </AyarTaslagiBaglami>
         </DosyaEkleBaglami>
       </KlasorBaglami>
     </DevirBaglami>

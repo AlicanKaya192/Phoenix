@@ -6,6 +6,8 @@ import type { AskedQuestion } from "./AskedQuestion";
 import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
+import type { DraftOutcome } from "./DraftOutcome";
+import type { DraftRow } from "./DraftRow";
 import type { EndReason } from "./EndReason";
 import type { LocalNotice } from "./LocalNotice";
 import type { ModelSpend } from "./ModelSpend";
@@ -107,7 +109,11 @@ note: string | null, lines: Array<PlanLine>, } | { "type": "plan_resolved", requ
  * The steps the user said yes to, written out: an approval is only
  * ever brought back for these.
  */
-digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
+digest: string | null, } | { "type": "plan_step_finished", request_id: string, step: number, } | { "type": "settings_drafted", draft_id: string, 
+/**
+ * Echoed in the answer, so only what was shown can be saved.
+ */
+fingerprint: string, rows: Array<DraftRow>, } | { "type": "settings_draft_settled", draft_id: string, outcome: DraftOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
 /**
  * Not in the events of earlier versions.
  */

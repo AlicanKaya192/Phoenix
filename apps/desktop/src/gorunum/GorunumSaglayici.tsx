@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -73,8 +74,11 @@ export function GorunumSaglayici({
     yakinlastir?.(yaziBoyutu / 100).catch(() => {});
   }, [yakinlastir, yaziBoyutu]);
 
+  // A saved draft changes several of them at once, one after the other.
+  const guncelAyar = useRef(ayar);
   const degistir = (degisen: Partial<GorunumAyari>) => {
-    const yeni = { ...ayar, ...degisen };
+    const yeni = { ...guncelAyar.current, ...degisen };
+    guncelAyar.current = yeni;
     setAyar(yeni);
     kaydet?.(yeni);
   };

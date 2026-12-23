@@ -489,6 +489,8 @@ describe("approvals", () => {
     expect(ISTEK_SINIFI.answer_question).toBe("onay");
     expect(ISTEK_SINIFI.answer_plan).toBe("onay");
     expect(ISTEK_SINIFI.use_plan).toBe("onay");
+    // No agent waits for it, but only the card of the draft shows what it would save.
+    expect(ISTEK_SINIFI.answer_settings_draft).toBe("yerinde");
     expect(ISTEK_SINIFI.set_permission_settings).toBe("onay");
     // Reading the list of servers is no approval; opening or running one is.
     expect(istekSinifi({ method: "mcp", params: { request: { kind: "list" } } })).toBe("okur");
@@ -514,6 +516,8 @@ describe("approvals", () => {
     komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_permission"] } });
     // @ts-expect-error a command cannot say that it answers the card of a plan
     komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_plan"] } });
+    // @ts-expect-error a command cannot say that it saves a draft of settings
+    komutlariKaydet({ baska: { ...tanim, degistirir: ["answer_settings_draft"] } });
     // @ts-expect-error an approval has no place among the commands
     komutlariKaydet({ "plani-onayla": tanim });
     // @ts-expect-error a command cannot say that it loosens the permission settings

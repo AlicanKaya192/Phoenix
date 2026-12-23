@@ -6,6 +6,7 @@ use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::cut_off;
 use crate::diagnostics;
+use crate::draft::{DraftError, DraftReply, Drafts};
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
@@ -37,10 +38,11 @@ use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval, CodexWriteScope,
-    CommandRuleConfig, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, Guideline,
-    GuidelineCandidate, GuidelineScope, LocalModels, ModelSpend, MovePreview, PermissionConfig,
-    PlanTool, PolicyReport, Risk, SavedRule, SearchResult, SessionSummary, SessionTree,
-    SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
+    CommandRuleConfig, Decision, DecisionSource, Delivery, DraftAnswer, EndReason, Event,
+    EventKind, Guideline, GuidelineCandidate, GuidelineScope, LocalModels, LookChoice, ModelSpend,
+    MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk, SavedRule, SearchResult,
+    SessionSummary, SessionTree, SuggestedSession, TurnSpend, UserDecision, VaultTool,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError};
 use serde_json::{Value, json};
@@ -425,6 +427,7 @@ pub(crate) struct Shared {
     vault: Arc<VaultDoor>,
     pub(crate) pages: PagesShown,
     pub(crate) plans: Plans,
+    pub(crate) drafts: Drafts,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -478,6 +481,7 @@ impl<L: AgentLauncher> Core<L> {
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
+                drafts: Drafts::new(Arc::clone(&recorder)),
                 pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
@@ -782,6 +786,27 @@ impl<L: AgentLauncher> Core<L> {
         approve: bool,
     ) -> Result<(), AnswerError> {
         self.shared.plans.answer(request_id, fingerprint, approve)
+    }
+
+    /// Shows the user a draft of settings, from the helper that has `key`.
+    pub fn propose_settings(&self, key: &str, input: &Value) -> DraftReply {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.drafts.propose(&session_id, input),
+            None => DraftReply::refused("Not shown: no such running session."),
+        }
+    }
+
+    /// What the user does with the draft they saw; gives what the window is
+    /// to change.
+    pub fn answer_settings_draft(
+        &self,
+        session_id: &str,
+        draft_id: &str,
+        fingerprint: &str,
+        answer: DraftAnswer,
+    ) -> Result<Vec<LookChoice>, DraftError> {
+        let drafts = &self.shared.drafts;
+        drafts.answer(session_id, draft_id, fingerprint, answer)
     }
 
     /// The text of the file a user may attach to a bug report.

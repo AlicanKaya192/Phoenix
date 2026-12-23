@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { AdaSaglayici } from "../ada/AdaSaglayici";
 import { VARSAYILAN_ADA } from "../ada/adaAyari";
 import { type Dil, DilBaglami } from "../dil/dil";
@@ -40,7 +41,10 @@ const ozet = (
   running: false,
 });
 
-/** A permission, a question, a secret and a plan that wait for the user, all in one session. */
+/**
+ * A permission, a question, a secret and a plan that wait for the user, and a draft of
+ * settings nobody has saved, all in one session.
+ */
 export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
   {
     type: "permission_requested",
@@ -83,6 +87,12 @@ export const BEKLEYEN_KARTLAR: Record<string, unknown>[] = [
     fingerprint: "p-4",
     note: null,
     lines: [{ text: "Bir", paths: ["a.py"], mark: "new" }],
+  },
+  {
+    type: "settings_drafted",
+    draft_id: "taslak-1",
+    fingerprint: "p-5",
+    rows: [{ kind: "change", to: { setting: "theme", value: "dark" } }],
   },
 ];
 
@@ -182,7 +192,11 @@ export const kenar = () => within(screen.getByRole("complementary"));
 export const yazmaKutusu = () =>
   screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Mesaj" });
 
-export async function uygulamayiAc(dil: Dil = "tr"): Promise<SahteCekirdek> {
+export async function uygulamayiAc(
+  dil: Dil = "tr",
+  /** Puts the app in what applies its look; without it nothing does. */
+  sar: (uygulama: ReactNode) => ReactNode = (uygulama) => uygulama,
+): Promise<SahteCekirdek> {
   const cekirdek = new SahteCekirdek();
   render(
     <DilBaglami value={dil}>
@@ -191,7 +205,7 @@ export async function uygulamayiAc(dil: Dil = "tr"): Promise<SahteCekirdek> {
         ilkAyar={VARSAYILAN_ADA}
         kaydet={() => {}}
       >
-        <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />
+        {sar(<CanliUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />)}
       </AdaSaglayici>
     </DilBaglami>,
   );

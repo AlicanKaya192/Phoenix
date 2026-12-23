@@ -1,3 +1,4 @@
+import { type AyarTaslagi, gelenTaslak, taslakHali } from "../ayarTaslagi/taslakDurumu";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -228,7 +229,8 @@ export type Parca =
   | MiniUygulama
   | Plan
   | Onaysiz
-  | BitenAdim;
+  | BitenAdim
+  | AyarTaslagi;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -431,10 +433,20 @@ interface TurGosterimi {
   ilerleme: Ilerleme | null;
   /** By title. */
   uygulamalar: Map<string, MiniUygulama>;
+  taslak: AyarTaslagi | null;
 }
 
-/** Phoenix's own tool that shows a page; the page stands for its call. */
-const SAYFA_ARACI = "mcp__phoenix__show_app";
+const BOS_GOSTERIM = (): TurGosterimi => ({
+  ilerleme: null,
+  uygulamalar: new Map(),
+  taslak: null,
+});
+
+/** Phoenix's own tools that show a page or a draft; what they show stands for their call. */
+const GOSTEREN_ARACLAR: ReadonlySet<string> = new Set([
+  "mcp__phoenix__show_app",
+  "mcp__phoenix__propose_settings",
+]);
 
 /** Queue ids of a message waiting for a turn slot; the core's own ids are hex. */
 const BEKLEYEN_TUR = "tur-bekliyor:";
@@ -461,11 +473,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
-  let turda: TurGosterimi = { ilerleme: null, uygulamalar: new Map() };
+  let turda = BOS_GOSTERIM();
   const turBaslat = () => {
     // A message in the middle of a turn starts no new one.
     if (!durum.turSuruyor) {
-      turda = { ilerleme: null, uygulamalar: new Map() };
+      turda = BOS_GOSTERIM();
     }
     durum.turSuruyor = true;
   };
@@ -482,6 +494,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   let klasor: string | null = null;
   let sonPlan: Plan | null = null;
   let sonOnay: OncekiPlan | null = null;
+  let sonTaslak: AyarTaslagi | null = null;
   // Calls that were cut off, until their card is drawn.
   let kopan: YaridaKalan | null = null;
   const kopaniSor = (seq: number) => {
@@ -552,6 +565,27 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         }
         break;
       }
+      case "settings_drafted": {
+        const yeni = gelenTaslak(olay, sonTaslak);
+        // The open card of the same turn changes in place, like the turn's page.
+        if (turda.taslak && taslakHali(turda.taslak) === "acik") {
+          Object.assign(turda.taslak, yeni);
+        } else {
+          if (sonTaslak) {
+            sonTaslak.eskidi = true;
+          }
+          turda.taslak = yeni;
+          ajanBlogu(durum, olay.seq).parcalar.push(yeni);
+        }
+        sonTaslak = turda.taslak;
+        break;
+      }
+      case "settings_draft_settled":
+        // The core settles only the latest.
+        if (sonTaslak?.taslakKimligi === olay.draft_id) {
+          sonTaslak.sonuc = olay.outcome;
+        }
+        break;
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
@@ -965,7 +999,7 @@ function aracGrubu(durum: SohbetDurumu, seq: number, anMs: number): AracGrubu {
   return yeni;
 }
 
-/** Adds the call to the running group; one that shows a page waits for its end. */
+/** Adds the call to the running group; one that shows something waits for its end. */
 function aracBaslat(
   durum: SohbetDurumu,
   sayfaCagrilari: Map<string, Arac>,
@@ -979,7 +1013,7 @@ function aracBaslat(
     hatali: false,
     ozet: null,
   };
-  if (olay.tool === SAYFA_ARACI) {
+  if (GOSTEREN_ARACLAR.has(olay.tool)) {
     sayfaCagrilari.set(arac.kimlik, arac);
     return;
   }

@@ -60,6 +60,31 @@ describe("TasarimKipi: the agent's progress and its page", () => {
   });
 });
 
+describe("TasarimKipi: a draft of settings", () => {
+  it.each([
+    [
+      "sohbet-ayar-taslagi",
+      [
+        "Ayar taslağı",
+        "uygulanmadı",
+        "Ayarlar · Görünüm",
+        "%110",
+        "taslakla değişmez",
+        "Güvenlik ve izinler",
+        "Kaydet demeden hiçbir ayar değişmez.",
+      ],
+    ],
+    [
+      "sohbet-ayar-taslagi-disi",
+      ["Bu taslak uygulanamaz", "Kanca", "Rutin", "listenin dışında", "Kapat"],
+    ],
+  ] as const)("draws %s", (ekran, metinler) => {
+    render(<TasarimKipi ekran={ekran} />);
+
+    gorunur(...metinler);
+  });
+});
+
 describe("TasarimKipi: a plan that waits", () => {
   it.each([
     [

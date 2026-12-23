@@ -1297,3 +1297,76 @@ async fn same_plan_again_and_again_is_noticed_like_any_other_call() {
         )
         .await;
 }
+
+fn larger_text() -> Value {
+    json!({ "settings": [{ "setting": "text_size", "value": "110" }] })
+}
+
+/// It changes nothing, so neither the plan nor the user holds it up.
+#[tokio::test]
+async fn draft_of_settings_is_shown_while_a_plan_is_wanted_and_waits_for_nobody() {
+    let mut harness = harness("ayar-taslagi");
+    let session = harness.session(AgentKind::Codex).await;
+    harness.want_a_plan(&session).await;
+    let (reply, heard) = oneshot::channel();
+
+    harness.feed(AgentOutput::OwnTool(OwnToolCall::new(
+        "propose_settings".to_owned(),
+        larger_text(),
+        move |done, text| {
+            let _ = reply.send((done, text.to_owned()));
+        },
+    )));
+
+    let (done, text) = tokio::time::timeout(STEP_TIMEOUT, heard)
+        .await
+        .expect("nobody is waited for")
+        .expect("answered");
+    assert!(done && text.contains("Nothing has changed"), "{text}");
+    let drafted = |kind: &EventKind| matches!(kind, EventKind::SettingsDrafted { .. });
+    assert!(harness.stored(&session).iter().any(drafted));
+
+    let session = harness.session(AgentKind::Claude).await;
+    harness.want_a_plan(&session).await;
+    let tool = "mcp__phoenix__propose_settings";
+    let asked = harness.call(&session, tool, larger_text());
+    let answer = tokio::time::timeout(STEP_TIMEOUT, asked).await;
+    assert!(answer.expect("no card").expect("answered").allow);
+}
+
+#[tokio::test]
+async fn drafts_of_settings_are_counted_by_turn_and_end_with_the_session() {
+    let mut harness = harness("ayar-taslagi-tur");
+    let session = harness.session(AgentKind::Claude).await;
+    let key = harness.key_of(&session);
+    let shown = |harness: &Harness| harness.core.propose_settings(&key, &larger_text()).shown;
+    while shown(&harness) {}
+    harness.feed(AgentOutput::Event(EventKind::TurnFinished {
+        is_error: false,
+        context: None,
+    }));
+    let finished = |kind: &EventKind| matches!(kind, EventKind::TurnFinished { .. });
+    harness.event(&session, finished).await;
+    assert!(
+        !shown(&harness),
+        "the turn that showed too many is the last"
+    );
+
+    harness
+        .core
+        .send_message(&session, "daha büyük".to_owned(), Delivery::Queue)
+        .await
+        .expect("sent");
+    let sent = |kind: &EventKind| matches!(kind, EventKind::UserMessage { .. });
+    harness.event(&session, sent).await;
+    tokio::time::timeout(STEP_TIMEOUT, async {
+        while !shown(&harness) {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("a new turn starts over");
+
+    harness.core.stop_all_sessions().await;
+    assert!(!shown(&harness));
+}

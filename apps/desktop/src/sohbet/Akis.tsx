@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
+import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
@@ -298,6 +299,8 @@ function ParcaGorunumu({
       return <SurdurulemediKarti ajanAdi={ajanAdi} />;
     case "bitenAdim":
       return <BitenAdimSatiri biten={parca} />;
+    case "ayarTaslagi":
+      return <AyarTaslagiKarti taslak={parca} />;
     case "ajanDurumu":
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":

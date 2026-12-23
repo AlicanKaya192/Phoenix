@@ -1,5 +1,6 @@
 use crate::app::AppPage;
 use crate::local::LocalNotice;
+use crate::look::{DraftOutcome, DraftRow};
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
 use serde::{Deserialize, Serialize};
@@ -209,6 +210,19 @@ pub enum EventKind {
     PlanStepFinished {
         request_id: String,
         step: u32,
+    },
+    /// The agent drafts changes to the window's look; nothing has changed.
+    /// The draft takes the place of the session's earlier one if that is
+    /// still open.
+    SettingsDrafted {
+        draft_id: String,
+        /// Echoed in the answer, so only what was shown can be saved.
+        fingerprint: String,
+        rows: Vec<DraftRow>,
+    },
+    SettingsDraftSettled {
+        draft_id: String,
+        outcome: DraftOutcome,
     },
     QuotaUpdated {
         windows: Vec<QuotaWindow>,

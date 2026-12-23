@@ -14,7 +14,8 @@ use crate::recorder::Recorder;
 use crate::slots::{TurnSlot, TurnSlots};
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
-    AgentKind, CodexAccess, Delivery, EndReason, EventKind, PlanTool, WaitReason,
+    AgentKind, CodexAccess, Delivery, EndReason, EventKind, PROPOSE_SETTINGS_TOOL, PlanTool,
+    WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -233,6 +234,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.forget_cards(&context.session_id);
     context.shared.mcp.forget_session(&context.session_id);
     context.shared.pages.start_over(&context.session_id);
+    context.shared.drafts.start_over(&context.session_id);
     context.shared.plans.forget_session(&context.session_id);
     record_undelivered_handoffs(&context, turn);
     // The session is over either way; a store that cannot take this last
@@ -733,6 +735,7 @@ async fn deliver<L: AgentLauncher>(
     if !turn.running {
         turn.running = true;
         context.shared.pages.start_over(&context.session_id);
+        context.shared.drafts.start_over(&context.session_id);
         context.awake.turn_started();
     }
     note_activity(turn);
@@ -850,6 +853,10 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
     let shared = Arc::clone(&context.shared);
     let session_id = context.session_id.clone();
     tokio::spawn(async move {
+        if call.tool == PROPOSE_SETTINGS_TOOL {
+            let reply = shared.drafts.propose(&session_id, &call.input);
+            return call.answer(reply.shown, &reply.text);
+        }
         let named = PlanTool::ALL
             .into_iter()
             .find(|tool| tool.name() == call.tool);
