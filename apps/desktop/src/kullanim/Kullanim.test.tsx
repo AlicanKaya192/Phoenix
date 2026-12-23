@@ -158,6 +158,17 @@ describe("the usage section", () => {
     expect(bolum.getByTitle("Codex").textContent).toBe("—");
   });
 
+  it("keeps the folded rows out of reach, and gives them back", async () => {
+    render(<Kullanim raporlar={[CLAUDE]} kotalar={kotalar([BES_SAAT])} simdi={() => SIMDI} />);
+    const ulasilmaz = () => screen.getByText("5 saatlik").closest("[inert]") !== null;
+    expect(ulasilmaz()).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Kullanımı daralt" }));
+    expect(ulasilmaz()).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Kullanımı genişlet" }));
+    expect(ulasilmaz()).toBe(false);
+  });
+
   it("ages the value while nothing else happens", () => {
     vi.useFakeTimers();
     let an = SIMDI;

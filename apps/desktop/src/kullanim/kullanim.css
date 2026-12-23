@@ -21,6 +21,7 @@
 }
 
 .kullanim {
+  --kul-gecis: cubic-bezier(0.2, 0, 0, 1);
   position: relative;
   flex: none;
   padding: 4px 0;
@@ -38,6 +39,62 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
+}
+
+.kul-bas[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+.kul-govde {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.kul-govde > div {
+  min-height: 0;
+}
+
+.kul-govde[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.kul-govde[inert] > div {
+  overflow: hidden;
+}
+
+[data-hareket="tam"] .kul-bas > svg {
+  transition: transform 0.22s var(--kul-gecis);
+}
+
+[data-hareket="tam"] .kul-govde {
+  transition:
+    grid-template-rows 0.22s var(--kul-gecis),
+    opacity 0.22s var(--kul-gecis),
+    visibility 0.22s;
+}
+
+/* Open, a row's balloon stands outside; only on the way are the rows cut off. */
+[data-hareket="tam"] .kul-govde:not([inert]) > div {
+  animation: kul-kesik 0.22s;
+}
+
+@keyframes kul-kesik {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+
+[data-hareket="tam"] :is(.kul-aciklama, .kul-mini) {
+  animation: kul-belir 0.22s ease-out;
+}
+
+@keyframes kul-belir {
+  from {
+    opacity: 0;
+  }
 }
 
 .kul-aciklama {

@@ -115,7 +115,7 @@ export function Kullanim({
         aria-label={acik ? m.daralt : m.genislet}
         onClick={() => setAcik(!acik)}
       >
-        <Simge ad={acik ? "chev" : "chevr"} boyut={13} kalinlik={2} />
+        <Simge ad="chev" boyut={13} kalinlik={2} />
         <span>{m.kullanim}</span>
         <span className="sp" />
         {acik ? (
@@ -136,29 +136,33 @@ export function Kullanim({
           ))
         )}
       </button>
-      {acik &&
-        satirlar.map(({ ajan, durum }) =>
-          durum.hal === "yok" ? (
-            <div key={ajan} className="kul-satir kul-yok">
-              <span className="av kul-hol" aria-hidden="true">
-                {AVATAR_HARFI[ajan]}
-              </span>
-              <b>{AJAN_ADLARI[ajan].ad}</b>
-              <span className="kul-alt">{m.bagliDegil}</span>
-              <button
-                type="button"
-                className="kul-bagla"
-                aria-label={`${AJAN_ADLARI[ajan].ad}: ${m.bagla}`}
-                onClick={onBagla}
-              >
-                {m.bagla}
-              </button>
-            </div>
-          ) : (
-            <KullanimSatiri key={ajan} ajan={ajan} durum={durum} an={an} />
-          ),
-        )}
-      {acik && yerelModel > 0 && <YerelSatir model={yerelModel} />}
+      {/* Folded, the rows stay to be drawn on their way, and nobody reaches them. */}
+      <div className="kul-govde" inert={!acik}>
+        <div>
+          {satirlar.map(({ ajan, durum }) =>
+            durum.hal === "yok" ? (
+              <div key={ajan} className="kul-satir kul-yok">
+                <span className="av kul-hol" aria-hidden="true">
+                  {AVATAR_HARFI[ajan]}
+                </span>
+                <b>{AJAN_ADLARI[ajan].ad}</b>
+                <span className="kul-alt">{m.bagliDegil}</span>
+                <button
+                  type="button"
+                  className="kul-bagla"
+                  aria-label={`${AJAN_ADLARI[ajan].ad}: ${m.bagla}`}
+                  onClick={onBagla}
+                >
+                  {m.bagla}
+                </button>
+              </div>
+            ) : (
+              <KullanimSatiri key={ajan} ajan={ajan} durum={durum} an={an} />
+            ),
+          )}
+          {yerelModel > 0 && <YerelSatir model={yerelModel} />}
+        </div>
+      </div>
     </section>
   );
 }
