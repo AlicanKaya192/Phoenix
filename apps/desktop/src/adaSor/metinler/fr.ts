@@ -16,6 +16,10 @@ export const fr: AdaSorMetinleri = {
   kaydedilmez: "Pas enregistré dans le vault",
   baslamadi: "Le chat n’a pas pu démarrer. Vérifie dans Phoenix que l’IA est prête.",
   gitmedi: "Le message n’est pas parti. Réessaie ou ouvre-le dans le chat.",
+  bilgisayarAcik: "Peut utiliser l’ordinateur",
+  bilgisayarKapali: "Ne peut pas utiliser l’ordinateur",
+  bilgisayarOlmadi:
+    "Le changement n’a pas été pris. Phoenix en donne la raison dans Réglages, Sécurité.",
   ayar: {
     ad: "Demander sur l’îlot",
     aciklama:

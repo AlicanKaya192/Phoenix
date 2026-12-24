@@ -3,7 +3,7 @@ export const tr = {
   baslik: "Bilgisayarı kullanma",
   ayar: "Ajanlar başka programlarda çalışabilsin",
   aciklama:
-    "Claude, Codex ve Gemini, senin izin verdiğin bir programın penceresini görür, tıklar ve yazar. Yeni başlayan sohbetlerde geçerlidir.",
+    "Claude, Codex ve Gemini, senin izin verdiğin bir programın penceresini görür, tıklar ve yazar. Açık sohbetlerde sonraki mesajından başlar; Codex'te yalnızca yeni sohbetlerde geçerlidir.",
   kipler: {
     off: "Kapalı",
     ask_every_action: "Her eylemde sor",
@@ -25,6 +25,8 @@ export const tr = {
       `${ajan}, ${uygulama} penceresinde sana yol göstermek istiyor`,
     open: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} programını kullanmak istiyor`,
     click: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} penceresinde tıklamak istiyor`,
+    drag: (ajan: string, uygulama: string) =>
+      `${ajan}, ${uygulama} penceresinde sürüklemek ya da çizmek istiyor`,
     type: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} penceresine yazmak istiyor`,
     press: (ajan: string, uygulama: string) =>
       `${ajan}, ${uygulama} penceresinde tuşa basmak istiyor`,
@@ -44,6 +46,7 @@ export const tr = {
     open: "programı istedi",
     look: "pencereye baktı",
     click: "tıkladı",
+    drag: "sürükledi",
     type: "yazdı",
     press: "tuşa bastı",
     scroll: "kaydırdı",

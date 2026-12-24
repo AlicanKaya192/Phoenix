@@ -15,6 +15,9 @@ export const tr = {
   kaydedilmez: "Vault'a kaydedilmez",
   baslamadi: "Sohbet başlatılamadı. Yapay zekânın hazır olduğuna Phoenix'te bak.",
   gitmedi: "Mesaj gitmedi. Yeniden dene ya da sohbette aç.",
+  bilgisayarAcik: "Bilgisayarı kullanabilir",
+  bilgisayarKapali: "Bilgisayarı kullanamaz",
+  bilgisayarOlmadi: "Değiştirilemedi. Nedeni Phoenix'te Ayarlar, Güvenlik bölümünde yazar.",
   ayar: {
     ad: "Ada'dan sor",
     aciklama:

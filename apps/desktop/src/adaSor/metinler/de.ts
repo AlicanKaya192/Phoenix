@@ -16,6 +16,10 @@ export const de: AdaSorMetinleri = {
   kaydedilmez: "Wird nicht im Vault festgehalten",
   baslamadi: "Der Chat konnte nicht starten. Sieh in Phoenix nach, ob die KI bereit ist.",
   gitmedi: "Die Nachricht wurde nicht gesendet. Versuche es erneut oder öffne sie im Chat.",
+  bilgisayarAcik: "Darf den Computer benutzen",
+  bilgisayarKapali: "Darf den Computer nicht benutzen",
+  bilgisayarOlmadi:
+    "Das ließ sich nicht ändern. Den Grund zeigt Phoenix in den Einstellungen unter Sicherheit.",
   ayar: {
     ad: "Auf der Insel fragen",
     aciklama:

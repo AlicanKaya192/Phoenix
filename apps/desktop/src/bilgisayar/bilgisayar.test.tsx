@@ -44,6 +44,22 @@ describe("bilgisayarAdimi", () => {
     });
   });
 
+  it("knows each step the core has, also the drag", () => {
+    const girdi = {
+      action: "drag",
+      app: "mspaint",
+      points: [
+        [1, 2],
+        [30, 40],
+      ],
+    };
+    expect(bilgisayarAdimi(ARAC, girdi)?.eylem).toBe("drag");
+    render(<IzinKarti izin={izin(girdi)} ajan="claude" etkin />);
+    expect(
+      screen.getByText("Claude, mspaint penceresinde sürüklemek ya da çizmek istiyor"),
+    ).toBeTruthy();
+  });
+
   it("is nothing for another tool and for an action nobody knows", () => {
     expect(bilgisayarAdimi("Bash", { action: "click", app: "a" })).toBeNull();
     expect(bilgisayarAdimi(ARAC, { action: "sil" })).toBeNull();

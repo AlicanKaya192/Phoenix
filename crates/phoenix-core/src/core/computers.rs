@@ -5,7 +5,7 @@ use crate::agent::AgentLauncher;
 use crate::computer::{ComputerAnswer, Computers, Desktop, OpenPrograms, Pointed};
 use crate::recorder::Recorder;
 use phoenix_permission::{COMPUTER_TOOL, Policy, ToolCall};
-use phoenix_protocol::{AgentKind, ComputerUse, EventKind};
+use phoenix_protocol::{AgentKind, COMPUTER_TOLD, ComputerUse, EventKind};
 use phoenix_store::mask_secrets;
 use serde_json::Value;
 use std::sync::Arc;
@@ -13,20 +13,41 @@ use std::sync::Arc;
 const TURNED_OFF: &str = "Refused: the user has working in other programs off.";
 
 impl Shared {
-    /// The way to the tool for an agent that is about to start. A thread of
-    /// Codex takes tools only when it begins, so it is decided here for
-    /// every agent alike.
-    pub(crate) fn computer_key(
-        &self,
-        agent: AgentKind,
-        session_id: &str,
-        confined: bool,
-    ) -> Option<String> {
-        let is_given = self.computers.is_offered()
+    /// Whether an agent that starts now is given the tool. One without a
+    /// project is as well: its folder holds its file tools, and here the user
+    /// says yes to each program.
+    fn has_computer(&self, agent: AgentKind) -> bool {
+        self.computers.is_offered()
             && self.computer_use() != ComputerUse::Off
-            && !confined
-            && agent != AgentKind::Local;
-        is_given.then(|| self.computers.new_key(session_id))
+            && agent != AgentKind::Local
+    }
+
+    /// The way to the tool for an agent that is about to start.
+    pub(crate) fn computer_key(&self, agent: AgentKind, session_id: &str) -> Option<String> {
+        self.has_computer(agent)
+            .then(|| self.computers.new_key(session_id))
+    }
+
+    /// The instructions with a word about the tool for one that has it. A
+    /// thread of Codex that goes on has what it was given at its start.
+    pub(crate) fn with_computer_told(
+        &self,
+        instructions: Option<String>,
+        agent: AgentKind,
+        goes_on: bool,
+    ) -> Option<String> {
+        if !self.has_computer(agent) || (goes_on && agent == AgentKind::Codex) {
+            return instructions;
+        }
+        let given = instructions.map(|given| format!("{given}\n\n"));
+        Some(given.unwrap_or_default() + COMPUTER_TOLD)
+    }
+
+    /// Whether an agent that was started with the tool, or without it, has to
+    /// start again for what the user wants now. A thread of Codex takes tools
+    /// only when it begins, so that would not help it.
+    pub(crate) fn computer_changed(&self, agent: AgentKind, had_it: bool) -> bool {
+        agent != AgentKind::Codex && self.has_computer(agent) != had_it
     }
 
     fn computer_use(&self) -> ComputerUse {
@@ -41,7 +62,7 @@ impl Shared {
         call: ToolCall<'_>,
     ) -> Policy {
         // Nothing is asked of the screen for a call that is refused anyway.
-        if call.tool != COMPUTER_TOOL || policy.for_an_agent || policy.confined {
+        if call.tool != COMPUTER_TOOL || policy.for_an_agent {
             return policy;
         }
         let computer = self

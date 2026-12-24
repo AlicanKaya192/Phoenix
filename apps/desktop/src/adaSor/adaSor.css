@@ -189,6 +189,12 @@
   font-size: 12px;
 }
 
+p.as-ayrinti {
+  margin: 0;
+  padding: 7px 10px;
+  line-height: 17px;
+}
+
 .as-ayrinti.mono {
   overflow: hidden;
   text-overflow: ellipsis;

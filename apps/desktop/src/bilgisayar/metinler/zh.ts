@@ -4,7 +4,7 @@ export const zh: BilgisayarMetinleri = {
   baslik: "使用电脑",
   ayar: "让智能体在其他程序中工作",
   aciklama:
-    "Claude、Codex 和 Gemini 可以看到你允许的程序窗口，并在其中点击和输入。对之后新建的对话生效。",
+    "Claude、Codex 和 Gemini 可以看到你允许的程序窗口，并在其中点击和输入。已打开的对话从你的下一条消息起生效；Codex 只在新对话中生效。",
   kipler: { off: "关闭", ask_every_action: "每次操作都询问", ask_risky_only: "仅在有风险时询问" },
   sinirlar: [
     "每个对话都会单独询问要进入哪个程序。",
@@ -21,6 +21,7 @@ export const zh: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} 想在 ${uygulama} 中为你指路`,
     open: (ajan, uygulama) => `${ajan} 想使用 ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} 想在 ${uygulama} 中点击`,
+    drag: (ajan, uygulama) => `${ajan} 想在 ${uygulama} 中拖动或绘制`,
     type: (ajan, uygulama) => `${ajan} 想在 ${uygulama} 中输入`,
     press: (ajan, uygulama) => `${ajan} 想在 ${uygulama} 中按键`,
   },
@@ -37,6 +38,7 @@ export const zh: BilgisayarMetinleri = {
     open: "请求了程序",
     look: "查看了窗口",
     click: "点击了",
+    drag: "拖动了",
     type: "输入了文字",
     press: "按了键",
     scroll: "滚动了",

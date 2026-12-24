@@ -16,6 +16,9 @@ export const zh: AdaSorMetinleri = {
   kaydedilmez: "不记录到 vault",
   baslamadi: "无法启动会话。请在 Phoenix 中查看该 AI 是否就绪。",
   gitmedi: "消息未发送。请重试，或在会话中打开。",
+  bilgisayarAcik: "可以使用电脑",
+  bilgisayarKapali: "不能使用电脑",
+  bilgisayarOlmadi: "无法更改。原因请在 Phoenix 的“设置”中的安全部分查看。",
   ayar: {
     ad: "在岛形窗口提问",
     aciklama:

@@ -6,7 +6,7 @@ use std::ffi::c_void;
 use std::ptr;
 use std::sync::{Mutex, PoisonError, mpsc};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT, SysFreeString, SysStringLen};
 use windows_sys::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
@@ -22,6 +22,7 @@ const RELEASE: usize = 2;
 const ELEMENT_FROM_HANDLE: usize = 6;
 const ELEMENT_FROM_POINT: usize = 7;
 const GET_FOCUSED_ELEMENT: usize = 8;
+const CREATE_TRUE_CONDITION: usize = 21;
 const CREATE_PROPERTY_CONDITION: usize = 23;
 const FIND_ALL: usize = 6;
 const CURRENT_CONTROL_TYPE: usize = 21;
@@ -38,6 +39,15 @@ const WHOLE_TREE: i32 = 7;
 /// A program with a very large page may take long to tell of all of it.
 const TELLS_WITHIN: Duration = Duration::from_secs(4);
 const MOST_FIELDS: i32 = 64;
+/// The most parts of a window that are asked for the one at a point, and how
+/// long they are asked.
+const MOST_PARTS: i32 = 1_500;
+const PARTS_TELL_WITHIN: Duration = Duration::from_millis(700);
+
+// `UIA_…ControlTypeId`: what holds other parts, and what only adorns one.
+const HOLDERS: [i32; 4] = [50_025, 50_026, 50_032, 50_033];
+const IMAGE: i32 = 50_006;
+const TEXT: i32 = 50_020;
 
 /// The system's value of any kind (`VARIANT`), here only yes or no.
 #[repr(C)]
@@ -70,17 +80,142 @@ pub struct Element {
 }
 
 /// `None` when nothing there tells of itself.
+///
+/// Newer programs answer with the nameless frame all their parts are in;
+/// then the parts themselves are asked.
 pub fn element_at(x: i32, y: i32) -> Option<Element> {
+    type FromPoint = unsafe extern "system" fn(*mut c_void, POINT, *mut *mut c_void) -> HRESULT;
     let _pixels = TruePixels::on_this_thread();
-    ask(|automation, found| {
-        type FromPoint = unsafe extern "system" fn(*mut c_void, POINT, *mut *mut c_void) -> HRESULT;
-        // SAFETY: see `ask`; the place in the table is that of this function.
+    with_automation(|automation| {
+        let mut element = ptr::null_mut();
+        // SAFETY: the place in the table is that of this function, and the
+        // element it found is released once, after its last use.
         #[allow(unsafe_code)]
         unsafe {
             let from_point: FromPoint = function(automation, ELEMENT_FROM_POINT);
-            from_point(automation, POINT { x, y }, found)
+            let found = from_point(automation, POINT { x, y }, &raw mut element) >= 0;
+            let told = (found && !element.is_null())
+                .then(|| read(element))
+                .flatten()
+                .map(|outer| {
+                    if outer.name.trim().is_empty() && HOLDERS.contains(&outer.kind) {
+                        innermost(outer, parts_at(automation, element, (x, y)))
+                    } else {
+                        outer
+                    }
+                });
+            release(element);
+            told
         }
     })
+}
+
+/// The smallest part at the point, or what it adorns: the picture on a button
+/// stands for the button. A part without a name that is neither stays without
+/// one, whatever it lies in.
+fn innermost(outer: Element, mut parts: Vec<(Element, Area)>) -> Element {
+    parts.sort_by_key(|(_, area)| u64::from(area.width) * u64::from(area.height));
+    parts
+        .into_iter()
+        .map(|(element, _)| element)
+        .find(|element| !element.name.trim().is_empty() || ![IMAGE, TEXT].contains(&element.kind))
+        .unwrap_or(outer)
+}
+
+/// What of `element` lies at the point; nothing when that takes too long.
+///
+/// # Safety
+/// `automation` and `element` are the interfaces of those names.
+#[allow(unsafe_code)]
+unsafe fn parts_at(
+    automation: *mut c_void,
+    element: *mut c_void,
+    (x, y): (i32, i32),
+) -> Vec<(Element, Area)> {
+    type Condition = unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT;
+    let began = Instant::now();
+    let mut condition = ptr::null_mut();
+    let mut parts = Vec::new();
+    // SAFETY: the place in the table is that of this function; the condition
+    // is released once.
+    unsafe {
+        let make: Condition = function(automation, CREATE_TRUE_CONDITION);
+        if make(automation, &raw mut condition) >= 0 && !condition.is_null() {
+            let all_told = each_below(element, condition, MOST_PARTS, |part| {
+                if let Some(area) = area_of(part).filter(|area| area.holds(x, y)) {
+                    // What does not tell of itself is no less there.
+                    let silent = || Element {
+                        name: String::new(),
+                        kind: 0,
+                        is_password: true,
+                    };
+                    parts.push((read(part).unwrap_or_else(silent), area));
+                }
+                began.elapsed() < PARTS_TELL_WITHIN
+            });
+            if !all_told {
+                parts.clear();
+            }
+        }
+        release(condition);
+    }
+    parts
+}
+
+/// Hands each part below `element` that meets the condition to `look`, until
+/// that says `false`; whether it never did.
+///
+/// # Safety
+/// `element` and `condition` are the interfaces of those names.
+#[allow(unsafe_code)]
+unsafe fn each_below(
+    element: *mut c_void,
+    condition: *mut c_void,
+    most: i32,
+    mut look: impl FnMut(*mut c_void) -> bool,
+) -> bool {
+    type FindAll =
+        unsafe extern "system" fn(*mut c_void, i32, *mut c_void, *mut *mut c_void) -> HRESULT;
+    type Length = unsafe extern "system" fn(*mut c_void, *mut i32) -> HRESULT;
+    type Get = unsafe extern "system" fn(*mut c_void, i32, *mut *mut c_void) -> HRESULT;
+    let mut found = ptr::null_mut();
+    let mut length = 0;
+    // SAFETY: the places in the tables are those of these functions, every
+    // place that is written is valid, and each object is released once.
+    unsafe {
+        let find_all: FindAll = function(element, FIND_ALL);
+        if find_all(element, WHOLE_TREE, condition, &raw mut found) < 0 || found.is_null() {
+            return false;
+        }
+        let get_length: Length = function(found, ARRAY_LENGTH);
+        let get: Get = function(found, ARRAY_ELEMENT);
+        let mut goes_on = get_length(found, &raw mut length) >= 0;
+        for at in 0..length.min(most) {
+            let mut part = ptr::null_mut();
+            if goes_on && get(found, at, &raw mut part) >= 0 && !part.is_null() {
+                goes_on = look(part);
+                release(part);
+            }
+        }
+        release(found);
+        goes_on && length <= most
+    }
+}
+
+/// # Safety
+/// `element` is an `IUIAutomationElement`.
+#[allow(unsafe_code)]
+unsafe fn area_of(element: *mut c_void) -> Option<Area> {
+    type Rectangle = unsafe extern "system" fn(*mut c_void, *mut RECT) -> HRESULT;
+    let mut place = RECT::default();
+    // SAFETY: the place in the table is that of this function, and `place`
+    // is valid.
+    unsafe {
+        let rectangle: Rectangle = function(element, CURRENT_BOUNDING_RECTANGLE);
+        (rectangle(element, &raw mut place) >= 0)
+            .then(|| Area::of(&place))
+            .flatten()
+    }
 }
 
 /// The element the keys go to.
@@ -112,12 +247,10 @@ fn ask_for_hidden_fields(window: isize) -> Option<Vec<Area>> {
     type FromHandle = unsafe extern "system" fn(*mut c_void, HWND, *mut *mut c_void) -> HRESULT;
     type Condition =
         unsafe extern "system" fn(*mut c_void, i32, Truth, *mut *mut c_void) -> HRESULT;
-    type FindAll =
-        unsafe extern "system" fn(*mut c_void, i32, *mut c_void, *mut *mut c_void) -> HRESULT;
-    let find = |automation: *mut c_void| {
+    with_automation(|automation| {
         let mut root = ptr::null_mut();
         let mut condition = ptr::null_mut();
-        let mut found = ptr::null_mut();
+        let mut areas = Vec::new();
         // SAFETY: see `with_automation`; the places in the tables are those
         // of these functions, and each object is released once.
         #[allow(unsafe_code)]
@@ -128,48 +261,16 @@ fn ask_for_hidden_fields(window: isize) -> Option<Vec<Area>> {
                 && !root.is_null()
                 && make(automation, IS_PASSWORD, Truth::YES, &raw mut condition) >= 0
                 && !condition.is_null();
-            let fields = ready.then(|| {
-                let find_all: FindAll = function(root, FIND_ALL);
-                let done = find_all(root, WHOLE_TREE, condition, &raw mut found) >= 0;
-                (done && !found.is_null()).then(|| areas(found))
-            });
-            release(found);
+            let told = ready
+                && each_below(root, condition, MOST_FIELDS, |field| {
+                    areas.extend(area_of(field));
+                    true
+                });
             release(condition);
             release(root);
-            fields.flatten()
+            told.then_some(areas)
         }
-    };
-    with_automation(find)
-}
-
-/// # Safety
-/// `found` is an `IUIAutomationElementArray`.
-#[allow(unsafe_code)]
-unsafe fn areas(found: *mut c_void) -> Vec<Area> {
-    type Length = unsafe extern "system" fn(*mut c_void, *mut i32) -> HRESULT;
-    type Get = unsafe extern "system" fn(*mut c_void, i32, *mut *mut c_void) -> HRESULT;
-    type Rectangle = unsafe extern "system" fn(*mut c_void, *mut RECT) -> HRESULT;
-    let mut length = 0;
-    let mut areas = Vec::new();
-    // SAFETY: as in `ask_for_hidden_fields`; every place that is written is
-    // valid.
-    unsafe {
-        let get_length: Length = function(found, ARRAY_LENGTH);
-        let get: Get = function(found, ARRAY_ELEMENT);
-        get_length(found, &raw mut length);
-        for at in 0..length.min(MOST_FIELDS) {
-            let mut element = ptr::null_mut();
-            if get(found, at, &raw mut element) < 0 || element.is_null() {
-                continue;
-            }
-            let mut place = RECT::default();
-            let rectangle: Rectangle = function(element, CURRENT_BOUNDING_RECTANGLE);
-            let told = rectangle(element, &raw mut place) >= 0;
-            release(element);
-            areas.extend(told.then(|| Area::of(&place)).flatten());
-        }
-    }
-    areas
+    })
 }
 
 fn ask(find: impl FnOnce(*mut c_void, *mut *mut c_void) -> HRESULT) -> Option<Element> {
@@ -280,5 +381,46 @@ pub(super) unsafe fn release(object: *mut c_void) {
             let release: Release = function(object, RELEASE);
             release(object);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUTTON: i32 = 50_000;
+    const GROUP: i32 = 50_026;
+    const PANE: i32 = 50_033;
+
+    fn element(name: &str, kind: i32) -> Element {
+        Element {
+            name: name.to_owned(),
+            kind,
+            is_password: false,
+        }
+    }
+
+    fn part(name: &str, kind: i32, width: u32) -> (Element, Area) {
+        let area = Area {
+            left: 0,
+            top: 0,
+            width,
+            height: 10,
+        };
+        (element(name, kind), area)
+    }
+
+    #[test]
+    fn smallest_part_is_meant_and_a_picture_stands_for_what_it_is_on() {
+        let named = |parts| innermost(element("", PANE), parts).name;
+        let tools = || part("Araçlar", GROUP, 90);
+
+        assert_eq!(named(vec![tools(), part("Tuval", GROUP, 50)]), "Tuval");
+        let pen = vec![tools(), part("", IMAGE, 5), part("Kalem", BUTTON, 9)];
+        assert_eq!(named(pen), "Kalem");
+        // The group's name would hide that nobody says what the button does.
+        let unnamed = vec![tools(), part("", IMAGE, 5), part("", BUTTON, 9)];
+        assert_eq!(named(unnamed), "");
+        assert_eq!(named(Vec::new()), "");
     }
 }

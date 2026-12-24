@@ -14,13 +14,15 @@ import { projesizCalisirMi } from "../projesiz/useProjesiz";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
+import { useBilgisayarIzni } from "./useBilgisayarIzni";
 
-/** Why the question did not go. */
-export type SorSorunu = "projeGerek" | "baslamadi" | "gitmedi";
+/** Why the question did not go, or a choice was not taken. */
+export type SorSorunu = "projeGerek" | "baslamadi" | "gitmedi" | "bilgisayarOlmadi";
 
 /** The projects of the chats, the last used first; no folder of a chat without one. */
 export function sonProjeler(oturumlar: readonly SessionSummary[]): string[] {
@@ -83,6 +85,17 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
 
   const { listeler, bak, yenile } = useModelListeleri(cekirdek);
   const { yerel, araniyor, tara, aramayiAyarla } = useYerelModeller(cekirdek);
+
+  const bilgisayar = useBilgisayarIzni(cekirdek, acik);
+  const bilgisayarSec = (kip: ComputerUse) => {
+    setSorun(null);
+    bilgisayar.sec(kip).catch((hata: unknown) => {
+      setSorun("bilgisayarOlmadi");
+      if (!(hata instanceof IstekHatasi)) {
+        console.error("phoenix: the island could not change what agents may do", hata);
+      }
+    });
+  };
 
   const ajanlariTara = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "agent_status" });
@@ -199,6 +212,10 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
       )
     : { tur: "yok" };
 
+  // A local model has no tools, and Codex takes them only as a chat begins.
+  const kimde = oturum?.ajan ?? ajan;
+  const bilgisayarOlur = kimde !== "local" && !(oturum && kimde === "codex");
+
   return {
     metin,
     yaz: setMetin,
@@ -246,6 +263,9 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
     },
     kayit,
     kayitSec: setKayit,
+    /** Whether it may use the computer; `null` where that cannot be chosen now. */
+    bilgisayar: bilgisayarOlur ? bilgisayar.kip : null,
+    bilgisayarSec,
     oturum: oturum?.kimlik ?? null,
     soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
     yanit: yoldaki ? "" : (gelen?.yanit ?? ""),

@@ -4,7 +4,7 @@ export const ptBR: BilgisayarMetinleri = {
   baslik: "Usar o computador",
   ayar: "Permitir que agentes trabalhem em outros programas",
   aciklama:
-    "Claude, Codex e Gemini veem a janela de um programa que você permite, clicam e digitam nela. Vale para conversas iniciadas a partir de agora.",
+    "Claude, Codex e Gemini veem a janela de um programa que você permite, clicam e digitam nela. Nas conversas abertas vale a partir da sua próxima mensagem; no Codex, só em conversas novas.",
   kipler: {
     off: "Desligado",
     ask_every_action: "Perguntar a cada ação",
@@ -25,6 +25,7 @@ export const ptBR: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} quer guiar você em ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} quer usar ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} quer clicar em ${uygulama}`,
+    drag: (ajan, uygulama) => `${ajan} quer arrastar ou desenhar em ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} quer digitar em ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} quer pressionar teclas em ${uygulama}`,
   },
@@ -43,6 +44,7 @@ export const ptBR: BilgisayarMetinleri = {
     open: "pediu um programa",
     look: "olhou a janela",
     click: "clicou",
+    drag: "arrastou",
     type: "digitou",
     press: "pressionou teclas",
     scroll: "rolou",

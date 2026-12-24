@@ -5,7 +5,7 @@ import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import { useBilgisayarMetinleri } from "./metinler";
 import "./bilgisayar.css";
 
-const KIPLER: readonly ComputerUse[] = ["off", "ask_every_action", "ask_risky_only"];
+export const KIPLER: readonly ComputerUse[] = ["off", "ask_every_action", "ask_risky_only"];
 
 interface BilgisayarAyariProps {
   kip: ComputerUse;

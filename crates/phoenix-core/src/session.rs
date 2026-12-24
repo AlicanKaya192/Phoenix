@@ -185,9 +185,11 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub codex: CodexAccess,
     /// The user's answer to whether it gets a note in the vault.
     pub note: Option<NoteAnswer>,
-    /// Whether it was given the tools for the project's room.
     pub compact_at: Option<u32>,
+    /// Whether it was given the tools for the project's room.
     pub has_room_tools: bool,
+    /// Whether it was given the one for other programs.
+    pub has_computer: bool,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -217,6 +219,7 @@ struct Turn {
     codex: CodexAccess,
     compact_at: Option<u32>,
     has_room_tools: bool,
+    has_computer: bool,
     runs: RoutingStanding,
     effort: Option<String>,
     /// What filled the context when the agent last told, with its lists.
@@ -246,6 +249,7 @@ impl Turn {
     fn new(codex: CodexAccess, runs: RoutingStanding, preface: Option<String>) -> Self {
         Self {
             has_room_tools: false,
+            has_computer: false,
             running: false,
             waiting: VecDeque::new(),
             loop_guard: LoopGuard::default(),
@@ -319,6 +323,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     let mut turn = Turn {
         cut_off,
         has_room_tools: context.has_room_tools,
+        has_computer: context.has_computer,
         effort: context.effort.clone(),
         compact_at: context.compact_at,
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
@@ -757,6 +762,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
         || turn.compact_at != context.shared.compact_at()
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
+        || (context.shared).computer_changed(context.agent, turn.has_computer)
     {
         restart(context, agent, turn).await?;
     }
@@ -817,6 +823,8 @@ async fn restart<L: AgentLauncher>(
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
+    let instructions =
+        (context.shared).with_computer_told(instructions, context.agent, !starts_over);
     let request = LaunchRequest {
         compact_at: context.shared.compact_at(),
         note: context.note.clone(),
@@ -849,11 +857,9 @@ async fn restart<L: AgentLauncher>(
             &context.cwd,
             context.confined,
         ),
-        computer_key: context.shared.computer_key(
-            context.agent,
-            &context.session_id,
-            context.confined,
-        ),
+        computer_key: context
+            .shared
+            .computer_key(context.agent, &context.session_id),
         suggest_skills: context.shared.suggests_skills(context.agent),
         tool_servers: if context.confined {
             Vec::new()
@@ -878,6 +884,7 @@ async fn restart<L: AgentLauncher>(
     turn.codex = request.codex;
     turn.compact_at = request.compact_at;
     turn.has_room_tools = request.room_key.is_some();
+    turn.has_computer = request.computer_key.is_some();
     turn.open_tools.clear();
     if starts_over {
         turn.preface.clone_from(&turn.copied_past);

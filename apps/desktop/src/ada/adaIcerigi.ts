@@ -1,3 +1,4 @@
+import { type BilgisayarAdimi, bilgisayarAdimi } from "../bilgisayar/adim";
 import { ajanSatirlari, type OturumOlaylari, oturumKimi } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
@@ -24,6 +25,8 @@ export interface AdaIstegi {
   arac: string;
   /** The command or file; `null` while the user does not want it on the island. */
   hedef: string | null;
+  /** A step in another program's window, where the user wants to see it on the island. */
+  adim: BilgisayarAdimi | null;
   yikici: boolean;
 }
 
@@ -168,7 +171,8 @@ function bekleyen(
   const ortak: Bekleyen = {
     ...kimden(kart.session_id),
     baslik: ozet?.title ?? "",
-    proje: ozet ? klasorAdi(projeKlasoru(ozet.cwd)) : "",
+    // The folder of a chat without a project has a name nobody gave it.
+    proje: ozet && !ozet.scratch ? klasorAdi(projeKlasoru(ozet.cwd)) : "",
     anMs: kart.at_ms,
     baskaBekleyen: kartlar.length - 1,
   };
@@ -183,6 +187,7 @@ function bekleyen(
       parmakIzi: kart.fingerprint,
       arac: kart.tool,
       hedef: ayar.komut ? aracHedefi(kart.tool, kart.input) : null,
+      adim: ayar.komut ? bilgisayarAdimi(kart.tool, kart.input) : null,
       yikici: kart.risk === "destructive",
     },
   };

@@ -4,7 +4,7 @@ export const de: BilgisayarMetinleri = {
   baslik: "Computer benutzen",
   ayar: "Agenten in anderen Programmen arbeiten lassen",
   aciklama:
-    "Claude, Codex und Gemini sehen das Fenster eines Programms, das du erlaubst, klicken und tippen darin. Gilt für Chats, die ab jetzt beginnen.",
+    "Claude, Codex und Gemini sehen das Fenster eines Programms, das du erlaubst, klicken und tippen darin. In offenen Chats gilt es ab deiner nächsten Nachricht, bei Codex nur in neuen Chats.",
   kipler: {
     off: "Aus",
     ask_every_action: "Bei jeder Aktion fragen",
@@ -25,6 +25,7 @@ export const de: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} möchte dir in ${uygulama} den Weg zeigen`,
     open: (ajan, uygulama) => `${ajan} möchte ${uygulama} benutzen`,
     click: (ajan, uygulama) => `${ajan} möchte in ${uygulama} klicken`,
+    drag: (ajan, uygulama) => `${ajan} möchte in ${uygulama} ziehen oder zeichnen`,
     type: (ajan, uygulama) => `${ajan} möchte in ${uygulama} tippen`,
     press: (ajan, uygulama) => `${ajan} möchte in ${uygulama} Tasten drücken`,
   },
@@ -43,6 +44,7 @@ export const de: BilgisayarMetinleri = {
     open: "Programm angefragt",
     look: "Fenster angesehen",
     click: "geklickt",
+    drag: "gezogen",
     type: "getippt",
     press: "Tasten gedrückt",
     scroll: "gescrollt",

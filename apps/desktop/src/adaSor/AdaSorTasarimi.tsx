@@ -42,6 +42,8 @@ const BOS: AdaSorDurumu = {
   yerSec: hicbirSey,
   kayit: false,
   kayitSec: hicbirSey,
+  bilgisayar: "off",
+  bilgisayarSec: hicbirSey,
   oturum: null,
   soru: null,
   yanit: "",
@@ -76,6 +78,7 @@ const IZIN = {
     parmakIzi: "ornek",
     arac: "Bash",
     hedef: "git switch -c yeni-dal",
+    adim: null,
     yikici: false,
   },
 } satisfies AdaIcerigi;

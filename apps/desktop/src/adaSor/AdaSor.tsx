@@ -4,12 +4,15 @@ import { useAdaMetinleri } from "../ada/metinler";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { KIPLER } from "../bilgisayar/BilgisayarAyari";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { klasorAdi } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
+import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import { AjanMesaji, BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { useAdaSorMetinleri } from "./metinler";
 import type { AdaSorDurumu } from "./useAdaSor";
@@ -17,6 +20,9 @@ import "./adaSor.css";
 
 /** While the window gets the keys, the page loses them for a moment and has them again. */
 const ODAK_GERI_GELIR_MS = 100;
+
+/** What is open below the box to pick from. */
+type Liste = "model" | "yer" | "bilgisayar" | null;
 
 interface AdaSorProps {
   sor: AdaSorDurumu;
@@ -33,7 +39,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
   const m = useAdaSorMetinleri();
   const ada = useAdaMetinleri();
   const alan = useRef<HTMLTextAreaElement>(null);
-  const [liste, setListe] = useState<"model" | "yer" | null>(null);
+  const [liste, setListe] = useState<Liste>(null);
   const sohbette = sor.oturum !== null;
 
   useEffect(() => {
@@ -141,6 +147,19 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
         ) : (
           <Secimler sor={sor} liste={liste} onListe={setListe} />
         )}
+        {sor.bilgisayar !== null && (
+          <button
+            type="button"
+            className="as-cip"
+            aria-pressed={sor.bilgisayar !== "off"}
+            aria-expanded={liste === "bilgisayar"}
+            onClick={() => setListe(liste === "bilgisayar" ? null : "bilgisayar")}
+          >
+            <Simge ad="monitor" boyut={14} />
+            <span>{sor.bilgisayar === "off" ? m.bilgisayarKapali : m.bilgisayarAcik}</span>
+            <Simge ad="chev" boyut={13} />
+          </button>
+        )}
         {baskasi && (
           <button type="button" className="as-cip as-bekleyen" onClick={onKapat}>
             {baskasi}
@@ -176,6 +195,15 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
           }}
         />
       )}
+      {liste === "bilgisayar" && sor.bilgisayar !== null && (
+        <BilgisayarKipleri
+          secili={sor.bilgisayar}
+          onSec={(kip) => {
+            sor.bilgisayarSec(kip);
+            setListe(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -206,8 +234,8 @@ function Yanit({ metin }: { metin: string }) {
 
 interface SecimlerProps {
   sor: AdaSorDurumu;
-  liste: "model" | "yer" | null;
-  onListe: (liste: "model" | "yer" | null) => void;
+  liste: Liste;
+  onListe: (liste: Liste) => void;
 }
 
 /** Whom the question goes to, where that works, and whether the vault gets a note of it. */
@@ -290,6 +318,29 @@ function Yerler({ sor, onSec }: { sor: AdaSorDurumu; onSec: (yer: string | null)
           <span className="as-ayrinti mono">{proje}</span>
         </button>
       ))}
+    </fieldset>
+  );
+}
+
+interface BilgisayarKipleriProps {
+  secili: ComputerUse;
+  onSec: (kip: ComputerUse) => void;
+}
+
+/** The setting of the main window, where the user notices that it is off. */
+function BilgisayarKipleri({ secili, onSec }: BilgisayarKipleriProps) {
+  const m = useBilgisayarMetinleri();
+  const [herSohbette] = m.sinirlar;
+  return (
+    <fieldset className="as-yerler" aria-label={m.ayar}>
+      {KIPLER.map((kip) => (
+        <button key={kip} type="button" aria-pressed={kip === secili} onClick={() => onSec(kip)}>
+          <b>{m.kipler[kip]}</b>
+        </button>
+      ))}
+      <p className="as-ayrinti">
+        {m.aciklama} {herSohbette}
+      </p>
     </fieldset>
   );
 }

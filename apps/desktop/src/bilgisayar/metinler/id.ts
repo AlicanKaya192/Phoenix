@@ -4,7 +4,7 @@ export const id: BilgisayarMetinleri = {
   baslik: "Memakai komputer",
   ayar: "Izinkan agen bekerja di program lain",
   aciklama:
-    "Claude, Codex, dan Gemini melihat jendela program yang kamu izinkan, lalu mengklik dan mengetik di dalamnya. Berlaku untuk obrolan yang dimulai sejak sekarang.",
+    "Claude, Codex, dan Gemini melihat jendela program yang kamu izinkan, lalu mengklik dan mengetik di dalamnya. Di obrolan yang terbuka berlaku mulai pesanmu berikutnya; di Codex hanya di obrolan baru.",
   kipler: {
     off: "Mati",
     ask_every_action: "Tanya di setiap tindakan",
@@ -25,6 +25,7 @@ export const id: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} ingin memandumu di ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} ingin memakai ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} ingin mengklik di ${uygulama}`,
+    drag: (ajan, uygulama) => `${ajan} ingin menyeret atau menggambar di ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} ingin mengetik di ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} ingin menekan tombol di ${uygulama}`,
   },
@@ -43,6 +44,7 @@ export const id: BilgisayarMetinleri = {
     open: "meminta program",
     look: "melihat jendela",
     click: "mengklik",
+    drag: "menyeret",
     type: "mengetik",
     press: "menekan tombol",
     scroll: "menggulir",

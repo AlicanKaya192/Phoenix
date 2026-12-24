@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
@@ -660,6 +660,22 @@ describe("Ayarlar: security and permissions", () => {
     await userEvent.click(secenek("Dosya yazma", "Proje içinde serbest"));
     await waitFor(() => expect(cekirdek.ayar.file_mode).toBe("free_in_project"));
     expect(isaretliSatirlar()).toEqual(["Kabuk komutları"]);
+  });
+
+  it("does not undo what the island changed while the settings were open", async () => {
+    ac();
+    await guvenligiAc();
+    cekirdek.ayar = { ...cekirdek.ayar, computer: "ask_every_action" };
+    fireEvent.focus(window);
+    await waitFor(() =>
+      expect(secili(secenek("Ajanlar başka programlarda çalışabilsin", "Her eylemde sor"))).toBe(
+        "true",
+      ),
+    );
+
+    await userEvent.click(secenek("Kabuk komutları", "Güvenli komutlara sorma"));
+    await waitFor(() => expect(cekirdek.ayar.shell_mode).toBe("skip_safe_list"));
+    expect(cekirdek.ayar.computer).toBe("ask_every_action");
   });
 });
 

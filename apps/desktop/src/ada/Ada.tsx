@@ -1,5 +1,7 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
+import type { BilgisayarAdimi } from "../bilgisayar/adim";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { ajanAdi } from "../oda/parcalar";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
@@ -241,18 +243,24 @@ export function IzinIstegi(ozellikler: IzinProps) {
   return (
     <>
       <Ozet {...ozellikler} />
-      <div className="ada-komut mono">
-        {istek.hedef === null ? (
-          m.izinTuru(komutMu(istek.arac) ? null : istek.arac)
-        ) : (
-          <>
-            {komutMu(istek.arac) && <span className="ada-soluk">$ </span>}
-            {istek.hedef.length > EN_UZUN_HEDEF
-              ? `${istek.hedef.slice(0, EN_UZUN_HEDEF)}…`
-              : istek.hedef}
-          </>
-        )}
-      </div>
+      {istek.adim ? (
+        <AdimIstegi
+          adim={istek.adim}
+          kim={ajanAdi(icerik.kim.ajan, icerik.kim.ad)}
+          riskli={istek.yikici}
+        />
+      ) : (
+        <div className="ada-komut mono">
+          {istek.hedef === null ? (
+            m.izinTuru(komutMu(istek.arac) ? null : istek.arac)
+          ) : (
+            <>
+              {komutMu(istek.arac) && <span className="ada-soluk">$ </span>}
+              {kisalt(istek.hedef)}
+            </>
+          )}
+        </div>
+      )}
       {onayVerilebilir && not && (
         <p className={istek.yikici ? "ada-not uyari" : "ada-not"}>
           <Simge ad={istek.yikici ? "alert" : "info"} boyut={13} />
@@ -294,14 +302,61 @@ export function IzinIstegi(ozellikler: IzinProps) {
   );
 }
 
+interface AdimProps {
+  adim: BilgisayarAdimi;
+  kim: string;
+  riskli: boolean;
+}
+
+/** A step in another program's window: which one, what is typed and on what. */
+function AdimIstegi({ adim, kim, riskli }: AdimProps) {
+  const m = useBilgisayarMetinleri();
+  const acar = adim.eylem === "open" || adim.eylem === "guide";
+  const metin = acar ? (adim.program ?? adim.uygulama) : adim.metin;
+  const not = adim.eylem === "guide" ? m.rehberNotu : m.acmaNotu;
+  return (
+    <>
+      {adim.eylem in m.kart && (
+        <div className="ada-adim">
+          {m.kart[adim.eylem as keyof typeof m.kart](kim, adim.uygulama)}
+        </div>
+      )}
+      {metin !== null && <div className="ada-komut mono">{kisalt(metin)}</div>}
+      <p className="ada-not">
+        {acar ? (
+          not
+        ) : adim.oge ? (
+          <span>
+            {m.programinAdi} <b>{adim.oge}</b>
+          </span>
+        ) : (
+          m.adYok
+        )}
+      </p>
+      {riskli && (
+        <p className="ada-not uyari">
+          <Simge ad="alert" boyut={13} />
+          {m.riskli}
+        </p>
+      )}
+    </>
+  );
+}
+
+function kisalt(metin: string): string {
+  return metin.length > EN_UZUN_HEDEF ? `${metin.slice(0, EN_UZUN_HEDEF)}…` : metin;
+}
+
 /** Why this permission is not given on the island; `null` when it can be. */
 function reddedilmeNedeni(
   m: AdaMetinleri,
-  { hedef, yikici }: IzinProps["icerik"]["istek"],
+  { hedef: arananHedef, adim, yikici }: IzinProps["icerik"]["istek"],
 ): string | null {
-  if (yikici) {
+  // A step is wholly on its card, a command may do more than it shows.
+  if (yikici && !adim) {
     return m.yikici;
   }
+  const hedef = adim ? (adim.metin ?? "") : arananHedef;
   if (hedef === null) {
     return m.komutGizli;
   }

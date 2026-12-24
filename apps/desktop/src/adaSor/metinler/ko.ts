@@ -16,6 +16,9 @@ export const ko: AdaSorMetinleri = {
   kaydedilmez: "vault에 기록 안 함",
   baslamadi: "채팅을 시작할 수 없습니다. Phoenix에서 AI가 준비되었는지 확인하세요.",
   gitmedi: "메시지를 보내지 못했습니다. 다시 시도하거나 채팅에서 여세요.",
+  bilgisayarAcik: "컴퓨터 사용 가능",
+  bilgisayarKapali: "컴퓨터 사용 불가",
+  bilgisayarOlmadi: "변경하지 못했습니다. 이유는 Phoenix 설정의 보안에서 볼 수 있습니다.",
   ayar: {
     ad: "아일랜드에서 묻기",
     aciklama:

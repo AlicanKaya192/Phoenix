@@ -188,6 +188,10 @@ html[data-ada] body {
   overflow-wrap: anywhere;
 }
 
+.ada-adim {
+  overflow-wrap: anywhere;
+}
+
 .ada-not {
   display: flex;
   align-items: center;

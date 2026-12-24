@@ -47,6 +47,14 @@ pub struct Area {
 }
 
 impl Area {
+    pub(super) fn holds(&self, x: i32, y: i32) -> bool {
+        let inside = |at: i32, from: i32, length: u32| {
+            let along = i64::from(at) - i64::from(from);
+            (0..i64::from(length)).contains(&along)
+        };
+        inside(x, self.left, self.width) && inside(y, self.top, self.height)
+    }
+
     /// `None` when it holds nothing.
     pub(super) fn of(place: &RECT) -> Option<Self> {
         let length = |from: i32, to: i32| {

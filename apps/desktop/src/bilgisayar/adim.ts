@@ -3,7 +3,17 @@ import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 /** Phoenix's own tool for the windows of other programs. */
 export const BILGISAYAR_ARACI = "mcp__phoenix__use_computer";
 
-const EYLEMLER = ["apps", "open", "look", "click", "type", "press", "scroll", "point"] as const;
+const EYLEMLER = [
+  "apps",
+  "open",
+  "look",
+  "click",
+  "drag",
+  "type",
+  "press",
+  "scroll",
+  "point",
+] as const;
 /** `guide` is `open` for an agent that wants only to look and point. */
 export type BilgisayarEylemi = (typeof EYLEMLER)[number] | "guide";
 

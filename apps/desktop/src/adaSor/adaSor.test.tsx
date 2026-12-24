@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdaUygulama } from "../ada/AdaUygulama";
+import { IstekHatasi } from "../protokol/istemci";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { Event } from "../protokol/uretilen/Event";
+import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -28,6 +30,7 @@ const OPUS: AgentModel = {
 let dinleyici: (olay: Event) => void;
 let tusaBas: () => void;
 let oturumlar: SessionSummary[];
+let izinler: PermissionConfig;
 const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
 const kabuk = {
   adaYerlestir: vi.fn(async () => {}),
@@ -82,6 +85,7 @@ beforeEach(() => {
   localStorage.setItem("phoenix.dil", "tr");
   localStorage.setItem("phoenix.kayitTercihi", "hic");
   oturumlar = [ODYSSEY];
+  izinler = { shell_mode: "skip_safe_list", rules: [], computer: "off" } as never;
   istek.mockReset().mockImplementation(async (gelen) => {
     switch (gelen.method) {
       case "list_sessions":
@@ -94,6 +98,11 @@ beforeEach(() => {
             state: { status: "ready", version: "1", login: "subscription" },
           })) as never,
         };
+      case "get_permission_settings":
+        return { type: "permission_settings", settings: izinler };
+      case "set_permission_settings":
+        izinler = gelen.params.settings;
+        return { type: "accepted" };
       case "list_models":
         return { type: "models", models: [OPUS] };
       case "start_session":
@@ -335,6 +344,64 @@ describe("asking on the island", () => {
     fireEvent.focus(window);
     act(() => vi.advanceTimersByTime(200));
     expect(kutu()).toBeTruthy();
+  });
+
+  const cip = (ad: string) => screen.queryByRole("button", { name: ad });
+  const bilgisayariSec = async (kip: string) => {
+    fireEvent.click(cip("Bilgisayarı kullanamaz") as HTMLElement);
+    fireEvent.click(cip(kip) as HTMLElement);
+    await bekle();
+  };
+
+  it("lets the agent use the computer from the box itself, and leaves the other settings as they are now", async () => {
+    await sor();
+    // Changed in the main window meanwhile.
+    izinler = { ...izinler, shell_mode: "ask_always" };
+    await bilgisayariSec("Her eylemde sor");
+
+    expect(izinler).toEqual({ shell_mode: "ask_always", rules: [], computer: "ask_every_action" });
+    expect(cip("Bilgisayarı kullanabilir")).toBeTruthy();
+    expect(cip("Her eylemde sor")).toBeNull();
+    expect(kutu()).toBeTruthy();
+  });
+
+  it("can be told so in the middle of the chat as well, but not to Codex, which takes it only at its start", async () => {
+    await sor();
+    yaz("paint aç");
+    await enter();
+    await bilgisayariSec("Yalnızca riskli olanda sor");
+    expect(izinler.computer).toBe("ask_risky_only");
+
+    fireEvent.click(cip("Yeni soru") as HTMLElement);
+    sec({ ajan: "codex" });
+    fireEvent.click(cip("Kapat (Esc)") as HTMLElement);
+    act(() => tusaBas());
+    await bekle();
+    expect(cip("Bilgisayarı kullanabilir")).toBeTruthy();
+    yaz("paint aç");
+    await enter();
+    expect(cip("Bilgisayarı kullanabilir")).toBeNull();
+  });
+
+  it("offers it to no local model, which has no tools", async () => {
+    sec({ ajan: "local" });
+    await sor();
+    expect(cip("Bilgisayarı kullanamaz")).toBeNull();
+  });
+
+  it("says so when it could not be changed, and shows what holds", async () => {
+    await sor();
+    const eski = istek.getMockImplementation() as typeof istek;
+    istek.mockImplementation(async (gelen) => {
+      if (gelen.method === "set_permission_settings") {
+        throw new IstekHatasi({ code: "invalid_request", message: "politika", agent_state: null });
+      }
+      return eski(gelen);
+    });
+    await bilgisayariSec("Her eylemde sor");
+
+    expect(screen.getByRole("alert").textContent).toContain("Ayarlar");
+    expect(cip("Bilgisayarı kullanamaz")).toBeTruthy();
   });
 
   it("leads to the chat in Phoenix", async () => {

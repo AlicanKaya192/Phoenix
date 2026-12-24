@@ -4,7 +4,7 @@ export const ko: BilgisayarMetinleri = {
   baslik: "컴퓨터 사용",
   ayar: "에이전트가 다른 프로그램에서 작업하도록 허용",
   aciklama:
-    "Claude, Codex, Gemini가 허용한 프로그램의 창을 보고 클릭하고 입력합니다. 이후 새로 시작하는 대화에 적용됩니다.",
+    "Claude, Codex, Gemini가 허용한 프로그램의 창을 보고 클릭하고 입력합니다. 열려 있는 대화에는 다음 메시지부터, Codex에는 새 대화에만 적용됩니다.",
   kipler: { off: "끔", ask_every_action: "모든 동작마다 묻기", ask_risky_only: "위험할 때만 묻기" },
   sinirlar: [
     "어떤 프로그램에 들어갈지는 대화마다 따로 묻습니다.",
@@ -21,6 +21,7 @@ export const ko: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 길을 안내하려고 합니다`,
     open: (ajan, uygulama) => `${ajan}이(가) ${uygulama} 사용을 원합니다`,
     click: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 클릭하려고 합니다`,
+    drag: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 끌거나 그리려고 합니다`,
     type: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에 입력하려고 합니다`,
     press: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 키를 누르려고 합니다`,
   },
@@ -39,6 +40,7 @@ export const ko: BilgisayarMetinleri = {
     open: "프로그램을 요청함",
     look: "창을 확인함",
     click: "클릭함",
+    drag: "끌었음",
     type: "입력함",
     press: "키를 누름",
     scroll: "스크롤함",

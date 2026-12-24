@@ -53,8 +53,8 @@ pub use board::{
     MOST_CARDS, StartAccess,
 };
 pub use computer::{
-    ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED, USE_COMPUTER_TOOL,
-    use_computer_description, use_computer_schema,
+    COMPUTER_TOLD, ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED,
+    MOST_DRAGGED, USE_COMPUTER_TOOL, use_computer_description, use_computer_schema,
 };
 pub use context::{ContextBreakdown, ContextItem, ContextLists, ContextPart, ContextPartKind};
 pub use effort::{efforts_to_choose, is_effort};

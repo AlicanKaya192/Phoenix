@@ -16,6 +16,9 @@ export const en: AdaSorMetinleri = {
   kaydedilmez: "Not recorded in the vault",
   baslamadi: "The chat could not start. See in Phoenix whether the AI is ready.",
   gitmedi: "The message was not sent. Try again or open it in the chat.",
+  bilgisayarAcik: "Can use the computer",
+  bilgisayarKapali: "Cannot use the computer",
+  bilgisayarOlmadi: "It could not be changed. Phoenix says why under Settings, Security.",
   ayar: {
     ad: "Ask on the island",
     aciklama:

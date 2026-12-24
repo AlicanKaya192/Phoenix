@@ -16,6 +16,9 @@ export const ja: AdaSorMetinleri = {
   kaydedilmez: "vault に記録しない",
   baslamadi: "チャットを開始できませんでした。AI の準備ができているか Phoenix で確認してください。",
   gitmedi: "メッセージを送信できませんでした。もう一度試すか、チャットで開いてください。",
+  bilgisayarAcik: "コンピューターを使える",
+  bilgisayarKapali: "コンピューターを使えない",
+  bilgisayarOlmadi: "変更できませんでした。理由は Phoenix の設定のセキュリティで確認できます。",
   ayar: {
     ad: "アイランドで質問",
     aciklama:

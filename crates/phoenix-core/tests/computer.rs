@@ -177,6 +177,10 @@ impl Desktop for MadeUp {
         self.did(format!("tekerlek {amount} {x},{y}"))
     }
 
+    fn drag(&self, points: &[(i32, i32)]) -> io::Result<()> {
+        self.did(format!("sürükle {points:?}"))
+    }
+
     fn type_text(&self, text: &str) -> io::Result<()> {
         self.did(format!("yaz {text}"))
     }
@@ -390,6 +394,39 @@ impl Rig {
         }
     }
 
+    /// For each time the session's agent was started, whether with the tool.
+    fn launches_with_the_tool(&self, session: &str) -> Vec<bool> {
+        let launches = self.stage.launches.lock().unwrap();
+        (launches.iter())
+            .filter(|launch| launch.session_id == session)
+            .map(|launch| launch.computer_key.is_some())
+            .collect()
+    }
+
+    async fn ends_its_turn(&mut self) {
+        let feed = self.stage.feeds.lock().unwrap()[&self.session].clone();
+        let end = EventKind::TurnFinished {
+            is_error: false,
+            context: None,
+        };
+        feed.send(AgentOutput::Event(end)).expect("it runs");
+        let ended = async {
+            loop {
+                let event = self.events.recv().await.expect("the core lives");
+                if event.session_id == self.session
+                    && matches!(event.kind, EventKind::TurnFinished { .. })
+                {
+                    return;
+                }
+            }
+        };
+        tokio::time::timeout(STEP_TIMEOUT, ended)
+            .await
+            .expect("it ends");
+        // The end is on record before the turn's slot is given back.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
     /// The editor is open to the chat and was looked at.
     async fn at_the_editor(&mut self) {
         let open = self.step(on("open"), Decision::AllowOnce).await;
@@ -407,12 +444,22 @@ fn click() -> Value {
     json!({ "action": "click", "app": "Notepad", "x": 200, "y": 100 })
 }
 
+fn drag(points: &[(u32, u32)]) -> Value {
+    json!({ "action": "drag", "app": "notepad", "points": points })
+}
+
 fn typed(text: &str) -> Value {
     json!({ "action": "type", "app": "notepad", "text": text })
 }
 
 fn press(keys: &str) -> Value {
     json!({ "action": "press", "app": "notepad", "keys": keys })
+}
+
+/// An agent may see no more of a tool than its name until it looks for it.
+fn is_told(launch: &LaunchRequest) -> bool {
+    let told = launch.instructions.as_deref().unwrap_or_default();
+    told.contains("use_computer")
 }
 
 #[tokio::test]
@@ -423,6 +470,7 @@ async fn no_agent_is_given_the_tool_while_the_user_has_it_off() {
         .await;
     assert!(!outcome.done && outcome.card.is_none(), "{}", outcome.text);
     assert!(off.stage.launches.lock().unwrap()[0].computer_key.is_none());
+    assert!(!is_told(&off.stage.launches.lock().unwrap()[0]));
 
     let on = rig("acik", ComputerUse::AskEveryAction).await;
     for agent in [AgentKind::Claude, AgentKind::Gemini] {
@@ -431,6 +479,58 @@ async fn no_agent_is_given_the_tool_while_the_user_has_it_off() {
     let launches = on.stage.launches.lock().unwrap();
     assert_eq!(launches.len(), 3);
     assert!(launches.iter().all(|launch| launch.computer_key.is_some()));
+    assert!(launches.iter().all(is_told));
+}
+
+/// A chat without a project is held to its folder by its file tools. Here the
+/// user says yes to each program, which is no less than that.
+#[tokio::test]
+async fn chat_without_a_project_works_in_a_program_the_user_opens_to_it() {
+    let mut rig = rig("projesiz", ComputerUse::AskEveryAction).await;
+    let new = NewSession {
+        agent: AgentKind::Claude,
+        cwd: PathBuf::new(),
+        prompt: "başla".to_owned(),
+        model: None,
+        definition_id: None,
+    };
+    rig.session = rig.core.start_scratch_session(new).await.expect("starts");
+
+    assert!(rig.launches_with_the_tool(&rig.session) == [true]);
+    let unopened = rig.step(on("look"), Decision::AllowOnce).await;
+    assert!(!unopened.done && unopened.card.is_none());
+    rig.at_the_editor().await;
+    assert!(rig.step(click(), Decision::AllowOnce).await.done);
+}
+
+#[tokio::test]
+async fn turned_on_in_the_middle_of_a_chat_it_is_there_from_the_next_message_on() {
+    let mut rig = rig("sonradan", ComputerUse::Off).await;
+    let codex = rig.session.clone();
+    let claude = rig.start(AgentKind::Claude).await;
+    let mut settings = rig.core.permission_config();
+    settings.computer = ComputerUse::AskEveryAction;
+    rig.core
+        .save_permission_config(settings)
+        .await
+        .expect("saved");
+
+    // One turn at a time works in a folder.
+    rig.ends_its_turn().await;
+    rig.session.clone_from(&claude);
+    rig.ends_its_turn().await;
+    for session in [&claude, &codex] {
+        rig.session.clone_from(session);
+        rig.send("paint aç", &[]).await.expect("it is sent");
+        rig.received("paint aç").await;
+        rig.stage.received.lock().unwrap().clear();
+        rig.ends_its_turn().await;
+    }
+
+    assert_eq!(rig.launches_with_the_tool(&claude), [false, true]);
+    assert!(is_told(rig.stage.launches.lock().unwrap().last().unwrap()));
+    // Its thread takes tools only when it begins.
+    assert_eq!(rig.launches_with_the_tool(&codex), [false]);
 }
 
 #[tokio::test]
@@ -523,6 +623,35 @@ async fn click_lands_where_the_picture_shows_it_and_the_card_says_on_what() {
     assert_eq!(rig.screen.done(), ["Left 1 500,250"]);
 }
 
+#[tokio::test]
+async fn drag_goes_through_every_point_with_one_yes_and_never_out_of_the_window() {
+    let mut rig = rig("surukle", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+
+    let line = drag(&[(100, 50), (200, 100), (300, 50)]);
+    let outcome = rig.step(line, Decision::AllowOnce).await;
+
+    assert!(outcome.done, "{}", outcome.text);
+    assert_eq!(
+        outcome.card.expect("the user is asked").0["points"][1][0],
+        200
+    );
+    assert_eq!(
+        rig.screen.done(),
+        ["sürükle [(300, 150), (500, 250), (700, 150)]"]
+    );
+
+    let too_many: Vec<(u32, u32)> = (0..201).map(|x| (x, 10)).collect();
+    for points in [&[(100, 50)][..], &[(100, 50), (400, 50)], &too_many] {
+        let outcome = rig.step(drag(points), Decision::AllowOnce).await;
+        assert!(!outcome.done, "{}", outcome.text);
+    }
+    rig.screen.change(|screen| screen.on_top = BROWSER);
+    let covered = rig.step(drag(&[(100, 50), (200, 50)]), Decision::AllowOnce);
+    assert!(!covered.await.done);
+    assert_eq!(rig.screen.done().len(), 1);
+}
+
 /// The card would name what stands in the window the user happens to be in.
 #[tokio::test]
 async fn card_tells_of_the_program_and_not_of_the_window_in_front_of_it() {
@@ -571,6 +700,13 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         (named("Metin"), press("Enter"), true),
         (named("Metin"), press("Ctrl+S"), true),
         (named("Metin"), on("look"), false),
+        (named("Tuval"), drag(&[(10, 10), (20, 20)]), false),
+        (
+            named("Geri Dönüşüm: sil"),
+            drag(&[(10, 10), (20, 20)]),
+            true,
+        ),
+        (None, drag(&[(10, 10), (20, 20)]), true),
     ] {
         rig.screen.change(|screen| screen.element = element.clone());
         let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
@@ -789,7 +925,8 @@ async fn guide_may_look_and_point_and_nothing_else() {
     assert!(rig.step(point("Buraya bas"), Decision::Deny).await.done);
 
     let scroll = json!({ "action": "scroll", "app": "notepad", "x": 200, "y": 100, "amount": -1 });
-    for input in [click(), typed("a"), press("Tab"), scroll.clone()] {
+    let line = drag(&[(10, 10), (20, 20)]);
+    for input in [click(), typed("a"), press("Tab"), scroll.clone(), line] {
         let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
         assert!(!outcome.done && outcome.card.is_none(), "{input}");
         assert!(outcome.text.contains("only_show"), "{}", outcome.text);

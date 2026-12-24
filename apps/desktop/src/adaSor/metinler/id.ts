@@ -16,6 +16,9 @@ export const id: AdaSorMetinleri = {
   kaydedilmez: "Tidak dicatat di vault",
   baslamadi: "Obrolan tidak dapat dimulai. Periksa di Phoenix apakah AI sudah siap.",
   gitmedi: "Pesan tidak terkirim. Coba lagi atau buka di obrolan.",
+  bilgisayarAcik: "Boleh memakai komputer",
+  bilgisayarKapali: "Tidak boleh memakai komputer",
+  bilgisayarOlmadi: "Tidak bisa diubah. Alasannya ada di Phoenix, di Pengaturan bagian Keamanan.",
   ayar: {
     ad: "Tanya di pulau",
     aciklama:

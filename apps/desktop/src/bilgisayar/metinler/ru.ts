@@ -4,7 +4,7 @@ export const ru: BilgisayarMetinleri = {
   baslik: "Работа с компьютером",
   ayar: "Разрешить агентам работать в других программах",
   aciklama:
-    "Claude, Codex и Gemini видят окно разрешённой вами программы, нажимают и печатают в нём. Действует для чатов, начатых после включения.",
+    "Claude, Codex и Gemini видят окно разрешённой вами программы, нажимают и печатают в нём. В открытых чатах действует со следующего сообщения, в Codex только в новых чатах.",
   kipler: {
     off: "Выключено",
     ask_every_action: "Спрашивать о каждом действии",
@@ -25,6 +25,7 @@ export const ru: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} хочет показать вам путь в ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} хочет использовать ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} хочет нажать в окне ${uygulama}`,
+    drag: (ajan, uygulama) => `${ajan} хочет перетащить или нарисовать в окне ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} хочет печатать в окне ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} хочет нажать клавиши в окне ${uygulama}`,
   },
@@ -43,6 +44,7 @@ export const ru: BilgisayarMetinleri = {
     open: "запросил программу",
     look: "смотрел окно",
     click: "нажал",
+    drag: "перетащил",
     type: "печатал",
     press: "нажал клавиши",
     scroll: "прокрутил",

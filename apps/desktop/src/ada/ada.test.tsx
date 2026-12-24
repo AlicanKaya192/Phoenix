@@ -233,6 +233,17 @@ describe("a permission on the island", () => {
     expect(izinVer()).toBeNull();
   });
 
+  it("names no folder for a chat that has no project", async () => {
+    istek.mockImplementation(async () => ({
+      type: "sessions",
+      sessions: [{ ...OTURUM, scratch: true, cwd: "C:\\Temp\\phoenix-session-9203" }],
+    }));
+    await ac();
+    izinIste("pytest -q");
+    expect(screen.getByText("Geri tuşu")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("phoenix-session");
+  });
+
   it("stops counting when the pointer leaves the button", async () => {
     await ac();
     izinIste("pytest -q");
@@ -279,6 +290,63 @@ describe("a permission on the island", () => {
     expect(screen.getByText(aciklama)).toBeTruthy();
     expect(dugme("Reddet")).toBeTruthy();
     expect(dugme("Sohbette aç")).toBeTruthy();
+  });
+
+  const adimIste = (input: Record<string, unknown>, ek: Record<string, unknown> = {}) =>
+    izinIste("adim", { tool: "mcp__phoenix__use_computer", input, ...ek });
+
+  it("says which program is meant, and that everything in its window is seen", async () => {
+    await ac();
+    adimIste({ action: "open", app: "mspaint", shown: { program: "C:\\Paint\\mspaint.exe" } });
+    await gecir(1000);
+
+    expect(screen.getByText("Claude, mspaint programını kullanmak istiyor")).toBeTruthy();
+    expect(screen.getByText("C:\\Paint\\mspaint.exe")).toBeTruthy();
+    expect(screen.getByText(/içinde görünen her şeyle/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("use_computer");
+    expect(izinVer().disabled).toBe(false);
+  });
+
+  it("says that a step may be risky, and takes the yes all the same: the card holds all there is to it", async () => {
+    await ac();
+    adimIste(
+      { action: "click", app: "chrome", shown: { element: "Gönder" } },
+      { risk: "destructive" },
+    );
+    expect(screen.getByText("Riskli olabilir")).toBeTruthy();
+    await gecir(1000);
+
+    fireEvent.pointerDown(izinVer(), { button: 0 });
+    await gecir(1000);
+    expect(cevaplar()).toHaveLength(1);
+  });
+
+  it("says what is typed, and on what a step is taken", async () => {
+    await ac();
+    adimIste({ action: "type", app: "notepad", text: "merhaba", shown: { element: "Metin" } });
+    expect(screen.getByText("Claude, notepad penceresine yazmak istiyor")).toBeTruthy();
+    expect(screen.getByText("merhaba")).toBeTruthy();
+    expect(screen.getByText("Metin")).toBeTruthy();
+    expect(izinVer()).toBeTruthy();
+  });
+
+  it.each([
+    ["the text does not fit", { action: "type", app: "a", text: "x\ny" }, {}, {}, /sığmıyor/],
+    [
+      "it is hidden",
+      { action: "type", app: "a", text: "gizli-söz" },
+      {},
+      { komut: false },
+      /adada gizli/,
+    ],
+  ])("leaves a step to the chat when %s", async (_neden, girdi, ek, ayar, aciklama) => {
+    await ac(ayar);
+    adimIste(girdi, ek);
+    await gecir(1500);
+
+    expect(izinVer()).toBeNull();
+    expect(screen.getByText(aciklama)).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain("gizli-söz");
   });
 
   it("is left to the chat when the user wants it so", async () => {

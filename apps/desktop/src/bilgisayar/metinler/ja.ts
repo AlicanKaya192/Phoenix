@@ -4,7 +4,7 @@ export const ja: BilgisayarMetinleri = {
   baslik: "コンピューターの使用",
   ayar: "エージェントが他のプログラムで作業できるようにする",
   aciklama:
-    "Claude、Codex、Gemini は、許可したプログラムのウィンドウを見て、クリックや入力をします。これから始めるチャットで有効です。",
+    "Claude、Codex、Gemini は、許可したプログラムのウィンドウを見て、クリックや入力をします。開いているチャットでは次のメッセージから、Codex では新しいチャットでのみ有効です。",
   kipler: {
     off: "オフ",
     ask_every_action: "操作のたびに確認",
@@ -25,6 +25,7 @@ export const ja: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} が ${uygulama} で案内しようとしています`,
     open: (ajan, uygulama) => `${ajan} が ${uygulama} を使おうとしています`,
     click: (ajan, uygulama) => `${ajan} が ${uygulama} でクリックしようとしています`,
+    drag: (ajan, uygulama) => `${ajan} が ${uygulama} でドラッグまたは描画しようとしています`,
     type: (ajan, uygulama) => `${ajan} が ${uygulama} に入力しようとしています`,
     press: (ajan, uygulama) => `${ajan} が ${uygulama} でキーを押そうとしています`,
   },
@@ -43,6 +44,7 @@ export const ja: BilgisayarMetinleri = {
     open: "プログラムを要求",
     look: "ウィンドウを確認",
     click: "クリック",
+    drag: "ドラッグ",
     type: "入力",
     press: "キーを押下",
     scroll: "スクロール",

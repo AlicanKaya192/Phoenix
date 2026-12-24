@@ -214,6 +214,17 @@ export function Ayarlar({
     }
   }, [sayfa, okumayiDene, yereliTara]);
 
+  // The island may have changed what agents may do; a later save sends the whole of it.
+  const izinOkundu = ayar !== null;
+  useEffect(() => {
+    if (!izinOkundu) {
+      return;
+    }
+    const yenidenOku = () => okumayiDene(ayariOku);
+    window.addEventListener("focus", yenidenOku);
+    return () => window.removeEventListener("focus", yenidenOku);
+  }, [izinOkundu, okumayiDene, ayariOku]);
+
   /** Writes a change, then reads back what was kept; resolves to whether it was taken. */
   const degistir = async (
     yaz: () => Promise<unknown>,

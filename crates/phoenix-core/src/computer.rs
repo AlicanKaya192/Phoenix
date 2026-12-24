@@ -8,7 +8,7 @@
 use crate::session::{lock, new_id};
 use phoenix_permission::ComputerGate;
 use phoenix_protocol::{
-    ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED, Risk,
+    ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED, MOST_DRAGGED, Risk,
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -216,6 +216,8 @@ pub trait Desktop: Send + Sync + 'static {
     fn window_at(&self, x: i32, y: i32) -> Option<isize>;
     fn bring_to_front(&self, window: isize) -> io::Result<()>;
     fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()>;
+    /// With the left button held down, from the first point to the last.
+    fn drag(&self, points: &[(i32, i32)]) -> io::Result<()>;
     fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()>;
     fn type_text(&self, text: &str) -> io::Result<()>;
     /// `false` when one of the names is no key.
@@ -474,6 +476,7 @@ impl Computers {
             ComputerAction::Look { app }
             | ComputerAction::Point { app, .. }
             | ComputerAction::Click { app, .. }
+            | ComputerAction::Drag { app, .. }
             | ComputerAction::Type { app, .. }
             | ComputerAction::Press { app, .. }
             | ComputerAction::Scroll { app, .. } => app,
@@ -495,6 +498,10 @@ impl Computers {
                 .and_then(|seen| Some((seen.window, seen.on_screen(*x, *y)?)))
                 .filter(|(window, (x, y))| desktop.window_at(*x, *y) == Some(*window))
                 .and_then(|(_, (x, y))| desktop.element_at(x, y)),
+            ComputerAction::Drag { app, points } => self
+                .way(desktop, session_id, app, points)
+                .ok()
+                .and_then(|way| from_and_to(desktop, &way)),
             _ => self
                 .in_front(desktop, session_id, app)
                 .ok()
@@ -595,6 +602,12 @@ impl Computers {
                 let times = if *double { 2 } else { 1 };
                 desktop.click(at, *button, times).map_err(failed)?;
                 Ok(self.after("Clicked", desktop, session_id, app))
+            }
+            ComputerAction::Drag { app, points } => {
+                let way = self.way(desktop, session_id, app, points)?;
+                self.is_as_judged(session_id, input, from_and_to(desktop, &way).as_ref())?;
+                desktop.drag(&way).map_err(failed)?;
+                Ok(self.after("Dragged", desktop, session_id, app))
             }
             ComputerAction::Scroll { app, x, y, amount } => {
                 let at = self.point(desktop, session_id, app, (*x, *y))?;
@@ -799,6 +812,31 @@ impl Computers {
         Ok(at)
     }
 
+    /// The same for each point the pointer is dragged through.
+    fn way(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+        points: &[(u32, u32)],
+    ) -> Result<Vec<(i32, i32)>, String> {
+        if !(2..=MOST_DRAGGED).contains(&points.len()) {
+            return Err(format!("`points` needs 2 to {MOST_DRAGGED} of them."));
+        }
+        let seen = self.in_front(desktop, session_id, app)?;
+        points
+            .iter()
+            .map(|(x, y)| {
+                let at = seen
+                    .on_screen(*x, *y)
+                    .ok_or("a point lies outside the picture.")?;
+                (desktop.window_at(at.0, at.1) == Some(seen.window))
+                    .then_some(at)
+                    .ok_or_else(|| "another window lies over a point. Look again.".to_owned())
+            })
+            .collect()
+    }
+
     fn ready_for_keys(
         &self,
         desktop: &dyn Desktop,
@@ -890,16 +928,36 @@ fn plain(text: &str) -> String {
     text.to_lowercase().replace(DOT_ABOVE, "").replace('ı', "i")
 }
 
+/// What is dragged and where it is dropped, as one: either may do harm.
+fn from_and_to(desktop: &dyn Desktop, way: &[(i32, i32)]) -> Option<ShownElement> {
+    let at = |point: Option<&(i32, i32)>| point.and_then(|(x, y)| desktop.element_at(*x, *y));
+    let (from, to) = (at(way.first())?, at(way.last())?);
+    if from == to {
+        return Some(from);
+    }
+    // One without a name leaves the whole without one, so it is asked about.
+    let is_named = [&from, &to].iter().all(|it| !it.name.trim().is_empty());
+    Some(ShownElement {
+        name: if is_named {
+            format!("{} → {}", cut(&from.name), cut(&to.name))
+        } else {
+            String::new()
+        },
+        is_password: from.is_password || to.is_password,
+    })
+}
+
 /// What the program does not name could be anything.
 fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
     let named = element.map(|element| plain(element.name.trim()));
+    let may_do_harm = |name: &String| {
+        name.is_empty() || RISKY_WORDS.iter().any(|word| name.contains(&plain(word)))
+    };
     match action {
         ComputerAction::Click { button, .. } => {
-            *button == ComputerButton::Right
-                || named.is_none_or(|name| {
-                    name.is_empty() || RISKY_WORDS.iter().any(|word| name.contains(&plain(word)))
-                })
+            *button == ComputerButton::Right || named.as_ref().is_none_or(may_do_harm)
         }
+        ComputerAction::Drag { .. } => named.as_ref().is_none_or(may_do_harm),
         // A new line sends the message in many programs.
         ComputerAction::Type { text, .. } => named.is_none() || text.contains(['\n', '\r']),
         ComputerAction::Press { keys, .. } => !keys
@@ -1023,6 +1081,10 @@ mod windows {
                 ComputerButton::Right => Button::Right,
             };
             platform::click(at.0, at.1, button, times)
+        }
+
+        fn drag(&self, points: &[(i32, i32)]) -> io::Result<()> {
+            platform::drag(points)
         }
 
         fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()> {

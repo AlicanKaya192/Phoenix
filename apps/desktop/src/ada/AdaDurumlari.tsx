@@ -59,6 +59,7 @@ const IZIN: AdaProps["icerik"] = {
     parmakIzi: "ornek",
     arac: "commandExecution",
     hedef: "pytest tests/test_geri_tusu.py -q",
+    adim: null,
     yikici: false,
   },
 };

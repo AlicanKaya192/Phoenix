@@ -2,17 +2,32 @@
 
 use super::TruePixels;
 use std::io;
+use std::thread;
+use std::time::Duration;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-    MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT,
-    SendInput, VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME,
-    VK_LEFT, VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+    KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+    MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_BACK,
+    VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_MENU, VK_NEXT,
+    VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::SetCursorPos;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    SetCursorPos,
+};
 
 /// What the wheel turns by at a time.
 const NOTCH: i32 = 120;
+/// How far the pointer goes at a time while it drags, in pixels.
+const STEP: i64 = 12;
+/// Across the widest screens; a longer way is gone in larger steps.
+const MOST_STEPS: i64 = 100;
+const BETWEEN_STEPS: Duration = Duration::from_millis(4);
+/// The user has no pointer of their own meanwhile.
+const LONGEST_DRAG: Duration = Duration::from_secs(3);
+/// Some programs begin a drag only when the button was down for a moment.
+const TAKES_HOLD: Duration = Duration::from_millis(30);
 const FUNCTION_KEYS: std::ops::RangeInclusive<u16> = 1..=12;
 /// `VK_F1`; the others follow it.
 const FIRST_FUNCTION_KEY: u16 = 0x70;
@@ -83,6 +98,51 @@ pub fn click(x: i32, y: i32, button: Button, times: u32) -> io::Result<()> {
     send(&steps)
 }
 
+/// Holds the left button down from the first point to the last one. A
+/// program sees only the places the pointer is at when it looks, so the way
+/// between them is gone in small steps.
+pub fn drag(points: &[(i32, i32)]) -> io::Result<()> {
+    let Some((first, way)) = points.split_first() else {
+        return Ok(());
+    };
+    let mut at = *first;
+    let steps: Vec<(i32, i32)> = way
+        .iter()
+        .flat_map(|to| steps_between(std::mem::replace(&mut at, *to), *to))
+        .collect();
+    let all = u32::try_from(steps.len().max(1)).map_err(io::Error::other)?;
+    let pause = BETWEEN_STEPS.min(LONGEST_DRAG / all);
+    // What is told of the screens is in the pixels this thread counts in.
+    let _pixels = TruePixels::on_this_thread();
+    point_at(first.0, first.1)?;
+    send(&[mouse(MOUSEEVENTF_LEFTDOWN, 0)])?;
+    thread::sleep(TAKES_HOLD);
+    let moved = steps.into_iter().try_for_each(|(x, y)| {
+        send(&[moved_to(x, y)])?;
+        thread::sleep(pause);
+        Ok(())
+    });
+    // Whatever came between, the button does not stay down.
+    let let_go = send(&[mouse(MOUSEEVENTF_LEFTUP, 0)]);
+    moved.and(let_go)
+}
+
+/// The places on the straight way from one point to the other, that one last.
+fn steps_between((x, y): (i32, i32), (to_x, to_y): (i32, i32)) -> impl Iterator<Item = (i32, i32)> {
+    let (along, down) = (
+        i64::from(to_x) - i64::from(x),
+        i64::from(to_y) - i64::from(y),
+    );
+    let longest = along.abs().max(down.abs());
+    let count = (longest / STEP).clamp(1, MOST_STEPS);
+    (1..=count).map(move |step| {
+        let part = |start: i32, length: i64| {
+            i32::try_from(i64::from(start) + length * step / count).unwrap_or(start)
+        };
+        (part(x, along), part(y, down))
+    })
+}
+
 /// Turns the wheel there; up when `notches` is positive.
 pub fn scroll(x: i32, y: i32, notches: i32) -> io::Result<()> {
     point_at(x, y)?;
@@ -137,6 +197,26 @@ fn point_at(x: i32, y: i32) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// A movement as a hand makes it. Setting the pointer to a place tells a
+/// program only where it is in the end, and a line would miss its corners.
+fn moved_to(x: i32, y: i32) -> INPUT {
+    // SAFETY: the calls take a number.
+    #[allow(unsafe_code)]
+    let metric = |which| i64::from(unsafe { GetSystemMetrics(which) });
+    // The system counts all screens together as this many steps each way.
+    let along = |at: i32, start: i64, length: i64| {
+        let step = ((i64::from(at) - start) * 65_536 + 32_768) / length.max(1);
+        i32::try_from(step).unwrap_or_default()
+    };
+    let mut step = mouse(
+        MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+        0,
+    );
+    step.Anonymous.mi.dx = along(x, metric(SM_XVIRTUALSCREEN), metric(SM_CXVIRTUALSCREEN));
+    step.Anonymous.mi.dy = along(y, metric(SM_YVIRTUALSCREEN), metric(SM_CYVIRTUALSCREEN));
+    step
 }
 
 fn mouse(flags: MOUSE_EVENT_FLAGS, turned: i32) -> INPUT {
@@ -211,6 +291,17 @@ mod tests {
         expected.extend([(VK_RETURN, 0, false), (VK_RETURN, 0, true)]);
         expected.extend(pair.into_iter().flat_map(letter));
         assert_eq!(steps, expected);
+    }
+
+    #[test]
+    fn pointer_is_dragged_in_small_steps_and_ends_at_the_very_point() {
+        let steps: Vec<_> = steps_between((0, 100), (48, 76)).collect();
+        assert_eq!(steps, [(12, 94), (24, 88), (36, 82), (48, 76)]);
+
+        // Also a way too short or too long for steps of that size.
+        assert_eq!(steps_between((5, 5), (6, 5)).collect::<Vec<_>>(), [(6, 5)]);
+        let long: Vec<_> = steps_between((-3_000, 0), (4_000, 7)).collect();
+        assert_eq!((long.len(), long.last()), (100, Some(&(4_000, 7))));
     }
 
     #[test]

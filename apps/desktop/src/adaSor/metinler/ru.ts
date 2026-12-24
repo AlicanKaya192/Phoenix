@@ -16,6 +16,10 @@ export const ru: AdaSorMetinleri = {
   kaydedilmez: "Не записывается в vault",
   baslamadi: "Чат не запустился. Проверь в Phoenix, готов ли ИИ.",
   gitmedi: "Сообщение не отправлено. Попробуй ещё раз или открой его в чате.",
+  bilgisayarAcik: "Может работать с компьютером",
+  bilgisayarKapali: "Не может работать с компьютером",
+  bilgisayarOlmadi:
+    "Не удалось изменить. Причина указана в Phoenix: Настройки, раздел безопасности.",
   ayar: {
     ad: "Спросить на острове",
     aciklama:

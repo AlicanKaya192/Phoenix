@@ -16,6 +16,10 @@ export const ptBR: AdaSorMetinleri = {
   kaydedilmez: "Não registrada no vault",
   baslamadi: "A conversa não pôde começar. Veja no Phoenix se a IA está pronta.",
   gitmedi: "A mensagem não foi enviada. Tente de novo ou abra na conversa.",
+  bilgisayarAcik: "Pode usar o computador",
+  bilgisayarKapali: "Não pode usar o computador",
+  bilgisayarOlmadi:
+    "Não foi possível alterar. O Phoenix mostra o motivo em Configurações, Segurança.",
   ayar: {
     ad: "Perguntar na ilha",
     aciklama:

@@ -1663,6 +1663,9 @@ impl<L: AgentLauncher> Core<L> {
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
         request.instructions = self.shared.with_skills_told(request.instructions, agent);
+        request.instructions =
+            self.shared
+                .with_computer_told(request.instructions, agent, request.resume.is_some());
         request.compact_at = self.shared.compact_at();
         let record = self.recorder.events_after(&request.session_id, 0)?;
         request.note = request.note.or_else(|| chat_note::answer(&record));
@@ -1675,9 +1678,7 @@ impl<L: AgentLauncher> Core<L> {
         request.room_key = self
             .shared
             .room_key(agent, &request.session_id, &request.cwd, confined);
-        request.computer_key = self
-            .shared
-            .computer_key(agent, &request.session_id, confined);
+        request.computer_key = self.shared.computer_key(agent, &request.session_id);
         request.suggest_skills = self.shared.suggests_skills(agent);
         request.local =
             self.shared
@@ -1727,6 +1728,7 @@ impl<L: AgentLauncher> Core<L> {
             note: request.note,
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
+            has_computer: request.computer_key.is_some(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),

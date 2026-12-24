@@ -115,6 +115,7 @@ describe("what the island shows", () => {
         parmakIzi: "iz-i1",
         arac: "Bash",
         hedef: "pytest -q",
+        adim: null,
         yikici: false,
       },
       baskaBekleyen: 2,

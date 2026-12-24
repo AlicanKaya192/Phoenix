@@ -4,7 +4,7 @@ export const fr: BilgisayarMetinleri = {
   baslik: "Utiliser l’ordinateur",
   ayar: "Laisser les agents travailler dans d’autres programmes",
   aciklama:
-    "Claude, Codex et Gemini voient la fenêtre d’un programme que vous autorisez, y cliquent et y écrivent. Valable pour les discussions commencées à partir de maintenant.",
+    "Claude, Codex et Gemini voient la fenêtre d’un programme que vous autorisez, y cliquent et y écrivent. Dans les discussions ouvertes, cela commence au prochain message ; avec Codex, seulement dans les nouvelles.",
   kipler: {
     off: "Désactivé",
     ask_every_action: "Demander à chaque action",
@@ -25,6 +25,7 @@ export const fr: BilgisayarMetinleri = {
     guide: (ajan, uygulama) => `${ajan} veut vous guider dans ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} veut utiliser ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} veut cliquer dans ${uygulama}`,
+    drag: (ajan, uygulama) => `${ajan} veut faire glisser ou dessiner dans ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} veut écrire dans ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} veut appuyer sur des touches dans ${uygulama}`,
   },
@@ -43,6 +44,7 @@ export const fr: BilgisayarMetinleri = {
     open: "a demandé un programme",
     look: "a regardé la fenêtre",
     click: "a cliqué",
+    drag: "a fait glisser",
     type: "a écrit",
     press: "a appuyé sur des touches",
     scroll: "a fait défiler",
