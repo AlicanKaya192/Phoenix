@@ -12,6 +12,7 @@ mod discord;
 mod island;
 mod kept_file;
 mod links;
+mod preview;
 mod ringtone;
 mod session_files;
 mod sign_in;
@@ -298,6 +299,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(discord::Presence::default())
         .manage(island::Island::default())
+        .manage(preview::Preview::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
@@ -332,7 +334,13 @@ fn main() {
             save_diagnostics,
             island::set_island,
             island::place_island,
-            island::show_main_window
+            island::show_main_window,
+            preview::open_preview,
+            preview::answer_preview,
+            preview::place_preview,
+            preview::reload_preview,
+            preview::close_preview,
+            preview::pick_in_preview
         ])
         .run(context)
         .expect("the Phoenix window runs");

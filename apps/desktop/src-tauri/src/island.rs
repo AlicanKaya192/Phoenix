@@ -12,7 +12,7 @@ use std::thread;
 use std::time::Duration;
 use tauri::{
     AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    WebviewWindowBuilder, Window,
 };
 
 pub const ISLAND_WINDOW: &str = "ada";
@@ -112,7 +112,7 @@ impl Island {
 #[tauri::command]
 pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), String> {
     let main_in_front = app
-        .get_webview_window(MAIN_WINDOW)
+        .get_window(MAIN_WINDOW)
         .is_some_and(|main| is_in_front(&main));
     let before = {
         let island = app.state::<Island>();
@@ -240,14 +240,14 @@ fn place(window: &WebviewWindow, size: Size, screen: Screen) -> tauri::Result<()
 /// Asked of the system itself: the window library says no while the page in
 /// the window has the focus, which is nearly always.
 #[cfg(windows)]
-fn is_in_front(window: &WebviewWindow) -> bool {
+fn is_in_front(window: &Window) -> bool {
     window
         .hwnd()
         .is_ok_and(|handle| phoenix_platform::is_in_front(handle.0 as isize))
 }
 
 #[cfg(not(windows))]
-fn is_in_front(window: &WebviewWindow) -> bool {
+fn is_in_front(window: &Window) -> bool {
     window.is_focused().unwrap_or(false)
 }
 

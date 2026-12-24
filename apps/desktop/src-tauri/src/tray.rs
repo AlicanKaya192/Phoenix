@@ -44,7 +44,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 /// other windows. A failure leaves the window where it was; there is nothing
 /// better to fall back to.
 pub fn show_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    if let Some(window) = app.get_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();

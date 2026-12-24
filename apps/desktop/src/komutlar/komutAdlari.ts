@@ -3,6 +3,7 @@ import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
+import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { usePlanMetinleri } from "../plan/metinler";
 import { useProjesizMetinleri } from "../projesiz/metinler";
@@ -23,6 +24,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
   const bolme = useYanYanaMetinleri();
   const { degisiklikler } = useFarkMetinleri();
   const { noktalar } = useNoktaMetinleri();
+  const { onizleme } = useOnizlemeMetinleri();
   const { devret } = useDevirMetinleri();
   const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
@@ -50,6 +52,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "bolme-degistir": bolme.degistir,
     degisiklikler,
     "kontrol-noktalari": noktalar,
+    onizleme,
     "oturum-agaci": agac.agac,
     catalla: agac.catalla,
     devret,

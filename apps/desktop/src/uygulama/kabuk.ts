@@ -1,3 +1,4 @@
+import type { OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
 import type { CekirdekBaglantisi } from "../protokol/istemci";
@@ -47,6 +48,8 @@ export interface Kabuk extends PencereKabugu {
    * reads the file.
    */
   anahtarDosyasiSec?(): Promise<string | null>;
+  /** The page of the user's own server beside the chat; absent where no page can be laid over the window. */
+  onizleme?: OnizlemeKabugu;
   /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
   yenidenBaslat?(): Promise<void>;
 }

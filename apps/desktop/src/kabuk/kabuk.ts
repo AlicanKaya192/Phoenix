@@ -1,9 +1,10 @@
 // The only module that talks to the desktop shell; the rest of the UI calls
 // these typed functions instead of naming Rust commands itself. When the shell
 // answers with an error, the promise rejects with the shell's message text.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
+import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
 import type {
@@ -110,6 +111,19 @@ export function adaYerlestir(boyut: { width: number; height: number } | null): P
 export function anaPencereyiGoster(): Promise<void> {
   return cagir("show_main_window");
 }
+
+/** See `OnizlemeKabugu`; the shell alone decides which addresses open. */
+export const onizleme: OnizlemeKabugu = {
+  ac: (address, place, haber) => {
+    kabukGerekli();
+    return cagir("open_preview", { address, place, tell: new Channel<OnizlemeHaberi>(haber) });
+  },
+  yanitla: (site, allow, place) => cagir("answer_preview", { site, allow, place }),
+  yerlestir: (place) => cagir("place_preview", { place }),
+  yenile: () => cagir("reload_preview"),
+  ogeSec: (on) => cagir("pick_in_preview", { on }),
+  kapat: () => cagir("close_preview"),
+};
 
 /** Scales everything in the window; 1 is the design's size. */
 export async function yakinlastir(oran: number): Promise<void> {

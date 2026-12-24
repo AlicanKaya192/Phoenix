@@ -42,6 +42,8 @@ import { enYeniKotalar } from "../kullanim/kota";
 import { useKotaSor } from "../kullanim/useKotaSor";
 import { CanliNoktalar } from "../noktalar/CanliNoktalar";
 import { CanliOda } from "../oda/CanliOda";
+import { CanliOnizleme } from "../onizleme/CanliOnizleme";
+import { yerelAdresMi } from "../onizleme/oge";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { type Cikis, cikarken } from "../ortak/cikis";
@@ -350,9 +352,18 @@ function CanliEkranlar({
   const [farkiAcik, setFarkiAcik] = useState<{ kimlik: string; dosya?: string } | null>(null);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
   // One of them at a time: both stand beside the chat.
-  const [yanPanel, setYanPanel] = useState<"noktalar" | "agac" | null>(null);
+  const [yanPanel, setYanPanel] = useState<"noktalar" | "agac" | "onizleme" | null>(null);
+  /** The link the preview was opened by. */
+  const [onizlenen, setOnizlenen] = useState<string | undefined>(undefined);
   const noktalarAcik = yanPanel === "noktalar";
   const agacAcik = yanPanel === "agac";
+  const onizlemeAcik = yanPanel === "onizleme";
+  const onizlemeyiAc = (adres?: string) => {
+    setOnizlenen(adres);
+    setYanPanel("onizleme");
+  };
+  const baglantiAc = (adres: string) =>
+    kabuk.onizleme && yerelAdresMi(adres) ? onizlemeyiAc(adres) : void kabuk.disaridaAc(adres);
   const [geriYukleme, setGeriYukleme] = useState(0);
   // The choice lasts while the window is open; nothing stores it yet.
   const [tema, setTema] = useState<ThemeChoice>(savedThemeChoice);
@@ -1538,6 +1549,10 @@ function CanliEkranlar({
       calistir: () => setYanPanel("noktalar"),
       engel: oturumEngeli ?? (noktalarAcik ? "zatenAcik" : undefined),
     },
+    onizleme: {
+      calistir: () => onizlemeyiAc(),
+      engel: kabuk.onizleme ? (oturumEngeli ?? (onizlemeAcik ? "zatenAcik" : undefined)) : "gizli",
+    },
     devret: {
       calistir: () => acik && eylemler.devret(acik.kimlik),
       engel: ekranEngeli ?? (acik === null ? "oturumYok" : devirEngeli(acik)),
@@ -1800,18 +1815,21 @@ function CanliEkranlar({
 
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
-  const yorumlariGonder = async (kimlik: string, mesaj: string) => {
-    // Waits behind a running turn: a comment is no reason to break into it.
+  /** Waits behind a running turn: what is sent this way is no reason to break into it. */
+  const arkadanGonder = async (kimlik: string, mesaj: string) => {
     const cevap = await cekirdek.istek({
       method: "send_message",
       params: { session_id: kimlik, text: mesaj, delivery: "queue" },
     });
     if (cevap.type === "routing_held") {
-      // The comments wait where the question about them is asked, behind what is written there.
+      // It waits where the question about it is asked, behind what is written there.
       const yazilan = taslaklar.get(kimlik)?.metin ?? "";
       taslagiYaz(kimlik, { metin: [yazilan, mesaj].filter(Boolean).join("\n\n") });
       tutulanlar.tut(kimlik, { neden: cevap.held, metin: mesaj, gonderim: "queue" });
     }
+  };
+  const yorumlariGonder = async (kimlik: string, mesaj: string) => {
+    await arkadanGonder(kimlik, mesaj);
     yorumlariYaz(kimlik, []);
     setFarkiAcik(null);
   };
@@ -1835,6 +1853,7 @@ function CanliEkranlar({
               onAltSohbet: acik.yazilabilir ? () => altSohbetAc(acik.kimlik) : undefined,
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setYanPanel("noktalar"),
+              onOnizleme: kabuk.onizleme && (() => onizlemeyiAc()),
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
               oncePlan: planIstenir
                 ? { acik: planIsteniyor, onDegistir: (on) => void planIste(acik.kimlik, on) }
@@ -1881,7 +1900,7 @@ function CanliEkranlar({
   );
 
   return (
-    <BaglantiAcBaglami value={(adres) => void kabuk.disaridaAc(adres)}>
+    <BaglantiAcBaglami value={baglantiAc}>
       <Cerceve
         menu={{
           onClaudeOturumlari: claudeOturumlariniAc,
@@ -2196,6 +2215,20 @@ function CanliEkranlar({
             onKapat={() => setYanPanel(null)}
             onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
             simdi={simdi}
+          />
+        )}
+        {onizlemeAcik && kabuk.onizleme && (
+          <CanliOnizleme
+            key={onizlenen}
+            kabuk={kabuk.onizleme}
+            ilkAdres={onizlenen}
+            ajan={acik?.yazilabilir ? acik.ajan : null}
+            onMesaj={async (mesaj) => {
+              if (acik) {
+                await arkadanGonder(acik.kimlik, mesaj);
+              }
+            }}
+            onKapat={() => setYanPanel(null)}
           />
         )}
         {agacAcik && acik?.yazilabilir && (

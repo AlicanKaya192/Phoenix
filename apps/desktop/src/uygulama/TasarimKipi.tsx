@@ -46,6 +46,7 @@ import { KullanimSekmesi } from "../oda/KullanimSekmesi";
 import * as oda from "../oda/ornekVeri";
 import { PanoTasarimi } from "../oda/pano/PanoTasarimi";
 import { ORNEK_ONCEKI, ORNEK_TIRMANIS } from "../onceki/ornekOnceki";
+import { OnizlemeTasarimi } from "../onizleme/OnizlemeTasarimi";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
@@ -706,6 +707,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             onKapat={hicbirSey}
             simdi={veri.KULLANIM_SIMDI}
           />
+        </Cerceve>
+      );
+    case "sohbet-onizleme":
+    case "sohbet-onizleme-dis":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
+          <OnizlemeTasarimi dis={ekran === "sohbet-onizleme-dis"} />
         </Cerceve>
       );
     case "ilk-acilis":

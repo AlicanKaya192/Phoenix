@@ -330,6 +330,7 @@ export const KOMUTLAR = komutlariKaydet({
 
   degisiklikler: { grup: "oturum", simge: "edit", yer: "oturumMenusu" },
   "kontrol-noktalari": { grup: "oturum", simge: "saat", yer: "oturumMenusu" },
+  onizleme: { grup: "oturum", simge: "globe", yer: "oturumMenusu" },
   "oturum-agaci": { grup: "oturum", simge: "catal", yer: "oturumMenusu" },
   catalla: { grup: "oturum", simge: "catal", yer: "cevapAlti", degistirir: ["fork_session"] },
   devret: { grup: "oturum", simge: "devret", yer: "baslik" },

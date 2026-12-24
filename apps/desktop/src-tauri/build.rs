@@ -20,6 +20,12 @@ const COMMANDS: &[&str] = &[
     "set_island",
     "place_island",
     "show_main_window",
+    "open_preview",
+    "answer_preview",
+    "place_preview",
+    "reload_preview",
+    "close_preview",
+    "pick_in_preview",
 ];
 
 fn main() {

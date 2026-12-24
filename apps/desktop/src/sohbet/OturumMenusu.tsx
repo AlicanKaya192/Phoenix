@@ -3,6 +3,7 @@ import { useAgacMetinleri } from "../agac/metinler";
 import { useAltSohbetMetinleri } from "../altSohbet/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
+import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
@@ -18,6 +19,8 @@ export interface OturumMenusuIslevleri {
   /** Opens a new chat under this one; absent for the CLI's own sessions. */
   onAltSohbet?: () => void;
   onNoktalar: () => void;
+  /** Absent where the shell can show no page. */
+  onOnizleme?: () => void;
   /** Absent for the CLI's own sessions: Phoenix keeps no record of them. */
   onAgac?: () => void;
   /** Whether the agent has to show a plan first; absent where it cannot be asked for one. */
@@ -39,6 +42,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   const m = useSohbetMetinleri();
   const fark = useFarkMetinleri();
   const nokta = useNoktaMetinleri();
+  const { onizleme } = useOnizlemeMetinleri();
   const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
   const plan = usePlanMetinleri();
@@ -98,6 +102,7 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
           {islevler.onAltSohbet && oge("plus", alt.ac, islevler.onAltSohbet)}
           {oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
           {oge("saat", nokta.noktalar, islevler.onNoktalar)}
+          {islevler.onOnizleme && oge("globe", onizleme, islevler.onOnizleme)}
           {islevler.onAgac && oge("catal", agac.agac, islevler.onAgac)}
           {islevler.oncePlan &&
             oge("liste", islevler.oncePlan.acik ? plan.planIsteme : plan.oncePlan, () =>

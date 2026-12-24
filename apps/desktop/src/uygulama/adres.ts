@@ -23,6 +23,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-fark",
   "sohbet-fark-riskli",
   "sohbet-noktalar",
+  "sohbet-onizleme",
+  "sohbet-onizleme-dis",
   "pencere-menusu",
   "kontrol-odasi",
   "kontrol-odasi-durduruldu",

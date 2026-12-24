@@ -15,6 +15,7 @@ import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
 import { OncekiOturum } from "../onceki/OncekiOturum";
+import { KullaniciMetni } from "../onizleme/KullaniciMetni";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -132,7 +133,7 @@ function OgeGorunumu({
     case "kullanici":
       return (
         <div className="umsg" data-seq={oge.kimlik}>
-          {oge.metin}
+          <KullaniciMetni metin={oge.metin} />
         </div>
       );
     case "ajan":
