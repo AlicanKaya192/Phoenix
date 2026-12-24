@@ -19,6 +19,7 @@ use crate::local_api::LOCAL_API;
 use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
+use crate::notice::FINISH_NOTICE;
 use crate::recorder::now_ms;
 use crate::roles::{AGENT_ROLES, ask_only_who_is_there};
 use crate::room::ROOMS;
@@ -178,7 +179,13 @@ const SETTINGS: &[Setting] = &[
         comes: Comes::StaysHere,
         unsaved: || Value::Null,
     },
-    // The keys are in the credential store of this account.
+    // The address and the keys are in the credential store of this account.
+    Setting {
+        name: FINISH_NOTICE,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
     Setting {
         name: LOCAL_API,
         part: None,

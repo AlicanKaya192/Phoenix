@@ -4,8 +4,8 @@
 use crate::gate::{Gate, Handshake, Role};
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Event, McpRequest, Request, RequestEnvelope, ResponseBody, RpcError, SUB_PROTOCOL,
-    ServerMessage,
+    ErrorCode, Event, FinishNoticeRequest, McpRequest, Request, RequestEnvelope, ResponseBody,
+    RpcError, SUB_PROTOCOL, ServerMessage,
 };
 use std::future::Future;
 use std::io;
@@ -168,6 +168,9 @@ fn slow(request: &Request) -> Option<Slow> {
         Request::LookOverVaultCarry { .. }
         | Request::CarryVault { .. }
         | Request::AskAgentQuota { .. }
+        | Request::FinishNotice {
+            request: FinishNoticeRequest::Try,
+        }
         | Request::Mcp {
             request: McpRequest::Try { .. },
         } => Some(Slow::Long),

@@ -1,4 +1,5 @@
 import { type ReactNode, useContext } from "react";
+import { useBitisMetinleri } from "../../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
 import { useHafizaMetinleri } from "../../hafiza/metinler";
@@ -57,6 +58,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const odalar = useEkipOdasiMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
+  const bitis = useBitisMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
@@ -144,6 +146,12 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${yerelApi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.read && yerelApi.denetimOkur),
           yer: "yerelApi",
+        };
+      case "finish_notice":
+        return {
+          metin: `${bitis.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: ayarHali(state),
+          yer: "bitisBildirimi",
         };
       case "merge_queues":
         return { metin: kuyruk.denetim(bulgu.count), ayrinti: ayarHali(state) };

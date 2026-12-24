@@ -30,6 +30,7 @@ use crate::local_api::LocalApi;
 use crate::mcp::{CliFile, McpServers};
 use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
+use crate::notice::{FinishNotices, NoticeNet};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
@@ -493,6 +494,7 @@ pub struct Core<L: AgentLauncher> {
     shared: Arc<Shared>,
     secrets: Approvals<SecretAnswer>,
     local_api: LocalApi,
+    finish_notices: FinishNotices,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -606,6 +608,7 @@ impl<L: AgentLauncher> Core<L> {
             merges: Arc::new(merges),
             launcher: Arc::new(launcher),
             local_api: LocalApi::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -712,11 +715,12 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.limits.report()
     }
 
-    /// Keeps the values of MCP servers and the keys of the local API in
-    /// `vault`. Called before any session starts, like the next one.
+    /// Keeps the values of MCP servers, the keys of the local API and the
+    /// address of the finish notice in `vault`. Called before any session starts, like the next one.
     pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
         let vault: Arc<dyn SecretVault> = Arc::new(vault);
         self.local_api.set_vault(Arc::clone(&vault));
+        self.finish_notices.set_vault(Arc::clone(&vault));
         self.mcp_before_start().set_vault(vault);
         self
     }
@@ -736,6 +740,18 @@ impl<L: AgentLauncher> Core<L> {
     /// The MCP servers the user gives to the agents.
     pub fn mcp(&self) -> &McpServers {
         &self.shared.mcp
+    }
+
+    /// Sends finish notices through `net` instead of the internet. Only for
+    /// tests.
+    pub fn sending_through(mut self, net: Arc<dyn NoticeNet>) -> Self {
+        self.finish_notices.set_net(net);
+        self
+    }
+
+    /// The small message after each turn.
+    pub fn finish_notices(&self) -> &FinishNotices {
+        &self.finish_notices
     }
 
     /// The door for scripts of this computer.

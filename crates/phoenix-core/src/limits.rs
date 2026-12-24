@@ -35,6 +35,7 @@ pub enum Surface {
     Routines,
     Plugins,
     LocalApi,
+    FinishNotice,
 }
 
 /// Where the policy file is looked for.
@@ -92,6 +93,7 @@ impl Limits {
             Surface::Routines => limits.routines,
             Surface::Plugins => limits.plugins,
             Surface::LocalApi => limits.local_api,
+            Surface::FinishNotice => limits.finish_notice,
         }
     }
 
@@ -499,6 +501,8 @@ mod tests {
         ("model_routing", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
+        // By `FinishNotices::is_on`, before each one.
+        ("finish_notice", Held::WhereUsed),
         ("agent_limits", Held::OpensNothing),
         ("usage_warning_shown", Held::OpensNothing),
         ("guidelines", Held::OpensNothing),

@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
+import { useBitisMetinleri } from "../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
 import { useHafizaMetinleri } from "../hafiza/metinler";
 import { useBirlestirmeMetinleri } from "../oda/birlestirme/metinler";
@@ -33,6 +34,7 @@ export type Kilit =
   | "eklenti"
   | "bilgisayar"
   | "yerelApi"
+  | "bitisBildirimi"
   | "ag";
 
 /** Why each setting is locked, in the user's words; `null` for one that is not. */
@@ -59,6 +61,7 @@ export const SINIRSIZ: PolicyLimits = {
   plugins: true,
   computer_use: true,
   local_api: true,
+  finish_notice: true,
   network: "on",
 };
 
@@ -74,6 +77,7 @@ export function useKilitler(): Kilitler {
   const hafiza = useHafizaMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
+  const bitis = useBitisMetinleri();
   const limits = politika?.limits ?? SINIRSIZ;
   const bozuk = politika?.state.kind === "broken";
   const neden = (izinli: boolean, metin: string): string | null =>
@@ -106,6 +110,7 @@ export function useKilitler(): Kilitler {
     eklenti: neden(limits.plugins, m.kapatir.eklenti),
     bilgisayar: neden(limits.computer_use, m.kapatir.bilgisayar),
     yerelApi: neden(limits.local_api, yerelApi.politika),
+    bitisBildirimi: neden(limits.finish_notice, bitis.politika),
     ag: neden(network === "on", network === "ask" ? m.izinVermez(ayar.acik) : m.enCok(ayar.kapali)),
   };
 }

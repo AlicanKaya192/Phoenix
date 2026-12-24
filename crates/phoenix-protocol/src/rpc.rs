@@ -14,6 +14,7 @@ use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
+use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
@@ -620,6 +621,10 @@ pub enum Request {
     LocalApi {
         request: LocalApiRequest,
     },
+    /// Where a small message goes after each turn, and whether.
+    FinishNotice {
+        request: FinishNoticeRequest,
+    },
     /// Looks for skills in public repositories on GitHub. The words go there,
     /// and nothing else of the user.
     FindSkills {
@@ -837,6 +842,9 @@ pub enum ResponseBody {
     },
     LocalApi {
         reply: LocalApiReply,
+    },
+    FinishNotice {
+        reply: FinishNoticeReply,
     },
     Memory {
         reply: MemoryReply,

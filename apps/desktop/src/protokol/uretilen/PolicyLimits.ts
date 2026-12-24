@@ -37,4 +37,8 @@ computer_use: boolean,
 /**
  * Whether scripts of this computer may ask Phoenix through its API.
  */
-local_api: boolean, network: NetworkAccess, };
+local_api: boolean, 
+/**
+ * Whether a message may go out after each turn.
+ */
+finish_notice: boolean, network: NetworkAccess, };

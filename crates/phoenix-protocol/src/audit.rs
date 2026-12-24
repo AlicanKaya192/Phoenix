@@ -53,6 +53,10 @@ pub enum AuditCheck {
         on: bool,
         read: bool,
     },
+    /// Whether a server of somebody else's is told when a turn ends.
+    FinishNotice {
+        on: bool,
+    },
     /// How many MCP servers the user has switched on.
     McpServers {
         count: u32,

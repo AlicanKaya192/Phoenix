@@ -1,20 +1,18 @@
 //! How skills are fetched from GitHub: with the computer's own `curl` and
 //! `git`, over HTTPS alone. No key, name or setting of the user goes along.
 
+use crate::curl::curl;
 use phoenix_git::{RemoteFiles, remote_files};
-use std::env;
 use std::fs;
 use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::path::Path;
+use std::process::Stdio;
 
 const LONGEST_ANSWER: u64 = 8 * 1024 * 1024;
 const SECONDS_FOR_ONE: &str = "15";
 const SECONDS_FOR_MANY: &str = "30";
 /// Files fetched at once.
 const SIDE_BY_SIDE: &str = "12";
-/// GitHub answers no request without a name.
-const CALLED: &str = "Phoenix";
 
 pub(super) struct Reply {
     pub status: u16,
@@ -104,32 +102,4 @@ fn run_with(list: &[u8], limit: u64) -> Option<()> {
         .map(|mut input| input.write_all(list).is_ok());
     child.wait().ok()?;
     sent?.then_some(())
-}
-
-/// `curl` that reads no settings, follows no redirect and speaks HTTPS alone.
-fn curl() -> Option<Command> {
-    let mut command = Command::new(curl_program()?);
-    command.args(["-q", "--silent", "--show-error", "--proto", "=https"]);
-    command.args(["--user-agent", CALLED]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    Some(command)
-}
-
-/// The system's own; on Windows it is not looked for in `PATH`, where another
-/// may stand before it.
-fn curl_program() -> Option<PathBuf> {
-    if cfg!(windows) {
-        let system = PathBuf::from(env::var_os("SystemRoot")?);
-        return Some(system.join("System32").join("curl.exe")).filter(|file| file.is_file());
-    }
-    let search_path = env::var_os("PATH")?;
-    env::split_paths(&search_path)
-        .filter(|folder| folder.is_absolute())
-        .map(|folder| folder.join("curl"))
-        .find(|file| file.is_file())
 }

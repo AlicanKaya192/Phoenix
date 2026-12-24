@@ -141,6 +141,8 @@ export const ISTEK_SINIFI = {
   mcp: "onay",
   // Its keys open what was said to any program that has one.
   local_api: "onay",
+  // Says where something goes out to.
+  finish_notice: "onay",
   // Likewise, with `HAFIZA_ISTEK_SINIFI`.
   memory: "onay",
   // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.

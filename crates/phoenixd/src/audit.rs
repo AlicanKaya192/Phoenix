@@ -56,6 +56,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(local_api(core.local_api()));
+    findings.push(finish_notice(core.finish_notices().is_on()));
     findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
     findings.extend(core.limits().file().as_deref().map(policy_file_protected));
@@ -180,6 +181,18 @@ fn mcp_servers(switched_on: usize) -> AuditFinding {
             count: u32::try_from(switched_on).unwrap_or(u32::MAX),
         },
         state: if switched_on > 0 {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Somebody else's server learns when the user's agents work.
+fn finish_notice(on: bool) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::FinishNotice { on },
+        state: if on {
             AuditState::Loosened
         } else {
             AuditState::Passed

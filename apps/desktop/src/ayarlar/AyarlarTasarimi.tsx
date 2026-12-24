@@ -6,6 +6,7 @@ import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
 import * as ornekBeceri from "../beceriler/ornekVeri";
 import { PhoenixBecerileri } from "../beceriler/PhoenixBecerileri";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
+import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
@@ -58,6 +59,7 @@ export type AyarEkrani =
   | "guvenlik"
   | "yerel-api"
   | "yerel-api-uyari"
+  | "bitis-bildirimi"
   | "yardim"
   | "komut-kurallari"
   | "hakkinda"
@@ -147,6 +149,7 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "bilgisayar" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
+    ekran === "bitis-bildirimi" ||
     codexMi(ekran)
   ) {
     return "guvenlik";
@@ -299,6 +302,21 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           tur="skill"
           secili={ornekBeceri.SECILI}
           simdi={ornekBeceri.SIMDI}
+        />
+      );
+    case "bitis-bildirimi":
+      return (
+        <BitisBildirimi
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          simdi={() => guvenlikOrnegi.SIMDI}
+          ilkDurum={{
+            on: true,
+            host: "ornek.example",
+            last: {
+              at_ms: guvenlikOrnegi.SIMDI.getTime() - 120_000,
+              outcome: { kind: "delivered" },
+            },
+          }}
         />
       );
     case "yerel-api":

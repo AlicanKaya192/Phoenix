@@ -19,6 +19,7 @@ mod look;
 mod mcp;
 mod memory;
 mod merge;
+mod notice;
 mod picture;
 mod plan;
 mod policy;
@@ -84,6 +85,10 @@ pub use merge::{
     MergeBranch, MergeBranchState, MergeEnd, MergeFinding, MergeOutcome, MergePart, MergeQueue,
     MergeRecord, MergeRefusal, MergeReply, MergeRequest, MergeRun, MergeSetup, MergeTrial,
     MergeTrialKind, MergeTried,
+};
+pub use notice::{
+    FinishNotice, FinishNoticeReply, FinishNoticeRequest, FinishNoticeState, FinishState,
+    NoticeOutcome, NoticeRefusal, NoticeSent,
 };
 pub use picture::{MOST_PICTURES, PictureWindow, SentPicture, TakenPicture};
 pub use plan::{

@@ -1,0 +1,60 @@
+/* The message after each run: where it goes and what is in it. */
+
+.bbl-adres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bbl-adres .mono {
+  overflow-wrap: anywhere;
+}
+
+.bbl-adres .inp {
+  width: min(320px, 100%);
+}
+
+.bbl-blok {
+  display: grid;
+  gap: 8px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.bbl-blok code {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
+.bbl-dip {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+}
+
+.bbl-dip > svg {
+  flex: none;
+}
+
+.bbl-dip > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.bbl-dip > button {
+  flex: none;
+}
+
+.bbl-olmadi {
+  color: var(--warn);
+}

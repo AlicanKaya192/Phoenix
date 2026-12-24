@@ -4,6 +4,7 @@ import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
+import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { CanliEkip } from "../ekip/CanliEkip";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
@@ -445,6 +446,7 @@ export function Ayarlar({
                 />
                 <ResimAyari />
                 <YerelApi cekirdek={cekirdek} />
+                <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />
                 <GuvenlikEkleri
                   cekirdek={cekirdek}
                   tanilamaKaydet={kabuk.tanilamaKaydet}

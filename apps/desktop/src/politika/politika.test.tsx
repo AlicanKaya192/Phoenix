@@ -70,6 +70,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
           type: "workspace_settings",
           settings: { worktree_per_session: false, moving_chats_on: false },
         };
+      case "finish_notice":
+        return {
+          type: "finish_notice",
+          reply: { kind: "state", state: { on: false, host: null, last: null } },
+        };
       case "local_api":
         return {
           type: "local_api",
@@ -180,6 +185,7 @@ describe("the locks", () => {
     plugins: ["eklenti"],
     computer_use: ["bilgisayar"],
     local_api: ["yerelApi"],
+    finish_notice: ["bitisBildirimi"],
     network: ["ag"],
   };
 

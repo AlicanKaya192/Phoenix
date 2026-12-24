@@ -1,0 +1,40 @@
+import type { BitisMetinleri } from "./tr";
+
+export const zh: BitisMetinleri = {
+  baslik: "完成通知",
+  ayar: "运行结束时通知一个地址",
+  aciklama:
+    "每次运行结束后，会向你给出的地址发送一条小消息，用于你自己的手机通知或家庭自动化等服务。",
+  adresYok: "请先保存地址。",
+  adres: "地址",
+  adresAciklama: "消息发送到的地址。仅限 https。",
+  yer: "https://example.com/phoenix",
+  kaydet: "保存",
+  degistir: "更改",
+  vazgec: "取消",
+  kaldir: "移除",
+  gonderilen: "发送的内容",
+  not: "不会发送任何对话内容。不跟随重定向，内部网络地址会被拒绝。地址保存在操作系统的钥匙串中，不会再次显示。",
+  dene: "发送测试",
+  degismedi: "完成通知未更改",
+  okunamadi: "无法读取完成通知",
+  politika: "策略关闭了完成通知。",
+  sonuclar: {
+    delivered: "已送达",
+    redirected: "服务器重定向到另一个地址，未跟随",
+    not_found: "找不到该地址",
+    inner_network: "该地址指向内部网络，未发送",
+    unreachable: "没有响应",
+    address_lost: "无法从钥匙串读取地址，请重新保存",
+  },
+  kabulEdilmedi: (kod) => `服务器未接受（HTTP ${kod}）`,
+  son: (sonuc, zaman) => `上一条消息：${sonuc} · ${zaman}`,
+  sorun: {
+    locked_by_policy: "这台电脑的策略文件不允许这样做。",
+    vault_failed: "操作系统的钥匙串没有响应。",
+    no_address: "请先保存地址。",
+    not_https: "地址必须以 https:// 开头。",
+    not_understood: "这不是网址，或包含不允许的字符。",
+    inner_network: "该地址属于内部网络或这台电脑。只接受互联网上的地址。",
+  },
+};

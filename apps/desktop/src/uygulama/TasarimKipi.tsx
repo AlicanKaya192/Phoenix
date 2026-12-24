@@ -597,6 +597,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="komutlar" />;
     case "ayarlar-komutlar-phoenix":
       return <AyarlarTasarimi ekran="komutlar-phoenix" />;
+    case "ayarlar-bitis-bildirimi":
+      return <AyarlarTasarimi ekran="bitis-bildirimi" />;
     case "ayarlar-yerel-api":
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":

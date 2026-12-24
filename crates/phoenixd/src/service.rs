@@ -864,6 +864,14 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(|failure| core_error(failure.into())),
                 None => Err(forbidden()),
             },
+            Request::FinishNotice { request } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || core.finish_notices().answer(request))
+                    .await
+                    .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                    .map(|reply| ResponseBody::FinishNotice { reply })
+                    .map_err(|failure| core_error(failure.into()))
+            }
             Request::Board { request } => self.on_board(request).await,
             Request::Room { request } => self
                 .core

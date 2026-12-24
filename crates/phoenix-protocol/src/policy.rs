@@ -66,6 +66,8 @@ pub struct PolicyLimits {
     pub computer_use: bool,
     /// Whether scripts of this computer may ask Phoenix through its API.
     pub local_api: bool,
+    /// Whether a message may go out after each turn.
+    pub finish_notice: bool,
     pub network: NetworkAccess,
 }
 
@@ -98,6 +100,7 @@ impl PolicyLimits {
             plugins: true,
             computer_use: true,
             local_api: true,
+            finish_notice: true,
             network: NetworkAccess::On,
         }
     }
@@ -126,6 +129,7 @@ impl PolicyLimits {
             plugins: false,
             computer_use: false,
             local_api: false,
+            finish_notice: false,
             network: NetworkAccess::Off,
         }
     }
@@ -222,6 +226,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     local_api: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    finish_notice: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     max_network_access: Option<NetworkAccess>,
 }
 
@@ -277,6 +283,7 @@ impl PolicyFile {
             plugins: self.plugins.unwrap_or(widest.plugins),
             computer_use: self.computer_use.unwrap_or(widest.computer_use),
             local_api: self.local_api.unwrap_or(widest.local_api),
+            finish_notice: self.finish_notice.unwrap_or(widest.finish_notice),
             network: self.max_network_access.unwrap_or(widest.network),
         }
     }
@@ -482,6 +489,13 @@ mod tests {
                 r#""local_api": false"#,
                 PolicyLimits {
                     local_api: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""finish_notice": false"#,
+                PolicyLimits {
+                    finish_notice: false,
                     ..widest()
                 },
             ),
