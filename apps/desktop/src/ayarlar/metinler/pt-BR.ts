@@ -120,6 +120,7 @@ export const ptBR: AyarMetinleri = {
     skip_safe_list: "Não perguntar em comandos seguros",
     never_ask: "Não perguntar",
   },
+  ucAjanaOrtak: "Vale para Claude, Codex e Gemini.",
   dosyaYazma: "Gravação de arquivos",
   dosyaKipleri: {
     ask_always: "Perguntar sempre",

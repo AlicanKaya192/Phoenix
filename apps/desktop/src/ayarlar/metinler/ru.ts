@@ -122,6 +122,7 @@ export const ru: AyarMetinleri = {
     skip_safe_list: "Не спрашивать о безопасных",
     never_ask: "Не спрашивать",
   },
+  ucAjanaOrtak: "Общее для Claude, Codex и Gemini.",
   dosyaYazma: "Запись файлов",
   dosyaKipleri: {
     ask_always: "Спрашивать каждый раз",

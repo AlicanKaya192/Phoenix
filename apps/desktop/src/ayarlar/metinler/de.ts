@@ -125,6 +125,7 @@ export const de: AyarMetinleri = {
     skip_safe_list: "Bei sicheren Befehlen nicht fragen",
     never_ask: "Nicht fragen",
   },
+  ucAjanaOrtak: "Gilt gemeinsam für Claude, Codex und Gemini.",
   dosyaYazma: "Dateien schreiben",
   dosyaKipleri: {
     ask_always: "Jedes Mal fragen",

@@ -122,6 +122,7 @@ export const en: AyarMetinleri = {
     skip_safe_list: "Don't ask for safe commands",
     never_ask: "Don't ask",
   },
+  ucAjanaOrtak: "Shared by Claude, Codex and Gemini.",
   dosyaYazma: "File writes",
   dosyaKipleri: {
     ask_always: "Ask every time",

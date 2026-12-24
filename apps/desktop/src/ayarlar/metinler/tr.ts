@@ -119,6 +119,7 @@ export const tr = {
     skip_safe_list: "Güvenli komutlara sorma",
     never_ask: "Sorma",
   },
+  ucAjanaOrtak: "Claude, Codex ve Gemini için ortak.",
   dosyaYazma: "Dosya yazma",
   dosyaKipleri: {
     ask_always: "Her seferinde sor",

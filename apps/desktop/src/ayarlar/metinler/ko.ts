@@ -119,6 +119,7 @@ export const ko: AyarMetinleri = {
     skip_safe_list: "안전한 명령은 묻지 않기",
     never_ask: "묻지 않기",
   },
+  ucAjanaOrtak: "Claude, Codex, Gemini에 공통으로 적용됩니다.",
   dosyaYazma: "파일 쓰기",
   dosyaKipleri: {
     ask_always: "매번 묻기",

@@ -123,6 +123,7 @@ export const fr: AyarMetinleri = {
     skip_safe_list: "Ne pas demander pour les commandes sûres",
     never_ask: "Ne pas demander",
   },
+  ucAjanaOrtak: "Commun à Claude, Codex et Gemini.",
   dosyaYazma: "Écriture de fichiers",
   dosyaKipleri: {
     ask_always: "Demander à chaque fois",

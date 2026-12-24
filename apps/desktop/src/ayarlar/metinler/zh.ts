@@ -117,6 +117,7 @@ export const zh: AyarMetinleri = {
     skip_safe_list: "安全命令不询问",
     never_ask: "不询问",
   },
+  ucAjanaOrtak: "Claude、Codex 和 Gemini 共用。",
   dosyaYazma: "写入文件",
   dosyaKipleri: {
     ask_always: "每次询问",

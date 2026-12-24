@@ -123,6 +123,7 @@ export const ja: AyarMetinleri = {
     skip_safe_list: "安全なコマンドは確認しない",
     never_ask: "確認しない",
   },
+  ucAjanaOrtak: "Claude、Codex、Gemini に共通です。",
   dosyaYazma: "ファイルの書き込み",
   dosyaKipleri: {
     ask_always: "毎回確認",

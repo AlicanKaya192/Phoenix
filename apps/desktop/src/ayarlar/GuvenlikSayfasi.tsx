@@ -88,7 +88,9 @@ export function GuvenlikSayfasi({
         <Satir
           ad={m.kabukKomutlari}
           aciklama={
-            codexGevsek ? codexMetinleri.kabukNotu(codexMetinleri.onay[codexOnayi].ad) : undefined
+            codexGevsek
+              ? codexMetinleri.kabukNotu(codexMetinleri.onay[codexOnayi].ad)
+              : codex && m.ucAjanaOrtak
           }
           yardim={
             <YardimBalonu ad={m.kabukKomutlari} {...yardim.kabukKomutlari} ilkAcik={yardimAcik} />
@@ -107,6 +109,7 @@ export function GuvenlikSayfasi({
         </Satir>
         <Satir
           ad={m.dosyaYazma}
+          aciklama={codex && m.ucAjanaOrtak}
           yardim={<YardimBalonu ad={m.dosyaYazma} {...yardim.dosyaYazma} />}
           isaret={isaret(dosyaGevsekMi(dosya))}
           kilit={kilitler.dosya}

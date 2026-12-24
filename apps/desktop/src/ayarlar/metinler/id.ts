@@ -123,6 +123,7 @@ export const id: AyarMetinleri = {
     skip_safe_list: "Jangan tanya untuk perintah aman",
     never_ask: "Jangan tanya",
   },
+  ucAjanaOrtak: "Berlaku untuk Claude, Codex, dan Gemini.",
   dosyaYazma: "Menulis file",
   dosyaKipleri: {
     ask_always: "Selalu tanya",
