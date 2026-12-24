@@ -661,6 +661,7 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
     let moving = WorkspaceSettings {
         moving_chats_on: true,
         worktree_per_session: true,
+        skill_suggestions_on: false,
     };
     bench
         .ask(Request::SetWorkspaceSettings { settings: moving })

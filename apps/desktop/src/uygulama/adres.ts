@@ -109,6 +109,7 @@ export const TASARIM_EKRANLARI = [
   "sohbet-plan-degisti",
   "sohbet-ayar-taslagi",
   "sohbet-ayar-taslagi-disi",
+  "sohbet-beceri-onerisi",
   "ayarlar-yedek",
   "ayarlar-yedek-geri-yukle",
   "sohbet-onceki",

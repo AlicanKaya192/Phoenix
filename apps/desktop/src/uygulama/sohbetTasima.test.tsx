@@ -89,7 +89,11 @@ class SahteCekirdek implements Cekirdek {
       case "get_workspace_settings":
         return {
           type: "workspace_settings",
-          settings: { worktree_per_session: false, moving_chats_on: this.tasimaAcik },
+          settings: {
+            worktree_per_session: false,
+            moving_chats_on: this.tasimaAcik,
+            skill_suggestions_on: false,
+          },
         };
       case "set_workspace_settings":
         this.tasimaAcik = istek.params.settings.moving_chats_on;

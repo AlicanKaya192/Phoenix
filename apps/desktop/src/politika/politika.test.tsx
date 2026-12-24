@@ -68,7 +68,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "get_workspace_settings":
         return {
           type: "workspace_settings",
-          settings: { worktree_per_session: false, moving_chats_on: false },
+          settings: {
+            worktree_per_session: false,
+            moving_chats_on: false,
+            skill_suggestions_on: false,
+          },
         };
       case "finish_notice":
         return {
@@ -203,6 +207,11 @@ describe("the locks", () => {
 });
 
 describe("the security page", () => {
+  it("says that the settings for commands and files hold for all three agents", async () => {
+    await guvenligiAc(POLITIKA_YOK);
+    expect(screen.getAllByText("Claude, Codex ve Gemini için ortak.")).toHaveLength(2);
+  });
+
   it("is as it always was without a policy file", async () => {
     await guvenligiAc(POLITIKA_YOK);
 

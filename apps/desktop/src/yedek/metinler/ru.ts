@@ -130,6 +130,7 @@ export const ru: YedekMetinleri = {
     memories: (sayi) => `Записи памяти без твоего согласия: ${s(sayi)}`,
     rooms: (sayi) => `Открытые комнаты: ${s(sayi)}`,
     moving_chats: () => "Перенос чата к другому провайдеру",
+    skill_suggestions: () => "Предложения навыков от агентов",
     local_models: () => "Поиск и использование локальных моделей",
     model_routing: () => "Выбор модели по правилам",
     mcp_servers: (sayi) =>

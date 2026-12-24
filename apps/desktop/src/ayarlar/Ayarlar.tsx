@@ -371,6 +371,13 @@ export function Ayarlar({
             cekirdek={cekirdek}
             cikis={cikisYeri}
             onSayfaAc={onSayfaAc}
+            oneri={
+              calisma && {
+                acik: calisma.skill_suggestions_on,
+                onDegistir: (acik) =>
+                  void calismayiKaydet({ ...calisma, skill_suggestions_on: acik }),
+              }
+            }
             simdi={simdi}
           />
         );

@@ -118,6 +118,7 @@ export const ja: YedekMetinleri = {
     memories: (sayi) => `未承認のメモリー ${s(sayi)} 件`,
     rooms: (sayi) => `開いているルーム ${s(sayi)} 件`,
     moving_chats: () => "別の提供元へのチャットの移動",
+    skill_suggestions: () => "エージェントによるスキルの提案",
     local_models: () => "ローカルモデルの検索と利用",
     model_routing: () => "ルールによるモデルの選択",
     mcp_servers: (sayi) => `オンだった MCP サーバー ${s(sayi)} 件`,

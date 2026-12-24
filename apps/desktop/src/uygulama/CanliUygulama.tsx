@@ -1028,6 +1028,20 @@ function CanliEkranlar({
         }
       },
     },
+    beceriOnerisi: async (kimlik, oneri, add) => {
+      const cevap = await cekirdek.istek({
+        method: "answer_skill_suggestion",
+        params: {
+          session_id: kimlik,
+          suggestion_id: oneri.oneriKimligi,
+          fingerprint: oneri.parmakIzi,
+          add,
+        },
+      });
+      return cevap.type === "skills_changed" && cevap.changed.outcome === "refused"
+        ? cevap.changed.problem
+        : null;
+    },
     yaridaKalaniYinele: async (kimlik, seq) => {
       await cekirdek.istek({ method: "repeat_interrupted", params: { session_id: kimlik, seq } });
     },

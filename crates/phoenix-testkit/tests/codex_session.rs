@@ -518,6 +518,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
         memory_key: None,
         room_key: None,
         computer_key: None,
+        suggest_skills: false,
         tool_servers: Vec::new(),
     };
 

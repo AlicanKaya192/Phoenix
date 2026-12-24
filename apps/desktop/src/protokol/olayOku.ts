@@ -38,6 +38,8 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   plan_resolved: true,
   plan_step_finished: true,
   settings_drafted: true,
+  skill_suggested: true,
+  skill_suggestion_settled: true,
   settings_draft_settled: true,
   quota_updated: true,
   tokens_spent: true,

@@ -342,6 +342,20 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// The agent makes a skill of what it has done and shows it to the user.
+    SuggestSkill {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// The user adds the skill they see, or does not want it.
+    AnswerSkillSuggestion {
+        session_id: String,
+        suggestion_id: String,
+        fingerprint: String,
+        add: bool,
+    },
     /// What the user does with the draft they see. The answer names the
     /// settings the window is to change; the core keeps none of them.
     AnswerSettingsDraft {

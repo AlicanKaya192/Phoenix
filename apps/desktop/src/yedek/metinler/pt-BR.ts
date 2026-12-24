@@ -117,6 +117,7 @@ export const ptBR: YedekMetinleri = {
     memories: (sayi) => `${adet(sayi, "registro", "registros")} da memória sem sua aprovação`,
     rooms: (sayi) => `${adet(sayi, "sala aberta", "salas abertas")}`,
     moving_chats: () => "Mover um chat para outro provedor",
+    skill_suggestions: () => "Sugestões de habilidades pelos agentes",
     local_models: () => "Procurar e usar modelos locais",
     model_routing: () => "Escolha do modelo por regras",
     mcp_servers: (sayi) => adet(sayi, "servidor MCP ativado", "servidores MCP ativados"),

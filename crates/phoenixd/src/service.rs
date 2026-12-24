@@ -9,7 +9,7 @@ use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
     AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, NewSession,
-    Picked, Start, VaultDoor, guideline_candidates, obsidian_vaults,
+    Picked, Start, SuggestionError, VaultDoor, guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::{Worktree, repository_of};
 use phoenix_protocol::{
@@ -220,6 +220,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
             }
             (Role::Broker, Request::UseSkill { key, input }) => {
                 let answer = self.core.use_skill(&key, &input).await;
+                Ok(ResponseBody::SkillAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
+            (Role::Broker, Request::SuggestSkill { key, input }) => {
+                let answer = self.core.suggest_skill(&key, &input).await;
                 Ok(ResponseBody::SkillAnswer {
                     done: answer.done,
                     text: answer.text,
@@ -699,6 +706,22 @@ impl<L: AgentLauncher> CoreService<L> {
                     DraftError::Store(failure) => core_error(failure.into()),
                     refusal => error(ErrorCode::UnknownPermissionRequest, &refusal.to_string()),
                 }),
+            Request::AnswerSkillSuggestion {
+                session_id,
+                suggestion_id,
+                fingerprint,
+                add,
+            } => self
+                .core
+                .answer_skill_suggestion(&session_id, &suggestion_id, &fingerprint, add)
+                .map(|changed| match changed {
+                    Some(changed) => ResponseBody::SkillsChanged { changed },
+                    None => ResponseBody::Accepted,
+                })
+                .map_err(|refusal| match refusal {
+                    SuggestionError::Store(failure) => core_error(failure.into()),
+                    refusal => error(ErrorCode::UnknownPermissionRequest, &refusal.to_string()),
+                }),
             Request::GetWorkspaceSettings => Ok(ResponseBody::WorkspaceSettings {
                 settings: self.core.workspace_settings(),
             }),
@@ -946,6 +969,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::UseSkill { .. }
+            | Request::SuggestSkill { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }

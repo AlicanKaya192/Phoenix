@@ -339,16 +339,20 @@ impl Limited for WorkspaceSettings {
             // Where a session works opens nothing.
             worktree_per_session,
             moving_chats_on,
+            // Only the user adds what is suggested.
+            skill_suggestions_on,
         } = self;
         Self {
             worktree_per_session,
             moving_chats_on: moving_chats_on && limits.moving_chats,
+            skill_suggestions_on,
         }
     }
 
     fn in_place_of(self, before: &Self, shown: &Self) -> Self {
         Self {
             worktree_per_session: self.worktree_per_session,
+            skill_suggestions_on: self.skill_suggestions_on,
             moving_chats_on: field(
                 self.moving_chats_on,
                 &before.moving_chats_on,
@@ -746,6 +750,7 @@ mod tests {
         let workspace = WorkspaceSettings {
             worktree_per_session: true,
             moving_chats_on: true,
+            skill_suggestions_on: true,
         };
         assert!(!workspace.within(&strictest).moving_chats_on);
         let vault = VaultSettings {

@@ -73,7 +73,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "get_workspace_settings":
         return {
           type: "workspace_settings",
-          settings: { worktree_per_session: false, moving_chats_on: false },
+          settings: {
+            worktree_per_session: false,
+            moving_chats_on: false,
+            skill_suggestions_on: false,
+          },
         };
       case "get_policy":
         return { type: "policy", policy: POLITIKA_YOK };

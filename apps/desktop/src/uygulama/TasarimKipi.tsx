@@ -12,6 +12,7 @@ import { ORNEK_BAGLAM } from "../baglam/ornekBaglam";
 import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { OneriTasarimi } from "../beceriOnerisi/OneriTasarimi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
 import { CamOrnegi } from "../cam/CamOrnegi";
@@ -1016,6 +1017,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <PlanTasarimi degisti />;
     case "sohbet-ayar-taslagi":
       return <TaslakTasarimi />;
+    case "sohbet-beceri-onerisi":
+      return <OneriTasarimi />;
     case "sohbet-ayar-taslagi-disi":
       return <TaslakTasarimi listeDisi />;
     case "ayarlar-kisayollar":

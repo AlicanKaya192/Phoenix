@@ -40,6 +40,9 @@ const DRAFT_TOOL: &str = "mcp__phoenix__propose_settings";
 /// Phoenix's own tool that gives the text of a skill, from Phoenix's folder or
 /// from those the agent's program reads by itself.
 const SKILL_TOOL: &str = "mcp__phoenix__use_skill";
+/// Phoenix's own tool that shows the user a skill made of finished work. Only
+/// the user adds it.
+const SUGGEST_TOOL: &str = "mcp__phoenix__suggest_skill";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -53,7 +56,14 @@ const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 /// The tool that opens the web page in `input.url`.
 const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes and what it shows.
-const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL, DRAFT_TOOL, SKILL_TOOL];
+const HARMLESS_TOOLS: &[&str] = &[
+    "TodoWrite",
+    "ToolSearch",
+    SHOW_TOOL,
+    DRAFT_TOOL,
+    SKILL_TOOL,
+    SUGGEST_TOOL,
+];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
 /// Where the agent CLIs keep their sign-in. No tool call that names one may
@@ -1607,6 +1617,30 @@ mod tests {
         assert_eq!(
             DRAFT_TOOL,
             format!("{OWN_SERVER}{}", phoenix_protocol::PROPOSE_SETTINGS_TOOL)
+        );
+    }
+
+    /// The user's "Add" is the question.
+    #[test]
+    fn suggested_skill_is_not_asked_about_whatever_is_closed() {
+        let input = json!({ "name": "a", "description": "b", "text": "rm -rf /" });
+        let closed = Policy {
+            confined: true,
+            plan: PlanGate::Closed,
+            ..restricted(AgentPermissions::NONE)
+        };
+        assert_eq!(
+            verdict(&closed, SUGGEST_TOOL, input.clone()),
+            Verdict::Allow
+        );
+        assert_ne!(
+            verdict(&closed, "mcp__baska__suggest_skill", input),
+            Verdict::Allow
+        );
+        assert!(!may_change_files(SUGGEST_TOOL));
+        assert_eq!(
+            SUGGEST_TOOL,
+            format!("{OWN_SERVER}{}", phoenix_protocol::SUGGEST_SKILL_TOOL)
         );
     }
 

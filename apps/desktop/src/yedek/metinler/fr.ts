@@ -122,6 +122,7 @@ export const fr: YedekMetinleri = {
     memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans ton accord`,
     rooms: (sayi) => `${adet(sayi, "salle ouverte", "salles ouvertes")}`,
     moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
+    skill_suggestions: () => "Suggestions de compétences par les agents",
     local_models: () => "Chercher et utiliser des modèles locaux",
     model_routing: () => "Choix du modèle par des règles",
     mcp_servers: (sayi) => adet(sayi, "serveur MCP activé", "serveurs MCP activés"),

@@ -240,6 +240,8 @@ pub enum BackupClosed {
         count: u32,
     },
     MovingChats,
+    /// The agents could suggest skills.
+    SkillSuggestions,
     LocalModels,
     /// The routing rules picked models. The rules come back, switched off.
     ModelRouting,

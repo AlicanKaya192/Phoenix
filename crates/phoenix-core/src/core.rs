@@ -23,7 +23,7 @@ use crate::draft::{DraftError, DraftReply, Drafts};
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
-use crate::library::{OwnSkills, SkillAnswer};
+use crate::library::{OwnSkills, SkillAnswer, SkillSuggestions, SuggestionError};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::local_api::LocalApi;
@@ -65,8 +65,8 @@ use phoenix_protocol::{
     LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest, MemorySettings,
     MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk,
     RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
-    StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
-    is_effort,
+    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool,
+    WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -551,6 +551,7 @@ pub(crate) struct Shared {
     pub(crate) drafts: Drafts,
     /// Phoenix's own skills, once their folder is known.
     skills: Option<Arc<OwnSkills>>,
+    pub(crate) suggestions: SkillSuggestions,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -624,6 +625,7 @@ impl<L: AgentLauncher> Core<L> {
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
                 skills: None,
+                suggestions: SkillSuggestions::new(Arc::clone(&recorder)),
                 pictures: Pictures::default(),
                 pages: PagesShown::default(),
                 recorder,
@@ -1111,6 +1113,27 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
+    /// Shows the user a skill, from the helper that has `key`.
+    pub async fn suggest_skill(&self, key: &str, input: &Value) -> SkillAnswer {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.suggest_skill(&session_id, input).await,
+            None => SkillAnswer::refused("Refused: no such running session."),
+        }
+    }
+
+    /// Adds the skill the user saw, or puts it aside; `None` for the latter.
+    pub fn answer_skill_suggestion(
+        &self,
+        session_id: &str,
+        suggestion_id: &str,
+        fingerprint: &str,
+        add: bool,
+    ) -> Result<Option<SkillChanged>, SuggestionError> {
+        let skills = self.shared.skills.as_deref().filter(|_| add);
+        let suggestions = &self.shared.suggestions;
+        suggestions.answer(session_id, suggestion_id, fingerprint, skills)
+    }
+
     /// What the user does with the draft they saw; gives what the window is
     /// to change.
     pub fn answer_settings_draft(
@@ -1462,6 +1485,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            suggest_skills: false,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1584,6 +1608,7 @@ impl<L: AgentLauncher> Core<L> {
         request.computer_key = self
             .shared
             .computer_key(agent, &request.session_id, confined);
+        request.suggest_skills = self.shared.suggests_skills(agent);
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1790,6 +1815,7 @@ impl<L: AgentLauncher> Core<L> {
                 memory_key: None,
                 room_key: None,
                 computer_key: None,
+                suggest_skills: false,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -1827,6 +1853,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            suggest_skills: false,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -2107,6 +2134,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            suggest_skills: false,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -2181,6 +2209,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            suggest_skills: false,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -2255,24 +2284,12 @@ impl<L: AgentLauncher> Core<L> {
 
     /// What holds of the choices under "General".
     pub fn workspace_settings(&self) -> WorkspaceSettings {
-        self.chosen_workspace().within(&self.shared.limits)
-    }
-
-    /// What the user chose; settings that cannot be read fall back to the
-    /// defaults.
-    fn chosen_workspace(&self) -> Chosen<WorkspaceSettings> {
-        Chosen::new(
-            self.recorder
-                .setting(WORKSPACE_SETTINGS)
-                .ok()
-                .flatten()
-                .and_then(|saved| serde_json::from_str(&saved).ok())
-                .unwrap_or_default(),
-        )
+        self.shared.workspace_settings()
     }
 
     pub fn save_workspace_settings(&self, settings: WorkspaceSettings) -> Result<(), CoreError> {
         let changed = self
+            .shared
             .chosen_workspace()
             .changed_to(settings, &self.shared.limits)?;
         Ok(self
@@ -2722,6 +2739,50 @@ impl Shared {
         tokio::task::spawn_blocking(move || skills.serve(&input, agent, &project))
             .await
             .unwrap_or_else(|_| SkillAnswer::refused("Phoenix could not read the skill."))
+    }
+
+    /// Whether an agent that starts now may show the user a skill.
+    pub(crate) fn suggests_skills(&self, agent: AgentKind) -> bool {
+        agent != AgentKind::Local && self.skills.is_some() && self.wants_suggestions()
+    }
+
+    fn wants_suggestions(&self) -> bool {
+        self.workspace_settings().skill_suggestions_on
+    }
+
+    /// What holds of the choices under "General".
+    fn workspace_settings(&self) -> WorkspaceSettings {
+        self.chosen_workspace().within(&self.limits)
+    }
+
+    /// What the user chose; settings that cannot be read fall back to the
+    /// defaults.
+    fn chosen_workspace(&self) -> Chosen<WorkspaceSettings> {
+        Chosen::new(
+            self.recorder
+                .setting(WORKSPACE_SETTINGS)
+                .ok()
+                .flatten()
+                .and_then(|saved| serde_json::from_str(&saved).ok())
+                .unwrap_or_default(),
+        )
+    }
+
+    /// One call of the tool that shows a skill, from the session's own agent.
+    pub(crate) async fn suggest_skill(
+        self: &Arc<Self>,
+        session_id: &str,
+        input: &Value,
+    ) -> SkillAnswer {
+        let Some(skills) = self.skills.clone().filter(|_| self.wants_suggestions()) else {
+            return SkillAnswer::refused("Not shown: the user has suggestions off.");
+        };
+        let (shared, session_id, input) = (Arc::clone(self), session_id.to_owned(), input.clone());
+        tokio::task::spawn_blocking(move || {
+            shared.suggestions.propose(&session_id, &input, &skills)
+        })
+        .await
+        .unwrap_or_else(|_| SkillAnswer::refused("Phoenix could not show the suggestion."))
     }
 
     /// Whether Claude's own tool asks for a skill that Phoenix has too.

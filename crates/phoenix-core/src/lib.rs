@@ -61,7 +61,7 @@ pub use core::{
     Start, guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
-pub use library::{Library, OwnSkills, SkillAnswer, SkillHub};
+pub use library::{Library, OwnSkills, SkillAnswer, SkillHub, SuggestionError};
 pub use limits::{Limits, Surface};
 pub use local_api::{LocalApi, LocalApiFault};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};

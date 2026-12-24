@@ -9,6 +9,7 @@ use crate::progress::ProgressStep;
 use crate::room::RoomAuthor;
 use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
+use crate::skill::SkillSuggestionOutcome;
 use crate::vault::NoteAnswer;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -289,6 +290,21 @@ pub enum EventKind {
     SettingsDraftSettled {
         draft_id: String,
         outcome: DraftOutcome,
+    },
+    /// The agent made a skill of what it has done and shows it. Nothing is
+    /// kept, and no agent is told of it.
+    SkillSuggested {
+        suggestion_id: String,
+        /// Echoed in the answer, so only what was shown can be added.
+        fingerprint: String,
+        name: String,
+        /// When to use it.
+        description: String,
+        text: String,
+    },
+    SkillSuggestionSettled {
+        suggestion_id: String,
+        outcome: SkillSuggestionOutcome,
     },
     QuotaUpdated {
         windows: Vec<QuotaWindow>,

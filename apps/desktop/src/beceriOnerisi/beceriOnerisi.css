@@ -1,0 +1,41 @@
+/* A skill an agent suggests: its card in the chat. */
+
+.bon-metin {
+  max-height: 320px;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 12.5px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bon-ne {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.bon-not {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.bon-hata {
+  margin: 0;
+  color: var(--warn);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.bon-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

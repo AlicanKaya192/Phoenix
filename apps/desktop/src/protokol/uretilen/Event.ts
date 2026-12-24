@@ -26,6 +26,7 @@ import type { RoutedRule } from "./RoutedRule";
 import type { RoutingOutcome } from "./RoutingOutcome";
 import type { RoutingStanding } from "./RoutingStanding";
 import type { SentPicture } from "./SentPicture";
+import type { SkillSuggestionOutcome } from "./SkillSuggestionOutcome";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { JsonValue } from "./serde_json/JsonValue";
@@ -132,7 +133,15 @@ digest: string | null, } | { "type": "plan_step_finished", request_id: string, s
 /**
  * Echoed in the answer, so only what was shown can be saved.
  */
-fingerprint: string, rows: Array<DraftRow>, } | { "type": "settings_draft_settled", draft_id: string, outcome: DraftOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
+fingerprint: string, rows: Array<DraftRow>, } | { "type": "settings_draft_settled", draft_id: string, outcome: DraftOutcome, } | { "type": "skill_suggested", suggestion_id: string, 
+/**
+ * Echoed in the answer, so only what was shown can be added.
+ */
+fingerprint: string, name: string, 
+/**
+ * When to use it.
+ */
+description: string, text: string, } | { "type": "skill_suggestion_settled", suggestion_id: string, outcome: SkillSuggestionOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
 /**
  * Not in the events of earlier versions.
  */

@@ -12,7 +12,11 @@ import { Ayarlar } from "./Ayarlar";
 const AD = "Sohbeti başka sağlayıcıya taşıma";
 
 class SahteCekirdek {
-  ayar: WorkspaceSettings = { worktree_per_session: true, moving_chats_on: false };
+  ayar: WorkspaceSettings = {
+    worktree_per_session: true,
+    moving_chats_on: false,
+    skill_suggestions_on: false,
+  };
   readonly kayitlar: WorkspaceSettings[] = [];
 
   istek = async (istek: Request): Promise<ResponseBody> => {
@@ -84,18 +88,26 @@ describe("the setting that lets a chat move", () => {
     await userEvent.click(uyari().getByRole("button", { name: "Aç" }));
 
     await waitFor(async () => expect(await durumu()).toBe("true"));
-    expect(cekirdek.kayitlar).toEqual([{ worktree_per_session: true, moving_chats_on: true }]);
+    expect(cekirdek.kayitlar).toEqual([
+      { worktree_per_session: true, moving_chats_on: true, skill_suggestions_on: false },
+    ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("is turned off at once, without a question", async () => {
-    cekirdek.ayar = { worktree_per_session: false, moving_chats_on: true };
+    cekirdek.ayar = {
+      worktree_per_session: false,
+      moving_chats_on: true,
+      skill_suggestions_on: false,
+    };
     ac();
     await userEvent.click(await anahtar());
 
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(async () => expect(await durumu()).toBe("false"));
-    expect(cekirdek.kayitlar).toEqual([{ worktree_per_session: false, moving_chats_on: false }]);
+    expect(cekirdek.kayitlar).toEqual([
+      { worktree_per_session: false, moving_chats_on: false, skill_suggestions_on: false },
+    ]);
   });
 
   it("keeps the keyboard in the warning and closes it with Escape", async () => {

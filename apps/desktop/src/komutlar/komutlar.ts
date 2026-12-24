@@ -121,7 +121,10 @@ export const ISTEK_SINIFI = {
   // The helper makes it for an agent; the draft it shows is saved by its card alone.
   propose_settings: "onay",
   use_skill: "onay",
+  suggest_skill: "onay",
   answer_settings_draft: "yerinde",
+  // A skill tells every agent what to do: only the card that shows it adds it.
+  answer_skill_suggestion: "yerinde",
   ask_permission: "onay",
   run_with_secret: "onay",
   hand_off: "yerinde",

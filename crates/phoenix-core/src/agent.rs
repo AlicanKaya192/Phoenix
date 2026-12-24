@@ -16,9 +16,10 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
     CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
     PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
-    SESSION_VARIABLE, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
-    propose_settings_description, propose_settings_schema, use_computer_description,
-    use_computer_schema, use_skill_description, use_skill_schema,
+    SESSION_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, USE_COMPUTER_TOOL,
+    USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, propose_settings_description,
+    propose_settings_schema, suggest_skill_description, suggest_skill_schema,
+    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -72,6 +73,8 @@ pub struct LaunchRequest {
     /// Set when the agent is given the tool for other programs' windows: the
     /// session's key to it.
     pub computer_key: Option<String>,
+    /// The agent is given the tool that shows the user a skill.
+    pub suggest_skills: bool,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -388,6 +391,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if let Some(key) = &request.computer_key {
         tell(COMPUTER_KEY_VARIABLE, key);
     }
+    if request.suggest_skills {
+        tell(SUGGEST_SKILLS_VARIABLE, "1");
+    }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
         if vault.may_write {
@@ -604,6 +610,11 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: use_skill_description(),
         input_schema: use_skill_schema(),
     };
+    let suggest = request.suggest_skills.then(|| ClientTool {
+        name: SUGGEST_SKILL_TOOL,
+        description: suggest_skill_description(),
+        input_schema: suggest_skill_schema(),
+    });
     let computer = request.computer_key.is_some().then(|| ClientTool {
         name: USE_COMPUTER_TOOL,
         description: use_computer_description(),
@@ -615,6 +626,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .into_iter()
         .map(client_tool)
         .chain([settings, skill])
+        .chain(suggest)
         .chain(computer)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
@@ -1153,6 +1165,7 @@ mod tests {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            suggest_skills: false,
             tool_servers: Vec::new(),
         }
     }

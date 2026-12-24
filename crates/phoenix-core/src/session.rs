@@ -21,7 +21,7 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
+    RoutingStanding, SUGGEST_SKILL_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -342,6 +342,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.mcp.forget_session(&context.session_id);
     context.shared.pages.start_over(&context.session_id);
     context.shared.drafts.start_over(&context.session_id);
+    context.shared.suggestions.start_over(&context.session_id);
     context.shared.plans.forget_session(&context.session_id);
     context.shared.memory.forget_session(&context.session_id);
     context.shared.rooms.forget_session(&context.session_id);
@@ -853,6 +854,7 @@ async fn restart<L: AgentLauncher>(
             &context.session_id,
             context.confined,
         ),
+        suggest_skills: context.shared.suggests_skills(context.agent),
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -1024,6 +1026,7 @@ fn started<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
         turn.running = true;
         context.shared.pages.start_over(&context.session_id);
         context.shared.drafts.start_over(&context.session_id);
+        context.shared.suggestions.start_over(&context.session_id);
         context.awake.turn_started();
     }
     note_activity(turn);
@@ -1204,6 +1207,10 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         if call.tool == PROPOSE_SETTINGS_TOOL {
             let reply = shared.drafts.propose(&session_id, &call.input);
             return call.answer(reply.shown, &reply.text);
+        }
+        if call.tool == SUGGEST_SKILL_TOOL {
+            let answer = shared.suggest_skill(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
         }
         if call.tool == USE_SKILL_TOOL {
             let answer = shared.use_skill(&session_id, &call.input).await;

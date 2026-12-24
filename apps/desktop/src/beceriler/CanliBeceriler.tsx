@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KayitHatasi } from "../ayarlar/GuvenlikSayfasi";
 import { neden } from "../ayarlar/neden";
+import { BeceriOnerisiAyari, type OneriAyari } from "../beceriOnerisi/BeceriOnerisiAyari";
 import { type CikisYeri, useCikis } from "../ortak/cikis";
 import { Simge } from "../ortak/Simge";
 import type { Istemci } from "../protokol/istemci";
@@ -21,6 +22,8 @@ interface CanliBecerilerProps {
   cikis?: CikisYeri;
   /** Opens a page on the network in the user's browser. */
   onSayfaAc: (adres: string) => void;
+  /** Whether agents may suggest skills; absent while the core has not said. */
+  oneri?: OneriAyari | null;
   simdi?: () => Date;
 }
 
@@ -45,6 +48,7 @@ export function CanliBeceriler({
   cekirdek,
   cikis,
   onSayfaAc,
+  oneri,
   simdi = () => new Date(),
 }: CanliBecerilerProps) {
   const m = useBeceriMetinleri();
@@ -157,14 +161,17 @@ export function CanliBeceriler({
       bekliyor={bekliyor}
       hata={hataKarti}
       phoenix={
-        <PhoenixBecerileri
-          cekirdek={cekirdek}
-          liste={liste}
-          onAc={(dosya) => void ac(dosya)}
-          onDegisti={tara}
-          onSayfaAc={onSayfaAc}
-          bekliyor={bekliyor}
-        />
+        <>
+          <PhoenixBecerileri
+            cekirdek={cekirdek}
+            liste={liste}
+            onAc={(dosya) => void ac(dosya)}
+            onDegisti={tara}
+            onSayfaAc={onSayfaAc}
+            bekliyor={bekliyor}
+          />
+          {oneri && <BeceriOnerisiAyari {...oneri} />}
+        </>
       }
       simdi={simdi()}
     />

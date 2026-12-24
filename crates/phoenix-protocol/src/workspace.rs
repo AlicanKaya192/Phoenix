@@ -15,6 +15,10 @@ pub struct WorkspaceSettings {
     /// as off.
     #[serde(default)]
     pub moving_chats_on: bool,
+    /// Agents may show the user a skill they made of finished work. The user
+    /// adds it or not.
+    #[serde(default)]
+    pub skill_suggestions_on: bool,
 }
 
 /// What has changed in a repository or worktree and is not in its base.

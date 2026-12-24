@@ -10,9 +10,9 @@
 use crate::Decision;
 use phoenix_protocol::{
     MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, propose_settings_description,
-    propose_settings_schema, use_computer_description, use_computer_schema, use_skill_description,
-    use_skill_schema,
+    SUGGEST_SKILL_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, propose_settings_description,
+    propose_settings_schema, suggest_skill_description, suggest_skill_schema,
+    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
 };
 use serde_json::{Value, json};
 
@@ -40,6 +40,7 @@ pub struct Session {
     /// The session's key to the tool for other programs' windows, while the
     /// user has that on.
     pub computer_key: Option<String>,
+    pub suggests_skills: bool,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -87,6 +88,9 @@ fn tools(session: &Session) -> Vec<Value> {
     }
     if session.plan_key.is_some() {
         tools.extend([settings_tool(), skill_tool()]);
+        if session.suggests_skills {
+            tools.push(suggest_tool());
+        }
         tools.extend(PlanTool::ALL.map(plan_tool));
     }
     tools
@@ -137,6 +141,14 @@ fn skill_tool() -> Value {
         "name": USE_SKILL_TOOL,
         "description": use_skill_description(),
         "inputSchema": use_skill_schema(),
+    })
+}
+
+fn suggest_tool() -> Value {
+    json!({
+        "name": SUGGEST_SKILL_TOOL,
+        "description": suggest_skill_description(),
+        "inputSchema": suggest_skill_schema(),
     })
 }
 
@@ -248,7 +260,14 @@ fn call_tool(
         Some(PROPOSE_SETTINGS_TOOL) => {
             propose_settings(&params["arguments"], session.plan_key.as_deref(), call)
         }
-        Some(USE_SKILL_TOOL) => use_skill(&params["arguments"], session.plan_key.as_deref(), call),
+        Some(USE_SKILL_TOOL) => {
+            let request = |key, input| Request::UseSkill { key, input };
+            about_skills(request, &params["arguments"], session, call)
+        }
+        Some(SUGGEST_SKILL_TOOL) => {
+            let request = |key, input| Request::SuggestSkill { key, input };
+            about_skills(request, &params["arguments"], session, call)
+        }
         name => {
             let plan_tool = PlanTool::ALL
                 .into_iter()
@@ -405,22 +424,19 @@ fn propose_settings(
     }
 }
 
-fn use_skill(
+fn about_skills(
+    request: impl FnOnce(String, Value) -> Request,
     arguments: &Value,
-    key: Option<&str>,
+    session: &Session,
     call: impl FnOnce(Request) -> Result<ResponseBody, String>,
 ) -> Value {
-    let Some(key) = key else {
+    let Some(key) = &session.plan_key else {
         return tool_result(true, "Phoenix does not know which session this is.");
     };
-    let request = Request::UseSkill {
-        key: key.to_owned(),
-        input: arguments.clone(),
-    };
-    match call(request) {
+    match call(request(key.clone(), arguments.clone())) {
         Ok(ResponseBody::SkillAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
-        Err(error) => tool_result(true, &format!("Phoenix could not give the skill: {error}")),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }
 }
 
@@ -938,6 +954,36 @@ mod tests {
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
         assert!(names_offered(&session).contains(&"use_skill".to_owned()));
         assert!(!names_offered(&in_session()).contains(&"use_skill".to_owned()));
+    }
+
+    #[test]
+    fn tool_that_suggests_a_skill_is_offered_only_while_the_user_wants_it() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            suggests_skills: true,
+            ..in_session()
+        };
+        assert!(names_offered(&session).contains(&"suggest_skill".to_owned()));
+        let unwanted = Session {
+            suggests_skills: false,
+            ..session.clone()
+        };
+        assert!(!names_offered(&unwanted).contains(&"suggest_skill".to_owned()));
+
+        let input = json!({ "name": "a", "description": "b", "text": "c" });
+        let message = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "suggest_skill", "arguments": input,
+        }});
+        let reply = handle(&message, &session, |request| {
+            let expected = Request::SuggestSkill {
+                key: "anahtar".to_owned(),
+                input: input.clone(),
+            };
+            assert_eq!(request, expected);
+            let text = "gösterildi".to_owned();
+            Ok(ResponseBody::SkillAnswer { done: true, text })
+        });
+        assert_eq!(reply.expect("reply")["result"]["isError"], false);
     }
 
     #[test]

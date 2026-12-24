@@ -117,8 +117,9 @@ pub use rpc::{
     UserDecision,
 };
 pub use skill::{
-    FindProblem, FoundSkill, ReadySkill, SkillChange, SkillChanged, SkillFinds, SkillProblem,
-    USE_SKILL_TOOL, use_skill_description, use_skill_schema,
+    FindProblem, FoundSkill, ReadySkill, SUGGEST_SKILL_TOOL, SkillChange, SkillChanged, SkillFinds,
+    SkillProblem, SkillSuggestionOutcome, USE_SKILL_TOOL, suggest_skill_description,
+    suggest_skill_schema, use_skill_description, use_skill_schema,
 };
 
 pub use settings::{
@@ -181,3 +182,6 @@ pub const ROOM_KEY_VARIABLE: &str = "PHOENIX_ROOM_KEY";
 /// Set to the session's key to the tool for other programs' windows, only
 /// while the user has it on.
 pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";
+
+/// Set while the user wants to be shown skills their agents suggest.
+pub const SUGGEST_SKILLS_VARIABLE: &str = "PHOENIX_SUGGEST_SKILLS";

@@ -149,7 +149,11 @@ class SahteCekirdek implements Cekirdek {
       case "get_workspace_settings":
         return {
           type: "workspace_settings",
-          settings: { worktree_per_session: false, moving_chats_on: true },
+          settings: {
+            worktree_per_session: false,
+            moving_chats_on: true,
+            skill_suggestions_on: false,
+          },
         };
       case "fork_session":
         if (this.catalOlmaz) {

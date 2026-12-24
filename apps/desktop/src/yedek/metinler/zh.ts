@@ -106,6 +106,7 @@ export const zh: YedekMetinleri = {
     memories: (sayi) => `${s(sayi)} 条未经你同意的记忆`,
     rooms: (sayi) => `${s(sayi)} 个打开的房间`,
     moving_chats: () => "把聊天移到其他提供商",
+    skill_suggestions: () => "智能体建议技能",
     local_models: () => "查找和使用本地模型",
     model_routing: () => "由规则选择模型",
     mcp_servers: (sayi) => `${s(sayi)} 个已开启的 MCP 服务器`,

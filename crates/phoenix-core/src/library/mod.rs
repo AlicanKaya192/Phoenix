@@ -12,6 +12,7 @@ mod own;
 mod place;
 mod ready;
 mod scan;
+mod suggested;
 mod text;
 mod web;
 
@@ -35,6 +36,8 @@ use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+pub(crate) use suggested::SkillSuggestions;
+pub use suggested::SuggestionError;
 
 /// Leaves room below the 260 characters many Windows programs allow.
 const LONGEST_COPY_NAME: usize = 60;

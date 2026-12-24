@@ -1,5 +1,6 @@
 import { type AyarTaslagi, gelenTaslak, taslakHali } from "../ayarTaslagi/taslakDurumu";
 import { type Baglam, olcumden, turdan } from "../baglam/dokum";
+import { type BeceriOnerisi, gelenOneri } from "../beceriOnerisi/oneriDurumu";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -264,7 +265,8 @@ export type Parca =
   | Plan
   | Onaysiz
   | BitenAdim
-  | AyarTaslagi;
+  | AyarTaslagi
+  | BeceriOnerisi;
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -579,6 +581,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   let sonPlan: Plan | null = null;
   let sonOnay: OncekiPlan | null = null;
   let sonTaslak: AyarTaslagi | null = null;
+  const oneriler = new Map<string, BeceriOnerisi>();
   // Calls that were cut off, until their card is drawn.
   let kopan: YaridaKalan | null = null;
   const kopaniSor = (seq: number) => {
@@ -694,6 +697,19 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           sonTaslak.sonuc = olay.outcome;
         }
         break;
+      case "skill_suggested": {
+        const oneri = gelenOneri(olay);
+        oneriler.set(oneri.oneriKimligi, oneri);
+        ajanBlogu(durum, olay.seq).parcalar.push(oneri);
+        break;
+      }
+      case "skill_suggestion_settled": {
+        const oneri = oneriler.get(olay.suggestion_id);
+        if (oneri) {
+          oneri.sonuc = olay.outcome;
+        }
+        break;
+      }
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
         durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });

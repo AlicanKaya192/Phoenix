@@ -82,6 +82,11 @@ const LISTE_DISI_SOHBETI = ogeler(
 
 /** A draft with a locked row, or one with nothing that can be saved. */
 export function TaslakTasarimi({ listeDisi = false }: { listeDisi?: boolean }) {
+  return <OrnekSohbet ogeler={listeDisi ? LISTE_DISI_SOHBETI : KARMA_SOHBETI} />;
+}
+
+/** The window around a chat with these in it. */
+export function OrnekSohbet({ ogeler }: { ogeler: Oge[] }) {
   const m = useSohbetMetinleri();
   return (
     <Cerceve
@@ -110,7 +115,7 @@ export function TaslakTasarimi({ listeDisi = false }: { listeDisi?: boolean }) {
         }
       >
         <AyarTaslagiBaglami value={ISLEVLER}>
-          <Akis ogeler={listeDisi ? LISTE_DISI_SOHBETI : KARMA_SOHBETI} />
+          <Akis ogeler={ogeler} />
         </AyarTaslagiBaglami>
       </SohbetEkrani>
     </Cerceve>

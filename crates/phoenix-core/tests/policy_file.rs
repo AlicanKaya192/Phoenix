@@ -218,6 +218,7 @@ fn loose_vault(dir: &Path) -> VaultSettings {
 const LOOSE_WORKSPACE: WorkspaceSettings = WorkspaceSettings {
     worktree_per_session: false,
     moving_chats_on: true,
+    skill_suggestions_on: false,
 };
 
 fn everything() -> AgentDefinition {

@@ -21,7 +21,11 @@ class SahteCekirdek {
       }
       return {
         type: "workspace_settings",
-        settings: { worktree_per_session: this.acik, moving_chats_on: false },
+        settings: {
+          worktree_per_session: this.acik,
+          moving_chats_on: false,
+          skill_suggestions_on: false,
+        },
       };
     }
     if (istek.method === "set_workspace_settings") {

@@ -30,6 +30,47 @@ pub fn use_skill_schema() -> Value {
     })
 }
 
+pub const SUGGEST_SKILL_TOOL: &str = "suggest_skill";
+
+/// What the tool is for, as the agent reads it.
+pub fn suggest_skill_description() -> &'static str {
+    "Suggests to the user a skill made of work that is done: a way of working you found in this \
+     chat that will be of use again and that no skill has yet. Call it once at most, when the work \
+     is finished, and only for a method with steps, not for a fact, a summary or a single command. \
+     The user sees all of it and adds it or not; nothing is kept without their yes. Put no \
+     secret, name or address of theirs in it."
+}
+
+pub fn suggest_skill_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "description": "Small letters, digits and hyphens, such as release-check.",
+            },
+            "description": {
+                "type": "string",
+                "description": "One sentence on when to use it.",
+            },
+            "text": {
+                "type": "string",
+                "description": "How the work is done, step by step, in Markdown.",
+            },
+        },
+        "required": ["name", "description", "text"],
+    })
+}
+
+/// What became of a skill an agent suggested.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SkillSuggestionOutcome {
+    Added,
+    Dismissed,
+}
+
 /// A skill that comes with Phoenix. No agent hears of it until it is added.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]

@@ -13,4 +13,9 @@ worktree_per_session: boolean,
  * said in it to that provider. Settings saved before this existed read
  * as off.
  */
-moving_chats_on: boolean, };
+moving_chats_on: boolean, 
+/**
+ * Agents may show the user a skill they made of finished work. The user
+ * adds it or not.
+ */
+skill_suggestions_on: boolean, };
