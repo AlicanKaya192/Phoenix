@@ -62,6 +62,7 @@ fn bench(name: &str, port: u16) -> Bench {
         },
         codex: CodexLauncher {
             program: Some(unused.clone()),
+            ..CodexLauncher::default()
         },
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(&unused)),

@@ -36,13 +36,13 @@ export const en: McpMetinleri = {
   herZamanAcik: "always on",
   not: "Every tool call of a server goes through the permission rules. Agents cannot write to the list; if a command, an argument or a variable name changes, the server needs your approval again.",
   sonrakiOturum: "Changes to the list apply to new sessions; running ones are not affected.",
-  yalnizClaude:
-    "Servers are given to Claude Code sessions only. Codex cannot have them: it could not be confirmed that Codex asks Phoenix before it runs a server's tools.",
+  kimlereVerilir:
+    "Servers that are on are given to Claude, Codex and Gemini sessions. An address that needs a header's value is given to Claude only; the others would have to be told the value itself.",
 
   duzenleBaslik: (ad) => `Edit ${ad}`,
   ad: "Name",
   ajan: "Agent",
-  codexVerilemiyor: "Cannot be given to Codex",
+  yalnizcaClaude: "Claude only",
   komutYaDaAdres: "Command or address",
   komutYardimi:
     "No shell reads the command: ~, $ and | are passed as they are. Put an argument with spaces in quotes.",
@@ -66,9 +66,8 @@ export const en: McpMetinleri = {
   kapat: "Close",
 
   onayBasligi: (ad) => `Turn ${ad} on?`,
-  onayKomut:
-    "While it is on, new Claude Code sessions run this command on this computer, under your account:",
-  onayAdres: "While it is on, new Claude Code sessions connect to this address:",
+  onayKomut: "While it is on, new sessions run this command on this computer, under your account:",
+  onayAdres: "While it is on, new sessions connect to this address:",
   onayRiskKomut:
     "The program can reach your files and the network. Phoenix asks about its tool calls but cannot watch the program itself.",
   onayRiskAdres: "What the agent passes to the tools goes to this address.",

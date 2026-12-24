@@ -31,8 +31,23 @@ pub enum AdapterError {
     Input,
 }
 
-/// The program that gives the agent Phoenix's own tools. It tells the core
-/// about every call, and holds nothing itself.
+/// An MCP server the user gave to every agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GivenServer {
+    pub name: String,
+    pub reach: ServerReach,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServerReach {
+    /// Phoenix's helper stands in for it and asks the core what to run.
+    Helper(Helper),
+    /// The CLI connects to it itself.
+    Address { url: String },
+}
+
+/// Phoenix's helper, which gives the agent Phoenix's own tools or stands in
+/// for a server of the user. It asks the core, and holds nothing itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Helper {
     pub program: PathBuf,
@@ -56,6 +71,7 @@ pub struct SessionConfig {
     /// The user's rules, told with the first message.
     pub instructions: Option<String>,
     pub helper: Option<Helper>,
+    pub servers: Vec<GivenServer>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -189,6 +205,7 @@ impl GeminiSession {
         let (outgoing, to_write) = mpsc::unbounded_channel();
         let conversation = Conversation::new(config.cwd.clone(), gate.opened_in, gate.home)
             .with_helper(config.helper.as_ref())
+            .with_servers(&config.servers)
             .with_model(config.model.clone())
             .with_effort(config.effort.clone())
             .with_resume(config.resume.clone())

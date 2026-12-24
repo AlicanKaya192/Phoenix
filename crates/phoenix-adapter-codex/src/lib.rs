@@ -13,6 +13,7 @@ pub use protocol::{
     ApprovalPolicy, ApprovalRequest, COMMAND_TOOL, ClientTool, Conversation, FILE_CHANGE_TOOL,
     Inbound, Sandbox, Step, StreamError, ThreadFork, ThreadSettings, ToolRequest,
 };
+pub use servers::{GivenServer, ServerReach};
 pub use session::{
     AdapterError, CodexSession, PendingApproval, PendingToolCall, SessionConfig, SessionOutput,
 };

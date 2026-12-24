@@ -34,13 +34,13 @@ export const ja: McpMetinleri = {
   herZamanAcik: "常にオン",
   not: "サーバーのツール呼び出しはすべて許可ルールを通ります。エージェントはこの一覧を変更できません。コマンド、引数、変数名が変わると、サーバーには改めて承認が必要です。",
   sonrakiOturum: "一覧の変更は新しいセッションから有効です。実行中のセッションには影響しません。",
-  yalnizClaude:
-    "サーバーを使えるのは Claude Code のセッションだけです。Codex には渡せません。Codex がサーバーのツールを実行する前に Phoenix に確認することを、確かめられなかったためです。",
+  kimlereVerilir:
+    "オンのサーバーは Claude、Codex、Gemini のセッションで使えます。ヘッダーの値が必要なアドレスは Claude だけに渡します。ほかのエージェントには値そのものを伝える必要があるためです。",
 
   duzenleBaslik: (ad) => `${ad} を編集`,
   ad: "名前",
   ajan: "エージェント",
-  codexVerilemiyor: "Codex には渡せません",
+  yalnizcaClaude: "Claude のみ",
   komutYaDaAdres: "コマンドまたはアドレス",
   komutYardimi:
     "コマンドはシェルを通りません。~、$、| はそのまま渡されます。空白を含む引数は引用符で囲んでください。",
@@ -65,8 +65,8 @@ export const ja: McpMetinleri = {
 
   onayBasligi: (ad) => `${ad} をオンにしますか？`,
   onayKomut:
-    "オンの間、新しい Claude Code のセッションは、このコンピューターであなたのアカウントとしてこのコマンドを実行します:",
-  onayAdres: "オンの間、新しい Claude Code のセッションはこのアドレスに接続します:",
+    "オンの間、新しいセッションは、このコンピューターであなたのアカウントとしてこのコマンドを実行します:",
+  onayAdres: "オンの間、新しいセッションはこのアドレスに接続します:",
   onayRiskKomut:
     "プログラムはあなたのファイルやネットワークにアクセスできます。Phoenix はツール呼び出しを確認しますが、プログラム自体は監視できません。",
   onayRiskAdres: "エージェントがツールに渡した内容は、このアドレスに送られます。",

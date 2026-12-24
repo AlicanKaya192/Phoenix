@@ -64,7 +64,7 @@ impl PermissionMode {
 ///
 /// The CLI starts it twice: as a `PreToolUse` hook that sees every tool
 /// call, and as the MCP server whose tool answers permission prompts.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct BrokerLink {
     pub program: PathBuf,
     /// How the helper finds the core. The agent's own tools inherit these

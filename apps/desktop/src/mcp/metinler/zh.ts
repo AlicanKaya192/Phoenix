@@ -33,13 +33,13 @@ export const zh: McpMetinleri = {
   herZamanAcik: "始终开启",
   not: "服务器的每次工具调用都要经过许可规则。智能体不能修改这个列表；命令、参数或变量名一旦更改，服务器就需要你重新批准。",
   sonrakiOturum: "对列表的更改只对新会话生效；正在运行的会话不受影响。",
-  yalnizClaude:
-    "服务器只提供给 Claude Code 会话。无法提供给 Codex：未能确认 Codex 在运行服务器的工具之前会询问 Phoenix。",
+  kimlereVerilir:
+    "已开启的服务器会提供给 Claude、Codex 和 Gemini 会话。需要标头值的地址只提供给 Claude；提供给其他智能体就必须直接告知该值。",
 
   duzenleBaslik: (ad) => `编辑 ${ad}`,
   ad: "名称",
   ajan: "智能体",
-  codexVerilemiyor: "无法提供给 Codex",
+  yalnizcaClaude: "仅 Claude",
   komutYaDaAdres: "命令或地址",
   komutYardimi: "命令不经过 shell：~、$ 和 | 会原样传递。带空格的参数请加引号。",
   degiskenler: "环境变量",
@@ -61,8 +61,8 @@ export const zh: McpMetinleri = {
   kapat: "关闭",
 
   onayBasligi: (ad) => `要开启 ${ad} 吗？`,
-  onayKomut: "开启期间，新的 Claude Code 会话会在这台电脑上以你的账户运行这条命令：",
-  onayAdres: "开启期间，新的 Claude Code 会话会连接到这个地址：",
+  onayKomut: "开启期间，新会话会在这台电脑上以你的账户运行这条命令：",
+  onayAdres: "开启期间，新会话会连接到这个地址：",
   onayRiskKomut: "该程序可以访问你的文件和网络。Phoenix 会就工具调用征求许可，但无法监视程序本身。",
   onayRiskAdres: "智能体传给工具的内容会发送到这个地址。",
   ortam: "变量",

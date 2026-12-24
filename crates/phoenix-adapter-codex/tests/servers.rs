@@ -4,7 +4,8 @@
 //! are cut to the fields that are read.
 
 use phoenix_adapter_codex::{
-    ApprovalRequest, Conversation, Inbound, Step, StreamError, ThreadSettings,
+    ApprovalRequest, Conversation, GivenServer, Inbound, ServerReach, Step, StreamError,
+    ThreadSettings,
 };
 use phoenix_protocol::EventKind;
 use serde_json::{Value, json};
@@ -138,6 +139,108 @@ fn server_whose_name_could_pass_for_another_is_closed() {
             "{name}"
         );
     }
+}
+
+fn helper() -> ServerReach {
+    ServerReach::Helper {
+        program: PathBuf::from("yardimci.exe"),
+        arguments: vec!["server".to_owned(), "db".to_owned()],
+        environment: vec![("OTURUM".to_owned(), "s-1".to_owned())],
+    }
+}
+
+/// The thread of a user with these servers, given `given` by Phoenix.
+fn given(servers: &Value, given: &[(&str, ServerReach)]) -> (Conversation, Value) {
+    let given = given.iter().map(|(name, reach)| GivenServer {
+        name: (*name).to_owned(),
+        reach: reach.clone(),
+    });
+    let mut conversation = Conversation::new(PathBuf::from(CWD), ThreadSettings::default())
+        .with_servers(given.collect());
+    conversation.opening();
+    receive(&mut conversation, &json!({ "id": 1, "result": {} }));
+    let config = json!({ "id": 0, "result": { "config": { "mcp_servers": servers } } });
+    let step = receive(&mut conversation, &config);
+    let told = step.outgoing[0]["params"]["config"]["mcp_servers"].clone();
+    (conversation, told)
+}
+
+#[test]
+fn server_phoenix_gives_is_opened_and_asks_before_every_call() {
+    let address = ServerReach::Address {
+        url: "https://ornek.test/mcp".to_owned(),
+    };
+
+    let (mut conversation, told) = given(&Value::Null, &[("db", helper()), ("ag", address)]);
+
+    assert_eq!(
+        told,
+        json!({
+            "db": {
+                "command": "yardimci.exe", "args": ["server", "db"], "env": { "OTURUM": "s-1" },
+                "default_tools_approval_mode": "prompt",
+            },
+            "ag": { "url": "https://ornek.test/mcp", "default_tools_approval_mode": "prompt" },
+        })
+    );
+    assert!(starts(&mut conversation, "db", "oku").halt.is_none());
+}
+
+fn opening(name: &str, status: &str) -> Value {
+    json!({
+        "method": "mcpServer/startupStatus/updated",
+        "params": { "name": name, "status": status, "error": "yok", "threadId": "t-1" },
+    })
+}
+
+fn failed(step: &Step) -> Vec<Vec<String>> {
+    let names = |inbound: &Inbound| match inbound {
+        Inbound::Event(EventKind::McpServersFailed { names }) => Some(names.clone()),
+        _ => None,
+    };
+    step.inbound.iter().filter_map(names).collect()
+}
+
+#[test]
+fn server_phoenix_gave_that_does_not_open_is_told_once_and_after_the_start() {
+    let own = json!({ "kendi": {} });
+    let (mut conversation, _) = given(&own, &[("db", helper()), ("ag", helper())]);
+    for (name, status) in [("db", "starting"), ("db", "failed"), ("kendi", "failed")] {
+        let step = receive(&mut conversation, &opening(name, status));
+        assert!(step.inbound.is_empty(), "{:?}", step.inbound);
+    }
+
+    let started = json!({ "id": 2, "result": {
+        "thread": { "id": "t-1" }, "approvalPolicy": "untrusted", "approvalsReviewer": "user",
+        "sandbox": { "type": "workspaceWrite" },
+    } });
+    let step = receive(&mut conversation, &started);
+    assert!(step.halt.is_none(), "{:?}", step.halt);
+    assert!(matches!(
+        step.inbound[0],
+        Inbound::Event(EventKind::SessionStarted { .. })
+    ));
+    assert_eq!(failed(&step), [["db"]]);
+
+    assert_eq!(
+        failed(&receive(&mut conversation, &opening("ag", "failed"))),
+        [["ag"]]
+    );
+    for name in ["db", "ag", "kendi"] {
+        let again = receive(&mut conversation, &opening(name, "failed"));
+        assert!(again.inbound.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn server_phoenix_gives_takes_the_place_of_no_other() {
+    let own = json!({ "DB": { "command": "kendi.exe" } });
+    let (_, told) = given(&own, &[("db", helper()), ("phoenix", helper())]);
+
+    assert_eq!(
+        told,
+        json!({ "DB": { "default_tools_approval_mode": "prompt" } })
+    );
 }
 
 #[test]

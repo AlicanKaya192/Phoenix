@@ -46,6 +46,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         fork: None,
         instructions: None,
         tools: Vec::new(),
+        servers: Vec::new(),
     };
     Scenario {
         work_dir,
@@ -494,6 +495,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
     let program = install_fake_codex(Path::new(FAKE_CLI), &work_dir, &cassette, None);
     let launcher = CodexLauncher {
         program: Some(program),
+        ..CodexLauncher::default()
     };
     let request = LaunchRequest {
         compact_at: None,

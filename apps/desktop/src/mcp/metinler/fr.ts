@@ -41,13 +41,13 @@ export const fr: McpMetinleri = {
   not: "Chaque appel d'outil d'un serveur passe par les règles d'autorisation. Les agents ne peuvent pas modifier la liste ; si la commande, un paramètre ou un nom de variable change, le serveur doit être approuvé à nouveau.",
   sonrakiOturum:
     "Les changements de la liste valent pour les nouvelles sessions ; celles en cours ne changent pas.",
-  yalnizClaude:
-    "Les serveurs ne sont donnés qu'aux sessions de Claude Code. Impossible pour Codex : rien n'a pu confirmer que Codex demande à Phoenix avant d'exécuter les outils d'un serveur.",
+  kimlereVerilir:
+    "Les serveurs activés sont donnés aux sessions de Claude, Codex et Gemini. Une adresse qui demande la valeur d'un en-tête n'est donnée qu'à Claude ; il faudrait dire la valeur même aux autres.",
 
   duzenleBaslik: (ad) => `Modifier ${ad}`,
   ad: "Nom",
   ajan: "Agent",
-  codexVerilemiyor: "Impossible pour Codex",
+  yalnizcaClaude: "Claude seulement",
   komutYaDaAdres: "Commande ou adresse",
   komutYardimi:
     "Aucun shell ne lit la commande : ~, $ et | sont transmis tels quels. Mets entre guillemets un paramètre qui contient des espaces.",
@@ -73,9 +73,8 @@ export const fr: McpMetinleri = {
 
   onayBasligi: (ad) => `Activer ${ad} ?`,
   onayKomut:
-    "Tant qu'il est activé, les nouvelles sessions de Claude Code exécutent cette commande sur cet ordinateur, avec ton compte :",
-  onayAdres:
-    "Tant qu'il est activé, les nouvelles sessions de Claude Code se connectent à cette adresse :",
+    "Tant qu'il est activé, les nouvelles sessions exécutent cette commande sur cet ordinateur, avec ton compte :",
+  onayAdres: "Tant qu'il est activé, les nouvelles sessions se connectent à cette adresse :",
   onayRiskKomut:
     "Le programme peut accéder à tes fichiers et au réseau. Phoenix demande pour ses appels d'outils mais ne peut pas surveiller le programme lui-même.",
   onayRiskAdres: "Ce que l'agent transmet aux outils part vers cette adresse.",

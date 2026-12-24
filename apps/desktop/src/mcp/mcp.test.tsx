@@ -108,7 +108,7 @@ describe("the page of MCP servers", () => {
   it("says who gets the servers and that a running session is not touched", async () => {
     await sayfayiAc();
 
-    expect(screen.getByText(/Codex'e verilemiyor/)).toBeTruthy();
+    expect(screen.getByText(/Claude, Codex ve Gemini oturumlarına verilir/)).toBeTruthy();
     expect(screen.getByText(/çalışan oturumlar etkilenmez/)).toBeTruthy();
   });
 
@@ -246,13 +246,21 @@ describe("adding and changing a server", () => {
     expect(pencere().getByRole("button", { name: "Başlık ekle" })).toBeTruthy();
   });
 
-  it("does not offer Codex, and says so", async () => {
+  it("says that an address with a header is for Claude alone", async () => {
     await sayfayiAc();
     await userEvent.click(dugme("Sunucu ekle"));
-    const codex = pencere().getByRole("button", { name: "Codex" });
+    const komut = pencere().getByLabelText("Komut ya da adres");
+    await userEvent.type(komut, "https://ornek.test/mcp");
+    expect(pencere().getByText("Claude, Codex, Gemini")).toBeTruthy();
 
-    expect(codex.hasAttribute("disabled")).toBe(true);
-    expect(codex.getAttribute("title")).toBe("Codex'e verilemiyor");
+    await userEvent.click(pencere().getByRole("button", { name: "Başlık ekle" }));
+    await userEvent.type(pencere().getByLabelText("1. değişkenin adı"), "X-Anahtar");
+    expect(pencere().getByText("Yalnızca Claude")).toBeTruthy();
+
+    // A program gets its value from Phoenix, whichever agent starts it.
+    await userEvent.clear(komut);
+    await userEvent.type(komut, "npx sunucu");
+    expect(pencere().getByText("Claude, Codex, Gemini")).toBeTruthy();
   });
 
   it("cannot be saved while a quote is open", async () => {

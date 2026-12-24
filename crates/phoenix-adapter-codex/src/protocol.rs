@@ -8,7 +8,7 @@
 //! Message names and fields are those of the recorded `codex-cli` 0.179.0
 //! conversations; nothing else is assumed.
 
-use crate::servers::{self, ReportedCall, Servers};
+use crate::servers::{self, GivenServer, ReportedCall, Servers};
 use phoenix_protocol::{
     AgentKind, ContextUsage, EventKind, ModelSpend, OWN_TOOL_PREFIX, ProgressStep, QuotaWindow,
     StepState, TurnTiming,
@@ -34,7 +34,6 @@ const QUIET_METHODS: &[&str] = &[
     "account/updated",
     "item/agentMessage/delta",
     "item/commandExecution/outputDelta",
-    "mcpServer/startupStatus/updated",
     "remoteControl/status/changed",
     "serverRequest/resolved",
     "skills/changed",
@@ -318,6 +317,14 @@ impl Conversation {
         Self { tools, ..self }
     }
 
+    /// Gives the thread MCP servers beside those of the CLI's settings.
+    pub fn with_servers(self, servers: Vec<GivenServer>) -> Self {
+        Self {
+            servers: Servers::giving(servers),
+            ..self
+        }
+    }
+
     /// The first message; the rest of the start follows its answer.
     pub fn opening(&mut self) -> Vec<Value> {
         let mut initialize = initialize_request();
@@ -531,6 +538,8 @@ impl Conversation {
             cli_version: text(&thread["cliVersion"]),
             cwd: text(&thread["cwd"]).unwrap_or_default(),
         }));
+        let failed = self.servers.newly_failed();
+        step.inbound.extend(failed.map(Inbound::Event));
         self.thread_id = Some(thread_id.clone());
         for message in std::mem::take(&mut self.waiting) {
             let turn = match message {
@@ -658,6 +667,14 @@ impl Conversation {
                     is_error: params["turn"]["status"] != "completed",
                     context: self.context.take(),
                 })
+            }
+            servers::OPENING => {
+                self.servers.opening(params);
+                // The session's own start is told first.
+                self.thread_id
+                    .is_some()
+                    .then(|| self.servers.newly_failed())
+                    .flatten()
             }
             _ if QUIET_METHODS.contains(&method) => None,
             _ => {

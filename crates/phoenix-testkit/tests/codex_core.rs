@@ -47,6 +47,7 @@ fn rig(name: &str, cassette: &str) -> Rig {
     let store = Store::open(&work_dir.join("phoenix.db"), &key).expect("store opens");
     let launcher = CodexLauncher {
         program: Some(program),
+        ..CodexLauncher::default()
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     let events = core.subscribe();

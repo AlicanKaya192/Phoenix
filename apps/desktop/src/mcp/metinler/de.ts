@@ -39,13 +39,13 @@ export const de: McpMetinleri = {
   not: "Jeder Werkzeugaufruf eines Servers läuft durch die Berechtigungsregeln. Agenten können die Liste nicht ändern; ändern sich Befehl, Argument oder Variablenname, braucht der Server erneut deine Freigabe.",
   sonrakiOturum:
     "Änderungen an der Liste gelten für neue Sitzungen; laufende bleiben, wie sie sind.",
-  yalnizClaude:
-    "Server bekommen nur Sitzungen von Claude Code. Codex kann sie nicht bekommen: Es ließ sich nicht bestätigen, dass Codex Phoenix fragt, bevor es Werkzeuge eines Servers ausführt.",
+  kimlereVerilir:
+    "Eingeschaltete Server bekommen Sitzungen von Claude, Codex und Gemini. Eine Adresse, die den Wert eines Headers braucht, bekommt nur Claude; den anderen müsste der Wert selbst genannt werden.",
 
   duzenleBaslik: (ad) => `${ad} bearbeiten`,
   ad: "Name",
   ajan: "Agent",
-  codexVerilemiyor: "Für Codex nicht möglich",
+  yalnizcaClaude: "Nur Claude",
   komutYaDaAdres: "Befehl oder Adresse",
   komutYardimi:
     "Keine Shell liest den Befehl: ~, $ und | werden unverändert übergeben. Setze Argumente mit Leerzeichen in Anführungszeichen.",
@@ -71,8 +71,8 @@ export const de: McpMetinleri = {
 
   onayBasligi: (ad) => `${ad} einschalten?`,
   onayKomut:
-    "Solange er an ist, führen neue Sitzungen von Claude Code diesen Befehl auf diesem Computer unter deinem Konto aus:",
-  onayAdres: "Solange er an ist, verbinden sich neue Sitzungen von Claude Code mit dieser Adresse:",
+    "Solange er an ist, führen neue Sitzungen diesen Befehl auf diesem Computer unter deinem Konto aus:",
+  onayAdres: "Solange er an ist, verbinden sich neue Sitzungen mit dieser Adresse:",
   onayRiskKomut:
     "Das Programm kann auf deine Dateien und das Netz zugreifen. Phoenix fragt bei seinen Werkzeugaufrufen, kann das Programm selbst aber nicht überwachen.",
   onayRiskAdres: "Was der Agent den Werkzeugen übergibt, geht an diese Adresse.",

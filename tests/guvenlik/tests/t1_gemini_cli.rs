@@ -92,6 +92,7 @@ async fn rig(name: &str) -> Rig {
             resume: None,
             instructions: None,
             helper: None,
+            servers: Vec::new(),
         },
     )
     .await

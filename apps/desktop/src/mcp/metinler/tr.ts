@@ -33,13 +33,13 @@ export const tr = {
   not: "Sunucuların bütün araç çağrıları izin kurallarından geçer. Ajanlar sunucu tanımlarına yazamaz; komut, parametre ya da değişken adı değişirse sunucu onaysız duruma düşer.",
   sonrakiOturum:
     "Listedeki değişiklik yeni başlayan oturumlarda geçerlidir; çalışan oturumlar etkilenmez.",
-  yalnizClaude:
-    "Sunucular yalnızca Claude Code oturumlarına verilir. Codex'e verilemiyor: Codex'in sunucu araçlarını çalıştırmadan önce Phoenix'e sorduğu doğrulanamadı.",
+  kimlereVerilir:
+    "Açık sunucular Claude, Codex ve Gemini oturumlarına verilir. Başlık değeri isteyen adres yalnızca Claude'a verilir; ötekilere değerin kendisini söylemek gerekirdi.",
 
   duzenleBaslik: (ad: string) => `${ad} sunucusunu düzenle`,
   ad: "Ad",
   ajan: "Ajan",
-  codexVerilemiyor: "Codex'e verilemiyor",
+  yalnizcaClaude: "Yalnızca Claude",
   komutYaDaAdres: "Komut ya da adres",
   komutYardimi:
     "Komut kabuktan geçmez: ~, $ ve | olduğu gibi gider. Boşluklu parametreyi tırnak içine al.",
@@ -64,8 +64,8 @@ export const tr = {
 
   onayBasligi: (ad: string) => `${ad} açılsın mı?`,
   onayKomut:
-    "Açık kaldığı sürece yeni Claude Code oturumlarında bu komut, bu bilgisayarda ve senin hesabınla çalışır:",
-  onayAdres: "Açık kaldığı sürece yeni Claude Code oturumları bu adrese bağlanır:",
+    "Açık kaldığı sürece yeni oturumlarda bu komut, bu bilgisayarda ve senin hesabınla çalışır:",
+  onayAdres: "Açık kaldığı sürece yeni oturumlar bu adrese bağlanır:",
   onayRiskKomut:
     "Çalışan program senin dosyalarına ve ağa erişebilir. Phoenix araç çağrılarını sorar, programın kendisini denetleyemez.",
   onayRiskAdres: "Ajanın araçlara verdiği metin bu adrese gider.",

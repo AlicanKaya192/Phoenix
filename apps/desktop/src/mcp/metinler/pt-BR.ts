@@ -38,13 +38,13 @@ export const ptBR: McpMetinleri = {
   herZamanAcik: "sempre ativado",
   not: "Toda chamada de ferramenta de um servidor passa pelas regras de permissão. Agentes não podem alterar a lista; se o comando, um parâmetro ou o nome de uma variável mudar, o servidor precisa de nova aprovação.",
   sonrakiOturum: "Mudanças na lista valem para novas sessões; as que estão rodando não mudam.",
-  yalnizClaude:
-    "Os servidores são dados só às sessões do Claude Code. Não dá para usar no Codex: não foi possível confirmar que o Codex pergunta ao Phoenix antes de rodar as ferramentas de um servidor.",
+  kimlereVerilir:
+    "Os servidores ativados são dados às sessões do Claude, do Codex e do Gemini. Um endereço que precisa do valor de um cabeçalho é dado só ao Claude; aos outros seria preciso contar o próprio valor.",
 
   duzenleBaslik: (ad) => `Editar ${ad}`,
   ad: "Nome",
   ajan: "Agente",
-  codexVerilemiyor: "Não dá para usar no Codex",
+  yalnizcaClaude: "Só Claude",
   komutYaDaAdres: "Comando ou endereço",
   komutYardimi:
     "Nenhum shell lê o comando: ~, $ e | são passados como estão. Coloque entre aspas um parâmetro com espaços.",
@@ -70,8 +70,8 @@ export const ptBR: McpMetinleri = {
 
   onayBasligi: (ad) => `Ativar ${ad}?`,
   onayKomut:
-    "Enquanto estiver ativado, novas sessões do Claude Code rodam este comando neste computador, com a sua conta:",
-  onayAdres: "Enquanto estiver ativado, novas sessões do Claude Code se conectam a este endereço:",
+    "Enquanto estiver ativado, novas sessões rodam este comando neste computador, com a sua conta:",
+  onayAdres: "Enquanto estiver ativado, novas sessões se conectam a este endereço:",
   onayRiskKomut:
     "O programa pode acessar seus arquivos e a rede. O Phoenix pergunta sobre as chamadas de ferramentas, mas não consegue vigiar o programa em si.",
   onayRiskAdres: "O que o agente passa para as ferramentas vai para este endereço.",

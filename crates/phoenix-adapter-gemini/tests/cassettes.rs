@@ -1,7 +1,9 @@
 //! The conversation read from what the real CLI said (`agy` 1.6.3), started
 //! behind the gate for a project that tries to allow everything.
 
-use phoenix_adapter_gemini::{ApprovalRequest, Conversation, Helper, Inbound, Step, StreamError};
+use phoenix_adapter_gemini::{
+    ApprovalRequest, Conversation, GivenServer, Helper, Inbound, ServerReach, Step, StreamError,
+};
 use phoenix_protocol::{AgentKind, AgentState, ContextUsage, EventKind, ModelSpend};
 use phoenix_testkit::{cassette_path, fresh_dir};
 use serde_json::{Value, json};
@@ -273,6 +275,26 @@ fn session_is_given_phoenixs_own_tools_and_no_other_server() {
     let mut without = conversation();
     let step = without.receive(&recorded("izin-kabul")[0]).expect("JSON");
     assert_eq!(step.outgoing[0]["params"]["mcpServers"], json!([]));
+}
+
+#[test]
+fn server_of_the_user_takes_no_place_of_phoenixs_own() {
+    let given = |name: &str| GivenServer {
+        name: name.to_owned(),
+        reach: ServerReach::Address {
+            url: "https://ornek.test/mcp".to_owned(),
+        },
+    };
+    let mut conversation = conversation().with_servers(&[given("Phoenix"), given("ag")]);
+
+    let step = conversation
+        .receive(&recorded("izin-kabul")[0])
+        .expect("JSON");
+
+    assert_eq!(
+        step.outgoing[0]["params"]["mcpServers"],
+        json!([{ "type": "http", "name": "ag", "url": "https://ornek.test/mcp", "headers": [] }])
+    );
 }
 
 /// The project may bring hooks and servers, which the CLI would start.

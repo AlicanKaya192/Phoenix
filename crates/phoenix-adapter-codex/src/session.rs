@@ -7,6 +7,7 @@ use crate::protocol::{
     ApprovalRequest, ClientTool, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
     ToolRequest,
 };
+use crate::servers::GivenServer;
 use phoenix_platform::{ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
@@ -49,6 +50,8 @@ pub struct SessionConfig {
     pub instructions: Option<String>,
     /// Phoenix's own tools for the model.
     pub tools: Vec<ClientTool>,
+    /// The MCP servers the user gave to every agent.
+    pub servers: Vec<GivenServer>,
 }
 
 /// An approval the CLI is waiting for. Dropping it unanswered declines it,
@@ -195,7 +198,8 @@ impl CodexSession {
             .with_resume(config.resume.clone())
             .with_fork(config.fork.clone())
             .with_instructions(config.instructions.clone())
-            .with_tools(config.tools.clone());
+            .with_tools(config.tools.clone())
+            .with_servers(config.servers.clone());
         for message in conversation.opening() {
             // The writer is not running yet; the channel keeps the message.
             let _ = outgoing.send(message);

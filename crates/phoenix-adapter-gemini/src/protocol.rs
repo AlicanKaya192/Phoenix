@@ -8,7 +8,7 @@
 //! of `agy` 1.6.3, read from its own conversations.
 
 use crate::call::{Call, OWN_SERVER, Place, is_quiet, said, steps};
-use crate::session::Helper;
+use crate::session::{GivenServer, Helper, ServerReach};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
     efforts_to_choose,
@@ -140,6 +140,21 @@ struct Opening {
     model: String,
 }
 
+/// A server the CLI starts itself.
+fn started(name: &str, helper: &Helper) -> Value {
+    let environment: Vec<Value> = helper
+        .environment
+        .iter()
+        .map(|(name, value)| json!({ "name": name, "value": value }))
+        .collect();
+    json!({
+        "name": name,
+        "command": helper.program,
+        "args": helper.arguments,
+        "env": environment,
+    })
+}
+
 impl Conversation {
     /// A conversation about `project`, held in the empty folder `opened_in`
     /// by a CLI whose settings are in `home`.
@@ -149,6 +164,7 @@ impl Conversation {
                 project,
                 opened_in,
                 home,
+                servers: Vec::new(),
             },
             servers: Vec::new(),
             is_placed: false,
@@ -172,24 +188,34 @@ impl Conversation {
     }
 
     /// Gives the agent Phoenix's own tools; `None` gives it none.
-    pub fn with_helper(self, helper: Option<&Helper>) -> Self {
-        let server = |helper: &Helper| {
-            let environment: Vec<Value> = helper
-                .environment
-                .iter()
-                .map(|(name, value)| json!({ "name": name, "value": value }))
-                .collect();
-            json!({
-                "name": OWN_SERVER,
-                "command": helper.program,
-                "args": helper.arguments,
-                "env": environment,
-            })
-        };
-        Self {
-            servers: helper.map(server).into_iter().collect(),
-            ..self
+    pub fn with_helper(mut self, helper: Option<&Helper>) -> Self {
+        if let Some(helper) = helper {
+            self.give(OWN_SERVER, started(OWN_SERVER, helper));
         }
+        self
+    }
+
+    /// Gives the agent the user's MCP servers too.
+    pub fn with_servers(mut self, servers: &[GivenServer]) -> Self {
+        for GivenServer { name, reach } in servers {
+            // Phoenix's own name is no other server's.
+            if name.eq_ignore_ascii_case(OWN_SERVER) {
+                continue;
+            }
+            let entry = match reach {
+                ServerReach::Helper(helper) => started(name, helper),
+                ServerReach::Address { url } => {
+                    json!({ "type": "http", "name": name, "url": url, "headers": [] })
+                }
+            };
+            self.give(name, entry);
+        }
+        self
+    }
+
+    fn give(&mut self, name: &str, entry: Value) {
+        self.servers.push(entry);
+        self.place.servers.push(name.to_owned());
     }
 
     pub fn with_model(self, wanted_model: Option<String>) -> Self {

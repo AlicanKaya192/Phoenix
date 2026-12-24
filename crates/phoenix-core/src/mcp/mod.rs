@@ -493,19 +493,18 @@ impl McpServers {
     pub(crate) fn give_to(&self, session_id: &str, agent: AgentKind) -> Vec<ToolServer> {
         let mut given = HashMap::new();
         let mut servers = Vec::new();
-        if agent == AgentKind::Claude {
-            for server in self.list().into_iter().filter(is_on) {
-                servers.push(ToolServer {
-                    name: server.name.clone(),
-                    reach: reach(&server),
-                });
-                let ticket = Given {
-                    id: server.id,
-                    fingerprint: server.fingerprint,
-                    spent: false,
-                };
-                given.insert(server.name, ticket);
-            }
+        let is_given = |server: &McpServer| is_on(server) && can_be_given(server, agent);
+        for server in self.list().into_iter().filter(is_given) {
+            servers.push(ToolServer {
+                name: server.name.clone(),
+                reach: reach(&server),
+            });
+            let ticket = Given {
+                id: server.id,
+                fingerprint: server.fingerprint,
+                spent: false,
+            };
+            given.insert(server.name, ticket);
         }
         lock(&self.given).insert(session_id.to_owned(), given);
         servers
@@ -573,6 +572,18 @@ fn is_on(server: &McpServer) -> bool {
     server.enabled && server.approval == McpApproval::Approved
 }
 
+/// Claude asks the helper for a header's value; the others would have to be
+/// told it, and no CLI is told a value.
+fn can_be_given(server: &McpServer, agent: AgentKind) -> bool {
+    match agent {
+        AgentKind::Claude => true,
+        AgentKind::Codex | AgentKind::Gemini => {
+            server.variables.is_empty() || matches!(server.endpoint, McpEndpoint::Command { .. })
+        }
+        AgentKind::Local => false,
+    }
+}
+
 fn reach(server: &McpServer) -> ServerReach {
     let ask = |what: &str| vec![what.to_owned(), server.name.clone()];
     match &server.endpoint {
@@ -590,12 +601,16 @@ fn value_name(server_id: &str, variable: &str) -> String {
     format!("mcp/{server_id}/{variable}")
 }
 
+/// Which agents a yes is for. It was for Claude alone once; a yes to that
+/// is none to the others.
+const FOR_WHOM: &str = "every agent";
+
 /// Everything the user says yes to, written out: nothing else can have the
 /// same fingerprint.
 fn fingerprint<'a>(endpoint: &McpEndpoint, variables: impl Iterator<Item = &'a str>) -> String {
     let mut names: Vec<&str> = variables.collect();
     names.sort_unstable();
-    json!([endpoint, names]).to_string()
+    json!([FOR_WHOM, endpoint, names]).to_string()
 }
 
 /// Works out each approval and switches off what has none.

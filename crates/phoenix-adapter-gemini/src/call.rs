@@ -5,7 +5,7 @@
 //! run with. What cannot be read for certain keeps the CLI's name, which the
 //! policy does not know and asks about.
 
-use phoenix_protocol::{OWN_TOOL_PREFIX, ProgressStep, StepState};
+use phoenix_protocol::{ProgressStep, StepState};
 use serde_json::{Value, json};
 use std::path::{Component, Path, PathBuf};
 
@@ -16,11 +16,11 @@ const TASKS_TOOL: &str = "manage_task";
 const QUIET_TASK_ACTIONS: &[&str] = &["kill", "list", "status"];
 /// Its way to a tool of an MCP server.
 const SERVER_TOOL: &str = "call_mcp_tool";
-/// Phoenix's own server, the only one a session is given.
+/// Phoenix's own server.
 pub(crate) const OWN_SERVER: &str = "phoenix";
 /// Before it calls a tool of a server, the model reads what it takes from a
-/// file the CLI wrote below its settings.
-const TOOL_DOCS: &str = "antigravity-cli/mcp/phoenix";
+/// file the CLI wrote below its settings, in a folder by the server's name.
+const TOOL_DOCS: &str = "antigravity-cli/mcp";
 /// The CLI runs commands in the system's usual shell.
 pub(crate) const SHELL_TOOL: &str = if cfg!(windows) { "PowerShell" } else { "Bash" };
 
@@ -33,13 +33,19 @@ pub(crate) struct Place {
     pub opened_in: PathBuf,
     /// The CLI's settings folder.
     pub home: PathBuf,
+    /// The names of the MCP servers the session is given.
+    pub servers: Vec<String>,
 }
 
 impl Place {
-    /// Whether `path` is one of the files that describe Phoenix's own tools.
+    /// Whether `path` is one of the files that describe the tools of a server
+    /// the session was given.
     fn describes_a_tool(&self, path: &str) -> bool {
         let path = Path::new(path);
-        path.starts_with(self.home.join(TOOL_DOCS))
+        let docs = self.home.join(TOOL_DOCS);
+        self.servers
+            .iter()
+            .any(|server| path.starts_with(docs.join(server)))
             && !path.components().any(|part| part == Component::ParentDir)
     }
 
@@ -81,7 +87,7 @@ impl Call {
         let arguments = &told["rawInput"];
         let (tool, input) = known(name, arguments, place)
             .map(|(tool, input)| (tool.to_owned(), input))
-            .or_else(|| own_tool(name, arguments))
+            .or_else(|| server_tool(name, arguments, place))
             .unwrap_or_else(|| (name.to_owned(), arguments.clone()));
         Some(Self {
             id: id.to_owned(),
@@ -95,13 +101,17 @@ fn filled(value: &Value) -> Option<&str> {
     value.as_str().filter(|text| !text.trim().is_empty())
 }
 
-/// A call of a tool of Phoenix's own, as Claude names it.
-fn own_tool(name: &str, arguments: &Value) -> Option<(String, Value)> {
-    if name != SERVER_TOOL || arguments["ServerName"] != OWN_SERVER {
+/// A call of a tool of a server the session was given, as Claude names it.
+fn server_tool(name: &str, arguments: &Value, place: &Place) -> Option<(String, Value)> {
+    if name != SERVER_TOOL {
+        return None;
+    }
+    let server = arguments["ServerName"].as_str()?;
+    if !place.servers.iter().any(|given| given == server) {
         return None;
     }
     let tool = arguments["ToolName"].as_str()?;
-    let is_plain = |sign: char| sign.is_ascii_alphanumeric() || sign == '_';
+    let is_plain = |sign: char| sign.is_ascii_alphanumeric() || matches!(sign, '_' | '-');
     if tool.is_empty() || !tool.chars().all(is_plain) {
         return None;
     }
@@ -109,7 +119,7 @@ fn own_tool(name: &str, arguments: &Value) -> Option<(String, Value)> {
         Value::Null => json!({}),
         input => input.clone(),
     };
-    Some((format!("{OWN_TOOL_PREFIX}{tool}"), input))
+    Some((format!("mcp__{server}__{tool}"), input))
 }
 
 /// Whether the call touches nothing but the CLI's own notes and the commands
@@ -267,6 +277,7 @@ mod tests {
             project: PathBuf::from(PROJECT),
             opened_in: PathBuf::from(EMPTY),
             home: PathBuf::from(HOME),
+            servers: vec!["phoenix".to_owned(), "db".to_owned()],
         }
     }
 
@@ -476,6 +487,7 @@ mod tests {
         };
 
         assert!(reading("mcp/phoenix/propose_plan.json"));
+        assert!(reading("mcp/db/sorgula.json"));
         for other in [
             "settings.json",
             "mcp/baska/a.json",
@@ -490,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn tool_of_phoenix_is_named_as_for_any_other_agent() {
+    fn tool_of_a_given_server_is_named_as_for_any_other_agent() {
         let call = |server: &str, tool: &str| {
             let steps = json!({ "steps": [] });
             json!({ "ServerName": server, "ToolName": tool, "Arguments": steps })
@@ -503,6 +515,8 @@ mod tests {
                 json!({ "steps": [] })
             )
         );
+        let (name, _) = read("call_mcp_tool", call("db", "tablo-oku"));
+        assert_eq!(name, "mcp__db__tablo-oku");
         for (server, tool) in [
             ("baska", "propose_plan"),
             ("Phoenix", "propose_plan"),

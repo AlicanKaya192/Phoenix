@@ -56,6 +56,7 @@ fn harness_in(dir: &Path, port: u16) -> Harness {
         },
         codex: CodexLauncher {
             program: Some(unused.clone()),
+            ..CodexLauncher::default()
         },
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(&unused)),

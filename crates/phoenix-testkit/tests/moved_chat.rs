@@ -148,6 +148,7 @@ fn rig(name: &str) -> Rig {
         },
         codex: CodexLauncher {
             program: Some(codex),
+            ..CodexLauncher::default()
         },
         gemini: GeminiLauncher {
             cli: Some(GeminiCli::at(work_dir.join("yok"))),

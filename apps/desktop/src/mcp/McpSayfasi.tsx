@@ -206,7 +206,7 @@ export function McpSayfasi({
         <div className="note2">
           <Simge ad="info" boyut={14} />
           <span>
-            {m.sonrakiOturum} {m.yalnizClaude}
+            {m.sonrakiOturum} {m.kimlereVerilir}
           </span>
         </div>
       )}

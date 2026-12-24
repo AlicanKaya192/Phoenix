@@ -218,7 +218,10 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                     history: claude_history.clone(),
                 },
                 // Codex asks for every approval under its strictest policy.
-                codex: CodexLauncher::default(),
+                codex: CodexLauncher {
+                    program: None,
+                    broker: broker.clone(),
+                },
                 gemini: GeminiLauncher {
                     cli: None,
                     policy_folder: data_dir.join("gemini"),

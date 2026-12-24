@@ -36,13 +36,13 @@ export const id: McpMetinleri = {
   not: "Setiap panggilan alat dari server melewati aturan izin. Agen tidak bisa mengubah daftar ini; jika perintah, argumen, atau nama variabel berubah, server perlu persetujuanmu lagi.",
   sonrakiOturum:
     "Perubahan daftar berlaku untuk sesi baru; sesi yang sedang berjalan tidak terpengaruh.",
-  yalnizClaude:
-    "Server hanya diberikan ke sesi Claude Code. Tidak bisa untuk Codex: belum bisa dipastikan bahwa Codex bertanya kepada Phoenix sebelum menjalankan alat server.",
+  kimlereVerilir:
+    "Server yang aktif diberikan ke sesi Claude, Codex, dan Gemini. Alamat yang butuh nilai header hanya diberikan ke Claude; yang lain harus diberi tahu nilainya langsung.",
 
   duzenleBaslik: (ad) => `Ubah ${ad}`,
   ad: "Nama",
   ajan: "Agen",
-  codexVerilemiyor: "Tidak bisa untuk Codex",
+  yalnizcaClaude: "Hanya Claude",
   komutYaDaAdres: "Perintah atau alamat",
   komutYardimi:
     "Perintah tidak dibaca shell: ~, $, dan | diteruskan apa adanya. Beri tanda kutip pada argumen yang mengandung spasi.",
@@ -67,9 +67,8 @@ export const id: McpMetinleri = {
   kapat: "Tutup",
 
   onayBasligi: (ad) => `Aktifkan ${ad}?`,
-  onayKomut:
-    "Selama aktif, sesi baru Claude Code menjalankan perintah ini di komputer ini dengan akunmu:",
-  onayAdres: "Selama aktif, sesi baru Claude Code tersambung ke alamat ini:",
+  onayKomut: "Selama aktif, sesi baru menjalankan perintah ini di komputer ini dengan akunmu:",
+  onayAdres: "Selama aktif, sesi baru tersambung ke alamat ini:",
   onayRiskKomut:
     "Program ini bisa mengakses berkasmu dan jaringan. Phoenix menanyakan panggilan alatnya, tetapi tidak bisa mengawasi programnya sendiri.",
   onayRiskAdres: "Yang diberikan agen kepada alat dikirim ke alamat ini.",

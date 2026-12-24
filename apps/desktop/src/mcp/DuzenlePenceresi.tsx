@@ -70,6 +70,8 @@ export function DuzenlePenceresi({
 
   const uc = ucuOku(komut);
   const adresMi = uc?.kind === "address";
+  // The others would have to be told the header's value itself.
+  const yalnizcaClaude = adresMi && satirlar.some(({ ad }) => ad.trim() !== "");
   const dolular = satirlar.filter((satir) => satir.ad.trim() || satir.deger);
   const adlar = dolular.map((satir) => satir.ad.trim());
   const onayDusecek =
@@ -154,14 +156,9 @@ export function DuzenlePenceresi({
           </div>
           <div className="field">
             <span className="flbl">{m.ajan}</span>
-            <fieldset className="seg" aria-label={m.ajan}>
-              <button type="button" className="on" aria-pressed>
-                Claude Code
-              </button>
-              <button type="button" aria-pressed={false} disabled title={m.codexVerilemiyor}>
-                Codex
-              </button>
-            </fieldset>
+            <span className="mcp-kime">
+              {yalnizcaClaude ? m.yalnizcaClaude : "Claude, Codex, Gemini"}
+            </span>
           </div>
         </div>
         <div className="field">

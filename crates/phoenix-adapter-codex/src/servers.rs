@@ -4,12 +4,16 @@
 //! unasked all the same is found by what the CLI reports of it.
 
 use crate::protocol::text;
+use phoenix_protocol::EventKind;
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::PathBuf;
 
 /// How the CLI asks for a call; a server asks the user for input this way
 /// too.
 pub(crate) const QUESTION: &str = "mcpServer/elicitation/request";
+/// Tells how the start of a server goes.
+pub(crate) const OPENING: &str = "mcpServer/startupStatus/updated";
 /// The item that shows a call.
 pub(crate) const CALL_ITEM: &str = "mcpToolCall";
 /// The name under which the CLI reports its own tools for looking at what
@@ -23,8 +27,35 @@ const LOOKING_TOOLS: &[&str] = &[
 /// What the names of Phoenix's own tools begin with, after `mcp__`.
 const OWN_NAME: &str = "phoenix";
 
+/// An MCP server Phoenix gives the session, beside those of the CLI's own
+/// settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GivenServer {
+    pub name: String,
+    pub reach: ServerReach,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServerReach {
+    /// Phoenix's helper stands in for it and asks the core what to run.
+    Helper {
+        program: PathBuf,
+        arguments: Vec<String>,
+        /// How it finds the core and the session it stands for.
+        environment: Vec<(String, String)>,
+    },
+    /// The CLI connects to it itself.
+    Address { url: String },
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Servers {
+    /// Those Phoenix gives the thread.
+    given: Vec<GivenServer>,
+    /// Their names, once the thread is told of them.
+    told: HashSet<String>,
+    /// Those among them that did not open, until that is told on.
+    failed: Vec<String>,
     /// Those that are told to ask.
     asking: HashSet<String>,
     /// The calls under way, by item.
@@ -67,12 +98,20 @@ pub(crate) struct ReportedCall {
 }
 
 impl Servers {
+    pub fn giving(given: Vec<GivenServer>) -> Self {
+        Self {
+            given,
+            ..Self::default()
+        }
+    }
+
     /// Takes in the user's settings and gives what a thread is told of the
     /// servers. `None` when the settings cannot be read.
     pub fn read(&mut self, config: &Value) -> Option<Map<String, Value>> {
         let config = config.as_object()?;
+        let none = Map::new();
         let named = match config.get("mcp_servers") {
-            None | Some(Value::Null) => return Some(Map::new()),
+            None | Some(Value::Null) => &none,
             Some(servers) => servers.as_object()?,
         };
         let mut told = Map::new();
@@ -85,7 +124,39 @@ impl Servers {
             };
             told.insert(name.clone(), what);
         }
+        for server in std::mem::take(&mut self.given) {
+            // The CLI would mix the two into one server. The user's own
+            // stays; it is most likely where the other was copied from.
+            let is_taken = named
+                .keys()
+                .any(|name| name.eq_ignore_ascii_case(&server.name));
+            if is_plain(&server.name) && !is_taken {
+                told.insert(server.name.clone(), entry(&server.reach));
+                self.told.insert(server.name.clone());
+                self.asking.insert(server.name);
+            }
+        }
         Some(told)
+    }
+
+    /// Takes in how the start of a server went. What the user set up in the
+    /// CLI itself is the CLI's to tell.
+    pub fn opening(&mut self, params: &Value) {
+        if params["status"] == "failed"
+            && let Some(name) = text(&params["name"]).filter(|name| self.told.contains(name))
+            && !self.failed.contains(&name)
+        {
+            self.failed.push(name);
+        }
+    }
+
+    /// The servers of Phoenix that did not open since this was last asked.
+    pub fn newly_failed(&mut self) -> Option<EventKind> {
+        let names = std::mem::take(&mut self.failed);
+        for name in &names {
+            self.told.remove(name);
+        }
+        (!names.is_empty()).then_some(EventKind::McpServersFailed { names })
     }
 
     pub fn started(&mut self, item: &Value) -> Option<ReportedCall> {
@@ -150,6 +221,25 @@ pub(crate) fn output(item: &Value) -> String {
         return text(&item["error"]["message"]).unwrap_or_default();
     }
     said.join("\n")
+}
+
+/// The server as the CLI's settings write it. This goes to the CLI over its
+/// input, not on its command line.
+fn entry(reach: &ServerReach) -> Value {
+    let mut entry = match reach {
+        ServerReach::Helper {
+            program,
+            arguments,
+            environment,
+        } => json!({
+            "command": program,
+            "args": arguments,
+            "env": environment.iter().cloned().collect::<BTreeMap<_, _>>(),
+        }),
+        ServerReach::Address { url } => json!({ "url": url }),
+    };
+    entry["default_tools_approval_mode"] = json!("prompt");
+    entry
 }
 
 /// The CLI lets a single tool be let through beside what holds for the rest.

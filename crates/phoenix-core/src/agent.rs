@@ -4,7 +4,7 @@ use crate::recorder::now_ms;
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
     Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
-    PermissionMode, SessionConfig, SessionOutput, ToolServer,
+    PermissionMode, ServerReach, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{
     ApprovalPolicy, ClientTool, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
@@ -345,15 +345,23 @@ impl ClaudeLauncher {
     }
 }
 
+/// The helper as a stand-in for one of the user's MCP servers. It is told
+/// the session and none of the keys to what is Phoenix's own.
+fn stand_in(broker: &BrokerLink, session_id: &str) -> BrokerLink {
+    let mut broker = broker.clone();
+    let session = (SESSION_VARIABLE.to_owned(), session_id.to_owned());
+    broker.environment.push(session);
+    broker
+}
+
 /// The helper as the agent of `request` gets it: it speaks for this session
 /// and opens what the session may use.
 fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
-    let mut broker = broker.clone();
+    let mut broker = stand_in(broker, &request.session_id);
     let mut tell = |name: &str, value: &str| {
         let variable = (name.to_owned(), value.to_owned());
         broker.environment.push(variable);
     };
-    tell(SESSION_VARIABLE, &request.session_id);
     if let Some(key) = &request.plan_key {
         tell(PLAN_KEY_VARIABLE, key);
     }
@@ -487,9 +495,30 @@ impl AgentSession for ClaudeSession {
 pub struct CodexLauncher {
     /// The program to run; `None` looks for `codex` in `PATH`.
     pub program: Option<PathBuf>,
+    /// The helper, which stands in for the user's MCP servers.
+    pub broker: BrokerLink,
 }
 
 impl CodexLauncher {
+    fn servers(&self, request: &LaunchRequest) -> Vec<phoenix_adapter_codex::GivenServer> {
+        use phoenix_adapter_codex::{GivenServer, ServerReach as Reach};
+        let given = request.tool_servers.iter().map(|server| GivenServer {
+            name: server.name.clone(),
+            reach: match &server.reach {
+                ServerReach::Helper { arguments } => {
+                    let broker = stand_in(&self.broker, &request.session_id);
+                    Reach::Helper {
+                        program: broker.program,
+                        arguments: arguments.clone(),
+                        environment: broker.environment,
+                    }
+                }
+                ServerReach::Address { url, .. } => Reach::Address { url: url.clone() },
+            },
+        });
+        given.collect()
+    }
+
     fn cli(&self) -> Option<CodexCli> {
         match &self.program {
             Some(program) => Some(CodexCli::at(program)),
@@ -618,6 +647,7 @@ impl AgentLauncher for CodexLauncher {
             }),
             instructions: request.instructions.clone(),
             tools: client_tools(request),
+            servers: self.servers(request),
         };
         CodexSession::start(&cli, &config)
             .await
@@ -692,6 +722,25 @@ pub struct GeminiLauncher {
 }
 
 impl GeminiLauncher {
+    fn servers(&self, request: &LaunchRequest) -> Vec<phoenix_adapter_gemini::GivenServer> {
+        use phoenix_adapter_gemini::{GivenServer, Helper, ServerReach as Reach};
+        let given = request.tool_servers.iter().map(|server| GivenServer {
+            name: server.name.clone(),
+            reach: match &server.reach {
+                ServerReach::Helper { arguments } => {
+                    let broker = stand_in(&self.broker, &request.session_id);
+                    Reach::Helper(Helper {
+                        program: broker.program,
+                        arguments: arguments.clone(),
+                        environment: broker.environment,
+                    })
+                }
+                ServerReach::Address { url, .. } => Reach::Address { url: url.clone() },
+            },
+        });
+        given.collect()
+    }
+
     fn cli(&self) -> Option<GeminiCli> {
         self.cli.clone().or_else(GeminiCli::locate)
     }
@@ -751,6 +800,7 @@ impl AgentLauncher for GeminiLauncher {
                 arguments: vec!["mcp".to_owned()],
                 environment: broker.environment,
             }),
+            servers: self.servers(request),
         };
         GeminiSession::start(&cli, &config)
             .await
@@ -1102,6 +1152,7 @@ mod tests {
         let claude = claude_launcher();
         let codex = CodexLauncher {
             program: Some(PathBuf::from("kullanilmaz")),
+            ..CodexLauncher::default()
         };
 
         let codex_by_claude = claude.launch(&request(AgentKind::Codex)).await;

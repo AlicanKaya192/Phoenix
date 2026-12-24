@@ -662,19 +662,26 @@ async fn users_server_gets_no_key_to_a_vault_the_agent_may_use() {
     rig.core.stop_all_sessions().await;
 }
 
-/// Whether Codex asks before it calls a server's tool is not known, so it
-/// is given none.
+/// The helper gives a program its value and prints a header for Claude. Codex
+/// and Gemini would have to be told the header itself.
 #[tokio::test]
-async fn codex_is_given_no_server() {
-    let mut rig = rig("codex").await;
-    rig.with_server().await;
+async fn server_with_a_header_is_given_to_no_agent_that_would_be_told_its_value() {
+    for agent in [AgentKind::Codex, AgentKind::Gemini] {
+        let mut rig = rig(&format!("baslik-{agent:?}")).await;
+        rig.with_server().await;
+        let address = McpEndpoint::Address {
+            url: "https://ornek.test/mcp".to_owned(),
+        };
+        let header = Some(("Authorization", HEADER_VALUE));
+        let remote = rig.add("uzak", address, header).await;
+        rig.switch_on(&remote).await;
 
-    rig.start_as(AgentKind::Codex, "merhaba", None).await;
-    rig.turn(Decision::Deny).await;
+        rig.start_as(agent, "merhaba", None).await;
+        rig.turn(Decision::Deny).await;
 
-    assert_eq!(rig.given_servers(0), ["phoenix"]);
-    assert_eq!(rig.logged("sunucu.jsonl"), Vec::<Value>::new());
-    rig.core.stop_all_sessions().await;
+        assert_eq!(rig.given_servers(0), ["kayit", "phoenix"], "{agent:?}");
+        rig.core.stop_all_sessions().await;
+    }
 }
 
 #[tokio::test]

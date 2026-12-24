@@ -2,13 +2,20 @@
 //! with a stand-in for a server.
 
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
-use phoenix_core::{ClaudeLauncher, CliFile, Core, KeepAwake, Recorder, cli_files_in};
+use phoenix_adapter_gemini::GeminiCli;
+use phoenix_core::{
+    AgentLauncher, ClaudeLauncher, CliFile, CodexLauncher, Core, GeminiLauncher, KeepAwake,
+    NewSession, Recorder, cli_files_in,
+};
 use phoenix_protocol::{
-    AgentKind, McpApproval, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
+    AgentKind, EventKind, McpApproval, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
     McpImportPick, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTrial,
-    McpVariable, McpVariableState, SecretText,
+    McpVariable, McpVariableState, SESSION_VARIABLE, SecretText,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, SecretVault, Store, StoreError};
+use phoenix_testkit::{
+    cassette_path, codex_received, gemini_received, install_fake_codex, install_fake_gemini,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
@@ -91,6 +98,140 @@ fn core_in(dir: &Path, files: Vec<CliFile>) -> Core<ClaudeLauncher> {
         history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
     };
     Core::new(launcher, Recorder::new(store), NoSleepControl).importing_from(files)
+}
+
+/// Starts a session of `agent` with a program that needs a value, an open
+/// address and one that needs a header, all switched on.
+async fn start_with_servers<L: AgentLauncher>(dir: &Path, launcher: L, agent: AgentKind) {
+    let core = Core::new(launcher, Recorder::new(store_in(dir)), NoSleepControl)
+        .keeping_values_in(MemoryVault::default());
+    let address = |url: &str| McpEndpoint::Address {
+        url: url.to_owned(),
+    };
+    for draft in [
+        draft(
+            "db",
+            command(SERVER, &["ok"]),
+            &[("DB_SIFRESI", Some(VALUE))],
+        ),
+        draft("acik", address("https://ornek.test/mcp"), &[]),
+        draft(
+            "kapali",
+            address("https://ornek.test/x"),
+            &[("X-Anahtar", Some(VALUE))],
+        ),
+    ] {
+        let mcp = core.mcp();
+        let reply = mcp.answer(McpRequest::Save { id: None, draft }).await;
+        let Ok(McpReply::Servers { servers }) = reply else {
+            panic!("{reply:?}");
+        };
+        let added = servers.last().expect("it was added");
+        mcp.answer(switch_on(added)).await.expect("the store works");
+    }
+    let mut events = core.subscribe();
+    core.start_session(NewSession {
+        agent,
+        cwd: dir.to_owned(),
+        prompt: "merhaba".to_owned(),
+        model: None,
+        definition_id: None,
+    })
+    .await
+    .expect("the stand-in is driven");
+    let started = async {
+        loop {
+            let event = events.recv().await.expect("event stream is open");
+            if matches!(event.kind, EventKind::SessionStarted { .. }) {
+                break;
+            }
+        }
+    };
+    tokio::time::timeout(CHILD_WOULD_SHOW, started)
+        .await
+        .expect("it starts in time");
+    core.stop_all_sessions().await;
+}
+
+fn helper() -> BrokerLink {
+    BrokerLink {
+        program: PathBuf::from("yardimci"),
+        environment: vec![("ADRES".to_owned(), "1".to_owned())],
+    }
+}
+
+/// No CLI is told a value, not even over its input: not of the program's
+/// variable, and so the one with a header is not given at all.
+#[tokio::test]
+async fn codex_is_given_the_servers_through_the_helper_and_told_no_value() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "mcp-codexe");
+    let cassette = cassette_path("codex-0.179.0/onay-ret.jsonl");
+    let program = Path::new(env!("CARGO_BIN_EXE_fake-codex"));
+    let launcher = CodexLauncher {
+        program: Some(install_fake_codex(program, &dir, &cassette, None)),
+        broker: helper(),
+    };
+
+    start_with_servers(&dir, launcher, AgentKind::Codex).await;
+
+    let sent = codex_received(&dir);
+    let thread = sent
+        .iter()
+        .find(|message| message["method"] == "thread/start")
+        .expect("a thread is started");
+    let servers = &thread["params"]["config"]["mcp_servers"];
+    let names: Vec<&String> = servers.as_object().expect("servers").keys().collect();
+    assert_eq!(names, ["acik", "db"]);
+    assert_eq!(servers["db"]["command"], "yardimci");
+    assert_eq!(servers["db"]["args"], json!(["server", "db"]));
+    let told: Vec<&String> = servers["db"]["env"]
+        .as_object()
+        .expect("variables")
+        .keys()
+        .collect();
+    assert_eq!(told, ["ADRES", SESSION_VARIABLE]);
+    assert!(!json!(sent).to_string().contains(VALUE));
+}
+
+#[tokio::test]
+async fn gemini_is_given_the_servers_through_the_helper_and_told_no_value() {
+    let dir = phoenix_testkit::fresh_dir(env!("CARGO_TARGET_TMPDIR"), "mcp-geminiye");
+    let cassette = cassette_path("agy-1.6.3/izin-ret.jsonl");
+    let program = Path::new(env!("CARGO_BIN_EXE_fake-gemini"));
+    let launcher = GeminiLauncher {
+        cli: Some(GeminiCli::at(install_fake_gemini(program, &dir, &cassette))),
+        policy_folder: dir.join("kapali"),
+        broker: helper(),
+    };
+
+    start_with_servers(&dir, launcher, AgentKind::Gemini).await;
+
+    let sent = gemini_received(&dir);
+    let opened = sent
+        .iter()
+        .find(|message| message["method"] == "session/new")
+        .expect("a session opens");
+    let servers = opened["params"]["mcpServers"].as_array().expect("servers");
+    let names: Vec<&str> = servers
+        .iter()
+        .filter_map(|it| it["name"].as_str())
+        .collect();
+    assert_eq!(names, ["phoenix", "db", "acik"]);
+    assert_eq!(
+        servers[1],
+        json!({
+            "name": "db", "command": "yardimci", "args": ["server", "db"],
+            "env": [
+                { "name": "ADRES", "value": "1" },
+                { "name": SESSION_VARIABLE, "value": servers[1]["env"][1]["value"] },
+            ],
+        })
+    );
+    assert_eq!(
+        servers[2],
+        json!({ "type": "http", "name": "acik", "url": "https://ornek.test/mcp", "headers": [] })
+    );
+    assert!(!json!(sent).to_string().contains(VALUE));
 }
 
 fn command(command: &str, args: &[&str]) -> McpEndpoint {
@@ -317,10 +458,16 @@ async fn server_recorded_as_on_without_a_yes_is_off() {
 
     let mut another_command = recorded.clone();
     another_command["servers"][0]["endpoint"]["args"] = json!(["--yaz"]);
+    // The yes of a version that gave the servers to Claude alone.
+    let mut for_claude_alone = recorded.clone();
+    let id = server.id.as_str();
+    let seen = json!([recorded["servers"][0]["endpoint"], []]);
+    for_claude_alone["approved"][id] = json!(seen.to_string());
     let mut no_yes = recorded;
     no_yes["approved"] = json!({});
     for (changed, approval) in [
         (another_command, McpApproval::Changed),
+        (for_claude_alone, McpApproval::Changed),
         (no_yes, McpApproval::Never),
     ] {
         store_in(&dir)

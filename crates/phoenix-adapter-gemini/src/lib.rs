@@ -19,6 +19,7 @@ pub use cli::GeminiCli;
 pub use gate::GateError;
 pub use protocol::{ApprovalRequest, Conversation, Inbound, Step, StreamError};
 pub use session::{
-    AdapterError, GeminiSession, Helper, PendingApproval, SessionConfig, SessionOutput,
+    AdapterError, GeminiSession, GivenServer, Helper, PendingApproval, ServerReach, SessionConfig,
+    SessionOutput,
 };
 pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

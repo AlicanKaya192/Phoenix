@@ -33,13 +33,13 @@ export const ko: McpMetinleri = {
   herZamanAcik: "항상 켜짐",
   not: "서버의 모든 도구 호출은 권한 규칙을 거칩니다. 에이전트는 이 목록을 바꿀 수 없으며, 명령이나 인수, 변수 이름이 바뀌면 서버를 다시 승인해야 합니다.",
   sonrakiOturum: "목록 변경은 새 세션부터 적용됩니다. 실행 중인 세션은 영향을 받지 않습니다.",
-  yalnizClaude:
-    "서버는 Claude Code 세션에만 제공됩니다. Codex에는 줄 수 없습니다. Codex가 서버의 도구를 실행하기 전에 Phoenix에 묻는지 확인할 수 없었습니다.",
+  kimlereVerilir:
+    "켜진 서버는 Claude, Codex, Gemini 세션에 제공됩니다. 헤더 값이 필요한 주소는 Claude에만 제공됩니다. 다른 에이전트에는 값 자체를 알려줘야 하기 때문입니다.",
 
   duzenleBaslik: (ad) => `${ad} 편집`,
   ad: "이름",
   ajan: "에이전트",
-  codexVerilemiyor: "Codex에는 줄 수 없음",
+  yalnizcaClaude: "Claude만",
   komutYaDaAdres: "명령 또는 주소",
   komutYardimi:
     "명령은 셸을 거치지 않습니다. ~, $, |는 그대로 전달됩니다. 공백이 있는 인수는 따옴표로 묶으세요.",
@@ -62,8 +62,8 @@ export const ko: McpMetinleri = {
   kapat: "닫기",
 
   onayBasligi: (ad) => `${ad}을(를) 켤까요?`,
-  onayKomut: "켜져 있는 동안 새 Claude Code 세션은 이 컴퓨터에서 내 계정으로 이 명령을 실행합니다:",
-  onayAdres: "켜져 있는 동안 새 Claude Code 세션은 이 주소에 연결합니다:",
+  onayKomut: "켜져 있는 동안 새 세션은 이 컴퓨터에서 내 계정으로 이 명령을 실행합니다:",
+  onayAdres: "켜져 있는 동안 새 세션은 이 주소에 연결합니다:",
   onayRiskKomut:
     "이 프로그램은 내 파일과 네트워크에 접근할 수 있습니다. Phoenix는 도구 호출은 묻지만 프로그램 자체는 감시할 수 없습니다.",
   onayRiskAdres: "에이전트가 도구에 넘기는 내용은 이 주소로 전송됩니다.",

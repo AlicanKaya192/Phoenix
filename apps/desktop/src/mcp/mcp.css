@@ -379,6 +379,14 @@
   gap: 14px;
 }
 
+.mcp-kime {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  font-size: 13px;
+  color: var(--text);
+}
+
 .mcp-form .inp {
   width: 100%;
   min-width: 0;
