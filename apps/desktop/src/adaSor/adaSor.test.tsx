@@ -383,6 +383,24 @@ describe("asking on the island", () => {
     expect(cip("Bilgisayarı kullanabilir")).toBeNull();
   });
 
+  it.each(["Bilgisayarı kullanamaz", "Nerede çalışsın: Projesiz"])(
+    'tells the window that it is higher while the list of "%s" is open, so that clicks reach it',
+    async (ad) => {
+      const boy = vi
+        .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+        .mockImplementation(() => (document.querySelector(".as-yerler") ? 300 : 100));
+      await sor();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      const kapali = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, boolean];
+
+      fireEvent.click(cip(ad) as HTMLElement);
+      const acik = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, boolean];
+
+      expect(acik[0].height - kapali[0].height).toBe(200);
+      boy.mockRestore();
+    },
+  );
+
   it("offers it to no local model, which has no tools", async () => {
     sec({ ajan: "local" });
     await sor();

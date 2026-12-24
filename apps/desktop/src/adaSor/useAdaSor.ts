@@ -21,6 +21,9 @@ import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
 import { useBilgisayarIzni } from "./useBilgisayarIzni";
 
+/** What is open below the box to pick from. */
+export type Liste = "model" | "yer" | "bilgisayar" | null;
+
 /** Why the question did not go, or a choice was not taken. */
 export type SorSorunu = "projeGerek" | "baslamadi" | "gitmedi" | "bilgisayarOlmadi";
 
@@ -81,6 +84,8 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
   /** The question on its way, and which one of the chat it will be. */
   const [gonderilen, setGonderilen] = useState<{ metin: string; sira: number } | null>(null);
   const [sorun, setSorun] = useState<SorSorunu | null>(null);
+  // Kept here, where the island's window is told how high it is: clicks reach no more of it.
+  const [liste, listeyiAc] = useState<Liste>(null);
   const yolda = useRef(false);
 
   const { listeler, bak, yenile } = useModelListeleri(cekirdek);
@@ -108,6 +113,7 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
     setOturum(null);
     setGonderilen(null);
     setSorun(null);
+    listeyiAc(null);
     setIstenenYer(undefined);
     setKayit(kayitliTercih() === "sor" ? false : null);
     // The last chat may have been started in the main window.
@@ -219,6 +225,8 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
   return {
     metin,
     yaz: setMetin,
+    liste,
+    listeyiAc,
     gonder: () => void gonder(),
     yeniSoru,
     ajan: oturum?.ajan ?? ajan,

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { AdaIcerigi } from "../ada/adaIcerigi";
 import { useAdaMetinleri } from "../ada/metinler";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
@@ -15,14 +15,11 @@ import { Simge } from "../ortak/Simge";
 import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import { AjanMesaji, BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { useAdaSorMetinleri } from "./metinler";
-import type { AdaSorDurumu } from "./useAdaSor";
+import type { AdaSorDurumu, Liste } from "./useAdaSor";
 import "./adaSor.css";
 
 /** While the window gets the keys, the page loses them for a moment and has them again. */
 const ODAK_GERI_GELIR_MS = 100;
-
-/** What is open below the box to pick from. */
-type Liste = "model" | "yer" | "bilgisayar" | null;
 
 interface AdaSorProps {
   sor: AdaSorDurumu;
@@ -39,7 +36,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
   const m = useAdaSorMetinleri();
   const ada = useAdaMetinleri();
   const alan = useRef<HTMLTextAreaElement>(null);
-  const [liste, setListe] = useState<Liste>(null);
+  const { liste, listeyiAc } = sor;
   const sohbette = sor.oturum !== null;
 
   useEffect(() => {
@@ -77,11 +74,11 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
     if (liste === null) {
       onKapat();
     } else {
-      setListe(null);
+      listeyiAc(null);
     }
   };
   const gonder = () => {
-    setListe(null);
+    listeyiAc(null);
     sor.gonder();
   };
 
@@ -145,7 +142,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
             </button>
           )
         ) : (
-          <Secimler sor={sor} liste={liste} onListe={setListe} />
+          <Secimler sor={sor} liste={liste} onListe={listeyiAc} />
         )}
         {sor.bilgisayar !== null && (
           <button
@@ -153,7 +150,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
             className="as-cip"
             aria-pressed={sor.bilgisayar !== "off"}
             aria-expanded={liste === "bilgisayar"}
-            onClick={() => setListe(liste === "bilgisayar" ? null : "bilgisayar")}
+            onClick={() => listeyiAc(liste === "bilgisayar" ? null : "bilgisayar")}
           >
             <Simge ad="monitor" boyut={14} />
             <span>{sor.bilgisayar === "off" ? m.bilgisayarKapali : m.bilgisayarAcik}</span>
@@ -191,7 +188,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
           sor={sor}
           onSec={(yer) => {
             sor.yerSec(yer);
-            setListe(null);
+            listeyiAc(null);
           }}
         />
       )}
@@ -200,7 +197,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
           secili={sor.bilgisayar}
           onSec={(kip) => {
             sor.bilgisayarSec(kip);
-            setListe(null);
+            listeyiAc(null);
           }}
         />
       )}

@@ -19,6 +19,8 @@ const HAIKU = { ...OPUS, id: "haiku", name: "Haiku 5.5", description: "En hÄ±zlÄ
 const BOS: AdaSorDurumu = {
   metin: "",
   yaz: hicbirSey,
+  liste: null,
+  listeyiAc: hicbirSey,
   gonder: hicbirSey,
   yeniSoru: hicbirSey,
   ajan: "claude",
