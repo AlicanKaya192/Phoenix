@@ -2,6 +2,7 @@
 //! from. It reads names and the beginning of each file, follows no link and
 //! stops where a library of anyone's would have ended long before.
 
+use super::own::OwnSkills;
 use super::place::{Found, Place, problem_of};
 use super::text::decoded;
 use crate::guidelines::{revealed, single_spaced};
@@ -42,12 +43,21 @@ struct Shelf {
     /// Every one whose program reads it.
     agents: &'static [AgentKind],
     kind: LibraryKind,
+    /// Phoenix's own.
+    own: bool,
     folder: &'static [&'static str],
 }
 
 const CLAUDE: &[AgentKind] = &[AgentKind::Claude];
 const CODEX: &[AgentKind] = &[AgentKind::Codex];
 const GEMINI: &[AgentKind] = &[AgentKind::Gemini];
+/// The folder of Phoenix's own skills, which it tells every agent of.
+const OWN: Shelf = Shelf {
+    agents: &[AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini],
+    kind: LibraryKind::Skill,
+    own: true,
+    folder: &[],
+};
 const CODEX_AND_GEMINI: &[AgentKind] = &[AgentKind::Codex, AgentKind::Gemini];
 
 /// The folder both Codex and Gemini look for in a project.
@@ -83,6 +93,7 @@ fn shelves_of_claude() -> Vec<Shelf> {
     let commands = Shelf {
         agents: CLAUDE,
         kind: LibraryKind::Command,
+        own: false,
         folder: &[".claude", "commands"],
     };
     vec![commands, skills(CLAUDE, &[".claude", "skills"])]
@@ -92,28 +103,49 @@ const fn skills(agents: &'static [AgentKind], folder: &'static [&'static str]) -
     Shelf {
         agents,
         kind: LibraryKind::Skill,
+        own: false,
         folder,
     }
+}
+
+/// Where the program of `agent` looks for skills below a project or the home.
+pub(super) fn skill_folders(agent: AgentKind, in_project: bool) -> Vec<&'static [&'static str]> {
+    let shelves = if in_project {
+        shelves_in_project()
+    } else {
+        shelves_in_home()
+    };
+    shelves
+        .into_iter()
+        .filter(|shelf| shelf.kind == LibraryKind::Skill && shelf.agents.contains(&agent))
+        .map(|shelf| shelf.folder)
+        .collect()
+}
+
+/// Phoenix's own skills, for the agents.
+pub(super) fn own_entries(folder: &Path) -> Vec<LibraryEntry> {
+    let key = RandomState::new();
+    let mut look = Look::new(&key);
+    if let Ok(root) = true_path(folder) {
+        look.at_shelf(&OWN, &root, None);
+    }
+    look.listing.entries
 }
 
 /// The listing, and the place each of its ids stands for.
 pub(super) fn look_through(
     home: Option<&Path>,
+    own: Option<&OwnSkills>,
     projects: &[PathBuf],
     key: &RandomState,
 ) -> (LibraryListing, HashMap<String, Place>) {
-    let mut look = Look {
-        key,
-        listing: LibraryListing {
-            folders: Vec::new(),
-            entries: Vec::new(),
-            shortened: false,
-            looked_at_ms: now_ms(),
-        },
-        places: HashMap::new(),
-        looked_at: 0,
-        bytes_read: 0,
-    };
+    let mut look = Look::new(key);
+    if let Some(own) = own {
+        look.listing.ready = own.ready();
+        if let Ok(root) = true_path(own.folder()) {
+            look.at_shelf(&OWN, &root, None);
+        }
+    }
     let home = home.and_then(|home| true_path(home).ok());
     if let Some(home) = &home {
         for shelf in &shelves_in_home() {
@@ -155,7 +187,23 @@ struct Owner<'a> {
     project: Option<&'a str>,
 }
 
-impl Look<'_> {
+impl<'a> Look<'a> {
+    fn new(key: &'a RandomState) -> Self {
+        Self {
+            key,
+            listing: LibraryListing {
+                folders: Vec::new(),
+                entries: Vec::new(),
+                ready: Vec::new(),
+                shortened: false,
+                looked_at_ms: now_ms(),
+            },
+            places: HashMap::new(),
+            looked_at: 0,
+            bytes_read: 0,
+        }
+    }
+
     fn at_shelf(&mut self, shelf: &Shelf, root: &Path, project: Option<&str>) {
         let place = Place::new(root, shelf.folder);
         let entries_before = self.listing.entries.len();
@@ -175,6 +223,7 @@ impl Look<'_> {
             path: shown_path(&place.path()),
             agents: shelf.agents.to_vec(),
             kind: shelf.kind,
+            own: shelf.own,
             entries: u32::try_from(entries).unwrap_or(u32::MAX),
             problem,
         });
@@ -240,7 +289,8 @@ impl Look<'_> {
             let is_link_or_folder = found
                 .as_ref()
                 .map_or(true, |found| is_link(found) || found.is_dir());
-            if !is_link_or_folder {
+            // One that begins with a dot is still being written.
+            if !is_link_or_folder || (owner.shelf.own && name.starts_with('.')) {
                 continue;
             }
             match place.find() {
@@ -292,6 +342,7 @@ impl Look<'_> {
             id: id.clone(),
             kind: owner.shelf.kind,
             agents: owner.shelf.agents.to_vec(),
+            own: owner.shelf.own,
             project: owner.project.map(str::to_owned),
             name: shown(name, LONGEST_NAME),
             description: shown(&about.unwrap_or_default(), LONGEST_DESCRIPTION),
@@ -373,6 +424,15 @@ fn field(lines: &[&str], name: &str) -> Option<String> {
         .find_map(|quote| value.strip_prefix(quote)?.strip_suffix(quote));
     let value = unquoted.unwrap_or(value);
     (!value.is_empty()).then(|| value.to_owned())
+}
+
+/// What a skill's text says about itself, as a list shows it.
+pub(super) fn described(text: &str) -> String {
+    shown(&description(text), LONGEST_DESCRIPTION)
+}
+
+pub(super) fn shown_line(text: &str, longest: usize) -> String {
+    shown(text, longest)
 }
 
 /// Someone else's words, fit for one line of a list.

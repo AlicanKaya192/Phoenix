@@ -47,6 +47,8 @@ import type { SearchResult } from "./SearchResult";
 import type { SecurityAudit } from "./SecurityAudit";
 import type { SessionSummary } from "./SessionSummary";
 import type { SessionTree } from "./SessionTree";
+import type { SkillChanged } from "./SkillChanged";
+import type { SkillFinds } from "./SkillFinds";
 import type { SuggestedSession } from "./SuggestedSession";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
@@ -76,7 +78,7 @@ updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output:
 /**
  * A PNG in base64.
  */
-picture?: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "room", reply: RoomReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
+picture?: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "skill_answer", done: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "room", reply: RoomReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
 /**
  * One for each definition, in their order.
  */
@@ -109,7 +111,7 @@ note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | {
 /**
  * Where the note is now; `None` when there is no such version.
  */
-path: string | null, } | { "type": "vault_carry", carry: VaultCarry, } | { "type": "obsidian_vaults", folders: Array<string>, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, } | { "type": "backups", listing: BackupListing, } | { "type": "backup_folder", 
+path: string | null, } | { "type": "vault_carry", carry: VaultCarry, } | { "type": "obsidian_vaults", folders: Array<string>, } | { "type": "library", listing: LibraryListing, } | { "type": "library_file", opening: LibraryOpening, } | { "type": "library_preview", preview: LibraryPreview, } | { "type": "library_save", save: LibrarySave, } | { "type": "skills_found", finds: SkillFinds, } | { "type": "skills_changed", changed: SkillChanged, } | { "type": "backups", listing: BackupListing, } | { "type": "backup_folder", 
 /**
  * Why the folder was not taken; `None` when it was.
  */

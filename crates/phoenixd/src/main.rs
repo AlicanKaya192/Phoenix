@@ -18,8 +18,8 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
-    ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, Recorder,
-    cli_files_in, finish_restore, obsidian_list,
+    ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, OwnSkills,
+    Recorder, SkillHub, cli_files_in, finish_restore, obsidian_list,
 };
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
@@ -41,6 +41,9 @@ const CHECKPOINTS_FOLDER: &str = "checkpoints";
 const MERGE_TRIALS_FOLDER: &str = "merges";
 /// Holds the commands and skills the user wrote over.
 const LIBRARY_COPIES_FOLDER: &str = "library-copies";
+const SKILLS_FOLDER: &str = "skills";
+const SKILLS_ON_THE_WAY_FOLDER: &str = "skills-on-the-way";
+const REMOVED_SKILLS_FOLDER: &str = "removed-skills";
 const VAULT_SERVICE: &str = "Phoenix";
 const USAGE_COMMAND: &str = "usage";
 /// The period the stage gate measures.
@@ -207,6 +210,11 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             ),
         ],
     };
+    let skills = Arc::new(OwnSkills::new(
+        data_dir.join(SKILLS_FOLDER),
+        data_dir.join(REMOVED_SKILLS_FOLDER),
+        home_dir().ok(),
+    ));
     let core = Arc::new(
         Core::new(
             Launchers {
@@ -232,6 +240,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             Awake(SleepInhibitor::start()),
         )
         .protecting(vec![data_dir.clone()])
+        .with_skills(Arc::clone(&skills))
         .held_to_policy(policy)
         .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
         // Read only when the user asks to import from them.
@@ -267,10 +276,11 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
                 address,
                 database: data_dir.join(DATABASE_FILE),
             })
-            .with_library(Library::new(
-                home_dir().ok(),
-                data_dir.join(LIBRARY_COPIES_FOLDER),
-            ))
+            .with_library(
+                Library::new(home_dir().ok(), data_dir.join(LIBRARY_COPIES_FOLDER))
+                    .with_own(skills)
+                    .with_hub(SkillHub::new(data_dir.join(SKILLS_ON_THE_WAY_FOLDER))),
+            )
             .with_obsidian(obsidian_list())
             .keeping_notes_out_of(program_folder)
             .with_backups(backups),

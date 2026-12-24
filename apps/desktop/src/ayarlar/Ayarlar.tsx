@@ -363,7 +363,14 @@ export function Ayarlar({
           />
         );
       case "komutlar":
-        return <CanliBeceriler cekirdek={cekirdek} cikis={cikisYeri} simdi={simdi} />;
+        return (
+          <CanliBeceriler
+            cekirdek={cekirdek}
+            cikis={cikisYeri}
+            onSayfaAc={onSayfaAc}
+            simdi={simdi}
+          />
+        );
       case "mcp":
         return <CanliMcp cekirdek={cekirdek} simdi={simdi} />;
       case "ada":

@@ -21,6 +21,7 @@ use crate::draft::{DraftError, DraftReply, Drafts};
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
+use crate::library::{OwnSkills, SkillAnswer};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::mcp::{CliFile, McpServers};
@@ -426,6 +427,8 @@ fn plan_refusal(reason: DenyReason) -> &'static str {
     }
 }
 
+/// Claude's own tool for the skills its program finds.
+const SKILL_TOOL: &str = "Skill";
 /// What a secret request's fingerprint is taken over, beside its input.
 const SECRET_REQUEST: &str = "run_with_secret";
 
@@ -535,6 +538,8 @@ pub(crate) struct Shared {
     pub(crate) pages: PagesShown,
     pub(crate) plans: Plans,
     pub(crate) drafts: Drafts,
+    /// Phoenix's own skills, once their folder is known.
+    skills: Option<Arc<OwnSkills>>,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -605,6 +610,7 @@ impl<L: AgentLauncher> Core<L> {
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
+                skills: None,
                 pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
@@ -661,6 +667,14 @@ impl<L: AgentLauncher> Core<L> {
         Arc::get_mut(&mut self.shared)
             .expect("protected paths are set before any session starts")
             .protected_paths = paths;
+        self
+    }
+
+    /// Tells every agent of these skills. Called before any session starts.
+    pub fn with_skills(mut self, skills: Arc<OwnSkills>) -> Self {
+        Arc::get_mut(&mut self.shared)
+            .expect("the skills are set before any session starts")
+            .skills = Some(skills);
         self
     }
 
@@ -1020,6 +1034,14 @@ impl<L: AgentLauncher> Core<L> {
         match self.shared.plans.session_of(key) {
             Some(session_id) => self.shared.drafts.propose(&session_id, input),
             None => DraftReply::refused("Not shown: no such running session."),
+        }
+    }
+
+    /// One skill's text, for the helper that has `key`.
+    pub async fn use_skill(&self, key: &str, input: &Value) -> SkillAnswer {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.use_skill(&session_id, input).await,
+            None => SkillAnswer::refused("Refused: no such running session."),
         }
     }
 
@@ -1476,6 +1498,7 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
+        request.instructions = self.shared.with_skills_told(request.instructions, agent);
         request.compact_at = self.shared.compact_at();
         let record = self.recorder.events_after(&request.session_id, 0)?;
         request.note = request.note.or_else(|| chat_note::answer(&record));
@@ -2604,6 +2627,42 @@ impl Shared {
         }
     }
 
+    /// `instructions` with Phoenix's own skills, for an agent about to start.
+    pub(crate) fn with_skills_told(
+        &self,
+        instructions: Option<String>,
+        agent: AgentKind,
+    ) -> Option<String> {
+        let told = self.skills.as_ref().and_then(|skills| skills.told(agent));
+        match (instructions, told) {
+            (Some(given), Some(told)) => Some(format!("{given}\n\n{told}")),
+            (given, told) => given.or(told),
+        }
+    }
+
+    /// One call of the tool for skills, from the session's own agent.
+    pub(crate) async fn use_skill(&self, session_id: &str, input: &Value) -> SkillAnswer {
+        let session = lock(&self.sessions)
+            .get(session_id)
+            .map(|entry| (entry.agent, entry.cwd.clone()));
+        let (Some((agent, project)), Some(skills)) = (session, self.skills.clone()) else {
+            return SkillAnswer::refused("Refused: no such running session.");
+        };
+        let input = input.clone();
+        tokio::task::spawn_blocking(move || skills.serve(&input, agent, &project))
+            .await
+            .unwrap_or_else(|_| SkillAnswer::refused("Phoenix could not read the skill."))
+    }
+
+    /// Whether Claude's own tool asks for a skill that Phoenix has too.
+    fn is_ours(&self, call: ToolCall<'_>) -> bool {
+        call.tool == SKILL_TOOL
+            && call.input["skill"]
+                .as_str()
+                .zip(self.skills.as_ref())
+                .is_some_and(|(name, skills)| skills.has(name.trim_start_matches('/')))
+    }
+
     /// Where the user wants conversations summed up now.
     pub(crate) fn compact_at(&self) -> Option<u32> {
         lock(&self.agent_limits).compact_at_tokens
@@ -2946,6 +3005,15 @@ impl Shared {
             return self
                 .ask_question(session_id, tool_use_id, input, asked)
                 .await;
+        }
+        if self.is_ours(call) && !matches!(verdict, Verdict::Deny(_)) {
+            let asked = request(new_id(), String::new(), Risk::Normal, None, None);
+            let source = DecisionSource::Rule;
+            let _ = self.record_rule_decision(session_id, &asked, Decision::Deny, source);
+            return BrokerAnswer::denied(
+                "Phoenix has a skill of this name, which comes before yours. Get it with the \
+                 tool mcp__phoenix__use_skill.",
+            );
         }
         match verdict {
             Verdict::Allow => {

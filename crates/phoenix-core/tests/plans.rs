@@ -3,8 +3,8 @@
 
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, BrokerAnswer, Core, CoreError,
-    KeepAwake, LaunchRequest, ModelsError, NewSession, OwnToolCall, PermissionSettings, PlanReply,
-    Recorder, WARN_AT,
+    KeepAwake, LaunchRequest, ModelsError, NewSession, OwnSkills, OwnToolCall, PermissionSettings,
+    PlanReply, Recorder, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
@@ -143,7 +143,12 @@ fn opened(folder: PathBuf, project: PathBuf) -> Harness {
         ScriptedLauncher(Arc::clone(&stage)),
         Recorder::new(store_in(&folder)),
         NoSleepControl,
-    );
+    )
+    .with_skills(Arc::new(OwnSkills::new(
+        folder.join("beceriler"),
+        folder.join("kaldirilanlar"),
+        Some(folder.join("ev")),
+    )));
     Harness {
         events: core.subscribe(),
         core: Arc::new(core),
@@ -1370,4 +1375,178 @@ async fn drafts_of_settings_are_counted_by_turn_and_end_with_the_session() {
 
     harness.core.stop_all_sessions().await;
     assert!(!shown(&harness));
+}
+
+// The skills, which the helper asks for with the same key.
+
+impl Harness {
+    /// A skill of this name whose text is `text`, below the test's folder.
+    fn put_skill(&self, below: &str, name: &str, text: &str) {
+        let folder = self.folder.join(below).join(name);
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        let text = format!("---\nname: {name}\ndescription: {name} için\n---\n{text}\n");
+        std::fs::write(folder.join("SKILL.md"), text).expect("written");
+    }
+
+    async fn skill(&self, session: &str, input: Value) -> (bool, String) {
+        let answer = self.core.use_skill(&self.key_of(session), &input).await;
+        (answer.done, answer.text)
+    }
+
+    /// What the agent launched last was told when it started.
+    fn told(&self) -> String {
+        let launches = self.stage.launches.lock().unwrap();
+        let last = launches.last().expect("launched");
+        last.instructions.clone().unwrap_or_default()
+    }
+}
+
+#[tokio::test]
+async fn every_agent_is_told_of_phoenixs_skills_and_only_of_those() {
+    let mut harness = harness("beceri-duyuru");
+    harness.session(AgentKind::Claude).await;
+    assert_eq!(harness.told(), "", "there is none yet");
+    harness.put_skill("beceriler", "ozet", "Bizden.");
+    harness.put_skill("ev/.claude/skills", "kendinin", "Programdan.");
+
+    for agent in [AgentKind::Claude, AgentKind::Codex, AgentKind::Gemini] {
+        harness.session(agent).await;
+        let told = harness.told();
+        assert!(told.contains("- ozet: ozet için"), "{agent:?}: {told}");
+        assert!(told.contains("use_skill"), "{agent:?}: {told}");
+        assert!(!told.contains("kendinin"), "{agent:?}: {told}");
+    }
+}
+
+#[tokio::test]
+async fn skill_comes_from_phoenix_first_and_then_from_the_agents_own_program() {
+    let mut harness = harness("beceri-sira");
+    let own = [
+        (AgentKind::Claude, "ev/.claude/skills"),
+        (AgentKind::Gemini, "ev/.gemini/config/skills"),
+    ];
+    for (agent, folder) in own {
+        let name = format!("{agent:?}").to_lowercase();
+        harness.put_skill(folder, "ozet", "Programdan.");
+        harness.put_skill(folder, &name, "Yalnız programda.");
+    }
+    harness.put_skill("proje/.agents/skills", "projenin", "Projeden.");
+    let (claude, gemini) = (
+        harness.session(AgentKind::Claude).await,
+        harness.session(AgentKind::Gemini).await,
+    );
+    let ozet = || json!({ "name": "ozet" });
+
+    let (done, text) = harness.skill(&claude, ozet()).await;
+    assert!(done && text.contains("Programdan."), "{text}");
+    harness.put_skill("beceriler", "ozet", "Bizden.");
+    for session in [&claude, &gemini] {
+        let (done, text) = harness.skill(session, ozet()).await;
+        assert!(done && text.contains("Bizden."), "{text}");
+        assert!(!text.contains("Programdan."), "{text}");
+    }
+
+    // Each program's own are for its agent alone.
+    let asked = |name: &str| json!({ "name": name });
+    assert!(harness.skill(&claude, asked("claude")).await.0);
+    assert!(harness.skill(&gemini, asked("gemini")).await.0);
+    assert!(!harness.skill(&claude, asked("gemini")).await.0);
+    assert!(harness.skill(&gemini, asked("projenin")).await.0);
+    assert!(!harness.skill(&claude, asked("projenin")).await.0);
+    assert!(!harness.core.use_skill("yanlis", &ozet()).await.done);
+}
+
+#[tokio::test]
+async fn claudes_own_skill_gives_way_to_phoenixs_of_the_same_name() {
+    let mut harness = harness("beceri-oncelik");
+    harness.put_skill("beceriler", "ozet", "Bizden.");
+    let session = harness.session(AgentKind::Claude).await;
+
+    let asked = harness.call(&session, "Skill", json!({ "skill": "ozet" }));
+    let answer = tokio::time::timeout(STEP_TIMEOUT, asked)
+        .await
+        .expect("no card")
+        .expect("answered");
+    assert!(!answer.allow);
+    assert!(answer.message.contains("use_skill"), "{}", answer.message);
+    let refused = |kind: &EventKind| {
+        matches!(
+            kind,
+            EventKind::PermissionResolved {
+                decision: Decision::Deny,
+                source: DecisionSource::Rule,
+                ..
+            }
+        )
+    };
+    assert!(harness.stored(&session).iter().any(refused));
+
+    // Another one goes its usual way: to a card or through, never away.
+    let other = harness.call(&session, "Skill", json!({ "skill": "baska" }));
+    match tokio::time::timeout(Duration::from_millis(300), other).await {
+        Ok(answer) => assert!(answer.expect("answered").allow),
+        Err(_) => harness
+            .stored(&session)
+            .iter()
+            .any(|kind| matches!(kind, EventKind::PermissionRequested { input, .. } if input["skill"] == "baska"))
+            .then_some(())
+            .expect("a card waits"),
+    }
+
+    let tool = "mcp__phoenix__use_skill";
+    let asked = harness.call(&session, tool, json!({ "name": "ozet" }));
+    let answer = tokio::time::timeout(STEP_TIMEOUT, asked).await;
+    assert!(answer.expect("no card").expect("answered").allow);
+}
+
+#[tokio::test]
+async fn a_skill_gives_its_other_files_and_nothing_beside_its_folder() {
+    let mut harness = harness("beceri-dosya");
+    harness.put_skill("beceriler", "ozet", "Bizden.");
+    let folder = harness.folder.join("beceriler/ozet");
+    std::fs::create_dir(folder.join("references")).expect("made");
+    std::fs::write(folder.join("references/bicim.md"), "Kısa yaz.").expect("written");
+    std::fs::write(folder.join(".env"), "ANAHTAR=1").expect("written");
+    std::fs::write(harness.folder.join("beceriler/disarida.md"), "gizli").expect("written");
+    let session = harness.session(AgentKind::Codex).await;
+    let file = |file: &str| json!({ "name": "Ozet", "file": file });
+    let (reply, heard) = oneshot::channel();
+    harness.feed(AgentOutput::OwnTool(OwnToolCall::new(
+        "use_skill".to_owned(),
+        json!({ "name": "ozet" }),
+        move |done, text| {
+            let _ = reply.send((done, text.to_owned()));
+        },
+    )));
+    let (done, text) = tokio::time::timeout(STEP_TIMEOUT, heard)
+        .await
+        .expect("nobody is waited for")
+        .expect("answered");
+    assert!(done && text.contains("references/bicim.md"), "{text}");
+    assert!(!text.contains(".env"), "{text}");
+
+    let session_of_claude = harness.session(AgentKind::Claude).await;
+    assert_ne!(session, session_of_claude);
+    let (done, text) = harness
+        .skill(&session_of_claude, file("references/bicim.md"))
+        .await;
+    assert!(done && text.contains("Kısa yaz."), "{text}");
+    let outside = harness.folder.join("beceriler/disarida.md");
+    for path in [
+        "../disarida.md",
+        "references/../../disarida.md",
+        "..\\disarida.md",
+        "SKILL.md:gizli",
+        ".env",
+        "references",
+        "",
+        outside.to_str().expect("a path"),
+    ] {
+        let (done, text) = harness.skill(&session_of_claude, file(path)).await;
+        assert!(!done, "{path}: {text}");
+    }
+    for name in ["../ozet", "", ".", "beceriler/ozet"] {
+        let input = json!({ "name": name });
+        assert!(!harness.skill(&session_of_claude, input).await.0, "{name}");
+    }
 }

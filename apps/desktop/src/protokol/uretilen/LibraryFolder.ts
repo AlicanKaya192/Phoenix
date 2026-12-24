@@ -9,6 +9,10 @@ export type LibraryFolder = { path: string,
  */
 agents: Array<AgentKind>, kind: LibraryKind, 
 /**
+ * Phoenix's own folder, which every agent is given skills from.
+ */
+own: boolean, 
+/**
  * How many of the entries are from here.
  */
 entries: number, problem: LibraryProblem | null, };

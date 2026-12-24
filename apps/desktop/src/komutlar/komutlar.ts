@@ -68,6 +68,7 @@ export const ISTEK_SINIFI = {
   diagnostic_package: "okur",
   list_library: "okur",
   open_library_file: "okur",
+  find_skills: "okur",
   preview_library_file: "okur",
   get_vault_settings: "okur",
   list_vault_notes: "okur",
@@ -116,6 +117,7 @@ export const ISTEK_SINIFI = {
   use_plan: "onay",
   // The helper makes it for an agent; the draft it shows is saved by its card alone.
   propose_settings: "onay",
+  use_skill: "onay",
   answer_settings_draft: "yerinde",
   ask_permission: "onay",
   run_with_secret: "onay",
@@ -159,6 +161,7 @@ export const ISTEK_SINIFI = {
   restore_checkpoint: "yerinde",
   remove_saved_rule: "yerinde",
   save_library_file: "yerinde",
+  change_skills: "yerinde",
   write_vault_note: "yerinde",
   remove_vault_note: "yerinde",
   restore_vault_version: "yerinde",

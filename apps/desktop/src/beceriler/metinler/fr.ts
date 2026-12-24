@@ -27,8 +27,7 @@ export const fr: BeceriMetinleri = {
   yenidenTara: "Parcourir à nouveau",
   bakiliyor: "Parcours des dossiers…",
   projeler: "Les dossiers de projet sont ceux des projets qui ont une discussion dans Phoenix.",
-  yalnizcaYerel:
-    "Les commandes et compétences viennent uniquement des fichiers de cet ordinateur. Il n’y a ni téléchargement ni place de marché.",
+  yalnizcaYerel: "Cette liste vient uniquement des fichiers de cet ordinateur.",
   kisaltildi:
     "La liste est raccourcie : les dossiers contiennent plus de fichiers que Phoenix n’en regarde.",
   bos: "Aucune commande ni compétence trouvée",

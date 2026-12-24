@@ -21,6 +21,7 @@ use crate::settings::{
     AgentDefinition, AgentLimits, AgentRole, AgentStanding, Guideline, GuidelineCandidate,
     PermissionConfig, SavedRule,
 };
+use crate::skill::{SkillChange, SkillChanged, SkillFinds};
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::vault::{
     NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
@@ -316,6 +317,14 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: one skill's text, Phoenix's own before the ones of
+    /// the agent's program. Never sent by the window.
+    UseSkill {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// What the user does with the draft they see. The answer names the
     /// settings the window is to change; the core keeps none of them.
     AnswerSettingsDraft {
@@ -591,6 +600,15 @@ pub enum Request {
         /// The preview's.
         fingerprint: String,
     },
+    /// Looks for skills in public repositories on GitHub. The words go there,
+    /// and nothing else of the user.
+    FindSkills {
+        query: String,
+    },
+    /// Adds one of Phoenix's own skills or takes one away.
+    ChangeSkills {
+        change: SkillChange,
+    },
     /// The backups in the folder the user picked.
     ListBackups,
     /// Where backups go from now on; those that are there are not moved.
@@ -755,6 +773,11 @@ pub enum ResponseBody {
     /// hears of it.
     SettingsProposed {
         shown: bool,
+        text: String,
+    },
+    /// A skill's text for the agent, or why it gets none.
+    SkillAnswer {
+        done: bool,
         text: String,
     },
     /// The settings the window is to change now, for the user's answer to a
@@ -924,6 +947,12 @@ pub enum ResponseBody {
     },
     LibrarySave {
         save: LibrarySave,
+    },
+    SkillsFound {
+        finds: SkillFinds,
+    },
+    SkillsChanged {
+        changed: SkillChanged,
     },
     Backups {
         listing: BackupListing,

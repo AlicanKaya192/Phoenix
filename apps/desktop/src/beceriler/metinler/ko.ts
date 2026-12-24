@@ -26,7 +26,7 @@ export const ko: BeceriMetinleri = {
   yenidenTara: "다시 확인",
   bakiliyor: "폴더를 확인하는 중…",
   projeler: "프로젝트 폴더는 Phoenix에 대화가 있는 프로젝트의 폴더입니다.",
-  yalnizcaYerel: "명령과 스킬은 이 컴퓨터의 파일에서만 가져옵니다. 다운로드도 마켓도 없습니다.",
+  yalnizcaYerel: "이 목록은 이 컴퓨터에 있는 파일에서만 가져옵니다.",
   kisaltildi: "목록이 줄었습니다. 폴더에 Phoenix가 확인하는 것보다 많은 파일이 있습니다.",
   bos: "명령이나 스킬을 찾지 못했습니다",
   bosAciklama:

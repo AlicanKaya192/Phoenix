@@ -19,6 +19,7 @@ import type { RoomTool } from "./RoomTool";
 import type { RoutingInput } from "./RoutingInput";
 import type { RoutingSettings } from "./RoutingSettings";
 import type { SessionChoices } from "./SessionChoices";
+import type { SkillChange } from "./SkillChange";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultTool } from "./VaultTool";
 import type { VaultWay } from "./VaultWay";
@@ -134,6 +135,14 @@ key: string,
 /**
  * The tool's input as the agent gave it.
  */
+input: JsonValue, } } | { "method": "use_skill", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
 input: JsonValue, } } | { "method": "answer_settings_draft", "params": { session_id: string, draft_id: string, fingerprint: string, answer: DraftAnswer, } } | { "method": "repeat_interrupted", "params": { session_id: string, 
 /**
  * The `AgentLost` event the user saw them under.
@@ -150,7 +159,7 @@ version: string, } } | { "method": "save_library_file", "params": { id: string, 
 /**
  * The preview's.
  */
-fingerprint: string, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
+fingerprint: string, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
 /**
  * Hides what is shaped like a secret in the backup, now that the
  * user has seen where it is. The record stays as it is.

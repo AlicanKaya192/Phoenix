@@ -10,6 +10,8 @@ import type { LibraryListing } from "../protokol/uretilen/LibraryListing";
 import { BeceriDuzenleyici, type BeceriFarki } from "./BeceriDuzenleyici";
 import { BecerilerSayfasi } from "./BecerilerSayfasi";
 import { useBeceriMetinleri } from "./metinler";
+import { PhoenixBecerileri } from "./PhoenixBecerileri";
+import { usePhoenixBeceriMetinleri } from "./phoenixMetinleri";
 
 type Cekirdek = Pick<Istemci, "istek">;
 
@@ -17,6 +19,8 @@ interface CanliBecerilerProps {
   cekirdek: Cekirdek;
   /** Where the window finds the way out while a file is being changed. */
   cikis?: CikisYeri;
+  /** Opens a page on the network in the user's browser. */
+  onSayfaAc: (adres: string) => void;
   simdi?: () => Date;
 }
 
@@ -37,7 +41,12 @@ interface AcikDosya {
  * The commands and skills with the core behind them. The folders are looked at
  * when the page opens and when the user asks for it again, at no other time.
  */
-export function CanliBeceriler({ cekirdek, cikis, simdi = () => new Date() }: CanliBecerilerProps) {
+export function CanliBeceriler({
+  cekirdek,
+  cikis,
+  onSayfaAc,
+  simdi = () => new Date(),
+}: CanliBecerilerProps) {
   const m = useBeceriMetinleri();
   const [liste, setListe] = useState<LibraryListing | null>(null);
   const [secilenTur, setSecilenTur] = useState<LibraryKind | null>(null);
@@ -107,7 +116,12 @@ export function CanliBeceriler({ cekirdek, cikis, simdi = () => new Date() }: Ca
         cekirdek={cekirdek}
         acilan={acik}
         cikis={cikis}
-        onKapat={() => setAcik(null)}
+        onKapat={(degisti) => {
+          setAcik(null);
+          if (degisti) {
+            void tara();
+          }
+        }}
       />
     );
   }
@@ -129,8 +143,9 @@ export function CanliBeceriler({ cekirdek, cikis, simdi = () => new Date() }: Ca
       </>
     );
   }
-  const beceriVar = liste.entries.some((dosya) => dosya.kind === "skill");
-  const ilkTur = beceriVar || liste.entries.length === 0 ? "skill" : "command";
+  const programlarin = liste.entries.filter((dosya) => !dosya.own);
+  const beceriVar = programlarin.some((dosya) => dosya.kind === "skill");
+  const ilkTur = beceriVar || programlarin.length === 0 ? "skill" : "command";
   return (
     <BecerilerSayfasi
       liste={liste}
@@ -141,6 +156,16 @@ export function CanliBeceriler({ cekirdek, cikis, simdi = () => new Date() }: Ca
       onYenidenTara={() => void tara()}
       bekliyor={bekliyor}
       hata={hataKarti}
+      phoenix={
+        <PhoenixBecerileri
+          cekirdek={cekirdek}
+          liste={liste}
+          onAc={(dosya) => void ac(dosya)}
+          onDegisti={tara}
+          onSayfaAc={onSayfaAc}
+          bekliyor={bekliyor}
+        />
+      }
       simdi={simdi()}
     />
   );
@@ -150,17 +175,20 @@ interface DuzenlemeProps {
   cekirdek: Cekirdek;
   acilan: AcikDosya;
   cikis?: CikisYeri;
-  onKapat: () => void;
+  /** Says whether the list is out of date. */
+  onKapat: (degisti: boolean) => void;
 }
 
 /** What the user wrote stays here until it is saved or let go of, whatever the core answers. */
 function Duzenleme({ cekirdek, acilan, cikis, onKapat }: DuzenlemeProps) {
   const m = useBeceriMetinleri();
+  const pm = usePhoenixBeceriMetinleri();
   const { dosya, saltOkunur } = acilan;
   const [kayitli, setKayitli] = useState({ metin: acilan.metin, surum: acilan.surum });
   const [metin, setMetin] = useState(acilan.metin);
   const [fark, setFark] = useState<BeceriFarki | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
+  const [phoenixte, setPhoenixte] = useState(false);
   const [hata, setHata] = useState<Hata | null>(null);
   /** The file is no longer the one the text was made from. */
   const [eskidi, setEskidi] = useState(false);
@@ -221,6 +249,21 @@ function Duzenleme({ cekirdek, acilan, cikis, onKapat }: DuzenlemeProps) {
       }
     });
 
+  const phoenixeEkle = () =>
+    dene(pm.degismedi, async () => {
+      const cevap = await cekirdek.istek({
+        method: "change_skills",
+        params: { change: { what: "copy", id: dosya.id } },
+      });
+      if (cevap.type === "skills_changed") {
+        const { changed } = cevap;
+        setPhoenixte(changed.outcome === "done");
+        if (changed.outcome === "refused") {
+          setHata({ baslik: pm.degismedi, neden: pm.sorun[changed.problem] });
+        }
+      }
+    });
+
   const kaydet = (onaylanan: BeceriFarki) =>
     dene(m.kaydedilemedi, async () => {
       const cevap = await cekirdek.istek({
@@ -265,12 +308,34 @@ function Duzenleme({ cekirdek, acilan, cikis, onKapat }: DuzenlemeProps) {
       degisti={degisti}
       onFark={() => void dene(m.farkAlinamadi, () => farkiAl(kayitli.surum))}
       onKaydet={() => fark && void kaydet(fark)}
-      onIptal={() => koru(onKapat)}
+      onIptal={() => koru(() => onKapat(phoenixte || (dosya.own && eskiHali !== null)))}
       birakmaSorusu={bekleyen && { onBirak: bekleyen, onDon: () => setBekleyen(null) }}
       bekliyor={bekliyor}
       haber={
         <>
           {hata && <KayitHatasi baslik={hata.baslik} neden={hata.neden} />}
+          {dosya.kind === "skill" && !dosya.own && (
+            <div className="note2 bcr-haber">
+              <Simge ad="info" boyut={14} />
+              <span>{pm.yalnizProgram}</span>
+              <span className="sp" />
+              {phoenixte ? (
+                <span className="pbc-eklendi" role="status">
+                  <Simge ad="check" boyut={14} />
+                  {pm.eklendi}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn2 bcr-kucuk"
+                  disabled={bekliyor || degisti}
+                  onClick={() => void phoenixeEkle()}
+                >
+                  {pm.phoenixeEkle}
+                </button>
+              )}
+            </div>
+          )}
           {eskidi && (
             <div className="note2 ay-hata bcr-haber" role="alert">
               <Simge ad="alert" boyut={14} />

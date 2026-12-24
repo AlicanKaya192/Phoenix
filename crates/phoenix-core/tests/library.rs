@@ -1,13 +1,14 @@
 //! The user's commands and skills, on real folders made for each test.
 
-use phoenix_core::Library;
+use phoenix_core::{Library, OwnSkills};
 use phoenix_protocol::{
     AgentKind, LibraryEntry, LibraryKind, LibraryListing, LibraryOpening, LibraryPreview,
-    LibraryProblem, LibrarySave,
+    LibraryProblem, LibrarySave, SkillChange, SkillChanged, SkillProblem,
 };
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 const SKILL: &str = "---\nname: temiz-kod\ndescription: Kod yazarken uyulacak kurallar\n---\n1. Oku.\n2. Yaz.\n3. Dene.\n";
@@ -28,7 +29,13 @@ fn bench(name: &str) -> Bench {
     }
     let copies = dir.join("veri").join("kopyalar");
     Bench {
-        library: Library::new(Some(home.clone()), copies.clone()),
+        library: Library::new(Some(home.clone()), copies.clone()).with_own(Arc::new(
+            OwnSkills::new(
+                dir.join("beceriler"),
+                dir.join("kaldirilanlar"),
+                Some(home.clone()),
+            ),
+        )),
         dir,
         home,
         project,
@@ -765,5 +772,181 @@ fn a_secret_in_the_new_text_is_pointed_at_and_not_repeated() {
             }
         ),
         "{preview:?}"
+    );
+}
+
+// Phoenix's own skills.
+
+impl Bench {
+    fn done(&self, change: SkillChange) -> (String, Option<String>) {
+        match self.library.change(&change) {
+            SkillChanged::Done { name, kept_at } => (name, kept_at),
+            SkillChanged::Refused { problem } => panic!("{change:?}: {problem:?}"),
+        }
+    }
+
+    fn refused(&self, change: SkillChange) -> SkillProblem {
+        match self.library.change(&change) {
+            SkillChanged::Refused { problem } => problem,
+            SkillChanged::Done { name, .. } => panic!("{name} was taken"),
+        }
+    }
+
+    fn own(&self) -> Vec<String> {
+        let entries = self.look().entries;
+        let own = entries.into_iter().filter(|entry| entry.own);
+        own.map(|entry| entry.name).collect()
+    }
+}
+
+fn write(name: &str, description: &str, text: &str) -> SkillChange {
+    SkillChange::Write {
+        name: name.to_owned(),
+        description: description.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
+#[test]
+fn ready_skills_are_off_until_the_user_adds_one() {
+    let bench = bench("hazir");
+    let ready = bench.look().ready;
+    assert!(ready.len() >= 5);
+    assert!(ready.iter().all(|skill| !skill.added));
+    assert_eq!(bench.own(), Vec::<String>::new());
+    let name = ready[0].name.clone();
+
+    bench.done(SkillChange::AddReady { name: name.clone() });
+
+    let listing = bench.look();
+    let added: Vec<_> = listing.ready.iter().filter(|skill| skill.added).collect();
+    assert_eq!((added.len(), &added[0].name), (1, &name));
+    let entry = &listing.entries[0];
+    assert!(entry.own && entry.name == name && entry.description.starts_with("Use when"));
+    assert_eq!(entry.agents.len(), 3);
+    assert!(listing.folders[0].own);
+    let again = SkillChange::AddReady { name };
+    assert_eq!(bench.refused(again), SkillProblem::Taken);
+    let unknown = SkillChange::AddReady {
+        name: "yok".to_owned(),
+    };
+    assert_eq!(bench.refused(unknown), SkillProblem::Gone);
+}
+
+#[test]
+fn a_skill_the_user_writes_is_whole_and_can_be_changed_like_any_other() {
+    let bench = bench("yazilan");
+    bench.done(write(
+        "ozet",
+        "Uzun \"metin\": kısalt\nve sun",
+        "1. Oku.\r\n2. Yaz.",
+    ));
+
+    let entry = bench.entry("ozet");
+    assert_eq!(entry.description, "Uzun 'metin': kısalt ve sun");
+    let (text, version) = bench.opened(&entry.id);
+    assert_eq!(
+        text,
+        "---\nname: ozet\ndescription: \"Uzun 'metin': kısalt ve sun\"\n---\n1. Oku.\n2. Yaz.\n"
+    );
+    bench.shown(&entry.id, &format!("{text}3. Dene.\n"), &version);
+    assert!(matches!(
+        bench.change(&entry.id, &format!("{text}3. Dene.\n")),
+        LibrarySave::Saved { .. }
+    ));
+
+    for (name, description, text, problem) in [
+        ("Ozet Çıkar", "x", "x", SkillProblem::BadName),
+        ("../ozet", "x", "x", SkillProblem::BadName),
+        ("con", "x", "x", SkillProblem::BadName),
+        ("bos", " \n", "x", SkillProblem::Empty),
+        ("bos", "x", " \n", SkillProblem::Empty),
+        ("ozet", "x", "x", SkillProblem::Taken),
+    ] {
+        assert_eq!(bench.refused(write(name, description, text)), problem);
+    }
+    assert_eq!(bench.own(), ["ozet"]);
+}
+
+#[test]
+fn a_skill_of_an_agent_is_copied_with_all_its_files_and_stays_where_it_was() {
+    let bench = bench("kopya");
+    put(&bench.home, ".codex/skills/Ders_Akisi/SKILL.md", SKILL);
+    put(
+        &bench.home,
+        ".codex/skills/Ders_Akisi/scripts/olc.py",
+        "print(1)",
+    );
+    put(&bench.home, ".claude/commands/yayinla.md", "Hazırla.");
+    let before = state(&bench.home);
+    let copy = |name: &str| SkillChange::Copy {
+        id: bench.entry(name).id,
+    };
+
+    let (name, _) = bench.done(copy("Ders_Akisi"));
+
+    assert_eq!(name, "ders-akisi");
+    assert_eq!(state(&bench.home), before);
+    let copied = bench.dir.join("beceriler/ders-akisi");
+    assert_eq!(state(&copied).len(), 2);
+    assert_eq!(
+        fs::read(copied.join("scripts/olc.py")).expect("read"),
+        b"print(1)"
+    );
+    assert_eq!(bench.refused(copy("Ders_Akisi")), SkillProblem::Taken);
+    assert_eq!(bench.refused(copy("yayinla")), SkillProblem::Gone);
+    let unknown = SkillChange::Copy {
+        id: "yok".to_owned(),
+    };
+    assert_eq!(bench.refused(unknown), SkillProblem::Gone);
+}
+
+#[test]
+fn a_skill_that_is_too_large_or_holds_a_link_is_not_taken_in_part() {
+    let bench = bench("kopya-red");
+    put(&bench.home, ".claude/skills/bagli/SKILL.md", SKILL);
+    let elsewhere = bench.dir.join("baska");
+    fs::create_dir(&elsewhere).expect("made");
+    link_folder(&elsewhere, &bench.home.join(".claude/skills/bagli/dis"));
+    put(&bench.home, ".claude/skills/iri/SKILL.md", SKILL);
+    put(
+        &bench.home,
+        ".claude/skills/iri/veri.bin",
+        vec![0; 6 * 1024 * 1024],
+    );
+
+    for (name, problem) in [
+        ("bagli", SkillProblem::Link),
+        ("iri", SkillProblem::TooLarge),
+    ] {
+        let id = bench.entry(name).id;
+        assert_eq!(bench.refused(SkillChange::Copy { id }), problem);
+    }
+
+    let left = fs::read_dir(bench.dir.join("beceriler"));
+    assert_eq!(left.map_or(0, Iterator::count), 0);
+}
+
+#[test]
+fn a_removed_skill_is_kept_and_can_be_added_again() {
+    let bench = bench("kaldir");
+    bench.done(write("ozet", "Kısaltır", "Eski."));
+    let remove = || SkillChange::Remove {
+        name: "ozet".to_owned(),
+    };
+
+    let (_, kept_at) = bench.done(remove());
+
+    let kept = PathBuf::from(kept_at.expect("it is kept")).join("SKILL.md");
+    assert!(fs::read_to_string(kept).expect("read").contains("Eski."));
+    assert_eq!(bench.own(), Vec::<String>::new());
+    assert_eq!(bench.refused(remove()), SkillProblem::Gone);
+    bench.done(write("ozet", "Kısaltır", "Yeni."));
+    bench.done(remove());
+    assert_eq!(
+        fs::read_dir(bench.dir.join("kaldirilanlar"))
+            .expect("listed")
+            .count(),
+        2
     );
 }

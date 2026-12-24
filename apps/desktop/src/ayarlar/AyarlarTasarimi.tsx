@@ -4,6 +4,7 @@ import { AdaBaglami } from "../ada/AdaSaglayici";
 import { BeceriDuzenleyici } from "../beceriler/BeceriDuzenleyici";
 import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
 import * as ornekBeceri from "../beceriler/ornekVeri";
+import { PhoenixBecerileri } from "../beceriler/PhoenixBecerileri";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
@@ -49,6 +50,7 @@ export type AyarEkrani =
   | "yonlendirme"
   | "komutlar"
   | "komutlar-duzenle"
+  | "komutlar-phoenix"
   | "vault"
   | "vault-cop"
   | "vault-obsidian"
@@ -150,7 +152,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (camMi(ekran)) {
     return "gorunum";
   }
-  if (ekran === "komutlar-duzenle") {
+  if (ekran === "komutlar-duzenle" || ekran === "komutlar-phoenix") {
     return "komutlar";
   }
   if (mcpMi(ekran)) {
@@ -292,6 +294,19 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           tur="skill"
           secili={ornekBeceri.SECILI}
           simdi={ornekBeceri.SIMDI}
+        />
+      );
+    case "komutlar-phoenix":
+      return (
+        <PhoenixBecerileri
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          liste={ornekBeceri.PHOENIXLI}
+          onAc={() => {}}
+          onDegisti={async () => {}}
+          onSayfaAc={() => {}}
+          bekliyor={false}
+          ilkBolum="github"
+          ilkSonuc={ornekBeceri.BULUNANLAR}
         />
       );
     case "komutlar-duzenle":

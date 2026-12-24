@@ -10,8 +10,9 @@
 use crate::Decision;
 use phoenix_protocol::{
     MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    USE_COMPUTER_TOOL, VaultTool, propose_settings_description, propose_settings_schema,
-    use_computer_description, use_computer_schema,
+    USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, propose_settings_description,
+    propose_settings_schema, use_computer_description, use_computer_schema, use_skill_description,
+    use_skill_schema,
 };
 use serde_json::{Value, json};
 
@@ -85,7 +86,7 @@ fn tools(session: &Session) -> Vec<Value> {
         tools.push(computer_tool());
     }
     if session.plan_key.is_some() {
-        tools.push(settings_tool());
+        tools.extend([settings_tool(), skill_tool()]);
         tools.extend(PlanTool::ALL.map(plan_tool));
     }
     tools
@@ -128,6 +129,14 @@ fn settings_tool() -> Value {
         "name": PROPOSE_SETTINGS_TOOL,
         "description": propose_settings_description(),
         "inputSchema": propose_settings_schema(),
+    })
+}
+
+fn skill_tool() -> Value {
+    json!({
+        "name": USE_SKILL_TOOL,
+        "description": use_skill_description(),
+        "inputSchema": use_skill_schema(),
     })
 }
 
@@ -239,6 +248,7 @@ fn call_tool(
         Some(PROPOSE_SETTINGS_TOOL) => {
             propose_settings(&params["arguments"], session.plan_key.as_deref(), call)
         }
+        Some(USE_SKILL_TOOL) => use_skill(&params["arguments"], session.plan_key.as_deref(), call),
         name => {
             let plan_tool = PlanTool::ALL
                 .into_iter()
@@ -392,6 +402,25 @@ fn propose_settings(
         Ok(ResponseBody::SettingsProposed { shown, text }) => tool_result(!shown, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not show the draft: {error}")),
+    }
+}
+
+fn use_skill(
+    arguments: &Value,
+    key: Option<&str>,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let Some(key) = key else {
+        return tool_result(true, "Phoenix does not know which session this is.");
+    };
+    let request = Request::UseSkill {
+        key: key.to_owned(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::SkillAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not give the skill: {error}")),
     }
 }
 
@@ -878,6 +907,37 @@ mod tests {
         assert_eq!(no_core.expect("reply")["result"]["isError"], true);
         let no_key = handle(&message, &in_session(), never_asked);
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+    }
+
+    #[test]
+    fn skill_is_asked_of_the_core_with_the_key_and_the_input_as_it_was_given() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            ..in_session()
+        };
+        let message = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+            "name": "use_skill", "arguments": { "name": "ozet", "x": 1 },
+        }});
+        let answered = |done| {
+            let reply = handle(&message, &session, |request| {
+                let expected = Request::UseSkill {
+                    key: "anahtar".to_owned(),
+                    input: json!({ "name": "ozet", "x": 1 }),
+                };
+                assert_eq!(request, expected);
+                let text = "metin".to_owned();
+                Ok(ResponseBody::SkillAnswer { done, text })
+            });
+            reply.expect("reply")["result"].clone()
+        };
+
+        assert_eq!(answered(true)["isError"], false);
+        assert_eq!(answered(true)["content"][0]["text"], "metin");
+        assert_eq!(answered(false)["isError"], true);
+        let no_key = handle(&message, &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+        assert!(names_offered(&session).contains(&"use_skill".to_owned()));
+        assert!(!names_offered(&in_session()).contains(&"use_skill".to_owned()));
     }
 
     #[test]

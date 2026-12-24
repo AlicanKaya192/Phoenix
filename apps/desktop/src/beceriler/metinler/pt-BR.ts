@@ -27,8 +27,7 @@ export const ptBR: BeceriMetinleri = {
   yenidenTara: "Varrer de novo",
   bakiliyor: "Olhando as pastas…",
   projeler: "As pastas de projeto são as dos projetos com conversa no Phoenix.",
-  yalnizcaYerel:
-    "Comandos e habilidades vêm apenas de arquivos deste computador. Não há download nem loja.",
+  yalnizcaYerel: "O que está nesta lista vem só de arquivos deste computador.",
   kisaltildi: "A lista foi encurtada: as pastas têm mais arquivos do que o Phoenix olha.",
   bos: "Nenhum comando ou habilidade encontrado",
   bosAciklama:

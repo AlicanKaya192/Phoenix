@@ -20,7 +20,7 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, USE_COMPUTER_TOOL, WaitReason,
+    RoutingStanding, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -797,6 +797,7 @@ async fn restart<L: AgentLauncher>(
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
         .map_err(|_| EndReason::Halted)?;
+    let instructions = context.shared.with_skills_told(instructions, context.agent);
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
     // A model that was switched off meanwhile is not talked to again.
     let local = context
@@ -1193,6 +1194,10 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         if call.tool == PROPOSE_SETTINGS_TOOL {
             let reply = shared.drafts.propose(&session_id, &call.input);
             return call.answer(reply.shown, &reply.text);
+        }
+        if call.tool == USE_SKILL_TOOL {
+            let answer = shared.use_skill(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
         }
         let named = PlanTool::ALL
             .into_iter()

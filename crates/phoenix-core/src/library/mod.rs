@@ -7,16 +7,23 @@
 //! there before is kept in Phoenix's own folder first.
 
 mod difference;
+mod hub;
+mod own;
 mod place;
+mod ready;
 mod scan;
 mod text;
+mod web;
 
 use crate::recorder::now_ms;
 use crate::session::lock;
 use crate::vault::utc;
 use difference::Difference;
+pub use hub::SkillHub;
+pub use own::{OwnSkills, SkillAnswer};
 use phoenix_protocol::{
-    LibraryListing, LibraryOpening, LibraryPreview, LibraryProblem, LibrarySave,
+    FindProblem, LibraryListing, LibraryOpening, LibraryPreview, LibraryProblem, LibrarySave,
+    SkillChange, SkillChanged, SkillFinds, SkillProblem,
 };
 use phoenix_store::first_secret;
 use phoenix_vault::{Draft, read_within};
@@ -27,7 +34,7 @@ use std::fs::{self, Permissions};
 use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// Leaves room below the 260 characters many Windows programs allow.
 const LONGEST_COPY_NAME: usize = 60;
@@ -36,6 +43,10 @@ pub struct Library {
     /// Where the user's own commands and skills are; `None` when it is not
     /// known.
     home: Option<PathBuf>,
+    /// Phoenix's own skills, listed before all others.
+    own: Option<Arc<OwnSkills>>,
+    /// Skills on GitHub.
+    hub: Option<SkillHub>,
     /// Holds what was written over.
     copies: PathBuf,
     /// Makes ids, versions and fingerprints that no one can work out from a
@@ -60,6 +71,8 @@ impl Library {
     pub fn new(home: Option<PathBuf>, copies: PathBuf) -> Self {
         Self {
             home,
+            own: None,
+            hub: None,
             copies,
             key: RandomState::new(),
             found: Mutex::default(),
@@ -67,10 +80,69 @@ impl Library {
         }
     }
 
+    pub fn with_own(mut self, own: Arc<OwnSkills>) -> Self {
+        self.own = Some(own);
+        self
+    }
+
+    pub fn with_hub(mut self, hub: SkillHub) -> Self {
+        self.hub = Some(hub);
+        self
+    }
+
+    /// Looks for skills on GitHub; only this and adding one of them go there.
+    pub fn find(&self, query: &str) -> SkillFinds {
+        match (&self.hub, &self.own) {
+            (Some(hub), Some(own)) => hub.find(query, own),
+            _ => SkillFinds::Failed {
+                problem: FindProblem::NoAnswer,
+            },
+        }
+    }
+
+    /// Adds one of Phoenix's own skills or takes one away.
+    pub fn change(&self, change: &SkillChange) -> SkillChanged {
+        let gone = SkillChanged::Refused {
+            problem: SkillProblem::Gone,
+        };
+        let Some(own) = &self.own else {
+            return gone;
+        };
+        match change {
+            SkillChange::Write {
+                name,
+                description,
+                text,
+            } => own.write(name, description, text),
+            SkillChange::AddReady { name } => own.add_ready(name),
+            SkillChange::Remove { name } => own.remove(name),
+            SkillChange::AddFound { id } => match &self.hub {
+                Some(hub) => own::answered(hub.add(id, own)),
+                None => gone,
+            },
+            SkillChange::Copy { id } => {
+                let place = lock(&self.found).get(id).cloned();
+                match place.map(|place| (place.find(), place)) {
+                    Some((Ok(Found::File(file, _)), place))
+                        if place.last_name() == scan::SKILL_FILE =>
+                    {
+                        file.parent().map_or(gone, |folder| own.copy(folder))
+                    }
+                    _ => gone,
+                }
+            }
+        }
+    }
+
     /// Looks through the user's folders and those of `projects`, and
     /// forgets what an earlier look found.
     pub fn look(&self, projects: &[PathBuf]) -> LibraryListing {
-        let (listing, places) = scan::look_through(self.home.as_deref(), projects, &self.key);
+        let (listing, places) = scan::look_through(
+            self.home.as_deref(),
+            self.own.as_deref(),
+            projects,
+            &self.key,
+        );
         *lock(&self.found) = places;
         listing
     }

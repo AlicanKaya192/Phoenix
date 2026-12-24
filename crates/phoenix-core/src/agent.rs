@@ -16,9 +16,9 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
     CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
     PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
-    SESSION_VARIABLE, USE_COMPUTER_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    SESSION_VARIABLE, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
     propose_settings_description, propose_settings_schema, use_computer_description,
-    use_computer_schema,
+    use_computer_schema, use_skill_description, use_skill_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -579,6 +579,11 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: propose_settings_description(),
         input_schema: propose_settings_schema(),
     };
+    let skill = ClientTool {
+        name: USE_SKILL_TOOL,
+        description: use_skill_description(),
+        input_schema: use_skill_schema(),
+    };
     let computer = request.computer_key.is_some().then(|| ClientTool {
         name: USE_COMPUTER_TOOL,
         description: use_computer_description(),
@@ -589,7 +594,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     PlanTool::ALL
         .into_iter()
         .map(client_tool)
-        .chain([settings])
+        .chain([settings, skill])
         .chain(computer)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))

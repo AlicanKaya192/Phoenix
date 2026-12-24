@@ -26,8 +26,7 @@ export const ja: BeceriMetinleri = {
   yenidenTara: "もう一度確認",
   bakiliyor: "フォルダーを確認しています…",
   projeler: "プロジェクトのフォルダーは、Phoenix にチャットがあるプロジェクトのものです。",
-  yalnizcaYerel:
-    "コマンドとスキルは、このコンピューターのファイルだけから読み込まれます。ダウンロードもマーケットもありません。",
+  yalnizcaYerel: "この一覧にあるのは、このコンピューター上のファイルだけです。",
   kisaltildi:
     "一覧は省略されています。フォルダーには Phoenix が確認する数より多くのファイルがあります。",
   bos: "コマンドもスキルも見つかりません",

@@ -26,8 +26,7 @@ export const id: BeceriMetinleri = {
   yenidenTara: "Pindai lagi",
   bakiliyor: "Memeriksa folder…",
   projeler: "Folder proyek adalah folder proyek yang punya obrolan di Phoenix.",
-  yalnizcaYerel:
-    "Perintah dan keterampilan hanya berasal dari file di komputer ini. Tidak ada unduhan dan tidak ada toko.",
+  yalnizcaYerel: "Isi daftar ini hanya berasal dari file di komputer ini.",
   kisaltildi: "Daftar dipersingkat: isi folder lebih banyak daripada yang diperiksa Phoenix.",
   bos: "Tidak ada perintah atau keterampilan",
   bosAciklama:

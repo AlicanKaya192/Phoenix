@@ -27,8 +27,7 @@ export const en: BeceriMetinleri = {
   yenidenTara: "Scan again",
   bakiliyor: "Looking through the folders…",
   projeler: "Project folders are those of the projects with a chat in Phoenix.",
-  yalnizcaYerel:
-    "Commands and skills come only from files on this computer. There is no download and no marketplace.",
+  yalnizcaYerel: "What is listed here comes only from files on this computer.",
   kisaltildi: "The list is shortened: the folders hold more files than Phoenix looks at.",
   bos: "No commands or skills found",
   bosAciklama:

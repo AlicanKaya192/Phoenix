@@ -15,7 +15,7 @@ describe("the design's frames of commands and skills", () => {
       "~/.claude/commands",
       "4 komut",
       "Tarama salt okurdur, hiçbir dosyayı değiştirmez. Son tarama: Bugün 14:40",
-      "Komut ve beceriler yalnızca bu bilgisayardaki dosyalardan gelir. Dışarıdan indirme ve pazar yeri yok.",
+      "Bu listedekiler yalnızca bu bilgisayardaki dosyalardan gelir.",
     ]) {
       expect(screen.getByText(metin), metin).toBeTruthy();
     }

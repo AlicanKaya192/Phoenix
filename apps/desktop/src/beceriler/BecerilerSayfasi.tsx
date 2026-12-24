@@ -21,6 +21,8 @@ interface BecerilerSayfasiProps {
   /** While the folders are looked at, the buttons wait. */
   bekliyor?: boolean;
   hata?: ReactNode;
+  /** Phoenix's own skills, which stand above the ones of the programs. */
+  phoenix?: ReactNode;
   simdi: Date;
   /** The row the design draws as chosen. */
   secili?: string;
@@ -49,17 +51,20 @@ export function BecerilerSayfasi({
   onYenidenTara,
   bekliyor = false,
   hata,
+  phoenix,
   simdi,
   secili,
 }: BecerilerSayfasiProps) {
   const m = useBeceriMetinleri();
+  const programlarin = liste.entries.filter((dosya) => !dosya.own);
   const sayisi = (aranan: LibraryKind) =>
-    liste.entries.filter((dosya) => dosya.kind === aranan).length;
+    programlarin.filter((dosya) => dosya.kind === aranan).length;
   const aranan = arama?.metin.trim() ?? "";
-  const gorunen = liste.entries.filter((dosya) => dosya.kind === tur && eslesiyor(dosya, aranan));
+  const gorunen = programlarin.filter((dosya) => dosya.kind === tur && eslesiyor(dosya, aranan));
   return (
     <>
       {hata}
+      {phoenix}
       <div className="bcr-baslik">
         <div>
           <h2>{m.kutuphane}</h2>
@@ -102,7 +107,7 @@ export function BecerilerSayfasi({
           <span />
         </div>
         {gorunen.length === 0 ? (
-          <Bos toplam={liste.entries.length} tur={tur} aranan={aranan} />
+          <Bos toplam={programlarin.length} tur={tur} aranan={aranan} />
         ) : (
           <ul aria-label={tur === "skill" ? m.beceriler : m.komutlar}>
             {gorunen.map((dosya) => (

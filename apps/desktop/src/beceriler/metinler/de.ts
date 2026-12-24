@@ -27,8 +27,7 @@ export const de: BeceriMetinleri = {
   yenidenTara: "Erneut suchen",
   bakiliyor: "Ordner werden durchsucht…",
   projeler: "Projektordner sind die der Projekte, zu denen es in Phoenix einen Chat gibt.",
-  yalnizcaYerel:
-    "Befehle und Skills kommen nur aus Dateien auf diesem Computer. Es gibt keinen Download und keinen Marktplatz.",
+  yalnizcaYerel: "Was hier steht, kommt nur aus Dateien auf diesem Computer.",
   kisaltildi: "Die Liste ist gekürzt: Die Ordner enthalten mehr Dateien, als Phoenix ansieht.",
   bos: "Keine Befehle oder Skills gefunden",
   bosAciklama:

@@ -57,7 +57,7 @@ pub use core::{
     guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
-pub use library::Library;
+pub use library::{Library, OwnSkills, SkillAnswer, SkillHub};
 pub use limits::{Limits, Surface};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use mcp::{CliFile, McpServers, cli_files_in};

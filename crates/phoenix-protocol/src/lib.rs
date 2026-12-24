@@ -25,6 +25,7 @@ mod room;
 mod routing;
 mod rpc;
 mod settings;
+mod skill;
 mod tree;
 mod vault;
 mod workspace;
@@ -102,6 +103,10 @@ pub use rpc::{
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,
     SearchResult, ServerMessage, SessionChoices, SessionSummary, SnippetPart, TurnSpend,
     UserDecision,
+};
+pub use skill::{
+    FindProblem, FoundSkill, ReadySkill, SkillChange, SkillChanged, SkillFinds, SkillProblem,
+    USE_SKILL_TOOL, use_skill_description, use_skill_schema,
 };
 
 pub use settings::{

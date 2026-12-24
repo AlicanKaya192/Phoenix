@@ -37,6 +37,9 @@ const SHOW_TOOL: &str = "mcp__phoenix__show_app";
 /// Phoenix's own tool that shows the user a draft of settings. It changes
 /// none of them: only the user saves a draft.
 const DRAFT_TOOL: &str = "mcp__phoenix__propose_settings";
+/// Phoenix's own tool that gives the text of a skill, from Phoenix's folder or
+/// from those the agent's program reads by itself.
+const SKILL_TOOL: &str = "mcp__phoenix__use_skill";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -50,7 +53,7 @@ const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 /// The tool that opens the web page in `input.url`.
 const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes and what it shows.
-const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL, DRAFT_TOOL];
+const HARMLESS_TOOLS: &[&str] = &["TodoWrite", "ToolSearch", SHOW_TOOL, DRAFT_TOOL, SKILL_TOOL];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
 /// Where the agent CLIs keep their sign-in. No tool call that names one may

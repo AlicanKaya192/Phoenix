@@ -132,6 +132,13 @@ impl Git {
         self
     }
 
+    /// The same, allowed to reach other repositories over one protocol.
+    pub fn speaking(mut self, protocol: &str) -> Self {
+        let allowed = ("GIT_ALLOW_PROTOCOL".into(), protocol.into());
+        self.variables.push(allowed);
+        self
+    }
+
     /// The same, with one more setting; it wins over the others.
     pub fn with_setting(mut self, setting: &str) -> Self {
         self.settings.push(setting.to_owned());

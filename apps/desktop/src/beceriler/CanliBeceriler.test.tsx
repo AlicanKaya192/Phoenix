@@ -18,6 +18,7 @@ function dosya(ek: Partial<LibraryEntry> & Pick<LibraryEntry, "id" | "name">): L
   return {
     kind: "skill",
     agents: ["claude"],
+    own: false,
     project: null,
     description: "",
     path: `C:/ev/.claude/skills/${ek.name}/SKILL.md`,
@@ -54,12 +55,14 @@ class SahteKutuphane {
       {
         path: "C:/ev/.claude/skills",
         agents: ["claude"],
+        own: false,
         kind: "skill",
         entries: 1,
         problem: null,
       },
     ],
     entries: [TEMIZ, PROJENIN, CODEX, KOMUT],
+    ready: [],
     shortened: false,
     looked_at_ms: Date.now(),
   };
@@ -206,9 +209,9 @@ function Pencere({ kutuphane }: { kutuphane: SahteKutuphane }) {
 describe("the list of commands and skills", () => {
   it("looks at the folders once when it opens and again only when asked", async () => {
     const kutuphane = new SahteKutuphane();
-    const { rerender } = render(<CanliBeceriler cekirdek={kutuphane} />);
+    const { rerender } = render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await satirlar("Beceriler");
-    rerender(<CanliBeceriler cekirdek={kutuphane} />);
+    rerender(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await userEvent.click(await dugme("Komutlar"));
     expect(kutuphane.istekler).toEqual([{ method: "list_library" }]);
 
@@ -221,7 +224,7 @@ describe("the list of commands and skills", () => {
     const kutuphane = new SahteKutuphane();
     const sayfa = (dil: "tr" | "en") => (
       <DilBaglami value={dil}>
-        <CanliBeceriler cekirdek={kutuphane} />
+        <CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />
       </DilBaglami>
     );
     const { rerender } = render(sayfa("tr"));
@@ -245,7 +248,7 @@ describe("the list of commands and skills", () => {
   });
 
   it("says of every file whose it is, for whom and where", async () => {
-    render(<CanliBeceriler cekirdek={new SahteKutuphane()} />);
+    render(<CanliBeceriler cekirdek={new SahteKutuphane()} onSayfaAc={() => {}} />);
     const [ilk, projenin, codex] = await satirlar("Beceriler");
 
     expect(ilk?.textContent).toContain("temiz-kod");
@@ -263,7 +266,7 @@ describe("the list of commands and skills", () => {
   });
 
   it("finds a file by its name, description or path", async () => {
-    render(<CanliBeceriler cekirdek={new SahteKutuphane()} />);
+    render(<CanliBeceriler cekirdek={new SahteKutuphane()} onSayfaAc={() => {}} />);
     await satirlar("Beceriler");
     const ara = screen.getByRole("searchbox", { name: "Komut ve becerilerde ara" });
     for (const [aranan, sayi] of [
@@ -284,7 +287,7 @@ describe("the list of commands and skills", () => {
     const kutuphane = new SahteKutuphane();
     const html = '<img src="https://example.com/x.png" onerror="alert(1)"> [bağ](https://a.b)';
     kutuphane.liste.entries = [{ ...TEMIZ, name: "<b>ad</b>", description: html }];
-    const { container } = render(<CanliBeceriler cekirdek={kutuphane} />);
+    const { container } = render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
 
     expect((await satirlar("Beceriler"))[0]?.textContent).toContain(html);
     expect(container.querySelectorAll("img, a, script")).toHaveLength(0);
@@ -293,7 +296,7 @@ describe("the list of commands and skills", () => {
   it("names a file it cannot open, says why and does not offer it", async () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.liste.entries = [{ ...TEMIZ, problem: "link" }];
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     const [satir] = await satirlar("Beceriler");
 
     expect(satir?.textContent).toContain("Phoenix bağlantıları izlemez");
@@ -307,16 +310,18 @@ describe("the list of commands and skills", () => {
         {
           path: "C:/ev/.claude/skills",
           agents: ["claude"],
+          own: false,
           kind: "skill",
           entries: 0,
           problem: "unreadable",
         },
       ],
       entries: [],
+      ready: [],
       shortened: true,
       looked_at_ms: Date.now(),
     };
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
 
     expect(await screen.findByText("Komut ya da beceri bulunamadı")).toBeTruthy();
     expect(screen.getByText(/^Liste kısaltıldı/)).toBeTruthy();
@@ -326,7 +331,7 @@ describe("the list of commands and skills", () => {
   it("shows the commands first when there are no skills", async () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.liste.entries = [KOMUT];
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     expect(await satirlar("Komutlar")).toHaveLength(1);
 
     await userEvent.click(await dugme("Beceriler"));
@@ -336,7 +341,7 @@ describe("the list of commands and skills", () => {
   it("can be tried again when the core did not answer", async () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.duser = true;
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
 
     expect((await screen.findByRole("alert")).textContent).toContain("Klasörlere bakılamadı");
     kutuphane.duser = false;
@@ -345,14 +350,16 @@ describe("the list of commands and skills", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("offers no way to delete, download or bring in a file", async () => {
-    render(<CanliBeceriler cekirdek={new SahteKutuphane()} />);
+  it("offers no way to delete a file of a program or to bring one in there", async () => {
+    render(<CanliBeceriler cekirdek={new SahteKutuphane()} onSayfaAc={() => {}} />);
     await satirlar("Beceriler");
     const liste = screen.getAllByRole("button").map((oge) => oge.textContent ?? "");
     await yaz("x");
     const duzenleme = screen.getAllByRole("button").map((oge) => oge.textContent ?? "");
 
-    for (const ad of [...liste, ...duzenleme]) {
+    // A copy goes to Phoenix; the file itself stays as it is.
+    const hepsi = [...liste, ...duzenleme].filter((ad) => ad !== "Phoenix'e ekle");
+    for (const ad of hepsi) {
       expect(ad).not.toMatch(/\bsil|kaldır|indir|içe aktar|yükle|ekle/i);
     }
   });
@@ -361,7 +368,7 @@ describe("the list of commands and skills", () => {
 describe("changing a file", () => {
   it("shows the difference first and writes exactly that", async () => {
     const kutuphane = new SahteKutuphane();
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await yaz("yeni");
     expect(screen.queryByRole("button", { name: "Kaydet" })).toBeNull();
 
@@ -385,7 +392,7 @@ describe("changing a file", () => {
   });
 
   it("asks for the difference again once the text is another one", async () => {
-    render(<CanliBeceriler cekirdek={new SahteKutuphane()} />);
+    render(<CanliBeceriler cekirdek={new SahteKutuphane()} onSayfaAc={() => {}} />);
     await yaz("yeni");
     await userEvent.click(await dugme("Farkı gör"));
     await dugme("Kaydet");
@@ -400,7 +407,7 @@ describe("changing a file", () => {
     "keeps the user's text when the file changed on disk %s",
     async (ne) => {
       const kutuphane = new SahteKutuphane();
-      render(<CanliBeceriler cekirdek={kutuphane} />);
+      render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
       await yaz("benim");
       if (ne === "after it") {
         await userEvent.click(await dugme("Farkı gör"));
@@ -426,7 +433,7 @@ describe("changing a file", () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.sirSatiri = 3;
     kutuphane.eksik = 12;
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await yaz("yeni");
     await userEvent.click(await dugme("Farkı gör"));
 
@@ -437,7 +444,7 @@ describe("changing a file", () => {
 
   it("says why nothing was written and keeps the text", async () => {
     const kutuphane = new SahteKutuphane();
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await yaz("yeni");
     for (const kayit of [
       { outcome: "refused", problem: "unwritable" },
@@ -456,7 +463,7 @@ describe("changing a file", () => {
   });
 
   it("asks before it lets go of what the user wrote", async () => {
-    render(<CanliBeceriler cekirdek={new SahteKutuphane()} />);
+    render(<CanliBeceriler cekirdek={new SahteKutuphane()} onSayfaAc={() => {}} />);
     await yaz("yeni");
     await userEvent.click(await dugme("Komutlar ve beceriler"));
 
@@ -491,7 +498,7 @@ describe("changing a file", () => {
 
   it("goes back at once when nothing was changed, without looking again", async () => {
     const kutuphane = new SahteKutuphane();
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await userEvent.click(
       within((await satirlar("Beceriler"))[0] as HTMLElement).getByRole("button"),
     );
@@ -505,7 +512,7 @@ describe("changing a file", () => {
   it("does not let a read-only file be written in", async () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.saltOkunur = true;
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await userEvent.click(
       within((await satirlar("Beceriler"))[0] as HTMLElement).getByRole("button"),
     );
@@ -518,7 +525,7 @@ describe("changing a file", () => {
   it("stays on the list when the file cannot be opened any more", async () => {
     const kutuphane = new SahteKutuphane();
     kutuphane.kapali = "gone";
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await userEvent.click(
       within((await satirlar("Beceriler"))[0] as HTMLElement).getByRole("button"),
     );
@@ -530,7 +537,7 @@ describe("changing a file", () => {
   it("sends the text to the core alone", async () => {
     const agaCik = vi.spyOn(globalThis, "fetch");
     const kutuphane = new SahteKutuphane();
-    render(<CanliBeceriler cekirdek={kutuphane} />);
+    render(<CanliBeceriler cekirdek={kutuphane} onSayfaAc={() => {}} />);
     await yaz("https://example.com/x.png");
     await userEvent.click(await dugme("Farkı gör"));
     await userEvent.click(await dugme("Kaydet"));

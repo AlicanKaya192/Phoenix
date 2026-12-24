@@ -3,6 +3,7 @@
 //! has seen the difference, writes one of them.
 
 use crate::event::AgentKind;
+use crate::skill::ReadySkill;
 use crate::workspace::DiffHunk;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -40,6 +41,8 @@ pub struct LibraryListing {
     /// The folders that are there.
     pub folders: Vec<LibraryFolder>,
     pub entries: Vec<LibraryEntry>,
+    /// Those that come with Phoenix, added or not.
+    pub ready: Vec<ReadySkill>,
     /// There is more than Phoenix looks through.
     pub shortened: bool,
     pub looked_at_ms: u64,
@@ -52,6 +55,8 @@ pub struct LibraryFolder {
     /// Every one whose program reads it.
     pub agents: Vec<AgentKind>,
     pub kind: LibraryKind,
+    /// Phoenix's own folder, which every agent is given skills from.
+    pub own: bool,
     /// How many of the entries are from here.
     pub entries: u32,
     pub problem: Option<LibraryProblem>,
@@ -65,6 +70,8 @@ pub struct LibraryEntry {
     pub kind: LibraryKind,
     /// Every one whose program reads it.
     pub agents: Vec<AgentKind>,
+    /// One of Phoenix's own skills.
+    pub own: bool,
     /// The folder of the project it belongs to; `None` when it is the
     /// user's, for every project.
     pub project: Option<String>,

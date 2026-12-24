@@ -26,7 +26,7 @@ export const zh: BeceriMetinleri = {
   yenidenTara: "重新扫描",
   bakiliyor: "正在查看文件夹…",
   projeler: "项目文件夹是在 Phoenix 中有对话的项目。",
-  yalnizcaYerel: "命令和技能只来自这台电脑上的文件。没有下载，也没有市场。",
+  yalnizcaYerel: "此列表只来自这台电脑上的文件。",
   kisaltildi: "列表已缩短：文件夹中的文件多于 Phoenix 查看的数量。",
   bos: "没有找到命令或技能",
   bosAciklama:

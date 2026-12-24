@@ -1,4 +1,5 @@
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
+import type { FoundSkill } from "../protokol/uretilen/FoundSkill";
 import type { LibraryEntry } from "../protokol/uretilen/LibraryEntry";
 import type { LibraryFolder } from "../protokol/uretilen/LibraryFolder";
 import type { LibraryKind } from "../protokol/uretilen/LibraryKind";
@@ -16,7 +17,7 @@ function klasor(
   kind: LibraryKind,
   entries: number,
 ): LibraryFolder {
-  return { path, agents, kind, entries, problem: null };
+  return { path, agents, kind, own: false, entries, problem: null };
 }
 
 function beceri(
@@ -27,7 +28,17 @@ function beceri(
   project: string | null = null,
 ): LibraryEntry {
   const path = `${klasoru}/${name}/SKILL.md`;
-  return { id: name, kind: "skill", agents, project, name, description, path, problem: null };
+  return {
+    id: name,
+    kind: "skill",
+    agents,
+    own: false,
+    project,
+    name,
+    description,
+    path,
+    problem: null,
+  };
 }
 
 function komut(sira: number): LibraryEntry {
@@ -36,6 +47,7 @@ function komut(sira: number): LibraryEntry {
     id: name,
     kind: "command",
     agents: ["claude"],
+    own: false,
     project: null,
     name,
     description: "",
@@ -80,9 +92,78 @@ export const LISTE: LibraryListing = {
     ),
     ...[1, 2, 3, 4, 5, 6].map(komut),
   ],
+  ready: [],
   shortened: false,
   looked_at_ms: new Date(2026, 11, 22, 14, 40).getTime(),
 };
+
+/** The same, with skills of Phoenix's own. */
+export const PHOENIXLI: LibraryListing = {
+  ...LISTE,
+  entries: [
+    {
+      ...beceri(
+        "surum-notu",
+        "Sürüm çıkarken değişenleri kullanıcı için yazar",
+        ["claude"],
+        "beceriler",
+      ),
+      agents: ["claude", "codex", "gemini"],
+      own: true,
+    },
+    {
+      ...beceri("clean-code", "Use when you write or change code", ["claude"], "beceriler"),
+      agents: ["claude", "codex", "gemini"],
+      own: true,
+    },
+    ...LISTE.entries,
+  ],
+  ready: [
+    "clean-code",
+    "tests-first",
+    "find-the-cause",
+    "review-a-change",
+    "plan-first",
+    "release-notes",
+  ].map((name) => ({ name, added: name === "clean-code" })),
+};
+
+function bulunan(ek: Partial<FoundSkill> & Pick<FoundSkill, "id" | "name">): FoundSkill {
+  return {
+    description: "",
+    repository: "ornek/beceriler",
+    stars: 0,
+    license: null,
+    page: `https://github.com/ornek/beceriler/tree/main/${ek.name}`,
+    files: 1,
+    scripts: 0,
+    hidden_text: false,
+    taken: false,
+    text: `---\nname: ${ek.name}\n---\n1. Oku.\n2. Yaz.`,
+    ...ek,
+  };
+}
+
+export const BULUNANLAR: FoundSkill[] = [
+  bulunan({
+    id: "1",
+    name: "changelog-writer",
+    description: "Writes changelog entries from merged pull requests in the project's own style",
+    stars: 1240,
+    license: "MIT",
+    files: 4,
+    scripts: 2,
+  }),
+  bulunan({ id: "2", name: "clean-code", description: "Reviews names and structure", stars: 87 }),
+  bulunan({
+    id: "3",
+    name: "release-helper",
+    description: "Prepares a release",
+    stars: 3,
+    license: "Apache-2.0",
+    hidden_text: true,
+  }),
+];
 
 export const SECILI = "changelog-yaz";
 export const YOL = "odyssey/.claude/skills/changelog-yaz/SKILL.md";

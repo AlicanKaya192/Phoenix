@@ -24,8 +24,7 @@ export const tr = {
   yenidenTara: "Yeniden tara",
   bakiliyor: "Klasörlere bakılıyor…",
   projeler: "Proje klasörleri, Phoenix'te sohbeti olan projelerdir.",
-  yalnizcaYerel:
-    "Komut ve beceriler yalnızca bu bilgisayardaki dosyalardan gelir. Dışarıdan indirme ve pazar yeri yok.",
+  yalnizcaYerel: "Bu listedekiler yalnızca bu bilgisayardaki dosyalardan gelir.",
   kisaltildi: "Liste kısaltıldı: klasörlerde Phoenix'in baktığından çok dosya var.",
   bos: "Komut ya da beceri bulunamadı",
   bosAciklama:

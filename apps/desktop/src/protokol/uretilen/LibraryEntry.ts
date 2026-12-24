@@ -13,6 +13,10 @@ id: string, kind: LibraryKind,
  */
 agents: Array<AgentKind>, 
 /**
+ * One of Phoenix's own skills.
+ */
+own: boolean, 
+/**
  * The folder of the project it belongs to; `None` when it is the
  * user's, for every project.
  */

@@ -204,6 +204,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: reply.text,
                 })
             }
+            (Role::Broker, Request::UseSkill { key, input }) => {
+                let answer = self.core.use_skill(&key, &input).await;
+                Ok(ResponseBody::SkillAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             // Only for the helper that stands in for a server: the window
             // is never told a value.
             (Role::Broker, Request::StartMcpServer { session_id, name }) => self
@@ -779,6 +786,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 .in_library(move |library| library.preview(&id, &text, &version))
                 .await
                 .map(|preview| ResponseBody::LibraryPreview { preview }),
+            Request::FindSkills { query } => self
+                .in_library(move |library| library.find(&query))
+                .await
+                .map(|finds| ResponseBody::SkillsFound { finds }),
+            Request::ChangeSkills { change } => self
+                .in_library(move |library| library.change(&change))
+                .await
+                .map(|changed| ResponseBody::SkillsChanged { changed }),
             Request::SaveLibraryFile {
                 id,
                 text,
@@ -876,6 +891,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseComputer { .. }
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
+            | Request::UseSkill { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }
