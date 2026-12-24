@@ -4,6 +4,7 @@
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
+import type { SorTusu } from "../ada/adaAyari";
 import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
@@ -15,6 +16,7 @@ import type {
   DosyaSecimi,
   EklenenDosyalar,
   SaklananDosya,
+  SorTusuDurumu,
 } from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
@@ -99,13 +101,25 @@ export function yenidenBaslat(): Promise<void> {
   return cagir("restart_app");
 }
 
-/** See `AdaKabugu`; each window may call only its own of the three. */
+/** See `AdaKabugu`; each window may call only its own. */
 export function adaAyarla(secenekler: AdaSecenekleri | null): Promise<void> {
   return cagir("set_island", { options: secenekler });
 }
 
-export function adaYerlestir(boyut: { width: number; height: number } | null): Promise<void> {
-  return cagir("place_island", { size: boyut });
+export function adaYerlestir(
+  boyut: { width: number; height: number } | null,
+  soruluyor: boolean,
+): Promise<void> {
+  return cagir("place_island", { size: boyut, asking: soruluyor });
+}
+
+export function adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorTusuDurumu> {
+  return cagir("set_ask_key", { key: tus });
+}
+
+export function adaSorulunca(haber: () => void): Promise<void> {
+  kabukGerekli();
+  return cagir("hear_ask_key", { tell: new Channel<null>(haber) });
 }
 
 export function anaPencereyiGoster(): Promise<void> {

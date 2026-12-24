@@ -20,6 +20,7 @@
     "allow-set-discord-status",
     "allow-save-diagnostics",
     "allow-set-island",
+    "allow-set-ask-key",
     "allow-open-preview",
     "allow-answer-preview",
     "allow-place-preview",

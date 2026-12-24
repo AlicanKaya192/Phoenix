@@ -8,6 +8,10 @@ export type AdaEkrani = (typeof ADA_EKRANLARI)[number];
 export const KARAKTER_HALLERI = ["kapali", "sakin", "canli"] as const;
 export type KarakterHali = (typeof KARAKTER_HALLERI)[number];
 
+/** The keys that call the island to ask on it. */
+export const SOR_TUSLARI = ["kapali", "ctrl_shift", "alt", "ctrl_alt"] as const;
+export type SorTusu = (typeof SOR_TUSLARI)[number];
+
 /** What the user chose for the island (v3b.py `island_page`). */
 export interface AdaAyari {
   goster: boolean;
@@ -24,6 +28,7 @@ export interface AdaAyari {
   komut: boolean;
   tamEkrandaGizle: boolean;
   karakter: KarakterHali;
+  sor: SorTusu;
 }
 
 export const VARSAYILAN_ADA: AdaAyari = {
@@ -36,6 +41,7 @@ export const VARSAYILAN_ADA: AdaAyari = {
   komut: true,
   tamEkrandaGizle: true,
   karakter: "sakin",
+  sor: "ctrl_shift",
 };
 
 export const ADA_KAYDI = "phoenix.ada";
@@ -61,6 +67,7 @@ export function kayitliAda(depo: Pick<Storage, "getItem"> = localStorage): AdaAy
       komut: mantiksal("komut", v.komut),
       tamEkrandaGizle: mantiksal("tamEkrandaGizle", v.tamEkrandaGizle),
       karakter: KARAKTER_HALLERI.find((ad) => ad === ham?.karakter) ?? v.karakter,
+      sor: SOR_TUSLARI.find((ad) => ad === ham?.sor) ?? v.sor,
     };
   } catch {
     // Storage can be turned off or hold something else.

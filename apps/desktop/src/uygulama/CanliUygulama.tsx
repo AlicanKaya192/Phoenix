@@ -9,7 +9,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
-import { cabaAnahtari, kayitliSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { cabaAnahtari, kayitliSecim, SECIM_KAYDI, secimiKaydet } from "../ajanSecimi/sonSecim";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
@@ -338,6 +338,19 @@ function CanliEkranlar({
       secimiKaydet(secim);
     }
   }, [ilkSecim, sonAjan, secilenModeller, secilenCabalar]);
+  // The island asks with the same choice and may have changed it.
+  useEffect(() => {
+    const dinle = (olay: StorageEvent) => {
+      if (olay.key === SECIM_KAYDI) {
+        const { ajan, modeller, cabalar } = kayitliSecim();
+        setSonAjan(ajan);
+        setSecilenModeller(modeller);
+        setSecilenCabalar(cabalar);
+      }
+    };
+    window.addEventListener("storage", dinle);
+    return () => window.removeEventListener("storage", dinle);
+  }, []);
   // The agent of each session this window started, until the core lists it.
   const [baslatilanlar, setBaslatilanlar] = useState(new Map<string, AjanTuru>());
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AdaSor, bekliyorMu } from "../adaSor/AdaSor";
+import { useAdaSor } from "../adaSor/useAdaSor";
 import { baslangicDili } from "../dil/DilSaglayici";
 import { type Dil, DilBaglami } from "../dil/dil";
 import { useSistemAzHareket } from "../gorunum/GorunumSaglayici";
@@ -7,9 +9,10 @@ import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { AdaKabugu } from "../uygulama/kabuk";
-import { Ada } from "./Ada";
+import { Ada, IzinIstegi, Ozet, SormaKutusu, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, adaIcerigi } from "./adaIcerigi";
+import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
 
 /** How long the pointer rests on the island before it opens, and how long it may be away. */
@@ -31,7 +34,7 @@ type Gorunen = Exclude<AdaIcerigi, { tur: "yok" }>;
 
 interface AdaUygulamaProps {
   cekirdek: AdaCekirdegi;
-  kabuk: Pick<AdaKabugu, "adaYerlestir" | "anaPencereyiGoster">;
+  kabuk: Pick<AdaKabugu, "adaYerlestir" | "adaSorulunca" | "anaPencereyiGoster">;
   simdi?: () => number;
 }
 
@@ -61,8 +64,83 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     document.documentElement.dataset.hareket = azHareket ? "az" : "tam";
   }, [azHareket]);
 
-  useYerlesim(alan, gorunen !== null, kabuk.adaYerlestir, azHareket);
+  const [soruluyor, setSoruluyor] = useState(false);
+  const sormayiKapat = useCallback(() => setSoruluyor(false), []);
+  const sor = useAdaSor({
+    cekirdek,
+    acik: soruluyor,
+    oturumlar,
+    olaylar,
+    simdiMs: an,
+    komut: ayar.komut,
+  });
+  useEffect(() => {
+    kabuk
+      .adaSorulunca(() => setSoruluyor((onceki) => !onceki))
+      .catch((hata: unknown) => {
+        console.error("phoenix: the island will not hear its keys", hata);
+      });
+  }, [kabuk]);
 
+  useYerlesim(alan, soruluyor || gorunen !== null, soruluyor, kabuk.adaYerlestir, azHareket);
+
+  const sohbeteGit = (oturum: string | null) => {
+    sohbetteAcmayiIste(oturum);
+    void kabuk.anaPencereyiGoster();
+    setSoruluyor(false);
+  };
+  const yanitla = (bekleyen: AdaIcerigi, karar: "allow_once" | "deny") => {
+    if (bekleyen.tur === "izin") {
+      const { kimlik, parmakIzi } = bekleyen.istek;
+      // The core knows best whether it still waits; the card goes when it says so.
+      cekirdek
+        .istek({
+          method: "answer_permission",
+          params: { request_id: kimlik, fingerprint: parmakIzi, decision: karar },
+        })
+        .catch((hata: unknown) => {
+          console.error("phoenix: the island's answer was not taken", hata);
+        });
+    }
+  };
+  const ortak = {
+    onayVerilebilir: ayar.onay,
+    karakter: ayar.karakter,
+    simdiMs: an,
+    onSohbet: sohbeteGit,
+  };
+
+  if (soruluyor) {
+    const { durum } = sor;
+    const onYanit = (karar: "allow_once" | "deny") => yanitla(durum, karar);
+    const baskasi = bekliyorMu(icerik) && icerik.oturum !== sor.oturum ? icerik : null;
+    return (
+      <DilBaglami value={dil}>
+        <div ref={alan} className="ada-alan">
+          <SormaKutusu>
+            <AdaSor
+              sor={sor}
+              hal={
+                durum.tur === "izin" ? (
+                  <IzinIstegi {...ortak} icerik={durum} onYanit={onYanit} />
+                ) : durum.tur === "yok" || durum.tur === "bosta" || durum.tur === "bitti" ? null : (
+                  // The question already stands above it, and is the title of its chat.
+                  <Ozet
+                    {...ortak}
+                    icerik={durum.tur === "hata" ? durum : { ...durum, baslik: "" }}
+                    onYanit={onYanit}
+                  />
+                )
+              }
+              baskasi={baskasi && yazilar(ceviriler[dil], baskasi).baslik}
+              onSohbet={sohbeteGit}
+              onKapat={sormayiKapat}
+            />
+          </SormaKutusu>
+        </div>
+      </DilBaglami>
+    );
+  }
   if (!gorunen) {
     return null;
   }
@@ -80,30 +158,12 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         }}
       >
         <Ada
+          {...ortak}
           icerik={gorunen}
           acik={uzerinde.acik}
           serit={serit}
-          onayVerilebilir={ayar.onay}
-          karakter={ayar.karakter}
-          simdiMs={an}
-          onSohbet={(oturum) => {
-            sohbetteAcmayiIste(oturum);
-            void kabuk.anaPencereyiGoster();
-          }}
-          onYanit={(karar) => {
-            if (gorunen.tur === "izin") {
-              const { kimlik, parmakIzi } = gorunen.istek;
-              // The core knows best whether it still waits; the card goes when it says so.
-              cekirdek
-                .istek({
-                  method: "answer_permission",
-                  params: { request_id: kimlik, fingerprint: parmakIzi, decision: karar },
-                })
-                .catch((hata: unknown) => {
-                  console.error("phoenix: the island's answer was not taken", hata);
-                });
-            }
-          }}
+          onYanit={(karar) => yanitla(gorunen, karar)}
+          onSor={() => setSoruluyor(true)}
         />
       </div>
     </DilBaglami>
@@ -241,11 +301,13 @@ interface Boyut {
 function useYerlesim(
   alan: { current: HTMLElement | null },
   gorunur: boolean,
+  soruluyor: boolean,
   yerlestir: AdaKabugu["adaYerlestir"],
   azHareket: boolean,
 ): void {
   const simdiki = useRef<Boyut | null>(null);
   const hedef = useRef<Boyut | null>(null);
+  const soruldu = useRef(false);
   const zaman = useRef<ReturnType<typeof setTimeout>>(undefined);
   useLayoutEffect(() => {
     const ada = alan.current?.querySelector<HTMLElement>(".ada") ?? null;
@@ -257,13 +319,18 @@ function useYerlesim(
             height: ada.offsetHeight + ALT_PAY,
           }
         : null;
-    if (yeni?.width === hedef.current?.width && yeni?.height === hedef.current?.height) {
+    if (
+      yeni?.width === hedef.current?.width &&
+      yeni?.height === hedef.current?.height &&
+      soruluyor === soruldu.current
+    ) {
       return;
     }
     hedef.current = yeni;
+    soruldu.current = soruluyor;
     const uygula = (boyut: Boyut | null) => {
       simdiki.current = boyut;
-      yerlestir(boyut).catch((hata: unknown) => {
+      yerlestir(boyut, soruluyor).catch((hata: unknown) => {
         console.error("phoenix: the island could not be placed", hata);
       });
     };

@@ -11,6 +11,7 @@ const SECILEN: AdaAyari = {
   komut: false,
   tamEkrandaGizle: false,
   karakter: "canli",
+  sor: "alt",
 };
 
 beforeEach(() => localStorage.clear());

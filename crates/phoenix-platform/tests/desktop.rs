@@ -3,7 +3,9 @@
 #![cfg(windows)]
 #![allow(unsafe_code)]
 
-use phoenix_platform::{StopKey, area_of, element_at, open_windows, picture_of, window_at};
+use phoenix_platform::{
+    Combination, GlobalKey, area_of, element_at, open_windows, picture_of, window_at,
+};
 use std::ptr;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SW_MINIMIZE,
@@ -64,13 +66,14 @@ fn window_is_listed_with_its_title_and_program_while_it_is_open() {
 
 /// The key itself is not pressed here.
 #[test]
-fn stop_key_is_held_only_while_it_is_wanted() {
-    let first = StopKey::watch(|| {}).expect("nobody else holds it");
-    assert!(StopKey::watch(|| {}).is_none());
+fn key_is_held_only_while_it_is_wanted() {
+    let watch = || GlobalKey::watch(Combination::CTRL_ALT_ESC, || {});
+    let first = watch().expect("nobody else holds it");
+    assert!(watch().is_none());
 
     drop(first);
 
-    assert!(StopKey::watch(|| {}).is_some());
+    assert!(watch().is_some());
 }
 
 #[test]

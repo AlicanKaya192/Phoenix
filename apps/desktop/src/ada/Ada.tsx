@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
+import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { ajanAdi } from "../oda/parcalar";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
@@ -20,6 +21,8 @@ const GENISLIK: Record<Exclude<AdaIcerigi["tur"], "yok">, number> = {
   hata: 296,
   izin: 520,
 };
+/** While the user asks something on it. */
+const SORMA_GENISLIK = 580;
 /** The closed island while an agent has the user's programs open. */
 const BILGISAYARDA_GENISLIK = 330;
 const ACIK_GENISLIK = 420;
@@ -43,6 +46,8 @@ export interface AdaProps {
   simdiMs: number;
   onSohbet: (oturum: string | null) => void;
   onYanit: (karar: "allow_once" | "deny") => void;
+  /** Lets the user ask here; without it the button is not drawn. */
+  onSor?: () => void;
 }
 
 /** The island (v3b.py `island`, `island_board`). */
@@ -76,8 +81,17 @@ function kapaliGenislik(icerik: AdaProps["icerik"]): number {
 interface KutuProps {
   acik: boolean;
   genislik: number;
-  tur: AdaIcerigi["tur"];
+  tur: AdaIcerigi["tur"] | "sor";
   children: ReactNode;
+}
+
+/** The island around the box the user asks in. */
+export function SormaKutusu({ children }: { children: ReactNode }) {
+  return (
+    <Kutu acik genislik={SORMA_GENISLIK} tur="sor">
+      {children}
+    </Kutu>
+  );
 }
 
 function Kutu({ acik, genislik, tur, children }: KutuProps) {
@@ -100,7 +114,7 @@ function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
 }
 
 /** One line on the agent and one on what it does. */
-function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
+export function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
   const m = useAdaMetinleri();
   const { baslik, alt } = yazilar(m, icerik);
   return (
@@ -117,7 +131,7 @@ function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
   );
 }
 
-function yazilar(
+export function yazilar(
   m: AdaMetinleri,
   icerik: Exclude<AdaIcerigi, { tur: "yok" }>,
 ): { baslik: string; alt: string } {
@@ -197,13 +211,19 @@ function sure(ms: number): string {
   return `${Math.floor(saniye / 60)}:${String(saniye % 60).padStart(2, "0")}`;
 }
 
-function Eylemler({ oturum, onSohbet }: AdaProps & { oturum: string | null }) {
+function Eylemler({ oturum, onSohbet, onSor }: AdaProps & { oturum: string | null }) {
   const m = useAdaMetinleri();
+  const sorMetni = useAdaSorMetinleri();
   return (
     <div className="ada-eylemler">
       <button type="button" className="ada-dugme" onClick={() => onSohbet(oturum)}>
         {oturum === null ? m.phoenixiAc : m.sohbetteAc}
       </button>
+      {onSor && (
+        <button type="button" className="ada-dugme" onClick={onSor}>
+          {sorMetni.yeni}
+        </button>
+      )}
     </div>
   );
 }
@@ -211,7 +231,7 @@ function Eylemler({ oturum, onSohbet }: AdaProps & { oturum: string | null }) {
 type IzinProps = AdaProps & { icerik: Extract<AdaIcerigi, { tur: "izin" }> };
 
 /** The permission the agent waits for, with its answers. */
-function IzinIstegi(ozellikler: IzinProps) {
+export function IzinIstegi(ozellikler: IzinProps) {
   const { icerik, onayVerilebilir, onSohbet, onYanit } = ozellikler;
   const m = useAdaMetinleri();
   const [verildi, setVerildi] = useState<string | null>(null);

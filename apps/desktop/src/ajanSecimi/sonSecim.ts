@@ -2,7 +2,8 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import { modelMi } from "./modelListeleri";
 
-const KAYIT_ANAHTARI = "phoenix.sonSecim";
+/** The island and the main window both read and write it. */
+export const SECIM_KAYDI = "phoenix.sonSecim";
 
 /** What the user last picked for a chat; the next new one starts with it. */
 export interface SonSecim {
@@ -28,7 +29,7 @@ function girdiler(deger: unknown): [string, unknown][] {
 export function kayitliSecim(depo: Pick<Storage, "getItem"> = localStorage): SonSecim {
   let kayit: Partial<Record<keyof SonSecim, unknown>> = {};
   try {
-    kayit = JSON.parse(depo.getItem(KAYIT_ANAHTARI) ?? "{}") ?? {};
+    kayit = JSON.parse(depo.getItem(SECIM_KAYDI) ?? "{}") ?? {};
   } catch {
     // Storage can be turned off or hold something else.
   }
@@ -53,7 +54,7 @@ export function secimiKaydet(
 ): void {
   try {
     depo.setItem(
-      KAYIT_ANAHTARI,
+      SECIM_KAYDI,
       JSON.stringify({
         ajan,
         modeller: Object.fromEntries(modeller),

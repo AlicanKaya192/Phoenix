@@ -299,6 +299,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(discord::Presence::default())
         .manage(island::Island::default())
+        .manage(island::Asking::default())
         .manage(preview::Preview::default())
         .setup(|app| {
             start_core(app.handle());
@@ -334,6 +335,8 @@ fn main() {
             save_diagnostics,
             island::set_island,
             island::place_island,
+            island::set_ask_key,
+            island::hear_ask_key,
             island::show_main_window,
             preview::open_preview,
             preview::answer_preview,

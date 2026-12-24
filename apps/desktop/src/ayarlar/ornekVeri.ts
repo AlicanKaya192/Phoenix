@@ -15,7 +15,7 @@ import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
 import type { KuralSatiri } from "./KomutKurallari";
 
-export const ADA: AdaSecimi = { ayar: VARSAYILAN_ADA, onDegistir: () => {} };
+export const ADA: AdaSecimi = { ayar: VARSAYILAN_ADA, onDegistir: () => {}, sorDurumu: "held" };
 
 export const GORUNUM: Gorunum = {
   ayar: VARSAYILAN_GORUNUM,

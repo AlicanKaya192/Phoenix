@@ -71,6 +71,7 @@ export const TASARIM_EKRANLARI = [
   "oda-kuyruk-bolme",
   "oda-kuyruk-onay",
   "ada-durumlar",
+  "ada-sor",
   "ayarlar-ada",
   "sohbet-tasi",
   "sohbet-tasi-metin",

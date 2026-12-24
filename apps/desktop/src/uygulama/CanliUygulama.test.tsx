@@ -2100,6 +2100,20 @@ describe("CanliUygulama: choosing the agent", () => {
     });
   });
 
+  it("starts with what was picked on the island meanwhile", async () => {
+    ac();
+    expect((await cip()).textContent).toBe("Claude · varsayılan model");
+
+    const haiku = { id: "haiku", name: "Haiku 5.5", description: "", is_default: false };
+    localStorage.setItem(
+      "phoenix.sonSecim",
+      JSON.stringify({ ajan: "claude", modeller: { claude: haiku } }),
+    );
+    window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.sonSecim" }));
+
+    await waitFor(async () => expect((await cip()).textContent).toBe("Haiku 5.5"));
+  });
+
   describe("in an open chat", () => {
     const efforts = ["low", "high", "xhigh"];
     const acikSohbet = async () => {

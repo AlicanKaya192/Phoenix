@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { AdaDurumlari } from "../ada/AdaDurumlari";
+import { AdaSorTasarimi } from "../adaSor/AdaSorTasarimi";
 import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi } from "../ajanSecimi/cabalar";
@@ -524,6 +525,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="dil-almanca" />;
     case "ada-durumlar":
       return <AdaDurumlari />;
+    case "ada-sor":
+      return <AdaSorTasarimi />;
     case "ayarlar-ada":
       return <AyarlarTasarimi ekran="ada" />;
     case "ayarlar-gorunum":

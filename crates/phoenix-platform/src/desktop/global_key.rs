@@ -1,4 +1,5 @@
-//! The one key that stops agents, whatever program the user is in.
+//! Keys that belong to Phoenix whatever program the user is in: the one that
+//! stops agents, and the one the user asks on the island with.
 
 use std::ptr;
 use std::sync::mpsc;
@@ -6,7 +7,8 @@ use std::thread;
 use std::time::Duration;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey, VK_ESCAPE,
+    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey,
+    UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_SPACE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_HOTKEY, WM_QUIT,
@@ -18,19 +20,46 @@ const ID: i32 = 1;
 const TRIES: u32 = 10;
 const BETWEEN_TRIES: Duration = Duration::from_millis(20);
 
-/// Ctrl+Alt+Esc belongs to Phoenix for as long as this is kept.
+/// The keys that are pressed together. Only the ones below are taken: none
+/// of them types a letter on any keyboard, as Ctrl+Alt with a letter does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Combination {
+    modifiers: HOT_KEY_MODIFIERS,
+    key: VIRTUAL_KEY,
+}
+
+impl Combination {
+    pub const CTRL_ALT_ESC: Self = Self {
+        modifiers: MOD_CONTROL | MOD_ALT,
+        key: VK_ESCAPE,
+    };
+    pub const CTRL_SHIFT_SPACE: Self = Self {
+        modifiers: MOD_CONTROL | MOD_SHIFT,
+        key: VK_SPACE,
+    };
+    pub const CTRL_ALT_SPACE: Self = Self {
+        modifiers: MOD_CONTROL | MOD_ALT,
+        key: VK_SPACE,
+    };
+    pub const ALT_SPACE: Self = Self {
+        modifiers: MOD_ALT,
+        key: VK_SPACE,
+    };
+}
+
+/// The combination belongs to Phoenix for as long as this is kept.
 #[derive(Debug)]
-pub struct StopKey {
+pub struct GlobalKey {
     thread: u32,
 }
 
-impl StopKey {
-    /// Calls `pressed` each time the user presses it; `None` when another
-    /// program has it.
-    pub fn watch(pressed: impl Fn() + Send + 'static) -> Option<Self> {
+impl GlobalKey {
+    /// Calls `pressed` each time the user presses the combination; `None`
+    /// when another program has it.
+    pub fn watch(combination: Combination, pressed: impl Fn() + Send + 'static) -> Option<Self> {
         let (tell, told) = mpsc::channel();
         thread::spawn(move || {
-            if !take_key() {
+            if !take(combination) {
                 return;
             }
             // SAFETY: the call only asks for this thread's own number.
@@ -51,7 +80,7 @@ impl StopKey {
     }
 }
 
-impl Drop for StopKey {
+impl Drop for GlobalKey {
     fn drop(&mut self) {
         // SAFETY: the thread has a queue since before its number was told
         // and lives until it reads this message.
@@ -62,7 +91,7 @@ impl Drop for StopKey {
     }
 }
 
-fn take_key() -> bool {
+fn take(Combination { modifiers, key }: Combination) -> bool {
     let mut message = MSG::default();
     // SAFETY: `message` is a valid place; asking for one gives the thread
     // the queue that `Drop` writes to.
@@ -80,8 +109,8 @@ fn take_key() -> bool {
             RegisterHotKey(
                 ptr::null_mut(),
                 ID,
-                MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
-                u32::from(VK_ESCAPE),
+                modifiers | MOD_NOREPEAT,
+                u32::from(key),
             )
         };
         taken != 0

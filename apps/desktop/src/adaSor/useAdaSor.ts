@@ -1,0 +1,257 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type AdaIcerigi, adaIcerigi } from "../ada/adaIcerigi";
+import { useModelListeleri } from "../ajanSecimi/modelListeleri";
+import { cabaAnahtari, kayitliSecim, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { useMetinler } from "../dil/dil";
+import { sohbetDurumu } from "../durum/sohbet";
+import { kayitliTercih } from "../kayit/kayitTercihi";
+import { ceviriler as kayitCevirileri } from "../kayit/metinler";
+import { notCevabi } from "../kayit/notCevabi";
+import type { OturumOlaylari } from "../oda/odaDurumu";
+import type { AjanTuru } from "../ortak/ajanlar";
+import { projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
+import { projesizCalisirMi } from "../projesiz/useProjesiz";
+import { IstekHatasi, type Istemci } from "../protokol/istemci";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { Event } from "../protokol/uretilen/Event";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { acikModeller, secimModeli } from "../yerel/modeller";
+import { useYerelModeller } from "../yerel/useYerelModeller";
+
+/** Why the question did not go. */
+export type SorSorunu = "projeGerek" | "baslamadi" | "gitmedi";
+
+/** The projects of the chats, the last used first; no folder of a chat without one. */
+export function sonProjeler(oturumlar: readonly SessionSummary[]): string[] {
+  const projeler = new Map<string, string>();
+  for (const { cwd, scratch } of [...oturumlar].sort(
+    (a, b) => b.last_event_at_ms - a.last_event_at_ms,
+  )) {
+    const anahtar = projeAnahtari(cwd);
+    if (cwd && !scratch && !projeler.has(anahtar)) {
+      projeler.set(anahtar, projeKlasoru(cwd));
+    }
+  }
+  return [...projeler.values()];
+}
+
+/** The last question that reached the agent and what it has said to it so far. */
+export function sonYanit(
+  olaylar: readonly Event[],
+  ajan: AjanTuru,
+): { soru: string | null; sira: number; yanit: string } {
+  const { ogeler } = sohbetDurumu(olaylar, ajan);
+  const yer = ogeler.map(({ tur }) => tur).lastIndexOf("kullanici");
+  const soru = ogeler[yer];
+  const metinler = ogeler
+    .slice(yer + 1)
+    .flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []))
+    .flatMap((parca) => (parca.tur === "metin" ? [parca.metin] : []));
+  return {
+    soru: soru?.tur === "kullanici" ? soru.metin : null,
+    sira: ogeler.filter(({ tur }) => tur === "kullanici").length,
+    yanit: metinler.join("\n\n"),
+  };
+}
+
+interface AdaSorGirdisi {
+  cekirdek: Pick<Istemci, "istek">;
+  acik: boolean;
+  oturumlar: readonly SessionSummary[];
+  olaylar: OturumOlaylari;
+  simdiMs: number;
+  /** Whether the command itself may stand on the island. */
+  komut: boolean;
+}
+
+/** One question after another on the island: whom, where, and what came back. */
+export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }: AdaSorGirdisi) {
+  const kayitMetni = useMetinler(kayitCevirileri);
+  const [metin, setMetin] = useState("");
+  const [secim, setSecim] = useState<SonSecim>(kayitliSecim);
+  // `undefined` until the user picks a place; the agent then decides whether it needs one.
+  const [istenenYer, setIstenenYer] = useState<string | null | undefined>(undefined);
+  /** `null` where the user is not asked in every chat. */
+  const [kayit, setKayit] = useState<boolean | null>(null);
+  const [raporlar, setRaporlar] = useState<AgentReport[]>([]);
+  const [oturum, setOturum] = useState<{ kimlik: string; ajan: AjanTuru } | null>(null);
+  /** The question on its way, and which one of the chat it will be. */
+  const [gonderilen, setGonderilen] = useState<{ metin: string; sira: number } | null>(null);
+  const [sorun, setSorun] = useState<SorSorunu | null>(null);
+  const yolda = useRef(false);
+
+  const { listeler, bak, yenile } = useModelListeleri(cekirdek);
+  const { yerel, araniyor, tara, aramayiAyarla } = useYerelModeller(cekirdek);
+
+  const ajanlariTara = useCallback(async () => {
+    const cevap = await cekirdek.istek({ method: "agent_status" });
+    if (cevap.type === "agent_status") {
+      setRaporlar(cevap.agents);
+    }
+  }, [cekirdek]);
+
+  const yeniSoru = useCallback(() => {
+    setOturum(null);
+    setGonderilen(null);
+    setSorun(null);
+    setIstenenYer(undefined);
+    setKayit(kayitliTercih() === "sor" ? false : null);
+    // The last chat may have been started in the main window.
+    setSecim(kayitliSecim());
+  }, []);
+
+  useEffect(() => {
+    if (!acik) {
+      return;
+    }
+    yeniSoru();
+    Promise.all([ajanlariTara(), tara()]).catch((hata: unknown) => {
+      // Without an answer the last choice stands; starting tells the rest.
+      console.error("phoenix: the island could not ask which agents are there", hata);
+    });
+  }, [acik, yeniSoru, ajanlariTara, tara]);
+
+  const [ilkYerel] = acikModeller(yerel);
+  const ajan = secim.ajan ?? "claude";
+  const model: AgentModel | null =
+    secim.modeller.get(ajan) ?? (ajan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
+  const caba = secim.cabalar.get(cabaAnahtari(ajan, model)) ?? null;
+  const sec = (yeni: SonSecim) => {
+    setSecim(yeni);
+    setSorun(null);
+    secimiKaydet(yeni);
+  };
+
+  const projeler = useMemo(() => sonProjeler(oturumlar), [oturumlar]);
+  const projesizOlur = projesizCalisirMi(ajan);
+  /** `null` is without a project, which not every agent can be. */
+  const yer = projesizOlur ? (istenenYer ?? null) : (istenenYer ?? projeler[0] ?? null);
+
+  const baslat = async (istem: string) => {
+    const params = {
+      prompt: istem,
+      agent: ajan,
+      model: model?.id ?? null,
+      ...(caba && { effort: caba }),
+      definition_id: null,
+      ...cevap(),
+    };
+    const gelen = await cekirdek.istek(
+      yer === null
+        ? { method: "start_scratch_session", params }
+        : { method: "start_session", params: { cwd: yer, ...params } },
+    );
+    if (gelen.type === "session_started") {
+      setOturum({ kimlik: gelen.session_id, ajan });
+    }
+  };
+  const cevap = () => {
+    const kaydedilsin = kayit ?? kayitliTercih() === "hep";
+    return { choices: { note: notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs)) } };
+  };
+
+  const gonder = async () => {
+    const istem = metin.trim();
+    if (istem === "" || yolda.current) {
+      return;
+    }
+    if (!oturum && yer === null && !projesizOlur) {
+      setSorun("projeGerek");
+      return;
+    }
+    yolda.current = true;
+    setSorun(null);
+    setGonderilen({ metin: istem, sira: (gelen?.sira ?? 0) + 1 });
+    setMetin("");
+    try {
+      if (oturum) {
+        await cekirdek.istek({
+          method: "send_message",
+          params: { session_id: oturum.kimlik, text: istem, delivery: "queue" },
+        });
+      } else {
+        await baslat(istem);
+      }
+    } catch (hata) {
+      // What was written comes back, before anything written since.
+      setMetin((sonraki) => (sonraki ? `${istem}\n${sonraki}` : istem));
+      setGonderilen(null);
+      setSorun(oturum ? "gitmedi" : "baslamadi");
+      if (!(hata instanceof IstekHatasi)) {
+        console.error("phoenix: the island's question was not taken", hata);
+      }
+    } finally {
+      yolda.current = false;
+    }
+  };
+
+  const kayitlar = oturum ? (olaylar.get(oturum.kimlik) ?? []) : [];
+  const gelen = oturum ? sonYanit(kayitlar, oturum.ajan) : null;
+  // Until the agent has the new question, the answer to the one before is not its answer.
+  const yoldaki = gonderilen && (gelen?.sira ?? 0) < gonderilen.sira ? gonderilen : null;
+  const durum: AdaIcerigi = oturum
+    ? adaIcerigi(
+        oturumlar.filter(({ session_id }) => session_id === oturum.kimlik),
+        new Map([[oturum.kimlik, kayitlar]]),
+        simdiMs,
+        { neZaman: "calisirken", komut },
+      )
+    : { tur: "yok" };
+
+  return {
+    metin,
+    yaz: setMetin,
+    gonder: () => void gonder(),
+    yeniSoru,
+    ajan: oturum?.ajan ?? ajan,
+    model,
+    caba,
+    raporlar,
+    listeler,
+    bak,
+    listele: (kimin: AjanTuru) => void yenile(kimin),
+    yenidenTara: () => void Promise.all([ajanlariTara(), tara()]),
+    yerel: yerel && {
+      modeller: yerel,
+      araniyor,
+      onAra: () => void aramayiAyarla(true),
+      onTara: () => void tara(),
+    },
+    ajanSec: (yeni: AjanTuru) => sec({ ...secim, ajan: yeni }),
+    modelSec: (kimin: AjanTuru, yeni: AgentModel | null) => {
+      const modeller = new Map(secim.modeller);
+      if (yeni) {
+        modeller.set(kimin, yeni);
+      } else {
+        modeller.delete(kimin);
+      }
+      sec({ ...secim, ajan: kimin, modeller });
+    },
+    cabaSec: (yeni: string | null) => {
+      const cabalar = new Map(secim.cabalar);
+      if (yeni) {
+        cabalar.set(cabaAnahtari(ajan, model), yeni);
+      } else {
+        cabalar.delete(cabaAnahtari(ajan, model));
+      }
+      sec({ ...secim, ajan, cabalar });
+    },
+    projeler,
+    projesizOlur,
+    yer,
+    yerSec: (yeni: string | null) => {
+      setIstenenYer(yeni);
+      setSorun(null);
+    },
+    kayit,
+    kayitSec: setKayit,
+    oturum: oturum?.kimlik ?? null,
+    soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
+    yanit: yoldaki ? "" : (gelen?.yanit ?? ""),
+    durum,
+    sorun,
+  };
+}
+
+export type AdaSorDurumu = ReturnType<typeof useAdaSor>;

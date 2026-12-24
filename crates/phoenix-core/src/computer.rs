@@ -818,7 +818,7 @@ pub(crate) fn this_computer() -> Option<Arc<dyn Desktop>> {
 #[cfg(windows)]
 mod windows {
     use super::{ComputerButton, Desktop, Place, ShownElement, ShownWindow, WindowPicture, io};
-    use phoenix_platform::{self as platform, Area, Button, Element, Key, StopKey};
+    use phoenix_platform::{self as platform, Area, Button, Combination, Element, GlobalKey, Key};
 
     pub struct ThisComputer;
 
@@ -908,7 +908,8 @@ mod windows {
         }
 
         fn on_stop_key(&self, stop: Box<dyn Fn() + Send>) -> Option<Box<dyn Send>> {
-            StopKey::watch(stop).map(|key| Box::new(key) as Box<dyn Send>)
+            GlobalKey::watch(Combination::CTRL_ALT_ESC, stop)
+                .map(|key| Box::new(key) as Box<dyn Send>)
         }
     }
 }

@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "save_diagnostics",
     "set_island",
     "place_island",
+    "set_ask_key",
+    "hear_ask_key",
     "show_main_window",
     "open_preview",
     "answer_preview",

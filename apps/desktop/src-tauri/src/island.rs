@@ -2,14 +2,16 @@
 //! the agents do while Phoenix itself is behind other windows.
 //!
 //! The page inside decides what there is to show and how large it is; this
-//! side decides whether and where the window stands. It never takes the
-//! focus, so a game or a film goes on undisturbed.
+//! side decides whether and where the window stands. It takes the user's keys
+//! only while they ask something on it, and gives them back after that; so a
+//! game or a film goes on undisturbed.
 
 use crate::tray::MAIN_WINDOW;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
+use tauri::ipc::Channel;
 use tauri::{
     AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, Window,
@@ -17,10 +19,11 @@ use tauri::{
 
 pub const ISLAND_WINDOW: &str = "ada";
 const PAGE: &str = "index.html?ada";
-/// The design's space for the open island, with room for its shadow.
+/// The space for the open island, with room for its shadow: as high as an
+/// answer with the list of models needs.
 const LARGEST: Size = Size {
     width: 720.0,
-    height: 320.0,
+    height: 520.0,
 };
 /// How often the screen is checked for a full screen app, while it matters.
 const LOOK_EVERY: Duration = Duration::from_secs(1);
@@ -73,6 +76,13 @@ struct State {
     screen_taken: bool,
     /// Whether a thread is looking at the screen.
     watching: bool,
+    /// The user called the island to ask something on it.
+    asking: bool,
+    /// Whether it took the user's keys for that.
+    has_keys: bool,
+    /// The window they were in before.
+    #[cfg(windows)]
+    came_from: Option<isize>,
     /// Where on the screen the island itself is; `None` while it is hidden.
     #[cfg(windows)]
     part: Option<Part>,
@@ -86,7 +96,8 @@ impl State {
     fn shown(&self) -> Option<Size> {
         let options = self.options?;
         let covered = options.hide_in_full_screen && self.screen_taken;
-        self.size.filter(|_| !self.main_in_front && !covered)
+        self.size
+            .filter(|_| self.asking || (!self.main_in_front && !covered))
     }
 
     /// Whether what fills the screen can change what is shown.
@@ -107,6 +118,87 @@ impl Island {
     }
 }
 
+/// What the user can choose to press with the space bar to ask on the island.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AskKey {
+    CtrlShift,
+    Alt,
+    CtrlAlt,
+}
+
+/// What became of the user's choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AskKeyState {
+    Off,
+    Held,
+    /// Another program has it.
+    Taken,
+    /// Phoenix cannot take a key on this system yet.
+    #[cfg_attr(windows, allow(dead_code))]
+    Unsupported,
+}
+
+/// The key that calls the island, and the page that is told of it.
+#[derive(Default)]
+pub struct Asking {
+    #[cfg(windows)]
+    key: Mutex<Option<phoenix_platform::GlobalKey>>,
+    tell: Mutex<Option<Channel<()>>>,
+}
+
+fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
+    held.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Takes the key the user chose and lets go of the one before; `None` takes
+/// none. Called by the main window, as `set_island` is.
+#[tauri::command]
+pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
+    #[cfg(windows)]
+    {
+        use phoenix_platform::{Combination, GlobalKey};
+        let asking = app.state::<Asking>();
+        let mut held = lock(&asking.key);
+        *held = None;
+        let Some(key) = key else {
+            return AskKeyState::Off;
+        };
+        let combination = match key {
+            AskKey::CtrlShift => Combination::CTRL_SHIFT_SPACE,
+            AskKey::Alt => Combination::ALT_SPACE,
+            AskKey::CtrlAlt => Combination::CTRL_ALT_SPACE,
+        };
+        let handle = app.clone();
+        *held = GlobalKey::watch(combination, move || {
+            if let Some(page) = &*lock(&handle.state::<Asking>().tell) {
+                let _ = page.send(());
+            }
+        });
+        if held.is_some() {
+            AskKeyState::Held
+        } else {
+            AskKeyState::Taken
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        if key.is_some() {
+            AskKeyState::Unsupported
+        } else {
+            AskKeyState::Off
+        }
+    }
+}
+
+/// The island's page is told on `tell` each time the user presses the key.
+#[tauri::command]
+pub fn hear_ask_key(asking: tauri::State<'_, Asking>, tell: Channel<()>) {
+    *lock(&asking.tell) = Some(tell);
+}
+
 /// Opens the island as the user wants it, or closes it. Called by the main
 /// window at its start and whenever the settings change.
 #[tauri::command]
@@ -123,7 +215,12 @@ pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), 
     let window = app.get_webview_window(ISLAND_WINDOW);
     match (options, window) {
         (None, Some(window)) => {
-            app.state::<Island>().lock().size = None;
+            let island = app.state::<Island>();
+            let mut state = island.lock();
+            state.size = None;
+            state.asking = false;
+            state.has_keys = false;
+            drop(state);
             window.destroy().map_err(|error| error.to_string())
         }
         (None, None) => Ok(()),
@@ -141,14 +238,16 @@ pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), 
 }
 
 /// The island's page says how much room it needs; `None` when there is
-/// nothing to show. Not `async`, so that the calls are taken in the order
-/// the page made them.
+/// nothing to show. While the user asks something on it, it stands before
+/// anything else and has their keys. Not `async`, so that the calls are taken
+/// in the order the page made them.
 #[tauri::command]
-pub fn place_island(app: AppHandle, size: Option<Size>) -> Result<(), String> {
+pub fn place_island(app: AppHandle, size: Option<Size>, asking: bool) -> Result<(), String> {
     let watch = {
         let island = app.state::<Island>();
         let mut state = island.lock();
         state.size = size.and_then(Size::bounded);
+        state.asking = asking && state.size.is_some();
         let start = state.needs_watch() && !state.watching;
         state.watching |= start;
         start
@@ -215,8 +314,13 @@ fn apply(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     };
     match (shown, screen) {
-        (Some(size), Some(screen)) => place(&window, size, screen),
+        (Some(size), Some(screen)) => {
+            place(&window, size, screen)?;
+            turn_keys(app, &window)
+        }
         _ => {
+            // Before it goes: the system would pick a window by itself.
+            turn_keys(app, &window)?;
             #[cfg(windows)]
             {
                 app.state::<Island>().lock().part = None;
@@ -224,6 +328,56 @@ fn apply(app: &AppHandle) -> tauri::Result<()> {
             hide(&window)
         }
     }
+}
+
+/// Hands the user's keys to the island when they begin to ask on it, and back
+/// to where they were when they are done. Whoever clicked into another window
+/// meanwhile stays there.
+#[cfg(windows)]
+fn turn_keys(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
+    let handle = window.hwnd()?.0 as isize;
+    let front = phoenix_platform::in_front();
+    let (asking, came_from) = {
+        let island = app.state::<Island>();
+        let mut state = island.lock();
+        if state.asking == state.has_keys {
+            return Ok(());
+        }
+        state.has_keys = state.asking;
+        if state.asking {
+            state.came_from = front.filter(|front| *front != handle);
+        }
+        (state.asking, state.came_from)
+    };
+    phoenix_platform::let_take_focus(handle, asking)?;
+    let next = if asking {
+        Some(handle)
+    } else {
+        came_from.filter(|_| front == Some(handle))
+    };
+    if let Some(next) = next {
+        // Refused, the user still gets there with a click.
+        let _ = phoenix_platform::bring_to_front(next);
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn turn_keys(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
+    let asking = {
+        let island = app.state::<Island>();
+        let mut state = island.lock();
+        if state.asking == state.has_keys {
+            return Ok(());
+        }
+        state.has_keys = state.asking;
+        state.asking
+    };
+    window.set_focusable(asking)?;
+    if asking {
+        window.set_focus()?;
+    }
+    Ok(())
 }
 
 fn place(window: &WebviewWindow, size: Size, screen: Screen) -> tauri::Result<()> {
@@ -507,6 +661,25 @@ mod tests {
         };
         assert_eq!(over.shown(), Some(SIZE));
         assert!(!over.needs_watch());
+    }
+
+    #[test]
+    fn stands_before_everything_while_the_user_asks_on_it() {
+        let called = State {
+            asking: true,
+            main_in_front: true,
+            screen_taken: true,
+            ..state()
+        };
+        assert_eq!(called.shown(), Some(SIZE));
+        assert_eq!(
+            State {
+                options: None,
+                ..called
+            }
+            .shown(),
+            None
+        );
     }
 
     #[test]

@@ -223,7 +223,7 @@ export async function uygulamayiAc<C extends SahteCekirdek = SahteCekirdek>(
   render(
     <DilBaglami value={dil}>
       <AdaSaglayici
-        kabuk={{ adaAyarla: async () => {} }}
+        kabuk={{ adaAyarla: async () => {}, adaSorTusu: async () => "held" }}
         ilkAyar={VARSAYILAN_ADA}
         kaydet={() => {}}
       >

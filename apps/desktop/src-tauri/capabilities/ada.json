@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "ada",
-  "description": "What the island may call: the core's address, how much room it takes, and bringing the main window forward. It opens no dialog, no address and no file.",
+  "description": "What the island may call: the core's address, how much room it takes, when its key is pressed, and bringing the main window forward. It opens no dialog, no address and no file.",
   "webviews": ["ada"],
-  "permissions": ["allow-core-connection", "allow-place-island", "allow-show-main-window"]
+  "permissions": ["allow-core-connection", "allow-place-island", "allow-hear-ask-key", "allow-show-main-window"]
 }

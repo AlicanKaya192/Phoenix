@@ -5,6 +5,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { SorTusuDurumu } from "../uygulama/kabuk";
 import { AdaAyarlari } from "./AdaAyarlari";
 import { AdaSaglayici } from "./AdaSaglayici";
 import { AdaUygulama } from "./AdaUygulama";
@@ -26,7 +27,8 @@ let dinleyici: (olay: Event) => void;
 let seq: number;
 const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
 const kabuk = {
-  adaYerlestir: vi.fn(async (_: { width: number; height: number } | null) => {}),
+  adaYerlestir: vi.fn(async (_: { width: number; height: number } | null, _s: boolean) => {}),
+  adaSorulunca: async () => {},
   anaPencereyiGoster: vi.fn(async () => {}),
 };
 const cekirdek = {
@@ -105,7 +107,7 @@ describe("the island's window", () => {
     await ac();
     olay({ type: "user_message", text: "başla" });
     expect(screen.getByText("Claude düşünüyor")).toBeTruthy();
-    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 });
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 }, false);
 
     olay({ type: "turn_finished", is_error: false, context: null });
     expect(screen.getByText("Bitti")).toBeTruthy();
@@ -114,10 +116,10 @@ describe("the island's window", () => {
     await gecir(6100);
     // Sliding away; the window goes only after that.
     expect(document.querySelector(".kapaniyor")).toBeTruthy();
-    expect(kabuk.adaYerlestir).not.toHaveBeenLastCalledWith(null);
+    expect(kabuk.adaYerlestir).not.toHaveBeenLastCalledWith(null, false);
     await gecir(400);
     expect(ada()).toBeNull();
-    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null);
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null, false);
   });
 
   it("grows its window before it grows and shrinks it after it has shrunk", async () => {
@@ -181,7 +183,7 @@ describe("the island's window", () => {
     expect(document.querySelector(".ada-acik")).toBeNull();
     await gecir(1000);
 
-    expect(kabuk.adaYerlestir.mock.calls).toEqual([[null]]);
+    expect(kabuk.adaYerlestir.mock.calls).toEqual([[null, false]]);
   });
 
   it("draws back to a strip when it always stands there and nothing happens", async () => {
@@ -298,15 +300,17 @@ describe("a permission on the island", () => {
 
 describe("the main window's side", () => {
   const adaAyarla = vi.fn(async () => {});
+  const adaSorTusu = vi.fn<(tus: string | null) => Promise<SorTusuDurumu>>();
 
   beforeEach(() => {
     vi.useRealTimers();
     adaAyarla.mockClear();
+    adaSorTusu.mockReset().mockImplementation(async (tus) => (tus ? "held" : "off"));
   });
 
   function ayarlar(ilkAyar: AdaAyari = VARSAYILAN_ADA) {
     render(
-      <AdaSaglayici kabuk={{ adaAyarla }} ilkAyar={ilkAyar} kaydet={adayiKaydet}>
+      <AdaSaglayici kabuk={{ adaAyarla, adaSorTusu }} ilkAyar={ilkAyar} kaydet={adayiKaydet}>
         <AdaAyarlari />
       </AdaSaglayici>,
     );
@@ -322,6 +326,24 @@ describe("the main window's side", () => {
 
     expect(adaAyarla).toHaveBeenLastCalledWith(null);
     expect(kayitliAda().goster).toBe(false);
+  });
+
+  it("holds the keys to ask with only while there is an island", async () => {
+    ayarlar();
+    expect(adaSorTusu.mock.calls).toEqual([["ctrl_shift"]]);
+    expect(await screen.findByText(/Hangi programda olursan ol/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("switch", { name: "Ada penceresini göster" }));
+
+    expect(adaSorTusu).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Ada penceresi kapalıyken çalışmaz.")).toBeTruthy();
+  });
+
+  it("says that another program has the keys", async () => {
+    adaSorTusu.mockResolvedValue("taken");
+    ayarlar();
+
+    expect(await screen.findByText(/başka bir program kullanıyor/)).toBeTruthy();
   });
 
   it("keeps each choice where the island reads it", async () => {

@@ -1,3 +1,4 @@
+import type { SorTusu } from "../ada/adaAyari";
 import type { OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
@@ -61,12 +62,22 @@ export interface AdaSecenekleri {
   hide_in_full_screen: boolean;
 }
 
-/** What the island needs from the desktop shell: the first from the main window, the rest from its own. */
+/** Whether Phoenix has the keys: another program may, or the system gives none. */
+export type SorTusuDurumu = "off" | "held" | "taken" | "unsupported";
+
+/** What the island needs from the desktop shell: changing it and its keys from the main window, the rest from its own. */
 export interface AdaKabugu {
   /** Opens or changes the island; `null` closes it. */
   adaAyarla(secenekler: AdaSecenekleri | null): Promise<void>;
-  /** The room the island needs; `null` hides it. */
-  adaYerlestir(boyut: { width: number; height: number } | null): Promise<void>;
+  /**
+   * The room the island needs; `null` hides it. While the user asks on it, it stands before
+   * everything else and has their keys.
+   */
+  adaYerlestir(boyut: { width: number; height: number } | null, soruluyor: boolean): Promise<void>;
+  /** Takes the keys that call the island to ask on it; `null` takes none. */
+  adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorTusuDurumu>;
+  /** Tells `haber` each time those keys are pressed. */
+  adaSorulunca(haber: () => void): Promise<void>;
   anaPencereyiGoster(): Promise<void>;
 }
 

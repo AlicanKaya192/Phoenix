@@ -1,0 +1,133 @@
+import type { ReactNode } from "react";
+import { IzinIstegi, Ozet, SormaKutusu } from "../ada/Ada";
+import type { AdaIcerigi } from "../ada/adaIcerigi";
+import { AdaSor } from "./AdaSor";
+import type { AdaSorDurumu } from "./useAdaSor";
+
+const hicbirSey = () => undefined;
+const OPUS = {
+  id: "opus",
+  name: "Opus 5.6",
+  description: "En zor işler için",
+  is_default: false,
+  efforts: ["low", "medium", "high", "xhigh", "max"],
+};
+const SONNET = { ...OPUS, id: "sonnet", name: "Sonnet 5.6", description: "Günlük işler için" };
+const HAIKU = { ...OPUS, id: "haiku", name: "Haiku 5.5", description: "En hızlısı" };
+
+/** The box as it opens, before anything is asked. */
+const BOS: AdaSorDurumu = {
+  metin: "",
+  yaz: hicbirSey,
+  gonder: hicbirSey,
+  yeniSoru: hicbirSey,
+  ajan: "claude",
+  model: OPUS,
+  caba: "high",
+  raporlar: (["claude", "codex", "gemini"] as const).map((agent) => ({
+    agent,
+    state: { status: "ready", version: "2.1.332", login: "subscription" },
+  })) as unknown as AdaSorDurumu["raporlar"],
+  listeler: new Map([["claude", { durum: "hazir", modeller: [OPUS, SONNET, HAIKU] }]]),
+  bak: hicbirSey,
+  listele: hicbirSey,
+  yenidenTara: hicbirSey,
+  yerel: null,
+  ajanSec: hicbirSey,
+  modelSec: hicbirSey,
+  cabaSec: hicbirSey,
+  projeler: ["C:\\kod\\odyssey", "C:\\kod\\atlas"],
+  projesizOlur: true,
+  yer: null,
+  yerSec: hicbirSey,
+  kayit: false,
+  kayitSec: hicbirSey,
+  oturum: null,
+  soru: null,
+  yanit: "",
+  durum: { tur: "yok" },
+  sorun: null,
+};
+const YANIT = `Üç yol var, en hızlısı **ilki**:
+
+1. \`git switch -c yeni-dal\` ile dal aç
+2. Değişikliği oraya taşı
+3. Eski dalı olduğu gibi bırak`;
+const KIMDEN = {
+  oturum: "ornek",
+  kim: { ajan: "claude", ad: null },
+  baslik: "Dal açmanın yolu",
+  calisan: 1,
+  programlar: [],
+} as const;
+const CALISIYOR = {
+  tur: "calisiyor",
+  hedef: "git status",
+  ...KIMDEN,
+} satisfies AdaIcerigi;
+const IZIN = {
+  tur: "izin",
+  ...KIMDEN,
+  proje: "odyssey",
+  anMs: 0,
+  baskaBekleyen: 0,
+  istek: {
+    kimlik: "ornek",
+    parmakIzi: "ornek",
+    arac: "Bash",
+    hedef: "git switch -c yeni-dal",
+    yikici: false,
+  },
+} satisfies AdaIcerigi;
+const ORTAK = {
+  onayVerilebilir: true,
+  karakter: "sakin",
+  simdiMs: 12_000,
+  onSohbet: hicbirSey,
+  onYanit: hicbirSey,
+} as const;
+const SORULMUS = { ...BOS, oturum: "ornek", soru: "Bu değişikliği ayrı bir dala nasıl alırım?" };
+
+/** The states of the box, for the design-data mode only. */
+export function AdaSorTasarimi() {
+  const kutular: [string, AdaSorDurumu, ReactNode, string | null][] = [
+    ["Açıldı", BOS, null, null],
+    ["Yazılıyor", { ...BOS, metin: "Bu değişikliği ayrı bir dala nasıl alırım?" }, null, null],
+    ["Çalışıyor", SORULMUS, <Ozet key="o" {...ORTAK} icerik={CALISIYOR} />, null],
+    ["Cevap geldi", { ...SORULMUS, yanit: YANIT }, null, "Codex izin istiyor"],
+    [
+      "İzin istiyor",
+      { ...SORULMUS, yanit: "Dalı açıyorum.", durum: IZIN },
+      <IzinIstegi key="i" {...ORTAK} icerik={IZIN} />,
+      null,
+    ],
+    [
+      "Proje gerek",
+      { ...BOS, ajan: "codex", model: null, caba: null, projesizOlur: false, sorun: "projeGerek" },
+      null,
+      null,
+    ],
+  ];
+  return (
+    <main className="ada-pano as-pano">
+      {kutular.map(([ad, sor, hal, baskasi]) => (
+        <figure key={ad}>
+          <div className="ada-masa">
+            <div className="ada-alan">
+              <SormaKutusu>
+                <AdaSor
+                  sor={sor}
+                  hal={hal}
+                  baskasi={baskasi}
+                  onSohbet={hicbirSey}
+                  onKapat={hicbirSey}
+                />
+              </SormaKutusu>
+            </div>
+          </div>
+          <figcaption>{ad}</figcaption>
+        </figure>
+      ))}
+    </main>
+  );
+}

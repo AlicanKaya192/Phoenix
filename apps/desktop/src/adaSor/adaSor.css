@@ -1,0 +1,205 @@
+/* Asking on the island: it has the island's own colours, whatever the theme. */
+
+.as {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.as-soru {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ada-ikincil);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-yanit {
+  max-height: 210px;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  color: var(--ada-yazi);
+  font-size: 13.5px;
+  line-height: 20px;
+  user-select: text;
+}
+
+.as-yanit pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.as-yaz {
+  min-height: 30px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.as-yaz textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 100px;
+  padding: 5px 0;
+  field-sizing: content;
+  resize: none;
+  color: var(--ada-yazi);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.as-yaz textarea::placeholder {
+  color: var(--ada-soluk);
+  opacity: 1;
+}
+
+.as-yaz textarea:focus-visible {
+  outline: none;
+}
+
+.as-gonder {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(150deg, var(--marka-altin), var(--marka-turuncu) 60%);
+  color: var(--ada-isaret);
+}
+
+.as-gonder:disabled {
+  background: var(--ada-dugme);
+  color: var(--ada-soluk);
+  cursor: default;
+}
+
+.as-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.as-alt .ada-dugme {
+  height: 30px;
+  border-radius: 10px;
+}
+
+.as-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--ada-dugme-cizgi);
+  border-radius: 9px;
+  background: var(--ada-dugme);
+  color: var(--ada-ikincil);
+  font-size: 12.5px;
+}
+
+.as-cip:hover,
+.as-cip[aria-expanded="true"],
+.as-cip[aria-pressed="true"] {
+  color: var(--ada-yazi);
+}
+
+.as-cip > span:not(.av) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-cip > svg,
+.as-cip > .av {
+  flex: none;
+}
+
+.as-bekleyen {
+  border-color: var(--marka-turuncu);
+  color: var(--marka-altin);
+}
+
+.as-sorun {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--ada-hata);
+  font-size: 12.5px;
+}
+
+.as-sorun > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* In the box itself: over it there is no room, and a click beside the island goes elsewhere. */
+.as .sec-menu {
+  position: static;
+  width: 100%;
+  height: 300px;
+  border-color: var(--ada-cizgi);
+  box-shadow: none;
+}
+
+.as-yerler {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--ada-cizgi);
+  border-radius: 14px;
+  background: var(--ada-kutu);
+}
+
+.as-yerler button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.as-yerler button:hover:enabled,
+.as-yerler button[aria-pressed="true"] {
+  background: var(--ada-dugme);
+}
+
+.as-yerler b {
+  font-weight: 500;
+}
+
+.as-ayrinti {
+  max-width: 100%;
+  color: var(--ada-soluk);
+  font-size: 12px;
+}
+
+.as-ayrinti.mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The board of the design-data mode. */
+.ada-pano.as-pano {
+  grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+}
+
+.as-pano .ada-masa {
+  height: 470px;
+}

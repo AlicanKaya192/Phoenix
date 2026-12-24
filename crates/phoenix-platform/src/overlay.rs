@@ -1,5 +1,5 @@
 //! A window that stands over the others without getting in their way: it lets
-//! clicks through and never takes the focus.
+//! clicks through and takes the focus only while the user is to write in it.
 //!
 //! Each function takes a window handle (`HWND`); one that is no window is an
 //! error.
@@ -9,8 +9,8 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, HWND_TOPMOST, LWA_ALPHA,
     SET_WINDOW_POS_FLAGS, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-    SWP_SHOWWINDOW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, WS_EX_LAYERED,
-    WS_EX_TRANSPARENT,
+    SWP_SHOWWINDOW, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, WINDOW_EX_STYLE,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
 };
 
 const OPAQUE: u8 = u8::MAX;
@@ -18,34 +18,59 @@ const OPAQUE: u8 = u8::MAX;
 /// Whether clicks go to what lies behind `window`, as if it were not there.
 /// How it looks stays the same.
 pub fn let_clicks_through(window: isize, through: bool) -> io::Result<()> {
-    let window = window as HWND;
+    // Clicks pass only a layered window. It stays one: a window that turns
+    // into one is drawn anew.
+    let before = style(window)?;
+    set_style(window, WS_EX_TRANSPARENT, through, WS_EX_LAYERED)?;
+    if before & WS_EX_LAYERED as isize != 0 {
+        return Ok(());
+    }
+    // SAFETY: the call takes no pointer but the handle, which the system
+    // checks. Without it a new layered window shows nothing at all.
+    #[allow(unsafe_code)]
+    let done = unsafe { SetLayeredWindowAttributes(window as HWND, 0, OPAQUE, LWA_ALPHA) };
+    if done == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+/// Whether a click on `window` gives it the user's keys. Its place, its look
+/// and who has the keys now stay the same.
+pub fn let_take_focus(window: isize, takes: bool) -> io::Result<()> {
+    set_style(window, WS_EX_NOACTIVATE, !takes, 0)
+}
+
+fn style(window: isize) -> io::Result<isize> {
     // SAFETY: the call takes no pointer but the handle, which the system
     // checks.
     #[allow(unsafe_code)]
-    let before = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) };
-    if before == 0 {
+    let style = unsafe { GetWindowLongPtrW(window as HWND, GWL_EXSTYLE) };
+    if style == 0 {
         return Err(io::Error::last_os_error());
     }
-    // Clicks pass only a layered window. It stays one: a window that turns
-    // into one is drawn anew.
-    let passing = WS_EX_TRANSPARENT as isize;
-    let after = (before & !passing) | WS_EX_LAYERED as isize | if through { passing } else { 0 };
+    Ok(style)
+}
+
+/// Gives or takes one style, and gives the ones that are `always` there.
+fn set_style(
+    window: isize,
+    one: WINDOW_EX_STYLE,
+    on: bool,
+    always: WINDOW_EX_STYLE,
+) -> io::Result<()> {
+    let before = style(window)?;
+    let after = (before & !(one as isize)) | always as isize | if on { one as isize } else { 0 };
     if after == before {
         return Ok(());
     }
-    let becomes_layered = before & WS_EX_LAYERED as isize == 0;
     // SAFETY: as above; the values are styles the system knows.
     #[allow(unsafe_code)]
-    let done = unsafe {
-        SetWindowLongPtrW(window, GWL_EXSTYLE, after) != 0
-            // Without this a new layered window shows nothing at all.
-            && (!becomes_layered || SetLayeredWindowAttributes(window, 0, OPAQUE, LWA_ALPHA) != 0)
-    };
-    if done {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
+    let done = unsafe { SetWindowLongPtrW(window as HWND, GWL_EXSTYLE, after) };
+    if done == 0 {
+        return Err(io::Error::last_os_error());
     }
+    Ok(())
 }
 
 /// Shows `window` over all others and leaves the focus where it is.
@@ -67,12 +92,17 @@ pub fn pointer() -> Option<(i32, i32)> {
     (told != 0).then_some((at.x, at.y))
 }
 
-/// Whether the user works in `window` now.
-pub fn is_in_front(window: isize) -> bool {
+/// The window the user works in now; `None` for a moment between two.
+pub fn in_front() -> Option<isize> {
     // SAFETY: the call takes nothing and gives a handle or null.
     #[allow(unsafe_code)]
     let front = unsafe { GetForegroundWindow() };
-    !front.is_null() && front as isize == window
+    (!front.is_null()).then_some(front as isize)
+}
+
+/// Whether the user works in `window` now.
+pub fn is_in_front(window: isize) -> bool {
+    in_front() == Some(window)
 }
 
 fn change(window: isize, flags: SET_WINDOW_POS_FLAGS) -> io::Result<()> {
@@ -167,8 +197,24 @@ mod tests {
     }
 
     #[test]
+    fn may_take_the_keys_or_not_and_stays_as_it_was_otherwise() {
+        with_window(|window| {
+            let window = window as isize;
+            let_clicks_through(window, true).expect("changed");
+            let before = style(window).expect("it is there");
+
+            for takes in [false, true, true, false] {
+                let_take_focus(window, takes).expect("changed");
+                let refuses = if takes { 0 } else { WS_EX_NOACTIVATE as isize };
+                assert_eq!(style(window).expect("it is there"), before | refuses);
+            }
+        });
+    }
+
+    #[test]
     fn what_is_no_window_is_an_error() {
         assert!(let_clicks_through(0, true).is_err());
+        assert!(let_take_focus(0, true).is_err());
         assert!(show_in_front(0).is_err());
         assert!(hide_window(0).is_err());
         assert!(!is_in_front(0));

@@ -1,11 +1,18 @@
 import { useContext } from "react";
+import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { Ada } from "./Ada";
 import { AdaBaglami } from "./AdaSaglayici";
-import { ADA_EKRANLARI, ADA_ZAMANLARI, type AdaAyari, KARAKTER_HALLERI } from "./adaAyari";
+import {
+  ADA_EKRANLARI,
+  ADA_ZAMANLARI,
+  type AdaAyari,
+  KARAKTER_HALLERI,
+  SOR_TUSLARI,
+} from "./adaAyari";
 import type { AdaIcerigi } from "./adaIcerigi";
 import { useAdaMetinleri } from "./metinler";
 
@@ -47,13 +54,21 @@ export function AdaMasasi({ karakter }: Pick<AdaAyari, "karakter">) {
 /** The island's settings page (v3b.py `island_page`); nothing where there is no island. */
 export function AdaAyarlari() {
   const { ayar: m } = useAdaMetinleri();
+  const { ayar: sorMetni } = useAdaSorMetinleri();
   const ayarMetni = useAyarMetinleri();
   const ada = useContext(AdaBaglami);
   const gorunum = useContext(GorunumBaglami);
   if (!ada) {
     return null;
   }
-  const { ayar, onDegistir } = ada;
+  const { ayar, onDegistir, sorDurumu } = ada;
+  const sorAciklamasi = !ayar.goster
+    ? sorMetni.adaKapali
+    : sorDurumu === "taken"
+      ? sorMetni.baskasinda
+      : sorDurumu === "unsupported"
+        ? sorMetni.yok
+        : sorMetni.aciklama;
   const anahtar = (alan: AcikKapali, ad: string, aciklama: string) => (
     <Satir ad={ad} aciklama={aciklama}>
       <Anahtar acik={ayar[alan]} etiket={ad} onDegistir={(acik) => onDegistir({ [alan]: acik })} />
@@ -64,6 +79,14 @@ export function AdaAyarlari() {
       <AdaMasasi karakter={ayar.karakter} />
       <Grup baslik={m.grup}>
         {anahtar("goster", m.goster, m.gosterAciklama)}
+        <Satir ad={sorMetni.ad} aciklama={sorAciklamasi}>
+          <AcilirSecim
+            etiket={sorMetni.ad}
+            secenekler={SOR_TUSLARI.map((deger) => ({ deger, ad: sorMetni.tuslar[deger] }))}
+            secili={ayar.sor}
+            onSec={(sor) => onDegistir({ sor })}
+          />
+        </Satir>
         <Satir ad={m.neZaman}>
           <Secim
             etiket={m.neZaman}
