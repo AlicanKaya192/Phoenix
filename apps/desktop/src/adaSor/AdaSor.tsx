@@ -15,6 +15,9 @@ import { useAdaSorMetinleri } from "./metinler";
 import type { AdaSorDurumu } from "./useAdaSor";
 import "./adaSor.css";
 
+/** While the window gets the keys, the page loses them for a moment and has them again. */
+const ODAK_GERI_GELIR_MS = 100;
+
 interface AdaSorProps {
   sor: AdaSorDurumu;
   /** What the agent does now, or the permission it waits for. */
@@ -45,8 +48,20 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
     if (!bos) {
       return;
     }
-    window.addEventListener("blur", onKapat);
-    return () => window.removeEventListener("blur", onKapat);
+    let zaman: ReturnType<typeof setTimeout> | undefined;
+    const odakGitti = () => {
+      clearTimeout(zaman);
+      zaman = setTimeout(() => {
+        if (!document.hasFocus()) {
+          onKapat();
+        }
+      }, ODAK_GERI_GELIR_MS);
+    };
+    window.addEventListener("blur", odakGitti);
+    return () => {
+      clearTimeout(zaman);
+      window.removeEventListener("blur", odakGitti);
+    };
   }, [bos, onKapat]);
 
   const tusaBas = (olay: KeyboardEvent) => {

@@ -1,0 +1,3 @@
+disallowed-methods = [
+    { path = "windows_sys::Win32::System::Threading::AttachThreadInput", reason = "joined programs hang together; use phoenix_platform::hand_keys_to", allow-invalid = true },
+]

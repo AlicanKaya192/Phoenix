@@ -1,21 +1,23 @@
 //! The windows a user sees on the desktop.
 
 use super::TruePixels;
+use super::input::touch;
 use std::ffi::{OsString, c_void};
 use std::io;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::ptr;
+use std::thread;
+use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows_sys::Win32::System::Threading::{
-    AttachThreadInput, GetCurrentThreadId, OpenProcess, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, EnumWindows, GA_ROOT, GWL_EXSTYLE, GetAncestor, GetForegroundWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
-    IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow, WS_EX_TOOLWINDOW,
+    EnumWindows, GA_ROOT, GUITHREADINFO, GWL_EXSTYLE, GetAncestor, GetForegroundWindow,
+    GetGUIThreadInfo, GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
+    IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindowAsync, WS_EX_TOOLWINDOW,
     WindowFromPoint,
 };
 use windows_sys::core::BOOL;
@@ -23,6 +25,9 @@ use windows_sys::core::BOOL;
 const GO_ON: BOOL = 1;
 const LONGEST_TITLE: usize = 512;
 const LONGEST_PATH: usize = 32_768;
+/// A program that works takes them at once; one that hangs is not waited for.
+const TAKES_KEYS_WITHIN: Duration = Duration::from_millis(400);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(5);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpenWindow {
@@ -170,33 +175,63 @@ pub fn window_at(x: i32, y: i32) -> Option<isize> {
     (!window.is_null()).then_some(window as isize)
 }
 
-/// Has the user's keys go to `window`. The system lets only the program in
-/// front hand that on, so this thread joins that program's for the moment.
-pub fn bring_to_front(window: isize) -> io::Result<()> {
+/// Has the user's keys go to `window`, and waits for nobody.
+///
+/// The system lets only the program hand them on that the user touched last;
+/// a movement of the pointer by nothing makes that this one. The other way,
+/// joining the keys of the program in front with one's own
+/// (`AttachThreadInput`), is never to be used: when either of the two waits,
+/// both hang, and with them every program that is joined to one of them, up
+/// to the whole desktop.
+pub fn hand_keys_to(window: isize) {
     let target = window as HWND;
-    // SAFETY: the calls take handles, which the system checks, and thread
-    // ids it gave; what is joined is parted again.
+    // SAFETY: the calls take handles, which the system checks, and none of
+    // them waits for the program the window belongs to.
     #[allow(unsafe_code)]
-    let is_there = unsafe {
+    unsafe {
         if IsIconic(target) != 0 {
-            ShowWindow(target, SW_RESTORE);
+            ShowWindowAsync(target, SW_RESTORE);
         }
-        let front = GetForegroundWindow();
-        if front != target {
-            let own = GetCurrentThreadId();
-            let other = GetWindowThreadProcessId(front, ptr::null_mut());
-            let joined = other != 0 && other != own && AttachThreadInput(own, other, 1) != 0;
-            BringWindowToTop(target);
+        if GetForegroundWindow() == target {
+            return;
+        }
+        SetForegroundWindow(target);
+        if GetForegroundWindow() != target && touch().is_ok() {
             SetForegroundWindow(target);
-            if joined {
-                AttachThreadInput(own, other, 0);
-            }
         }
-        GetForegroundWindow() == target
+    }
+}
+
+/// The same, and waits a moment for the window to take the keys, so that
+/// what is typed next goes there.
+pub fn bring_to_front(window: isize) -> io::Result<()> {
+    hand_keys_to(window);
+    let since = Instant::now();
+    while !has_keys(window) {
+        if since.elapsed() > TAKES_KEYS_WITHIN {
+            return Err(io::Error::other("the window did not come to the front"));
+        }
+        thread::sleep(BETWEEN_LOOKS);
+    }
+    Ok(())
+}
+
+/// Whether the window is in front and its program knows it.
+fn has_keys(window: isize) -> bool {
+    let target = window as HWND;
+    let mut state = GUITHREADINFO {
+        cbSize: size_of::<GUITHREADINFO>() as u32,
+        ..Default::default()
     };
-    if is_there {
-        Ok(())
-    } else {
-        Err(io::Error::other("the window did not come to the front"))
+    // SAFETY: `state` says how large it is and is a valid place; the calls
+    // only ask the system, not the program.
+    #[allow(unsafe_code)]
+    unsafe {
+        GetForegroundWindow() == target
+            && GetGUIThreadInfo(
+                GetWindowThreadProcessId(target, ptr::null_mut()),
+                &raw mut state,
+            ) != 0
+            && state.hwndActive == target
     }
 }

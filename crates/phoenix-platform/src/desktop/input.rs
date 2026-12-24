@@ -5,9 +5,9 @@ use std::io;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
-    VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT,
-    VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT,
+    SendInput, VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME,
+    VK_LEFT, VK_MENU, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::SetCursorPos;
 
@@ -87,6 +87,12 @@ pub fn click(x: i32, y: i32, button: Button, times: u32) -> io::Result<()> {
 pub fn scroll(x: i32, y: i32, notches: i32) -> io::Result<()> {
     point_at(x, y)?;
     send(&[mouse(MOUSEEVENTF_WHEEL, notches.saturating_mul(NOTCH))])
+}
+
+/// A movement of the pointer by nothing: the user sees none of it, and the
+/// system takes this program for the one that was touched last.
+pub(super) fn touch() -> io::Result<()> {
+    send(&[mouse(MOUSEEVENTF_MOVE, 0)])
 }
 
 pub fn type_text(text: &str) -> io::Result<()> {

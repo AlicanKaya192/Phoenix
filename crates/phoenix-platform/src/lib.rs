@@ -15,8 +15,8 @@ mod sleep;
 #[cfg(windows)]
 pub use desktop::{
     Area, Button, Combination, Element, GlobalKey, Key, OpenWindow, Picture, area_of,
-    bring_to_front, click, element_at, focused_element, hidden_fields, open_windows, picture_of,
-    press, scroll, type_text, window_at,
+    bring_to_front, click, element_at, focused_element, hand_keys_to, hidden_fields, open_windows,
+    picture_of, press, scroll, type_text, window_at,
 };
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;

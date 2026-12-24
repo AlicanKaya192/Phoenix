@@ -13,7 +13,7 @@ use std::thread;
 use std::time::Duration;
 use tauri::ipc::Channel;
 use tauri::{
-    AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindow,
+    AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, Webview, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, Window,
 };
 
@@ -356,8 +356,14 @@ fn turn_keys(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
         came_from.filter(|_| front == Some(handle))
     };
     if let Some(next) = next {
-        // Refused, the user still gets there with a click.
-        let _ = phoenix_platform::bring_to_front(next);
+        // Refused, the user still gets there with a click. This thread draws
+        // every window of Phoenix, so it waits for no other program.
+        phoenix_platform::hand_keys_to(next);
+    }
+    if asking {
+        // They would stay with the window's frame, where nobody can write.
+        let page: &Webview = window.as_ref();
+        page.set_focus()?;
     }
     Ok(())
 }
@@ -376,6 +382,8 @@ fn turn_keys(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
     window.set_focusable(asking)?;
     if asking {
         window.set_focus()?;
+        let page: &Webview = window.as_ref();
+        page.set_focus()?;
     }
     Ok(())
 }

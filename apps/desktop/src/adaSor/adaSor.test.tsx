@@ -106,7 +106,10 @@ beforeEach(() => {
   kabuk.adaYerlestir.mockClear();
   kabuk.anaPencereyiGoster.mockClear();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe("asking on the island", () => {
   it("opens with the key, has the keyboard and closes with the key or Esc", async () => {
@@ -313,13 +316,25 @@ describe("asking on the island", () => {
 
   it("goes when the user turns to another window, unless something was written or asked", async () => {
     await sor();
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
     yaz("yarım");
     fireEvent.blur(window);
+    act(() => vi.advanceTimersByTime(200));
     expect(kutu()).toBeTruthy();
 
     yaz("");
     fireEvent.blur(window);
+    act(() => vi.advanceTimersByTime(200));
     expect(kutu()).toBeNull();
+  });
+
+  it("stays when the keys leave the page only for a moment, as while the window gets them", async () => {
+    await sor();
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    fireEvent.blur(window);
+    fireEvent.focus(window);
+    act(() => vi.advanceTimersByTime(200));
+    expect(kutu()).toBeTruthy();
   });
 
   it("leads to the chat in Phoenix", async () => {
