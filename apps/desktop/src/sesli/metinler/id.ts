@@ -15,7 +15,7 @@ export const id: SesliMetinleri = {
     grup: "Bicara dengan Phoenix",
     dinle: "Dengarkan saat dipanggil “Phoenix”",
     dinleAciklama:
-      "Mikrofon tetap menyala dan hanya menunggu kata “Phoenix”. Ucapanmu diubah menjadi teks di komputer ini dan tidak disimpan. Izin tetap kamu berikan dengan tangan, bukan dengan suara.",
+      "Mikrofon tetap menyala dan hanya menunggu kata “Phoenix”. Ucapanmu diubah menjadi teks di komputer ini dan tidak disimpan. Izin juga bisa kamu berikan dengan suara; yang menghapus data hanya kamu setujui dengan tangan.",
     adaKapali: "Tidak berfungsi saat pulau dimatikan.",
     dinliyor: "Mendengarkan. Ucapkan misalnya “Phoenix, what time is it?”",
     hazirlaniyor: "Menyiapkan…",
@@ -45,6 +45,9 @@ export const id: SesliMetinleri = {
     cevap: "Jawaban",
     cevapAciklama:
       "Begini jawaban datang saat kamu berbicara. Obrolan yang dimulai dengan suara disimpan di vault tanpa bertanya, kecuali “Jangan pernah simpan” dipilih.",
+    sormadan: "Kerjakan ucapanku tanpa bertanya",
+    sormadanAciklama:
+      "Membuka program, menggambar, atau menulis berkas tidak menunggu izin. Menghapus, mengirim, mengunduh, dan memasang tetap ditanyakan.",
     yollar: { sesli: "Suara", yazi: "Teks di layar" },
     ses: "Suara Phoenix",
     sesAciklama: "Suara dibuat oleh AI di komputer ini.",

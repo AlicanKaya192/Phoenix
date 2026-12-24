@@ -15,7 +15,7 @@ export const ja: SesliMetinleri = {
     grup: "音声で話す",
     dinle: "「Phoenix」と呼ばれたら聞く",
     dinleAciklama:
-      "マイクはオンのままで、「Phoenix」という言葉だけを待ちます。話した内容はこのコンピューターで文字になり、保存されません。許可は音声ではなく、これまでどおり手で与えます。",
+      "マイクはオンのままで、「Phoenix」という言葉だけを待ちます。話した内容はこのコンピューターで文字になり、保存されません。許可は声でも出せます。データを消す操作だけは手で確認します。",
     adaKapali: "アイランドがオフのときは動きません。",
     dinliyor: "聞いています。「Phoenix, what time is it?」のように話してください。",
     hazirlaniyor: "準備中…",
@@ -45,6 +45,9 @@ export const ja: SesliMetinleri = {
     cevap: "回答",
     cevapAciklama:
       "声で尋ねたときの回答の届き方です。声で始めたチャットは確認なしでvault に保存されます。「保存しない」を選んでいる場合は保存されません。",
+    sormadan: "話したことを確認なしで行う",
+    sormadanAciklama:
+      "プログラムを開く、描く、ファイルを書くなどは許可を待ちません。削除、送信、ダウンロード、インストールは今までどおり確認します。",
     yollar: { sesli: "音声", yazi: "画面の文字" },
     ses: "Phoenix の声",
     sesAciklama: "声はこのコンピューターで AI が作ります。",

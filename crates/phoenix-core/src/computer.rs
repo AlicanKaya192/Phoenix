@@ -16,7 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The longest side of a picture; models see no more of a larger one.
 const LONGEST_SIDE: u32 = 1_280;
@@ -25,8 +25,30 @@ const MOST_SCROLLED: i32 = 20;
 const LONGEST_SHOWN: usize = 80;
 /// How long a window that was put away takes to be drawn again.
 const COMES_BACK: Duration = Duration::from_millis(400);
+/// A window that was called to the front lies there a moment later; until then
+/// the one it comes out from behind is told of.
+const RISES_WITHIN: Duration = Duration::from_millis(300);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(10);
 /// How long a program is given to show what came of a step.
 const SETTLES: Duration = Duration::from_millis(350);
+/// How long a program that was started has for its first window.
+const STARTS_WITHIN: Duration = Duration::from_secs(8);
+/// Its first window is empty for a moment.
+const FILLS: Duration = Duration::from_millis(700);
+
+/// Programs Phoenix starts itself when one is to be opened, so that no command
+/// is needed for it: what agents may call them, what the system calls them,
+/// and whose window it is. They are the system's own and harm nothing by
+/// standing there.
+const STARTED: &[(&[&str], &str, &str)] = &[
+    (&["mspaint", "paint"], "mspaint.exe", "mspaint"),
+    (&["notepad"], "notepad.exe", "notepad"),
+    (
+        &["calc", "calculator", "calculatorapp"],
+        "calc.exe",
+        "calculatorapp",
+    ),
+];
 
 /// Programs no chat is ever given, by the name of their file: Phoenix and
 /// other agents, whose cards an agent could answer; terminals and what
@@ -70,7 +92,7 @@ const NEVER: &[&str] = &[
     "lockapp",
     "securityhealthsystray",
     "sechealthui",
-    // Every store app shows its window through this one, the settings too.
+    // The frame of the system's newer apps, while nobody can say whose it is.
     "applicationframehost",
     "1password",
     "bitwarden",
@@ -84,8 +106,8 @@ const NEVER: &[&str] = &[
     "roboform",
 ];
 
-/// Parts of words, in small letters, that a button bears which sends,
-/// deletes, pays or lets something in.
+/// What a word of a button begins with, in small letters, that sends, deletes,
+/// pays or lets something in.
 const RISKY_WORDS: &[&str] = &[
     // Turkish
     "gönder",
@@ -133,6 +155,7 @@ const RISKY_WORDS: &[&str] = &[
     "ok",
     // The other languages of Phoenix
     "senden",
+    "absenden",
     "löschen",
     "kaufen",
     "bezahlen",
@@ -166,6 +189,10 @@ const RISKY_WORDS: &[&str] = &[
     "삭제",
     "구매",
     "결제",
+];
+/// Words that only begin like one of those: an eraser deletes nothing for good.
+const HARMLESS_WORDS: &[&str] = &[
+    "silgi", "silik", "silüet", "kural", "kurgu", "kurs", "kurşun", "oku", "poster", "signal",
 ];
 /// Keys that only move about; any other may do something.
 const HARMLESS_KEYS: &[&str] = &[
@@ -215,6 +242,8 @@ pub trait Desktop: Send + Sync + 'static {
     fn focused(&self) -> Option<ShownElement>;
     fn window_at(&self, x: i32, y: i32) -> Option<isize>;
     fn bring_to_front(&self, window: isize) -> io::Result<()>;
+    /// Starts one of the system's own programs.
+    fn start(&self, program: &str) -> io::Result<()>;
     fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()>;
     /// With the left button held down, from the first point to the last.
     fn drag(&self, points: &[(i32, i32)]) -> io::Result<()>;
@@ -470,6 +499,7 @@ impl Computers {
                 };
                 return match (is_open, find(desktop, app)) {
                     (false, Some(_)) => ComputerGate::Asks(Risk::Normal),
+                    (false, None) if started(app).is_some() => ComputerGate::Asks(Risk::Normal),
                     _ => ComputerGate::Free,
                 };
             }
@@ -496,7 +526,7 @@ impl Computers {
                 .in_front(desktop, session_id, app)
                 .ok()
                 .and_then(|seen| Some((seen.window, seen.on_screen(*x, *y)?)))
-                .filter(|(window, (x, y))| desktop.window_at(*x, *y) == Some(*window))
+                .filter(|(window, at)| lies_on_top(desktop, *window, *at))
                 .and_then(|(_, (x, y))| desktop.element_at(x, y)),
             ComputerAction::Drag { app, points } => self
                 .way(desktop, session_id, app, points)
@@ -515,6 +545,9 @@ impl Computers {
             return ComputerGate::Password;
         }
         let is_risky = is_risky(&action, element.as_ref());
+        let is_unnamed = !element
+            .as_ref()
+            .is_some_and(|element| tells_of_harm(&element.name));
         let mut chats = lock(&self.chats);
         let chat = chats.entry(session_id.to_owned()).or_default();
         // The card shows what stood there first; that is what the yes is for.
@@ -531,6 +564,7 @@ impl Computers {
         drop(chats);
         match (wanted, is_risky) {
             (ComputerUse::AskRiskyOnly, false) => ComputerGate::Free,
+            (_, true) if is_unnamed => ComputerGate::Unnamed,
             (_, true) => ComputerGate::Asks(Risk::Destructive),
             _ => ComputerGate::Asks(Risk::Normal),
         }
@@ -702,14 +736,7 @@ impl Computers {
 
     fn apps(&self, desktop: &dyn Desktop, session_id: &str) -> ComputerAnswer {
         let opened = self.open_to(session_id);
-        let mut names: Vec<String> = Vec::new();
-        for window in desktop.windows() {
-            if let Some(name) = name_of(&window.program)
-                && !names.contains(&name)
-            {
-                names.push(name);
-            }
-        }
+        let names = running(desktop);
         // No titles: they may hold what the user reads, and these programs
         // are not open to the chat yet.
         ComputerAnswer::done(json!({ "open_to_you": opened.apps, "running": names }).to_string())
@@ -722,8 +749,17 @@ impl Computers {
         app: &str,
         only_show: bool,
     ) -> Result<ComputerAnswer, String> {
-        let window = find(desktop, app)
-            .ok_or("no such program has a window open, or it is never open to agents.")?;
+        let window = match (find(desktop, app), started(app)) {
+            (Some(window), _) => window,
+            (None, Some((program, name))) => start(desktop, program, name)?,
+            (None, None) => {
+                return Err(format!(
+                    "no such program has a window open, or it is never open to agents. Windows \
+                     are open of: {}. Start another with a command, and give it a moment.",
+                    running(desktop).join(", ")
+                ));
+            }
+        };
         // Asking for less takes back nothing the user gave.
         let only_show = only_show
             && self
@@ -737,12 +773,20 @@ impl Computers {
             .entry(session_id.to_owned())
             .or_default()
             .opened
-            .insert(app.trim().to_lowercase(), opened);
-        Ok(ComputerAnswer::done(if only_show {
-            "You may look at it and point in it, in this chat. Look at it first."
+            .insert(known_as(app), opened);
+        let told = if only_show {
+            "You may look at it and point in it, in this chat."
         } else {
-            "It is open to you in this chat. Look at it before you act."
-        }))
+            "It is open to you in this chat."
+        };
+        // The next thing anybody asks for is what it looks like.
+        Ok(match self.look(desktop, session_id, app) {
+            Ok(seen) => ComputerAnswer {
+                text: format!("{told} {}", seen.text),
+                ..seen
+            },
+            Err(why) => ComputerAnswer::done(format!("{told} There is no picture yet: {why}")),
+        })
     }
 
     fn look(
@@ -751,7 +795,7 @@ impl Computers {
         session_id: &str,
         app: &str,
     ) -> Result<ComputerAnswer, String> {
-        let name = app.trim().to_lowercase();
+        let name = known_as(app);
         let program = self
             .opened(session_id, app)
             .ok_or("that program is not open to this chat.")?
@@ -806,7 +850,7 @@ impl Computers {
         let at = seen
             .on_screen(x, y)
             .ok_or("that point lies outside the picture.")?;
-        if desktop.window_at(at.0, at.1) != Some(seen.window) {
+        if !lies_on_top(desktop, seen.window, at) {
             return Err("another window lies over that point. Look again.".to_owned());
         }
         Ok(at)
@@ -830,7 +874,7 @@ impl Computers {
                 let at = seen
                     .on_screen(*x, *y)
                     .ok_or("a point lies outside the picture.")?;
-                (desktop.window_at(at.0, at.1) == Some(seen.window))
+                lies_on_top(desktop, seen.window, at)
                     .then_some(at)
                     .ok_or_else(|| "another window lies over a point. Look again.".to_owned())
             })
@@ -882,15 +926,29 @@ impl Computers {
     }
 
     fn opened(&self, session_id: &str, app: &str) -> Option<Opened> {
-        let name = app.trim().to_lowercase();
+        let name = known_as(app);
         (lock(&self.chats).get(session_id)?.opened)
             .get(&name)
             .cloned()
     }
 
     fn seen(&self, session_id: &str, app: &str) -> Option<Seen> {
-        let name = app.trim().to_lowercase();
+        let name = known_as(app);
         lock(&self.chats).get(session_id)?.seen.get(&name).copied()
+    }
+}
+
+/// Whether a click at the point reaches the window, once it had time to rise.
+fn lies_on_top(desktop: &dyn Desktop, window: isize, (x, y): (i32, i32)) -> bool {
+    let since = Instant::now();
+    loop {
+        if desktop.window_at(x, y) == Some(window) {
+            return true;
+        }
+        if since.elapsed() > RISES_WITHIN {
+            return false;
+        }
+        thread::sleep(BETWEEN_LOOKS);
     }
 }
 
@@ -902,9 +960,52 @@ fn failed(error: io::Error) -> String {
     format!("{error}.")
 }
 
+/// What agents call the programs with a window, each once.
+fn running(desktop: &dyn Desktop) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for window in desktop.windows() {
+        if let Some(name) = name_of(&window.program)
+            && !names.contains(&name)
+        {
+            names.push(name);
+        }
+    }
+    names
+}
+
+/// What to start for a program an agent named, and whose window it opens.
+fn started(app: &str) -> Option<(&'static str, &'static str)> {
+    let wanted = app.trim().to_lowercase();
+    STARTED
+        .iter()
+        .find(|(names, ..)| names.contains(&wanted.as_str()))
+        .map(|(_, program, name)| (*program, *name))
+}
+
+/// The one name of a program that agents may call by several.
+fn known_as(app: &str) -> String {
+    started(app).map_or_else(|| app.trim().to_lowercase(), |(_, name)| name.to_owned())
+}
+
+/// Starts it and waits for its window.
+fn start(desktop: &dyn Desktop, program: &str, name: &str) -> Result<ShownWindow, String> {
+    desktop.start(program).map_err(failed)?;
+    let since = Instant::now();
+    loop {
+        if let Some(window) = find(desktop, name) {
+            thread::sleep(FILLS);
+            return Ok(window);
+        }
+        if since.elapsed() > STARTS_WITHIN {
+            return Err("it was started, but no window came. Try once more.".to_owned());
+        }
+        thread::sleep(BETWEEN_LOOKS);
+    }
+}
+
 /// The front window of the program an agent named, if a chat may have it.
 fn find(desktop: &dyn Desktop, app: &str) -> Option<ShownWindow> {
-    let wanted = app.trim().to_lowercase();
+    let wanted = known_as(app);
     desktop
         .windows()
         .into_iter()
@@ -949,15 +1050,13 @@ fn from_and_to(desktop: &dyn Desktop, way: &[(i32, i32)]) -> Option<ShownElement
 
 /// What the program does not name could be anything.
 fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
-    let named = element.map(|element| plain(element.name.trim()));
-    let may_do_harm = |name: &String| {
-        name.is_empty() || RISKY_WORDS.iter().any(|word| name.contains(&plain(word)))
-    };
+    let named = element.map(|element| element.name.trim());
+    let may_do_harm = |name: &str| name.is_empty() || tells_of_harm(name);
     match action {
         ComputerAction::Click { button, .. } => {
-            *button == ComputerButton::Right || named.as_ref().is_none_or(may_do_harm)
+            *button == ComputerButton::Right || named.is_none_or(may_do_harm)
         }
-        ComputerAction::Drag { .. } => named.as_ref().is_none_or(may_do_harm),
+        ComputerAction::Drag { .. } => named.is_none_or(may_do_harm),
         // A new line sends the message in many programs.
         ComputerAction::Type { text, .. } => named.is_none() || text.contains(['\n', '\r']),
         ComputerAction::Press { keys, .. } => !keys
@@ -966,6 +1065,18 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
             .all(|key| HARMLESS_KEYS.contains(&key.trim())),
         _ => false,
     }
+}
+
+/// Whether the name itself says that it sends, deletes, pays or the like.
+fn tells_of_harm(name: &str) -> bool {
+    let name = plain(name);
+    let begins = |word: &str, words: &[&str]| words.iter().any(|it| word.starts_with(&plain(it)));
+    let mut words = name.split(|char: char| !char.is_alphanumeric());
+    words.any(|word| begins(word, RISKY_WORDS) && !begins(word, HARMLESS_WORDS))
+        // Some languages put no space between words.
+        || RISKY_WORDS
+            .iter()
+            .any(|word| word.starts_with(|first| first > '\u{2E7F}') && name.contains(word))
 }
 
 pub(crate) fn base64(bytes: &[u8]) -> String {
@@ -1073,6 +1184,10 @@ mod windows {
 
         fn bring_to_front(&self, window: isize) -> io::Result<()> {
             platform::bring_to_front(window)
+        }
+
+        fn start(&self, program: &str) -> io::Result<()> {
+            platform::start(program)
         }
 
         fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()> {

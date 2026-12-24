@@ -5,7 +5,7 @@ use super::input::touch;
 use std::ffi::{OsString, c_void};
 use std::io;
 use std::os::windows::ffi::OsStringExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -14,15 +14,18 @@ use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
+use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GA_ROOT, GUITHREADINFO, GWL_EXSTYLE, GetAncestor, GetForegroundWindow,
-    GetGUIThreadInfo, GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
-    IsIconic, IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindowAsync, WS_EX_TOOLWINDOW,
-    WindowFromPoint,
+    EnumChildWindows, EnumWindows, GA_ROOT, GUITHREADINFO, GWL_EXSTYLE, GetAncestor,
+    GetForegroundWindow, GetGUIThreadInfo, GetWindowLongPtrW, GetWindowRect, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SW_SHOWNORMAL,
+    SetForegroundWindow, ShowWindowAsync, WS_EX_TOOLWINDOW, WindowFromPoint,
 };
 use windows_sys::core::BOOL;
 
 const GO_ON: BOOL = 1;
+/// The system shows the windows of its newer apps inside those of this one.
+const FRAME: &str = "ApplicationFrameHost";
 const LONGEST_TITLE: usize = 512;
 const LONGEST_PATH: usize = 32_768;
 /// A program that works takes them at once; one that hangs is not waited for.
@@ -138,7 +141,33 @@ fn title_of(window: isize) -> String {
     String::from_utf16_lossy(&title[..usize::try_from(length).unwrap_or(0)])
 }
 
+/// The program the user would say it is: of a frame, the one inside.
 fn program_of(window: isize) -> Option<PathBuf> {
+    let program = own_program_of(window)?;
+    if !is_frame(&program) {
+        return Some(program);
+    }
+    let mut inside: Vec<isize> = Vec::new();
+    // SAFETY: as in `open_windows`.
+    #[allow(unsafe_code)]
+    unsafe {
+        EnumChildWindows(window as HWND, Some(collect), &raw mut inside as LPARAM)
+    };
+    let app = inside
+        .into_iter()
+        .filter_map(own_program_of)
+        .find(|program| !is_frame(program));
+    // An app that is just starting is not in its frame yet.
+    Some(app.unwrap_or(program))
+}
+
+fn is_frame(program: &Path) -> bool {
+    program
+        .file_stem()
+        .is_some_and(|name| name.eq_ignore_ascii_case(FRAME))
+}
+
+fn own_program_of(window: isize) -> Option<PathBuf> {
     let mut process = 0;
     let mut path = vec![0_u16; LONGEST_PATH];
     let mut length = LONGEST_PATH as u32;
@@ -161,6 +190,30 @@ fn program_of(window: isize) -> Option<PathBuf> {
         told
     };
     (told != 0).then(|| PathBuf::from(OsString::from_wide(&path[..length as usize])))
+}
+
+/// Starts a program by the name the system knows it by, as the user would.
+pub fn start(program: &str) -> io::Result<()> {
+    let program: Vec<u16> = program.encode_utf16().chain([0]).collect();
+    // SAFETY: the name ends in a zero and outlives the call; the rest may be
+    // missing.
+    #[allow(unsafe_code)]
+    let told = unsafe {
+        ShellExecuteW(
+            ptr::null_mut(),
+            ptr::null(),
+            program.as_ptr(),
+            ptr::null(),
+            ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // The system says no with a small number.
+    if told as usize > 32 {
+        Ok(())
+    } else {
+        Err(io::Error::other("the program did not start"))
+    }
 }
 
 /// Where the window is; `None` when it is gone or put away.

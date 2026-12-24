@@ -16,6 +16,9 @@ export interface EklenenDosyalar {
   refused: { name: string; problem: "secret" | "not_copied" }[];
 }
 
+/** The programs a folder can be opened in. */
+export type KlasorYeri = "files" | "terminal" | "vs_code";
+
 /**
  * What the interface needs from the desktop shell. `src/kabuk/kabuk.ts`
  * provides it; tests pass a fake.
@@ -30,6 +33,9 @@ export interface Kabuk extends PencereKabugu {
    */
   dosyaEkle?(klasorAdi: string): Promise<EklenenDosyalar>;
   disaridaAc(url: string): Promise<void>;
+  /** Where a chat's folder can be opened; both are absent where that cannot be done. */
+  klasorYerleri?(): Promise<KlasorYeri[]>;
+  klasoruAc?(klasor: string, yer: KlasorYeri): Promise<void>;
   /**
    * Opens the agent CLI's own sign-in in a terminal window. Resolves when that
    * window closes, or at once where the system does not tell.

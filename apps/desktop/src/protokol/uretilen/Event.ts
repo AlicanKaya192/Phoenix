@@ -49,7 +49,7 @@ at_ms: number, } & ({ "type": "session_started", agent: AgentKind,
 /**
  * The agent's own id for the session; needed to resume it later.
  */
-agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "note_answered", answer: NoteAnswer, } | { "type": "note_saved", folder: string, path: string, } | { "type": "opened_under", parent_session_id: string, } | { "type": "model_chosen", model: string, } | { "type": "effort_chosen", effort: string, } | { "type": "model_left_to_agent" } | { "type": "model_changed", model: string | null, effort: string | null, } | { "type": "model_routed", 
+agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "note_answered", answer: NoteAnswer, } | { "type": "note_saved", folder: string, path: string, } | { "type": "opened_under", parent_session_id: string, } | { "type": "spoken_to", goes_ahead: boolean, } | { "type": "model_chosen", model: string, } | { "type": "effort_chosen", effort: string, } | { "type": "model_left_to_agent" } | { "type": "model_changed", model: string | null, effort: string | null, } | { "type": "model_routed", 
 /**
  * `None` when no rule matched and the last row of the list held.
  */

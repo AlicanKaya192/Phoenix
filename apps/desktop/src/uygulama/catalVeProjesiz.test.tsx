@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IstekHatasi } from "../protokol/istemci";
@@ -118,6 +118,7 @@ class SahteCekirdek implements Cekirdek {
   agac = AGAC;
   catalOlmaz = false;
   ozetOlmaz = false;
+  silinmez = false;
   klasorOlmaz = false;
   #dinleyici: ((olay: Event) => void) | null = null;
 
@@ -162,6 +163,23 @@ class SahteCekirdek implements Cekirdek {
         }
         this.oturumlar = [ozet("s-catal", { forked_from: "s-1" }), ...this.oturumlar];
         return { type: "session_started", session_id: "s-catal" };
+      case "replay_events":
+        return { type: "events", events: this.kayitlar[istek.params.session_id] ?? [] };
+      case "mark_session": {
+        const { session_id, ...isaret } = istek.params;
+        this.oturumlar = this.oturumlar.map((biri) =>
+          biri.session_id === session_id ? { ...biri, ...isaret } : biri,
+        );
+        return { type: "accepted" };
+      }
+      case "delete_session": {
+        const { session_id } = istek.params;
+        if (this.silinmez) {
+          return reddet();
+        }
+        this.oturumlar = this.oturumlar.filter((biri) => biri.session_id !== session_id);
+        return { type: "accepted" };
+      }
       case "get_session_tree":
         return { type: "session_tree", tree: this.agac };
       case "summarise_branch": {
@@ -220,7 +238,11 @@ const dosyaEkle = vi.fn(
   async (_: string): Promise<EklenenDosyalar> => ({ names: [], refused: [] }),
 );
 
+const klasoruAc = vi.fn(async () => {});
+
 const kabuk: Kabuk = {
+  klasorYerleri: async () => ["files", "terminal"],
+  klasoruAc,
   cekirdekBaglantisi: async () => ({ port: 1, token: "t" }),
   klasorSec: async () => PROJE,
   dosyaEkle,
@@ -240,6 +262,7 @@ let cekirdek: SahteCekirdek;
 beforeEach(() => {
   cekirdek = new SahteCekirdek();
   dosyaEkle.mockClear();
+  klasoruAc.mockClear();
   localStorage.clear();
 });
 
@@ -256,6 +279,95 @@ async function oturumuAc(ad = BASLIK): Promise<void> {
   await ac();
   await userEvent.click(await kenar().findByRole("button", { name: new RegExp(`^${ad}`) }));
 }
+
+describe("the menu of a chat in the sidebar", () => {
+  const sec = async (oge: string, ad = BASLIK) => {
+    fireEvent.contextMenu(kenar().getByRole("button", { name: new RegExp(`^${ad}`) }));
+    await userEvent.click(screen.getByRole("menuitem", { name: oge }));
+  };
+
+  it("branches a chat that is not open where it is now, and opens the branch", async () => {
+    await ac();
+    await sec("Dallandır");
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("fork_session")).toEqual([
+        { method: "fork_session", params: { session_id: "s-1", seq: 6 } },
+      ]),
+    );
+    expect(await kenar().findByRole("button", { name: /Çatal/i })).toBeTruthy();
+  });
+
+  it("deletes a chat only after it was asked, and tells when that failed", async () => {
+    await oturumuAc();
+    await sec("Sil");
+    const pencere = await screen.findByRole("dialog", { name: "Sohbet silinsin mi?" });
+    expect(within(pencere).getByText(/geri alınamaz/)).toBeTruthy();
+    // Enter alone deletes nothing: the focus is on the button that does not.
+    expect(document.activeElement?.textContent).toBe("İptal");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(cekirdek.gonderilen("delete_session")).toEqual([]);
+
+    await sec("Sil");
+    cekirdek.silinmez = true;
+    await userEvent.click(screen.getByRole("button", { name: "Kalıcı olarak sil" }));
+    expect(await screen.findByText(/Sohbet silinemedi/)).toBeTruthy();
+    cekirdek.silinmez = false;
+    await userEvent.click(screen.getByRole("button", { name: "Kalıcı olarak sil" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(cekirdek.gonderilen("delete_session").at(-1)).toEqual({
+      method: "delete_session",
+      params: { session_id: "s-1" },
+    });
+    expect(kenar().queryByRole("button", { name: new RegExp(`^${BASLIK}`) })).toBeNull();
+    expect(screen.queryByText("İkinci cevap.")).toBeNull();
+  });
+
+  it("puts a chat into a group of the user's, opens its folder and copies its words", async () => {
+    const yazilan = vi.fn(async (_: string) => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: yazilan } });
+    await ac();
+    fireEvent.contextMenu(kenar().getByRole("button", { name: new RegExp(`^${BASLIK}`) }));
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Taşı" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Yeni grup…" }));
+    await userEvent.keyboard("Okul{Enter}");
+    expect(await kenar().findByText("Okul")).toBeTruthy();
+
+    fireEvent.contextMenu(kenar().getByRole("button", { name: new RegExp(`^${BASLIK}`) }));
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Şununla aç" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Dosya gezgini" }));
+    expect(klasoruAc.mock.calls).toEqual([[PROJE, "files"]]);
+
+    fireEvent.contextMenu(kenar().getByRole("button", { name: new RegExp(`^${BASLIK}`) }));
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Diğer" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sohbeti kopyala" }));
+    await waitFor(() => expect(yazilan).toHaveBeenCalledOnce());
+    expect(yazilan.mock.lastCall?.[0]).toMatch(/^\*\*Sen:\*\* .+\n\n\*\*Claude:\*\* İlk cevap\./);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps a chat at the top under the name the user gives it, until it is opened unread", async () => {
+    await ac();
+    await sec("Sabitle");
+    expect(await kenar().findByText("Sabitlenenler")).toBeTruthy();
+    expect(kenar().queryByText("Bugün")).toBeNull();
+
+    await sec("Yeniden adlandır");
+    await userEvent.keyboard("Ev{Enter}");
+    await sec("Okunmadı yap", "Ev");
+    expect(await kenar().findByRole("img", { name: "okunmamış" })).toBeTruthy();
+    await userEvent.click(kenar().getByRole("button", { name: /^Ev/ }));
+    await waitFor(() => expect(kenar().queryByRole("img", { name: "okunmamış" })).toBeNull());
+    expect(
+      cekirdek.gonderilen("mark_session").map((istek) => "params" in istek && istek.params),
+    ).toEqual([
+      { session_id: "s-1", pinned: true },
+      { session_id: "s-1", title: "Ev" },
+      { session_id: "s-1", unread: true },
+      { session_id: "s-1", unread: false },
+    ]);
+  });
+});
 
 describe("a branch", () => {
   it("starts after the reply whose button is pressed and opens with what went before it", async () => {

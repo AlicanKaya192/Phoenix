@@ -228,6 +228,7 @@ fn request(cwd: &Path) -> LaunchRequest {
     LaunchRequest {
         compact_at: None,
         note: None,
+        spoken: None,
         agent: AgentKind::Gemini,
         session_id: "oturum".to_owned(),
         cwd: cwd.to_owned(),

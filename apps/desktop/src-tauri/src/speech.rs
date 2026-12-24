@@ -2,14 +2,13 @@
 //! started only while it is wanted. What is heard goes to the island's page,
 //! which also says what is spoken. See `phoenix-ear` and `phoenix-voice`.
 
-use crate::core_process::hide_console;
+use crate::core_process::{beside_core, hide_console};
 use crate::speech_files::{ear_models, voice_models};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::{self, BufRead, BufReader, Write};
-use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -20,6 +19,8 @@ const EAR: &str = "phoenix-ear";
 const VOICE: &str = "phoenix-voice";
 /// An answer longer than this is not for listening.
 const LONGEST_TEXT: usize = 20_000;
+/// All that is had ready together; these are words, not answers.
+const LONGEST_LEARNED: usize = 1_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -64,9 +65,7 @@ impl Helper {
         arguments: impl IntoIterator<Item = OsString>,
         tell: impl Fn(Option<Value>) + Send + 'static,
     ) -> io::Result<Self> {
-        let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-        let place: PathBuf = std::env::current_exe()?.with_file_name(file);
-        let mut command = Command::new(place);
+        let mut command = Command::new(beside_core(name)?);
         command
             .args(arguments)
             .stdin(Stdio::piped())
@@ -133,6 +132,15 @@ fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     held.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+impl Speech {
+    fn order_ear(&self, line: &str) -> Result<(), String> {
+        if let Some(ear) = &mut *lock(&self.ear.helper) {
+            ear.order(line).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+}
+
 impl Post {
     fn begin_turn(&self) -> u64 {
         let mut turn = lock(&self.turn);
@@ -141,8 +149,12 @@ impl Post {
         *turn
     }
 
+    fn is_turn(&self, turn: u64) -> bool {
+        *lock(&self.turn) == turn
+    }
+
     fn told(&self, turn: u64, line: &Value) {
-        if *lock(&self.turn) != turn {
+        if !self.is_turn(turn) {
             return;
         }
         let mut listeners = lock(&self.listeners);
@@ -171,14 +183,18 @@ pub async fn set_ear(app: AppHandle, language: Option<Language>) -> Result<EarSt
     // Its microphone is free before another takes it.
     *held = None;
     let Some(language) = language else {
+        // What it had ready to say is not wanted any more either.
+        *lock(&speech.voice.helper) = None;
         return Ok(EarState::Off);
     };
-    let Some(models) = ear_models(&crate::data_dir(&app)?) else {
+    let Some(models) = ear_models(&crate::data_dir(&app)?, crate::speech_files::has_card()) else {
         return Ok(EarState::NoFiles);
     };
-    let [small, large] = models.map(OsString::from);
+    let mut arguments: Vec<OsString> = vec![models.small.into(), models.large.into()];
+    arguments.push(language.code().into());
+    arguments.extend(models.card.map(OsString::from));
     let handle = app.clone();
-    let started = Helper::start(EAR, [small, large, language.code().into()], move |line| {
+    let started = Helper::start(EAR, arguments, move |line| {
         let gone = || json!({"told": "deaf", "why": "gone"});
         let ear = &handle.state::<Speech>().ear;
         ear.told(turn, &line.unwrap_or_else(gone));
@@ -203,24 +219,18 @@ pub fn hear_ear(page: Webview, speech: tauri::State<'_, Speech>, tell: Channel<V
 pub enum EarOrder {
     /// Whatever comes next is meant, without the name.
     Open,
+    /// Everything said is meant, until it is told to forget.
+    Attend,
     Forget,
-    /// Phoenix speaks itself, and is not to hear that.
-    Pause,
-    Resume,
 }
 
 #[tauri::command]
 pub async fn order_ear(speech: tauri::State<'_, Speech>, order: EarOrder) -> Result<(), String> {
-    let line = match order {
+    speech.order_ear(match order {
         EarOrder::Open => "open",
+        EarOrder::Attend => "attend",
         EarOrder::Forget => "forget",
-        EarOrder::Pause => "pause",
-        EarOrder::Resume => "resume",
-    };
-    if let Some(ear) = &mut *lock(&speech.ear.helper) {
-        ear.order(line).map_err(|error| error.to_string())?;
-    }
-    Ok(())
+    })
 }
 
 /// The page is told on `tell` when it is spoken and when it is quiet again.
@@ -229,23 +239,45 @@ pub fn hear_voice(page: Webview, speech: tauri::State<'_, Speech>, tell: Channel
     speech.voice.hear(page.label(), tell);
 }
 
-/// Says a text after those before it. Without one, the voice only gets
-/// ready. `false` when it cannot: its files or a loudspeaker are missing.
+/// Says a text after those before it. `false` when it cannot: its files or
+/// a loudspeaker are missing.
 #[tauri::command]
 pub async fn say(
     app: AppHandle,
-    text: Option<String>,
+    text: String,
     style: String,
     language: Language,
 ) -> Result<bool, String> {
-    if text.as_ref().is_some_and(|text| text.len() > LONGEST_TEXT) {
+    if text.len() > LONGEST_TEXT {
         return Err("that is too long to be said".to_owned());
     }
+    let order = json!({"do": "say", "text": text, "language": language.code()});
+    order_voice(&app, style, &order)
+}
+
+/// Has the voice stand ready with these, to be said at once when `say` is
+/// asked for one of them.
+#[tauri::command]
+pub async fn learn_to_say(
+    app: AppHandle,
+    texts: Vec<String>,
+    style: String,
+    language: Language,
+) -> Result<bool, String> {
+    if texts.iter().map(String::len).sum::<usize>() > LONGEST_LEARNED {
+        return Err("that is too much to have ready".to_owned());
+    }
+    let order = json!({"do": "learn", "texts": texts, "language": language.code()});
+    order_voice(&app, style, &order)
+}
+
+/// Starts the voice when it does not stand there, or it is another's.
+fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, String> {
     let speech = app.state::<Speech>();
     let mut held = lock(&speech.voice.helper);
     let is_another = *lock(&speech.style) != style;
     if held.as_mut().is_none_or(Helper::is_gone) || is_another {
-        let Some(models) = voice_models(&crate::data_dir(&app)?, &style) else {
+        let Some(models) = voice_models(&crate::data_dir(app)?, &style) else {
             return Ok(false);
         };
         let turn = speech.voice.begin_turn();
@@ -254,7 +286,14 @@ pub async fn say(
         let started = Helper::start(VOICE, models.map(OsString::from), move |line| {
             // Gone, it is quiet as well.
             let line = line.unwrap_or_else(|| json!({"told": "quiet"}));
-            handle.state::<Speech>().voice.told(turn, &line);
+            let speech = handle.state::<Speech>();
+            // Phoenix would take its own words for the user's. Here, for the
+            // page would tell the ear too late.
+            if speech.voice.is_turn(turn) {
+                let is_speaking = line["told"] == "speaking";
+                let _ = speech.order_ear(if is_speaking { "pause" } else { "resume" });
+            }
+            speech.voice.told(turn, &line);
         });
         let Ok(helper) = started else {
             return Ok(false);
@@ -262,8 +301,7 @@ pub async fn say(
         *held = Some(helper);
         *lock(&speech.style) = style;
     }
-    if let (Some(voice), Some(text)) = (&mut *held, text) {
-        let order = json!({"do": "say", "text": text, "language": language.code()});
+    if let Some(voice) = &mut *held {
         voice
             .order(&order.to_string())
             .map_err(|error| error.to_string())?;

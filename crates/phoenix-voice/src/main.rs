@@ -1,5 +1,6 @@
 //! The voice as a program of its own: Phoenix starts it when there is
-//! something to say, and it goes by itself when there was nothing for long.
+//! something to say, and it goes by itself when there was nothing for long,
+//! unless it was given words to have ready.
 //!
 //! `phoenix-voice <folder of the models> <file of the voice>` takes one line
 //! of JSON for each thing on its input and tells one for each on its output.
@@ -14,6 +15,11 @@ enum Order {
     /// After what is being said already. `language` is meant where the text
     /// does not show another.
     Say { text: String, language: String },
+    /// To be said at once when they are asked for.
+    Learn {
+        texts: Vec<String>,
+        language: String,
+    },
     /// Not another word of it.
     Stop,
 }
@@ -67,6 +73,7 @@ mod saying {
     use super::{Line, Order, orders, tell};
     use phoenix_voice::text::{language_of, pieces, plain};
     use phoenix_voice::{RATE, Speaker, Voice};
+    use std::collections::HashMap;
     use std::path::Path;
     use std::process;
     use std::sync::Arc;
@@ -82,18 +89,21 @@ mod saying {
     const SPEED: f32 = 1.05;
     const BREATH: usize = RATE * 18 / 100;
 
+    /// The loudspeaker gives back a sound before the last of it was heard.
+    const LINGERS: Duration = Duration::from_millis(200);
+
     struct Text {
         turn: u64,
         text: String,
         language: String,
+        /// Not to be heard yet.
+        is_learned: bool,
     }
 
     enum Sound {
         Piece(u64, Vec<f32>),
-        /// The text is through; with it, everything that was asked for is.
-        End {
-            is_last: bool,
-        },
+        /// So many of the texts are through.
+        End(u64),
     }
 
     pub fn run(folder: &Path, style: &Path) {
@@ -106,10 +116,10 @@ mod saying {
         let asked = Arc::new(AtomicU64::new(0));
         let (texts, to_make) = mpsc::channel();
         let (sounds, to_play) = mpsc::channel();
-        let (now, all) = (Arc::clone(&turn), Arc::clone(&asked));
-        thread::spawn(move || make(voice, &to_make, &sounds, &now, &all));
         let now = Arc::clone(&turn);
-        thread::spawn(move || play(&to_play, &now));
+        thread::spawn(move || make(voice, &to_make, &sounds, &now));
+        let (now, all) = (Arc::clone(&turn), Arc::clone(&asked));
+        thread::spawn(move || play(&to_play, &now, &all));
         orders(|order| match order {
             Order::Say { text, language } => {
                 asked.fetch_add(1, Ordering::SeqCst);
@@ -118,7 +128,21 @@ mod saying {
                     turn,
                     text,
                     language,
+                    is_learned: false,
                 });
+            }
+            Order::Learn {
+                texts: all,
+                language,
+            } => {
+                for text in all {
+                    let _ = texts.send(Text {
+                        turn: 0,
+                        text,
+                        language: language.clone(),
+                        is_learned: true,
+                    });
+                }
             }
             Order::Stop => {
                 turn.fetch_add(1, Ordering::SeqCst);
@@ -126,20 +150,31 @@ mod saying {
         });
     }
 
-    fn make(
-        mut voice: Voice,
-        texts: &Receiver<Text>,
-        sounds: &Sender<Sound>,
-        now: &AtomicU64,
-        asked: &AtomicU64,
-    ) {
+    fn make(mut voice: Voice, texts: &Receiver<Text>, sounds: &Sender<Sound>, now: &AtomicU64) {
         let mut made = 0;
+        let mut learned: HashMap<String, Vec<f32>> = HashMap::new();
+        voice.warm();
         loop {
             let text = match texts.recv_timeout(GOES_AFTER) {
                 Ok(text) => text,
-                Err(RecvTimeoutError::Timeout) => process::exit(0),
+                Err(RecvTimeoutError::Timeout) if learned.is_empty() => process::exit(0),
+                Err(RecvTimeoutError::Timeout) => continue,
                 Err(RecvTimeoutError::Disconnected) => return,
             };
+            if text.is_learned {
+                if !learned.contains_key(&text.text)
+                    && let Ok(sound) = voice.say(&text.text, &text.language, STEPS, SPEED)
+                {
+                    learned.insert(text.text, sound);
+                }
+                continue;
+            }
+            if let Some(sound) = learned.get(&text.text) {
+                let _ = sounds.send(Sound::Piece(text.turn, sound.clone()));
+                made += 1;
+                let _ = sounds.send(Sound::End(made));
+                continue;
+            }
             let language = language_of(&text.text, &text.language).to_owned();
             for piece in pieces(&plain(&text.text)) {
                 if now.load(Ordering::SeqCst) != text.turn {
@@ -152,12 +187,11 @@ mod saying {
                 let _ = sounds.send(Sound::Piece(text.turn, sound));
             }
             made += 1;
-            let is_last = made == asked.load(Ordering::SeqCst);
-            let _ = sounds.send(Sound::End { is_last });
+            let _ = sounds.send(Sound::End(made));
         }
     }
 
-    fn play(sounds: &Receiver<Sound>, now: &AtomicU64) {
+    fn play(sounds: &Receiver<Sound>, now: &AtomicU64, asked: &AtomicU64) {
         // Opened anew each time, for the user may have chosen another since.
         let mut speaker = None;
         for sound in sounds {
@@ -181,11 +215,17 @@ mod saying {
                         speaker = None;
                     }
                 }
-                Sound::End { is_last: true } => {
-                    speaker = None;
-                    tell(&Line::Quiet);
+                Sound::End(said) => {
+                    // Asked only now: more may have come while this was heard.
+                    let is_last = || said == asked.load(Ordering::SeqCst);
+                    if is_last() && speaker.is_some() {
+                        thread::sleep(LINGERS);
+                    }
+                    if is_last() {
+                        speaker = None;
+                        tell(&Line::Quiet);
+                    }
                 }
-                Sound::End { is_last: false } => {}
             }
         }
     }
@@ -205,6 +245,14 @@ mod tests {
         assert_eq!(
             order(r#"{"do":"say","text":"Oldu.","language":"tr"}"#),
             Some(say)
+        );
+        let learn = Order::Learn {
+            texts: vec!["Buyurun?".to_owned()],
+            language: "tr".to_owned(),
+        };
+        assert_eq!(
+            order(r#"{"do":"learn","texts":["Buyurun?"],"language":"tr"}"#),
+            Some(learn)
         );
         assert_eq!(order(r#"{"do":"stop"}"#), Some(Order::Stop));
         assert_eq!(order("stop"), None);

@@ -1,12 +1,12 @@
 //! Text into sound, by the models of Supertonic 3. How they are used follows
 //! its own example (`rust/src/helper.rs`, MIT, see `THIRD_PARTY_NOTICES.md`).
 
-use crate::runtime::{Floats, Model, Runtime, Tensor};
+use phoenix_onnx::{Card, Floats, Model, On, Runtime, Tensor};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use std::fs::File;
 use std::io::{self, BufReader};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::thread;
 use windows_sys::Win32::Globalization::{NormalizationKD, NormalizeString};
 
@@ -42,31 +42,63 @@ pub struct Voice {
     runtime: Runtime,
     length: Model,
     reader: Model,
-    painter: Model,
-    speaker: Model,
+    sounds: Sounds,
+    folder: PathBuf,
     letters: Vec<i64>,
     manner: Floats,
     pace: Floats,
     noise: Noise,
 }
 
+/// The part that takes long. On the graphics card it takes half as long; the
+/// others do not run there.
+struct Sounds {
+    runtime: Runtime,
+    painter: Model,
+    speaker: Model,
+    is_on_card: bool,
+}
+
+impl Sounds {
+    fn open(folder: &Path, card: Option<Card>) -> io::Result<Self> {
+        let runtime = Runtime::open(card.map_or_else(processor, On::Graphics))?;
+        Ok(Self {
+            painter: runtime.load(&folder.join("vector_estimator.onnx"))?,
+            speaker: runtime.load(&folder.join("vocoder.onnx"))?,
+            is_on_card: card.is_some(),
+            runtime,
+        })
+    }
+}
+
+fn processor() -> On {
+    let threads = thread::available_parallelism().map_or(4, |all| all.get() / 3);
+    On::Processor(threads.clamp(2, MOST_THREADS))
+}
+
 impl Voice {
     /// `folder` holds the models, `style` is whose voice it is.
     pub fn open(folder: &Path, style: &Path) -> io::Result<Self> {
-        let threads = thread::available_parallelism().map_or(4, |all| all.get() / 3);
-        let runtime = Runtime::open(threads.clamp(2, MOST_THREADS))?;
+        let runtime = Runtime::open(processor())?;
+        let sounds = Sounds::open(folder, Card::good()).or_else(|_| Sounds::open(folder, None))?;
         let style: Style = json(style)?;
         Ok(Self {
             length: runtime.load(&folder.join("duration_predictor.onnx"))?,
             reader: runtime.load(&folder.join("text_encoder.onnx"))?,
-            painter: runtime.load(&folder.join("vector_estimator.onnx"))?,
-            speaker: runtime.load(&folder.join("vocoder.onnx"))?,
+            sounds,
+            folder: folder.to_owned(),
             letters: json(&folder.join("unicode_indexer.json"))?,
             manner: style.style_ttl.flat(),
             pace: style.style_dp.flat(),
             noise: Noise(0x9e37_79b9_7f4a_7c15),
             runtime,
         })
+    }
+
+    /// Gets everything ready for the first word.
+    pub fn warm(&mut self) {
+        // Without it, that one only takes longer.
+        let _ = self.say("Phoenix", "en", 1, 1.0);
     }
 
     /// One piece of `pieces`. More `steps` sound better and take longer.
@@ -103,7 +135,28 @@ impl Voice {
             ],
             c"text_emb",
         )?;
-        let length = samples.div_ceil(STEP);
+        let mut sound = match self.sound(&meant, ids.len(), samples.div_ceil(STEP), steps) {
+            // Another program may have taken the card, or it was reset.
+            Err(_) if self.sounds.is_on_card => {
+                self.sounds = Sounds::open(&self.folder, None)?;
+                self.sound(&meant, ids.len(), samples.div_ceil(STEP), steps)
+            }
+            sound => sound,
+        }?;
+        sound.truncate(samples);
+        Ok(sound)
+    }
+
+    /// `length` steps of sound for a text of so many letters.
+    fn sound(
+        &mut self,
+        meant: &Floats,
+        letters: usize,
+        length: usize,
+        steps: usize,
+    ) -> io::Result<Vec<f32>> {
+        let ids_mask = vec![1.0; letters];
+        let mask_shape = [1, 1, letters as i64];
         let mut picture = Floats {
             data: (0..DEPTH * length).map(|_| self.noise.next()).collect(),
             shape: vec![1, DEPTH as i64, length as i64],
@@ -111,11 +164,11 @@ impl Voice {
         let whole = vec![1.0; length];
         let whole_shape = [1, 1, length as i64];
         for step in 0..steps {
-            picture = self.runtime.run(
-                &mut self.painter,
+            picture = self.sounds.runtime.run(
+                &mut self.sounds.painter,
                 &[
                     (c"noisy_latent", floats(&picture)),
-                    (c"text_emb", floats(&meant)),
+                    (c"text_emb", floats(meant)),
                     (c"style_ttl", floats(&self.manner)),
                     (c"latent_mask", Tensor::Floats(&whole, &whole_shape)),
                     (c"text_mask", Tensor::Floats(&ids_mask, &mask_shape)),
@@ -125,16 +178,12 @@ impl Voice {
                 c"denoised_latent",
             )?;
         }
-        let mut sound = self
+        let latent = [(c"latent", floats(&picture))];
+        let sounds = &mut self.sounds;
+        let sound = sounds
             .runtime
-            .run(
-                &mut self.speaker,
-                &[(c"latent", floats(&picture))],
-                c"wav_tts",
-            )?
-            .data;
-        sound.truncate(samples);
-        Ok(sound)
+            .run(&mut sounds.speaker, &latent, c"wav_tts")?;
+        Ok(sound.data)
     }
 
     fn ids(&self, text: &str) -> Vec<i64> {

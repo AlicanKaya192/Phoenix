@@ -116,8 +116,8 @@ pub use routing::{
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
     Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,
-    SearchResult, ServerMessage, SessionChoices, SessionSummary, SnippetPart, TurnSpend,
-    UserDecision,
+    SearchResult, ServerMessage, SessionChoices, SessionMark, SessionSummary, SnippetPart,
+    SpokenChat, TurnSpend, UserDecision,
 };
 pub use skill::{
     FindProblem, FoundSkill, ReadySkill, SUGGEST_SKILL_TOOL, SkillChange, SkillChanged, SkillFinds,

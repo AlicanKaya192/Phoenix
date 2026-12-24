@@ -244,6 +244,7 @@ mod tests {
             {"type": "watcher_warned", "model": {"agent": "local", "model": MARK}, "text": MARK, "tool_use_id": MARK},
             {"type": "watcher_missed", "reason": "no_answer"},
             {"type": "opened_under", "parent_session_id": MARK},
+            {"type": "spoken_to", "goes_ahead": true},
             {"type": "computer_apps", "apps": [MARK], "stop_key": true, "only_shown": [MARK]},
             {"type": "computer_pointed", "left": 1, "top": 1, "width": 1, "height": 1, "text": MARK},
             {"type": "model_chosen", "model": MARK},

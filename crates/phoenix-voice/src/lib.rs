@@ -2,8 +2,6 @@
 //! of Supertonic 3; what runs them is a part of Windows.
 
 #[cfg(windows)]
-mod runtime;
-#[cfg(windows)]
 mod speaker;
 pub mod text;
 #[cfg(windows)]

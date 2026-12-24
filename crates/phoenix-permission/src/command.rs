@@ -68,6 +68,22 @@ const DESTRUCTIVE_PATTERNS: &[&str] = &[
     r"\bgh\s+(repo|release)\s+delete\b",
 ];
 
+/// Commands that fetch something or send it away, or work in the windows of
+/// other programs. What comes may be run, and what is gone does not come back.
+const REACHES_OUT_PATTERNS: &[&str] = &[
+    r"\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|start-bitstransfer|bitsadmin|certutil)\b",
+    r"\b(ssh|scp|sftp|ftp|rsync|nc|ncat|telnet|send-mailmessage)\b",
+    r"\b(webclient|httpclient|downloadfile|downloadstring|tcpclient)\b",
+    r"\b(npx|bunx|pipx|uvx)\b",
+    r"\b(npm|pnpm|yarn|bun|pip\d?|uv|cargo|gem|go|dotnet|winget|choco|scoop|apt|apt-get|dnf|brew)\b[^|;&]*\b(install|add|i|get|update|upgrade|restore)\b",
+    r"\bgit\b[^|;&]*\b(push|clone|pull|fetch|submodule)\b",
+    r"\bgh\s",
+    // The mouse and the keys: a tool of Phoenix's looks at each such step.
+    r"\b(mouse_event|sendinput|sendkeys|sendwait|keybd_event|setcursorpos)\b",
+    // Nobody can read what it does.
+    r"\s-e(nc?|nco\w*|c)?\s+[a-z0-9+/=]{16,}",
+];
+
 /// Programs that only read. A command built from these alone may skip the
 /// prompt in the "skip the safe list" mode.
 const SAFE_COMMAND_PATTERNS: &[&str] = &[
@@ -92,6 +108,12 @@ static DESTRUCTIVE: LazyLock<RegexSet> = LazyLock::new(|| {
         .map(|pattern| format!("(?i){pattern}"));
     RegexSet::new(case_insensitive).expect("destructive patterns compile")
 });
+static REACHES_OUT: LazyLock<RegexSet> = LazyLock::new(|| {
+    let case_insensitive = REACHES_OUT_PATTERNS
+        .iter()
+        .map(|pattern| format!("(?i){pattern}"));
+    RegexSet::new(case_insensitive).expect("patterns that reach out compile")
+});
 static SAFE: LazyLock<RegexSet> = LazyLock::new(|| {
     let case_insensitive = SAFE_COMMAND_PATTERNS
         .iter()
@@ -110,6 +132,12 @@ static DISCARDED_OUTPUT: LazyLock<Regex> =
 /// something, or runs downloaded code.
 pub fn is_destructive(command: &str) -> bool {
     DESTRUCTIVE.is_match(command)
+}
+
+/// Whether the command does more than work on this computer's files and start
+/// its programs.
+pub(crate) fn reaches_out(command: &str) -> bool {
+    REACHES_OUT.is_match(command)
 }
 
 /// Whether the command is a single read-only program call. Where it reads
@@ -200,6 +228,35 @@ pub(crate) fn redirects(command: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_that_fetches_or_sends_is_known_from_one_that_stays_here() {
+        for command in [
+            "curl -O https://example.com/a.zip",
+            "Invoke-WebRequest https://example.com -OutFile a.exe",
+            "(New-Object Net.WebClient).DownloadFile('https://example.com/a', 'a')",
+            "npm install left-pad",
+            "pip install -r requirements.txt",
+            "winget install Ornek.Program",
+            "npx paket",
+            "cd proje && git push origin main",
+            "powershell -enc SQBFAFgAIAAoAE4AZQB3AC0A",
+            "[Mouse]::mouse_event(2, 0, 0, 0, 0)",
+            "[System.Windows.Forms.SendKeys]::SendWait('merhaba')",
+        ] {
+            assert!(reaches_out(command), "{command}");
+        }
+        for command in [
+            "start mspaint",
+            "Start-Process https://www.youtube.com",
+            "echo merhaba > not.txt",
+            "npm test",
+            "git commit -m 'ekle'",
+            "New-Item -ItemType Directory resimler",
+        ] {
+            assert!(!reaches_out(command), "{command}");
+        }
+    }
 
     /// The fixed destructive set: every entry must be flagged.
     const DESTRUCTIVE_COMMANDS: &[&str] = &[

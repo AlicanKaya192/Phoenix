@@ -10,7 +10,10 @@ export interface ListedekiOturum {
 }
 
 export interface OturumGrubu {
-  grup: TarihGrubu;
+  /** Pinned ones stand above all days, and the user's own groups right below them. */
+  grup: TarihGrubu | "sabit" | "kendi";
+  /** The name of a group of the user's own. */
+  ad?: string;
   oturumlar: ListedekiOturum[];
 }
 
@@ -63,12 +66,33 @@ export function oturumGruplari(oturumlar: readonly SessionSummary[], simdi: Date
       return { uyeler, sonMs: Math.max(...uyeler.map((uye) => uye.oturum.last_event_at_ms)) };
     })
     .sort((a, b) => b.sonMs - a.sonMs);
-  return GRUP_SIRASI.map((grup) => ({
-    grup,
-    oturumlar: aileler
-      .filter(({ sonMs }) => grubu(new Date(sonMs), simdi) === grup)
-      .flatMap(({ uyeler }) => uyeler),
-  })).filter((grup) => grup.oturumlar.length > 0);
+  const sabitMi = ({ uyeler }: (typeof aileler)[number]) => uyeler[0]?.oturum.pinned === true;
+  const grubunAdi = ({ uyeler }: (typeof aileler)[number]) => uyeler[0]?.oturum.group;
+  const gruplu = aileler.filter((aile) => !sabitMi(aile) && grubunAdi(aile) !== undefined);
+  const gunluk = aileler.filter((aile) => !sabitMi(aile) && grubunAdi(aile) === undefined);
+  return [
+    { grup: "sabit" as const, aileler: aileler.filter(sabitMi) },
+    ...kendiGruplari(oturumlar).map((ad) => ({
+      grup: "kendi" as const,
+      ad,
+      aileler: gruplu.filter((aile) => grubunAdi(aile) === ad),
+    })),
+    ...GRUP_SIRASI.map((grup) => ({
+      grup,
+      aileler: gunluk.filter(({ sonMs }) => grubu(new Date(sonMs), simdi) === grup),
+    })),
+  ]
+    .map(({ aileler, ...grup }) => ({
+      ...grup,
+      oturumlar: aileler.flatMap(({ uyeler }) => uyeler),
+    }))
+    .filter((grup) => grup.oturumlar.length > 0);
+}
+
+/** The groups the user made, by name. They are there as long as a chat stands in them. */
+export function kendiGruplari(oturumlar: readonly SessionSummary[]): string[] {
+  const adlar = new Set(oturumlar.flatMap(({ group }) => (group === undefined ? [] : [group])));
+  return [...adlar].sort((a, b) => a.localeCompare(b, "tr"));
 }
 
 /** The listed session one stands under; `null` for one that stands on its own. */

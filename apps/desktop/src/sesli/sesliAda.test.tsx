@@ -22,7 +22,13 @@ import { SesliSaglayici } from "./SesliSaglayici";
 import { kayitliSesli, type SesliAyari, sesliyiKaydet } from "./sesliAyari";
 
 const SIMDI = 1_700_000_000_000;
-const ACIK: SesliAyari = { acik: true, dil: "tr", cevap: "sesli", ses: "F1" };
+const ACIK: SesliAyari = {
+  acik: true,
+  dil: "tr",
+  cevap: "sesli",
+  ses: "F1",
+  sormadan: true,
+};
 
 let duy: (haber: KulakHaberi) => void;
 let ses: (haber: SesHaberi) => void;
@@ -37,7 +43,8 @@ const sesli = {
     duy = haber;
   }),
   kulagaSoyle: vi.fn(async () => {}),
-  soyle: vi.fn(async (_metin: string | null, _ses: string, _dil: string) => true),
+  hazirla: vi.fn(async () => true),
+  soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
   sus: vi.fn(async () => {}),
   sesiDinle: vi.fn(async (haber: typeof ses) => {
     ses = haber;
@@ -122,17 +129,21 @@ describe("the island when the user speaks to it", () => {
       .filter(({ method }) => method === "start_scratch_session");
     // Nobody has a switch to press while speaking: the chat is recorded without a question.
     expect(baslat).toMatchObject({
-      params: { prompt: "saat kaç", choices: { note: { answer: "yes" } } },
+      params: {
+        prompt: "saat kaç",
+        choices: { note: { answer: "yes" }, spoken: { goes_ahead: true } },
+      },
     });
 
     olay({ type: "user_message", text: "saat kaç" });
     olay({ type: "assistant_typing", text: "Saat" });
-    olay({ type: "assistant_typing", text: "Saat beş. Ba" });
-    expect(sesli.soyle.mock.lastCall).toEqual(["Saat beş.", "F1", "tr"]);
-    act(() => ses({ told: "speaking" }));
-    olay({ type: "assistant_text", text: "Saat beş. Başka?" });
-    expect(sesli.soyle.mock.lastCall?.[0]).toBe("Başka?");
+    olay({ type: "assistant_text", text: "Saate bakıyorum." });
+    olay({ type: "tool_started", tool_use_id: "a", tool: "Bash", input: { command: "date" } });
+    olay({ type: "tool_finished", tool_use_id: "a", is_error: false, output: "17:00" });
+    olay({ type: "assistant_text", text: "Saat beş." });
     olay({ type: "turn_finished", is_error: false, context: null });
+    expect(sesli.soyle.mock.calls).toEqual([["Saat beş.", "F1", "tr"]]);
+    act(() => ses({ told: "speaking" }));
 
     expect(screen.getByText("Cevabı söylüyorum")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sustur" }));
@@ -140,6 +151,53 @@ describe("the island when the user speaks to it", () => {
     act(() => ses({ told: "quiet" }));
     expect(screen.queryByText("Cevabı söylüyorum")).toBeNull();
     expect(dikkat()).toBe("none");
+  });
+
+  it("shows what was asked last, not what the chat began with", async () => {
+    const [ilk, son] = ["sadece test mesajı", "ev çiz"];
+    istek.mockImplementation(async ({ method }) =>
+      method === "start_scratch_session"
+        ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
+        : method === "list_sessions"
+          ? ({
+              type: "sessions",
+              sessions: [{ session_id: "yeni", title: ilk, cwd: "C:/x", agent: "claude" }],
+            } as unknown as ResponseBody)
+          : { type: "accepted" },
+    );
+    act(() => duy({ told: "wants", text: ilk }));
+    await bekle();
+    olay({ type: "user_message", text: ilk });
+    await bekle();
+    olay({ type: "turn_finished", is_error: false, context: null });
+    act(() => duy({ told: "wants", text: son }));
+    await bekle();
+    olay({ type: "user_message", text: son });
+
+    expect(screen.getByText(son)).toBeTruthy();
+    expect(screen.queryByText(ilk)).toBeNull();
+  });
+
+  it("hands on at once what is said while the agent works, and stops it when told", async () => {
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    await bekle();
+    olay({ type: "user_message", text: "ev çiz" });
+    await bekle();
+    act(() => duy({ told: "wants", text: "Çatısı kırmızı olsun." }));
+    await bekle();
+    expect(istek.mock.lastCall?.[0]).toEqual({
+      method: "send_message",
+      params: { session_id: "yeni", text: "Çatısı kırmızı olsun.", delivery: "interject" },
+    });
+    olay({ type: "user_message", text: "Çatısı kırmızı olsun." });
+
+    act(() => duy({ told: "wants", text: "Dur!" }));
+    await bekle();
+    expect(istek.mock.lastCall?.[0]).toEqual({
+      method: "stop_session",
+      params: { session_id: "yeni" },
+    });
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe("Durdurdum.");
   });
 
   it("records nothing of a chat where the user wants none recorded", async () => {
@@ -152,7 +210,25 @@ describe("the island when the user speaks to it", () => {
     expect(baslat).toMatchObject({ params: { choices: { note: { answer: "no" } } } });
   });
 
-  it("never answers a permission by voice, and lets the card stand before the talk", async () => {
+  it("asks for every permission in a chat where the user wants that", async () => {
+    act(() => {
+      sesliyiKaydet({ ...ACIK, sormadan: false });
+      window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.sesli" }));
+    });
+    act(() => duy({ told: "wants", text: "saat kaç" }));
+    await bekle();
+    const [baslat] = istek.mock.calls
+      .map(([biri]) => biri)
+      .filter(({ method }) => method === "start_scratch_session");
+    expect(baslat).toMatchObject({ params: { choices: { spoken: { goes_ahead: false } } } });
+  });
+
+  async function izinIste(
+    command: string,
+    risk: "normal" | "destructive",
+    tool = "Bash",
+    input: Record<string, unknown> = { command },
+  ) {
     act(() => duy({ told: "wants", text: "temizle" }));
     await bekle();
     olay({ type: "user_message", text: "temizle" });
@@ -162,20 +238,43 @@ describe("the island when the user speaks to it", () => {
       request_id: "i-1",
       fingerprint: "iz",
       tool_use_id: null,
-      tool: "Bash",
-      input: { command: "npm test" },
-      risk: "normal",
+      tool,
+      input,
+      risk,
     });
     act(() => ses({ told: "speaking" }));
-
-    expect(screen.getByText("npm test")).toBeTruthy();
+    expect(screen.getByText(command)).toBeTruthy();
     act(() => ses({ told: "quiet" }));
-    act(() => duy({ told: "wants", text: "izin ver" }));
+    const dinliyor = screen.queryByText("Dinliyorum: “evet” ya da “hayır” de.") !== null;
+    expect(dinliyor).toBe(!command.startsWith("rm"));
+    act(() => duy({ told: "wants", text: "Kabul et." }));
     await bekle();
+    return istek.mock.calls.map(([biri]) => biri);
+  }
 
-    const gidenler = istek.mock.calls.map(([biri]) => biri.method);
-    expect(gidenler).toContain("send_message");
-    expect(gidenler).not.toContain("answer_permission");
+  it("takes a yes by voice for a risky step in a program, once it has said that it is one", async () => {
+    const input = { action: "click", app: "mspaint", shown: { element: "Üçgen" } };
+    const gidenler = await izinIste("Üçgen", "destructive", "mcp__phoenix__use_computer", input);
+    expect(sesli.soyle.mock.calls.map(([metin]) => metin)).toContain("“Üçgen”, buna basayım mı?");
+    expect(gidenler.at(-1)).toMatchObject({
+      method: "answer_permission",
+      params: { request_id: "i-1", decision: "allow_once" },
+    });
+  });
+
+  it("gives no permission by voice for what may not be undone", async () => {
+    const gidenler = await izinIste("rm -r eski", "destructive");
+    expect(gidenler.map(({ method }) => method)).not.toContain("answer_permission");
+    expect(sesli.soyle.mock.lastCall?.[0]).toContain("elinle onayla");
+  });
+
+  it("gives a permission by voice once it has asked for it, and shows the card meanwhile", async () => {
+    const gidenler = await izinIste("npm test", "normal");
+    expect(gidenler.at(-1)).toEqual({
+      method: "answer_permission",
+      params: { request_id: "i-1", fingerprint: "iz", decision: "allow_once" },
+    });
+    expect(gidenler.map(({ method }) => method)).not.toContain("send_message");
   });
 });
 

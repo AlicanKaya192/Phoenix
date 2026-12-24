@@ -111,6 +111,109 @@
   color: var(--fg);
 }
 
+/* The one the open menu is about. */
+.srow.menulu {
+  outline: 1px solid var(--cizgi-guclu);
+  outline-offset: -1px;
+}
+
+.srow.okunmamis {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.okunmamis-nokta {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.srow-ad {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--accent);
+  background: var(--raised);
+  color: var(--fg);
+  font: inherit;
+}
+
+.sohbet-menusu {
+  position: fixed;
+  z-index: 30;
+  /* As wide as its longest entry. */
+  width: max-content;
+  min-width: 160px;
+  max-width: 300px;
+  padding: 5px;
+  font-size: 13px;
+}
+
+.sohbet-menusu > hr {
+  align-self: stretch;
+  height: 1px;
+  margin: 4px 6px;
+  border: 0;
+  background: var(--line);
+}
+
+.sohbet-menusu .acilir-oge {
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 8px;
+}
+
+.sohbet-menusu :is(.kbd, .menu-ok) {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The key stays apart from the words, however short the menu is. */
+.sohbet-menusu .menu-ad + * {
+  translate: 2px 0;
+}
+
+.sohbet-menusu .menu-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sohbet-menusu .tehlikeli {
+  color: var(--err);
+}
+
+.alt-yeri {
+  position: relative;
+  align-self: stretch;
+}
+
+.alt-yeri > .acilir-oge {
+  width: 100%;
+}
+
+.alt-yeri > [aria-expanded="true"] {
+  background: var(--raised);
+}
+
+/* Right beside its entry, so that the pointer leaves neither on its way. */
+.alt-kutu {
+  position: absolute;
+  top: -5px;
+  left: 100%;
+  z-index: 1;
+}
+
+.alt-kutu.sola {
+  right: 100%;
+  left: auto;
+}
+
+.sohbet-menusu.alt {
+  position: static;
+}
+
 /* A session's row with the buttons over it: one folds what stands under it,
    the other opens a new chat there. */
 .srow-yeri {

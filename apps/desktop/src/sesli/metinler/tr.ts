@@ -14,7 +14,7 @@ export const tr = {
     grup: "Sesle konuşma",
     dinle: "“Phoenix” deyince dinle",
     dinleAciklama:
-      "Mikrofon hep açık kalır ve yalnızca “Phoenix” sözünü bekler. Sesin bu bilgisayarda yazıya çevrilir, kaydedilmez. İzinleri sesle değil, yine elinle verirsin.",
+      "Mikrofon hep açık kalır ve yalnızca “Phoenix” sözünü bekler. Sesin bu bilgisayarda yazıya çevrilir, kaydedilmez. Sorulan izni sesle de verebilirsin; veri silen işleri yalnızca elinle onaylarsın.",
     adaKapali: "Ada penceresi kapalıyken çalışmaz.",
     dinliyor: "Dinliyor. “Phoenix, saat kaç?” gibi söyle.",
     hazirlaniyor: "Hazırlanıyor…",
@@ -43,6 +43,9 @@ export const tr = {
     cevap: "Cevaplar",
     cevapAciklama:
       "Sesli söylersen cevap böyle gelir. Böyle başlayan sohbet sorulmadan vault'a kaydedilir; “Hiç kaydetme” seçiliyse kaydedilmez.",
+    sormadan: "Sesle istediğini sormadan yap",
+    sormadanAciklama:
+      "Program açma, çizme, dosya yazma gibi işler izin beklemez. Silme, gönderme, internetten indirme ve kurma yine sorulur.",
     yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
     ses: "Phoenix'in sesi",
     sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",

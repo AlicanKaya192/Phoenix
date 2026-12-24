@@ -277,9 +277,7 @@ describe("a permission on the island", () => {
   });
 
   it.each([
-    ["it can destroy", "rm -rf build", { risk: "destructive" }, {}, /veri silebilir/],
-    ["it does not fit", `echo ${"a".repeat(200)}`, {}, {}, /sığmıyor/],
-    ["it has more lines", "echo a\ncurl x", {}, {}, /sığmıyor/],
+    ["it does not fit", `echo ${"a".repeat(5_000)}`, {}, {}, /sığmıyor/],
     ["its text is hidden", "pytest -q", {}, { komut: false }, /adada gizli/],
   ])("is left to the chat when %s", async (_neden, komut, ek, ayar, aciklama) => {
     await ac(ayar);
@@ -290,6 +288,19 @@ describe("a permission on the island", () => {
     expect(screen.getByText(aciklama)).toBeTruthy();
     expect(dugme("Reddet")).toBeTruthy();
     expect(dugme("Sohbette aç")).toBeTruthy();
+  });
+
+  it("shows a long command whole, and warns of one that can destroy, before it is allowed", async () => {
+    await ac();
+    const betik = `cd resimler\n${"echo ev\n".repeat(60)}rm eski.png`;
+    izinIste(betik, { risk: "destructive" });
+    expect(document.querySelector(".ada-komut")?.textContent).toBe(`$ ${betik}`);
+    expect(screen.getByText("Bu komut veri silebilir.")).toBeTruthy();
+    await gecir(1000);
+
+    fireEvent.pointerDown(izinVer(), { button: 0 });
+    await gecir(1000);
+    expect(cevaplar()).toHaveLength(1);
   });
 
   const adimIste = (input: Record<string, unknown>, ek: Record<string, unknown> = {}) =>
@@ -331,7 +342,13 @@ describe("a permission on the island", () => {
   });
 
   it.each([
-    ["the text does not fit", { action: "type", app: "a", text: "x\ny" }, {}, {}, /sığmıyor/],
+    [
+      "the text does not fit",
+      { action: "type", app: "a", text: "x".repeat(5_000) },
+      {},
+      {},
+      /sığmıyor/,
+    ],
     [
       "it is hidden",
       { action: "type", app: "a", text: "gizli-söz" },

@@ -104,6 +104,19 @@ pub(crate) const MIGRATIONS: &[&str] = &[
          text TEXT NOT NULL
      ) STRICT;
      CREATE INDEX room_notes_by_project ON room_notes (project, at_ms);",
+    // The user can delete a chat. Only what belongs to one named here can go,
+    // and nothing is written for it any more.
+    "CREATE TABLE deleted_sessions (
+         session_id TEXT PRIMARY KEY,
+         at_ms INTEGER NOT NULL
+     ) STRICT;
+     DROP TRIGGER events_reject_delete;
+     CREATE TRIGGER events_reject_delete BEFORE DELETE ON events
+     WHEN OLD.session_id NOT IN (SELECT session_id FROM deleted_sessions)
+     BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+     CREATE TRIGGER events_reject_deleted_session BEFORE INSERT ON events
+     WHEN NEW.session_id IN (SELECT session_id FROM deleted_sessions)
+     BEGIN SELECT RAISE(ABORT, 'the session was deleted'); END;",
 ];
 
 /// Opens the database at `path`, creating or upgrading it as needed.

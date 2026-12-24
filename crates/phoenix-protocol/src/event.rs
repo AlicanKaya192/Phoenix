@@ -60,6 +60,11 @@ pub enum EventKind {
     OpenedUnder {
         parent_session_id: String,
     },
+    /// The user speaks to the session, and may hear its answers read aloud.
+    SpokenTo {
+        #[serde(default)]
+        goes_ahead: bool,
+    },
     /// The user chose the model when starting the session; a continued
     /// session keeps it.
     ModelChosen {

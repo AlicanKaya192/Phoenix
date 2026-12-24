@@ -186,6 +186,10 @@ html[data-ada] body {
   border-radius: 10px;
   background: var(--ada-kutu);
   overflow-wrap: anywhere;
+  /* All of it is there to be read before it is allowed. */
+  max-height: 132px;
+  overflow-y: auto;
+  white-space: pre-wrap;
 }
 
 .ada-adim {

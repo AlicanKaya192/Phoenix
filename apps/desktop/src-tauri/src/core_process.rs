@@ -46,6 +46,16 @@ pub fn core_program(override_path: Option<OsString>, app_executable: &Path) -> P
     }
 }
 
+/// Another program of Phoenix's; it stands beside the core, also where that
+/// was built apart from the app.
+pub fn beside_core(name: &str) -> io::Result<PathBuf> {
+    let override_path = cfg!(debug_assertions)
+        .then(|| std::env::var_os(CORE_PATH_VARIABLE))
+        .flatten();
+    let core = core_program(override_path, &std::env::current_exe()?);
+    Ok(core.with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX)))
+}
+
 /// Command-line arguments for the core. In development the page comes from
 /// the Vite server, so its origin is added to the ones the core accepts.
 pub fn core_arguments(data_dir: &Path, dev_url: Option<&Url>) -> Vec<OsString> {

@@ -14,6 +14,7 @@ import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
 import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
+import { tarayiciMenusunuKapat } from "./ortak/sagTik";
 import { Istemci } from "./protokol/istemci";
 import { SesSaglayici } from "./sesler/SesSaglayici";
 import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
@@ -49,6 +50,7 @@ if (!root) {
   throw new Error("the page has no root element");
 }
 const kok = createRoot(root);
+document.addEventListener("contextmenu", tarayiciMenusunuKapat);
 
 async function kabuguYukle(): Promise<TumKabuk> {
   const yukle = kabukModulleri["./kabuk/kabuk.ts"];

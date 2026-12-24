@@ -20,6 +20,8 @@ const kutu = (x: string, y: string, width: string, height: string, rx: string): 
 const SIMGELER = {
   plus: [yol("M12 5v14M5 12h14")],
   search: [daire("11", "11", "7"), yol("m20 20-3.5-3.5")],
+  igne: [yol("M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6ZM12 15v5")],
+  arsiv: [kutu("3", "4", "18", "5", "1.5"), yol("M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4")],
   chat: [yol("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z")],
   folder: [yol("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z")],
   bot: [kutu("4", "8", "16", "12", "3"), yol("M12 4v4M9 14h.01M15 14h.01")],

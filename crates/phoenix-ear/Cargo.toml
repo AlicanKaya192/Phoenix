@@ -14,6 +14,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+phoenix-onnx = { path = "../phoenix-onnx" }
 phoenix-platform = { path = "../phoenix-platform" }
 
 [build-dependencies]

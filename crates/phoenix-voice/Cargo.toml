@@ -14,10 +14,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+phoenix-onnx = { path = "../phoenix-onnx" }
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Media_Audio",
     "Win32_Media_Multimedia",
-    "Win32_System_LibraryLoader",
 ] }

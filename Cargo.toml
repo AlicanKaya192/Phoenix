@@ -10,6 +10,7 @@ members = [
     "crates/phoenix-ear",
     "crates/phoenix-git",
     "crates/phoenix-local",
+    "crates/phoenix-onnx",
     "crates/phoenix-permission",
     "crates/phoenix-platform",
     "crates/phoenix-store",
@@ -44,6 +45,14 @@ tokio = { version = "1", features = ["io-util", "process", "rt", "time"] }
 [profile.dev]
 debug = false
 incremental = false
+
+# What turns sound into numbers and back is too slow without it to be tried.
+[profile.dev.package.phoenix-ear]
+opt-level = 3
+[profile.dev.package.phoenix-onnx]
+opt-level = 3
+[profile.dev.package.phoenix-voice]
+opt-level = 3
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

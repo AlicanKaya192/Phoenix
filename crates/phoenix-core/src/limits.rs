@@ -517,6 +517,7 @@ mod tests {
         ("usage_warning_shown", Held::OpensNothing),
         ("guidelines", Held::OpensNothing),
         ("removed_sessions", Held::OpensNothing),
+        ("session_marks", Held::OpensNothing),
         ("listed_agent_sessions", Held::OpensNothing),
         ("branch_summaries", Held::OpensNothing),
         ("asked_quotas", Held::OpensNothing),

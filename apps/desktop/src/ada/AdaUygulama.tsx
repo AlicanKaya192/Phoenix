@@ -12,11 +12,12 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { SesliKutu } from "../sesli/SesliKutu";
 import { kayitliSesli, type SesliAyari } from "../sesli/sesliAyari";
-import { useSesliSohbet } from "../sesli/useSesliSohbet";
+import { type SesliIzin, useSesliSohbet } from "../sesli/useSesliSohbet";
+import { dosyaYazarMi, komutMu } from "../sohbet/arac";
 import type { AdaDikkati, AdaKabugu } from "../uygulama/kabuk";
 import { Ada, IzinIstegi, Ozet, SormaKutusu, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
-import { type AdaIcerigi, adaIcerigi } from "./adaIcerigi";
+import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
 import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
 
@@ -78,6 +79,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     olaylar,
     simdiMs: an,
     komut: ayar.komut,
+    sormadan: sesliAyari.sormadan,
   });
   useEffect(() => {
     kabuk
@@ -87,12 +89,28 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       });
   }, [kabuk]);
 
+  const yanitla = (bekleyen: AdaIcerigi, karar: "allow_once" | "deny") => {
+    if (bekleyen.tur === "izin") {
+      const { kimlik, parmakIzi } = bekleyen.istek;
+      // The core knows best whether it still waits; the card goes when it says so.
+      cekirdek
+        .istek({
+          method: "answer_permission",
+          params: { request_id: kimlik, fingerprint: parmakIzi, decision: karar },
+        })
+        .catch((hata: unknown) => {
+          console.error("phoenix: the island's answer was not taken", hata);
+        });
+    }
+  };
   const sesli = useSesliSohbet({
     kabuk: kabuk.sesli,
     sor,
     ayar: sesliAyari,
     arayuzDili: dil,
     paylasimdaGizle: ayar.paylasimdaGizle,
+    izin: sor.durum.tur === "izin" ? sesliIzin(sor.durum.istek) : null,
+    onIzin: (karar) => yanitla(sor.durum, karar),
     simdi,
   });
   // What waits for the user's hand is not covered by the voice that only tells.
@@ -109,25 +127,12 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     void kabuk.anaPencereyiGoster();
     setSoruluyor(false);
   };
-  const yanitla = (bekleyen: AdaIcerigi, karar: "allow_once" | "deny") => {
-    if (bekleyen.tur === "izin") {
-      const { kimlik, parmakIzi } = bekleyen.istek;
-      // The core knows best whether it still waits; the card goes when it says so.
-      cekirdek
-        .istek({
-          method: "answer_permission",
-          params: { request_id: kimlik, fingerprint: parmakIzi, decision: karar },
-        })
-        .catch((hata: unknown) => {
-          console.error("phoenix: the island's answer was not taken", hata);
-        });
-    }
-  };
   const ortak = {
     onayVerilebilir: ayar.onay,
     karakter: ayar.karakter,
     simdiMs: an,
     onSohbet: sohbeteGit,
+    sesiDinler: sesli.izniDinler,
   };
 
   if (soruluyor) {
@@ -178,6 +183,11 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   if (!gorunen) {
     return null;
   }
+  // A chat is named after its first question; who asked from here is waiting for the last.
+  const sorulu =
+    "baslik" in gorunen && gorunen.oturum === sor.oturum && sor.soru !== null
+      ? { ...gorunen, baslik: sor.soru }
+      : gorunen;
   return (
     <DilBaglami value={dil}>
       <div
@@ -193,7 +203,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       >
         <Ada
           {...ortak}
-          icerik={gorunen}
+          icerik={sorulu}
           acik={uzerinde.acik}
           serit={serit}
           onYanit={(karar) => yanitla(gorunen, karar)}
@@ -202,6 +212,13 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       </div>
     </DilBaglami>
   );
+}
+
+/** What Phoenix says of a permission it needs. */
+function sesliIzin({ kimlik, arac, adim, yikici }: AdaIstegi): SesliIzin {
+  const is = adim ? "program" : komutMu(arac) ? "komut" : dosyaYazarMi(arac) ? "dosya" : "baska";
+  // What a step does stands on its card and is said; what a command deletes does not come back.
+  return { kimlik, is, oge: adim?.oge ?? null, riskli: yikici, elle: yikici && !adim };
 }
 
 interface Secimler {

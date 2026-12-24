@@ -125,6 +125,8 @@ fn computer_tool() -> Value {
         "name": USE_COMPUTER_TOOL,
         "description": use_computer_description(),
         "inputSchema": use_computer_schema(),
+        // Claude Code would have the agent look for it first, while the user waits.
+        "_meta": { "anthropic/alwaysLoad": true },
     })
 }
 

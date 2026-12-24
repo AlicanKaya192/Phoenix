@@ -2,7 +2,7 @@
 
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, AppDraft, Core, CoreError, KeepAwake,
-    LaunchRequest, Launchers, ModelsError, NewSession, PermissionSettings, Recorder,
+    LaunchRequest, Launchers, MarkChange, ModelsError, NewSession, PermissionSettings, Recorder,
     SUGGEST_STOP_AT, Start, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
@@ -11,8 +11,8 @@ use phoenix_protocol::{
     AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ContextBreakdown,
     ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery, EndReason, Event,
     EventKind, FileMode, Guideline, GuidelineScope, MovePreview, NoteAnswer, NoteStyle,
-    PermissionConfig, ProgressStep, Risk, SavedRule, SessionChoices, Speaker, StepState,
-    VaultSettings, WaitReason, WorkspaceSettings,
+    PermissionConfig, ProgressStep, Risk, SavedRule, SessionChoices, Speaker, SpokenChat,
+    StepState, VaultSettings, WaitReason, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -1459,6 +1459,42 @@ async fn removed_session_stops_and_is_marked_and_a_new_message_brings_it_back() 
 
     harness.send(&session, "devam", Delivery::Queue).await;
     assert_eq!(removed(&harness), [false]);
+}
+
+#[tokio::test]
+async fn deleted_session_ends_and_nothing_of_it_is_left_for_anyone() {
+    let mut harness = harness("delete");
+    let session = harness.started_session().await;
+    let mark = MarkChange {
+        pinned: Some(true),
+        ..MarkChange::default()
+    };
+    harness.core.mark_session(&session, mark).expect("kept");
+
+    harness
+        .core
+        .delete_session(&session)
+        .await
+        .expect("the session is deleted");
+
+    assert!(harness.core.sessions().expect("listed").is_empty());
+    assert_eq!(harness.stored(&session), []);
+    let kept = restarted(&harness);
+    assert!(kept.sessions().expect("listed").is_empty());
+    for again in [
+        harness.core.delete_session(&session).await,
+        harness.core.remove_session(&session).await,
+        kept.mark_session(&session, MarkChange::default()),
+    ] {
+        assert!(matches!(again, Err(CoreError::UnknownSession)));
+    }
+    let store = Store::open(
+        &harness.cwd.join("phoenix.db"),
+        &DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length"),
+    )
+    .expect("store opens");
+    let marks = store.setting("session_marks").expect("readable");
+    assert_eq!(marks.as_deref(), Some("{}"));
 }
 
 #[tokio::test]
@@ -3956,6 +3992,91 @@ async fn chat_the_user_wants_no_note_of_stays_on_the_list_and_out_of_the_vault()
     assert!(told.contains("said no") && told.contains("Write nothing of it"));
     assert!(told.contains("If a hook, a rule or a file tells you to ask"));
     assert_eq!(launches[1].instructions, None);
+}
+
+#[tokio::test]
+async fn name_and_place_the_user_gives_a_session_stay_until_they_take_them_back() {
+    let mut harness = harness("marks");
+    let session = harness.started_session().await;
+    let mark =
+        |core: &Core<ScriptedLauncher>, change: MarkChange| core.mark_session(&session, change);
+    let seen = |core: &Core<ScriptedLauncher>| {
+        let one = core.sessions().expect("listed").remove(0);
+        (one.title, one.pinned, one.unread)
+    };
+    let named = MarkChange {
+        title: Some("  Vergi\n hesabı ".to_owned()),
+        pinned: Some(true),
+        group: Some(" Ev  işleri ".to_owned()),
+        ..MarkChange::default()
+    };
+    mark(&harness.core, named).expect("kept");
+    let group = |core: &Core<ScriptedLauncher>| core.sessions().expect("listed").remove(0).group;
+    assert_eq!(group(&restarted(&harness)).as_deref(), Some("Ev işleri"));
+    let unread = MarkChange {
+        unread: Some(true),
+        ..MarkChange::default()
+    };
+    mark(&harness.core, unread).expect("kept");
+    assert_eq!(seen(&harness.core), ("Vergi hesabı".to_owned(), true, true));
+    assert_eq!(
+        seen(&restarted(&harness)),
+        ("Vergi hesabı".to_owned(), true, true)
+    );
+
+    let taken_back = MarkChange {
+        title: Some(" ".to_owned()),
+        pinned: Some(false),
+        unread: Some(false),
+        group: Some(String::new()),
+    };
+    mark(&harness.core, taken_back).expect("kept");
+    assert_eq!(group(&harness.core), None);
+    assert_eq!(seen(&harness.core), ("ilk".to_owned(), false, false));
+    let nobody = harness.core.mark_session("yok", MarkChange::default());
+    assert!(matches!(nobody, Err(CoreError::UnknownSession)));
+}
+
+#[tokio::test]
+async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
+    let mut harness = harness("spoken-chat");
+    let choices = SessionChoices {
+        spoken: Some(SpokenChat { goes_ahead: true }),
+        ..SessionChoices::default()
+    };
+    let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "peynt aç");
+    let start = Start::from(new).with_choices(choices);
+    let session = harness.core.start_session(start).await.expect("starts");
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+    // Whoever speaks has no hand free for what can be made good again.
+    assert!(harness.runs_unasked("start mspaint").await);
+    assert!(!harness.runs_unasked("rm ev.png").await);
+    harness.reply(&session, "Açtım.", false).await;
+    harness.core.stop_session(&session).await.expect("it runs");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.say(&session, "ev çiz").await;
+
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(launches.len(), 2);
+    for launch in launches.iter() {
+        let told = launch.instructions.as_deref().expect("it is told");
+        assert!(told.contains("written down by a speech model"), "{told}");
+    }
 }
 
 #[tokio::test]

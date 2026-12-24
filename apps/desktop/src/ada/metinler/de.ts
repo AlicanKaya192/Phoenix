@@ -22,8 +22,9 @@ export const de: AdaMetinleri = {
   reddet: "Ablehnen",
   sohbetteAc: "Im Chat öffnen",
   phoenixiAc: "Phoenix öffnen",
+  sesleYanitla: "Ich höre zu: Sag „yes“ oder „no“.",
   basiliTut: "Gedrückt halten: erlauben",
-  yikici: "Dieser Befehl kann Daten löschen. Erlaube ihn im Chat.",
+  yikici: "Dieser Befehl kann Daten löschen.",
   uzunKomut: "Der Befehl passt nicht hierher. Sieh ihn dir im Chat ganz an.",
   komutGizli: "Der Befehl ist auf der Insel verborgen. Erlaube ihn im Chat.",
 

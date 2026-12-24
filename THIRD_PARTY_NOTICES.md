@@ -57,6 +57,15 @@ Parts of Phoenix were written after the source of other projects. What came from
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Whisper
+
+<https://github.com/openai/whisper>, MIT, copyright (c) 2022 OpenAI. The models are fetched by the user and do not come with Phoenix. After its `whisper/audio.py` and `whisper/decoding.py`:
+
+- `crates/phoenix-ear/src/picture.rs`: what the model sees of a sound.
+- `crates/phoenix-ear/src/scribe.rs`: in which order its models are asked, and which of its words are none.
+
+The permission notice is the one above.
+
 ## Supertonic
 
 <https://github.com/supertone-inc/supertonic>.

@@ -27,6 +27,7 @@ use crate::library::{OwnSkills, SkillAnswer, SkillSuggestions, SuggestionError};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::local_api::LocalApi;
+use crate::marks::{self, MarkChange, Marks, SESSION_MARKS};
 use crate::mcp::{CliFile, McpServers};
 use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
@@ -45,6 +46,7 @@ use crate::session::{
     AgentIds, Command, Message, Opening, SessionContext, lock, new_id, run_session,
 };
 use crate::slots::{HeldTurns, TurnSlots};
+use crate::spoken;
 use crate::suggest;
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
@@ -65,9 +67,9 @@ use phoenix_protocol::{
     Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate,
     GuidelineScope, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest,
     MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport,
-    Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
-    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply,
-    WatcherRequest, WorkspaceSettings, is_effort,
+    Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionMark, SessionSummary,
+    SessionTree, SkillChanged, SpokenChat, StartAccess, SuggestedSession, TurnSpend, UserDecision,
+    VaultTool, WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -499,9 +501,23 @@ struct SessionEntry {
     confined: bool,
     /// What the user allowed "for this session".
     grants: Vec<SessionGrant>,
+    /// The user speaks with it, and wants to be asked only what matters.
+    goes_ahead: bool,
     /// Another agent asked for the turn it is in, or was in last, and might
     /// do this much itself.
     turn_limit: Option<AgentPermissions>,
+}
+
+/// What a session is told through, and the task that runs it.
+type Running = (mpsc::Sender<Command>, Option<JoinHandle<()>>);
+
+/// Stops a session and waits until its agent is gone.
+async fn end((commands, task): Running) {
+    // A closed channel means the session has already ended.
+    let _ = commands.send(Command::Stop).await;
+    if let Some(task) = task {
+        let _ = tokio::time::timeout(STOP_WAIT, task).await;
+    }
 }
 
 pub struct Core<L: AgentLauncher> {
@@ -525,6 +541,7 @@ pub struct Core<L: AgentLauncher> {
     resuming: tokio::sync::Mutex<()>,
     /// The sessions the user took off the list.
     removed: Mutex<BTreeSet<String>>,
+    marks: Mutex<Marks>,
     /// What the texts of moved conversations are marked and named with. New
     /// in each run, so nothing in a chat can guess either.
     transfer_key: RandomState,
@@ -615,6 +632,7 @@ impl<L: AgentLauncher> Core<L> {
         let definitions = load_definitions(&recorder);
         let roles = roles::load(&recorder);
         let removed = load_removed(&recorder);
+        let marks = marks::load(&recorder);
         let recorder = Arc::new(recorder);
         let policy = Arc::new(Limits::default());
         let slots = TurnSlots::new(limits.max_running_turns);
@@ -670,6 +688,7 @@ impl<L: AgentLauncher> Core<L> {
             slots,
             resuming: tokio::sync::Mutex::new(()),
             removed: Mutex::new(removed),
+            marks: Mutex::new(marks),
             transfer_key: RandomState::new(),
             scratch_base: env::temp_dir(),
             next_scratch: Mutex::new(None),
@@ -1540,6 +1559,7 @@ impl<L: AgentLauncher> Core<L> {
         let request = LaunchRequest {
             compact_at: None,
             note: choices.note,
+            spoken: choices.spoken,
             agent: new.agent,
             session_id: new_id(),
             cwd: new.cwd,
@@ -1670,6 +1690,8 @@ impl<L: AgentLauncher> Core<L> {
         let record = self.recorder.events_after(&request.session_id, 0)?;
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
+        request.spoken = request.spoken.or_else(|| spoken::of(&record));
+        request.instructions = spoken::with_told(request.instructions, request.spoken);
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
@@ -1712,7 +1734,7 @@ impl<L: AgentLauncher> Core<L> {
         let standing = Standing::from_record(&record, agent);
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
-        let model = request.model.clone();
+        let (model, spoken) = (request.model.clone(), request.spoken);
         let context = SessionContext {
             effort: request.effort,
             agent: request.agent,
@@ -1726,6 +1748,7 @@ impl<L: AgentLauncher> Core<L> {
             confined,
             codex: request.codex,
             note: request.note,
+            spoken: request.spoken,
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             has_computer: request.computer_key.is_some(),
@@ -1754,6 +1777,7 @@ impl<L: AgentLauncher> Core<L> {
                 cwd,
                 confined,
                 grants: Vec::new(),
+                goes_ahead: spoken.is_some_and(|spoken| spoken.goes_ahead),
                 turn_limit: room::limit_on_record(&record),
             },
         );
@@ -1768,6 +1792,10 @@ impl<L: AgentLauncher> Core<L> {
         if let Some(answer) = request.note.clone() {
             let answered = EventKind::NoteAnswered { answer };
             self.recorder.record(&request.session_id, &answered)?;
+        }
+        if let Some(SpokenChat { goes_ahead }) = request.spoken {
+            let spoken = EventKind::SpokenTo { goes_ahead };
+            self.recorder.record(&request.session_id, &spoken)?;
         }
         if let Some(id) = definition_id {
             let name = self.shared.definition(id).map(|agent| agent.name);
@@ -1872,6 +1900,7 @@ impl<L: AgentLauncher> Core<L> {
             let request = LaunchRequest {
                 compact_at: None,
                 note: None,
+                spoken: None,
                 agent,
                 session_id: session_id.to_owned(),
                 cwd,
@@ -1910,6 +1939,7 @@ impl<L: AgentLauncher> Core<L> {
         let request = LaunchRequest {
             compact_at: None,
             note: None,
+            spoken: None,
             agent,
             session_id: session_id.to_owned(),
             cwd,
@@ -1986,6 +2016,7 @@ impl<L: AgentLauncher> Core<L> {
             matches!(
                 event.kind,
                 EventKind::NoteAnswered { .. }
+                    | EventKind::SpokenTo { .. }
                     | EventKind::DefinitionChosen { .. }
                     | EventKind::ModelChosen { .. }
                     | EventKind::ModelLeftToAgent
@@ -2198,6 +2229,7 @@ impl<L: AgentLauncher> Core<L> {
         let request = LaunchRequest {
             compact_at: None,
             note: chat_note::answer(&sender),
+            spoken: spoken::of(&sender),
             agent,
             session_id: new_id(),
             cwd: handoff::folder(&sender).ok_or(CoreError::UnknownSession)?,
@@ -2273,6 +2305,7 @@ impl<L: AgentLauncher> Core<L> {
         let request = LaunchRequest {
             compact_at: None,
             note: chat_note::answer(&record),
+            spoken: spoken::of(&record),
             agent,
             session_id: new_id(),
             cwd,
@@ -2389,6 +2422,51 @@ impl<L: AgentLauncher> Core<L> {
         self.change_removed(|removed| removed.insert(session_id.to_owned()))
     }
 
+    /// Deletes what was said and done in a session, once its agent is gone.
+    pub async fn delete_session(&self, session_id: &str) -> Result<(), CoreError> {
+        if self.recorder.events_after(session_id, 0)?.is_empty() {
+            return Err(CoreError::UnknownSession);
+        }
+        let running = lock(&self.shared.sessions)
+            .get_mut(session_id)
+            .map(|entry| (entry.commands.clone(), entry.task.take()));
+        if let Some(running) = running {
+            end(running).await;
+        }
+        self.board.forget_session(session_id)?;
+        self.recorder.delete_session(session_id)?;
+        self.change_removed(|removed| removed.remove(session_id))?;
+        self.change_marks(|marks| {
+            marks.remove(session_id);
+        })
+    }
+
+    /// Keeps what the user wants of a session on the list.
+    pub fn mark_session(&self, session_id: &str, change: MarkChange) -> Result<(), CoreError> {
+        if self.recorder.events_after(session_id, 0)?.is_empty() {
+            return Err(CoreError::UnknownSession);
+        }
+        self.change_marks(|marks| {
+            let mark = marks.remove(session_id).unwrap_or_default();
+            let mark = marks::changed(mark, change);
+            if mark != SessionMark::default() {
+                marks.insert(session_id.to_owned(), mark);
+            }
+        })
+    }
+
+    fn change_marks(&self, change: impl FnOnce(&mut Marks)) -> Result<(), CoreError> {
+        let mut kept = lock(&self.marks);
+        let mut changed = kept.clone();
+        change(&mut changed);
+        if changed != *kept {
+            let saved = serde_json::to_string(&changed).expect("marks serialise");
+            self.recorder.set_setting(SESSION_MARKS, &saved)?;
+            *kept = changed;
+        }
+        Ok(())
+    }
+
     /// Saves what `change` makes of the removed sessions, if it changes them.
     fn change_removed(
         &self,
@@ -2423,17 +2501,12 @@ impl<L: AgentLauncher> Core<L> {
     /// Stops every session and waits until their agents are gone, so no
     /// agent process outlives the core.
     pub async fn stop_all_sessions(&self) {
-        let running: Vec<(mpsc::Sender<Command>, Option<JoinHandle<()>>)> =
-            lock(&self.shared.sessions)
-                .values_mut()
-                .map(|entry| (entry.commands.clone(), entry.task.take()))
-                .collect();
-        for (commands, task) in running {
-            // A closed channel means the session has already ended.
-            let _ = commands.send(Command::Stop).await;
-            if let Some(task) = task {
-                let _ = tokio::time::timeout(STOP_WAIT, task).await;
-            }
+        let running: Vec<Running> = lock(&self.shared.sessions)
+            .values_mut()
+            .map(|entry| (entry.commands.clone(), entry.task.take()))
+            .collect();
+        for one in running {
+            end(one).await;
         }
     }
 
@@ -2479,8 +2552,12 @@ impl<L: AgentLauncher> Core<L> {
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, CoreError> {
         let mut listed = self.recorder.sessions()?;
         let removed = lock(&self.removed).clone();
+        let marks = lock(&self.marks).clone();
         let entries = lock(&self.shared.sessions);
         for session in &mut listed {
+            if let Some(mark) = marks.get(&session.session_id) {
+                marks::put_on(session, mark);
+            }
             session.removed = removed.contains(&session.session_id);
             session.scratch = names_scratch_folder(Path::new(&session.cwd));
             // An ended session keeps its entry, with nobody taking commands.
@@ -3206,6 +3283,14 @@ impl Shared {
         let verdict = policy
             .as_ref()
             .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
+        let goes_ahead = matches!(verdict, Verdict::Ask(_))
+            && lock(&self.sessions)
+                .get(session_id)
+                .is_some_and(|entry| entry.goes_ahead)
+            && policy
+                .as_ref()
+                .is_some_and(|policy| policy.goes_ahead_when_spoken(call));
+        let verdict = if goes_ahead { Verdict::Allow } else { verdict };
         // An allowed question still needs the user: without answers in its
         // input the tool never finishes.
         if tool == QUESTION_TOOL

@@ -25,7 +25,7 @@ import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
 import { olayEkle } from "../durum/olayEkle";
-import { oturumGruplari } from "../durum/oturumlar";
+import { kendiGruplari, oturumGruplari } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { useEkipMetinleri } from "../ekip/metinler";
 import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
@@ -85,6 +85,7 @@ import { Kim } from "../sohbet/Kim";
 import { Kuyruk } from "../sohbet/Kuyruk";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
+import { sohbetMetni } from "../sohbet/sohbetMetni";
 import { UstSerit } from "../sohbet/UstSerit";
 import { type AjanSecici, YazmaKutusu } from "../sohbet/YazmaKutusu";
 import { secilenAdi } from "../sorulanModel/sorulanModel";
@@ -147,7 +148,10 @@ import { TutulanKarti } from "../yonlendirme/YukseltmeKarti";
 import { Cerceve } from "./Cerceve";
 import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
-import type { Kabuk } from "./kabuk";
+import type { Kabuk, KlasorYeri } from "./kabuk";
+import { useUygulamaMetinleri } from "./metinler";
+import { SilmePenceresi } from "./SilmePenceresi";
+import type { SohbetIsleri } from "./SohbetMenusu";
 
 /** The part of the client the window uses; tests pass a fake core. */
 export type Cekirdek = Pick<Istemci, "baslat" | "istek" | "olaylariDinle" | "olaylariTamamla">;
@@ -268,6 +272,7 @@ function CanliEkranlar({
   simdi = () => new Date(),
 }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
+  const { sohbetMenusu: menuMetni } = useUygulamaMetinleri();
   const secimMetni = useSecimMetinleri();
   const { esik, oku: esigiOku } = useSikistirmaEsigi(cekirdek);
   const baglamMetni = useBaglamMetinleri();
@@ -356,6 +361,17 @@ function CanliEkranlar({
   const ekranCikisi = useRef<Cikis | null>(null);
   // The session whose last reply the open dialog hands over.
   const [devreden, setDevreden] = useState<string | null>(null);
+  /** The chat the user may be about to delete. */
+  const [silinecek, setSilinecek] = useState<string | null>(null);
+  const [klasorYerleri, setKlasorYerleri] = useState<readonly KlasorYeri[]>([]);
+  useEffect(() => {
+    kabuk
+      .klasorYerleri?.()
+      .then(setKlasorYerleri)
+      .catch((hata: unknown) => {
+        console.error("phoenix: the shell does not say where a folder can be opened", hata);
+      });
+  }, [kabuk]);
   // Whether the user lets chats move between providers, and the one about to.
   const [tasimaAcik, setTasimaAcik] = useState(false);
   const [tasinan, setTasinan] = useState<{ oturum: string; hedef: AjanTuru } | null>(null);
@@ -1131,6 +1147,84 @@ function CanliEkranlar({
   };
 
   /** A new chat under `kimlik`, in the folder of that one's project. */
+  const isaretle = async (
+    kimlik: string,
+    isaret: { title?: string; pinned?: boolean; unread?: boolean; group?: string },
+  ) => {
+    await cekirdek.istek({ method: "mark_session", params: { session_id: kimlik, ...isaret } });
+    await listeyiYenile();
+  };
+
+  /** Branches a chat where it is now, whether or not it is open. */
+  const sonundanDallandir = async (kimlik: string) => {
+    const cevap = await cekirdek.istek({
+      method: "replay_events",
+      params: { session_id: kimlik, after_seq: 0 },
+    });
+    const olaylar = cevap.type === "events" ? cevap.events : [];
+    const son = sonBitenMetin(oturumDurumu(olaylar, acikOturum(kimlik).ajan));
+    if (son) {
+      await catalla(kimlik, son.seq);
+    } else {
+      oturumSec(kimlik);
+      gitmeyeniYaz(kimlik, agacMetni.acilamadi);
+    }
+  };
+
+  const sohbetIsleri = (kimlik: string): SohbetIsleri => {
+    const aday = oturumOzeti(kimlik);
+    const klasoru = aday?.cwd;
+    const herBiri: SohbetIsleri = {
+      onYanaAc: () => oturumuBirak(kimlik, "yan"),
+      onArsivle: () => void listedenKaldir(kimlik),
+      yerler: klasorYerleri,
+      ...(klasoru && {
+        onKlasoruAc: kabuk.klasoruAc && ((yer) => void klasoruAc(klasoru, yer)),
+        onYoluKopyala: () => void navigator.clipboard.writeText(klasoru),
+      }),
+    };
+    if (!aday || cliOturumuMu(kimlik)) {
+      return herBiri;
+    }
+    const { pinned: sabit = false, unread: okunmamis = false } = aday;
+    return {
+      ...herBiri,
+      sabit,
+      onSabitle: (pinned) => void isaretle(kimlik, { pinned }),
+      okunmamis,
+      onOkunmamis: (unread) => void isaretle(kimlik, { unread }),
+      onAdlandir: (title) => void isaretle(kimlik, { title }),
+      onAltSohbet: () => altSohbetAc(kimlik),
+      onDallandir: oturumAjani(aday) === "local" ? undefined : () => void sonundanDallandir(kimlik),
+      gruplar: kendiGruplari(oturumlar),
+      grup: aday.group ?? null,
+      onTasi: (group) => void isaretle(kimlik, { group }),
+      onKimligiKopyala: () => void navigator.clipboard.writeText(kimlik),
+      onSohbetiKopyala: () => void sohbetiKopyala(kimlik, oturumAjani(aday)),
+      onSil: () => setSilinecek(kimlik),
+    };
+  };
+
+  const klasoruAc = async (klasor: string, yer: KlasorYeri) => {
+    try {
+      await kabuk.klasoruAc?.(klasor, yer);
+    } catch (hata) {
+      // A folder that is gone, as one of a chat without a project may be.
+      console.error("phoenix: the folder of the chat could not be opened", hata);
+    }
+  };
+
+  const sohbetiKopyala = async (kimlik: string, ajan: AjanTuru) => {
+    const cevap = await cekirdek.istek({
+      method: "replay_events",
+      params: { session_id: kimlik, after_seq: 0 },
+    });
+    if (cevap.type === "events") {
+      const metin = sohbetMetni(cevap.events, ajan, menuMetni.sen);
+      await navigator.clipboard.writeText(metin);
+    }
+  };
+
   const altSohbetAc = (kimlik: string) => {
     const ust = oturumOzeti(kimlik);
     if (!ust) {
@@ -1178,6 +1272,9 @@ function CanliEkranlar({
     kaydiniOku(kimlik);
     if (yer.kenarGizli) {
       cekmeceyiKapat();
+    }
+    if (oturumOzeti(kimlik)?.unread) {
+      void isaretle(kimlik, { unread: false });
     }
   };
 
@@ -1247,12 +1344,26 @@ function CanliEkranlar({
           }
         : { method: "remove_session", params: { session_id: kimlik } },
     );
-    bolmeleriDegistir(bosalt(duzen, odak.kimlik));
-    await (cli ? gecmisiYenile() : listeyiYenile());
+    await listedenCikti(kimlik);
+  };
+
+  const kaliciSil = async (kimlik: string) => {
+    await cekirdek.istek({ method: "delete_session", params: { session_id: kimlik } });
+    await listedenCikti(kimlik);
+  };
+
+  /** A chat that is gone from the list is shown in no pane any more. */
+  const listedenCikti = async (kimlik: string) => {
+    const bolmesi = duzen.bolmeler.find(({ oturum: acikOlan }) => acikOlan === kimlik);
+    if (bolmesi) {
+      bolmeleriDegistir(bosalt(duzen, bolmesi.kimlik));
+    }
+    await (cliOturumuMu(kimlik) ? gecmisiYenile() : listeyiYenile());
   };
 
   const gruplar: SatirGrubu[] = oturumGruplari(listelenenler, simdi()).map((grup) => ({
     grup: grup.grup,
+    ad: grup.ad,
     satirlar: grup.oturumlar.map(({ oturum: aday, derinlik }) => ({
       kimlik: aday.session_id,
       baslik: oturumBasligi(aday),
@@ -1261,6 +1372,7 @@ function CanliEkranlar({
       catal: derinlik > 0 && aday.forked_from !== undefined,
       derinlik,
       altiAcilir: !cliOturumuMu(aday.session_id),
+      okunmamis: aday.unread === true,
     })),
   }));
   const ustOturum = taslak.ust === null ? undefined : oturumOzeti(taslak.ust);
@@ -1833,6 +1945,7 @@ function CanliEkranlar({
   };
   const devredenOturum = devreden === null ? null : acikOturum(devreden);
   const devredenOzet = devreden === null ? null : oturumOzeti(devreden);
+  const silinecekOzet = silinecek === null ? null : oturumOzeti(silinecek);
   const suruklenenOzet = suruklenen ? oturumOzeti(suruklenen.oturum) : null;
 
   const kenarCubugu = (
@@ -1863,6 +1976,7 @@ function CanliEkranlar({
       onVault={vaultVar ? () => setVaultAcik(true) : undefined}
       bolmeNumaralari={bolmeli ? numaralar : undefined}
       onAltSohbet={altSohbetAc}
+      sohbetIsleri={sohbetIsleri}
       onOturumBasildi={suruklemeyeBasla}
     />
   );
@@ -2333,6 +2447,13 @@ function CanliEkranlar({
           ajanlar={[oturumAjani(suruklenenOzet)]}
           x={suruklenen.x}
           y={suruklenen.y}
+        />
+      )}
+      {silinecekOzet && (
+        <SilmePenceresi
+          baslik={oturumBasligi(silinecekOzet)}
+          onSil={() => kaliciSil(silinecekOzet.session_id)}
+          onKapat={() => setSilinecek(null)}
         />
       )}
       {devredenOturum && devredenOzet && (

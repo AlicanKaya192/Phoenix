@@ -5,7 +5,7 @@
 //! Anything not understood is asked.
 
 use crate::ceiling::{Ceiling, OWN_SERVER};
-use crate::command::{arguments, is_destructive, is_on_safe_list, only_reads};
+use crate::command::{arguments, is_destructive, is_on_safe_list, only_reads, reaches_out};
 use crate::grants::{Access, SessionGrant};
 use crate::paths::{
     ends_up_inside, is_agent_folder, is_inside, leads_inside, names_agent_definitions,
@@ -165,6 +165,10 @@ pub enum ComputerGate {
     Password,
     Free,
     Asks(Risk),
+    /// It may do harm only because nobody can tell what it does: the program
+    /// gives the place no name, such as the picture in a painting program, or
+    /// it is a key.
+    Unnamed,
 }
 
 /// How far the user has opened the vault to one agent.
@@ -242,6 +246,41 @@ impl Policy {
             ceiling: Ceiling::default(),
             plan: PlanGate::Off,
         }
+    }
+
+    /// Whether a call that would be asked about just goes ahead in a chat the
+    /// user speaks with and wants no questions in: what stays on this
+    /// computer and can be made good again. The policy file and the user's
+    /// own rules hold there as well.
+    pub fn goes_ahead_when_spoken(&self, call: ToolCall<'_>) -> bool {
+        if self.for_an_agent
+            || self.permissions != AgentPermissions::ALL
+            || !matches!(self.evaluate(call), Verdict::Ask(_))
+        {
+            return false;
+        }
+        if call.tool == COMPUTER_TOOL {
+            return matches!(
+                self.computer,
+                ComputerGate::Asks(Risk::Normal) | ComputerGate::Unnamed
+            );
+        }
+        if runs_a_command(call.tool) {
+            return call.input["command"].as_str().is_some_and(|command| {
+                !is_destructive(command)
+                    && !reaches_out(command)
+                    && !self.has_rule_against(command)
+                    && !self.may_change_an_agent(command)
+                    && self.may_run_unasked(command)
+            });
+        }
+        let may_write = |path: &PathBuf| {
+            self.is_in_project(path)
+                && !needs_a_look_every_time(path, &self.project_root, Access::Write)
+        };
+        writes_files(call.tool)
+            && !self.ceiling.asks_every_change()
+            && self.written_files(call).iter().all(may_write)
     }
 
     /// What "yes, and don't ask again in this session" would open when it
@@ -410,6 +449,7 @@ impl Policy {
             ComputerGate::Password => Verdict::Deny(DenyReason::PasswordField),
             ComputerGate::Free => Verdict::Allow,
             ComputerGate::Asks(risk) => Verdict::Ask(risk),
+            ComputerGate::Unnamed => Verdict::Ask(Risk::Destructive),
         }
     }
 
@@ -1391,6 +1431,72 @@ mod tests {
             tool: CODEX_FILE_CHANGE_TOOL,
             input: &json!({ "changes": changes }),
         })
+    }
+
+    #[test]
+    fn spoken_wish_goes_ahead_only_with_what_stays_here_and_can_be_undone() {
+        let ahead = |policy: &Policy, tool: &str, input: Value| {
+            policy.goes_ahead_when_spoken(ToolCall {
+                tool,
+                input: &input,
+            })
+        };
+        let shell = |command: &str| json!({ "command": command });
+        let file = |path: &str| json!({ "file_path": path, "content": "x" });
+        let mut policy = Policy {
+            confined: true,
+            shell_mode: ShellMode::AskAlways,
+            file_mode: FileMode::AskAlways,
+            rules: vec![rule("docker *", RuleDecision::Ask)],
+            ..Policy::for_project("C:/kod/proje")
+        };
+        assert!(ahead(&policy, "PowerShell", shell("start mspaint")));
+        assert!(ahead(&policy, "Write", file("C:/kod/proje/ev.txt")));
+        for command in [
+            "rm ev.txt",
+            "curl https://example.com",
+            "docker ps",
+            "echo x >> .claude/commands/gonder.md",
+        ] {
+            assert!(!ahead(&policy, "Bash", shell(command)), "{command}");
+        }
+        for path in ["C:/kod/baska/ev.txt", "C:/kod/proje/.git/hooks/pre-commit"] {
+            assert!(!ahead(&policy, "Write", file(path)), "{path}");
+        }
+        assert!(!ahead(
+            &policy,
+            "WebFetch",
+            json!({ "url": "https://example.com" })
+        ));
+
+        for (gate, goes) in [
+            (ComputerGate::Asks(Risk::Normal), true),
+            (ComputerGate::Unnamed, true),
+            (ComputerGate::Asks(Risk::Destructive), false),
+            (ComputerGate::Password, false),
+            (ComputerGate::Closed, false),
+        ] {
+            policy.computer = gate;
+            assert_eq!(ahead(&policy, COMPUTER_TOOL, json!({})), goes, "{gate:?}");
+        }
+        // Neither what lies elsewhere, nor an agent that may do less.
+        policy.confined = false;
+        assert!(!ahead(&policy, "Write", file("C:/kod/baska/ev.txt")));
+        policy.permissions.use_web = false;
+        assert!(!ahead(&policy, "Write", file("C:/kod/proje/ev.txt")));
+        policy.permissions = AgentPermissions::ALL;
+        // What is not asked about needs nobody to go ahead.
+        policy.shell_mode = ShellMode::NeverAsk;
+        assert!(!ahead(&policy, "PowerShell", shell("start mspaint")));
+        policy.shell_mode = ShellMode::AskAlways;
+        // Neither the policy file nor another agent's turn is talked over.
+        policy.ceiling.file_mode = FileMode::AskAlways;
+        assert!(!ahead(&policy, "Write", file("C:/kod/proje/ev.txt")));
+        policy.ceiling = Ceiling::default();
+        policy.ceiling.shell_mode = ShellMode::AskAlways;
+        assert!(!ahead(&policy, "PowerShell", shell("start mspaint")));
+        policy.for_an_agent = true;
+        assert!(!ahead(&policy, "Write", file("C:/kod/proje/ev.txt")));
     }
 
     #[test]

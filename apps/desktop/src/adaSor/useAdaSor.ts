@@ -70,22 +70,34 @@ export function sonProjeler(oturumlar: readonly SessionSummary[]): string[] {
   return [...projeler.values()];
 }
 
+/** Between two parts of an answer. */
+const ARA = "\n\n";
+
 /** The last question that reached the agent and what it has said to it so far. */
 export function sonYanit(
   olaylar: readonly Event[],
   ajan: AjanTuru,
-): { soru: string | null; sira: number; yanit: string } {
+): {
+  soru: string | null;
+  sira: number;
+  yanit: string;
+  /** Where its last words begin: those that nothing the agent did stands between. */
+  sonuc: number;
+} {
   const { ogeler } = sohbetDurumu(olaylar, ajan);
   const yer = ogeler.map(({ tur }) => tur).lastIndexOf("kullanici");
   const soru = ogeler[yer];
-  const metinler = ogeler
-    .slice(yer + 1)
-    .flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []))
-    .flatMap((parca) => (parca.tur === "metin" ? [parca.metin] : []));
+  const parcalar = ogeler.slice(yer + 1).flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []));
+  const metni = (olanlar: typeof parcalar) =>
+    olanlar.flatMap((parca) => (parca.tur === "metin" ? [parca.metin] : [])).join(ARA);
+  const turler = parcalar.map(({ tur }) => tur === "metin");
+  const son = turler.lastIndexOf(true);
+  const once = metni(parcalar.slice(0, son < 0 ? 0 : turler.lastIndexOf(false, son) + 1));
   return {
     soru: soru?.tur === "kullanici" ? soru.metin : null,
     sira: ogeler.filter(({ tur }) => tur === "kullanici").length,
-    yanit: metinler.join("\n\n"),
+    yanit: metni(parcalar),
+    sonuc: once === "" ? 0 : once.length + ARA.length,
   };
 }
 
@@ -97,10 +109,20 @@ interface AdaSorGirdisi {
   simdiMs: number;
   /** Whether the command itself may stand on the island. */
   komut: boolean;
+  /** What is asked for aloud is done without a question where it can be made good again. */
+  sormadan?: boolean;
 }
 
 /** One question after another on the island: whom, where, and what came back. */
-export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }: AdaSorGirdisi) {
+export function useAdaSor({
+  cekirdek,
+  acik,
+  oturumlar,
+  olaylar,
+  simdiMs,
+  komut,
+  sormadan = false,
+}: AdaSorGirdisi) {
   const kayitMetni = useMetinler(kayitCevirileri);
   const [metin, setMetin] = useState("");
   const [secim, setSecim] = useState<SonSecim>(kayitliSecim);
@@ -198,7 +220,8 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
   const cevap = (yazildi: boolean) => {
     const tercih = kayitliTercih();
     const kaydedilsin = yazildi ? (kayit ?? tercih === "hep") : tercih !== "hic";
-    return { choices: { note: notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs)) } };
+    const note = notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs));
+    return { choices: { note, ...(!yazildi && { spoken: { goes_ahead: sormadan } }) } };
   };
 
   /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
@@ -221,7 +244,12 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
       if (surmekte) {
         await cekirdek.istek({
           method: "send_message",
-          params: { session_id: surmekte.kimlik, text: istem, delivery: "queue" },
+          params: {
+            session_id: surmekte.kimlik,
+            text: istem,
+            // Whoever speaks wants it done another way now, not afterwards.
+            delivery: !yazildi && turSuruyorMu(kayitlar) ? "interject" : "queue",
+          },
         });
       } else {
         setOturum(null);
@@ -274,6 +302,16 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
       void gonder(istem.trim(), yeni, false);
       return true;
     },
+    /** Stops the work at once; the next message goes on in the same chat. */
+    durdur: () => {
+      if (oturum) {
+        cekirdek
+          .istek({ method: "stop_session", params: { session_id: oturum.kimlik } })
+          .catch((hata: unknown) => {
+            console.error("phoenix: the island could not stop the work", hata);
+          });
+      }
+    },
     yeniSoru,
     ajan: oturum?.ajan ?? ajan,
     model,
@@ -323,6 +361,7 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
     oturum: oturum?.kimlik ?? null,
     soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
     yanit: yoldaki ? "" : (gelen?.yanit ?? ""),
+    sonuc: yoldaki ? 0 : (gelen?.sonuc ?? 0),
     durum,
     /** The question has not reached the agent yet. */
     yolda: yoldaki !== null,

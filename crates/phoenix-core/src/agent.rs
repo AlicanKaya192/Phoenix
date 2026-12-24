@@ -16,7 +16,7 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
     CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
     PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
-    SESSION_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, USE_COMPUTER_TOOL,
+    SESSION_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, USE_COMPUTER_TOOL,
     USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, propose_settings_description,
     propose_settings_schema, suggest_skill_description, suggest_skill_schema,
     use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
@@ -35,6 +35,8 @@ const MODEL_USE_WINDOW: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 pub struct LaunchRequest {
     /// The user's answer to whether the session gets a note in the vault.
     pub note: Option<NoteAnswer>,
+    /// The user speaks to it, and may hear its answers.
+    pub spoken: Option<SpokenChat>,
     /// Where the user wants the conversation summed up, in tokens; the core
     /// fills it in.
     pub compact_at: Option<u32>,
@@ -1225,6 +1227,7 @@ mod tests {
         LaunchRequest {
             compact_at: None,
             note: None,
+            spoken: None,
             agent,
             session_id: "oturum-1".to_owned(),
             cwd: PathBuf::from("."),

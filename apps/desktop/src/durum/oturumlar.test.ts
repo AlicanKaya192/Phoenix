@@ -39,6 +39,45 @@ describe("oturumGruplari", () => {
     ]);
   });
 
+  it("puts what the user pinned above all days, with what stands under it", () => {
+    const eski = new Date(2026, 10, 1);
+    const gruplar = oturumGruplari(
+      [
+        oturum("bugun", new Date(2026, 11, 18, 9)),
+        { ...oturum("sabit", eski), pinned: true },
+        { ...oturum("alti", eski), under: "sabit" },
+      ],
+      SIMDI,
+    );
+    expect(
+      gruplar.map((grup) => [grup.grup, grup.oturumlar.map((o) => o.oturum.session_id)]),
+    ).toEqual([
+      ["sabit", ["sabit", "alti"]],
+      ["bugun", ["bugun"]],
+    ]);
+  });
+
+  it("puts the user's own groups between the pinned ones and the days, by name", () => {
+    const eski = new Date(2026, 10, 1);
+    const gruplar = oturumGruplari(
+      [
+        oturum("bugun", new Date(2026, 11, 18, 9)),
+        { ...oturum("okul", eski), group: "Okul" },
+        { ...oturum("is", eski), group: "İş" },
+        { ...oturum("sabit", eski), group: "Okul", pinned: true },
+      ],
+      SIMDI,
+    );
+    expect(
+      gruplar.map(({ grup, ad, oturumlar }) => [grup, ad, oturumlar[0]?.oturum.session_id]),
+    ).toEqual([
+      ["sabit", undefined, "sabit"],
+      ["kendi", "İş", "is"],
+      ["kendi", "Okul", "okul"],
+      ["bugun", undefined, "bugun"],
+    ]);
+  });
+
   it("keeps a branch, and a branch of it, under where they came from, by the newest of them", () => {
     const an = (gun: number) => new Date(2026, 11, gun, 9);
     const gruplar = oturumGruplari(

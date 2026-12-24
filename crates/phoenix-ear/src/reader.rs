@@ -105,7 +105,7 @@ impl Drop for Reader {
 
 /// The model goes round in circles now and then: of the same words, two or
 /// more, three times in a row, the first are what was said.
-fn once(said: &str) -> String {
+pub(crate) fn once(said: &str) -> String {
     let words: Vec<&str> = said.split_whitespace().collect();
     let circle = |from: usize| {
         (2..=(words.len() - from) / 3).find(|round| {

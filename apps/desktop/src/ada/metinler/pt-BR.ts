@@ -19,8 +19,9 @@ export const ptBR: AdaMetinleri = {
   reddet: "Recusar",
   sohbetteAc: "Abrir no chat",
   phoenixiAc: "Abrir o Phoenix",
+  sesleYanitla: "Ouvindo: diga “yes” ou “no”.",
   basiliTut: "Segure para permitir",
-  yikici: "Este comando pode apagar dados. Permita no chat.",
+  yikici: "Este comando pode apagar dados.",
   uzunKomut: "O comando não cabe aqui. Veja-o inteiro no chat.",
   komutGizli: "O comando está oculto na ilha. Permita no chat.",
 

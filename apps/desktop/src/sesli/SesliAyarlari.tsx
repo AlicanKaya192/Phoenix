@@ -82,6 +82,13 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
               onSec={(cevap) => onDegistir({ cevap })}
             />
           </Satir>
+          <Satir ad={m.sormadan} aciklama={m.sormadanAciklama}>
+            <Anahtar
+              acik={ayar.sormadan}
+              etiket={m.sormadan}
+              onDegistir={(sormadan) => onDegistir({ sormadan })}
+            />
+          </Satir>
           {ayar.cevap === "sesli" ? (
             <Satir ad={m.ses} aciklama={dosyaYazisi("speaking", m.sesDosyasi) ?? m.sesAciklama}>
               {indirme("speaking") || (

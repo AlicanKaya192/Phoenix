@@ -225,6 +225,29 @@ describe("when the island shows it", () => {
     expect(icerik([biten], { neZaman: "olay" })).toEqual({ tur: "yok" });
   });
 
+  it("names the programs of the last wish, not those of the one before", () => {
+    const acik = (...apps: string[]) => ({ type: "computer_apps", apps, stop_key: true });
+    const adim = (app: string) => ({
+      type: "tool_started",
+      tool_use_id: app,
+      tool: "mcp__phoenix__use_computer",
+      input: { action: "look", app },
+    });
+    const once = [
+      [9000, BASLADI],
+      [8000, MESAJ],
+      [7000, acik("calculatorapp", "mspaint")],
+      [6000, { type: "turn_finished", is_error: false }],
+      [5000, MESAJ],
+    ] as Parameters<typeof kayit>[1][];
+    const simdi = (...sonra: typeof once) => icerik([kayit("a", ...once, ...sonra)]);
+
+    expect(simdi()).toMatchObject({ tur: "dusunuyor", programlar: [] });
+    expect(simdi([4000, adim("mspaint")])).toMatchObject({ programlar: ["mspaint"] });
+    const yeni = acik("calculatorapp", "mspaint", "notepad");
+    expect(simdi([4000, yeni])).toMatchObject({ programlar: ["notepad"] });
+  });
+
   it("can be always", () => {
     expect(icerik([], { neZaman: "her" })).toEqual({ tur: "bosta" });
   });

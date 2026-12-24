@@ -43,7 +43,7 @@ interface Bekleyen extends Kimden {
 interface Calisan extends Kimden {
   baslik: string;
   calisan: number;
-  /** The programs whose windows it may work in now. */
+  /** The programs it works in for what was asked last; those of earlier wishes stay open to it. */
   programlar: readonly string[];
 }
 
@@ -242,6 +242,18 @@ function acikProgramlar(olaylar: readonly Event[]): readonly string[] {
   return son?.type === "computer_apps" ? son.apps : [];
 }
 
+/** Of the open programs those that were opened or worked in since the last message. */
+function turunProgramlari(olaylar: readonly Event[]): readonly string[] {
+  const basi = olaylar.map(({ type }) => type).lastIndexOf("user_message") + 1;
+  const once = acikProgramlar(olaylar.slice(0, basi));
+  const kullanilan = olaylar
+    .slice(basi)
+    .map((olay) =>
+      olay.type === "tool_started" ? bilgisayarAdimi(olay.tool, olay.input)?.uygulama : null,
+    );
+  return acikProgramlar(olaylar).filter((ad) => !once.includes(ad) || kullanilan.includes(ad));
+}
+
 function calisan(
   oturumlar: readonly SessionSummary[],
   olaylar: OturumOlaylari,
@@ -266,7 +278,7 @@ function calisan(
     kim: { ajan: son.ajan, ad: son.ad },
     baslik: basligi(oturumlar, son.kimlik),
     calisan: calisanlar.length,
-    programlar: son.programlar,
+    programlar: turunProgramlari(olaylar.get(son.kimlik) ?? []),
   };
   if (arac?.type !== "tool_started") {
     return { tur: "dusunuyor", arac: sayi, ...ortak };

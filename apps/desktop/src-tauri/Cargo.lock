@@ -2453,6 +2453,7 @@ name = "phoenix-desktop"
 version = "0.1.0"
 dependencies = [
  "phoenix-git",
+ "phoenix-onnx",
  "phoenix-platform",
  "serde",
  "serde_json",
@@ -2471,6 +2472,13 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "phoenix-onnx"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

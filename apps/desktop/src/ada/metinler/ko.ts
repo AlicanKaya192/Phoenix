@@ -17,8 +17,9 @@ export const ko: AdaMetinleri = {
   reddet: "거부",
   sohbetteAc: "채팅에서 열기",
   phoenixiAc: "Phoenix 열기",
+  sesleYanitla: "듣고 있어요. “yes” 또는 “no”라고 말하세요.",
   basiliTut: "길게 눌러 허락",
-  yikici: "이 명령은 데이터를 지울 수 있습니다. 채팅에서 허락하세요.",
+  yikici: "이 명령은 데이터를 지울 수 있습니다.",
   uzunKomut: "명령이 여기에 다 들어가지 않습니다. 채팅에서 전체를 확인하세요.",
   komutGizli: "명령이 아일랜드에서 숨겨져 있습니다. 채팅에서 허락하세요.",
 

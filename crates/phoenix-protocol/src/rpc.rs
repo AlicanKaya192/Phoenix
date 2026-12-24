@@ -124,6 +124,31 @@ pub enum Request {
     RemoveSession {
         session_id: String,
     },
+    /// Stops a session's agent and deletes what was said and done in it. It
+    /// cannot be undone; files the agent made and notes in a vault stay.
+    DeleteSession {
+        session_id: String,
+    },
+    /// Keeps what the user wants of a session on the list. What is absent
+    /// stays as it is.
+    MarkSession {
+        session_id: String,
+        /// Its name on the list; an empty one gives back its own.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        title: Option<String>,
+        /// It stands above all others.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        pinned: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        unread: Option<bool>,
+        /// The user's own group it stands in; an empty one takes it out.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        group: Option<String>,
+    },
     /// The user hands one session's work to another; the receiver gets it
     /// when its running turn ends.
     HandOff {
@@ -1197,6 +1222,18 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub removed: bool,
+    /// The user wants it above all others.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub pinned: bool,
+    /// The user wants to come back to it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub unread: bool,
+    /// The user's own group it stands in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub group: Option<String>,
     /// The session it is a branch of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -1209,6 +1246,20 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub under: Option<String>,
+}
+
+/// What the store keeps of the user's wishes for a session on the list.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SessionMark {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unread: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// What the user said of a new session beside its agent and its model.
@@ -1228,6 +1279,19 @@ pub struct SessionChoices {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub pictures: Vec<String>,
+    /// The user speaks to it, and may hear its answers read aloud.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub spoken: Option<SpokenChat>,
+}
+
+/// How the user wants a chat to be that they speak with.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SpokenChat {
+    /// What stays on the computer and can be made good again is done without
+    /// asking.
+    pub goes_ahead: bool,
 }
 
 impl SessionChoices {

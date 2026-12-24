@@ -17,8 +17,9 @@ export const zh: AdaMetinleri = {
   reddet: "拒绝",
   sohbetteAc: "在聊天中打开",
   phoenixiAc: "打开 Phoenix",
+  sesleYanitla: "正在听：请说“yes”或“no”。",
   basiliTut: "按住以允许",
-  yikici: "此命令可能删除数据。请在聊天中允许。",
+  yikici: "此命令可能删除数据。",
   uzunKomut: "命令太长，这里放不下。请在聊天中查看全文。",
   komutGizli: "命令在岛形窗口上已隐藏。请在聊天中允许。",
 

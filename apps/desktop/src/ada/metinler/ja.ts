@@ -17,8 +17,9 @@ export const ja: AdaMetinleri = {
   reddet: "拒否",
   sohbetteAc: "チャットで開く",
   phoenixiAc: "Phoenix を開く",
+  sesleYanitla: "聞いています。「yes」か「no」と言ってください。",
   basiliTut: "長押しで許可",
-  yikici: "このコマンドはデータを消すことがあります。チャットで許可してください。",
+  yikici: "このコマンドはデータを消すことがあります。",
   uzunKomut: "コマンドがここに収まりません。チャットで全文を確認してください。",
   komutGizli: "コマンドはアイランドで非表示です。チャットで許可してください。",
 

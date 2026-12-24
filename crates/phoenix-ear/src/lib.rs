@@ -2,9 +2,16 @@
 //! is said after it. Nothing of it leaves the computer or is kept.
 
 pub mod ear;
+pub mod echo;
 pub mod name;
+#[cfg(hears)]
+mod picture;
+#[cfg_attr(not(hears), allow(dead_code))]
+pub mod played;
 #[cfg(hears)]
 #[allow(unsafe_code)]
 pub mod reader;
 mod rumble;
+#[cfg(hears)]
+pub mod scribe;
 pub mod speech;

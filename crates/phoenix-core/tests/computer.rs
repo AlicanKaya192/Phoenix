@@ -9,7 +9,7 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision,
-    Delivery, Event, EventKind, Risk, RoutingInput, SessionChoices,
+    Delivery, Event, EventKind, Risk, RoutingInput, SessionChoices, SpokenChat,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -24,6 +24,7 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
 const EDITOR: isize = 1;
 const BROWSER: isize = 2;
+const PAINTER: isize = 9;
 const PLACE: Place = Place {
     left: 100,
     top: 50,
@@ -40,6 +41,8 @@ struct Screen {
     /// The user works elsewhere, and the screen tells of what is there.
     behind: bool,
     on_top: isize,
+    /// So many looks still find another window there: it takes a moment to come up.
+    looks_until_up: u32,
     element: Option<ShownElement>,
     done: Vec<String>,
     closes_on_click: bool,
@@ -81,6 +84,7 @@ impl MadeUp {
                 put_away: false,
                 behind: false,
                 on_top: EDITOR,
+                looks_until_up: 0,
                 element: named("Metin"),
                 done: Vec::new(),
                 closes_on_click: false,
@@ -154,7 +158,12 @@ impl Desktop for MadeUp {
     }
 
     fn window_at(&self, _: i32, _: i32) -> Option<isize> {
-        Some(self.0.lock().unwrap().on_top)
+        let mut screen = self.0.lock().unwrap();
+        if screen.looks_until_up > 0 {
+            screen.looks_until_up -= 1;
+            return Some(BROWSER);
+        }
+        Some(screen.on_top)
     }
 
     fn bring_to_front(&self, _: isize) -> io::Result<()> {
@@ -162,6 +171,17 @@ impl Desktop for MadeUp {
         screen.put_away = false;
         screen.behind = false;
         Ok(())
+    }
+
+    fn start(&self, program: &str) -> io::Result<()> {
+        self.change(|screen| {
+            screen.windows.push(ShownWindow {
+                handle: PAINTER,
+                title: "Adsız".to_owned(),
+                program: PathBuf::from("C:/Programlar/mspaint.exe"),
+            });
+        });
+        self.did(format!("start {program}"))
     }
 
     fn click(&self, (x, y): (i32, i32), button: ComputerButton, times: u32) -> io::Result<()> {
@@ -327,16 +347,19 @@ async fn rig(name: &str, wanted: ComputerUse) -> Rig {
 
 impl Rig {
     async fn start(&self, agent: AgentKind) -> String {
-        self.core
-            .start_session(NewSession {
-                agent,
-                cwd: self.project.clone(),
-                prompt: "başla".to_owned(),
-                model: None,
-                definition_id: None,
-            })
-            .await
-            .expect("it starts")
+        self.start_with(agent, SessionChoices::default()).await
+    }
+
+    async fn start_with(&self, agent: AgentKind, choices: SessionChoices) -> String {
+        let new = NewSession {
+            agent,
+            cwd: self.project.clone(),
+            prompt: "başla".to_owned(),
+            model: None,
+            definition_id: None,
+        };
+        let start = Start::from(new).with_choices(choices);
+        self.core.start_session(start).await.expect("it starts")
     }
 
     /// The agent calls the tool; `answer` is the user's to a card.
@@ -584,6 +607,32 @@ async fn window_that_is_put_away_comes_back_to_be_looked_at() {
 }
 
 #[tokio::test]
+async fn program_of_the_system_is_started_with_the_users_yes_and_shown_at_once() {
+    let mut rig = rig("baslat", ComputerUse::AskRiskyOnly).await;
+    let open = json!({ "action": "open", "app": "Paint" });
+    let refused = rig.step(open.clone(), Decision::Deny).await;
+    assert!(!refused.done && refused.card.is_some(), "{}", refused.text);
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+
+    let opened = rig.step(open.clone(), Decision::AllowOnce).await;
+    assert!(opened.done && opened.picture.is_some(), "{}", opened.text);
+    // Once it runs and is open to the chat, it is neither started nor asked for again.
+    let again = rig.step(open, Decision::Deny).await;
+    assert!(again.done && again.card.is_none(), "{}", again.text);
+    assert_eq!(rig.screen.done(), ["start mspaint.exe"]);
+}
+
+#[tokio::test]
+async fn window_that_takes_a_moment_to_come_up_is_waited_for() {
+    let mut rig = rig("yavas", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+    rig.screen.change(|screen| screen.looks_until_up = 3);
+    let step = rig.step(click(), Decision::Deny).await;
+    // Its name could be read, so nobody was asked.
+    assert!(step.done && step.card.is_none(), "{}", step.text);
+}
+
+#[tokio::test]
 async fn phoenix_terminals_and_password_keepers_are_never_open() {
     let mut rig = rig("asla", ComputerUse::AskRiskyOnly).await;
     for app in [
@@ -690,6 +739,9 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         // Capitals of Turkish, which are not the small letters of others.
         (named("SİL"), click(), true),
         (named("SATIN AL"), click(), true),
+        (named("Silgi"), click(), false),
+        (named("Kurşun kalem"), click(), false),
+        (named("メッセージを削除"), click(), true),
         (named(""), click(), true),
         (None, click(), true),
         (named("Metin"), right, true),
@@ -712,6 +764,39 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
         assert!(outcome.done, "{element:?} {input}: {}", outcome.text);
         assert_eq!(outcome.card.is_some(), asked, "{element:?} {input}");
+    }
+}
+
+/// The user said it aloud a moment ago; only what tells of harm by its name is
+/// asked about.
+#[tokio::test]
+async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
+    for wanted in [ComputerUse::AskRiskyOnly, ComputerUse::AskEveryAction] {
+        let mut rig = rig("sesle", wanted).await;
+        let choices = SessionChoices {
+            spoken: Some(SpokenChat { goes_ahead: true }),
+            ..SessionChoices::default()
+        };
+        rig.session = rig.start_with(AgentKind::Codex, choices).await;
+        assert!(rig.step(on("open"), Decision::Deny).await.done);
+        let mut right = click();
+        right["button"] = json!("right");
+        for (element, input, asked) in [
+            (named("Metin"), click(), false),
+            (named(""), click(), false),
+            (None, click(), false),
+            (None, drag(&[(10, 10), (20, 20)]), false),
+            (named("Metin"), right, false),
+            (named("Metin"), typed("merhaba\n"), false),
+            (named("Metin"), press("Ctrl+S"), false),
+            (named("Mesajı Gönder"), click(), true),
+            (named("Satın al"), press("Enter"), true),
+        ] {
+            rig.screen.change(|screen| screen.element = element.clone());
+            let outcome = rig.step(input.clone(), Decision::Deny).await;
+            assert_eq!(outcome.card.is_some(), asked, "{element:?} {input}");
+            assert_eq!(outcome.done, !asked, "{element:?} {input}");
+        }
     }
 }
 

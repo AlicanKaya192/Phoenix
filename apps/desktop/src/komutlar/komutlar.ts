@@ -89,6 +89,7 @@ export const ISTEK_SINIFI = {
   stop_session: "degistirir",
   close_computer: "degistirir",
   remove_session: "degistirir",
+  mark_session: "degistirir",
   remove_agent_session: "degistirir",
   add_agent_sessions: "degistirir",
   pause_all: "degistirir",
@@ -181,6 +182,8 @@ export const ISTEK_SINIFI = {
   set_backup_folder: "yerinde",
   make_backup: "yerinde",
   restore_backup: "yerinde",
+  // Cannot be undone, so only where the user is asked first.
+  delete_session: "yerinde",
   // What the file says may be looser than what held until then.
   read_policy_again: "yerinde",
   // Whoever has the key can read every backup.

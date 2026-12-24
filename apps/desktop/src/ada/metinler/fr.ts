@@ -22,8 +22,9 @@ export const fr: AdaMetinleri = {
   reddet: "Refuser",
   sohbetteAc: "Ouvrir dans le chat",
   phoenixiAc: "Ouvrir Phoenix",
+  sesleYanitla: "J’écoute : dites « yes » ou « no ».",
   basiliTut: "Maintenir pour autoriser",
-  yikici: "Cette commande peut supprimer des données. Autorise-la dans le chat.",
+  yikici: "Cette commande peut supprimer des données.",
   uzunKomut: "La commande ne tient pas ici. Vois-la en entier dans le chat.",
   komutGizli: "La commande est masquée sur l’îlot. Autorise-la dans le chat.",
 

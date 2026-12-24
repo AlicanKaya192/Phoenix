@@ -1,4 +1,5 @@
-//! The user's microphone, as one channel of 16 000 samples a second.
+//! The user's microphone, and what the computer plays: each as one channel of
+//! 16 000 samples a second.
 
 use crate::desktop::{function, release};
 use std::ffi::c_void;
@@ -7,7 +8,8 @@ use std::ptr;
 use windows_sys::Win32::Foundation::{E_ACCESSDENIED, ERROR_NOT_FOUND};
 use windows_sys::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, WAVE_FORMAT_PCM, WAVEFORMATEX, eCapture, eConsole,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, WAVE_FORMAT_PCM,
+    WAVEFORMATEX, eCapture, eConsole, eRender,
 };
 use windows_sys::Win32::System::Com::{
     CLSCTX_ALL, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
@@ -53,7 +55,38 @@ struct Properties {
 
 /// It is given back when it is dropped. The system shows the user that it is
 /// in use meanwhile.
-pub struct Microphone {
+pub struct Microphone(Stream);
+
+/// What all programs together play on the loudspeaker the user has set.
+pub struct Loudspeaker(Stream);
+
+impl Microphone {
+    /// The one the user has set as theirs. `PermissionDenied` when they do
+    /// not let programs have it, `NotFound` when there is none.
+    pub fn open() -> io::Result<Self> {
+        Stream::open(eCapture, 0).map(Self)
+    }
+
+    /// Hands on what was heard since the last time, with the moment each
+    /// part began in steps of 100 nanoseconds; does not wait. An error when
+    /// it is gone, after which it is opened anew.
+    pub fn read(&mut self, take: impl FnMut(u64, &[i16])) -> io::Result<()> {
+        self.0.read(take)
+    }
+}
+
+impl Loudspeaker {
+    pub fn open() -> io::Result<Self> {
+        Stream::open(eRender, AUDCLNT_STREAMFLAGS_LOOPBACK).map(Self)
+    }
+
+    /// As with a microphone; nothing at all while nothing is played.
+    pub fn read(&mut self, take: impl FnMut(u64, &[i16])) -> io::Result<()> {
+        self.0.read(take)
+    }
+}
+
+struct Stream {
     stream: Object,
     capture: Object,
     _thread: ThreadInCom,
@@ -96,10 +129,8 @@ impl Drop for ThreadInCom {
     }
 }
 
-impl Microphone {
-    /// The one the user has set as theirs. `PermissionDenied` when they do
-    /// not let programs have it, `NotFound` when there is none.
-    pub fn open() -> io::Result<Self> {
+impl Stream {
+    fn open(direction: i32, flags: u32) -> io::Result<Self> {
         type DefaultDevice =
             unsafe extern "system" fn(*mut c_void, i32, i32, *mut *mut c_void) -> HRESULT;
         type Activate = unsafe extern "system" fn(
@@ -151,7 +182,7 @@ impl Microphone {
             let default_device: DefaultDevice = function(devices.0, DEFAULT_DEVICE);
             told(default_device(
                 devices.0,
-                eCapture,
+                direction,
                 eConsole,
                 &raw mut device.0,
             ))?;
@@ -170,13 +201,17 @@ impl Microphone {
                 category: 0,
                 options: UNTOUCHED,
             };
-            // Where the device knows no such thing, it is taken as it comes.
-            set_properties(stream.0, &raw const untouched);
+            if direction == eCapture {
+                // Where the device knows no such thing, it is taken as it comes.
+                set_properties(stream.0, &raw const untouched);
+            }
             let initialize: Initialize = function(stream.0, INITIALIZE);
             told(initialize(
                 stream.0,
                 AUDCLNT_SHAREMODE_SHARED,
-                AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+                flags
+                    | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                    | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
                 KEEPS,
                 0,
                 &raw const format,
@@ -198,9 +233,7 @@ impl Microphone {
         })
     }
 
-    /// Adds what was heard since the last time; does not wait. An error when
-    /// the microphone is gone, after which it is opened anew.
-    pub fn read(&mut self, into: &mut Vec<i16>) -> io::Result<()> {
+    fn read(&mut self, mut take: impl FnMut(u64, &[i16])) -> io::Result<()> {
         type NextPacket = unsafe extern "system" fn(*mut c_void, *mut u32) -> HRESULT;
         type GetBuffer = unsafe extern "system" fn(
             *mut c_void,
@@ -212,7 +245,8 @@ impl Microphone {
         ) -> HRESULT;
         type ReleaseBuffer = unsafe extern "system" fn(*mut c_void, u32) -> HRESULT;
         loop {
-            let (mut waiting, mut count, mut flags) = (0, 0, 0);
+            let (mut waiting, mut count, mut flags, mut began) = (0, 0, 0, 0);
+            let sound: Vec<i16>;
             let mut data = ptr::null_mut();
             // SAFETY: as in `open`; the data is `count` samples of the format
             // that was asked for and is read before it is given back.
@@ -230,23 +264,26 @@ impl Microphone {
                     &raw mut count,
                     &raw mut flags,
                     ptr::null_mut(),
-                    ptr::null_mut(),
+                    &raw mut began,
                 ))?;
                 let length = count as usize;
                 if flags & AUDCLNT_BUFFERFLAGS_SILENT as u32 != 0 || data.is_null() {
-                    into.resize(into.len() + length, 0);
+                    sound = vec![0; length];
                 } else {
                     let samples = data.cast::<i16>();
-                    into.extend((0..length).map(|at| samples.add(at).read_unaligned()));
+                    sound = (0..length)
+                        .map(|at| samples.add(at).read_unaligned())
+                        .collect();
                 }
                 let release_buffer: ReleaseBuffer = function(self.capture.0, RELEASE_BUFFER);
                 told(release_buffer(self.capture.0, count))?;
             }
+            take(began, &sound);
         }
     }
 }
 
-impl Drop for Microphone {
+impl Drop for Stream {
     fn drop(&mut self) {
         type Plain = unsafe extern "system" fn(*mut c_void) -> HRESULT;
         // SAFETY: as in `open`.

@@ -60,7 +60,19 @@ routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "send_messag
 /**
  * The ids `TakePicture` gave.
  */
-pictures?: Array<string>, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
+pictures?: Array<string>, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "delete_session", "params": { session_id: string, } } | { "method": "mark_session", "params": { session_id: string, 
+/**
+ * Its name on the list; an empty one gives back its own.
+ */
+title?: string, 
+/**
+ * It stands above all others.
+ */
+pinned?: boolean, unread?: boolean, 
+/**
+ * The user's own group it stands in; an empty one takes it out.
+ */
+group?: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
 /**
  * The preview's.
  */

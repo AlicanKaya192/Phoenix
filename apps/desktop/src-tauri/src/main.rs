@@ -10,6 +10,7 @@ mod background;
 mod core_process;
 mod diagnostics;
 mod discord;
+mod folders;
 mod island;
 mod kept_file;
 mod links;
@@ -187,6 +188,23 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
         .map_err(|error| format!("Adres açılamadı: {error}"))
 }
 
+/// Where the folder of a chat can be opened on this computer.
+#[tauri::command]
+fn folder_places() -> Vec<folders::Place> {
+    folders::places()
+}
+
+#[tauri::command]
+async fn open_folder(app: AppHandle, folder: String, place: folders::Place) -> Result<(), String> {
+    let path = folders::local_folder(&folder)?;
+    if place != folders::Place::Files {
+        return folders::open_in_program(path, place);
+    }
+    app.opener()
+        .open_path(folder, None::<&str>)
+        .map_err(|error| format!("Klasör açılamadı: {error}"))
+}
+
 /// Waits as long as the user takes to sign in, so it runs off the main thread.
 #[tauri::command]
 async fn open_sign_in_terminal(agent: sign_in::Agent) -> Result<(), String> {
@@ -337,6 +355,8 @@ fn main() {
             ringtone,
             open_external,
             open_sign_in_terminal,
+            folder_places,
+            open_folder,
             autostart_enabled,
             set_autostart,
             set_discord_status,
@@ -352,6 +372,7 @@ fn main() {
             speech::set_ear,
             speech::hear_ear,
             speech::order_ear,
+            speech::learn_to_say,
             speech::say,
             speech::be_quiet,
             speech::hear_voice,

@@ -15,7 +15,7 @@ export const de: SesliMetinleri = {
     grup: "Mit Phoenix sprechen",
     dinle: "Auf „Phoenix“ hören",
     dinleAciklama:
-      "Das Mikrofon bleibt an und wartet nur auf das Wort „Phoenix“. Was du sagst, wird auf diesem Computer zu Text und nicht gespeichert. Erlaubnisse gibst du weiterhin von Hand, nicht mit der Stimme.",
+      "Das Mikrofon bleibt an und wartet nur auf das Wort „Phoenix“. Was du sagst, wird auf diesem Computer zu Text und nicht gespeichert. Eine Erlaubnis kannst du auch sprechen; was Daten löscht, bestätigst du nur von Hand.",
     adaKapali: "Geht nicht, solange die Insel aus ist.",
     dinliyor: "Hört zu. Sag zum Beispiel „Phoenix, what time is it?“",
     hazirlaniyor: "Wird vorbereitet…",
@@ -46,6 +46,9 @@ export const de: SesliMetinleri = {
     cevap: "Antworten",
     cevapAciklama:
       "So kommt die Antwort, wenn du sprichst. Ein so begonnener Chat wird ohne Nachfrage im Vault gespeichert, außer „Nie speichern“ ist gewählt.",
+    sormadan: "Gesprochenes ohne Rückfrage erledigen",
+    sormadanAciklama:
+      "Programme öffnen, zeichnen oder Dateien schreiben wartet auf keine Erlaubnis. Löschen, Senden, Herunterladen und Installieren wird weiter gefragt.",
     yollar: { sesli: "Gesprochen", yazi: "Text auf dem Bildschirm" },
     ses: "Phoenix’ Stimme",
     sesAciklama: "Die Stimme wird auf diesem Computer von einer KI erzeugt.",

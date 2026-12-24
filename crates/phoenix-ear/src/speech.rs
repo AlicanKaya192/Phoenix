@@ -13,6 +13,9 @@ pub const BLOCK: usize = 320;
 const AUDIBLE: f32 = 45.0 * 45.0;
 /// Nobody has to be louder than this, in the loudest.
 const CLEAR: f32 = 4_096.0 * 4_096.0;
+/// What has begun goes on down to this share of it: the soft syllables of a
+/// sentence are half as loud as the one it began with.
+const GOES_ON: f32 = 0.3;
 /// Speech has gaps, so the quietest moments of three seconds are the room.
 const REMEMBERED: usize = 150;
 const QUIETEST: usize = 7;
@@ -117,7 +120,12 @@ impl Speech {
             let wanted = (room * 9.0).min(CLEAR.max(room * 2.9));
             self.limit = wanted.max(AUDIBLE);
         }
-        level > self.limit
+        level
+            > if self.speaking {
+                self.limit * GOES_ON
+            } else {
+                self.limit
+            }
     }
 }
 
@@ -153,6 +161,19 @@ mod tests {
         assert_eq!(heard[3..], [Heard::Speech; 2]);
         assert_eq!(speech.clip().len(), (BEFORE + 2) * BLOCK);
         assert_eq!(speech.clip()[0], 0);
+    }
+
+    #[test]
+    fn soft_syllables_belong_to_what_was_begun_louder_and_the_room_does_not() {
+        let mut speech = Speech::default();
+        // Measured in a quiet room, with the speaker an arm's length away.
+        assert_eq!(feed(&mut speech, 14, 200), [Heard::Nothing; 200]);
+        assert_eq!(feed(&mut speech, 32, 20), [Heard::Nothing; 20]);
+        feed(&mut speech, 70, 10);
+        assert_eq!(feed(&mut speech, 32, 40), [Heard::Speech; 40]);
+        assert_eq!(feed(&mut speech, 14, 40).pop(), Some(Heard::Pause(40)));
+        // Whoever goes on softly was not done.
+        assert_eq!(feed(&mut speech, 32, 5).pop(), Some(Heard::Speech));
     }
 
     #[test]

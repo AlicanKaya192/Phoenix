@@ -28,6 +28,8 @@ const BETWEEN_STEPS: Duration = Duration::from_millis(4);
 const LONGEST_DRAG: Duration = Duration::from_secs(3);
 /// Some programs begin a drag only when the button was down for a moment.
 const TAKES_HOLD: Duration = Duration::from_millis(30);
+/// How long a program is given to see that the pointer came to it.
+const NOTICES: Duration = Duration::from_millis(15);
 const FUNCTION_KEYS: std::ops::RangeInclusive<u16> = 1..=12;
 /// `VK_F1`; the others follow it.
 const FIRST_FUNCTION_KEY: u16 = 0x70;
@@ -188,6 +190,9 @@ fn pressed(keys: &[Key]) -> Vec<INPUT> {
         .collect()
 }
 
+/// The pointer comes to the place as a hand brings it there. One that is only
+/// set down presses where some programs have not seen it come: the shapes of
+/// Paint are not drawn then.
 fn point_at(x: i32, y: i32) -> io::Result<()> {
     let _pixels = TruePixels::on_this_thread();
     // SAFETY: the call takes two numbers.
@@ -195,6 +200,10 @@ fn point_at(x: i32, y: i32) -> io::Result<()> {
     let moved = unsafe { SetCursorPos(x, y) };
     if moved == 0 {
         return Err(io::Error::last_os_error());
+    }
+    for beside in [2, 0] {
+        send(&[moved_to(x - beside, y)])?;
+        thread::sleep(NOTICES);
     }
     Ok(())
 }

@@ -8,8 +8,8 @@ use crate::server::Service;
 use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
-    AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, NewSession,
-    Picked, Start, SuggestionError, VaultDoor, guideline_candidates, obsidian_vaults,
+    AgentLauncher, AppDraft, Backups, Core, CoreError, DoorError, DraftError, Library, MarkChange,
+    NewSession, Picked, Start, SuggestionError, VaultDoor, guideline_candidates, obsidian_vaults,
 };
 use phoenix_git::{Worktree, repository_of};
 use phoenix_protocol::{
@@ -460,6 +460,31 @@ impl<L: AgentLauncher> CoreService<L> {
                 self.core
                     .remove_session(&session_id)
                     .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
+            Request::DeleteSession { session_id } => {
+                self.core
+                    .delete_session(&session_id)
+                    .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
+            Request::MarkSession {
+                session_id,
+                title,
+                pinned,
+                unread,
+                group,
+            } => {
+                let change = MarkChange {
+                    title,
+                    pinned,
+                    unread,
+                    group,
+                };
+                self.core
+                    .mark_session(&session_id, change)
                     .map_err(core_error)?;
                 Ok(ResponseBody::Accepted)
             }

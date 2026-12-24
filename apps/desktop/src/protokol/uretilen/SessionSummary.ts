@@ -16,6 +16,18 @@ running: boolean,
  */
 removed?: boolean, 
 /**
+ * The user wants it above all others.
+ */
+pinned?: boolean, 
+/**
+ * The user wants to come back to it.
+ */
+unread?: boolean, 
+/**
+ * The user's own group it stands in.
+ */
+group?: string, 
+/**
  * The session it is a branch of.
  */
 forked_from?: string, 

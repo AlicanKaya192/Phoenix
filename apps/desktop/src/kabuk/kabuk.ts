@@ -19,6 +19,7 @@ import type {
   EklenenDosyalar,
   EkranIsareti,
   IsaretKabugu,
+  KlasorYeri,
   SaklananDosya,
   SorTusuDurumu,
 } from "../uygulama/kabuk";
@@ -76,6 +77,16 @@ export function disaridaAc(url: string): Promise<void> {
 /** Opens the agent CLI's own sign-in in a terminal; see `Kabuk`. */
 export function girisTerminaliAc(ajan: AjanTuru): Promise<void> {
   return cagir("open_sign_in_terminal", { agent: ajan });
+}
+
+/** Where a chat's folder can be opened on this computer. */
+export function klasorYerleri(): Promise<KlasorYeri[]> {
+  return cagir("folder_places");
+}
+
+/** The shell opens no file and nothing on another computer. */
+export function klasoruAc(klasor: string, yer: KlasorYeri): Promise<void> {
+  return cagir("open_folder", { folder: klasor, place: yer });
 }
 
 export function acilistaBaslat(): Promise<boolean> {
@@ -151,6 +162,7 @@ export const sesli: SesliKabuk = {
   kulakAyarla: (language) => cagir("set_ear", { language }),
   kulagiDinle: (haber) => dinle<KulakHaberi>("hear_ear", haber),
   kulagaSoyle: (order) => cagir("order_ear", { order }),
+  hazirla: (texts, style, language) => cagir("learn_to_say", { texts, style, language }),
   soyle: (text, style, language) => cagir("say", { text, style, language }),
   sus: () => cagir("be_quiet"),
   sesiDinle: (haber) => dinle<SesHaberi>("hear_voice", haber),

@@ -75,6 +75,10 @@ impl Recorder {
         self.store().events_since(from_ms)
     }
 
+    pub(crate) fn delete_session(&self, session_id: &str) -> Result<(), StoreError> {
+        self.store().delete_session(session_id, now_ms())
+    }
+
     pub fn sessions(&self) -> Result<Vec<SessionSummary>, StoreError> {
         self.store().sessions()
     }

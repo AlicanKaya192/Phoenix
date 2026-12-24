@@ -14,7 +14,9 @@ pub use element::{Element, element_at, focused_element, hidden_fields};
 pub(crate) use element::{function, release};
 pub use global_key::{Combination, GlobalKey};
 pub use input::{Button, Key, click, drag, press, scroll, type_text};
-pub use open::{Area, OpenWindow, area_of, bring_to_front, hand_keys_to, open_windows, window_at};
+pub use open::{
+    Area, OpenWindow, area_of, bring_to_front, hand_keys_to, open_windows, start, window_at,
+};
 pub use picture::{Picture, picture_of};
 
 use windows_sys::Win32::UI::HiDpi::{

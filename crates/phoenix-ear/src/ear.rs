@@ -11,12 +11,14 @@ const fn blocks(milliseconds: usize) -> usize {
 
 /// The name takes no longer than the first; the others are for those who
 /// begin slowly or say it together with what follows.
-const LOOKS_FOR_THE_NAME: [usize; 3] = [blocks(900), blocks(1_500), blocks(2_400)];
-/// The text is asked for here already, since it takes longer than the rest
-/// of the pause. Whoever goes on speaking has it asked again.
-const GUESS_AFTER: usize = blocks(360);
+const LOOKS_FOR_THE_NAME: [usize; 3] = [blocks(800), blocks(1_400), blocks(2_400)];
+/// The text is asked for here already, to be there when the pause is over.
+/// Whoever goes on speaking has it asked again.
+const GUESS_AFTER: usize = blocks(240);
 /// So long may one think in the middle of a sentence.
-const ENDS_AFTER: usize = blocks(1_000);
+const ENDS_AFTER: usize = blocks(700);
+/// Whoever only calls waits for an answer; with a wish, they go on at once.
+const ONLY_CALLED_AFTER: usize = blocks(460);
 /// Nothing is wanted when it is quiet for so long after the name.
 const WAITS_FOR: usize = blocks(8_000);
 /// The model hears no more than thirty seconds.
@@ -37,6 +39,9 @@ pub enum Ask {
 pub enum Told {
     /// Somebody said the name; what they want is still to come.
     Called,
+    /// The name was all that was said. Whoever says it likes to hear that
+    /// they were heard.
+    Waits,
     /// This is wanted.
     Wants(String),
     /// Nothing came after the name, or nothing that could be understood.
@@ -53,6 +58,9 @@ enum State {
     /// The name was said on its own, or the ear was told to listen: whatever
     /// comes next is meant.
     Open { quiet_for: usize },
+    /// Everything is meant, until it is told to forget: Phoenix is at work
+    /// for the user, who may want it another way.
+    Attending,
 }
 
 pub struct Ear {
@@ -131,6 +139,7 @@ impl Ear {
         } else {
             // The pause was over before the name was made out.
             self.open();
+            return vec![Ask::Tell(Told::Called), Ask::Tell(Told::Waits)];
         }
         vec![Ask::Tell(Told::Called)]
     }
@@ -149,6 +158,11 @@ impl Ear {
     /// button for it, or was asked something.
     pub fn open(&mut self) {
         self.begin_anew(State::Open { quiet_for: 0 });
+    }
+
+    /// Whatever is said from now on is meant, one thing after another.
+    pub fn attend(&mut self) {
+        self.begin_anew(State::Attending);
     }
 
     /// Nothing of what was heard so far is meant any more.
@@ -180,8 +194,9 @@ impl Ear {
             return;
         }
         if self.state == (State::Named { alone: true }) {
-            if quiet >= ENDS_AFTER {
+            if quiet >= ONLY_CALLED_AFTER {
                 self.open();
+                asks.push(Ask::Tell(Told::Waits));
             }
             return;
         }
@@ -226,11 +241,23 @@ impl Ear {
             (None, State::Named { .. }) => without_first(&said),
             (None, _) => said.trim(),
         };
+        // Said again, or after a word nobody meant.
+        let wanted = after_name(wanted).unwrap_or(wanted);
+        if self.state == State::Attending {
+            let is_called = after_name(&said).is_some();
+            let told = match wanted {
+                "" if is_called => vec![Ask::Tell(Told::Waits)],
+                "" => Vec::new(),
+                wanted => vec![Ask::Tell(Told::Wants(wanted.to_owned()))],
+            };
+            self.attend();
+            return told;
+        }
         if wanted.is_empty() {
             // The name again, or a noise: they may still be about to say it.
-            let quiet_for = match self.state {
-                State::Open { quiet_for } => quiet_for,
-                _ => 0,
+            let State::Open { quiet_for } = self.state else {
+                self.open();
+                return vec![Ask::Tell(Told::Waits)];
             };
             self.begin_anew(State::Open { quiet_for });
             return Vec::new();
@@ -308,6 +335,7 @@ mod tests {
     }
 
     const CALLED: Ask = Ask::Tell(Told::Called);
+    const WAITS: Ask = Ask::Tell(Told::Waits);
 
     #[test]
     fn it_answers_to_its_name_while_the_wish_is_still_being_said() {
@@ -341,11 +369,13 @@ mod tests {
         let mut ear = Ear::default();
         speak(&mut ear, 1_000);
         ear.name_read("Phoenix, bana");
-        let first = number(&quiet(&mut ear, 600));
+        let first = number(&quiet(&mut ear, 500));
         assert_eq!(speak(&mut ear, 800), []);
 
+        let second = number(&quiet(&mut ear, 500));
+        // The words from before they went on come late, and are no answer.
         assert_eq!(ear.text_read(first, "Phoenix, bana"), []);
-        let second = number(&quiet(&mut ear, 1_100));
+        assert_eq!(quiet(&mut ear, 700), []);
         assert_eq!(
             ear.text_read(second, "Phoenix, bana bir şiir yaz."),
             wants("bana bir şiir yaz.")
@@ -358,6 +388,8 @@ mod tests {
         speak(&mut ear, 500);
         assert!(is_name(&quiet(&mut ear, 400)));
         assert_eq!(ear.name_read("Phoenix."), [CALLED]);
+        // Sooner than any wish is over: they wait for the answer.
+        assert_eq!(quiet(&mut ear, 160), [WAITS]);
         assert_eq!(quiet(&mut ear, 3_000), []);
 
         assert_eq!(speak(&mut ear, 1_000), []);
@@ -370,6 +402,33 @@ mod tests {
                 .iter()
                 .all(|ask| matches!(ask, Ask::Name(_)))
         );
+    }
+
+    #[test]
+    fn whoever_takes_a_breath_after_the_name_is_not_answered_in_between() {
+        let mut ear = Ear::default();
+        speak(&mut ear, 500);
+        assert!(is_name(&quiet(&mut ear, 400)));
+        assert_eq!(ear.name_read("Phoenix."), [CALLED]);
+
+        assert_eq!(speak(&mut ear, 1_000), []);
+        let asked = number(&quiet(&mut ear, 1_100));
+        assert_eq!(ear.text_read(asked, "Phoenix, dur."), wants("dur."));
+    }
+
+    #[test]
+    fn name_the_large_model_finds_nothing_after_was_said_alone() {
+        let mut ear = Ear::default();
+        speak(&mut ear, 1_000);
+        // The small one took the end of the name for the start of a word.
+        assert_eq!(ear.name_read("Phoenix si"), [CALLED]);
+        let asked = number(&quiet(&mut ear, 1_100));
+        assert_eq!(ear.text_read(asked, "Phoenix."), [WAITS]);
+
+        // Asked again, it does not ask back again.
+        speak(&mut ear, 500);
+        let asked = number(&quiet(&mut ear, 1_100));
+        assert_eq!(ear.text_read(asked, "Phoenix."), []);
     }
 
     #[test]
@@ -435,7 +494,7 @@ mod tests {
         speak(&mut ear, 500);
         assert!(is_name(&quiet(&mut ear, 1_500)));
 
-        assert_eq!(ear.name_read("Phoenix"), [CALLED]);
+        assert_eq!(ear.name_read("Phoenix"), [CALLED, WAITS]);
         speak(&mut ear, 600);
         let asked = number(&quiet(&mut ear, 1_100));
         assert_eq!(ear.text_read(asked, "Dur."), wants("Dur."));
@@ -446,6 +505,8 @@ mod tests {
         for (said, wanted) in [
             ("Oini, paint aç.", "paint aç."),
             ("Not defterini aç.", "Not defterini aç."),
+            ("Evet, Phoenix, paint aç.", "paint aç."),
+            ("Phoenix, Phoenix saat kaç?", "saat kaç?"),
         ] {
             let mut ear = Ear::default();
             speak(&mut ear, 1_000);
@@ -453,6 +514,31 @@ mod tests {
             let asked = number(&quiet(&mut ear, 1_100));
             assert_eq!(ear.text_read(asked, said), wants(wanted));
         }
+    }
+
+    #[test]
+    fn while_it_attends_everything_is_meant_until_it_is_told_to_forget() {
+        let mut ear = Ear::default();
+        ear.attend();
+        assert_eq!(quiet(&mut ear, 60_000), []);
+        for (said, told) in [
+            ("Çatısı kırmızı olsun.", wants("Çatısı kırmızı olsun.")),
+            ("", vec![]),
+            ("Phoenix, dur.", wants("dur.")),
+            ("Phoenix.", vec![WAITS]),
+        ] {
+            assert_eq!(speak(&mut ear, 1_000), [], "it needs no name");
+            let asked = number(&quiet(&mut ear, 1_100));
+            assert_eq!(ear.text_read(asked, said), told, "{said}");
+        }
+
+        ear.forget();
+        speak(&mut ear, 1_000);
+        assert!(
+            quiet(&mut ear, 1_100)
+                .iter()
+                .all(|ask| matches!(ask, Ask::Name(_)))
+        );
     }
 
     #[test]

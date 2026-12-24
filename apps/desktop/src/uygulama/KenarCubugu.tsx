@@ -12,6 +12,7 @@ import { useVaultMetinleri } from "../vault/metinler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
 import { useUygulamaMetinleri } from "./metinler";
+import { AdKutusu, type SohbetIsleri, SohbetMenusu, useSohbetMenusu } from "./SohbetMenusu";
 
 /** Rows deeper than this are indented no further. */
 const EN_DERIN = 3;
@@ -28,11 +29,14 @@ export interface OturumSatiri {
   derinlik?: number;
   /** A chat can be opened under it. */
   altiAcilir?: boolean;
+  /** The user wants to come back to it. */
+  okunmamis?: boolean;
 }
 
 export interface SatirGrubu {
-  /** Pinned sessions exist only in the design's sample data so far. */
-  grup: TarihGrubu | "sabit";
+  grup: TarihGrubu | "sabit" | "kendi";
+  /** The name of a group of the user's own. */
+  ad?: string;
   satirlar: OturumSatiri[];
 }
 
@@ -69,6 +73,8 @@ interface KenarCubuguProps {
   bolmeNumaralari?: ReadonlyMap<string, number>;
   /** Opens a new chat under the session. */
   onAltSohbet?: (kimlik: string) => void;
+  /** What a click with the right button offers for the session. */
+  sohbetIsleri?: (kimlik: string) => SohbetIsleri;
   /** A press on a session's row, which may become a drag. */
   onOturumBasildi?: (kimlik: string, olay: PointerEvent) => void;
 }
@@ -96,9 +102,11 @@ export function KenarCubugu({
   onVault,
   bolmeNumaralari,
   onAltSohbet,
+  sohbetIsleri,
   onOturumBasildi,
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
+  const sagTik = useSohbetMenusu(sohbetIsleri);
   const [kapali, setKapali] = useState(kapaliAltlar);
   const katla = (kimlik: string) => {
     const sonraki = new Set(kapali);
@@ -167,7 +175,7 @@ export function KenarCubugu({
         ) : (
           gruplar.map((grup) => (
             <OturumGrubu
-              key={grup.grup}
+              key={`${grup.grup}-${grup.ad ?? ""}`}
               grup={grup}
               seciliKimlik={seciliKimlik}
               onOturumSec={onOturumSec}
@@ -176,10 +184,12 @@ export function KenarCubugu({
               kapali={kapali}
               onKatla={katla}
               onOturumBasildi={onOturumBasildi}
+              sagTik={sagTik}
             />
           ))
         )}
       </nav>
+      {sagTik.menu && <SohbetMenusu key={sagTik.menu.kimlik} {...sagTik.menu} />}
       {kullanim}
       <div className="me">
         <button type="button" className="nitem" onClick={onAyarlar}>
@@ -202,13 +212,14 @@ interface SatirIsleri
   /** The sessions whose sub-chats are folded away. */
   kapali: ReadonlySet<string>;
   onKatla: (kimlik: string) => void;
+  sagTik: ReturnType<typeof useSohbetMenusu>;
 }
 
 function OturumGrubu({ grup, ...isler }: SatirIsleri & { grup: SatirGrubu }) {
   const m = useUygulamaMetinleri();
   return (
     <>
-      <div className="grp">{m.gruplar[grup.grup]}</div>
+      <div className="grp">{grup.grup === "kendi" ? grup.ad : m.gruplar[grup.grup]}</div>
       <Satirlar satirlar={grup.satirlar} {...isler} />
     </>
   );
@@ -287,6 +298,7 @@ function Satir({
   bolmeNumaralari,
   onAltSohbet,
   onOturumBasildi,
+  sagTik,
 }: SatirProps) {
   const m = useUygulamaMetinleri();
   const altMetni = useAltSohbetMetinleri();
@@ -294,6 +306,10 @@ function Satir({
   const secili = satir.kimlik === seciliKimlik;
   const bolme = bolmeNumaralari?.get(satir.kimlik);
   const altiAcilir = satir.altiAcilir && onAltSohbet;
+  if (sagTik.adlandirilan?.kimlik === satir.kimlik) {
+    const { ne } = sagTik.adlandirilan;
+    return <AdKutusu baslik={satir.baslik} ne={ne} onBitti={sagTik.adlandir} />;
+  }
   return (
     <div
       className={altiAcilir ? "srow-yeri acilir" : "srow-yeri"}
@@ -301,7 +317,16 @@ function Satir({
     >
       <button
         type="button"
-        className={["srow", secili && "on", satir.catal && "catal"].filter(Boolean).join(" ")}
+        className={[
+          "srow",
+          secili && "on",
+          satir.catal && "catal",
+          satir.okunmamis && "okunmamis",
+          sagTik.menu?.kimlik === satir.kimlik && "menulu",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        onContextMenu={(olay) => sagTik.ac(satir, olay)}
         aria-current={secili ? "true" : undefined}
         onClick={() => onOturumSec?.(satir.kimlik)}
         onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
@@ -313,6 +338,9 @@ function Satir({
         <span className="stitle" id={baslikKimligi(satir)}>
           {satir.baslik}
         </span>
+        {satir.okunmamis && (
+          <span className="okunmamis-nokta" role="img" aria-label={m.okunmamis} />
+        )}
         {satir.rozet === "onay" && <span className="pill warnp">{m.onay}</span>}
         {satir.rozet === "calisiyor" && (
           <span className="pulse" role="img" aria-label={m.calisiyor} />

@@ -136,9 +136,24 @@ fn names_of_links(line: &str) -> String {
 
 fn without_addresses(line: &str) -> String {
     line.split(' ')
-        .filter(|word| !word.contains("://"))
+        .filter(|word| !is_address(word))
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// A page with its path, or the path of a file. The name of a page alone is
+/// said as well as any other.
+fn is_address(word: &str) -> bool {
+    let word = word.trim_start_matches(['(', '"', '\'', '`', '<']);
+    let host = word.split_once('/').map(|(host, _)| host);
+    let is_drive = |it: &str| it.starts_with(|first: char| first.is_ascii_alphabetic());
+    word.contains("://")
+        || word.starts_with("www.")
+        || word.get(1..3) == Some(":\\") && is_drive(word)
+        || word.get(1..3) == Some(":/") && is_drive(word)
+        || host.is_some_and(|host| host.contains('.') && !host.ends_with('.'))
+        || word.starts_with("~/")
+        || word.matches(['/', '\\']).count() >= 2
 }
 
 fn is_picture(letter: char) -> bool {
@@ -181,6 +196,23 @@ pub fn language_of<'a>(text: &str, meant: &'a str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn addresses_and_paths_are_left_out_and_what_only_looks_like_one_is_read() {
+        for (text, read) in [
+            ("Sayfayı açtım: github.com/ornek/phoenix", "Sayfayı açtım:"),
+            ("www.ornek.com açık.", "açık."),
+            ("Resim `C:\\Resimler\\ev.png` içinde.", "Resim içinde."),
+            ("Not src/ada/Ada.tsx dosyasında.", "Not dosyasında."),
+            (
+                "github.com açık ve/veya hazır.",
+                "github.com açık ve/veya hazır.",
+            ),
+            ("3/4 oldu.", "3/4 oldu."),
+        ] {
+            assert_eq!(plain(text), read);
+        }
+    }
 
     #[test]
     fn first_piece_is_short_and_none_is_too_long() {

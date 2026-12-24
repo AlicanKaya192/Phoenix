@@ -22,9 +22,11 @@ const RELEASE: usize = 2;
 const ELEMENT_FROM_HANDLE: usize = 6;
 const ELEMENT_FROM_POINT: usize = 7;
 const GET_FOCUSED_ELEMENT: usize = 8;
+const CONTROL_VIEW_WALKER: usize = 14;
 const CREATE_TRUE_CONDITION: usize = 21;
 const CREATE_PROPERTY_CONDITION: usize = 23;
 const FIND_ALL: usize = 6;
+const PARENT_ELEMENT: usize = 3;
 const CURRENT_CONTROL_TYPE: usize = 21;
 const CURRENT_NAME: usize = 23;
 const CURRENT_IS_PASSWORD: usize = 35;
@@ -46,8 +48,11 @@ const PARTS_TELL_WITHIN: Duration = Duration::from_millis(700);
 
 // `UIA_…ControlTypeId`: what holds other parts, and what only adorns one.
 const HOLDERS: [i32; 4] = [50_025, 50_026, 50_032, 50_033];
+/// How far above its picture a button may be.
+const MOST_STEPS_UP: usize = 3;
 const IMAGE: i32 = 50_006;
 const TEXT: i32 = 50_020;
+const ADORNS: [i32; 2] = [IMAGE, TEXT];
 
 /// The system's value of any kind (`VARIANT`), here only yes or no.
 #[repr(C)]
@@ -82,7 +87,8 @@ pub struct Element {
 /// `None` when nothing there tells of itself.
 ///
 /// Newer programs answer with the nameless frame all their parts are in;
-/// then the parts themselves are asked.
+/// then the parts themselves are asked. Or with the nameless picture on a
+/// button; then the button is.
 pub fn element_at(x: i32, y: i32) -> Option<Element> {
     type FromPoint = unsafe extern "system" fn(*mut c_void, POINT, *mut *mut c_void) -> HRESULT;
     let _pixels = TruePixels::on_this_thread();
@@ -98,8 +104,12 @@ pub fn element_at(x: i32, y: i32) -> Option<Element> {
                 .then(|| read(element))
                 .flatten()
                 .map(|outer| {
-                    if outer.name.trim().is_empty() && HOLDERS.contains(&outer.kind) {
+                    if !outer.name.trim().is_empty() {
+                        outer
+                    } else if HOLDERS.contains(&outer.kind) {
                         innermost(outer, parts_at(automation, element, (x, y)))
+                    } else if ADORNS.contains(&outer.kind) {
+                        adorned(outer, above(automation, element))
                     } else {
                         outer
                     }
@@ -118,8 +128,56 @@ fn innermost(outer: Element, mut parts: Vec<(Element, Area)>) -> Element {
     parts
         .into_iter()
         .map(|(element, _)| element)
-        .find(|element| !element.name.trim().is_empty() || ![IMAGE, TEXT].contains(&element.kind))
+        .find(|element| !element.name.trim().is_empty() || !ADORNS.contains(&element.kind))
         .unwrap_or(outer)
+}
+
+/// What the nameless picture is on, of the parts it lies in, from the inside.
+/// A frame says nothing of it: its name is that of the whole window.
+fn adorned(picture: Element, above: Vec<Element>) -> Element {
+    above
+        .into_iter()
+        .find(|element| !element.name.trim().is_empty() || !ADORNS.contains(&element.kind))
+        .filter(|element| !HOLDERS.contains(&element.kind))
+        .unwrap_or(picture)
+}
+
+/// The parts `element` lies in, from the inside, as far as a button may be.
+///
+/// # Safety
+/// `automation` and `element` are the interfaces of those names.
+#[allow(unsafe_code)]
+unsafe fn above(automation: *mut c_void, element: *mut c_void) -> Vec<Element> {
+    type GetWalker = unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT;
+    type GetParent =
+        unsafe extern "system" fn(*mut c_void, *mut c_void, *mut *mut c_void) -> HRESULT;
+    let mut walker = ptr::null_mut();
+    let mut parents = Vec::new();
+    let mut found = Vec::new();
+    // SAFETY: the places in the tables are those of these functions; the
+    // walker and each parent are released once, after their last use.
+    unsafe {
+        let get_walker: GetWalker = function(automation, CONTROL_VIEW_WALKER);
+        if get_walker(automation, &raw mut walker) >= 0 && !walker.is_null() {
+            let get_parent: GetParent = function(walker, PARENT_ELEMENT);
+            let mut below = element;
+            while found.len() < MOST_STEPS_UP {
+                let mut parent = ptr::null_mut();
+                if get_parent(walker, below, &raw mut parent) < 0 || parent.is_null() {
+                    break;
+                }
+                parents.push(parent);
+                let Some(told) = read(parent) else { break };
+                found.push(told);
+                below = parent;
+            }
+        }
+        for parent in parents {
+            release(parent);
+        }
+        release(walker);
+    }
+    found
 }
 
 /// What of `element` lies at the point; nothing when that takes too long.
@@ -408,6 +466,26 @@ mod tests {
             height: 10,
         };
         (element(name, kind), area)
+    }
+
+    #[test]
+    fn nameless_picture_is_the_button_it_lies_on_but_never_its_window() {
+        const WINDOW: i32 = 50_032;
+        let named = |above: Vec<Element>| adorned(element("", IMAGE), above).name;
+        let window = || element("Adsız - Paint", WINDOW);
+
+        assert_eq!(named(vec![element("Kalem", BUTTON), window()]), "Kalem");
+        assert_eq!(
+            named(vec![element("", IMAGE), element("Kalem", BUTTON)]),
+            "Kalem"
+        );
+        // A button that keeps its name to itself may do anything.
+        assert_eq!(
+            named(vec![element("", BUTTON), element("Araçlar", 50_026)]),
+            ""
+        );
+        assert_eq!(named(vec![window()]), "");
+        assert_eq!(named(vec![]), "");
     }
 
     #[test]

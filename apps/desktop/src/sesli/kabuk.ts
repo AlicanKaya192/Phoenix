@@ -5,6 +5,8 @@ export type KulakHaberi =
   | { told: "ready" }
   /** Somebody said the name; what they want is still to come. */
   | { told: "called" }
+  /** The name was all that was said, and it listens to what comes next. */
+  | { told: "waits" }
   | { told: "wants"; text: string }
   /** Nothing came after the name. */
   | { told: "nothing" }
@@ -36,10 +38,12 @@ export interface SesliKabuk {
   /** Listens for the name in that language; `null` listens to nobody. */
   kulakAyarla(dil: SesliDil | null): Promise<KulakDurumu>;
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
-  /** While Phoenix speaks itself, the ear is paused. */
-  kulagaSoyle(emir: "open" | "forget" | "pause" | "resume"): Promise<void>;
-  /** Says a text after those before it; with `null` the voice only gets ready. `false`: it cannot. */
-  soyle(metin: string | null, ses: SesAdi, dil: SesliDil): Promise<boolean>;
+  /** While Phoenix speaks itself, the shell has the ear hear nothing. */
+  kulagaSoyle(emir: "open" | "attend" | "forget"): Promise<void>;
+  /** Has these ready, to be said at once when they are asked for. `false`: it cannot. */
+  hazirla(metinler: readonly string[], ses: SesAdi, dil: SesliDil): Promise<boolean>;
+  /** Says a text after those before it. `false`: it cannot. */
+  soyle(metin: string, ses: SesAdi, dil: SesliDil): Promise<boolean>;
   sus(): Promise<void>;
   sesiDinle(haber: (olan: SesHaberi) => void): Promise<void>;
   sesDosyalari(): Promise<SesDosyalari>;

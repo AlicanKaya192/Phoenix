@@ -15,7 +15,7 @@ export const ko: SesliMetinleri = {
     grup: "음성 대화",
     dinle: "“Phoenix”라고 하면 듣기",
     dinleAciklama:
-      "마이크는 계속 켜져 있고 “Phoenix”라는 말만 기다립니다. 말한 내용은 이 컴퓨터에서 글로 바뀌며 저장되지 않습니다. 권한은 음성이 아니라 여전히 손으로 줍니다.",
+      "마이크는 계속 켜져 있고 “Phoenix”라는 말만 기다립니다. 말한 내용은 이 컴퓨터에서 글로 바뀌며 저장되지 않습니다. 허락은 말로도 할 수 있습니다. 데이터를 지우는 일은 손으로만 확인합니다.",
     adaKapali: "아일랜드가 꺼져 있으면 작동하지 않습니다.",
     dinliyor: "듣고 있습니다. “Phoenix, what time is it?”처럼 말해 보세요.",
     hazirlaniyor: "준비 중…",
@@ -44,6 +44,9 @@ export const ko: SesliMetinleri = {
     cevap: "답변",
     cevapAciklama:
       "음성으로 물으면 답이 이렇게 옵니다. 이렇게 시작한 대화는 묻지 않고 vault에 저장됩니다. “저장하지 않음”을 골랐다면 저장하지 않습니다.",
+    sormadan: "말한 일은 묻지 않고 하기",
+    sormadanAciklama:
+      "프로그램 열기, 그리기, 파일 쓰기는 허락을 기다리지 않습니다. 삭제, 전송, 내려받기, 설치는 계속 묻습니다.",
     yollar: { sesli: "음성", yazi: "화면 글자" },
     ses: "Phoenix의 목소리",
     sesAciklama: "목소리는 이 컴퓨터에서 AI가 만듭니다.",

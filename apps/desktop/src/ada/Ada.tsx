@@ -35,7 +35,7 @@ const KAPALI_YUKSEKLIK = 50;
  * A longer command does not fit whole. What cannot be read here cannot be allowed
  * here: the user goes to the chat for it.
  */
-const EN_UZUN_HEDEF = 160;
+const EN_UZUN_HEDEF = 4_000;
 
 export interface AdaProps {
   icerik: Exclude<AdaIcerigi, { tur: "yok" }>;
@@ -44,6 +44,8 @@ export interface AdaProps {
   /** Drawn as the thin strip that waits for the pointer. */
   serit?: boolean;
   onayVerilebilir: boolean;
+  /** The user may say yes or no to the permission now. */
+  sesiDinler?: boolean;
   karakter: KarakterHali;
   simdiMs: number;
   onSohbet: (oturum: string | null) => void;
@@ -172,10 +174,15 @@ export function yazilar(
 
 function bilgisayarda(
   m: AdaMetinleri,
-  { programlar }: { programlar: readonly string[] },
+  { programlar, baslik }: { programlar: readonly string[]; baslik: string },
   kim: string,
 ): { baslik: string; alt: string } | null {
-  return programlar.length > 0 ? { baslik: m.bilgisayarda(kim), alt: programlar.join(", ") } : null;
+  return programlar.length > 0
+    ? {
+        baslik: m.bilgisayarda(kim),
+        alt: [programlar.join(", "), baslik].filter(Boolean).join(" · "),
+      }
+    : null;
 }
 
 function Isaret({ icerik, simdiMs }: Pick<AdaProps, "icerik" | "simdiMs">) {
@@ -234,11 +241,13 @@ type IzinProps = AdaProps & { icerik: Extract<AdaIcerigi, { tur: "izin" }> };
 
 /** The permission the agent waits for, with its answers. */
 export function IzinIstegi(ozellikler: IzinProps) {
-  const { icerik, onayVerilebilir, onSohbet, onYanit } = ozellikler;
+  const { icerik, onayVerilebilir, sesiDinler, onSohbet, onYanit } = ozellikler;
   const m = useAdaMetinleri();
   const [verildi, setVerildi] = useState<string | null>(null);
   const { istek } = icerik;
-  const not = reddedilmeNedeni(m, istek);
+  const engel = reddedilmeNedeni(m, istek);
+  // A step says it itself, beside what it is done to.
+  const not = engel ?? (istek.yikici && !istek.adim ? m.yikici : null);
   const yanitlandi = verildi === istek.kimlik;
   return (
     <>
@@ -260,6 +269,12 @@ export function IzinIstegi(ozellikler: IzinProps) {
             </>
           )}
         </div>
+      )}
+      {sesiDinler && (
+        <p className="ada-not">
+          <Simge ad="mic" boyut={13} />
+          {m.sesleYanitla}
+        </p>
       )}
       {onayVerilebilir && not && (
         <p className={istek.yikici ? "ada-not uyari" : "ada-not"}>
@@ -287,7 +302,7 @@ export function IzinIstegi(ozellikler: IzinProps) {
         <button type="button" className="ada-dugme" onClick={() => onSohbet(icerik.oturum)}>
           {m.sohbetteAc}
         </button>
-        {onayVerilebilir && !not && !yanitlandi && (
+        {onayVerilebilir && !engel && !yanitlandi && (
           <BasiliTut
             onTamam={() => {
               setVerildi(istek.kimlik);
@@ -350,15 +365,11 @@ function kisalt(metin: string): string {
 /** Why this permission is not given on the island; `null` when it can be. */
 function reddedilmeNedeni(
   m: AdaMetinleri,
-  { hedef: arananHedef, adim, yikici }: IzinProps["icerik"]["istek"],
+  { hedef: arananHedef, adim }: IzinProps["icerik"]["istek"],
 ): string | null {
-  // A step is wholly on its card, a command may do more than it shows.
-  if (yikici && !adim) {
-    return m.yikici;
-  }
   const hedef = adim ? (adim.metin ?? "") : arananHedef;
   if (hedef === null) {
     return m.komutGizli;
   }
-  return hedef.length > EN_UZUN_HEDEF || hedef.includes("\n") ? m.uzunKomut : null;
+  return hedef.length > EN_UZUN_HEDEF ? m.uzunKomut : null;
 }

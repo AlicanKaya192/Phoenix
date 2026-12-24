@@ -501,6 +501,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
     let request = LaunchRequest {
         compact_at: None,
         note: None,
+        spoken: None,
         agent: AgentKind::Codex,
         session_id: "dal".to_owned(),
         cwd: work_dir.clone(),

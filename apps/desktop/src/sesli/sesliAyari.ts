@@ -16,6 +16,8 @@ export interface SesliAyari {
   dil: SesliDil;
   cevap: CevapYolu;
   ses: SesAdi;
+  /** What was asked for aloud is done without a question where it can be made good again. */
+  sormadan: boolean;
 }
 
 export const SESLI_KAYDI = "phoenix.sesli";
@@ -38,6 +40,7 @@ export function kayitliSesli(
     dil: SESLI_DILLER.find((ad) => ad === ham?.dil) ?? (arayuzDili === "tr" ? "tr" : "en"),
     cevap: CEVAP_YOLLARI.find((ad) => ad === ham?.cevap) ?? "sesli",
     ses: SESLER.find((ad) => ad === ham?.ses) ?? "F1",
+    sormadan: ham?.sormadan !== false,
   };
 }
 

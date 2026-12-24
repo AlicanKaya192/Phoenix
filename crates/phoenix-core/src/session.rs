@@ -17,11 +17,12 @@ use crate::progress;
 use crate::recorder::Recorder;
 use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
+use crate::spoken;
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, SUGGEST_SKILL_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
+    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -185,6 +186,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub codex: CodexAccess,
     /// The user's answer to whether it gets a note in the vault.
     pub note: Option<NoteAnswer>,
+    pub spoken: Option<SpokenChat>,
     pub compact_at: Option<u32>,
     /// Whether it was given the tools for the project's room.
     pub has_room_tools: bool,
@@ -811,6 +813,7 @@ async fn restart<L: AgentLauncher>(
         .map_err(|_| EndReason::Halted)?;
     let instructions = context.shared.with_skills_told(instructions, context.agent);
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
+    let instructions = spoken::with_told(instructions, context.spoken);
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
@@ -828,6 +831,7 @@ async fn restart<L: AgentLauncher>(
     let request = LaunchRequest {
         compact_at: context.shared.compact_at(),
         note: context.note.clone(),
+        spoken: context.spoken,
         agent: context.agent,
         session_id: context.session_id.clone(),
         cwd: context.cwd.clone(),

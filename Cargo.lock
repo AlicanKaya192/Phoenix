@@ -916,6 +916,7 @@ name = "phoenix-ear"
 version = "0.0.0"
 dependencies = [
  "cc",
+ "phoenix-onnx",
  "phoenix-platform",
  "serde",
  "serde_json",
@@ -939,6 +940,13 @@ dependencies = [
  "regex",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "phoenix-onnx"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1047,6 +1055,7 @@ dependencies = [
 name = "phoenix-voice"
 version = "0.0.0"
 dependencies = [
+ "phoenix-onnx",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",

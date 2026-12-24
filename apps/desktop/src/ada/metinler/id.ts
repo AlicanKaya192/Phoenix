@@ -17,8 +17,9 @@ export const id: AdaMetinleri = {
   reddet: "Tolak",
   sohbetteAc: "Buka di obrolan",
   phoenixiAc: "Buka Phoenix",
+  sesleYanitla: "Mendengarkan: ucapkan “yes” atau “no”.",
   basiliTut: "Tahan untuk mengizinkan",
-  yikici: "Perintah ini bisa menghapus data. Izinkan di obrolan.",
+  yikici: "Perintah ini bisa menghapus data.",
   uzunKomut: "Perintah tidak muat di sini. Lihat seluruhnya di obrolan.",
   komutGizli: "Perintah disembunyikan di pulau. Izinkan di obrolan.",
 

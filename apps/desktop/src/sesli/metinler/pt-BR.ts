@@ -15,7 +15,7 @@ export const ptBR: SesliMetinleri = {
     grup: "Conversar por voz",
     dinle: "Ouvir quando disser “Phoenix”",
     dinleAciklama:
-      "O microfone fica ligado e espera apenas a palavra “Phoenix”. O que você diz vira texto neste computador e não é guardado. As permissões continuam sendo dadas à mão, não por voz.",
+      "O microfone fica ligado e espera apenas a palavra “Phoenix”. O que você diz vira texto neste computador e não é guardado. Você também pode dar uma permissão por voz; o que apaga dados você confirma só com a mão.",
     adaKapali: "Não funciona com a ilha desligada.",
     dinliyor: "Ouvindo. Diga algo como “Phoenix, what time is it?”",
     hazirlaniyor: "Preparando…",
@@ -44,6 +44,9 @@ export const ptBR: SesliMetinleri = {
     cevap: "Respostas",
     cevapAciklama:
       "Como a resposta chega quando você fala. Uma conversa iniciada assim é salva no vault sem perguntar, a não ser que “Nunca salvar” esteja escolhido.",
+    sormadan: "Fazer o que eu falar sem perguntar",
+    sormadanAciklama:
+      "Abrir programas, desenhar ou gravar arquivos não espera permissão. Apagar, enviar, baixar e instalar continua sendo perguntado.",
     yollar: { sesli: "Por voz", yazi: "Texto na tela" },
     ses: "A voz do Phoenix",
     sesAciklama: "A voz é criada por IA neste computador.",

@@ -15,7 +15,7 @@ export const fr: SesliMetinleri = {
     grup: "Parler à Phoenix",
     dinle: "Écouter quand on dit « Phoenix »",
     dinleAciklama:
-      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Les autorisations se donnent toujours à la main, pas à la voix.",
+      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Tu peux aussi donner une autorisation à la voix ; ce qui supprime des données se confirme seulement à la main.",
     adaKapali: "Ne fonctionne pas quand l’île est désactivée.",
     dinliyor: "À l’écoute. Dites par exemple « Phoenix, what time is it? »",
     hazirlaniyor: "Préparation…",
@@ -46,6 +46,9 @@ export const fr: SesliMetinleri = {
     cevap: "Réponses",
     cevapAciklama:
       "La façon dont la réponse arrive quand vous parlez. Une discussion commencée ainsi est enregistrée dans le vault sans demander, sauf si « Ne jamais enregistrer » est choisi.",
+    sormadan: "Faire ce que je dis sans demander",
+    sormadanAciklama:
+      "Ouvrir un programme, dessiner ou écrire un fichier n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

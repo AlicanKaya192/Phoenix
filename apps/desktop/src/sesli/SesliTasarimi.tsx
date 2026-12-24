@@ -69,7 +69,7 @@ export function CevapTasarimi() {
 
 /** The settings with everything there, and with the models still to come. */
 export const ORNEK_SESLI: SesliSecimi = {
-  ayar: { acik: true, dil: "tr", cevap: "sesli", ses: "F1" },
+  ayar: { acik: true, dil: "tr", cevap: "sesli", ses: "F1", sormadan: true },
   onDegistir: hicbirSey,
   kulak: { durum: "started", hazir: true, neden: null },
   dosyalar: {

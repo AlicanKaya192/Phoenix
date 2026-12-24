@@ -9,7 +9,7 @@ const BEFORE: &[&str] = &[
 /// `Hey Phoenix` and what a model may take it for.
 const LONGEST_CALL: usize = 13;
 /// The sounds of the name without its vowels.
-const NAME: &str = "fnks";
+const NAMES: &[&str] = &["fnks", "pnks"];
 /// What is left of it when its beginning was not made out: `Hoonix`.
 const ALMOST_NAME: &str = "nks";
 
@@ -74,7 +74,7 @@ fn is_name(word: &str) -> bool {
     let sounds = sounds(word);
     // `Hey` runs into the name when it is said fast.
     let own = sounds.strip_prefix('h').unwrap_or(&sounds);
-    own == NAME && word.chars().count() > NAME.len()
+    NAMES.contains(&own) && word.chars().count() > own.len()
 }
 
 /// Without the comma after the name, or an ending the name bears: `'i`.
@@ -103,6 +103,7 @@ mod tests {
             "Hefinex",
             "Heyefynix",
             "Tamam, Feniks",
+            "Punix,",
         ] {
             assert_eq!(after_name(said), Some(""), "{said}");
         }

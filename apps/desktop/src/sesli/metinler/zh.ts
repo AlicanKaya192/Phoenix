@@ -15,7 +15,7 @@ export const zh: SesliMetinleri = {
     grup: "语音对话",
     dinle: "听到“Phoenix”时开始聆听",
     dinleAciklama:
-      "麦克风保持开启，只等待“Phoenix”这个词。你说的话在这台电脑上转换成文字，不会保存。权限仍然要用手给，不能用语音。",
+      "麦克风保持开启，只等待“Phoenix”这个词。你说的话在这台电脑上转换成文字，不会保存。许可也可以用语音给出；删除数据的操作只能亲手确认。",
     adaKapali: "灵动岛关闭时无法使用。",
     dinliyor: "正在聆听。可以说“Phoenix, what time is it?”",
     hazirlaniyor: "正在准备…",
@@ -43,6 +43,8 @@ export const zh: SesliMetinleri = {
     cevap: "回答",
     cevapAciklama:
       "你用语音提问时，回答以这种方式给出。这样开始的对话会直接保存到 vault，不再询问；如果选了“从不保存”，则不会保存。",
+    sormadan: "我说的事直接做，不再询问",
+    sormadanAciklama: "打开程序、绘图、写文件不等待许可。删除、发送、下载和安装仍会询问。",
     yollar: { sesli: "语音", yazi: "屏幕文字" },
     ses: "Phoenix 的声音",
     sesAciklama: "声音由 AI 在这台电脑上生成。",

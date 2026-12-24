@@ -62,9 +62,30 @@ impl Store {
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
         self.select_events(
             "SELECT seq, session_id, at_ms, payload FROM events
-             WHERE session_id = ?1 AND seq > ?2 ORDER BY seq",
+             WHERE session_id = ?1 AND seq > ?2
+               AND session_id NOT IN (SELECT session_id FROM deleted_sessions)
+             ORDER BY seq",
             params![session_id, to_sql_integer(after_seq)?],
         )
+    }
+
+    /// Deletes what was said and done in a session, for good. Only what the
+    /// usage is counted from stays: which agent it was, its tokens and the
+    /// quotas it reported.
+    pub fn delete_session(&self, session_id: &str, at_ms: u64) -> Result<(), StoreError> {
+        self.at_once(|store| {
+            store.connection.execute(
+                "INSERT INTO deleted_sessions (session_id, at_ms) VALUES (?1, ?2)",
+                params![session_id, to_sql_integer(at_ms)?],
+            )?;
+            store.connection.execute(
+                "DELETE FROM events WHERE session_id = ?1
+                   AND json_extract(payload, '$.type')
+                       NOT IN ('session_started', 'tokens_spent', 'quota_updated')",
+                params![session_id],
+            )?;
+            Ok(())
+        })
     }
 
     /// The newest message of each session that holds every word, newest
@@ -257,7 +278,9 @@ impl Store {
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms), coalesce({title}, {forked_title}),
                     {cwd}, {agent}, {forked_from}, {under}
-             FROM events GROUP BY session_id ORDER BY max(seq) DESC",
+             FROM events
+             WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
+             GROUP BY session_id ORDER BY max(seq) DESC",
             forked_title = first_field("session_forked", "title"),
             cwd = started_or_forked("cwd"),
             agent = started_or_forked("agent"),
@@ -293,6 +316,9 @@ impl Store {
                 // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
+                pinned: false,
+                unread: false,
+                group: None,
                 scratch: false,
             });
         }
@@ -616,6 +642,48 @@ mod tests {
     }
 
     #[test]
+    fn deleted_session_is_gone_but_for_what_the_usage_is_counted_from() {
+        let (store, _) = open_store("deleted-session");
+        for (session, share) in [("s-2", 20.0), ("s-1", 45.0)] {
+            store
+                .append(session, 1, &started(AgentKind::Claude))
+                .expect("event is written");
+            store
+                .append(session, 2, &user_message("gizli vergi hesabı"))
+                .expect("event is written");
+            store
+                .append(session, 3, &quota(&[share]))
+                .expect("event is written");
+        }
+
+        store.delete_session("s-1", 9).expect("it is deleted");
+
+        let left: Vec<String> = store
+            .sessions()
+            .expect("sessions are listed")
+            .into_iter()
+            .map(|session| session.session_id)
+            .collect();
+        assert_eq!(left, ["s-2"]);
+        assert_eq!(store.events_after("s-1", 0).expect("readable"), []);
+        assert_eq!(store.events_after("s-2", 0).expect("readable").len(), 3);
+        let said: u32 = store
+            .connection
+            .query_row(
+                "SELECT count(*) FROM events WHERE session_id = 's-1' AND payload LIKE '%vergi%'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("counted");
+        assert_eq!(said, 0, "what was written is in the file no more");
+        let quotas = store.latest_quotas().expect("quotas are readable");
+        assert_eq!(quotas[0].windows[0].utilization, Some(45.0));
+        // An agent that is slow to end brings nothing of it back.
+        assert!(store.append("s-1", 10, &user_message("geç")).is_err());
+        assert!(store.connection.execute("DELETE FROM events", []).is_err());
+    }
+
+    #[test]
     fn event_of_a_newer_version_is_skipped_on_replay() {
         let (store, _) = open_store("newer-event");
         store
@@ -917,6 +985,9 @@ mod tests {
                     last_event_at_ms: 40,
                     running: false,
                     removed: false,
+                    pinned: false,
+                    unread: false,
+                    group: None,
                     forked_from: None,
                     under: None,
                     scratch: false,
@@ -930,6 +1001,9 @@ mod tests {
                     last_event_at_ms: 30,
                     running: false,
                     removed: false,
+                    pinned: false,
+                    unread: false,
+                    group: None,
                     forked_from: None,
                     under: None,
                     scratch: false,

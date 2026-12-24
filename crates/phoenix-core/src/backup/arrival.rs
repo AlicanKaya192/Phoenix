@@ -16,6 +16,7 @@ use crate::core::{
 };
 use crate::local::LOCAL_MODELS;
 use crate::local_api::LOCAL_API;
+use crate::marks::SESSION_MARKS;
 use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
@@ -152,6 +153,12 @@ const SETTINGS: &[Setting] = &[
         part: Some(BackupPart::SessionList),
         comes: Comes::AsItWas,
         unsaved: || json!([]),
+    },
+    Setting {
+        name: SESSION_MARKS,
+        part: Some(BackupPart::SessionList),
+        comes: Comes::AsItWas,
+        unsaved: || json!({}),
     },
     Setting {
         name: LISTED_AGENT_SESSIONS,

@@ -15,7 +15,7 @@ export const en: SesliMetinleri = {
     grup: "Talking to Phoenix",
     dinle: "Listen for “Phoenix”",
     dinleAciklama:
-      "The microphone stays on and waits only for the word “Phoenix”. What you say is turned into text on this computer and is not kept. You still give permissions by hand, not by voice.",
+      "The microphone stays on and waits only for the word “Phoenix”. What you say is turned into text on this computer and is not kept. You can give a permission by voice too; what deletes data you confirm by hand only.",
     adaKapali: "Does not work while the island is off.",
     dinliyor: "Listening. Say something like “Phoenix, what time is it?”",
     hazirlaniyor: "Getting ready…",
@@ -45,6 +45,9 @@ export const en: SesliMetinleri = {
     cevap: "Answers",
     cevapAciklama:
       "How the answer comes when you speak. A chat begun this way is recorded in the vault without asking, unless “Never save” is chosen.",
+    sormadan: "Do what I say without asking",
+    sormadanAciklama:
+      "Opening programs, drawing or writing files waits for no permission. Deleting, sending, downloading and installing is still asked.",
     yollar: { sesli: "Spoken", yazi: "Text on the screen" },
     ses: "Phoenix’s voice",
     sesAciklama: "The voice is made by AI on this computer.",

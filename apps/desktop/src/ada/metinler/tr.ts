@@ -18,8 +18,9 @@ export const tr = {
   reddet: "Reddet",
   sohbetteAc: "Sohbette aç",
   phoenixiAc: "Phoenix'i aç",
+  sesleYanitla: "Dinliyorum: “evet” ya da “hayır” de.",
   basiliTut: "Basılı tut: izin ver",
-  yikici: "Bu komut veri silebilir. İzni sohbette ver.",
+  yikici: "Bu komut veri silebilir.",
   uzunKomut: "Komut buraya sığmıyor. Tamamını sohbette gör.",
   komutGizli: "Komut metni adada gizli. İzni sohbette ver.",
 
