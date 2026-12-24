@@ -13,6 +13,7 @@ use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
+use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
 use crate::room::{RoomReply, RoomRequest, RoomTool};
@@ -91,6 +92,20 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         routing: Option<RoutingInput>,
+        /// The ids `TakePicture` gave.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[ts(optional, as = "Option<Vec<String>>")]
+        pictures: Vec<String>,
+    },
+    /// The windows the user can take a picture of now.
+    ListPictureWindows,
+    /// Takes a picture of one window. It goes nowhere until a message names it.
+    TakePicture {
+        window: String,
+    },
+    /// Lets go of a picture that was not sent.
+    ForgetPicture {
+        id: String,
     },
     AnswerPermission {
         request_id: String,
@@ -775,6 +790,14 @@ pub enum ResponseBody {
         shown: bool,
         text: String,
     },
+    /// `None` where Phoenix cannot take pictures.
+    PictureWindows {
+        windows: Option<Vec<PictureWindow>>,
+    },
+    /// `None` when the window is gone or cannot be drawn.
+    PictureTaken {
+        picture: Option<TakenPicture>,
+    },
     /// A skill's text for the agent, or why it gets none.
     SkillAnswer {
         done: bool,
@@ -1158,6 +1181,10 @@ pub struct SessionChoices {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub under: Option<String>,
+    /// The ids `TakePicture` gave, for the first message.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub pictures: Vec<String>,
 }
 
 impl SessionChoices {

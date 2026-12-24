@@ -554,6 +554,7 @@ async fn removing_a_card_leaves_its_worktree_branch_and_session_alone() {
     assert_eq!(bench.events(&session).await[..recorded.len()], recorded);
     // The agent still takes messages.
     let request = Request::SendMessage {
+        pictures: Vec::new(),
         session_id: session,
         text: "sürdür".to_owned(),
         delivery: phoenix_protocol::Delivery::Interject,

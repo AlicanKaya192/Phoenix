@@ -220,7 +220,8 @@ pub struct Step {
 
 #[derive(Debug)]
 enum Waiting {
-    Message(String),
+    /// With its pictures.
+    Message(String, Vec<String>),
     Compact,
 }
 
@@ -337,10 +338,16 @@ impl Conversation {
 
     /// Starts a turn with `text`, or keeps it until the thread exists.
     pub fn user_message(&mut self, text: &str) -> Vec<Value> {
+        self.message_with_pictures(text, &[])
+    }
+
+    /// The same with pictures, each a PNG as base64.
+    pub fn message_with_pictures(&mut self, text: &str, pictures: &[String]) -> Vec<Value> {
         match self.thread_id.clone() {
-            Some(thread_id) => vec![self.turn_start(&thread_id, text)],
+            Some(thread_id) => vec![self.turn_start(&thread_id, text, pictures)],
             None => {
-                self.waiting.push(Waiting::Message(text.to_owned()));
+                let message = Waiting::Message(text.to_owned(), pictures.to_vec());
+                self.waiting.push(message);
                 Vec::new()
             }
         }
@@ -371,10 +378,15 @@ impl Conversation {
         Ok(step)
     }
 
-    fn turn_start(&mut self, thread_id: &str, text: &str) -> Value {
+    fn turn_start(&mut self, thread_id: &str, text: &str, pictures: &[String]) -> Value {
         let id = self.next_id;
         self.next_id += 1;
-        let input = json!([{ "type": "text", "text": text }]);
+        let mut input = vec![json!({ "type": "text", "text": text })];
+        input.extend(
+            pictures.iter().map(
+                |png| json!({ "type": "image", "url": format!("data:image/png;base64,{png}") }),
+            ),
+        );
         let mut params = json!({ "threadId": thread_id, "input": input });
         if let Some(effort) = &self.effort {
             // It holds for the turns after this one too, but a thread that is
@@ -543,7 +555,7 @@ impl Conversation {
         self.thread_id = Some(thread_id.clone());
         for message in std::mem::take(&mut self.waiting) {
             let turn = match message {
-                Waiting::Message(text) => self.turn_start(&thread_id, &text),
+                Waiting::Message(text, pictures) => self.turn_start(&thread_id, &text, &pictures),
                 Waiting::Compact => self.compact_start(&thread_id),
             };
             step.outgoing.push(turn);

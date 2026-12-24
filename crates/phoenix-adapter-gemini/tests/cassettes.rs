@@ -761,3 +761,28 @@ fn what_the_cli_does_not_tell_apart_is_listed_as_it_is() {
     let efforts = some[0].efforts.as_ref().expect("it has levels");
     assert_eq!(*efforts, ["low", "high"]);
 }
+
+/// Fields of the protocol the CLI speaks; it says itself that it takes them.
+#[test]
+fn pictures_go_with_the_message_they_were_added_to() {
+    let mut conversation = conversation();
+    for line in &recorded("izin-kabul")[..2] {
+        conversation.receive(line).expect("JSON");
+    }
+    let sent = conversation
+        .message_with_pictures("bu ne?", &["AAA=".to_owned()])
+        .expect("it is sent");
+
+    let prompt = sent["params"]["prompt"].as_array().expect("parts");
+    assert_eq!(prompt.len(), 2);
+    assert!(
+        prompt[0]["text"]
+            .as_str()
+            .expect("text")
+            .ends_with("bu ne?")
+    );
+    assert_eq!(
+        prompt[1],
+        json!({ "type": "image", "mimeType": "image/png", "data": "AAA=" })
+    );
+}

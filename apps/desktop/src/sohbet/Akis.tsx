@@ -24,6 +24,7 @@ import { BitenAdimSatiri, OnayAyraci, OnaysizSatiri } from "../plan/PlanSatirlar
 import type { Plan } from "../plan/planDurumu";
 import { KlasorDisiKarti } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
+import { GidenResimler } from "../resim/ResimEkleri";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
 import { YerelBildirim } from "../yerel/YerelBildirim";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
@@ -134,6 +135,7 @@ function OgeGorunumu({
       return (
         <div className="umsg" data-seq={oge.kimlik}>
           <KullaniciMetni metin={oge.metin} />
+          {oge.resimler && <GidenResimler resimler={oge.resimler} />}
         </div>
       );
     case "ajan":

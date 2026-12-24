@@ -3,6 +3,7 @@ use crate::context::ContextBreakdown;
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::memory::PastPassage;
+use crate::picture::SentPicture;
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
 use crate::room::RoomAuthor;
@@ -92,6 +93,10 @@ pub enum EventKind {
     },
     UserMessage {
         text: String,
+    },
+    /// These went to the agent with the message before.
+    PicturesSent {
+        pictures: Vec<SentPicture>,
     },
     /// The message waits for a turn to start: every turn slot is taken, or
     /// the user paused all agents. It becomes a `UserMessage` once it reaches

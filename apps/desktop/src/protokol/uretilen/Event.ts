@@ -25,6 +25,7 @@ import type { RoomAuthor } from "./RoomAuthor";
 import type { RoutedRule } from "./RoutedRule";
 import type { RoutingOutcome } from "./RoutingOutcome";
 import type { RoutingStanding } from "./RoutingStanding";
+import type { SentPicture } from "./SentPicture";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { JsonValue } from "./serde_json/JsonValue";
@@ -49,7 +50,7 @@ agent_session_id: string | null, model: string | null, cli_version: string | nul
 /**
  * `None` when no rule matched and the last row of the list held.
  */
-rule: RoutedRule | null, outcome: RoutingOutcome, standing: RoutingStanding, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "turn_waiting", text: string, reason: WaitReason, 
+rule: RoutedRule | null, outcome: RoutingOutcome, standing: RoutingStanding, } | { "type": "definition_chosen", definition_id: string, name: string, } | { "type": "user_message", text: string, } | { "type": "pictures_sent", pictures: Array<SentPicture>, } | { "type": "turn_waiting", text: string, reason: WaitReason, 
 /**
  * Set when the text is work another session handed over, framed for
  * the agent; its `HandoffReceived` holds what a person reads.

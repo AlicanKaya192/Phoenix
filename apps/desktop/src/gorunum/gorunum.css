@@ -30,9 +30,11 @@
 [data-gecis="akici"]
   :is(
     .sec-menu,
+    .rsm-menu,
     .bag,
     .acilir-kutu,
     .mcp-pencere,
+    .rsm-pencere,
     .ay-menu,
     .ara-pencere,
     .pal-pencere,
@@ -57,7 +59,7 @@
 }
 
 /* These two stand over their buttons. */
-[data-gecis="akici"] :is(.sec-menu, .bag) {
+[data-gecis="akici"] :is(.sec-menu, .rsm-menu, .bag) {
   animation-name: yay-menu;
   transform-origin: bottom;
 }
@@ -73,6 +75,7 @@
     .tas-pencere,
     .tas-acma,
     .mcp-pencere,
+    .rsm-pencere,
     .yed-pencere
   ) {
   animation-name: yay-pencere;

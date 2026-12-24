@@ -1,0 +1,179 @@
+/* Pictures of windows that go with a message. */
+
+.rsm-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--warn);
+}
+
+.rsm-uyari > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rsm-yer {
+  position: relative;
+  display: inline-flex;
+}
+
+.rsm-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 20;
+  width: min(360px, 80vw);
+  max-height: 340px;
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px var(--golge-orta);
+  font-size: 13px;
+}
+
+.rsm-menu > b {
+  display: block;
+  padding: 0 6px 8px;
+}
+
+.rsm-menu p {
+  margin: 0;
+  padding: 4px 6px;
+}
+
+.rsm-sorun {
+  color: var(--warn);
+}
+
+.rsm-menu ul,
+.rsm-ekler {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rsm-menu li > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  text-align: start;
+}
+
+.rsm-menu li > button:hover {
+  background: var(--raised);
+}
+
+.rsm-ad {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rsm-ad > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rsm-ad > .faint {
+  font-size: 12px;
+}
+
+.rsm-ekler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.rsm-ekler > li {
+  position: relative;
+}
+
+.rsm-kucuk {
+  display: block;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+}
+
+.rsm-kucuk:hover {
+  border-color: var(--accent);
+}
+
+.rsm-kucuk > img {
+  display: block;
+  height: 100%;
+  max-width: 140px;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.rsm-cikar {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.rsm-cikar:hover {
+  background: var(--raised);
+}
+
+.rsm-pencere {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(1100px, 92vw);
+  max-height: 88vh;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.rsm-pencere > img {
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.rsm-bas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rsm-bas h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.rsm-giden {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}

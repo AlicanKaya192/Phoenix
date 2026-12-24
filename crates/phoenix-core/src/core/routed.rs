@@ -206,7 +206,21 @@ impl<L: AgentLauncher> Core<L> {
         delivery: Delivery,
         input: RoutingInput,
     ) -> Result<Option<RoutingHeld>, CoreError> {
+        self.send_with_pictures(session_id, text, delivery, input, &[])
+            .await
+    }
+
+    /// The same with pictures the user took, by their ids.
+    pub async fn send_with_pictures(
+        &self,
+        session_id: &str,
+        text: String,
+        delivery: Delivery,
+        input: RoutingInput,
+        pictures: &[String],
+    ) -> Result<Option<RoutingHeld>, CoreError> {
         let mut message = Message::from_user(text);
+        message.pictures = self.pictures_named(pictures, self.agent_of(session_id))?;
         if let Some((route, runs)) = self.route_in(session_id, &message.text, input)? {
             let changes = route.to.agent == runs.agent && route.to.model != runs.model;
             if changes && let Some(problem) = self.problem_with(&route.to, Project::Some).await {
@@ -219,6 +233,9 @@ impl<L: AgentLauncher> Core<L> {
             message.route = Some(Box::new(route));
         }
         let question = self.send(session_id, message, delivery).await?;
+        if question.is_none() {
+            self.shared.pictures.forget(pictures);
+        }
         Ok(question.map(|question| RoutingHeld::Asks { question }))
     }
 

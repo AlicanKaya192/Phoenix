@@ -24,6 +24,7 @@ mod memory;
 mod merge;
 mod obsidian;
 mod page;
+mod picture;
 mod plan;
 mod progress;
 mod question;

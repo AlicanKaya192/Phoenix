@@ -11,6 +11,7 @@ use crate::core::Shared;
 use crate::cut_off::{self, CutOffCall};
 use crate::loop_guard::LoopGuard;
 use crate::memory::MemoryAnswer;
+use crate::picture::Picture;
 use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
@@ -71,6 +72,8 @@ pub(crate) struct Message {
     /// What the agent that wrote it might do itself: its turn may do no more.
     /// `None` for whatever the user sent.
     pub limit: Option<AgentPermissions>,
+    /// Taken by the user to go with the words.
+    pub pictures: Vec<Arc<Picture>>,
 }
 
 impl Message {
@@ -82,6 +85,7 @@ impl Message {
             goes_on: false,
             compacts: false,
             limit: None,
+            pictures: Vec::new(),
         }
     }
 
@@ -100,6 +104,7 @@ impl Message {
             goes_on: true,
             compacts: false,
             limit: None,
+            pictures: Vec::new(),
         }
     }
 }
@@ -967,6 +972,10 @@ async fn deliver<L: AgentLauncher>(
         },
     };
     record(context, &delivered)?;
+    if !message.pictures.is_empty() {
+        let pictures = message.pictures.iter().map(|it| it.sent.clone()).collect();
+        record(context, &EventKind::PicturesSent { pictures })?;
+    }
     if let Some(handoff_id) = &message.handoff_id {
         context.shared.rooms.settle(handoff_id, true);
     }
@@ -1000,8 +1009,9 @@ async fn deliver<L: AgentLauncher>(
     if let Some(preface) = turn.preface.take() {
         text = Cow::Owned(format!("{preface}\n\n{text}"));
     }
+    let pictures: Vec<String> = message.pictures.iter().map(|it| it.png.clone()).collect();
     agent
-        .send_user_message(&text)
+        .send_with_pictures(&text, &pictures)
         .await
         .map_err(|_| EndReason::AgentExited)?;
     turn.spoken_to = true;

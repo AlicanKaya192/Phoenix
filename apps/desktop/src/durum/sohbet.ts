@@ -26,6 +26,7 @@ import type { PastPassage } from "../protokol/uretilen/PastPassage";
 import type { Risk } from "../protokol/uretilen/Risk";
 import type { RoomAuthor } from "../protokol/uretilen/RoomAuthor";
 import type { RoutingOutcome } from "../protokol/uretilen/RoutingOutcome";
+import type { SentPicture } from "../protokol/uretilen/SentPicture";
 import type { StepState } from "../protokol/uretilen/StepState";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 
@@ -269,6 +270,8 @@ export interface KullaniciMesaji {
   tur: "kullanici";
   kimlik: number;
   metin: string;
+  /** The pictures that went along; the record keeps what they were of, not them. */
+  resimler?: SentPicture[];
 }
 
 export interface AjanBlogu {
@@ -698,6 +701,13 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         gelenKural = null;
         turBaslat();
         break;
+      case "pictures_sent": {
+        const mesaj = [...durum.ogeler].reverse().find((oge) => oge.tur === "kullanici");
+        if (mesaj) {
+          mesaj.resimler = olay.pictures;
+        }
+        break;
+      }
       case "handoff_sent":
         durum.ogeler.push({
           tur: "gidenDevir",

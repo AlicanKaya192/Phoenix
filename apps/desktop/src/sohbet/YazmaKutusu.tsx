@@ -37,6 +37,8 @@ interface YazmaKutusuProps {
   hedef?: ReactNode;
   /** The message field, for moving the focus to it. */
   alan?: Ref<HTMLTextAreaElement>;
+  /** Beside the button that adds files: the one that adds a picture of a window. */
+  resimEkle?: ReactNode;
   /** Adds files to the session; only one without a project takes them so far. */
   onEkle?: () => void;
 }
@@ -76,6 +78,7 @@ export function YazmaKutusu({
   kapali = false,
   hedef,
   alan,
+  resimEkle,
   onEkle,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
@@ -151,6 +154,7 @@ export function YazmaKutusu({
             etiket={m.ekle}
             onClick={onEkle}
           />
+          {resimEkle}
           <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
           {cip}
           <span className="sp" />

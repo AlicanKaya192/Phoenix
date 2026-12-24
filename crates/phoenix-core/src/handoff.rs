@@ -71,6 +71,7 @@ impl Work {
             goes_on: false,
             compacts: false,
             limit: None,
+            pictures: Vec::new(),
         }
     }
 }

@@ -3807,7 +3807,10 @@ impl Harness {
         let project = self.cwd.join("proje");
         std::fs::create_dir_all(&project).expect("the folder is made");
         let new = new_session(AgentKind::Claude, &project, "Vergi: nasıl/hesaplanır?");
-        let choices = SessionChoices { note, under: None };
+        let choices = SessionChoices {
+            note,
+            ..SessionChoices::default()
+        };
         let start = Start::from(new).with_choices(choices);
         let session = self.core.start_session(start).await.expect("starts");
         self.stage.event(EventKind::SessionStarted {
@@ -4053,6 +4056,7 @@ async fn chat_opened_below_another_is_listed_under_it() {
         let choices = SessionChoices {
             under: Some(under.to_owned()),
             note: None,
+            ..SessionChoices::default()
         };
         Start::from(new_session(AgentKind::Claude, &harness.cwd, "altında")).with_choices(choices)
     };

@@ -12,4 +12,8 @@ note?: NoteAnswer,
 /**
  * The session it is opened below.
  */
-under?: string, };
+under?: string, 
+/**
+ * The ids `TakePicture` gave, for the first message.
+ */
+pictures?: Array<string>, };

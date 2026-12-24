@@ -54,6 +54,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   agent_reconnected: true,
   agent_not_reconnected: true,
   interrupted_settled: true,
+  pictures_sent: true,
   turn_continued: true,
   agent_suspended: true,
   agent_resumed: true,

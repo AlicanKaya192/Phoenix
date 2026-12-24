@@ -290,16 +290,36 @@ impl<L: AgentLauncher> CoreService<L> {
                 text,
                 delivery,
                 routing,
+                pictures,
             } => {
+                let routing = routing.unwrap_or_default();
                 let held = self
                     .core
-                    .send_by_rules(&session_id, text, delivery, routing.unwrap_or_default())
+                    .send_with_pictures(&session_id, text, delivery, routing, &pictures)
                     .await
                     .map_err(core_error)?;
                 Ok(match held {
                     None => ResponseBody::Accepted,
                     Some(held) => ResponseBody::RoutingHeld { held },
                 })
+            }
+            Request::ListPictureWindows => {
+                let core = Arc::clone(&self.core);
+                let listed = tokio::task::spawn_blocking(move || core.picture_windows()).await;
+                Ok(ResponseBody::PictureWindows {
+                    windows: listed.unwrap_or_default(),
+                })
+            }
+            Request::TakePicture { window } => {
+                let core = Arc::clone(&self.core);
+                let taken = tokio::task::spawn_blocking(move || core.take_picture(&window)).await;
+                Ok(ResponseBody::PictureTaken {
+                    picture: taken.unwrap_or_default(),
+                })
+            }
+            Request::ForgetPicture { id } => {
+                self.core.forget_picture(&id);
+                Ok(ResponseBody::Accepted)
             }
             Request::GetRouting => Ok(ResponseBody::Routing {
                 settings: self.core.routing(),
@@ -1313,6 +1333,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::HeldByRouting(_)
         | CoreError::NothingInterrupted
         | CoreError::NotCompactable
+        | CoreError::UnknownPicture
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NotAskedWithoutTools => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {

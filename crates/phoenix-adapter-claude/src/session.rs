@@ -173,8 +173,16 @@ impl ClaudeSession {
     }
 
     pub async fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
-        self.write(&json!({ "type": "user", "message": { "role": "user", "content": text } }))
-            .await
+        self.send_with_pictures(text, &[]).await
+    }
+
+    /// The same with pictures, each a PNG as base64.
+    pub async fn send_with_pictures(
+        &mut self,
+        text: &str,
+        pictures: &[String],
+    ) -> Result<(), AdapterError> {
+        self.write(&with_pictures(text, pictures)).await
     }
 
     /// Asks what fills the context; the answer comes as an event, in the
@@ -336,9 +344,46 @@ async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sende
     }
 }
 
+/// A user's message as the CLI reads it, the pictures before the words. Words
+/// alone stay a plain text, in which the CLI knows its own commands.
+fn with_pictures(text: &str, pictures: &[String]) -> Value {
+    if pictures.is_empty() {
+        return json!({ "type": "user", "message": { "role": "user", "content": text } });
+    }
+    let mut content: Vec<Value> = pictures
+        .iter()
+        .map(|png| {
+            json!({
+                "type": "image",
+                "source": { "type": "base64", "media_type": "image/png", "data": png },
+            })
+        })
+        .collect();
+    content.push(json!({ "type": "text", "text": text }));
+    json!({ "type": "user", "message": { "role": "user", "content": content } })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pictures_stand_before_the_words_they_go_with() {
+        let message = with_pictures("bu ne?", &["AAA=".to_owned()]);
+
+        assert_eq!(
+            message["message"]["content"],
+            json!([
+                { "type": "image", "source": {
+                    "type": "base64", "media_type": "image/png", "data": "AAA=",
+                } },
+                { "type": "text", "text": "bu ne?" },
+            ])
+        );
+        assert_eq!(message["message"]["role"], "user");
+        let words = with_pictures("/compact", &[]);
+        assert_eq!(words["message"]["content"], "/compact");
+    }
 
     #[test]
     fn point_to_sum_up_at_is_given_only_when_the_user_picked_one() {

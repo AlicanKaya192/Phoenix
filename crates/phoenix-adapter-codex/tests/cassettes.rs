@@ -959,3 +959,26 @@ fn thread_is_told_where_to_be_summed_up_only_when_the_user_picked_it() {
         assert_eq!(thread["params"]["config"], told);
     }
 }
+
+/// The schema the CLI writes of itself names these fields.
+#[test]
+fn pictures_wait_with_their_message_until_the_thread_is_there() {
+    let mut conversation = resuming();
+    conversation.message_with_pictures("bu ne?", &["AAA=".to_owned()]);
+    initialized(&mut conversation);
+
+    let resumed = conversation
+        .receive(&thread_answer("untrusted", "user"))
+        .expect("JSON");
+
+    let turn = resumed
+        .outgoing
+        .iter()
+        .find(|message| message["method"] == "turn/start")
+        .expect("the turn starts");
+    assert_eq!(turn["params"]["input"][0]["text"], "bu ne?");
+    assert_eq!(
+        turn["params"]["input"][1],
+        json!({ "type": "image", "url": "data:image/png;base64,AAA=" })
+    );
+}

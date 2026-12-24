@@ -123,7 +123,7 @@ pub struct Conversation {
     cli_version: Option<String>,
     session_id: Option<String>,
     /// Messages for later turns: a new prompt would cut the running one off.
-    waiting: VecDeque<String>,
+    waiting: VecDeque<(String, Vec<String>)>,
     /// The request whose answer ends the running turn.
     running: Option<u64>,
     reply: String,
@@ -262,7 +262,12 @@ impl Conversation {
 
     /// Starts a turn with `text`, or keeps it until the one before is over.
     pub fn user_message(&mut self, text: &str) -> Option<Value> {
-        self.waiting.push_back(text.to_owned());
+        self.message_with_pictures(text, &[])
+    }
+
+    /// The same with pictures, each a PNG as base64.
+    pub fn message_with_pictures(&mut self, text: &str, pictures: &[String]) -> Option<Value> {
+        self.waiting.push_back((text.to_owned(), pictures.to_vec()));
         self.next_turn()
     }
 
@@ -299,7 +304,7 @@ impl Conversation {
             .as_ref()
             .filter(|_| self.running.is_none())?;
         let session_id = session_id.clone();
-        let text = self.waiting.pop_front()?;
+        let (text, pictures) = self.waiting.pop_front()?;
         let mut before = String::new();
         if !std::mem::replace(&mut self.is_placed, true) {
             before = format!("{}\n\n", whereabouts(&self.place));
@@ -308,10 +313,13 @@ impl Conversation {
             before = format!("{before}{RULES_FOLLOW}{rules}\n\n");
         }
         before.push_str(MESSAGE_FOLLOWS);
-        let params = json!({
-            "sessionId": session_id,
-            "prompt": [{ "type": "text", "text": format!("{before}{text}") }],
-        });
+        let mut prompt = vec![json!({ "type": "text", "text": format!("{before}{text}") })];
+        prompt.extend(
+            pictures
+                .iter()
+                .map(|png| json!({ "type": "image", "mimeType": "image/png", "data": png })),
+        );
+        let params = json!({ "sessionId": session_id, "prompt": prompt });
         let id = self.next_id;
         self.next_id += 1;
         self.running = Some(id);

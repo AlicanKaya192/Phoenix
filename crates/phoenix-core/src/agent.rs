@@ -217,6 +217,20 @@ pub fn can_compact(agent: AgentKind) -> bool {
 
 pub trait AgentSession: Send + 'static {
     fn send_user_message(&mut self, text: &str) -> impl Future<Output = Result<(), String>> + Send;
+    /// The same with pictures, each a PNG as base64. Refused by an agent that
+    /// takes none.
+    fn send_with_pictures(
+        &mut self,
+        text: &str,
+        pictures: &[String],
+    ) -> impl Future<Output = Result<(), String>> + Send {
+        async move {
+            if pictures.is_empty() {
+                return self.send_user_message(text).await;
+            }
+            Err("this agent takes no pictures".to_owned())
+        }
+    }
     /// The next output; `None` once the agent has exited. Must be safe to
     /// drop while it waits.
     fn next_output(&mut self) -> impl Future<Output = Option<AgentOutput>> + Send;
@@ -437,6 +451,12 @@ impl AgentLauncher for ClaudeLauncher {
 }
 
 impl AgentSession for ClaudeSession {
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        ClaudeSession::send_with_pictures(self, text, pictures)
+            .await
+            .map_err(|error| error.to_string())
+    }
+
     async fn measure_context(&mut self) -> Result<(), String> {
         ClaudeSession::measure_context(self)
             .await
@@ -664,6 +684,10 @@ impl AgentLauncher for CodexLauncher {
 }
 
 impl AgentSession for CodexSession {
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        CodexSession::send_with_pictures(self, text, pictures).map_err(|error| error.to_string())
+    }
+
     async fn compact(&mut self) -> Result<(), String> {
         CodexSession::compact(self).map_err(|error| error.to_string())
     }
@@ -820,6 +844,10 @@ impl AgentLauncher for GeminiLauncher {
 }
 
 impl AgentSession for GeminiSession {
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        GeminiSession::send_with_pictures(self, text, pictures).map_err(|error| error.to_string())
+    }
+
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         GeminiSession::send_user_message(self, text).map_err(|error| error.to_string())
     }
@@ -1008,6 +1036,15 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.send_user_message(text).await,
             Self::Gemini(session) => session.send_user_message(text).await,
             Self::Local(session) => AgentSession::send_user_message(session, text).await,
+        }
+    }
+
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        match self {
+            Self::Claude(session) => session.send_with_pictures(text, pictures).await,
+            Self::Codex(session) => session.send_with_pictures(text, pictures).await,
+            Self::Gemini(session) => session.send_with_pictures(text, pictures).await,
+            Self::Local(session) => AgentSession::send_with_pictures(session, text, pictures).await,
         }
     }
 

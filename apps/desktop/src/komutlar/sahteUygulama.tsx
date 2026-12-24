@@ -210,12 +210,12 @@ export const kenar = () => within(screen.getByRole("complementary"));
 export const yazmaKutusu = () =>
   screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Mesaj" });
 
-export async function uygulamayiAc(
+export async function uygulamayiAc<C extends SahteCekirdek = SahteCekirdek>(
   dil: Dil = "tr",
   /** Puts the app in what applies its look; without it nothing does. */
   sar: (uygulama: ReactNode) => ReactNode = (uygulama) => uygulama,
-): Promise<SahteCekirdek> {
-  const cekirdek = new SahteCekirdek();
+  cekirdek: C = new SahteCekirdek() as C,
+): Promise<C> {
   render(
     <DilBaglami value={dil}>
       <AdaSaglayici

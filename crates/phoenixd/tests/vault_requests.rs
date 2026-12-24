@@ -254,6 +254,7 @@ async fn yes_to_a_note_turns_the_vault_on_and_opens_it_to_no_agent() {
             choices: SessionChoices {
                 note: Some(note),
                 under: None,
+                ..SessionChoices::default()
             },
         },
         other => other,

@@ -18,6 +18,7 @@ mod look;
 mod mcp;
 mod memory;
 mod merge;
+mod picture;
 mod plan;
 mod policy;
 mod progress;
@@ -79,6 +80,7 @@ pub use merge::{
     MergeRecord, MergeRefusal, MergeReply, MergeRequest, MergeRun, MergeSetup, MergeTrial,
     MergeTrialKind, MergeTried,
 };
+pub use picture::{MOST_PICTURES, PictureWindow, SentPicture, TakenPicture};
 pub use plan::{
     LONGEST_PLAN_PATH, LONGEST_PLAN_TEXT, MOST_PLAN_PATHS, MOST_PLAN_STEPS, PlanLine, PlanMark,
     PlanTool,

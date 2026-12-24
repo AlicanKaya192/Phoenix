@@ -307,6 +307,10 @@ impl Computers {
         }
     }
 
+    pub fn desktop(&self) -> Option<&dyn Desktop> {
+        self.desktop.as_deref()
+    }
+
     /// Whether this system can be worked in at all.
     pub fn is_offered(&self) -> bool {
         self.desktop.is_some()
@@ -775,7 +779,7 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
     }
 }
 
-fn base64(bytes: &[u8]) -> String {
+pub(crate) fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut text = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for part in bytes.chunks(3) {

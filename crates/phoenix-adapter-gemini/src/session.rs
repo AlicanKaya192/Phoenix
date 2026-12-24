@@ -239,7 +239,16 @@ impl GeminiSession {
     /// Starts a turn with `text`; before the session exists, or while a turn
     /// runs, it waits.
     pub fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
-        let message = lock(&self.conversation).user_message(text);
+        self.send_with_pictures(text, &[])
+    }
+
+    /// The same with pictures, each a PNG as base64.
+    pub fn send_with_pictures(
+        &mut self,
+        text: &str,
+        pictures: &[String],
+    ) -> Result<(), AdapterError> {
+        let message = lock(&self.conversation).message_with_pictures(text, pictures);
         match message {
             Some(message) => self.outgoing.send(message).map_err(|_| AdapterError::Input),
             None => Ok(()),

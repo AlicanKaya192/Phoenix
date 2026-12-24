@@ -28,6 +28,7 @@ use crate::mcp::{CliFile, McpServers};
 use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
+use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
@@ -63,6 +64,7 @@ use phoenix_protocol::{
     StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WorkspaceSettings,
     is_effort,
 };
+use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -119,6 +121,8 @@ const USAGE_WARNING_ABOVE: u32 = 8;
 pub enum CoreError {
     #[error("no session with this id is running")]
     UnknownSession,
+    #[error("a picture is not there any more, or this agent takes none")]
+    UnknownPicture,
     #[error("the agent cannot be started: {0:?}")]
     AgentNotReady(AgentState),
     #[error("a command rule is not valid: {0}")]
@@ -536,6 +540,7 @@ pub(crate) struct Shared {
     pub(crate) rooms: Rooms,
     pub(crate) computers: Arc<Computers>,
     pub(crate) pages: PagesShown,
+    pub(crate) pictures: Pictures,
     pub(crate) plans: Plans,
     pub(crate) drafts: Drafts,
     /// Phoenix's own skills, once their folder is known.
@@ -611,6 +616,7 @@ impl<L: AgentLauncher> Core<L> {
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
                 skills: None,
+                pictures: Pictures::default(),
                 pages: PagesShown::default(),
                 recorder,
                 approvals: Approvals::default(),
@@ -1029,6 +1035,38 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.plans.answer(request_id, fingerprint, approve)
     }
 
+    /// The windows the user can take a picture of; `None` where they cannot.
+    pub fn picture_windows(&self) -> Option<Vec<PictureWindow>> {
+        Pictures::windows(&self.shared.computers)
+    }
+
+    /// A picture of one window, which goes nowhere until a message names it.
+    pub fn take_picture(&self, window: &str) -> Option<TakenPicture> {
+        self.shared.pictures.take(&self.shared.computers, window)
+    }
+
+    pub fn forget_picture(&self, id: &str) {
+        self.shared.pictures.forget(&[id.to_owned()]);
+    }
+
+    /// The pictures for a message to `agent`. A local model takes none.
+    fn pictures_named(
+        &self,
+        ids: &[String],
+        agent: Option<AgentKind>,
+    ) -> Result<Vec<Arc<Picture>>, CoreError> {
+        let pictures = self.shared.pictures.named(ids);
+        pictures
+            .filter(|pictures| pictures.is_empty() || agent != Some(AgentKind::Local))
+            .ok_or(CoreError::UnknownPicture)
+    }
+
+    /// The agent of a session that runs now.
+    fn agent_of(&self, session_id: &str) -> Option<AgentKind> {
+        let sessions = lock(&self.shared.sessions);
+        sessions.get(session_id).map(|entry| entry.agent)
+    }
+
     /// Shows the user a draft of settings, from the helper that has `key`.
     pub fn propose_settings(&self, key: &str, input: &Value) -> DraftReply {
         match self.shared.plans.session_of(key) {
@@ -1346,8 +1384,12 @@ impl<L: AgentLauncher> Core<L> {
     /// Starts the agent and hands it the first message.
     pub async fn start_session(&self, start: impl Into<Start>) -> Result<String, CoreError> {
         let start = start.into();
-        let first = Message::from_user(start.new.prompt.clone());
-        self.start_with(start, first, |_| Ok(())).await
+        let mut first = Message::from_user(start.new.prompt.clone());
+        let taken = start.choices.pictures.clone();
+        first.pictures = self.pictures_named(&taken, Some(start.new.agent))?;
+        let started = self.start_with(start, first, |_| Ok(())).await?;
+        self.shared.pictures.forget(&taken);
+        Ok(started)
     }
 
     /// Starts the agent and hands it `first`. `on_ready` gets the session's id

@@ -55,7 +55,11 @@ definition_id: string | null,
  * the routing rules are on they pick both, and the two above are
  * not looked at.
  */
-routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, routing?: RoutingInput, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
+routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "send_message", "params": { session_id: string, text: string, delivery: Delivery, routing?: RoutingInput, 
+/**
+ * The ids `TakePicture` gave.
+ */
+pictures?: Array<string>, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
 /**
  * The preview's.
  */

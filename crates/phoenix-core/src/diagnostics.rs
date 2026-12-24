@@ -285,6 +285,7 @@ mod tests {
             {"type": "agent_reconnected", "recorded": 12},
             {"type": "agent_not_reconnected"},
             {"type": "interrupted_settled", "again": true},
+            {"type": "pictures_sent", "pictures": [{"program": MARK, "width": 1, "height": 2}]},
             {"type": "turn_continued"},
             {"type": "agent_suspended"},
             {"type": "agent_resumed"},

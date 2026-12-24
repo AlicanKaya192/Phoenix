@@ -252,6 +252,7 @@ async fn message_to_an_open_session_is_held_and_then_taken() {
         panic!("it starts: {started:?}");
     };
     let send = |routing| Request::SendMessage {
+        pictures: Vec::new(),
         session_id: session_id.clone(),
         text: "plan yap".to_owned(),
         delivery: Delivery::Queue,
@@ -344,6 +345,7 @@ async fn agents_helper_may_do_none_of_this() {
         },
         bench.start("plan yap", yes(fingerprint.clone())),
         Request::SendMessage {
+            pictures: Vec::new(),
             session_id: "s1".to_owned(),
             text: "plan yap".to_owned(),
             delivery: Delivery::Queue,

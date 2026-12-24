@@ -69,6 +69,11 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { RoutingAnswer } from "../protokol/uretilen/RoutingAnswer";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { TakenPicture } from "../protokol/uretilen/TakenPicture";
+import { resimAcikMi } from "../resim/goruntuTercihi";
+import { useResimMetinleri } from "../resim/metinler";
+import { ResimDugmesi } from "../resim/ResimDugmesi";
+import { ResimEkleri } from "../resim/ResimEkleri";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -156,6 +161,9 @@ function cliOturumuMu(kimlik: string): boolean {
   return kimlik.startsWith(CLI_ONEKI);
 }
 
+/** The core takes no more with one message. */
+const EN_COK_RESIM = 4;
+
 /** A message being written, and how it is delivered while a turn runs. */
 interface Taslak {
   metin: string;
@@ -164,9 +172,11 @@ interface Taslak {
   kayit: boolean | null;
   /** For a new chat: the one it opens under. */
   ust: string | null;
+  /** Pictures of windows that go with it. */
+  resimler: TakenPicture[];
 }
 
-const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null, ust: null };
+const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null, ust: null, resimler: [] };
 
 /**
  * Whose draft a pane shows: its session's, so a text never ends up in
@@ -276,6 +286,7 @@ function CanliEkranlar({
   const baglamMetni = useBaglamMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const resimMetni = useResimMetinleri();
   const politikaMetni = usePolitikaMetinleri();
   const yonlendirmeMetni = useYonlendirmeMetinleri();
   const ekipMetni = useEkipMetinleri();
@@ -775,7 +786,7 @@ function CanliEkranlar({
       return;
     }
     setKayitBekleyen(null);
-    const { ust } = taslaklar.get(anahtar) ?? BOS_TASLAK;
+    const { ust, resimler } = taslaklar.get(anahtar) ?? BOS_TASLAK;
     // Without a choice of the user's the core lets the rules pick, if they are on.
     const elle = istenenAjan !== null;
     const params = {
@@ -783,10 +794,11 @@ function CanliEkranlar({
       agent: ajan,
       model: secilenModel?.id ?? null,
       ...(secilenCaba && { effort: secilenCaba }),
-      ...((kayit !== undefined || ust !== null) && {
+      ...((kayit !== undefined || ust !== null || resimler.length > 0) && {
         choices: {
           ...(kayit !== undefined && { note: notCevabi(kayit, kayitMetni, simdi()) }),
           ...(ust !== null && { under: ust }),
+          ...(resimler.length > 0 && { pictures: resimler.map((resim) => resim.id) }),
         },
       }),
       definition_id: secilenTanim?.id ?? null,
@@ -843,6 +855,20 @@ function CanliEkranlar({
       return sonraki;
     });
 
+  const resmiCikar = (cikan: TakenPicture) => {
+    const anahtar = taslakAnahtari(odak);
+    const { resimler } = taslaklar.get(anahtar) ?? BOS_TASLAK;
+    taslagiYaz(anahtar, { resimler: resimler.filter((resim) => resim.id !== cikan.id) });
+    // The core lets go of it by itself in time; this is only sooner.
+    void cekirdek.istek({ method: "forget_picture", params: { id: cikan.id } }).catch(() => {});
+  };
+  const resimEngeli =
+    (secili === null ? secilenAjan : seciliAjan) === "local"
+      ? resimMetni.yerelOlmaz
+      : taslak.resimler.length >= EN_COK_RESIM
+        ? resimMetni.dolu
+        : null;
+
   const gonder = async () => {
     if (secili === null) {
       await oturumBaslat(odak, taslak.metin);
@@ -861,6 +887,7 @@ function CanliEkranlar({
     // where its agent left off.
     try {
       const ekli = dosyaEkleme?.sayi(oturumKimligi) ?? 0;
+      const { resimler } = taslaklar.get(oturumKimligi) ?? BOS_TASLAK;
       const cevap = await cekirdek.istek({
         method: "send_message",
         params: {
@@ -869,6 +896,7 @@ function CanliEkranlar({
           delivery: gonderim,
           // The rules have their say with or without it.
           ...((yanit || ekli > 0) && { routing: { attached: ekli, answer: yanit } }),
+          ...(resimler.length > 0 && { pictures: resimler.map((resim) => resim.id) }),
         },
       });
       gitmeyeniYaz(oturumKimligi, null);
@@ -884,6 +912,11 @@ function CanliEkranlar({
         gitmeyeniYaz(oturumKimligi, yerelMetni.kullanilamiyor);
       } else if (kod === "locked_by_policy") {
         gitmeyeniYaz(oturumKimligi, politikaMetni.reddedildi);
+      } else if (
+        kod === "invalid_request" &&
+        (taslaklar.get(oturumKimligi)?.resimler.length ?? 0) > 0
+      ) {
+        gitmeyeniYaz(oturumKimligi, resimMetni.gonderilmedi);
       } else {
         throw hata;
       }
@@ -1943,6 +1976,25 @@ function CanliEkranlar({
             yazmaKutusu={
               <YazmaKutusu
                 alan={yaziAlani}
+                ekler={
+                  taslak.resimler.length > 0 && (
+                    <ResimEkleri resimler={taslak.resimler} onCikar={resmiCikar} />
+                  )
+                }
+                resimEkle={
+                  resimAcikMi() &&
+                  yazilabilir && (
+                    <ResimDugmesi
+                      cekirdek={cekirdek}
+                      onResim={(resim) =>
+                        taslagiYaz(taslakAnahtari(odak), {
+                          resimler: [...taslak.resimler, resim],
+                        })
+                      }
+                      engel={resimEngeli}
+                    />
+                  )
+                }
                 hedef={
                   bolmeli && (
                     <YazmaHedefi

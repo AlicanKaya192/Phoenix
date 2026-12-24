@@ -21,6 +21,7 @@ import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { PolicyReport } from "../protokol/uretilen/PolicyReport";
 import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
+import { ResimAyari } from "../resim/ResimAyari";
 import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
 import type { Kabuk } from "../uygulama/kabuk";
@@ -441,6 +442,7 @@ export function Ayarlar({
                   onKip={(kip) => void kaydet({ ...ayar, computer: kip })}
                   bekliyor={bekliyor}
                 />
+                <ResimAyari />
                 <GuvenlikEkleri
                   cekirdek={cekirdek}
                   tanilamaKaydet={kabuk.tanilamaKaydet}

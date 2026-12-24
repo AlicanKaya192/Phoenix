@@ -3,13 +3,13 @@
 //! the user said yes to is done.
 
 use phoenix_core::{
-    AgentLauncher, AgentOutput, AgentSession, Core, Desktop, KeepAwake, LaunchRequest, ModelsError,
-    NewSession, OwnToolCall, PermissionSettings, Place, Recorder, ShownElement, ShownWindow,
-    WindowPicture,
+    AgentLauncher, AgentOutput, AgentSession, Core, CoreError, Desktop, KeepAwake, LaunchRequest,
+    ModelsError, NewSession, OwnToolCall, PermissionSettings, Place, Recorder, ShownElement,
+    ShownWindow, Start, WindowPicture,
 };
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision, Event,
-    EventKind, Risk,
+    AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision,
+    Delivery, Event, EventKind, Risk, RoutingInput, SessionChoices,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -187,15 +187,19 @@ impl Desktop for MadeUp {
 
 type Feeds = Arc<Mutex<HashMap<String, mpsc::UnboundedSender<AgentOutput>>>>;
 
+/// The messages with their pictures.
+type Received = Arc<Mutex<Vec<(String, Vec<String>)>>>;
+
 #[derive(Default)]
 struct Stage {
     launches: Mutex<Vec<LaunchRequest>>,
     feeds: Feeds,
+    received: Received,
 }
 
 struct Scripted(Arc<Stage>);
 
-struct ScriptedAgent(mpsc::UnboundedReceiver<AgentOutput>);
+struct ScriptedAgent(mpsc::UnboundedReceiver<AgentOutput>, Received);
 
 impl AgentLauncher for Scripted {
     type Session = ScriptedAgent;
@@ -213,12 +217,18 @@ impl AgentLauncher for Scripted {
         self.0.launches.lock().unwrap().push(request.clone());
         let mut feeds = self.0.feeds.lock().unwrap();
         feeds.insert(request.session_id.clone(), feed);
-        Ok(ScriptedAgent(outputs))
+        Ok(ScriptedAgent(outputs, Arc::clone(&self.0.received)))
     }
 }
 
 impl AgentSession for ScriptedAgent {
-    async fn send_user_message(&mut self, _: &str) -> Result<(), String> {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        self.send_with_pictures(text, &[]).await
+    }
+
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        let message = (text.to_owned(), pictures.to_vec());
+        self.1.lock().unwrap().push(message);
         Ok(())
     }
 
@@ -708,4 +718,125 @@ async fn users_stop_and_turning_it_off_close_every_program_at_once() {
         .collect();
     let open = || vec!["notepad".to_owned()];
     assert_eq!(told, [open(), Vec::new(), open(), Vec::new()]);
+}
+
+// Pictures the user takes to go with a message.
+
+impl Rig {
+    /// The message with this text, once the agent has it.
+    async fn received(&self, text: &str) -> Vec<String> {
+        for _ in 0..500 {
+            let received = self.stage.received.lock().unwrap().clone();
+            if let Some((_, pictures)) = received.into_iter().find(|(it, _)| it.ends_with(text)) {
+                return pictures;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("{text} did not come");
+    }
+
+    async fn send(&self, text: &str, pictures: &[String]) -> Result<(), CoreError> {
+        self.core
+            .send_with_pictures(
+                &self.session,
+                text.to_owned(),
+                Delivery::Interject,
+                RoutingInput::default(),
+                pictures,
+            )
+            .await
+            .map(|held| assert!(held.is_none()))
+    }
+}
+
+/// The setting for agents in other programs has no say: the user takes it.
+#[tokio::test]
+async fn a_picture_goes_with_the_message_that_names_it_and_with_no_other() {
+    let rig = rig("resim", ComputerUse::Off).await;
+    let windows = rig.core.picture_windows().expect("it can");
+    let shown: Vec<(&str, &str)> = windows
+        .iter()
+        .map(|window| (window.program.as_str(), window.title.as_str()))
+        .take(2)
+        .collect();
+    assert_eq!(shown, [("Notepad", "gizli başlık"), ("chrome", "banka")]);
+
+    let taken = rig.core.take_picture(&windows[0].id).expect("taken");
+    assert_eq!((taken.width, taken.height), (400, 200));
+    assert_eq!(taken.png, "cmVzaW0gMQ==");
+    assert!(rig.core.take_picture("99").is_none(), "no such window");
+
+    rig.send("resimsiz", &[]).await.expect("sent");
+    assert_eq!(rig.received("resimsiz").await, Vec::<String>::new());
+    rig.send("resimli", std::slice::from_ref(&taken.id))
+        .await
+        .expect("sent");
+    assert_eq!(rig.received("resimli").await, ["cmVzaW0gMQ=="]);
+
+    // The record says that one went, and neither shows it nor names its title.
+    let events = rig.core.events_after(&rig.session, 0).expect("read");
+    let record = serde_json::to_string(&events).expect("JSON");
+    assert!(record.contains(r#""type":"pictures_sent""#), "{record}");
+    assert!(record.contains(r#""program":"Notepad""#), "{record}");
+    assert!(
+        !record.contains("cmVz") && !record.contains("gizli başlık"),
+        "{record}"
+    );
+    // It was let go of.
+    let again = rig.send("yine", &[taken.id]).await;
+    assert!(matches!(again, Err(CoreError::UnknownPicture)), "{again:?}");
+}
+
+#[tokio::test]
+async fn a_message_whose_pictures_are_not_all_there_is_not_sent() {
+    let rig = rig("resim-eksik", ComputerUse::Off).await;
+    let take = || rig.core.take_picture("1").expect("taken").id;
+    let (kept, dropped) = (take(), take());
+    rig.core.forget_picture(&dropped);
+
+    let refused = rig.send("biri yok", &[kept.clone(), dropped]).await;
+    assert!(matches!(refused, Err(CoreError::UnknownPicture)));
+    let many: Vec<String> = (0..5).map(|_| take()).collect();
+    let refused = rig.send("çok", &many).await;
+    assert!(matches!(refused, Err(CoreError::UnknownPicture)));
+    // The refused ones wait for the user to send them again.
+    rig.send("tamam", &[kept]).await.expect("sent");
+    assert_eq!(rig.received("tamam").await.len(), 1);
+    let told = rig.stage.received.lock().unwrap().clone();
+    assert!(
+        !told
+            .iter()
+            .any(|(text, _)| text.contains("biri yok") || text.contains("çok"))
+    );
+
+    // Only so many wait at once.
+    let first = take();
+    for _ in 0..12 {
+        take();
+    }
+    let gone = rig.send("eski", &[first]).await;
+    assert!(matches!(gone, Err(CoreError::UnknownPicture)));
+}
+
+#[tokio::test]
+async fn the_first_message_takes_pictures_too_and_a_put_away_window_none() {
+    let rig = rig("resim-ilk", ComputerUse::Off).await;
+    let taken = rig.core.take_picture("2").expect("taken");
+    let new = NewSession {
+        agent: AgentKind::Claude,
+        cwd: rig.project.clone(),
+        prompt: "ilk mesaj".to_owned(),
+        model: None,
+        definition_id: None,
+    };
+    let choices = SessionChoices {
+        pictures: vec![taken.id],
+        ..SessionChoices::default()
+    };
+    let start = Start::from(new).with_choices(choices);
+    rig.core.start_session(start).await.expect("it starts");
+    assert_eq!(rig.received("ilk mesaj").await, ["cmVzaW0gMg=="]);
+
+    rig.screen.change(|screen| screen.put_away = true);
+    assert_eq!(rig.core.picture_windows(), Some(Vec::new()));
 }

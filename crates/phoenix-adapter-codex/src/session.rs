@@ -234,6 +234,16 @@ impl CodexSession {
         self.send(messages)
     }
 
+    /// The same with pictures, each a PNG as base64.
+    pub fn send_with_pictures(
+        &mut self,
+        text: &str,
+        pictures: &[String],
+    ) -> Result<(), AdapterError> {
+        let messages = lock(&self.conversation).message_with_pictures(text, pictures);
+        self.send(messages)
+    }
+
     /// Has the CLI sum the conversation up, in a turn of its own.
     pub fn compact(&mut self) -> Result<(), AdapterError> {
         let messages = lock(&self.conversation).compact();
