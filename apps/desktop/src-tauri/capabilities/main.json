@@ -21,6 +21,8 @@
     "allow-save-diagnostics",
     "allow-set-island",
     "allow-set-ask-key",
+    "allow-show-mark",
+    "allow-clear-marks",
     "allow-open-preview",
     "allow-answer-preview",
     "allow-place-preview",

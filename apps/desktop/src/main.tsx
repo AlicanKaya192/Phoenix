@@ -10,6 +10,7 @@ import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
+import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
 import { Istemci } from "./protokol/istemci";
@@ -17,12 +18,23 @@ import { SesSaglayici } from "./sesler/SesSaglayici";
 import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
 import { webSesCalar } from "./sesler/sesCalar";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
-import { adaSayfasiMi, tasarimKipi } from "./uygulama/adres";
+import { adaSayfasiMi, isaretSayfasiMi, tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
-import type { AdaKabugu, CamKabugu, GorunumKabugu, Kabuk, SesKabugu } from "./uygulama/kabuk";
+import type {
+  AdaKabugu,
+  CamKabugu,
+  GorunumKabugu,
+  IsaretKabugu,
+  Kabuk,
+  SesKabugu,
+} from "./uygulama/kabuk";
 import { TasarimKipi } from "./uygulama/TasarimKipi";
 
-type TumKabuk = Kabuk & CamKabugu & GorunumKabugu & AdaKabugu & SesKabugu;
+type TumKabuk = Kabuk &
+  CamKabugu &
+  GorunumKabugu &
+  AdaKabugu &
+  SesKabugu & { isaret: IsaretKabugu };
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
@@ -53,6 +65,14 @@ async function adayiAc(): Promise<void> {
       <AdaUygulama cekirdek={cekirdek} kabuk={kabuk} />
     </StrictMode>,
   );
+}
+
+/** The window over the screen that shows where an agent points; it needs no core. */
+async function isaretleriAc(): Promise<void> {
+  document.documentElement.dataset.isaret = "";
+  applyTheme("phoenix");
+  const { isaret } = await kabuguYukle();
+  kok.render(<IsaretUygulama kabuk={isaret} />);
 }
 
 async function canliUygulamayiAc(): Promise<void> {
@@ -104,6 +124,8 @@ if (kip) {
   );
 } else if (adaSayfasiMi(window.location.search)) {
   void adayiAc();
+} else if (isaretSayfasiMi(window.location.search)) {
+  void isaretleriAc();
 } else {
   void canliUygulamayiAc();
 }

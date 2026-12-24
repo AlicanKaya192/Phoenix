@@ -8,6 +8,8 @@ const DURDURMA_TUSU = ["Ctrl", "Alt", "Esc"];
 
 interface AcikProgramlarProps {
   programlar: readonly string[];
+  /** Those the agent may only look at and point in. */
+  gosterilenler?: readonly string[];
   ajan: string;
   /** The key closes them too; not when another program has it. */
   tusVar: boolean;
@@ -15,13 +17,22 @@ interface AcikProgramlarProps {
 }
 
 /** Above the composer while the chat's agent may work in other programs. */
-export function AcikProgramlar({ programlar, ajan, tusVar, onKapat }: AcikProgramlarProps) {
+export function AcikProgramlar({
+  programlar,
+  gosterilenler = [],
+  ajan,
+  tusVar,
+  onKapat,
+}: AcikProgramlarProps) {
   const m = useBilgisayarMetinleri();
+  const baslik = programlar.every((ad) => gosterilenler.includes(ad))
+    ? m.gosterir(ajan)
+    : m.acik(ajan);
   return (
-    <section className="blg-serit" aria-label={m.acik(ajan)}>
+    <section className="blg-serit" aria-label={baslik}>
       <Simge ad="monitor" boyut={16} renk="var(--accent)" />
       <div>
-        <b>{m.acik(ajan)}</b>
+        <b>{baslik}</b>
         <span className="mono">{programlar.join(", ")}</span>
       </div>
       {tusVar && (

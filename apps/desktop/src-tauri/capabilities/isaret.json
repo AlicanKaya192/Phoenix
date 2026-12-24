@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "isaret",
+  "description": "What the window of the marks over the screen may call: hearing where to draw one, and nothing else. It does not even learn where the core is.",
+  "webviews": ["isaret"],
+  "permissions": ["allow-hear-marks"]
+}

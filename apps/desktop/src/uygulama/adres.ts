@@ -72,6 +72,7 @@ export const TASARIM_EKRANLARI = [
   "oda-kuyruk-onay",
   "ada-durumlar",
   "ada-sor",
+  "ada-isaret",
   "ayarlar-ada",
   "sohbet-tasi",
   "sohbet-tasi-metin",
@@ -150,6 +151,11 @@ export interface TasarimKipi {
 
 function birindenMi<T extends string>(liste: readonly T[], deger: string | null): deger is T {
   return liste.some((oge) => oge === deger);
+}
+
+/** `?isaret` is the window of the marks over the screen. */
+export function isaretSayfasiMi(arama: string): boolean {
+  return new URLSearchParams(arama).has("isaret");
 }
 
 /** `?ada` is the island's own window. */

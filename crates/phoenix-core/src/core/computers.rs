@@ -2,10 +2,11 @@
 
 use super::{Core, Shared};
 use crate::agent::AgentLauncher;
-use crate::computer::{ComputerAnswer, Computers, Desktop};
+use crate::computer::{ComputerAnswer, Computers, Desktop, OpenPrograms, Pointed};
 use crate::recorder::Recorder;
 use phoenix_permission::{COMPUTER_TOOL, Policy, ToolCall};
 use phoenix_protocol::{AgentKind, ComputerUse, EventKind};
+use phoenix_store::mask_secrets;
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -61,7 +62,7 @@ impl Shared {
         if self.computer_use() == ComputerUse::Off {
             return ComputerAnswer::refused(TURNED_OFF);
         }
-        let before = self.computers.opened(session_id);
+        let before = self.computers.open_to(session_id);
         let (computers, id, step) = (
             Arc::clone(&self.computers),
             session_id.to_owned(),
@@ -71,6 +72,16 @@ impl Shared {
             .await
             .unwrap_or_else(|_| ComputerAnswer::refused("Refused: the step broke off."));
         self.tell_opened(session_id, &before);
+        if let Some(Pointed { place, text }) = &answer.pointed {
+            let pointed = EventKind::ComputerPointed {
+                left: place.left,
+                top: place.top,
+                width: place.width,
+                height: place.height,
+                text: mask_secrets(text).into_owned(),
+            };
+            self.recorder.pass_by(session_id, pointed);
+        }
         answer
     }
 
@@ -80,7 +91,7 @@ impl Shared {
         close(&self.computers, &self.recorder, session_id);
     }
 
-    fn tell_opened(&self, session_id: &str, before: &[String]) {
+    fn tell_opened(&self, session_id: &str, before: &OpenPrograms) {
         tell_opened(&self.computers, &self.recorder, session_id, before);
     }
 
@@ -100,7 +111,7 @@ fn close_all(computers: &Arc<Computers>, recorder: &Arc<Recorder>) {
 }
 
 fn close(computers: &Arc<Computers>, recorder: &Arc<Recorder>, session_id: &str) {
-    let before = computers.opened(session_id);
+    let before = computers.open_to(session_id);
     computers.close(session_id);
     tell_opened(computers, recorder, session_id, &before);
 }
@@ -109,20 +120,25 @@ fn tell_opened(
     computers: &Arc<Computers>,
     recorder: &Arc<Recorder>,
     session_id: &str,
-    before: &[String],
+    before: &OpenPrograms,
 ) {
-    let apps = computers.opened(session_id);
-    if apps == before {
+    let open = computers.open_to(session_id);
+    if open == *before {
         return;
     }
-    let (open, chats) = (Arc::downgrade(computers), Arc::clone(recorder));
+    let (all, chats) = (Arc::downgrade(computers), Arc::clone(recorder));
     let stop_key = computers.hold_stop_key(move || {
-        if let Some(computers) = open.upgrade() {
+        if let Some(computers) = all.upgrade() {
             close_all(&computers, &chats);
         }
     });
     // The chat then shows an older state; what is open is not decided by it.
-    let _ = recorder.record(session_id, &EventKind::ComputerApps { apps, stop_key });
+    let told = EventKind::ComputerApps {
+        apps: open.apps,
+        stop_key,
+        only_shown: open.only_shown,
+    };
+    let _ = recorder.record(session_id, &told);
 }
 
 impl<L: AgentLauncher> Core<L> {

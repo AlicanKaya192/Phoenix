@@ -450,6 +450,8 @@ export interface SohbetDurumu {
   not: string | null;
   /** The programs whose windows are open to the chat's agent. */
   acikProgramlar: readonly string[];
+  /** Those of them it may only look at and point in. */
+  gosterilenler: readonly string[];
   /** Whether Ctrl+Alt+Esc closes them, whatever program the user is in. */
   durdurmaTusu: boolean;
   model: string | null;
@@ -537,6 +539,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     baglam: null,
     not: null,
     acikProgramlar: [],
+    gosterilenler: [],
     durdurmaTusu: false,
     turSuruyor: false,
     bitti: false,
@@ -1022,7 +1025,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "computer_apps":
         durum.acikProgramlar = olay.apps;
+        durum.gosterilenler = olay.only_shown ?? [];
         durum.durdurmaTusu = olay.stop_key;
+        break;
+      // It stands on the screen, not in the chat; the tool's call is told of there.
+      case "computer_pointed":
         break;
       case "context_measured":
         durum.baglam = olcumden(olay.context, durum.baglam);

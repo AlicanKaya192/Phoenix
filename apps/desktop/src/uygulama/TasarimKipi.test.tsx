@@ -62,7 +62,11 @@ describe("TasarimKipi: the agent's progress and its page", () => {
     ],
     [
       "ayarlar-bilgisayar",
-      ["Bilgisayarı kullanma", "Her eylemde sor", "Parola alanına ajan yazamaz; onu sen yazarsın."],
+      [
+        "Bilgisayarı kullanma",
+        "Her eylemde sor",
+        "Parola alanına ajan yazamaz ve orada yazanı görmez: görüntüde üstü kapatılır. Phoenix alanı programın verdiği bilgiden tanır.",
+      ],
     ],
     ["sohbet-baglam", ["%66 kullanılmış", "Mesajlar", "Sohbeti sıkıştır"]],
     ["sohbet-tirmanis", ["Planlayıcı adlı ajana soruldu · 14:55", "Sana soruluyor · şimdi"]],

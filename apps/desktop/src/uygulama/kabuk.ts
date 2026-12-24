@@ -51,6 +51,8 @@ export interface Kabuk extends PencereKabugu {
   anahtarDosyasiSec?(): Promise<string | null>;
   /** The page of the user's own server beside the chat; absent where no page can be laid over the window. */
   onizleme?: OnizlemeKabugu;
+  /** The marks of the agents over other programs; absent where no window can lie over the screen. */
+  isaret?: Pick<IsaretKabugu, "goster" | "sil">;
   /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
   yenidenBaslat?(): Promise<void>;
 }
@@ -79,6 +81,28 @@ export interface AdaKabugu {
   /** Tells `haber` each time those keys are pressed. */
   adaSorulunca(haber: () => void): Promise<void>;
   anaPencereyiGoster(): Promise<void>;
+}
+
+/**
+ * Where an agent points and what it says there: in pixels of all of the screen for the shell, in
+ * the page's own for the window of the marks. Without a size it is one place.
+ */
+export interface EkranIsareti {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** The agent's name; what stands on the screen is not to be taken for the system's word. */
+  who: string;
+  text: string;
+}
+
+/** The marks over the screen: shown from the main window, drawn in one of their own. */
+export interface IsaretKabugu {
+  /** Takes the place of the one before and goes by itself after a while. */
+  goster(isaret: EkranIsareti): Promise<void>;
+  sil(): Promise<void>;
+  dinle(haber: (isaret: EkranIsareti) => void): Promise<void>;
 }
 
 /** What the look needs from the desktop shell. */

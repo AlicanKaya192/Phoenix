@@ -446,6 +446,20 @@ pub enum EventKind {
         /// program may hold it.
         #[serde(default)]
         stop_key: bool,
+        /// Those of them it may only look at and point in.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[ts(optional, as = "Option<Vec<String>>")]
+        only_shown: Vec<String>,
+    },
+    /// The agent shows the user something on the screen, in pixels of all of
+    /// it; without a size it is one place. It only passes by, as
+    /// `AssistantTyping` does.
+    ComputerPointed {
+        left: i32,
+        top: i32,
+        width: u32,
+        height: u32,
+        text: String,
     },
     /// The session is a branch the user made of an earlier one, which says
     /// nothing of it. Its agent starts with the first message written here.

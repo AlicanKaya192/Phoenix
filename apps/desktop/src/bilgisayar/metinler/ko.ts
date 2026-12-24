@@ -9,26 +9,32 @@ export const ko: BilgisayarMetinleri = {
   sinirlar: [
     "어떤 프로그램에 들어갈지는 대화마다 따로 묻습니다.",
     "Phoenix, 터미널, 시스템 설정, 비밀번호 관리자는 절대 열 수 없습니다.",
-    "비밀번호 칸에는 에이전트가 입력할 수 없으며 직접 입력해야 합니다.",
+    "에이전트는 비밀번호 칸에 입력할 수 없고 그 내용도 보지 못합니다. 그림에서는 가려집니다. Phoenix는 프로그램이 알려 주는 정보로 칸을 알아봅니다.",
     "보내기, 삭제, 구매로 보이는 버튼은 항상 묻습니다. Phoenix는 프로그램이 알려준 이름으로 버튼을 구분하므로 이름이 잘못되면 알아채지 못합니다.",
     "창의 화면은 에이전트의 모델로 전송되며, 에이전트 프로그램이 자체 기록에 보관할 수 있습니다.",
     "어떤 프로그램에 있든 Ctrl+Alt+Esc를 누르면 모두 즉시 닫힙니다.",
   ],
   acik: (ajan) => `${ajan}이(가) 다른 프로그램에서 작업할 수 있음`,
+  gosterir: (ajan) => `${ajan}: 화면에서 가리킬 수 있지만 조작은 못 함`,
   kapat: "중지",
   kart: {
+    guide: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 길을 안내하려고 합니다`,
     open: (ajan, uygulama) => `${ajan}이(가) ${uygulama} 사용을 원합니다`,
     click: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 클릭하려고 합니다`,
     type: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에 입력하려고 합니다`,
     press: (ajan, uygulama) => `${ajan}이(가) ${uygulama}에서 키를 누르려고 합니다`,
   },
   riskli: "위험할 수 있음",
+  rehberNotu:
+    "허용하면 이 대화가 그 창을 보고 화면에 표시를 띄웁니다. 클릭하거나 입력할 수는 없습니다.",
   acmaNotu:
     "허용하면 이 대화가 해당 프로그램 창과 그 안에 보이는 모든 것을 봅니다. 언제든 중지할 수 있습니다.",
   yazilacak: "입력할 내용",
   programinAdi: "프로그램이 알려준 이름:",
   adYok: "프로그램이 이 위치의 이름을 알려주지 않습니다.",
   adimlar: {
+    guide: "안내를 요청함",
+    point: "가리킴",
     apps: "프로그램을 확인함",
     open: "프로그램을 요청함",
     look: "창을 확인함",

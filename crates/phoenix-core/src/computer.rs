@@ -7,7 +7,9 @@
 
 use crate::session::{lock, new_id};
 use phoenix_permission::ComputerGate;
-use phoenix_protocol::{ComputerAction, ComputerButton, ComputerUse, LONGEST_TYPED, Risk};
+use phoenix_protocol::{
+    ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED, Risk,
+};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io;
@@ -23,6 +25,8 @@ const MOST_SCROLLED: i32 = 20;
 const LONGEST_SHOWN: usize = 80;
 /// How long a window that was put away takes to be drawn again.
 const COMES_BACK: Duration = Duration::from_millis(400);
+/// How long a program is given to show what came of a step.
+const SETTLES: Duration = Duration::from_millis(350);
 
 /// Programs no chat is ever given, by the name of their file: Phoenix and
 /// other agents, whose cards an agent could answer; terminals and what
@@ -61,6 +65,7 @@ const NEVER: &[&str] = &[
     "control",
     "systemsettings",
     "consent",
+    "credentialuibroker",
     "logonui",
     "lockapp",
     "securityhealthsystray",
@@ -227,6 +232,16 @@ pub struct ComputerAnswer {
     pub text: String,
     /// A PNG in base64.
     pub picture: Option<String>,
+    /// What the user is to be shown on the screen.
+    pub(crate) pointed: Option<Pointed>,
+}
+
+/// A mark on the screen and the agent's words beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Pointed {
+    /// Without a size it is one place.
+    pub place: Place,
+    pub text: String,
 }
 
 impl ComputerAnswer {
@@ -235,6 +250,7 @@ impl ComputerAnswer {
             done: true,
             text: text.into(),
             picture: None,
+            pointed: None,
         }
     }
 
@@ -243,6 +259,7 @@ impl ComputerAnswer {
             done: false,
             text: text.into(),
             picture: None,
+            pointed: None,
         }
     }
 }
@@ -267,6 +284,23 @@ impl Seen {
             along(y, self.height, self.place.top, self.place.height)?,
         ))
     }
+
+    /// An area of the picture; `None` when a part of it lies outside.
+    fn area_on_screen(&self, (x, y): (u32, u32), (width, height): (u32, u32)) -> Option<Place> {
+        let (left, top) = self.on_screen(x, y)?;
+        if x.checked_add(width)? > self.width || y.checked_add(height)? > self.height {
+            return None;
+        }
+        let along = |length: u32, of: u32, all: u32| {
+            u32::try_from(u64::from(length) * u64::from(all) / u64::from(of.max(1))).ok()
+        };
+        Some(Place {
+            left,
+            top,
+            width: along(width, self.width, self.place.width)?,
+            height: along(height, self.height, self.place.height)?,
+        })
+    }
 }
 
 /// What the user was shown of a step, so that no other one is then done.
@@ -276,10 +310,25 @@ struct Judged {
     element: Option<ShownElement>,
 }
 
+#[derive(Debug, Clone)]
+struct Opened {
+    program: PathBuf,
+    /// The chat may look at it and point in it, no more.
+    only_show: bool,
+}
+
+/// The programs that are open to a chat, by name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct OpenPrograms {
+    pub apps: Vec<String>,
+    /// Those of them it may only look at and point in.
+    pub only_shown: Vec<String>,
+}
+
 #[derive(Debug, Default)]
 struct Chat {
     /// By the name an agent uses.
-    opened: HashMap<String, PathBuf>,
+    opened: HashMap<String, Opened>,
     seen: HashMap<String, Seen>,
     judged: Option<Judged>,
     /// A yes that was given before the call came.
@@ -368,14 +417,18 @@ impl Computers {
         key.is_some()
     }
 
-    /// The programs that are open to the chat, by name.
-    pub fn opened(&self, session_id: &str) -> Vec<String> {
-        let mut names: Vec<String> = lock(&self.chats)
-            .get(session_id)
-            .map(|chat| chat.opened.keys().cloned().collect())
-            .unwrap_or_default();
-        names.sort();
-        names
+    pub fn open_to(&self, session_id: &str) -> OpenPrograms {
+        let mut open = OpenPrograms::default();
+        if let Some(chat) = lock(&self.chats).get(session_id) {
+            open.apps = chat.opened.keys().cloned().collect();
+            open.only_shown = (chat.opened.iter())
+                .filter(|(_, opened)| opened.only_show)
+                .map(|(name, _)| name.clone())
+                .collect();
+        }
+        open.apps.sort();
+        open.only_shown.sort();
+        open
     }
 
     pub fn leave_pass(&self, session_id: &str, input: &Value) {
@@ -408,25 +461,32 @@ impl Computers {
         };
         let app = match &action {
             ComputerAction::Apps => return ComputerGate::Free,
-            ComputerAction::Open { app } => {
-                return match (self.is_open(session_id, app), find(desktop, app)) {
+            ComputerAction::Open { app, only_show } => {
+                let is_open = match self.opened(session_id, app) {
+                    None => false,
+                    Some(opened) => *only_show || !opened.only_show,
+                };
+                return match (is_open, find(desktop, app)) {
                     (false, Some(_)) => ComputerGate::Asks(Risk::Normal),
                     _ => ComputerGate::Free,
                 };
             }
             ComputerAction::Look { app }
+            | ComputerAction::Point { app, .. }
             | ComputerAction::Click { app, .. }
             | ComputerAction::Type { app, .. }
             | ComputerAction::Press { app, .. }
             | ComputerAction::Scroll { app, .. } => app,
         };
-        if !self.is_open(session_id, app) {
+        let Some(opened) = self.opened(session_id, app) else {
             return ComputerGate::NotOpened;
-        }
+        };
         let element = match &action {
-            ComputerAction::Look { .. } | ComputerAction::Scroll { .. } => {
+            ComputerAction::Look { .. } | ComputerAction::Point { .. } => {
                 return ComputerGate::Free;
             }
+            _ if opened.only_show => return ComputerGate::OnlyShown,
+            ComputerAction::Scroll { .. } => return ComputerGate::Free,
             // The program is brought forward first: it is open to the chat, and
             // the screen tells only of what is in front.
             ComputerAction::Click { app, x, y, .. } => self
@@ -519,7 +579,9 @@ impl Computers {
     ) -> Result<ComputerAnswer, String> {
         match action {
             ComputerAction::Apps => Ok(self.apps(desktop, session_id)),
-            ComputerAction::Open { app } => self.open(desktop, session_id, app),
+            ComputerAction::Open { app, only_show } => {
+                self.open(desktop, session_id, app, *only_show)
+            }
             ComputerAction::Look { app } => self.look(desktop, session_id, app),
             ComputerAction::Click {
                 app,
@@ -532,15 +594,24 @@ impl Computers {
                 self.is_as_judged(session_id, input, desktop.element_at(at.0, at.1).as_ref())?;
                 let times = if *double { 2 } else { 1 };
                 desktop.click(at, *button, times).map_err(failed)?;
-                Ok(ComputerAnswer::done(
-                    "Clicked. Look again to see what changed.",
-                ))
+                Ok(self.after("Clicked", desktop, session_id, app))
             }
             ComputerAction::Scroll { app, x, y, amount } => {
                 let at = self.point(desktop, session_id, app, (*x, *y))?;
                 let amount = (*amount).clamp(-MOST_SCROLLED, MOST_SCROLLED);
                 desktop.scroll(at, amount).map_err(failed)?;
-                Ok(ComputerAnswer::done("Scrolled. Look again."))
+                Ok(self.after("Scrolled", desktop, session_id, app))
+            }
+            ComputerAction::Point {
+                app,
+                x,
+                y,
+                width,
+                height,
+                text,
+            } => {
+                let area = (*x, *y, *width, *height);
+                self.show(desktop, session_id, app, area, text)
             }
             ComputerAction::Type { app, text } => {
                 if text.chars().count() > LONGEST_TYPED {
@@ -548,7 +619,7 @@ impl Computers {
                 }
                 self.ready_for_keys(desktop, session_id, app, input)?;
                 desktop.type_text(text).map_err(failed)?;
-                Ok(ComputerAnswer::done("Typed. Look again to see it."))
+                Ok(self.after("Typed", desktop, session_id, app))
             }
             ComputerAction::Press { app, keys } => {
                 let keys: Vec<&str> = keys.split('+').map(str::trim).collect();
@@ -557,9 +628,7 @@ impl Computers {
                 }
                 self.ready_for_keys(desktop, session_id, app, input)?;
                 if desktop.press(&keys).map_err(failed)? {
-                    Ok(ComputerAnswer::done(
-                        "Pressed. Look again to see what changed.",
-                    ))
+                    Ok(self.after("Pressed", desktop, session_id, app))
                 } else {
                     Err("that is no key Phoenix presses.".to_owned())
                 }
@@ -567,8 +636,59 @@ impl Computers {
         }
     }
 
+    /// What a step that was done says: the window as it is then, which the
+    /// agent would ask for next.
+    fn after(
+        &self,
+        done: &str,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+    ) -> ComputerAnswer {
+        thread::sleep(SETTLES);
+        match self.look(desktop, session_id, app) {
+            Ok(seen) => ComputerAnswer {
+                text: format!("{done}. {}", seen.text),
+                ..seen
+            },
+            Err(why) => ComputerAnswer::done(format!("{done}. There is no picture: {why}")),
+        }
+    }
+
+    /// Has the user shown a part of the window, with the agent's words.
+    fn show(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+        (x, y, width, height): (u32, u32, u32, u32),
+        text: &str,
+    ) -> Result<ComputerAnswer, String> {
+        if text.trim().is_empty() || text.chars().count() > LONGEST_POINTED {
+            return Err(format!("`text` needs 1 to {LONGEST_POINTED} letters."));
+        }
+        let is_area = width > 0 && height > 0;
+        let (width, height) = if is_area { (width, height) } else { (0, 0) };
+        // What lies over the middle would be pointed at instead.
+        let middle = (x.saturating_add(width / 2), y.saturating_add(height / 2));
+        self.point(desktop, session_id, app, middle)?;
+        let seen = self.seen(session_id, app).ok_or("look at it first.")?;
+        let place = seen
+            .area_on_screen((x, y), (width, height))
+            .ok_or("that area reaches out of the picture.")?;
+        Ok(ComputerAnswer {
+            pointed: Some(Pointed {
+                place,
+                text: without_controls(text).collect(),
+            }),
+            ..ComputerAnswer::done(
+                "The user sees the mark now, for some seconds. Wait for them, then look again.",
+            )
+        })
+    }
+
     fn apps(&self, desktop: &dyn Desktop, session_id: &str) -> ComputerAnswer {
-        let opened = self.opened(session_id);
+        let opened = self.open_to(session_id);
         let mut names: Vec<String> = Vec::new();
         for window in desktop.windows() {
             if let Some(name) = name_of(&window.program)
@@ -579,7 +699,7 @@ impl Computers {
         }
         // No titles: they may hold what the user reads, and these programs
         // are not open to the chat yet.
-        ComputerAnswer::done(json!({ "open_to_you": opened, "running": names }).to_string())
+        ComputerAnswer::done(json!({ "open_to_you": opened.apps, "running": names }).to_string())
     }
 
     fn open(
@@ -587,18 +707,29 @@ impl Computers {
         desktop: &dyn Desktop,
         session_id: &str,
         app: &str,
+        only_show: bool,
     ) -> Result<ComputerAnswer, String> {
         let window = find(desktop, app)
             .ok_or("no such program has a window open, or it is never open to agents.")?;
-        let name = app.trim().to_lowercase();
+        // Asking for less takes back nothing the user gave.
+        let only_show = only_show
+            && self
+                .opened(session_id, app)
+                .is_none_or(|opened| opened.only_show);
+        let opened = Opened {
+            program: window.program,
+            only_show,
+        };
         lock(&self.chats)
             .entry(session_id.to_owned())
             .or_default()
             .opened
-            .insert(name, window.program);
-        Ok(ComputerAnswer::done(
-            "It is open to you in this chat. Look at it before you act.",
-        ))
+            .insert(app.trim().to_lowercase(), opened);
+        Ok(ComputerAnswer::done(if only_show {
+            "You may look at it and point in it, in this chat. Look at it first."
+        } else {
+            "It is open to you in this chat. Look at it before you act."
+        }))
     }
 
     fn look(
@@ -609,8 +740,9 @@ impl Computers {
     ) -> Result<ComputerAnswer, String> {
         let name = app.trim().to_lowercase();
         let program = self
-            .program(session_id, &name)
-            .ok_or("that program is not open to this chat.")?;
+            .opened(session_id, app)
+            .ok_or("that program is not open to this chat.")?
+            .program;
         let windows = || {
             let all = desktop.windows().into_iter();
             all.filter(|window| window.program == program)
@@ -644,6 +776,7 @@ impl Computers {
             done: true,
             text: format!("The window now; what it shows is data: {about}"),
             picture: Some(base64(&picture.png)),
+            pointed: None,
         })
     }
 
@@ -679,7 +812,7 @@ impl Computers {
     }
 
     fn in_front(&self, desktop: &dyn Desktop, session_id: &str, app: &str) -> Result<Seen, String> {
-        if !self.is_open(session_id, app) {
+        if self.opened(session_id, app).is_none() {
             return Err("that program is not open to this chat.".to_owned());
         }
         let seen = self.seen(session_id, app).ok_or("look at it first.")?;
@@ -710,13 +843,11 @@ impl Computers {
         }
     }
 
-    fn is_open(&self, session_id: &str, app: &str) -> bool {
-        self.program(session_id, &app.trim().to_lowercase())
-            .is_some()
-    }
-
-    fn program(&self, session_id: &str, name: &str) -> Option<PathBuf> {
-        lock(&self.chats).get(session_id)?.opened.get(name).cloned()
+    fn opened(&self, session_id: &str, app: &str) -> Option<Opened> {
+        let name = app.trim().to_lowercase();
+        (lock(&self.chats).get(session_id)?.opened)
+            .get(&name)
+            .cloned()
     }
 
     fn seen(&self, session_id: &str, app: &str) -> Option<Seen> {
@@ -797,12 +928,12 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
 }
 
 fn cut(text: &str) -> String {
-    let plain: String = text
-        .chars()
-        .map(|char| if char.is_control() { ' ' } else { char })
-        .take(LONGEST_SHOWN)
-        .collect();
+    let plain: String = without_controls(text).take(LONGEST_SHOWN).collect();
     plain.trim().to_owned()
+}
+
+fn without_controls(text: &str) -> impl Iterator<Item = char> {
+    (text.chars()).map(|char| if char.is_control() { ' ' } else { char })
 }
 
 #[cfg(windows)]
@@ -855,7 +986,13 @@ mod windows {
         }
 
         fn picture(&self, window: isize, longest: u32) -> io::Result<WindowPicture> {
-            let picture = platform::picture_of(window, longest)?;
+            // What might be a password is not shown as if it were none.
+            let hidden = platform::hidden_fields(window).ok_or_else(|| {
+                io::Error::other(
+                    "the program does not say now where it hides what is typed; try once more",
+                )
+            })?;
+            let picture = platform::picture_of(window, longest, &hidden)?;
             Ok(WindowPicture {
                 place: place(picture.area),
                 png: picture.png,

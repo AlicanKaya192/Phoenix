@@ -113,6 +113,8 @@ pub enum DenyReason {
     Computer,
     /// The user has not opened that program to the chat.
     ProgramClosed,
+    /// The user lets the chat only look at that program and point in it.
+    OnlyShown,
     /// What is typed there is hidden.
     PasswordField,
     /// The call leads out of the one folder the session may use.
@@ -157,6 +159,8 @@ pub enum ComputerGate {
     Closed,
     /// The program is not open to this chat.
     NotOpened,
+    /// It is open only to be looked at and pointed in.
+    OnlyShown,
     /// What is typed there is hidden, so only the user types it.
     Password,
     Free,
@@ -402,6 +406,7 @@ impl Policy {
             _ if self.for_an_agent => Verdict::Deny(DenyReason::Computer),
             ComputerGate::Closed => Verdict::Deny(DenyReason::Computer),
             ComputerGate::NotOpened => Verdict::Deny(DenyReason::ProgramClosed),
+            ComputerGate::OnlyShown => Verdict::Deny(DenyReason::OnlyShown),
             ComputerGate::Password => Verdict::Deny(DenyReason::PasswordField),
             ComputerGate::Free => Verdict::Allow,
             ComputerGate::Asks(risk) => Verdict::Ask(risk),

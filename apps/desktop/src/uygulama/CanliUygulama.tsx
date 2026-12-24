@@ -32,6 +32,7 @@ import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
 import { hafizaSorucu } from "../hafiza/istek";
+import { useIsaretler } from "../isaret/useIsaretler";
 import { KayitBaglami } from "../kayit/KayitSaglayici";
 import { KayitSorusu } from "../kayit/KayitSorusu";
 import { useKayitMetinleri } from "../kayit/metinler";
@@ -718,6 +719,9 @@ function CanliEkranlar({
     oturumlar.find((aday) => aday.session_id === kimlik)?.agent ??
     baslatilanlar.get(kimlik) ??
     null;
+  useIsaretler(cekirdek, kabuk.isaret, (kimlik) => {
+    return AJAN_ADLARI[bilinenAjan(kimlik) ?? VARSAYILAN_AJAN].ad;
+  });
   const oturumBasligi = (aday: SessionSummary): string => {
     const baslik = aday.title || m.yeniOturum;
     return aday.forked_from ? agacMetni.catal(baslik) : baslik;
@@ -2155,6 +2159,7 @@ function CanliEkranlar({
                     {durum && secili !== null && durum.acikProgramlar.length > 0 && (
                       <AcikProgramlar
                         programlar={durum.acikProgramlar}
+                        gosterilenler={durum.gosterilenler}
                         tusVar={durum.durdurmaTusu}
                         ajan={AJAN_ADLARI[durum.ajan].ad}
                         onKapat={() =>

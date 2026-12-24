@@ -15,6 +15,8 @@ import type {
   DiscordDurumu,
   DosyaSecimi,
   EklenenDosyalar,
+  EkranIsareti,
+  IsaretKabugu,
   SaklananDosya,
   SorTusuDurumu,
 } from "../uygulama/kabuk";
@@ -125,6 +127,16 @@ export function adaSorulunca(haber: () => void): Promise<void> {
 export function anaPencereyiGoster(): Promise<void> {
   return cagir("show_main_window");
 }
+
+/** See `IsaretKabugu`; each window may call only its own of the three. */
+export const isaret: IsaretKabugu = {
+  goster: (mark) => cagir("show_mark", { mark }),
+  sil: () => cagir("clear_marks"),
+  dinle: (haber) => {
+    kabukGerekli();
+    return cagir("hear_marks", { tell: new Channel<EkranIsareti>(haber) });
+  },
+};
 
 /** See `OnizlemeKabugu`; the shell alone decides which addresses open. */
 export const onizleme: OnizlemeKabugu = {

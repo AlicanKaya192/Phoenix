@@ -65,7 +65,37 @@ describe("BilgisayarAyari", () => {
   });
 });
 
+describe("AcikProgramlar for a guide", () => {
+  it("says that the agent only shows, while it may act in none of them", () => {
+    const { rerender } = render(
+      <AcikProgramlar programlar={["chrome"]} gosterilenler={["chrome"]} ajan="Claude" tusVar />,
+    );
+    expect(screen.getByText("Claude sana ekranda gösterebilir, dokunamaz")).toBeTruthy();
+
+    rerender(
+      <AcikProgramlar
+        programlar={["chrome", "notepad"]}
+        gosterilenler={["chrome"]}
+        ajan="Claude"
+        tusVar
+      />,
+    );
+    expect(screen.getByText("Claude başka programlarda çalışabilir")).toBeTruthy();
+  });
+});
+
 describe("the card", () => {
+  it("says of a guide that it sees and points, and no more", () => {
+    const girdi = { action: "open", app: "chrome", only_show: true };
+    render(<IzinKarti izin={izin(girdi)} ajan="codex" etkin />);
+
+    const kart = screen.getByRole("group", {
+      name: "Codex, chrome penceresinde sana yol göstermek istiyor",
+    });
+    expect(kart.textContent).toContain("Tıklayamaz, yazamaz.");
+    expect(kart.textContent).not.toContain("içinde görünen her şeyle birlikte");
+  });
+
   it("names the program that is asked for by its file and what a yes opens", () => {
     render(
       <IzinKarti

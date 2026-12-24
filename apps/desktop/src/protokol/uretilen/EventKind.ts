@@ -197,7 +197,11 @@ limit: AgentPermissions | null, } | { "type": "computer_apps", apps: Array<strin
  * Whether the one key that closes them all works meanwhile; another
  * program may hold it.
  */
-stop_key: boolean, } | { "type": "session_forked", from_session_id: string, 
+stop_key: boolean, 
+/**
+ * Those of them it may only look at and point in.
+ */
+only_shown?: Array<string>, } | { "type": "computer_pointed", left: number, top: number, width: number, height: number, text: string, } | { "type": "session_forked", from_session_id: string, 
 /**
  * The message it branched off at, by its place in that session's
  * log, and when that was written.

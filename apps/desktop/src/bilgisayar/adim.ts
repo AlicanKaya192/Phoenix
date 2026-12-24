@@ -3,8 +3,9 @@ import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 /** Phoenix's own tool for the windows of other programs. */
 export const BILGISAYAR_ARACI = "mcp__phoenix__use_computer";
 
-const EYLEMLER = ["apps", "open", "look", "click", "type", "press", "scroll"] as const;
-export type BilgisayarEylemi = (typeof EYLEMLER)[number];
+const EYLEMLER = ["apps", "open", "look", "click", "type", "press", "scroll", "point"] as const;
+/** `guide` is `open` for an agent that wants only to look and point. */
+export type BilgisayarEylemi = (typeof EYLEMLER)[number] | "guide";
 
 /** One call of the tool, as far as the window shows it. */
 export interface BilgisayarAdimi {
@@ -37,7 +38,7 @@ export function bilgisayarAdimi(arac: string, girdi: JsonValue): BilgisayarAdimi
   }
   const gosterilen = nesne(alanlar.shown);
   return {
-    eylem,
+    eylem: eylem === "open" && alanlar.only_show === true ? "guide" : eylem,
     uygulama: yazi(alanlar.app) ?? "",
     metin: yazi(alanlar.text) ?? yazi(alanlar.keys),
     program: yazi(gosterilen.program),

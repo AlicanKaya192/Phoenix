@@ -422,6 +422,10 @@ fn refusal(reason: DenyReason) -> &'static str {
         DenyReason::ProgramClosed => {
             "Refused: that program is not open to this chat. Ask for it with `open`."
         }
+        DenyReason::OnlyShown => {
+            "Refused: this program is open to you with `only_show`: look at it and `point`, and \
+                         the user does it. To act in it yourself, ask with `open` again."
+        }
         DenyReason::PasswordField => PASSWORD_FIELD,
         DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
     }
@@ -3276,6 +3280,7 @@ impl Shared {
                         | DenyReason::Room
                         | DenyReason::Computer
                         | DenyReason::ProgramClosed
+                        | DenyReason::OnlyShown
                         | DenyReason::PasswordField),
                     ) => Some(reason),
                     _ => None,

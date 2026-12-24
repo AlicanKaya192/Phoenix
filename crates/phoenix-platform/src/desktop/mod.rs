@@ -10,7 +10,7 @@ mod input;
 mod open;
 mod picture;
 
-pub use element::{Element, element_at, focused_element};
+pub use element::{Element, element_at, focused_element, hidden_fields};
 pub use global_key::{Combination, GlobalKey};
 pub use input::{Button, Key, click, press, scroll, type_text};
 pub use open::{Area, OpenWindow, area_of, bring_to_front, open_windows, window_at};

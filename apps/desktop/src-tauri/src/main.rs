@@ -12,6 +12,7 @@ mod discord;
 mod island;
 mod kept_file;
 mod links;
+mod marks;
 mod preview;
 mod ringtone;
 mod session_files;
@@ -300,6 +301,7 @@ fn main() {
         .manage(discord::Presence::default())
         .manage(island::Island::default())
         .manage(island::Asking::default())
+        .manage(marks::Marks::default())
         .manage(preview::Preview::default())
         .setup(|app| {
             start_core(app.handle());
@@ -338,6 +340,9 @@ fn main() {
             island::set_ask_key,
             island::hear_ask_key,
             island::show_main_window,
+            marks::show_mark,
+            marks::clear_marks,
+            marks::hear_marks,
             preview::open_preview,
             preview::answer_preview,
             preview::place_preview,

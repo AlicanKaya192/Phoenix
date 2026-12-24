@@ -4,15 +4,62 @@
 #![allow(unsafe_code)]
 
 use phoenix_platform::{
-    Combination, GlobalKey, area_of, element_at, open_windows, picture_of, window_at,
+    Area, Combination, GlobalKey, area_of, element_at, hidden_fields, open_windows, picture_of,
+    window_at,
 };
 use std::ptr;
+use std::thread;
+use std::time::{Duration, Instant};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SW_MINIMIZE,
-    ShowWindow, WS_EX_NOACTIVATE, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+    CreateWindowExW, DestroyWindow, DispatchMessageW, ES_PASSWORD, MSG, PM_REMOVE, PeekMessageW,
+    SW_MINIMIZE, ShowWindow, WS_CHILD, WS_EX_NOACTIVATE, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
 };
 
 const TITLE: &str = "Phoenix deneme ğş";
+
+/// Does what the system asks of this thread's windows.
+fn answer_messages() {
+    let mut message = MSG::default();
+    // SAFETY: `message` is a valid place for the one that is read.
+    unsafe {
+        while PeekMessageW(&raw mut message, ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+            DispatchMessageW(&raw const message);
+        }
+    }
+}
+
+/// What `asked` comes back with. This thread's windows answer meanwhile, as
+/// those of a program that works do.
+fn while_answering<T>(asked: thread::JoinHandle<T>) -> T {
+    while !asked.is_finished() {
+        answer_messages();
+        thread::sleep(Duration::from_millis(1));
+    }
+    asked.join().expect("it comes back")
+}
+
+/// A box in `window` that hides what is typed when it has that `style`.
+fn text_box(window: isize, left: i32, style: i32) {
+    let class: Vec<u16> = "EDIT\0".encode_utf16().collect();
+    // SAFETY: the box goes with the window, which is this thread's own.
+    let made = unsafe {
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            ptr::null(),
+            WS_CHILD | WS_VISIBLE | style.cast_unsigned(),
+            left,
+            20,
+            120,
+            30,
+            window as *mut _,
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null(),
+        )
+    };
+    assert!(!made.is_null());
+}
 
 /// A window that is seen for a moment, with its messages taken care of.
 fn with_window<T>(look: impl FnOnce(isize) -> T) -> T {
@@ -35,10 +82,7 @@ fn with_window<T>(look: impl FnOnce(isize) -> T) -> T {
             ptr::null(),
         );
         assert!(!window.is_null());
-        let mut message = MSG::default();
-        while PeekMessageW(&raw mut message, ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
-            DispatchMessageW(&raw const message);
-        }
+        answer_messages();
         let seen = look(window as isize);
         DestroyWindow(window);
         seen
@@ -81,8 +125,8 @@ fn picture_shows_the_window_no_longer_than_asked_and_leads_back_to_it() {
     with_window(|window| {
         let area = area_of(window).expect("it is there");
 
-        let whole = picture_of(window, 4_000).expect("a picture");
-        let small = picture_of(window, 100).expect("a picture");
+        let whole = picture_of(window, 4_000, &[]).expect("a picture");
+        let small = picture_of(window, 100, &[]).expect("a picture");
 
         assert_eq!((whole.width, whole.height), (area.width, area.height));
         assert_eq!(small.width.max(small.height), 100);
@@ -110,11 +154,11 @@ fn window_that_is_put_away_or_gone_has_no_place_and_no_picture() {
         // SAFETY: the window is this thread's own.
         unsafe { ShowWindow(window as *mut _, SW_MINIMIZE) };
         assert_eq!(area_of(window), None);
-        assert!(picture_of(window, 100).is_err());
+        assert!(picture_of(window, 100, &[]).is_err());
         window
     });
     assert_eq!(area_of(gone), None);
-    assert!(picture_of(gone, 100).is_err());
+    assert!(picture_of(gone, 100, &[]).is_err());
 }
 
 /// Another window may stand in front of the desktop here, so the point is
@@ -128,8 +172,73 @@ fn what_stands_at_a_point_tells_of_itself() {
         // WindowFromPoint passes over a static text, so only an answer about
         // the place is asked for, not which.
         let _ = window_at(x, y);
-        if let Some(element) = element_at(x, y) {
+        let asked = thread::spawn(move || element_at(x, y));
+        if let Some(element) = while_answering(asked) {
             assert!(!element.is_password, "{element:?}");
         }
     });
+}
+
+#[test]
+fn only_the_box_that_hides_what_is_typed_is_told_of() {
+    with_window(|window| {
+        let area = area_of(window).expect("it is there");
+        // The window was made 400 wide; the screen may show it enlarged.
+        let on_screen = |length: u32| (length * area.width + 200) / 400;
+        text_box(window, 10, 0);
+        text_box(window, 200, ES_PASSWORD);
+
+        let hidden = Area {
+            left: area.left + on_screen(200).cast_signed(),
+            top: area.top + on_screen(20).cast_signed(),
+            width: on_screen(120),
+            height: on_screen(30),
+        };
+        // More than one chat may ask at once.
+        let asked: Vec<_> = (0..4)
+            .map(|_| thread::spawn(move || hidden_fields(window)))
+            .collect();
+        for told in asked {
+            assert_eq!(while_answering(told), Some(vec![hidden]));
+        }
+    });
+}
+
+#[test]
+fn covered_part_is_not_in_the_picture() {
+    with_window(|window| {
+        let area = area_of(window).expect("it is there");
+        let half = Area {
+            width: area.width / 2,
+            ..area
+        };
+        let larger = Area {
+            left: area.left - 50,
+            top: area.top - 50,
+            width: area.width + 100,
+            height: area.height + 100,
+        };
+        let png = |covered: &[Area]| picture_of(window, 4_000, covered).expect("a picture").png;
+
+        let (plain, part, all) = (png(&[]), png(&[half]), png(&[area]));
+        assert_ne!(plain, part);
+        assert_ne!(part, all);
+        // What reaches over the window is cut off.
+        assert_eq!(png(&[larger]), all);
+    });
+}
+
+/// How long the programs that are open here take; run by hand.
+#[test]
+#[ignore = "asks the programs of whoever runs it"]
+fn programs_tell_in_time() {
+    for open in open_windows() {
+        let since = Instant::now();
+        let fields = hidden_fields(open.handle).map(|fields| fields.len());
+        println!(
+            "{:?}: {fields:?} in {} ms",
+            open.program.file_stem().unwrap_or_default(),
+            since.elapsed().as_millis()
+        );
+    }
 }

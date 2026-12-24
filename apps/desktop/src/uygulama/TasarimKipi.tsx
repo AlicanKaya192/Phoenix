@@ -33,6 +33,7 @@ import {
 } from "../fark/ornekFark";
 import { GozlemciTasarimi } from "../gozlemci/GozlemciTasarimi";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
+import { IsaretTasarimi } from "../isaret/IsaretTasarimi";
 import { KayitSorusu } from "../kayit/KayitSorusu";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { KopmaTasarimi } from "../kopma/KopmaTasarimi";
@@ -527,6 +528,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AdaDurumlari />;
     case "ada-sor":
       return <AdaSorTasarimi />;
+    case "ada-isaret":
+      return <IsaretTasarimi />;
     case "ayarlar-ada":
       return <AyarlarTasarimi ekran="ada" />;
     case "ayarlar-gorunum":

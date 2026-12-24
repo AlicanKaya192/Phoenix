@@ -3,10 +3,11 @@
 use super::{Area, TruePixels, area_of};
 use std::io;
 use std::ptr;
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, HALFTONE,
-    HBITMAP, HDC, ReleaseDC, SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
+    BLACK_BRUSH, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject,
+    FillRect, GetDC, GetStockObject, HALFTONE, HBITMAP, HDC, ReleaseDC, SRCCOPY, SelectObject,
+    SetStretchBltMode, StretchBlt,
 };
 use windows_sys::Win32::Graphics::GdiPlus::{
     GdipCreateBitmapFromHBITMAP, GdipDisposeImage, GdipSaveImageToStream, GdiplusShutdown,
@@ -51,8 +52,9 @@ impl Picture {
 }
 
 /// Draws the window, whether or not others cover it, no longer than
-/// `longest` pixels on either side.
-pub fn picture_of(window: isize, longest: u32) -> io::Result<Picture> {
+/// `longest` pixels on either side. The parts of the screen in `covered` are
+/// black in it.
+pub fn picture_of(window: isize, longest: u32, covered: &[Area]) -> io::Result<Picture> {
     let _pixels = TruePixels::on_this_thread();
     let area = area_of(window).ok_or_else(|| io::Error::other("the window is not to be seen"))?;
     let (width, height) = fitted(area.width, area.height, longest);
@@ -63,6 +65,9 @@ pub fn picture_of(window: isize, longest: u32) -> io::Result<Picture> {
     let drawn = unsafe { PrintWindow(window as HWND, whole.context, WHOLE_CONTENT) };
     if drawn == 0 {
         return Err(io::Error::last_os_error());
+    }
+    for part in covered {
+        whole.blacken(part, &area)?;
     }
     let small = Canvas::new(&screen, width, height)?;
     small.take(&whole)?;
@@ -143,6 +148,27 @@ impl Canvas {
             SelectObject(canvas.context, canvas.bitmap)
         };
         Ok(canvas)
+    }
+
+    /// Blackens what `part` of the screen shows, on a canvas that shows
+    /// `area` of it.
+    fn blacken(&self, part: &Area, area: &Area) -> io::Result<()> {
+        let left = part.left.saturating_sub(area.left);
+        let top = part.top.saturating_sub(area.top);
+        let place = RECT {
+            left,
+            top,
+            right: left.saturating_add_unsigned(part.width),
+            bottom: top.saturating_add_unsigned(part.height),
+        };
+        // SAFETY: the context lives, and the brush is the system's own. What
+        // reaches over the canvas is cut off.
+        #[allow(unsafe_code)]
+        let done = unsafe { FillRect(self.context, &raw const place, GetStockObject(BLACK_BRUSH)) };
+        if done == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 
     /// Draws all of `other` over all of this one.

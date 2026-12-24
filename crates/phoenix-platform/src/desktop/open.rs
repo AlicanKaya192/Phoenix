@@ -41,6 +41,24 @@ pub struct Area {
     pub height: u32,
 }
 
+impl Area {
+    /// `None` when it holds nothing.
+    pub(super) fn of(place: &RECT) -> Option<Self> {
+        let length = |from: i32, to: i32| {
+            (i64::from(to) - i64::from(from))
+                .try_into()
+                .ok()
+                .filter(|length| *length > 0)
+        };
+        Some(Self {
+            left: place.left,
+            top: place.top,
+            width: length(place.left, place.right)?,
+            height: length(place.top, place.bottom)?,
+        })
+    }
+}
+
 /// The windows with a title that stand on the desktop, front to back. One
 /// whose program the system does not name is left out: nobody could say
 /// what it is.
@@ -140,14 +158,7 @@ pub fn area_of(window: isize) -> Option<Area> {
     // SAFETY: `edges` is a valid place for the one value that is written.
     #[allow(unsafe_code)]
     let told = unsafe { IsIconic(window) == 0 && GetWindowRect(window, &raw mut edges) != 0 };
-    let length = |from: i32, to: i32| u32::try_from(to - from).ok().filter(|length| *length > 0);
-    told.then_some(())?;
-    Some(Area {
-        left: edges.left,
-        top: edges.top,
-        width: length(edges.left, edges.right)?,
-        height: length(edges.top, edges.bottom)?,
-    })
+    told.then(|| Area::of(&edges)).flatten()
 }
 
 /// The whole window that a click at the point would reach.

@@ -13,26 +13,32 @@ export const en: BilgisayarMetinleri = {
   sinirlar: [
     "Which program is asked for in each chat.",
     "Phoenix, terminals, system settings and password managers can never be opened.",
-    "No agent types into a password field; you do.",
+    "Agents cannot type into a password field, nor see what stands there: it is covered in the picture. Phoenix knows the field by what the program says of it.",
     "Buttons that seem to send, delete or buy are always asked about. Phoenix knows a button by the name its program gives; a misleading name goes unnoticed.",
     "The picture of the window goes to the agent's model; the agent's program may keep it in its own record.",
     "Ctrl+Alt+Esc closes them all at once, whichever program you are in.",
   ],
   acik: (ajan) => `${ajan} can work in other programs`,
+  gosterir: (ajan) => `${ajan} can show you on the screen, but not act`,
   kapat: "Stop",
   kart: {
+    guide: (ajan, uygulama) => `${ajan} wants to show you the way in ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} wants to use ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} wants to click in ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} wants to type in ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} wants to press keys in ${uygulama}`,
   },
   riskli: "May be risky",
+  rehberNotu:
+    "If you say yes, this chat sees that window and puts marks on your screen. It cannot click or type.",
   acmaNotu:
     "If you say yes, this chat sees that program’s window with everything shown in it. You can stop it at any time.",
   yazilacak: "What will be typed",
   programinAdi: "Name given by the program:",
   adYok: "The program gives no name for this place.",
   adimlar: {
+    guide: "asked to show the way",
+    point: "pointed",
     apps: "looked at the programs",
     open: "asked for a program",
     look: "looked at the window",

@@ -42,6 +42,7 @@ struct Screen {
     on_top: isize,
     element: Option<ShownElement>,
     done: Vec<String>,
+    closes_on_click: bool,
 }
 
 type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
@@ -82,6 +83,7 @@ impl MadeUp {
                 on_top: EDITOR,
                 element: named("Metin"),
                 done: Vec::new(),
+                closes_on_click: false,
             }),
             StopKey::default(),
         ))
@@ -163,6 +165,11 @@ impl Desktop for MadeUp {
     }
 
     fn click(&self, (x, y): (i32, i32), button: ComputerButton, times: u32) -> io::Result<()> {
+        self.change(|screen| {
+            if screen.closes_on_click {
+                screen.windows.retain(|window| window.handle != EDITOR);
+            }
+        });
         self.did(format!("{button:?} {times} {x},{y}"))
     }
 
@@ -266,6 +273,8 @@ impl KeepAwake for NoSleepControl {
 struct Rig {
     core: Core<Scripted>,
     events: broadcast::Receiver<Event>,
+    /// The same events for `shown`; a step reads past those it does not look for.
+    marks: broadcast::Receiver<Event>,
     stage: Arc<Stage>,
     screen: Arc<MadeUp>,
     project: PathBuf,
@@ -301,6 +310,7 @@ async fn rig(name: &str, wanted: ComputerUse) -> Rig {
     });
     let mut rig = Rig {
         events: core.subscribe(),
+        marks: core.subscribe(),
         core,
         stage,
         screen,
@@ -747,6 +757,138 @@ impl Rig {
             .await
             .map(|held| assert!(held.is_none()))
     }
+}
+
+// Showing the user where something is.
+
+fn guide() -> Value {
+    json!({ "action": "open", "app": "notepad", "only_show": true })
+}
+
+fn point(text: &str) -> Value {
+    json!({ "action": "point", "app": "notepad", "x": 200, "y": 100, "text": text })
+}
+
+impl Rig {
+    /// What was shown on the screen since the last time, as it passed by.
+    fn shown(&mut self) -> Vec<EventKind> {
+        std::iter::from_fn(|| self.marks.try_recv().ok())
+            .map(|event| event.kind)
+            .filter(|kind| matches!(kind, EventKind::ComputerPointed { .. }))
+            .collect()
+    }
+}
+
+#[tokio::test]
+async fn guide_may_look_and_point_and_nothing_else() {
+    let mut rig = rig("rehber", ComputerUse::AskRiskyOnly).await;
+    let opened = rig.step(guide(), Decision::AllowOnce).await;
+    assert!(opened.done);
+    assert_eq!(opened.card.expect("the user is asked").0["only_show"], true);
+    assert!(rig.step(on("look"), Decision::Deny).await.done);
+    assert!(rig.step(point("Buraya bas"), Decision::Deny).await.done);
+
+    let scroll = json!({ "action": "scroll", "app": "notepad", "x": 200, "y": 100, "amount": -1 });
+    for input in [click(), typed("a"), press("Tab"), scroll.clone()] {
+        let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
+        assert!(!outcome.done && outcome.card.is_none(), "{input}");
+        assert!(outcome.text.contains("only_show"), "{}", outcome.text);
+    }
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+
+    // More than that is another question; asking for less takes nothing back.
+    let more = rig.step(on("open"), Decision::AllowOnce).await;
+    assert!(more.done && more.card.is_some());
+    let less = rig.step(guide(), Decision::Deny).await;
+    assert!(less.done && less.card.is_none());
+    assert!(rig.step(scroll, Decision::Deny).await.done);
+}
+
+#[tokio::test]
+async fn mark_stands_where_the_picture_shows_it_and_is_not_kept() {
+    let mut rig = rig("isaret", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    rig.shown();
+    let mut area = point("Kaydet\u{7} düğmesi");
+    area["width"] = json!(50);
+    area["height"] = json!(20);
+
+    for input in [area, point("Tam burası")] {
+        let outcome = rig.step(input, Decision::Deny).await;
+        assert!(outcome.done && outcome.card.is_none(), "{}", outcome.text);
+    }
+
+    // The window is drawn at half its size, from 100,50 on.
+    let mark = |width, height, text: &str| EventKind::ComputerPointed {
+        left: 500,
+        top: 250,
+        width,
+        height,
+        text: text.to_owned(),
+    };
+    assert_eq!(
+        rig.shown(),
+        [mark(100, 40, "Kaydet  düğmesi"), mark(0, 0, "Tam burası")]
+    );
+    let kept = rig.core.events_after(&rig.session, 0).expect("the record");
+    assert!(
+        !kept
+            .iter()
+            .any(|event| matches!(event.kind, EventKind::ComputerPointed { .. }))
+    );
+}
+
+#[tokio::test]
+async fn nothing_is_shown_outside_the_picture_over_another_window_or_without_words() {
+    let mut rig = rig("isaretsiz", ComputerUse::AskEveryAction).await;
+    let closed = rig.step(point("a"), Decision::AllowOnce).await;
+    assert!(!closed.done && closed.card.is_none());
+    rig.at_the_editor().await;
+    rig.shown();
+    let wide = |width: u32| {
+        let mut input = point("a");
+        input["width"] = json!(width);
+        input["height"] = json!(10);
+        input
+    };
+
+    for input in [
+        wide(201),
+        wide(u32::MAX),
+        point("  "),
+        point(&"a".repeat(301)),
+    ] {
+        assert!(
+            !rig.step(input.clone(), Decision::AllowOnce).await.done,
+            "{input}"
+        );
+    }
+    assert!(rig.step(wide(200), Decision::AllowOnce).await.done);
+    assert_eq!(rig.shown().len(), 1);
+    rig.screen.change(|screen| screen.on_top = BROWSER);
+    assert!(!rig.step(point("a"), Decision::AllowOnce).await.done);
+    assert_eq!(rig.shown(), []);
+}
+
+/// It would look anyway, and that way it sees what came of the step.
+#[tokio::test]
+async fn step_brings_back_what_the_window_looks_like_after_it() {
+    let mut rig = rig("sonra", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let scroll = json!({ "action": "scroll", "app": "notepad", "x": 1, "y": 1, "amount": 1 });
+    for input in [click(), typed("a"), press("Tab"), scroll] {
+        let outcome = rig.step(input.clone(), Decision::AllowOnce).await;
+        assert_eq!(outcome.picture.as_deref(), Some("cmVzaW0gMQ=="), "{input}");
+    }
+
+    // It was done all the same when the window went away with it.
+    let gone = rig
+        .step_while(click(), Decision::AllowOnce, |screen| {
+            screen.change(|screen| screen.closes_on_click = true);
+        })
+        .await;
+    assert!(gone.done && gone.picture.is_none(), "{}", gone.text);
+    assert!(gone.text.contains("no window open"), "{}", gone.text);
 }
 
 /// The setting for agents in other programs has no say: the user takes it.

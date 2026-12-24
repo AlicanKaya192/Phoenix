@@ -13,26 +13,32 @@ export const fr: BilgisayarMetinleri = {
   sinirlar: [
     "Le programme est demandé dans chaque discussion.",
     "Phoenix, les terminaux, les réglages du système et les gestionnaires de mots de passe ne peuvent jamais être ouverts.",
-    "Aucun agent n’écrit dans un champ de mot de passe ; c’est à vous de le faire.",
+    "Un agent ne peut pas écrire dans un champ de mot de passe ni voir ce qui s’y trouve : il est masqué sur l’image. Phoenix reconnaît le champ à ce que le programme en dit.",
     "Les boutons qui semblent envoyer, supprimer ou acheter sont toujours demandés. Phoenix reconnaît un bouton au nom donné par le programme ; un nom trompeur passe inaperçu.",
     "L’image de la fenêtre est envoyée au modèle de l’agent ; son programme peut la garder dans ses propres traces.",
     "Ctrl+Alt+Échap les ferme tous aussitôt, quel que soit le programme où vous êtes.",
   ],
   acik: (ajan) => `${ajan} peut travailler dans d’autres programmes`,
+  gosterir: (ajan) => `${ajan} peut vous montrer à l’écran, sans agir`,
   kapat: "Arrêter",
   kart: {
+    guide: (ajan, uygulama) => `${ajan} veut vous guider dans ${uygulama}`,
     open: (ajan, uygulama) => `${ajan} veut utiliser ${uygulama}`,
     click: (ajan, uygulama) => `${ajan} veut cliquer dans ${uygulama}`,
     type: (ajan, uygulama) => `${ajan} veut écrire dans ${uygulama}`,
     press: (ajan, uygulama) => `${ajan} veut appuyer sur des touches dans ${uygulama}`,
   },
   riskli: "Peut être risqué",
+  rehberNotu:
+    "Si vous acceptez, cette discussion verra la fenêtre et placera des repères sur votre écran. Elle ne pourra ni cliquer ni écrire.",
   acmaNotu:
     "Si vous acceptez, cette discussion verra la fenêtre de ce programme avec tout ce qui s’y affiche. Vous pouvez arrêter à tout moment.",
   yazilacak: "Ce qui sera écrit",
   programinAdi: "Nom donné par le programme :",
   adYok: "Le programme ne donne pas de nom à cet endroit.",
   adimlar: {
+    guide: "a proposé de guider",
+    point: "a montré",
     apps: "a regardé les programmes",
     open: "a demandé un programme",
     look: "a regardé la fenêtre",

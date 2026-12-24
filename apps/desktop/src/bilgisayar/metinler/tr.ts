@@ -12,14 +12,17 @@ export const tr = {
   sinirlar: [
     "Hangi programa girileceği her sohbette ayrıca sorulur.",
     "Phoenix, terminaller, sistem ayarları ve parola yöneticileri hiç açılamaz.",
-    "Parola alanına ajan yazamaz; onu sen yazarsın.",
+    "Parola alanına ajan yazamaz ve orada yazanı görmez: görüntüde üstü kapatılır. Phoenix alanı programın verdiği bilgiden tanır.",
     "Göndermek, silmek ya da satın almak gibi görünen düğmeler her zaman sorulur. Phoenix düğmeyi programın verdiği addan tanır; ad yanıltıcıysa fark edemez.",
     "Pencerenin görüntüsü ajanın modeline gider; ajanın programı onu kendi kaydında saklayabilir.",
     "Ctrl+Alt+Esc, sen hangi programda olursan ol, hepsini hemen kapatır.",
   ],
   acik: (ajan: string) => `${ajan} başka programlarda çalışabilir`,
+  gosterir: (ajan: string) => `${ajan} sana ekranda gösterebilir, dokunamaz`,
   kapat: "Durdur",
   kart: {
+    guide: (ajan: string, uygulama: string) =>
+      `${ajan}, ${uygulama} penceresinde sana yol göstermek istiyor`,
     open: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} programını kullanmak istiyor`,
     click: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} penceresinde tıklamak istiyor`,
     type: (ajan: string, uygulama: string) => `${ajan}, ${uygulama} penceresine yazmak istiyor`,
@@ -27,12 +30,16 @@ export const tr = {
       `${ajan}, ${uygulama} penceresinde tuşa basmak istiyor`,
   },
   riskli: "Riskli olabilir",
+  rehberNotu:
+    "Evet dersen bu sohbet o pencereyi görür ve ekranında işaret gösterir. Tıklayamaz, yazamaz.",
   acmaNotu:
     "Evet dersen bu sohbet o programın penceresini, içinde görünen her şeyle birlikte görür. İstediğin an durdurabilirsin.",
   yazilacak: "Yazılacaklar",
   programinAdi: "Programın verdiği ad:",
   adYok: "Program buranın adını vermiyor.",
   adimlar: {
+    guide: "göstermek için istedi",
+    point: "gösterdi",
     apps: "programlara baktı",
     open: "programı istedi",
     look: "pencereye baktı",

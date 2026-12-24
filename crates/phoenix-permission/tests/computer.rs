@@ -36,6 +36,10 @@ fn step_is_decided_by_what_is_open_and_what_stands_there() {
             ComputerGate::Password,
             Verdict::Deny(DenyReason::PasswordField),
         ),
+        (
+            ComputerGate::OnlyShown,
+            Verdict::Deny(DenyReason::OnlyShown),
+        ),
         (ComputerGate::Free, Verdict::Allow),
         (ComputerGate::Asks(Risk::Normal), Verdict::Ask(Risk::Normal)),
         (

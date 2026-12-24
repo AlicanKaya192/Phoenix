@@ -52,16 +52,19 @@ impl Recorder {
     /// Shows a reply that is still being written, masked as a whole like a
     /// stored one. Nothing of it is kept.
     pub fn show_typing(&self, session_id: &str, text: &str) {
-        let passing = Event {
+        let text = mask_secrets(text).into_owned();
+        self.pass_by(session_id, EventKind::AssistantTyping { text });
+    }
+
+    /// Tells those who listen now of what is worth nothing afterwards.
+    pub(crate) fn pass_by(&self, session_id: &str, kind: EventKind) {
+        // Nobody listening is fine.
+        let _ = self.live.send(Event {
             seq: 0,
             session_id: session_id.to_owned(),
             at_ms: now_ms(),
-            kind: EventKind::AssistantTyping {
-                text: mask_secrets(text).into_owned(),
-            },
-        };
-        // Nobody listening is fine; the whole reply is recorded later.
-        let _ = self.live.send(passing);
+            kind,
+        });
     }
 
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
