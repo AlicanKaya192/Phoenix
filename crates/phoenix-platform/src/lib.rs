@@ -4,6 +4,8 @@
 mod desktop;
 mod full_screen;
 mod group;
+#[cfg(windows)]
+mod microphone;
 mod output;
 #[cfg(windows)]
 mod overlay;
@@ -20,6 +22,8 @@ pub use desktop::{
 };
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
+#[cfg(windows)]
+pub use microphone::Microphone;
 pub use output::next_until_exit;
 #[cfg(windows)]
 pub use overlay::{

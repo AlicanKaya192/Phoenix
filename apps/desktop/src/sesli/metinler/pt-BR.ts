@@ -1,0 +1,58 @@
+import type { SesliMetinleri } from "./tr";
+
+export const ptBR: SesliMetinleri = {
+  dinliyor: "Ouvindo",
+  soyle: "Diga o que você quer",
+  duydu: "Ouvi",
+  gitmedi: "Não consegui perguntar",
+  konusuyor: "Dizendo a resposta",
+  sustur: "Silenciar",
+  kapat: "Fechar",
+  tasi: "Arraste para mover",
+  yaziyor: "Escrevendo",
+  secenekler: "As opções:",
+  ayar: {
+    grup: "Conversar por voz",
+    dinle: "Ouvir quando disser “Phoenix”",
+    dinleAciklama:
+      "O microfone fica ligado e espera apenas a palavra “Phoenix”. O que você diz vira texto neste computador e não é guardado. As permissões continuam sendo dadas à mão, não por voz.",
+    adaKapali: "Não funciona com a ilha desligada.",
+    dinliyor: "Ouvindo. Diga algo como “Phoenix, what time is it?”",
+    hazirlaniyor: "Preparando…",
+    dinlemeDosyasi: (boyut: string) =>
+      `Primeiro é preciso baixar o modelo de escuta: ${boyut}, uma única vez, de huggingface.co.`,
+    sesDosyasi: (boyut: string) =>
+      `Primeiro é preciso baixar o modelo de voz: ${boyut}, uma única vez, de huggingface.co. Até lá, as respostas aparecem na tela.`,
+    indir: "Baixar",
+    durdur: "Parar",
+    iniyor: (yuzde: number) => `Baixando: ${yuzde}%`,
+    indirilemedi: {
+      unreachable: "Não foi possível baixar. Verifique a internet; continua de onde parou.",
+      wrong: "O arquivo recebido não era o esperado e foi apagado. Tente de novo.",
+      not_kept: "Não foi possível salvar o arquivo. Verifique se há espaço no disco.",
+    },
+    sagir: {
+      no_microphone: "Nenhum microfone encontrado. Ao conectar um, começa a ouvir sozinho.",
+      not_allowed:
+        "O Windows não permite o microfone: ative em Configurações, Privacidade e segurança, Microfone.",
+      no_model: "Não foi possível ler o modelo de escuta.",
+      unsupported: "Ainda não funciona neste computador.",
+      gone: "A escuta parou. Desligue e ligue de novo.",
+    },
+    dil: "O idioma que você fala",
+    diller: { tr: "Turco", en: "Inglês" },
+    cevap: "Respostas",
+    cevapAciklama:
+      "Como a resposta chega quando você fala. Uma conversa iniciada assim é salva no vault sem perguntar, a não ser que “Nunca salvar” esteja escolhido.",
+    yollar: { sesli: "Por voz", yazi: "Texto na tela" },
+    ses: "A voz do Phoenix",
+    sesAciklama: "A voz é criada por IA neste computador.",
+    kadin: (sira: number) => `Mulher ${sira}`,
+    erkek: (sira: number) => `Homem ${sira}`,
+    dene: "Ouvir",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "Lugar do texto",
+    yerAciklama: "Começa no meio da tela. Arraste para onde quiser e ele fica lá.",
+    ortala: "Mover para o meio",
+  },
+};

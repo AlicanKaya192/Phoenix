@@ -1,0 +1,58 @@
+import type { SesliMetinleri } from "./tr";
+
+export const ko: SesliMetinleri = {
+  dinliyor: "듣고 있어요",
+  soyle: "원하는 것을 말하세요",
+  duydu: "들었어요",
+  gitmedi: "질문하지 못했어요",
+  konusuyor: "답을 말하고 있어요",
+  sustur: "그만 말하기",
+  kapat: "닫기",
+  tasi: "끌어서 옮기기",
+  yaziyor: "쓰는 중",
+  secenekler: "선택지:",
+  ayar: {
+    grup: "음성 대화",
+    dinle: "“Phoenix”라고 하면 듣기",
+    dinleAciklama:
+      "마이크는 계속 켜져 있고 “Phoenix”라는 말만 기다립니다. 말한 내용은 이 컴퓨터에서 글로 바뀌며 저장되지 않습니다. 권한은 음성이 아니라 여전히 손으로 줍니다.",
+    adaKapali: "아일랜드가 꺼져 있으면 작동하지 않습니다.",
+    dinliyor: "듣고 있습니다. “Phoenix, what time is it?”처럼 말해 보세요.",
+    hazirlaniyor: "준비 중…",
+    dinlemeDosyasi: (boyut: string) =>
+      `먼저 듣기 모델을 받아야 합니다: ${boyut}, 한 번만, huggingface.co에서.`,
+    sesDosyasi: (boyut: string) =>
+      `먼저 음성 모델을 받아야 합니다: ${boyut}, 한 번만, huggingface.co에서. 그때까지 답은 화면에 표시됩니다.`,
+    indir: "받기",
+    durdur: "중지",
+    iniyor: (yuzde: number) => `받는 중: ${yuzde}%`,
+    indirilemedi: {
+      unreachable: "받지 못했습니다. 인터넷 연결을 확인하세요. 멈춘 곳부터 이어집니다.",
+      wrong: "받은 파일이 예상한 파일이 아니어서 삭제했습니다. 다시 시도하세요.",
+      not_kept: "파일을 저장하지 못했습니다. 디스크 공간을 확인하세요.",
+    },
+    sagir: {
+      no_microphone: "마이크를 찾을 수 없습니다. 연결하면 저절로 듣기 시작합니다.",
+      not_allowed:
+        "Windows가 마이크를 허용하지 않습니다: 설정, 개인 정보 및 보안, 마이크에서 켜세요.",
+      no_model: "듣기 모델을 읽을 수 없습니다.",
+      unsupported: "이 컴퓨터에서는 아직 작동하지 않습니다.",
+      gone: "듣기가 멈췄습니다. 껐다가 다시 켜세요.",
+    },
+    dil: "말하는 언어",
+    diller: { tr: "터키어", en: "영어" },
+    cevap: "답변",
+    cevapAciklama:
+      "음성으로 물으면 답이 이렇게 옵니다. 이렇게 시작한 대화는 묻지 않고 vault에 저장됩니다. “저장하지 않음”을 골랐다면 저장하지 않습니다.",
+    yollar: { sesli: "음성", yazi: "화면 글자" },
+    ses: "Phoenix의 목소리",
+    sesAciklama: "목소리는 이 컴퓨터에서 AI가 만듭니다.",
+    kadin: (sira: number) => `여성 ${sira}`,
+    erkek: (sira: number) => `남성 ${sira}`,
+    dene: "들어 보기",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "글자의 위치",
+    yerAciklama: "화면 가운데에서 시작합니다. 원하는 곳으로 끌어다 놓으면 그 자리에 남습니다.",
+    ortala: "가운데로 옮기기",
+  },
+};

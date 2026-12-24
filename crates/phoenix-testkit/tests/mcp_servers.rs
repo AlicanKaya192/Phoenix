@@ -597,10 +597,16 @@ async fn server_that_never_answers_is_stopped_with_its_child() {
 async fn trial_given_up_in_the_middle_leaves_nothing_running() {
     let desk = desk("birakilan");
 
-    let trial = tokio::time::timeout(Duration::from_secs(1), desk.try_mode("silent")).await;
-
-    assert!(trial.is_err(), "it still waited for the server");
-    assert_eq!(desk.logged().len(), 1, "the server had started");
+    // Given up once the server is there, however long a busy computer takes.
+    let has_started = async {
+        while desk.logged().is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::select! {
+        trial = desk.try_mode("silent") => panic!("it still waited for the server: {trial:?}"),
+        () = has_started => {}
+    }
     tokio::time::sleep(CHILD_WOULD_SHOW).await;
     assert_eq!(desk.logged().len(), 1, "its child was stopped with it");
 }

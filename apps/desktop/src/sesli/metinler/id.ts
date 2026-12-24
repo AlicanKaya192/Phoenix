@@ -1,0 +1,59 @@
+import type { SesliMetinleri } from "./tr";
+
+export const id: SesliMetinleri = {
+  dinliyor: "Mendengarkan",
+  soyle: "Katakan yang kamu mau",
+  duydu: "Terdengar",
+  gitmedi: "Tidak bisa bertanya",
+  konusuyor: "Mengucapkan jawaban",
+  sustur: "Diam",
+  kapat: "Tutup",
+  tasi: "Seret untuk memindahkan",
+  yaziyor: "Menulis",
+  secenekler: "Pilihannya:",
+  ayar: {
+    grup: "Bicara dengan Phoenix",
+    dinle: "Dengarkan saat dipanggil “Phoenix”",
+    dinleAciklama:
+      "Mikrofon tetap menyala dan hanya menunggu kata “Phoenix”. Ucapanmu diubah menjadi teks di komputer ini dan tidak disimpan. Izin tetap kamu berikan dengan tangan, bukan dengan suara.",
+    adaKapali: "Tidak berfungsi saat pulau dimatikan.",
+    dinliyor: "Mendengarkan. Ucapkan misalnya “Phoenix, what time is it?”",
+    hazirlaniyor: "Menyiapkan…",
+    dinlemeDosyasi: (boyut: string) =>
+      `Model pendengar harus diunduh dulu: ${boyut}, sekali saja, dari huggingface.co.`,
+    sesDosyasi: (boyut: string) =>
+      `Model suara harus diunduh dulu: ${boyut}, sekali saja, dari huggingface.co. Sampai itu selesai, jawaban tampil di layar.`,
+    indir: "Unduh",
+    durdur: "Hentikan",
+    iniyor: (yuzde: number) => `Mengunduh: ${yuzde}%`,
+    indirilemedi: {
+      unreachable:
+        "Tidak bisa diunduh. Periksa koneksi internet; dilanjutkan dari tempat berhenti.",
+      wrong: "Berkas yang datang bukan yang diharapkan dan sudah dihapus. Coba lagi.",
+      not_kept: "Berkas tidak bisa disimpan. Periksa ruang disk.",
+    },
+    sagir: {
+      no_microphone: "Mikrofon tidak ditemukan. Begitu dipasang, pendengaran mulai sendiri.",
+      not_allowed:
+        "Windows tidak mengizinkan mikrofon: nyalakan di Pengaturan, Privasi & keamanan, Mikrofon.",
+      no_model: "Model pendengar tidak bisa dibaca.",
+      unsupported: "Belum berfungsi di komputer ini.",
+      gone: "Pendengaran berhenti. Matikan lalu nyalakan lagi.",
+    },
+    dil: "Bahasa yang kamu ucapkan",
+    diller: { tr: "Turki", en: "Inggris" },
+    cevap: "Jawaban",
+    cevapAciklama:
+      "Begini jawaban datang saat kamu berbicara. Obrolan yang dimulai dengan suara disimpan di vault tanpa bertanya, kecuali “Jangan pernah simpan” dipilih.",
+    yollar: { sesli: "Suara", yazi: "Teks di layar" },
+    ses: "Suara Phoenix",
+    sesAciklama: "Suara dibuat oleh AI di komputer ini.",
+    kadin: (sira: number) => `Perempuan ${sira}`,
+    erkek: (sira: number) => `Laki-laki ${sira}`,
+    dene: "Dengarkan",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "Letak teks",
+    yerAciklama: "Mulai di tengah layar. Seret ke tempat yang kamu suka dan teks tetap di sana.",
+    ortala: "Pindahkan ke tengah",
+  },
+};

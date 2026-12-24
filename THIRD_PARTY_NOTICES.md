@@ -7,6 +7,7 @@ Parts of Phoenix were written after the source of other projects. What came from
 <https://github.com/saadkamal/opensky>, read at commit `cd7a42fbcec160da5ec389bbd5d0257eb46ffa70`.
 
 - `apps/desktop/src/isaret/yer.ts`: where a frame and the words of a mark stand on the screen, after `app/overlay.js` and `app/label.js`.
+- `crates/phoenix-ear/src/speech.rs`: how speech is told from the sounds of a room, after `app/speech.js`.
 
 > MIT License
 >
@@ -29,3 +30,64 @@ Parts of Phoenix were written after the source of other projects. What came from
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## whisper.cpp and ggml
+
+<https://github.com/ggml-org/whisper.cpp>, version 1.8.3. The part that is needed stands unchanged in `crates/phoenix-ear/whisper.cpp`, with its own `LICENSE`, and is built into `phoenix-ear`.
+
+> MIT License
+>
+> Copyright (c) 2023-2024 The ggml authors
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## Supertonic
+
+<https://github.com/supertone-inc/supertonic>.
+
+- `crates/phoenix-voice/src/voice.rs`: in which order its models are asked and with what, after `rust/src/helper.rs`.
+
+> MIT License
+>
+> Copyright (c) 2025 Supertone Inc.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+# Models
+
+Phoenix comes without these. It fetches them from huggingface.co once the user asks for it, and they stay on the user's computer.
+
+- Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them: MIT.
+- Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, <https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE>. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.

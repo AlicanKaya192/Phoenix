@@ -1,0 +1,90 @@
+/* Phoenix's answer over the other windows. It has the island's own colours in every theme. */
+
+html[data-cevap],
+html[data-cevap] body {
+  overflow: hidden;
+  background: transparent;
+}
+
+html[data-cevap] #kok {
+  display: flex;
+  align-items: flex-start;
+  padding: 20px;
+}
+
+.cvp {
+  box-sizing: border-box;
+  width: 560px;
+  max-width: 100%;
+  border-radius: 18px;
+  background: var(--ada-zemin);
+  color: var(--ada-yazi);
+  box-shadow: 0 6px 18px var(--golge-koyu);
+  overflow: hidden;
+}
+
+.cvp-bas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 8px 14px;
+  color: var(--ada-ikincil);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: move;
+  user-select: none;
+}
+
+.cvp-bas > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cvp-yazi {
+  max-height: 440px;
+  padding: 2px 18px 16px;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  color: var(--ada-yazi);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.cvp-yazi pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.cvp-surer {
+  display: inline-flex;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.cvp-surer i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--marka-turuncu);
+}
+
+[data-hareket="tam"] .cvp-surer i {
+  animation: cvp-surer 900ms ease-in-out infinite alternate;
+}
+
+[data-hareket="tam"] .cvp-surer i:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+[data-hareket="tam"] .cvp-surer i:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+@keyframes cvp-surer {
+  to {
+    opacity: 0.25;
+  }
+}

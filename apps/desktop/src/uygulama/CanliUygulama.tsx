@@ -24,6 +24,7 @@ import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
+import { olayEkle } from "../durum/olayEkle";
 import { oturumGruplari } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { useEkipMetinleri } from "../ekip/metinler";
@@ -247,23 +248,6 @@ const SIKISTIRANLAR: ReadonlySet<AjanTuru> = new Set(["claude", "codex"]);
 
 function kullanilabilir({ state }: AgentReport): boolean {
   return state.status === "ready" || state.status === "version_untested";
-}
-
-function olayEkle(onceki: Map<string, Event[]>, olay: Event): Map<string, Event[]> {
-  const sonraki = new Map(onceki);
-  sonraki.set(olay.session_id, [...yazilaniBirak(onceki.get(olay.session_id) ?? [], olay), olay]);
-  return sonraki;
-}
-
-/** A reply being written passes by whole each time; the next one, or its end, takes its place. */
-function yazilaniBirak(olaylar: Event[], yeni: Event): Event[] {
-  const yerineGecer =
-    yeni.type === "assistant_typing" ||
-    yeni.type === "assistant_text" ||
-    yeni.type === "turn_finished" ||
-    yeni.type === "agent_lost" ||
-    yeni.type === "session_ended";
-  return yerineGecer ? olaylar.filter((olay) => olay.type !== "assistant_typing") : olaylar;
 }
 
 /** The interface connected to the core, in the desktop window. */

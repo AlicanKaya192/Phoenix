@@ -24,6 +24,35 @@ import { useBilgisayarIzni } from "./useBilgisayarIzni";
 /** What is open below the box to pick from. */
 export type Liste = "model" | "yer" | "bilgisayar" | null;
 
+const TUR_BASI = ["user_message", "handoff_delivered", "turn_continued"] as const;
+const TUR_SONU = ["turn_finished", "agent_lost", "session_ended"] as const;
+
+/** Whether the agent has not finished with the last message; by its events alone. */
+export function turSuruyorMu(olaylar: readonly Event[]): boolean {
+  const turler = olaylar.map(({ type }) => type);
+  const basi = Math.max(...TUR_BASI.map((tur) => turler.lastIndexOf(tur)));
+  return basi > Math.max(...TUR_SONU.map((tur) => turler.lastIndexOf(tur)));
+}
+
+/** A question of the agent's that nobody has answered yet. */
+export type BekleyenSoru = Extract<Event, { type: "question_asked" }>;
+
+export function bekleyenSoru(olaylar: readonly Event[]): BekleyenSoru | null {
+  let bekleyen: BekleyenSoru | null = null;
+  for (const olay of olaylar) {
+    if (olay.type === "question_asked") {
+      bekleyen = olay;
+    } else if (
+      (olay.type === "question_answered" && olay.request_id === bekleyen?.request_id) ||
+      olay.type === "agent_lost" ||
+      olay.type === "session_ended"
+    ) {
+      bekleyen = null;
+    }
+  }
+  return bekleyen;
+}
+
 /** Why the question did not go, or a choice was not taken. */
 export type SorSorunu = "projeGerek" | "baslamadi" | "gitmedi" | "bilgisayarOlmadi";
 
@@ -147,14 +176,14 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
   /** `null` is without a project, which not every agent can be. */
   const yer = projesizOlur ? (istenenYer ?? null) : (istenenYer ?? projeler[0] ?? null);
 
-  const baslat = async (istem: string) => {
+  const baslat = async (istem: string, yazildi: boolean) => {
     const params = {
       prompt: istem,
       agent: ajan,
       model: model?.id ?? null,
       ...(caba && { effort: caba }),
       definition_id: null,
-      ...cevap(),
+      ...cevap(yazildi),
     };
     const gelen = await cekirdek.istek(
       yer === null
@@ -165,38 +194,44 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
       setOturum({ kimlik: gelen.session_id, ajan });
     }
   };
-  const cevap = () => {
-    const kaydedilsin = kayit ?? kayitliTercih() === "hep";
+  /** Who speaks sees no switch to press: such a chat is recorded, unless the user wants none to be. */
+  const cevap = (yazildi: boolean) => {
+    const tercih = kayitliTercih();
+    const kaydedilsin = yazildi ? (kayit ?? tercih === "hep") : tercih !== "hic";
     return { choices: { note: notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs)) } };
   };
 
-  const gonder = async () => {
-    const istem = metin.trim();
+  /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
+  const gonder = async (istem: string, yeni = false, yazildi = true) => {
     if (istem === "" || yolda.current) {
       return;
     }
-    if (!oturum && yer === null && !projesizOlur) {
+    const surmekte = yeni ? null : oturum;
+    if (!surmekte && yer === null && !projesizOlur) {
       setSorun("projeGerek");
       return;
     }
     yolda.current = true;
     setSorun(null);
-    setGonderilen({ metin: istem, sira: (gelen?.sira ?? 0) + 1 });
-    setMetin("");
+    setGonderilen({ metin: istem, sira: surmekte ? (gelen?.sira ?? 0) + 1 : 1 });
+    if (yazildi) {
+      setMetin("");
+    }
     try {
-      if (oturum) {
+      if (surmekte) {
         await cekirdek.istek({
           method: "send_message",
-          params: { session_id: oturum.kimlik, text: istem, delivery: "queue" },
+          params: { session_id: surmekte.kimlik, text: istem, delivery: "queue" },
         });
       } else {
-        await baslat(istem);
+        setOturum(null);
+        await baslat(istem, yazildi);
       }
     } catch (hata) {
       // What was written comes back, before anything written since.
       setMetin((sonraki) => (sonraki ? `${istem}\n${sonraki}` : istem));
       setGonderilen(null);
-      setSorun(oturum ? "gitmedi" : "baslamadi");
+      setSorun(surmekte ? "gitmedi" : "baslamadi");
       if (!(hata instanceof IstekHatasi)) {
         console.error("phoenix: the island's question was not taken", hata);
       }
@@ -227,7 +262,18 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
     yaz: setMetin,
     liste,
     listeyiAc,
-    gonder: () => void gonder(),
+    gonder: () => void gonder(metin.trim()),
+    /**
+     * The same for what the user said aloud; `yeni` begins another chat with it. `false` while
+     * the one before is still on its way.
+     */
+    sor: (istem: string, yeni: boolean): boolean => {
+      if (yolda.current) {
+        return false;
+      }
+      void gonder(istem.trim(), yeni, false);
+      return true;
+    },
     yeniSoru,
     ajan: oturum?.ajan ?? ajan,
     model,
@@ -278,6 +324,22 @@ export function useAdaSor({ cekirdek, acik, oturumlar, olaylar, simdiMs, komut }
     soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
     yanit: yoldaki ? "" : (gelen?.yanit ?? ""),
     durum,
+    /** The question has not reached the agent yet. */
+    yolda: yoldaki !== null,
+    /** The agent still works on its answer. */
+    suruyor: turSuruyorMu(kayitlar),
+    sorulan: bekleyenSoru(kayitlar),
+    /** Answers a question of the agent's; never a permission, a plan or a secret. */
+    cevapla: ({ request_id, fingerprint }: BekleyenSoru, answers: Record<string, string>) => {
+      cekirdek
+        .istek({ method: "answer_question", params: { request_id, fingerprint, answers } })
+        .catch((hata: unknown) => {
+          // It may have been answered in the chat meanwhile.
+          console.error("phoenix: the answer to the question was not taken", hata);
+        });
+    },
+    /** The answer ends in the middle of what the agent writes. */
+    yaziliyor: kayitlar.some(({ type }) => type === "assistant_typing"),
     sorun,
   };
 }

@@ -4,6 +4,7 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { SesliAyarlari } from "../sesli/SesliAyarlari";
 import { Ada } from "./Ada";
 import { AdaBaglami } from "./AdaSaglayici";
 import {
@@ -109,6 +110,7 @@ export function AdaAyarlari() {
         {anahtar("komut", m.komut, m.komutAciklama)}
         {anahtar("tamEkrandaGizle", m.tamEkran, m.tamEkranAciklama)}
       </Grup>
+      <SesliAyarlari adaAcik={ayar.goster} />
       <Grup baslik={m.karakterGrubu}>
         <Satir ad={m.karakter} aciklama={m.karakterAciklama}>
           <Secim

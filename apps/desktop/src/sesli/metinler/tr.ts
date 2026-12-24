@@ -1,0 +1,58 @@
+/** Speaking with Phoenix: the island, the answer's window and the settings. */
+export const tr = {
+  dinliyor: "Dinliyorum",
+  soyle: "Ne istediğini söyle",
+  duydu: "Duydum",
+  gitmedi: "Soramadım",
+  konusuyor: "Cevabı söylüyorum",
+  sustur: "Sustur",
+  kapat: "Kapat",
+  tasi: "Taşımak için sürükle",
+  yaziyor: "Yazıyor",
+  secenekler: "Seçenekler:",
+  ayar: {
+    grup: "Sesle konuşma",
+    dinle: "“Phoenix” deyince dinle",
+    dinleAciklama:
+      "Mikrofon hep açık kalır ve yalnızca “Phoenix” sözünü bekler. Sesin bu bilgisayarda yazıya çevrilir, kaydedilmez. İzinleri sesle değil, yine elinle verirsin.",
+    adaKapali: "Ada penceresi kapalıyken çalışmaz.",
+    dinliyor: "Dinliyor. “Phoenix, saat kaç?” gibi söyle.",
+    hazirlaniyor: "Hazırlanıyor…",
+    dinlemeDosyasi: (boyut: string) =>
+      `Önce dinleme modeli inmeli: ${boyut}, bir kez, huggingface.co adresinden.`,
+    sesDosyasi: (boyut: string) =>
+      `Önce ses modeli inmeli: ${boyut}, bir kez, huggingface.co adresinden. İnene kadar cevaplar ekranda yazar.`,
+    indir: "İndir",
+    durdur: "Durdur",
+    iniyor: (yuzde: number) => `İniyor: %${yuzde}`,
+    indirilemedi: {
+      unreachable: "İndirilemedi. İnternet bağlantına bak; kaldığı yerden devam eder.",
+      wrong: "İnen dosya beklenen dosya değildi, silindi. Yeniden dene.",
+      not_kept: "Dosya kaydedilemedi. Diskte yer kaldığına bak.",
+    },
+    sagir: {
+      no_microphone: "Mikrofon bulunamadı. Takınca kendiliğinden dinlemeye başlar.",
+      not_allowed:
+        "Windows mikrofona izin vermiyor: Ayarlar, Gizlilik ve güvenlik, Mikrofon bölümünden aç.",
+      no_model: "Dinleme modeli okunamadı.",
+      unsupported: "Bu bilgisayarda henüz çalışmıyor.",
+      gone: "Dinleme durdu. Kapatıp yeniden aç.",
+    },
+    dil: "Konuştuğun dil",
+    diller: { tr: "Türkçe", en: "İngilizce" },
+    cevap: "Cevaplar",
+    cevapAciklama:
+      "Sesli söylersen cevap böyle gelir. Böyle başlayan sohbet sorulmadan vault'a kaydedilir; “Hiç kaydetme” seçiliyse kaydedilmez.",
+    yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
+    ses: "Phoenix'in sesi",
+    sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",
+    kadin: (sira: number) => `Kadın ${sira}`,
+    erkek: (sira: number) => `Erkek ${sira}`,
+    dene: "Dinle",
+    ornek: "Merhaba, ben Phoenix. Bana adımla seslenebilirsin.",
+    yer: "Yazının yeri",
+    yerAciklama: "Ekranın ortasında başlar. Fareyle sürükleyip istediğin yere koy, orada kalır.",
+    ortala: "Ortaya al",
+  },
+};
+export type SesliMetinleri = typeof tr;

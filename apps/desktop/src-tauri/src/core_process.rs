@@ -152,7 +152,7 @@ pub fn start(
 }
 
 #[cfg(windows)]
-fn hide_console(command: &mut Command) {
+pub fn hide_console(command: &mut Command) {
     use std::os::windows::process::CommandExt;
     // The core is a console program; without this flag Windows opens an
     // empty console window next to the app's own.
@@ -161,7 +161,7 @@ fn hide_console(command: &mut Command) {
 }
 
 #[cfg(not(windows))]
-fn hide_console(_command: &mut Command) {}
+pub fn hide_console(_command: &mut Command) {}
 
 /// The core as the window sees it. The core starts off the main thread so the
 /// window opens at once; `wait` blocks until that start has settled.

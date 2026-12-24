@@ -1,0 +1,39 @@
+/* The island while it listens, and the answer over the other windows. */
+
+.ses-dalga {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  color: var(--marka-turuncu);
+}
+
+.ses-dalga i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+[data-hareket="tam"] .ses-dalga i {
+  animation: ses-dalga 900ms ease-in-out infinite alternate;
+}
+
+[data-hareket="tam"] .ses-dalga i:nth-child(2) {
+  animation-delay: -600ms;
+}
+
+[data-hareket="tam"] .ses-dalga i:nth-child(3) {
+  animation-delay: -300ms;
+}
+
+[data-hareket="tam"] .ses-dalga i:nth-child(4) {
+  animation-delay: -750ms;
+}
+
+@keyframes ses-dalga {
+  to {
+    height: 18px;
+  }
+}

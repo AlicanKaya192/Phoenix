@@ -358,7 +358,7 @@ unsafe fn read(element: *mut c_void) -> Option<Element> {
 /// # Safety
 /// `object` is an interface with a function of type `F` at that place.
 #[allow(unsafe_code)]
-unsafe fn function<F: Copy>(object: *mut c_void, place: usize) -> F {
+pub(crate) unsafe fn function<F: Copy>(object: *mut c_void, place: usize) -> F {
     const { assert!(size_of::<F>() == size_of::<*const c_void>()) };
     // SAFETY: an interface points to its table of functions, which is at
     // least that long as the caller says.
@@ -373,7 +373,7 @@ unsafe fn function<F: Copy>(object: *mut c_void, place: usize) -> F {
 /// # Safety
 /// `object` is null or an interface that nobody uses afterwards.
 #[allow(unsafe_code)]
-pub(super) unsafe fn release(object: *mut c_void) {
+pub(crate) unsafe fn release(object: *mut c_void) {
     type Release = unsafe extern "system" fn(*mut c_void) -> u32;
     if !object.is_null() {
         // SAFETY: every interface has `Release` at this place.

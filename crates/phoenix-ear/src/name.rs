@@ -1,0 +1,156 @@
+//! Whether somebody called Phoenix by its name, by what a small model made
+//! of the sound. It writes the name in many ways: `Finix`, `Pho-nix`,
+//! `Heyefynix`.
+
+/// What may stand before the name.
+const BEFORE: &[&str] = &[
+    "hey", "hei", "ey", "ok", "okay", "tamam", "merhaba", "selam", "hi", "hello",
+];
+/// `Hey Phoenix` and what a model may take it for.
+const LONGEST_CALL: usize = 13;
+/// The sounds of the name without its vowels.
+const NAME: &str = "fnks";
+/// What is left of it when its beginning was not made out: `Hoonix`.
+const ALMOST_NAME: &str = "nks";
+
+/// What was said after the name; `None` when nobody was called. Only at the
+/// start is it a call: later it is a word in what people talk about.
+pub fn after_name(said: &str) -> Option<&str> {
+    let words = words(said);
+    let first = words.iter().take_while(|(_, word)| is_before(word)).count();
+    // The name in one word, or taken apart into two.
+    (1..=2).find_map(|length| {
+        let name = words.get(first..first + length)?;
+        let whole: String = name.iter().map(|(_, word)| *word).collect();
+        let (at, last) = name.last()?;
+        is_name(&whole).then(|| rest(&said[at + last.len()..]))
+    })
+}
+
+/// What is left without a call at the start that was written down as some
+/// other word; all of it when none stands apart there.
+pub fn without_first(said: &str) -> &str {
+    let said = said.trim();
+    if let Some((_, first)) = words(said).first().filter(|(at, _)| *at == 0)
+        && first.chars().count() <= LONGEST_CALL
+        && sounds(first).ends_with(ALMOST_NAME)
+    {
+        return rest(&said[first.len()..]);
+    }
+    let Some((call, wanted)) = said.split_once([',', '.', '!']) else {
+        return said;
+    };
+    let is_short = words(call).len() <= 2 && call.chars().count() <= LONGEST_CALL;
+    let wanted = wanted.trim();
+    if is_short && !wanted.is_empty() {
+        wanted
+    } else {
+        said
+    }
+}
+
+/// Each word and where it begins.
+fn words(said: &str) -> Vec<(usize, &str)> {
+    said.split(|char: char| !char.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(|word| (word.as_ptr() as usize - said.as_ptr() as usize, word))
+        .collect()
+}
+
+fn is_before(word: &str) -> bool {
+    BEFORE.contains(&word.to_lowercase().as_str())
+}
+
+/// A word without its vowels, by how it sounds.
+fn sounds(word: &str) -> String {
+    let lowered = word.to_lowercase().replace("ph", "f").replace('x', "ks");
+    lowered
+        .chars()
+        .filter(|char| !"aeıioöuüyéèêëïî\u{307}".contains(*char))
+        .collect()
+}
+
+fn is_name(word: &str) -> bool {
+    let sounds = sounds(word);
+    // `Hey` runs into the name when it is said fast.
+    let own = sounds.strip_prefix('h').unwrap_or(&sounds);
+    own == NAME && word.chars().count() > NAME.len()
+}
+
+/// Without the comma after the name, or an ending the name bears: `'i`.
+fn rest(said: &str) -> &str {
+    let said = match said.strip_prefix(['\'', '’']) {
+        Some(ending) => ending.trim_start_matches(char::is_alphanumeric),
+        None => said,
+    };
+    said.trim_start_matches(|char: char| !char.is_alphanumeric())
+        .trim_end()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn name_is_heard_however_it_is_written_down() {
+        for said in [
+            "Phoenix.",
+            "Phonix",
+            "Pho-nix.",
+            "Finyx",
+            "FİNİKS",
+            "Hey Phoenix!",
+            "Hefinex",
+            "Heyefynix",
+            "Tamam, Feniks",
+        ] {
+            assert_eq!(after_name(said), Some(""), "{said}");
+        }
+    }
+
+    #[test]
+    fn what_follows_the_name_is_handed_on_as_it_was_said() {
+        for (said, wanted) in [
+            ("Finix, Paint'i aç ve ev çiz.", "Paint'i aç ve ev çiz."),
+            ("Hey Phoenix, what time is it?", "what time is it?"),
+            ("Phoenix saat kaç", "saat kaç"),
+            ("Phoenix'i kapat", "kapat"),
+            ("Phoenix. Işığı aç! Phoenix", "Işığı aç! Phoenix"),
+        ] {
+            assert_eq!(after_name(said), Some(wanted), "{said}");
+        }
+    }
+
+    #[test]
+    fn call_that_was_taken_for_another_word_is_left_out() {
+        for (said, wanted) in [
+            (
+                "Hoonix Türkiye'nin başkenti neresi?",
+                "Türkiye'nin başkenti neresi?",
+            ),
+            ("Onyx, saat kaç?", "saat kaç?"),
+            ("Bunu iç, saat kaç?", "saat kaç?"),
+            ("Bugün hava nasıl?", "Bugün hava nasıl?"),
+            ("Matematikçiniks nedir", "Matematikçiniks nedir"),
+        ] {
+            assert_eq!(without_first(said), wanted, "{said}");
+        }
+    }
+
+    #[test]
+    fn talk_is_no_call_also_when_the_name_comes_up_in_it() {
+        for said in [
+            "",
+            "...",
+            "Fikir güzel ama fizik ödevi bitmedi.",
+            "Klinikten aradılar, teknik servis gelecek.",
+            "Fonksiyon yazdım",
+            "Fnks",
+            "Dün akşam Phoenix'i açtım",
+            "Finans, ekonomi",
+            "Hey hey",
+        ] {
+            assert_eq!(after_name(said), None, "{said}");
+        }
+    }
+}

@@ -8,7 +8,9 @@ import type { SorTusu } from "../ada/adaAyari";
 import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
+import type { EkranCevabi, KulakHaberi, SesHaberi, SesliKabuk } from "../sesli/kabuk";
 import type {
+  AdaDikkati,
   AdaSecenekleri,
   ArkaPlanDosyasi,
   ArkaPlanSecimi,
@@ -110,9 +112,9 @@ export function adaAyarla(secenekler: AdaSecenekleri | null): Promise<void> {
 
 export function adaYerlestir(
   boyut: { width: number; height: number } | null,
-  soruluyor: boolean,
+  dikkat: AdaDikkati,
 ): Promise<void> {
-  return cagir("place_island", { size: boyut, asking: soruluyor });
+  return cagir("place_island", { size: boyut, attention: dikkat });
 }
 
 export function adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorTusuDurumu> {
@@ -136,6 +138,34 @@ export const isaret: IsaretKabugu = {
     kabukGerekli();
     return cagir("hear_marks", { tell: new Channel<EkranIsareti>(haber) });
   },
+};
+
+/** The shell tells one after the other to `haber`. */
+function dinle<T>(komut: string, haber: (olan: T) => void): Promise<void> {
+  kabukGerekli();
+  return cagir(komut, { tell: new Channel<T>(haber) });
+}
+
+/** See `SesliKabuk`; each window may call only its own part. */
+export const sesli: SesliKabuk = {
+  kulakAyarla: (language) => cagir("set_ear", { language }),
+  kulagiDinle: (haber) => dinle<KulakHaberi>("hear_ear", haber),
+  kulagaSoyle: (order) => cagir("order_ear", { order }),
+  soyle: (text, style, language) => cagir("say", { text, style, language }),
+  sus: () => cagir("be_quiet"),
+  sesiDinle: (haber) => dinle<SesHaberi>("hear_voice", haber),
+  sesDosyalari: () => cagir("speech_files"),
+  sesDosyalariniIndir: (part, gelen) => {
+    kabukGerekli();
+    return cagir("fetch_speech_files", { part, tell: new Channel<number>(gelen) });
+  },
+  indirmeyiDurdur: () => cagir("stop_fetching_speech_files"),
+  cevabiGoster: (answer, hideFromCapture) => cagir("show_answer", { answer, hideFromCapture }),
+  cevabiOrtala: () => cagir("centre_answer"),
+  cevabiDinle: (haber) => dinle<EkranCevabi>("hear_answer", haber),
+  cevabiYerlestir: (width, height) => cagir("place_answer", { width, height }),
+  cevabiTasi: () => cagir("drag_answer"),
+  cevabiKapat: () => cagir("close_answer"),
 };
 
 /** See `OnizlemeKabugu`; the shell alone decides which addresses open. */

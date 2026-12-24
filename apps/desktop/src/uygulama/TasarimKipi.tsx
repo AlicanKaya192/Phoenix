@@ -60,6 +60,7 @@ import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
+import { CevapTasarimi, SesliTasarimi } from "../sesli/SesliTasarimi";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -530,8 +531,16 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AdaSorTasarimi />;
     case "ada-isaret":
       return <IsaretTasarimi />;
+    case "ada-sesli":
+      return <SesliTasarimi />;
+    case "ada-cevap":
+      return <CevapTasarimi />;
     case "ayarlar-ada":
       return <AyarlarTasarimi ekran="ada" />;
+    case "ayarlar-ada-sesli":
+      return <AyarlarTasarimi ekran="ada-sesli" />;
+    case "ayarlar-ada-yazi":
+      return <AyarlarTasarimi ekran="ada-yazi" />;
     case "ayarlar-gorunum":
       return <AyarlarTasarimi ekran="gorunum" />;
     case "ayarlar-hesaplar":

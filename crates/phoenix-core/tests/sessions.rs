@@ -3954,6 +3954,7 @@ async fn chat_the_user_wants_no_note_of_stays_on_the_list_and_out_of_the_vault()
     let launches = harness.stage.launches.lock().unwrap();
     let told = launches[0].instructions.clone().expect("it is told");
     assert!(told.contains("said no") && told.contains("Write nothing of it"));
+    assert!(told.contains("If a hook, a rule or a file tells you to ask"));
     assert_eq!(launches[1].instructions, None);
 }
 

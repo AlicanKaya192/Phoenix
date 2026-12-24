@@ -1,0 +1,61 @@
+import type { SesliMetinleri } from "./tr";
+
+export const de: SesliMetinleri = {
+  dinliyor: "Ich höre zu",
+  soyle: "Sag, was du möchtest",
+  duydu: "Verstanden",
+  gitmedi: "Konnte nicht fragen",
+  konusuyor: "Ich sage die Antwort",
+  sustur: "Ruhe",
+  kapat: "Schließen",
+  tasi: "Zum Verschieben ziehen",
+  yaziyor: "Schreibt",
+  secenekler: "Zur Wahl:",
+  ayar: {
+    grup: "Mit Phoenix sprechen",
+    dinle: "Auf „Phoenix“ hören",
+    dinleAciklama:
+      "Das Mikrofon bleibt an und wartet nur auf das Wort „Phoenix“. Was du sagst, wird auf diesem Computer zu Text und nicht gespeichert. Erlaubnisse gibst du weiterhin von Hand, nicht mit der Stimme.",
+    adaKapali: "Geht nicht, solange die Insel aus ist.",
+    dinliyor: "Hört zu. Sag zum Beispiel „Phoenix, what time is it?“",
+    hazirlaniyor: "Wird vorbereitet…",
+    dinlemeDosyasi: (boyut: string) =>
+      `Zuerst muss das Hörmodell geladen werden: ${boyut}, einmal, von huggingface.co.`,
+    sesDosyasi: (boyut: string) =>
+      `Zuerst muss das Stimmmodell geladen werden: ${boyut}, einmal, von huggingface.co. Bis dahin stehen Antworten auf dem Bildschirm.`,
+    indir: "Laden",
+    durdur: "Stoppen",
+    iniyor: (yuzde: number) => `Wird geladen: ${yuzde} %`,
+    indirilemedi: {
+      unreachable:
+        "Konnte nicht geladen werden. Prüfe die Internetverbindung; es geht dort weiter, wo es aufgehört hat.",
+      wrong: "Die Datei war nicht die erwartete und wurde gelöscht. Versuch es noch einmal.",
+      not_kept:
+        "Die Datei konnte nicht gespeichert werden. Prüfe, ob auf der Festplatte Platz ist.",
+    },
+    sagir: {
+      no_microphone: "Kein Mikrofon gefunden. Sobald du eins anschließt, hört es von selbst zu.",
+      not_allowed:
+        "Windows erlaubt das Mikrofon nicht: Schalte es unter Einstellungen, Datenschutz und Sicherheit, Mikrofon ein.",
+      no_model: "Das Hörmodell konnte nicht gelesen werden.",
+      unsupported: "Geht auf diesem Computer noch nicht.",
+      gone: "Das Zuhören hat aufgehört. Schalte es aus und wieder ein.",
+    },
+    dil: "Deine Sprache",
+    diller: { tr: "Türkisch", en: "Englisch" },
+    cevap: "Antworten",
+    cevapAciklama:
+      "So kommt die Antwort, wenn du sprichst. Ein so begonnener Chat wird ohne Nachfrage im Vault gespeichert, außer „Nie speichern“ ist gewählt.",
+    yollar: { sesli: "Gesprochen", yazi: "Text auf dem Bildschirm" },
+    ses: "Phoenix’ Stimme",
+    sesAciklama: "Die Stimme wird auf diesem Computer von einer KI erzeugt.",
+    kadin: (sira: number) => `Frau ${sira}`,
+    erkek: (sira: number) => `Mann ${sira}`,
+    dene: "Anhören",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "Platz des Textes",
+    yerAciklama:
+      "Er beginnt in der Mitte des Bildschirms. Zieh ihn, wohin du willst, und er bleibt dort.",
+    ortala: "In die Mitte",
+  },
+};

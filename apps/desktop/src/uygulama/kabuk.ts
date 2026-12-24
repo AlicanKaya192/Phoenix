@@ -3,6 +3,7 @@ import type { OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
 import type { CekirdekBaglantisi } from "../protokol/istemci";
+import type { SesliKabuk } from "../sesli/kabuk";
 
 export interface DiscordDurumu {
   client_id: string;
@@ -67,20 +68,25 @@ export interface AdaSecenekleri {
 /** Whether Phoenix has the keys: another program may, or the system gives none. */
 export type SorTusuDurumu = "off" | "held" | "taken" | "unsupported";
 
+/**
+ * Why the island is there: by itself, because the user spoke to it, or because they write on it.
+ * It then stands before everything else, and only with the last it has their keys.
+ */
+export type AdaDikkati = "none" | "called" | "asking";
+
 /** What the island needs from the desktop shell: changing it and its keys from the main window, the rest from its own. */
 export interface AdaKabugu {
   /** Opens or changes the island; `null` closes it. */
   adaAyarla(secenekler: AdaSecenekleri | null): Promise<void>;
-  /**
-   * The room the island needs; `null` hides it. While the user asks on it, it stands before
-   * everything else and has their keys.
-   */
-  adaYerlestir(boyut: { width: number; height: number } | null, soruluyor: boolean): Promise<void>;
+  /** The room the island needs; `null` hides it. */
+  adaYerlestir(boyut: { width: number; height: number } | null, dikkat: AdaDikkati): Promise<void>;
   /** Takes the keys that call the island to ask on it; `null` takes none. */
   adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorTusuDurumu>;
   /** Tells `haber` each time those keys are pressed. */
   adaSorulunca(haber: () => void): Promise<void>;
   anaPencereyiGoster(): Promise<void>;
+  /** Speaking with Phoenix; absent where it cannot be done. */
+  sesli?: SesliKabuk;
 }
 
 /**

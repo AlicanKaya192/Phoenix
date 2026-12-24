@@ -19,6 +19,8 @@ import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { PolitikaBaglami } from "../politika/kilitler";
 import { BOZUK_POLITIKA, ORNEK_POLITIKA } from "../politika/ornekPolitika";
 import { SesOrnegi } from "../sesler/SesOrnegi";
+import { SesliBaglami } from "../sesli/SesliSaglayici";
+import { ORNEK_SESLI, ORNEK_YAZILI } from "../sesli/SesliTasarimi";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
@@ -49,6 +51,8 @@ export type AyarEkrani =
   | "tasima"
   | "gorunum"
   | "ada"
+  | "ada-sesli"
+  | "ada-yazi"
   | "hesaplar"
   | "hesaplar-uyari"
   | "yonlendirme"
@@ -184,7 +188,12 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "yedek-geri-yukle") {
     return "yedek";
   }
-  if (ekran === "sesler-kapali" || ekran === "sesler-acik") {
+  if (
+    ekran === "sesler-kapali" ||
+    ekran === "sesler-acik" ||
+    ekran === "ada-sesli" ||
+    ekran === "ada-yazi"
+  ) {
     return "ada";
   }
   return ekran === "hesaplar-uyari" || ekran === "yonlendirme" ? "hesaplar" : ekran;
@@ -268,10 +277,16 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
     case "dil":
       return <GenelSayfasi acilistaBaslat={false} dilAcik tumu />;
     case "ada":
+    case "ada-sesli":
+    case "ada-yazi":
       return (
         <GorunumBaglami value={ornek.GORUNUM}>
           <AdaBaglami value={ornek.ADA}>
-            <AdaAyarlari />
+            <SesliBaglami
+              value={ekran === "ada" ? null : ekran === "ada-yazi" ? ORNEK_YAZILI : ORNEK_SESLI}
+            >
+              <AdaAyarlari />
+            </SesliBaglami>
           </AdaBaglami>
         </GorunumBaglami>
       );

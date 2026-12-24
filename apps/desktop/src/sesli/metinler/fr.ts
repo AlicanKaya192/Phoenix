@@ -1,0 +1,60 @@
+import type { SesliMetinleri } from "./tr";
+
+export const fr: SesliMetinleri = {
+  dinliyor: "J’écoute",
+  soyle: "Dites ce que vous voulez",
+  duydu: "Entendu",
+  gitmedi: "Impossible de demander",
+  konusuyor: "Je dis la réponse",
+  sustur: "Silence",
+  kapat: "Fermer",
+  tasi: "Glisser pour déplacer",
+  yaziyor: "Écrit",
+  secenekler: "Les choix :",
+  ayar: {
+    grup: "Parler à Phoenix",
+    dinle: "Écouter quand on dit « Phoenix »",
+    dinleAciklama:
+      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Les autorisations se donnent toujours à la main, pas à la voix.",
+    adaKapali: "Ne fonctionne pas quand l’île est désactivée.",
+    dinliyor: "À l’écoute. Dites par exemple « Phoenix, what time is it? »",
+    hazirlaniyor: "Préparation…",
+    dinlemeDosyasi: (boyut: string) =>
+      `Il faut d’abord télécharger le modèle d’écoute : ${boyut}, une seule fois, depuis huggingface.co.`,
+    sesDosyasi: (boyut: string) =>
+      `Il faut d’abord télécharger le modèle de voix : ${boyut}, une seule fois, depuis huggingface.co. D’ici là, les réponses s’affichent à l’écran.`,
+    indir: "Télécharger",
+    durdur: "Arrêter",
+    iniyor: (yuzde: number) => `Téléchargement : ${yuzde} %`,
+    indirilemedi: {
+      unreachable:
+        "Téléchargement impossible. Vérifiez la connexion ; il reprendra où il s’est arrêté.",
+      wrong: "Le fichier reçu n’était pas celui attendu et a été supprimé. Réessayez.",
+      not_kept: "Le fichier n’a pas pu être enregistré. Vérifiez la place sur le disque.",
+    },
+    sagir: {
+      no_microphone:
+        "Aucun micro trouvé. L’écoute commence d’elle-même dès que vous en branchez un.",
+      not_allowed:
+        "Windows n’autorise pas le micro : activez-le dans Paramètres, Confidentialité et sécurité, Microphone.",
+      no_model: "Le modèle d’écoute n’a pas pu être lu.",
+      unsupported: "Ne fonctionne pas encore sur cet ordinateur.",
+      gone: "L’écoute s’est arrêtée. Désactivez-la puis réactivez-la.",
+    },
+    dil: "La langue que vous parlez",
+    diller: { tr: "Turc", en: "Anglais" },
+    cevap: "Réponses",
+    cevapAciklama:
+      "La façon dont la réponse arrive quand vous parlez. Une discussion commencée ainsi est enregistrée dans le vault sans demander, sauf si « Ne jamais enregistrer » est choisi.",
+    yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
+    ses: "La voix de Phoenix",
+    sesAciklama: "La voix est créée par une IA sur cet ordinateur.",
+    kadin: (sira: number) => `Femme ${sira}`,
+    erkek: (sira: number) => `Homme ${sira}`,
+    dene: "Écouter",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "Place du texte",
+    yerAciklama: "Il commence au milieu de l’écran. Faites-le glisser où vous voulez, il y reste.",
+    ortala: "Remettre au milieu",
+  },
+};

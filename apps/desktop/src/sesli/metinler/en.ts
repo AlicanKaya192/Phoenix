@@ -1,0 +1,60 @@
+import type { SesliMetinleri } from "./tr";
+
+export const en: SesliMetinleri = {
+  dinliyor: "Listening",
+  soyle: "Say what you want",
+  duydu: "Heard you",
+  gitmedi: "Could not ask",
+  konusuyor: "Saying the answer",
+  sustur: "Quiet",
+  kapat: "Close",
+  tasi: "Drag to move",
+  yaziyor: "Writing",
+  secenekler: "The choices:",
+  ayar: {
+    grup: "Talking to Phoenix",
+    dinle: "Listen for “Phoenix”",
+    dinleAciklama:
+      "The microphone stays on and waits only for the word “Phoenix”. What you say is turned into text on this computer and is not kept. You still give permissions by hand, not by voice.",
+    adaKapali: "Does not work while the island is off.",
+    dinliyor: "Listening. Say something like “Phoenix, what time is it?”",
+    hazirlaniyor: "Getting ready…",
+    dinlemeDosyasi: (boyut: string) =>
+      `The listening model has to be downloaded first: ${boyut}, once, from huggingface.co.`,
+    sesDosyasi: (boyut: string) =>
+      `The voice model has to be downloaded first: ${boyut}, once, from huggingface.co. Until then answers are shown on the screen.`,
+    indir: "Download",
+    durdur: "Stop",
+    iniyor: (yuzde: number) => `Downloading: ${yuzde}%`,
+    indirilemedi: {
+      unreachable:
+        "Could not download. Check your internet connection; it goes on where it stopped.",
+      wrong: "The file that came was not the expected one and was deleted. Try again.",
+      not_kept: "The file could not be saved. Check that there is room on the disk.",
+    },
+    sagir: {
+      no_microphone: "No microphone found. It starts listening by itself once you connect one.",
+      not_allowed:
+        "Windows does not allow the microphone: turn it on in Settings, Privacy & security, Microphone.",
+      no_model: "The listening model could not be read.",
+      unsupported: "Does not work on this computer yet.",
+      gone: "Listening stopped. Turn it off and on again.",
+    },
+    dil: "The language you speak",
+    diller: { tr: "Turkish", en: "English" },
+    cevap: "Answers",
+    cevapAciklama:
+      "How the answer comes when you speak. A chat begun this way is recorded in the vault without asking, unless “Never save” is chosen.",
+    yollar: { sesli: "Spoken", yazi: "Text on the screen" },
+    ses: "Phoenix’s voice",
+    sesAciklama: "The voice is made by AI on this computer.",
+    kadin: (sira: number) => `Woman ${sira}`,
+    erkek: (sira: number) => `Man ${sira}`,
+    dene: "Listen",
+    ornek: "Hello, I am Phoenix. You can call me by my name.",
+    yer: "Where the text stands",
+    yerAciklama:
+      "It begins in the middle of the screen. Drag it where you like and it stays there.",
+    ortala: "Move to the middle",
+  },
+};

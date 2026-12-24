@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "cevap",
+  "description": "What the window of the answer may call: hearing the answer, and saying how much room it needs, that the user moves it and that they have read it. It does not even learn where the core is.",
+  "webviews": ["cevap"],
+  "permissions": ["allow-hear-answer", "allow-place-answer", "allow-drag-answer", "allow-close-answer"]
+}

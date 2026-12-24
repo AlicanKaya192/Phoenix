@@ -57,6 +57,18 @@ pub enum Screen {
     Pointer,
 }
 
+/// Why the island is there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Attention {
+    /// By itself.
+    None,
+    /// The user spoke to it; they go on with what they do.
+    Called,
+    /// The user writes on it.
+    Asking,
+}
+
 /// What the user chose in the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub struct Options {
@@ -76,6 +88,9 @@ struct State {
     screen_taken: bool,
     /// Whether a thread is looking at the screen.
     watching: bool,
+    /// It has something to say to the user whatever stands in front, for
+    /// they spoke to it.
+    called: bool,
     /// The user called the island to ask something on it.
     asking: bool,
     /// Whether it took the user's keys for that.
@@ -97,7 +112,7 @@ impl State {
         let options = self.options?;
         let covered = options.hide_in_full_screen && self.screen_taken;
         self.size
-            .filter(|_| self.asking || (!self.main_in_front && !covered))
+            .filter(|_| self.asking || self.called || (!self.main_in_front && !covered))
     }
 
     /// Whether what fills the screen can change what is shown.
@@ -218,6 +233,7 @@ pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), 
             let island = app.state::<Island>();
             let mut state = island.lock();
             state.size = None;
+            state.called = false;
             state.asking = false;
             state.has_keys = false;
             drop(state);
@@ -238,16 +254,21 @@ pub async fn set_island(app: AppHandle, options: Option<Options>) -> Result<(), 
 }
 
 /// The island's page says how much room it needs; `None` when there is
-/// nothing to show. While the user asks something on it, it stands before
-/// anything else and has their keys. Not `async`, so that the calls are taken
+/// nothing to show. While it was called, it stands before anything else, and
+/// has the user's keys if they ask something on it. Not `async`, so that the calls are taken
 /// in the order the page made them.
 #[tauri::command]
-pub fn place_island(app: AppHandle, size: Option<Size>, asking: bool) -> Result<(), String> {
+pub fn place_island(
+    app: AppHandle,
+    size: Option<Size>,
+    attention: Attention,
+) -> Result<(), String> {
     let watch = {
         let island = app.state::<Island>();
         let mut state = island.lock();
         state.size = size.and_then(Size::bounded);
-        state.asking = asking && state.size.is_some();
+        state.called = attention == Attention::Called;
+        state.asking = attention == Attention::Asking && state.size.is_some();
         let start = state.needs_watch() && !state.watching;
         state.watching |= start;
         start
@@ -672,12 +693,18 @@ mod tests {
     }
 
     #[test]
-    fn stands_before_everything_while_the_user_asks_on_it() {
-        let called = State {
+    fn stands_before_everything_while_the_user_speaks_to_it_or_asks_on_it() {
+        let asking = State {
             asking: true,
             main_in_front: true,
             screen_taken: true,
             ..state()
+        };
+        assert_eq!(asking.shown(), Some(SIZE));
+        let called = State {
+            asking: false,
+            called: true,
+            ..asking
         };
         assert_eq!(called.shown(), Some(SIZE));
         assert_eq!(

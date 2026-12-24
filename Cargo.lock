@@ -912,6 +912,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-ear"
+version = "0.0.0"
+dependencies = [
+ "cc",
+ "phoenix-platform",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "phoenix-git"
 version = "0.1.0"
 dependencies = [
@@ -1031,6 +1041,15 @@ dependencies = [
  "phoenix-testkit",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "phoenix-voice"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

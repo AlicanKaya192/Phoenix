@@ -1,0 +1,216 @@
+//! The voice as a program of its own: Phoenix starts it when there is
+//! something to say, and it goes by itself when there was nothing for long.
+//!
+//! `phoenix-voice <folder of the models> <file of the voice>` takes one line
+//! of JSON for each thing on its input and tells one for each on its output.
+
+use serde::{Deserialize, Serialize};
+use std::io::{self, BufRead, Write};
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Order {
+    /// After what is being said already. `language` is meant where the text
+    /// does not show another.
+    Say { text: String, language: String },
+    /// Not another word of it.
+    Stop,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "told", rename_all = "snake_case")]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Line {
+    Speaking,
+    /// Everything was said.
+    Quiet,
+    /// Nothing can be said: models or a loudspeaker are missing.
+    Mute,
+}
+
+fn tell(line: &Line) {
+    let mut out = io::stdout().lock();
+    let text = serde_json::to_string(line).expect("a line is text");
+    // With nobody to tell it to, the input ends as well.
+    let _ = writeln!(out, "{text}").and_then(|()| out.flush());
+}
+
+/// Hands on each order, until Phoenix is gone.
+fn orders(mut take: impl FnMut(Order)) {
+    for line in io::stdin().lock().lines() {
+        let Ok(line) = line else { return };
+        if let Ok(order) = serde_json::from_str(&line) {
+            take(order);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn main() {
+    tell(&Line::Mute);
+    orders(|_| ());
+}
+
+#[cfg(windows)]
+fn main() {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let [folder, style] = arguments.as_slice() else {
+        eprintln!("phoenix-voice <folder of the models> <file of the voice>");
+        std::process::exit(2);
+    };
+    saying::run(folder.as_ref(), style.as_ref());
+}
+
+#[cfg(windows)]
+mod saying {
+    use super::{Line, Order, orders, tell};
+    use phoenix_voice::text::{language_of, pieces, plain};
+    use phoenix_voice::{RATE, Speaker, Voice};
+    use std::path::Path;
+    use std::process;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+    use std::thread;
+    use std::time::Duration;
+
+    /// The models fill half a gigabyte.
+    const GOES_AFTER: Duration = Duration::from_secs(300);
+    /// More sounds no clearer and takes longer.
+    const STEPS: usize = 8;
+    const SPEED: f32 = 1.05;
+    const BREATH: usize = RATE * 18 / 100;
+
+    struct Text {
+        turn: u64,
+        text: String,
+        language: String,
+    }
+
+    enum Sound {
+        Piece(u64, Vec<f32>),
+        /// The text is through; with it, everything that was asked for is.
+        End {
+            is_last: bool,
+        },
+    }
+
+    pub fn run(folder: &Path, style: &Path) {
+        let Ok(voice) = Voice::open(folder, style) else {
+            tell(&Line::Mute);
+            return orders(|_| ());
+        };
+        // Whatever belongs to an earlier turn was stopped.
+        let turn = Arc::new(AtomicU64::new(0));
+        let asked = Arc::new(AtomicU64::new(0));
+        let (texts, to_make) = mpsc::channel();
+        let (sounds, to_play) = mpsc::channel();
+        let (now, all) = (Arc::clone(&turn), Arc::clone(&asked));
+        thread::spawn(move || make(voice, &to_make, &sounds, &now, &all));
+        let now = Arc::clone(&turn);
+        thread::spawn(move || play(&to_play, &now));
+        orders(|order| match order {
+            Order::Say { text, language } => {
+                asked.fetch_add(1, Ordering::SeqCst);
+                let turn = turn.load(Ordering::SeqCst);
+                let _ = texts.send(Text {
+                    turn,
+                    text,
+                    language,
+                });
+            }
+            Order::Stop => {
+                turn.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+    }
+
+    fn make(
+        mut voice: Voice,
+        texts: &Receiver<Text>,
+        sounds: &Sender<Sound>,
+        now: &AtomicU64,
+        asked: &AtomicU64,
+    ) {
+        let mut made = 0;
+        loop {
+            let text = match texts.recv_timeout(GOES_AFTER) {
+                Ok(text) => text,
+                Err(RecvTimeoutError::Timeout) => process::exit(0),
+                Err(RecvTimeoutError::Disconnected) => return,
+            };
+            let language = language_of(&text.text, &text.language).to_owned();
+            for piece in pieces(&plain(&text.text)) {
+                if now.load(Ordering::SeqCst) != text.turn {
+                    break;
+                }
+                let Ok(mut sound) = voice.say(&piece, &language, STEPS, SPEED) else {
+                    continue;
+                };
+                sound.resize(sound.len() + BREATH, 0.0);
+                let _ = sounds.send(Sound::Piece(text.turn, sound));
+            }
+            made += 1;
+            let is_last = made == asked.load(Ordering::SeqCst);
+            let _ = sounds.send(Sound::End { is_last });
+        }
+    }
+
+    fn play(sounds: &Receiver<Sound>, now: &AtomicU64) {
+        // Opened anew each time, for the user may have chosen another since.
+        let mut speaker = None;
+        for sound in sounds {
+            match sound {
+                Sound::Piece(turn, sound) => {
+                    let is_over = || now.load(Ordering::SeqCst) != turn;
+                    if is_over() {
+                        continue;
+                    }
+                    if speaker.is_none() {
+                        speaker = Speaker::open().ok();
+                        tell(if speaker.is_some() {
+                            &Line::Speaking
+                        } else {
+                            &Line::Mute
+                        });
+                    }
+                    if let Some(open) = &mut speaker
+                        && open.play(&sound, is_over).is_err()
+                    {
+                        speaker = None;
+                    }
+                }
+                Sound::End { is_last: true } => {
+                    speaker = None;
+                    tell(&Line::Quiet);
+                }
+                Sound::End { is_last: false } => {}
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn orders_and_lines_are_those_phoenix_knows() {
+        let order = |line| serde_json::from_str::<Order>(line).ok();
+        let say = Order::Say {
+            text: "Oldu.".to_owned(),
+            language: "tr".to_owned(),
+        };
+        assert_eq!(
+            order(r#"{"do":"say","text":"Oldu.","language":"tr"}"#),
+            Some(say)
+        );
+        assert_eq!(order(r#"{"do":"stop"}"#), Some(Order::Stop));
+        assert_eq!(order("stop"), None);
+        let line = |line| serde_json::to_string(&line).expect("text");
+        assert_eq!(line(Line::Speaking), r#"{"told":"speaking"}"#);
+        assert_eq!(line(Line::Quiet), r#"{"told":"quiet"}"#);
+        assert_eq!(line(Line::Mute), r#"{"told":"mute"}"#);
+    }
+}

@@ -6,6 +6,7 @@ import { AdaUygulama } from "./ada/AdaUygulama";
 import { adayiKaydet, kayitliAda } from "./ada/adaAyari";
 import { CamSaglayici } from "./cam/CamSaglayici";
 import { camAyariniKaydet, kayitliCamAyari } from "./cam/camAyari";
+import { CevapUygulama } from "./cevap/CevapUygulama";
 import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
@@ -17,8 +18,11 @@ import { Istemci } from "./protokol/istemci";
 import { SesSaglayici } from "./sesler/SesSaglayici";
 import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
 import { webSesCalar } from "./sesler/sesCalar";
+import type { SesliKabuk } from "./sesli/kabuk";
+import { SesliSaglayici } from "./sesli/SesliSaglayici";
+import { kayitliSesli, sesliyiKaydet } from "./sesli/sesliAyari";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
-import { adaSayfasiMi, isaretSayfasiMi, tasarimKipi } from "./uygulama/adres";
+import { adaSayfasiMi, cevapSayfasiMi, isaretSayfasiMi, tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
 import type {
   AdaKabugu,
@@ -34,7 +38,7 @@ type TumKabuk = Kabuk &
   CamKabugu &
   GorunumKabugu &
   AdaKabugu &
-  SesKabugu & { isaret: IsaretKabugu };
+  SesKabugu & { isaret: IsaretKabugu; sesli: SesliKabuk };
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
@@ -75,6 +79,14 @@ async function isaretleriAc(): Promise<void> {
   kok.render(<IsaretUygulama kabuk={isaret} />);
 }
 
+/** The window of Phoenix's answer to what was said; it needs no core. */
+async function cevabiAc(): Promise<void> {
+  document.documentElement.dataset.cevap = "";
+  applyTheme("phoenix");
+  const { sesli } = await kabuguYukle();
+  kok.render(<CevapUygulama kabuk={sesli} />);
+}
+
 async function canliUygulamayiAc(): Promise<void> {
   const kabuk = await kabuguYukle();
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -92,17 +104,23 @@ async function canliUygulamayiAc(): Promise<void> {
         >
           <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
             <AdaSaglayici kabuk={kabuk} ilkAyar={kayitliAda()} kaydet={adayiKaydet}>
-              <SesSaglayici
-                cekirdek={cekirdek}
-                kabuk={kabuk}
-                calar={calar}
-                ilkAyar={kayitliSesler()}
-                kaydet={sesleriKaydet}
+              <SesliSaglayici
+                kabuk={kabuk.sesli}
+                ilkAyar={kayitliSesli(baslangicDili(navigator.languages))}
+                kaydet={sesliyiKaydet}
               >
-                <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
-                  <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
-                </KayitSaglayici>
-              </SesSaglayici>
+                <SesSaglayici
+                  cekirdek={cekirdek}
+                  kabuk={kabuk}
+                  calar={calar}
+                  ilkAyar={kayitliSesler()}
+                  kaydet={sesleriKaydet}
+                >
+                  <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
+                    <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+                  </KayitSaglayici>
+                </SesSaglayici>
+              </SesliSaglayici>
             </AdaSaglayici>
           </CamSaglayici>
         </GorunumSaglayici>
@@ -126,6 +144,8 @@ if (kip) {
   void adayiAc();
 } else if (isaretSayfasiMi(window.location.search)) {
   void isaretleriAc();
+} else if (cevapSayfasiMi(window.location.search)) {
+  void cevabiAc();
 } else {
   void canliUygulamayiAc();
 }

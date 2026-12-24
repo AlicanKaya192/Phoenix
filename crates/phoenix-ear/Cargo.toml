@@ -1,0 +1,20 @@
+[package]
+name = "phoenix-ear"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Hears the user call Phoenix and turns what they say into text, on this computer only."
+
+[lints.rust]
+unsafe_code = "deny"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+phoenix-platform = { path = "../phoenix-platform" }
+
+[build-dependencies]
+cc = "1"

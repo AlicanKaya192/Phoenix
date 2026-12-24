@@ -1,0 +1,63 @@
+import { Karakter, Kutu } from "../ada/Ada";
+import type { KarakterHali } from "../ada/adaAyari";
+import { useAdaSorMetinleri } from "../adaSor/metinler";
+import { Simge } from "../ortak/Simge";
+import { useSesliMetinleri } from "./metinler";
+import type { SesliHal } from "./useSesliSohbet";
+import "./sesli.css";
+
+const GENISLIK = { dinliyor: 280, duydu: 380, gitmedi: 340, konusuyor: 290 } as const;
+
+interface SesliKutuProps {
+  hal: Exclude<SesliHal, { tur: "yok" }>;
+  karakter: KarakterHali;
+  /** Whom it was to ask. */
+  ajan: string;
+  onSustur: () => void;
+}
+
+/** The island while the user speaks with Phoenix: that it listens, and what it understood. */
+export function SesliKutu({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
+  const m = useSesliMetinleri();
+  const sorMetni = useAdaSorMetinleri();
+  const alt = hal.tur === "dinliyor" ? m.soyle : hal.tur === "duydu" ? hal.metin : null;
+  const gitmedi = hal.tur === "gitmedi";
+  return (
+    <Kutu acik={gitmedi} genislik={GENISLIK[hal.tur]} tur="sesli">
+      <div className="ada-bas">
+        <Karakter hal={karakter} boyut={30} />
+        <div className="ada-yazi" role="status">
+          <b>{m[hal.tur]}</b>
+          {alt !== null && <span title={alt}>{alt}</span>}
+        </div>
+        {hal.tur === "konusuyor" ? (
+          <button type="button" className="ada-dugme" onClick={onSustur}>
+            {m.sustur}
+          </button>
+        ) : gitmedi ? (
+          <span className="ada-isaret hata">!</span>
+        ) : (
+          <span className="ses-dalga" aria-hidden="true">
+            {hal.tur === "dinliyor" ? (
+              <>
+                <i />
+                <i />
+                <i />
+                <i />
+              </>
+            ) : (
+              <Simge ad="check" boyut={15} kalinlik={2.4} />
+            )}
+          </span>
+        )}
+      </div>
+      {gitmedi && (
+        <p className="ada-not">
+          <span>
+            {hal.neden === "projeGerek" ? sorMetni.projeGerek(ajan) : sorMetni[hal.neden]}
+          </span>
+        </p>
+      )}
+    </Kutu>
+  );
+}

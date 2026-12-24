@@ -27,7 +27,7 @@ let dinleyici: (olay: Event) => void;
 let seq: number;
 const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
 const kabuk = {
-  adaYerlestir: vi.fn(async (_: { width: number; height: number } | null, _s: boolean) => {}),
+  adaYerlestir: vi.fn(async (_: { width: number; height: number } | null, _s: string) => {}),
   adaSorulunca: async () => {},
   anaPencereyiGoster: vi.fn(async () => {}),
 };
@@ -107,7 +107,7 @@ describe("the island's window", () => {
     await ac();
     olay({ type: "user_message", text: "başla" });
     expect(screen.getByText("Claude düşünüyor")).toBeTruthy();
-    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 }, false);
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 }, "none");
 
     olay({ type: "turn_finished", is_error: false, context: null });
     expect(screen.getByText("Bitti")).toBeTruthy();
@@ -116,10 +116,10 @@ describe("the island's window", () => {
     await gecir(6100);
     // Sliding away; the window goes only after that.
     expect(document.querySelector(".kapaniyor")).toBeTruthy();
-    expect(kabuk.adaYerlestir).not.toHaveBeenLastCalledWith(null, false);
+    expect(kabuk.adaYerlestir).not.toHaveBeenLastCalledWith(null, "none");
     await gecir(400);
     expect(ada()).toBeNull();
-    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null, false);
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null, "none");
   });
 
   it("grows its window before it grows and shrinks it after it has shrunk", async () => {
@@ -183,7 +183,7 @@ describe("the island's window", () => {
     expect(document.querySelector(".ada-acik")).toBeNull();
     await gecir(1000);
 
-    expect(kabuk.adaYerlestir.mock.calls).toEqual([[null, false]]);
+    expect(kabuk.adaYerlestir.mock.calls).toEqual([[null, "none"]]);
   });
 
   it("draws back to a strip when it always stands there and nothing happens", async () => {

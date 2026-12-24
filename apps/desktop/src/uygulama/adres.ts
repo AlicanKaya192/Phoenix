@@ -73,7 +73,11 @@ export const TASARIM_EKRANLARI = [
   "ada-durumlar",
   "ada-sor",
   "ada-isaret",
+  "ada-sesli",
+  "ada-cevap",
   "ayarlar-ada",
+  "ayarlar-ada-sesli",
+  "ayarlar-ada-yazi",
   "sohbet-tasi",
   "sohbet-tasi-metin",
   "sohbet-tasindi",
@@ -156,6 +160,11 @@ function birindenMi<T extends string>(liste: readonly T[], deger: string | null)
 /** `?isaret` is the window of the marks over the screen. */
 export function isaretSayfasiMi(arama: string): boolean {
   return new URLSearchParams(arama).has("isaret");
+}
+
+/** `?cevap` is the window of Phoenix's answer over the others. */
+export function cevapSayfasiMi(arama: string): boolean {
+  return new URLSearchParams(arama).has("cevap");
 }
 
 /** `?ada` is the island's own window. */

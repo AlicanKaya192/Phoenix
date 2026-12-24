@@ -5,6 +5,7 @@
 // A packaged build is a window app; without this Windows also opens a console.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod answer;
 mod background;
 mod core_process;
 mod diagnostics;
@@ -17,6 +18,8 @@ mod preview;
 mod ringtone;
 mod session_files;
 mod sign_in;
+mod speech;
+mod speech_files;
 mod tray;
 
 use crate::background::BACKGROUND;
@@ -302,6 +305,9 @@ fn main() {
         .manage(island::Island::default())
         .manage(island::Asking::default())
         .manage(marks::Marks::default())
+        .manage(speech::Speech::default())
+        .manage(speech_files::Fetching::default())
+        .manage(answer::Answers::default())
         .manage(preview::Preview::default())
         .setup(|app| {
             start_core(app.handle());
@@ -343,6 +349,21 @@ fn main() {
             marks::show_mark,
             marks::clear_marks,
             marks::hear_marks,
+            speech::set_ear,
+            speech::hear_ear,
+            speech::order_ear,
+            speech::say,
+            speech::be_quiet,
+            speech::hear_voice,
+            speech_files::speech_files,
+            speech_files::fetch_speech_files,
+            speech_files::stop_fetching_speech_files,
+            answer::show_answer,
+            answer::hear_answer,
+            answer::place_answer,
+            answer::drag_answer,
+            answer::close_answer,
+            answer::centre_answer,
             preview::open_preview,
             preview::answer_preview,
             preview::place_preview,

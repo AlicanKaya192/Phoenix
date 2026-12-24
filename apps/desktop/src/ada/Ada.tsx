@@ -83,7 +83,7 @@ function kapaliGenislik(icerik: AdaProps["icerik"]): number {
 interface KutuProps {
   acik: boolean;
   genislik: number;
-  tur: AdaIcerigi["tur"] | "sor";
+  tur: AdaIcerigi["tur"] | "sor" | "sesli";
   children: ReactNode;
 }
 
@@ -96,7 +96,7 @@ export function SormaKutusu({ children }: { children: ReactNode }) {
   );
 }
 
-function Kutu({ acik, genislik, tur, children }: KutuProps) {
+export function Kutu({ acik, genislik, tur, children }: KutuProps) {
   const olcu: CSSProperties = acik
     ? { width: genislik }
     : { width: genislik, height: KAPALI_YUKSEKLIK };
@@ -107,7 +107,7 @@ function Kutu({ acik, genislik, tur, children }: KutuProps) {
   );
 }
 
-function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
+export function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
   return (
     <span className={`ada-karakter ${hal}`}>
       <Logo size={boyut} />

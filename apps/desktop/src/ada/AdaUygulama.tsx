@@ -3,12 +3,17 @@ import { AdaSor, bekliyorMu } from "../adaSor/AdaSor";
 import { useAdaSor } from "../adaSor/useAdaSor";
 import { baslangicDili } from "../dil/DilSaglayici";
 import { type Dil, DilBaglami } from "../dil/dil";
+import { olayEkle } from "../durum/olayEkle";
 import { useSistemAzHareket } from "../gorunum/GorunumSaglayici";
 import { kayitliGorunum } from "../gorunum/gorunumAyari";
+import { AJAN_ADLARI } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import type { AdaKabugu } from "../uygulama/kabuk";
+import { SesliKutu } from "../sesli/SesliKutu";
+import { kayitliSesli, type SesliAyari } from "../sesli/sesliAyari";
+import { useSesliSohbet } from "../sesli/useSesliSohbet";
+import type { AdaDikkati, AdaKabugu } from "../uygulama/kabuk";
 import { Ada, IzinIstegi, Ozet, SormaKutusu, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, adaIcerigi } from "./adaIcerigi";
@@ -34,13 +39,13 @@ type Gorunen = Exclude<AdaIcerigi, { tur: "yok" }>;
 
 interface AdaUygulamaProps {
   cekirdek: AdaCekirdegi;
-  kabuk: Pick<AdaKabugu, "adaYerlestir" | "adaSorulunca" | "anaPencereyiGoster">;
+  kabuk: Pick<AdaKabugu, "adaYerlestir" | "adaSorulunca" | "anaPencereyiGoster" | "sesli">;
   simdi?: () => number;
 }
 
 /** The island's own window: what the core tells, in the space it needs. */
 export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaProps) {
-  const { ayar, dil, azHareket } = useSecimler();
+  const { ayar, sesli: sesliAyari, dil, azHareket } = useSecimler();
   const { oturumlar, olaylar } = useOturumlar(cekirdek);
   const [simdiMs, setSimdiMs] = useState(simdi);
   // An event may have come since the last tick.
@@ -82,7 +87,22 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       });
   }, [kabuk]);
 
-  useYerlesim(alan, soruluyor || gorunen !== null, soruluyor, kabuk.adaYerlestir, azHareket);
+  const sesli = useSesliSohbet({
+    kabuk: kabuk.sesli,
+    sor,
+    ayar: sesliAyari,
+    arayuzDili: dil,
+    paylasimdaGizle: ayar.paylasimdaGizle,
+    simdi,
+  });
+  // What waits for the user's hand is not covered by the voice that only tells.
+  const sesliHal =
+    sesli.hal.tur === "yok" || (sesli.hal.tur === "konusuyor" && bekliyorMu(icerik))
+      ? null
+      : sesli.hal;
+  const dikkat = soruluyor ? "asking" : sesliHal || sesli.suruyor ? "called" : "none";
+  const gorunur = soruluyor || sesliHal !== null || gorunen !== null;
+  useYerlesim(alan, gorunur, dikkat, kabuk.adaYerlestir, azHareket);
 
   const sohbeteGit = (oturum: string | null) => {
     sohbetteAcmayiIste(oturum);
@@ -141,6 +161,20 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       </DilBaglami>
     );
   }
+  if (sesliHal) {
+    return (
+      <DilBaglami value={dil}>
+        <div ref={alan} className="ada-alan">
+          <SesliKutu
+            hal={sesliHal}
+            karakter={ayar.karakter}
+            ajan={AJAN_ADLARI[sor.ajan].ad}
+            onSustur={sesli.sustur}
+          />
+        </div>
+      </DilBaglami>
+    );
+  }
   if (!gorunen) {
     return null;
   }
@@ -172,15 +206,17 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
 
 interface Secimler {
   ayar: AdaAyari;
+  sesli: SesliAyari;
   dil: Dil;
   azHareket: boolean;
 }
 
 /** The user's choices, read again whenever the main window saves one. */
 function useSecimler(): Secimler {
-  const oku = () => ({
+  const oku = (dil = baslangicDili(navigator.languages)) => ({
     ayar: kayitliAda(),
-    dil: baslangicDili(navigator.languages),
+    sesli: kayitliSesli(dil),
+    dil,
     secilenAz: kayitliGorunum().azHareket,
   });
   const [secimler, setSecimler] = useState(oku);
@@ -211,10 +247,7 @@ function useOturumlar(cekirdek: AdaCekirdegi) {
 
   useEffect(() => {
     const birak = cekirdek.olaylariDinle((olay) => {
-      setOlaylar((onceki) => {
-        const kayit = [...(onceki.get(olay.session_id) ?? []), olay];
-        return new Map(onceki).set(olay.session_id, kayit);
-      });
+      setOlaylar((onceki) => olayEkle(onceki, olay));
       if (
         (olay.type === "session_started" || olay.type === "user_message") &&
         !taninanlar.current.has(olay.session_id)
@@ -301,13 +334,13 @@ interface Boyut {
 function useYerlesim(
   alan: { current: HTMLElement | null },
   gorunur: boolean,
-  soruluyor: boolean,
+  dikkat: AdaDikkati,
   yerlestir: AdaKabugu["adaYerlestir"],
   azHareket: boolean,
 ): void {
   const simdiki = useRef<Boyut | null>(null);
   const hedef = useRef<Boyut | null>(null);
-  const soruldu = useRef(false);
+  const sonDikkat = useRef<AdaDikkati>("none");
   const zaman = useRef<ReturnType<typeof setTimeout>>(undefined);
   useLayoutEffect(() => {
     const ada = alan.current?.querySelector<HTMLElement>(".ada") ?? null;
@@ -322,15 +355,15 @@ function useYerlesim(
     if (
       yeni?.width === hedef.current?.width &&
       yeni?.height === hedef.current?.height &&
-      soruluyor === soruldu.current
+      dikkat === sonDikkat.current
     ) {
       return;
     }
     hedef.current = yeni;
-    soruldu.current = soruluyor;
+    sonDikkat.current = dikkat;
     const uygula = (boyut: Boyut | null) => {
       simdiki.current = boyut;
-      yerlestir(boyut, soruluyor).catch((hata: unknown) => {
+      yerlestir(boyut, dikkat).catch((hata: unknown) => {
         console.error("phoenix: the island could not be placed", hata);
       });
     };

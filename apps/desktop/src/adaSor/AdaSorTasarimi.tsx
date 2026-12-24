@@ -50,6 +50,12 @@ const BOS: AdaSorDurumu = {
   soru: null,
   yanit: "",
   durum: { tur: "yok" },
+  sor: () => true,
+  yolda: false,
+  suruyor: false,
+  yaziliyor: false,
+  sorulan: null,
+  cevapla: hicbirSey,
   sorun: null,
 };
 const YANIT = `Üç yol var, en hızlısı **ilki**:

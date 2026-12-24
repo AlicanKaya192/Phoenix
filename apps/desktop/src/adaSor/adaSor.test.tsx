@@ -124,12 +124,12 @@ describe("asking on the island", () => {
   it("opens with the key, has the keyboard and closes with the key or Esc", async () => {
     await sor();
     expect(document.activeElement).toBe(kutu());
-    expect(kabuk.adaYerlestir.mock.lastCall).toEqual([expect.anything(), true]);
+    expect(kabuk.adaYerlestir.mock.lastCall).toEqual([expect.anything(), "asking"]);
 
     fireEvent.keyDown(kutu() as HTMLTextAreaElement, { key: "Escape" });
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(kutu()).toBeNull();
-    expect(kabuk.adaYerlestir.mock.lastCall).toEqual([null, false]);
+    expect(kabuk.adaYerlestir.mock.lastCall).toEqual([null, "none"]);
 
     act(() => tusaBas());
     expect(kutu()).toBeTruthy();
@@ -210,6 +210,8 @@ describe("asking on the island", () => {
     olay({ type: "user_message", text: "Kaç gün var?" });
     olay({ type: "assistant_typing", text: "Yedi" });
     expect(screen.getByText("Yedi")).toBeTruthy();
+    olay({ type: "assistant_typing", text: "Yedi gün" });
+    expect(screen.queryByText("Yedi")).toBeNull();
     olay({ type: "assistant_text", text: "Yedi gün var." });
     olay({ type: "turn_finished", is_error: false, context: null });
     expect(screen.getByText("Yedi gün var.")).toBeTruthy();
@@ -391,10 +393,10 @@ describe("asking on the island", () => {
         .mockImplementation(() => (document.querySelector(".as-yerler") ? 300 : 100));
       await sor();
       await act(() => vi.advanceTimersByTimeAsync(1000));
-      const kapali = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, boolean];
+      const kapali = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, string];
 
       fireEvent.click(cip(ad) as HTMLElement);
-      const acik = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, boolean];
+      const acik = kabuk.adaYerlestir.mock.lastCall as unknown as [{ height: number }, string];
 
       expect(acik[0].height - kapali[0].height).toBe(200);
       boy.mockRestore();
