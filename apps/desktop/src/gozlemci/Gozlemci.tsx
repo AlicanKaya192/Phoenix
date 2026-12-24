@@ -3,23 +3,19 @@ import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { KayitHatasi } from "../ayarlar/GuvenlikSayfasi";
 import { ayarKimligi } from "../ayarlar/guvenlik/ayarYeri";
 import { neden } from "../ayarlar/neden";
-import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
+import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { Simge } from "../ortak/Simge";
 import { useKilitler } from "../politika/kilitler";
 import type { Istemci } from "../protokol/istemci";
-import type { WatcherModel } from "../protokol/uretilen/WatcherModel";
 import type { WatcherRequest } from "../protokol/uretilen/WatcherRequest";
 import type { WatcherState } from "../protokol/uretilen/WatcherState";
+import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
+import { sorulanAdi } from "../sorulanModel/sorulanModel";
 import { AcmaUyarisi } from "./AcmaUyarisi";
-import { yerelAd } from "./gozlemciModeli";
 import { useGozlemciMetinleri } from "./metinler";
 import "./gozlemci.css";
 
-const BOS: WatcherState = { on: false, model: null, local_models: [] };
-/** No model on this computer has it: their ids name a server first. */
-const CLAUDE = "claude";
-
-const anahtari = (model: WatcherModel) => (model.kind === "claude" ? CLAUDE : model.id);
+const BOS: WatcherState = { on: false, model: null };
 
 interface GozlemciProps {
   cekirdek: Pick<Istemci, "istek">;
@@ -81,14 +77,9 @@ export function Gozlemci({ cekirdek, ilkDurum, ilkSoru = false }: GozlemciProps)
     }
   };
 
-  const { model, local_models: yereller } = durum;
+  const { model } = durum;
   const acik = durum.on && kilit === null;
-  const uzak = model?.kind === "claude";
-  const sec = (deger: string) =>
-    void yap({
-      do: "choose",
-      model: deger === CLAUDE ? { kind: "claude" } : { kind: "local", id: deger },
-    });
+  const uzak = model !== null && model.agent !== "local";
   const degistir = (istenen: boolean) => {
     if (istenen && uzak) {
       setSoruyor(true);
@@ -117,21 +108,13 @@ export function Gozlemci({ cekirdek, ilkDurum, ilkSoru = false }: GozlemciProps)
         </Satir>
         {kilit === null && (
           <>
-            <Satir
-              ad={m.model}
-              aciklama={
-                yereller.length === 0 ? `${m.modelAciklama} ${m.yerelYok}` : m.modelAciklama
-              }
-            >
-              <Secim
+            <Satir ad={m.model} aciklama={m.modelAciklama}>
+              <SorulanModelSecimi
+                cekirdek={cekirdek}
                 etiket={m.model}
-                secenekler={[
-                  ...yereller.map((kimlik) => ({ deger: kimlik, ad: yerelAd(kimlik) })),
-                  { deger: CLAUDE, ad: m.claude },
-                ]}
-                secili={model ? anahtari(model) : ""}
+                secili={model}
                 bekliyor={bekliyor}
-                onSec={sec}
+                onSec={(secilen) => void yap({ do: "choose", model: secilen })}
               />
             </Satir>
             <div className="goz-dip">
@@ -141,8 +124,9 @@ export function Gozlemci({ cekirdek, ilkDurum, ilkSoru = false }: GozlemciProps)
           </>
         )}
       </Grup>
-      {soruyor && (
+      {soruyor && model && (
         <AcmaUyarisi
+          model={sorulanAdi(model)}
           onAc={() => {
             setSoruyor(false);
             void yap({ do: "switch", on: true });

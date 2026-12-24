@@ -513,6 +513,7 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         on,
         merge_on,
         merge_agent,
+        merge_model,
         merge_limit_cents,
         past_sessions,
     } = read(was);
@@ -523,6 +524,7 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         on: false,
         merge_on: false,
         merge_agent,
+        merge_model,
         // What may be spent here now is not raised by a backup.
         merge_limit_cents: merge_limit_cents.min(read(is).merge_limit_cents),
         past_sessions: false,
@@ -948,6 +950,7 @@ mod tests {
     #[test]
     fn agent_gets_no_permission_back_that_the_same_one_has_lost() {
         let agent = |id: &str, permissions: AgentPermissions| AgentDefinition {
+            runs_on: None,
             id: id.to_owned(),
             name: id.to_owned(),
             role: String::new(),
@@ -989,6 +992,7 @@ mod tests {
     #[test]
     fn role_that_holds_an_agent_back_here_goes_on_doing_so() {
         let agent = |id: &str, role_id: Option<&str>| AgentDefinition {
+            runs_on: None,
             id: id.to_owned(),
             name: id.to_owned(),
             role: String::new(),

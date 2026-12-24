@@ -7,4 +7,8 @@ export type BoardRequest = { "kind": "cards", folder: string, } | { "kind": "add
 /**
  * `None` has Phoenix name the branch after the card.
  */
-branch: string | null, } | { "kind": "start", id: string, agent: AgentKind, definition_id: string | null, branch: string, };
+branch: string | null, } | { "kind": "start", id: string, agent: AgentKind, 
+/**
+ * One of the ids `ListModels` gave; the agent's own default without.
+ */
+model?: string, definition_id: string | null, branch: string, };

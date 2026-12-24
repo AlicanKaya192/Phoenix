@@ -20,6 +20,11 @@ merge_on: boolean,
  */
 merge_agent: AgentKind, 
 /**
+ * One of the agent's models; without one only Claude is asked, with a
+ * model Phoenix picks.
+ */
+merge_model: string | null, 
+/**
  * What that may cost in 24 hours, in cents of a dollar.
  */
 merge_limit_cents: number, 

@@ -307,6 +307,7 @@ impl Bench {
 
 fn start(id: &str, branch: &str) -> BoardRequest {
     BoardRequest::Start {
+        model: None,
         id: id.to_owned(),
         agent: AgentKind::Claude,
         definition_id: None,
@@ -657,6 +658,7 @@ async fn what_the_agent_may_do_is_told_from_the_settings_that_hold() {
     };
     bench.ask(Request::SetPermissionSettings { settings }).await;
     let reader = AgentDefinition {
+        runs_on: None,
         id: "okur".to_owned(),
         name: "İnceleyici".to_owned(),
         role: String::new(),
@@ -688,6 +690,7 @@ async fn what_the_agent_may_do_is_told_from_the_settings_that_hold() {
     assert_eq!(plan.access.files, FileAccess::None);
 
     let as_reader = BoardRequest::Start {
+        model: None,
         id: id.clone(),
         agent: AgentKind::Claude,
         definition_id: Some("okur".to_owned()),

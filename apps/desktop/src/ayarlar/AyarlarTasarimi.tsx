@@ -19,6 +19,7 @@ import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { PolitikaBaglami } from "../politika/kilitler";
 import { BOZUK_POLITIKA, ORNEK_POLITIKA } from "../politika/ornekPolitika";
 import { SesOrnegi } from "../sesler/SesOrnegi";
+import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { YedekTasarimi } from "../yedek/YedekTasarimi";
@@ -313,15 +314,12 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
     case "gozlemci-uyari":
       return (
         <Gozlemci
-          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
-          ilkDurum={{
-            on: ekran === "gozlemci",
-            model:
-              ekran === "gozlemci"
-                ? { kind: "local", id: "ollama/qwen3-coder:30b" }
-                : { kind: "claude" },
-            local_models: ["ollama/qwen3-coder:30b"],
-          }}
+          cekirdek={ORNEK_CEKIRDEK}
+          ilkDurum={
+            ekran === "gozlemci"
+              ? { on: true, model: { agent: "local", model: "ollama/qwen3-coder:30b" } }
+              : { on: false, model: { agent: "codex", model: "gpt-6" } }
+          }
           ilkSoru={ekran === "gozlemci-uyari"}
         />
       );

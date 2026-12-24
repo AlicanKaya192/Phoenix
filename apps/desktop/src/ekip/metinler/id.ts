@@ -1,6 +1,11 @@
 import type { EkipMetinleri } from "./tr";
 
 export const id: EkipMetinleri = {
+  model: "AI dan model",
+  modelAciklama:
+    "Obrolan baru dengan agen ini dimulai dengan model ini; Anda dapat mengubahnya di obrolan.",
+  modelYok: "Tanpa pilihan, model yang terakhir dipakai akan digunakan.",
+  modelsiz: "Hapus pilihan",
   bolumler: "Agen dan peran",
   ajanlar: "Agen",
   roller: "Peran",

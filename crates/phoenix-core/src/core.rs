@@ -49,8 +49,8 @@ use crate::suggest;
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
-use crate::watcher::{self, Asked, Watched, Watcher};
-use phoenix_adapter_claude::is_session_id;
+use crate::watcher::{Watched, Watcher};
+use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy, Resolution,
@@ -60,14 +60,14 @@ use phoenix_permission::{
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
-    AgentRole, AgentStanding, AgentState, AskedQuestion, BranchSummary, CodexAccess, CodexApproval,
-    CodexWriteScope, CommandRuleConfig, ComputerUse, Decision, DecisionSource, Delivery,
-    DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate, GuidelineScope,
-    LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest, MemorySettings,
-    MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk,
-    RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
-    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherModel,
-    WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
+    AgentRole, AgentStanding, AgentState, AskedModel, AskedQuestion, BranchSummary, CodexAccess,
+    CodexApproval, CodexWriteScope, CommandRuleConfig, ComputerUse, Decision, DecisionSource,
+    Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate,
+    GuidelineScope, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest,
+    MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport,
+    Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
+    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply,
+    WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -111,6 +111,14 @@ pub(crate) const BRANCH_SUMMARIES: &str = "branch_summaries";
 /// A line or two needs no more. The CLI's own short name for it, so the
 /// newest one of its kind answers.
 const SUMMARY_MODEL: &str = "sonnet";
+
+/// Who is asked until the user picks somebody else.
+pub(crate) fn first_asked() -> AskedModel {
+    AskedModel {
+        agent: AgentKind::Claude,
+        model: SUMMARY_MODEL.to_owned(),
+    }
+}
 /// Only a few, and only among those used lately.
 const MOST_SUGGESTIONS: usize = 3;
 const SUGGESTED_AMONG: usize = 60;
@@ -182,8 +190,6 @@ pub enum CoreError {
     NoScratchFolder(io::Error),
     #[error("the policy file does not allow this")]
     LockedByPolicy,
-    #[error("a model of this agent cannot be asked without its tools")]
-    NotAskedWithoutTools,
     #[error("a routing rule needs an id, a name, a model and something it can match")]
     InvalidRouting,
     #[error("a routing rule keeps this message from being sent")]
@@ -203,12 +209,18 @@ const MODEL_ID_LIMIT: usize = 200;
 
 /// Whether `text` can be handed to an agent CLI as a model id: never empty,
 /// never readable as an option or as more than one argument.
-fn is_model_id(text: &str) -> bool {
+pub(crate) fn is_model_id(text: &str) -> bool {
     text.len() <= MODEL_ID_LIMIT
         && text.starts_with(|first: char| first.is_ascii_alphanumeric())
         && text
             .chars()
             .all(|char| char.is_ascii_alphanumeric() || "-._:/@[]".contains(char))
+}
+
+/// The same with whose model it is; one on this computer is named by its
+/// server.
+pub(crate) fn is_model(model: &AskedModel) -> bool {
+    model.agent == AgentKind::Local || is_model_id(&model.model)
 }
 
 /// Which sessions are off the list. Without a readable answer they are all
@@ -770,8 +782,33 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// The model that looks at the agents' calls now, if any does.
-    pub fn watching(&self) -> Option<WatcherModel> {
+    pub fn watching(&self) -> Option<AskedModel> {
         self.watcher.watching()
+    }
+
+    /// Asks a model one thing outside every session. It has no tool, and
+    /// nothing is asked of a provider the policy keeps out.
+    async fn ask(&self, model: &AskedModel, question: &str) -> Option<Answer> {
+        self.shared.check_provider(model.agent).ok()?;
+        if model.agent != AgentKind::Local {
+            return self
+                .launcher
+                .answer(model.agent, &model.model, question)
+                .await;
+        }
+        let (endpoint, name) = self.shared.local.place_of(&model.model)?;
+        let text = phoenix_local::answer(endpoint, &name, question).await?;
+        Some(Answer {
+            text,
+            models: vec![ModelSpend {
+                model: name,
+                input_tokens: 0,
+                cache_read_tokens: 0,
+                cache_write_tokens: 0,
+                output_tokens: 0,
+                cost_micro_usd: Some(0),
+            }],
+        })
     }
 
     /// Has the watcher's model look at what a session did. What it finds
@@ -780,19 +817,11 @@ impl<L: AgentLauncher> Core<L> {
         let Some(look) = self.watcher.look(seen, &self.shared.local, now_ms()) else {
             return Ok(());
         };
-        let answer = match &look.asked {
-            Asked::Here {
-                endpoint,
-                model,
-                question,
-            } => phoenix_local::answer(*endpoint, model, question).await,
-            Asked::Claude { question } => self
-                .launcher
-                .answer(AgentKind::Claude, watcher::CLAUDE_MODEL, question)
-                .await
-                .map(|answer| answer.text),
-            Asked::Nobody(_) => None,
+        let answer = match &look.question {
+            Ok(question) => self.ask(&look.model, question).await,
+            Err(_) => None,
         };
+        let answer = answer.map(|answer| answer.text);
         if let Some(told) = self.watcher.told(seen, &look, answer.as_deref()) {
             self.recorder.record(&seen.session_id, &told)?;
         }
@@ -977,18 +1006,15 @@ impl<L: AgentLauncher> Core<L> {
         let _merging = memory.merging.lock().await;
         for project in memory.projects_to_merge(now_ms())? {
             // Either may have changed while the last question was asked.
-            let agent = memory
-                .merge_agent()
-                .filter(|agent| self.shared.allows(*agent));
+            let model = memory
+                .merge_model()
+                .filter(|model| self.shared.allows(model.agent));
             let question = memory.question(&project, now_ms())?;
-            let (Some(agent), Some(question)) = (agent, question) else {
+            let (Some(model), Some(question)) = (model, question) else {
                 break;
             };
-            let answer = self
-                .launcher
-                .answer(agent, SUMMARY_MODEL, &question.text)
-                .await;
-            memory.take_answer(&question, agent, answer, now_ms())?;
+            let answer = self.ask(&model, &question.text).await;
+            memory.take_answer(&question, model.agent, answer, now_ms())?;
         }
         Ok(())
     }
@@ -1286,6 +1312,7 @@ impl<L: AgentLauncher> Core<L> {
             !agent.id.is_empty()
                 && is_agent_name(&agent.name)
                 && guidelines::is_one_line(&agent.role)
+                && agent.runs_on.as_ref().is_none_or(is_model)
         });
         if !named || ids.len() != definitions.len() {
             return Err(CoreError::InvalidDefinition);
@@ -1444,6 +1471,7 @@ impl<L: AgentLauncher> Core<L> {
         &self,
         start: &CardStart,
         agent: AgentKind,
+        model: Option<String>,
         definition_id: Option<String>,
         folder: PathBuf,
         branch: &str,
@@ -1453,7 +1481,7 @@ impl<L: AgentLauncher> Core<L> {
             agent,
             cwd: folder,
             prompt: String::new(),
-            model: None,
+            model,
             definition_id,
         };
         let session_id = self
@@ -2047,21 +2075,28 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Has a model say what a branch came to, and keeps it beside the
     /// records: neither the branch nor any other session hears of it.
-    pub async fn summarise_branch(&self, session_id: &str) -> Result<BranchSummary, CoreError> {
-        self.shared.check_provider(AgentKind::Claude)?;
+    pub async fn summarise_branch(
+        &self,
+        session_id: &str,
+        model: Option<AskedModel>,
+    ) -> Result<BranchSummary, CoreError> {
+        let model = model.unwrap_or_else(first_asked);
+        self.shared.check_provider(model.agent)?;
+        if !is_model(&model) {
+            return Err(CoreError::InvalidModel);
+        }
         let _summarising = self.summarising.lock().await;
         let record = self.recorder.events_after(session_id, 0)?;
         let question = summary_question(&record, self.running(session_id))
             .ok_or(CoreError::NothingToSummarise)?;
         let answer = self
-            .launcher
-            .answer(AgentKind::Claude, SUMMARY_MODEL, &question)
+            .ask(&model, &question)
             .await
             .ok_or(CoreError::NoSummary)?;
         let writer = answer.models.iter().max_by_key(|spent| spent.output_tokens);
         let summary = KeptSummary {
             text: answer.text,
-            model: writer.map_or_else(|| SUMMARY_MODEL.to_owned(), |spent| spent.model.clone()),
+            model: writer.map_or(model.model, |spent| spent.model.clone()),
             tokens: answer.models.iter().map(all_tokens).sum(),
             at_ms: now_ms(),
             through_seq: record.last().map_or(0, |event| event.seq),

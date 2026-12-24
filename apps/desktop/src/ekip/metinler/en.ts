@@ -1,6 +1,11 @@
 import type { EkipMetinleri } from "./tr";
 
 export const en: EkipMetinleri = {
+  model: "AI and model",
+  modelAciklama:
+    "A new chat with this agent starts with this model chosen; you can change it in the chat.",
+  modelYok: "Without a choice, the model you used last is taken.",
+  modelsiz: "Remove the choice",
   bolumler: "Agents and roles",
   ajanlar: "Agents",
   roller: "Roles",

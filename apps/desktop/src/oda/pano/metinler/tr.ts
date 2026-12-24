@@ -1,4 +1,6 @@
 export const tr = {
+  model: "Model",
+  varsayilanModel: "Ajanın varsayılanı",
   pano: "Görev panosu",
   seritler: { todo: "Yapılacak", running: "Sürüyor", review: "İncelemede", done: "Bitti" },
   kartSayisi: (n: number) => `${n} kart`,

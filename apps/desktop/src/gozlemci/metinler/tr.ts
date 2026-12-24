@@ -6,11 +6,9 @@ export const tr = {
   modelYok: "Önce bir model seç.",
   model: "Model",
   modelAciklama:
-    "Yerel modelde hiçbir şey bilgisayardan çıkmaz. Codex ve Gemini araçsız sorulamadığı için seçilemez.",
-  yerelYok: "Ayarlar'da bir yerel model açarsan burada da görünür.",
-  claude: "Claude Haiku",
+    "Yerel modelde hiçbir şey bilgisayardan çıkmaz. Büyük model daha iyi görür ama hakkını daha çabuk bitirir.",
   not: "Yalnızca uyarır: izin vermez, komutu durdurmaz. Modele son mesajlar ve araç çağrıları gider; sırlar gizlenir, araçların çıktısı gitmez.",
-  sinir: "Claude günde en çok 200 kez sorulur.",
+  sinir: "Bilgisayar dışındaki modele günde en çok 200 kez sorulur.",
   politika: "Politika gözlemciyi kapatır.",
   degismedi: "Gözlemci değişmedi",
   okunamadi: "Gözlemci okunamadı",
@@ -20,9 +18,9 @@ export const tr = {
     locked_by_policy: "Bu bilgisayarın politika dosyası buna izin vermiyor.",
   },
   uyari: {
-    baslik: "Gözlemci Claude ile açılsın mı?",
-    ne: "Ajanlar çalışırken Claude Haiku ne yaptıklarına bakar ve seni uyarır.",
-    risk: "Araç çağrıları ve son mesajlar ayrı bir modele gönderilir. Codex ve Gemini sohbetleri de buna dahildir; kullanım Claude hesabından düşer.",
+    baslik: (model: string) => `Gözlemci ${model} ile açılsın mı?`,
+    ne: (model: string) => `Ajanlar çalışırken ${model} ne yaptıklarına bakar ve seni uyarır.`,
+    risk: "Araç çağrıları ve son mesajlar bu modele gönderilir. Öteki ajanların sohbetleri de buna dahildir; kullanım o hesaptan düşer.",
     koruma: "Koruma",
     korumalar: [
       "Metin önce sır taramasından geçer.",
@@ -37,8 +35,8 @@ export const tr = {
   kartNotu: (model: string) => `${model} · yalnızca uyarı, iş durdurulmadı`,
   bakamadi: {
     no_answer: "Gözlemci bu işe bakamadı: modelden okunabilir cevap gelmedi.",
-    day_limit: "Gözlemci bu işe bakamadı: Claude'un bugünkü 200 bakışı doldu.",
-    model_gone: "Gözlemci bu işe bakamadı: seçilen yerel model artık açık değil.",
+    day_limit: "Gözlemci bu işe bakamadı: bugünkü 200 bakış doldu.",
+    model_gone: "Gözlemci bu işe bakamadı: seçilen model artık açık değil.",
   },
 };
 

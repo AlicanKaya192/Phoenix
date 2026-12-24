@@ -161,6 +161,7 @@ impl Rig {
             panic!("expected cards");
         };
         let start = BoardRequest::Start {
+            model: None,
             id: cards[0].id.clone(),
             agent: AgentKind::Claude,
             definition_id: None,

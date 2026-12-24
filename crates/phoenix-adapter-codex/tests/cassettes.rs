@@ -56,6 +56,7 @@ fn recorded_settings(name: &str) -> ThreadSettings {
     ThreadSettings {
         approval_policy,
         sandbox,
+        only_words: false,
     }
 }
 

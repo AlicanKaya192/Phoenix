@@ -1,19 +1,9 @@
 //! The watcher: a second model that looks at what the agents do and may only
 //! warn.
 
+use crate::asked::AskedModel;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
-/// Which model looks. Only ones that can be asked without any tool.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-#[ts(export)]
-pub enum WatcherModel {
-    /// One on this computer that the user switched on; nothing leaves it.
-    Local { id: String },
-    /// What it looks at goes to Anthropic.
-    Claude,
-}
 
 /// Only the window asks these; no agent's token takes any of them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -21,10 +11,10 @@ pub enum WatcherModel {
 #[ts(export)]
 pub enum WatcherRequest {
     Look,
-    /// Another model than before switches the watcher off, so that the user
-    /// agrees to where the calls go.
+    /// Switches the watcher off when the calls would go to somebody else than
+    /// before, so that the user agrees to it.
     Choose {
-        model: WatcherModel,
+        model: AskedModel,
     },
     Switch {
         on: bool,
@@ -35,9 +25,7 @@ pub enum WatcherRequest {
 #[ts(export)]
 pub struct WatcherState {
     pub on: bool,
-    pub model: Option<WatcherModel>,
-    /// The models on this computer that may be chosen, by id.
-    pub local_models: Vec<String>,
+    pub model: Option<AskedModel>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -65,7 +53,7 @@ pub enum WatcherReply {
 pub enum WatcherMiss {
     /// The model gave no answer that could be read.
     NoAnswer,
-    /// Claude was asked as often as it may be in one day.
+    /// The model was asked as often as it may be in one day.
     DayLimit,
     /// The chosen model is not switched on any more.
     ModelGone,

@@ -1,6 +1,11 @@
 import type { EkipMetinleri } from "./tr";
 
 export const ja: EkipMetinleri = {
+  model: "AIとモデル",
+  modelAciklama:
+    "このエージェントで新しいチャットを開くと、このモデルが選ばれています。チャットで変更できます。",
+  modelYok: "選ばない場合は、最後に使ったモデルになります。",
+  modelsiz: "選択を解除",
   bolumler: "エージェントとロール",
   ajanlar: "エージェント",
   roller: "ロール",

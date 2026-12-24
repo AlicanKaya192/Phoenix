@@ -1,0 +1,14 @@
+/* Whom Phoenix asks: the provider, and one of its models under it. */
+
+.sm-secim {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.sm-durum {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+  text-align: right;
+}

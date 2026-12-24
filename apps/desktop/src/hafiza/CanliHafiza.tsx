@@ -78,6 +78,7 @@ export function CanliHafiza({ cekirdek, onMesajaGit, simdi = () => new Date() }:
   }
   return (
     <HafizaSayfasi
+      cekirdek={cekirdek}
       // Another project's rows are other rows.
       key={liste.project}
       liste={liste}

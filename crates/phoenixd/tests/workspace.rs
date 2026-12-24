@@ -517,6 +517,7 @@ async fn agents_helper_may_do_none_of_this() {
         },
         Request::SummariseBranch {
             session_id: "x".to_owned(),
+            model: None,
         },
         Request::ScratchFolder,
         scratch_session(),
@@ -618,7 +619,10 @@ async fn session_is_branched_and_its_tree_read_over_requests() {
     };
     let ids: Vec<_> = tree.branches.iter().map(|one| &one.session_id).collect();
     assert_eq!(ids, [&session, &branch]);
-    let summarise = Request::SummariseBranch { session_id: branch };
+    let summarise = Request::SummariseBranch {
+        session_id: branch,
+        model: None,
+    };
     for refused in [fork(999), summarise] {
         let refusal = bench.service.call(Role::Client, refused).await;
         let refusal = refusal.expect_err("nothing to do");

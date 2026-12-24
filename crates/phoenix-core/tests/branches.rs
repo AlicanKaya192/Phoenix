@@ -274,6 +274,7 @@ impl Rig {
     async fn define(&self, id: &str, permissions: AgentPermissions) {
         self.core
             .save_agent_definitions(vec![AgentDefinition {
+                runs_on: None,
                 id: id.to_owned(),
                 name: "Kısıtlı".to_owned(),
                 role: String::new(),
@@ -752,7 +753,11 @@ async fn summary_is_written_when_asked_for_and_no_session_hears_of_it() {
             .summary_tokens
             .is_some_and(|tokens| tokens > 0)
     );
-    let written = rig.core.summarise_branch(&branch).await.expect("written");
+    let written = rig
+        .core
+        .summarise_branch(&branch, None)
+        .await
+        .expect("written");
 
     assert_eq!(written.text, "İki test eklendi.");
     assert_eq!(written.model, "claude-sonnet-5-5");
@@ -783,14 +788,14 @@ async fn nothing_is_asked_for_a_session_that_is_no_branch_and_a_silent_model_lea
     let branch = rig.fork(&session, "ilk cevap");
 
     for id in [&session, &branch] {
-        let refused = rig.core.summarise_branch(id).await;
+        let refused = rig.core.summarise_branch(id, None).await;
         assert!(matches!(refused, Err(CoreError::NothingToSummarise)));
     }
     assert!(rig.stage.questions.lock().unwrap().is_empty());
 
     rig.say(&branch, "başka yoldan").await;
     rig.turn(&branch, "dalda cevap").await;
-    let silent = rig.core.summarise_branch(&branch).await;
+    let silent = rig.core.summarise_branch(&branch, None).await;
     assert!(matches!(silent, Err(CoreError::NoSummary)));
     let tree = rig.core.session_tree(&branch).expect("a tree");
     assert_eq!(tree.branches[1].summary, None);

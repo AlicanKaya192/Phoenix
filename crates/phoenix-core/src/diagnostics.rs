@@ -241,7 +241,7 @@ mod tests {
             {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
             {"type": "note_answered", "answer": {"answer": "yes", "style": {"folder": MARK, "user": MARK, "files": MARK, "utc_offset_minutes": 0}}},
             {"type": "note_saved", "folder": MARK, "path": MARK},
-            {"type": "watcher_warned", "model": {"kind": "local", "id": MARK}, "text": MARK, "tool_use_id": MARK},
+            {"type": "watcher_warned", "model": {"agent": "local", "model": MARK}, "text": MARK, "tool_use_id": MARK},
             {"type": "watcher_missed", "reason": "no_answer"},
             {"type": "opened_under", "parent_session_id": MARK},
             {"type": "computer_apps", "apps": [MARK], "stop_key": true},

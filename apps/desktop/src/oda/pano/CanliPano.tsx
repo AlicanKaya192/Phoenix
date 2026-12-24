@@ -108,6 +108,7 @@ export function CanliPano({
   }
   return (
     <PanoSekmesi
+      cekirdek={cekirdek}
       proje={proje ?? klasor}
       klasor={klasor}
       kartlar={kartlar}

@@ -3,6 +3,7 @@ import { Secim } from "../ayarlar/parcalar";
 import { Avatar } from "../ortak/Avatar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import type { Istemci } from "../protokol/istemci";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import { AjanDuzenleyici } from "./AjanDuzenleyici";
@@ -16,6 +17,7 @@ import "./ekip.css";
 export type EkipBolumu = "ajanlar" | "roller";
 
 interface EkipSayfasiProps {
+  cekirdek: Pick<Istemci, "istek">;
   ekip: Ekip;
   eylemler: EkipEylemleri;
   hata?: ReactNode;
@@ -25,6 +27,7 @@ interface EkipSayfasiProps {
 
 /** The user's agents and the roles they give them (v3.py `agents_page`, v5e.py `roller`). */
 export function EkipSayfasi({
+  cekirdek,
   ekip,
   eylemler,
   hata,
@@ -116,6 +119,7 @@ export function EkipSayfasi({
         </div>
         {ajanlarda && tanim && durum && (
           <AjanDuzenleyici
+            cekirdek={cekirdek}
             key={tanim.id}
             tanim={tanim}
             durum={durum}

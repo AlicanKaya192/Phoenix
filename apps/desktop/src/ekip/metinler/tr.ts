@@ -1,4 +1,8 @@
 export const tr = {
+  model: "Yapay zekâ ve model",
+  modelAciklama: "Bu ajanla yeni sohbet açınca bu model seçili gelir; sohbette değiştirebilirsin.",
+  modelYok: "Seçmezsen en son kullandığın model gelir.",
+  modelsiz: "Seçimi kaldır",
   bolumler: "Ajanlar ve roller",
   ajanlar: "Ajanlar",
   roller: "Roller",

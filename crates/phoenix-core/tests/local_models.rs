@@ -489,6 +489,7 @@ async fn agent_that_may_do_nothing_can_run_on_a_local_model() {
     harness
         .core
         .save_agent_definitions(vec![AgentDefinition {
+            runs_on: None,
             id: "danisman".to_owned(),
             name: "Danışman".to_owned(),
             role: "Yalnızca fikir verir.".to_owned(),

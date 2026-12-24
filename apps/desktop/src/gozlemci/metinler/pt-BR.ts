@@ -7,11 +7,9 @@ export const ptBR: GozlemciMetinleri = {
   modelYok: "Escolha um modelo primeiro.",
   model: "Modelo",
   modelAciklama:
-    "Com um modelo local, nada sai deste computador. Codex e Gemini não podem ser escolhidos porque não dá para consultá-los sem ferramentas.",
-  yerelYok: "Um modelo local ativado nas configurações também aparece aqui.",
-  claude: "Claude Haiku",
+    "Com um modelo local, nada sai deste computador. Um modelo maior percebe mais, mas gasta sua cota mais rápido.",
   not: "Ele só avisa: não permite nada e não interrompe comandos. O modelo recebe as últimas mensagens e as chamadas de ferramentas; segredos são ocultados e as saídas das ferramentas não são enviadas.",
-  sinir: "O Claude é consultado no máximo 200 vezes por dia.",
+  sinir: "Um modelo fora deste computador é consultado no máximo 200 vezes por dia.",
   politika: "A política desativa o observador.",
   degismedi: "O observador não foi alterado",
   okunamadi: "Não foi possível ler o observador",
@@ -21,9 +19,9 @@ export const ptBR: GozlemciMetinleri = {
     locked_by_policy: "O arquivo de política deste computador não permite isso.",
   },
   uyari: {
-    baslik: "Ativar o observador com o Claude?",
-    ne: "Enquanto os agentes trabalham, o Claude Haiku olha o que eles fazem e avisa você.",
-    risk: "As chamadas de ferramentas e as últimas mensagens são enviadas a um modelo separado. Isso inclui os chats com Codex e Gemini; o uso é descontado da sua conta do Claude.",
+    baslik: (model) => `Ativar o observador com ${model}?`,
+    ne: (model) => `Enquanto os agentes trabalham, ${model} olha o que eles fazem e avisa você.`,
+    risk: "As chamadas de ferramentas e as últimas mensagens são enviadas a este modelo. Isso inclui os chats dos outros agentes; o uso é descontado daquela conta.",
     koruma: "Proteção",
     korumalar: [
       "O texto passa primeiro pela busca de segredos.",
@@ -39,9 +37,8 @@ export const ptBR: GozlemciMetinleri = {
   bakamadi: {
     no_answer:
       "O observador não conseguiu olhar este trabalho: o modelo não deu uma resposta legível.",
-    day_limit:
-      "O observador não conseguiu olhar este trabalho: as 200 consultas de hoje ao Claude acabaram.",
+    day_limit: "O observador não conseguiu olhar este trabalho: as 200 consultas de hoje acabaram.",
     model_gone:
-      "O observador não conseguiu olhar este trabalho: o modelo local escolhido não está mais ativado.",
+      "O observador não conseguiu olhar este trabalho: o modelo escolhido não está mais ativado.",
   },
 };

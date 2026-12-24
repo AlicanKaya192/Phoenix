@@ -2,7 +2,7 @@
 
 use super::*;
 use phoenix_adapter_claude::Answer;
-use phoenix_protocol::{MemoryFinding, MemoryLogEntry, ModelSpend};
+use phoenix_protocol::{AskedModel, MemoryFinding, MemoryLogEntry, ModelSpend};
 use phoenix_store::{DatabaseKey, KEY_LEN};
 use serde_json::json;
 use std::fs;
@@ -485,16 +485,54 @@ fn project_that_is_not_there_has_no_missing_files() {
 }
 
 #[test]
-fn only_an_agent_that_answers_without_tools_can_merge() {
+fn any_agent_can_merge_with_a_model_the_user_names() {
     let rig = rig("ajan", MemorySettings::default());
 
     for agent in [AgentKind::Codex, AgentKind::Gemini, AgentKind::Local] {
-        let wanted = MemorySettings {
+        let wanted = |model: Option<&str>| MemorySettings {
             merge_agent: agent,
+            merge_model: model.map(str::to_owned),
             ..merging(50)
         };
-        let refused = rig.memories.save(wanted);
-        assert!(matches!(refused, Err(CoreError::NotAskedWithoutTools)));
+        // No model of theirs is picked for the user.
+        let refused = rig.memories.save(wanted(None));
+        assert!(matches!(refused, Err(CoreError::InvalidModel)));
+
+        rig.memories.save(wanted(Some("bir-model"))).unwrap();
+        rig.memories.save(wanted(Some("bir-model"))).unwrap();
+        let expected = AskedModel {
+            agent,
+            model: "bir-model".to_owned(),
+        };
+        assert_eq!(rig.memories.merge_model(), Some(expected));
     }
-    assert_eq!(rig.memories.settings(), MemorySettings::default());
+    let option = MemorySettings {
+        merge_model: Some("--tools".to_owned()),
+        ..merging(50)
+    };
+    assert!(matches!(
+        rig.memories.save(option),
+        Err(CoreError::InvalidModel)
+    ));
+}
+
+#[test]
+fn merging_goes_off_when_the_memories_would_go_to_somebody_else() {
+    let rig = rig("baska-yer", MemorySettings::default());
+    let with = |agent, model: &str| MemorySettings {
+        merge_agent: agent,
+        merge_model: Some(model.to_owned()),
+        ..merging(50)
+    };
+    rig.memories
+        .save(with(AgentKind::Claude, "sonnet"))
+        .unwrap();
+    rig.memories.save(with(AgentKind::Claude, "opus")).unwrap();
+    assert!(rig.memories.settings().merge_on);
+
+    rig.memories.save(with(AgentKind::Codex, "gpt-6")).unwrap();
+
+    let now = rig.memories.settings();
+    assert!(!now.merge_on);
+    assert_eq!(now.merge_agent, AgentKind::Codex);
 }

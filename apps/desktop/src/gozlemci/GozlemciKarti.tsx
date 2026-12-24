@@ -1,9 +1,9 @@
 import { Simge } from "../ortak/Simge";
+import type { AskedModel } from "../protokol/uretilen/AskedModel";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 import type { WatcherMiss } from "../protokol/uretilen/WatcherMiss";
-import type { WatcherModel } from "../protokol/uretilen/WatcherModel";
 import { aracHedefi, komutMu } from "../sohbet/arac";
-import { modelAdi } from "./gozlemciModeli";
+import { sorulanAdi } from "../sorulanModel/sorulanModel";
 import { useGozlemciMetinleri } from "./metinler";
 import "./gozlemci.css";
 
@@ -13,7 +13,7 @@ export interface GozlemciSozu {
   soz:
     | {
         tur: "uyari";
-        model: WatcherModel;
+        model: AskedModel;
         metin: string;
         /** The call it is about, when the model named one. */
         cagri: { arac: string; girdi: JsonValue } | null;
@@ -46,7 +46,7 @@ export function GozlemciKarti({ soz }: { soz: GozlemciSozu["soz"] }) {
         </div>
       )}
       <div className="x4a-act">
-        <span>{m.kartNotu(modelAdi(soz.model, m.claude))}</span>
+        <span>{m.kartNotu(sorulanAdi(soz.model))}</span>
       </div>
     </div>
   );

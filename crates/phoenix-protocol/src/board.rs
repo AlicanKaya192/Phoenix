@@ -95,6 +95,10 @@ pub enum BoardRequest {
     Start {
         id: String,
         agent: AgentKind,
+        /// One of the ids `ListModels` gave; the agent's own default without.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        model: Option<String>,
         definition_id: Option<String>,
         branch: String,
     },

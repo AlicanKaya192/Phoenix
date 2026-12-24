@@ -59,8 +59,8 @@ export const ko: HafizaMetinleri = {
   otomatik: "자동 병합",
   otomatikAciklama: "하루에 최대 한 번, 모델이 비슷한 기록을 하나로 합칩니다.",
   otomatikUyari: "켜면 병합을 위해 기록이 모델로 전송되고 토큰이 쓰입니다.",
-  ajan: "병합하는 에이전트",
-  ajanAciklama: "도구 없이 실행할 수 있는 에이전트만 고를 수 있습니다.",
+  ajan: "병합하는 모델",
+  ajanAciklama: "기억이 이 모델로 전송됩니다. 다른 AI를 선택하면 병합이 꺼지며 다시 켜야 합니다.",
   sinir: "지출 한도",
   sinirAciklama:
     "한도에 이르면 병합이 멈춥니다. 비용을 알 수 없는 실행은 한도를 다 쓴 것으로 봅니다.",

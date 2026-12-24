@@ -12,6 +12,7 @@ import type { CardStartPlan } from "../../protokol/uretilen/CardStartPlan";
 import type { Request } from "../../protokol/uretilen/Request";
 import type { ResponseBody } from "../../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../../protokol/uretilen/SessionSummary";
+import { ORNEK_CEKIRDEK } from "../../sorulanModel/ornekModeller";
 import type { OdaAjani } from "../odaDurumu";
 import { CanliPano } from "./CanliPano";
 
@@ -116,6 +117,9 @@ function sahteCekirdek({ kartlar = UC_KART, cevap, raporlar, tanimlar = [] }: Ay
     }
     if (gelen.method === "get_agent_definitions") {
       return { type: "agent_definitions", definitions: tanimlar, roles: [], standings: [] };
+    }
+    if (gelen.method === "list_models") {
+      return ORNEK_CEKIRDEK.istek(gelen);
     }
     if (gelen.method !== "board") {
       throw new Error(`nobody asks ${gelen.method} here`);
@@ -438,6 +442,28 @@ describe("starting an agent from a card", () => {
     expect(serit("Sürüyor").getByRole("button", { name: "Arama kutusu" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Karttan ajan başlat" })).toBeNull();
     expect(duyuru()).toContain("Arama kutusu: ajan başlatıldı.");
+  });
+
+  it("starts with the AI and model the user's agent was given, or the one picked here", async () => {
+    const modelli: AgentDefinition = {
+      ...tanim("Uygulayıcı"),
+      runs_on: { agent: "codex", model: "gpt-6-mini" },
+    };
+    const { istekler } = panoyuAc({ tanimlar: [modelli] });
+    await paneliAc();
+    const panel = within(screen.getByRole("region", { name: "Karttan ajan başlat" }));
+    await panel.findByRole("button", { name: "Uygulayıcı · Codex" });
+    await panel.findByRole("button", { name: "Model: GPT-6 mini" });
+
+    await userEvent.click(panel.getByRole("button", { name: "Claude" }));
+    await userEvent.click(await panel.findByRole("button", { name: "Model: Ajanın varsayılanı" }));
+    await userEvent.click(await panel.findByRole("option", { name: "Opus 5.6" }));
+    await waitFor(() => expect(baslatDugmesi().disabled).toBe(false));
+    await userEvent.click(baslatDugmesi());
+
+    await waitFor(() =>
+      expect(son(istekler)).toMatchObject({ kind: "start", agent: "claude", model: "opus-5.6" }),
+    );
   });
 
   it("writes the permissions the core gives, not a fixed sentence", async () => {

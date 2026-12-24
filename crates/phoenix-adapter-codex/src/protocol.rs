@@ -128,7 +128,34 @@ impl Sandbox {
 pub struct ThreadSettings {
     pub approval_policy: ApprovalPolicy,
     pub sandbox: Sandbox,
+    /// For a single question: the thread gets none of the tools that can be
+    /// switched off, and the CLI keeps no record of it.
+    pub only_words: bool,
 }
+
+/// The features that bring tools. Measured with `codex-cli` 0.179.0: with
+/// them off the model has no way to run a command, read a file or reach the
+/// network. It can still propose a change to a file, which is refused.
+const TOOL_FEATURES: &[&str] = &[
+    "browser_use",
+    "browser_use_external",
+    "code_mode_host",
+    "computer_use",
+    "goals",
+    "image_generation",
+    "in_app_browser",
+    "memories",
+    "multi_agent",
+    "multi_agent_v2",
+    "shell_tool",
+    "skill_mcp_dependency_install",
+    "sleep_tool",
+    "tool_suggest",
+    "unified_exec",
+    "view_image",
+    "web_search_cached",
+    "web_search_request",
+];
 
 /// Where a new thread branches off an earlier one, which stays as it is. No
 /// recording holds a `thread/fork`: its fields are those of the schema that
@@ -480,6 +507,13 @@ impl Conversation {
             // Both bring MCP servers that the user's settings do not name.
             "config": { "features": { "apps": false, "plugins": false } },
         });
+        if self.settings.only_words {
+            for feature in TOOL_FEATURES {
+                params["config"]["features"][feature] = json!(false);
+            }
+            params["config"]["web_search"] = json!("disabled");
+            params["ephemeral"] = json!(true);
+        }
         if !self.servers_told.is_empty() {
             params["config"]["mcp_servers"] = json!(self.servers_told);
         }

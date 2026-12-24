@@ -7,11 +7,9 @@ export const ko: GozlemciMetinleri = {
   modelYok: "먼저 모델을 선택하세요.",
   model: "모델",
   modelAciklama:
-    "로컬 모델을 쓰면 아무것도 이 컴퓨터 밖으로 나가지 않습니다. Codex와 Gemini는 도구 없이 질문할 수 없어 선택할 수 없습니다.",
-  yerelYok: "설정에서 켠 로컬 모델은 여기에도 표시됩니다.",
-  claude: "Claude Haiku",
+    "로컬 모델을 쓰면 아무것도 이 컴퓨터 밖으로 나가지 않습니다. 큰 모델일수록 더 잘 보지만 사용량을 더 빨리 씁니다.",
   not: "경고만 합니다. 허용하지도, 명령을 멈추지도 않습니다. 모델에는 최근 메시지와 도구 호출이 전달되며, 비밀 정보는 가려지고 도구의 출력은 보내지 않습니다.",
-  sinir: "Claude에는 하루 최대 200번 질문합니다.",
+  sinir: "이 컴퓨터 밖의 모델에는 하루 최대 200번 질문합니다.",
   politika: "정책이 감시를 끕니다.",
   degismedi: "감시 설정이 변경되지 않았습니다",
   okunamadi: "감시 설정을 읽을 수 없습니다",
@@ -21,9 +19,9 @@ export const ko: GozlemciMetinleri = {
     locked_by_policy: "이 컴퓨터의 정책 파일이 이를 허용하지 않습니다.",
   },
   uyari: {
-    baslik: "Claude로 감시를 켤까요?",
-    ne: "에이전트가 일하는 동안 Claude Haiku가 하는 일을 보고 경고합니다.",
-    risk: "도구 호출과 최근 메시지가 별도의 모델로 전송됩니다. Codex와 Gemini 채팅도 포함되며, 사용량은 Claude 계정에서 차감됩니다.",
+    baslik: (model) => `${model}(으)로 감시를 켤까요?`,
+    ne: (model) => `에이전트가 일하는 동안 ${model}이(가) 하는 일을 보고 경고합니다.`,
+    risk: "도구 호출과 최근 메시지가 이 모델로 전송됩니다. 다른 에이전트의 채팅도 포함되며, 사용량은 해당 계정에서 차감됩니다.",
     koruma: "보호",
     korumalar: [
       "텍스트는 먼저 비밀 정보 검사를 거칩니다.",
@@ -38,7 +36,7 @@ export const ko: GozlemciMetinleri = {
   kartNotu: (model) => `${model} · 경고일 뿐이며 작업은 멈추지 않았습니다`,
   bakamadi: {
     no_answer: "감시가 이 작업을 볼 수 없었습니다: 모델이 읽을 수 있는 답을 주지 않았습니다.",
-    day_limit: "감시가 이 작업을 볼 수 없었습니다: 오늘의 Claude 질문 200번을 모두 썼습니다.",
-    model_gone: "감시가 이 작업을 볼 수 없었습니다: 선택한 로컬 모델이 더 이상 켜져 있지 않습니다.",
+    day_limit: "감시가 이 작업을 볼 수 없었습니다: 오늘의 200번을 모두 썼습니다.",
+    model_gone: "감시가 이 작업을 볼 수 없었습니다: 선택한 모델이 더 이상 켜져 있지 않습니다.",
   },
 };

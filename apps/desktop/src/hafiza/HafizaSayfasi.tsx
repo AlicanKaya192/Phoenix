@@ -3,6 +3,7 @@ import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { useOncekiMetinleri } from "../onceki/metinler";
 import { useKilitler } from "../politika/kilitler";
+import type { Istemci } from "../protokol/istemci";
 import type { MemoryEntry } from "../protokol/uretilen/MemoryEntry";
 import type { MemoryFinding } from "../protokol/uretilen/MemoryFinding";
 import type { MemoryListing } from "../protokol/uretilen/MemoryListing";
@@ -27,6 +28,7 @@ export interface HafizaEylemleri {
 }
 
 interface HafizaSayfasiProps {
+  cekirdek: Pick<Istemci, "istek">;
   liste: MemoryListing;
   eylemler: HafizaEylemleri;
   simdi: Date;
@@ -43,6 +45,7 @@ interface HafizaSayfasiProps {
 
 /** What the agents remember (v5f.py `hafiza_liste`, `hafiza_denetim`, `hafiza_uyari`). */
 export function HafizaSayfasi({
+  cekirdek,
   liste,
   eylemler,
   simdi,
@@ -112,6 +115,7 @@ export function HafizaSayfasi({
       )}
       {yalniz !== "kayitlar" && (
         <DenetimBolumu
+          cekirdek={cekirdek}
           liste={liste}
           eylemler={eylemler}
           simdi={simdi}

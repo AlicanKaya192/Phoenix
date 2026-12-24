@@ -1,6 +1,8 @@
 import type { PanoMetinleri } from "./tr";
 
 export const ko: PanoMetinleri = {
+  model: "모델",
+  varsayilanModel: "에이전트 기본값",
   pano: "작업 보드",
   seritler: { todo: "할 일", running: "진행 중", review: "검토 중", done: "완료" },
   kartSayisi: (n) => `카드 ${n}개`,

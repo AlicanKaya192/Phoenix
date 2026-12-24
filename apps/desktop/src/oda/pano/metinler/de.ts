@@ -1,6 +1,8 @@
 import type { PanoMetinleri } from "./tr";
 
 export const de: PanoMetinleri = {
+  model: "Modell",
+  varsayilanModel: "Standard des Agenten",
   pano: "Aufgaben",
   seritler: { todo: "Zu tun", running: "In Arbeit", review: "In Prüfung", done: "Fertig" },
   kartSayisi: (n) => (n === 1 ? "1 Karte" : `${n} Karten`),

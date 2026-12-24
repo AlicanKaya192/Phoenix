@@ -8,6 +8,7 @@ import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import type { Guideline } from "../protokol/uretilen/Guideline";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { CanliEkip } from "./CanliEkip";
 import { bosAd } from "./ekip";
 import { ORNEK_EKIP } from "./ornekEkip";
@@ -50,6 +51,9 @@ class SahteCekirdek {
     }
     if (gelen.method === "get_guidelines") {
       return { type: "guidelines", guidelines: [...this.kurallar] };
+    }
+    if (gelen.method === "list_models") {
+      return ORNEK_CEKIRDEK.istek(gelen);
     }
     this.yazilanlar.push(gelen);
     await this.bekle;
@@ -145,6 +149,22 @@ describe("agents", () => {
     await userEvent.type(alan("Ajan adı"), " iki{Enter}");
     await waitFor(() => expect(cekirdek.tanimlar[0]?.name).toBe("Belgeci iki"));
     expect(cekirdek.yazilanlar).toHaveLength(1);
+  });
+
+  it("keeps the model of any AI the user gives it, and lets go of it again", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.tanimlar = [ajan("Belgeci")];
+    await ac(cekirdek);
+
+    await userEvent.click(dugme("Gemini"));
+    await userEvent.click(await screen.findByRole("button", { name: /Yapay zekâ ve model: / }));
+    await userEvent.click(screen.getByRole("option", { name: "Gemini 4 Flash" }));
+    await waitFor(() =>
+      expect(cekirdek.tanimlar[0]?.runs_on).toEqual({ agent: "gemini", model: "gemini-4-flash" }),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Seçimi kaldır" }));
+    await waitFor(() => expect(cekirdek.tanimlar[0]?.runs_on).toBeUndefined());
   });
 
   it("loses neither of two changes when the second comes before the first is kept", async () => {

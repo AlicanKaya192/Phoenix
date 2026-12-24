@@ -66,8 +66,9 @@ export const de: HafizaMetinleri = {
   otomatikAciklama: "Höchstens einmal am Tag fasst ein Modell ähnliche Einträge zu einem zusammen.",
   otomatikUyari:
     "Danach gehen Einträge zum Zusammenführen an ein Modell, und das verbraucht Token.",
-  ajan: "Agent, der zusammenführt",
-  ajanAciklama: "Wählbar ist nur ein Agent, der ohne Werkzeuge laufen kann.",
+  ajan: "Zusammenführendes Modell",
+  ajanAciklama:
+    "Die Einträge werden an dieses Modell gesendet. Wählst du eine andere KI, geht das Zusammenführen aus und du musst es neu einschalten.",
   sinir: "Ausgabenlimit",
   sinirAciklama:
     "Am Limit hört das Zusammenführen auf. Ein Lauf mit unbekannten Kosten zählt, als hätte er es aufgebraucht.",

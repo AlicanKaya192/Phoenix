@@ -16,6 +16,7 @@ export const en: AgacMetinleri = {
   listedeDegil: "removed from the list",
   ozetYok: "This branch has no summary.",
   yaklasik: (token) => `about ${token} tokens`,
+  ozetleyen: "Model that writes the summary",
   ozetCikar: "Summarise",
   ozetCikiyor: "Summarising…",
   yenidenOzet: "Summarise again",

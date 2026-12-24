@@ -79,10 +79,10 @@ export const LISTE: MemoryListing = {
     on: true,
     merge_on: false,
     merge_agent: "claude",
+    merge_model: "sonnet",
     merge_limit_cents: 50,
     past_sessions: false,
   },
-  merge_agents: ["claude"],
   projects: [
     { folder: PROJE, waiting: 1, kept: 4 },
     { folder: DIGER_PROJE, waiting: 0, kept: 2 },

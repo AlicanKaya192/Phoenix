@@ -6,6 +6,7 @@
 
 mod api;
 mod app;
+mod asked;
 mod audit;
 mod backup;
 mod board;
@@ -39,6 +40,7 @@ pub use api::{
     LocalApiRefusal, LocalApiReply, LocalApiRequest, LocalApiState,
 };
 pub use app::{AppPage, AppPart};
+pub use asked::AskedModel;
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use backup::{
     BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
@@ -122,9 +124,7 @@ pub use skill::{
     SkillProblem, SkillSuggestionOutcome, USE_SKILL_TOOL, suggest_skill_description,
     suggest_skill_schema, use_skill_description, use_skill_schema,
 };
-pub use watcher::{
-    WatcherMiss, WatcherModel, WatcherRefusal, WatcherReply, WatcherRequest, WatcherState,
-};
+pub use watcher::{WatcherMiss, WatcherRefusal, WatcherReply, WatcherRequest, WatcherState};
 
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, AgentRole, AgentStanding, CodexAccess,

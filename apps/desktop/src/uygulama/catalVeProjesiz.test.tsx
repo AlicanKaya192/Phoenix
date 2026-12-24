@@ -10,6 +10,7 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { SessionTree } from "../protokol/uretilen/SessionTree";
 import type { SuggestedSession } from "../protokol/uretilen/SuggestedSession";
+import { ILK_SORULAN } from "../sorulanModel/sorulanModel";
 import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
 import type { EklenenDosyalar, Kabuk } from "./kabuk";
 
@@ -416,7 +417,7 @@ describe("the session tree", () => {
     expect(await panel.findByText("İki test eklendi.")).toBeTruthy();
     expect(panel.getByText("Dal özeti · Sonnet 5.5 · 1.6k token harcandı")).toBeTruthy();
     expect(cekirdek.gonderilen("summarise_branch", "send_message")).toEqual([
-      { method: "summarise_branch", params: { session_id: "s-catal" } },
+      { method: "summarise_branch", params: { session_id: "s-catal", model: ILK_SORULAN } },
     ]);
   });
 

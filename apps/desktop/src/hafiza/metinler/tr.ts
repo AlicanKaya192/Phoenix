@@ -59,8 +59,9 @@ export const tr = {
   otomatik: "Otomatik birleştirme",
   otomatikAciklama: "Benzer kayıtları günde en çok bir kez bir model tek kayıtta birleştirir.",
   otomatikUyari: "Açınca kayıtlar birleştirme için bir modele gönderilir ve token harcanır.",
-  ajan: "Birleştiren ajan",
-  ajanAciklama: "Yalnızca araçsız çalıştırılabilen ajan seçilebilir.",
+  ajan: "Birleştiren model",
+  ajanAciklama:
+    "Kayıtlar bu modele gönderilir. Başka bir yapay zekâ seçersen birleştirme kapanır, yeniden açman gerekir.",
   sinir: "Harcama sınırı",
   sinirAciklama:
     "Sınıra gelince birleştirme durur. Harcaması bilinmeyen koşu sınırı doldurmuş sayılır.",

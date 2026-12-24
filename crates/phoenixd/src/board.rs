@@ -191,11 +191,12 @@ impl<L: AgentLauncher> CoreService<L> {
             BoardRequest::Start {
                 id,
                 agent,
+                model,
                 definition_id,
                 branch,
             } => {
                 return self
-                    .start_from_card(&id, agent, definition_id, branch)
+                    .start_from_card(&id, agent, model, definition_id, branch)
                     .await;
             }
         };
@@ -236,6 +237,7 @@ impl<L: AgentLauncher> CoreService<L> {
         &self,
         id: &str,
         agent: AgentKind,
+        model: Option<String>,
         definition_id: Option<String>,
         branch: String,
     ) -> Result<BoardReply, Fault> {
@@ -251,7 +253,7 @@ impl<L: AgentLauncher> CoreService<L> {
         let folder = worktree.path.clone();
         let started = self
             .core
-            .start_card(&start, agent, definition_id, folder, &branch)
+            .start_card(&start, agent, model, definition_id, folder, &branch)
             .await;
         if started.is_err() {
             self.take_back(worktree).await;

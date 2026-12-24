@@ -6,12 +6,14 @@ import { useGozlemciMetinleri } from "./metinler";
 import "../codexIzinleri/codexIzinleri.css";
 
 interface AcmaUyarisiProps {
+  /** The name of the model that would look. */
+  model: string;
   onAc: () => void;
   onKapat: () => void;
 }
 
 /** Says where the calls go before a model elsewhere looks at them (v4f.py `uyari_penceresi`). */
-export function AcmaUyarisi({ onAc, onKapat }: AcmaUyarisiProps) {
+export function AcmaUyarisi({ model, onAc, onKapat }: AcmaUyarisiProps) {
   const { uyari: m } = useGozlemciMetinleri();
   const baslik = useId();
   const vazgec = useIlkOdak<HTMLButtonElement>();
@@ -32,12 +34,12 @@ export function AcmaUyarisi({ onAc, onKapat }: AcmaUyarisiProps) {
       >
         <div className="cxi-pbas">
           <Simge ad="search" boyut={16} />
-          <h2 id={baslik}>{m.baslik}</h2>
+          <h2 id={baslik}>{m.baslik(model)}</h2>
           <span className="sp" />
           <SimgeDugmesi simge="x" etiket={m.kapat} onClick={onKapat} />
         </div>
         <div className="cxi-govde">
-          <p className="cxi-ne">{m.ne}</p>
+          <p className="cxi-ne">{m.ne(model)}</p>
           <div className="cxi-risk">
             <Simge ad="alert" boyut={16} />
             <span>{m.risk}</span>

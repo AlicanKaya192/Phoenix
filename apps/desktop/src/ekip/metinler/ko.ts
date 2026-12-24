@@ -1,6 +1,11 @@
 import type { EkipMetinleri } from "./tr";
 
 export const ko: EkipMetinleri = {
+  model: "AI와 모델",
+  modelAciklama:
+    "이 에이전트로 새 채팅을 열면 이 모델이 선택되어 있으며, 채팅에서 바꿀 수 있습니다.",
+  modelYok: "선택하지 않으면 마지막에 사용한 모델이 사용됩니다.",
+  modelsiz: "선택 해제",
   bolumler: "에이전트와 역할",
   ajanlar: "에이전트",
   roller: "역할",

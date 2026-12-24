@@ -14,6 +14,7 @@ export const ru: AgacMetinleri = {
   listedeDegil: "убран из списка",
   ozetYok: "У этой ветки нет сводки.",
   yaklasik: (token) => `около ${token} токенов`,
+  ozetleyen: "Модель, которая пишет сводку",
   ozetCikar: "Сделать сводку",
   ozetCikiyor: "Сводка готовится…",
   yenidenOzet: "Сделать заново",

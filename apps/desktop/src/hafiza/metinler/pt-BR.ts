@@ -63,8 +63,9 @@ export const ptBR: HafizaMetinleri = {
   otomatik: "Junção automática",
   otomatikAciklama: "No máximo uma vez por dia, um modelo junta registros parecidos em um só.",
   otomatikUyari: "Com ela ativa, os registros são enviados a um modelo, o que consome tokens.",
-  ajan: "Agente que junta",
-  ajanAciklama: "Só dá para escolher um agente que rode sem ferramentas.",
+  ajan: "Modelo que une",
+  ajanAciklama:
+    "As memórias são enviadas a este modelo. Se você escolher outra IA, a união é desativada e precisa ser ativada de novo.",
   sinir: "Limite de gasto",
   sinirAciklama:
     "A junção para no limite. Uma execução de custo desconhecido conta como se o tivesse esgotado.",

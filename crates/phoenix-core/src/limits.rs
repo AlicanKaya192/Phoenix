@@ -416,6 +416,7 @@ impl Limited for MemorySettings {
             merge_on,
             // Neither whose model it is nor what it may cost turns it on.
             merge_agent,
+            merge_model,
             merge_limit_cents,
             past_sessions,
         } = self;
@@ -423,6 +424,7 @@ impl Limited for MemorySettings {
             on: on && limits.memory_for_agents,
             merge_on: merge_on && limits.memory_for_agents,
             merge_agent,
+            merge_model,
             merge_limit_cents,
             past_sessions: past_sessions && limits.memory_for_agents,
         }

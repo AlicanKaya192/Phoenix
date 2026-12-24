@@ -62,8 +62,9 @@ export const id: HafizaMetinleri = {
   otomatikAciklama:
     "Paling banyak sekali sehari, sebuah model menggabungkan catatan yang mirip menjadi satu.",
   otomatikUyari: "Setelah aktif, catatan dikirim ke sebuah model dan token terpakai.",
-  ajan: "Agen yang menggabungkan",
-  ajanAciklama: "Hanya agen yang bisa berjalan tanpa alat yang dapat dipilih.",
+  ajan: "Model penggabung",
+  ajanAciklama:
+    "Catatan dikirim ke model ini. Jika Anda memilih AI lain, penggabungan mati dan harus diaktifkan lagi.",
   sinir: "Batas pengeluaran",
   sinirAciklama:
     "Penggabungan berhenti di batas ini. Proses yang biayanya tidak diketahui dianggap menghabiskannya.",

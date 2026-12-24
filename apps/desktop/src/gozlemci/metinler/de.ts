@@ -7,11 +7,9 @@ export const de: GozlemciMetinleri = {
   modelYok: "Wähle zuerst ein Modell.",
   model: "Modell",
   modelAciklama:
-    "Bei einem lokalen Modell verlässt nichts diesen Computer. Codex und Gemini sind nicht wählbar, weil sie nicht ohne Werkzeuge gefragt werden können.",
-  yerelYok: "Ein lokales Modell, das du in den Einstellungen einschaltest, erscheint auch hier.",
-  claude: "Claude Haiku",
+    "Bei einem lokalen Modell verlässt nichts diesen Computer. Ein größeres Modell sieht mehr, verbraucht dein Kontingent aber schneller.",
   not: "Er warnt nur: Er erlaubt nichts und stoppt keinen Befehl. Das Modell erhält die letzten Nachrichten und die Werkzeugaufrufe; Geheimnisse werden verborgen, Ausgaben der Werkzeuge nicht gesendet.",
-  sinir: "Claude wird höchstens 200-mal am Tag gefragt.",
+  sinir: "Ein Modell außerhalb dieses Computers wird höchstens 200-mal am Tag gefragt.",
   politika: "Die Richtlinie schaltet den Beobachter aus.",
   degismedi: "Der Beobachter wurde nicht geändert",
   okunamadi: "Der Beobachter konnte nicht gelesen werden",
@@ -22,9 +20,9 @@ export const de: GozlemciMetinleri = {
     locked_by_policy: "Die Richtliniendatei dieses Computers erlaubt das nicht.",
   },
   uyari: {
-    baslik: "Beobachter mit Claude einschalten?",
-    ne: "Während Agenten arbeiten, sieht Claude Haiku ihnen zu und warnt dich.",
-    risk: "Werkzeugaufrufe und die letzten Nachrichten werden an ein eigenes Modell gesendet. Das gilt auch für Chats mit Codex und Gemini; die Nutzung zählt zu deinem Claude-Konto.",
+    baslik: (model) => `Beobachter mit ${model} einschalten?`,
+    ne: (model) => `Während Agenten arbeiten, sieht ${model} ihnen zu und warnt dich.`,
+    risk: "Werkzeugaufrufe und die letzten Nachrichten werden an dieses Modell gesendet. Das gilt auch für die Chats der anderen Agenten; die Nutzung zählt zu jenem Konto.",
     koruma: "Schutz",
     korumalar: [
       "Der Text wird zuerst nach Geheimnissen durchsucht.",
@@ -41,8 +39,8 @@ export const de: GozlemciMetinleri = {
     no_answer:
       "Der Beobachter konnte sich diese Arbeit nicht ansehen: Das Modell gab keine lesbare Antwort.",
     day_limit:
-      "Der Beobachter konnte sich diese Arbeit nicht ansehen: Die 200 Abfragen an Claude für heute sind aufgebraucht.",
+      "Der Beobachter konnte sich diese Arbeit nicht ansehen: Die 200 Abfragen für heute sind aufgebraucht.",
     model_gone:
-      "Der Beobachter konnte sich diese Arbeit nicht ansehen: Das gewählte lokale Modell ist nicht mehr eingeschaltet.",
+      "Der Beobachter konnte sich diese Arbeit nicht ansehen: Das gewählte Modell ist nicht mehr eingeschaltet.",
   },
 };

@@ -6,10 +6,12 @@ import { AjanAvatari, Avatar } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import type { Istemci } from "../protokol/istemci";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import type { AgentStanding } from "../protokol/uretilen/AgentStanding";
 import type { Guideline } from "../protokol/uretilen/Guideline";
+import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
 import { AcmaPenceresi, AjanSilmePenceresi } from "./EkipPencereleri";
 import {
   ajaninKurallari,
@@ -27,6 +29,7 @@ const PROGRAMLAR: readonly AjanTuru[] = ["claude", "codex", "gemini", "local"];
 const EN_UZUN_TANITIM = 300;
 
 interface AjanDuzenleyiciProps {
+  cekirdek: Pick<Istemci, "istek">;
   tanim: AgentDefinition;
   durum: AgentStanding;
   ekip: Ekip;
@@ -35,7 +38,14 @@ interface AjanDuzenleyiciProps {
 }
 
 /** One agent: who it is, its rules, which advise, and its permissions, which hold. */
-export function AjanDuzenleyici({ tanim, durum, ekip, eylemler, onCogalt }: AjanDuzenleyiciProps) {
+export function AjanDuzenleyici({
+  cekirdek,
+  tanim,
+  durum,
+  ekip,
+  eylemler,
+  onCogalt,
+}: AjanDuzenleyiciProps) {
   const m = useEkipMetinleri();
   const k = useKuralMetinleri();
   const [yazilan, setYazilan] = useState<Guideline | null>(null);
@@ -87,6 +97,23 @@ export function AjanDuzenleyici({ tanim, durum, ekip, eylemler, onCogalt }: Ajan
         bosOlabilir
         onKaydet={(role) => degistir({ role })}
       />
+      <div className="field">
+        <span className="flbl">{m.model}</span>
+        <div className="ekp-model">
+          <SorulanModelSecimi
+            cekirdek={cekirdek}
+            etiket={m.model}
+            secili={tanim.runs_on ?? null}
+            onSec={(runs_on) => degistir({ runs_on })}
+          />
+          {tanim.runs_on && (
+            <IkincilDugme onClick={() => degistir({ runs_on: undefined })}>
+              {m.modelsiz}
+            </IkincilDugme>
+          )}
+        </div>
+        <span className="help">{tanim.runs_on ? m.modelAciklama : m.modelYok}</span>
+      </div>
       <div className="field">
         <span className="flbl">{m.rol}</span>
         <fieldset className="krl-kime" aria-label={m.rol}>

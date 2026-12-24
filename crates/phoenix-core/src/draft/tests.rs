@@ -199,6 +199,7 @@ fn kept_by_the_window(folder: &Path, names: &mut BTreeSet<String>) {
 fn other_settings() -> BTreeSet<String> {
     let mut names: BTreeSet<String> = setting_names().map(str::to_owned).collect();
     let agent = AgentDefinition {
+        runs_on: None,
         id: "a".to_owned(),
         name: "a".to_owned(),
         role: String::new(),

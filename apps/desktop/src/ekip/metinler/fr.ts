@@ -1,6 +1,11 @@
 import type { EkipMetinleri } from "./tr";
 
 export const fr: EkipMetinleri = {
+  model: "IA et modèle",
+  modelAciklama:
+    "Une nouvelle discussion avec cet agent s'ouvre avec ce modèle ; vous pouvez le changer dans la discussion.",
+  modelYok: "Sans choix, le dernier modèle utilisé est repris.",
+  modelsiz: "Retirer le choix",
   bolumler: "Agents et rôles",
   ajanlar: "Agents",
   roller: "Rôles",

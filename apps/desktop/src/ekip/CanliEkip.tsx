@@ -10,5 +10,9 @@ export function CanliEkip({ cekirdek }: { cekirdek: EkipCekirdegi }) {
   const hataKarti = hata && (
     <KayitHatasi baslik={hata.okurken ? a.okunamadi : a.kaydedilemedi} neden={hata.neden} />
   );
-  return ekip ? <EkipSayfasi ekip={ekip} eylemler={eylemler} hata={hataKarti} /> : hataKarti;
+  return ekip ? (
+    <EkipSayfasi cekirdek={cekirdek} ekip={ekip} eylemler={eylemler} hata={hataKarti} />
+  ) : (
+    hataKarti
+  );
 }

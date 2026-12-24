@@ -9,6 +9,10 @@ function say(n: number, bir: string, az: string, cok: string): string {
 }
 
 export const ru: EkipMetinleri = {
+  model: "ИИ и модель",
+  modelAciklama: "Новый чат с этим агентом открывается с этой моделью; её можно сменить в чате.",
+  modelYok: "Без выбора берётся модель, которую вы использовали последней.",
+  modelsiz: "Убрать выбор",
   bolumler: "Агенты и роли",
   ajanlar: "Агенты",
   roller: "Роли",

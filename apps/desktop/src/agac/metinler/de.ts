@@ -16,6 +16,7 @@ export const de: AgacMetinleri = {
   listedeDegil: "aus der Liste entfernt",
   ozetYok: "Dieser Zweig hat keine Zusammenfassung.",
   yaklasik: (token) => `etwa ${token} Tokens`,
+  ozetleyen: "Modell für die Zusammenfassung",
   ozetCikar: "Zusammenfassen",
   ozetCikiyor: "Wird zusammengefasst…",
   yenidenOzet: "Neu zusammenfassen",

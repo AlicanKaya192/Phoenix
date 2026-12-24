@@ -1,6 +1,8 @@
 import type { PanoMetinleri } from "./tr";
 
 export const id: PanoMetinleri = {
+  model: "Model",
+  varsayilanModel: "Bawaan agen",
   pano: "Papan tugas",
   seritler: {
     todo: "Akan dikerjakan",

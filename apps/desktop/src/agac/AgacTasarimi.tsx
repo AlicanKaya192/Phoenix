@@ -2,16 +2,20 @@ import { useState } from "react";
 import { DevirBaglami } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { type CatalBasi, catalBasi, type Oge } from "../durum/sohbet";
+import type { AskedModel } from "../protokol/uretilen/AskedModel";
 import type { SessionTree } from "../protokol/uretilen/SessionTree";
 import { Akis } from "../sohbet/Akis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
+import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
 import { Cerceve } from "../uygulama/Cerceve";
 import { KenarCubugu, type SatirGrubu } from "../uygulama/KenarCubugu";
 import * as veri from "../uygulama/tasarimVerisi";
 import { CatalBandi } from "./CatalBandi";
+import { useAgacMetinleri } from "./metinler";
 import { OturumAgaci } from "./OturumAgaci";
 
 // v5d.py `tree`: a session with two branches, and the first of them opened.
@@ -179,6 +183,11 @@ const CATALLI_GRUPLAR: SatirGrubu[] = veri.OTURUM_GRUPLARI.map((grup) => ({
 export function AgacTasarimi({ catal = false }: { catal?: boolean }) {
   const m = useSohbetMetinleri();
   const [ozetlenen, setOzetlenen] = useState<string | null>(null);
+  const agacMetinleri = useAgacMetinleri();
+  const [ozetleyen, setOzetleyen] = useState<AskedModel>({
+    agent: "gemini",
+    model: "gemini-4-flash",
+  });
   const ogeler = catal ? CATAL_OGELERI : ASIL_OGELER;
   const bas = catalBasi({ ogeler });
   return (
@@ -240,6 +249,14 @@ export function AgacTasarimi({ catal = false }: { catal?: boolean }) {
             onAc={hicbirSey}
             onOzetCikar={setOzetlenen}
             onKapat={hicbirSey}
+            ozetleyen={
+              <SorulanModelSecimi
+                cekirdek={ORNEK_CEKIRDEK}
+                etiket={agacMetinleri.ozetleyen}
+                secili={ozetleyen}
+                onSec={setOzetleyen}
+              />
+            }
             simdi={SIMDI}
           />
         )}

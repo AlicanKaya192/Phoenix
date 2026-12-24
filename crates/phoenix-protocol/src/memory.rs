@@ -25,6 +25,9 @@ pub struct MemorySettings {
     pub merge_on: bool,
     /// Whose model that is.
     pub merge_agent: AgentKind,
+    /// One of the agent's models; without one only Claude is asked, with a
+    /// model Phoenix picks.
+    pub merge_model: Option<String>,
     /// What that may cost in 24 hours, in cents of a dollar.
     pub merge_limit_cents: u32,
     /// Agents may also look through what was said in the project's other
@@ -38,6 +41,7 @@ impl Default for MemorySettings {
             on: false,
             merge_on: false,
             merge_agent: AgentKind::Claude,
+            merge_model: None,
             merge_limit_cents: 50,
             past_sessions: false,
         }
@@ -325,8 +329,6 @@ pub struct MemoryProject {
 #[ts(export)]
 pub struct MemoryListing {
     pub settings: MemorySettings,
-    /// The agents whose model can be asked without any tool.
-    pub merge_agents: Vec<AgentKind>,
     /// Those of the listed sessions, the last used first, then others that
     /// have memories.
     pub projects: Vec<MemoryProject>,

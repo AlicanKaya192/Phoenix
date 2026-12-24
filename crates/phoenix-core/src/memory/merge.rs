@@ -8,11 +8,13 @@
 //! meanwhile, counts as if it had used up the day's limit.
 
 use super::{Memories, number, shown};
+use crate::core::first_asked;
 use crate::handoff::fresh_mark;
 use crate::session::new_id;
 use phoenix_adapter_claude::Answer;
 use phoenix_protocol::{
-    AgentKind, LONGEST_MEMORY, MemoryAct, MemoryOrigin, MemorySource, MemoryState,
+    AgentKind, AskedModel, LONGEST_MEMORY, MemoryAct, MemoryOrigin, MemorySettings, MemorySource,
+    MemoryState,
 };
 use phoenix_store::{StoreError, StoredMemory, StoredMemoryLine};
 use serde_json::Value;
@@ -25,22 +27,14 @@ const MOST_ASKED_ABOUT: usize = 100;
 /// More at once than a user looks at.
 const MOST_PROPOSED: usize = 5;
 
-/// Only the CLIs that were seen to answer without any tool.
-pub(super) fn agents() -> impl Iterator<Item = AgentKind> {
-    [
-        AgentKind::Claude,
-        AgentKind::Codex,
-        AgentKind::Gemini,
-        AgentKind::Local,
-    ]
-    .into_iter()
-    .filter(|agent| can_be_asked(*agent))
-}
-
-pub(super) fn can_be_asked(agent: AgentKind) -> bool {
-    match agent {
-        AgentKind::Claude => true,
-        AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => false,
+/// Whom the settings name; `None` while they name an agent without a model.
+pub(super) fn named(settings: &MemorySettings) -> Option<AskedModel> {
+    match &settings.merge_model {
+        Some(model) => Some(AskedModel {
+            agent: settings.merge_agent,
+            model: model.clone(),
+        }),
+        None => Some(first_asked()).filter(|first| first.agent == settings.merge_agent),
     }
 }
 
@@ -61,17 +55,16 @@ struct Merge {
 }
 
 impl Memories {
-    /// Whose model may be asked now, if the user wants any to be.
-    pub fn merge_agent(&self) -> Option<AgentKind> {
+    /// The model that may be asked now, if the user wants any to be.
+    pub fn merge_model(&self) -> Option<AskedModel> {
         let settings = self.settings();
-        (settings.on && settings.merge_on && can_be_asked(settings.merge_agent))
-            .then_some(settings.merge_agent)
+        named(&settings).filter(|_| settings.on && settings.merge_on)
     }
 
     /// The projects a run now would ask about, the one that has waited
     /// longest first; none when one ran in the last 24 hours.
     pub fn projects_to_merge(&self, now: u64) -> Result<Vec<String>, StoreError> {
-        if self.merge_agent().is_none() {
+        if self.merge_model().is_none() {
             return Ok(Vec::new());
         }
         self.recorder.memories(|store| {
@@ -119,7 +112,7 @@ impl Memories {
     /// when nothing may be asked any more: the user turned it off, or the
     /// day's limit is used up.
     pub fn question(&self, project: &str, now: u64) -> Result<Option<Question>, StoreError> {
-        if self.merge_agent().is_none() {
+        if self.merge_model().is_none() {
             return Ok(None);
         }
         let limit = u64::from(self.settings().merge_limit_cents) * MICRO_USD_PER_CENT;
@@ -174,7 +167,7 @@ impl Memories {
             model: writer.map(|spent| shown(&spent.model)),
             source: MemorySource::Merge,
         };
-        let merges = if self.merge_agent().is_some() {
+        let merges = if self.merge_model().is_some() {
             merges_in(&answer.text, ids.len())
         } else {
             Vec::new()

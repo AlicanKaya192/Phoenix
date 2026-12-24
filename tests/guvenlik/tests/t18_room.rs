@@ -180,6 +180,7 @@ impl Rig {
     /// Two agents of the user's that wait for work. The first one leads.
     async fn team(&mut self, first: AgentPermissions) -> [String; 2] {
         let agent = |name: &str, permissions| AgentDefinition {
+            runs_on: None,
             id: name.to_owned(),
             name: name.to_owned(),
             role: String::new(),

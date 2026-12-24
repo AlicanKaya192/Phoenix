@@ -1,4 +1,5 @@
 use crate::api::{LocalApiReply, LocalApiRequest};
+use crate::asked::AskedModel;
 use crate::audit::SecurityAudit;
 use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
@@ -169,6 +170,10 @@ pub enum Request {
     /// no tools and leaves no trace in any session.
     SummariseBranch {
         session_id: String,
+        /// Whom to ask; without one a model of Claude's that Phoenix picks.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        model: Option<AskedModel>,
     },
     /// The folder the next session without a project will have; it is made
     /// when there is none waiting.

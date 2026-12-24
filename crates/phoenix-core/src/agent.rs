@@ -307,6 +307,39 @@ pub trait AgentLauncher: Send + Sync + 'static {
     }
 }
 
+/// The longest one question may take, with the start of the CLI.
+const QUESTION_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// What `session` says to a single question, and its end. It was started
+/// without tools: one that asks for a tool all the same is refused by being
+/// dropped, and nothing it says counts.
+async fn only_answer<S: AgentSession>(mut session: S, question: &str) -> Option<Answer> {
+    let answer = tokio::time::timeout(QUESTION_TIMEOUT, words_of(&mut session, question)).await;
+    session.stop().await;
+    answer.ok().flatten()
+}
+
+async fn words_of<S: AgentSession>(session: &mut S, question: &str) -> Option<Answer> {
+    session.send_user_message(question).await.ok()?;
+    let mut said = Vec::new();
+    let mut models = Vec::new();
+    loop {
+        match session.next_output().await? {
+            AgentOutput::Event(EventKind::AssistantText { text }) => said.push(text),
+            AgentOutput::Event(EventKind::TokensSpent { models: spent, .. }) => models = spent,
+            AgentOutput::Event(EventKind::TurnFinished { is_error, .. }) => {
+                let text = said.join("\n\n").trim().to_owned();
+                return (!is_error && !text.is_empty()).then_some(Answer { text, models });
+            }
+            AgentOutput::Event(EventKind::ToolStarted { .. })
+            | AgentOutput::Approval(_)
+            | AgentOutput::OwnTool(_)
+            | AgentOutput::Halted(_) => return None,
+            AgentOutput::Event(_) | AgentOutput::Typing(_) | AgentOutput::Diagnostic(_) => {}
+        }
+    }
+}
+
 /// What is left of the hook's time after the longest wait for an answer.
 const CLAUDE_SUSPENSION_LIMIT: Duration = HOOK_TIMEOUT.saturating_sub(ANSWER_TIMEOUT);
 
@@ -567,6 +600,7 @@ fn thread_settings(access: CodexAccess) -> ThreadSettings {
             CodexWriteScope::ProjectFolder => Sandbox::WorkspaceWrite,
             CodexWriteScope::Everywhere => Sandbox::DangerFullAccess,
         },
+        only_words: false,
     }
 }
 
@@ -692,6 +726,30 @@ impl AgentLauncher for CodexLauncher {
                 phoenix_adapter_codex::AdapterError::NotReady(state) => state,
                 _ => AgentState::CliMissing,
             })
+    }
+
+    async fn answer(&self, agent: AgentKind, model: &str, question: &str) -> Option<Answer> {
+        let cli = self.cli().filter(|_| agent == AgentKind::Codex)?;
+        let config = phoenix_adapter_codex::SessionConfig {
+            compact_at: None,
+            // As Claude: whoever could put instructions there could replace
+            // the CLI itself.
+            cwd: cli.program().parent()?.to_owned(),
+            thread: ThreadSettings {
+                approval_policy: ApprovalPolicy::Untrusted,
+                sandbox: Sandbox::ReadOnly,
+                only_words: true,
+            },
+            model: Some(model.to_owned()),
+            effort: None,
+            resume: None,
+            fork: None,
+            instructions: None,
+            tools: Vec::new(),
+            servers: Vec::new(),
+        };
+        let session = CodexSession::start(&cli, &config).await.ok()?;
+        only_answer(session, question).await
     }
 }
 
@@ -852,6 +910,23 @@ impl AgentLauncher for GeminiLauncher {
                     AgentState::CliMissing
                 }
             })
+    }
+
+    /// The gate makes the CLI ask before every tool, and each is refused.
+    async fn answer(&self, agent: AgentKind, model: &str, question: &str) -> Option<Answer> {
+        let cli = self.cli().filter(|_| agent == AgentKind::Gemini)?;
+        let config = phoenix_adapter_gemini::SessionConfig {
+            cwd: cli.program().parent()?.to_owned(),
+            policy_folder: self.policy_folder.clone(),
+            model: Some(model.to_owned()),
+            effort: None,
+            resume: None,
+            instructions: None,
+            helper: None,
+            servers: Vec::new(),
+        };
+        let session = GeminiSession::start(&cli, &config).await.ok()?;
+        only_answer(session, question).await
     }
 }
 

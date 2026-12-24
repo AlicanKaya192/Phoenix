@@ -4,6 +4,7 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentStanding } from "../protokol/uretilen/AgentStanding";
+import { sorulanAdi } from "../sorulanModel/sorulanModel";
 import { useEkipMetinleri } from "./metinler";
 import type { EkipCekirdegi } from "./useEkip";
 import "./tanimSecimi.css";
@@ -50,7 +51,7 @@ interface TanimSecimiProps {
   /** The program the session will start with. */
   ajan: AjanTuru;
   secili: AgentDefinition | null;
-  onSec: (id: string | null) => void;
+  onSec: (tanim: AgentDefinition | null) => void;
 }
 
 /** Which of the user's agents a new session runs as; one that cannot run with the program says so. */
@@ -63,9 +64,9 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
     }
   }, [acik, menu]);
 
-  const sec = (id: string | null) => {
+  const sec = (tanim: AgentDefinition | null) => {
     kapat();
-    onSec(id);
+    onSec(tanim);
   };
   return (
     <div className="tns">
@@ -92,7 +93,8 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
           onKeyDown={(olay) => oklarlaGez(olay, "[role=option]:enabled")}
         >
           {[null, ...tanimlar.tanimlar].map((tanim) => {
-            const olur = tanim === null || baslarMi(tanimlar, tanim.id, ajan);
+            const calistiran = tanim?.runs_on?.agent ?? ajan;
+            const olur = tanim === null || baslarMi(tanimlar, tanim.id, calistiran);
             const buMu = (tanim?.id ?? null) === (secili?.id ?? null);
             return (
               <button
@@ -102,10 +104,11 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
                 className="acilir-oge"
                 aria-selected={buMu}
                 disabled={!olur && !buMu}
-                onClick={() => sec(tanim?.id ?? null)}
+                onClick={() => sec(tanim)}
               >
                 <b>{tanim?.name ?? m.ajansiz}</b>
-                {!olur && <em>{m.programlaOlmaz(AJAN_ADLARI[ajan].ad)}</em>}
+                {!olur && <em>{m.programlaOlmaz(AJAN_ADLARI[calistiran].ad)}</em>}
+                {olur && !buMu && tanim?.runs_on && <em>{sorulanAdi(tanim.runs_on)}</em>}
                 {buMu && olur && <Simge ad="check" boyut={15} kalinlik={2.4} />}
               </button>
             );

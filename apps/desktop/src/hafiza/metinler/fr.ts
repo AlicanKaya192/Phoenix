@@ -68,8 +68,9 @@ export const fr: HafizaMetinleri = {
     "Une fois par jour au plus, un modèle réunit les souvenirs semblables en un seul.",
   otomatikUyari:
     "Une fois activée, les souvenirs sont envoyés à un modèle, ce qui consomme des tokens.",
-  ajan: "Agent qui fusionne",
-  ajanAciklama: "Seul un agent qui peut tourner sans outils est proposé.",
+  ajan: "Modèle de fusion",
+  ajanAciklama:
+    "Les souvenirs sont envoyés à ce modèle. Si vous choisissez une autre IA, la fusion se désactive et vous devez la réactiver.",
   sinir: "Limite de dépense",
   sinirAciklama:
     "La fusion s’arrête à la limite. Un passage au coût inconnu compte comme s’il l’avait épuisée.",

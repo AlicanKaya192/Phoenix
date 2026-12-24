@@ -4,8 +4,8 @@
 use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    ApiKey, AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, MemorySettings,
-    PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings, WatcherModel,
+    AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode,
+    MemorySettings, PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -190,8 +190,8 @@ fn mcp_servers(switched_on: usize) -> AuditFinding {
 }
 
 /// A model on this computer sees nothing that leaves it.
-fn watcher(model: Option<&WatcherModel>) -> AuditFinding {
-    let remote = matches!(model, Some(WatcherModel::Claude));
+fn watcher(model: Option<&AskedModel>) -> AuditFinding {
+    let remote = model.is_some_and(|model| model.agent != AgentKind::Local);
     AuditFinding {
         check: AuditCheck::Watcher {
             on: model.is_some(),

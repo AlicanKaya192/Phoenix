@@ -4,6 +4,7 @@ import type { AgentPermissions } from "./AgentPermissions";
 import type { AgentState } from "./AgentState";
 import type { AppPage } from "./AppPage";
 import type { AskedBefore } from "./AskedBefore";
+import type { AskedModel } from "./AskedModel";
 import type { AskedQuestion } from "./AskedQuestion";
 import type { ContextBreakdown } from "./ContextBreakdown";
 import type { ContextUsage } from "./ContextUsage";
@@ -30,7 +31,6 @@ import type { SkillSuggestionOutcome } from "./SkillSuggestionOutcome";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { WatcherMiss } from "./WatcherMiss";
-import type { WatcherModel } from "./WatcherModel";
 import type { JsonValue } from "./serde_json/JsonValue";
 
 export type EventKind = { "type": "session_started", agent: AgentKind, 
@@ -143,7 +143,7 @@ before_tokens: number | null, after_tokens: number | null, } | { "type": "turn_f
 /**
  * Absent when the agent did not report token usage.
  */
-context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, } | { "type": "watcher_warned", model: WatcherModel, 
+context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, } | { "type": "watcher_warned", model: AskedModel, 
 /**
  * One line of the model's own words.
  */

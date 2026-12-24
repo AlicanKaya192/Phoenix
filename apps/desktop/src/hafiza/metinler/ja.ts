@@ -60,8 +60,9 @@ export const ja: HafizaMetinleri = {
   otomatik: "自動で統合",
   otomatikAciklama: "1 日に最大 1 回、モデルが似た記録を 1 つにまとめます。",
   otomatikUyari: "オンにすると、統合のため記録がモデルに送られ、トークンを消費します。",
-  ajan: "統合するエージェント",
-  ajanAciklama: "ツールなしで動かせるエージェントだけを選べます。",
+  ajan: "統合するモデル",
+  ajanAciklama:
+    "記憶はこのモデルに送られます。別のAIを選ぶと統合はオフになり、もう一度オンにする必要があります。",
   sinir: "費用の上限",
   sinirAciklama:
     "上限に達すると統合は止まります。費用が不明な実行は、上限を使い切ったものと見なします。",

@@ -7,11 +7,9 @@ export const fr: GozlemciMetinleri = {
   modelYok: "Choisissez d'abord un modèle.",
   model: "Modèle",
   modelAciklama:
-    "Avec un modèle local, rien ne quitte cet ordinateur. Codex et Gemini ne peuvent pas être choisis, car on ne peut pas les interroger sans outils.",
-  yerelYok: "Un modèle local activé dans les paramètres apparaît aussi ici.",
-  claude: "Claude Haiku",
+    "Avec un modèle local, rien ne quitte cet ordinateur. Un modèle plus grand voit mieux, mais épuise plus vite votre quota.",
   not: "Il avertit seulement : il n'autorise rien et n'arrête aucune commande. Le modèle reçoit les derniers messages et les appels d'outils ; les secrets sont masqués et les résultats des outils ne sont pas envoyés.",
-  sinir: "Claude est interrogé au plus 200 fois par jour.",
+  sinir: "Un modèle hors de cet ordinateur est interrogé au plus 200 fois par jour.",
   politika: "La politique désactive l'observateur.",
   degismedi: "L'observateur n'a pas été modifié",
   okunamadi: "L'observateur n'a pas pu être lu",
@@ -21,9 +19,10 @@ export const fr: GozlemciMetinleri = {
     locked_by_policy: "Le fichier de politique de cet ordinateur ne le permet pas.",
   },
   uyari: {
-    baslik: "Activer l'observateur avec Claude ?",
-    ne: "Pendant que les agents travaillent, Claude Haiku regarde ce qu'ils font et vous avertit.",
-    risk: "Les appels d'outils et les derniers messages sont envoyés à un modèle distinct. Cela inclut les discussions avec Codex et Gemini ; l'utilisation est décomptée de votre compte Claude.",
+    baslik: (model) => `Activer l'observateur avec ${model} ?`,
+    ne: (model) =>
+      `Pendant que les agents travaillent, ${model} regarde ce qu'ils font et vous avertit.`,
+    risk: "Les appels d'outils et les derniers messages sont envoyés à ce modèle. Cela inclut les discussions des autres agents ; l'utilisation est décomptée de ce compte.",
     koruma: "Protection",
     korumalar: [
       "Le texte passe d'abord par la recherche de secrets.",
@@ -40,8 +39,8 @@ export const fr: GozlemciMetinleri = {
     no_answer:
       "L'observateur n'a pas pu regarder ce travail : le modèle n'a pas donné de réponse lisible.",
     day_limit:
-      "L'observateur n'a pas pu regarder ce travail : les 200 consultations de Claude pour aujourd'hui sont épuisées.",
+      "L'observateur n'a pas pu regarder ce travail : les 200 consultations d'aujourd'hui sont épuisées.",
     model_gone:
-      "L'observateur n'a pas pu regarder ce travail : le modèle local choisi n'est plus activé.",
+      "L'observateur n'a pas pu regarder ce travail : le modèle choisi n'est plus activé.",
   },
 };

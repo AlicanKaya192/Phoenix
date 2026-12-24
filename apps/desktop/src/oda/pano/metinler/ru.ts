@@ -8,6 +8,8 @@ function sayili(n: number, bir: string, az: string, cok: string): string {
 }
 
 export const ru: PanoMetinleri = {
+  model: "Модель",
+  varsayilanModel: "По умолчанию у агента",
   pano: "Задачи",
   seritler: { todo: "К выполнению", running: "В работе", review: "На проверке", done: "Готово" },
   kartSayisi: (n) => sayili(n, "карточка", "карточки", "карточек"),

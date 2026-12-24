@@ -61,8 +61,9 @@ export const en: HafizaMetinleri = {
   otomatik: "Automatic merging",
   otomatikAciklama: "At most once a day a model puts similar memories together into one.",
   otomatikUyari: "Once on, memories are sent to a model for merging, which uses tokens.",
-  ajan: "Agent that merges",
-  ajanAciklama: "Only an agent that can be run without tools can be chosen.",
+  ajan: "Merging model",
+  ajanAciklama:
+    "The memories are sent to this model. If you choose another AI, merging goes off and you have to turn it on again.",
   sinir: "Spending limit",
   sinirAciklama:
     "Merging stops at the limit. A run whose cost is not known counts as having used it up.",

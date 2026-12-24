@@ -1,4 +1,5 @@
 use crate::app::AppPage;
+use crate::asked::AskedModel;
 use crate::context::ContextBreakdown;
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
@@ -11,7 +12,7 @@ use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
 use crate::skill::SkillSuggestionOutcome;
 use crate::vault::NoteAnswer;
-use crate::watcher::{WatcherMiss, WatcherModel};
+use crate::watcher::WatcherMiss;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -340,7 +341,7 @@ pub enum EventKind {
     /// The watcher's model finds that the user should look at something. No
     /// agent is told, and nothing was stopped.
     WatcherWarned {
-        model: WatcherModel,
+        model: AskedModel,
         /// One line of the model's own words.
         text: String,
         /// The call it is about, when the model named one.

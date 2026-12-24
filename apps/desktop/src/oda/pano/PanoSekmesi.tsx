@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { IkincilDugme, SimgeDugmesi } from "../../ortak/Dugme";
 import { useBirakma } from "../../ortak/useBirakma";
+import type { Istemci } from "../../protokol/istemci";
 import type { BoardCard } from "../../protokol/uretilen/BoardCard";
 import type { BoardLane } from "../../protokol/uretilen/BoardLane";
 import type { BoardReply } from "../../protokol/uretilen/BoardReply";
@@ -28,6 +29,7 @@ type AcikPencere =
   | { tur: "sil"; kart: BoardCard };
 
 export interface PanoSekmesiProps {
+  cekirdek: Pick<Istemci, "istek">;
   proje: string;
   klasor: string;
   kartlar: readonly BoardCard[];
@@ -75,6 +77,7 @@ function altindakiYer(olay: globalThis.PointerEvent): string | null {
 
 /** The task board of a project (v5b.py `pano`): four lanes, and the panel an agent starts from. */
 export function PanoSekmesi({
+  cekirdek,
   proje,
   klasor,
   kartlar,
@@ -296,6 +299,7 @@ export function PanoSekmesi({
         </div>
         {baslatilanKart && (
           <BaslatPaneli
+            cekirdek={cekirdek}
             key={baslatilanKart.id}
             kart={baslatilanKart}
             ajanlar={ajanlar}

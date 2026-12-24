@@ -317,6 +317,7 @@ async fn agent_that_runs_commands_reads_nothing_until_that_is_opened_too() {
         call(WRITE, json!({ "path": "b.md", "text": "x" })),
     ];
     let no_shell = AgentDefinition {
+        runs_on: None,
         id: "okur".to_owned(),
         name: "Okur".to_owned(),
         role: String::new(),

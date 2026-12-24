@@ -1,5 +1,6 @@
 import { DosyadanAl, type OkunanDosya } from "../kurallar/DosyadanAl";
 import { KurallarSayfasi } from "../kurallar/KurallarSayfasi";
+import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { EkipSayfasi } from "./EkipSayfasi";
 import { ETKISIZ_EYLEMLER, ORNEK_EKIP } from "./ornekEkip";
 
@@ -33,7 +34,14 @@ export type EkipEkrani = (typeof EKIP_EKRANLARI)[number];
 
 export function EkipTasarimi({ ekran }: { ekran: EkipEkrani }) {
   if (ekran === "ajanlar" || ekran === "roller") {
-    return <EkipSayfasi ekip={ORNEK_EKIP} eylemler={ETKISIZ_EYLEMLER} ilkBolum={ekran} />;
+    return (
+      <EkipSayfasi
+        cekirdek={ORNEK_CEKIRDEK}
+        ekip={ORNEK_EKIP}
+        eylemler={ETKISIZ_EYLEMLER}
+        ilkBolum={ekran}
+      />
+    );
   }
   return (
     <KurallarSayfasi

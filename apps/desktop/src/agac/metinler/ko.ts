@@ -14,6 +14,7 @@ export const ko: AgacMetinleri = {
   listedeDegil: "목록에서 제거됨",
   ozetYok: "이 가지에는 요약이 없습니다.",
   yaklasik: (token) => `약 ${token} 토큰`,
+  ozetleyen: "요약을 쓰는 모델",
   ozetCikar: "요약하기",
   ozetCikiyor: "요약하는 중…",
   yenidenOzet: "다시 요약",

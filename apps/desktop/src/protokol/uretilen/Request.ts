@@ -3,6 +3,7 @@ import type { AgentDefinition } from "./AgentDefinition";
 import type { AgentKind } from "./AgentKind";
 import type { AgentLimits } from "./AgentLimits";
 import type { AgentRole } from "./AgentRole";
+import type { AskedModel } from "./AskedModel";
 import type { BoardRequest } from "./BoardRequest";
 import type { Decision } from "./Decision";
 import type { Delivery } from "./Delivery";
@@ -67,7 +68,11 @@ fingerprint: string, } } | { "method": "fork_session", "params": { session_id: s
 /**
  * The message's place in the session's log.
  */
-seq: number, } } | { "method": "get_session_tree", "params": { session_id: string, } } | { "method": "summarise_branch", "params": { session_id: string, } } | { "method": "scratch_folder" } | { "method": "start_scratch_session", "params": { prompt: string, agent: AgentKind, model: string | null, 
+seq: number, } } | { "method": "get_session_tree", "params": { session_id: string, } } | { "method": "summarise_branch", "params": { session_id: string, 
+/**
+ * Whom to ask; without one a model of Claude's that Phoenix picks.
+ */
+model?: AskedModel, } } | { "method": "scratch_folder" } | { "method": "start_scratch_session", "params": { prompt: string, agent: AgentKind, model: string | null, 
 /**
  * How hard the model works, as its CLI names it: one of the efforts
  * `ListModels` gave for the model. Not looked at when a rule picks

@@ -7,13 +7,13 @@
 
 mod question;
 
+use crate::core::is_model_id;
 use crate::limits::{Limits, Surface};
 use crate::local::LocalServers;
 use crate::recorder::Recorder;
 use crate::session::lock;
-use phoenix_local::Endpoint;
 use phoenix_protocol::{
-    AgentKind, EventKind, WatcherMiss, WatcherModel, WatcherRefusal, WatcherReply, WatcherRequest,
+    AgentKind, AskedModel, EventKind, WatcherMiss, WatcherRefusal, WatcherReply, WatcherRequest,
     WatcherState,
 };
 use phoenix_store::StoreError;
@@ -24,8 +24,6 @@ use std::sync::{Arc, Mutex};
 
 /// The store's name for the switch and the model.
 pub(crate) const WATCHER: &str = "watcher";
-/// The Claude model that looks: small, as it is asked often.
-pub(crate) const CLAUDE_MODEL: &str = "haiku";
 /// Each look costs the user something. A model on this computer has no limit.
 pub const MOST_LOOKS_A_DAY: usize = 200;
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
@@ -54,7 +52,7 @@ pub struct Watched {
 #[derive(Clone, Default)]
 struct Kept {
     on: bool,
-    model: Option<WatcherModel>,
+    model: Option<AskedModel>,
 }
 
 impl Kept {
@@ -74,25 +72,13 @@ impl Kept {
     }
 }
 
-/// Whom to ask, and what.
+/// Whom to ask, and what; or why nobody is.
 pub(crate) struct Look {
-    pub asked: Asked,
-    model: WatcherModel,
+    pub model: AskedModel,
+    pub question: Result<String, WatcherMiss>,
 }
 
-pub(crate) enum Asked {
-    Here {
-        endpoint: Endpoint,
-        model: String,
-        question: String,
-    },
-    Claude {
-        question: String,
-    },
-    Nobody(WatcherMiss),
-}
-
-/// When Claude was asked in the last day.
+/// When a model elsewhere was asked in the last day.
 #[derive(Default)]
 struct DayOfLooks(VecDeque<u64>);
 
@@ -107,6 +93,15 @@ impl DayOfLooks {
             self.0.push_back(now);
         }
         may
+    }
+}
+
+/// Whether the model is there to be asked: one on this computer only while
+/// the user has it switched on.
+fn can_be_asked(model: &AskedModel, local: &LocalServers) -> bool {
+    match model.agent {
+        AgentKind::Local => local.place_of(&model.model).is_some(),
+        AgentKind::Claude | AgentKind::Codex | AgentKind::Gemini => is_model_id(&model.model),
     }
 }
 
@@ -131,7 +126,7 @@ impl Watcher {
     }
 
     /// The model that looks now, if any does.
-    pub fn watching(&self) -> Option<WatcherModel> {
+    pub fn watching(&self) -> Option<AskedModel> {
         let kept = lock(&self.kept).clone();
         kept.model
             .filter(|model| kept.on && self.check_allowed(model).is_ok())
@@ -153,7 +148,6 @@ impl Watcher {
                 state: WatcherState {
                     on: self.watching().is_some(),
                     model: lock(&self.kept).model.clone(),
-                    local_models: local.usable(),
                 },
             },
         })
@@ -161,14 +155,15 @@ impl Watcher {
 
     fn choose(
         &self,
-        model: WatcherModel,
+        model: AskedModel,
         local: &LocalServers,
     ) -> Result<Option<WatcherRefusal>, StoreError> {
         if let Err(refusal) = self.check_usable(&model, local) {
             return Ok(Some(refusal));
         }
         self.change(|kept| {
-            kept.on &= kept.model.as_ref() == Some(&model);
+            let before = kept.model.as_ref().map(|before| before.agent);
+            kept.on &= before == Some(model.agent);
             kept.model = Some(model);
         })
     }
@@ -185,31 +180,22 @@ impl Watcher {
         self.change(|kept| kept.on = on)
     }
 
-    fn check_allowed(&self, model: &WatcherModel) -> Result<(), WatcherRefusal> {
-        let provider = match model {
-            WatcherModel::Local { .. } => AgentKind::Local,
-            WatcherModel::Claude => AgentKind::Claude,
-        };
+    fn check_allowed(&self, model: &AskedModel) -> Result<(), WatcherRefusal> {
         if !self.limits.allows(Surface::Watcher) {
             Err(WatcherRefusal::LockedByPolicy)
-        } else if !self.limits.allows(Surface::Provider(provider)) {
+        } else if !self.limits.allows(Surface::Provider(model.agent)) {
             Err(WatcherRefusal::ModelNotAllowed)
         } else {
             Ok(())
         }
     }
 
-    fn check_usable(
-        &self,
-        model: &WatcherModel,
-        local: &LocalServers,
-    ) -> Result<(), WatcherRefusal> {
+    fn check_usable(&self, model: &AskedModel, local: &LocalServers) -> Result<(), WatcherRefusal> {
         self.check_allowed(model)?;
-        match model {
-            WatcherModel::Local { id } if local.place_of(id).is_none() => {
-                Err(WatcherRefusal::ModelNotAllowed)
-            }
-            _ => Ok(()),
+        if can_be_asked(model, local) {
+            Ok(())
+        } else {
+            Err(WatcherRefusal::ModelNotAllowed)
         }
     }
 
@@ -227,21 +213,14 @@ impl Watcher {
     /// Whom to ask about what was seen; `None` while nobody watches.
     pub fn look(&self, seen: &Watched, local: &LocalServers, now: u64) -> Option<Look> {
         let model = self.watching()?;
-        let asked = match &model {
-            WatcherModel::Local { id } => match local.place_of(id) {
-                Some((endpoint, model)) => Asked::Here {
-                    endpoint,
-                    model,
-                    question: question::question(seen),
-                },
-                None => Asked::Nobody(WatcherMiss::ModelGone),
-            },
-            WatcherModel::Claude if lock(&self.looks).take(now) => Asked::Claude {
-                question: question::question(seen),
-            },
-            WatcherModel::Claude => Asked::Nobody(WatcherMiss::DayLimit),
+        let question = if !can_be_asked(&model, local) {
+            Err(WatcherMiss::ModelGone)
+        } else if model.agent != AgentKind::Local && !lock(&self.looks).take(now) {
+            Err(WatcherMiss::DayLimit)
+        } else {
+            Ok(question::question(seen))
         };
-        Some(Look { asked, model })
+        Some(Look { model, question })
     }
 
     /// What goes on record after the look. Nothing, once the user has
@@ -250,9 +229,9 @@ impl Watcher {
         if self.watching().as_ref() != Some(&look.model) {
             return None;
         }
-        let verdict = match look.asked {
-            Asked::Nobody(miss) => Err(miss),
-            Asked::Here { .. } | Asked::Claude { .. } => answer
+        let verdict = match look.question {
+            Err(miss) => Err(miss),
+            Ok(_) => answer
                 .and_then(question::verdict)
                 .ok_or(WatcherMiss::NoAnswer),
         };
@@ -282,7 +261,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn claude_is_asked_so_often_a_day_and_no_more() {
+    fn model_elsewhere_is_asked_so_often_a_day_and_no_more() {
         let mut looks = DayOfLooks::default();
         for _ in 0..MOST_LOOKS_A_DAY {
             assert!(looks.take(1_000));

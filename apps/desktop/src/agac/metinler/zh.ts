@@ -14,6 +14,7 @@ export const zh: AgacMetinleri = {
   listedeDegil: "已从列表移除",
   ozetYok: "这个分支还没有摘要。",
   yaklasik: (token) => `约 ${token} 个 token`,
+  ozetleyen: "撰写摘要的模型",
   ozetCikar: "生成摘要",
   ozetCikiyor: "正在生成摘要…",
   yenidenOzet: "重新生成",

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useZamanYazisi } from "../devir/baglam";
 import { AjanAvatari, Avatar } from "../ortak/Avatar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
@@ -32,6 +33,8 @@ interface OturumAgaciProps {
   onAc: (oturum: string) => void;
   onOzetCikar: (oturum: string) => void;
   onKapat: () => void;
+  /** The choice of the model that writes the summaries. */
+  ozetleyen?: ReactNode;
   simdi: Date;
 }
 
@@ -45,6 +48,7 @@ export function OturumAgaci({
   onAc,
   onOzetCikar,
   onKapat,
+  ozetleyen,
   simdi,
 }: OturumAgaciProps) {
   const m = useAgacMetinleri();
@@ -85,6 +89,12 @@ export function OturumAgaci({
         )}
       </div>
       <div className="aga-alt">
+        {ozetleyen && catallar > 0 && (
+          <div className="aga-ozetleyen">
+            <span>{m.ozetleyen}</span>
+            {ozetleyen}
+          </div>
+        )}
         <span className="help">{m.kayitDegismez}</span>
         <span className="help">{m.dosyalarOrtak}</span>
         <span className="help">{m.desteklenmeyen}</span>

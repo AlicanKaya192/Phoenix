@@ -16,6 +16,7 @@ export const tr = {
   listedeDegil: "listeden kaldırıldı",
   ozetYok: "Bu dalın özeti yok.",
   yaklasik: (token: string) => `yaklaşık ${token} token`,
+  ozetleyen: "Özeti yazan model",
   ozetCikar: "Özet çıkar",
   ozetCikiyor: "Özet çıkarılıyor…",
   yenidenOzet: "Yeniden çıkar",

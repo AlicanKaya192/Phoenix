@@ -59,6 +59,7 @@ import { OnerilenOturumlar } from "../projesiz/OnerilenOturumlar";
 import { ProjesizGirisi, ProjesizKutusu } from "../projesiz/ProjesizKutusu";
 import { projesizCalisirMi, useOneriler, useProjesiz } from "../projesiz/useProjesiz";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
+import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
@@ -84,6 +85,7 @@ import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { type AjanSecici, YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { secilenAdi } from "../sorulanModel/sorulanModel";
 import { CanliTasima } from "../tasima/CanliTasima";
 import {
   applyTheme,
@@ -1328,6 +1330,20 @@ function CanliEkranlar({
     modeliYaz(ajan, model);
   };
 
+  /** An agent of the user's brings the model it was given. */
+  const tanimSec = (tanim: AgentDefinition | null) => {
+    setIstenenTanim(tanim?.id ?? null);
+    if (tanim?.runs_on) {
+      const { agent, model } = tanim.runs_on;
+      modelSec(agent, {
+        id: model,
+        name: secilenAdi(tanim.runs_on),
+        description: "",
+        is_default: false,
+      });
+    }
+  };
+
   const cabayiYaz = (anahtar: string, caba: string | null) =>
     setSecilenCabalar((onceki) => {
       const sonraki = new Map(onceki);
@@ -2111,7 +2127,7 @@ function CanliEkranlar({
                       tanimlar={tanimlar}
                       ajan={secilenAjan}
                       secili={secilenTanim}
-                      onSec={setIstenenTanim}
+                      onSec={tanimSec}
                     />
                   ) : null
                 }

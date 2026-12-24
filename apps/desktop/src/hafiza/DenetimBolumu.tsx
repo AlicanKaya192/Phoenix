@@ -3,11 +3,13 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { gunFarki } from "../durum/oturumlar";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import type { Istemci } from "../protokol/istemci";
 import type { MemoryFinding } from "../protokol/uretilen/MemoryFinding";
 import type { MemoryListing } from "../protokol/uretilen/MemoryListing";
 import type { MemoryLogEntry } from "../protokol/uretilen/MemoryLogEntry";
+import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
+import { ILK_SORULAN } from "../sorulanModel/sorulanModel";
 import type { HafizaEylemleri } from "./HafizaSayfasi";
 import { useHafizaMetinleri } from "./metinler";
 import { onerenAdi } from "./oneren";
@@ -18,6 +20,7 @@ const DOLAR_SENT = 100;
 const DOLAR_MIKRO = 1_000_000;
 
 interface DenetimBolumuProps {
+  cekirdek: Pick<Istemci, "istek">;
   liste: MemoryListing;
   eylemler: HafizaEylemleri;
   simdi: Date;
@@ -29,6 +32,7 @@ interface DenetimBolumuProps {
 
 /** What always holds for the memory, how it is kept tidy, and what was done with it. */
 export function DenetimBolumu({
+  cekirdek,
   liste,
   eylemler,
   simdi,
@@ -73,15 +77,16 @@ export function DenetimBolumu({
           <span>{m.otomatikUyari}</span>
         </div>
         <Satir ad={m.ajan} aciklama={m.ajanAciklama}>
-          <AcilirSecim
+          <SorulanModelSecimi
+            cekirdek={cekirdek}
             etiket={m.ajan}
-            secenekler={liste.merge_agents.map((ajan) => ({
-              deger: ajan,
-              ad: AJAN_ADLARI[ajan].urun,
-            }))}
-            secili={ayar.merge_agent}
-            onSec={(merge_agent) =>
-              merge_agent !== ayar.merge_agent && eylemler.ayarla({ ...ayar, merge_agent })
+            secili={{
+              agent: ayar.merge_agent,
+              model: ayar.merge_model ?? ILK_SORULAN.model,
+            }}
+            bekliyor={bekliyor}
+            onSec={({ agent, model }) =>
+              eylemler.ayarla({ ...ayar, merge_agent: agent, merge_model: model })
             }
           />
         </Satir>

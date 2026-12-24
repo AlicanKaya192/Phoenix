@@ -1,3 +1,4 @@
+import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { type HafizaEylemleri, HafizaSayfasi } from "./HafizaSayfasi";
 import * as ornek from "./ornekHafiza";
 
@@ -21,6 +22,7 @@ export type HafizaEkrani = (typeof HAFIZA_EKRANLARI)[number];
 export function HafizaTasarimi({ ekran }: { ekran: HafizaEkrani }) {
   return (
     <HafizaSayfasi
+      cekirdek={ORNEK_CEKIRDEK}
       liste={ornek.LISTE}
       eylemler={EYLEMLER}
       simdi={ornek.SIMDI}

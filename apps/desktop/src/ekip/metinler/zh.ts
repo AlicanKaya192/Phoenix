@@ -1,6 +1,10 @@
 import type { EkipMetinleri } from "./tr";
 
 export const zh: EkipMetinleri = {
+  model: "AI 与模型",
+  modelAciklama: "用这个智能体新建聊天时会选好这个模型，可在聊天中更改。",
+  modelYok: "不选择时，使用你上次用过的模型。",
+  modelsiz: "取消选择",
   bolumler: "智能体与角色",
   ajanlar: "智能体",
   roller: "角色",

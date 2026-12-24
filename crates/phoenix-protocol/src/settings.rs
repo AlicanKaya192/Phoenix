@@ -1,5 +1,6 @@
 //! The settings the window shows and edits.
 
+use crate::asked::AskedModel;
 use crate::computer::ComputerUse;
 use crate::event::AgentKind;
 use serde::{Deserialize, Serialize};
@@ -221,6 +222,11 @@ pub struct AgentDefinition {
     /// nothing.
     #[serde(default)]
     pub role_id: Option<String>,
+    /// The model the window picks when the user starts it; without one the
+    /// last chosen one stays. The user can still take another.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub runs_on: Option<AskedModel>,
 }
 
 /// A part the user gives to agents of theirs: the most they may do in it

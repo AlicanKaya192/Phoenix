@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { SessionTree } from "../protokol/uretilen/SessionTree";
+import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
+import { useAgacMetinleri } from "./metinler";
 import { OturumAgaci } from "./OturumAgaci";
+import { kayitliOzetleyen, ozetleyeniKaydet } from "./ozetleyen";
 
 /** Events come in bursts while an agent works; the tree is read once they pause. */
 const YENILEME_MS = 1_500;
@@ -18,10 +21,12 @@ interface CanliAgacProps {
 
 /** What the core reads out of the records about a session's branches and its origin. */
 export function CanliAgac({ cekirdek, oturum, vesile, onAc, onKapat, simdi }: CanliAgacProps) {
+  const m = useAgacMetinleri();
   const [agac, setAgac] = useState<SessionTree | null>(null);
   const [okunamadi, setOkunamadi] = useState(false);
   const [ozetlenen, setOzetlenen] = useState<string | null>(null);
   const [ozetiOlmayan, setOzetiOlmayan] = useState<string | null>(null);
+  const [ozetleyen, setOzetleyen] = useState(kayitliOzetleyen);
   const okuma = useRef(0);
 
   const oku = useCallback(async () => {
@@ -57,7 +62,10 @@ export function CanliAgac({ cekirdek, oturum, vesile, onAc, onKapat, simdi }: Ca
     setOzetlenen(dal);
     setOzetiOlmayan(null);
     try {
-      await cekirdek.istek({ method: "summarise_branch", params: { session_id: dal } });
+      await cekirdek.istek({
+        method: "summarise_branch",
+        params: { session_id: dal, model: ozetleyen },
+      });
     } catch (hata) {
       setOzetiOlmayan(dal);
       if (!(hata instanceof IstekHatasi)) {
@@ -78,6 +86,18 @@ export function CanliAgac({ cekirdek, oturum, vesile, onAc, onKapat, simdi }: Ca
       onAc={onAc}
       onOzetCikar={(dal) => void ozetCikar(dal)}
       onKapat={onKapat}
+      ozetleyen={
+        <SorulanModelSecimi
+          cekirdek={cekirdek}
+          etiket={m.ozetleyen}
+          secili={ozetleyen}
+          bekliyor={ozetlenen !== null}
+          onSec={(model) => {
+            setOzetleyen(model);
+            ozetleyeniKaydet(model);
+          }}
+        />
+      }
       simdi={simdi()}
     />
   );

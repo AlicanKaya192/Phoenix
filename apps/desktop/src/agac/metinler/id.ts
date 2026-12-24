@@ -14,6 +14,7 @@ export const id: AgacMetinleri = {
   listedeDegil: "dihapus dari daftar",
   ozetYok: "Cabang ini belum punya ringkasan.",
   yaklasik: (token) => `sekitar ${token} token`,
+  ozetleyen: "Model penulis ringkasan",
   ozetCikar: "Ringkas",
   ozetCikiyor: "Sedang meringkas…",
   yenidenOzet: "Ringkas ulang",

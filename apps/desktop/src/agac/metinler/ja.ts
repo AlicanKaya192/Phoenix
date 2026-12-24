@@ -14,6 +14,7 @@ export const ja: AgacMetinleri = {
   listedeDegil: "一覧から削除済み",
   ozetYok: "この枝の要約はありません。",
   yaklasik: (token) => `約 ${token} トークン`,
+  ozetleyen: "要約を書くモデル",
   ozetCikar: "要約する",
   ozetCikiyor: "要約中…",
   yenidenOzet: "要約し直す",

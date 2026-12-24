@@ -1,6 +1,8 @@
 import type { PanoMetinleri } from "./tr";
 
 export const ja: PanoMetinleri = {
+  model: "モデル",
+  varsayilanModel: "エージェントの既定",
   pano: "タスクボード",
   seritler: { todo: "未着手", running: "進行中", review: "確認中", done: "完了" },
   kartSayisi: (n) => `カード ${n} 枚`,

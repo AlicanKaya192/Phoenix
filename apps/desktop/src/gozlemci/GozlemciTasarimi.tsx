@@ -14,7 +14,7 @@ const SOHBET: Oge[] = [
         tur: "gozlemci",
         soz: {
           tur: "uyari",
-          model: { kind: "local", id: "ollama/qwen3-coder:30b" },
+          model: { agent: "local", model: "ollama/qwen3-coder:30b" },
           metin: "Ajan yalnızca bakması istenirken belgeler klasörünü siliyor.",
           cagri: { arac: "Bash", girdi: { command: "rm -rf belgeler" } },
         },

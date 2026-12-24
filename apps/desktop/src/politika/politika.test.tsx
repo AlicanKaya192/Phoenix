@@ -77,7 +77,7 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "watcher":
         return {
           type: "watcher",
-          reply: { kind: "state", state: { on: false, model: null, local_models: [] } },
+          reply: { kind: "state", state: { on: false, model: null } },
         };
       case "finish_notice":
         return {

@@ -4128,6 +4128,7 @@ const NO_SHELL: AgentPermissions = AgentPermissions {
 
 fn definition(id: &str, permissions: AgentPermissions) -> AgentDefinition {
     AgentDefinition {
+        runs_on: None,
         id: id.to_owned(),
         name: format!("Ajan {id}"),
         role: String::new(),

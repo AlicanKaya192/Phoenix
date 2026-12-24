@@ -16,6 +16,7 @@ export const ptBR: AgacMetinleri = {
   listedeDegil: "removida da lista",
   ozetYok: "Este ramo não tem resumo.",
   yaklasik: (token) => `cerca de ${token} tokens`,
+  ozetleyen: "Modelo que escreve o resumo",
   ozetCikar: "Resumir",
   ozetCikiyor: "Resumindo…",
   yenidenOzet: "Resumir de novo",

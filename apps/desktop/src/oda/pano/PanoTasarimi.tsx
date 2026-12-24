@@ -1,3 +1,4 @@
+import { ORNEK_CEKIRDEK } from "../../sorulanModel/ornekModeller";
 import * as dosyalar from "../dosyalar/ornekDosyalar";
 import { KontrolOdasi } from "../KontrolOdasi";
 import * as oda from "../ornekVeri";
@@ -17,6 +18,7 @@ export function PanoTasarimi({ silme = false }: { silme?: boolean }) {
       kullanim={null}
       pano={
         <PanoSekmesi
+          cekirdek={ORNEK_CEKIRDEK}
           proje={ornek.PANO_PROJESI}
           klasor={ornek.PANO_KLASORU}
           kartlar={ornek.PANO_KARTLARI}

@@ -223,6 +223,7 @@ const LOOSE_WORKSPACE: WorkspaceSettings = WorkspaceSettings {
 
 fn everything() -> AgentDefinition {
     AgentDefinition {
+        runs_on: None,
         id: "her-sey".to_owned(),
         name: "Her şeyi yapan".to_owned(),
         role: String::new(),
@@ -1028,7 +1029,7 @@ async fn provider_that_is_not_allowed_is_neither_started_continued_nor_asked() {
         core.hand_off_to_new(&codex, shut, "sürdür".to_owned())
             .await,
     );
-    refused(core.summarise_branch(&codex).await);
+    refused(core.summarise_branch(&codex, None).await);
     refused(core.models(shut).await);
     core.ask_quotas(0).await.expect("the other one is asked");
     assert_eq!(records(), before, "what was refused left no trace");

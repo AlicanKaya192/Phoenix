@@ -1,6 +1,8 @@
 import type { PanoMetinleri } from "./tr";
 
 export const zh: PanoMetinleri = {
+  model: "模型",
+  varsayilanModel: "智能体的默认模型",
   pano: "任务板",
   seritler: { todo: "待办", running: "进行中", review: "待检查", done: "已完成" },
   kartSayisi: (n) => `${n} 张卡片`,

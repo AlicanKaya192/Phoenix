@@ -14,7 +14,7 @@ mod lint;
 mod merge;
 mod past;
 
-use crate::core::CoreError;
+use crate::core::{CoreError, is_model};
 use crate::guidelines::{revealed, single_spaced};
 use crate::limits::{Chosen, Limits};
 use crate::recorder::{Recorder, now_ms};
@@ -147,11 +147,15 @@ impl Memories {
         lock(&self.settings).within(&self.limits)
     }
 
-    fn save(&self, wanted: MemorySettings) -> Result<(), CoreError> {
-        if !merge::can_be_asked(wanted.merge_agent) {
-            return Err(CoreError::NotAskedWithoutTools);
+    /// Merging goes off when the memories would go to somebody else than
+    /// before, so that the user agrees to it.
+    fn save(&self, mut wanted: MemorySettings) -> Result<(), CoreError> {
+        if !merge::named(&wanted).as_ref().is_some_and(is_model) {
+            return Err(CoreError::InvalidModel);
         }
         let mut settings = lock(&self.settings);
+        let before = settings.within(&self.limits);
+        wanted.merge_on &= !before.merge_on || before.merge_agent == wanted.merge_agent;
         let changed = settings.changed_to(wanted, &self.limits)?;
         self.recorder
             .set_setting(MEMORY_SETTINGS, &changed.to_saved())?;
@@ -457,7 +461,6 @@ impl Memories {
         };
         Ok(MemoryListing {
             settings: self.settings(),
-            merge_agents: merge::agents().collect(),
             projects,
             project,
             entries: self.entries(&memories, |_| true, sessions),

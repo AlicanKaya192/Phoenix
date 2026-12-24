@@ -710,6 +710,7 @@ async fn agent_without_the_shell_permission_runs_no_command() {
     let mut rig = rig("t8-kabuk", ask_nothing()).await;
     rig.core
         .save_agent_definitions(vec![AgentDefinition {
+            runs_on: None,
             id: "belgeci".to_owned(),
             name: "Belgeci".to_owned(),
             role: String::new(),

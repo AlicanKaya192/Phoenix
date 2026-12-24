@@ -408,9 +408,9 @@ impl<L: AgentLauncher> CoreService<L> {
                 .session_tree(&session_id)
                 .map(|tree| ResponseBody::SessionTree { tree })
                 .map_err(core_error),
-            Request::SummariseBranch { session_id } => self
+            Request::SummariseBranch { session_id, model } => self
                 .core
-                .summarise_branch(&session_id)
+                .summarise_branch(&session_id, model)
                 .await
                 .map(|summary| ResponseBody::BranchSummary { summary })
                 .map_err(core_error),
@@ -1398,7 +1398,6 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::NotCompactable
         | CoreError::UnknownPicture
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
-        CoreError::NotAskedWithoutTools => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
             error(ErrorCode::Internal, &failure.to_string())
         }

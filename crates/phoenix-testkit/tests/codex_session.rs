@@ -203,6 +203,7 @@ async fn chosen_policy_and_sandbox_reach_the_thread() {
     scenario.config.thread = ThreadSettings {
         approval_policy: ApprovalPolicy::OnRequest,
         sandbox: Sandbox::ReadOnly,
+        only_words: false,
     };
     let mut session = CodexSession::start(&scenario.cli, &scenario.config)
         .await
