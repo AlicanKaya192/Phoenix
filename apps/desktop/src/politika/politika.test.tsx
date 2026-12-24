@@ -74,6 +74,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
             skill_suggestions_on: false,
           },
         };
+      case "watcher":
+        return {
+          type: "watcher",
+          reply: { kind: "state", state: { on: false, model: null, local_models: [] } },
+        };
       case "finish_notice":
         return {
           type: "finish_notice",
@@ -190,6 +195,7 @@ describe("the locks", () => {
     computer_use: ["bilgisayar"],
     local_api: ["yerelApi"],
     finish_notice: ["bitisBildirimi"],
+    watcher: ["gozlemci"],
     network: ["ag"],
   };
 

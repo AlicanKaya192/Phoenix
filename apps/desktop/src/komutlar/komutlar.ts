@@ -146,6 +146,8 @@ export const ISTEK_SINIFI = {
   local_api: "onay",
   // Says where something goes out to.
   finish_notice: "onay",
+  // Says which model sees the calls.
+  watcher: "onay",
   // Likewise, with `HAFIZA_ISTEK_SINIFI`.
   memory: "onay",
   // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.

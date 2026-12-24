@@ -1,0 +1,34 @@
+/* The watcher: its setting, and what it says in the chat. */
+
+.goz-dip {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+}
+
+.goz-dip > svg {
+  flex: none;
+}
+
+.goz-metin {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.goz-bakamadi {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.goz-bakamadi > svg {
+  flex: none;
+}

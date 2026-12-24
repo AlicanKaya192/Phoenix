@@ -70,6 +70,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "set_permission_settings":
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
+      case "watcher":
+        return {
+          type: "watcher",
+          reply: { kind: "state", state: { on: false, model: null, local_models: [] } },
+        };
       case "finish_notice":
         return {
           type: "finish_notice",

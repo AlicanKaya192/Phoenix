@@ -25,7 +25,7 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories,
-    tell_finishes, usage,
+    tell_finishes, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -268,6 +268,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         core.subscribe(),
     ));
     tokio::spawn(tell_finishes(Arc::clone(&core), core.subscribe()));
+    tokio::spawn(watch_agents(Arc::clone(&core), core.subscribe()));
     tokio::spawn(merge_memories(Arc::clone(&core)));
     let program = env::current_exe()?;
     let program_folder = program.parent().unwrap_or(&program).to_owned();

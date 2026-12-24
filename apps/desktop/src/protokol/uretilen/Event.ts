@@ -29,6 +29,8 @@ import type { SentPicture } from "./SentPicture";
 import type { SkillSuggestionOutcome } from "./SkillSuggestionOutcome";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
+import type { WatcherMiss } from "./WatcherMiss";
+import type { WatcherModel } from "./WatcherModel";
 import type { JsonValue } from "./serde_json/JsonValue";
 
 /**
@@ -153,7 +155,15 @@ before_tokens: number | null, after_tokens: number | null, } | { "type": "turn_f
 /**
  * Absent when the agent did not report token usage.
  */
-context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, } | { "type": "repeated_tool_call", tool: string, count: number, 
+context: ContextUsage | null, } | { "type": "agent_state_changed", agent: AgentKind, state: AgentState, } | { "type": "watcher_warned", model: WatcherModel, 
+/**
+ * One line of the model's own words.
+ */
+text: string, 
+/**
+ * The call it is about, when the model named one.
+ */
+tool_use_id: string | null, } | { "type": "watcher_missed", reason: WatcherMiss, } | { "type": "repeated_tool_call", tool: string, count: number, 
 /**
  * Set once the repetition is long enough to ask the user to stop.
  */

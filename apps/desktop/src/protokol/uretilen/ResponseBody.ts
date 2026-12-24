@@ -64,6 +64,7 @@ import type { VaultRemoval } from "./VaultRemoval";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultVersion } from "./VaultVersion";
 import type { VaultWrite } from "./VaultWrite";
+import type { WatcherReply } from "./WatcherReply";
 import type { WorkspaceSettings } from "./WorkspaceSettings";
 import type { WorktreeInfo } from "./WorktreeInfo";
 import type { WorktreeRemoval } from "./WorktreeRemoval";
@@ -82,7 +83,7 @@ updated_input?: JsonValue, } | { "type": "secret_command", ran: boolean, output:
 /**
  * A PNG in base64.
  */
-picture?: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "picture_windows", windows: Array<PictureWindow> | null, } | { "type": "picture_taken", picture: TakenPicture | null, } | { "type": "skill_answer", done: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "local_api", reply: LocalApiReply, } | { "type": "finish_notice", reply: FinishNoticeReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "room", reply: RoomReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
+picture?: string, } | { "type": "plan_answer", done: boolean, text: string, } | { "type": "settings_proposed", shown: boolean, text: string, } | { "type": "picture_windows", windows: Array<PictureWindow> | null, } | { "type": "picture_taken", picture: TakenPicture | null, } | { "type": "skill_answer", done: boolean, text: string, } | { "type": "look_to_apply", choices: Array<LookChoice>, } | { "type": "agent_status", agents: Array<AgentReport>, } | { "type": "agent_quota", quotas: Array<AgentQuota>, } | { "type": "computer_usage", usage: ComputerUsage, } | { "type": "spending", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "type": "models", models: Array<AgentModel>, } | { "type": "local_models", local: LocalModels, } | { "type": "mcp", reply: McpReply, } | { "type": "local_api", reply: LocalApiReply, } | { "type": "finish_notice", reply: FinishNoticeReply, } | { "type": "watcher", reply: WatcherReply, } | { "type": "memory", reply: MemoryReply, } | { "type": "board", reply: BoardReply, } | { "type": "room", reply: RoomReply, } | { "type": "merge", reply: MergeReply, } | { "type": "mcp_launch", launch: McpLaunch, } | { "type": "mcp_headers", headers: Record<string, string>, } | { "type": "agent_definitions", definitions: Array<AgentDefinition>, roles: Array<AgentRole>, 
 /**
  * One for each definition, in their order.
  */

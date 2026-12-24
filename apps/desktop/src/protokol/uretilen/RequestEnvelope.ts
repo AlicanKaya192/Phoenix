@@ -25,6 +25,7 @@ import type { SkillChange } from "./SkillChange";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultTool } from "./VaultTool";
 import type { VaultWay } from "./VaultWay";
+import type { WatcherRequest } from "./WatcherRequest";
 import type { WorkspaceSettings } from "./WorkspaceSettings";
 import type { JsonValue } from "./serde_json/JsonValue";
 
@@ -173,7 +174,7 @@ version: string, } } | { "method": "save_library_file", "params": { id: string, 
 /**
  * The preview's.
  */
-fingerprint: string, } } | { "method": "local_api", "params": { request: LocalApiRequest, } } | { "method": "finish_notice", "params": { request: FinishNoticeRequest, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
+fingerprint: string, } } | { "method": "local_api", "params": { request: LocalApiRequest, } } | { "method": "watcher", "params": { request: WatcherRequest, } } | { "method": "finish_notice", "params": { request: FinishNoticeRequest, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
 /**
  * Hides what is shaped like a secret in the backup, now that the
  * user has seen where it is. The record stays as it is.

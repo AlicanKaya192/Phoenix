@@ -972,6 +972,7 @@ dependencies = [
  "phoenix-adapter-gemini",
  "phoenix-broker",
  "phoenix-core",
+ "phoenix-local",
  "phoenix-permission",
  "phoenix-platform",
  "phoenix-protocol",

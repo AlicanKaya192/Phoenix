@@ -4,7 +4,7 @@ import type { FileMode } from "./FileMode";
 import type { PolicyState } from "./PolicyState";
 import type { ShellMode } from "./ShellMode";
 
-export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "local_api", on: boolean, read: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
+export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "local_api", on: boolean, read: boolean, } | { "check": "watcher", on: boolean, remote: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
 /**
  * Agents look through the project's other sessions too.
  */

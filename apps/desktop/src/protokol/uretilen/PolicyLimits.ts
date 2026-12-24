@@ -41,4 +41,8 @@ local_api: boolean,
 /**
  * Whether a message may go out after each turn.
  */
-finish_notice: boolean, network: NetworkAccess, };
+finish_notice: boolean, 
+/**
+ * Whether a second model may look at the agents' calls.
+ */
+watcher: boolean, network: NetworkAccess, };

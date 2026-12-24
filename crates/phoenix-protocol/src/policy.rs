@@ -68,6 +68,8 @@ pub struct PolicyLimits {
     pub local_api: bool,
     /// Whether a message may go out after each turn.
     pub finish_notice: bool,
+    /// Whether a second model may look at the agents' calls.
+    pub watcher: bool,
     pub network: NetworkAccess,
 }
 
@@ -101,6 +103,7 @@ impl PolicyLimits {
             computer_use: true,
             local_api: true,
             finish_notice: true,
+            watcher: true,
             network: NetworkAccess::On,
         }
     }
@@ -130,6 +133,7 @@ impl PolicyLimits {
             computer_use: false,
             local_api: false,
             finish_notice: false,
+            watcher: false,
             network: NetworkAccess::Off,
         }
     }
@@ -228,6 +232,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     finish_notice: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    watcher: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     max_network_access: Option<NetworkAccess>,
 }
 
@@ -284,6 +290,7 @@ impl PolicyFile {
             computer_use: self.computer_use.unwrap_or(widest.computer_use),
             local_api: self.local_api.unwrap_or(widest.local_api),
             finish_notice: self.finish_notice.unwrap_or(widest.finish_notice),
+            watcher: self.watcher.unwrap_or(widest.watcher),
             network: self.max_network_access.unwrap_or(widest.network),
         }
     }
@@ -489,6 +496,13 @@ mod tests {
                 r#""local_api": false"#,
                 PolicyLimits {
                     local_api: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""watcher": false"#,
+                PolicyLimits {
+                    watcher: false,
                     ..widest()
                 },
             ),

@@ -142,6 +142,13 @@ impl LocalServers {
         Some((*endpoint, name.to_owned()))
     }
 
+    /// The models that may be talked to, by id.
+    pub fn usable(&self) -> Vec<String> {
+        let settings = self.settings();
+        let enabled = settings.enabled.iter().cloned();
+        enabled.filter(|_| settings.find).collect()
+    }
+
     /// The conversation of a session with the model `id`, as far as the
     /// session's record goes; `None` when the model may not be talked to.
     pub fn conversation(

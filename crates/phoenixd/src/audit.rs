@@ -5,7 +5,7 @@ use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     ApiKey, AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, MemorySettings,
-    PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings,
+    PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings, WatcherModel,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -57,6 +57,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(local_api(core.local_api()));
     findings.push(finish_notice(core.finish_notices().is_on()));
+    findings.push(watcher(core.watching().as_ref()));
     findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
     findings.extend(core.limits().file().as_deref().map(policy_file_protected));
@@ -181,6 +182,22 @@ fn mcp_servers(switched_on: usize) -> AuditFinding {
             count: u32::try_from(switched_on).unwrap_or(u32::MAX),
         },
         state: if switched_on > 0 {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// A model on this computer sees nothing that leaves it.
+fn watcher(model: Option<&WatcherModel>) -> AuditFinding {
+    let remote = matches!(model, Some(WatcherModel::Claude));
+    AuditFinding {
+        check: AuditCheck::Watcher {
+            on: model.is_some(),
+            remote,
+        },
+        state: if remote {
             AuditState::Loosened
         } else {
             AuditState::Passed

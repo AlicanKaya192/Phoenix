@@ -31,6 +31,7 @@ mod settings;
 mod skill;
 mod tree;
 mod vault;
+mod watcher;
 mod workspace;
 
 pub use api::{
@@ -120,6 +121,9 @@ pub use skill::{
     FindProblem, FoundSkill, ReadySkill, SUGGEST_SKILL_TOOL, SkillChange, SkillChanged, SkillFinds,
     SkillProblem, SkillSuggestionOutcome, USE_SKILL_TOOL, suggest_skill_description,
     suggest_skill_schema, use_skill_description, use_skill_schema,
+};
+pub use watcher::{
+    WatcherMiss, WatcherModel, WatcherRefusal, WatcherReply, WatcherRequest, WatcherState,
 };
 
 pub use settings::{

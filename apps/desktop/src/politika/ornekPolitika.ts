@@ -26,6 +26,7 @@ export const EN_SIKI: PolicyLimits = {
   computer_use: false,
   local_api: false,
   finish_notice: false,
+  watcher: false,
   network: "off",
 };
 

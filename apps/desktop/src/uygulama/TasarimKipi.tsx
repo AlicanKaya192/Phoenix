@@ -30,6 +30,7 @@ import {
   ORNEK_YAZILAN,
   ORNEK_YORUMLAR,
 } from "../fark/ornekFark";
+import { GozlemciTasarimi } from "../gozlemci/GozlemciTasarimi";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { KayitSorusu } from "../kayit/KayitSorusu";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
@@ -598,6 +599,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="komutlar" />;
     case "ayarlar-komutlar-phoenix":
       return <AyarlarTasarimi ekran="komutlar-phoenix" />;
+    case "ayarlar-gozlemci":
+      return <AyarlarTasarimi ekran="gozlemci" />;
+    case "ayarlar-gozlemci-uyari":
+      return <AyarlarTasarimi ekran="gozlemci-uyari" />;
+    case "sohbet-gozlemci":
+      return <GozlemciTasarimi />;
     case "ayarlar-bitis-bildirimi":
       return <AyarlarTasarimi ekran="bitis-bildirimi" />;
     case "ayarlar-yerel-api":

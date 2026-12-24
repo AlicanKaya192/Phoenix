@@ -10,4 +10,4 @@ pub use chat::{ChatMessage, ChatRole};
 pub use servers::{
     Endpoint, FoundModel, KNOWN_ENDPOINTS, LOOK_WAIT, look, look_at, model_id, read_model_id,
 };
-pub use session::{ChatConfig, ChatOutput, ChatSession, HISTORY_LIMIT};
+pub use session::{ChatConfig, ChatOutput, ChatSession, HISTORY_LIMIT, answer};

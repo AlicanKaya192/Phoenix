@@ -2,6 +2,7 @@ import { type ReactNode, useContext } from "react";
 import { useBitisMetinleri } from "../../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
+import { useGozlemciMetinleri } from "../../gozlemci/metinler";
 import { useHafizaMetinleri } from "../../hafiza/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
@@ -59,6 +60,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const yonlendirme = useYonlendirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
   const bitis = useBitisMetinleri();
+  const gozlemci = useGozlemciMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
@@ -146,6 +148,12 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${yerelApi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.read && yerelApi.denetimOkur),
           yer: "yerelApi",
+        };
+      case "watcher":
+        return {
+          metin: `${gozlemci.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: ayarHali(state),
+          yer: "gozlemci",
         };
       case "finish_notice":
         return {

@@ -53,6 +53,12 @@ pub enum AuditCheck {
         on: bool,
         read: bool,
     },
+    /// Whether a second model looks at the agents' calls, and whether they
+    /// leave this computer for it.
+    Watcher {
+        on: bool,
+        remote: bool,
+    },
     /// Whether a server of somebody else's is told when a turn ends.
     FinishNotice {
         on: bool,

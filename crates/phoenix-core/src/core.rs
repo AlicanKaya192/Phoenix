@@ -49,6 +49,7 @@ use crate::suggest;
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
+use crate::watcher::{self, Asked, Watched, Watcher};
 use phoenix_adapter_claude::is_session_id;
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
@@ -65,8 +66,8 @@ use phoenix_protocol::{
     LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest, MemorySettings,
     MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport, Risk,
     RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionSummary, SessionTree,
-    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool,
-    WorkspaceSettings, is_effort,
+    SkillChanged, StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherModel,
+    WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -495,6 +496,7 @@ pub struct Core<L: AgentLauncher> {
     secrets: Approvals<SecretAnswer>,
     local_api: LocalApi,
     finish_notices: FinishNotices,
+    watcher: Watcher,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -610,6 +612,7 @@ impl<L: AgentLauncher> Core<L> {
             launcher: Arc::new(launcher),
             local_api: LocalApi::new(Arc::clone(&recorder), Arc::clone(&policy)),
             finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -759,6 +762,41 @@ impl<L: AgentLauncher> Core<L> {
     /// The door for scripts of this computer.
     pub fn local_api(&self) -> &LocalApi {
         &self.local_api
+    }
+
+    /// Which second model looks at the agents' calls, for the window alone.
+    pub fn set_watcher(&self, request: WatcherRequest) -> Result<WatcherReply, StoreError> {
+        self.watcher.answer(request, &self.shared.local)
+    }
+
+    /// The model that looks at the agents' calls now, if any does.
+    pub fn watching(&self) -> Option<WatcherModel> {
+        self.watcher.watching()
+    }
+
+    /// Has the watcher's model look at what a session did. What it finds
+    /// goes into the chat, and nowhere else.
+    pub async fn watch(&self, seen: &Watched) -> Result<(), CoreError> {
+        let Some(look) = self.watcher.look(seen, &self.shared.local, now_ms()) else {
+            return Ok(());
+        };
+        let answer = match &look.asked {
+            Asked::Here {
+                endpoint,
+                model,
+                question,
+            } => phoenix_local::answer(*endpoint, model, question).await,
+            Asked::Claude { question } => self
+                .launcher
+                .answer(AgentKind::Claude, watcher::CLAUDE_MODEL, question)
+                .await
+                .map(|answer| answer.text),
+            Asked::Nobody(_) => None,
+        };
+        if let Some(told) = self.watcher.told(seen, &look, answer.as_deref()) {
+            self.recorder.record(&seen.session_id, &told)?;
+        }
+        Ok(())
     }
 
     /// The merge queues of the user's projects, for the window alone.

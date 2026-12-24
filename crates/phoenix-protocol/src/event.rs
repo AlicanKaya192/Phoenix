@@ -11,6 +11,7 @@ use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
 use crate::skill::SkillSuggestionOutcome;
 use crate::vault::NoteAnswer;
+use crate::watcher::{WatcherMiss, WatcherModel};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -335,6 +336,20 @@ pub enum EventKind {
     AgentStateChanged {
         agent: AgentKind,
         state: AgentState,
+    },
+    /// The watcher's model finds that the user should look at something. No
+    /// agent is told, and nothing was stopped.
+    WatcherWarned {
+        model: WatcherModel,
+        /// One line of the model's own words.
+        text: String,
+        /// The call it is about, when the model named one.
+        tool_use_id: Option<String>,
+    },
+    /// Nobody looked at the calls of this session although the watcher is
+    /// on. Said once until somebody looks again.
+    WatcherMissed {
+        reason: WatcherMiss,
     },
     /// The agent called the same tool with the same input again and again.
     RepeatedToolCall {

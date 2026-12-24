@@ -30,6 +30,7 @@ use crate::vault::{
     NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
     VaultTool, VaultVersion, VaultWay, VaultWrite,
 };
+use crate::watcher::{WatcherReply, WatcherRequest};
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
     WorkspaceSettings, WorktreeInfo, WorktreeRemoval,
@@ -635,6 +636,10 @@ pub enum Request {
     LocalApi {
         request: LocalApiRequest,
     },
+    /// Which second model looks at the agents' calls, and whether.
+    Watcher {
+        request: WatcherRequest,
+    },
     /// Where a small message goes after each turn, and whether.
     FinishNotice {
         request: FinishNoticeRequest,
@@ -859,6 +864,9 @@ pub enum ResponseBody {
     },
     FinishNotice {
         reply: FinishNoticeReply,
+    },
+    Watcher {
+        reply: WatcherReply,
     },
     Memory {
         reply: MemoryReply,

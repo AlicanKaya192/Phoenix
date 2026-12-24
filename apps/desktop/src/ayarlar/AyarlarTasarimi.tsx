@@ -12,6 +12,7 @@ import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { EKIP_EKRANLARI, type EkipEkrani, EkipTasarimi } from "../ekip/EkipTasarimi";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import { Gozlemci } from "../gozlemci/Gozlemci";
 import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
@@ -60,6 +61,8 @@ export type AyarEkrani =
   | "yerel-api"
   | "yerel-api-uyari"
   | "bitis-bildirimi"
+  | "gozlemci"
+  | "gozlemci-uyari"
   | "yardim"
   | "komut-kurallari"
   | "hakkinda"
@@ -150,6 +153,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
     ekran === "bitis-bildirimi" ||
+    ekran === "gozlemci" ||
+    ekran === "gozlemci-uyari" ||
     codexMi(ekran)
   ) {
     return "guvenlik";
@@ -302,6 +307,22 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           tur="skill"
           secili={ornekBeceri.SECILI}
           simdi={ornekBeceri.SIMDI}
+        />
+      );
+    case "gozlemci":
+    case "gozlemci-uyari":
+      return (
+        <Gozlemci
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          ilkDurum={{
+            on: ekran === "gozlemci",
+            model:
+              ekran === "gozlemci"
+                ? { kind: "local", id: "ollama/qwen3-coder:30b" }
+                : { kind: "claude" },
+            local_models: ["ollama/qwen3-coder:30b"],
+          }}
+          ilkSoru={ekran === "gozlemci-uyari"}
         />
       );
     case "bitis-bildirimi":

@@ -1,6 +1,7 @@
 import { type AyarTaslagi, gelenTaslak, taslakHali } from "../ayarTaslagi/taslakDurumu";
 import { type Baglam, olcumden, turdan } from "../baglam/dokum";
 import { type BeceriOnerisi, gelenOneri } from "../beceriOnerisi/oneriDurumu";
+import type { GozlemciSozu } from "../gozlemci/GozlemciKarti";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -259,6 +260,7 @@ export type Parca =
   | Tekrar
   | Sikistirma
   | YerelBildirimi
+  | GozlemciSozu
   | AcilmayanSunucular
   | Ilerleme
   | MiniUygulama
@@ -553,6 +555,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   let gelenKural: SecilenKural | null = null;
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
+  /** The calls by their id, for what the watcher says about one. */
+  const cagrilar = new Map<string, { arac: string; girdi: JsonValue }>();
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
@@ -832,6 +836,23 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           ajanBlogu(durum, olay.seq).parcalar.push({ tur: "metin", metin: olay.text });
         }
         break;
+      case "watcher_warned":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "gozlemci",
+          soz: {
+            tur: "uyari",
+            model: olay.model,
+            metin: olay.text,
+            cagri: cagrilar.get(olay.tool_use_id ?? "") ?? null,
+          },
+        });
+        break;
+      case "watcher_missed":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "gozlemci",
+          soz: { tur: "bakamadi", neden: olay.reason },
+        });
+        break;
       case "local_reply_notice":
         ajanBlogu(durum, olay.seq).parcalar.push({ tur: "yerelBildirim", bildirim: olay.notice });
         break;
@@ -843,6 +864,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "tool_started":
         sonGirdiler.set(olay.tool, olay.input);
+        cagrilar.set(olay.tool_use_id, { arac: olay.tool, girdi: olay.input });
         // Their own card or line says what these did.
         if (planAraciMi(olay.tool) || onaysizlar.has(olay.tool_use_id)) {
           break;

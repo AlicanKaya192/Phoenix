@@ -45,6 +45,7 @@ mod transfer;
 mod tree;
 mod vault;
 mod waits;
+mod watcher;
 mod written;
 
 pub use agent::{
@@ -78,3 +79,4 @@ pub use plan::PlanReply;
 pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
+pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};

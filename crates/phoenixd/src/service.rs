@@ -887,6 +887,11 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(|failure| core_error(failure.into())),
                 None => Err(forbidden()),
             },
+            Request::Watcher { request } => self
+                .core
+                .set_watcher(request)
+                .map(|reply| ResponseBody::Watcher { reply })
+                .map_err(|failure| core_error(failure.into())),
             Request::FinishNotice { request } => {
                 let core = Arc::clone(&self.core);
                 tokio::task::spawn_blocking(move || core.finish_notices().answer(request))

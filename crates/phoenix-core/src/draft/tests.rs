@@ -292,6 +292,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         computer_use: _,
         local_api: _,
         finish_notice: _,
+        watcher: _,
         network: _,
     } = PolicyLimits::strictest();
     let mut limits = BTreeSet::new();

@@ -36,6 +36,7 @@ pub enum Surface {
     Plugins,
     LocalApi,
     FinishNotice,
+    Watcher,
 }
 
 /// Where the policy file is looked for.
@@ -94,6 +95,7 @@ impl Limits {
             Surface::Plugins => limits.plugins,
             Surface::LocalApi => limits.local_api,
             Surface::FinishNotice => limits.finish_notice,
+            Surface::Watcher => limits.watcher,
         }
     }
 
@@ -507,6 +509,8 @@ mod tests {
         ("local_api", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.
         ("finish_notice", Held::WhereUsed),
+        // By `Watcher::watching`, before each look.
+        ("watcher", Held::WhereUsed),
         ("agent_limits", Held::OpensNothing),
         ("usage_warning_shown", Held::OpensNothing),
         ("guidelines", Held::OpensNothing),

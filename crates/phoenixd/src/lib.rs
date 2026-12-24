@@ -11,6 +11,7 @@ mod notice;
 mod server;
 mod service;
 pub mod usage;
+mod watcher;
 mod workspace;
 
 pub use api::API_PORTS;
@@ -21,4 +22,5 @@ pub use notice::tell_finishes;
 pub use phoenix_protocol::SUB_PROTOCOL;
 pub use server::{Server, Service};
 pub use service::CoreService;
+pub use watcher::watch_agents;
 pub use workspace::{Workspace, WorkspaceError, keep_checkpoints};

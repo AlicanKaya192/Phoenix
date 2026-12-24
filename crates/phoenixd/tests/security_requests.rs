@@ -231,6 +231,10 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 read: false,
             },
             AuditCheck::FinishNotice { on: false },
+            AuditCheck::Watcher {
+                on: false,
+                remote: false,
+            },
             AuditCheck::MergeQueues { count: 0 },
             AuditCheck::PolicyFile {
                 found: PolicyState::Absent

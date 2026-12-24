@@ -28,6 +28,30 @@ const TYPING_SHARE: usize = 64;
 /// At least this often it is said that the model is still at work.
 const ALIVE_PAUSE: Duration = Duration::from_secs(5);
 
+/// The longest answer to a single question that is taken, in bytes, and how
+/// long one may take in all.
+const ANSWER_LIMIT: usize = 16 * 1024;
+const ANSWER_WAIT: Duration = Duration::from_secs(120);
+
+/// The whole answer to a single question; `None` when none came in time.
+pub async fn answer(endpoint: Endpoint, model: &str, question: &str) -> Option<String> {
+    let asking = async {
+        let messages = [ChatMessage::user(question)];
+        let mut reply = ask(endpoint.port, model, None, &messages).await.ok()?;
+        let mut answer = String::new();
+        while let Some(said) = reply.next().await.ok()? {
+            if let Said::Text(text) = said {
+                answer.push_str(&text);
+            }
+            if answer.len() > ANSWER_LIMIT {
+                return None;
+            }
+        }
+        Some(answer)
+    };
+    tokio::time::timeout(ANSWER_WAIT, asking).await.ok()?
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatConfig {
     pub endpoint: Endpoint,

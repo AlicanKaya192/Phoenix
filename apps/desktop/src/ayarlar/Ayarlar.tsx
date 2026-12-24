@@ -7,6 +7,7 @@ import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { CanliEkip } from "../ekip/CanliEkip";
+import { Gozlemci } from "../gozlemci/Gozlemci";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import type { Kota } from "../kullanim/kota";
@@ -454,6 +455,7 @@ export function Ayarlar({
                 <ResimAyari />
                 <YerelApi cekirdek={cekirdek} />
                 <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />
+                <Gozlemci cekirdek={cekirdek} />
                 <GuvenlikEkleri
                   cekirdek={cekirdek}
                   tanilamaKaydet={kabuk.tanilamaKaydet}

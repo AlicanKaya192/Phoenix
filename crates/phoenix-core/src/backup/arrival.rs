@@ -26,6 +26,7 @@ use crate::room::ROOMS;
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
+use crate::watcher::WATCHER;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, ComputerUse,
     FileMode, LocalModelSettings, MemorySettings, PermissionConfig, RoomSettings, RoutingSettings,
@@ -180,6 +181,13 @@ const SETTINGS: &[Setting] = &[
         unsaved: || Value::Null,
     },
     // The address and the keys are in the credential store of this account.
+    // The model that looks may be one of this computer.
+    Setting {
+        name: WATCHER,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
     Setting {
         name: FINISH_NOTICE,
         part: None,

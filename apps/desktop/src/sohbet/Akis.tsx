@@ -6,6 +6,7 @@ import { BeceriOnerisiKarti } from "../beceriOnerisi/BeceriOnerisiKarti";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
+import { GozlemciKarti } from "../gozlemci/GozlemciKarti";
 import { HafizaSatiri } from "../hafiza/HafizaSatiri";
 import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
 import { MiniUygulama } from "../ilerleme/MiniUygulama";
@@ -326,6 +327,8 @@ function ParcaGorunumu({
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":
       return <Fark fark={parca} />;
+    case "gozlemci":
+      return <GozlemciKarti soz={parca.soz} />;
     case "tekrar":
       return <TekrarKarti tekrar={parca} ajan={ajan} onDurdur={oturumuDurdur} />;
   }
