@@ -86,7 +86,7 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
 
 /** The control room, a room not opened yet and the vault are there to look at; they have few buttons. The island has only its own. */
 function enAzBasilan(ekran: string): number {
-  if (ekran === "ada-durumlar") {
+  if (ekran.startsWith("ada-")) {
     return 0;
   }
   return /^(kontrol-odasi|oda-harita|oda-kuyruk|oda-ekip-odasi-kapali|vault)/.test(ekran) ? 2 : 11;
