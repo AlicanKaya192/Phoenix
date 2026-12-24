@@ -15,6 +15,7 @@ use crate::core::{
     WORKSPACE_SETTINGS,
 };
 use crate::local::LOCAL_MODELS;
+use crate::local_api::LOCAL_API;
 use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
@@ -173,6 +174,13 @@ const SETTINGS: &[Setting] = &[
     // What was left of the quota then says nothing about now.
     Setting {
         name: ASKED_QUOTAS,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    // The keys are in the credential store of this account.
+    Setting {
+        name: LOCAL_API,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

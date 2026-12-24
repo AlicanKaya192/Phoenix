@@ -58,6 +58,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
       }
+      case "local_api":
+        return {
+          type: "local_api",
+          reply: { kind: "state", state: { on: false, address: null, keys: [] } },
+        };
       case "list_saved_rules":
         return { type: "saved_rules", rules: [] };
       case "get_workspace_settings":

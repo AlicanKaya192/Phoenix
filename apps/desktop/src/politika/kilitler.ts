@@ -6,6 +6,7 @@ import { useBirlestirmeMetinleri } from "../oda/birlestirme/metinler";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PolicyLimits } from "../protokol/uretilen/PolicyLimits";
 import type { PolicyReport } from "../protokol/uretilen/PolicyReport";
+import { useYerelApiMetinleri } from "../yerelApi/metinler";
 import { usePolitikaMetinleri } from "./metinler";
 
 /** What the core said about the policy file; `null` while it has not answered. */
@@ -31,6 +32,7 @@ export type Kilit =
   | "rutin"
   | "eklenti"
   | "bilgisayar"
+  | "yerelApi"
   | "ag";
 
 /** Why each setting is locked, in the user's words; `null` for one that is not. */
@@ -56,6 +58,7 @@ export const SINIRSIZ: PolicyLimits = {
   routines: true,
   plugins: true,
   computer_use: true,
+  local_api: true,
   network: "on",
 };
 
@@ -70,6 +73,7 @@ export function useKilitler(): Kilitler {
   const codex = useCodexIzinMetinleri();
   const hafiza = useHafizaMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
+  const yerelApi = useYerelApiMetinleri();
   const limits = politika?.limits ?? SINIRSIZ;
   const bozuk = politika?.state.kind === "broken";
   const neden = (izinli: boolean, metin: string): string | null =>
@@ -101,6 +105,7 @@ export function useKilitler(): Kilitler {
     rutin: neden(limits.routines, m.kapatir.rutin),
     eklenti: neden(limits.plugins, m.kapatir.eklenti),
     bilgisayar: neden(limits.computer_use, m.kapatir.bilgisayar),
+    yerelApi: neden(limits.local_api, yerelApi.politika),
     ag: neden(network === "on", network === "ask" ? m.izinVermez(ayar.acik) : m.enCok(ayar.kapali)),
   };
 }

@@ -1,3 +1,4 @@
+use crate::api::{LocalApiReply, LocalApiRequest};
 use crate::audit::SecurityAudit;
 use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
@@ -615,6 +616,10 @@ pub enum Request {
         /// The preview's.
         fingerprint: String,
     },
+    /// The door for scripts of this computer: its switch and its keys.
+    LocalApi {
+        request: LocalApiRequest,
+    },
     /// Looks for skills in public repositories on GitHub. The words go there,
     /// and nothing else of the user.
     FindSkills {
@@ -829,6 +834,9 @@ pub enum ResponseBody {
     },
     Mcp {
         reply: McpReply,
+    },
+    LocalApi {
+        reply: LocalApiReply,
     },
     Memory {
         reply: MemoryReply,

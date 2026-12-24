@@ -1,11 +1,11 @@
 //! "Check now": what can be found out about this installation's security at
 //! this moment. It only reads, and nothing of it is kept or sent.
 
-use phoenix_core::{AgentLauncher, Backups, Core, CoreError, now_ms};
+use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, MemorySettings, PermissionConfig,
-    PolicyState, SecurityAudit, ShellMode, VaultSettings,
+    ApiKey, AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode, MemorySettings,
+    PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -55,6 +55,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(memory(&core.memory_settings()));
     findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
+    findings.push(local_api(core.local_api()));
     findings.push(merge_queues(core.merges().switched_on()));
     findings.push(policy_file(core.limits().report().state));
     findings.extend(core.limits().file().as_deref().map(policy_file_protected));
@@ -179,6 +180,22 @@ fn mcp_servers(switched_on: usize) -> AuditFinding {
             count: u32::try_from(switched_on).unwrap_or(u32::MAX),
         },
         state: if switched_on > 0 {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Whoever has one of its keys hears of the user's sessions.
+fn local_api(api: &LocalApi) -> AuditFinding {
+    let on = api.is_on();
+    AuditFinding {
+        check: AuditCheck::LocalApi {
+            on,
+            read: on && api.keys().contains(&ApiKey::Read),
+        },
+        state: if on {
             AuditState::Loosened
         } else {
             AuditState::Passed

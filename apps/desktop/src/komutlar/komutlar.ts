@@ -139,6 +139,8 @@ export const ISTEK_SINIFI = {
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
   mcp: "onay",
+  // Its keys open what was said to any program that has one.
+  local_api: "onay",
   // Likewise, with `HAFIZA_ISTEK_SINIFI`.
   memory: "onay",
   // As the strictest of what it holds; `PANO_ISTEK_SINIFI` tells them apart.

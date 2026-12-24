@@ -1,6 +1,7 @@
 //! The Phoenix core process: a loopback server in front of the session
 //! manager.
 
+mod api;
 mod audit;
 mod board;
 mod computer;
@@ -11,6 +12,7 @@ mod service;
 pub mod usage;
 mod workspace;
 
+pub use api::API_PORTS;
 pub use audit::AuditSources;
 pub use gate::{Gate, Handshake, Rejection, Role};
 pub use memory::merge_memories;

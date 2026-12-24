@@ -47,6 +47,12 @@ pub enum AuditCheck {
         on: bool,
         count: u32,
     },
+    /// Whether scripts of this computer may ask Phoenix, and whether one of
+    /// the keys opens what was said.
+    LocalApi {
+        on: bool,
+        read: bool,
+    },
     /// How many MCP servers the user has switched on.
     McpServers {
         count: u32,

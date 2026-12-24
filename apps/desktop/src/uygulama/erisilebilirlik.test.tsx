@@ -134,6 +134,11 @@ describe("the live settings", () => {
               computer: "off",
             },
           };
+        case "local_api":
+          return {
+            type: "local_api",
+            reply: { kind: "state", state: { on: false, address: null, keys: [] } },
+          };
         case "list_saved_rules":
           return {
             type: "saved_rules",

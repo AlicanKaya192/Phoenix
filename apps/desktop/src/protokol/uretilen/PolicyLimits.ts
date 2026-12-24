@@ -33,4 +33,8 @@ merge_queue: boolean, remote_access: boolean, triggers: boolean, routines: boole
 /**
  * Whether agents may work in the windows of other programs.
  */
-computer_use: boolean, network: NetworkAccess, };
+computer_use: boolean, 
+/**
+ * Whether scripts of this computer may ask Phoenix through its API.
+ */
+local_api: boolean, network: NetworkAccess, };

@@ -102,7 +102,7 @@ impl Gate {
 }
 
 /// Constant-time, so response timing does not reveal how much of a guess matched.
-fn tokens_match(offered: &str, expected: &str) -> bool {
+pub(crate) fn tokens_match(offered: &str, expected: &str) -> bool {
     offered.as_bytes().ct_eq(expected.as_bytes()).into()
 }
 

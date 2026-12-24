@@ -64,6 +64,8 @@ pub struct PolicyLimits {
     pub plugins: bool,
     /// Whether agents may work in the windows of other programs.
     pub computer_use: bool,
+    /// Whether scripts of this computer may ask Phoenix through its API.
+    pub local_api: bool,
     pub network: NetworkAccess,
 }
 
@@ -95,6 +97,7 @@ impl PolicyLimits {
             routines: true,
             plugins: true,
             computer_use: true,
+            local_api: true,
             network: NetworkAccess::On,
         }
     }
@@ -122,6 +125,7 @@ impl PolicyLimits {
             routines: false,
             plugins: false,
             computer_use: false,
+            local_api: false,
             network: NetworkAccess::Off,
         }
     }
@@ -216,6 +220,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     computer_use: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    local_api: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     max_network_access: Option<NetworkAccess>,
 }
 
@@ -270,6 +276,7 @@ impl PolicyFile {
             routines: self.routines.unwrap_or(widest.routines),
             plugins: self.plugins.unwrap_or(widest.plugins),
             computer_use: self.computer_use.unwrap_or(widest.computer_use),
+            local_api: self.local_api.unwrap_or(widest.local_api),
             network: self.max_network_access.unwrap_or(widest.network),
         }
     }
@@ -468,6 +475,13 @@ mod tests {
                 r#""computer_use": false"#,
                 PolicyLimits {
                     computer_use: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""local_api": false"#,
+                PolicyLimits {
+                    local_api: false,
                     ..widest()
                 },
             ),

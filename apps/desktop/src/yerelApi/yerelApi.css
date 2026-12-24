@@ -1,0 +1,78 @@
+/* The local API: its address, its keys and what a script may ask. */
+
+.yap-anahtar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.yap-maske {
+  display: inline-flex;
+  gap: 5px;
+  margin-right: 6px;
+}
+
+.yap-maske i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.yap-yok {
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.yap-sorulan {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.yap-sorulan p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.yap-sorulan ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yap-sorulan li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.yap-sorulan code {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.yap-dip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+}
+
+.yap-dip > svg {
+  flex: none;
+}

@@ -41,7 +41,7 @@ const HEADERS_ARGUMENT: &str = "headers";
 pub struct McpServers {
     recorder: Arc<Recorder>,
     limits: Arc<Limits>,
-    vault: Box<dyn SecretVault>,
+    vault: Arc<dyn SecretVault>,
     /// The agent CLIs' settings files, read only when the user asks.
     cli_files: Vec<CliFile>,
     /// Kept as they are stored; the approval is worked out from the rest.
@@ -95,7 +95,7 @@ impl Kept {
 }
 
 /// Without a credential store no value can be kept, and nothing is lost.
-struct NoVault;
+pub(crate) struct NoVault;
 
 impl SecretVault for NoVault {
     fn load(&self, _name: &str) -> Result<Option<SecretText>, StoreError> {
@@ -117,7 +117,7 @@ impl McpServers {
         Self {
             recorder,
             limits,
-            vault: Box::new(NoVault),
+            vault: Arc::new(NoVault),
             cli_files: Vec::new(),
             servers: Mutex::new(kept.servers),
             editing: Mutex::default(),
@@ -126,8 +126,8 @@ impl McpServers {
         }
     }
 
-    pub(crate) fn set_vault(&mut self, vault: impl SecretVault) {
-        self.vault = Box::new(vault);
+    pub(crate) fn set_vault(&mut self, vault: Arc<dyn SecretVault>) {
+        self.vault = vault;
     }
 
     pub(crate) fn set_cli_files(&mut self, files: Vec<CliFile>) {

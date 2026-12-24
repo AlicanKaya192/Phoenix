@@ -5,9 +5,11 @@ mod ask_up;
 mod computers;
 mod rooms;
 mod routed;
+mod scripts;
 mod waiting;
 
 pub use routed::{Picked, Start};
+pub use scripts::ApiMessages;
 
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
 use crate::awake::{AwakeCounter, KeepAwake};
@@ -24,6 +26,7 @@ use crate::handoff;
 use crate::library::{OwnSkills, SkillAnswer};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
+use crate::local_api::LocalApi;
 use crate::mcp::{CliFile, McpServers};
 use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
@@ -489,6 +492,7 @@ pub struct Core<L: AgentLauncher> {
     awake: Arc<AwakeCounter>,
     shared: Arc<Shared>,
     secrets: Approvals<SecretAnswer>,
+    local_api: LocalApi,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -601,6 +605,7 @@ impl<L: AgentLauncher> Core<L> {
         Self {
             merges: Arc::new(merges),
             launcher: Arc::new(launcher),
+            local_api: LocalApi::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -707,9 +712,11 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.limits.report()
     }
 
-    /// Keeps the values of MCP servers in `vault`. Called before any session
-    /// starts, like the next one.
+    /// Keeps the values of MCP servers and the keys of the local API in
+    /// `vault`. Called before any session starts, like the next one.
     pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
+        let vault: Arc<dyn SecretVault> = Arc::new(vault);
+        self.local_api.set_vault(Arc::clone(&vault));
         self.mcp_before_start().set_vault(vault);
         self
     }
@@ -729,6 +736,11 @@ impl<L: AgentLauncher> Core<L> {
     /// The MCP servers the user gives to the agents.
     pub fn mcp(&self) -> &McpServers {
         &self.shared.mcp
+    }
+
+    /// The door for scripts of this computer.
+    pub fn local_api(&self) -> &LocalApi {
+        &self.local_api
     }
 
     /// The merge queues of the user's projects, for the window alone.

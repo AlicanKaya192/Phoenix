@@ -18,6 +18,7 @@ mod handoff;
 mod library;
 mod limits;
 mod local;
+mod local_api;
 mod loop_guard;
 mod mcp;
 mod memory;
@@ -54,12 +55,13 @@ pub use backup::{Backups, finish_restore};
 pub use board::{Board, BoardFault, CardStart};
 pub use computer::{ComputerAnswer, Desktop, Place, ShownElement, ShownWindow, WindowPicture};
 pub use core::{
-    BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun, Start,
-    guideline_candidates,
+    ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
+    Start, guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
 pub use library::{Library, OwnSkills, SkillAnswer, SkillHub};
 pub use limits::{Limits, Surface};
+pub use local_api::{LocalApi, LocalApiFault};
 pub use loop_guard::{SUGGEST_STOP_AT, WARN_AT};
 pub use mcp::{CliFile, McpServers, cli_files_in};
 pub use memory::MemoryAnswer;

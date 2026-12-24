@@ -28,6 +28,7 @@ import type { Kabuk } from "../uygulama/kabuk";
 import { CanliYedek } from "../yedek/CanliYedek";
 import type { YerelDurum } from "../yerel/useYerelModeller";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
+import { YerelApi } from "../yerelApi/YerelApi";
 import { CanliYonlendirme } from "../yonlendirme/CanliYonlendirme";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
 import { CanliVaultSayfasi } from "./CanliVaultSayfasi";
@@ -443,6 +444,7 @@ export function Ayarlar({
                   bekliyor={bekliyor}
                 />
                 <ResimAyari />
+                <YerelApi cekirdek={cekirdek} />
                 <GuvenlikEkleri
                   cekirdek={cekirdek}
                   tanilamaKaydet={kabuk.tanilamaKaydet}

@@ -21,6 +21,7 @@ import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { YedekTasarimi } from "../yedek/YedekTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
+import { YerelApi } from "../yerelApi/YerelApi";
 import { YonlendirmeSayfasiTasarimi } from "../yonlendirme/YonlendirmeTasarimi";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
@@ -55,6 +56,8 @@ export type AyarEkrani =
   | "vault-cop"
   | "vault-obsidian"
   | "guvenlik"
+  | "yerel-api"
+  | "yerel-api-uyari"
   | "yardim"
   | "komut-kurallari"
   | "hakkinda"
@@ -142,6 +145,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "komut-kurallari" ||
     ekran === "yardim" ||
     ekran === "bilgisayar" ||
+    ekran === "yerel-api" ||
+    ekran === "yerel-api-uyari" ||
     codexMi(ekran)
   ) {
     return "guvenlik";
@@ -294,6 +299,19 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           tur="skill"
           secili={ornekBeceri.SECILI}
           simdi={ornekBeceri.SIMDI}
+        />
+      );
+    case "yerel-api":
+    case "yerel-api-uyari":
+      return (
+        <YerelApi
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          ilkDurum={
+            ekran === "yerel-api"
+              ? { on: true, address: "127.0.0.1:47800", keys: ["read"] }
+              : { on: false, address: null, keys: [] }
+          }
+          ilkUyari={ekran === "yerel-api-uyari"}
         />
       );
     case "komutlar-phoenix":

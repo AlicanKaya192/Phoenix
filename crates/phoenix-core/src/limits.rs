@@ -34,6 +34,7 @@ pub enum Surface {
     Triggers,
     Routines,
     Plugins,
+    LocalApi,
 }
 
 /// Where the policy file is looked for.
@@ -90,6 +91,7 @@ impl Limits {
             Surface::Triggers => limits.triggers,
             Surface::Routines => limits.routines,
             Surface::Plugins => limits.plugins,
+            Surface::LocalApi => limits.local_api,
         }
     }
 
@@ -495,6 +497,8 @@ mod tests {
         // By the core: a rule that picks a provider that is shut out stops
         // the job, and nothing of it is started.
         ("model_routing", Held::WhereUsed),
+        // By `LocalApi::is_on`, for every request.
+        ("local_api", Held::WhereUsed),
         ("agent_limits", Held::OpensNothing),
         ("usage_warning_shown", Held::OpensNothing),
         ("guidelines", Held::OpensNothing),

@@ -1,5 +1,6 @@
 //! The requests of admitted connections, answered by the session manager.
 
+use crate::api::ApiDoor;
 use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
@@ -36,6 +37,7 @@ pub struct CoreService<L: AgentLauncher> {
     obsidian_list: Option<PathBuf>,
     program_folder: Option<PathBuf>,
     backups: Option<Arc<Backups>>,
+    api: Option<ApiDoor<L>>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -54,6 +56,7 @@ impl<L: AgentLauncher> CoreService<L> {
             obsidian_list: None,
             program_folder: None,
             backups: None,
+            api: None,
         }
     }
 
@@ -77,6 +80,17 @@ impl<L: AgentLauncher> CoreService<L> {
     pub fn with_obsidian(self, list: Option<PathBuf>) -> Self {
         Self {
             obsidian_list: list,
+            ..self
+        }
+    }
+
+    /// Lets the user open the local API at the first of `ports` that is free,
+    /// and opens it now if it was left open.
+    pub async fn with_local_api(self, ports: &[u16]) -> Self {
+        let api = ApiDoor::new(Arc::clone(&self.core), ports.to_vec());
+        api.settle().await;
+        Self {
+            api: Some(api),
             ..self
         }
     }
@@ -547,9 +561,13 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::GetPolicy => Ok(ResponseBody::Policy {
                 policy: self.core.limits().report(),
             }),
-            Request::ReadPolicyAgain => Ok(ResponseBody::Policy {
-                policy: self.core.read_policy_again().await,
-            }),
+            Request::ReadPolicyAgain => {
+                let policy = self.core.read_policy_again().await;
+                if let Some(api) = &self.api {
+                    api.settle().await;
+                }
+                Ok(ResponseBody::Policy { policy })
+            }
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
                 limits: self.core.agent_limits(),
                 paused: self.core.paused(),
@@ -838,6 +856,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
+            Request::LocalApi { request } => match &self.api {
+                Some(api) => api
+                    .on_request(request)
+                    .await
+                    .map(|reply| ResponseBody::LocalApi { reply })
+                    .map_err(|failure| core_error(failure.into())),
+                None => Err(forbidden()),
+            },
             Request::Board { request } => self.on_board(request).await,
             Request::Room { request } => self
                 .core

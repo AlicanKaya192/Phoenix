@@ -24,7 +24,8 @@ use phoenix_core::{
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
-    AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories, usage,
+    API_PORTS, AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories,
+    usage,
 };
 use serde_json::json;
 use std::env;
@@ -283,7 +284,9 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             )
             .with_obsidian(obsidian_list())
             .keeping_notes_out_of(program_folder)
-            .with_backups(backups),
+            .with_backups(backups)
+            .with_local_api(API_PORTS)
+            .await,
     );
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;

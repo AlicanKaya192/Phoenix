@@ -4,6 +4,7 @@
 //! The TypeScript side of these types is generated from this crate by
 //! `cargo test`; see `.cargo/config.toml` for the output directory.
 
+mod api;
 mod app;
 mod audit;
 mod backup;
@@ -31,6 +32,10 @@ mod tree;
 mod vault;
 mod workspace;
 
+pub use api::{
+    ApiEvent, ApiEventKind, ApiKey, ApiMessage, ApiSession, ApiSessionState, ApiSpeaker,
+    LocalApiRefusal, LocalApiReply, LocalApiRequest, LocalApiState,
+};
 pub use app::{AppPage, AppPart};
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use backup::{

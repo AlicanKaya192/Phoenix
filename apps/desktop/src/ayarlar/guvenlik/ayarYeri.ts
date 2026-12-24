@@ -1,5 +1,5 @@
 /** The settings the audit can lead to. */
-export type AyarYeri = "kabuk" | "codex" | "kayitli";
+export type AyarYeri = "kabuk" | "codex" | "kayitli" | "yerelApi";
 
 /** The element id of a setting on the security page. */
 export function ayarKimligi(yer: AyarYeri): string {

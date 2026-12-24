@@ -8,6 +8,7 @@ import type { Decision } from "./Decision";
 import type { Delivery } from "./Delivery";
 import type { DraftAnswer } from "./DraftAnswer";
 import type { Guideline } from "./Guideline";
+import type { LocalApiRequest } from "./LocalApiRequest";
 import type { McpRequest } from "./McpRequest";
 import type { MemoryRequest } from "./MemoryRequest";
 import type { MemoryTool } from "./MemoryTool";
@@ -160,7 +161,7 @@ version: string, } } | { "method": "save_library_file", "params": { id: string, 
 /**
  * The preview's.
  */
-fingerprint: string, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
+fingerprint: string, } } | { "method": "local_api", "params": { request: LocalApiRequest, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "make_backup", "params": { 
 /**
  * Hides what is shaped like a secret in the backup, now that the
  * user has seen where it is. The record stays as it is.

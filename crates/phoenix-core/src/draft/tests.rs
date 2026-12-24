@@ -290,6 +290,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         routines: _,
         plugins: _,
         computer_use: _,
+        local_api: _,
         network: _,
     } = PolicyLimits::strictest();
     let mut limits = BTreeSet::new();

@@ -17,6 +17,7 @@ import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
 import { useKucukZaman } from "../../yedek/zaman";
+import { useYerelApiMetinleri } from "../../yerelApi/metinler";
 import { useYonlendirmeMetinleri } from "../../yonlendirme/metinler";
 import { useAyarMetinleri } from "../metinler";
 import { Grup, Satir } from "../parcalar";
@@ -55,6 +56,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const kuyruk = useBirlestirmeMetinleri();
   const odalar = useEkipOdasiMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
+  const yerelApi = useYerelApiMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
   const { ayar: vault } = useVaultMetinleri();
@@ -136,6 +138,12 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
         return {
           metin: mcp.denetim(bulgu.count),
           ayrinti: birlesik(ayarHali(state), bulgu.count > 0 && ayar.sayfalar.mcp),
+        };
+      case "local_api":
+        return {
+          metin: `${yerelApi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), bulgu.read && yerelApi.denetimOkur),
+          yer: "yerelApi",
         };
       case "merge_queues":
         return { metin: kuyruk.denetim(bulgu.count), ayrinti: ayarHali(state) };

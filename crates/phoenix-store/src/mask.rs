@@ -30,6 +30,8 @@ const TOKEN_PATTERNS: &[&str] = &[
     r"xox[abprs]-[A-Za-z0-9-]{10,}",
     // Google API keys.
     r"AIza[0-9A-Za-z_-]{35}",
+    // Keys of Phoenix's own local API.
+    r"phx_[a-z]+_[A-Za-z0-9]{40,}",
     // JSON Web Tokens.
     r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
 ];
@@ -168,6 +170,7 @@ mod tests {
         "xoxb-123456789012-AbCdEfGhIjKl",
         "AIzaSyA1234567890abcdefghijklmnopqrstuv",
         "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXBhcnQ",
+        "phx_read_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     ];
 
     #[test]
