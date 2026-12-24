@@ -49,7 +49,8 @@ pub struct LibraryListing {
 #[ts(export)]
 pub struct LibraryFolder {
     pub path: String,
-    pub agent: AgentKind,
+    /// Every one whose program reads it.
+    pub agents: Vec<AgentKind>,
     pub kind: LibraryKind,
     /// How many of the entries are from here.
     pub entries: u32,
@@ -62,7 +63,8 @@ pub struct LibraryEntry {
     /// Stands for the file in every later request; no request names a path.
     pub id: String,
     pub kind: LibraryKind,
-    pub agent: AgentKind,
+    /// Every one whose program reads it.
+    pub agents: Vec<AgentKind>,
     /// The folder of the project it belongs to; `None` when it is the
     /// user's, for every project.
     pub project: Option<String>,

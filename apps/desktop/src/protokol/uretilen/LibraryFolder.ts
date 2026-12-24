@@ -3,7 +3,11 @@ import type { AgentKind } from "./AgentKind";
 import type { LibraryKind } from "./LibraryKind";
 import type { LibraryProblem } from "./LibraryProblem";
 
-export type LibraryFolder = { path: string, agent: AgentKind, kind: LibraryKind, 
+export type LibraryFolder = { path: string, 
+/**
+ * Every one whose program reads it.
+ */
+agents: Array<AgentKind>, kind: LibraryKind, 
 /**
  * How many of the entries are from here.
  */

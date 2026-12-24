@@ -31,7 +31,7 @@ export const id: BeceriMetinleri = {
   kisaltildi: "Daftar dipersingkat: isi folder lebih banyak daripada yang diperiksa Phoenix.",
   bos: "Tidak ada perintah atau keterampilan",
   bosAciklama:
-    "Claude Code dan Codex membacanya dari folder .claude/commands, .claude/skills, dan .codex/skills. Taruh file di sana dan file itu muncul di sini.",
+    "Claude Code, Codex, dan Gemini membacanya dari folder masing-masing: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills, dan di proyek .agents/skills. Taruh file di sana dan file itu muncul di sini.",
   komutYok: "Tidak ada perintah.",
   beceriYok: "Tidak ada keterampilan.",
   sonucYok: (aranan) => `Tidak ada yang cocok dengan “${aranan}”.`,

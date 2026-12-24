@@ -6,6 +6,7 @@ use super::place::{Found, Place, problem_of};
 use super::text::decoded;
 use crate::guidelines::{revealed, single_spaced};
 use crate::recorder::now_ms;
+use phoenix_adapter_gemini::{SKILLS_IN_HOME, SKILLS_IN_PROJECT};
 use phoenix_git::{is_link, true_path};
 use phoenix_protocol::{
     AgentKind, LibraryEntry, LibraryFolder, LibraryKind, LibraryListing, LibraryProblem,
@@ -38,33 +39,62 @@ const FRONT_MATTER: &str = "---";
 
 /// A folder below the home or a project folder.
 struct Shelf {
-    agent: AgentKind,
+    /// Every one whose program reads it.
+    agents: &'static [AgentKind],
     kind: LibraryKind,
-    folder: [&'static str; 2],
+    folder: &'static [&'static str],
 }
 
-/// Read by the CLIs themselves, as looked up in the installed programs:
-/// Claude Code 2.1 and Codex 0.179. Codex has no folder of commands any more.
-const SHELVES_IN_HOME: &[Shelf] = &[
-    CLAUDE_COMMANDS,
-    CLAUDE_SKILLS,
+const CLAUDE: &[AgentKind] = &[AgentKind::Claude];
+const CODEX: &[AgentKind] = &[AgentKind::Codex];
+const GEMINI: &[AgentKind] = &[AgentKind::Gemini];
+const CODEX_AND_GEMINI: &[AgentKind] = &[AgentKind::Codex, AgentKind::Gemini];
+
+/// The folder both Codex and Gemini look for in a project.
+const SHARED: &[&str] = &[".agents", "skills"];
+
+/// Read by the CLIs themselves: Claude Code 2.1 and Codex 0.179 as looked up
+/// in the programs and, for skills, asked of them; Gemini's are its adapter's.
+/// Codex has no folder of commands any more.
+fn shelves_in_home() -> Vec<Shelf> {
+    let mut shelves = shelves_of_claude();
+    shelves.push(skills(CODEX, &[".codex", "skills"]));
+    // Named in the program; asking it did not reach a made-up home folder.
+    shelves.push(skills(CODEX, SHARED));
+    shelves.extend(SKILLS_IN_HOME.iter().map(|folder| skills(GEMINI, folder)));
+    shelves
+}
+
+fn shelves_in_project() -> Vec<Shelf> {
+    let mut shelves = shelves_of_claude();
+    shelves.push(skills(CODEX, &[".codex", "skills"]));
+    shelves.extend(SKILLS_IN_PROJECT.iter().map(|&folder| {
+        let agents = if folder == SHARED {
+            CODEX_AND_GEMINI
+        } else {
+            GEMINI
+        };
+        skills(agents, folder)
+    }));
+    shelves
+}
+
+fn shelves_of_claude() -> Vec<Shelf> {
+    let commands = Shelf {
+        agents: CLAUDE,
+        kind: LibraryKind::Command,
+        folder: &[".claude", "commands"],
+    };
+    vec![commands, skills(CLAUDE, &[".claude", "skills"])]
+}
+
+const fn skills(agents: &'static [AgentKind], folder: &'static [&'static str]) -> Shelf {
     Shelf {
-        agent: AgentKind::Codex,
+        agents,
         kind: LibraryKind::Skill,
-        folder: [".codex", "skills"],
-    },
-];
-const SHELVES_IN_PROJECT: &[Shelf] = &[CLAUDE_COMMANDS, CLAUDE_SKILLS];
-const CLAUDE_COMMANDS: Shelf = Shelf {
-    agent: AgentKind::Claude,
-    kind: LibraryKind::Command,
-    folder: [".claude", "commands"],
-};
-const CLAUDE_SKILLS: Shelf = Shelf {
-    agent: AgentKind::Claude,
-    kind: LibraryKind::Skill,
-    folder: [".claude", "skills"],
-};
+        folder,
+    }
+}
 
 /// The listing, and the place each of its ids stands for.
 pub(super) fn look_through(
@@ -86,7 +116,7 @@ pub(super) fn look_through(
     };
     let home = home.and_then(|home| true_path(home).ok());
     if let Some(home) = &home {
-        for shelf in SHELVES_IN_HOME {
+        for shelf in &shelves_in_home() {
             look.at_shelf(shelf, home, None);
         }
     }
@@ -102,7 +132,7 @@ pub(super) fn look_through(
             break;
         }
         projects_seen += 1;
-        for shelf in SHELVES_IN_PROJECT {
+        for shelf in &shelves_in_project() {
             look.at_shelf(shelf, &root, Some(&shown_path(&root)));
         }
         seen.push(root);
@@ -127,7 +157,7 @@ struct Owner<'a> {
 
 impl Look<'_> {
     fn at_shelf(&mut self, shelf: &Shelf, root: &Path, project: Option<&str>) {
-        let place = Place::new(root, &shelf.folder);
+        let place = Place::new(root, shelf.folder);
         let entries_before = self.listing.entries.len();
         let owner = Owner { shelf, project };
         let problem = match place.find() {
@@ -143,7 +173,7 @@ impl Look<'_> {
         let entries = self.listing.entries.len() - entries_before;
         self.listing.folders.push(LibraryFolder {
             path: shown_path(&place.path()),
-            agent: shelf.agent,
+            agents: shelf.agents.to_vec(),
             kind: shelf.kind,
             entries: u32::try_from(entries).unwrap_or(u32::MAX),
             problem,
@@ -261,7 +291,7 @@ impl Look<'_> {
         self.listing.entries.push(LibraryEntry {
             id: id.clone(),
             kind: owner.shelf.kind,
-            agent: owner.shelf.agent,
+            agents: owner.shelf.agents.to_vec(),
             project: owner.project.map(str::to_owned),
             name: shown(name, LONGEST_NAME),
             description: shown(&about.unwrap_or_default(), LONGEST_DESCRIPTION),

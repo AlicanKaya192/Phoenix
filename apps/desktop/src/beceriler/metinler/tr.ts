@@ -29,7 +29,7 @@ export const tr = {
   kisaltildi: "Liste kısaltıldı: klasörlerde Phoenix'in baktığından çok dosya var.",
   bos: "Komut ya da beceri bulunamadı",
   bosAciklama:
-    "Claude Code ve Codex bunları .claude/commands, .claude/skills ve .codex/skills klasörlerinden okur. Oraya bir dosya koyunca burada görünür.",
+    "Claude Code, Codex ve Gemini bunları kendi klasörlerinden okur: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills ve projede .agents/skills. Oraya bir dosya koyunca burada görünür.",
   komutYok: "Hiç komut yok.",
   beceriYok: "Hiç beceri yok.",
   sonucYok: (aranan: string) => `“${aranan}” ile eşleşen yok.`,

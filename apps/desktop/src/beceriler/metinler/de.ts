@@ -32,7 +32,7 @@ export const de: BeceriMetinleri = {
   kisaltildi: "Die Liste ist gekürzt: Die Ordner enthalten mehr Dateien, als Phoenix ansieht.",
   bos: "Keine Befehle oder Skills gefunden",
   bosAciklama:
-    "Claude Code und Codex lesen sie aus den Ordnern .claude/commands, .claude/skills und .codex/skills. Lege dort eine Datei ab, dann erscheint sie hier.",
+    "Claude Code, Codex und Gemini lesen sie aus ihren eigenen Ordnern: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills und im Projekt .agents/skills. Lege dort eine Datei ab, dann erscheint sie hier.",
   komutYok: "Keine Befehle.",
   beceriYok: "Keine Skills.",
   sonucYok: (aranan) => `Kein Treffer für „${aranan}“.`,

@@ -9,6 +9,7 @@
 
 use crate::call::{Call, OWN_SERVER, Place, is_quiet, said, steps};
 use crate::session::{GivenServer, Helper, ServerReach};
+use crate::skills;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentState, ContextUsage, EventKind, ModelSpend, TurnTiming,
     efforts_to_choose,
@@ -751,6 +752,18 @@ fn whereabouts(place: &Place) -> String {
         told.push_str(&format!(
             "\nIt has rules for agents in {}: read them before you work on it.",
             rules.join(" and ")
+        ));
+    }
+    let skills = skills::of_project(&place.project);
+    if !skills.is_empty() {
+        let folders: Vec<String> = skills
+            .iter()
+            .map(|folder| folder.display().to_string())
+            .collect();
+        told.push_str(&format!(
+            "\nIt has skills in {}: each folder there holds a SKILL.md, which says at its \
+             beginning what it is for. When a task fits one, read all of it first and follow it.",
+            folders.join(" and ")
         ));
     }
     told

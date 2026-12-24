@@ -4,6 +4,7 @@
 //!
 //! - The CLI gets a settings folder of Phoenix's own, so nothing the user
 //!   allowed for other programs counts here, and no plugin of theirs runs.
+//!   Only their skills are named in it, which are texts for the model.
 //! - `toolPermission: strict` makes it ask about files and commands. A hook
 //!   makes it ask about every other tool too, and closes those that act
 //!   later or through another agent. A hook that fails lets the call pass, so
@@ -12,6 +13,7 @@
 //!   servers a project brings in `.agents` as soon as a session opens there,
 //!   and no setting turns that off. The model is told where the project is.
 
+use crate::skills;
 use serde_json::{Value, json};
 use std::fs;
 use std::io;
@@ -54,9 +56,10 @@ pub(crate) struct Gate {
 
 impl Gate {
     /// Writes the settings into `folder`, which must be closed to agents.
-    pub fn lay(folder: &Path) -> Result<Self, GateError> {
+    /// Every session shares them, so they say nothing of a project.
+    pub fn lay(folder: &Path, user_home: Option<&Path>) -> Result<Self, GateError> {
         let home = folder.join("home");
-        write_settings(&home).map_err(GateError::Unwritten)?;
+        write_settings(&home, user_home).map_err(GateError::Unwritten)?;
         Ok(Self {
             arguments: [
                 "acp",
@@ -72,7 +75,7 @@ impl Gate {
     }
 }
 
-fn write_settings(home: &Path) -> io::Result<()> {
+fn write_settings(home: &Path, user_home: Option<&Path>) -> io::Result<()> {
     let config = home.join("config");
     let cli = home.join("antigravity-cli");
     fs::create_dir_all(&config)?;
@@ -84,6 +87,7 @@ fn write_settings(home: &Path) -> io::Result<()> {
     )?;
     write(config.join("hooks.json"), hooks())?;
     write(config.join("mcp_config.json"), json!({ "mcpServers": {} }))?;
+    write(config.join("skills.json"), skills::settings(user_home))?;
     // It brings tools that start agents, and is on by default.
     write(
         config.join("config.json"),
@@ -153,7 +157,7 @@ mod tests {
     fn cli_gets_settings_of_its_own_that_ask_about_everything() {
         let folder = folder();
 
-        let gate = Gate::lay(&folder).expect("the gate is written");
+        let gate = Gate::lay(&folder, None).expect("the gate is written");
 
         let at = gate
             .arguments
@@ -179,7 +183,7 @@ mod tests {
     #[test]
     fn hook_asks_about_every_tool_and_closes_those_that_act_unseen() {
         let folder = folder();
-        Gate::lay(&folder).expect("the gate is written");
+        Gate::lay(&folder, None).expect("the gate is written");
 
         let hooks = written(&folder, "config/hooks.json");
         let told = |group: &Value| -> (String, Value) {
@@ -207,11 +211,11 @@ mod tests {
     #[test]
     fn changed_settings_are_written_anew() {
         let folder = folder();
-        Gate::lay(&folder).expect("the gate is written");
+        Gate::lay(&folder, None).expect("the gate is written");
         let loose = folder.join("home/antigravity-cli/settings.json");
         fs::write(&loose, r#"{"toolPermission":"always-proceed"}"#).expect("a file");
 
-        Gate::lay(&folder).expect("the gate is written");
+        Gate::lay(&folder, None).expect("the gate is written");
 
         assert_eq!(
             written(&folder, "antigravity-cli/settings.json"),
@@ -222,15 +226,50 @@ mod tests {
     #[test]
     fn session_never_opens_where_an_earlier_command_left_something() {
         let folder = folder();
-        let first = Gate::lay(&folder).expect("the gate is written").opened_in;
-        let again = Gate::lay(&folder).expect("the gate is written").opened_in;
+        let first = Gate::lay(&folder, None)
+            .expect("the gate is written")
+            .opened_in;
+        let again = Gate::lay(&folder, None)
+            .expect("the gate is written")
+            .opened_in;
         assert_eq!(first, again, "an empty one is used again");
 
         fs::create_dir(first.join(".agents")).expect("a folder");
-        let next = Gate::lay(&folder).expect("the gate is written").opened_in;
+        let next = Gate::lay(&folder, None)
+            .expect("the gate is written")
+            .opened_in;
 
         assert_ne!(next, first);
         assert_eq!(fs::read_dir(&next).expect("a folder").count(), 0);
         assert!(first.join(".agents").is_dir(), "nothing is deleted");
+    }
+
+    #[test]
+    fn the_users_own_skills_are_told_and_nothing_else_of_theirs() {
+        let folder = folder();
+        let user = folder.join("ev");
+        for skills in [".gemini/config/skills", ".gemini/skills"] {
+            fs::create_dir_all(user.join(skills)).expect("a folder");
+        }
+        fs::write(user.join(".gemini/config/hooks.json"), "{}").expect("a file");
+
+        Gate::lay(&folder, Some(&user)).expect("the gate is written");
+
+        let gemini = user.join(".gemini");
+        assert_eq!(
+            written(&folder, "config/skills.json"),
+            json!({ "entries": [
+                { "path": gemini.join("config").join("skills") },
+                { "path": gemini.join("skills") },
+            ] })
+        );
+        assert_ne!(written(&folder, "config/hooks.json"), json!({}));
+
+        // What an earlier session wrote does not stay.
+        Gate::lay(&folder, None).expect("the gate is written");
+        assert_eq!(
+            written(&folder, "config/skills.json"),
+            json!({ "entries": [] })
+        );
     }
 }

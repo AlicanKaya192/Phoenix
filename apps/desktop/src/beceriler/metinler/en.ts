@@ -32,7 +32,7 @@ export const en: BeceriMetinleri = {
   kisaltildi: "The list is shortened: the folders hold more files than Phoenix looks at.",
   bos: "No commands or skills found",
   bosAciklama:
-    "Claude Code and Codex read them from the folders .claude/commands, .claude/skills and .codex/skills. Put a file there and it shows up here.",
+    "Claude Code, Codex and Gemini read them from their own folders: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills and, in a project, .agents/skills. Put a file there and it shows up here.",
   komutYok: "No commands.",
   beceriYok: "No skills.",
   sonucYok: (aranan) => `Nothing matches “${aranan}”.`,

@@ -135,8 +135,10 @@ fn the_known_folders_are_listed_with_whose_they_are() {
     put(&bench.home, ".claude/commands/git/ozet.md", "# Özet çıkar");
     put(&bench.home, ".claude/skills/temiz-kod/SKILL.md", SKILL);
     put(&bench.home, ".codex/skills/inceleme/SKILL.md", SKILL);
+    put(&bench.home, ".gemini/config/skills/ozetle/SKILL.md", SKILL);
     put(&bench.project, ".claude/commands/yayinla.md", "Projenin.");
     put(&bench.project, ".claude/skills/temiz-kod/SKILL.md", SKILL);
+    put(&bench.project, ".agents/skills/ortak/SKILL.md", SKILL);
 
     let listing = bench.look();
 
@@ -148,12 +150,16 @@ fn the_known_folders_are_listed_with_whose_they_are() {
             (
                 entry.name.as_str(),
                 entry.kind,
-                entry.agent,
+                entry.agents.as_slice(),
                 entry.project.as_deref(),
             )
         })
         .collect();
-    let (claude, codex) = (AgentKind::Claude, AgentKind::Codex);
+    let claude = [AgentKind::Claude].as_slice();
+    let codex = [AgentKind::Codex].as_slice();
+    let gemini = [AgentKind::Gemini].as_slice();
+    // One folder, which both of them read.
+    let both = [AgentKind::Codex, AgentKind::Gemini].as_slice();
     let (command, skill) = (LibraryKind::Command, LibraryKind::Skill);
     assert_eq!(
         rows,
@@ -162,8 +168,10 @@ fn the_known_folders_are_listed_with_whose_they_are() {
             ("yayinla", command, claude, None),
             ("temiz-kod", skill, claude, None),
             ("inceleme", skill, codex, None),
+            ("ozetle", skill, gemini, None),
             ("yayinla", command, claude, Some(project.as_str())),
             ("temiz-kod", skill, claude, Some(project.as_str())),
+            ("ortak", skill, both, Some(project.as_str())),
         ]
     );
     let first = &listing.entries[0];
@@ -181,9 +189,50 @@ fn the_known_folders_are_listed_with_whose_they_are() {
         .iter()
         .map(|folder| folder.entries)
         .collect();
-    assert_eq!(counts, [2, 1, 1, 1, 1]);
+    assert_eq!(counts, [2, 1, 1, 1, 1, 1, 1]);
     assert!(!listing.shortened);
     assert!(listing.looked_at_ms > 0);
+}
+
+/// Where each CLI looked when it was asked for its skills.
+#[test]
+fn every_folder_of_skills_is_listed_with_who_reads_it() {
+    use AgentKind::{Claude, Codex, Gemini};
+    let bench = bench("raflar");
+    let in_home: &[(&str, &[AgentKind])] = &[
+        (".claude/skills", &[Claude]),
+        (".codex/skills", &[Codex]),
+        (".agents/skills", &[Codex]),
+        (".gemini/config/skills", &[Gemini]),
+        (".gemini/skills", &[Gemini]),
+        (".gemini/antigravity-cli/skills", &[Gemini]),
+    ];
+    let in_project: &[(&str, &[AgentKind])] = &[
+        (".claude/skills", &[Claude]),
+        (".codex/skills", &[Codex]),
+        (".agents/skills", &[Codex, Gemini]),
+        (".agent/skills", &[Gemini]),
+        ("_agents/skills", &[Gemini]),
+        ("_agent/skills", &[Gemini]),
+    ];
+    let mut expected = Vec::new();
+    for (root, folders) in [(&bench.home, in_home), (&bench.project, in_project)] {
+        for (folder, agents) in folders {
+            put(root, &format!("{folder}/a/SKILL.md"), SKILL);
+            expected.push((root.join(folder), agents.to_vec()));
+        }
+    }
+
+    let mut listed: Vec<_> = bench
+        .look()
+        .folders
+        .into_iter()
+        .map(|folder| (PathBuf::from(folder.path), folder.agents))
+        .collect();
+
+    listed.sort_by(|one, other| one.0.cmp(&other.0));
+    expected.sort_by(|one, other| one.0.cmp(&other.0));
+    assert_eq!(listed, expected);
 }
 
 #[test]
@@ -201,7 +250,7 @@ fn what_is_no_command_or_skill_is_left_out() {
     ] {
         put(&bench.home, path, "x");
     }
-    put(&bench.project, ".codex/skills/a/SKILL.md", SKILL);
+    put(&bench.project, ".gemini/skills/a/SKILL.md", SKILL);
 
     assert_eq!(bench.look().entries, []);
 }

@@ -8,6 +8,7 @@ use crate::protocol::{ApprovalRequest, Conversation, Inbound, StreamError};
 use phoenix_platform::{ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
+use std::env;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -135,7 +136,7 @@ pub(crate) struct Process {
 impl Process {
     /// Starts the CLI behind the gate, which says where.
     pub fn start(cli: &GeminiCli, policy_folder: &Path) -> Result<(Self, Gate), AdapterError> {
-        let gate = Gate::lay(policy_folder)?;
+        let gate = Gate::lay(policy_folder, env::home_dir().as_deref())?;
         let mut command = Command::new(cli.program());
         command
             .args(&gate.arguments)

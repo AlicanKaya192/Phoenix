@@ -10,19 +10,24 @@ import type { BeceriFarki } from "./BeceriDuzenleyici";
 export const SIMDI = new Date(2026, 11, 22, 15, 0);
 const PROJE = "Odyssey";
 
-function klasor(path: string, agent: AgentKind, kind: LibraryKind, entries: number): LibraryFolder {
-  return { path, agent, kind, entries, problem: null };
+function klasor(
+  path: string,
+  agents: AgentKind[],
+  kind: LibraryKind,
+  entries: number,
+): LibraryFolder {
+  return { path, agents, kind, entries, problem: null };
 }
 
 function beceri(
   name: string,
   description: string,
-  agent: AgentKind,
-  project: string | null,
+  agents: AgentKind[],
+  klasoru: string,
+  project: string | null = null,
 ): LibraryEntry {
-  const kok = project?.toLowerCase() ?? "~";
-  const path = `${kok}/.${agent}/skills/${name}/SKILL.md`;
-  return { id: name, kind: "skill", agent, project, name, description, path, problem: null };
+  const path = `${klasoru}/${name}/SKILL.md`;
+  return { id: name, kind: "skill", agents, project, name, description, path, problem: null };
 }
 
 function komut(sira: number): LibraryEntry {
@@ -30,7 +35,7 @@ function komut(sira: number): LibraryEntry {
   return {
     id: name,
     kind: "command",
-    agent: "claude",
+    agents: ["claude"],
     project: null,
     name,
     description: "",
@@ -39,26 +44,40 @@ function komut(sira: number): LibraryEntry {
   };
 }
 
+const CLAUDE_EV = "~/.claude/skills";
+const CODEX_EV = "~/.codex/skills";
+const GEMINI_EV = "~/.gemini/config/skills";
+const CLAUDE_PROJE = "odyssey/.claude/skills";
+const ORTAK_PROJE = "odyssey/.agents/skills";
+
 export const LISTE: LibraryListing = {
   folders: [
-    klasor("~/.claude/commands", "claude", "command", 3),
-    klasor("~/.claude/skills", "claude", "skill", 2),
-    klasor("odyssey/.claude/commands", "claude", "command", 2),
-    klasor("odyssey/.claude/skills", "claude", "skill", 2),
-    klasor("~/.codex/prompts", "codex", "command", 1),
-    klasor("~/.codex/skills", "codex", "skill", 1),
+    klasor("~/.claude/commands", ["claude"], "command", 4),
+    klasor(CLAUDE_EV, ["claude"], "skill", 1),
+    klasor(CODEX_EV, ["codex"], "skill", 1),
+    klasor(GEMINI_EV, ["gemini"], "skill", 1),
+    klasor("odyssey/.claude/commands", ["claude"], "command", 2),
+    klasor(CLAUDE_PROJE, ["claude"], "skill", 1),
+    klasor(ORTAK_PROJE, ["codex", "gemini"], "skill", 1),
   ],
   entries: [
-    beceri("temiz-kod", "Kod yazarken uyulacak kurallar", "claude", null),
-    beceri("test-yazma", "Değişiklikten önce test yazdırır", "claude", null),
+    beceri("temiz-kod", "Kod yazarken uyulacak kurallar", ["claude"], CLAUDE_EV),
+    beceri("test-yazma", "Değişiklikten önce test yazdırır", ["gemini"], GEMINI_EV),
     beceri(
       "changelog-yaz",
       "Birleşen değişikliklerden CHANGELOG girdisi hazırlar",
-      "claude",
+      ["claude"],
+      CLAUDE_PROJE,
       PROJE,
     ),
-    beceri("inceleme", "Farkı birkaç geçişte inceler", "codex", null),
-    beceri("ders-akisi", "Ders ekranı değişince kontrol listesini çıkarır", "claude", PROJE),
+    beceri("inceleme", "Farkı birkaç geçişte inceler", ["codex"], CODEX_EV),
+    beceri(
+      "ders-akisi",
+      "Ders ekranı değişince kontrol listesini çıkarır",
+      ["codex", "gemini"],
+      ORTAK_PROJE,
+      PROJE,
+    ),
     ...[1, 2, 3, 4, 5, 6].map(komut),
   ],
   shortened: false,

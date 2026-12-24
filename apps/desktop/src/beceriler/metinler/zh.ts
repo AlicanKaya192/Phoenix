@@ -30,7 +30,7 @@ export const zh: BeceriMetinleri = {
   kisaltildi: "列表已缩短：文件夹中的文件多于 Phoenix 查看的数量。",
   bos: "没有找到命令或技能",
   bosAciklama:
-    "Claude Code 和 Codex 从 .claude/commands、.claude/skills 和 .codex/skills 文件夹读取它们。把文件放进去，就会显示在这里。",
+    "Claude Code、Codex 和 Gemini 从各自的文件夹读取它们：.claude/commands、.claude/skills、.codex/skills、.gemini/config/skills，项目中为 .agents/skills。把文件放进去，就会显示在这里。",
   komutYok: "没有命令。",
   beceriYok: "没有技能。",
   sonucYok: (aranan) => `没有与“${aranan}”匹配的内容。`,

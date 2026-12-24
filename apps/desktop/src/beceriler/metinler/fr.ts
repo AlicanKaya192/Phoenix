@@ -33,7 +33,7 @@ export const fr: BeceriMetinleri = {
     "La liste est raccourcie : les dossiers contiennent plus de fichiers que Phoenix n’en regarde.",
   bos: "Aucune commande ni compétence trouvée",
   bosAciklama:
-    "Claude Code et Codex les lisent dans les dossiers .claude/commands, .claude/skills et .codex/skills. Mets-y un fichier et il apparaîtra ici.",
+    "Claude Code, Codex et Gemini les lisent dans leurs propres dossiers : .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills et, dans un projet, .agents/skills. Mets-y un fichier et il apparaîtra ici.",
   komutYok: "Aucune commande.",
   beceriYok: "Aucune compétence.",
   sonucYok: (aranan) => `Rien ne correspond à « ${aranan} ».`,

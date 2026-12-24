@@ -32,7 +32,7 @@ export const ptBR: BeceriMetinleri = {
   kisaltildi: "A lista foi encurtada: as pastas têm mais arquivos do que o Phoenix olha.",
   bos: "Nenhum comando ou habilidade encontrado",
   bosAciklama:
-    "O Claude Code e o Codex leem das pastas .claude/commands, .claude/skills e .codex/skills. Coloque um arquivo lá e ele aparece aqui.",
+    "O Claude Code, o Codex e o Gemini leem das próprias pastas: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills e, em um projeto, .agents/skills. Coloque um arquivo lá e ele aparece aqui.",
   komutYok: "Nenhum comando.",
   beceriYok: "Nenhuma habilidade.",
   sonucYok: (aranan) => `Nada corresponde a “${aranan}”.`,

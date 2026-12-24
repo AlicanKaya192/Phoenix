@@ -32,7 +32,7 @@ export const ja: BeceriMetinleri = {
     "一覧は省略されています。フォルダーには Phoenix が確認する数より多くのファイルがあります。",
   bos: "コマンドもスキルも見つかりません",
   bosAciklama:
-    "Claude Code と Codex は .claude/commands、.claude/skills、.codex/skills フォルダーから読み込みます。そこにファイルを置くと、ここに表示されます。",
+    "Claude Code、Codex、Gemini はそれぞれのフォルダーから読み込みます: .claude/commands、.claude/skills、.codex/skills、.gemini/config/skills、プロジェクトでは .agents/skills。そこにファイルを置くと、ここに表示されます。",
   komutYok: "コマンドはありません。",
   beceriYok: "スキルはありません。",
   sonucYok: (aranan) => `「${aranan}」に一致するものはありません。`,

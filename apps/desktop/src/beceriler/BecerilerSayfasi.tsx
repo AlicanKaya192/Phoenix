@@ -26,9 +26,11 @@ interface BecerilerSayfasiProps {
   secili?: string;
 }
 
-/** The product a file belongs to; Codex is written as the design does. */
-function kaynakAdi(ajan: AjanTuru): string {
-  return ajan === "claude" ? AJAN_ADLARI.claude.urun : AJAN_ADLARI[ajan].ad;
+/** The products that read a file; Codex is written as the design does. */
+function kaynakAdi(ajanlar: AjanTuru[]): string {
+  return ajanlar
+    .map((ajan) => (ajan === "claude" ? AJAN_ADLARI.claude.urun : AJAN_ADLARI[ajan].ad))
+    .join(", ");
 }
 
 function eslesiyor(dosya: LibraryEntry, aranan: string): boolean {
@@ -165,7 +167,7 @@ function DosyaSatiri({ dosya, secili, onAc }: DosyaSatiriProps) {
         <span className="mono bcr-yol">{dosya.path}</span>
         {dosya.problem && <span className="bcr-neden">{m.sorun[dosya.problem]}</span>}
       </span>
-      <span className="bcr-hucre">{kaynakAdi(dosya.agent)}</span>
+      <span className="bcr-hucre">{kaynakAdi(dosya.agents)}</span>
       <span className="bcr-hucre" title={dosya.project ?? undefined}>
         {dosya.project === null ? m.kullanici : klasorAdi(dosya.project)}
       </span>

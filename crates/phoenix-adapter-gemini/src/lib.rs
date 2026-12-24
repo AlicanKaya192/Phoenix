@@ -12,6 +12,7 @@ mod gate;
 mod models;
 mod protocol;
 mod session;
+mod skills;
 mod usage;
 mod version;
 
@@ -22,4 +23,5 @@ pub use session::{
     AdapterError, GeminiSession, GivenServer, Helper, PendingApproval, ServerReach, SessionConfig,
     SessionOutput,
 };
+pub use skills::{SKILLS_IN_HOME, SKILLS_IN_PROJECT};
 pub use version::{CliVersion, MINIMUM_SUPPORTED, NEWEST_KNOWN};

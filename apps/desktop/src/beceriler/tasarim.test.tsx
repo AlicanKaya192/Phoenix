@@ -13,7 +13,7 @@ describe("the design's frames of commands and skills", () => {
       "6 komut · 5 beceri",
       "Kütüphane taraması",
       "~/.claude/commands",
-      "3 komut",
+      "4 komut",
       "Tarama salt okurdur, hiçbir dosyayı değiştirmez. Son tarama: Bugün 14:40",
       "Komut ve beceriler yalnızca bu bilgisayardaki dosyalardan gelir. Dışarıdan indirme ve pazar yeri yok.",
     ]) {
@@ -21,6 +21,8 @@ describe("the design's frames of commands and skills", () => {
     }
     const satirlar = within(screen.getByRole("list", { name: "Beceriler" })).getAllByRole("button");
     expect(satirlar).toHaveLength(5);
+    // One folder, which both of them read.
+    expect(satirlar.at(-1)?.textContent).toContain("Codex, GeminiOdyssey");
     // The live page's search is not in the design.
     expect(screen.queryByRole("searchbox", { name: "Komut ve becerilerde ara" })).toBeNull();
   });

@@ -39,7 +39,7 @@ export const ru: BeceriMetinleri = {
   kisaltildi: "Список сокращён: в папках больше файлов, чем просматривает Phoenix.",
   bos: "Команд и навыков не найдено",
   bosAciklama:
-    "Claude Code и Codex читают их из папок .claude/commands, .claude/skills и .codex/skills. Положи туда файл, и он появится здесь.",
+    "Claude Code, Codex и Gemini читают их из своих папок: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills, а в проекте .agents/skills. Положи туда файл, и он появится здесь.",
   komutYok: "Команд нет.",
   beceriYok: "Навыков нет.",
   sonucYok: (aranan) => `По запросу «${aranan}» ничего нет.`,

@@ -305,6 +305,7 @@ fn session_opens_in_the_empty_folder_and_the_model_is_told_where_the_project_is(
         "phoenix-gemini-proje",
     );
     fs::write(project.join("AGENTS.md"), "Türkçe yaz.").expect("a file");
+    fs::create_dir_all(project.join(".agents/skills")).expect("a folder");
     let mut conversation = about(&project);
     let first = conversation
         .receive(&recorded("izin-kabul")[0])
@@ -331,6 +332,11 @@ fn session_opens_in_the_empty_folder_and_the_model_is_told_where_the_project_is(
     assert!(sent.contains(project.to_string_lossy().as_ref()), "{sent}");
     assert!(
         sent.contains("AGENTS.md") && !sent.contains("GEMINI.md"),
+        "{sent}"
+    );
+    let skills = project.join(".agents").join("skills");
+    assert!(
+        sent.contains(skills.to_string_lossy().as_ref()) && !sent.contains("_agents"),
         "{sent}"
     );
 

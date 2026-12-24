@@ -30,7 +30,7 @@ export const ko: BeceriMetinleri = {
   kisaltildi: "목록이 줄었습니다. 폴더에 Phoenix가 확인하는 것보다 많은 파일이 있습니다.",
   bos: "명령이나 스킬을 찾지 못했습니다",
   bosAciklama:
-    "Claude Code와 Codex는 .claude/commands, .claude/skills, .codex/skills 폴더에서 읽습니다. 그곳에 파일을 두면 여기에 나타납니다.",
+    "Claude Code, Codex, Gemini는 각자의 폴더에서 읽습니다: .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills, 프로젝트에서는 .agents/skills. 그곳에 파일을 두면 여기에 나타납니다.",
   komutYok: "명령이 없습니다.",
   beceriYok: "스킬이 없습니다.",
   sonucYok: (aranan) => `“${aranan}”와 일치하는 항목이 없습니다.`,

@@ -17,7 +17,7 @@ import { CanliBeceriler } from "./CanliBeceriler";
 function dosya(ek: Partial<LibraryEntry> & Pick<LibraryEntry, "id" | "name">): LibraryEntry {
   return {
     kind: "skill",
-    agent: "claude",
+    agents: ["claude"],
     project: null,
     description: "",
     path: `C:/ev/.claude/skills/${ek.name}/SKILL.md`,
@@ -36,7 +36,7 @@ const PROJENIN = dosya({
 const CODEX = dosya({
   id: "3",
   name: "inceleme",
-  agent: "codex",
+  agents: ["codex"],
   path: "C:/ev/.codex/skills/inceleme/SKILL.md",
 });
 const KOMUT = dosya({
@@ -53,7 +53,7 @@ class SahteKutuphane {
     folders: [
       {
         path: "C:/ev/.claude/skills",
-        agent: "claude",
+        agents: ["claude"],
         kind: "skill",
         entries: 1,
         problem: null,
@@ -306,7 +306,7 @@ describe("the list of commands and skills", () => {
       folders: [
         {
           path: "C:/ev/.claude/skills",
-          agent: "claude",
+          agents: ["claude"],
           kind: "skill",
           entries: 0,
           problem: "unreadable",

@@ -7,7 +7,11 @@ export type LibraryEntry = {
 /**
  * Stands for the file in every later request; no request names a path.
  */
-id: string, kind: LibraryKind, agent: AgentKind, 
+id: string, kind: LibraryKind, 
+/**
+ * Every one whose program reads it.
+ */
+agents: Array<AgentKind>, 
 /**
  * The folder of the project it belongs to; `None` when it is the
  * user's, for every project.
