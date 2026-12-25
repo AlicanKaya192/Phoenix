@@ -1,9 +1,14 @@
+import type { DocumentChoices } from "../protokol/uretilen/DocumentChoices";
+import type { BelgeYeri } from "./duzenle";
+
 /** A part of a document the user picked to say something about. */
 export interface BelgeSecimi {
   /** The block it is in. */
   blok: string;
   /** What was picked: all the block says, or the words marked in it. */
   metin: string;
+  /** Its place in the source, where the user may change that by hand. */
+  yer?: BelgeYeri;
 }
 
 /** What the marks below are drawn from. */
@@ -13,6 +18,8 @@ export interface BlokGorunumu {
   /** The one the Tab key stops at; the first one until the user was somewhere. */
   durak: string | null;
   yeniler: ReadonlySet<string>;
+  /** The columns with choices, where the user may change the source; `null` where not. */
+  secenekler: readonly DocumentChoices[] | null;
 }
 
 /** The part of the syntax tree this file touches. */
@@ -22,6 +29,7 @@ interface Dugum {
   value?: string;
   properties?: Record<string, unknown>;
   children?: Dugum[];
+  position?: { start: { offset?: number }; end: { offset?: number } };
 }
 
 const BLOKLAR: ReadonlySet<string> = new Set([
@@ -81,8 +89,43 @@ function adi(dugum: Dugum): string {
     : yazisi(dugum);
 }
 
+/** Where a node stands in the source, as attributes; none for one the source does not have. */
+function yeri({ position }: Dugum): Record<string, number> {
+  const bas = position?.start.offset;
+  const son = position?.end.offset;
+  return bas === undefined || son === undefined ? {} : { dataBas: bas, dataSon: son };
+}
+
+const sutunAdi = (ad: string) => ad.trim().toLocaleLowerCase();
+
+/** Marks the cells of a table that stand under a column with choices. */
+function secmelileriIsaretle(tablo: Dugum, secenekler: readonly DocumentChoices[]): void {
+  const satirlar = (ad: string) =>
+    cocuklari(tablo)
+      .filter(({ tagName }) => tagName === ad)
+      .flatMap(cocuklari)
+      .filter(({ tagName }) => tagName === "tr")
+      .map((satir) => cocuklari(satir).filter(({ type }) => type === "element"));
+  const sutunlar = (satirlar("thead")[0] ?? []).map((baslik) =>
+    secenekler.findIndex(({ column }) => sutunAdi(column) === sutunAdi(yazisi(baslik))),
+  );
+  for (const satir of satirlar("tbody")) {
+    satir.forEach((hucre, sira) => {
+      const sutun = sutunlar[sira] ?? -1;
+      if (sutun !== -1 && hucre.position) {
+        hucre.properties = {
+          ...hucre.properties,
+          ...yeri(hucre),
+          dataSutun: sutun,
+          dataDeger: yazisi(hucre),
+        };
+      }
+    });
+  }
+}
+
 /** Marks the blocks of a document, so that they can be picked and told apart in its next version. */
-export function blokla({ secilebilir, secili, durak, yeniler }: BlokGorunumu) {
+export function blokla({ secilebilir, secili, durak, yeniler, secenekler }: BlokGorunumu) {
   return (kok: Dugum) => {
     const bulunan: { dugum: Dugum; ad: string }[] = [];
     const kacinci = new Map<string, number>();
@@ -91,6 +134,9 @@ export function blokla({ secilebilir, secili, durak, yeniler }: BlokGorunumu) {
       // The names of the columns are about every row, and an item's paragraph is the item.
       if (tagName === "thead") {
         return;
+      }
+      if (tagName === "table" && secenekler) {
+        secmelileriIsaretle(dugum, secenekler);
       }
       if (BLOKLAR.has(tagName) && !(maddede && tagName === "p")) {
         const yazi = adi(dugum);
@@ -111,6 +157,7 @@ export function blokla({ secilebilir, secili, durak, yeniler }: BlokGorunumu) {
         dataBlok: ad,
         ...(yeniler.has(ad) && { className: ["belge-yeni"] }),
         ...(secilebilir && { dataYazi: yazisi(dugum), tabIndex: blok === ilk ? 0 : -1 }),
+        ...(secenekler && { ...yeri(dugum), dataTur: dugum.tagName }),
         ...(ad === secili && { ariaCurrent: "true" }),
       };
     }
@@ -126,8 +173,25 @@ export function secimiOku(hedef: Element, isaretli: Selection | null): BelgeSeci
   }
   const { blok: ad = "", yazi = "" } = blok.dataset;
   if (!isaretli || isaretli.isCollapsed || kelimeler === "") {
-    return { blok: ad, metin: yazi };
+    return { blok: ad, metin: yazi, ...kaynaktaki(blok, yazi, 0) };
   }
-  const icinde = blok.contains(isaretli.anchorNode) && blok.contains(isaretli.focusNode);
-  return icinde ? { blok: ad, metin: kelimeler } : null;
+  if (!blok.contains(isaretli.anchorNode) || !blok.contains(isaretli.focusNode)) {
+    return null;
+  }
+  const once = document.createRange();
+  once.selectNodeContents(blok);
+  const { startContainer, startOffset } = isaretli.getRangeAt(0);
+  once.setEnd(startContainer, startOffset);
+  const kacinci = once.toString().split(kelimeler).length - 1;
+  return { blok: ad, metin: kelimeler, ...kaynaktaki(blok, kelimeler, kacinci) };
+}
+
+function kaynaktaki(
+  { dataset: { bas, son, tur = "" } }: HTMLElement,
+  metin: string,
+  kacinci: number,
+): Pick<BelgeSecimi, "yer"> {
+  return bas === undefined || son === undefined
+    ? {}
+    : { yer: { bas: Number(bas), son: Number(son), tur, metin, kacinci } };
 }

@@ -10,6 +10,8 @@ import type { ContextBreakdown } from "./ContextBreakdown";
 import type { ContextUsage } from "./ContextUsage";
 import type { Decision } from "./Decision";
 import type { DecisionSource } from "./DecisionSource";
+import type { DocumentAuthor } from "./DocumentAuthor";
+import type { DocumentChoices } from "./DocumentChoices";
 import type { DraftOutcome } from "./DraftOutcome";
 import type { DraftRow } from "./DraftRow";
 import type { EndReason } from "./EndReason";
@@ -221,7 +223,15 @@ task: string, } | { "type": "thread_started", thread_session_id: string, title: 
 /**
  * What it said last; empty when it said nothing.
  */
-text: string, } | { "type": "computer_apps", apps: Array<string>, 
+text: string, } | { "type": "document_written", document_id: string, 
+/**
+ * Counted from 1.
+ */
+version: number, title: string, 
+/**
+ * Markdown.
+ */
+text: string, choices: Array<DocumentChoices>, by: DocumentAuthor, } | { "type": "computer_apps", apps: Array<string>, 
 /**
  * Whether the one key that closes them all works meanwhile; another
  * program may hold it.

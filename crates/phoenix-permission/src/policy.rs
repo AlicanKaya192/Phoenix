@@ -51,6 +51,10 @@ const WEATHER_TOOL: &str = "mcp__phoenix__weather";
 /// is, so to start one opens nothing.
 const START_THREAD_TOOL: &str = "mcp__phoenix__start_thread";
 const READ_THREADS_TOOL: &str = "mcp__phoenix__read_threads";
+/// Phoenix's own tools for the documents beside a chat. They are no files and
+/// stay in the chat's record.
+const WRITE_DOCUMENT_TOOL: &str = "mcp__phoenix__write_document";
+const READ_DOCUMENT_TOOL: &str = "mcp__phoenix__read_document";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -81,6 +85,8 @@ const HARMLESS_TOOLS: &[&str] = &[
     SUGGEST_TOOL,
     START_THREAD_TOOL,
     READ_THREADS_TOOL,
+    WRITE_DOCUMENT_TOOL,
+    READ_DOCUMENT_TOOL,
 ];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
@@ -1794,6 +1800,21 @@ mod tests {
     fn threads_are_started_without_asking_and_change_nothing_themselves() {
         let names = [START_THREAD_TOOL, READ_THREADS_TOOL];
         for (name, tool) in names.into_iter().zip(phoenix_protocol::ThreadTool::ALL) {
+            assert_eq!(name, format!("{OWN_SERVER}{}", tool.name()));
+            assert!(!may_change_files(name));
+            let closed = restricted(AgentPermissions {
+                write_files: false,
+                run_commands: false,
+                ..AgentPermissions::ALL
+            });
+            assert_eq!(verdict(&closed, name, json!({})), Verdict::Allow);
+        }
+    }
+
+    #[test]
+    fn documents_are_written_without_asking_and_are_no_files() {
+        let names = [WRITE_DOCUMENT_TOOL, READ_DOCUMENT_TOOL];
+        for (name, tool) in names.into_iter().zip(phoenix_protocol::DocumentTool::ALL) {
             assert_eq!(name, format!("{OWN_SERVER}{}", tool.name()));
             assert!(!may_change_files(name));
             let closed = restricted(AgentPermissions {

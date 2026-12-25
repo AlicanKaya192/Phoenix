@@ -239,6 +239,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::UseDocument { key, tool, input }) => {
+                let answer = self.core.use_document(&key, tool, &input);
+                Ok(ResponseBody::DocumentAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             (Role::Broker, Request::SuggestSkill { key, input }) => {
                 let answer = self.core.suggest_skill(&key, &input).await;
                 Ok(ResponseBody::SkillAnswer {
@@ -496,6 +503,17 @@ impl<L: AgentLauncher> CoreService<L> {
                 .suggested_sessions()
                 .map(|suggestions| ResponseBody::Suggestions { suggestions })
                 .map_err(core_error),
+            Request::EditDocument {
+                session_id,
+                document_id,
+                version,
+                text,
+            } => {
+                self.core
+                    .edit_document(&session_id, &document_id, version, text)
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
             Request::RemoveSession { session_id } => {
                 self.core
                     .remove_session(&session_id)
@@ -1043,6 +1061,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseSkill { .. }
             | Request::Weather { .. }
             | Request::UseThread { .. }
+            | Request::UseDocument { .. }
             | Request::SuggestSkill { .. }
             | Request::StartMcpServer { .. }
             | Request::RelayToMcpServer { .. }
@@ -1455,6 +1474,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
             "every agent needs an id of its own and a name",
         ),
         CoreError::InvalidRole
+        | CoreError::InvalidDocument
         | CoreError::InvalidGuideline
         | CoreError::UnreadableFile
         | CoreError::FileChanged

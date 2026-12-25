@@ -140,6 +140,10 @@ export const ISTEK_SINIFI = {
   use_memory: "onay",
   use_room: "onay",
   use_thread: "onay",
+  // The helper makes it for an agent, with the key of its session.
+  use_document: "onay",
+  // Only the page beside the chat says what the new text is.
+  edit_document: "yerinde",
   use_computer: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",

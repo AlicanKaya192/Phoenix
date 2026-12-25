@@ -9,6 +9,7 @@ use crate::awake::AwakeCounter;
 use crate::chat_note;
 use crate::core::Shared;
 use crate::cut_off::{self, CutOffCall};
+use crate::documents;
 use crate::loop_guard::LoopGuard;
 use crate::memory::MemoryAnswer;
 use crate::picture::Picture;
@@ -20,8 +21,8 @@ use crate::slots::{TurnSlot, TurnSlots};
 use crate::spoken;
 use phoenix_permission::plan_tool;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
-    MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
+    AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, DocumentTool, EndReason,
+    EventKind, MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
     RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
     WEATHER_TOOL, WaitReason,
 };
@@ -1025,6 +1026,8 @@ async fn deliver<L: AgentLauncher>(
         let again = message.goes_on;
         record(context, &EventKind::InterruptedSettled { again })?;
     }
+    // Told with the words, and so asked for before they are on record.
+    let edited = edited_documents(context);
     let delivered = match &message.handoff_id {
         _ if message.goes_on => EventKind::TurnContinued,
         Some(handoff_id) => EventKind::HandoffDelivered {
@@ -1069,6 +1072,9 @@ async fn deliver<L: AgentLauncher>(
     {
         text = Cow::Owned(format!("{notice}\n\n{text}"));
     }
+    if let Some(edited) = edited {
+        text = Cow::Owned(format!("{edited}\n\n{text}"));
+    }
     if let Some(aside) = &message.aside {
         text = Cow::Owned(format!("[Phoenix] {aside}\n\n{text}"));
     }
@@ -1083,6 +1089,16 @@ async fn deliver<L: AgentLauncher>(
     turn.spoken_to = true;
     started(context, turn);
     Ok(())
+}
+
+/// What the agent has to know of documents the user changed. A local model
+/// has none.
+fn edited_documents<L: AgentLauncher>(context: &SessionContext<L>) -> Option<String> {
+    if context.agent == AgentKind::Local {
+        return None;
+    }
+    let record = context.recorder.events_after(&context.session_id, 0).ok()?;
+    documents::notice(&record)
 }
 
 fn started<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
@@ -1260,10 +1276,17 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
     let room_tool = RoomTool::ALL
         .into_iter()
         .find(|tool| tool.name() == call.tool);
+    let document_tool = DocumentTool::ALL
+        .into_iter()
+        .find(|tool| tool.name() == call.tool);
     let thread_tool = ThreadTool::ALL
         .into_iter()
         .find(|tool| tool.name() == call.tool);
     tokio::spawn(async move {
+        if let Some(tool) = document_tool {
+            let answer = shared.use_document(&session_id, tool, &call.input);
+            return call.answer(answer.done, &answer.text);
+        }
         if let Some(tool) = thread_tool {
             let answer = shared.use_thread(&session_id, tool, &call.input).await;
             return call.answer(answer.done, &answer.text);

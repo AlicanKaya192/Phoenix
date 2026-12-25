@@ -11,6 +11,7 @@ mod computer;
 mod core;
 mod cut_off;
 mod diagnostics;
+mod documents;
 mod draft;
 mod fork;
 mod guidelines;

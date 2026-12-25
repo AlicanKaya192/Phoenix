@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
@@ -21,6 +21,8 @@ interface YorumKutusuProps {
   secici?: AjanSecici;
   /** A turn runs: another model has its say from the next one on. */
   calisiyor?: boolean;
+  /** What changes the picked part by hand. */
+  bicimler?: ReactNode;
 }
 
 /** Where the user says what to change about the picked part of a document. */
@@ -33,6 +35,7 @@ export function YorumKutusu({
   onVazgec,
   secici,
   calisiyor = false,
+  bicimler,
 }: YorumKutusuProps) {
   const m = useBelgeMetinleri();
   const modelMetni = useSecimMetinleri();
@@ -94,6 +97,7 @@ export function YorumKutusu({
         void gonder();
       }}
     >
+      {bicimler}
       <blockquote className="belge-secilen">{secim.metin}</blockquote>
       <textarea
         ref={alan}

@@ -1,6 +1,7 @@
 use crate::app::AppPage;
 use crate::asked::AskedModel;
 use crate::context::ContextBreakdown;
+use crate::document::{DocumentAuthor, DocumentChoices};
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::memory::PastPassage;
@@ -480,6 +481,19 @@ pub enum EventKind {
         outcome: ThreadOutcome,
         /// What it said last; empty when it said nothing.
         text: String,
+    },
+    /// A document beside the chat as it is from now on: the agent wrote it, or
+    /// the user changed it by hand.
+    DocumentWritten {
+        document_id: String,
+        /// Counted from 1.
+        version: u32,
+        title: String,
+        /// Markdown.
+        text: String,
+        #[serde(default)]
+        choices: Vec<DocumentChoices>,
+        by: DocumentAuthor,
     },
     /// The programs whose windows are open to the chat from now on, by name.
     ComputerApps {

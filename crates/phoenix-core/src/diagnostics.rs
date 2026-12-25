@@ -277,6 +277,7 @@ mod tests {
         let threads = json!([
             {"type": "thread_of", "handoff_id": MARK, "parent_session_id": MARK, "title": MARK, "task": MARK},
             {"type": "thread_started", "thread_session_id": MARK, "title": MARK},
+            {"type": "document_written", "document_id": MARK, "version": 1, "title": MARK, "text": MARK, "choices": [{"column": MARK, "options": [MARK]}], "by": "user"},
             {"type": "thread_answered", "handoff_id": MARK, "thread_session_id": MARK, "title": MARK, "outcome": "finished", "text": MARK},
         ]);
         let second = json!([

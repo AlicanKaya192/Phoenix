@@ -7,6 +7,7 @@ import type { AskedModel } from "./AskedModel";
 import type { BoardRequest } from "./BoardRequest";
 import type { Decision } from "./Decision";
 import type { Delivery } from "./Delivery";
+import type { DocumentTool } from "./DocumentTool";
 import type { DraftAnswer } from "./DraftAnswer";
 import type { FinishNoticeRequest } from "./FinishNoticeRequest";
 import type { Guideline } from "./Guideline";
@@ -183,7 +184,23 @@ key: string, tool: ThreadTool,
 /**
  * The tool's input as the agent gave it.
  */
-input: JsonValue, } } | { "method": "weather", "params": { 
+input: JsonValue, } } | { "method": "use_document", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, tool: DocumentTool, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "edit_document", "params": { session_id: string, document_id: string, 
+/**
+ * The version the user saw.
+ */
+version: number, 
+/**
+ * The whole new text.
+ */
+text: string, } } | { "method": "weather", "params": { 
 /**
  * The key the helper received at launch; it stands for one session.
  */

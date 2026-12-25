@@ -73,6 +73,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   thread_of: true,
   thread_started: true,
   thread_answered: true,
+  document_written: true,
   session_forked: true,
   fork_copied: true,
   agent_turn: true,

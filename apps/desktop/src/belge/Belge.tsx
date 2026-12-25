@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -16,6 +17,7 @@ import { oklarlaGez } from "../ortak/acilirMenu";
 import { BILESENLER } from "../sohbet/AjanMesaji";
 import "./belge.css";
 import { type BelgeSecimi, blokla, secimiOku } from "./bloklar";
+import { HucreBaglami, SecmeliHucre } from "./SecmeliHucre";
 
 /** Long enough to be found with the eye, and then the page is quiet again. */
 const YENI_MS = 4_000;
@@ -23,7 +25,7 @@ const YENI_YOK: ReadonlySet<string> = new Set();
 
 const BLOK = "[data-blok][data-yazi]";
 
-const BELGE_BILESENLERI: Components = { ...BILESENLER, code: Kod };
+const BELGE_BILESENLERI: Components = { ...BILESENLER, code: Kod, td: Hucre };
 
 interface BelgeProps {
   /** Markdown from an agent: data, drawn as its answers are. */
@@ -37,6 +39,7 @@ interface BelgeProps {
 
 /** A document whose blocks can be picked, with the mouse or the keyboard. */
 export function Belge({ metin, secim, onSec, kutu }: BelgeProps) {
+  const secenekler = useContext(HucreBaglami)?.secenekler ?? null;
   const sayfa = useRef<HTMLDivElement>(null);
   const [durak, setDurak] = useState<string | null>(null);
   const yeniler = useYeniler(sayfa, metin);
@@ -60,7 +63,7 @@ export function Belge({ metin, secim, onSec, kutu }: BelgeProps) {
   };
   const tikla = (olay: MouseEvent) => {
     const hedef = olay.target as Element;
-    if (!hedef.closest("a, button")) {
+    if (!hedef.closest("a, button, [role=menu]")) {
       sec(hedef, window.getSelection());
     }
   };
@@ -96,7 +99,13 @@ export function Belge({ metin, secim, onSec, kutu }: BelgeProps) {
           rehypePlugins={[
             [
               blokla,
-              { secilebilir: onSec !== undefined, secili: secim?.blok ?? null, durak, yeniler },
+              {
+                secilebilir: onSec !== undefined,
+                secili: secim?.blok ?? null,
+                durak,
+                yeniler,
+                secenekler,
+              },
             ],
           ]}
           components={BELGE_BILESENLERI}
@@ -187,5 +196,34 @@ function Kod({ node: _, children, ...ozellikler }: ComponentProps<"code"> & Extr
             </Fragment>
           ))}
     </code>
+  );
+}
+
+interface HucreIsaretleri {
+  "data-sutun"?: number;
+  "data-bas"?: number;
+  "data-son"?: number;
+  "data-deger"?: string;
+}
+
+function Hucre({
+  node: _,
+  children,
+  "data-sutun": sutun,
+  "data-bas": bas = 0,
+  "data-son": son = 0,
+  "data-deger": deger = "",
+  ...ozellikler
+}: ComponentProps<"td"> & ExtraProps & HucreIsaretleri) {
+  return (
+    <td {...ozellikler}>
+      {sutun === undefined ? (
+        children
+      ) : (
+        <SecmeliHucre sutun={sutun} bas={bas} son={son} deger={deger}>
+          {children}
+        </SecmeliHucre>
+      )}
+    </td>
   );
 }

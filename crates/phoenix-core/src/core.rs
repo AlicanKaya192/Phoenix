@@ -3,6 +3,7 @@
 
 mod ask_up;
 mod computers;
+mod documents;
 mod rooms;
 mod routed;
 mod scripts;
@@ -171,6 +172,8 @@ pub enum CoreError {
     InvalidRole,
     #[error("every guideline needs an id of its own and one line of text")]
     InvalidGuideline,
+    #[error("a document has to be there, with a text that is not too long")]
+    InvalidDocument,
     #[error("the file could not be read as text")]
     UnreadableFile,
     #[error("the file no longer has a line the user picked")]
@@ -655,6 +658,8 @@ pub(crate) struct Shared {
     itself: OnceLock<Weak<Shared>>,
     /// The way to the core for what only it can do about threads.
     thread_calls: mpsc::UnboundedSender<ThreadCall>,
+    /// Held while a document is changed.
+    documents: Mutex<()>,
 }
 
 #[derive(Default)]
@@ -736,6 +741,7 @@ impl<L: AgentLauncher> Core<L> {
                 losses: Mutex::default(),
                 itself: OnceLock::new(),
                 thread_calls: thread_sender,
+                documents: Mutex::default(),
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),

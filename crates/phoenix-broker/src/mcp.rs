@@ -10,7 +10,7 @@
 
 use crate::Decision;
 use phoenix_protocol::{
-    MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
+    DocumentTool, MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
     SUGGEST_SKILL_TOOL, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, WEATHER_TOOL,
     propose_settings_description, propose_settings_schema, suggest_skill_description,
     suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
@@ -103,6 +103,7 @@ fn tools(session: &Session) -> Vec<Value> {
         if session.starts_threads {
             tools.extend(ThreadTool::ALL.map(thread_tool));
         }
+        tools.extend(DocumentTool::ALL.map(document_tool));
         tools.extend(PlanTool::ALL.map(plan_tool));
     }
     tools
@@ -117,6 +118,14 @@ fn plan_tool(tool: PlanTool) -> Value {
 }
 
 fn thread_tool(tool: ThreadTool) -> Value {
+    json!({
+        "name": tool.name(),
+        "description": tool.description(),
+        "inputSchema": tool.input_schema(),
+    })
+}
+
+fn document_tool(tool: DocumentTool) -> Value {
     json!({
         "name": tool.name(),
         "description": tool.description(),
@@ -314,6 +323,12 @@ fn call_tool(
             if let (Some(tool), Some(key)) = (thread_tool, &session.plan_key) {
                 return use_thread(tool, key, &params["arguments"], call);
             }
+            let document_tool = DocumentTool::ALL
+                .into_iter()
+                .find(|tool| Some(tool.name()) == name);
+            if let (Some(tool), Some(key)) = (document_tool, &session.plan_key) {
+                return use_document(tool, key, &params["arguments"], call);
+            }
             let memory_tool = MemoryTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -495,6 +510,24 @@ fn use_thread(
     };
     match call(request) {
         Ok(ResponseBody::ThreadAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
+    }
+}
+
+fn use_document(
+    tool: DocumentTool,
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UseDocument {
+        key: key.to_owned(),
+        tool,
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::DocumentAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }

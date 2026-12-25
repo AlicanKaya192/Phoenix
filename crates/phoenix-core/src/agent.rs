@@ -14,13 +14,14 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::ANSWER_TIMEOUT;
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
-    CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
-    PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
-    SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat,
-    THREADS_VARIABLE, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE,
-    VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
-    suggest_skill_description, suggest_skill_schema, use_computer_description, use_computer_schema,
-    use_skill_description, use_skill_schema, weather_description, weather_schema,
+    CodexApproval, CodexWriteScope, DocumentTool, EventKind, MEMORY_KEY_VARIABLE, MemoryTool,
+    NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE,
+    RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE,
+    SpokenChat, THREADS_VARIABLE, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
+    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description,
+    propose_settings_schema, suggest_skill_description, suggest_skill_schema,
+    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
+    weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -652,6 +653,15 @@ fn thread_client_tool(tool: ThreadTool) -> ClientTool {
     }
 }
 
+/// The same for a tool for documents.
+fn document_client_tool(tool: DocumentTool) -> ClientTool {
+    ClientTool {
+        name: tool.name(),
+        description: tool.description(),
+        input_schema: tool.input_schema(),
+    }
+}
+
 /// Phoenix's tools that Codex calls in its own conversation.
 fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     let settings = ClientTool {
@@ -692,6 +702,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
         .chain(threads.into_iter().flatten().map(thread_client_tool))
+        .chain(DocumentTool::ALL.map(document_client_tool))
         .collect()
 }
 

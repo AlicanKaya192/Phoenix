@@ -12,6 +12,7 @@ mod backup;
 mod board;
 mod computer;
 mod context;
+mod document;
 mod effort;
 mod event;
 mod library;
@@ -59,6 +60,10 @@ pub use computer::{
     MOST_DRAGGED, USE_COMPUTER_TOOL, use_computer_description, use_computer_schema,
 };
 pub use context::{ContextBreakdown, ContextItem, ContextLists, ContextPart, ContextPartKind};
+pub use document::{
+    DocumentAuthor, DocumentChoices, DocumentTool, LONGEST_CHOICE, LONGEST_DOCUMENT,
+    LONGEST_DOCUMENT_TITLE, MOST_CHOICE_COLUMNS, MOST_CHOICES,
+};
 pub use effort::{efforts_to_choose, is_effort};
 pub use event::{
     AgentKind, AgentState, AskedBefore, AskedQuestion, ContextUsage, Decision, DecisionSource,

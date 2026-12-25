@@ -5,6 +5,7 @@ use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
 };
 use crate::board::{BoardReply, BoardRequest};
+use crate::document::DocumentTool;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
     TurnTiming,
@@ -398,6 +399,25 @@ pub enum Request {
         tool: ThreadTool,
         /// The tool's input as the agent gave it.
         input: Value,
+    },
+    /// Sent by the helper: one call of a tool for the chat's documents. Never
+    /// sent by the window.
+    UseDocument {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        tool: DocumentTool,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// The user changed a document by hand. `ConversationChanged` when it is
+    /// no longer at that version.
+    EditDocument {
+        session_id: String,
+        document_id: String,
+        /// The version the user saw.
+        version: u32,
+        /// The whole new text.
+        text: String,
     },
     /// Sent by the helper: the weather, for an agent the user speaks with.
     /// Never sent by the window.
@@ -893,6 +913,11 @@ pub enum ResponseBody {
     },
     /// What a tool for threads says to the agent.
     ThreadAnswer {
+        done: bool,
+        text: String,
+    },
+    /// What a tool for documents says to the agent.
+    DocumentAnswer {
         done: bool,
         text: String,
     },
