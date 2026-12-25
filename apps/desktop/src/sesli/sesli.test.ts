@@ -196,7 +196,7 @@ describe("speaking with Phoenix", () => {
     ajan: "claude" as "claude" | "codex",
   };
   const YAN = {
-    sor: vi.fn<(istem: string) => void>(),
+    sor: vi.fn<(istem: string, yanina?: string) => void>(),
     durdur: vi.fn(),
     kaldir: vi.fn(),
     yolda: null as string | null,
@@ -343,6 +343,47 @@ describe("speaking with Phoenix", () => {
       expect(yanina).toContain("do not open it again");
       await act(async () => duy({ told: "wants", text: "Şimdi de başka bir tane çal." }));
       expect(SOR.sor).toHaveBeenLastCalledWith("Şimdi de başka bir tane çal.", false);
+    });
+
+    it("tells it again where the wish has to be sent again", async () => {
+      const { rerender } = kur();
+      kabuk.hemenYap.mockResolvedValueOnce({ told: "done" });
+      await act(async () => duy({ told: "wants", text: "YouTube aç." }));
+      const soru = "Oradan sakin bir müzik aç.";
+      await act(async () => duy({ told: "wants", text: soru }));
+      await act(async () => rerender({ sor: { ...SOR, soru, yanit: BILGISAYAR_GEREK } }));
+      expect(onBilgisayarAc).toHaveBeenCalledTimes(1);
+      expect(SOR.sor).toHaveBeenCalledTimes(2);
+      expect(SOR.sor.mock.calls[1]?.[2]).toContain("opened https://www.youtube.com/");
+    });
+
+    it("tells the agent beside the work too", async () => {
+      const { rerender } = kur();
+      act(() => duy({ told: "wants", text: "Raporu yaz." }));
+      const surer = { ...SOR, soru: "Raporu yaz.", suruyor: true };
+      act(() => rerender({ sor: surer }));
+      kabuk.hemenYap.mockResolvedValueOnce({ told: "done" });
+      await act(async () => duy({ told: "wants", text: "YouTube aç." }));
+      const soru = "Doomsday fragmanını bul ve oynat.";
+      await act(async () => duy({ told: "wants", text: soru }));
+      expect(YAN.sor.mock.calls[0]?.[0]).toBe(soru);
+      expect(YAN.sor.mock.calls[0]?.[1]).toContain("opened https://www.youtube.com/");
+      // It was about the work after all: the agent at it has to know the same.
+      const sonuclar = [{ tur: "ise", soru } as const];
+      await act(async () => rerender({ sor: surer, yan: { ...YAN, sonuclar } }));
+      expect(SOR.sor.mock.calls.at(-1)?.[2]).toContain("opened https://www.youtube.com/");
+    });
+
+    it("opens a program that is there, whatever browser sites are wanted in", async () => {
+      localStorage.setItem("phoenix.sesli.tarayici", "brave");
+      kur();
+      await act(async () => duy({ told: "wants", text: "Spotify aç." }));
+      expect(kabuk.hemenYap).toHaveBeenLastCalledWith({
+        do: "open",
+        name: "spotify",
+        address: "https://open.spotify.com/",
+        browser: "brave",
+      });
     });
 
     it("opens sites in the browser the user named, and tells the agent", async () => {

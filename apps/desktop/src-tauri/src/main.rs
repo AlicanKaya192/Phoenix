@@ -16,6 +16,8 @@ mod island;
 mod kept_file;
 mod links;
 mod marks;
+#[cfg(windows)]
+mod open_site;
 mod preview;
 mod ringtone;
 mod session_files;

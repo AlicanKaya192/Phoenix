@@ -82,7 +82,13 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     komut: ayar.komut,
     sormadan: sesliAyari.sormadan,
   });
-  const yan = useYanSoru({ cekirdek, olaylar, is: sor.is, baslat: sor.baslatYanda });
+  const yan = useYanSoru({
+    cekirdek,
+    olaylar,
+    is: sor.is,
+    baslat: sor.baslatYanda,
+    sormadan: sesliAyari.sormadan,
+  });
   const basilinca = useRef((_basis: SorTusuBasisi) => {});
   useEffect(() => {
     kabuk

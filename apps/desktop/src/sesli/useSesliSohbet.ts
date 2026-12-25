@@ -54,6 +54,7 @@ import {
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
 import type { SesliAyari } from "./sesliAyari";
+import { programiDaVarMi } from "./siteler";
 import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
 import { soylenenCevap } from "./sorulan";
 import { isSonu, soylenecek } from "./soylenecek";
@@ -182,10 +183,13 @@ const gorunen = (istek: string, m: (typeof ceviriler)[Dil]["anlik"]): string =>
 
 /** Where the user named a browser for all sites, a site is opened in that one. */
 const secilenTarayicida = (istek: HemenIstek): HemenIstek => {
-  const browser = "address" in istek && istek.address ? kayitliTarayici() : null;
-  return browser && (istek.do === "open" || istek.do === "browse") && istek.address
-    ? { do: "browse", browser, address: istek.address, ...(istek.do === "browse" && istek) }
-    : istek;
+  const browser = kayitliTarayici();
+  if (!browser || (istek.do !== "open" && istek.do !== "browse") || !istek.address) {
+    return istek;
+  }
+  return istek.do === "browse" || programiDaVarMi(istek.address)
+    ? { browser, ...istek }
+    : { do: "browse", browser, address: istek.address };
 };
 
 /** What came of it, as the agent reads it; `null` for what is of no use to it. */
@@ -194,8 +198,9 @@ const neYapildi = (istek: HemenIstek, sonuc: HemenSonuc): string | null => {
     return `opened the program ${sonuc.name}`;
   }
   if (sonuc.told === "done" && "address" in istek && istek.address) {
-    const browser = istek.do === "browse" && istek.browser;
-    const nerede = browser ? TARAYICI_ADI[browser] : "the browser the system opens links in";
+    const nerede = istek.browser
+      ? TARAYICI_ADI[istek.browser]
+      : "the browser the system opens links in";
     return `opened ${istek.address} in ${nerede}`;
   }
   return null;
@@ -206,7 +211,7 @@ const ajanaYanina = (yapilanlar: readonly string[]): string | null => {
   const tarayici = kayitliTarayici();
   const sozler = [
     yapilanlar.length > 0 &&
-      `A moment ago the user said this and Phoenix did it itself: ${yapilanlar.join("; ")}. It is open now: go on there, and do not open it again.`,
+      `A moment ago the user said this and Phoenix did it itself: ${yapilanlar.join("; ")}. It is open now: go on there, a site in that same tab, and do not open it again.`,
     tarayici && `The user wants websites in ${TARAYICI_ADI[tarayici]}, in no other browser.`,
   ].filter(Boolean);
   return sozler.length > 0 ? sozler.join(" ") : null;
@@ -312,6 +317,7 @@ export function useSesliSohbet({
   const cevapVer = useRef((_metin: string) => {});
   const ajanaSor = useRef((_metin: string) => {});
   const iseSoyle = useRef((_metin: string) => {});
+  const yanaSoyle = useRef((_metin: string) => {});
   /** The same for the work of a project, which begins a chat of its own. */
   const projeyeSoyle = useRef((_metin: string, _yer: true | YeniYer) => {});
   const bekletme = useRef((_metin: string) => {});
@@ -325,6 +331,9 @@ export function useSesliSohbet({
   const zamaniSorulan = useRef<{ ne: string; anMs: number } | null>(null);
   /** What Phoenix did itself, for the agent to know; the newest last. */
   const kendiYaptigi = useRef<readonly { ne: string; anMs: number }[]>([]);
+  /** What of it went along with which words: they may have to be sent again. */
+  const verilenNot = useRef<{ metin: string; yapilanlar: readonly string[] } | null>(null);
+  const yaninaAl = useRef((_metin: string): string | null => null);
   /** The wish for which Phoenix asked whether to switch the computer on. */
   const bilgisayarIster = useRef<{ metin: string; anMs: number; yandan: boolean } | null>(null);
   /** The wish it was switched on for: where that was of no use, it is not tried again and again. */
@@ -565,19 +574,32 @@ export function useSesliSohbet({
         iseSoyle.current(metin);
         return;
       }
-      yan.sor(metin);
+      yanaSoyle.current(metin);
       yandan.current = { ...yandan.current, dilsiz: false };
       sonMs.current = simdi();
       bekletme.current(metin);
     };
+    yaninaAl.current = (metin) => {
+      const yeniler = kendiYaptigi.current
+        .filter(({ anMs }) => simdi() - anMs < YAPILAN_SURER_MS)
+        .map(({ ne }) => ne);
+      const onceki = verilenNot.current?.metin === metin ? verilenNot.current.yapilanlar : [];
+      const yapilanlar = [...onceki, ...yeniler];
+      kendiYaptigi.current = [];
+      verilenNot.current = { metin, yapilanlar };
+      return ajanaYanina(yapilanlar);
+    };
+    yanaSoyle.current = (metin) => {
+      const yanina = yaninaAl.current(metin);
+      if (yanina === null) {
+        yan.sor(metin);
+      } else {
+        yan.sor(metin, yanina);
+      }
+    };
     iseSoyle.current = (metin) => {
       const arayaSoyledi = turVar.current && !yeniIstendi.current;
-      const yanina = ajanaYanina(
-        kendiYaptigi.current
-          .filter(({ anMs }) => simdi() - anMs < YAPILAN_SURER_MS)
-          .map(({ ne }) => ne),
-      );
-      kendiYaptigi.current = [];
+      const yanina = yaninaAl.current(metin);
       if (yanina === null) {
         sor.sor(metin, yeniIstendi.current);
       } else {
@@ -604,7 +626,7 @@ export function useSesliSohbet({
           // Codex takes tools only as a chat begins.
           const yeniden = sor.ajan === "codex";
           if (yandan && !yeniden) {
-            yan.sor(metin);
+            yanaSoyle.current(metin);
           } else {
             yeniIstendi.current = yeniden;
             iseSoyle.current(metin);
