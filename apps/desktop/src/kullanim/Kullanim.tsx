@@ -1,8 +1,8 @@
 import { type CSSProperties, useContext, useEffect, useId, useState } from "react";
 import { DilBaglami } from "../dil/dil";
 import { gunFarki } from "../durum/oturumlar";
-import { AjanAvatari } from "../ortak/Avatar";
-import { AJAN_ADLARI, type AjanTuru, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { QuotaWindow } from "../protokol/uretilen/QuotaWindow";
@@ -17,6 +17,8 @@ const DAKIKA_MS = 60_000;
 const SAAT_DK = 60;
 const GUN_DK = 24 * SAAT_DK;
 const HAFTA_DK = 7 * GUN_DK;
+/** A row's disc, as wide as the first column of its grid in `kullanim.css`. */
+const ROZET_BOYUTU = 20;
 
 /** A window's name by its length; the CLI's own name when it gave no length. */
 function pencereAdi(pencere: QuotaWindow, m: KullanimMetinleri): string {
@@ -142,9 +144,7 @@ export function Kullanim({
           {satirlar.map(({ ajan, durum }) =>
             durum.hal === "yok" ? (
               <div key={ajan} className="kul-satir kul-yok">
-                <span className="av kul-hol" aria-hidden="true">
-                  {AVATAR_HARFI[ajan]}
-                </span>
+                <AjanLogosu tur={ajan} boyut={ROZET_BOYUTU} halka="var(--side)" />
                 <b>{AJAN_ADLARI[ajan].ad}</b>
                 <span className="kul-alt">{m.bagliDegil}</span>
                 <button
@@ -172,7 +172,7 @@ function YerelSatir({ model }: { model: number }) {
   const m = useYerelMetinleri();
   return (
     <div className="kul-satir kul-yerel">
-      <AjanAvatari tur="local" boyut={18} halka="var(--side)" />
+      <AjanLogosu tur="local" boyut={ROZET_BOYUTU} halka="var(--side)" />
       <b>{m.ad}</b>
       <span className="kul-alt">{m.acikModel(model)}</span>
       <span className="kul-deger kul-soz">{m.kotaYok}</span>
@@ -231,7 +231,7 @@ function KullanimSatiri({ ajan, durum, an }: SatirProps) {
         onBlur={() => setBalon(false)}
         onClick={() => setBalon(true)}
       >
-        <AjanAvatari tur={ajan} boyut={18} halka="var(--side)" />
+        <AjanLogosu tur={ajan} boyut={ROZET_BOYUTU} halka="var(--side)" />
         <b>{AJAN_ADLARI[ajan].ad}</b>
         <span className="kul-alt">
           {hal === "eski" && <Simge ad="saat" boyut={11} kalinlik={2} />}
@@ -306,7 +306,7 @@ function KullanimBalonu({ kimlik, ajan, durum, an }: BalonProps) {
   return (
     <div id={kimlik} role="tooltip" className="kul-balon">
       <div className="kul-kim">
-        <AjanAvatari tur={ajan} boyut={28} halka="var(--surface)" />
+        <AjanLogosu tur={ajan} boyut={28} halka="var(--surface)" />
         <b>{cli}</b>
       </div>
       {(durum.hal === "bilinmiyor" ? [] : durum.pencereler).map((pencere) => (

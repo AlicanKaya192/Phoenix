@@ -36,6 +36,15 @@ describe.each(["phoenix", "koyu", "acik"])("the %s theme", (tema) => {
     }
   });
 
+  // WCAG 2.2, 1.4.11: a graphic needs 3:1 against what it is drawn on.
+  it.each(["claude-isareti", "gemini-isareti-1", "gemini-isareti-2", "gemini-isareti-3"])(
+    "keeps the %s colour visible on the disc",
+    (isaret) => {
+      const renk = belirtecler(":root")[isaret] ?? "";
+      expect(kontrast(renk, t.surface ?? "")).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it.each(["claude", "codex", "gemini", "local"])(
     "keeps the letter on the %s avatar readable",
     (ajan) => {

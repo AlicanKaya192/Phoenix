@@ -94,6 +94,10 @@ The permission notice is the one above.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+# Marks
+
+The marks of Claude (Anthropic), OpenAI, which stands for Codex, and Gemini (Google) in `apps/desktop/src/ortak/logoYollari.ts` belong to their owners. Phoenix shows them only to say which agent is meant; it is not made, sponsored or endorsed by those companies, and the MIT notices above do not cover the marks.
+
 # Models
 
 Phoenix comes without these. It fetches them from huggingface.co once the user asks for it, and they stay on the user's computer.

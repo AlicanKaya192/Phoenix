@@ -11,6 +11,11 @@
   --marka-altin: #f2b63f;
   --marka-komur: #120a07;
   --marka-kul: #f5e9de;
+  /* Other companies' marks in their own colours; the same in every theme. */
+  --claude-isareti: #d97757;
+  --gemini-isareti-1: #4285f4;
+  --gemini-isareti-2: #9b72cb;
+  --gemini-isareti-3: #d96570;
   --golge: rgba(0, 0, 0, 0.18);
   --golge-orta: rgba(0, 0, 0, 0.3);
   --golge-koyu: rgba(0, 0, 0, 0.45);

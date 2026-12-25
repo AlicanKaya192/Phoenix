@@ -12,6 +12,7 @@ const SIMDI = new Date(2026, 11, 22, 14, 54);
 const DAKIKA = 60_000;
 const CLAUDE: AgentReport = { agent: "claude", state: { status: "ready" }, version: null };
 const CODEX: AgentReport = { agent: "codex", state: { status: "ready" }, version: null };
+const GEMINI: AgentReport = { agent: "gemini", state: { status: "ready" }, version: null };
 
 const BES_SAAT: QuotaWindow = {
   name: "five_hour",
@@ -178,6 +179,27 @@ describe("the usage section", () => {
     act(() => vi.advanceTimersByTime(DAKIKA));
 
     expect(satir(/^Claude/).textContent).toContain("31 dk önce");
+  });
+
+  it("puts each agent's mark where its letter was, on every row and in the balloon", async () => {
+    render(
+      <Kullanim
+        raporlar={[CLAUDE, CODEX, { ...GEMINI, state: { status: "login_required" } }]}
+        kotalar={new Map()}
+        yerelModel={1}
+        simdi={() => SIMDI}
+      />,
+    );
+    const rozetler = () => [...document.querySelectorAll(".av")];
+
+    expect(rozetler().map((rozet) => rozet.textContent)).toEqual(["", "", "", ""]);
+    expect(rozetler().filter((rozet) => rozet.querySelector("svg"))).toHaveLength(4);
+
+    await userEvent.hover(satir(/^Claude/));
+
+    const balon = screen.getByRole("tooltip");
+    expect(balon.querySelector(".av svg")).not.toBeNull();
+    expect(balon.querySelector(".av")?.textContent).toBe("");
   });
 
   it("speaks the interface language", () => {

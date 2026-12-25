@@ -22,6 +22,13 @@ svg {
   letter-spacing: -0.02em;
 }
 
+/* A company's mark keeps its own colours, so it stands on the theme's own surface. */
+.av.av-logo {
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
 .stack {
   display: inline-flex;
 }
