@@ -1,6 +1,7 @@
 //! Phoenix's ear and its voice: two programs that stand beside it, each
 //! started only while it is wanted. What is heard goes to the island's page,
-//! which also says what is spoken. See `phoenix-ear` and `phoenix-voice`.
+//! which also says what is spoken; what is dictated goes to the page that
+//! asked for it, and to no other. See `phoenix-ear` and `phoenix-voice`.
 
 use crate::core_process::{beside_core, hide_console};
 use crate::speech_files::{ear_models, voice_models};
@@ -17,6 +18,8 @@ use tauri::{AppHandle, Manager, Webview};
 
 const EAR: &str = "phoenix-ear";
 const VOICE: &str = "phoenix-voice";
+/// To the ear, in place of a language: it is to wait for no name.
+const NO_NAME: &str = "-";
 /// An answer longer than this is not for listening.
 const LONGEST_TEXT: usize = 20_000;
 /// All that is had ready together; these are words, not answers.
@@ -34,6 +37,41 @@ impl Language {
         match self {
             Self::Tr => "tr",
             Self::En => "en",
+        }
+    }
+}
+
+/// What the user may dictate in: every language of the interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Dictated {
+    Tr,
+    En,
+    De,
+    Fr,
+    Id,
+    Ja,
+    Ko,
+    #[serde(rename = "pt-BR")]
+    Pt,
+    Ru,
+    Zh,
+}
+
+impl Dictated {
+    /// As the ear knows it.
+    fn code(self) -> &'static str {
+        match self {
+            Self::Tr => "tr",
+            Self::En => "en",
+            Self::De => "de",
+            Self::Fr => "fr",
+            Self::Id => "id",
+            Self::Ja => "ja",
+            Self::Ko => "ko",
+            Self::Pt => "pt",
+            Self::Ru => "ru",
+            Self::Zh => "zh",
         }
     }
 }
@@ -126,13 +164,70 @@ pub struct Speech {
     voice: Post,
     /// Whose voice it is that stands ready.
     style: Mutex<String>,
+    /// Who is told what is dictated, for as long as it is.
+    writer: Mutex<Option<Channel<Value>>>,
 }
 
 fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     held.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Whom a line of the ear's is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct For {
+    writer: bool,
+    listeners: bool,
+    /// Nothing is dictated any more after it.
+    is_last: bool,
+}
+
+/// `hears_names` is false for an ear that is there for dictation alone: of
+/// that one the island is to know nothing.
+fn meant_for(line: &Value, hears_names: bool) -> For {
+    let told = line["told"].as_str().unwrap_or_default();
+    let is_dictation = matches!(told, "writes" | "written" | "wrote");
+    For {
+        writer: is_dictation || told == "deaf",
+        listeners: hears_names && !is_dictation,
+        is_last: told == "wrote" || line["why"] == "gone",
+    }
+}
+
+/// Phoenix holds its tongue while the user dictates: its words would be
+/// written down among theirs.
+fn voice_orders(what: &str, is_dictated_to: bool) -> Vec<&str> {
+    match what {
+        _ if !is_dictated_to => vec![what],
+        // It is told once the user is done.
+        "go_on" => Vec::new(),
+        // After a stop it would speak again.
+        _ => vec![what, "hold"],
+    }
+}
+
 impl Speech {
+    fn is_dictated_to(&self) -> bool {
+        lock(&self.writer).is_some()
+    }
+
+    fn tell_writer(&self, line: &Value) {
+        if let Some(writer) = &*lock(&self.writer) {
+            let _ = writer.send(line.clone());
+        }
+    }
+
+    /// Phoenix may speak again. What it had to say meanwhile, it says now.
+    fn end_dictation(&self) {
+        if lock(&self.writer).take().is_some() {
+            let _ = self.order_voice("go_on");
+        }
+    }
+
+    fn let_voice(&self, what: &str) -> Result<(), String> {
+        voice_orders(what, self.is_dictated_to())
+            .into_iter()
+            .try_for_each(|order| self.order_voice(order))
+    }
     fn order_ear(&self, line: &str) -> Result<(), String> {
         if let Some(ear) = &mut *lock(&self.ear.helper) {
             ear.order(line).map_err(|error| error.to_string())?;
@@ -192,29 +287,58 @@ impl Post {
 pub async fn set_ear(app: AppHandle, language: Option<Language>) -> Result<EarState, String> {
     let speech = app.state::<Speech>();
     let mut held = lock(&speech.ear.helper);
-    let turn = speech.ear.begin_turn();
+    speech.ear.begin_turn();
     // Its microphone is free before another takes it.
     *held = None;
+    speech.tell_writer(&gone());
+    speech.end_dictation();
     let Some(language) = language else {
         // What it had ready to say is not wanted any more either.
         *lock(&speech.voice.helper) = None;
         return Ok(EarState::Off);
     };
-    let Some(models) = ear_models(&crate::data_dir(&app)?, crate::speech_files::has_card()) else {
+    start_ear(&app, &mut held, Some(language))
+}
+
+fn gone() -> Value {
+    json!({"told": "deaf", "why": "gone"})
+}
+
+/// Without a language it hears no name, and only takes dictation.
+fn start_ear(
+    app: &AppHandle,
+    held: &mut Option<Helper>,
+    language: Option<Language>,
+) -> Result<EarState, String> {
+    let speech = app.state::<Speech>();
+    let turn = speech.ear.begin_turn();
+    let Some(models) = ear_models(&crate::data_dir(app)?, crate::speech_files::has_card()) else {
         return Ok(EarState::NoFiles);
     };
     let mut arguments: Vec<OsString> = vec![models.small.into(), models.large.into()];
-    arguments.push(language.code().into());
+    arguments.push(language.map_or(NO_NAME, Language::code).into());
     arguments.extend(models.card.map(OsString::from));
     let handle = app.clone();
     let started = Helper::start(EAR, arguments, move |line| {
-        let line = line.unwrap_or_else(|| json!({"told": "deaf", "why": "gone"}));
+        let line = line.unwrap_or_else(gone);
         let speech = handle.state::<Speech>();
+        if !speech.ear.is_turn(turn) {
+            return;
+        }
         // Whoever speaks over Phoenix is not kept waiting for the page.
-        if speech.ear.is_turn(turn) && line["told"] == "over" {
+        if line["told"] == "over" {
             let _ = speech.order_voice("hold");
         }
-        speech.ear.told(turn, &line);
+        let meant = meant_for(&line, language.is_some());
+        if meant.writer {
+            speech.tell_writer(&line);
+        }
+        if meant.is_last {
+            speech.end_dictation();
+        }
+        if meant.listeners {
+            speech.ear.told(turn, &line);
+        }
     });
     Ok(match started {
         Ok(helper) => {
@@ -223,6 +347,50 @@ pub async fn set_ear(app: AppHandle, language: Option<Language>) -> Result<EarSt
         }
         Err(_) => EarState::Unsupported,
     })
+}
+
+/// Writes down what the user says from now on, in that language, and tells
+/// it to the page on `tell`. Nothing of it is a wish to Phoenix.
+#[tauri::command]
+pub async fn start_dictation(
+    app: AppHandle,
+    language: Dictated,
+    tell: Channel<Value>,
+) -> Result<EarState, String> {
+    let speech = app.state::<Speech>();
+    let mut held = lock(&speech.ear.helper);
+    if held.as_mut().is_none_or(Helper::is_gone) {
+        let state = start_ear(&app, &mut held, None)?;
+        if state != EarState::Started {
+            return Ok(state);
+        }
+    }
+    *lock(&speech.writer) = Some(tell);
+    let _ = speech.order_voice("hold");
+    let written = held
+        .as_mut()
+        .map(|ear| ear.order(&format!("write {}", language.code())));
+    if let Some(Err(error)) = written {
+        speech.end_dictation();
+        return Err(error.to_string());
+    }
+    Ok(EarState::Started)
+}
+
+/// The microphone is let go, or waits for the name again. The last words are
+/// still told, and then that these were all.
+#[tauri::command]
+pub async fn stop_dictation(app: AppHandle) -> Result<(), String> {
+    end_writing(&app)
+}
+
+/// Also when the window is closed: nobody sees there that they are heard.
+pub fn end_writing(app: &AppHandle) -> Result<(), String> {
+    let speech = app.state::<Speech>();
+    if speech.is_dictated_to() {
+        speech.order_ear("written")?;
+    }
+    Ok(())
 }
 
 /// The page is told on `tell` what the ear hears, and why it hears nothing.
@@ -323,6 +491,11 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
         *lock(&speech.style) = style;
     }
     if let Some(voice) = &mut *held {
+        if speech.is_dictated_to() {
+            // It has just been started, or a stop let it speak again.
+            let hold = json!({"do": "hold"}).to_string();
+            voice.order(&hold).map_err(|error| error.to_string())?;
+        }
         voice
             .order(&order.to_string())
             .map_err(|error| error.to_string())?;
@@ -332,13 +505,13 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
 
 #[tauri::command]
 pub async fn be_quiet(speech: tauri::State<'_, Speech>) -> Result<(), String> {
-    speech.order_voice("stop")
+    speech.let_voice("stop")
 }
 
 /// Nobody spoke over Phoenix after all: it goes on where it stopped.
 #[tauri::command]
 pub async fn speak_on(speech: tauri::State<'_, Speech>) -> Result<(), String> {
-    speech.order_voice("go_on")
+    speech.let_voice("go_on")
 }
 
 #[cfg(test)]
@@ -374,6 +547,62 @@ mod tests {
 
         let told: Vec<Value> = heard.try_iter().collect();
         assert_eq!(told, [ready, json!({"told": "nothing"})]);
+    }
+
+    #[test]
+    fn what_is_dictated_is_told_to_nobody_but_the_page_that_asked() {
+        let to = |line: Value, hears_names| {
+            let it = meant_for(&line, hears_names);
+            (it.writer, it.listeners, it.is_last)
+        };
+        let written = json!({"told": "written", "text": "Phoenix, sus."});
+        assert_eq!(to(written, true), (true, false, false));
+        assert_eq!(to(json!({"told": "writes"}), true), (true, false, false));
+        assert_eq!(to(json!({"told": "wrote"}), true), (true, false, true));
+        let wants = json!({"told": "wants", "text": "saat kaç?"});
+        assert_eq!(to(wants, true), (false, true, false));
+        assert_eq!(to(gone(), true), (true, true, true));
+        let deaf = json!({"told": "deaf", "why": "no_microphone"});
+        assert_eq!(to(deaf.clone(), true), (true, true, false));
+        // The island does not listen: it is not to think that it does.
+        assert_eq!(to(json!({"told": "ready"}), false), (false, false, false));
+        assert_eq!(to(deaf, false), (true, false, false));
+    }
+
+    #[test]
+    fn phoenix_says_nothing_while_the_user_dictates() {
+        assert_eq!(voice_orders("go_on", true), Vec::<&str>::new());
+        assert_eq!(voice_orders("stop", true), ["stop", "hold"]);
+        assert_eq!(voice_orders("go_on", false), ["go_on"]);
+        assert_eq!(voice_orders("stop", false), ["stop"]);
+    }
+
+    #[test]
+    fn dictation_ends_once_and_tells_only_who_asked_for_it() {
+        let speech = Speech::default();
+        let (page, heard) = listener();
+        assert!(!speech.is_dictated_to());
+        *lock(&speech.writer) = Some(page);
+        assert!(speech.is_dictated_to());
+        speech.tell_writer(&json!({"told": "wrote"}));
+        speech.end_dictation();
+        assert!(!speech.is_dictated_to());
+        speech.tell_writer(&json!({"told": "written", "text": "a"}));
+        assert_eq!(heard.try_iter().count(), 1);
+    }
+
+    #[test]
+    fn every_language_of_the_interface_can_be_dictated_in() {
+        let page = [
+            "tr", "en", "zh", "ko", "ja", "de", "pt-BR", "id", "ru", "fr",
+        ];
+        let codes = page.map(|it| {
+            serde_json::from_value::<Dictated>(json!(it))
+                .expect("it is known")
+                .code()
+        });
+        let ear = ["tr", "en", "zh", "ko", "ja", "de", "pt", "id", "ru", "fr"];
+        assert_eq!(codes, ear);
     }
 
     #[test]

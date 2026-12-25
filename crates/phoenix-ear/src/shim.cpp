@@ -43,10 +43,11 @@ void phoenix_ear_close(void * ear) {
 
 // Writes what was said into `text` and gives its length, or -1. `language`
 // is two letters, or "auto". `span` is how much of the 30 seconds the model
-// looks at is worth a look, in fiftieths of a second.
+// looks at is worth a look, in fiftieths of a second; `most` is how many of its
+// words it may write.
 int phoenix_ear_read(void * opened, const float * sound, int count, const char * language,
-                     const char * hint, int span, const unsigned char * stop, char * text,
-                     int room) {
+                     const char * hint, int span, int most, const unsigned char * stop,
+                     char * text, int room) {
     Ear * ear = static_cast<Ear *>(opened);
     try {
         whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
@@ -63,9 +64,7 @@ int phoenix_ear_read(void * opened, const float * sound, int count, const char *
         params.print_special = false;
         params.print_timestamps = false;
         params.greedy.best_of = 1;
-        // Nobody says more than some words a second; a model that repeats
-        // itself would go on to the end.
-        params.max_tokens = 12 + count / 16000 * 8;
+        params.max_tokens = most;
         // A second and third try take as long again, for what was not clear.
         params.temperature_inc = 0.0f;
         params.abort_callback = is_over;

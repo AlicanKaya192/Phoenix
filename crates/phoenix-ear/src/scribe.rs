@@ -1,6 +1,8 @@
 //! Speech into text on the graphics card: the large model whole, where the
 //! processor has to make do with a coarser one, and many times as fast.
 
+use crate::language::word_of;
+use crate::made_up::is_noise;
 use crate::picture::{HEIGHTS, MOMENTS, Pictures};
 use crate::reader::once;
 use phoenix_onnx::{Card, Model, On, Runtime, Tensor, Value};
@@ -14,12 +16,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 // Words of the model that are no words. See its `generation_config.json`.
 const END: i64 = 50_257;
 const START: i64 = 50_258;
-const ENGLISH: i64 = 50_259;
-const TURKISH: i64 = 50_268;
+
 const WRITE: i64 = 50_360;
 const WAS_SAID_BEFORE: i64 = 50_362;
 const NO_SPEECH: usize = 50_363;
 const WITHOUT_TIMES: i64 = 50_364;
+/// It has no place for more, with those it is asked with.
+const MOST: usize = 448;
 
 /// What the model is told was said before. Commands are full of English names
 /// between short words, and it takes the whole for English: "Paint aç, ev
@@ -103,6 +106,34 @@ impl Scribe {
         most: usize,
         stop: &AtomicBool,
     ) -> io::Result<String> {
+        let before = match language {
+            "en" => BEFORE_ENGLISH,
+            _ => BEFORE_TURKISH,
+        };
+        Ok(self.hear(sound, language, before, most, stop)?.0)
+    }
+
+    /// Every word of what was dictated.
+    pub fn write_down(&mut self, sound: &[i16], language: &str) -> io::Result<String> {
+        let never = AtomicBool::new(false);
+        let (said, certainty) = self.hear(sound, language, &[], MOST, &never)?;
+        Ok(if is_noise(&said, certainty) {
+            String::new()
+        } else {
+            said
+        })
+    }
+
+    /// Also how certain the model was: the mean logarithm of how likely each
+    /// word was.
+    fn hear(
+        &mut self,
+        sound: &[i16],
+        language: &str,
+        before: &[i64],
+        most: usize,
+        stop: &AtomicBool,
+    ) -> io::Result<(String, f32)> {
         let sound: Vec<f32> = sound.iter().map(|it| f32::from(*it) / 32_768.0).collect();
         let picture = self.pictures.of(&sound);
         let shape = [1, HEIGHTS as i64, MOMENTS as i64];
@@ -112,16 +143,15 @@ impl Scribe {
             &[c"last_hidden_state"],
             0,
         )?;
-        let (language, before) = match language {
-            "en" => (ENGLISH, BEFORE_ENGLISH),
-            _ => (TURKISH, BEFORE_TURKISH),
-        };
-        let start = before.len() + 1;
-        let asked: Vec<i64> = [WAS_SAID_BEFORE]
-            .into_iter()
-            .chain(before.iter().copied())
-            .chain([START, language, WRITE, WITHOUT_TIMES])
-            .collect();
+        let language = word_of(language).ok_or(io::ErrorKind::InvalidInput)?;
+        let mut asked = Vec::new();
+        if !before.is_empty() {
+            asked.push(WAS_SAID_BEFORE);
+            asked.extend_from_slice(before);
+        }
+        let start = asked.len();
+        asked.extend([START, language, WRITE, WITHOUT_TIMES]);
+        let most = most.min(MOST - asked.len());
         let outputs = with_logits(&self.names.all_given);
         let mut known = self.runtime.run_keeping(
             &mut self.begins,
@@ -138,15 +168,19 @@ impl Scribe {
         let likely = self.runtime.floats(&known.remove(0))?.data;
         let rows: Vec<&[f32]> = likely.chunks(likely.len() / asked.len()).collect();
         if share(rows[start], NO_SPEECH) > SURELY_NOISE {
-            return Ok(String::new());
+            return Ok((String::new(), 0.0));
         }
-        let mut next = best(rows[asked.len() - 1], true);
+        let first = rows[asked.len() - 1];
+        let mut next = best(first, true);
+        let mut certainty = share(first, next as usize).ln();
         let mut said = Vec::new();
         while next != END && said.len() < most && !stop.load(Ordering::Relaxed) {
             said.push(next);
             let likely = self.next(next, &mut known)?;
             next = best(&likely, false);
+            certainty += share(&likely, next as usize).ln();
         }
+        certainty /= (said.len() + 1) as f32;
         let text: Vec<u8> = said
             .iter()
             .filter_map(|it| self.words.get(*it as usize))
@@ -155,9 +189,9 @@ impl Scribe {
             .collect();
         let text = once(&String::from_utf8_lossy(&text));
         Ok(if is_made_up(&text) {
-            String::new()
+            (String::new(), 0.0)
         } else {
-            text
+            (text, certainty)
         })
     }
 

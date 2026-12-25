@@ -1,8 +1,10 @@
 //! Phoenix's ear: takes the microphone, waits for its name and hands on what
 //! is said after it. Nothing of it leaves the computer or is kept.
 
+pub mod dictation;
 pub mod ear;
 pub mod echo;
+pub mod language;
 mod made_up;
 pub mod name;
 pub mod over;

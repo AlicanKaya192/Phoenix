@@ -22,6 +22,8 @@ type Kabuk = Pick<
   SesliKabuk,
   | "kulakAyarla"
   | "kulagiDinle"
+  | "dikteBaslat"
+  | "dikteBitir"
   | "soyle"
   | "sus"
   | "sesDosyalari"
@@ -42,6 +44,8 @@ export interface SesliSecimi {
   onDurdur: () => void;
   onDene: (metin: string) => void;
   onOrtala: () => void;
+  /** Takes dictation, also while Phoenix itself is not listened for. */
+  dikte: Pick<SesliKabuk, "dikteBaslat" | "dikteBitir">;
 }
 
 /** `null` where Phoenix cannot be spoken to; its settings are then not shown either. */
@@ -149,6 +153,7 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
         .catch(bildir);
     },
     onOrtala: () => void kabuk.cevabiOrtala().catch(bildir),
+    dikte: kabuk,
   };
   return <SesliBaglami value={deger}>{children}</SesliBaglami>;
 }

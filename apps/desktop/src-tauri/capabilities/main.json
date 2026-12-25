@@ -27,6 +27,8 @@
     "allow-clear-marks",
     "allow-set-ear",
     "allow-hear-ear",
+    "allow-start-dictation",
+    "allow-stop-dictation",
     "allow-say",
     "allow-be-quiet",
     "allow-speak-on",

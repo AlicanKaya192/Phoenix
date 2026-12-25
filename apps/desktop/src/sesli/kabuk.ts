@@ -1,3 +1,4 @@
+import type { Dil } from "../dil/dil";
 import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type { SesAdi, SesliDil } from "./sesliAyari";
 
@@ -21,6 +22,16 @@ export type KulakHaberi =
   | { told: "deaf"; why: SagirlikNedeni };
 
 export type SagirlikNedeni = "no_microphone" | "not_allowed" | "no_model" | "unsupported" | "gone";
+
+/** What becomes of a dictation. */
+export type DikteHaberi =
+  /** The microphone is open, and what is said is written down. */
+  | { told: "writes" }
+  /** These words come after those before. */
+  | { told: "written"; text: string }
+  /** These were all; the microphone is let go. */
+  | { told: "wrote" }
+  | { told: "deaf"; why: SagirlikNedeni };
 
 /** The voice speaks, has said everything, or cannot speak. */
 export type SesHaberi = { told: "speaking" | "quiet" | "mute" };
@@ -48,6 +59,13 @@ export interface SesliKabuk {
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
   /** While Phoenix speaks itself, the shell has the ear hear only who speaks over it. */
   kulagaSoyle(emir: "open" | "attend" | "forget" | "take"): Promise<void>;
+  /**
+   * Writes down what is said from now on, in that language, and tells it to `haber`; none of it
+   * is a wish. Begun again, it goes on in the other language.
+   */
+  dikteBaslat(dil: Dil, haber: (olan: DikteHaberi) => void): Promise<KulakDurumu>;
+  /** Nothing more of it; what was said until then is still told. */
+  dikteBitir(): Promise<void>;
   /** Has these ready, to be said at once when they are asked for. `false`: it cannot. */
   hazirla(metinler: readonly string[], ses: SesAdi, dil: SesliDil): Promise<boolean>;
   /** Says a text after those before it. `false`: it cannot. */

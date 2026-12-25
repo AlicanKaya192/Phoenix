@@ -30,6 +30,8 @@ const COMMANDS: &[&str] = &[
     "set_ear",
     "hear_ear",
     "order_ear",
+    "start_dictation",
+    "stop_dictation",
     "learn_to_say",
     "say",
     "be_quiet",

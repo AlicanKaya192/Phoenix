@@ -14,6 +14,15 @@ const STEPS: usize = 1_500;
 const STEPS_A_SECOND: usize = 50;
 /// With less the model makes words up.
 const LEAST_STEPS: usize = 384;
+/// With less it now and then writes a sentence twice: of 15 short clips it did
+/// so with seven, and with none from here on. It takes twice as long.
+const LEAST_STEPS_TO_WRITE_DOWN: usize = 768;
+/// Nobody says more than some words a second; a model that repeats itself
+/// would go on to the end.
+const WORDS_A_SECOND: usize = 8;
+/// Half of what the model has room for. Fast Japanese is more than eight of
+/// its words a second.
+const MOST_WORDS: usize = 224;
 /// It hears nothing in less than a second.
 const LEAST_SAMPLES: usize = RATE + RATE / 10;
 const LONGEST_TEXT: usize = 8 * 1024;
@@ -30,6 +39,7 @@ unsafe extern "C" {
         language: *const c_char,
         hint: *const c_char,
         span: c_int,
+        most: c_int,
         stop: *const bool,
         text: *mut u8,
         room: c_int,
@@ -43,8 +53,13 @@ pub struct Reader(NonNull<c_void>);
 unsafe impl Send for Reader {}
 
 impl Reader {
+    /// Not so when the processor is too old.
+    pub fn is_supported() -> bool {
+        std::arch::is_x86_feature_detected!("avx2")
+    }
+
     pub fn open(model: &Path) -> io::Result<Self> {
-        if !std::arch::is_x86_feature_detected!("avx2") {
+        if !Self::is_supported() {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
                 "this processor is too old",
@@ -70,10 +85,30 @@ impl Reader {
         hint: &str,
         stop: &AtomicBool,
     ) -> Option<String> {
+        let most = 12 + sound.len().max(LEAST_SAMPLES) / RATE * WORDS_A_SECOND;
+        self.hear(sound, language, hint, (LEAST_STEPS, most), stop)
+    }
+
+    /// Every word of what was dictated, and none twice.
+    pub fn write_down(&mut self, sound: &[i16], language: &str) -> Option<String> {
+        let looks = (LEAST_STEPS_TO_WRITE_DOWN, MOST_WORDS);
+        self.hear(sound, language, "", looks, &AtomicBool::new(false))
+    }
+
+    /// Looks at no fewer than so many steps, and writes no more than so many
+    /// words of the model.
+    fn hear(
+        &mut self,
+        sound: &[i16],
+        language: &str,
+        hint: &str,
+        (least_steps, most): (usize, usize),
+        stop: &AtomicBool,
+    ) -> Option<String> {
         let mut sound: Vec<f32> = sound.iter().map(|it| f32::from(*it) / 32_768.0).collect();
         sound.resize(sound.len().max(LEAST_SAMPLES), 0.0);
         let steps = sound.len() * STEPS_A_SECOND / RATE + STEPS_A_SECOND;
-        let steps = steps.clamp(LEAST_STEPS, STEPS);
+        let steps = steps.clamp(least_steps, STEPS);
         let (language, hint) = (CString::new(language).ok()?, CString::new(hint).ok()?);
         let mut text = vec![0_u8; LONGEST_TEXT];
         // SAFETY: each pointer is that of a value here which outlives the
@@ -86,6 +121,7 @@ impl Reader {
                 language.as_ptr(),
                 hint.as_ptr(),
                 steps as c_int,
+                most as c_int,
                 stop.as_ptr(),
                 text.as_mut_ptr(),
                 LONGEST_TEXT as c_int,
@@ -103,14 +139,17 @@ impl Drop for Reader {
     }
 }
 
-/// The model goes round in circles now and then: of the same words, two or
-/// more, three times in a row, the first are what was said.
+/// The model goes round in circles now and then, and never comes out again:
+/// of the same words, two or more, three times or more up to the end, the
+/// first are what was said. The last may be half a word.
 pub(crate) fn once(said: &str) -> String {
     let words: Vec<&str> = said.split_whitespace().collect();
     let circle = |from: usize| {
-        (2..=(words.len() - from) / 3).find(|round| {
-            let it = &words[from..from + round * 3];
-            it[..*round] == it[*round..round * 2] && it[..*round] == it[round * 2..]
+        let rest = &words[from..];
+        (2..=rest.len() / 3).find(|round| {
+            let (last, whole) = rest[*round..].split_last().unwrap_or((&"", &[]));
+            whole.iter().zip(rest).all(|(it, before)| it == before)
+                && rest[whole.len()].starts_with(last)
         })
     };
     let end = (0..words.len()).find_map(|from| Some(from + circle(from)?));
@@ -129,6 +168,13 @@ mod tests {
         );
         let said = "Çok çok çok güzel, bir daha bir daha çal onu.";
         assert_eq!(once(said), said);
+        // The model never comes out of its circle; whoever goes on said it.
+        for said in [
+            "bir iki bir iki bir iki deneme",
+            "bir iki bir iki bir iki sonra dur sonra",
+        ] {
+            assert_eq!(once(said), said);
+        }
         assert_eq!(once(" "), "");
     }
 }

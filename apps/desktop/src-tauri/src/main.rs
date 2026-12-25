@@ -338,6 +338,9 @@ fn main() {
                 // Agents keep running; the tray brings the window back or quits.
                 api.prevent_close();
                 let _ = window.hide();
+                if island::is_main(window.label()) {
+                    let _ = speech::end_writing(window.app_handle());
+                }
             }
             WindowEvent::Focused(focused) if island::is_main(window.label()) => {
                 island::main_window_focused(window.app_handle(), *focused);
@@ -373,6 +376,8 @@ fn main() {
             speech::set_ear,
             speech::hear_ear,
             speech::order_ear,
+            speech::start_dictation,
+            speech::stop_dictation,
             speech::learn_to_say,
             speech::say,
             speech::be_quiet,

@@ -1,14 +1,29 @@
-import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useContext,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { BaglamPenceresi, type EsikSecimi } from "../baglam/BaglamPenceresi";
 import type { Baglam } from "../baglam/dokum";
 import { useBaglamMetinleri } from "../baglam/metinler";
+import { DikteDugmesi, DikteSeridi } from "../dikte/DikteDugmesi";
+import { dikteDiliniKaydet, kayitliDikteDili } from "../dikte/dikteDili";
+import { type DikteYeri, useDikte } from "../dikte/useDikte";
+import { type Dil, DilBaglami } from "../dil/dil";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
 import { kisaSayi } from "../ortak/sayi";
+import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { useSohbetMetinleri } from "./metinler";
 
 interface YazmaKutusuProps {
@@ -41,6 +56,8 @@ interface YazmaKutusuProps {
   resimEkle?: ReactNode;
   /** Adds files to the session; only one without a project takes them so far. */
   onEkle?: () => void;
+  /** The draft that is written here, for whoever dictates it. */
+  dikte?: DikteYeri;
 }
 
 export interface BaglamIsleri {
@@ -80,16 +97,61 @@ export function YazmaKutusu({
   alan,
   resimEkle,
   onEkle,
+  dikte: dikteYeri,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
   const b = useBaglamMetinleri();
   const secici = useAcilirMenu();
   const pencere = useAcilirMenu(baglamIsleri?.acikBaslar);
+  const kutu = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(alan, () => kutu.current as HTMLTextAreaElement);
+  // The browser puts the cursor before a text that is there from the start.
+  useLayoutEffect(() => {
+    const son = kutu.current?.value.length ?? 0;
+    kutu.current?.setSelectionRange(son, son);
+  }, []);
+
+  const sesli = useContext(SesliBaglami);
+  const arayuzDili = useContext(DilBaglami);
+  const [secilenDil, setSecilenDil] = useState<Dil | null>(null);
+  const dikteDili = secilenDil ?? kayitliDikteDili(arayuzDili);
+  const dikte = useDikte({
+    kabuk: sesli?.dikte,
+    yer: dikteYeri,
+    dil: dikteDili,
+    metin,
+    onMetin,
+    onGonder,
+    kutu,
+  });
+  const dinler = dikte.hal === "aciliyor" || dikte.hal === "dinliyor";
+
+  const mikrofonaBas = () => {
+    if (dinler) {
+      dikte.bitir();
+    } else if (sesli?.dosyalar?.hearing.is_there === false) {
+      dikte.sorunuYaz("no_files");
+    } else {
+      dikte.basla(dikteDili);
+    }
+    // The words come where the cursor stands, and Enter sends them.
+    kutu.current?.focus();
+  };
+
+  const dikteDiliSec = (dil: Dil) => {
+    dikteDiliniKaydet(dil);
+    setSecilenDil(dil);
+    if (dinler) {
+      dikte.basla(dil);
+    }
+  };
 
   const gonder = (olay?: FormEvent) => {
     olay?.preventDefault();
-    if (onGonder && metin.trim() !== "") {
+    if (dikte.hal !== "kapali") {
+      dikte.bitirVeGonder();
+    } else if (onGonder && metin.trim() !== "") {
       onGonder();
     }
   };
@@ -136,7 +198,7 @@ export function YazmaKutusu({
       <form className="comp" onSubmit={gonder}>
         {ekler}
         <textarea
-          ref={alan}
+          ref={kutu}
           className="ph"
           rows={1}
           aria-label={m.mesaj}
@@ -145,7 +207,10 @@ export function YazmaKutusu({
           disabled={!onGonder}
           onChange={(olay) => onMetin(olay.target.value)}
           onKeyDown={tusaBas}
+          onCompositionStart={() => dikte.birlesiyor(true)}
+          onCompositionEnd={() => dikte.birlesiyor(false)}
         />
+        {sesli && dikteYeri && <DikteSeridi dikte={dikte} sesli={sesli} />}
         <div className="cbar">
           <SimgeDugmesi
             simge="plus"
@@ -156,6 +221,15 @@ export function YazmaKutusu({
           />
           {resimEkle}
           <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
+          {sesli && dikteYeri && (
+            <DikteDugmesi
+              hal={dikte.hal}
+              devreDisi={!onGonder}
+              dil={dikteDili}
+              onDil={dikteDiliSec}
+              onBas={mikrofonaBas}
+            />
+          )}
           {cip}
           <span className="sp" />
           {!kapali && (

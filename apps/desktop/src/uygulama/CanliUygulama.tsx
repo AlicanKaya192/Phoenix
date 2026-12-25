@@ -590,6 +590,12 @@ function CanliEkranlar({
     setTaslaklar((onceki) =>
       new Map(onceki).set(anahtar, { ...(onceki.get(anahtar) ?? BOS_TASLAK), ...yeni }),
     );
+  /** For words that were dictated into a draft and come once it is not shown any more. */
+  const taslagaEkle = (anahtar: string, degistir: (metin: string) => string) =>
+    setTaslaklar((onceki) => {
+      const eski = onceki.get(anahtar) ?? BOS_TASLAK;
+      return new Map(onceki).set(anahtar, { ...eski, metin: degistir(eski.metin) });
+    });
   const kayitTercihi = useContext(KayitBaglami)?.tercih ?? null;
   const kayitMetni = useKayitMetinleri();
   // The panes whose message waits for the answer.
@@ -2154,6 +2160,7 @@ function CanliEkranlar({
                 }
                 metin={taslak.metin}
                 onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
+                dikte={{ taslak: taslakAnahtari(odak), sonradan: taslagaEkle }}
                 onGonder={
                   yazilabilir &&
                   !yazmaKapali &&

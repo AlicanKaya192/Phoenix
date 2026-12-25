@@ -98,6 +98,20 @@ impl Speech {
         &self.clip
     }
 
+    /// What was said up to this pause. The end of the pause stays, for the
+    /// next word may have begun in it.
+    pub fn take_said(&mut self) -> Vec<i16> {
+        self.speaking = false;
+        self.quiet = 0;
+        self.take_up_to(self.clip.len().saturating_sub(BEFORE * BLOCK))
+    }
+
+    /// The first so many samples of the clip; it goes on without them.
+    pub fn take_up_to(&mut self, samples: usize) -> Vec<i16> {
+        let rest = self.clip.split_off(samples);
+        std::mem::replace(&mut self.clip, rest)
+    }
+
     /// What was said is dealt with; the next begins anew. The room stays
     /// known.
     pub fn done(&mut self) {

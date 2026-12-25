@@ -255,6 +255,17 @@ impl Ear {
         }
     }
 
+    /// Something else takes what is said from now on. What was begun is not
+    /// heard to its end; whoever was waited for still is, after that.
+    pub fn turn_away(&mut self) {
+        self.looking = 0;
+        self.begin_anew(match self.state {
+            State::Named { .. } | State::Over { .. } if self.attends => State::Attending,
+            State::Named { .. } | State::Over { .. } => State::Waiting,
+            other => other,
+        });
+    }
+
     /// Whether the user, who sees that they are heard, is not any more, and
     /// nothing of what was `told` says so.
     pub fn gave_up(&mut self, told: &[Ask]) -> bool {
@@ -480,6 +491,32 @@ mod tests {
         assert_eq!(ear.text_read(*number, "Tamam, sus."), []);
         let told = Ask::Tell(Told::Wants("Tamam, sus.".to_owned()));
         assert_eq!(quiet(&mut ear, 500), [told]);
+    }
+
+    #[test]
+    fn who_turns_to_dictation_has_nothing_of_it_taken_for_a_wish() {
+        let mut ear = Ear::default();
+        speak(&mut ear, 1_000);
+        assert_eq!(ear.name_read("Phoenix, bana"), [CALLED]);
+        assert!(!ear.gave_up(&[CALLED]));
+        ear.turn_away();
+        assert!(ear.gave_up(&[]), "the island is told that nobody is heard");
+        // What was said before it is not joined to what comes after.
+        assert_eq!(quiet(&mut ear, 2_000), []);
+
+        // Whoever was waited for still is.
+        ear.open();
+        speak(&mut ear, 500);
+        ear.turn_away();
+        speak(&mut ear, 1_000);
+        let asked = number(&quiet(&mut ear, 300));
+        ear.text_read(asked, "Evet, olur.");
+        assert_eq!(quiet(&mut ear, 700), wants("Evet, olur."));
+
+        ear.attend();
+        ear.speaks_over(&sound(3_000).repeat(10));
+        ear.turn_away();
+        assert_eq!(quiet(&mut ear, 2_000), []);
     }
 
     #[test]

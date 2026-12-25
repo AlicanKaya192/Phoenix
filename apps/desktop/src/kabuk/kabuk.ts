@@ -8,7 +8,7 @@ import type { SorTusu } from "../ada/adaAyari";
 import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
-import type { EkranCevabi, KulakHaberi, SesHaberi, SesliKabuk } from "../sesli/kabuk";
+import type { DikteHaberi, EkranCevabi, KulakHaberi, SesHaberi, SesliKabuk } from "../sesli/kabuk";
 import type {
   AdaDikkati,
   AdaSecenekleri,
@@ -162,6 +162,11 @@ export const sesli: SesliKabuk = {
   kulakAyarla: (language) => cagir("set_ear", { language }),
   kulagiDinle: (haber) => dinle<KulakHaberi>("hear_ear", haber),
   kulagaSoyle: (order) => cagir("order_ear", { order }),
+  dikteBaslat: async (language, haber) => {
+    kabukGerekli();
+    return cagir("start_dictation", { language, tell: new Channel<DikteHaberi>(haber) });
+  },
+  dikteBitir: () => cagir("stop_dictation"),
   hazirla: (texts, style, language) => cagir("learn_to_say", { texts, style, language }),
   soyle: (text, style, language) => cagir("say", { text, style, language }),
   sus: () => cagir("be_quiet"),

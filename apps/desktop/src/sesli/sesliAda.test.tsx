@@ -44,6 +44,8 @@ const sesli = {
     duy = haber;
   }),
   kulagaSoyle: vi.fn(async () => {}),
+  dikteBaslat: vi.fn(async (): Promise<KulakDurumu> => "started"),
+  dikteBitir: vi.fn(async () => {}),
   hazirla: vi.fn(async () => true),
   soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
   sus: vi.fn(async () => {}),

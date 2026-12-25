@@ -83,6 +83,7 @@ export const ORNEK_SESLI: SesliSecimi = {
   onDurdur: hicbirSey,
   onDene: hicbirSey,
   onOrtala: hicbirSey,
+  dikte: { dikteBaslat: async () => "off", dikteBitir: async () => {} },
 };
 
 export const ORNEK_YAZILI: SesliSecimi = {
