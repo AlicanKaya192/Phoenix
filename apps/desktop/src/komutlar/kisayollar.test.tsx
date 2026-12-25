@@ -42,7 +42,7 @@ const sohbeteDon = () => userEvent.click(screen.getByRole("button", { name: "Soh
 describe("changing a shortcut", () => {
   it("takes the new keys, shows them wherever the old ones stood, and keeps them", async () => {
     await uygulamayiAc();
-    expect(kenar().getByRole("button", { name: /^Yeni oturum/ }).textContent).toContain("Ctrl N");
+    expect(kenar().getByRole("button", { name: /^Yeni/ }).textContent).toContain("Ctrl N");
     await sayfayiAc();
     await bas("Ara", { key: "J", ctrlKey: true, shiftKey: true });
 

@@ -13,7 +13,6 @@ import { TasarimKipi } from "./TasarimKipi";
 const BASILAN = [
   ".ibtn",
   ".btn2",
-  ".newbtn",
   ".nitem",
   ".proj",
   ".srow",

@@ -1,0 +1,86 @@
+/* The switch and the main menu over the sidebar's list. */
+
+/* The light theme's track is nearly the sidebar's own ground, so a line goes round it. */
+.kip {
+  align-self: flex-end;
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.kip > label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.kip > .on {
+  color: var(--fg);
+}
+
+/* The real radio button lies over the icon, unseen. */
+.kip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kip > :has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A long word gives way; the shortcut beside it stays whole. */
+.ana-ad {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.nitem, .acilir-oge) > :is(.cnt, .kbd) {
+  flex: none;
+}
+
+.ana-diger {
+  position: relative;
+  display: grid;
+}
+
+.ana-diger > .acilir-kutu {
+  top: calc(100% + 4px);
+  left: 0;
+  /* As wide as its longest entry, which is wider than the sidebar in some languages. */
+  width: max-content;
+  min-width: 100%;
+}
+
+.ana-diger .cnt {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ana-diger .cnt + .kbd {
+  margin-left: 0;
+}
+
+.nitem.basili {
+  background: var(--uzerinde);
+  color: var(--fg);
+}
+
+/*
+ * Among the chats the control room's button is left out of their header. It is the
+ * last one there, unless a view stands in the chat's place and it leads back.
+ */
+.cerceve[data-kip="sohbet"] > .main > .top > :is(.btn2, .ibtn):last-child:not(.pri) {
+  display: none;
+}

@@ -1,8 +1,11 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useState } from "react";
 import { useAltSohbetMetinleri } from "../altSohbet/metinler";
+import { AnaMenu, type AnaMenuIslevleri } from "../anaMenu/AnaMenu";
+import { KipSecici } from "../anaMenu/KipSecici";
+import type { AnaKip } from "../anaMenu/kip";
+import { useAnaMenuMetinleri } from "../anaMenu/metinler";
 import { kapaliAltlar, kapaliAltlariKaydet } from "../durum/kapaliAltlar";
 import type { TarihGrubu } from "../durum/oturumlar";
-import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
@@ -11,7 +14,6 @@ import { useProjesizMetinleri } from "../projesiz/metinler";
 import { SimgeSecici } from "../sohbetSimgesi/SimgeSecici";
 import { SohbetSimgesi } from "../sohbetSimgesi/SohbetSimgesi";
 import { simgeOku } from "../sohbetSimgesi/simgeler";
-import { useVaultMetinleri } from "../vault/metinler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
 import { useUygulamaMetinleri } from "./metinler";
@@ -53,7 +55,10 @@ export interface Proje {
   yol: string;
 }
 
-interface KenarCubuguProps {
+interface KenarCubuguProps extends AnaMenuIslevleri {
+  /** Among the chats the project and what belongs to code are not drawn. */
+  kip?: AnaKip;
+  onKip?: (kip: AnaKip) => void;
   proje: Proje | null;
   /** The session shown, or about to start, has no project. */
   projesiz?: boolean;
@@ -68,15 +73,7 @@ interface KenarCubuguProps {
   kullanim?: ReactNode;
   onProjeSec?: () => void;
   onOturumSec?: (kimlik: string) => void;
-  onYeniOturum?: () => void;
   onAyarlar?: () => void;
-  onAra?: () => void;
-  /** Opens the control room, where the agents are. */
-  onAjanlar?: () => void;
-  /** Opens the settings on the accounts. */
-  onHesaplar?: () => void;
-  /** Opens the vault; absent while it is off, as it is until the user turns it on. */
-  onVault?: () => void;
   /** The number of the pane each open session is in, with more than one pane. */
   bolmeNumaralari?: ReadonlyMap<string, number>;
   /** Opens a new chat under the session. */
@@ -92,6 +89,8 @@ interface KenarCubuguProps {
  * nothing yet.
  */
 export function KenarCubugu({
+  kip = "kod",
+  onKip,
   proje,
   projesiz = false,
   gruplar,
@@ -102,18 +101,16 @@ export function KenarCubugu({
   kullanim,
   onProjeSec,
   onOturumSec,
-  onYeniOturum,
   onAyarlar,
-  onAra,
-  onAjanlar,
-  onHesaplar,
-  onVault,
   bolmeNumaralari,
   onAltSohbet,
   sohbetIsleri,
   onOturumBasildi,
+  ...anaIsler
 }: KenarCubuguProps) {
   const m = useUygulamaMetinleri();
+  const anaMetni = useAnaMenuMetinleri();
+  const bos = kip === "sohbet" ? anaMetni : m;
   const sagTik = useSohbetMenusu(sohbetIsleri);
   const [kapali, setKapali] = useState(kapaliAltlar);
   const katla = (kimlik: string) => {
@@ -124,61 +121,35 @@ export function KenarCubugu({
     setKapali(sonraki);
     kapaliAltlariKaydet(sonraki);
   };
-  const { vault } = useVaultMetinleri();
   const projesizMetni = useProjesizMetinleri();
-  const kisayolYeni = useKisayolYazisi("yeni-oturum");
-  const kisayolAra = useKisayolYazisi("ara");
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
-      <button type="button" className="newbtn" onClick={onYeniOturum}>
-        <Simge ad="plus" kalinlik={2} />
-        <span>{m.yeniOturum}</span>
-        {kisayolYeni && <span className="kbd">{kisayolYeni}</span>}
-      </button>
-      <nav className="nav">
-        <button type="button" className="nitem" onClick={onAra}>
-          <Simge ad="search" />
-          <span>{m.ara}</span>
-          {kisayolAra && <span className="kbd">{kisayolAra}</span>}
+      <KipSecici secili={kip} onSec={onKip} />
+      <AnaMenu kip={kip} ajanOzeti={ajanOzeti} onProjeler={onProjeSec} {...anaIsler} />
+      {kip === "kod" && (
+        <button type="button" className="proj" onClick={onProjeSec}>
+          <span className="pdot" />
+          {projesiz ? (
+            <span className="pcol">
+              <b>{projesizMetni.projesiz}</b>
+              <span>{projesizMetni.geciciKlasor}</span>
+            </span>
+          ) : (
+            <span className="pcol">
+              <b>{proje ? proje.ad : m.projeSecilmedi}</b>
+              {proje ? <span className="mono">{proje.yol}</span> : <span>{m.klasorSec}</span>}
+            </span>
+          )}
+          <span className="sp" />
+          <Simge ad="chev" boyut={14} />
         </button>
-        <button type="button" className="nitem" onClick={onAjanlar}>
-          <Simge ad="bot" />
-          <span>{m.ajanlar}</span>
-          {ajanOzeti && <span className="cnt">{ajanOzeti}</span>}
-        </button>
-        <button type="button" className="nitem" onClick={onHesaplar}>
-          <Simge ad="key" />
-          <span>{m.hesaplar}</span>
-        </button>
-        {onVault && (
-          <button type="button" className="nitem" onClick={onVault}>
-            <Simge ad="note" />
-            <span>{vault}</span>
-          </button>
-        )}
-      </nav>
-      <button type="button" className="proj" onClick={onProjeSec}>
-        <span className="pdot" />
-        {projesiz ? (
-          <span className="pcol">
-            <b>{projesizMetni.projesiz}</b>
-            <span>{projesizMetni.geciciKlasor}</span>
-          </span>
-        ) : (
-          <span className="pcol">
-            <b>{proje ? proje.ad : m.projeSecilmedi}</b>
-            {proje ? <span className="mono">{proje.yol}</span> : <span>{m.klasorSec}</span>}
-          </span>
-        )}
-        <span className="sp" />
-        <Simge ad="chev" boyut={14} />
-      </button>
+      )}
       <nav className="slist" aria-label={m.oturumlar}>
         {okunuyor ? null : gruplar.length === 0 ? (
           <div className="x4a-empty">
             <Simge ad="chat" boyut={18} />
-            <b>{m.bosBaslik}</b>
-            <span>{m.bosAciklama}</span>
+            <b>{bos.bosBaslik}</b>
+            <span>{bos.bosAciklama}</span>
           </div>
         ) : (
           gruplar.map((grup) => (

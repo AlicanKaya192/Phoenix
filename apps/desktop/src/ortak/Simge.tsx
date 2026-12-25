@@ -46,6 +46,7 @@ const SIMGELER = {
   ],
   file: [yol("M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"), yol("M14 3v5h5")],
   term: [yol("m5 8 4 4-4 4M12 17h7")],
+  kod: [yol("m7.5 7.5-4.5 4.5 4.5 4.5M16.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14")],
   edit: [yol("M4 20h4L19 9l-4-4L4 16Z")],
   arrow: [yol("M5 12h14M13 6l6 6-6 6")],
   alinti: [yol("M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1")],

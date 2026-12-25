@@ -21,23 +21,11 @@
   padding: var(--kenar-ust, 4px) 10px 10px;
 }
 
-.newbtn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-weight: 550;
-}
-
 .nav {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 10px 0 14px;
+  margin: 8px 0 10px;
 }
 
 .nitem {
@@ -48,12 +36,6 @@
   padding: 0 10px;
   border-radius: 8px;
   color: var(--muted);
-}
-
-.nitem .cnt {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--faint);
 }
 
 .proj {

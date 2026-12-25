@@ -197,7 +197,7 @@ describe("TasarimKipi", () => {
     expect(screen.getByRole("button", { name: "Kontrol odası" })).toBeTruthy();
   });
 
-  it("draws the connection cards of the first run", () => {
+  it("draws the connection cards of the first run", async () => {
     render(<TasarimKipi ekran="baglanti-kartlari" />);
 
     gorunur(
@@ -209,11 +209,24 @@ describe("TasarimKipi", () => {
       "Proje klasörü",
       "Ajan bağlı değil",
       "Proje seçilmedi · izin: her seferinde sor",
-      "0 hazır",
       "Henüz oturum yok",
     );
     expect(screen.getAllByRole("article")).toHaveLength(3);
     expect(screen.getAllByRole("button", { name: /: Bağla$/ })).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Diğer" }));
+    expect(screen.getByRole("menuitem", { name: /^Ajanlar/ }).textContent).toContain("0 hazır");
+  });
+
+  it("draws the sidebar among the chats, and what the switch changes", async () => {
+    render(<TasarimKipi ekran="sohbet-kipi" />);
+
+    gorunur("Haftalık yemek planı", "Projesiz · geçici klasör", "Kitaplık");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Sohbet" }).checked).toBe(true);
+    expect(screen.queryByRole("button", { name: "Projeler" })).toBeNull();
+    expect(screen.queryByText("CHANGELOG 2.1.1 taslağı")).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Kod" }));
+    gorunur("Projeler", "CHANGELOG 2.1.1 taslağı", "Odyssey");
   });
 
   it("draws the connection cards after the agents were lost", () => {
@@ -239,7 +252,7 @@ describe("TasarimKipi", () => {
   it("draws the handoff: the dialog, the three outcomes, the receiver and its line", () => {
     const { unmount } = render(<TasarimKipi ekran="devir-penceresi" />);
     gorunur("İşi devret", "Alıcıya gidecek · bu sırayla", "Gitmeyenler", "Kopyala");
-    expect(screen.getAllByRole("radio")).toHaveLength(4);
+    expect(within(screen.getByRole("dialog")).getAllByRole("radio")).toHaveLength(4);
     unmount();
 
     const gonderen = render(<TasarimKipi ekran="devir-gonderen" />);

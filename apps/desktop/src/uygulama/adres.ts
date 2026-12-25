@@ -112,6 +112,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-mcp-hesap",
   "sohbet-agac",
   "sohbet-catal",
+  "sohbet-kipi",
   "sohbet-projesiz",
   "sohbet-projesiz-sinir",
   "sohbet-kopma",

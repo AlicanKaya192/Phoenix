@@ -1,0 +1,351 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  BASLIK,
+  durul,
+  IKINCI,
+  kenar,
+  oturumuAc,
+  SahteCekirdek,
+  uygulamayiAc,
+  yazmaKutusu,
+} from "../komutlar/sahteUygulama";
+import type { Request } from "../protokol/uretilen/Request";
+import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+
+const KIP_KAYDI = "phoenix.anaKip";
+const DAL = "fix/geri-tusu";
+
+/** The first chat has no project here, the second has one. */
+class IkiTurluCekirdek extends SahteCekirdek {
+  oneriler: string[] = [];
+
+  constructor() {
+    super();
+    this.oturumlar = this.oturumlar.map((biri) =>
+      biri.title === BASLIK ? { ...biri, cwd: "C:/gecici/phoenix-session-1", scratch: true } : biri,
+    );
+    const temel = this.istek;
+    this.istek = async (istek: Request): Promise<ResponseBody> => {
+      const cevap = await temel(istek);
+      switch (istek.method) {
+        case "project_changes":
+          return {
+            type: "project_changes",
+            changes: {
+              root: "C:/kod/odyssey",
+              branch: DAL,
+              base: null,
+              ahead: null,
+              behind: null,
+              files: [],
+            },
+          };
+        case "suggest_sessions":
+          return {
+            type: "suggestions",
+            suggestions: this.oneriler.map((session_id) => ({ session_id, reason: "unfinished" })),
+          };
+        case "start_scratch_session":
+          return { type: "session_started", session_id: "s-yeni" };
+        default:
+          return cevap;
+      }
+    };
+  }
+
+  ekle(ek: Partial<SessionSummary> & Pick<SessionSummary, "session_id" | "title">): void {
+    const [ornek] = this.oturumlar;
+    if (ornek) {
+      this.oturumlar = [...this.oturumlar, { ...ornek, scratch: undefined, ...ek }];
+    }
+  }
+}
+
+const GENISLIK = window.innerWidth;
+
+beforeEach(() => {
+  localStorage.clear();
+  window.innerWidth = GENISLIK;
+});
+
+const ac = (cekirdek = new IkiTurluCekirdek()) => uygulamayiAc("tr", undefined, cekirdek);
+const kipi = (ad: "Sohbet" | "Kod") => kenar().getByRole<HTMLInputElement>("radio", { name: ad });
+const kipiSec = (ad: "Sohbet" | "Kod") => userEvent.click(kipi(ad));
+const satir = (ad: string | RegExp) => kenar().getByRole("button", { name: ad });
+const listede = (ad: string) => kenar().queryByRole("button", { name: new RegExp(`^${ad}`) });
+const baslik = () => document.querySelector(".top :is(.ttl, .ttl-yazi)")?.textContent;
+const projesizKutusu = () => screen.findByRole("region", { name: "Projesiz oturum" });
+
+/** What the island does when a chat is opened from it. */
+function adadanAc(oturum: string): void {
+  act(() => {
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "phoenix.ada.ac",
+        newValue: JSON.stringify({ oturum, anMs: 1 }),
+      }),
+    );
+  });
+}
+
+async function digerleri(): Promise<string[]> {
+  await userEvent.click(satir("Diğer"));
+  const adlar = screen.getAllByRole("menuitem").map((oge) => oge.textContent ?? "");
+  await userEvent.keyboard("{Escape}");
+  return adlar;
+}
+
+describe("the switch between chats and code", () => {
+  it("starts on the code, with every session and the project as before", async () => {
+    await ac();
+
+    expect(kenar().getByRole("radiogroup", { name: "Kenar çubuğunun içeriği" })).toBeTruthy();
+    expect(kipi("Kod").checked).toBe(true);
+    expect(kipi("Sohbet").closest("label")?.title).toBe("Sohbet");
+    expect(listede(BASLIK)).toBeTruthy();
+    expect(listede(IKINCI)).toBeTruthy();
+    expect(satir(/Klasör seç/)).toBeTruthy();
+  });
+
+  it("shows only the chats without a project, and keeps the open one open", async () => {
+    await ac();
+    await oturumuAc(IKINCI);
+    await kipiSec("Sohbet");
+
+    expect(listede(BASLIK)).toBeTruthy();
+    expect(listede(IKINCI)).toBeNull();
+    expect(kenar().queryByRole("button", { name: /Klasör seç/ })).toBeNull();
+    expect(baslik()).toBe(IKINCI);
+
+    await kipiSec("Kod");
+    expect(listede(IKINCI)).toBeTruthy();
+    expect(baslik()).toBe(IKINCI);
+  });
+
+  it("leaves out what belongs to code: the branch, the control room and the preview", async () => {
+    await ac();
+    await oturumuAc(IKINCI);
+    expect(await screen.findByText(DAL)).toBeTruthy();
+    await kipiSec("Sohbet");
+
+    expect(screen.queryByText(DAL)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kontrol odası" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: IKINCI, expanded: false }));
+    expect(screen.queryByRole("menuitem", { name: "Önizleme" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Listeden kaldır" })).toBeTruthy();
+  });
+
+  it("says so when there is no chat without a project yet", async () => {
+    const cekirdek = new IkiTurluCekirdek();
+    cekirdek.oturumlar = cekirdek.oturumlar.map((biri) => ({ ...biri, scratch: undefined }));
+    await ac(cekirdek);
+    await kipiSec("Sohbet");
+
+    expect(kenar().getByText("Henüz sohbet yok")).toBeTruthy();
+  });
+
+  it("suggests only chats that stand in the list", async () => {
+    const cekirdek = new IkiTurluCekirdek();
+    cekirdek.oneriler = ["s-1", "s-2"];
+    await ac(cekirdek);
+    expect(await screen.findByRole("button", { name: `Sürdür: ${IKINCI}` })).toBeTruthy();
+    await kipiSec("Sohbet");
+
+    expect(screen.getByRole("button", { name: `Sürdür: ${BASLIK}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `Sürdür: ${IKINCI}` })).toBeNull();
+  });
+
+  it("is there again at the next start, whatever chat was left open", async () => {
+    await ac();
+    await oturumuAc(IKINCI);
+    await kipiSec("Sohbet");
+    cleanup();
+
+    await ac();
+    await waitFor(() => expect(baslik()).toBe(IKINCI));
+    await durul();
+    expect(kipi("Sohbet").checked).toBe(true);
+  });
+
+  it("takes what it cannot read for the code", async () => {
+    localStorage.setItem(KIP_KAYDI, "baska");
+    await ac();
+    expect(kipi("Kod").checked).toBe(true);
+  });
+
+  it("moves with the arrow keys and keeps the focus", async () => {
+    await ac();
+    act(() => kipi("Kod").focus());
+    await userEvent.keyboard("{ArrowLeft}");
+    await projesizKutusu();
+    await durul();
+
+    expect(kipi("Sohbet").checked).toBe(true);
+    expect(document.activeElement).toBe(kipi("Sohbet"));
+  });
+});
+
+describe("a chat opened from elsewhere", () => {
+  it("turns the switch to where the chat stands, both ways", async () => {
+    await ac();
+    await kipiSec("Sohbet");
+    adadanAc("s-2");
+    expect(baslik()).toBe(IKINCI);
+    expect(kipi("Kod").checked).toBe(true);
+
+    adadanAc("s-1");
+    expect(baslik()).toBe(BASLIK);
+    expect(kipi("Sohbet").checked).toBe(true);
+  });
+
+  it("does so for the chat that is open already", async () => {
+    await ac();
+    await oturumuAc(IKINCI);
+    await kipiSec("Sohbet");
+    adadanAc("s-2");
+    expect(kipi("Kod").checked).toBe(true);
+  });
+
+  it("waits for the list where the chat is newer than it", async () => {
+    const cekirdek = await ac();
+    await kipiSec("Sohbet");
+    adadanAc("s-3");
+    expect(kipi("Sohbet").checked).toBe(true);
+
+    cekirdek.ekle({ session_id: "s-3", title: "Adadan", cwd: "C:/kod/odyssey" });
+    cekirdek.yayinla("s-3", { type: "user_message", text: "Adadan" });
+    await waitFor(() => expect(kipi("Kod").checked).toBe(true));
+  });
+
+  it("leaves the switch alone when the user picked it since", async () => {
+    const cekirdek = await ac();
+    adadanAc("s-3");
+    await kipiSec("Sohbet");
+    cekirdek.ekle({ session_id: "s-3", title: "Adadan", cwd: "C:/kod/odyssey" });
+    cekirdek.yayinla("s-3", { type: "user_message", text: "Adadan" });
+    await durul();
+    expect(kipi("Sohbet").checked).toBe(true);
+  });
+
+  it("is not one picked in the list, which stays under the pointer", async () => {
+    await ac();
+    await oturumuAc(BASLIK);
+    expect(baslik()).toBe(BASLIK);
+    expect(kipi("Kod").checked).toBe(true);
+  });
+});
+
+describe("a new chat", () => {
+  it.each([
+    ["the menu", () => userEvent.click(satir(/^Yeni/))],
+    ["the shortcut", () => userEvent.keyboard("{Control>}n{/Control}")],
+  ])("begins without a project from %s", async (_yol, basla) => {
+    const cekirdek = await ac();
+    await kipiSec("Sohbet");
+    await oturumuAc(BASLIK);
+    await basla();
+    await projesizKutusu();
+    await waitFor(() => expect(yazmaKutusu().disabled).toBe(false));
+    await userEvent.type(yazmaKutusu(), "merhaba{Enter}");
+
+    const baslatanlar = cekirdek.istekler.filter(({ method }) => method.startsWith("start_"));
+    expect(baslatanlar.map(({ method }) => method)).toEqual(["start_scratch_session"]);
+    expect(kipi("Sohbet").checked).toBe(true);
+  });
+
+  it("goes back to the page with the project when the switch does", async () => {
+    await ac();
+    await kipiSec("Sohbet");
+    await projesizKutusu();
+    await kipiSec("Kod");
+    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Projesiz başla" })).toBeTruthy();
+  });
+
+  it("in a folder belongs to the code, and so the switch turns", async () => {
+    await ac();
+    await kipiSec("Sohbet");
+    const kutu = within(await projesizKutusu());
+    await userEvent.click(kutu.getByRole("button", { name: "Klasör seç" }));
+
+    expect(kipi("Kod").checked).toBe(true);
+    expect(kenar().getByText("yeni-klasor")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
+  });
+
+  it("under a chat with a project goes where that one is", async () => {
+    await ac();
+    await oturumuAc(IKINCI);
+    await kipiSec("Sohbet");
+    await userEvent.click(screen.getByRole("button", { name: IKINCI, expanded: false }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Alt sohbet aç" }));
+
+    expect(kipi("Kod").checked).toBe(true);
+    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
+  });
+});
+
+it("keeps the drawer of a narrow window open while its switch and its last row are used", async () => {
+  await ac();
+  window.innerWidth = 700;
+  fireEvent(window, new Event("resize"));
+  await userEvent.click(screen.getByRole("button", { name: "Kenar çubuğunu aç" }));
+  await kipiSec("Sohbet");
+  await userEvent.click(satir("Diğer"));
+  await userEvent.keyboard("{Escape}");
+
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(listede(BASLIK)).toBeTruthy();
+});
+
+describe("the main menu", () => {
+  const satirlar = () =>
+    within(kenar().getByRole("navigation", { name: "Ana menü" }))
+      .getAllByRole("button")
+      .map((dugme) => dugme.textContent);
+
+  it("has a row for each screen there is, with its shortcut", async () => {
+    await ac();
+    expect(satirlar()).toEqual(["YeniCtrl N", "AraCtrl K", "Projeler", "Kitaplık", "Diğer"]);
+    await kipiSec("Sohbet");
+    expect(satirlar()).toEqual(["YeniCtrl N", "AraCtrl K", "Kitaplık", "Diğer"]);
+  });
+
+  it("opens the search, the choice of a project and the library", async () => {
+    await ac();
+    await userEvent.click(satir(/^Ara/));
+    expect(screen.getByRole("dialog", { name: "Ara" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(satir("Projeler"));
+    expect(await kenar().findByText("yeni-klasor")).toBeTruthy();
+
+    await userEvent.click(satir("Kitaplık"));
+    expect(screen.getByRole("heading", { name: "Komutlar ve beceriler" })).toBeTruthy();
+  });
+
+  it("keeps the rest of the sidebar's rows under the last one", async () => {
+    await ac();
+    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller", "Vault"]);
+    await kipiSec("Sohbet");
+    expect(await digerleri()).toEqual(["Hesaplar ve modeller", "Vault"]);
+  });
+
+  it("is used with the keyboard, and gives the focus back", async () => {
+    await ac();
+    act(() => satir("Diğer").focus());
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement?.textContent).toContain("Ajanlar");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("Hesaplar ve modeller");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(satir("Diğer"));
+
+    await userEvent.keyboard("{Enter}{Enter}");
+    expect(screen.getByRole("main", { name: "Kontrol odası" })).toBeTruthy();
+  });
+});

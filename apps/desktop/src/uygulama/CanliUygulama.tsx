@@ -14,6 +14,7 @@ import { cabaAnahtari, kayitliSecim, SECIM_KAYDI, secimiKaydet } from "../ajanSe
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
+import { useAnaKip } from "../anaMenu/useAnaKip";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
@@ -733,7 +734,8 @@ function CanliEkranlar({
   const projesizHazir =
     projesiz.acik && projesiz.klasor.durum === "hazir" && projesizCalisirMi(secilenAjan);
   useEffect(() => {
-    if (projesizHazir) {
+    // The sidebar's switch leads here too; its arrow keys keep the focus on it.
+    if (projesizHazir && !document.activeElement?.closest("[role=radiogroup]")) {
       yaziAlani.current?.focus();
     }
   }, [projesizHazir]);
@@ -746,6 +748,12 @@ function CanliEkranlar({
   const listelenenler = tumOturumlar.filter((aday) => !aday.removed);
   const oturumOzeti = (kimlik: string) =>
     tumOturumlar.find((aday) => aday.session_id === kimlik) ?? null;
+  const anaKip = useAnaKip({
+    bul: oturumOzeti,
+    yeniOturumda: duzenOkundu && secili === null,
+    projesiz,
+  });
+  const kodda = anaKip.kip === "kod";
   const oturumAjani = (aday: SessionSummary): AjanTuru =>
     aday.agent ?? baslatilanlar.get(aday.session_id) ?? VARSAYILAN_AJAN;
   // Unknown for a moment after a session starts elsewhere; its usage waits until it is listed.
@@ -1189,7 +1197,7 @@ function CanliEkranlar({
       // Drawn at once: the composer it unlocks may be about to take the focus.
       flushSync(() => {
         setProje(yol);
-        projesiz.kapat();
+        anaKip.sec("kod");
       });
     }
   };
@@ -1318,6 +1326,7 @@ function CanliEkranlar({
     if (ust.scratch) {
       projesiz.ac();
     } else {
+      anaKip.sec("kod");
       setProje(projeKlasoru(ust.cwd));
     }
   };
@@ -1349,6 +1358,12 @@ function CanliEkranlar({
   };
 
   const oturumSec = (kimlik: string) => {
+    anaKip.uy(kimlik);
+    listedenSec(kimlik);
+  };
+
+  /** The sidebar stays as it is: the row that was picked is in it. */
+  const listedenSec = (kimlik: string) => {
     metniTasi(kimlik);
     setDuzen(oturumAc(duzen, kimlik));
     sorunuYaz(odak.kimlik, null);
@@ -1446,7 +1461,10 @@ function CanliEkranlar({
     await (cliOturumuMu(kimlik) ? gecmisiYenile() : listeyiYenile());
   };
 
-  const gruplar: SatirGrubu[] = oturumGruplari(listelenenler, simdi()).map((grup) => ({
+  const gruplar: SatirGrubu[] = oturumGruplari(
+    listelenenler.filter(anaKip.listelenir),
+    simdi(),
+  ).map((grup) => ({
     grup: grup.grup,
     ad: grup.ad,
     satirlar: grup.oturumlar.map(({ oturum: aday, derinlik }) => ({
@@ -2037,6 +2055,8 @@ function CanliEkranlar({
 
   const kenarCubugu = (
     <KenarCubugu
+      kip={anaKip.kip}
+      onKip={anaKip.sec}
       proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
       projesiz={projesizde}
       gruplar={gruplar}
@@ -2054,10 +2074,11 @@ function CanliEkranlar({
         />
       }
       onProjeSec={() => void klasorSec()}
-      onOturumSec={oturumSec}
-      onYeniOturum={yeniOturumEkrani}
+      onOturumSec={listedenSec}
+      onYeni={yeniOturumEkrani}
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
+      onKitaplik={() => setAcikAyar("komutlar")}
       onAjanlar={() => setOdaAcik(true)}
       onHesaplar={() => setAcikAyar("hesaplar")}
       onVault={vaultVar ? () => setVaultAcik(true) : undefined}
@@ -2073,7 +2094,7 @@ function CanliEkranlar({
       klasor={projesiz.klasor}
       proje={proje && klasorAdi(proje)}
       ajanOlmaz={projesizCalisirMi(secilenAjan) ? null : AJAN_ADLARI[secilenAjan].ad}
-      onProjede={() => (proje ? projesiz.kapat() : void klasorSec())}
+      onProjede={() => (proje ? anaKip.sec("kod") : void klasorSec())}
       onYenidenDene={projesiz.ac}
     />
   );
@@ -2109,7 +2130,7 @@ function CanliEkranlar({
   const ustSerit = (
     <UstSerit
       baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
-      dal={degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
+      dal={kodda && degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
       onNot={
         vaultVar && acikNot !== null
           ? () => {
@@ -2125,7 +2146,7 @@ function CanliEkranlar({
               onAltSohbet: acik.yazilabilir ? () => altSohbetAc(acik.kimlik) : undefined,
               onDegisiklikler: () => setFarkiAcik({ kimlik: acik.kimlik }),
               onNoktalar: () => setYanPanel("noktalar"),
-              onOnizleme: kabuk.onizleme && (() => onizlemeyiAc()),
+              onOnizleme: kodda && kabuk.onizleme ? () => onizlemeyiAc() : undefined,
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
               oncePlan: planIstenir
                 ? { acik: planIsteniyor, onDegistir: (on) => void planIste(acik.kimlik, on) }
@@ -2180,6 +2201,7 @@ function CanliEkranlar({
           onKisayollar: () => setAcikAyar("kisayollar"),
           onHakkinda: () => setAcikAyar("hakkinda"),
         }}
+        kip={anaKip.kip}
         kenarGizli={yer.kenarGizli}
         kenar={
           yer.kenarGizli
@@ -2486,7 +2508,7 @@ function CanliEkranlar({
                 <OnerilenOturumlar
                   oneriler={oneriler.flatMap(({ session_id, reason }) => {
                     const ozeti = oturumOzeti(session_id);
-                    return ozeti
+                    return ozeti && anaKip.listelenir(ozeti)
                       ? {
                           kimlik: session_id,
                           baslik: oturumBasligi(ozeti),
@@ -2631,7 +2653,7 @@ function CanliEkranlar({
               }
             );
           }}
-          proje={proje ? { ad: klasorAdi(proje), yol: projeAnahtari(proje) } : null}
+          proje={kodda && proje ? { ad: klasorAdi(proje), yol: projeAnahtari(proje) } : null}
           onAc={(kimlik, seq) => {
             setAramaAcik(false);
             oturumSec(kimlik);

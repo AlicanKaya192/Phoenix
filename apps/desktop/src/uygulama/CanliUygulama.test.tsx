@@ -316,6 +316,12 @@ const kisi = (ad: string, agents: AgentKind[]) => ({
 });
 
 const kenar = () => within(screen.getByRole("complementary"));
+
+/** The sidebar's rows that stand under its last one. */
+async function digerleri() {
+  await userEvent.click(await kenar().findByRole("button", { name: "Diğer", expanded: false }));
+  return within(screen.getByRole("menu", { name: "Diğer" }));
+}
 const yazmaKutusu = () => screen.getByRole("textbox", { name: "Mesaj" });
 
 async function projeSec(): Promise<void> {
@@ -1945,7 +1951,7 @@ describe("CanliUygulama: a chat under another", () => {
     await userEvent.click(screen.getByRole("button", { name: "Alt sohbet olmasın" }));
     expect(screen.queryByText(/altında açılacak/)).toBeNull();
     await userEvent.click(ekle);
-    await userEvent.click(kenar().getByRole("button", { name: /^Yeni oturum/ }));
+    await userEvent.click(kenar().getByRole("button", { name: /^Yeni/ }));
 
     await yazVeGonder("önce testi yaz");
 
@@ -2198,7 +2204,7 @@ describe("CanliUygulama: choosing the agent", () => {
 
       cleanup();
       ac();
-      await userEvent.click(await screen.findByRole("button", { name: /^Yeni oturum/ }));
+      await userEvent.click(await kenar().findByRole("button", { name: /^Yeni/ }));
       expect((await cip()).textContent).toBe("Opus 5.6· Ekstra");
     });
 
@@ -2411,7 +2417,7 @@ describe("CanliUygulama: no agent is connected", () => {
     expect(yazmaKutusu().getAttribute("placeholder")).toBe("Yazmak için önce bir ajan bağla");
     expect(screen.getByText("Ajan bağlı değil")).toBeTruthy();
     expect(screen.getByText("Proje seçilmedi · izin: her seferinde sor")).toBeTruthy();
-    expect(kenar().getByText("0 hazır")).toBeTruthy();
+    expect((await digerleri()).getByText("0 hazır")).toBeTruthy();
   });
 
   it("does not show the cards while one agent is ready", async () => {
@@ -2420,7 +2426,7 @@ describe("CanliUygulama: no agent is connected", () => {
 
     expect(await screen.findByRole("region", { name: "Bağlı ajanlar" })).toBeTruthy();
     expect(screen.queryByRole("article")).toBeNull();
-    expect(kenar().queryByText("0 hazır")).toBeNull();
+    expect((await digerleri()).queryByText("0 hazır")).toBeNull();
   });
 
   it("opens the CLI's sign-in and lights the card once that is done", async () => {
@@ -2861,10 +2867,12 @@ describe("CanliUygulama: searching the chats", () => {
 describe("the sidebar", () => {
   it("leads to the control room and to the accounts", async () => {
     ac();
-    await userEvent.click(await kenar().findByRole("button", { name: /^Ajanlar/ }));
+    await userEvent.click((await digerleri()).getByRole("menuitem", { name: /^Ajanlar/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Sohbete dön" }));
 
-    await userEvent.click(kenar().getByRole("button", { name: "Hesaplar ve modeller" }));
+    await userEvent.click(
+      (await digerleri()).getByRole("menuitem", { name: "Hesaplar ve modeller" }),
+    );
     expect(await screen.findByRole("heading", { name: "Hesaplar ve modeller" })).toBeTruthy();
   });
 });
@@ -2874,13 +2882,13 @@ describe("the vault", () => {
     ac();
     await screen.findByRole("button", { name: "Klasör seç" });
 
-    expect(kenar().queryByRole("button", { name: "Vault" })).toBeNull();
+    expect((await digerleri()).queryByRole("menuitem", { name: "Vault" })).toBeNull();
   });
 
   it("opens from the sidebar and leads back to the chat", async () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "# İlk not\n" });
     ac();
-    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await (await digerleri()).findByRole("menuitem", { name: "Vault" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     expect(await screen.findByRole("heading", { name: "İlk not" })).toBeTruthy();
 
@@ -2900,13 +2908,13 @@ describe("the vault", () => {
 
     expect(await screen.findByRole("heading", { name: "Vault boş" })).toBeTruthy();
     await userEvent.click(screen.getAllByRole("button", { name: "Sohbete dön" })[0] as Element);
-    expect(await kenar().findByRole("button", { name: "Vault" })).toBeTruthy();
+    expect(await (await digerleri()).findByRole("menuitem", { name: "Vault" })).toBeTruthy();
   });
 
   it("does not open the settings over a text that is not saved", async () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "metin" });
     ac();
-    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await (await digerleri()).findByRole("menuitem", { name: "Vault" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Not metni" }), "yeni");
