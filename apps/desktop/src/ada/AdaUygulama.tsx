@@ -11,12 +11,12 @@ import { AJAN_ADLARI } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { SesliKutu } from "../sesli/SesliKutu";
+import { SesliIci, sesliKutusu } from "../sesli/SesliKutu";
 import { kayitliSesli, type SesliAyari } from "../sesli/sesliAyari";
-import { type SesliIzin, useSesliSohbet } from "../sesli/useSesliSohbet";
+import { type SesliHal, type SesliIzin, useSesliSohbet } from "../sesli/useSesliSohbet";
 import { dosyaYazarMi, komutMu } from "../sohbet/arac";
 import type { AdaDikkati, AdaKabugu, SorTusuBasisi } from "../uygulama/kabuk";
-import { Ada, IzinIstegi, Ozet, SormaKutusu, yazilar } from "./Ada";
+import { AdaIci, adaKutusu, IzinIstegi, Kutu, Ozet, SORMA_KUTUSU, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
 import { ceviriler } from "./metinler";
@@ -29,6 +29,8 @@ const AYRILMA_MS = 300;
 /** Idle for this long, the island that always stands there draws back to a strip. */
 const SERIT_MS = 8_000;
 const KAPANMA_MS = 340;
+/** What was heard stays until the work it began is there to be shown, but no longer. */
+const DUYDU_KALIR_MS = 1_200;
 /** By then the opening has settled and the window can shrink to what it shows. */
 const YERLESME_MS = 600;
 /** Room in the window for the shadow and the spring's overshoot. */
@@ -53,14 +55,11 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   const [simdiMs, setSimdiMs] = useState(simdi);
   // An event may have come since the last tick.
   const an = Math.max(simdiMs, ...[...olaylar.values()].map((kayit) => kayit.at(-1)?.at_ms ?? 0));
-  const icerik = adaIcerigi(oturumlar, olaylar, an, ayar);
-  const { gorunen, kapaniyor } = useKapanis(icerik, azHareket);
-  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null, kapaniyor);
-  const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
+  const enAcil = adaIcerigi(oturumlar, olaylar, an, ayar);
   const alan = useRef<HTMLDivElement>(null);
 
   // Hidden, nothing here runs: neither a clock nor a drawing.
-  const saatGerek = icerik.tur !== "yok" && icerik.tur !== "bosta";
+  const saatGerek = enAcil.tur !== "yok" && enAcil.tur !== "bosta";
   useEffect(() => {
     if (saatGerek) {
       const zaman = setInterval(() => setSimdiMs(simdi()), 1000);
@@ -114,7 +113,18 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     an,
     { neZaman: "calisirken", komut: ayar.komut },
   );
-  const sorulanIzin = sor.durum.tur !== "izin" && yandaki.tur === "izin" ? yandaki : sor.durum;
+  // Of two the one that waits longer, as on the island.
+  const sorulanIzin = [sor.durum, yandaki]
+    .flatMap((biri) => (biri.tur === "izin" ? [biri] : []))
+    .sort((bir, iki) => bir.anMs - iki.anMs)[0];
+  // A yes is for the card the user sees: what is asked aloud stands there, also where another waits.
+  const icerik: AdaIcerigi =
+    sorulanIzin && bekliyorMu(enAcil)
+      ? { ...sorulanIzin, baskaBekleyen: enAcil.baskaBekleyen }
+      : enAcil;
+  const { gorunen, kapaniyor } = useKapanis(icerik, azHareket);
+  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null, kapaniyor);
+  const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
   const sesli = useSesliSohbet({
     kabuk: kabuk.sesli,
     sor,
@@ -122,8 +132,8 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     ayar: sesliAyari,
     arayuzDili: dil,
     paylasimdaGizle: ayar.paylasimdaGizle,
-    izin: sorulanIzin.tur === "izin" ? sesliIzin(sorulanIzin.istek) : null,
-    onIzin: (karar) => yanitla(sorulanIzin, karar),
+    izin: sorulanIzin ? sesliIzin(sorulanIzin.istek) : null,
+    onIzin: (karar) => sorulanIzin && yanitla(sorulanIzin, karar),
     onBilgisayarAc: sor.bilgisayarAc,
     simdi,
   });
@@ -148,10 +158,12 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     soyle: sesli.haberVer,
   });
   // What waits for the user's hand is not covered by the voice that only tells.
-  const sesliHal =
+  const sesliHal = useDuyduKalir(
     sesli.hal.tur === "yok" || (sesli.hal.tur === "konusuyor" && bekliyorMu(icerik))
       ? null
-      : sesli.hal;
+      : sesli.hal,
+    icerik.tur === "yok" || icerik.tur === "bosta",
+  );
   const dikkat = soruluyor ? "asking" : sesliHal || sesli.suruyor ? "called" : "none";
   const gorunur = soruluyor || sesliHal !== null || gorunen !== null;
   useYerlesim(alan, gorunur, dikkat, kabuk.adaYerlestir, azHareket);
@@ -169,71 +181,78 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     sesiDinler: sesli.izniDinler,
   };
 
-  if (soruluyor) {
-    const { durum } = sor;
-    const onYanit = (karar: "allow_once" | "deny") => yanitla(durum, karar);
-    const baskasi = bekliyorMu(icerik) && icerik.oturum !== sor.oturum ? icerik : null;
-    return (
-      <DilBaglami value={dil}>
-        <div ref={alan} className="ada-alan">
-          <SormaKutusu>
-            <AdaSor
-              sor={sor}
-              hal={
-                durum.tur === "izin" ? (
-                  <IzinIstegi {...ortak} icerik={durum} onYanit={onYanit} />
-                ) : durum.tur === "yok" || durum.tur === "bosta" || durum.tur === "bitti" ? null : (
-                  // The question already stands above it, and is the title of its chat.
-                  <Ozet
-                    {...ortak}
-                    icerik={durum.tur === "hata" ? durum : { ...durum, baslik: "" }}
-                    onYanit={onYanit}
-                  />
-                )
-              }
-              baskasi={baskasi && yazilar(ceviriler[dil], baskasi).baslik}
-              onSohbet={sohbeteGit}
-              onKapat={sormayiKapat}
-            />
-          </SormaKutusu>
-        </div>
-      </DilBaglami>
-    );
-  }
-  if (sesliHal) {
-    return (
-      <DilBaglami value={dil}>
-        <div ref={alan} className="ada-alan">
-          <SesliKutu
-            hal={sesliHal}
-            karakter={ayar.karakter}
-            ajan={AJAN_ADLARI[sor.ajan].ad}
-            onSustur={sesli.sustur}
+  // One box for all of it: what changes is what stands in it, and it never comes anew meanwhile.
+  const ciz = () => {
+    if (soruluyor) {
+      const { durum } = sor;
+      const onYanit = (karar: "allow_once" | "deny") => yanitla(durum, karar);
+      const baskasi = bekliyorMu(icerik) && icerik.oturum !== sor.oturum ? icerik : null;
+      const hal =
+        durum.tur === "izin" ? (
+          <IzinIstegi {...ortak} icerik={durum} onYanit={onYanit} />
+        ) : durum.tur === "yok" || durum.tur === "bosta" || durum.tur === "bitti" ? null : (
+          // The question already stands above it, and is the title of its chat.
+          <Ozet
+            {...ortak}
+            icerik={durum.tur === "hata" ? durum : { ...durum, baslik: "" }}
+            onYanit={onYanit}
           />
-        </div>
-      </DilBaglami>
-    );
-  }
-  if (!gorunen) {
+        );
+      const ici = (
+        <AdaSor
+          sor={sor}
+          hal={hal}
+          baskasi={baskasi && yazilar(ceviriler[dil], baskasi).baslik}
+          onSohbet={sohbeteGit}
+          onKapat={sormayiKapat}
+        />
+      );
+      return { olcu: SORMA_KUTUSU, ici };
+    }
+    if (sesliHal) {
+      const ici = (
+        <SesliIci
+          hal={sesliHal}
+          karakter={ayar.karakter}
+          ajan={AJAN_ADLARI[sor.ajan].ad}
+          onSustur={sesli.sustur}
+        />
+      );
+      return { olcu: sesliKutusu(sesliHal), ici };
+    }
+    if (!gorunen) {
+      return null;
+    }
+    // A chat is named after its first question; who asked from here is waiting for the last.
+    const sonSoru =
+      "baslik" in gorunen
+        ? gorunen.oturum === sor.oturum
+          ? sor.soru
+          : gorunen.oturum === yan.oturum
+            ? yan.soru
+            : null
+        : null;
+    const ozellikler = {
+      ...ortak,
+      icerik: "baslik" in gorunen && sonSoru !== null ? { ...gorunen, baslik: sonSoru } : gorunen,
+      acik: uzerinde.acik,
+      serit,
+      onYanit: (karar: "allow_once" | "deny") => yanitla(gorunen, karar),
+      onSor: () => setSoruluyor(true),
+    };
+    return { olcu: adaKutusu(ozellikler), ici: <AdaIci {...ozellikler} /> };
+  };
+  const cizilen = ciz();
+  if (!cizilen) {
     return null;
   }
-  // A chat is named after its first question; who asked from here is waiting for the last.
-  const sonSoru =
-    "baslik" in gorunen
-      ? gorunen.oturum === sor.oturum
-        ? sor.soru
-        : gorunen.oturum === yan.oturum
-          ? yan.soru
-          : null
-      : null;
-  const sorulu =
-    "baslik" in gorunen && sonSoru !== null ? { ...gorunen, baslik: sonSoru } : gorunen;
+  const kendisi = !soruluyor && sesliHal === null;
   return (
     <DilBaglami value={dil}>
       <div
         ref={alan}
-        className={kapaniyor ? "ada-alan kapaniyor" : "ada-alan"}
-        onPointerEnter={uzerinde.gel}
+        className={kendisi && kapaniyor ? "ada-alan kapaniyor" : "ada-alan"}
+        onPointerEnter={kendisi ? uzerinde.gel : undefined}
         onPointerLeave={uzerinde.git}
         onPointerMove={(olay) => {
           const { left, width } = olay.currentTarget.getBoundingClientRect();
@@ -241,17 +260,32 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
           olay.currentTarget.style.setProperty("--ada-bakis", `${yan * EN_COK_BAKIS}deg`);
         }}
       >
-        <Ada
-          {...ortak}
-          icerik={sorulu}
-          acik={uzerinde.acik}
-          serit={serit}
-          onYanit={(karar) => yanitla(gorunen, karar)}
-          onSor={() => setSoruluyor(true)}
-        />
+        <Kutu {...cizilen.olcu}>{cizilen.ici}</Kutu>
       </div>
     </DilBaglami>
   );
+}
+
+/**
+ * Keeps "heard" on the island while the work it began is on its way there: between the two nothing
+ * would be shown, and the island would go and come back.
+ */
+function useDuyduKalir(
+  hal: SesliHal | null,
+  bos: boolean,
+): Exclude<SesliHal, { tur: "yok" }> | null {
+  const simdiki = hal === null || hal.tur === "yok" ? null : hal;
+  const [kalan, setKalan] = useState<string | null>(null);
+  const duyulan = simdiki?.tur === "duydu" ? simdiki.metin : null;
+  useEffect(() => {
+    if (duyulan !== null) {
+      setKalan(duyulan);
+    } else if (kalan !== null) {
+      const zaman = setTimeout(() => setKalan(null), DUYDU_KALIR_MS);
+      return () => clearTimeout(zaman);
+    }
+  }, [duyulan, kalan]);
+  return simdiki ?? (bos && kalan !== null ? { tur: "duydu", metin: kalan } : null);
 }
 
 /** What Phoenix says of a permission it needs. */
@@ -295,8 +329,11 @@ function useOturumlar(cekirdek: AdaCekirdegi) {
   const yenile = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
     const liste = cevap.type === "sessions" ? cevap.sessions : [];
+    // One that did not run then is not known to run now: its work would not be shown.
     taninanlar.current = new Set(
-      liste.flatMap((oturum) => (oturum.title && oturum.cwd ? [oturum.session_id] : [])),
+      liste.flatMap((oturum) =>
+        oturum.title && oturum.cwd && oturum.running ? [oturum.session_id] : [],
+      ),
     );
     setOturumlar(liste);
     return liste;

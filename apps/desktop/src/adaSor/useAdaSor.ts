@@ -332,6 +332,9 @@ export function useAdaSor({
     const klasor = typeof yeni === "object" ? yeni.klasor : undefined;
     if (surmekte && !yazildi) {
       yolda.current = true;
+      // Shown as heard at once, and not only when it is known where it goes.
+      const { ajan: kimin, kimlik } = surmekte;
+      setGonderilen({ metin: istem, sira: sonYanit(olaylar.get(kimlik) ?? [], kimin).sira + 1 });
       // Where the core gives no answer, sending tells why.
       const duruyor = await duruyorMu(surmekte.kimlik).catch(() => true);
       yolda.current = false;

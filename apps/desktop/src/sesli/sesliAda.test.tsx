@@ -429,6 +429,103 @@ describe("the island when the user speaks to it", () => {
     expect(dikkat()).toBe("none");
   });
 
+  it("stays one and the same box from the name to the end of the work", async () => {
+    const ada = () => document.querySelector(".ada");
+    const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
+    const yeni = { session_id: "yeni", title: "ev çiz", cwd: "C:/x", agent: "claude" };
+    istek.mockImplementation(async (gelen) =>
+      gelen.method === "list_sessions"
+        ? ({ type: "sessions", sessions: [{ ...yeni, running: true }] } as unknown as ResponseBody)
+        : once(gelen),
+    );
+    act(() => duy({ told: "called" }));
+    const kutu = ada();
+    expect(kutu).not.toBeNull();
+    const gorunur: boolean[] = [];
+    const bak = () => gorunur.push(ada() === kutu);
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    bak();
+    await bekle();
+    bak();
+    olay({ type: "user_message", text: "ev çiz" });
+    bak();
+    await bekle();
+    bak();
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    bak();
+    expect(ada()?.getAttribute("data-tur")).toBe("dusunuyor");
+    olay({ type: "tool_started", tool_use_id: "a", tool: "Bash", input: { command: "x" } });
+    bak();
+    act(() => duy({ told: "called" }));
+    bak();
+    act(() => duy({ told: "idle" }));
+    bak();
+    olay({ type: "tool_finished", tool_use_id: "a", is_error: false, output: "" });
+    olay({ type: "assistant_text", text: "İsteğiniz yapıldı." });
+    act(() => ses({ told: "speaking" }));
+    bak();
+    act(() => ses({ told: "quiet" }));
+    bak();
+    olay({ type: "turn_finished", is_error: false, context: null });
+    bak();
+    act(() => ses({ told: "speaking" }));
+    act(() => ses({ told: "quiet" }));
+    bak();
+    expect(gorunur).toEqual(gorunur.map(() => true));
+  });
+
+  it("shows the work of a chat that did not run as the island came up", async () => {
+    const durur = { session_id: "yeni", title: "Eski", cwd: "C:/x", agent: "claude" };
+    let running = false;
+    const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
+    istek.mockImplementation(async (gelen) =>
+      gelen.method === "list_sessions"
+        ? ({ type: "sessions", sessions: [{ ...durur, running }] } as unknown as ResponseBody)
+        : once(gelen),
+    );
+    // Known since then, and not running.
+    olay({ type: "user_message", text: "bir" });
+    await bekle();
+    olay({ type: "turn_finished", is_error: false, context: null });
+    olay({ type: "session_ended", reason: "stopped" });
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(document.querySelector(".ada")).toBeNull();
+    running = true;
+    olay({ type: "session_started", agent: "claude", cwd: "C:/x" });
+    olay({ type: "user_message", text: "iki" });
+    await bekle();
+    expect(document.querySelector('.ada[data-tur="dusunuyor"]')).not.toBeNull();
+  });
+
+  it("asks aloud for the card that is seen, the one that waits longer", async () => {
+    act(() => duy({ told: "wants", text: "Market sistemi kodla." }));
+    await bekle();
+    olay({ type: "user_message", text: "Market sistemi kodla." });
+    const kart = (session_id: string, request_id: string, command: string) =>
+      olay({
+        type: "permission_requested",
+        session_id,
+        request_id,
+        fingerprint: "iz",
+        tool_use_id: null,
+        tool: "Bash",
+        input: { command },
+        risk: "normal",
+      });
+    // A chat nobody speaks in waits already; what is asked aloud is another one.
+    kart("baska", "i-0", "git push");
+    expect(screen.getByText(/git push/)).toBeTruthy();
+    kart("yeni", "i-1", "npm test");
+    expect(screen.getByText(/npm test/)).toBeTruthy();
+    expect(screen.queryByText(/git push/)).toBeNull();
+    act(() => duy({ told: "wants", text: "Evet.", nameless: true }));
+    await bekle();
+    expect(istek.mock.lastCall?.[0]).toMatchObject({
+      method: "answer_permission",
+      params: { request_id: "i-1", decision: "allow_once" },
+    });
+  });
+
   it("shows what was asked last, not what the chat began with", async () => {
     const [ilk, son] = ["sadece test mesajı", "ev çiz"];
     istek.mockImplementation(async ({ method }) =>
