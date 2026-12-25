@@ -108,6 +108,7 @@ const calistirma = (
   branch: null,
   session_id: null,
   question: null,
+  quota: null,
   ...yeni,
 });
 

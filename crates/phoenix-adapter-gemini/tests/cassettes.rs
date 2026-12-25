@@ -680,10 +680,18 @@ fn turn_the_cli_gives_up_says_why() {
             text: "Gemini: Rate limit exceeded. Try again later.".to_owned()
         }
     );
+    let until_nobody_knows = EventKind::QuotaReached { resets_at_ms: None };
+    assert_eq!(*events[1], until_nobody_knows);
     assert!(matches!(
-        events[1],
+        events[2],
         EventKind::TurnFinished { is_error: true, .. }
     ));
+
+    let sent = conversation.user_message("y").expect("it is sent");
+    let broken =
+        json!({ "jsonrpc": "2.0", "id": sent["id"], "error": { "code": 500, "message": "x" } });
+    let step = conversation.receive(&broken.to_string()).expect("JSON");
+    assert!(!self::events(&step.inbound).contains(&&until_nobody_knows));
 }
 
 #[test]

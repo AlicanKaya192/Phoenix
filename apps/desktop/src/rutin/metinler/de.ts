@@ -69,6 +69,7 @@ export const de: RutinMetinleri = {
     waits_for_hours: "Wartet auf seine Zeiten",
     running: "Läuft",
     needs_user: "Wartet auf dich",
+    waits_for_quota: "Wartet auf Kontingent",
     finished: "Fertig",
     failed: "Fehler",
     stopped: "Gestoppt",
@@ -88,6 +89,7 @@ export const de: RutinMetinleri = {
     waits_for_hours: "Läuft, sobald die Arbeitszeiten beginnen",
     running: "Der Agent arbeitet",
     needs_user: "Eine Anfrage außerhalb der Regeln wartet auf deine Antwort",
+    waits_for_quota: "Geht weiter, sobald sich das Kontingent erneuert",
     finished: "Der Agent hat seine Arbeit beendet",
     failed: "Der Agent wurde mit einem Fehler beendet",
     stopped: "Du hast ihn gestoppt",
@@ -226,6 +228,7 @@ export const de: RutinMetinleri = {
     no_commit: "Das Repository hat noch keinen Commit; erstelle zuerst einen.",
     locked_by_policy: "Die Richtliniendatei dieses Computers erlaubt das nicht.",
     nothing_missed: "Es gibt keinen verpassten Lauf mehr.",
+    nothing_waits: "Dieser Lauf wartet nicht mehr.",
     not_now: "Ein neuer Lauf kann erst starten, wenn der vorige beendet ist.",
   },
 };

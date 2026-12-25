@@ -12,6 +12,8 @@ const GIVEN_AT_START: &str = "dynamic";
 /// itself, as the CLI names them (2.1.332).
 const NOT_OPENED: &[&str] = &["failed", "needs-auth"];
 const PERCENT: f64 = 100.0;
+/// What the CLI says of an account that may use no more (2.1.332).
+const REFUSED: &str = "rejected";
 const MICROS: f64 = 1_000_000.0;
 const FIVE_HOURS_MINS: u64 = 5 * 60;
 const SEVEN_DAYS_MINS: u64 = 7 * 24 * 60;
@@ -35,6 +37,8 @@ pub struct StreamTranslator {
     /// What the CLI counted until the last turn's end.
     model_ms_before: u64,
     steps: Steps,
+    /// The CLI last said that the account has no usage left, and until when.
+    refused_until: Option<Option<u64>>,
 }
 
 impl StreamTranslator {
@@ -56,11 +60,16 @@ impl StreamTranslator {
             ("assistant" | "user", _) => self.blocks(&message),
             ("control_response", _) => context::measured(&message).into_iter().collect(),
             ("system", "compact_boundary") => vec![compacted(&message["compact_metadata"])],
-            ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
+            ("rate_limit_event", _) => {
+                let info = &message["rate_limit_info"];
+                self.refused_until = (info["status"] == REFUSED).then(|| reset_time(info));
+                vec![quota_updated(info)]
+            }
             ("result", _) => {
                 let timing = self.turn_timing(&message);
                 tokens_spent(&message, timing)
                     .into_iter()
+                    .chain(self.quota_reached(&message))
                     .chain([self.turn_finished(&message)])
                     .collect()
             }
@@ -135,9 +144,16 @@ impl StreamTranslator {
         }
     }
 
+    /// A refusal alone is not enough: the account may pay for more, and the
+    /// turn goes on then.
+    fn quota_reached(&mut self, result: &Value) -> Option<EventKind> {
+        let resets_at_ms = self.refused_until.filter(|_| is_error(result))?;
+        Some(EventKind::QuotaReached { resets_at_ms })
+    }
+
     fn turn_finished(&self, result: &Value) -> EventKind {
         EventKind::TurnFinished {
-            is_error: result["is_error"].as_bool().unwrap_or(true),
+            is_error: is_error(result),
             context: self.context_usage(result),
         }
     }
@@ -240,16 +256,23 @@ fn quota_updated(info: &Value) -> EventKind {
         .flatten()
         .map(|(name, window)| QuotaWindow {
             name: name.clone(),
-            // The CLI reports a share of 1 and a reset time in seconds.
+            // The CLI reports a share of 1.
             utilization: window["utilization"].as_f64().map(|share| share * PERCENT),
-            resets_at_ms: window["resetsAt"]
-                .as_u64()
-                .filter(|seconds| *seconds > 0)
-                .map(|seconds| seconds * MILLIS_PER_SECOND),
+            resets_at_ms: reset_time(window),
             duration_mins: window_length(name),
         })
         .collect();
     EventKind::QuotaUpdated { windows }
+}
+
+/// The CLI tells it in seconds, and 0 when it does not know.
+fn reset_time(told: &Value) -> Option<u64> {
+    let seconds = told["resetsAt"].as_u64().filter(|seconds| *seconds > 0)?;
+    Some(seconds * MILLIS_PER_SECOND)
+}
+
+fn is_error(result: &Value) -> bool {
+    result["is_error"].as_bool().unwrap_or(true)
 }
 
 /// The CLI tells a window's length only by its name.

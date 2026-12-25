@@ -28,6 +28,7 @@ export const SONUC_RENGI: Record<RunOutcome, SonucRengi> = {
   waits_for_hours: "acc",
   running: "acc",
   needs_user: "wait",
+  waits_for_quota: "wait",
   finished: "ok",
   failed: "hata",
   stopped: "idle",

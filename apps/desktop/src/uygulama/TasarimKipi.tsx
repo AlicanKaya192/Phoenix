@@ -76,6 +76,12 @@ import { SirOrnegiBaglami } from "../sohbet/SirKarti";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { GorevSohbeti } from "../sonra/GorevSohbeti";
+import { KotaBandi } from "../sonra/KotaBekleyisi";
+import { useSonraMetinleri } from "../sonra/metinler";
+import * as sonra from "../sonra/ornekSonra";
+import { SonrakiMesajlar } from "../sonra/SonrakiMesajlar";
+import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
 import {
   ORNEK_ONIZLEME as ORNEK_TASIMA,
   ORNEK_TASINAN,
@@ -511,6 +517,7 @@ function BaglantiTasarimi({ raporlar, yerel, oturumVar }: BaglantiTasarimiProps)
 export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
   const m = useSohbetMetinleri();
 
+  const sonraMetni = useSonraMetinleri();
   const ust = (
     <UstSerit
       baslik={veri.BASLIK}
@@ -904,6 +911,86 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             }
           >
             <Akis ogeler={veri.KUYRUK_SOHBETI} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "sohbet-saatli":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={
+              <YazmaKutusu
+                metin="Sabah testleri yeniden çalıştır ve sonucu özetle"
+                onMetin={hicbirSey}
+                onGonder={hicbirSey}
+                ipucu={sonraMetni.ipucu(veri.PROJE.ad)}
+                baglam={veri.BAGLAM}
+                model={veri.MODEL}
+                cip={
+                  <ZamanDugmesi
+                    secili={sonra.ORNEK_ZAMAN}
+                    onSec={hicbirSey}
+                    yenilenmeMs={sonra.ORNEK_KOTA.resets_at_ms}
+                    engel={null}
+                    simdi={() => sonra.ORNEK_SIMDI}
+                  />
+                }
+                ust={
+                  <SonrakiMesajlar
+                    mesajlar={sonra.ORNEK_SONRAKILER}
+                    onIste={async () => null}
+                    simdi={() => sonra.ORNEK_SIMDI}
+                  />
+                }
+              />
+            }
+          >
+            <Akis ogeler={sonra.SAATLI_SOHBET} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "sohbet-kota":
+      return (
+        <Cerceve kenar={<SohbetKenari secili={null} />}>
+          <SohbetEkrani
+            ust={
+              <UstSerit
+                baslik={sonra.ORNEK_BEKLEYEN.name}
+                menu={ETKISIZ_MENU}
+                dal={sonra.ORNEK_BEKLEYEN.branch}
+                ajanlar={["claude"]}
+              />
+            }
+            ustAlt={
+              <KotaBandi
+                calistirma={sonra.ORNEK_BEKLEYEN}
+                quota={sonra.ORNEK_KOTA}
+                ajan="claude"
+                otekiler={[{ ajan: "codex", yuzde: null }]}
+                simdi={sonra.ORNEK_SIMDI}
+              />
+            }
+            yazmaKutusu={
+              <YazmaKutusu
+                metin=""
+                onMetin={hicbirSey}
+                onGonder={hicbirSey}
+                ipucu={veri.PROJE.ad}
+                baglam={veri.BAGLAM}
+                model={veri.MODEL}
+                cip={null}
+              />
+            }
+          >
+            <GorevSohbeti
+              calistirma={sonra.ORNEK_BEKLEYEN}
+              ajan="claude"
+              simdi={sonra.ORNEK_SIMDI}
+              onIste={async () => null}
+            >
+              <Akis ogeler={sonra.BEKLEYEN_SOHBET} />
+            </GorevSohbeti>
           </SohbetEkrani>
         </Cerceve>
       );

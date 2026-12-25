@@ -4,6 +4,7 @@
 mod ask_up;
 mod computers;
 mod documents;
+mod later;
 mod rooms;
 mod routed;
 mod routines;
@@ -26,6 +27,7 @@ use crate::draft::{DraftError, DraftReply, Drafts};
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
+use crate::later::LaterMessages;
 use crate::library::{OwnSkills, SkillAnswer, SkillSuggestions, SuggestionError};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
@@ -74,9 +76,9 @@ use phoenix_protocol::{
     Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate,
     GuidelineScope, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest,
     MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport,
-    Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionMark, SessionSummary,
-    SessionTree, SkillChanged, SpokenChat, StartAccess, SuggestedSession, TurnSpend, UserDecision,
-    VaultTool, WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
+    QuotaWait, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionMark,
+    SessionSummary, SessionTree, SkillChanged, SpokenChat, StartAccess, SuggestedSession,
+    TurnSpend, UserDecision, VaultTool, WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -628,6 +630,10 @@ pub(crate) struct Shared {
     saved_rules: SavedRules,
     pub(crate) routing: Routing,
     pub(crate) routines: Routines,
+    later: LaterMessages,
+    /// The usage each agent ran out of last.
+    quota_reached: Mutex<HashMap<AgentKind, QuotaWait>>,
+    quota_asked_ms: Mutex<u64>,
     local: LocalServers,
     pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
@@ -719,6 +725,9 @@ impl<L: AgentLauncher> Core<L> {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
                 routing: Routing::new(Arc::clone(&recorder)),
                 routines: Routines::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                later: LaterMessages::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                quota_reached: Mutex::default(),
+                quota_asked_ms: Mutex::default(),
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
@@ -2574,6 +2583,7 @@ impl<L: AgentLauncher> Core<L> {
             self.stop_session(session_id).await?;
         }
         self.board.forget_session(session_id)?;
+        self.later().forget_session(session_id)?;
         self.change_removed(|removed| removed.insert(session_id.to_owned()))
     }
 
@@ -2599,6 +2609,7 @@ impl<L: AgentLauncher> Core<L> {
             end(running).await;
         }
         self.board.forget_session(session_id)?;
+        self.later().forget_session(session_id)?;
         self.recorder.delete_session(session_id)?;
         self.change_removed(|removed| removed.remove(session_id))?;
         self.change_marks(|marks| {

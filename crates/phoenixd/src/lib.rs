@@ -21,7 +21,7 @@ pub use gate::{Gate, Handshake, Rejection, Role};
 pub use memory::merge_memories;
 pub use notice::tell_finishes;
 pub use phoenix_protocol::SUB_PROTOCOL;
-pub use routines::tend_routines;
+pub use routines::{tend_later, tend_routines};
 pub use server::{Server, Service};
 pub use service::CoreService;
 pub use watcher::watch_agents;

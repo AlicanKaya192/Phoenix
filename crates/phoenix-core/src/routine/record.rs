@@ -1,6 +1,6 @@
 //! What the record of a session says of the run it is.
 
-use phoenix_protocol::{EndReason, Event, EventKind, RunOutcome, RunQuestion};
+use phoenix_protocol::{EndReason, Event, EventKind, QuotaWait, RunOutcome, RunQuestion};
 use serde_json::Value;
 
 /// What a call names, in the order in which it says the most.
@@ -78,15 +78,20 @@ pub(crate) struct Standing {
     pub outcome: RunOutcome,
     pub spent_micro_usd: Option<u64>,
     pub question: Option<RunQuestion>,
+    pub quota: Option<QuotaWait>,
 }
 
 /// The run is over with the first turn, or with the session if that comes
-/// first; what the user says there afterwards is no part of it.
+/// first; what the user says there afterwards is no part of it. One whose
+/// account had no usage left goes on with the next turn, and its agent may be
+/// gone until then.
 pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
     let mut spent = Spent::default();
     let mut waits: Vec<(String, Option<RunQuestion>)> = Vec::new();
     let mut is_cut_off = false;
     let mut over = None;
+    let mut reached = None;
+    let mut quota = None;
     for event in record {
         spent.add(&event.kind);
         match &event.kind {
@@ -114,11 +119,26 @@ pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
             | EventKind::SecretResolved { request_id, .. } => {
                 waits.retain(|(waiting, _)| waiting != request_id);
             }
+            // Its agent is not needed until there is usage again.
+            EventKind::SessionEnded { .. } | EventKind::AgentLost { .. } if quota.is_some() => {}
             EventKind::AgentLost { interrupted } => {
                 waits.clear();
                 is_cut_off = !interrupted.is_empty();
             }
             EventKind::InterruptedSettled { .. } => is_cut_off = false,
+            EventKind::QuotaReached { resets_at_ms } => {
+                reached = Some(QuotaWait {
+                    since_ms: event.at_ms,
+                    resets_at_ms: *resets_at_ms,
+                });
+            }
+            EventKind::UserMessage { .. } | EventKind::TurnContinued => quota = None,
+            EventKind::TurnFinished { is_error: true, .. }
+                if reached.is_some() && !spent.is_up(limit_micro_usd) =>
+            {
+                waits.clear();
+                quota = reached.take();
+            }
             EventKind::TurnFinished { is_error, .. } => {
                 over = Some(match is_error {
                     false => RunOutcome::Finished,
@@ -140,7 +160,9 @@ pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
         }
     }
     let question = waits.into_iter().next_back();
-    let outcome = over.unwrap_or(if question.is_some() || is_cut_off {
+    let outcome = over.unwrap_or(if quota.is_some() {
+        RunOutcome::WaitsForQuota
+    } else if question.is_some() || is_cut_off {
         RunOutcome::NeedsUser
     } else {
         RunOutcome::Running
@@ -151,6 +173,7 @@ pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
         question: question
             .and_then(|(_, question)| question)
             .filter(|_| outcome == RunOutcome::NeedsUser),
+        quota: quota.filter(|_| outcome == RunOutcome::WaitsForQuota),
     }
 }
 
@@ -302,5 +325,37 @@ mod tests {
     fn what_was_never_told_is_not_nought() {
         assert_eq!(after(&[finished(false)]).spent_micro_usd, None);
         assert_eq!(after(&[cost(Some(0))]).spent_micro_usd, Some(0));
+    }
+
+    fn reached(resets_at_ms: Option<u64>) -> EventKind {
+        EventKind::QuotaReached { resets_at_ms }
+    }
+
+    #[test]
+    fn run_without_usage_waits_until_the_next_turn_whatever_became_of_its_agent() {
+        let dry = [cost(Some(5)), reached(Some(900)), finished(true)];
+        let waits = after(&dry);
+        assert_eq!(waits.outcome, RunOutcome::WaitsForQuota);
+        let quota = waits.quota.expect("it is told");
+        assert_eq!((quota.since_ms, quota.resets_at_ms), (2, Some(900)));
+
+        let gone = [&dry[..], &[ended(EndReason::Stopped)]].concat();
+        assert_eq!(after(&gone).outcome, RunOutcome::WaitsForQuota);
+
+        let again = [&gone[..], &[EventKind::TurnContinued]].concat();
+        assert_eq!(after(&again).outcome, RunOutcome::Running);
+        assert_eq!(after(&again).quota, None);
+        let well = [&again[..], &[finished(false)]].concat();
+        assert_eq!(after(&well).outcome, RunOutcome::Finished);
+        // What fails for another reason has failed.
+        let failed = [&again[..], &[finished(true)]].concat();
+        assert_eq!(after(&failed).outcome, RunOutcome::Failed);
+    }
+
+    #[test]
+    fn run_that_may_spend_no_more_does_not_wait_for_usage() {
+        let over = after(&[cost(Some(LIMIT)), reached(None), finished(true)]);
+        assert_eq!(over.outcome, RunOutcome::OverLimit);
+        assert_eq!(over.quota, None);
     }
 }

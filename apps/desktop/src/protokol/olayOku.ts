@@ -48,6 +48,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   skill_suggestion_settled: true,
   settings_draft_settled: true,
   quota_updated: true,
+  quota_reached: true,
   tokens_spent: true,
   turn_finished: true,
   context_measured: true,

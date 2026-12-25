@@ -1,0 +1,283 @@
+/* Messages for a later time, and runs that wait for usage (v5a.py `CSS_EK`). */
+
+.snr-yer {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.acilir-kutu.snr-menu {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 300px;
+  max-width: min(420px, 80vw);
+}
+
+.snr-hazir {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.snr-hazir > .acilir-oge {
+  white-space: nowrap;
+}
+
+.snr-baska {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 10px 10px 6px;
+  border-top: 1px solid var(--line);
+}
+
+.snr-sira,
+.snr-alanlar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.snr-alanlar .dil-alan {
+  width: 170px;
+  min-width: 0;
+}
+
+.snr-alanlar .dil-liste {
+  right: auto;
+  left: 0;
+  width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.snr-menu .dil-liste {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.snr-alanlar .dil-liste > .acilir-oge {
+  flex: none;
+}
+
+.inp.snr-saat {
+  width: 76px;
+  height: 34px;
+  text-align: center;
+}
+
+.snr-sorun {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--warn);
+}
+
+.snr-baska > .snr-sorun {
+  padding: 0;
+}
+
+.chip.snr-cip {
+  min-width: 0;
+  gap: 7px;
+  padding: 0 6px 0 9px;
+  color: var(--fg);
+}
+
+.snr-cip > button:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.snr-cip > button:first-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snr-kaldir {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The list above the composer. */
+
+.snr-liste {
+  max-height: 204px;
+  overflow-y: auto;
+}
+
+.x4a-qrow.snr-satir {
+  height: 40px;
+  padding: 0 8px 0 12px;
+  color: var(--muted);
+}
+
+.snr-satir > .x4a-qt,
+.snr-an {
+  color: var(--fg);
+}
+
+.snr-satir > svg,
+.snr-an {
+  flex: none;
+}
+
+.snr-an {
+  min-width: 84px;
+}
+
+.snr-liste .btn2 {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.snr-tutulan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 8px 12px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.snr-tutulan > svg {
+  flex: none;
+}
+
+.snr-neden {
+  flex: 1;
+  min-width: 0;
+}
+
+.inp.snr-metin {
+  width: 100%;
+  height: auto;
+  min-height: 88px;
+  max-height: 320px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.flbl.snr-etiket {
+  margin-bottom: -6px;
+}
+
+/* A run that waits. */
+
+.snr-bant {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  font-size: 13px;
+}
+
+.snr-bant > :is(svg, b, .snr-kota) {
+  flex: none;
+}
+
+.snr-kesik {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snr-kota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.snr-kota > b {
+  color: var(--fg);
+}
+
+.snr-kota > i {
+  width: 1px;
+  height: 14px;
+  margin: 0 6px;
+  background: var(--line);
+}
+
+.perm.snr-kart {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+}
+
+.snr-kart > .phead {
+  flex-wrap: wrap;
+}
+
+.snr-eylem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.snr-eylem > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.snr-baslangic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.snr-baslangic b {
+  color: var(--fg);
+}
+
+@media (max-width: 1100px) {
+  .snr-bant {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .snr-bant > .sp {
+    display: none;
+  }
+}

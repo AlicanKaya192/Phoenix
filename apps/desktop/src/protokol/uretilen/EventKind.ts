@@ -146,7 +146,11 @@ fingerprint: string, name: string,
 /**
  * When to use it.
  */
-description: string, text: string, } | { "type": "skill_suggestion_settled", suggestion_id: string, outcome: SkillSuggestionOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
+description: string, text: string, } | { "type": "skill_suggestion_settled", suggestion_id: string, outcome: SkillSuggestionOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "quota_reached", 
+/**
+ * `None` when the CLI did not say.
+ */
+resets_at_ms: number | null, } | { "type": "tokens_spent", models: Array<ModelSpend>, 
 /**
  * Not in the events of earlier versions.
  */

@@ -14,6 +14,8 @@ const ISLER = {
   onSil: hicbirSey,
   onKacirilan: hicbirSey,
   onIzin: hicbirSey,
+  onDurdur: async () => null,
+  onDene: async () => null,
   onSohbetiAc: hicbirSey,
 };
 

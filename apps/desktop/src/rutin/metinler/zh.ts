@@ -62,6 +62,7 @@ export const zh: RutinMetinleri = {
     waits_for_hours: "等待时段",
     running: "运行中",
     needs_user: "在等你",
+    waits_for_quota: "等待用量重置",
     finished: "完成",
     failed: "出错",
     stopped: "已停止",
@@ -81,6 +82,7 @@ export const zh: RutinMetinleri = {
     waits_for_hours: "工作时段开始后运行",
     running: "智能体正在工作",
     needs_user: "有一个规则之外的请求在等你回答",
+    waits_for_quota: "用量重置后会从停下的地方继续",
     finished: "智能体已完成工作",
     failed: "智能体因错误停止",
     stopped: "你停止了它",
@@ -209,6 +211,7 @@ export const zh: RutinMetinleri = {
     no_commit: "仓库还没有提交；请先提交一次。",
     locked_by_policy: "这台电脑的策略文件不允许这样做。",
     nothing_missed: "没有错过的运行了。",
+    nothing_waits: "这次运行已不在等待。",
     not_now: "上一次运行结束前不能开始新的运行。",
   },
 };

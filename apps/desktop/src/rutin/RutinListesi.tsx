@@ -9,6 +9,7 @@ import type { Routine } from "../protokol/uretilen/Routine";
 import type { RoutineListing } from "../protokol/uretilen/RoutineListing";
 import type { RoutineRun } from "../protokol/uretilen/RoutineRun";
 import type { RunOutcome } from "../protokol/uretilen/RunOutcome";
+import { KotaEylemi } from "../sonra/KotaBekleyisi";
 import { useRutinMetinleri } from "./metinler";
 import { RutinPenceresi } from "./RutinPenceresi";
 import {
@@ -31,6 +32,9 @@ export interface RutinIsleri {
   onSil: (rutin: Routine) => void;
   onKacirilan: (rutin: Routine, calistir: boolean) => void;
   onIzin: (calistirma: RoutineRun, izin: boolean) => void;
+  /** Each resolves to why nothing has changed, or `null` once it has. */
+  onDurdur: (calistirma: RoutineRun) => Promise<string | null>;
+  onDene: (calistirma: RoutineRun) => Promise<string | null>;
   onSohbetiAc: (oturum: string) => void;
 }
 
@@ -360,8 +364,7 @@ function Gecmis({ calistirmalar, isler, bekliyor }: GecmisProps) {
                 key={calistirma.id}
                 calistirma={calistirma}
                 bekliyor={bekliyor}
-                onIzin={(izin) => isler.onIzin(calistirma, izin)}
-                onSohbetiAc={isler.onSohbetiAc}
+                isler={isler}
               />
             ))}
           </table>
@@ -374,14 +377,13 @@ function Gecmis({ calistirmalar, isler, bekliyor }: GecmisProps) {
 interface CalistirmaProps {
   calistirma: RoutineRun;
   bekliyor: boolean;
-  onIzin: (izin: boolean) => void;
-  onSohbetiAc: (oturum: string) => void;
+  isler: RutinIsleri;
 }
 
-function Calistirma({ calistirma, bekliyor, onIzin, onSohbetiAc }: CalistirmaProps) {
+function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
-  const { outcome, question, session_id, branch, spent_micro_usd } = calistirma;
+  const { outcome, question, quota, session_id, branch, spent_micro_usd } = calistirma;
   // One that never came to an agent has spent nothing there is to know of.
   const harcama = session_id === null && outcome !== "spending_unknown" ? "—" : m.bilinmiyor;
   return (
@@ -394,7 +396,7 @@ function Calistirma({ calistirma, bekliyor, onIzin, onSohbetiAc }: CalistirmaPro
               type="button"
               className="lnk rtn-ad"
               title={m.sohbetiAc}
-              onClick={() => onSohbetiAc(session_id)}
+              onClick={() => isler.onSohbetiAc(session_id)}
             >
               {calistirma.name}
             </button>
@@ -421,18 +423,38 @@ function Calistirma({ calistirma, bekliyor, onIzin, onSohbetiAc }: CalistirmaPro
             )}
             <div className="rtn-eylem">
               <span>{question ? m.kuralDisi : m.sohbetteBekliyor}</span>
-              <IkincilDugme onClick={() => onSohbetiAc(session_id)}>{m.sohbetiAc}</IkincilDugme>
+              <IkincilDugme onClick={() => isler.onSohbetiAc(session_id)}>
+                {m.sohbetiAc}
+              </IkincilDugme>
               {question && (
                 <>
-                  <IkincilDugme devreDisi={bekliyor} onClick={() => onIzin(false)}>
+                  <IkincilDugme
+                    devreDisi={bekliyor}
+                    onClick={() => isler.onIzin(calistirma, false)}
+                  >
                     {m.reddet}
                   </IkincilDugme>
-                  <IkincilDugme cesit="birincil" devreDisi={bekliyor} onClick={() => onIzin(true)}>
+                  <IkincilDugme
+                    cesit="birincil"
+                    devreDisi={bekliyor}
+                    onClick={() => isler.onIzin(calistirma, true)}
+                  >
                     {m.birKezIzin}
                   </IkincilDugme>
                 </>
               )}
             </div>
+          </td>
+        </tr>
+      )}
+      {quota && (
+        <tr className="rtn-bekleyen">
+          <td colSpan={6}>
+            <KotaEylemi
+              quota={quota}
+              onDurdur={() => isler.onDurdur(calistirma)}
+              onDene={() => isler.onDene(calistirma)}
+            />
           </td>
         </tr>
       )}

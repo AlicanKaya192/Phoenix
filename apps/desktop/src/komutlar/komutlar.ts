@@ -1,5 +1,6 @@
 import type { SimgeAdi } from "../ortak/Simge";
 import type { BoardRequest } from "../protokol/uretilen/BoardRequest";
+import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
@@ -166,6 +167,8 @@ export const ISTEK_SINIFI = {
   merge: "onay",
   // As the strictest of what it holds; `RUTIN_ISTEK_SINIFI` tells them apart.
   routines: "onay",
+  // As the strictest of what it holds; `SONRA_ISTEK_SINIFI` tells them apart.
+  later_messages: "yerinde",
   // The helper makes these for the CLI of a session.
   start_mcp_server: "onay",
   mcp_headers: "onay",
@@ -283,7 +286,19 @@ export const RUTIN_ISTEK_SINIFI = {
   // These let an agent work while nobody watches.
   switch: "onay",
   answer_missed: "onay",
+  try_run: "onay",
+  stop_run: "yerinde",
 } as const satisfies Record<RoutineRequest["kind"], IstekSinifi>;
+
+/** The same for what one `later_messages` request holds. */
+export const SONRA_ISTEK_SINIFI = {
+  look: "okur",
+  // Each speaks for the user, now or later.
+  add: "yerinde",
+  edit: "yerinde",
+  cancel: "yerinde",
+  send_now: "yerinde",
+} as const satisfies Record<LaterRequest["kind"], IstekSinifi>;
 
 export function istekSinifi(istek: Request): IstekSinifi {
   switch (istek.method) {
@@ -299,6 +314,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
     case "routines":
       return RUTIN_ISTEK_SINIFI[istek.params.request.kind];
+    case "later_messages":
+      return SONRA_ISTEK_SINIFI[istek.params.request.kind];
     default:
       return ISTEK_SINIFI[istek.method];
   }

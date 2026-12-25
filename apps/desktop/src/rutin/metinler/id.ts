@@ -67,6 +67,7 @@ export const id: RutinMetinleri = {
     waits_for_hours: "Menunggu jamnya",
     running: "Berjalan",
     needs_user: "Menunggu Anda",
+    waits_for_quota: "Menunggu kuota",
     finished: "Selesai",
     failed: "Galat",
     stopped: "Dihentikan",
@@ -86,6 +87,7 @@ export const id: RutinMetinleri = {
     waits_for_hours: "Akan berjalan saat jam kerja dimulai",
     running: "Agen sedang bekerja",
     needs_user: "Permintaan di luar aturan menunggu jawaban Anda",
+    waits_for_quota: "Akan berlanjut setelah kuota diperbarui",
     finished: "Agen menyelesaikan pekerjaannya",
     failed: "Agen berhenti karena galat",
     stopped: "Anda menghentikannya",
@@ -219,6 +221,7 @@ export const id: RutinMetinleri = {
     no_commit: "Repositori belum punya commit; buat satu dulu.",
     locked_by_policy: "File kebijakan komputer ini tidak mengizinkannya.",
     nothing_missed: "Tidak ada lagi jadwal yang terlewat.",
+    nothing_waits: "Tugas ini sudah tidak menunggu.",
     not_now: "Yang baru tidak dapat dimulai sebelum yang sebelumnya selesai.",
   },
 };

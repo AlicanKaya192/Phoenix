@@ -67,6 +67,7 @@ export const ja: RutinMetinleri = {
     waits_for_hours: "時間帯を待機中",
     running: "実行中",
     needs_user: "あなた待ち",
+    waits_for_quota: "使用枠を待機中",
     finished: "完了",
     failed: "エラー",
     stopped: "停止",
@@ -86,6 +87,7 @@ export const ja: RutinMetinleri = {
     waits_for_hours: "稼働時間が始まると実行します",
     running: "エージェントが作業しています",
     needs_user: "ルール外の要求が返事を待っています",
+    waits_for_quota: "使用枠が更新されると続きから再開します",
     finished: "エージェントが作業を終えました",
     failed: "エージェントがエラーで止まりました",
     stopped: "あなたが止めました",
@@ -218,6 +220,7 @@ export const ja: RutinMetinleri = {
     no_commit: "リポジトリにまだコミットがありません。先に 1 つ作ってください。",
     locked_by_policy: "このコンピューターのポリシーファイルが許可していません。",
     nothing_missed: "逃した実行は残っていません。",
+    nothing_waits: "この実行はもう待機していません。",
     not_now: "前の実行が終わるまで、新しい実行は始められません。",
   },
 };

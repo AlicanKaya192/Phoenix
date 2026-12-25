@@ -87,6 +87,8 @@ import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
+import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
+import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
 import type { RoutingAnswer } from "../protokol/uretilen/RoutingAnswer";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { TakenPicture } from "../protokol/uretilen/TakenPicture";
@@ -95,6 +97,7 @@ import { useResimMetinleri } from "../resim/metinler";
 import { ResimDugmesi } from "../resim/ResimDugmesi";
 import { ResimEkleri } from "../resim/ResimEkleri";
 import { CanliRutinler } from "../rutin/CanliRutinler";
+import { useRutinMetinleri } from "../rutin/metinler";
 import { bekleyenSayisi } from "../rutin/rutinDurumu";
 import { useRutinler } from "../rutin/useRutinler";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
@@ -108,6 +111,12 @@ import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { sohbetMetni } from "../sohbet/sohbetMetni";
 import { UstSerit } from "../sohbet/UstSerit";
 import { type AjanSecici, YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { GorevSohbeti } from "../sonra/GorevSohbeti";
+import { KotaBandi, otekiKotalar } from "../sonra/KotaBekleyisi";
+import { useSonraMetinleri } from "../sonra/metinler";
+import { SonrakiMesajlar } from "../sonra/SonrakiMesajlar";
+import { useSonrakiMesajlar } from "../sonra/useSonrakiMesajlar";
+import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
 import { secilenAdi } from "../sorulanModel/sorulanModel";
 import { CanliTasima } from "../tasima/CanliTasima";
 import {
@@ -190,6 +199,8 @@ function cliOturumuMu(kimlik: string): boolean {
 /** The core takes no more with one message. */
 const EN_COK_RESIM = 4;
 
+const CALISTIRMA_BEKLEME_MS = 500;
+
 /** A message being written, and how it is delivered while a turn runs. */
 interface Taslak {
   metin: string;
@@ -202,6 +213,8 @@ interface Taslak {
   resimler: TakenPicture[];
   /** Words of the chat that it answers to. */
   alintilar: readonly string[];
+  /** When it goes out; `null` for at once. */
+  zaman: number | null;
 }
 
 const BOS_TASLAK: Taslak = {
@@ -211,6 +224,7 @@ const BOS_TASLAK: Taslak = {
   ust: null,
   resimler: [],
   alintilar: [],
+  zaman: null,
 };
 
 /** What is sent of a draft; the core and the agent know quotes only as part of the text. */
@@ -867,6 +881,37 @@ function CanliEkranlar({
   const bitenler = acik?.olaylar.filter(
     (olay) => olay.type === "tool_finished" || olay.type === "turn_finished",
   ).length;
+  const sonraMetni = useSonraMetinleri();
+  const rutinMetni = useRutinMetinleri();
+  const gidenler = acik?.olaylar.filter((olay) => olay.type === "user_message").length ?? 0;
+  const sonrakiler = useSonrakiMesajlar(cekirdek, yazilabilir ? secili : null, gidenler);
+  const sonrakiIste = async (istek: LaterRequest): Promise<string | null> => {
+    const cevap = await sonrakiler.iste(istek);
+    if (cevap === null) {
+      return sonraMetni.olmadi;
+    }
+    return cevap.kind === "refused" ? sonraMetni.redler[cevap.refusal] : null;
+  };
+  const gorevIste = async (istek: RoutineRequest): Promise<string | null> => {
+    const cevap = await rutinler.iste(istek);
+    if (cevap === null) {
+      return rutinMetni.olmadi;
+    }
+    return cevap.kind === "refused" ? rutinMetni.redler[cevap.refusal] : null;
+  };
+  /** The run of a scheduled task a chat is of. */
+  const calistirmasi = (kimlik: string) =>
+    rutinler.liste?.runs.find(({ session_id }) => session_id === kimlik) ?? null;
+  const calistirma = secili === null ? null : calistirmasi(secili);
+  // The core settles how the run stands a moment after its turn has begun or ended.
+  const { yenile: rutinleriYenile } = rutinler;
+  const calistirmaHali = calistirma && `${calistirma.id} ${durum?.turSuruyor}`;
+  useEffect(() => {
+    if (calistirmaHali !== null) {
+      const zaman = setTimeout(() => void rutinleriYenile(), CALISTIRMA_BEKLEME_MS);
+      return () => clearTimeout(zaman);
+    }
+  }, [calistirmaHali, rutinleriYenile]);
   const degisiklikler = useDegisiklikler(cekirdek, klasor, `${bitenler} ${geriYukleme}`);
 
   // An empty pane says what the sessions it offers do; that is in their records.
@@ -992,13 +1037,32 @@ function CanliEkranlar({
       : taslak.resimler.length >= EN_COK_RESIM
         ? resimMetni.dolu
         : null;
+  // What waits for its time is kept as words only.
+  const zamanEngeli =
+    sonrakiler.liste?.allowed === false
+      ? sonraMetni.politika
+      : taslak.resimler.length > 0 || (secili !== null && (dosyaEkleme?.sayi(secili) ?? 0) > 0)
+        ? sonraMetni.eksiz
+        : null;
 
   const gonder = async () => {
     if (secili === null) {
       await oturumBaslat(odak, gidenMetin(taslak));
       return;
     }
+    if (taslak.zaman !== null) {
+      await mesajiZamanla(secili, gidenMetin(taslak), taslak.zaman);
+      return;
+    }
     await mesajYolla(secili, { metin: gidenMetin(taslak), gonderim: taslak.gonderim });
+  };
+
+  const mesajiZamanla = async (session_id: string, text: string, at_ms: number) => {
+    const neden = zamanEngeli ?? (await sonrakiIste({ kind: "add", session_id, text, at_ms }));
+    gitmeyeniYaz(session_id, neden);
+    if (neden === null) {
+      taslagiYaz(session_id, BOS_TASLAK);
+    }
   };
 
   const mesajYolla = async (
@@ -1567,7 +1631,9 @@ function CanliEkranlar({
       ? ekipMetni.ipucuOlmaz(secilenTanim.name, AJAN_ADLARI[secilenAjan].ad)
       : !yazilabilir
         ? m.ipucuSaltOkunur(projeAdi)
-        : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
+        : secili !== null && taslak.zaman !== null
+          ? sonraMetni.ipucu(projeAdi)
+          : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
   const bolmeYerTutucusu = !yazilabilir
     ? bolmeMetni.yerTutucuSaltOkunur
     : secili === null
@@ -2085,7 +2151,14 @@ function CanliEkranlar({
         onDegistir={() => bolmeleriDegistir(bosalt(duzen, kimlik))}
       >
         {baslangic && catalBandi(baslangic)}
-        <OturumAkisi oturum={gosterilen} eylemler={eylemler} devirler={devirler} />
+        <GorevSohbeti
+          calistirma={calistirmasi(gosterilen.kimlik)}
+          ajan={gosterilen.ajan}
+          simdi={simdi()}
+          onIste={gorevIste}
+        >
+          <OturumAkisi oturum={gosterilen} eylemler={eylemler} devirler={devirler} />
+        </GorevSohbeti>
         {tutulanKarti(bolme)}
       </OturumBolmesi>
     );
@@ -2340,7 +2413,22 @@ function CanliEkranlar({
                 sondan={Boolean(acik)}
                 acilis={sohbetBaslar && onerilenler}
                 ust={ustSerit}
-                ustAlt={!bolmeli && catal && catalBandi(catal)}
+                ustAlt={
+                  !bolmeli && (
+                    <>
+                      {calistirma?.quota && (
+                        <KotaBandi
+                          calistirma={calistirma}
+                          quota={calistirma.quota}
+                          ajan={seciliAjan}
+                          otekiler={otekiKotalar(ajanRaporlari ?? [], kotalar, seciliAjan, simdi())}
+                          simdi={simdi()}
+                        />
+                      )}
+                      {catal && catalBandi(catal)}
+                    </>
+                  )
+                }
                 yazmaKutusu={
                   <YazmaKutusu
                     alan={yaziAlani}
@@ -2461,11 +2549,25 @@ function CanliEkranlar({
                         : undefined)
                     }
                     cip={
-                      turSuruyor ? (
-                        <GonderimSecici
-                          secili={taslak.gonderim}
-                          onSec={(gonderim) => taslagiYaz(taslakAnahtari(odak), { gonderim })}
-                        />
+                      secili !== null && yazilabilir ? (
+                        <>
+                          {turSuruyor && taslak.zaman === null && (
+                            <GonderimSecici
+                              secili={taslak.gonderim}
+                              onSec={(gonderim) => taslagiYaz(taslakAnahtari(odak), { gonderim })}
+                            />
+                          )}
+                          <ZamanDugmesi
+                            secili={taslak.zaman}
+                            onSec={(zaman) => {
+                              taslagiYaz(taslakAnahtari(odak), { zaman });
+                              yaziAlani.current?.focus();
+                            }}
+                            yenilenmeMs={sonrakiler.liste?.quota?.resets_at_ms ?? null}
+                            engel={zamanEngeli}
+                            simdi={simdi}
+                          />
+                        </>
                       ) : secili === null && !yazmaKapali && tanimlar.tanimlar.length > 0 ? (
                         <TanimSecimi
                           tanimlar={tanimlar}
@@ -2483,6 +2585,14 @@ function CanliEkranlar({
                           <BekleyenDevirler isler={durum.bekleyenDevirler} />
                         )}
                         {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                        {sonrakiler.liste && (
+                          <SonrakiMesajlar
+                            key={secili}
+                            mesajlar={sonrakiler.liste.messages}
+                            onIste={sonrakiIste}
+                            simdi={simdi}
+                          />
+                        )}
                         {durum && secili !== null && durum.acikProgramlar.length > 0 && (
                           <AcikProgramlar
                             programlar={durum.acikProgramlar}
@@ -2561,7 +2671,14 @@ function CanliEkranlar({
               >
                 {acik ? (
                   <>
-                    <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
+                    <GorevSohbeti
+                      calistirma={calistirma}
+                      ajan={acik.ajan}
+                      simdi={simdi()}
+                      onIste={gorevIste}
+                    >
+                      <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
+                    </GorevSohbeti>
                     {tutulanKarti(odak)}
                   </>
                 ) : baslatmaSorunu ? (

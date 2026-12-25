@@ -1198,6 +1198,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       // The account is the same in every session; the sidebar reads its usage.
       case "quota_updated":
+      // The run that waits for it says so, from the core's list.
+      case "quota_reached":
         break;
     }
   }

@@ -58,6 +58,10 @@ const REVIEWER: &str = "user";
 /// The JSON-RPC answer to a request the client does not handle.
 const METHOD_NOT_FOUND: i64 = -32601;
 const MILLIS_PER_SECOND: u64 = 1000;
+/// How the server says that the account may use no more (0.179.0).
+const NO_USAGE_LEFT: &str = "usageLimitExceeded";
+/// All of a usage window, in percent.
+const WHOLE: f64 = 100.0;
 const QUOTA_WINDOWS: &[&str] = &["primary", "secondary"];
 
 #[derive(Debug, thiserror::Error)]
@@ -283,6 +287,8 @@ pub struct Conversation {
     running_model: Option<String>,
     /// What the model calls of the running turn used.
     spent: Option<ModelSpend>,
+    /// When what is used up of the account's usage is there again.
+    full_until: Option<u64>,
 }
 
 impl Conversation {
@@ -306,6 +312,7 @@ impl Conversation {
             context: None,
             running_model: None,
             spent: None,
+            full_until: None,
         }
     }
 
@@ -688,7 +695,10 @@ impl Conversation {
                 self.add_spent(&params["tokenUsage"]["last"]);
                 None
             }
-            "account/rateLimits/updated" => Some(quota_updated(&params["rateLimits"])),
+            "account/rateLimits/updated" => {
+                self.full_until = full_until(&params["rateLimits"]);
+                Some(quota_updated(&params["rateLimits"]))
+            }
             PLAN_UPDATED if params["threadId"].as_str() != self.thread_id.as_deref() => None,
             PLAN_UPDATED => match plan_steps(&params["plan"]) {
                 Some(steps) => EventKind::progress(steps),
@@ -709,6 +719,11 @@ impl Conversation {
                     timing: TurnTiming::default(),
                 });
                 step.inbound.extend(spent.map(Inbound::Event));
+                if params["turn"]["error"]["codexErrorInfo"] == NO_USAGE_LEFT {
+                    step.inbound.push(Inbound::Event(EventKind::QuotaReached {
+                        resets_at_ms: self.full_until,
+                    }));
+                }
                 Some(EventKind::TurnFinished {
                     is_error: params["turn"]["status"] != "completed",
                     context: self.context.take(),
@@ -958,6 +973,17 @@ fn quota_updated(limits: &Value) -> EventKind {
     EventKind::QuotaUpdated {
         windows: quota_windows(limits),
     }
+}
+
+/// When every window that is used up has usage again; `None` when none is, or
+/// one does not say.
+fn full_until(limits: &Value) -> Option<u64> {
+    let windows = quota_windows(limits);
+    let full = windows
+        .iter()
+        .filter(|window| window.utilization.is_some_and(|used| used >= WHOLE));
+    let resets: Option<Vec<u64>> = full.map(|window| window.resets_at_ms).collect();
+    resets?.into_iter().max()
 }
 
 pub(crate) fn quota_windows(limits: &Value) -> Vec<QuotaWindow> {

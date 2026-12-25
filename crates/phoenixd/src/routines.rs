@@ -21,6 +21,8 @@ const BRANCH_FOLDER: &str = "rutin";
 const NAMELESS: &str = "rutin";
 /// The computer may have slept, or its clock been set.
 const LOOK_AT_LEAST_EVERY: Duration = Duration::from_secs(20);
+/// What stays due for a while is not looked at all the time.
+const LOOK_AGAIN_AFTER: Duration = Duration::from_millis(500);
 
 impl Workspace {
     /// A worktree for one run, on a branch named after the routine and the
@@ -80,6 +82,23 @@ pub async fn tend_routines<L: AgentLauncher>(
             if let Err(failure) = followed {
                 eprintln!("phoenixd: a run could not be followed: {failure}");
             }
+        }
+    }
+}
+
+/// Sends the messages written for a later time when it comes, and has the runs
+/// go on that waited for their quota, for as long as the core lives.
+pub async fn tend_later<L: AgentLauncher>(core: Arc<Core<L>>) {
+    loop {
+        if let Err(failure) = core.catch_up().await {
+            eprintln!("phoenixd: a message for later was not sent: {failure}");
+        }
+        let until_next = core.next_catch_up().map_or(LOOK_AT_LEAST_EVERY, |at| {
+            Duration::from_millis(at.saturating_sub(now_ms())).max(LOOK_AGAIN_AFTER)
+        });
+        tokio::select! {
+            () = tokio::time::sleep(until_next.min(LOOK_AT_LEAST_EVERY)) => {}
+            () = core.later_changed() => {}
         }
     }
 }
@@ -151,6 +170,8 @@ impl<L: AgentLauncher> CoreService<L> {
             RoutineRequest::Remove { id } => routines.remove(&id),
             RoutineRequest::Switch { id, on } => routines.switch(&id, on),
             RoutineRequest::AnswerMissed { id, run } => routines.answer_missed(&id, run),
+            RoutineRequest::StopRun { run_id } => routines.stop_run(&run_id),
+            RoutineRequest::TryRun { run_id } => routines.try_run(&run_id),
             RoutineRequest::NextTimes { schedule } => {
                 let reply = match routines.next_times(&schedule) {
                     Ok(times) => RoutineReply::Times { times },

@@ -67,6 +67,7 @@ export const ko: RutinMetinleri = {
     waits_for_hours: "시간대 대기",
     running: "실행 중",
     needs_user: "답을 기다림",
+    waits_for_quota: "사용 한도 대기",
     finished: "완료",
     failed: "오류",
     stopped: "중지됨",
@@ -86,6 +87,7 @@ export const ko: RutinMetinleri = {
     waits_for_hours: "작업 시간이 시작되면 실행됩니다",
     running: "에이전트가 일하고 있습니다",
     needs_user: "규칙 밖의 요청이 답을 기다립니다",
+    waits_for_quota: "사용 한도가 갱신되면 멈춘 곳부터 이어집니다",
     finished: "에이전트가 일을 마쳤습니다",
     failed: "에이전트가 오류로 멈췄습니다",
     stopped: "직접 중지했습니다",
@@ -218,6 +220,7 @@ export const ko: RutinMetinleri = {
     no_commit: "저장소에 아직 커밋이 없습니다. 먼저 하나 만드세요.",
     locked_by_policy: "이 컴퓨터의 정책 파일이 허용하지 않습니다.",
     nothing_missed: "놓친 실행이 남아 있지 않습니다.",
+    nothing_waits: "이 실행은 더 이상 기다리지 않습니다.",
     not_now: "이전 실행이 끝나기 전에는 새로 시작할 수 없습니다.",
   },
 };

@@ -29,6 +29,9 @@ const PERMISSION: &str = "session/request_permission";
 const SIGNED_OUT: i64 = -32000;
 /// The JSON-RPC answer to a request the client does not handle.
 const METHOD_NOT_FOUND: i64 = -32601;
+/// How the CLI ends a turn once the account may use no more, after it has
+/// tried again itself.
+const NO_USAGE_LEFT: i64 = 429;
 /// Files in which a project tells agents how to work on it. The CLI reads
 /// them by itself only where its session opens.
 const PROJECT_RULES: &[&str] = &["AGENTS.md", "GEMINI.md"];
@@ -434,11 +437,18 @@ impl Conversation {
                 text: format!("Gemini: {said}"),
             }));
         }
+        let has_no_usage_left = error.is_some_and(|error| error["code"] == NO_USAGE_LEFT);
         if let Some(spent) = spent(&result["usage"], self.model.as_deref()) {
             step.inbound.push(Inbound::Event(EventKind::TokensSpent {
                 models: vec![spent],
                 timing: TurnTiming::default(),
             }));
+        }
+        if has_no_usage_left {
+            // The CLI does not say until when.
+            let resets_at_ms = None;
+            step.inbound
+                .push(Inbound::Event(EventKind::QuotaReached { resets_at_ms }));
         }
         step.inbound.push(Inbound::Event(EventKind::TurnFinished {
             is_error: result["stopReason"] != "end_turn",

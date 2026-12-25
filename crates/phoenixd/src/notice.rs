@@ -3,7 +3,7 @@
 
 use phoenix_core::{AgentLauncher, Core};
 use phoenix_protocol::{EndReason, Event, EventKind, FinishNotice, FinishState};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::broadcast::Receiver;
 use tokio::sync::broadcast::error::RecvError;
@@ -16,6 +16,8 @@ const MOST_WAITING: usize = 20;
 #[derive(Default)]
 struct Turns {
     began: HashMap<String, u64>,
+    /// Those whose turn is about to fail for want of usage.
+    dry: HashSet<String>,
 }
 
 impl Turns {
@@ -34,6 +36,15 @@ impl Turns {
             EventKind::TurnFinished {
                 is_error: false, ..
             } => FinishState::Finished,
+            EventKind::QuotaReached { .. } => {
+                self.dry.insert(event.session_id.clone());
+                return None;
+            }
+            EventKind::TurnFinished { is_error: true, .. }
+                if self.dry.remove(&event.session_id) =>
+            {
+                FinishState::NoQuota
+            }
             EventKind::TurnFinished { is_error: true, .. } | EventKind::AgentLost { .. } => {
                 FinishState::Failed
             }
@@ -189,6 +200,27 @@ mod tests {
         assert_eq!(
             turns.note(&event(9_000, ended)),
             notice(FinishState::OverLimit, Some(8))
+        );
+    }
+
+    #[test]
+    fn turn_without_usage_left_is_told_as_that_once() {
+        let mut turns = Turns::default();
+        turns.note(&said(1_000));
+        let reached = EventKind::QuotaReached { resets_at_ms: None };
+        assert_eq!(turns.note(&event(2_000, reached)), None);
+        let failed = EventKind::TurnFinished {
+            is_error: true,
+            context: None,
+        };
+        assert_eq!(
+            turns.note(&event(3_000, failed.clone())),
+            notice(FinishState::NoQuota, Some(2))
+        );
+        turns.note(&said(4_000));
+        assert_eq!(
+            turns.note(&event(5_000, failed)),
+            notice(FinishState::Failed, Some(1))
         );
     }
 

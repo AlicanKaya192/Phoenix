@@ -342,6 +342,12 @@ pub enum EventKind {
     QuotaUpdated {
         windows: Vec<QuotaWindow>,
     },
+    /// The turn now ending failed because the account has no usage left;
+    /// comes just before its end. Only what the CLI itself said counts.
+    QuotaReached {
+        /// `None` when the CLI did not say.
+        resets_at_ms: Option<u64>,
+    },
     /// What the turn now ending used, by model; comes just before its end.
     TokensSpent {
         models: Vec<ModelSpend>,

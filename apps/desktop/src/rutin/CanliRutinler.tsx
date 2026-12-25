@@ -158,6 +158,8 @@ export function CanliRutinler({
                 void yap(() => izinVer(question.request_id, question.fingerprint, izin));
               }
             },
+            onDurdur: async ({ id }) => neden(await iste({ kind: "stop_run", run_id: id })),
+            onDene: async ({ id }) => neden(await iste({ kind: "try_run", run_id: id })),
             onSohbetiAc,
           }}
         />

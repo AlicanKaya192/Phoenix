@@ -10,6 +10,7 @@ use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
     TurnTiming,
 };
+use crate::later::{LaterReply, LaterRequest};
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
 use crate::look::{DraftAnswer, LookChoice};
@@ -524,6 +525,10 @@ pub enum Request {
     Routines {
         request: RoutineRequest,
     },
+    /// Messages for a later time. Only the window may ask: no agent sets one.
+    LaterMessages {
+        request: LaterRequest,
+    },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
     Merge {
@@ -983,6 +988,9 @@ pub enum ResponseBody {
     },
     Routines {
         reply: RoutineReply,
+    },
+    LaterMessages {
+        reply: LaterReply,
     },
     Merge {
         reply: MergeReply,

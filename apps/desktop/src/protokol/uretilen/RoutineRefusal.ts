@@ -3,4 +3,4 @@
 /**
  * Why nothing has changed.
  */
-export type RoutineRefusal = "no_such_routine" | "no_name" | "no_task" | "too_long" | "too_many" | "holds_secret" | "bad_schedule" | "too_often" | "bad_hours" | "bad_rule" | "bad_limit" | "bad_model" | "no_such_agent" | "spending_unknown" | "no_repository" | "no_commit" | "locked_by_policy" | "nothing_missed" | "not_now";
+export type RoutineRefusal = "no_such_routine" | "no_name" | "no_task" | "too_long" | "too_many" | "holds_secret" | "bad_schedule" | "too_often" | "bad_hours" | "bad_rule" | "bad_limit" | "bad_model" | "no_such_agent" | "spending_unknown" | "no_repository" | "no_commit" | "locked_by_policy" | "nothing_missed" | "nothing_waits" | "not_now";

@@ -1,0 +1,68 @@
+import type { SonraMetinleri } from "./tr";
+
+export const ko: SonraMetinleri = {
+  zamanla: "메시지 예약",
+  zamaniDegistir: "시간 변경",
+  zamaniKaldir: "시간 제거",
+  gonderilecek: (an) => `${an}에 보냄`,
+  ipucu: (proje) => `${proje} · 예약 메시지 · Ctrl Enter로 예약`,
+  hazir: {
+    saat: "한 시간 후",
+    aksam: "저녁",
+    sabah: "아침",
+    kota: "사용 한도 갱신 후",
+  },
+  baskaZaman: "다른 시간",
+  gun: "날짜",
+  saat: "시각",
+  sec: "선택",
+  baslik: (sayi) => `예약 메시지 ${sayi}개`,
+  burada: "보내기 전까지 여기에 있습니다",
+  duzenle: "편집",
+  iptal: "취소",
+  simdiGonder: "지금 보내기",
+  duzenleBaslik: "예약 메시지 편집",
+  mesaj: "메시지",
+  zaman: "시간",
+  kaydet: "저장",
+  tutulan: {
+    missed: "예약 시간에 Phoenix가 실행 중이 아니었습니다. 보내지 않았습니다.",
+    not_taken: "에이전트에 전달하지 못했습니다. 보내지 않았습니다.",
+    locked_by_policy: "이 컴퓨터의 정책 파일이 허용하지 않습니다. 보내지 않았습니다.",
+  },
+  kotaBekler: (an) =>
+    an === null
+      ? "사용 한도에 도달했고 갱신 시간은 알 수 없습니다. 갱신되면 보냅니다."
+      : `사용 한도에 도달했습니다. 갱신: ${an}. 갱신되면 보냅니다.`,
+  eksiz: "파일이나 이미지를 첨부한 메시지는 예약할 수 없습니다.",
+  politika: "이 컴퓨터의 정책 파일이 예약 메시지를 허용하지 않습니다.",
+  olmadi: "Phoenix가 이 일을 하지 못했습니다. 다시 시도하세요.",
+  redler: {
+    no_such_message: "이 메시지는 더 이상 목록에 없습니다. 이미 보냈거나 취소되었습니다.",
+    no_such_chat: "이 채팅은 더 이상 없습니다.",
+    no_text: "메시지는 비워 둘 수 없습니다.",
+    too_long: "메시지가 너무 깁니다.",
+    too_many: "더 이상 예약할 수 없습니다. 먼저 하나를 취소하세요.",
+    holds_secret: "암호나 키처럼 보이는 내용이 있습니다. 빼 주세요.",
+    bad_time: "1년 안의 아직 지나지 않은 시간을 고르세요. 시각은 09:00처럼 쓰세요.",
+    locked_by_policy: "이 컴퓨터의 정책 파일이 허용하지 않습니다.",
+  },
+  gorev: {
+    baslatti: (ad) => [ad, " 작업이 시작함"],
+    kosullar: "지켜보는 사람 없음 · 엄격 모드",
+    bekliyor: "작업 대기 중",
+    beri: (an) => `${an}부터`,
+    kota: "사용 한도",
+    doldu: (an) => (an === null ? "가득 참, 갱신 시간 알 수 없음" : `가득 참, 갱신: ${an}`),
+    bilinmiyor: "알 수 없음",
+    yuzde: (yuzde) => `${yuzde}% 사용됨`,
+    kartBaslik: (ajan) => `${ajan} 사용 한도에 도달함`,
+    yenilenme: (an, program) => `갱신: ${an} · ${program} 보고`,
+    yenilenmeBilinmiyor: "갱신 시간 알 수 없음",
+    surer: "작업은 여기서 기다리다가 사용 한도가 갱신되면 멈춘 곳부터 스스로 이어집니다.",
+    sorulur:
+      "작업이 여기서 기다립니다. Phoenix는 갱신 시간을 추측하지 않습니다. 가끔 확인하고, 갱신되면 작업이 멈춘 곳부터 이어집니다.",
+    durdur: "작업 중지",
+    dene: "지금 시도",
+  },
+};

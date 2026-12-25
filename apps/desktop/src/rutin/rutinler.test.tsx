@@ -8,6 +8,7 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { RoutineListing } from "../protokol/uretilen/RoutineListing";
 import type { RoutineReply } from "../protokol/uretilen/RoutineReply";
 import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
+import { ORNEK_BEKLEYEN } from "../sonra/ornekSonra";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { CanliRutinler } from "./CanliRutinler";
 import { KAPALI_RUTIN, ORNEK_LISTE, ORNEK_TANIMLAR, YAZILAN_RUTIN } from "./ornekRutinler";
@@ -235,6 +236,37 @@ describe("what waits for the user", () => {
     await tikla("Sohbeti aç");
 
     expect(onSohbetiAc).toHaveBeenCalledWith("s-3");
+  });
+});
+
+describe("a run that waits for usage", () => {
+  const bekleyen = () => {
+    const cekirdek = new RutinCekirdegi();
+    cekirdek.liste = { ...ORNEK_LISTE, runs: [ORNEK_BEKLEYEN] };
+    return cekirdek;
+  };
+
+  it("can be stopped or tried from the history", async () => {
+    const cekirdek = ac(bekleyen());
+    expect(await screen.findByText("Kota yenilenince kaldığı yerden sürecek")).toBeTruthy();
+    await tikla("Görevi durdur");
+    await tikla("Şimdi dene");
+
+    expect(cekirdek.istekler).toEqual([
+      { kind: "stop_run", run_id: "baglanti-1" },
+      { kind: "try_run", run_id: "baglanti-1" },
+    ]);
+  });
+
+  it("says so when it waits no longer", async () => {
+    const cekirdek = bekleyen();
+    cekirdek.cevap = (istek) =>
+      istek.kind === "try_run" ? { kind: "refused", refusal: "nothing_waits" } : null;
+    ac(cekirdek);
+    await screen.findByText("Kota yenilenince kaldığı yerden sürecek");
+    await tikla("Şimdi dene");
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Bu çalıştırma artık beklemiyor.");
   });
 });
 

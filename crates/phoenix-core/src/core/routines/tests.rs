@@ -1,5 +1,7 @@
 //! Runs of routines, with scripted agents, under settings that ask nothing.
 
+mod quota;
+
 use super::super::PermissionSettings;
 use super::*;
 use crate::agent::{AgentOutput, AgentSession, ModelsError, OwnToolCall};
@@ -16,6 +18,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -51,6 +54,8 @@ const COMMANDS: [&str; 20] = [
 struct Stage {
     launches: Mutex<Vec<LaunchRequest>>,
     feeds: Mutex<HashMap<String, mpsc::UnboundedSender<AgentOutput>>>,
+    /// The program of the agents is gone.
+    is_missing: AtomicBool,
 }
 
 struct Scripted(Arc<Stage>);
@@ -69,6 +74,9 @@ impl AgentLauncher for Scripted {
     }
 
     async fn launch(&self, request: &LaunchRequest) -> Result<ScriptedAgent, AgentState> {
+        if self.0.is_missing.load(Ordering::Relaxed) {
+            return Err(AgentState::CliMissing);
+        }
         let (feed, outputs) = mpsc::unbounded_channel();
         self.0.launches.lock().unwrap().push(request.clone());
         let mut feeds = self.0.feeds.lock().unwrap();

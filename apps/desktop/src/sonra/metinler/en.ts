@@ -1,0 +1,68 @@
+import type { SonraMetinleri } from "./tr";
+
+export const en: SonraMetinleri = {
+  zamanla: "Schedule the message",
+  zamaniDegistir: "Change the time",
+  zamaniKaldir: "Remove the time",
+  gonderilecek: (an) => `${an} · will be sent`,
+  ipucu: (proje) => `${proje} · scheduled message · Ctrl Enter schedules it`,
+  hazir: {
+    saat: "In an hour",
+    aksam: "In the evening",
+    sabah: "In the morning",
+    kota: "When usage renews",
+  },
+  baskaZaman: "Another time",
+  gun: "Day",
+  saat: "Time",
+  sec: "Choose",
+  baslik: (sayi) => (sayi === 1 ? "1 scheduled message" : `${sayi} scheduled messages`),
+  burada: "stays here until it is sent",
+  duzenle: "Edit",
+  iptal: "Cancel",
+  simdiGonder: "Send now",
+  duzenleBaslik: "Edit the scheduled message",
+  mesaj: "Message",
+  zaman: "When",
+  kaydet: "Save",
+  tutulan: {
+    missed: "Phoenix was not running when its time came. It was not sent.",
+    not_taken: "It could not be passed to the agent. It was not sent.",
+    locked_by_policy: "This computer's policy file does not allow it. It was not sent.",
+  },
+  kotaBekler: (an) =>
+    an === null
+      ? "The usage limit is reached, and when it renews is unknown. It is sent once it renews."
+      : `The usage limit is reached and renews ${an}. The message is sent then.`,
+  eksiz: "A message with files or pictures cannot be scheduled.",
+  politika: "This computer's policy file does not allow scheduled messages.",
+  olmadi: "Phoenix could not do that. Try again.",
+  redler: {
+    no_such_message: "This message is no longer on the list; it was sent or cancelled.",
+    no_such_chat: "This chat no longer exists.",
+    no_text: "The message cannot be empty.",
+    too_long: "The message is too long.",
+    too_many: "No more messages can be scheduled. Cancel one first.",
+    holds_secret: "Something in the text looks like a password or a key. Take it out.",
+    bad_time: "Pick a time within a year that has not passed. Write it like 09:00.",
+    locked_by_policy: "This computer's policy file does not allow this.",
+  },
+  gorev: {
+    baslatti: (ad) => ["Started by the task ", ad],
+    kosullar: "unattended · strict mode",
+    bekliyor: "The task is waiting",
+    beri: (an) => `since ${an}`,
+    kota: "Usage",
+    doldu: (an) => (an === null ? "full, renewal time unknown" : `full, renews ${an}`),
+    bilinmiyor: "unknown",
+    yuzde: (yuzde) => `${yuzde}% used`,
+    kartBaslik: (ajan) => `${ajan} usage limit reached`,
+    yenilenme: (an, program) => `renews ${an} · reported by ${program}`,
+    yenilenmeBilinmiyor: "renewal time unknown",
+    surer: "The task waits here and goes on by itself where it stopped once usage renews.",
+    sorulur:
+      "The task waits here. Phoenix does not guess when usage renews: it asks now and then, and the task goes on where it stopped.",
+    durdur: "Stop the task",
+    dene: "Try now",
+  },
+};

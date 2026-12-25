@@ -496,6 +496,43 @@ fn quota_comes_from_the_rate_limit_message_only() {
     );
 }
 
+/// The error is the one the server's own schema names (0.179.0).
+#[test]
+fn quota_is_used_up_when_the_server_says_so_until_the_last_full_window_ends() {
+    let window = |used: u64, resets: u64| json!({ "resetsAt": resets, "usedPercent": used, "windowDurationMins": 300 });
+    let reached = |primary, secondary, error: &str| {
+        let mut conversation = Conversation::new(cwd(), ThreadSettings::default());
+        let limits = json!({ "method": "account/rateLimits/updated", "params": {
+            "rateLimits": { "primary": primary, "secondary": secondary }
+        }});
+        conversation.receive(&limits.to_string()).expect("JSON");
+        let failed = json!({ "method": "turn/completed", "params": { "turn": {
+            "id": "t", "status": "failed", "error": { "message": "x", "codexErrorInfo": error }
+        }}});
+        let step = conversation.receive(&failed.to_string()).expect("JSON");
+        step.inbound.into_iter().find_map(|inbound| match inbound {
+            Inbound::Event(EventKind::QuotaReached { resets_at_ms }) => Some(resets_at_ms),
+            _ => None,
+        })
+    };
+    let used_up = "usageLimitExceeded";
+
+    assert_eq!(
+        reached(window(100, 5), window(40, 9), used_up),
+        Some(Some(5_000))
+    );
+    assert_eq!(
+        reached(window(100, 5), window(100, 9), used_up),
+        Some(Some(9_000))
+    );
+    assert_eq!(reached(window(100, 0), window(100, 9), used_up), Some(None));
+    assert_eq!(reached(window(90, 5), window(40, 9), used_up), Some(None));
+    assert_eq!(
+        reached(window(100, 5), window(40, 9), "serverOverloaded"),
+        None
+    );
+}
+
 #[test]
 fn what_the_rate_limit_message_leaves_out_is_unknown_and_not_zero() {
     let mut conversation = Conversation::new(cwd(), ThreadSettings::default());

@@ -69,6 +69,7 @@ export const ptBR: RutinMetinleri = {
     waits_for_hours: "Esperando o horário",
     running: "Em execução",
     needs_user: "Esperando você",
+    waits_for_quota: "Esperando a cota",
     finished: "Concluída",
     failed: "Erro",
     stopped: "Parada",
@@ -88,6 +89,7 @@ export const ptBR: RutinMetinleri = {
     waits_for_hours: "Será executada quando o expediente começar",
     running: "O agente está trabalhando",
     needs_user: "Um pedido fora das regras espera sua resposta",
+    waits_for_quota: "Continuará de onde parou quando a cota renovar",
     finished: "O agente terminou o trabalho",
     failed: "O agente parou com um erro",
     stopped: "Você a parou",
@@ -220,6 +222,7 @@ export const ptBR: RutinMetinleri = {
     no_commit: "O repositório ainda não tem nenhum commit; faça um primeiro.",
     locked_by_policy: "O arquivo de política deste computador não permite isso.",
     nothing_missed: "Não resta nenhuma execução perdida.",
+    nothing_waits: "Esta execução não está mais esperando.",
     not_now: "Uma nova execução não pode começar antes de a anterior terminar.",
   },
 };

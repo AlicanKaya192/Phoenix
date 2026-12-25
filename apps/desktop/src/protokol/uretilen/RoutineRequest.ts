@@ -2,4 +2,4 @@
 import type { RoutineDraft } from "./RoutineDraft";
 import type { RoutineSchedule } from "./RoutineSchedule";
 
-export type RoutineRequest = { "kind": "look" } | { "kind": "add", draft: RoutineDraft, } | { "kind": "edit", id: string, draft: RoutineDraft, } | { "kind": "remove", id: string, } | { "kind": "switch", id: string, on: boolean, } | { "kind": "answer_missed", id: string, run: boolean, } | { "kind": "next_times", schedule: RoutineSchedule, };
+export type RoutineRequest = { "kind": "look" } | { "kind": "add", draft: RoutineDraft, } | { "kind": "edit", id: string, draft: RoutineDraft, } | { "kind": "remove", id: string, } | { "kind": "switch", id: string, on: boolean, } | { "kind": "answer_missed", id: string, run: boolean, } | { "kind": "stop_run", run_id: string, } | { "kind": "try_run", run_id: string, } | { "kind": "next_times", schedule: RoutineSchedule, };

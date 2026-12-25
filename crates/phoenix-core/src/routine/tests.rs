@@ -94,6 +94,7 @@ impl Bench {
             outcome,
             spent_micro_usd,
             question: None,
+            quota: None,
         };
         self.routines
             .stands(&start.run_id, now)
@@ -451,4 +452,82 @@ fn next_times_are_shown_before_anything_is_kept() {
         bench.routines.next_times(&wrong),
         Err(RoutineRefusal::TooOften)
     );
+}
+
+#[test]
+fn run_without_usage_is_tried_again_when_there_is_some_and_not_all_the_time() {
+    let bench = bench("kota");
+    bench.on(draft());
+    let start = bench.due(at(21, 2, 0)).remove(0);
+    let started = bench.routines.started(&start.run_id, "s", "rutin/gece");
+    started.expect("it is kept");
+    let quota = QuotaWait {
+        since_ms: at(21, 2, 10),
+        resets_at_ms: Some(at(21, 5, 0)),
+    };
+    let waits = Standing {
+        outcome: RunOutcome::WaitsForQuota,
+        spent_micro_usd: None,
+        question: None,
+        quota: Some(quota),
+    };
+    let stands = bench.routines.stands(&start.run_id, waits.clone());
+    stands.expect("it is kept");
+    assert_eq!(bench.routines.next_try(), Some(at(21, 5, 0)));
+    let take = |now_ms, is_back| {
+        let taken = bench.routines.take_waiting(now_ms, |_, _| is_back);
+        taken.expect("it is kept").len()
+    };
+
+    assert_eq!(take(at(21, 4, 59), false), 0);
+    // The CLI says it is there again, but it has only just failed.
+    assert_eq!(take(at(21, 2, 12), true), 0);
+    // The next night comes while it waits.
+    assert_eq!(bench.due(at(22, 2, 0)), []);
+    assert_eq!(bench.outcomes()[0].1, RunOutcome::StillRunning);
+    assert_eq!(take(at(22, 5, 0), true), 1);
+    assert_eq!(take(at(22, 5, 0), true), 0);
+
+    let past = Standing {
+        quota: Some(QuotaWait {
+            since_ms: at(22, 5, 1),
+            resets_at_ms: Some(at(22, 5, 0)),
+        }),
+        ..waits
+    };
+    bench.routines.stands(&start.run_id, past).expect("kept");
+    assert_eq!(bench.routines.next_try(), Some(at(22, 5, 6)));
+}
+
+#[test]
+fn run_without_usage_does_not_go_on_where_the_policy_file_forbids_it() {
+    let bench = bench("kota-ilke");
+    bench.on(draft());
+    let start = bench.due(at(21, 2, 0)).remove(0);
+    let started = bench.routines.started(&start.run_id, "s", "rutin/gece");
+    started.expect("it is kept");
+    let waits = Standing {
+        outcome: RunOutcome::WaitsForQuota,
+        spent_micro_usd: None,
+        question: None,
+        quota: Some(QuotaWait {
+            since_ms: at(21, 2, 10),
+            resets_at_ms: Some(at(21, 5, 0)),
+        }),
+    };
+    let stands = bench.routines.stands(&start.run_id, waits);
+    stands.expect("it is kept");
+    let file = policy(&bench.dir);
+    fs::create_dir(file.parent().expect("a folder")).expect("made");
+    fs::write(&file, r#"{ "version": 1, "routines": false }"#).expect("written");
+    bench.routines.limits.read_again();
+
+    let taken = bench.routines.take_waiting(at(21, 6, 0), |_, _| true);
+
+    assert_eq!(taken.expect("it is kept"), []);
+    assert!(matches!(
+        bench.routines.try_run(&start.run_id),
+        Err(RoutineFault::Refused(RoutineRefusal::LockedByPolicy))
+    ));
+    assert_eq!(bench.outcomes()[0].1, RunOutcome::WaitsForQuota);
 }

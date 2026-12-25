@@ -14,6 +14,7 @@ use crate::core::{
     LISTED_AGENT_SESSIONS, PERMISSION_SETTINGS, REMOVED_SESSIONS, USAGE_WARNING_SHOWN,
     WORKSPACE_SETTINGS,
 };
+use crate::later::LATER_MESSAGES;
 use crate::local::LOCAL_MODELS;
 use crate::local_api::LOCAL_API;
 use crate::marks::SESSION_MARKS;
@@ -141,6 +142,13 @@ const SETTINGS: &[Setting] = &[
         name: ROUTINE_RUNS,
         part: None,
         comes: Comes::AsItWas,
+        unsaved: || json!([]),
+    },
+    // Their time is gone, or nobody would expect them any more.
+    Setting {
+        name: LATER_MESSAGES,
+        part: None,
+        comes: Comes::HeldBack(|_, _, _| json!([])),
         unsaved: || json!([]),
     },
     Setting {

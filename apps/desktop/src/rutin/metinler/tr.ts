@@ -66,6 +66,7 @@ export const tr = {
     waits_for_hours: "Saatini bekliyor",
     running: "Çalışıyor",
     needs_user: "Seni bekliyor",
+    waits_for_quota: "Kota bekliyor",
     finished: "Bitti",
     failed: "Hata",
     stopped: "Durduruldu",
@@ -85,6 +86,7 @@ export const tr = {
     waits_for_hours: "Çalışma saatleri başlayınca çalışacak",
     running: "Ajan çalışıyor",
     needs_user: "Kurallara uymayan bir istek cevabını bekliyor",
+    waits_for_quota: "Kota yenilenince kaldığı yerden sürecek",
     finished: "Ajan işini bitirdi",
     failed: "Ajan hatayla durdu",
     stopped: "Sen durdurdun",
@@ -216,6 +218,7 @@ export const tr = {
     no_commit: "Depoda henüz commit yok; önce bir commit at.",
     locked_by_policy: "Bu bilgisayarın politika dosyası buna izin vermiyor.",
     nothing_missed: "Kaçırılan bir çalıştırma kalmadı.",
+    nothing_waits: "Bu çalıştırma artık beklemiyor.",
     not_now: "Önceki çalıştırma bitmeden yenisi başlayamaz.",
   },
 };

@@ -69,6 +69,7 @@ impl Work {
             // The user hands it to an agent, and so to its model.
             route: None,
             goes_on: false,
+            quota_is_back: false,
             compacts: false,
             limit: None,
             aside: None,

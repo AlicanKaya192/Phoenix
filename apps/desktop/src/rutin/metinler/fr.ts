@@ -69,6 +69,7 @@ export const fr: RutinMetinleri = {
     waits_for_hours: "Attend ses horaires",
     running: "En cours",
     needs_user: "Vous attend",
+    waits_for_quota: "Attend le quota",
     finished: "Terminée",
     failed: "Erreur",
     stopped: "Arrêtée",
@@ -88,6 +89,7 @@ export const fr: RutinMetinleri = {
     waits_for_hours: "S’exécutera au début des heures de travail",
     running: "L’agent travaille",
     needs_user: "Une demande hors règles attend votre réponse",
+    waits_for_quota: "Reprendra au renouvellement du quota",
     finished: "L’agent a terminé son travail",
     failed: "L’agent s’est arrêté sur une erreur",
     stopped: "Vous l’avez arrêtée",
@@ -230,6 +232,7 @@ export const fr: RutinMetinleri = {
     no_commit: "Le dépôt n’a pas encore de commit ; faites-en d’abord un.",
     locked_by_policy: "Le fichier de politique de cet ordinateur ne l’autorise pas.",
     nothing_missed: "Il ne reste aucune exécution manquée.",
+    nothing_waits: "Cette exécution n’attend plus.",
     not_now: "Une nouvelle exécution ne peut pas démarrer avant la fin de la précédente.",
   },
 };

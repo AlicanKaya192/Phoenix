@@ -25,7 +25,7 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories,
-    tell_finishes, tend_routines, usage, watch_agents,
+    tell_finishes, tend_later, tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -275,6 +275,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         Arc::clone(&workspace),
         core.subscribe(),
     ));
+    let later = tokio::spawn(tend_later(Arc::clone(&core)));
     let tending = Arc::clone(&core);
     tokio::spawn(async move { tending.tend_threads().await });
     let program = env::current_exe()?;
@@ -302,6 +303,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     serving.abort();
     // First: a run that ends with Phoenix was not stopped by the user.
     routines.abort();
+    later.abort();
     core.merges().close().await;
     core.stop_all_sessions().await;
     Ok(())

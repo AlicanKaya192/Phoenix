@@ -36,6 +36,9 @@ use tokio::sync::oneshot::error::RecvError;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
+const QUOTA_IS_BACK: &str = "Phoenix: your account had no usage left, and now it has some again. Go \
+                             on with the last request from where you stopped, and do not repeat \
+                             what is already done.";
 const ID_BYTES: usize = 16;
 /// Work handed over that the session ended before delivering is recorded
 /// as failed, so neither side believes it arrived.
@@ -71,6 +74,9 @@ pub(crate) struct Message {
     /// Nobody wrote it: the agent is asked to go on with a turn that was cut
     /// off, and to make the calls again that were cut off with it.
     pub goes_on: bool,
+    /// Nobody wrote it: the agent is asked to go on with what it could not do
+    /// while its account had no usage left.
+    pub quota_is_back: bool,
     /// The user wants the conversation summed up; no words go to the model.
     pub compacts: bool,
     /// What the agent that wrote it might do itself: its turn may do no more.
@@ -89,6 +95,7 @@ impl Message {
             handoff_id: None,
             route: None,
             goes_on: false,
+            quota_is_back: false,
             compacts: false,
             limit: None,
             aside: None,
@@ -105,14 +112,15 @@ impl Message {
 
     pub fn to_go_on() -> Self {
         Self {
-            text: String::new(),
-            handoff_id: None,
-            route: None,
             goes_on: true,
-            compacts: false,
-            limit: None,
-            aside: None,
-            pictures: Vec::new(),
+            ..Self::from_user(String::new())
+        }
+    }
+
+    pub fn with_quota_back() -> Self {
+        Self {
+            quota_is_back: true,
+            ..Self::from_user(QUOTA_IS_BACK.to_owned())
         }
     }
 }
@@ -1058,7 +1066,7 @@ async fn deliver<L: AgentLauncher>(
     // Told with the words, and so asked for before they are on record.
     let edited = edited_documents(context);
     let delivered = match &message.handoff_id {
-        _ if message.goes_on => EventKind::TurnContinued,
+        _ if message.goes_on || message.quota_is_back => EventKind::TurnContinued,
         Some(handoff_id) => EventKind::HandoffDelivered {
             handoff_id: handoff_id.clone(),
         },
@@ -1209,6 +1217,7 @@ async fn on_event<L: AgentLauncher>(
         put_below_the_work(context)?;
     }
     record(context, &event)?;
+    context.shared.note_quota(context.agent, &event);
     hold_to_the_limit(context, turn, &event)?;
     if matches!(event, EventKind::TurnFinished { .. }) {
         tell_whom_it_answered_beside(context)?;

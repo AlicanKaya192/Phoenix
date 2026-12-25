@@ -1,0 +1,68 @@
+import type { SonraMetinleri } from "./tr";
+
+export const ja: SonraMetinleri = {
+  zamanla: "メッセージを予約",
+  zamaniDegistir: "時刻を変更",
+  zamaniKaldir: "時刻を外す",
+  gonderilecek: (an) => `${an} に送信`,
+  ipucu: (proje) => `${proje} · 予約メッセージ · Ctrl Enter で予約`,
+  hazir: {
+    saat: "1 時間後",
+    aksam: "夕方",
+    sabah: "朝",
+    kota: "使用枠の更新後",
+  },
+  baskaZaman: "別の時刻",
+  gun: "日",
+  saat: "時刻",
+  sec: "選択",
+  baslik: (sayi) => `予約メッセージ ${sayi} 件`,
+  burada: "送信されるまでここに残ります",
+  duzenle: "編集",
+  iptal: "取り消す",
+  simdiGonder: "今すぐ送信",
+  duzenleBaslik: "予約メッセージを編集",
+  mesaj: "メッセージ",
+  zaman: "日時",
+  kaydet: "保存",
+  tutulan: {
+    missed: "予定の時刻に Phoenix が動いていませんでした。送信していません。",
+    not_taken: "エージェントに渡せませんでした。送信していません。",
+    locked_by_policy: "このコンピューターのポリシーファイルが許可していません。送信していません。",
+  },
+  kotaBekler: (an) =>
+    an === null
+      ? "使用枠の上限に達しました。更新時刻は不明です。更新後に送信します。"
+      : `使用枠の上限に達しました。更新: ${an}。更新後に送信します。`,
+  eksiz: "ファイルや画像を付けたメッセージは予約できません。",
+  politika: "このコンピューターのポリシーファイルは予約メッセージを許可していません。",
+  olmadi: "Phoenix はこれを実行できませんでした。もう一度試してください。",
+  redler: {
+    no_such_message: "このメッセージはもう一覧にありません。送信済みか、取り消し済みです。",
+    no_such_chat: "このチャットはもうありません。",
+    no_text: "メッセージを空にはできません。",
+    too_long: "メッセージが長すぎます。",
+    too_many: "これ以上は予約できません。先にどれかを取り消してください。",
+    holds_secret: "パスワードやキーのような文字列があります。取り除いてください。",
+    bad_time: "1 年以内の、まだ過ぎていない時刻を選んでください。時刻は 09:00 のように書きます。",
+    locked_by_policy: "このコンピューターのポリシーファイルが許可していません。",
+  },
+  gorev: {
+    baslatti: (ad) => ["タスク「", ad, "」が開始"],
+    kosullar: "見守りなし · 厳格モード",
+    bekliyor: "タスクは待機中",
+    beri: (an) => `${an} から`,
+    kota: "使用枠",
+    doldu: (an) => (an === null ? "上限、更新時刻は不明" : `上限、更新: ${an}`),
+    bilinmiyor: "不明",
+    yuzde: (yuzde) => `${yuzde}% 使用済み`,
+    kartBaslik: (ajan) => `${ajan} の使用枠が上限に達しました`,
+    yenilenme: (an, program) => `更新: ${an} · ${program} の報告`,
+    yenilenmeBilinmiyor: "更新時刻は不明",
+    surer: "タスクはここで待ち、使用枠が更新されると止まったところから自動で続きます。",
+    sorulur:
+      "タスクはここで待っています。Phoenix は更新時刻を推測しません。ときどき確認し、更新されるとタスクは止まったところから続きます。",
+    durdur: "タスクを停止",
+    dene: "今すぐ試す",
+  },
+};

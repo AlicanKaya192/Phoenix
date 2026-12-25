@@ -987,6 +987,10 @@ impl<L: AgentLauncher> CoreService<L> {
             }
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
+            Request::LaterMessages { request } => {
+                let reply = self.core.later_messages(request).map_err(core_error)?;
+                Ok(ResponseBody::LaterMessages { reply })
+            }
             Request::Room { request } => self
                 .core
                 .room(request)

@@ -35,6 +35,8 @@ fn may_matter(event: &EventKind) -> bool {
             | EventKind::AgentLost { .. }
             | EventKind::InterruptedSettled { .. }
             | EventKind::TokensSpent { .. }
+            | EventKind::UserMessage { .. }
+            | EventKind::TurnContinued
             | EventKind::TurnFinished { .. }
             | EventKind::SessionEnded { .. }
     )
@@ -160,9 +162,10 @@ impl<L: AgentLauncher> Core<L> {
         limit: u64,
     ) -> Result<(), CoreError> {
         let now = standing(&self.recorder.events_after(session_id, 0)?, limit);
-        let is_over = !now.outcome.is_open();
+        // One that waits for the quota needs no agent meanwhile.
+        let needs_agent = now.outcome.is_open() && now.outcome != RunOutcome::WaitsForQuota;
         self.routines().stands(run_id, now)?;
-        if is_over {
+        if !needs_agent {
             // It may have ended by itself.
             let _ = self.stop_session(session_id).await;
         }

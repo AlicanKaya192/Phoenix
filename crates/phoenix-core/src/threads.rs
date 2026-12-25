@@ -110,6 +110,7 @@ fn delivered(handoff_id: &str, text: String) -> Message {
         // An agent wrote it to an agent, and so to its model.
         route: None,
         goes_on: false,
+        quota_is_back: false,
         compacts: false,
         limit: None,
         aside: None,

@@ -2,6 +2,7 @@
 //! the user writes one, and a new one is off.
 
 use crate::event::AgentKind;
+use crate::later::QuotaWait;
 use crate::settings::RuleDecision;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -158,6 +159,8 @@ pub enum RunOutcome {
     Running,
     /// No rule names what it wants to do; it waits until the user answers.
     NeedsUser,
+    /// The account has no usage left. The run goes on once it has.
+    WaitsForQuota,
     Finished,
     Failed,
     /// The user stopped it.
@@ -184,7 +187,10 @@ pub enum RunOutcome {
 impl RunOutcome {
     /// Whether the run may still go on.
     pub fn is_open(self) -> bool {
-        matches!(self, Self::WaitsForHours | Self::Running | Self::NeedsUser)
+        matches!(
+            self,
+            Self::WaitsForHours | Self::Running | Self::NeedsUser | Self::WaitsForQuota
+        )
     }
 }
 
@@ -215,6 +221,9 @@ pub struct RoutineRun {
     pub branch: Option<String>,
     pub session_id: Option<String>,
     pub question: Option<RunQuestion>,
+    /// Set while it waits for that.
+    #[serde(default)]
+    pub quota: Option<QuotaWait>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -255,6 +264,14 @@ pub enum RoutineRequest {
     AnswerMissed {
         id: String,
         run: bool,
+    },
+    /// Ends a run that waits for the quota.
+    StopRun {
+        run_id: String,
+    },
+    /// Has such a run go on now, whatever the CLI said of the quota.
+    TryRun {
+        run_id: String,
     },
     /// When a routine with this schedule would be due next.
     NextTimes {
@@ -305,6 +322,8 @@ pub enum RoutineRefusal {
     LockedByPolicy,
     /// There is no missed run to answer about.
     NothingMissed,
+    /// The run waits for no quota.
+    NothingWaits,
     /// It is off, or one of its runs is not over.
     NotNow,
 }

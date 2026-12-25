@@ -69,6 +69,7 @@ export const en: RutinMetinleri = {
     waits_for_hours: "Waiting for its hours",
     running: "Running",
     needs_user: "Waiting for you",
+    waits_for_quota: "Waiting for usage",
     finished: "Done",
     failed: "Error",
     stopped: "Stopped",
@@ -88,6 +89,7 @@ export const en: RutinMetinleri = {
     waits_for_hours: "Will run when its working hours begin",
     running: "The agent is working",
     needs_user: "A request outside the rules is waiting for your answer",
+    waits_for_quota: "Will go on where it stopped once usage renews",
     finished: "The agent finished its work",
     failed: "The agent stopped with an error",
     stopped: "You stopped it",
@@ -220,6 +222,7 @@ export const en: RutinMetinleri = {
     no_commit: "The repository has no commit yet; make one first.",
     locked_by_policy: "This computer's policy file does not allow this.",
     nothing_missed: "There is no missed run left.",
+    nothing_waits: "This run is no longer waiting.",
     not_now: "A new run cannot start before the last one is over.",
   },
 };

@@ -74,6 +74,7 @@ export const ru: RutinMetinleri = {
     waits_for_hours: "Ждёт своих часов",
     running: "Выполняется",
     needs_user: "Ждёт тебя",
+    waits_for_quota: "Ждёт лимита",
     finished: "Готово",
     failed: "Ошибка",
     stopped: "Остановлен",
@@ -93,6 +94,7 @@ export const ru: RutinMetinleri = {
     waits_for_hours: "Запустится, когда начнутся рабочие часы",
     running: "Агент работает",
     needs_user: "Запрос вне правил ждёт твоего ответа",
+    waits_for_quota: "Продолжится, когда лимит обновится",
     finished: "Агент закончил работу",
     failed: "Агент остановился с ошибкой",
     stopped: "Остановлено тобой",
@@ -225,6 +227,7 @@ export const ru: RutinMetinleri = {
     no_commit: "В репозитории ещё нет коммитов; сначала сделай один.",
     locked_by_policy: "Файл политики этого компьютера этого не разрешает.",
     nothing_missed: "Пропущенных запусков не осталось.",
+    nothing_waits: "Этот запуск больше не ждёт.",
     not_now: "Новый запуск не начнётся, пока не закончится предыдущий.",
   },
 };

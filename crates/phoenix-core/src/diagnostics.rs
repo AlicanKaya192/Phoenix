@@ -276,6 +276,7 @@ mod tests {
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
         ]);
         let threads = json!([
+            {"type": "quota_reached", "resets_at_ms": 1},
             {"type": "thread_of", "handoff_id": MARK, "parent_session_id": MARK, "title": MARK, "task": MARK},
             {"type": "thread_started", "thread_session_id": MARK, "title": MARK},
             {"type": "document_written", "document_id": MARK, "version": 1, "title": MARK, "text": MARK, "choices": [{"column": MARK, "options": [MARK]}], "by": "user"},

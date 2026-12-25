@@ -192,6 +192,41 @@ fn quota_is_reported_in_percent_and_milliseconds() {
     );
 }
 
+/// The states are those the CLI's own schema names (2.1.332).
+#[test]
+fn quota_is_used_up_only_when_the_cli_refuses_and_the_turn_fails() {
+    let limit = |status: &str, resets: u64| json!({"type": "rate_limit_event", "rate_limit_info": {"status": status, "resetsAt": resets}});
+    let end =
+        |is_error: bool| json!({"type": "result", "subtype": "success", "is_error": is_error});
+    let reached = |lines: &[serde_json::Value]| {
+        let mut translator = StreamTranslator::new();
+        let events: Vec<EventKind> = lines
+            .iter()
+            .flat_map(|line| translator.translate(&line.to_string()).expect("known"))
+            .collect();
+        let found = events
+            .iter()
+            .position(|event| matches!(event, EventKind::QuotaReached { .. }))?;
+        assert!(matches!(
+            events[found + 1],
+            EventKind::TurnFinished { is_error: true, .. }
+        ));
+        Some(events[found].clone())
+    };
+    let until = |resets_at_ms| Some(EventKind::QuotaReached { resets_at_ms });
+
+    let refused = limit("rejected", 1_797_630_000);
+    assert_eq!(
+        reached(&[refused.clone(), end(true)]),
+        until(Some(1_797_630_000_000))
+    );
+    assert_eq!(reached(&[limit("rejected", 0), end(true)]), until(None));
+    // Paid for beyond the plan, the turn goes on.
+    assert_eq!(reached(&[refused.clone(), end(false)]), None);
+    assert_eq!(reached(&[limit("allowed_warning", 5), end(true)]), None);
+    assert_eq!(reached(&[refused, limit("allowed", 5), end(true)]), None);
+}
+
 #[test]
 fn what_the_quota_message_leaves_out_is_unknown_and_not_zero() {
     let line = json!({"type": "rate_limit_event", "rate_limit_info": {"unifiedWindows": {

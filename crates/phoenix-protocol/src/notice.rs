@@ -109,6 +109,8 @@ pub enum FinishState {
     NeedsUser,
     /// Such a run was stopped, having spent what it might.
     OverLimit,
+    /// The turn failed, as the account has no usage left.
+    NoQuota,
     /// The user tries the address out.
     Test,
 }

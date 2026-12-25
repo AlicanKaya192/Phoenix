@@ -23,8 +23,8 @@ use phoenix_platform::utc_offset_secs;
 use phoenix_protocol::{
     AgentKind, LEAST_SPENDING_LIMIT, LONGEST_ROUTINE_NAME, LONGEST_ROUTINE_RULE,
     LONGEST_ROUTINE_TASK, MOST_ROUTINE_RULES, MOST_ROUTINES, MOST_SPENDING_LIMIT, MissedRun,
-    OutsideHours, Routine, RoutineDraft, RoutineListing, RoutineRefusal, RoutineRule, RoutineRun,
-    RoutineSchedule, RunOutcome, WhenMissed,
+    OutsideHours, QuotaWait, Routine, RoutineDraft, RoutineListing, RoutineRefusal, RoutineRule,
+    RoutineRun, RoutineSchedule, RunOutcome, WhenMissed,
 };
 use phoenix_store::{StoreError, mask_secrets};
 use record::Standing;
@@ -40,13 +40,15 @@ pub(crate) const ROUTINE_RUNS: &str = "routine_runs";
 /// The oldest go first.
 const MOST_RUNS: usize = 200;
 /// A run that starts this late was not missed; the computer was only busy.
-const ON_TIME_MS: u64 = 2 * 60 * 1000;
+pub(crate) const ON_TIME_MS: u64 = 2 * 60 * 1000;
 const AGENTS: [AgentKind; 4] = [
     AgentKind::Claude,
     AgentKind::Codex,
     AgentKind::Gemini,
     AgentKind::Local,
 ];
+/// A run whose account had no usage left is not tried again sooner.
+const TRY_AGAIN_MS: u64 = 5 * 60 * 1000;
 /// How many of the next times the user is shown.
 const TIMES_SHOWN: usize = 3;
 
@@ -111,6 +113,7 @@ impl Kept {
             branch: None,
             session_id: None,
             question: None,
+            quota: None,
         }
     }
 }
@@ -173,6 +176,8 @@ pub struct Routines {
     opened_ms: u64,
     /// Told when there may be something to start.
     changed: Notify,
+    /// Told when a run may go on that waited for its quota.
+    waiting_changed: Notify,
     zone: fn(u64) -> i32,
 }
 
@@ -185,6 +190,7 @@ impl Routines {
             wanted: Mutex::default(),
             opened_ms: now_ms(),
             changed: Notify::new(),
+            waiting_changed: Notify::new(),
             zone: |at_ms| utc_offset_secs(at_ms).unwrap_or(0),
         }
     }
@@ -500,6 +506,7 @@ impl Routines {
     }
 
     pub(crate) fn stands(&self, run_id: &str, now: Standing) -> Result<(), StoreError> {
+        let waits = now.quota.is_some();
         self.keep(|state| {
             let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) else {
                 return;
@@ -507,6 +514,7 @@ impl Routines {
             run.outcome = now.outcome;
             run.spent_micro_usd = now.spent_micro_usd;
             run.question = now.question;
+            run.quota = now.quota;
             let has_told_all =
                 matches!(run.outcome, RunOutcome::Finished | RunOutcome::SpendingLost);
             let (id, is_lost) = (run.routine_id.clone(), run.spent_micro_usd.is_none());
@@ -515,7 +523,96 @@ impl Routines {
             {
                 routine.price_lost = is_lost;
             }
+        })?;
+        if waits {
+            self.waiting_changed.notify_one();
+        }
+        Ok(())
+    }
+
+    /// The runs that waited until their account had usage again, and may go on
+    /// now, with their sessions. They count as going on from here.
+    pub(crate) fn take_waiting(
+        &self,
+        now_ms: u64,
+        is_back: impl Fn(AgentKind, QuotaWait) -> bool,
+    ) -> Result<Vec<(String, String)>, StoreError> {
+        let mut back = Vec::new();
+        if !self.is_allowed() {
+            return Ok(back);
+        }
+        self.keep(|state| {
+            let routines = &state.routines;
+            for run in &mut state.runs {
+                let routine = routines.iter().find(|it| it.id == run.routine_id);
+                let (Some(quota), Some(session_id), Some(routine)) =
+                    (run.quota, run.session_id.clone(), routine)
+                else {
+                    continue;
+                };
+                let is_time = now_ms >= quota.since_ms + TRY_AGAIN_MS;
+                if is_time && is_back(routine.draft.agent, quota) {
+                    run.outcome = RunOutcome::Running;
+                    run.quota = None;
+                    back.push((run.id.clone(), session_id));
+                }
+            }
+        })?;
+        Ok(back)
+    }
+
+    /// When a waiting run can go on at the earliest.
+    pub(crate) fn next_try(&self) -> Option<u64> {
+        let state = lock(&self.state);
+        let waits = state.runs.iter().filter_map(|run| run.quota);
+        waits
+            .filter_map(|quota| Some(quota.resets_at_ms?.max(quota.since_ms + TRY_AGAIN_MS)))
+            .min()
+    }
+
+    /// Whether a run waits and nobody has said until when.
+    pub(crate) fn waits_blindly(&self) -> bool {
+        let state = lock(&self.state);
+        let mut waits = state.runs.iter().filter_map(|run| run.quota);
+        waits.any(|quota| quota.resets_at_ms.is_none())
+    }
+
+    pub(crate) async fn waiting_changed(&self) {
+        self.waiting_changed.notified().await;
+    }
+
+    /// Ends a run that waits for the quota. Its agent is gone already.
+    pub fn stop_run(&self, run_id: &str) -> Result<(), RoutineFault> {
+        self.on_waiting(run_id, |run| {
+            run.outcome = RunOutcome::Stopped;
+            run.quota = None;
         })
+    }
+
+    /// Has a run that waits for the quota go on now.
+    pub fn try_run(&self, run_id: &str) -> Result<(), RoutineFault> {
+        self.check_allowed()?;
+        // As if there had been usage again for long.
+        let past = QuotaWait {
+            since_ms: 0,
+            resets_at_ms: Some(0),
+        };
+        self.on_waiting(run_id, |run| run.quota = Some(past))
+    }
+
+    fn on_waiting(
+        &self,
+        run_id: &str,
+        change: impl FnOnce(&mut RoutineRun),
+    ) -> Result<(), RoutineFault> {
+        self.change(|state| {
+            let mut runs = state.runs.iter_mut();
+            let waiting = runs.find(|run| run.id == run_id && run.quota.is_some());
+            change(waiting.ok_or(RoutineRefusal::NothingWaits)?);
+            Ok(())
+        })?;
+        self.waiting_changed.notify_one();
+        Ok(())
     }
 
     /// Whether the session is a run of a routine, over or not.
@@ -632,6 +729,10 @@ fn turn_off(state: &mut State, id: &str) -> Result<(), RoutineRefusal> {
     for run in &mut state.runs {
         if run.routine_id == id && run.outcome == RunOutcome::WaitsForHours {
             run.outcome = RunOutcome::OutsideHours;
+        }
+        // Nothing goes on by itself of what the user has turned off.
+        if run.routine_id == id && run.quota.take().is_some() {
+            run.outcome = RunOutcome::Stopped;
         }
     }
     Ok(())
