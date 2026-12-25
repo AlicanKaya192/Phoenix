@@ -120,10 +120,10 @@ const NEVER: &[&str] = &[
     "roboform",
 ];
 
-/// What a word of a button begins with, in small letters, that sends, deletes,
-/// pays or lets something in.
-const RISKY_WORDS: &[&str] = &[
-    // Turkish
+/// Words of a button that sends, deletes, pays or lets something in, in small
+/// letters. Each stands there whole, or with one of the endings below: "Silent
+/// Hill" and "Kurtlar Vadisi" only begin like one.
+const RISKY_IN_TURKISH: &[&str] = &[
     "gönder",
     "sil",
     "kaldır",
@@ -135,19 +135,29 @@ const RISKY_WORDS: &[&str] = &[
     "paylaş",
     "kabul",
     "izin",
+    "izni",
     "kur",
+    "kurulum",
     "yükle",
     "çalıştır",
     "imzala",
     "aktar",
     "boşalt",
     "çıkış",
+];
+/// "Silin", "Silmek", "Siparişi", "Ödemeyi": as `plain` writes them.
+const TURKISH_ENDINGS: &[&str] = &[
+    "i", "yi", "u", "ini", "in", "un", "ün", "yin", "iniz", "unuz", "ünüz", "yiniz", "mek", "mak",
+    "me", "ma", "meyi", "mayi",
+];
+const RISKY_WORDS: &[&str] = &[
     // English
     "send",
     "delete",
     "remove",
     "buy",
     "pay",
+    "payment",
     "order",
     "purchase",
     "checkout",
@@ -203,10 +213,6 @@ const RISKY_WORDS: &[&str] = &[
     "삭제",
     "구매",
     "결제",
-];
-/// Words that only begin like one of those: an eraser deletes nothing for good.
-const HARMLESS_WORDS: &[&str] = &[
-    "silgi", "silik", "silüet", "kural", "kurgu", "kurs", "kurşun", "oku", "poster", "signal",
 ];
 /// Keys that only move about; any other may do something.
 const HARMLESS_KEYS: &[&str] = &[
@@ -1290,9 +1296,15 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
 /// Whether the name itself says that it sends, deletes, pays or the like.
 fn tells_of_harm(name: &str) -> bool {
     let name = plain(name);
-    let begins = |word: &str, words: &[&str]| words.iter().any(|it| word.starts_with(&plain(it)));
+    let is_one = |word: &str| {
+        RISKY_WORDS.iter().any(|it| plain(it) == word)
+            || RISKY_IN_TURKISH.iter().any(|it| {
+                word.strip_prefix(plain(it).as_str())
+                    .is_some_and(|ending| ending.is_empty() || TURKISH_ENDINGS.contains(&ending))
+            })
+    };
     let mut words = name.split(|char: char| !char.is_alphanumeric());
-    words.any(|word| begins(word, RISKY_WORDS) && !begins(word, HARMLESS_WORDS))
+    words.any(is_one)
         // Some languages put no space between words.
         || RISKY_WORDS
             .iter()
