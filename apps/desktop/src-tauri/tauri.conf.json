@@ -18,6 +18,9 @@
         "height": 900,
         "minWidth": 960,
         "minHeight": 600,
+        "maximized": true,
+        "center": true,
+        "preventOverflow": true,
         "decorations": true
       }
     ],

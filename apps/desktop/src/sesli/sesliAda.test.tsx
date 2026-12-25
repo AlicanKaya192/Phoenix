@@ -337,9 +337,9 @@ describe("the island when the user speaks to it", () => {
     expect(screen.getByText("Dinliyorum")).toBeTruthy();
     expect(dikkat()).toBe("called");
 
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
     expect(screen.getByText("Duydum")).toBeTruthy();
-    expect(screen.getByText("hava nasıl")).toBeTruthy();
+    expect(screen.getByText("dolar nasıl")).toBeTruthy();
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -347,12 +347,12 @@ describe("the island when the user speaks to it", () => {
     // Nobody has a switch to press while speaking: the chat is recorded without a question.
     expect(baslat).toMatchObject({
       params: {
-        prompt: "hava nasıl",
+        prompt: "dolar nasıl",
         choices: { note: { answer: "yes" }, spoken: { goes_ahead: true } },
       },
     });
 
-    olay({ type: "user_message", text: "hava nasıl" });
+    olay({ type: "user_message", text: "dolar nasıl" });
     olay({ type: "assistant_typing", text: "Saat" });
     olay({ type: "assistant_text", text: "Saate bakıyorum." });
     olay({ type: "tool_started", tool_use_id: "a", tool: "Bash", input: { command: "date" } });
@@ -458,11 +458,11 @@ describe("the island when the user speaks to it", () => {
       olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
       expect(sesli.soyle.mock.calls).toEqual([["İki haber var.", "F1", "tr"]]);
 
-      act(() => duy({ told: "wants", text: "Peki yarın hava nasıl?" }));
+      act(() => duy({ told: "wants", text: "Peki yarın dolar nasıl?" }));
       await bekle();
       expect(baslayanlar()).toHaveLength(2);
       expect(gidenler()).toEqual([
-        { session_id: "yan", text: "Peki yarın hava nasıl?", delivery: "queue" },
+        { session_id: "yan", text: "Peki yarın dolar nasıl?", delivery: "queue" },
       ]);
 
       olay({ type: "assistant_text", text: "Market hazır." });
@@ -592,7 +592,7 @@ describe("the island when the user speaks to it", () => {
 
   it("records nothing of a chat where the user wants none recorded", async () => {
     localStorage.setItem("phoenix.kayitTercihi", "hic");
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -605,7 +605,7 @@ describe("the island when the user speaks to it", () => {
       sesliyiKaydet({ ...ACIK, sormadan: false });
       window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.sesli" }));
     });
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -758,13 +758,13 @@ describe("the answer's window", () => {
     render(<CevapUygulama kabuk={sesli} />);
     await act(async () => {});
     act(() =>
-      goster({ question: "hava nasıl", text: "Saat **beş**.", is_whole: false, asks: false }),
+      goster({ question: "dolar nasıl", text: "Saat **beş**.", is_whole: false, asks: false }),
     );
 
     expect(screen.getByText("beş").tagName).toBe("STRONG");
     expect(screen.getByRole("img", { name: "Yazıyor" })).toBeTruthy();
     expect(sesli.cevabiYerlestir).toHaveBeenCalled();
-    fireEvent.pointerDown(screen.getByText("hava nasıl"), { button: 0 });
+    fireEvent.pointerDown(screen.getByText("dolar nasıl"), { button: 0 });
     expect(sesli.cevabiTasi).toHaveBeenCalledOnce();
 
     const kapat = screen.getByRole("button", { name: "Kapat" });
@@ -773,7 +773,7 @@ describe("the answer's window", () => {
     expect(sesli.cevabiTasi).toHaveBeenCalledOnce();
     expect(sesli.cevabiKapat).toHaveBeenCalledOnce();
 
-    act(() => goster({ question: "hava nasıl", text: "Saat beş.", is_whole: true, asks: false }));
+    act(() => goster({ question: "dolar nasıl", text: "Saat beş.", is_whole: true, asks: false }));
     expect(screen.queryByRole("img", { name: "Yazıyor" })).toBeNull();
   });
 

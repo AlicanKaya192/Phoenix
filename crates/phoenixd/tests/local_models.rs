@@ -124,6 +124,20 @@ impl Bench {
         }
     }
 
+    /// Looks again until something is found: the core gives a server half a
+    /// second, which this one may miss while every other test runs too.
+    async fn find_some(&self) -> LocalModels {
+        let found = async {
+            loop {
+                let local = self.find().await;
+                if !local.models.is_empty() {
+                    return local;
+                }
+            }
+        };
+        timeout(STEP_TIMEOUT, found).await.expect("it is found")
+    }
+
     fn start(&self) -> Request {
         Request::StartSession {
             cwd: self.project.display().to_string(),
@@ -164,7 +178,7 @@ async fn window_lets_the_core_look_chooses_a_model_and_talks_to_it() {
         .ask(Request::SetLocalModelFinding { find: true })
         .await;
     assert_eq!(
-        bench.find().await,
+        bench.find_some().await,
         LocalModels {
             find: true,
             models: vec![LocalModel {

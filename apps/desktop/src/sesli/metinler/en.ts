@@ -29,7 +29,7 @@ export const en: SesliMetinleri = {
     grup: "Talking to Phoenix",
     dinle: "Listen for “Phoenix”",
     dinleAciklama:
-      "The microphone stays on and waits only for the word “Phoenix”. What you say is turned into text on this computer and is not kept. You can give a permission by voice too; what deletes data you confirm by hand only.",
+      "The microphone stays on and waits only for the word “Phoenix”. What you say is turned into text on this computer and is not kept. You can give a permission by voice too; what deletes data you confirm by hand only. When you ask for the weather, only the city and the day go to open-meteo.com.",
     adaKapali: "Does not work while the island is off.",
     dinliyor: "Listening. Say something like “Phoenix, what time is it?”",
     hazirlaniyor: "Getting ready…",

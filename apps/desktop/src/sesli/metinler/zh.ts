@@ -29,7 +29,7 @@ export const zh: SesliMetinleri = {
     grup: "语音对话",
     dinle: "听到“Phoenix”时开始聆听",
     dinleAciklama:
-      "麦克风保持开启，只等待“Phoenix”这个词。你说的话在这台电脑上转换成文字，不会保存。许可也可以用语音给出；删除数据的操作只能亲手确认。",
+      "麦克风保持开启，只等待“Phoenix”这个词。你说的话在这台电脑上转换成文字，不会保存。许可也可以用语音给出；删除数据的操作只能亲手确认。询问天气时，只有城市名和日期会发送到 open-meteo.com。",
     adaKapali: "灵动岛关闭时无法使用。",
     dinliyor: "正在聆听。可以说“Phoenix, what time is it?”",
     hazirlaniyor: "正在准备…",

@@ -104,3 +104,7 @@ Phoenix comes without these. It fetches them from huggingface.co once the user a
 
 - Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them: MIT.
 - Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, <https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE>. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
+
+# Services
+
+- Weather data by [Open-Meteo.com](https://open-meteo.com/). Phoenix asks it once the user asks for the weather aloud, and sends the name of the place, the day and where the place is.

@@ -1,3 +1,4 @@
+import { type Hava, type HavaSorusu, havaSorusu } from "./hava";
 import { yalin } from "./karsiliklar";
 import { rakamla, sayi } from "./sayi";
 import type { SesliDil } from "./sesliAyari";
@@ -9,7 +10,9 @@ export type HemenIstek =
   | { do: "loudness" | "brightness"; percent: number }
   /** Where no such program is, the site at the address is opened. */
   | { do: "open"; name: string; address?: string }
-  | { do: "browse"; address: string };
+  | { do: "browse"; address: string }
+  /** `date` is `null` for today, else year, month and day. */
+  | { do: "weather"; place: string; language: SesliDil; date: string | null };
 
 /** What is wished with nothing to be said beside it. */
 type Yalin =
@@ -26,9 +29,14 @@ export type HemenSonuc =
   | { told: "loudness" | "brightness"; percent: number }
   | { told: "battery"; percent: number; is_charging: boolean }
   | { told: "opened"; name: string }
+  | ({ told: "weather" } & Hava)
   | { told: "muted" | "done" | "nothing_plays" | "unknown" };
 
-export type AnlikEmir = { tur: "saat" } | { tur: "tarih" } | { tur: "kabuk"; istek: HemenIstek };
+export type AnlikEmir =
+  | { tur: "saat" }
+  | { tur: "tarih" }
+  | { tur: "hava"; soru: HavaSorusu }
+  | { tur: "kabuk"; istek: HemenIstek };
 
 const SAAT: readonly RegExp[] = [
   /^(şu an(da)? )?saat(i)? (kaç|kaç oldu|kaç şu an(da)?|söyle|söyl)$/,
@@ -246,6 +254,10 @@ export function anlikEmir(metin: string): AnlikEmir | null {
   if (TARIH.some((biri) => biri.test(soz))) {
     return { tur: "tarih" };
   }
+  const hava = havaSorusu(metin);
+  if (hava) {
+    return { tur: "hava", soru: hava };
+  }
   const istek = istegi(soz);
   return istek && { tur: "kabuk", istek };
 }
@@ -269,7 +281,11 @@ const SURER = new Set<HemenIstek["do"]>(["open", "browse"]);
 /** Whether nothing can follow that: it is whole, and done sooner without waiting for more. */
 export function bittiMi(metin: string): boolean {
   const emirler = anlikEmirler(metin);
-  return emirler?.every(({ emir }) => emir.tur !== "kabuk" || !SURER.has(emir.istek.do)) ?? false;
+  return (
+    emirler?.every(
+      ({ emir }) => emir.tur !== "hava" && (emir.tur !== "kabuk" || !SURER.has(emir.istek.do)),
+    ) ?? false
+  );
 }
 
 function istegi(soz: string): HemenIstek | null {

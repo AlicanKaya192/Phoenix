@@ -31,6 +31,7 @@ interface Karsiliklar {
   parlaklik: (yuzde: number) => string;
   pil: (yuzde: number, sarjda: boolean) => string;
   calanYok: string;
+  hangiSehir: string;
 }
 
 /** Something to look up, or something to do. */
@@ -68,6 +69,7 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     parlaklik: (yuzde) => `Parlaklık yüzde ${sayi(yuzde, "tr")}.`,
     pil: (yuzde, sarjda) => `Pil yüzde ${sayi(yuzde, "tr")}${sarjda ? ", fişe takılı" : ""}.`,
     calanYok: "Şu an çalan bir şey yok.",
+    hangiSehir: "Hangi şehir için?",
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
@@ -93,6 +95,7 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     parlaklik: (yuzde) => `Brightness ${sayi(yuzde, "en")} percent.`,
     pil: (yuzde, sarjda) => `Battery ${sayi(yuzde, "en")} percent${sarjda ? ", plugged in" : ""}.`,
     calanYok: "Nothing is playing right now.",
+    hangiSehir: "For which city?",
   },
 };
 

@@ -491,7 +491,7 @@ fn hash(file: &Path) -> io::Result<String> {
 
 /// The system's own, which reads no settings and speaks HTTPS alone. As in
 /// the core (`phoenix-core/src/curl.rs`).
-fn curl() -> Option<Command> {
+pub fn curl() -> Option<Command> {
     let program = if cfg!(windows) {
         PathBuf::from(std::env::var_os("SystemRoot")?).join("System32/curl.exe")
     } else {

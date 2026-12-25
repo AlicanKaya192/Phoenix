@@ -29,7 +29,7 @@ export const fr: SesliMetinleri = {
     grup: "Parler à Phoenix",
     dinle: "Écouter quand on dit « Phoenix »",
     dinleAciklama:
-      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Tu peux aussi donner une autorisation à la voix ; ce qui supprime des données se confirme seulement à la main.",
+      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Tu peux aussi donner une autorisation à la voix ; ce qui supprime des données se confirme seulement à la main. Quand tu demandes la météo, seuls la ville et le jour sont envoyés à open-meteo.com.",
     adaKapali: "Ne fonctionne pas quand l’île est désactivée.",
     dinliyor: "À l’écoute. Dites par exemple « Phoenix, what time is it? »",
     hazirlaniyor: "Préparation…",

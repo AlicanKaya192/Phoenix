@@ -28,7 +28,7 @@ export const tr = {
     grup: "Sesle konuşma",
     dinle: "“Phoenix” deyince dinle",
     dinleAciklama:
-      "Mikrofon hep açık kalır ve yalnızca “Phoenix” sözünü bekler. Sesin bu bilgisayarda yazıya çevrilir, kaydedilmez. Sorulan izni sesle de verebilirsin; veri silen işleri yalnızca elinle onaylarsın.",
+      "Mikrofon hep açık kalır ve yalnızca “Phoenix” sözünü bekler. Sesin bu bilgisayarda yazıya çevrilir, kaydedilmez. Sorulan izni sesle de verebilirsin; veri silen işleri yalnızca elinle onaylarsın. Hava durumunu sorduğunda yalnızca şehrin adı ve gün open-meteo.com'a gider.",
     adaKapali: "Ada penceresi kapalıyken çalışmaz.",
     dinliyor: "Dinliyor. “Phoenix, saat kaç?” gibi söyle.",
     hazirlaniyor: "Hazırlanıyor…",

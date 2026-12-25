@@ -521,19 +521,19 @@ describe("speaking with Phoenix", () => {
 
   it("goes on after a written answer too", () => {
     const { rerender } = kur({ ...SESLI, cevap: "yazi" });
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş.", suruyor: true } });
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Beş.", suruyor: true } });
     expect(emirler()).not.toContain("open");
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş." } });
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Beş." } });
     expect(emirler().at(-1)).toBe("open");
   });
 
   it("says that it is at it when the answer takes long, and only then", () => {
     vi.useFakeTimers();
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş. ", suruyor: true } });
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş. " } });
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Beş. ", suruyor: true } });
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Beş. " } });
     act(() => vi.advanceTimersByTime(5_000));
     expect(soylenenler()).toEqual(["Beş."]);
 
@@ -758,21 +758,21 @@ describe("speaking with Phoenix", () => {
 
   describe("with something asked beside the work", () => {
     const IS = { ...SOR, soru: "Market sistemi kodla.", suruyor: true };
-    const HAVA = { tur: "cevap", soru: "Hava nasıl?", metin: "Güneşli." } as const;
+    const HAVA = { tur: "cevap", soru: "Dolar nasıl?", metin: "Güneşli." } as const;
     const calisirken = () => {
       const kanca = kur();
       act(() => duy({ told: "wants", text: "Market sistemi kodla." }));
       kanca.rerender({ sor: IS });
-      act(() => duy({ told: "wants", text: "Hava nasıl?" }));
+      act(() => duy({ told: "wants", text: "Dolar nasıl?" }));
       SOR.sor.mockClear();
       return kanca;
     };
 
     it("shows that it was heard, and is quiet about the work at 'enough'", () => {
       const { result, rerender } = calisirken();
-      expect(YAN.sor.mock.calls).toEqual([["Hava nasıl?"]]);
-      rerender({ sor: IS, yan: { ...YAN, yolda: "Hava nasıl?" } });
-      expect(result.current.hal).toEqual({ tur: "duydu", metin: "Hava nasıl?" });
+      expect(YAN.sor.mock.calls).toEqual([["Dolar nasıl?"]]);
+      rerender({ sor: IS, yan: { ...YAN, yolda: "Dolar nasıl?" } });
+      expect(result.current.hal).toEqual({ tur: "duydu", metin: "Dolar nasıl?" });
 
       rerender({ sor: IS, yan: { ...YAN, sonuclar: [HAVA] } });
       expect(soylenenler()).toEqual(["Güneşli."]);
@@ -820,7 +820,7 @@ describe("speaking with Phoenix", () => {
       const { rerender } = kur({ ...SESLI, cevap: "yazi" });
       rerender({ sor: IS, yan: { ...YAN, sonuclar: [HAVA] } });
       expect(kabuk.cevabiGoster).toHaveBeenCalledWith(
-        { question: "Hava nasıl?", text: "Güneşli.", is_whole: true, asks: false },
+        { question: "Dolar nasıl?", text: "Güneşli.", is_whole: true, asks: false },
         true,
       );
     });
@@ -839,7 +839,7 @@ describe("speaking with Phoenix", () => {
     ["Make it blue.", true],
     ["How far are you?", true],
     ["Son güncel haberler ne?", false],
-    ["Hava nasıl?", false],
+    ["Dolar nasıl?", false],
     ["Bir de hava durumuna bak.", false],
     ["Bana bir fıkra anlat.", false],
     ["What's the weather like?", false],
@@ -1039,23 +1039,23 @@ describe("speaking with Phoenix", () => {
   it("writes the answer on the screen instead, as it grows", () => {
     const { rerender } = kur({ ...SESLI, cevap: "yazi" });
     act(() => duy({ told: "called" }));
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat", suruyor: true } });
-    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat beş.", suruyor: false } });
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Saat", suruyor: true } });
+    rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Saat beş.", suruyor: false } });
 
     expect(kabuk.soyle).not.toHaveBeenCalled();
     expect(kabuk.cevabiGoster.mock.calls).toEqual([
-      [{ question: "hava nasıl", text: "Saat", is_whole: false, asks: false }, true],
-      [{ question: "hava nasıl", text: "Saat beş.", is_whole: true, asks: false }, true],
+      [{ question: "dolar nasıl", text: "Saat", is_whole: false, asks: false }, true],
+      [{ question: "dolar nasıl", text: "Saat beş.", is_whole: true, asks: false }, true],
     ]);
   });
 
   it("writes it too where the voice cannot speak", async () => {
     kabuk.soyle.mockResolvedValue(false);
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
     await act(async () =>
-      rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat beş.", suruyor: false } }),
+      rerender({ sor: { ...SOR, soru: "dolar nasıl", yanit: "Saat beş.", suruyor: false } }),
     );
     expect(kabuk.cevabiGoster.mock.lastCall?.[0]).toMatchObject({ text: "Saat beş." });
   });
@@ -1070,7 +1070,7 @@ describe("speaking with Phoenix", () => {
   it("tells for a while why the question did not go", () => {
     vi.useFakeTimers();
     const { result, rerender } = kur();
-    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
     rerender({ sor: { ...SOR, sorun: "baslamadi" } });
     expect(result.current.hal).toEqual({ tur: "gitmedi", neden: "baslamadi" });
     act(() => vi.advanceTimersByTime(8_000));
@@ -1104,6 +1104,59 @@ describe("speaking with Phoenix", () => {
     act(() => vi.advanceTimersByTime(100));
     expect(result.current.hal).toEqual({ tur: "dinliyor" });
     vi.useRealTimers();
+  });
+
+  it("tells the weather itself, asks for the place once, and goes on with it", async () => {
+    an = new Date(2026, 11, 25, 22, 30).getTime();
+    localStorage.clear();
+    const { result } = kur();
+    const de = (text: string) => act(async () => duy({ told: "wants", text }));
+    await de("Yarın hava nasıl?");
+    expect(soylenenler()).toEqual(["Hangi şehir için?"]);
+    expect(kabuk.hemenYap).not.toHaveBeenCalled();
+
+    const hava = { told: "weather", place: "Ankara", now: null, low: 4, high: 11 } as const;
+    kabuk.hemenYap.mockResolvedValue({ ...hava, code: 0, rain: 0 });
+    await de("Ankara.");
+    const istek = { do: "weather", place: "Ankara", language: "tr" };
+    expect(kabuk.hemenYap.mock.lastCall).toEqual([{ ...istek, date: "2026-12-26" }]);
+    expect(soylenenler().at(-1)).toBe("Ankara'da yarın dört ile on bir derece arası, açık.");
+    const metin = "Ankara'da yarın 4 ile 11 derece arası, açık.";
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin });
+
+    await de("Peki öbür gün?");
+    expect(kabuk.hemenYap.mock.lastCall).toEqual([{ ...istek, date: "2026-12-27" }]);
+    // The place is known from now on.
+    await de("Saat kaç?");
+    await de("Hava nasıl?");
+    expect(kabuk.hemenYap.mock.lastCall).toEqual([{ ...istek, date: null }]);
+    expect(SOR.sor).not.toHaveBeenCalled();
+    kabuk.hemenYap.mockResolvedValue({ told: "unknown" });
+  });
+
+  it("leaves the weather to the agent where nobody else knows it, and what is no more of it", async () => {
+    an = new Date(2026, 11, 25, 22, 30).getTime();
+    localStorage.setItem("phoenix.sesli.sehir", "Ankara");
+    kur();
+    const de = (text: string) => act(async () => duy({ told: "wants", text }));
+    await de("Yokistan'da hava nasıl?");
+    expect(SOR.sor.mock.lastCall).toEqual(["Yokistan'da hava nasıl?", false]);
+    expect(localStorage.getItem("phoenix.sesli.sehir")).toBe("Ankara");
+    kabuk.hemenYap.mockRejectedValueOnce(new Error("no network"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    await de("Hava nasıl?");
+    expect(SOR.sor.mock.lastCall).toEqual(["Hava nasıl?", false]);
+    kabuk.hemenYap.mockClear();
+    await de("26 Ocak'ta hava nasıl?");
+    expect(SOR.sor.mock.lastCall).toEqual(["26 Ocak'ta hava nasıl?", false]);
+    // Long after the weather that is no question about it.
+    const bugun = { degrees: 3, code: 0 };
+    const hava = { told: "weather", place: "Ankara", now: bugun, low: 1, high: 5 } as const;
+    kabuk.hemenYap.mockResolvedValueOnce({ ...hava, code: 0, rain: 0 });
+    await de("Hava nasıl?");
+    an += 61_000;
+    await de("Peki yarın?");
+    expect(kabuk.hemenYap).toHaveBeenCalledOnce();
   });
 
   it("tells the time in words, and shows it in the window's language", async () => {
@@ -1329,7 +1382,7 @@ describe("a yes to a permission", () => {
     "Sesi yüzde 30 yap.",
     "Çatıyı mavi yap.",
     "Tamam, müziği durdurma.",
-    "Şimdi hava nasıl?",
+    "Şimdi dolar nasıl?",
     "Okay make it blue.",
     "Devam eden işi göster.",
   ])("is none: %s", (soz) => {
@@ -1355,7 +1408,7 @@ describe("Phoenix's own words in what was heard", () => {
 describe("what is said while the user waits", () => {
   it.each([
     ["Türkiye'nin başkenti neresi?", "bak"],
-    ["Yarın hava nasıl olacak", "bak"],
+    ["Yarın dolar nasıl olacak", "bak"],
     ["Bana bir fıkra anlat.", "bak"],
     ["Şu dosyayı özetler misin?", "bak"],
     ["What's the weather like", "bak"],

@@ -23,6 +23,7 @@ mod sign_in;
 mod speech;
 mod speech_files;
 mod tray;
+mod weather;
 
 use crate::background::BACKGROUND;
 use crate::core_process::{
@@ -407,6 +408,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The system puts each window a step below the one before, until it
+    /// reaches out of the screen.
+    #[test]
+    fn window_fills_the_screen_from_the_start_and_stays_on_it() {
+        let context: tauri::Context<tauri::Wry> = tauri::generate_context!();
+        let window = &context.config().app.windows[0];
+        assert!(window.maximized);
+        // What it goes back to when it is made smaller.
+        assert!(window.center && window.prevent_overflow.is_some());
+    }
 
     #[test]
     fn only_windows_gives_up_the_system_frame() {

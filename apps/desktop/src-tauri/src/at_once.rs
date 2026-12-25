@@ -1,7 +1,9 @@
 //! What the user asks for aloud that needs no agent: the loudness, the music,
-//! the screen, the page in front, a program of the start menu or a website.
+//! the screen, the page in front, a program of the start menu, a website or
+//! the weather.
 //! It is done at once, and only when they asked for just that.
 
+use crate::weather::{self, Weather};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -46,6 +48,12 @@ pub enum Wish {
     Browse {
         address: String,
     },
+    Weather {
+        place: String,
+        language: weather::Language,
+        /// Today where it is `None`.
+        date: Option<String>,
+    },
 }
 
 /// What came of it.
@@ -68,6 +76,7 @@ pub enum Outcome {
     Opened {
         name: String,
     },
+    Weather(Weather),
     /// No player is there that could do it, or none plays that could stop.
     NothingPlays,
     /// There is no such program, or more than one, or this system cannot be
@@ -77,10 +86,17 @@ pub enum Outcome {
 
 #[tauri::command]
 pub async fn do_at_once(wish: Wish) -> Result<Outcome, String> {
-    tauri::async_runtime::spawn_blocking(move || done(&wish))
-        .await
-        .map_err(|error| error.to_string())?
-        .map_err(|error| error.to_string())
+    tauri::async_runtime::spawn_blocking(move || match &wish {
+        Wish::Weather {
+            place,
+            language,
+            date,
+        } => Ok(weather::weather(place, *language, date.as_deref())),
+        other => done(other),
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
 }
 
 #[cfg(not(windows))]
@@ -345,6 +361,15 @@ mod tests {
             })
         );
         assert_eq!(wish(json!({"do": "page_down"})), Some(Wish::PageDown));
+        let place = "Ankara".to_owned();
+        assert_eq!(
+            wish(json!({"do": "weather", "place": place, "language": "tr", "date": null})),
+            Some(Wish::Weather {
+                place,
+                language: weather::Language::Tr,
+                date: None
+            })
+        );
         assert_eq!(wish(json!({"do": "delete"})), None);
         assert_eq!(
             serde_json::to_value(Outcome::NothingPlays).ok(),

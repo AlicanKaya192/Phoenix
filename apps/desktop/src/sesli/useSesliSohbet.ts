@@ -3,6 +3,15 @@ import type { AdaSorDurumu, SorSorunu, YeniYer } from "../adaSor/useAdaSor";
 import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
 import { type AnlikEmir, anlikEmirler, bittiMi, saatSozu, tarihSozu } from "./anlikEmir";
+import {
+  gunun,
+  type HavaSorusu,
+  havaEki,
+  havaSozu,
+  kacGunSonra,
+  kayitliSehir,
+  sehriKaydet,
+} from "./hava";
 import type { SesHaberi, SesliKabuk } from "./kabuk";
 import {
   beklemeTuru,
@@ -49,6 +58,8 @@ function kisaBaslik(baslik: string): string {
     .join(" ");
 }
 
+/** So long after the weather was told, "and tomorrow?" is asked of it. */
+const HAVA_SURER_MS = 60_000;
 /** A word that was begun before a card went is heard so long after it. */
 const SOZ_YOLDA_MS = 4_000;
 
@@ -228,6 +239,10 @@ export function useSesliSohbet({
   const bekletme = useRef((_metin: string) => {});
   /** Does it, or hands on to the agent what was said. */
   const hemenYap = useRef(async (_emir: AnlikEmir, _soz: string) => {});
+  /** Tells the weather, or asks for the place; what nobody there knows is for the agent. */
+  const havaSoyle = useRef(async (_soru: HavaSorusu, _soz: string) => {});
+  /** The last thing said was about the weather; `soruldu`: Phoenix waits for the place. */
+  const sonHava = useRef<{ soru: HavaSorusu; anMs: number; soruldu: boolean } | null>(null);
   /** Shows what was done, and says it where that is of use. */
   const yaptim = useRef((_gorunen: string, _soylenen: string | null) => {});
   const guncel = useRef({ sor, yan, ayar, izin, onIzin });
@@ -316,7 +331,40 @@ export function useSesliSohbet({
       }
       seslendir.current(soylenen).then(sessiz).catch(bildir);
     };
+    havaSoyle.current = async (soru, metin) => {
+      const an = new Date(simdi());
+      const yer = soru.yer ?? kayitliSehir();
+      const sonra = kacGunSonra(soru.gun, an);
+      if (sonra === null) {
+        ajanaSor.current(metin);
+        return;
+      }
+      if (yer === null) {
+        const { hangiSehir } = KARSILIKLAR[ayar.dil];
+        yaptim.current(hangiSehir, hangiSehir);
+        sonHava.current = { soru, anMs: simdi(), soruldu: true };
+        return;
+      }
+      bekletme.current(metin);
+      const sonuc = await kabuk
+        ?.hemenYap({ do: "weather", place: yer, language: ayar.dil, date: gunun(an, sonra) })
+        .catch((hata: unknown) => bildir(hata));
+      if (sonuc?.told !== "weather") {
+        ajanaSor.current(metin);
+        return;
+      }
+      clearTimeout(sessizlik.current);
+      sehriKaydet(yer);
+      sonHava.current = { soru: { ...soru, yer }, anMs: simdi(), soruldu: false };
+      const soz = (yaziyla: boolean) =>
+        havaSozu(sonuc, { yagis: soru.yagis, sonra, an }, ayar.dil, yaziyla);
+      yaptim.current(soz(false), soz(true));
+    };
     hemenYap.current = async (emir, metin) => {
+      if (emir.tur === "hava") {
+        await havaSoyle.current(emir.soru, metin);
+        return;
+      }
       if (emir.tur !== "kabuk") {
         const an = new Date(simdi());
         const gorunen: Intl.DateTimeFormatOptions =
@@ -577,6 +625,14 @@ export function useSesliSohbet({
         if (surdurdu && !soruldu && sonSozMu(haber.text)) {
           surdurur.current = false;
           kabuk.kulagaSoyle("forget").catch(bildir);
+          return;
+        }
+        const onceki = sonHava.current;
+        sonHava.current = null;
+        const havadan = onceki !== null && simdi() - onceki.anMs < HAVA_SURER_MS;
+        const ek = havadan ? havaEki(haber.text, onceki.soru, onceki.soruldu) : null;
+        if (ek) {
+          havaSoyle.current(ek, haber.text).catch(bildir);
           return;
         }
         const sohbet = sohbetEmri(haber.text);

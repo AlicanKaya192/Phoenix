@@ -29,7 +29,7 @@ export const ptBR: SesliMetinleri = {
     grup: "Conversar por voz",
     dinle: "Ouvir quando disser “Phoenix”",
     dinleAciklama:
-      "O microfone fica ligado e espera apenas a palavra “Phoenix”. O que você diz vira texto neste computador e não é guardado. Você também pode dar uma permissão por voz; o que apaga dados você confirma só com a mão.",
+      "O microfone fica ligado e espera apenas a palavra “Phoenix”. O que você diz vira texto neste computador e não é guardado. Você também pode dar uma permissão por voz; o que apaga dados você confirma só com a mão. Quando você pergunta sobre o tempo, só a cidade e o dia vão para open-meteo.com.",
     adaKapali: "Não funciona com a ilha desligada.",
     dinliyor: "Ouvindo. Diga algo como “Phoenix, what time is it?”",
     hazirlaniyor: "Preparando…",

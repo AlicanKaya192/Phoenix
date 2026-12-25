@@ -29,7 +29,7 @@ export const ko: SesliMetinleri = {
     grup: "음성 대화",
     dinle: "“Phoenix”라고 하면 듣기",
     dinleAciklama:
-      "마이크는 계속 켜져 있고 “Phoenix”라는 말만 기다립니다. 말한 내용은 이 컴퓨터에서 글로 바뀌며 저장되지 않습니다. 허락은 말로도 할 수 있습니다. 데이터를 지우는 일은 손으로만 확인합니다.",
+      "마이크는 계속 켜져 있고 “Phoenix”라는 말만 기다립니다. 말한 내용은 이 컴퓨터에서 글로 바뀌며 저장되지 않습니다. 허락은 말로도 할 수 있습니다. 데이터를 지우는 일은 손으로만 확인합니다. 날씨를 물으면 도시 이름과 날짜만 open-meteo.com으로 보냅니다.",
     adaKapali: "아일랜드가 꺼져 있으면 작동하지 않습니다.",
     dinliyor: "듣고 있습니다. “Phoenix, what time is it?”처럼 말해 보세요.",
     hazirlaniyor: "준비 중…",

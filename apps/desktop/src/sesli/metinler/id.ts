@@ -29,7 +29,7 @@ export const id: SesliMetinleri = {
     grup: "Bicara dengan Phoenix",
     dinle: "Dengarkan saat dipanggil “Phoenix”",
     dinleAciklama:
-      "Mikrofon tetap menyala dan hanya menunggu kata “Phoenix”. Ucapanmu diubah menjadi teks di komputer ini dan tidak disimpan. Izin juga bisa kamu berikan dengan suara; yang menghapus data hanya kamu setujui dengan tangan.",
+      "Mikrofon tetap menyala dan hanya menunggu kata “Phoenix”. Ucapanmu diubah menjadi teks di komputer ini dan tidak disimpan. Izin juga bisa kamu berikan dengan suara; yang menghapus data hanya kamu setujui dengan tangan. Saat kamu menanyakan cuaca, hanya nama kota dan harinya yang dikirim ke open-meteo.com.",
     adaKapali: "Tidak berfungsi saat pulau dimatikan.",
     dinliyor: "Mendengarkan. Ucapkan misalnya “Phoenix, what time is it?”",
     hazirlaniyor: "Menyiapkan…",
