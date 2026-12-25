@@ -266,7 +266,7 @@ describe("asking in a side chat", () => {
   it("leaves nothing of it in a new chat of its own", async () => {
     await ac();
     await cubuktan("Birinci sohbetin", "Yan sohbette sor");
-    await userEvent.click(kenar().getByRole("button", { name: /^Yeni oturum/ }));
+    await userEvent.click(kenar().getByRole("button", { name: /^Yeni/ }));
     expect(alintilar()).toEqual([]);
   });
 });

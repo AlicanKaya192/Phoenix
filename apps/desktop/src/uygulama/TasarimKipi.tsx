@@ -37,6 +37,7 @@ import { GozlemciTasarimi } from "../gozlemci/GozlemciTasarimi";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { IsaretTasarimi } from "../isaret/IsaretTasarimi";
 import { KayitSorusu } from "../kayit/KayitSorusu";
+import { KolTasarimi } from "../kollar/KolTasarimi";
 import { PaletOrnegi } from "../komutlar/KomutOrnegi";
 import { KopmaTasarimi } from "../kopma/KopmaTasarimi";
 import { Kullanim } from "../kullanim/Kullanim";
@@ -624,6 +625,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <GozlemciTasarimi />;
     case "sohbet-alinti":
       return <AlintiTasarimi />;
+    case "sohbet-is-kollari":
+      return <KolTasarimi />;
     case "ayarlar-bitis-bildirimi":
       return <AyarlarTasarimi ekran="bitis-bildirimi" />;
     case "ayarlar-yerel-api":

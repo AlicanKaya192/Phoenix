@@ -48,6 +48,14 @@ afterEach(() => {
 const kutu = () => screen.queryByRole("textbox", { name: "Yorum" });
 const satir = (yazi: string) => screen.getByText(yazi).closest("tr") as HTMLElement;
 
+it("lets a long path break after its folders, and reads the same", () => {
+  render(<Deneme metin={"`app/ders/konum.py` ve `useKonum`"} />);
+
+  const yol = screen.getByText("app/ders/konum.py");
+  expect(yol.innerHTML).toBe("app/<wbr>ders/<wbr>konum.py");
+  expect(screen.getByText("useKonum").innerHTML).toBe("useKonum");
+});
+
 it("draws headings, paragraphs, items and tables, and nothing chosen", () => {
   render(<Deneme />);
 

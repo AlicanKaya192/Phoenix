@@ -8,7 +8,7 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentState, CodexAccess, Decision, Event, EventKind, PLAN_KEY_VARIABLE,
-    SESSION_VARIABLE,
+    SESSION_VARIABLE, THREADS_VARIABLE,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
@@ -208,7 +208,15 @@ async fn cli_starts_behind_the_gate_and_the_message_is_no_command_of_it() {
         .iter()
         .filter_map(|variable| variable["name"].as_str())
         .collect();
-    assert_eq!(told, ["ADRES", SESSION_VARIABLE, PLAN_KEY_VARIABLE]);
+    assert_eq!(
+        told,
+        [
+            "ADRES",
+            SESSION_VARIABLE,
+            PLAN_KEY_VARIABLE,
+            THREADS_VARIABLE
+        ]
+    );
     let model = sent
         .iter()
         .find(|message| message["method"] == "session/set_model")

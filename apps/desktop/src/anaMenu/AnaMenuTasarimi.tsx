@@ -89,7 +89,15 @@ export function AnaMenuTasarimi() {
       }
     >
       <SohbetEkrani
-        ust={<UstSerit baslik={BASLIK} dal={null} projesizYeri={yer} ajanlar={["claude"]} />}
+        ust={
+          <UstSerit
+            odasiz={kip === "sohbet"}
+            baslik={BASLIK}
+            dal={null}
+            projesizYeri={yer}
+            ajanlar={["claude"]}
+          />
+        }
         yazmaKutusu={
           <YazmaKutusu
             metin=""

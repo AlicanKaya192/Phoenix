@@ -1,5 +1,7 @@
 import {
+  type ComponentProps,
   type CSSProperties,
+  Fragment,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -8,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import Markdown from "react-markdown";
+import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { oklarlaGez } from "../ortak/acilirMenu";
 import { BILESENLER } from "../sohbet/AjanMesaji";
@@ -20,6 +22,8 @@ const YENI_MS = 4_000;
 const YENI_YOK: ReadonlySet<string> = new Set();
 
 const BLOK = "[data-blok][data-yazi]";
+
+const BELGE_BILESENLERI: Components = { ...BILESENLER, code: Kod };
 
 interface BelgeProps {
   /** Markdown from an agent: data, drawn as its answers are. */
@@ -95,7 +99,7 @@ export function Belge({ metin, secim, onSec, kutu }: BelgeProps) {
               { secilebilir: onSec !== undefined, secili: secim?.blok ?? null, durak, yeniler },
             ],
           ]}
-          components={BILESENLER}
+          components={BELGE_BILESENLERI}
         >
           {metin}
         </Markdown>
@@ -166,4 +170,22 @@ function useBlokYeri(
     return () => boyut.disconnect();
   }, [sayfa, blok, metin]);
   return yer;
+}
+
+/** Code in the text. A path that does not fit its column breaks after a folder, not within a name. */
+function Kod({ node: _, children, ...ozellikler }: ComponentProps<"code"> & ExtraProps) {
+  const parcalar = typeof children === "string" ? children.split(/(?<=\/)/) : [];
+  return (
+    <code {...ozellikler}>
+      {parcalar.length < 2
+        ? children
+        : parcalar.map((parca, sira) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a path never change places
+            <Fragment key={sira}>
+              {sira > 0 && <wbr />}
+              {parca}
+            </Fragment>
+          ))}
+    </code>
+  );
 }

@@ -76,7 +76,6 @@
   gap: 6px;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .kol-cip {
@@ -162,15 +161,28 @@ button.kol-satir:hover,
 
 .kol-liste {
   flex: none;
-  padding: 0 12px 8px;
+  flex-wrap: wrap;
+  padding: 0 12px 10px;
 }
 
 .kol-govde {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
   overflow: hidden auto;
-  padding: 8px 16px 16px;
+  padding: 14px 16px 16px;
   border-top: 1px solid var(--line);
+}
+
+.kol-govde > * {
+  flex: none;
+}
+
+/* The panel is as dark as the user's words are in the chat; here they stand on the lighter one. */
+.kol-govde > .umsg {
+  background: var(--surface);
 }
 
 .kol-kutu {

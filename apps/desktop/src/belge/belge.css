@@ -160,6 +160,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Room for the name of a file; each line of a broken path has its own edges. */
+.belge-metin td:has(> code) {
+  min-width: 140px;
+}
+
+.belge-metin td > code {
+  box-decoration-break: clone;
+}
+
 .belge-metin th {
   background: var(--surface);
   font-weight: 500;
