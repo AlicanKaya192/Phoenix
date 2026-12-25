@@ -25,6 +25,7 @@ export const de: UygulamaMetinleri = {
   bosAciklama: "Sobald du deine erste Nachricht schreibst, erscheint die Sitzung hier.",
   onay: "Freigabe",
   okunmamis: "ungelesen",
+  sesleAcildi: "Dieser Chat wurde per Sprache gestartet",
   sohbetMenusu: {
     yanaAc: "Nebeneinander öffnen",
     sabitle: "Anheften",

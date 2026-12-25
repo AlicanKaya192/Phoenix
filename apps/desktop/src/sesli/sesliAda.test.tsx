@@ -77,6 +77,141 @@ beforeEach(() => {
   dosyaVar = { hearing: true, speaking: true };
 });
 
+describe("the chat the user speaks in", () => {
+  const sohbet = (session_id: string, title: string, last_event_at_ms: number, ek = {}) => ({
+    session_id,
+    title,
+    cwd: "C:/kod/odyssey",
+    agent: "claude",
+    started_at_ms: 1,
+    last_event_at_ms,
+    running: false,
+    ...ek,
+  });
+  const SOHBETLER = [
+    sohbet("s-1", "Testleri düzelt", 1),
+    sohbet("s-2", "Kırmızı araba çiz", 2),
+    sohbet("s-3", "En kalabalık şehir", 3, { beside_session: "s-2" }),
+    sohbet("s-4", "Eski iş", 4, { removed: true }),
+    sohbet("s-5", "Fıkra anlat", 0, { cwd: "C:/gecici/s-5", scratch: true }),
+  ];
+  const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
+  const gidenler = () =>
+    istek.mock.calls.flatMap(([biri]) =>
+      biri.method === "send_message" || biri.method === "start_scratch_session" ? [biri] : [],
+    );
+  const de = async (text: string) => {
+    act(() => duy({ told: "wants", text }));
+    await act(async () => {});
+  };
+
+  beforeEach(async () => {
+    sesliyiKaydet(ACIK);
+    istek
+      .mockReset()
+      .mockImplementation(async ({ method }) =>
+        method === "list_sessions"
+          ? ({ type: "sessions", sessions: SOHBETLER } as unknown as ResponseBody)
+          : method.startsWith("start_")
+            ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
+            : { type: "accepted" },
+      );
+  });
+  const ac = async () => {
+    const cekirdek = {
+      baslat: async () => {},
+      olaylariDinle: () => () => {},
+      olaylariTamamla: async () => {},
+      istek,
+    };
+    const kabuk = {
+      adaYerlestir: vi.fn(async () => {}),
+      adaSorulunca: async () => {},
+      anaPencereyiGoster: async () => {},
+      sesli,
+    };
+    render(<AdaUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />);
+    await act(async () => {});
+  };
+
+  it("is the one from before Phoenix was closed, as long as it is there", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "s-1", ajan: "claude" }));
+    await ac();
+    await de("tekrar dene");
+    expect(gidenler()).toEqual([
+      {
+        method: "send_message",
+        params: {
+          session_id: "s-1",
+          text: "tekrar dene",
+          delivery: "queue",
+          spoken: { goes_ahead: true },
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    ["taken off the list", { kimlik: "s-4", ajan: "claude" }],
+    ["with another agent", { kimlik: "s-1", ajan: "codex" }],
+    ["broken", "bozuk"],
+  ])("is a new one where the last is %s, and is remembered", async (_ad, kayitli) => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify(kayitli));
+    await ac();
+    await de("tekrar dene");
+    expect(gidenler().map(({ method }) => method)).toEqual(["start_scratch_session"]);
+    expect(localStorage.getItem("phoenix.sesli.sohbet")).toBe(
+      JSON.stringify({ kimlik: "yeni", ajan: "claude" }),
+    );
+  });
+
+  it("is the one the user asks for, by its name or because it is open", async () => {
+    await ac();
+    localStorage.setItem("phoenix.acikSohbet", "s-1");
+    await de("Şu sohbetten devam et.");
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe(
+      "Tamam, “Testleri düzelt” sohbetinden devam ediyoruz.",
+    );
+    await de("Kırmızı araba sohbetinden devam et, tekerlekleri büyüt.");
+    const kimlere = gidenler().map(({ params }) => "session_id" in params && params.session_id);
+    expect(kimlere).toEqual(["s-2"]);
+    // Nothing was answered in it: it is no chat to go on with.
+    await de("Kalabalık şehir sohbetinden devam et.");
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe("Öyle bir sohbet bulamadım.");
+  });
+
+  it("is another one for a project's work, in the folder of the project that is named", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "s-5", ajan: "claude" }));
+    await ac();
+    await de("Odyssey projesinde testleri çalıştır.");
+    await de("Bir de giriş ekranı ekle.");
+    await de("Yılan oyunu yap.");
+    const hepsi = istek.mock.calls.flatMap(([biri]) =>
+      ["start_session", "start_scratch_session", "send_message"].includes(biri.method)
+        ? [biri]
+        : [],
+    );
+    expect(hepsi).toMatchObject([
+      {
+        method: "start_session",
+        params: { cwd: "C:/kod/odyssey", prompt: "Odyssey projesinde testleri çalıştır." },
+      },
+      { method: "send_message", params: { session_id: "yeni", text: "Bir de giriş ekranı ekle." } },
+      { method: "start_scratch_session", params: { prompt: "Yılan oyunu yap." } },
+    ]);
+  });
+
+  it.each([
+    ["it is in the project that is named", "Odyssey projesinde testleri çalıştır."],
+    ["there is no such project", "Mars projesinde ne kaldı?"],
+  ])("stays the same where %s", async (_ne, soz) => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "s-1", ajan: "claude" }));
+    await ac();
+    await de(soz);
+    expect(gidenler().map(({ method }) => method)).toEqual(["send_message"]);
+  });
+});
+
 describe("the island when the user speaks to it", () => {
   let dinleyici: (olay: Event) => void;
   const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
@@ -119,6 +254,20 @@ describe("the island when the user speaks to it", () => {
     await bekle();
   });
   afterEach(() => vi.useRealTimers());
+
+  it("takes no answer to its question for a new project", async () => {
+    act(() => duy({ told: "wants", text: "Bir fikir ver." }));
+    await bekle();
+    olay({ type: "user_message", text: "Bir fikir ver." });
+    olay({ type: "assistant_text", text: "Ne yapayım istersin?" });
+    olay({ type: "turn_finished", is_error: false, context: null });
+    act(() => duy({ told: "wants", text: "Yılan oyunu yap." }));
+    await bekle();
+    expect(istek.mock.lastCall?.[0]).toMatchObject({
+      method: "send_message",
+      params: { session_id: "yeni", text: "Yılan oyunu yap." },
+    });
+  });
 
   it("shows what it did itself for a moment", async () => {
     sesli.hemenYap.mockResolvedValueOnce({ told: "opened", name: "Hesap Makinesi" });
@@ -251,8 +400,9 @@ describe("the island when the user speaks to it", () => {
       const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
       istek.mockImplementation(async (gelen) => {
         const cevap = await once(gelen);
-        return cevap.type === "session_started" && baslayanlar().length > 1
-          ? { ...cevap, session_id: "yan" }
+        const kimlik = ["yan", "proje", "site"][baslayanlar().length - 2];
+        return cevap.type === "session_started" && kimlik
+          ? { ...cevap, session_id: kimlik }
           : cevap;
       });
       act(() => duy({ told: "wants", text: "Market sistemi kodla." }));
@@ -267,7 +417,9 @@ describe("the island when the user speaks to it", () => {
     it("lets the work go on, and gives the answer of another chat", async () => {
       expect(baslayanlar()[1]).toMatchObject({
         prompt: HABER,
-        choices: { spoken: { goes_ahead: true, beside: "Market sistemi kodla." } },
+        choices: {
+          spoken: { goes_ahead: true, beside: "Market sistemi kodla.", beside_session: "yeni" },
+        },
       });
       expect(gidenler()).toEqual([]);
 
@@ -299,6 +451,36 @@ describe("the island when the user speaks to it", () => {
       });
       expect(localStorage.getItem("phoenix.ada.kaldirilan")).toContain('"yan"');
       expect(sesli.soyle).not.toHaveBeenCalled();
+    });
+
+    it("gives a project a chat of its own, whoever knows it for one", async () => {
+      olay({ type: "assistant_text", session_id: "yan", text: "[[project]]" });
+      olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
+      await bekle();
+      expect(gidenler()).toEqual([]);
+      expect(baslayanlar()).toHaveLength(3);
+      expect(baslayanlar()[2]).toMatchObject({ prompt: HABER });
+      expect(baslayanlar()[2]?.choices?.spoken).toEqual({ goes_ahead: true });
+
+      act(() => duy({ told: "wants", text: "Bana bir web sitesi yap." }));
+      await bekle();
+      expect(baslayanlar()).toHaveLength(4);
+      expect(baslayanlar()[3]?.choices?.spoken).toEqual({ goes_ahead: true });
+      expect(sesli.soyle).not.toHaveBeenCalled();
+    });
+
+    it("opens the chat the question stands in", () => {
+      olay({
+        type: "permission_requested",
+        session_id: "yan",
+        request_id: "i-1",
+        fingerprint: "p",
+        tool: "WebSearch",
+        input: { query: "haberler" },
+        risk: "normal",
+      });
+      act(() => screen.getByRole("button", { name: "Sohbette aç" }).click());
+      expect(localStorage.getItem("phoenix.ada.ac")).toContain('"yan"');
     });
 
     it("says nothing to what was not meant for it", async () => {

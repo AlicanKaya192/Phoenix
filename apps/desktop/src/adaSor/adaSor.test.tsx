@@ -9,6 +9,8 @@ import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 
+import { isYaptiMi } from "./useAdaSor";
+
 const SIMDI = 1_700_000_000_000;
 const ODYSSEY: SessionSummary = {
   session_id: "s-1",
@@ -118,6 +120,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe("whether the agent did something", () => {
+  it.each([
+    ["mcp__phoenix__use_computer", true],
+    ["PowerShell", true],
+    ["Edit", true],
+    ["WebSearch", false],
+    ["Read", false],
+  ])("%s: %s", (tool, yapti) => {
+    const once = { type: "tool_started", tool_use_id: "a", tool: "Write", input: {} };
+    const olaylar = [
+      { type: "user_message", text: "bir" },
+      once,
+      { type: "user_message", text: "iki" },
+      { ...once, tool },
+    ] as Event[];
+    expect(isYaptiMi(olaylar)).toBe(yapti);
+  });
 });
 
 describe("asking on the island", () => {

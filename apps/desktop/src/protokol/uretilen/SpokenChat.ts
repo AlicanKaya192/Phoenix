@@ -13,4 +13,9 @@ goes_ahead: boolean,
  * What the user asked another chat for that is still at it. This one
  * answers what has nothing to do with that.
  */
-beside?: string, };
+beside?: string, 
+/**
+ * That chat: what is answered here is told there too, and this one
+ * stands below it.
+ */
+beside_session?: string, };

@@ -457,3 +457,16 @@ describe("sohbetDurumu secret requests", () => {
     expect(durum.turSuruyor).toBe(true);
   });
 });
+
+describe("what was asked aloud beside the work", () => {
+  it("stands where it was answered, and the work goes on after it", () => {
+    const { ogeler } = sohbetDurumu([
+      olay({ type: "user_message", text: "araba çiz" }),
+      olay({ type: "assistant_text", text: "Başlıyorum." }),
+      olay({ type: "answered_beside", question: "En kalabalık şehir?", text: "İstanbul." }),
+      olay({ type: "assistant_text", text: "İsteğiniz yapıldı." }),
+    ]);
+    expect(ogeler.map(({ tur }) => tur)).toEqual(["kullanici", "ajan", "yanSoru", "ajan"]);
+    expect(ogeler[2]).toMatchObject({ soru: "En kalabalık şehir?", cevap: "İstanbul." });
+  });
+});

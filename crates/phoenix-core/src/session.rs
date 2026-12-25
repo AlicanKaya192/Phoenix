@@ -241,6 +241,8 @@ struct Turn {
     /// The agent was started again in this turn already; one that dies once
     /// more would only go on dying.
     was_lost: bool,
+    /// The chat stands below the work it was begun beside, if there is any.
+    stands_below: bool,
     /// Calls that were cut off and wait for what the user says.
     cut_off: Vec<CutOffCall>,
     /// Since when "pause all" keeps the agent suspended.
@@ -257,6 +259,7 @@ impl Turn {
             loop_guard: LoopGuard::default(),
             agent_session_id: None,
             spoken_to: false,
+            stands_below: false,
             copied_past: preface.clone(),
             preface,
             codex,
@@ -366,6 +369,41 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         .recorder
         .record(&context.session_id, &EventKind::SessionEnded { reason });
     keep_note(&context).await;
+}
+
+/// What the user wants done beside some work is a chat below that one. Said
+/// again once the session goes on, it changes nothing.
+fn put_below_the_work<L: AgentLauncher>(context: &SessionContext<L>) -> Result<(), EndReason> {
+    let spoken = context.spoken.as_ref();
+    let Some(at) = spoken.and_then(|spoken| spoken.beside_session.clone()) else {
+        return Ok(());
+    };
+    let opened = EventKind::OpenedUnder {
+        parent_session_id: at,
+    };
+    record(context, &opened)
+}
+
+/// The user looks for what was answered in the chat they were in.
+fn tell_whom_it_answered_beside<L: AgentLauncher>(
+    context: &SessionContext<L>,
+) -> Result<(), EndReason> {
+    let spoken = context.spoken.as_ref();
+    let Some(at) = spoken.and_then(|spoken| spoken.beside_session.as_deref()) else {
+        return Ok(());
+    };
+    let read = |id: &str| context.recorder.events_after(id, 0);
+    let known = read(at).is_ok_and(|record| !record.is_empty());
+    let answered = read(&context.session_id)
+        .ok()
+        .and_then(|record| spoken::answered_beside(&record));
+    if let Some(answered) = answered.filter(|_| known && at != context.session_id) {
+        // Without it the answer still stands where it was given.
+        if let Err(failure) = context.recorder.record(at, &answered) {
+            eprintln!("phoenixd: an answer was not told to its chat: {failure}");
+        }
+    }
+    Ok(())
 }
 
 /// Brings the session's note in the vault up to now. A vault that is away or
@@ -1080,8 +1118,13 @@ async fn on_event<L: AgentLauncher>(
     let event = progress::tidied(event, |text| {
         context.recorder.masked(&context.session_id, text)
     });
+    if !turn.stands_below && spoken::is_its_own(&event) {
+        turn.stands_below = true;
+        put_below_the_work(context)?;
+    }
     record(context, &event)?;
     if matches!(event, EventKind::TurnFinished { .. }) {
+        tell_whom_it_answered_beside(context)?;
         keep_note(context).await;
     }
     match event {

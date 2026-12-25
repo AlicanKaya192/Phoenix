@@ -269,6 +269,22 @@ impl Store {
                             IN ('user_message', 'handoff_received', 'conversation_received',
                                 'card_received')
                       ORDER BY first.seq LIMIT 1)";
+        // What a chat beside some work handed over before it stood below that
+        // one is not what it is about.
+        let own_title = "(SELECT json_extract(said.payload, '$.text') FROM events said
+                          WHERE said.session_id = events.session_id
+                            AND json_extract(said.payload, '$.type') = 'user_message'
+                            AND said.seq < (SELECT min(below.seq) FROM events below
+                                WHERE below.session_id = events.session_id
+                                  AND json_extract(below.payload, '$.type') = 'opened_under')
+                          ORDER BY said.seq DESC LIMIT 1)";
+        let first_of = |kind: &str| {
+            format!(
+                "(SELECT min(first.seq) FROM events first
+                  WHERE first.session_id = events.session_id
+                    AND json_extract(first.payload, '$.type') = '{kind}')"
+            )
+        };
         // A branch says what it is before its agent has started.
         let started_or_forked = |field: &str| {
             let started = first_field("session_started", field);
@@ -276,8 +292,10 @@ impl Store {
             format!("coalesce({started}, {forked})")
         };
         let sql = format!(
-            "SELECT session_id, min(at_ms), max(at_ms), coalesce({title}, {forked_title}),
-                    {cwd}, {agent}, {forked_from}, {under}
+            "SELECT session_id, min(at_ms), max(at_ms),
+                    coalesce({own_title}, {title}, {forked_title}),
+                    {cwd}, {agent}, {forked_from}, {under}, {beside_session},
+                    coalesce({spoken_to} < {written}, 0)
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
              GROUP BY session_id ORDER BY max(seq) DESC",
@@ -286,6 +304,11 @@ impl Store {
             agent = started_or_forked("agent"),
             forked_from = first_field("session_forked", "from_session_id"),
             under = first_field("opened_under", "parent_session_id"),
+            beside_session = first_field("spoken_to", "beside_session"),
+            // A chat that was written is not begun aloud where it is spoken
+            // to later.
+            spoken_to = first_of("spoken_to"),
+            written = first_of("user_message"),
         );
         let mut statement = self.connection.prepare(&sql)?;
         let rows = statement.query_map([], |row| {
@@ -298,11 +321,24 @@ impl Store {
                 row.get::<_, Option<String>>(5)?,
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
+                row.get::<_, Option<String>>(8)?,
+                row.get::<_, bool>(9)?,
             ))
         })?;
         let mut sessions = Vec::new();
         for row in rows {
-            let (session_id, started, last, title, cwd, agent, forked_from, under) = row?;
+            let (
+                session_id,
+                started,
+                last,
+                title,
+                cwd,
+                agent,
+                forked_from,
+                under,
+                beside_session,
+                spoken,
+            ) = row?;
             sessions.push(SessionSummary {
                 session_id,
                 title: title.unwrap_or_default(),
@@ -313,6 +349,8 @@ impl Store {
                 last_event_at_ms: from_sql_integer(last)?,
                 forked_from,
                 under,
+                beside_session,
+                spoken,
                 // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
@@ -990,6 +1028,8 @@ mod tests {
                     group: None,
                     forked_from: None,
                     under: None,
+                    beside_session: None,
+                    spoken: false,
                     scratch: false,
                 },
                 SessionSummary {
@@ -1006,6 +1046,8 @@ mod tests {
                     group: None,
                     forked_from: None,
                     under: None,
+                    beside_session: None,
+                    spoken: false,
                     scratch: false,
                 },
             ]

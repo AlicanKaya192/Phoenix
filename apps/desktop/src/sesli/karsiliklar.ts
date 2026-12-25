@@ -23,6 +23,10 @@ interface Karsiliklar {
   anlamadim: string;
   /** Said as a program opens. */
   aciyorum: string;
+  /** Said once another chat is gone on with, by its first words. */
+  devam: (baslik: string) => string;
+  yeniSohbet: string;
+  sohbetYok: string;
   sesDuzeyi: (yuzde: number) => string;
   parlaklik: (yuzde: number) => string;
   pil: (yuzde: number, sarjda: boolean) => string;
@@ -57,6 +61,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     elinle: "Geri alınamayabilir, bunu elinle onayla.",
     anlamadim: "Kabul et ya da reddet de.",
     aciyorum: "Açıyorum.",
+    devam: (baslik) => `Tamam, “${baslik}” sohbetinden devam ediyoruz.`,
+    yeniSohbet: "Yeni sohbet, dinliyorum.",
+    sohbetYok: "Öyle bir sohbet bulamadım.",
     sesDuzeyi: (yuzde) => `Ses yüzde ${sayi(yuzde, "tr")}.`,
     parlaklik: (yuzde) => `Parlaklık yüzde ${sayi(yuzde, "tr")}.`,
     pil: (yuzde, sarjda) => `Pil yüzde ${sayi(yuzde, "tr")}${sarjda ? ", fişe takılı" : ""}.`,
@@ -79,6 +86,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     elinle: "It may not be undone, so please confirm it by hand.",
     anlamadim: "Say allow or deny.",
     aciyorum: "Opening it.",
+    devam: (baslik) => `All right, we go on with “${baslik}”.`,
+    yeniSohbet: "A new chat, I'm listening.",
+    sohbetYok: "I found no such chat.",
     sesDuzeyi: (yuzde) => `Volume ${sayi(yuzde, "en")} percent.`,
     parlaklik: (yuzde) => `Brightness ${sayi(yuzde, "en")} percent.`,
     pil: (yuzde, sarjda) => `Battery ${sayi(yuzde, "en")} percent${sarjda ? ", plugged in" : ""}.`,

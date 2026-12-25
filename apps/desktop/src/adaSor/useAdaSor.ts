@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AdaIcerigi, adaIcerigi } from "../ada/adaIcerigi";
+import { acikSohbet, kayitliSesliSohbet, sesliSohbetiKaydet } from "../ada/sesliSohbetKaydi";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { cabaAnahtari, kayitliSecim, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
 import { useMetinler } from "../dil/dil";
+import { sohbetMi } from "../durum/oturumlar";
 import { sohbetDurumu } from "../durum/sohbet";
 import { kayitliTercih } from "../kayit/kayitTercihi";
 import { ceviriler as kayitCevirileri } from "../kayit/metinler";
 import { notCevabi } from "../kayit/notCevabi";
 import type { OturumOlaylari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
-import { projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
+import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { projesizCalisirMi } from "../projesiz/useProjesiz";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
@@ -17,6 +19,7 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { adiyla } from "../sesli/sohbetEmri";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
 import { useBilgisayarIzni } from "./useBilgisayarIzni";
@@ -52,6 +55,18 @@ export function bekleyenSoru(olaylar: readonly Event[]): BekleyenSoru | null {
     }
   }
   return bekleyen;
+}
+
+/** Tools that change something the user sees, by the names the agents give them. */
+const IS_ARACI =
+  /use_computer|^(write|edit|multiedit|notebookedit|bash|powershell|shell)$|command|file_?change|patch/i;
+
+/** Whether the agent did something for the last message, and did not only look things up. */
+export function isYaptiMi(olaylar: readonly Event[]): boolean {
+  const basi = olaylar.map(({ type }) => type).lastIndexOf("user_message");
+  return olaylar
+    .slice(basi + 1)
+    .some((olay) => olay.type === "tool_started" && IS_ARACI.test(olay.tool));
 }
 
 /** Why the question did not go, or a choice was not taken. */
@@ -118,10 +133,23 @@ export function sonYanit(
   return { ...son, sira: yanitlar.length };
 }
 
+/** The folder of a project of the user's that another chat is to begin in. */
+export interface YeniYer {
+  klasor: string;
+}
+
+/** What was said while the one before was still on its way. */
+interface Siradaki {
+  istem: string;
+  yeni: boolean | YeniYer;
+}
+
 /** A chat the island began, and whose it is. */
 export interface SorulanOturum {
   kimlik: string;
   ajan: AjanTuru;
+  /** It was not begun just now, and its agent may not know that it is spoken to. */
+  surdurulen?: boolean;
 }
 
 interface AdaSorGirdisi {
@@ -154,7 +182,13 @@ export function useAdaSor({
   /** `null` where the user is not asked in every chat. */
   const [kayit, setKayit] = useState<boolean | null>(null);
   const [raporlar, setRaporlar] = useState<AgentReport[]>([]);
-  const [oturum, setOturum] = useState<SorulanOturum | null>(null);
+  const [oturum, setGorunenOturum] = useState<SorulanOturum | null>(null);
+  /** The same before the page is drawn: what is said with the choice of a chat goes to that one. */
+  const simdiki = useRef(oturum);
+  const setOturum = useCallback((yeni: SorulanOturum | null) => {
+    simdiki.current = yeni;
+    setGorunenOturum(yeni);
+  }, []);
   /** What the user began last; what they add to it meanwhile is no new work. */
   const [is, setIs] = useState<SurenIs | null>(null);
   /** The question on its way, and which one of the chat it will be. */
@@ -164,7 +198,7 @@ export function useAdaSor({
   const [liste, listeyiAc] = useState<Liste>(null);
   const yolda = useRef(false);
   /** Said while the one before was still on its way; they go after it, in the same chat. */
-  const [sirada, setSirada] = useState<readonly string[]>([]);
+  const [sirada, setSirada] = useState<readonly Siradaki[]>([]);
   const [varan, setVaran] = useState(0);
 
   const { listeler, bak, yenile } = useModelListeleri(cekirdek);
@@ -197,7 +231,7 @@ export function useAdaSor({
     setKayit(kayitliTercih() === "sor" ? false : null);
     // The last chat may have been started in the main window.
     setSecim(kayitliSecim());
-  }, []);
+  }, [setOturum]);
 
   useEffect(() => {
     if (!acik) {
@@ -230,7 +264,7 @@ export function useAdaSor({
   const baslat = async (
     istem: string,
     yazildi: boolean,
-    surenIs?: string,
+    { surenIs, klasor }: { surenIs?: string; klasor?: string } = {},
   ): Promise<SorulanOturum | null> => {
     const params = {
       prompt: istem,
@@ -241,7 +275,7 @@ export function useAdaSor({
       ...cevap(yazildi, surenIs),
     };
     // Beside other work no folder is shared with it unless the agent needs one.
-    const nerede = surenIs !== undefined && projesizOlur ? null : yer;
+    const nerede = klasor ?? (surenIs !== undefined && projesizOlur ? null : yer);
     const gelen = await cekirdek.istek(
       nerede === null
         ? { method: "start_scratch_session", params }
@@ -254,32 +288,48 @@ export function useAdaSor({
     const tercih = kayitliTercih();
     const kaydedilsin = yazildi ? (kayit ?? tercih === "hep") : tercih !== "hic";
     const note = notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs));
-    const spoken = { goes_ahead: sormadan, ...(surenIs !== undefined && { beside: surenIs }) };
+    const yaninda = surenIs !== undefined && {
+      beside: surenIs,
+      ...(oturum && { beside_session: oturum.kimlik }),
+    };
+    const spoken = { goes_ahead: sormadan, ...yaninda };
     return { choices: { note, ...(!yazildi && { spoken }) } };
   };
 
+  /** The chat that was last spoken in, also before Phoenix was closed; not with another agent. */
+  const sonSesli = (): SorulanOturum | null => {
+    const kayitli = kayitliSesliSohbet();
+    const duruyor = oturumlar.some(
+      ({ session_id, removed }) => session_id === kayitli?.kimlik && !removed,
+    );
+    return kayitli && duruyor && kayitli.ajan === ajan ? { ...kayitli, surdurulen: true } : null;
+  };
+
   /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
-  const gonder = async (istem: string, yeni = false, yazildi = true) => {
+  const gonder = async (istem: string, yeni: boolean | YeniYer = false, yazildi = true) => {
     if (istem === "" || yolda.current) {
       return;
     }
-    const surmekte = yeni ? null : oturum;
-    if (!surmekte && yer === null && !projesizOlur) {
+    const surmekte = yeni ? null : (simdiki.current ?? (yazildi ? null : sonSesli()));
+    const klasor = typeof yeni === "object" ? yeni.klasor : undefined;
+    if (!surmekte && klasor === undefined && yer === null && !projesizOlur) {
       setSorun("projeGerek");
       return;
     }
     yolda.current = true;
     setSorun(null);
-    const surerken = surmekte !== null && turSuruyorMu(kayitlar);
+    const onceki = surmekte ? (olaylar.get(surmekte.kimlik) ?? []) : [];
+    const surerken = turSuruyorMu(onceki);
     if (!surerken) {
-      setIs((onceki) => ({ sira: (onceki?.sira ?? 0) + 1, soz: istem }));
+      setIs((eski) => ({ sira: (eski?.sira ?? 0) + 1, soz: istem }));
     }
-    setGonderilen({ metin: istem, sira: surmekte ? (gelen?.sira ?? 0) + 1 : 1 });
+    setGonderilen({ metin: istem, sira: surmekte ? sonYanit(onceki, surmekte.ajan).sira + 1 : 1 });
     if (yazildi) {
       setMetin("");
     }
     try {
       if (surmekte) {
+        setOturum(surmekte);
         await cekirdek.istek({
           method: "send_message",
           params: {
@@ -287,13 +337,17 @@ export function useAdaSor({
             text: istem,
             // Whoever speaks wants it done another way now, not afterwards.
             delivery: !yazildi && surerken ? "interject" : "queue",
+            ...(!yazildi && surmekte.surdurulen && { spoken: { goes_ahead: sormadan } }),
           },
         });
       } else {
         setOturum(null);
-        const yeniOturum = await baslat(istem, yazildi);
+        const yeniOturum = await baslat(istem, yazildi, { klasor });
         if (yeniOturum) {
           setOturum(yeniOturum);
+          if (!yazildi) {
+            sesliSohbetiKaydet(yeniOturum);
+          }
         }
       }
     } catch (hata) {
@@ -318,7 +372,7 @@ export function useAdaSor({
     const [ilk, ...kalan] = sirada;
     if (ilk !== undefined && !yolda.current) {
       setSirada(kalan);
-      void gonderici.current(ilk, false, false);
+      void gonderici.current(ilk.istem, ilk.yeni, false);
     }
   }, [sirada, varan]);
 
@@ -346,15 +400,53 @@ export function useAdaSor({
     listeyiAc,
     gonder: () => void gonder(metin.trim()),
     /**
-     * The same for what the user said aloud; `yeni` begins another chat with it. What comes while
-     * the one before is still on its way follows it.
+     * The same for what the user said aloud; `yeni` begins another chat with it, in a project where
+     * it names one. What comes while the one before is still on its way follows it.
      */
-    sor: (istem: string, yeni: boolean) => {
+    sor: (istem: string, yeni: boolean | YeniYer) => {
       if (yolda.current) {
-        setSirada((olanlar) => [...olanlar, istem.trim()]);
+        setSirada((olanlar) => [...olanlar, { istem: istem.trim(), yeni }]);
       } else {
         void gonder(istem.trim(), yeni, false);
       }
+    },
+    /**
+     * What is said next goes to the chat of that name; `null` is the one that is open in the main
+     * window. Gives its title, or `null` where there is none.
+     */
+    devamEt: (ad: string | null): string | null => {
+      const adaylar = oturumlar.flatMap((biri) =>
+        biri.removed || !sohbetMi(biri) || !biri.agent
+          ? []
+          : [{ ...biri, agent: biri.agent, proje: biri.scratch ? "" : projeKlasoru(biri.cwd) }],
+      );
+      const acik = adaylar.find(({ session_id }) => session_id === acikSohbet());
+      const bulunan = ad === null ? (acik ?? adiyla("", adaylar)) : adiyla(ad, adaylar);
+      if (!bulunan) {
+        return null;
+      }
+      const devam = { kimlik: bulunan.session_id, ajan: bulunan.agent };
+      setGonderilen(null);
+      setSorun(null);
+      setOturum({ ...devam, surdurulen: true });
+      sesliSohbetiKaydet(devam);
+      return bulunan.title;
+    },
+    /** The folder of the project of that name, unless the user speaks in a chat of it already. */
+    baskaProje: (ad: string): YeniYer | null => {
+      const adaylar = projeler.map((klasor, sira) => ({
+        klasor,
+        title: "",
+        proje: klasorAdi(klasor),
+        last_event_at_ms: -sira,
+      }));
+      const klasor = adiyla(ad, adaylar)?.klasor;
+      const buradaki = oturumlar.find(
+        ({ session_id }) => session_id === (simdiki.current ?? sonSesli())?.kimlik,
+      );
+      const ayni =
+        klasor !== undefined && buradaki && projeAnahtari(buradaki.cwd) === projeAnahtari(klasor);
+      return klasor === undefined || ayni ? null : { klasor };
     },
     /** Stops the work at once; the next message goes on in the same chat. */
     durdur: () => {
@@ -370,7 +462,7 @@ export function useAdaSor({
     yeniSoru,
     is,
     /** Begins a chat beside the work that goes on, and leaves that alone. */
-    baslatYanda: (istem: string, surenIs: string) => baslat(istem, false, surenIs),
+    baslatYanda: (istem: string, surenIs: string) => baslat(istem, false, { surenIs }),
     ajan: oturum?.ajan ?? ajan,
     model,
     caba,
@@ -425,6 +517,8 @@ export function useAdaSor({
     yolda: yoldaki !== null,
     /** The agent still works on its answer. */
     suruyor: turSuruyorMu(kayitlar),
+    /** What it was asked for was work, not an answer. */
+    isYapti: isYaptiMi(kayitlar),
     sorulan: bekleyenSoru(kayitlar),
     /** Answers a question of the agent's; never a permission, a plan or a secret. */
     cevapla: ({ request_id, fingerprint }: BekleyenSoru, answers: Record<string, string>) => {

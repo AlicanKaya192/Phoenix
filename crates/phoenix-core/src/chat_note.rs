@@ -68,6 +68,11 @@ pub(crate) fn keep_up(
     session_id: &str,
 ) -> Result<(), DoorError> {
     let record = recorder.events_after(session_id, 0)?;
+    let at = spoken::of(&record).and_then(|spoken| spoken.beside_session);
+    if let Some(at) = at.filter(|at| at != session_id) {
+        // What was answered stands in the note of the chat at the work.
+        return keep_up(recorder, vault, &at);
+    }
     let Some(NoteAnswer::Yes { style }) = answer(&record) else {
         return Ok(());
     };
@@ -174,6 +179,16 @@ fn written_out(record: &[Event], since: u64, style: &NoteStyle) -> Option<String
                 }
                 let _ = write!(text, "\n{}\n", said.trim());
                 (agent_speaks, anything) = (true, true);
+            }
+            EventKind::AnsweredBeside {
+                question,
+                text: said,
+            } => {
+                let agent = agent_name(agent);
+                let (question, said) = (question.trim(), said.trim());
+                let _ = write!(text, "\n## {clock} · {}\n\n{question}\n", style.user);
+                let _ = write!(text, "\n## {clock} · {agent}\n\n{said}\n");
+                (agent_speaks, anything) = (false, true);
             }
             kind => written.see(kind),
         }

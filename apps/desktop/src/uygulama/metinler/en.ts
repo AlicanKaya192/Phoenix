@@ -25,6 +25,7 @@ export const en: UygulamaMetinleri = {
   bosAciklama: "Your session appears here once you write your first message.",
   onay: "approval",
   okunmamis: "unread",
+  sesleAcildi: "This chat was started by voice",
   sohbetMenusu: {
     yanaAc: "Open side by side",
     sabitle: "Pin",

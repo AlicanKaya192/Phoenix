@@ -25,6 +25,7 @@ export const ko: UygulamaMetinleri = {
   bosAciklama: "첫 메시지를 보내면 세션이 여기에 표시됩니다.",
   onay: "승인",
   okunmamis: "읽지 않음",
+  sesleAcildi: "음성으로 시작한 채팅입니다",
   sohbetMenusu: {
     yanaAc: "나란히 열기",
     sabitle: "고정",

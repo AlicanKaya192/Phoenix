@@ -100,6 +100,10 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[ts(optional, as = "Option<Vec<String>>")]
         pictures: Vec<String>,
+        /// The user says it aloud, and may have written in the chat so far.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        spoken: Option<SpokenChat>,
     },
     /// The windows the user can take a picture of now.
     ListPictureWindows,
@@ -1246,6 +1250,15 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub under: Option<String>,
+    /// The session whose work it answers beside. As long as it answered
+    /// nothing it has no `under`, and is no chat to the user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub beside_session: Option<String>,
+    /// The user began it with their voice.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub spoken: bool,
 }
 
 /// What the store keeps of the user's wishes for a session on the list.
@@ -1297,6 +1310,11 @@ pub struct SpokenChat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub beside: Option<String>,
+    /// That chat: what is answered here is told there too, and this one
+    /// stands below it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub beside_session: Option<String>,
 }
 
 impl SessionChoices {

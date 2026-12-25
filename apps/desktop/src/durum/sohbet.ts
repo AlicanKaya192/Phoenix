@@ -353,7 +353,7 @@ export interface GelenDevir extends DevredilenIs {
   anMs: number;
 }
 
-/** A question asked beside the main work; only the design's sample data has one. */
+/** A question asked aloud while the agent was at work, and what another one answered. */
 export interface YanSoru {
   tur: "yanSoru";
   kimlik: number;
@@ -1022,6 +1022,15 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "note_saved":
         durum.not = olay.path;
+        break;
+      case "answered_beside":
+        durum.ogeler.push({
+          tur: "yanSoru",
+          kimlik: olay.seq,
+          soru: olay.question,
+          ajan: durum.ajan,
+          cevap: olay.text,
+        });
         break;
       case "computer_apps":
         durum.acikProgramlar = olay.apps;

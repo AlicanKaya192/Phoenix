@@ -89,6 +89,11 @@ export function oturumGruplari(oturumlar: readonly SessionSummary[], simdi: Date
     .filter((grup) => grup.oturumlar.length > 0);
 }
 
+/** Whether it is a chat to the user: one beside some work is none until it answers something. */
+export function sohbetMi({ beside_session, under }: SessionSummary): boolean {
+  return beside_session === undefined || under !== undefined;
+}
+
 /** The groups the user made, by name. They are there as long as a chat stands in them. */
 export function kendiGruplari(oturumlar: readonly SessionSummary[]): string[] {
   const adlar = new Set(oturumlar.flatMap(({ group }) => (group === undefined ? [] : [group])));

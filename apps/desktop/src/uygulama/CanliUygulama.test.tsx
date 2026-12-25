@@ -847,6 +847,39 @@ describe("CanliUygulama", () => {
     expect(cekirdek.gonderilen("list_sessions")).toHaveLength(3);
   });
 
+  it("lists a chat beside another below that one, once it answers something", async () => {
+    const yan = { ...oturum("s-2", "En kalabalık şehir", SIMDI), beside_session: "s-1" };
+    cekirdek.oturumlar = [oturum("s-1", "Kırmızı araba çiz", SIMDI), yan];
+    ac();
+    await userEvent.click(await kenar().findByText("Kırmızı araba çiz"));
+    expect(kenar().queryByText("En kalabalık şehir")).toBeNull();
+    expect(localStorage.getItem("phoenix.acikSohbet")).toBe("s-1");
+
+    cekirdek.oturumlar = [oturum("s-1", "Kırmızı araba çiz", SIMDI), { ...yan, under: "s-1" }];
+    cekirdek.yayinla(olay("s-2", { type: "opened_under", parent_session_id: "s-1" }));
+    await kenar().findByText("En kalabalık şehir");
+    expect(kenar().getByRole("button", { name: "Alt sohbetleri gizle" })).toBeTruthy();
+  });
+
+  it("marks a chat that was begun by voice, and says so under the pointer", async () => {
+    cekirdek.oturumlar = [
+      { ...oturum("s-1", "Kırmızı araba çiz", SIMDI), spoken: true },
+      oturum("s-2", "Testleri düzelt", SIMDI),
+    ];
+    ac();
+    await kenar().findByText("Testleri düzelt");
+    const isaretler = kenar().getAllByRole("img", { name: "Bu sohbet sesle açıldı" });
+    expect(isaretler).toHaveLength(1);
+    const [isaret] = isaretler as [HTMLElement];
+    expect(isaret.closest("button")?.textContent).toContain("Kırmızı araba çiz");
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await userEvent.hover(isaret);
+    expect(screen.getByRole("tooltip").textContent).toBe("Bu sohbet sesle açıldı");
+    await userEvent.unhover(isaret);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("no longer lists a chat that the island took off the list", async () => {
     cekirdek.oturumlar = [oturum("s-9", "Ankara'da hava nasıl?", SIMDI)];
     ac();

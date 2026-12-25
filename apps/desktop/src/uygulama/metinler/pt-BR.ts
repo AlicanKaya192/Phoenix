@@ -25,6 +25,7 @@ export const ptBR: UygulamaMetinleri = {
   bosAciklama: "A sessão aparece aqui quando você escrever a primeira mensagem.",
   onay: "aprovação",
   okunmamis: "não lido",
+  sesleAcildi: "Esta conversa foi iniciada por voz",
   sohbetMenusu: {
     yanaAc: "Abrir lado a lado",
     sabitle: "Fixar",

@@ -25,6 +25,7 @@ export const ru: UygulamaMetinleri = {
   bosAciklama: "Сеанс появится здесь, когда вы напишете первое сообщение.",
   onay: "одобрение",
   okunmamis: "не прочитано",
+  sesleAcildi: "Этот чат начат голосом",
   sohbetMenusu: {
     yanaAc: "Открыть рядом",
     sabitle: "Закрепить",

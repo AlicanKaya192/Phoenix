@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AdaSorDurumu, SorSorunu } from "../adaSor/useAdaSor";
+import type { AdaSorDurumu, SorSorunu, YeniYer } from "../adaSor/useAdaSor";
 import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
 import { type AnlikEmir, anlikEmirler, bittiMi, saatSozu, tarihSozu } from "./anlikEmir";
@@ -20,8 +20,9 @@ import {
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
 import type { SesliAyari } from "./sesliAyari";
+import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
 import { soylenenCevap } from "./sorulan";
-import { soylenecek } from "./soylenecek";
+import { isSonu, soylenecek } from "./soylenecek";
 
 /** Said again within this time, it goes on in the same chat. */
 const SURER_MS = 10 * 60_000;
@@ -37,6 +38,17 @@ const YAPILAN_MS = 3_000;
 const HATIRLANAN = 4;
 
 /** What the island shows of the talk; the agent's work it shows as always. */
+/** A chat is named by what was first said in it, which may go on and on. */
+const BASLIK_KELIMESI = 6;
+
+function kisaBaslik(baslik: string): string {
+  return baslik
+    .replace(/[.!?…]+$/, "")
+    .split(/\s+/)
+    .slice(0, BASLIK_KELIMESI)
+    .join(" ");
+}
+
 /** A word that was begun before a card went is heard so long after it. */
 const SOZ_YOLDA_MS = 4_000;
 
@@ -81,11 +93,14 @@ interface SesliGirdisi {
   sor: Pick<
     AdaSorDurumu,
     | "sor"
+    | "devamEt"
+    | "baskaProje"
     | "durdur"
     | "soru"
     | "yanit"
     | "sonuc"
     | "suruyor"
+    | "isYapti"
     | "yaziliyor"
     | "yolda"
     | "sorun"
@@ -167,6 +182,8 @@ export function useSesliSohbet({
   const seste = useRef(false);
   /** Nobody answered at once: what is no answer may not be meant for it, and is passed over. */
   const izinUzadi = useRef(false);
+  /** The next wish begins another chat; until the user wants that, all go to one. */
+  const yeniIstendi = useRef<boolean | YeniYer>(false);
   /** When the last card went: a yes said meanwhile was for it. */
   const izinGitti = useRef(Number.NEGATIVE_INFINITY);
   /** Somebody speaks over Phoenix, which holds its tongue until it is known what they say. */
@@ -193,7 +210,10 @@ export function useSesliSohbet({
 
   const dinlemeyeBasla = useRef(() => {});
   const surdur = useRef(() => {});
+  const sohbetSec = useRef((_emir: SohbetEmri) => {});
   const isteDinle = useRef(() => {});
+  /** Nobody is to be heard any more, once nothing is left to be said. */
+  const dinlendir = useRef(() => {});
   /** Phoenix has said everything it had to say. */
   const sustu = useRef(() => {});
   /** Says it; `false` when it cannot be said. */
@@ -203,6 +223,8 @@ export function useSesliSohbet({
   const cevapVer = useRef((_metin: string) => {});
   const ajanaSor = useRef((_metin: string) => {});
   const iseSoyle = useRef((_metin: string) => {});
+  /** The same for the work of a project, which begins a chat of its own. */
+  const projeyeSoyle = useRef((_metin: string, _yer: true | YeniYer) => {});
   const bekletme = useRef((_metin: string) => {});
   /** Does it, or hands on to the agent what was said. */
   const hemenYap = useRef(async (_emir: AnlikEmir, _soz: string) => {});
@@ -228,7 +250,15 @@ export function useSesliSohbet({
         surduruyor.current = true;
         dinlemeyeBasla.current();
       } else {
+        dinlendir.current();
         isteDinle.current();
+      }
+    };
+    dinlendir.current = () => {
+      // What it is about to say ends that as well, and until then somebody may go on speaking.
+      if (kulakAcik.current && !calisiyor.current && !seste.current) {
+        kulakAcik.current = false;
+        kabuk?.kulagaSoyle("forget").catch(bildir);
       }
     };
     sustu.current = () => {
@@ -331,6 +361,21 @@ export function useSesliSohbet({
           ajanaSor.current(metin);
         });
     };
+    sohbetSec.current = (emir) => {
+      const soz = KARSILIKLAR[ayar.dil];
+      yeniIstendi.current = emir.tur === "yeni";
+      sonKonusan.current = "is";
+      yandan.current = { ...yandan.current, sordu: false };
+      const baslik = emir.tur === "devam" ? sor.devamEt(emir.ad) : null;
+      if (emir.tur === "devam" && baslik === null) {
+        yaptim.current(soz.sohbetYok, soz.sohbetYok);
+      } else if (emir.kalan !== "") {
+        iseSoyle.current(emir.kalan);
+      } else {
+        const karsilik = baslik === null ? soz.yeniSohbet : soz.devam(kisaBaslik(baslik));
+        yaptim.current(karsilik, karsilik);
+      }
+    };
     bekletme.current = (metin) => {
       clearTimeout(sessizlik.current);
       const bekleme = beklemeTuru(metin);
@@ -346,7 +391,7 @@ export function useSesliSohbet({
       const eskidi = simdi() - sonMs.current > SURER_MS;
       // What it is about cannot always be told by the words: the agent beside hands it over then.
       const yana = sordu || (turVar.current ? !iseEkMi(metin) : sonKonusan.current === "yan");
-      if (!yana || (eskidi && !turVar.current)) {
+      if (!yana || yeniIstendi.current || (eskidi && !turVar.current)) {
         iseSoyle.current(metin);
         return;
       }
@@ -357,8 +402,9 @@ export function useSesliSohbet({
       bekletme.current(metin);
     };
     iseSoyle.current = (metin) => {
-      const arayaSoyledi = calisiyor.current;
-      sor.sor(metin, simdi() - sonMs.current > SURER_MS && !turVar.current);
+      const arayaSoyledi = calisiyor.current && !yeniIstendi.current;
+      sor.sor(metin, yeniIstendi.current);
+      yeniIstendi.current = false;
       verilen.current = { harf: 0, bitti: false };
       dilsiz.current = false;
       sonKonusan.current = "is";
@@ -371,6 +417,11 @@ export function useSesliSohbet({
       if (!arayaSoyledi) {
         bekletme.current(metin);
       }
+    };
+    projeyeSoyle.current = (metin, yer) => {
+      yeniIstendi.current = yer;
+      yandan.current = { ...yandan.current, sordu: false };
+      iseSoyle.current(metin);
     };
     cevapVer.current = (metin) => {
       const { sorulan } = sor;
@@ -528,6 +579,12 @@ export function useSesliSohbet({
           kabuk.kulagaSoyle("forget").catch(bildir);
           return;
         }
+        const sohbet = sohbetEmri(haber.text);
+        // While it works, "go on with this" is said of the work.
+        if (sohbet && !(turVar.current && sohbet.tur === "devam" && sohbet.ad === null)) {
+          sohbetSec.current(sohbet);
+          return;
+        }
         const emirler = anlikEmirler(haber.text);
         const ad = emirler?.some(({ emir }) => emir.tur === "kabuk" && emir.istek.do === "open");
         // To a question of the agent's, a program's name is an answer.
@@ -540,7 +597,13 @@ export function useSesliSohbet({
             .catch(bildir);
           return;
         }
-        ajanaSor.current(haber.text);
+        const proje = soruldu ? null : projeIstegi(haber.text);
+        const yer = proje && (proje.ad === null || sor.baskaProje(proje.ad));
+        if (yer) {
+          projeyeSoyle.current(haber.text, yer);
+        } else {
+          ajanaSor.current(haber.text);
+        }
         // The agent stands still until then, and the user may not see why.
         if (izin?.elle && sesle) {
           clearTimeout(sessizlik.current);
@@ -576,7 +639,7 @@ export function useSesliSohbet({
     }
   }, [kabuk, ayar.acik, ayar.cevap, ayar.ses, ayar.dil]);
 
-  const { soru, yanit: yazilan, sonuc, suruyor, yaziliyor, yolda, sorun, sorulan } = sor;
+  const { soru, yanit: yazilan, sonuc, isYapti, suruyor, yaziliyor, yolda, sorun, sorulan } = sor;
   const siradaki = sozlu ? sorulan?.questions[soruSirasi] : undefined;
   const sorusu = siradaki
     ? [
@@ -617,6 +680,8 @@ export function useSesliSohbet({
       clearTimeout(sessizlik.current);
       if (sonuc.tur === "ise") {
         iseSoyle.current(sonuc.soru);
+      } else if (sonuc.tur === "proje") {
+        projeyeSoyle.current(sonuc.soru, true);
       } else if (sonuc.tur === "cevap" && !yandan.current.dilsiz) {
         const { soru: question, metin: text } = sonuc;
         const yaz = () => {
@@ -675,7 +740,7 @@ export function useSesliSohbet({
       return;
     }
     // What it says between two steps is of no use to whoever sees them done.
-    if (!bitti && sorusu === null && sonSozu.length < CEVAP_HARFI) {
+    if (!bitti && sorusu === null && (isYapti || sonSozu.length < CEVAP_HARFI)) {
       return;
     }
     const { metin, sonra } = soylenecek(yazilan, Math.max(harf, sonuc), !yaziliyor);
@@ -685,7 +750,7 @@ export function useSesliSohbet({
       return;
     }
     seslendir
-      .current(metin)
+      .current(isYapti ? isSonu(metin) : metin)
       .then((soylenir) => {
         if (!soylenir) {
           // The user is to get the answer all the same.
@@ -703,6 +768,7 @@ export function useSesliSohbet({
     sonuc,
     sorusu,
     suruyor,
+    isYapti,
     yaziliyor,
     yolda,
     yaziyla,
@@ -759,11 +825,8 @@ export function useSesliSohbet({
       return;
     }
     // Nobody is to be heard once it is done, but for whoever is waited for.
-    if (kabuk && kulakAcik.current) {
-      kulakAcik.current = false;
-      kabuk.kulagaSoyle("forget").catch(bildir);
-    }
-  }, [kabuk, isVar]);
+    dinlendir.current();
+  }, [isVar]);
   const izinIsi = izin?.is ?? "baska";
   const izinOgesi = izin?.oge ?? null;
   useEffect(() => {

@@ -25,6 +25,7 @@ export const id: UygulamaMetinleri = {
   bosAciklama: "Sesi akan muncul di sini setelah kamu menulis pesan pertama.",
   onay: "persetujuan",
   okunmamis: "belum dibaca",
+  sesleAcildi: "Obrolan ini dimulai dengan suara",
   sohbetMenusu: {
     yanaAc: "Buka berdampingan",
     sabitle: "Sematkan",

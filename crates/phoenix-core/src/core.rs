@@ -523,6 +523,19 @@ struct SessionEntry {
     turn_limit: Option<AgentPermissions>,
 }
 
+fn spoken_to(spoken: SpokenChat) -> EventKind {
+    let SpokenChat {
+        goes_ahead,
+        beside,
+        beside_session,
+    } = spoken;
+    EventKind::SpokenTo {
+        goes_ahead,
+        beside,
+        beside_session,
+    }
+}
+
 impl SessionEntry {
     /// Whether nobody but Phoenix asks about the call. The CLI asks a second
     /// time about a search it was let only where a hook of the user is in the
@@ -1824,9 +1837,9 @@ impl<L: AgentLauncher> Core<L> {
             let answered = EventKind::NoteAnswered { answer };
             self.recorder.record(&request.session_id, &answered)?;
         }
-        if let Some(SpokenChat { goes_ahead, beside }) = request.spoken.clone() {
-            let spoken = EventKind::SpokenTo { goes_ahead, beside };
-            self.recorder.record(&request.session_id, &spoken)?;
+        if let Some(spoken) = request.spoken.clone() {
+            self.recorder
+                .record(&request.session_id, &spoken_to(spoken))?;
         }
         if let Some(id) = definition_id {
             let name = self.shared.definition(id).map(|agent| agent.name);
@@ -1841,6 +1854,34 @@ impl<L: AgentLauncher> Core<L> {
                 effort: effort.clone(),
             };
             self.recorder.record(&request.session_id, &chosen)?;
+        }
+        Ok(())
+    }
+
+    /// The user goes on aloud with a chat, which they may have written in so
+    /// far.
+    pub async fn speak_to(&self, session_id: &str, goes_ahead: bool) -> Result<(), CoreError> {
+        let record = self.recorder.events_after(session_id, 0)?;
+        if record.is_empty() {
+            return Err(CoreError::UnknownSession);
+        }
+        let before = spoken::of(&record).unwrap_or_default();
+        let is_told = spoken::is_told(&record);
+        if before.goes_ahead != goes_ahead || !spoken::is_spoken_to(&record) {
+            let now = SpokenChat {
+                goes_ahead,
+                ..before
+            };
+            self.recorder.record(session_id, &spoken_to(now))?;
+            if let Some(entry) = lock(&self.shared.sessions).get_mut(session_id) {
+                entry.goes_ahead = goes_ahead;
+            }
+        }
+        // An agent is told how to speak only as it starts; one that is at
+        // work is not disturbed for it, and starts anew the next time.
+        if !is_told && !spoken::is_at_work(&record) {
+            // It may not run at all.
+            let _ = self.stop_session(session_id).await;
         }
         Ok(())
     }

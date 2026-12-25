@@ -25,6 +25,7 @@ export const ja: UygulamaMetinleri = {
   bosAciklama: "最初のメッセージを送ると、ここにセッションが表示されます。",
   onay: "承認待ち",
   okunmamis: "未読",
+  sesleAcildi: "このチャットは音声で開始されました",
   sohbetMenusu: {
     yanaAc: "並べて開く",
     sabitle: "ピン留め",

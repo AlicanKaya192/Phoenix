@@ -19,6 +19,7 @@ import {
   sohbetDurumu,
   sonBitenMetin,
 } from "../durum/sohbet";
+import { devredilensiz } from "../durum/yanSozler";
 import { OturumHafizasi } from "../hafiza/HafizaSatiri";
 import type { HafizaSor } from "../hafiza/istek";
 import { KopmaBaglami } from "../kopma/baglam";
@@ -98,7 +99,8 @@ export function oturumDurumu(olaylar: readonly Event[], ajan: AjanTuru): SohbetD
   if (bilinen?.ajan === ajan) {
     return bilinen.durum;
   }
-  const durum = sohbetDurumu(olaylar, ajan);
+  const butunu = sohbetDurumu(olaylar, ajan);
+  const durum = { ...butunu, ogeler: devredilensiz(butunu.ogeler) };
   durumlar.set(olaylar, { ajan, durum });
   return durum;
 }

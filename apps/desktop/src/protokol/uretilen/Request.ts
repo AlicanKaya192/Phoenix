@@ -23,6 +23,7 @@ import type { RoutingInput } from "./RoutingInput";
 import type { RoutingSettings } from "./RoutingSettings";
 import type { SessionChoices } from "./SessionChoices";
 import type { SkillChange } from "./SkillChange";
+import type { SpokenChat } from "./SpokenChat";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultTool } from "./VaultTool";
 import type { VaultWay } from "./VaultWay";
@@ -60,7 +61,11 @@ routing?: RoutingInput, choices?: SessionChoices, } } | { "method": "send_messag
 /**
  * The ids `TakePicture` gave.
  */
-pictures?: Array<string>, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "delete_session", "params": { session_id: string, } } | { "method": "mark_session", "params": { session_id: string, 
+pictures?: Array<string>, 
+/**
+ * The user says it aloud, and may have written in the chat so far.
+ */
+spoken?: SpokenChat, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "delete_session", "params": { session_id: string, } } | { "method": "mark_session", "params": { session_id: string, 
 /**
  * Its name on the list; an empty one gives back its own.
  */

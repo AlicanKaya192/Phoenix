@@ -68,6 +68,16 @@ pub enum EventKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         beside: Option<String>,
+        /// That chat. This one stands below it once it answers something.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        beside_session: Option<String>,
+    },
+    /// While the session was at work the user asked something that has
+    /// nothing to do with it, and another agent answered.
+    AnsweredBeside {
+        question: String,
+        text: String,
     },
     /// The user chose the model when starting the session; a continued
     /// session keeps it.

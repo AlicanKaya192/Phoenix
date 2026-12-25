@@ -3855,6 +3855,13 @@ impl Harness {
         folder
     }
 
+    /// The chat it stands under in the list.
+    fn under(&self, session: &str) -> Option<String> {
+        let listed = self.core.sessions().expect("they are listed");
+        let found = listed.into_iter().find(|it| it.session_id == session);
+        found.expect("it is listed").under
+    }
+
     async fn start_with_answer(&mut self, note: Option<NoteAnswer>) -> String {
         let project = self.cwd.join("proje");
         std::fs::create_dir_all(&project).expect("the folder is made");
@@ -4060,6 +4067,7 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
         spoken: Some(SpokenChat {
             goes_ahead: true,
             beside: None,
+            beside_session: None,
         }),
         ..SessionChoices::default()
     };
@@ -4127,6 +4135,7 @@ async fn chat_beside_other_work_knows_of_it_and_is_noted_only_once_it_answers() 
         spoken: Some(SpokenChat {
             goes_ahead: true,
             beside: Some("market sistemi kodla".to_owned()),
+            beside_session: None,
         }),
         ..SessionChoices::default()
     };
@@ -4162,6 +4171,121 @@ async fn chat_beside_other_work_knows_of_it_and_is_noted_only_once_it_answers() 
         assert!(told.contains("\"market sistemi kodla\""), "{told}");
         assert!(told.contains("written down by a speech model"), "{told}");
     }
+}
+
+#[tokio::test]
+async fn what_is_answered_beside_the_work_stands_in_the_chat_at_it() {
+    let mut harness = harness("answered-beside");
+    let vault = harness.open_vault();
+    let work = harness.start_with_answer(Some(yes())).await;
+    let choices = SessionChoices {
+        note: Some(yes()),
+        spoken: Some(SpokenChat {
+            goes_ahead: true,
+            beside: Some("market sistemi kodla".to_owned()),
+            beside_session: Some(work.clone()),
+        }),
+        ..SessionChoices::default()
+    };
+    let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "sepet mavi olsun");
+    let start = Start::from(new).with_choices(choices);
+    let beside = harness.core.start_session(start).await.expect("starts");
+    for marker in ["[[work]]", "[[project]]"] {
+        harness.reply(&beside, marker, false).await;
+        assert_eq!(harness.under(&beside), None, "{marker}");
+        harness.say(&beside, "en kalabalık şehir hangisi").await;
+    }
+    // From its first step on, and not only once it is done.
+    harness.stage.event(EventKind::ToolStarted {
+        tool_use_id: "arama".to_owned(),
+        tool: "WebSearch".to_owned(),
+        input: json!({ "query": "en kalabalık şehir" }),
+    });
+    harness
+        .until(&beside, |kind| {
+            matches!(kind, EventKind::ToolStarted { .. })
+        })
+        .await;
+    assert_eq!(harness.under(&beside), Some(work.clone()));
+    harness.reply(&beside, "İstanbul.", false).await;
+    harness
+        .until(&work, |kind| matches!(kind, EventKind::NoteSaved { .. }))
+        .await;
+
+    let answered: Vec<EventKind> = harness
+        .core
+        .events_after(&work, 0)
+        .expect("it is on record")
+        .into_iter()
+        .map(|event| event.kind)
+        .filter(|kind| matches!(kind, EventKind::AnsweredBeside { .. }))
+        .collect();
+    let expected = EventKind::AnsweredBeside {
+        question: "en kalabalık şehir hangisi".to_owned(),
+        text: "İstanbul.".to_owned(),
+    };
+    assert_eq!(answered, [expected]);
+    let sessions = harness.core.sessions().expect("they are listed");
+    let of = |id: &str| {
+        let found = sessions.iter().find(|session| session.session_id == id);
+        let found = found.expect("it is listed").clone();
+        (found.title, found.under, found.spoken)
+    };
+    assert_eq!(of(&work).1, None);
+    // It has the name of what it answered, not of what it handed over.
+    let expected = (
+        "en kalabalık şehir hangisi".to_owned(),
+        Some(work.clone()),
+        true,
+    );
+    assert_eq!(of(&beside), expected);
+    let notes = notes_in(&vault.join("Sohbetler"));
+    assert_eq!(notes.len(), 1, "one chat has one note: {notes:?}");
+    assert!(notes[0].1.contains("İstanbul."), "{notes:?}");
+    assert!(!notes[0].1.contains("[[work]]"), "{notes:?}");
+}
+
+#[tokio::test]
+async fn chat_the_user_wrote_in_is_told_once_they_speak_to_it() {
+    let mut harness = harness("spoken-later");
+    let session = harness.start_with_answer(None).await;
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::UserMessage { .. })
+        })
+        .await;
+    // At work it is left alone.
+    harness.core.speak_to(&session, true).await.expect("known");
+    harness.reply(&session, "Bir.", false).await;
+    assert_eq!(harness.stage.launches.lock().unwrap().len(), 1);
+
+    harness.core.speak_to(&session, true).await.expect("known");
+    harness.say(&session, "müziği aç").await;
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    // Said once more, it changes nothing.
+    harness.reply(&session, "İki.", false).await;
+    harness.core.speak_to(&session, true).await.expect("known");
+    harness.say(&session, "kapat").await;
+    let listed = harness.core.sessions().expect("they are listed");
+    assert!(!listed[0].spoken, "it was begun in writing");
+    let unknown = harness.core.speak_to("yok", true).await;
+    assert!(matches!(unknown, Err(CoreError::UnknownSession)));
+
+    let launches = harness.stage.launches.lock().unwrap();
+    let told: Vec<bool> = launches
+        .iter()
+        .map(|launch| {
+            let told = launch.instructions.as_deref().unwrap_or_default();
+            told.contains("written down by a speech model")
+        })
+        .collect();
+    assert_eq!(told, [false, true]);
 }
 
 #[tokio::test]

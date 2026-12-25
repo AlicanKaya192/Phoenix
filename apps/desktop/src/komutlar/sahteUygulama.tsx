@@ -114,7 +114,8 @@ export class SahteCekirdek implements Cekirdek {
     }
     switch (istek.method) {
       case "list_sessions":
-        return { type: "sessions", sessions: this.oturumlar };
+        // Another list each time, as the core gives it.
+        return { type: "sessions", sessions: [...this.oturumlar] };
       case "agent_status":
         return {
           type: "agent_status",

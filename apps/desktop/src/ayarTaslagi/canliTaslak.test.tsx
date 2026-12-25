@@ -171,9 +171,10 @@ describe("a draft in the live window", () => {
     taslakYayinla(cekirdek, "t1", degisimler(HEPSI));
     await bas("Kaydet");
 
-    // The panes are kept whatever happens in them.
+    // The panes and the open chat are kept whatever happens in them.
+    const herZaman = ["phoenix.bolmeler", "phoenix.acikSohbet"];
     const degisen = Object.keys(localStorage).filter(
-      (anahtar) => !Object.hasOwn(digerleri, anahtar) && anahtar !== "phoenix.bolmeler",
+      (anahtar) => !Object.hasOwn(digerleri, anahtar) && !herZaman.includes(anahtar),
     );
     expect(degisen.sort()).toEqual(["phoenix.cam", "phoenix.gorunum", "phoenix.tema"]);
     for (const [anahtar, deger] of Object.entries(digerleri)) {

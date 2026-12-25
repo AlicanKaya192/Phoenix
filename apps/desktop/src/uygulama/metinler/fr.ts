@@ -25,6 +25,7 @@ export const fr: UygulamaMetinleri = {
   bosAciklama: "La session apparaît ici dès que vous écrivez votre premier message.",
   onay: "validation",
   okunmamis: "non lu",
+  sesleAcildi: "Cette discussion a été lancée à la voix",
   sohbetMenusu: {
     yanaAc: "Ouvrir côte à côte",
     sabitle: "Épingler",

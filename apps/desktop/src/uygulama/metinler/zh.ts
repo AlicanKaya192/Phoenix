@@ -25,6 +25,7 @@ export const zh: UygulamaMetinleri = {
   bosAciklama: "写下第一条消息后，会话会显示在这里。",
   onay: "待批准",
   okunmamis: "未读",
+  sesleAcildi: "此对话由语音开始",
   sohbetMenusu: {
     yanaAc: "并排打开",
     sabitle: "置顶",

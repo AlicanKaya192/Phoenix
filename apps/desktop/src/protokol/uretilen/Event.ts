@@ -53,7 +53,11 @@ agent_session_id: string | null, model: string | null, cli_version: string | nul
 /**
  * What another chat was at when this one began beside it.
  */
-beside?: string, } | { "type": "model_chosen", model: string, } | { "type": "effort_chosen", effort: string, } | { "type": "model_left_to_agent" } | { "type": "model_changed", model: string | null, effort: string | null, } | { "type": "model_routed", 
+beside?: string, 
+/**
+ * That chat. This one stands below it once it answers something.
+ */
+beside_session?: string, } | { "type": "answered_beside", question: string, text: string, } | { "type": "model_chosen", model: string, } | { "type": "effort_chosen", effort: string, } | { "type": "model_left_to_agent" } | { "type": "model_changed", model: string | null, effort: string | null, } | { "type": "model_routed", 
 /**
  * `None` when no rule matched and the last row of the list held.
  */

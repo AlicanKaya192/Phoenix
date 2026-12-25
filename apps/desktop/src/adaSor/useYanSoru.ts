@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kaldirildiginiBildir } from "../ada/sohbetteAc";
+import { ISE_AIT, ONA_DEGIL, PROJE } from "../durum/yanSozler";
 import type { OturumOlaylari } from "../oda/odaDurumu";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import { butunYanitlar, type SorulanOturum, turSuruyorMu } from "./useAdaSor";
-
-/** What an agent beside the work answers with alone; `spoken.rs` tells it to. */
-const ISE_AIT = "[[work]]";
-const ONA_DEGIL = "[[nothing]]";
 
 /** What came of something the user said while the work went on. */
 export type YanSonuc =
   | { tur: "cevap"; soru: string; metin: string }
   /** It is about the work after all, and belongs to the agent at it. */
   | { tur: "ise"; soru: string }
+  /** It is a project of its own, and gets a chat of its own. */
+  | { tur: "proje"; soru: string }
   | { tur: "hic" };
 
 export function yanSonucu(soru: string, yanit: string): YanSonuc {
   const metin = yanit.trim();
   if (metin.startsWith(ISE_AIT)) {
     return { tur: "ise", soru };
+  }
+  if (metin.startsWith(PROJE)) {
+    return { tur: "proje", soru };
   }
   return metin === "" || metin.startsWith(ONA_DEGIL)
     ? { tur: "hic" }

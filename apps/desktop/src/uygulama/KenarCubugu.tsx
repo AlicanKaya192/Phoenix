@@ -12,6 +12,7 @@ import { useVaultMetinleri } from "../vault/metinler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
 import { useUygulamaMetinleri } from "./metinler";
+import { SesliIsareti } from "./SesliIsareti";
 import { AdKutusu, type SohbetIsleri, SohbetMenusu, useSohbetMenusu } from "./SohbetMenusu";
 
 /** Rows deeper than this are indented no further. */
@@ -31,6 +32,8 @@ export interface OturumSatiri {
   altiAcilir?: boolean;
   /** The user wants to come back to it. */
   okunmamis?: boolean;
+  /** The user began it with their voice. */
+  sesli?: boolean;
 }
 
 export interface SatirGrubu {
@@ -331,6 +334,7 @@ function Satir({
         onClick={() => onOturumSec?.(satir.kimlik)}
         onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
       >
+        {satir.sesli && <SesliIsareti />}
         {satir.catal && <Simge ad="catal" boyut={13} />}
         {bolme !== undefined && (
           <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />

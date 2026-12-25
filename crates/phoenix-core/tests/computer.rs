@@ -872,6 +872,7 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
             spoken: Some(SpokenChat {
                 goes_ahead: true,
                 beside: None,
+                beside_session: None,
             }),
             ..SessionChoices::default()
         };

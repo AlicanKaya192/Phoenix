@@ -305,6 +305,8 @@ mod tests {
             group: None,
             forked_from: None,
             under: None,
+            beside_session: None,
+            spoken: false,
             scratch: false,
         };
         Forest {

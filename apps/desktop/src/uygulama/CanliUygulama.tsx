@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { acikSohbetiBildir } from "../ada/sesliSohbetKaydi";
 import { useAdadanAcilan, useAdaninKaldirdigi } from "../ada/sohbetteAc";
 import { CanliAgac } from "../agac/CanliAgac";
 import { CatalBandi } from "../agac/CatalBandi";
@@ -25,7 +26,7 @@ import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { devirSonucu } from "../durum/devir";
 import { olayEkle } from "../durum/olayEkle";
-import { kendiGruplari, oturumGruplari } from "../durum/oturumlar";
+import { kendiGruplari, oturumGruplari, sohbetMi } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { useEkipMetinleri } from "../ekip/metinler";
 import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
@@ -420,10 +421,11 @@ function CanliEkranlar({
   const taninanlar = useRef<ReadonlySet<string>>(new Set());
   const listeyiYenile = useCallback(async (): Promise<SessionSummary[]> => {
     const cevap = await cekirdek.istek({ method: "list_sessions" });
-    const liste = cevap.type === "sessions" ? cevap.sessions : [];
+    const hepsi = cevap.type === "sessions" ? cevap.sessions : [];
+    const liste = hepsi.filter(sohbetMi);
     setOturumlar(liste);
     taninanlar.current = new Set(
-      liste.flatMap((oturum) =>
+      hepsi.flatMap((oturum) =>
         oturum.title && oturum.cwd && !oturum.removed ? [oturum.session_id] : [],
       ),
     );
@@ -555,6 +557,10 @@ function CanliEkranlar({
           olay.type === "session_forked") &&
         !taninanlar.current.has(olay.session_id)
       ) {
+        void listeyiYenile();
+      }
+      // Begun beside some work, it is a chat of the list from here on.
+      if (olay.type === "opened_under") {
         void listeyiYenile();
       }
     });
@@ -754,6 +760,11 @@ function CanliEkranlar({
       : oturumHali(canliOlaylar.get(kimlik) ?? OLAY_YOK, oturumOzeti(kimlik)?.running ?? true);
 
   const acik = secili === null ? null : acikOturum(secili);
+  useEffect(() => {
+    if (secili !== null && !cliOturumuMu(secili)) {
+      acikSohbetiBildir(secili);
+    }
+  }, [secili]);
   const oturum = secili === null ? null : oturumOzeti(secili);
   const yazilabilir = acik?.yazilabilir ?? true;
   const durum = acik?.durum ?? null;
@@ -1381,6 +1392,7 @@ function CanliEkranlar({
       derinlik,
       altiAcilir: !cliOturumuMu(aday.session_id),
       okunmamis: aday.unread === true,
+      sesli: aday.spoken === true,
     })),
   }));
   const ustOturum = taslak.ust === null ? undefined : oturumOzeti(taslak.ust);
@@ -1822,7 +1834,7 @@ function CanliEkranlar({
         klasor={oturum?.cwd ?? proje}
         oturumlar={oturumlar}
         olaylar={canliOlaylar}
-        onListeyiYenile={async () => void (await listeyiYenile())}
+        onListeyiYenile={listeyiYenile}
         onKapat={() => setOdaAcik(false)}
         onFarkiAc={
           acik && klasor

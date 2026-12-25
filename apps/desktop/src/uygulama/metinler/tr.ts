@@ -23,6 +23,7 @@ export const tr = {
   bosAciklama: "İlk mesajını yazınca oturum burada görünür.",
   onay: "onay",
   okunmamis: "okunmamış",
+  sesleAcildi: "Bu sohbet sesle açıldı",
   sohbetMenusu: {
     yanaAc: "Yan yana aç",
     sabitle: "Sabitle",

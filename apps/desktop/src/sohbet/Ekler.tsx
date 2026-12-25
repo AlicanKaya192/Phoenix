@@ -2,12 +2,13 @@ import type { YanSoru as YanSoruVerisi } from "../durum/sohbet";
 import { AjanAvatari } from "../ortak/Avatar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { AjanMesaji } from "./AjanMesaji";
 import { useSohbetMetinleri } from "./metinler";
 
 /*
  * Pieces the design draws that the core cannot report yet: the session's
- * goal, side questions, the sleep indicator, questions with choices and
- * attachments. Only the design's sample data shows them.
+ * goal, the sleep indicator, questions with choices and attachments. Only the
+ * design's sample data shows them.
  */
 
 export function HedefSatiri({ hedef }: { hedef: string }) {
@@ -32,7 +33,7 @@ export function YanSoru({ yanSoru }: { yanSoru: YanSoruVerisi }) {
       <div className="x4a-sq">{yanSoru.soru}</div>
       <div className="x4a-sa">
         <AjanAvatari tur={yanSoru.ajan} boyut={18} halka="var(--bg)" />
-        <span>{yanSoru.cevap}</span>
+        <AjanMesaji metin={yanSoru.cevap} />
       </div>
     </div>
   );

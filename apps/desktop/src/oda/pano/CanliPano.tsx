@@ -21,7 +21,7 @@ interface CanliPanoProps {
   /** The agents running now, by their events. */
   calisanlar: readonly OdaAjani[];
   oturumlar: readonly SessionSummary[];
-  onListeyiYenile: () => Promise<void>;
+  onListeyiYenile: () => Promise<unknown>;
   onOturumuAc?: (kimlik: string) => void;
 }
 

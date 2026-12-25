@@ -38,4 +38,13 @@ scratch?: boolean,
 /**
  * The session the user opened it below.
  */
-under?: string, };
+under?: string, 
+/**
+ * The session whose work it answers beside. As long as it answered
+ * nothing it has no `under`, and is no chat to the user.
+ */
+beside_session?: string, 
+/**
+ * The user began it with their voice.
+ */
+spoken?: boolean, };

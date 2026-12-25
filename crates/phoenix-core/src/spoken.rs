@@ -12,9 +12,10 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      leaves no doubt.\n\
      - Do what they ask at once, without saying first what you are about to do and without \
      loading a skill they did not name: they wait, and may have to allow it.\n\
-     - When it is done, say no more than a person beside them would: \"Açtım.\", \"Hazır.\", \
-     \"Done.\" They see it themselves. Say nothing of the steps, of addresses, of names of pages, \
-     files or folders, or of what you left alone, unless something went wrong or they ask.\n\
+     - Once you did what they asked, your whole answer is \"İsteğiniz yapıldı.\" in Turkish and \
+     \"It's done.\" in any other language, without a word of what it looks like, how you did it \
+     or what you left alone: they see it themselves. Only where something went wrong or is \
+     missing, say that instead, in one short sentence.\n\
      - Answer a question in one or two short sentences, as one speaks: no headings, lists, tables, \
      code, links or emphasis. More only when they ask for it.\n\
      - What changes, such as the weather, news, prices or opening hours, look up on the web. Where \
@@ -32,6 +33,8 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
 const ABOUT_THE_WORK: &str = "[[work]]";
 /// The same where it was not meant for Phoenix at all.
 const NOT_FOR_IT: &str = "[[nothing]]";
+/// The same where it is a project of its own, which gets a chat of its own.
+const A_PROJECT: &str = "[[project]]";
 
 /// Longest piece of the wish that is told; what follows seldom says what it is.
 const WISH_LIMIT: usize = 1_000;
@@ -48,6 +51,9 @@ fn told_beside(wish: &str) -> String {
          to that agent. So it is where you cannot tell.\n\
          - It is plainly not meant for you, such as talk in their room. Then your whole answer is \
          {NOT_FOR_IT} and not a word more.\n\
+         - It asks for a new program, website, game or other project of its own to be made with \
+         code, whatever its size. Then your whole answer is {A_PROJECT} and not a word more; it \
+         gets a chat of its own.\n\
          - Anything else is yours: do it or answer it as if there were no other agent, and do not \
          speak of that work. Change none of its files. It may be using the mouse, the keyboard \
          and the windows, so look things up without them, unless the user asks for something \
@@ -58,9 +64,14 @@ fn told_beside(wish: &str) -> String {
 /// `None` for a chat that is written.
 pub(crate) fn of(record: &[Event]) -> Option<SpokenChat> {
     record.iter().rev().find_map(|event| match &event.kind {
-        EventKind::SpokenTo { goes_ahead, beside } => Some(SpokenChat {
+        EventKind::SpokenTo {
+            goes_ahead,
+            beside,
+            beside_session,
+        } => Some(SpokenChat {
             goes_ahead: *goes_ahead,
             beside: beside.clone(),
+            beside_session: beside_session.clone(),
         }),
         _ => None,
     })
@@ -72,12 +83,80 @@ pub(crate) fn only_handed_over(record: &[Event]) -> bool {
     let is_beside = of(record).is_some_and(|spoken| spoken.beside.is_some());
     is_beside
         && record.iter().all(|event| match &event.kind {
-            EventKind::AssistantText { text } => {
-                let text = text.trim();
-                text.is_empty() || text.starts_with(ABOUT_THE_WORK) || text.starts_with(NOT_FOR_IT)
-            }
+            EventKind::AssistantText { text } => is_no_answer(text),
             _ => true,
         })
+}
+
+fn is_no_answer(text: &str) -> bool {
+    let text = text.trim();
+    text.is_empty()
+        || [ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT]
+            .iter()
+            .any(|marker| text.starts_with(marker))
+}
+
+/// Whether an agent beside other work took what was said for its own: it
+/// begins to do or to answer it.
+pub(crate) fn is_its_own(kind: &EventKind) -> bool {
+    match kind {
+        EventKind::ToolStarted { .. } => true,
+        EventKind::AssistantText { text } => !is_no_answer(text),
+        _ => false,
+    }
+}
+
+/// What the chat at the work is to know of the last turn of one beside it;
+/// `None` where nothing was answered in that.
+pub(crate) fn answered_beside(record: &[Event]) -> Option<EventKind> {
+    let (at, question) =
+        record
+            .iter()
+            .enumerate()
+            .rev()
+            .find_map(|(at, event)| match &event.kind {
+                EventKind::UserMessage { text } => Some((at, text.clone())),
+                _ => None,
+            })?;
+    let said: Vec<&str> = record[at..]
+        .iter()
+        .filter_map(|event| match &event.kind {
+            EventKind::AssistantText { text } => Some(text.trim()),
+            _ => None,
+        })
+        .collect();
+    let text = said.join("\n\n");
+    (!is_no_answer(&text)).then_some(EventKind::AnsweredBeside { question, text })
+}
+
+pub(crate) fn is_spoken_to(record: &[Event]) -> bool {
+    of(record).is_some()
+}
+
+/// Whether its agent was started after the user began to speak to it, and so
+/// knows how.
+pub(crate) fn is_told(record: &[Event]) -> bool {
+    let is_spoken = |event: &Event| matches!(event.kind, EventKind::SpokenTo { .. });
+    let starts = |event: &Event| matches!(event.kind, EventKind::SessionStarted { .. });
+    let since = record.iter().position(is_spoken);
+    since.is_some_and(|since| record[since..].iter().any(starts))
+}
+
+/// Whether the agent has not finished with the last message.
+pub(crate) fn is_at_work(record: &[Event]) -> bool {
+    record
+        .iter()
+        .rev()
+        .find_map(|event| match &event.kind {
+            EventKind::UserMessage { .. }
+            | EventKind::HandoffDelivered { .. }
+            | EventKind::TurnContinued => Some(true),
+            EventKind::TurnFinished { .. }
+            | EventKind::AgentLost { .. }
+            | EventKind::SessionEnded { .. } => Some(false),
+            _ => None,
+        })
+        .unwrap_or(false)
 }
 
 /// `instructions` and, for a chat that is spoken with, what follows from it.

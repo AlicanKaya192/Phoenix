@@ -153,7 +153,28 @@ pub(crate) fn once(said: &str) -> String {
         })
     };
     let end = (0..words.len()).find_map(|from| Some(from + circle(from)?));
-    words[..end.unwrap_or(words.len())].join(" ")
+    once_without_spaces(&words[..end.unwrap_or(words.len())].join(" "))
+}
+
+/// So many times nobody says the same letters.
+const ROUNDS: usize = 6;
+const LONGEST_ROUND: usize = 20;
+
+/// The same for a language that has no spaces between its words. The last
+/// letter may have been cut in two.
+fn once_without_spaces(said: &str) -> String {
+    let letters: Vec<char> = said.trim_end_matches('\u{fffd}').chars().collect();
+    let circle = |from: usize| {
+        let rest = &letters[from..];
+        (2..=LONGEST_ROUND.min(rest.len() / ROUNDS)).find(|round| {
+            rest[*round..]
+                .iter()
+                .zip(rest)
+                .all(|(it, before)| it == before)
+        })
+    };
+    let end = (0..letters.len()).find_map(|from| Some(from + circle(from)?));
+    letters[..end.unwrap_or(letters.len())].iter().collect()
 }
 
 #[cfg(test)]
@@ -176,5 +197,11 @@ mod tests {
             assert_eq!(once(said), said);
         }
         assert_eq!(once(" "), "");
+        // Some languages have no spaces between their words.
+        let circle = format!("二つ目は{}\u{fffd}", "遭遇の".repeat(40));
+        assert_eq!(once(&circle), "二つ目は遭遇の");
+        for said in ["ハハハハハハ、面白い", "そうそうそう", "No, no, no, no!"] {
+            assert_eq!(once(said), said);
+        }
     }
 }

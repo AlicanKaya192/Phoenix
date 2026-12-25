@@ -21,7 +21,8 @@ interface CanliOdaProps
   /** Phoenix's own sessions, as the core listed them last. */
   oturumlar: readonly SessionSummary[];
   olaylar: OturumOlaylari;
-  onListeyiYenile: () => Promise<void>;
+  /** Asked whenever it is another one: it has to stay the same between two drawings. */
+  onListeyiYenile: () => Promise<unknown>;
   onKapat: () => void;
   /** Opens a file's difference in the chat; absent where no chat is open. */
   onFarkiAc?: (yol: string) => void;
