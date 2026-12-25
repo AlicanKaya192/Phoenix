@@ -1,5 +1,7 @@
 //! What is read of an answer, piece by piece.
 
+use crate::reading::is_short_for;
+
 /// The models were made for no more at once.
 const LONGEST: usize = 300;
 /// So the first words come soon.
@@ -33,7 +35,12 @@ fn sentences(line: &str) -> Vec<&str> {
     let mut from = 0;
     let mut before = ' ';
     for (at, letter) in line.char_indices() {
-        if letter.is_whitespace() && matches!(before, '.' | '!' | '?' | '…') {
+        let ends = matches!(before, '.' | '!' | '?' | '…')
+            && !line[from..at]
+                .split_whitespace()
+                .last()
+                .is_some_and(is_short_for);
+        if letter.is_whitespace() && ends {
             found.push(line[from..at].trim());
             from = at;
         }
@@ -89,7 +96,8 @@ fn spoken_line(line: &str) -> String {
         .iter()
         .find_map(|mark| line.strip_prefix(mark))
         .unwrap_or(line);
-    let line = without_addresses(&names_of_links(line));
+    // Between two numbers it is said; elsewhere it is a sign of the form.
+    let line = without_addresses(&names_of_links(line)).replace(" * ", " × ");
     let line: String = line
         .chars()
         .filter(|it| !matches!(it, '*' | '`' | '~') && !is_picture(*it))
@@ -145,6 +153,10 @@ fn without_addresses(line: &str) -> String {
 /// said as well as any other.
 fn is_address(word: &str) -> bool {
     let word = word.trim_start_matches(['(', '"', '\'', '`', '<']);
+    // A day, a share or a time has no letter in it.
+    if !word.contains(char::is_alphabetic) {
+        return false;
+    }
     let host = word.split_once('/').map(|(host, _)| host);
     let is_drive = |it: &str| it.starts_with(|first: char| first.is_ascii_alphabetic());
     word.contains("://")
@@ -161,11 +173,14 @@ fn is_picture(letter: char) -> bool {
         | '\u{fe0f}' | '\u{200d}' | '\u{1f000}'..='\u{1faff}')
 }
 
-const TURKISH: [&str; 24] = [
+const TURKISH: &[&str] = &[
     "ve", "bir", "bu", "için", "da", "de", "ile", "mi", "mı", "ne", "var", "yok", "çok", "ama",
-    "şu", "daha", "gibi", "değil", "evet", "hayır", "tamam", "ben", "sen", "olarak",
+    "şu", "daha", "gibi", "değil", "evet", "hayır", "tamam", "ben", "sen", "olarak", "şu", "an",
+    // "On" is a word of both; what stands beside it is not.
+    "saat", "yüzde", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "yirmi", "otuz",
+    "kırk", "elli", "lira", "derece",
 ];
-const ENGLISH: [&str; 24] = [
+const ENGLISH: &[&str] = &[
     "the", "and", "is", "are", "to", "of", "a", "in", "it", "you", "i", "that", "for", "with",
     "this", "not", "have", "was", "on", "yes", "no", "your", "can", "what",
 ];
@@ -186,7 +201,7 @@ pub fn language_of<'a>(text: &str, meant: &'a str) -> &'a str {
         .chars()
         .filter(|it| "ğĞşŞıİçÇöÖüÜ".contains(*it))
         .count();
-    match (count(&TURKISH) + is_turkish).cmp(&count(&ENGLISH)) {
+    match (count(TURKISH) + is_turkish).cmp(&count(ENGLISH)) {
         std::cmp::Ordering::Greater => "tr",
         std::cmp::Ordering::Less => "en",
         std::cmp::Ordering::Equal => meant,
@@ -209,6 +224,9 @@ mod tests {
                 "github.com açık ve/veya hazır.",
             ),
             ("3/4 oldu.", "3/4 oldu."),
+            ("25/12/2026 günü", "25/12/2026 günü."),
+            ("11.073/11.500 puan", "11.073/11.500 puan."),
+            ("5 * 3 = 15", "5 × 3 = 15."),
         ] {
             assert_eq!(plain(text), read);
         }
@@ -244,6 +262,10 @@ mod tests {
             sentences("Sürüm 3.14 çıktı. Kur!"),
             ["Sürüm 3.14 çıktı.", "Kur!"]
         );
+        assert_eq!(
+            sentences("Dr. Ahmet geldi. Otur."),
+            ["Dr. Ahmet geldi.", "Otur."]
+        );
     }
 
     #[test]
@@ -261,6 +283,9 @@ mod tests {
     fn language_is_that_of_the_words() {
         assert_eq!(language_of("The file is ready.", "tr"), "en");
         assert_eq!(language_of("Dosya hazır, bakabilirsin.", "en"), "tr");
+        assert_eq!(language_of("Saat 12:00", "en"), "tr");
+        assert_eq!(language_of("Saat on iki.", "tr"), "tr");
+        assert_eq!(language_of("Turn it on.", "tr"), "en");
         assert_eq!(language_of("Paint", "tr"), "tr");
         assert_eq!(language_of("Paint", "en"), "en");
     }

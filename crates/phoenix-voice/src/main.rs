@@ -94,6 +94,7 @@ impl Told {
 #[cfg(windows)]
 mod saying {
     use super::{Line, Order, Told, orders, tell};
+    use phoenix_voice::reading::read_out;
     use phoenix_voice::text::{language_of, pieces, plain};
     use phoenix_voice::{RATE, Speaker, Voice, Wish};
     use std::collections::HashMap;
@@ -207,7 +208,7 @@ mod saying {
                 continue;
             }
             let language = language_of(&text.text, &text.language).to_owned();
-            for piece in pieces(&plain(&text.text)) {
+            for piece in pieces(&read_out(&plain(&text.text), &language)) {
                 if now.load(Ordering::SeqCst) != text.turn {
                     break;
                 }

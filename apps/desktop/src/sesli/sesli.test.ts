@@ -72,6 +72,10 @@ describe("what is said once work is done", () => {
     ["Kırmızı araba çizildi. Gövde kırmızı, tavan siyah kenarlı.", "Kırmızı araba çizildi."],
     ["İsteğiniz yapıldı.", "İsteğiniz yapıldı."],
     ["Sürüm 3.14 kuruldu.\n\n- a\n- b", "Sürüm 3.14 kuruldu."],
+    ["Dolar şu an: 51,63 lira.", "Dolar şu an: 51,63 lira."],
+    ["Dr. Ahmet'e yazdım. Cevap gelmedi.", "Dr. Ahmet'e yazdım."],
+    ["Raporun 3. sayfasını açtım. Başka?", "Başka?"],
+    ["Raporun 3. sayfasını açtım. Kaydetmedim.", "Raporun 3. sayfasını açtım."],
     // What it asks is what matters.
     ["Tuvalde bir çizim var. Kaydetmeden kapatayım mı?", "Kaydetmeden kapatayım mı?"],
     ["", ""],
@@ -86,6 +90,16 @@ describe("what can be said of an answer that grows", () => {
     const yanit = "Paint açık. Sürüm 3.14 iy";
     expect(soylenecek(yanit, 0, false)).toEqual({ metin: "Paint açık.", sonra: 12 });
     expect(soylenecek(`${yanit}i`, 12, true)).toEqual({ metin: "Sürüm 3.14 iyi", sonra: 26 });
+  });
+
+  it("cuts neither after a short word nor in the middle of a place in a row", () => {
+    const bak = (yanit: string) => soylenecek(yanit, 0, false).metin;
+    expect(bak("Büyüme 3. ")).toBe("");
+    expect(bak("Büyüme 3. çeyrekte arttı. Sonra")).toBe("Büyüme 3. çeyrekte arttı.");
+    expect(bak("Puanı 5. Sonra durdu")).toBe("Puanı 5.");
+    expect(bak("Bunu Dr. ")).toBe("");
+    expect(bak("Bunu Dr. Ahmet yazdı. Ve")).toBe("Bunu Dr. Ahmet yazdı.");
+    expect(bak("Bir kadr. Sonra")).toBe("Bir kadr.");
   });
 
   it("holds code back until its block is closed", () => {
