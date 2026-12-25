@@ -61,6 +61,7 @@ const KNOWN_TOOLS: &[&str] = &[
     "mcp__phoenix__vault_read",
     "mcp__phoenix__vault_search",
     "mcp__phoenix__vault_write",
+    "mcp__phoenix__weather",
 ];
 const MCP_PREFIX: &str = "mcp__";
 const SOME_MCP_TOOL: &str = "another MCP tool";

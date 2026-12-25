@@ -489,22 +489,13 @@ fn hash(file: &Path) -> io::Result<String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// The system's own, which reads no settings and speaks HTTPS alone. As in
-/// the core (`phoenix-core/src/curl.rs`).
-pub fn curl() -> Option<Command> {
-    let program = if cfg!(windows) {
-        PathBuf::from(std::env::var_os("SystemRoot")?).join("System32/curl.exe")
-    } else {
-        PathBuf::from("/usr/bin/curl")
-    };
-    let mut command = Command::new(Some(program).filter(|it| it.is_file())?);
+/// The system's own, which reads no settings and speaks HTTPS alone.
+fn curl() -> Option<Command> {
+    let mut command = phoenix_platform::curl()?;
     command
-        .args(["-q", "--silent", "--proto", "=https"])
-        .args(["--user-agent", "Phoenix"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    crate::core_process::hide_console(&mut command);
     Some(command)
 }
 

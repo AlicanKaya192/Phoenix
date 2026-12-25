@@ -4,15 +4,17 @@
 //! settings, three are for the user's vault while it is open to the agent,
 //! two for what is remembered about the project while the user has that on,
 //! three for the project's room while it is open, one for the windows of
-//! other programs while the user has that on, and two for the plan the user
-//! may want to see first.
+//! other programs while the user has that on, one for the weather where the
+//! user speaks with the agent, and two for the plan the user may want to see
+//! first.
 
 use crate::Decision;
 use phoenix_protocol::{
     MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    SUGGEST_SKILL_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, propose_settings_description,
-    propose_settings_schema, suggest_skill_description, suggest_skill_schema,
-    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
+    SUGGEST_SKILL_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, WEATHER_TOOL,
+    propose_settings_description, propose_settings_schema, suggest_skill_description,
+    suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
+    use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::{Value, json};
 
@@ -41,6 +43,8 @@ pub struct Session {
     /// user has that on.
     pub computer_key: Option<String>,
     pub suggests_skills: bool,
+    /// The user speaks with the agent.
+    pub is_spoken: bool,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -90,6 +94,9 @@ fn tools(session: &Session) -> Vec<Value> {
         tools.extend([settings_tool(), skill_tool()]);
         if session.suggests_skills {
             tools.push(suggest_tool());
+        }
+        if session.is_spoken {
+            tools.push(weather_tool());
         }
         tools.extend(PlanTool::ALL.map(plan_tool));
     }
@@ -143,6 +150,16 @@ fn skill_tool() -> Value {
         "name": USE_SKILL_TOOL,
         "description": use_skill_description(),
         "inputSchema": use_skill_schema(),
+    })
+}
+
+fn weather_tool() -> Value {
+    json!({
+        "name": WEATHER_TOOL,
+        "description": weather_description(),
+        "inputSchema": weather_schema(),
+        // As with the one for programs: who speaks waits.
+        "_meta": { "anthropic/alwaysLoad": true },
     })
 }
 
@@ -266,6 +283,7 @@ fn call_tool(
             let request = |key, input| Request::UseSkill { key, input };
             about_skills(request, &params["arguments"], session, call)
         }
+        Some(WEATHER_TOOL) => weather(&params["arguments"], session, call),
         Some(SUGGEST_SKILL_TOOL) => {
             let request = |key, input| Request::SuggestSkill { key, input };
             about_skills(request, &params["arguments"], session, call)
@@ -423,6 +441,25 @@ fn propose_settings(
         Ok(ResponseBody::SettingsProposed { shown, text }) => tool_result(!shown, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not show the draft: {error}")),
+    }
+}
+
+fn weather(
+    arguments: &Value,
+    session: &Session,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let Some(key) = &session.plan_key else {
+        return tool_result(true, "Phoenix does not know which session this is.");
+    };
+    let request = Request::Weather {
+        key: key.clone(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::WeatherAnswer { done, text }) => tool_result(!done, &text),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }
 }
 
@@ -956,6 +993,43 @@ mod tests {
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
         assert!(names_offered(&session).contains(&"use_skill".to_owned()));
         assert!(!names_offered(&in_session()).contains(&"use_skill".to_owned()));
+    }
+
+    #[test]
+    fn weather_is_asked_of_the_core_where_the_user_speaks() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            is_spoken: true,
+            ..in_session()
+        };
+        let message = json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {
+            "name": "weather", "arguments": { "place": "Muş" },
+        }});
+        let answered = |done| {
+            let reply = handle(&message, &session, |request| {
+                let expected = Request::Weather {
+                    key: "anahtar".to_owned(),
+                    input: json!({ "place": "Muş" }),
+                };
+                assert_eq!(request, expected);
+                let text = "Muş".to_owned();
+                Ok(ResponseBody::WeatherAnswer { done, text })
+            });
+            reply.expect("reply")["result"]["isError"].clone()
+        };
+
+        assert_eq!(
+            (answered(true), answered(false)),
+            (json!(false), json!(true))
+        );
+        let no_key = handle(&message, &in_session(), never_asked);
+        assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+        assert!(names_offered(&session).contains(&"weather".to_owned()));
+        let written = Session {
+            is_spoken: false,
+            ..session.clone()
+        };
+        assert!(!names_offered(&written).contains(&"weather".to_owned()));
     }
 
     #[test]

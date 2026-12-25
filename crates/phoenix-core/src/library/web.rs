@@ -1,8 +1,8 @@
 //! How skills are fetched from GitHub: with the computer's own `curl` and
 //! `git`, over HTTPS alone. No key, name or setting of the user goes along.
 
-use crate::curl::curl;
 use phoenix_git::{RemoteFiles, remote_files};
+use phoenix_platform::curl;
 use std::fs;
 use std::io::Write;
 use std::path::Path;

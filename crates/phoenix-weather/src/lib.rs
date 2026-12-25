@@ -1,9 +1,8 @@
 //! The weather of a place the user names aloud, from open-meteo.com: only the
-//! name, the day and then where the place is go there. What comes back is
+//! name, the days and then where the place is go there. What comes back is
 //! numbers and the place's own name.
 
-use crate::at_once::Outcome;
-use crate::speech_files::curl;
+use phoenix_platform::curl;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt::Write;
@@ -27,14 +26,14 @@ pub enum Language {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Now {
-    degrees: i16,
-    code: u8,
+    pub degrees: i16,
+    pub code: u8,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Weather {
-    pub place: String,
-    pub now: Option<Now>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Day {
+    /// As in `2026-12-26`.
+    pub date: String,
     pub low: i16,
     pub high: i16,
     /// What the World Meteorological Organization calls that weather.
@@ -43,16 +42,40 @@ pub struct Weather {
     pub rain: Option<u8>,
 }
 
-/// `date` is a day as in `2026-12-26`, or today. A place of another name than
-/// the one asked for is not taken for it.
-pub fn weather(place: &str, language: Language, date: Option<&str>) -> Outcome {
-    let known = || {
-        let found = fetch(&place_address(place, language)?)?;
-        let (name, latitude, longitude) = place_in(&found, place)?;
-        let told = fetch(&forecast_address(latitude, longitude, date)?)?;
-        weather_in(&told, name, date.is_none())
-    };
-    known().map_or(Outcome::Unknown, Outcome::Weather)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Weather {
+    pub place: String,
+    /// Only where today was asked for.
+    pub now: Option<Now>,
+    /// Never empty.
+    pub days: Vec<Day>,
+}
+
+/// `days` are the first and the last, each as in `2026-12-26`; today where
+/// there are none. A place of another name than the one asked for is not taken
+/// for it.
+pub fn weather(place: &str, language: Language, days: Option<(&str, &str)>) -> Option<Weather> {
+    let found = fetch(&place_address(place, language)?)?;
+    let (name, latitude, longitude) = place_in(&found, place)?;
+    let told = fetch(&forecast_address(latitude, longitude, days)?)?;
+    weather_in(&told, name, days.is_none())
+}
+
+/// Such weather in a word or two.
+pub fn in_words(code: u8) -> &'static str {
+    match code {
+        0 => "clear",
+        1 => "mostly clear",
+        2 => "partly cloudy",
+        3 => "overcast",
+        4..=48 => "fog",
+        49..=57 => "drizzle",
+        58..=67 => "rain",
+        68..=77 => "snow",
+        78..=82 => "showers",
+        83..=86 => "snow showers",
+        _ => "thunderstorms",
+    }
 }
 
 fn fetch(address: &str) -> Option<Value> {
@@ -85,14 +108,16 @@ fn place_address(place: &str, language: Language) -> Option<String> {
     ))
 }
 
-fn forecast_address(latitude: f64, longitude: f64, date: Option<&str>) -> Option<String> {
-    let day = match date {
+fn forecast_address(latitude: f64, longitude: f64, days: Option<(&str, &str)>) -> Option<String> {
+    let days = match days {
         None => "current=temperature_2m,weather_code&forecast_days=1".to_owned(),
-        Some(date) if is_a_date(date) => format!("start_date={date}&end_date={date}"),
+        Some((first, last)) if is_a_date(first) && is_a_date(last) => {
+            format!("start_date={first}&end_date={last}")
+        }
         Some(_) => return None,
     };
     Some(format!(
-        "{FORECAST}?latitude={latitude:.2}&longitude={longitude:.2}&timezone=auto&daily={OF_A_DAY}&{day}"
+        "{FORECAST}?latitude={latitude:.2}&longitude={longitude:.2}&timezone=auto&daily={OF_A_DAY}&{days}"
     ))
 }
 
@@ -158,7 +183,6 @@ fn plain(name: &str) -> String {
 }
 
 fn weather_in(told: &Value, place: String, is_today: bool) -> Option<Weather> {
-    let of_the_day = |what: &str| told["daily"][what].get(0).and_then(Value::as_f64);
     let now = || {
         let now = &told["current"];
         Some(Now {
@@ -166,13 +190,27 @@ fn weather_in(told: &Value, place: String, is_today: bool) -> Option<Weather> {
             code: code(now["weather_code"].as_f64()?)?,
         })
     };
+    let dates = told["daily"]["time"].as_array()?;
+    let days = (0..dates.len()).map(|at| day_in(&told["daily"], at));
+    let days = days.collect::<Option<Vec<Day>>>()?;
     Some(Weather {
         place,
         now: if is_today { Some(now()?) } else { None },
-        low: degrees(of_the_day("temperature_2m_min")?),
-        high: degrees(of_the_day("temperature_2m_max")?),
-        code: code(of_the_day("weather_code")?)?,
-        rain: of_the_day("precipitation_probability_max").map(|it| it.clamp(0.0, 100.0) as u8),
+        days: Some(days).filter(|days| !days.is_empty())?,
+    })
+}
+
+fn day_in(daily: &Value, at: usize) -> Option<Day> {
+    let number = |what: &str| daily[what].get(at).and_then(Value::as_f64);
+    Some(Day {
+        date: daily["time"][at]
+            .as_str()
+            .filter(|it| is_a_date(it))?
+            .to_owned(),
+        low: degrees(number("temperature_2m_min")?),
+        high: degrees(number("temperature_2m_max")?),
+        code: code(number("weather_code")?)?,
+        rain: number("precipitation_probability_max").map(|it| it.clamp(0.0, 100.0) as u8),
     })
 }
 
@@ -209,14 +247,15 @@ mod tests {
 
     #[test]
     fn day_is_a_date_and_nothing_else() {
-        let address = |date| forecast_address(39.919_87, 32.854_27, date);
+        let address = |days| forecast_address(39.919_87, 32.854_27, days);
         let today = address(None).expect("today");
         assert!(today.contains("latitude=39.92&longitude=32.85&"), "{today}");
         assert!(today.ends_with("&forecast_days=1"), "{today}");
-        let tomorrow = address(Some("2026-12-26")).expect("a day");
-        assert!(tomorrow.ends_with("&start_date=2026-12-26&end_date=2026-12-26"));
+        let weekend = address(Some(("2026-12-26", "2026-12-27"))).expect("two days");
+        assert!(weekend.ends_with("&start_date=2026-12-26&end_date=2026-12-27"));
         for wrong in ["2026-12-2", "2026-12-26&x", "2026/12/26", "yarin"] {
-            assert_eq!(address(Some(wrong)), None, "{wrong}");
+            assert_eq!(address(Some((wrong, "2026-12-27"))), None, "{wrong}");
+            assert_eq!(address(Some(("2026-12-26", wrong))), None, "{wrong}");
         }
     }
 
@@ -240,34 +279,50 @@ mod tests {
 
     #[test]
     fn weather_is_read_and_what_is_missing_is_not_made_up() {
-        let daily = json!({"weather_code": [80], "temperature_2m_max": [15.7],
-            "temperature_2m_min": [-0.4], "precipitation_probability_max": [null]});
+        let daily = json!({"time": ["2026-12-25", "2026-12-26"], "weather_code": [80, 3],
+            "temperature_2m_max": [15.7, 11.2], "temperature_2m_min": [-0.4, 3.5],
+            "precipitation_probability_max": [null, 45]});
         let told = json!({"current": {"temperature_2m": 11.7, "weather_code": 3}, "daily": daily});
         let ankara = || "Ankara".to_owned();
-        let today = weather_in(&told, ankara(), true).expect("it is all there");
-        assert_eq!(
-            serde_json::to_value(Outcome::Weather(today)).expect("it is written"),
-            json!({"told": "weather", "place": "Ankara", "now": {"degrees": 12, "code": 3},
-                "low": 0, "high": 16, "code": 80, "rain": null})
-        );
-        let other_day = weather_in(&told, ankara(), false).expect("a day");
-        assert_eq!(other_day.now, None);
+        let day = |date: &str, low, high, code, rain| Day {
+            date: date.to_owned(),
+            low,
+            high,
+            code,
+            rain,
+        };
+        let expected = Weather {
+            place: ankara(),
+            now: Some(Now {
+                degrees: 12,
+                code: 3,
+            }),
+            days: vec![
+                day("2026-12-25", 0, 16, 80, None),
+                day("2026-12-26", 4, 11, 3, Some(45)),
+            ],
+        };
+        assert_eq!(weather_in(&told, ankara(), true), Some(expected));
+        let other_days = weather_in(&told, ankara(), false).expect("two days");
+        assert_eq!(other_days.now, None);
 
         let without_now = json!({"daily": daily});
         assert_eq!(weather_in(&without_now, ankara(), true), None);
-        let far = json!({"daily": {"weather_code": [null], "temperature_2m_max": [null]}});
+        let far = json!({"daily": {"time": ["2026-12-26"], "weather_code": [null]}});
         assert_eq!(weather_in(&far, ankara(), false), None);
+        let none = json!({"daily": {"time": []}});
+        assert_eq!(weather_in(&none, ankara(), false), None);
     }
+
     #[test]
     #[ignore = "asks open-meteo.com"]
     fn weather_comes_from_there() {
         for (place, language) in [("Muş", Language::Tr), ("New York", Language::En)] {
-            let outcome = weather(place, language, None);
-            println!("{outcome:?}");
-            assert!(
-                matches!(outcome, Outcome::Weather(it) if it.place == place && it.now.is_some())
-            );
+            let weather = weather(place, language, None).expect("it is there");
+            println!("{weather:?}");
+            assert_eq!(weather.place, place);
+            assert!(weather.now.is_some());
         }
-        assert_eq!(weather("Yokistan", Language::Tr, None), Outcome::Unknown);
+        assert_eq!(weather("Yokistan", Language::Tr, None), None);
     }
 }

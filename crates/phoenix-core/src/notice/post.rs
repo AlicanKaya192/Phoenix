@@ -2,7 +2,7 @@
 //! and nowhere else, whatever the other end answers.
 
 use super::address::Address;
-use crate::curl::curl_over;
+use phoenix_platform::curl_over;
 use std::io::Write;
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::process::Stdio;

@@ -22,7 +22,8 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, USE_COMPUTER_TOOL, USE_SKILL_TOOL, WaitReason,
+    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
+    WEATHER_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -1264,6 +1265,10 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         }
         if call.tool == SUGGEST_SKILL_TOOL {
             let answer = shared.suggest_skill(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
+        }
+        if call.tool == WEATHER_TOOL {
+            let answer = shared.weather(&session_id, &call.input).await;
             return call.answer(answer.done, &answer.text);
         }
         if call.tool == USE_SKILL_TOOL {

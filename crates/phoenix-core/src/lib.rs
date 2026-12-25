@@ -9,7 +9,6 @@ mod changed;
 mod chat_note;
 mod computer;
 mod core;
-mod curl;
 mod cut_off;
 mod diagnostics;
 mod draft;
@@ -48,6 +47,7 @@ mod tree;
 mod vault;
 mod waits;
 mod watcher;
+mod weather;
 mod written;
 
 pub use agent::{
@@ -85,3 +85,4 @@ pub use recorder::{Recorder, now_ms};
 pub use slots::HeldTurns;
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
 pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};
+pub use weather::WeatherAnswer;

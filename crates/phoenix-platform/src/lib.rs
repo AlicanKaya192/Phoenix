@@ -2,6 +2,7 @@
 
 #[cfg(windows)]
 mod brightness;
+mod curl;
 #[cfg(windows)]
 mod desktop;
 mod full_screen;
@@ -24,6 +25,7 @@ mod sleep;
 
 #[cfg(windows)]
 pub use brightness::{battery, brightness, set_brightness};
+pub use curl::{curl, curl_over};
 #[cfg(windows)]
 pub use desktop::{
     Area, Button, Combination, Element, GlobalKey, Key, OpenWindow, Picture, area_of,

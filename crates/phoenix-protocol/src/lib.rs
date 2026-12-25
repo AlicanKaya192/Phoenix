@@ -33,6 +33,7 @@ mod skill;
 mod tree;
 mod vault;
 mod watcher;
+mod weather;
 mod workspace;
 
 pub use api::{
@@ -125,6 +126,7 @@ pub use skill::{
     suggest_skill_schema, use_skill_description, use_skill_schema,
 };
 pub use watcher::{WatcherMiss, WatcherRefusal, WatcherReply, WatcherRequest, WatcherState};
+pub use weather::{WEATHER_TOOL, weather_description, weather_schema};
 
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, AgentRole, AgentStanding, CodexAccess,
@@ -186,6 +188,9 @@ pub const ROOM_KEY_VARIABLE: &str = "PHOENIX_ROOM_KEY";
 /// Set to the session's key to the tool for other programs' windows, only
 /// while the user has it on.
 pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";
+
+/// Set while the user speaks with the session.
+pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";
 
 /// Set while the user wants to be shown skills their agents suggest.
 pub const SUGGEST_SKILLS_VARIABLE: &str = "PHOENIX_SUGGEST_SKILLS";

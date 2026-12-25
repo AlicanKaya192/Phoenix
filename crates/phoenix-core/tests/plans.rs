@@ -4,13 +4,14 @@
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, BrokerAnswer, Core, CoreError,
     KeepAwake, LaunchRequest, ModelsError, NewSession, OwnSkills, OwnToolCall, PermissionSettings,
-    PlanReply, Recorder, WARN_AT,
+    PlanReply, Recorder, Start, WARN_AT,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
     ComputerUse, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
-    PlanLine, PlanMark, PlanTool, VaultSettings, VaultTool, WorkspaceSettings,
+    PlanLine, PlanMark, PlanTool, SessionChoices, SpokenChat, VaultSettings, VaultTool,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use serde_json::{Value, json};
@@ -1497,6 +1498,36 @@ async fn claudes_own_skill_gives_way_to_phoenixs_of_the_same_name() {
     let asked = harness.call(&session, tool, json!({ "name": "ozet" }));
     let answer = tokio::time::timeout(STEP_TIMEOUT, asked).await;
     assert!(answer.expect("no card").expect("answered").allow);
+}
+
+#[tokio::test]
+async fn weather_is_told_only_to_an_agent_the_user_speaks_with() {
+    let mut harness = harness("hava");
+    let place = json!({ "place": "Muş" });
+    let written = harness.session(AgentKind::Claude).await;
+    let key = harness.key_of(&written);
+    let refused = harness.core.weather(&key, &place).await;
+    assert!(!refused.done);
+    assert!(refused.text.contains("does not speak"), "{}", refused.text);
+    assert!(!harness.core.weather("yanlis", &place).await.done);
+
+    let new = NewSession {
+        agent: AgentKind::Claude,
+        cwd: harness.project.clone(),
+        prompt: "hava nasıl".to_owned(),
+        model: None,
+        definition_id: None,
+    };
+    let choices = SessionChoices {
+        spoken: Some(SpokenChat::default()),
+        ..SessionChoices::default()
+    };
+    let start = Start::from(new).with_choices(choices);
+    let spoken = harness.core.start_session(start).await.expect("starts");
+    // Without a place nobody outside is asked, and it is told what is missing.
+    let key = harness.key_of(&spoken);
+    let answer = harness.core.weather(&key, &json!({})).await;
+    assert!(answer.text.contains("`place`"), "{}", answer.text);
 }
 
 #[tokio::test]

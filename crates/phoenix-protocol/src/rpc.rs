@@ -377,6 +377,14 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: the weather, for an agent the user speaks with.
+    /// Never sent by the window.
+    Weather {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// The agent makes a skill of what it has done and shows it to the user.
     SuggestSkill {
         /// The key the helper received at launch; it stands for one session.
@@ -860,6 +868,11 @@ pub enum ResponseBody {
     /// `None` when the window is gone or cannot be drawn.
     PictureTaken {
         picture: Option<TakenPicture>,
+    },
+    /// The weather for the agent, or why it is not known.
+    WeatherAnswer {
+        done: bool,
+        text: String,
     },
     /// A skill's text for the agent, or why it gets none.
     SkillAnswer {

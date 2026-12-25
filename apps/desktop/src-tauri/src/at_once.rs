@@ -3,7 +3,7 @@
 //! the weather.
 //! It is done at once, and only when they asked for just that.
 
-use crate::weather::{self, Weather};
+use phoenix_weather::{Language, Now};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -50,7 +50,7 @@ pub enum Wish {
     },
     Weather {
         place: String,
-        language: weather::Language,
+        language: Language,
         /// Today where it is `None`.
         date: Option<String>,
     },
@@ -76,7 +76,15 @@ pub enum Outcome {
     Opened {
         name: String,
     },
-    Weather(Weather),
+    /// For the one day that was asked for.
+    Weather {
+        place: String,
+        now: Option<Now>,
+        low: i16,
+        high: i16,
+        code: u8,
+        rain: Option<u8>,
+    },
     /// No player is there that could do it, or none plays that could stop.
     NothingPlays,
     /// There is no such program, or more than one, or this system cannot be
@@ -91,12 +99,25 @@ pub async fn do_at_once(wish: Wish) -> Result<Outcome, String> {
             place,
             language,
             date,
-        } => Ok(weather::weather(place, *language, date.as_deref())),
+        } => Ok(weather(place, *language, date.as_deref())),
         other => done(other),
     })
     .await
     .map_err(|error| error.to_string())?
     .map_err(|error| error.to_string())
+}
+
+fn weather(place: &str, language: Language, date: Option<&str>) -> Outcome {
+    let told = phoenix_weather::weather(place, language, date.map(|date| (date, date)));
+    let day = told.and_then(|mut told| Some((told.days.pop()?, told)));
+    day.map_or(Outcome::Unknown, |(day, told)| Outcome::Weather {
+        place: told.place,
+        now: told.now,
+        low: day.low,
+        high: day.high,
+        code: day.code,
+        rain: day.rain,
+    })
 }
 
 #[cfg(not(windows))]
@@ -366,7 +387,7 @@ mod tests {
             wish(json!({"do": "weather", "place": place, "language": "tr", "date": null})),
             Some(Wish::Weather {
                 place,
-                language: weather::Language::Tr,
+                language: Language::Tr,
                 date: None
             })
         );
@@ -378,6 +399,23 @@ mod tests {
         assert_eq!(
             serde_json::to_value(Outcome::Loudness { percent: 40 }).ok(),
             Some(json!({"told": "loudness", "percent": 40}))
+        );
+        let weather = Outcome::Weather {
+            place: "Ankara".to_owned(),
+            now: Some(Now {
+                degrees: 12,
+                code: 3,
+            }),
+            low: 0,
+            high: 16,
+            code: 80,
+            rain: None,
+        };
+        assert_eq!(
+            serde_json::to_value(weather).ok(),
+            Some(json!({"told": "weather", "place": "Ankara",
+                "now": {"degrees": 12, "code": 3},
+                "low": 0, "high": 16, "code": 80, "rain": null}))
         );
     }
 

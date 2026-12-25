@@ -9,11 +9,11 @@ use std::process::Command;
 const CALLED: &str = "Phoenix";
 
 /// `curl` that reads no settings, follows no redirect and speaks HTTPS alone.
-pub(crate) fn curl() -> Option<Command> {
+pub fn curl() -> Option<Command> {
     curl_over("=https")
 }
 
-pub(crate) fn curl_over(protocols: &str) -> Option<Command> {
+pub fn curl_over(protocols: &str) -> Option<Command> {
     let mut command = Command::new(program()?);
     command.args(["-q", "--silent", "--show-error", "--proto", protocols]);
     command.args(["--user-agent", CALLED]);

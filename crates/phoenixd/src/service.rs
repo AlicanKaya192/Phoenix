@@ -225,6 +225,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::Weather { key, input }) => {
+                let answer = self.core.weather(&key, &input).await;
+                Ok(ResponseBody::WeatherAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             (Role::Broker, Request::SuggestSkill { key, input }) => {
                 let answer = self.core.suggest_skill(&key, &input).await;
                 Ok(ResponseBody::SkillAnswer {
@@ -1004,6 +1011,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::UseSkill { .. }
+            | Request::Weather { .. }
             | Request::SuggestSkill { .. }
             | Request::StartMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),

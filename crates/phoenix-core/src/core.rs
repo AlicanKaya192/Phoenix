@@ -52,6 +52,7 @@ use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use crate::watcher::{Watched, Watcher};
+use crate::weather::{self, WeatherAnswer};
 use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
@@ -1243,6 +1244,14 @@ impl<L: AgentLauncher> Core<L> {
         match self.shared.plans.session_of(key) {
             Some(session_id) => self.shared.suggest_skill(&session_id, input).await,
             None => SkillAnswer::refused("Refused: no such running session."),
+        }
+    }
+
+    /// The weather, for the helper that has `key`.
+    pub async fn weather(&self, key: &str, input: &Value) -> WeatherAnswer {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.weather(&session_id, input).await,
+            None => WeatherAnswer::refused("Refused: no such running session."),
         }
     }
 
@@ -2963,6 +2972,19 @@ impl Shared {
         tokio::task::spawn_blocking(move || skills.serve(&input, agent, &project))
             .await
             .unwrap_or_else(|_| SkillAnswer::refused("Phoenix could not read the skill."))
+    }
+
+    /// One call of the tool for the weather, from the session's own agent.
+    pub(crate) async fn weather(&self, session_id: &str, input: &Value) -> WeatherAnswer {
+        let record = self.recorder.events_after(session_id, 0);
+        // Only what the user asks aloud is a reason to tell a service of it.
+        if !record.is_ok_and(|record| spoken::is_spoken_to(&record)) {
+            return WeatherAnswer::refused("Refused: the user does not speak with this chat.");
+        }
+        let input = input.clone();
+        tokio::task::spawn_blocking(move || weather::serve(&input))
+            .await
+            .unwrap_or_else(|_| WeatherAnswer::refused("Phoenix could not ask for the weather."))
     }
 
     /// Whether an agent that starts now may show the user a skill.

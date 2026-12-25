@@ -17,6 +17,7 @@ phoenix-platform = { path = "../phoenix-platform" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 phoenix-store = { path = "../phoenix-store" }
 phoenix-vault = { path = "../phoenix-vault" }
+phoenix-weather = { path = "../phoenix-weather" }
 regex.workspace = true
 serde_json.workspace = true
 thiserror = "2.0.21"

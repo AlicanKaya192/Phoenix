@@ -23,7 +23,6 @@ mod sign_in;
 mod speech;
 mod speech_files;
 mod tray;
-mod weather;
 
 use crate::background::BACKGROUND;
 use crate::core_process::{

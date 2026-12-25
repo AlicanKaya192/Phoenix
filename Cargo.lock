@@ -905,6 +905,7 @@ dependencies = [
  "phoenix-store",
  "phoenix-testkit",
  "phoenix-vault",
+ "phoenix-weather",
  "regex",
  "serde_json",
  "thiserror",
@@ -1059,6 +1060,15 @@ dependencies = [
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "phoenix-weather"
+version = "0.1.0"
+dependencies = [
+ "phoenix-platform",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -43,6 +43,10 @@ const SKILL_TOOL: &str = "mcp__phoenix__use_skill";
 /// Phoenix's own tool that shows the user a skill made of finished work. Only
 /// the user adds it.
 const SUGGEST_TOOL: &str = "mcp__phoenix__suggest_skill";
+/// Phoenix's own tool that tells an agent the user speaks with the weather of
+/// a town. Only the town's name and the days leave the computer, so nobody is
+/// asked; it is the web all the same to an agent that may not use that.
+const WEATHER_TOOL: &str = "mcp__phoenix__weather";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -592,7 +596,7 @@ impl Policy {
             return self.evaluate_file_read(call);
         }
         let is_open = self.may_open_tool(call) && self.is_opened(call);
-        if HARMLESS_TOOLS.contains(&call.tool) || is_open {
+        if HARMLESS_TOOLS.contains(&call.tool) || call.tool == WEATHER_TOOL || is_open {
             return Verdict::Allow;
         }
         Verdict::Ask(Risk::Normal)
@@ -966,7 +970,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {
         Need::ReadFiles
-    } else if WEB_TOOLS.contains(&tool) {
+    } else if WEB_TOOLS.contains(&tool) || tool == WEATHER_TOOL {
         Need::UseWeb
     } else if HARMLESS_TOOLS.contains(&tool) || room_tool(tool).is_some() {
         Need::Nothing
@@ -1034,6 +1038,7 @@ pub fn vault_tool_name(tool: VaultTool) -> String {
 pub fn may_change_files(tool: &str) -> bool {
     !FILE_READ_TOOLS.contains(&tool)
         && !HARMLESS_TOOLS.contains(&tool)
+        && tool != WEATHER_TOOL
         && vault_tool(tool).is_none()
         && plan_tool(tool).is_none()
         && memory_tool(tool).is_none()
@@ -1776,6 +1781,30 @@ mod tests {
         assert_eq!(
             SUGGEST_TOOL,
             format!("{OWN_SERVER}{}", phoenix_protocol::SUGGEST_SKILL_TOOL)
+        );
+    }
+
+    #[test]
+    fn weather_is_told_without_asking_unless_the_web_is_closed() {
+        let input = json!({ "place": "Muş" });
+        let open = Policy {
+            confined: true,
+            ..Policy::for_project("C:/kod/proje")
+        };
+        assert_eq!(verdict(&open, WEATHER_TOOL, input.clone()), Verdict::Allow);
+        let closed = restricted(AgentPermissions {
+            use_web: false,
+            ..AgentPermissions::ALL
+        });
+        assert_ne!(
+            verdict(&closed, WEATHER_TOOL, input.clone()),
+            Verdict::Allow
+        );
+        assert_ne!(verdict(&open, "mcp__baska__weather", input), Verdict::Allow);
+        assert!(!may_change_files(WEATHER_TOOL));
+        assert_eq!(
+            WEATHER_TOOL,
+            format!("{OWN_SERVER}{}", phoenix_protocol::WEATHER_TOOL)
         );
     }
 
