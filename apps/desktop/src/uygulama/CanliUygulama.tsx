@@ -22,6 +22,7 @@ import { useBaglamMetinleri } from "../baglam/metinler";
 import { useSikistirmaEsigi } from "../baglam/useSikistirmaEsigi";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import type { PanelAdi } from "../belge/panelGenisligi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
@@ -56,7 +57,10 @@ import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeAnahtari, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import { PencereBaglami, usePencere } from "../pencere/usePencere";
+import { gosterilenPlan } from "../plan/acikPlan";
 import { planIpucu, usePlanMetinleri } from "../plan/metinler";
+import { PlanPaneli } from "../plan/PlanPaneli";
+import type { Plan } from "../plan/planDurumu";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import { EklenenDosyalar, useDosyaEkleme } from "../projesiz/EklenenDosyalar";
 import { useProjesizMetinleri } from "../projesiz/metinler";
@@ -396,7 +400,9 @@ function CanliEkranlar({
   const [farkiAcik, setFarkiAcik] = useState<{ kimlik: string; dosya?: string } | null>(null);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
   // One of them at a time: both stand beside the chat.
-  const [yanPanel, setYanPanel] = useState<"noktalar" | "agac" | "onizleme" | null>(null);
+  const [yanPanel, setYanPanel] = useState<PanelAdi | null>(null);
+  /** An earlier plan the user went back to; without one the panel shows the latest. */
+  const [eskiPlan, setEskiPlan] = useState<string | null>(null);
   /** The link the preview was opened by. */
   const [onizlenen, setOnizlenen] = useState<string | undefined>(undefined);
   const noktalarAcik = yanPanel === "noktalar";
@@ -794,6 +800,7 @@ function CanliEkranlar({
   const oturum = secili === null ? null : oturumOzeti(secili);
   const yazilabilir = acik?.yazilabilir ?? true;
   const durum = acik?.durum ?? null;
+  const acikPlan = yanPanel === "plan" && durum ? gosterilenPlan(durum.ogeler, eskiPlan) : null;
   const seciliAjan = acik?.ajan ?? VARSAYILAN_AJAN;
   const klasor = oturum?.cwd || null;
   const ajaninListesi = modelListeleri.get(seciliAjan);
@@ -1075,6 +1082,13 @@ function CanliEkranlar({
         method: "answer_plan",
         params: { request_id: plan.istekKimligi, fingerprint: plan.parmakIzi, approve: onay },
       });
+    },
+    planPaneli: {
+      acik: acikPlan?.istekKimligi ?? null,
+      ac: (eski) => {
+        setEskiPlan(eski);
+        setYanPanel("plan");
+      },
     },
     ayarTaslagi: {
       simdi: gorunum.simdi,
@@ -2066,18 +2080,25 @@ function CanliEkranlar({
 
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
-  /** Waits behind a running turn: what is sent this way is no reason to break into it. */
-  const arkadanGonder = async (kimlik: string, mesaj: string) => {
+  /** By itself it waits behind a running turn: most of what is sent this way is no reason to break into it. */
+  const arkadanGonder = async (kimlik: string, mesaj: string, delivery: Delivery = "queue") => {
     const cevap = await cekirdek.istek({
       method: "send_message",
-      params: { session_id: kimlik, text: mesaj, delivery: "queue" },
+      params: { session_id: kimlik, text: mesaj, delivery },
     });
     if (cevap.type === "routing_held") {
       // It waits where the question about it is asked, behind what is written there.
       const yazilan = taslaklar.get(kimlik)?.metin ?? "";
       taslagiYaz(kimlik, { metin: [yazilan, mesaj].filter(Boolean).join("\n\n") });
-      tutulanlar.tut(kimlik, { neden: cevap.held, metin: mesaj, gonderim: "queue" });
+      tutulanlar.tut(kimlik, { neden: cevap.held, metin: mesaj, gonderim: delivery });
     }
+  };
+  /** What to change about a plan: a no while it waits, and the words into the turn that hears it. */
+  const planaYorumYolla = async (kimlik: string, plan: Plan, mesaj: string) => {
+    if (plan.onay === null) {
+      await eylemler.planYanitla(plan, false);
+    }
+    await arkadanGonder(kimlik, mesaj, "interject");
   };
   const yorumlariGonder = async (kimlik: string, mesaj: string) => {
     await arkadanGonder(kimlik, mesaj);
@@ -2482,6 +2503,23 @@ function CanliEkranlar({
               </>
             )}
           </SohbetEkrani>
+        )}
+        {acikPlan && acik && (
+          <PlanPaneli
+            key={acik.kimlik}
+            plan={acikPlan}
+            onKapat={() => setYanPanel(null)}
+            yorum={
+              acik.yazilabilir
+                ? {
+                    ajan: acik.ajan,
+                    onGonder: (mesaj) => planaYorumYolla(acik.kimlik, acikPlan, mesaj),
+                    secici: oturumSecici,
+                    calisiyor: turSuruyor,
+                  }
+                : undefined
+            }
+          />
         )}
         {noktalarAcik && acik && klasor && (
           <CanliNoktalar

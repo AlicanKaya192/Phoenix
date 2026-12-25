@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react";
+import { usePanelGenisligi } from "../belge/PanelKenari";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
@@ -36,8 +37,10 @@ export interface OnizlemeProps {
 export function Onizleme(ozellikler: OnizlemeProps) {
   const { adres, onAdres, onGit, sayfa, sorun, tasarim, onTasarim, secilen, alan } = ozellikler;
   const m = useOnizlemeMetinleri();
+  const { stil, kenar } = usePanelGenisligi("onizleme");
   return (
-    <aside className="yan-panel onz" aria-label={m.onizleme}>
+    <aside className="yan-panel onz" aria-label={m.onizleme} style={stil}>
+      {kenar}
       <div className="onz-bas">
         <SimgeDugmesi simge="yenile" boyut={15} etiket={m.yenile} onClick={ozellikler.onYenile} />
         <form

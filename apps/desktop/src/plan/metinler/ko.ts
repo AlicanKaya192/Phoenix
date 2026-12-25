@@ -27,6 +27,18 @@ export const ko: PlanMetinleri = {
   adim: (no) => `${no}단계`,
   adimBitti: (no) => `${no}단계 완료`,
   onaysiz: "승인되지 않아 실행하지 않음",
+  ac: "열기",
+  kapat: "계획 닫기",
+  acik: "오른쪽에 열려 있음",
+  belge: {
+    baslik: "계획",
+    adimlar: "단계 목록",
+    cikarilan: "제외된 단계",
+    no: "번호",
+    adim: "단계",
+    dosyalar: "파일",
+    durum: "상태",
+  },
   ipucu: {
     isteniyor: (proje) => `${proje} · 먼저 계획이 필요함 · 승인되지 않은 단계는 실행되지 않음`,
     izliyor: (proje) => `${proje} · 기본 세션의 계획을 따름 · 승인되지 않은 단계는 실행되지 않음`,

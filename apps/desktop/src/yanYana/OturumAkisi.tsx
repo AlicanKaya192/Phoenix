@@ -25,6 +25,7 @@ import { OturumHafizasi } from "../hafiza/HafizaSatiri";
 import type { HafizaSor } from "../hafiza/istek";
 import { KopmaBaglami } from "../kopma/baglam";
 import type { AjanTuru } from "../ortak/ajanlar";
+import { eskiPlanKimligi, PlanPaneliBaglami } from "../plan/acikPlan";
 import type { Plan } from "../plan/planDurumu";
 import { DosyaEkleBaglami } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
@@ -53,6 +54,8 @@ export interface OturumEylemleri {
   sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
   planYanitla: (plan: Plan, onay: boolean) => Promise<void>;
+  /** The panel beside the chat: the plan open in it, and the way there; `null` opens the latest. */
+  planPaneli: { acik: string | null; ac: (eski: string | null) => void };
   /** One and the same function as long as the core is the same. */
   hafizaSor: HafizaSor;
   /** The look a draft of settings is held against, and what its card can do. */
@@ -209,29 +212,36 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
                   }
                 >
                   <AlintiAlani {...eylemler.alinti(kimlik)}>
-                    <Akis
-                      ogeler={durum.ogeler}
-                      izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-                      sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-                      soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-                      planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-                      oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-                      cevapEylemleri={
-                        sonCevap !== null && (
-                          <CevapEylemleri
-                            onKopyala={() => kopyala(sonCevap)}
-                            onCatalla={catallama(sonBitenMetin(durum))}
-                            onDevret={() => eylemler.devret(kimlik)}
-                            onFark={
-                              dosyaDegistirdiMi(oturum.olaylar)
-                                ? () => eylemler.farkiAc(kimlik)
-                                : undefined
-                            }
-                          />
-                        )
-                      }
-                      blokEylemleri={eskiCevapEylemleri}
-                    />
+                    <PlanPaneliBaglami
+                      value={{
+                        acik: eylemler.planPaneli.acik,
+                        ac: (plan) => eylemler.planPaneli.ac(eskiPlanKimligi(durum.ogeler, plan)),
+                      }}
+                    >
+                      <Akis
+                        ogeler={durum.ogeler}
+                        izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                        sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                        soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                        planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                        oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                        cevapEylemleri={
+                          sonCevap !== null && (
+                            <CevapEylemleri
+                              onKopyala={() => kopyala(sonCevap)}
+                              onCatalla={catallama(sonBitenMetin(durum))}
+                              onDevret={() => eylemler.devret(kimlik)}
+                              onFark={
+                                dosyaDegistirdiMi(oturum.olaylar)
+                                  ? () => eylemler.farkiAc(kimlik)
+                                  : undefined
+                              }
+                            />
+                          )
+                        }
+                        blokEylemleri={eskiCevapEylemleri}
+                      />
+                    </PlanPaneliBaglami>
                   </AlintiAlani>
                 </KopmaBaglami>
               </BeceriOnerisiBaglami>

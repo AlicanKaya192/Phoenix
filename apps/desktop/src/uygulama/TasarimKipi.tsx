@@ -1040,6 +1040,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <PlanTasarimi />;
     case "sohbet-plan-degisti":
       return <PlanTasarimi degisti />;
+    case "sohbet-plan-paneli":
+      return <PlanTasarimi panel="acik" />;
+    case "sohbet-plan-yorumu":
+      return <PlanTasarimi degisti panel="yorum" />;
     case "sohbet-ayar-taslagi":
       return <TaslakTasarimi />;
     case "sohbet-beceri-onerisi":

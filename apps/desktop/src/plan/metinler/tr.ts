@@ -28,6 +28,19 @@ export const tr = {
   adim: (no: number) => `${no}. adım`,
   adimBitti: (no: number) => `${no}. adım bitti`,
   onaysiz: "onaysız, çalıştırılmadı",
+  /** Opens the plan as a document beside the chat. */
+  ac: "Aç",
+  kapat: "Planı kapat",
+  acik: "Sağda açık",
+  belge: {
+    baslik: "Plan",
+    adimlar: "Adımlar",
+    cikarilan: "Çıkarılan adımlar",
+    no: "No",
+    adim: "Adım",
+    dosyalar: "Dosyalar",
+    durum: "Durum",
+  },
   ipucu: {
     isteniyor: (proje: string) => `${proje} · önce plan isteniyor · onaysız adım çalışmaz`,
     izliyor: (proje: string) => `${proje} · ana oturumun planına bağlı · onaysız adım çalışmaz`,

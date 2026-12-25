@@ -27,6 +27,18 @@ export const id: PlanMetinleri = {
   adim: (no) => `Langkah ${no}`,
   adimBitti: (no) => `Langkah ${no} selesai`,
   onaysiz: "tidak disetujui, tidak dijalankan",
+  ac: "Buka",
+  kapat: "Tutup rencana",
+  acik: "Terbuka di kanan",
+  belge: {
+    baslik: "Rencana",
+    adimlar: "Langkah-langkah",
+    cikarilan: "Langkah yang dihapus",
+    no: "No.",
+    adim: "Langkah",
+    dosyalar: "File",
+    durum: "Status",
+  },
   ipucu: {
     isteniyor: (proje) =>
       `${proje} · rencana diminta dulu · langkah tanpa persetujuan tidak dijalankan`,

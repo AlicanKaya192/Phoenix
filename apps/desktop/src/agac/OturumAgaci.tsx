@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { usePanelGenisligi } from "../belge/PanelKenari";
 import { useZamanYazisi } from "../devir/baglam";
 import { AjanAvatari, Avatar } from "../ortak/Avatar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
@@ -52,9 +53,11 @@ export function OturumAgaci({
   simdi,
 }: OturumAgaciProps) {
   const m = useAgacMetinleri();
+  const { stil, kenar } = usePanelGenisligi("agac");
   const catallar = agac?.branches.filter((dal) => dal.depth > 0).length ?? 0;
   return (
-    <aside className="yan-panel aga-panel" aria-label={m.agac}>
+    <aside className="yan-panel aga-panel" aria-label={m.agac} style={stil}>
+      {kenar}
       <div className="aga-bas">
         <b>{m.agac}</b>
         <span className="sp" />

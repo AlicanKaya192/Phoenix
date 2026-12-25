@@ -29,6 +29,18 @@ export const ptBR: PlanMetinleri = {
   adim: (no) => `Etapa ${no}`,
   adimBitti: (no) => `Etapa ${no} concluída`,
   onaysiz: "não aprovado, não executado",
+  ac: "Abrir",
+  kapat: "Fechar o plano",
+  acik: "Aberto à direita",
+  belge: {
+    baslik: "Plano",
+    adimlar: "Etapas",
+    cikarilan: "Etapas retiradas",
+    no: "Nº",
+    adim: "Etapa",
+    dosyalar: "Arquivos",
+    durum: "Situação",
+  },
   ipucu: {
     isteniyor: (proje) =>
       `${proje} · um plano é pedido primeiro · etapas não aprovadas não são executadas`,

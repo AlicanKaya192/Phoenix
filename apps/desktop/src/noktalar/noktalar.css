@@ -180,13 +180,3 @@
 .nok-sonuc.uyari > svg {
   color: var(--warn);
 }
-
-/* Beside it the chat would be too narrow to read. */
-@media (max-width: 1100px) {
-  .nok {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: 6;
-    box-shadow: 0 22px 50px -14px var(--golge-koyu);
-  }
-}

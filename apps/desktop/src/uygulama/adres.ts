@@ -118,6 +118,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-surdurulemedi",
   "sohbet-plan",
   "sohbet-plan-degisti",
+  "sohbet-plan-paneli",
+  "sohbet-plan-yorumu",
   "sohbet-ayar-taslagi",
   "sohbet-ayar-taslagi-disi",
   "sohbet-beceri-onerisi",

@@ -1,14 +1,17 @@
+import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { DevirBaglami } from "../devir/baglam";
 import type { Oge } from "../durum/sohbet";
 import type { PlanLine } from "../protokol/uretilen/PlanLine";
 import { Akis } from "../sohbet/Akis";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
 import { UstSerit } from "../sohbet/UstSerit";
-import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { type AjanSecici, YazmaKutusu } from "../sohbet/YazmaKutusu";
 import { Cerceve } from "../uygulama/Cerceve";
 import { KenarCubugu } from "../uygulama/KenarCubugu";
 import * as veri from "../uygulama/tasarimVerisi";
+import { gosterilenPlan, PlanPaneliBaglami } from "./acikPlan";
 import { planIpucu, usePlanMetinleri } from "./metinler";
+import { PlanPaneli } from "./PlanPaneli";
 
 // v5d.py `plan_gate`.
 
@@ -132,10 +135,45 @@ const DEGISEN: Oge[] = [
   },
 ];
 
+const SECICI: AjanSecici = {
+  etiket: veri.MODEL,
+  caba: null,
+  menu: () => (
+    <AjanModelMenusu
+      raporlar={veri.MENU_RAPORLARI.filter(({ agent }) => agent === "claude")}
+      secilenAjan="claude"
+      secilenModel={null}
+      secilenCaba={null}
+      listeler={veri.MODEL_LISTELERI}
+      onAjan={hicbirSey}
+      onModel={hicbirSey}
+      onCaba={hicbirSey}
+      onBak={hicbirSey}
+      onListele={hicbirSey}
+      onYenidenTara={hicbirSey}
+      onHesaplar={hicbirSey}
+    />
+  ),
+};
+
+/** The step that was added to the plan, as `bloklar.ts` names its row. */
+const SECILEN_ADIM = {
+  blok: `${GOC.join(" | ")} | eklendi`,
+  metin: `3 | ${GOC.join(" | ")} | eklendi`,
+};
+
+interface PlanTasarimiProps {
+  degisti?: boolean;
+  /** The plan is open beside the chat, there with a comment being written on a step. */
+  panel?: "acik" | "yorum";
+}
+
 /** A plan that waits for its first yes, or one that changed after it. */
-export function PlanTasarimi({ degisti = false }: { degisti?: boolean }) {
+export function PlanTasarimi({ degisti = false, panel }: PlanTasarimiProps) {
   const m = usePlanMetinleri();
   const hal = degisti ? "yeniden" : "bekliyor";
+  const ogeler = degisti ? DEGISEN : BEKLEYEN;
+  const plan = panel ? gosterilenPlan(ogeler, null) : null;
   return (
     <DevirBaglami value={ISLEVLER}>
       <Cerceve
@@ -163,8 +201,23 @@ export function PlanTasarimi({ degisti = false }: { degisti?: boolean }) {
             />
           }
         >
-          <Akis ogeler={degisti ? DEGISEN : BEKLEYEN} planYanitla={hicbirSeyYapma} />
+          <PlanPaneliBaglami value={{ acik: plan?.istekKimligi ?? null, ac: hicbirSey }}>
+            <Akis ogeler={ogeler} planYanitla={hicbirSeyYapma} />
+          </PlanPaneliBaglami>
         </SohbetEkrani>
+        {plan && (
+          <PlanPaneli
+            plan={plan}
+            onKapat={hicbirSey}
+            yorum={{
+              ajan: "claude",
+              onGonder: hicbirSeyYapma,
+              secici: SECICI,
+              calisiyor: panel === "yorum",
+            }}
+            ilkSecim={panel === "yorum" ? SECILEN_ADIM : undefined}
+          />
+        )}
       </Cerceve>
     </DevirBaglami>
   );

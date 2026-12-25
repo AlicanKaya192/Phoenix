@@ -30,6 +30,18 @@ export const de: PlanMetinleri = {
   adim: (no) => `Schritt ${no}`,
   adimBitti: (no) => `Schritt ${no} erledigt`,
   onaysiz: "nicht freigegeben, nicht ausgeführt",
+  ac: "Öffnen",
+  kapat: "Plan schließen",
+  acik: "Rechts geöffnet",
+  belge: {
+    baslik: "Plan",
+    adimlar: "Schritte",
+    cikarilan: "Entfernte Schritte",
+    no: "Nr.",
+    adim: "Schritt",
+    dosyalar: "Dateien",
+    durum: "Stand",
+  },
   ipucu: {
     isteniyor: (proje) =>
       `${proje} · zuerst wird ein Plan verlangt · nicht freigegebene Schritte laufen nicht`,

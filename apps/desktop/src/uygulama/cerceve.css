@@ -7,6 +7,8 @@
   display: flex;
   overflow: hidden;
   background: var(--bg);
+  /* What the sidebar takes of it. */
+  --panel-kenar: 280px;
 }
 
 .side {
@@ -442,6 +444,7 @@
 /* The panes took the sidebar's place; it opens over them (v6e.py `dar_pencere`). */
 .kenarsiz {
   position: relative;
+  --panel-kenar: 0px;
 }
 
 /* The mark alone, so that the header beside it keeps its room. */
@@ -508,10 +511,18 @@
   }
 }
 
-/* What stands beside the chat for a while: the checkpoints, the session tree. */
+/*
+ * What stands beside the chat for a while: a plan, the checkpoints, the session tree, the
+ * preview. The user draws its edge (`PanelKenari.tsx`), but the chat keeps the room it needs.
+ */
+:where(.yan-panel) {
+  --panel-kalan: var(--sohbet-en-az);
+  position: relative;
+  width: min(var(--panel), max(var(--panel-en-az), 100% - var(--panel-kenar) - var(--panel-kalan)));
+}
+
 .yan-panel {
   flex: none;
-  width: 340px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -545,5 +556,14 @@
 @media (max-width: 1100px) {
   .main:has(+ .yan-panel) > .top > .yy-duzen {
     display: none;
+  }
+
+  /* Beside it the chat would be too narrow to read; the preview takes its place instead. */
+  .yan-panel:not(.onz) {
+    --panel-kalan: var(--ustte-kalan);
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 6;
+    box-shadow: 0 22px 50px -14px var(--golge-koyu);
   }
 }

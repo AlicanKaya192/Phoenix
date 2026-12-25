@@ -1,4 +1,5 @@
 import { type ReactNode, useContext } from "react";
+import { usePanelGenisligi } from "../belge/PanelKenari";
 import { DilBaglami } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
@@ -46,6 +47,7 @@ export function KontrolNoktalari({
 }: KontrolNoktalariProps) {
   const m = useNoktaMetinleri();
   const an = useAnMetni(simdi);
+  const { stil, kenar } = usePanelGenisligi("noktalar");
   const bosYazi = okunamadi
     ? m.okunamadi
     : noktalar === null
@@ -54,7 +56,8 @@ export function KontrolNoktalari({
         ? m.bos
         : null;
   return (
-    <aside className="yan-panel nok" aria-label={m.noktalar}>
+    <aside className="yan-panel nok" aria-label={m.noktalar} style={stil}>
+      {kenar}
       <div className="nok-bas">
         <b>{m.noktalar}</b>
         <span className="sp" />

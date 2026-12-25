@@ -29,6 +29,18 @@ export const en: PlanMetinleri = {
   adim: (no) => `Step ${no}`,
   adimBitti: (no) => `Step ${no} done`,
   onaysiz: "not approved, not run",
+  ac: "Open",
+  kapat: "Close the plan",
+  acik: "Open on the right",
+  belge: {
+    baslik: "Plan",
+    adimlar: "Steps",
+    cikarilan: "Steps taken out",
+    no: "No.",
+    adim: "Step",
+    dosyalar: "Files",
+    durum: "State",
+  },
   ipucu: {
     isteniyor: (proje) => `${proje} · a plan is wanted first · unapproved steps do not run`,
     izliyor: (proje) => `${proje} · bound to the main session's plan · unapproved steps do not run`,

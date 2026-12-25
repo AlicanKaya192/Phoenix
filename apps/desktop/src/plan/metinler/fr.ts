@@ -30,6 +30,18 @@ export const fr: PlanMetinleri = {
   adim: (no) => `Étape ${no}`,
   adimBitti: (no) => `Étape ${no} terminée`,
   onaysiz: "non approuvé, non exécuté",
+  ac: "Ouvrir",
+  kapat: "Fermer le plan",
+  acik: "Ouvert à droite",
+  belge: {
+    baslik: "Plan",
+    adimlar: "Étapes",
+    cikarilan: "Étapes retirées",
+    no: "N°",
+    adim: "Étape",
+    dosyalar: "Fichiers",
+    durum: "État",
+  },
   ipucu: {
     isteniyor: (proje) =>
       `${proje} · un plan est demandé d'abord · les étapes non approuvées ne s'exécutent pas`,

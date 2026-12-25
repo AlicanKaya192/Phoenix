@@ -27,6 +27,18 @@ export const zh: PlanMetinleri = {
   adim: (no) => `第 ${no} 步`,
   adimBitti: (no) => `第 ${no} 步已完成`,
   onaysiz: "未批准，未运行",
+  ac: "打开",
+  kapat: "关闭计划",
+  acik: "已在右侧打开",
+  belge: {
+    baslik: "计划",
+    adimlar: "步骤列表",
+    cikarilan: "已移除的步骤",
+    no: "序号",
+    adim: "步骤",
+    dosyalar: "文件",
+    durum: "状态",
+  },
   ipucu: {
     isteniyor: (proje) => `${proje} · 需要先提交计划 · 未批准的步骤不会运行`,
     izliyor: (proje) => `${proje} · 遵循主会话的计划 · 未批准的步骤不会运行`,

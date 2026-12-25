@@ -1,6 +1,5 @@
 /* The preview beside the chat (v5b.py `onizleme`). */
 .yan-panel.onz {
-  width: min(600px, 50%);
   padding: 0;
 }
 
@@ -244,5 +243,9 @@
   .yan-panel.onz {
     flex: 1;
     width: auto;
+  }
+
+  .onz > .panel-kenari {
+    display: none;
   }
 }

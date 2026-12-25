@@ -34,6 +34,18 @@ export const ru: PlanMetinleri = {
   adim: (no) => `Шаг ${no}`,
   adimBitti: (no) => `Шаг ${no} готов`,
   onaysiz: "не одобрено, не выполнено",
+  ac: "Открыть",
+  kapat: "Закрыть план",
+  acik: "Открыт справа",
+  belge: {
+    baslik: "План",
+    adimlar: "Шаги",
+    cikarilan: "Убранные шаги",
+    no: "№",
+    adim: "Шаг",
+    dosyalar: "Файлы",
+    durum: "Состояние",
+  },
   ipucu: {
     isteniyor: (proje) => `${proje} · сначала нужен план · неодобренные шаги не выполняются`,
     izliyor: (proje) =>

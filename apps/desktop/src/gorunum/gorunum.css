@@ -48,6 +48,7 @@
     .perm,
     .nok,
     .aga-panel,
+    .belge-panel,
     .harita-panel
   ) {
   animation: 0.42s var(--yay) backwards;
@@ -85,7 +86,7 @@
   animation-name: yay-kart;
 }
 
-[data-gecis="akici"] :is(.nok, .aga-panel, .harita-panel) {
+[data-gecis="akici"] :is(.nok, .aga-panel, .belge-panel, .harita-panel) {
   animation-name: yay-panel;
 }
 

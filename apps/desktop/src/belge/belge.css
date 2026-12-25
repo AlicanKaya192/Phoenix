@@ -1,0 +1,311 @@
+/* A document beside the chat, the comment on a part of it and the edge its panel is drawn by. */
+
+/* The edge takes no room of its own: it lies between the panel and the chat. */
+.panel-kenari {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  z-index: 3;
+  width: 9px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.panel-kenari::after {
+  content: "";
+  position: absolute;
+  inset: 0 2px 0 5px;
+}
+
+.panel-kenari:is(:hover, :active, :focus-visible)::after {
+  background: var(--accent);
+}
+
+.panel-kenari:focus-visible {
+  outline: none;
+}
+
+.belge-panel {
+  gap: 6px;
+}
+
+.belge-bas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px 0 6px;
+}
+
+.belge-bas > b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.belge-ipucu,
+.belge-ek {
+  flex: none;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.belge-ek {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Only the page scrolls, and the box beside a block belongs to it. */
+.belge-govde {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.belge {
+  position: relative;
+  padding: 6px 6px 24px;
+}
+
+.belge-metin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  line-height: 22px;
+}
+
+.belge-metin :is(h1, h2, h3, h4, h5, h6, p, ul, ol, pre) {
+  margin: 0;
+}
+
+.belge-metin :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+}
+
+.belge-metin h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.belge-metin h2 {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.belge-metin :is(h3, h4, h5, h6) {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.belge-metin :is(ul, ol) {
+  padding-left: 22px;
+}
+
+.belge-metin code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  font-family: var(--kod-yazi);
+  font-size: 12.5px;
+}
+
+.belge-metin pre {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  white-space: pre-wrap;
+}
+
+.belge-metin pre code {
+  padding: 0;
+}
+
+.belge-metin blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.belge-metin a {
+  color: var(--accent);
+}
+
+.belge-metin table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.belge-metin :is(th, td) {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  /* A column is as wide as its longest word; only a path or an address breaks anywhere. */
+  overflow-wrap: break-word;
+}
+
+.belge-metin :is(code, a) {
+  overflow-wrap: anywhere;
+}
+
+.belge-metin th {
+  background: var(--surface);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Every block can be picked: it says so under the pointer, and stays lit once it is. */
+.belge-metin [data-yazi] {
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.belge-metin [data-yazi]:focus-visible {
+  outline-offset: 1px;
+}
+
+.belge-metin [data-yazi]:hover:not(:has([data-yazi]:hover)) {
+  background: var(--uzerinde);
+}
+
+.belge-metin .belge-yeni {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+
+[data-hareket="tam"] .belge-metin .belge-yeni {
+  animation: belge-yeni 4s ease-out forwards;
+}
+
+@keyframes belge-yeni {
+  60% {
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+  }
+
+  to {
+    background: transparent;
+  }
+}
+
+.belge-metin [data-yazi][aria-current="true"] {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  animation: none;
+}
+
+/* Under the block; beside it once the page is wide enough for both. */
+.belge-yan {
+  position: absolute;
+  top: calc(var(--alt) + 6px);
+  right: 6px;
+  left: 6px;
+  z-index: 2;
+}
+
+.belge-yorum {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px 8px 12px;
+  border: 1px solid var(--cizgi-guclu);
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: 0 18px 40px -12px var(--golge-koyu);
+}
+
+.belge-yorum:focus-within {
+  border-color: var(--accent);
+}
+
+.belge-yorum textarea {
+  width: 100%;
+  max-height: 160px;
+  outline: none;
+  resize: none;
+  field-sizing: content;
+  line-height: 20px;
+}
+
+.belge-yorum textarea::placeholder {
+  color: var(--muted);
+}
+
+.belge-secilen {
+  max-height: 38px;
+  margin: 0;
+  padding-left: 8px;
+  overflow: hidden auto;
+  border-left: 2px solid var(--warn);
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.belge-gitmedi,
+.belge-not {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.belge-gitmedi {
+  color: var(--err);
+}
+
+.belge-gitmedi > svg {
+  margin-top: 2px;
+}
+
+.belge-alt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.belge-alt > .model {
+  min-width: 0;
+  margin-left: -8px;
+}
+
+.belge-alt > .send {
+  flex: none;
+}
+
+/* At the top of the page there is no room above the box, so its menu opens under it. */
+.belge-yorum > .sec-yer {
+  width: 100%;
+}
+
+.belge-yorum .sec-menu {
+  top: 10px;
+  bottom: auto;
+}
+
+@container (min-width: 760px) {
+  .belge-metin {
+    max-width: 660px;
+    margin-right: 316px;
+  }
+
+  .belge-yan {
+    top: var(--ust);
+    left: auto;
+    width: 296px;
+  }
+}

@@ -1,9 +1,11 @@
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { useZaman } from "../devir/baglam";
 import { Simge } from "../ortak/Simge";
 import type { PlanLine } from "../protokol/uretilen/PlanLine";
 import { useSohbetMetinleri } from "../sohbet/metinler";
-import { type PlanMetinleri, usePlanMetinleri } from "./metinler";
+import { PlanPaneliBaglami } from "./acikPlan";
+import { usePlanMetinleri } from "./metinler";
+import { planBasligi } from "./planBasligi";
 import { adimlar, ilkBitmeyen, numarala, type Plan } from "./planDurumu";
 import "./plan.css";
 
@@ -24,10 +26,13 @@ export function PlanKarti({ plan, onYanit }: PlanKartiProps) {
   const { onceki, satirlar } = plan;
   const bekliyor = plan.onay === null;
   const degisti = bekliyor && onceki !== null;
-  const baslik = basligi(m, plan);
+  const baslik = planBasligi(m, plan);
   const sayi = m.adimSayisi(adimlar(satirlar).length);
   const ozetAdi = onceki && m.onaylananOzet(zaman(new Date(onceki.anMs)));
   const bitmeyen = ilkBitmeyen(satirlar);
+  const panel = useContext(PlanPaneliBaglami);
+  // All of it is read beside the chat then; the card keeps the answer.
+  const kisa = panel?.acik === plan.istekKimligi;
 
   const yanitla = async (onay: boolean) => {
     if (!onYanit) {
@@ -49,7 +54,7 @@ export function PlanKarti({ plan, onYanit }: PlanKartiProps) {
         <b>{baslik}</b>
         <span className="sp" />
         {plan.kaynak === "timeout" && <span className="faint">{zamanAsimi}</span>}
-        {ozetAdi && (
+        {ozetAdi && !kisa && (
           <button
             type="button"
             className="lnk"
@@ -61,19 +66,28 @@ export function PlanKarti({ plan, onYanit }: PlanKartiProps) {
           </button>
         )}
         {!degisti && <span className="pill">{sayi}</span>}
+        {kisa ? (
+          <span className="faint">{m.acik}</span>
+        ) : (
+          panel && (
+            <button type="button" className="lnk" onClick={() => panel.ac(plan)}>
+              {m.ac}
+            </button>
+          )
+        )}
       </div>
-      {onceki && ozetAdi && ozetAcik && (
+      {onceki && ozetAdi && ozetAcik && !kisa && (
         <div id={ozetKimligi} className="pln-ozet">
           <Adimlar satirlar={onceki.satirlar} ad={ozetAdi} />
         </div>
       )}
-      {(plan.not || degisti) && (
+      {(degisti || (plan.not && !kisa)) && (
         <p className="pln-not">
-          {[plan.not, degisti && m.oncekiGecersiz].filter(Boolean).join(" ")}
+          {[!kisa && plan.not, degisti && m.oncekiGecersiz].filter(Boolean).join(" ")}
         </p>
       )}
-      <Adimlar satirlar={satirlar} ad={sayi} />
-      {bekliyor && <p className="help">{m.kabuk}</p>}
+      {!kisa && <Adimlar satirlar={satirlar} ad={sayi} />}
+      {bekliyor && !kisa && <p className="help">{m.kabuk}</p>}
       {bekliyor && onYanit && (
         <div className="pln-dugmeler">
           <span className="help">
@@ -99,19 +113,6 @@ export function PlanKarti({ plan, onYanit }: PlanKartiProps) {
       )}
     </fieldset>
   );
-}
-
-function basligi(m: PlanMetinleri, { onay, kaynak, onceki }: Plan): string {
-  if (onay === null) {
-    return onceki ? m.degisti : m.bekliyor;
-  }
-  if (onay) {
-    return m.onaylandi;
-  }
-  if (kaynak === "desktop") {
-    return m.reddedildi;
-  }
-  return kaynak === "plan" ? m.geriCekildi : m.onaylanmadi;
 }
 
 /** Nothing is cut short here: the user approves what they see. */

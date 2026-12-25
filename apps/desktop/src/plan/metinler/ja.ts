@@ -27,6 +27,18 @@ export const ja: PlanMetinleri = {
   adim: (no) => `ステップ ${no}`,
   adimBitti: (no) => `ステップ ${no} 完了`,
   onaysiz: "未承認のため実行していません",
+  ac: "開く",
+  kapat: "計画を閉じる",
+  acik: "右側に表示中",
+  belge: {
+    baslik: "計画",
+    adimlar: "ステップ一覧",
+    cikarilan: "外したステップ",
+    no: "番号",
+    adim: "ステップ",
+    dosyalar: "ファイル",
+    durum: "状態",
+  },
   ipucu: {
     isteniyor: (proje) => `${proje} · 先に計画が必要 · 未承認のステップは実行されません`,
     izliyor: (proje) => `${proje} · 元のセッションの計画に従う · 未承認のステップは実行されません`,
