@@ -93,6 +93,7 @@ describe("the chat the user speaks in", () => {
     sohbet("s-2", "Kırmızı araba çiz", 2),
     sohbet("s-3", "En kalabalık şehir", 3, { beside_session: "s-2" }),
     sohbet("s-4", "Eski iş", 4, { removed: true }),
+    sohbet("yeni", "", 0),
     sohbet("s-5", "Fıkra anlat", 0, { cwd: "C:/gecici/s-5", scratch: true }),
   ];
   const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
@@ -165,6 +166,34 @@ describe("the chat the user speaks in", () => {
     );
   });
 
+  it.each([
+    ["taken off the list", (biri: (typeof SOHBETLER)[number]) => [{ ...biri, removed: true }]],
+    ["deleted", () => []],
+  ])("is a new one once the last is %s in the main window", async (_ad, kalan) => {
+    await ac();
+    await de("Testleri düzelt sohbetinden devam et.");
+    const once = istek.getMockImplementation() as NonNullable<
+      ReturnType<typeof istek.getMockImplementation>
+    >;
+    istek.mockImplementation(async (gelen) =>
+      gelen.method === "list_sessions"
+        ? ({
+            type: "sessions",
+            sessions: SOHBETLER.flatMap((biri) =>
+              biri.session_id === "s-1" ? kalan(biri) : [biri],
+            ),
+          } as unknown as ResponseBody)
+        : once(gelen),
+    );
+    act(() => duy({ told: "wants", text: "tekrar dene" }));
+    await de("ve sonucu yaz");
+    // The second is not left behind by the look at the list either.
+    expect(gidenler().map(({ method }) => method)).toEqual([
+      "start_scratch_session",
+      "send_message",
+    ]);
+  });
+
   it("is the one the user asks for, by its name or because it is open", async () => {
     await ac();
     localStorage.setItem("phoenix.acikSohbet", "s-1");
@@ -232,15 +261,16 @@ describe("the island when the user speaks to it", () => {
   beforeEach(async () => {
     vi.useFakeTimers({ now: SIMDI });
     sesliyiKaydet(ACIK);
-    istek
-      .mockReset()
-      .mockImplementation(async ({ method }) =>
-        method === "list_sessions"
-          ? { type: "sessions", sessions: [] }
-          : method === "start_scratch_session"
-            ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
-            : { type: "accepted" },
-      );
+    istek.mockReset().mockImplementation(async ({ method }) =>
+      method === "list_sessions"
+        ? ({
+            type: "sessions",
+            sessions: ["yeni", "yan"].map((session_id) => ({ session_id, title: "", cwd: "" })),
+          } as unknown as ResponseBody)
+        : method === "start_scratch_session"
+          ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
+          : { type: "accepted" },
+    );
     const cekirdek = {
       baslat: async () => {},
       olaylariDinle: (yeni: (olay: Event) => void) => {

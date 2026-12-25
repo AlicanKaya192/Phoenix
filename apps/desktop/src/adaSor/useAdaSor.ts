@@ -305,13 +305,29 @@ export function useAdaSor({
     return kayitli && duruyor && kayitli.ajan === ajan ? { ...kayitli, surdurulen: true } : null;
   };
 
+  /** Whether the user has it still: the main window tells nobody what it takes off the list. */
+  const duruyorMu = async (kimlik: string): Promise<boolean> => {
+    const cevap = await cekirdek.istek({ method: "list_sessions" });
+    return (
+      cevap.type !== "sessions" ||
+      cevap.sessions.some(({ session_id, removed }) => session_id === kimlik && !removed)
+    );
+  };
+
   /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
   const gonder = async (istem: string, yeni: boolean | YeniYer = false, yazildi = true) => {
     if (istem === "" || yolda.current) {
       return;
     }
-    const surmekte = yeni ? null : (simdiki.current ?? (yazildi ? null : sonSesli()));
+    let surmekte = yeni ? null : (simdiki.current ?? (yazildi ? null : sonSesli()));
     const klasor = typeof yeni === "object" ? yeni.klasor : undefined;
+    if (surmekte && !yazildi) {
+      yolda.current = true;
+      // Where the core gives no answer, sending tells why.
+      const duruyor = await duruyorMu(surmekte.kimlik).catch(() => true);
+      yolda.current = false;
+      surmekte = duruyor ? surmekte : null;
+    }
     if (!surmekte && klasor === undefined && yer === null && !projesizOlur) {
       setSorun("projeGerek");
       return;
