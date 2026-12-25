@@ -15,10 +15,11 @@ import "../ortak/ortak.css";
 const OGE = "[role=menuitem]";
 
 export interface OturumMenusuIslevleri {
-  onDegisiklikler: () => void;
+  /** Absent among the chats, as the next one: both are about code. */
+  onDegisiklikler?: () => void;
   /** Opens a new chat under this one; absent for the CLI's own sessions. */
   onAltSohbet?: () => void;
-  onNoktalar: () => void;
+  onNoktalar?: () => void;
   /** Absent where the shell can show no page. */
   onOnizleme?: () => void;
   /** Absent for the CLI's own sessions: Phoenix keeps no record of them. */
@@ -100,8 +101,8 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
           onKeyDown={(olay) => oklarlaGez(olay, OGE)}
         >
           {islevler.onAltSohbet && oge("plus", alt.ac, islevler.onAltSohbet)}
-          {oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
-          {oge("saat", nokta.noktalar, islevler.onNoktalar)}
+          {islevler.onDegisiklikler && oge("edit", fark.degisiklikler, islevler.onDegisiklikler)}
+          {islevler.onNoktalar && oge("saat", nokta.noktalar, islevler.onNoktalar)}
           {islevler.onOnizleme && oge("globe", onizleme, islevler.onOnizleme)}
           {islevler.onAgac && oge("catal", agac.agac, islevler.onAgac)}
           {islevler.oncePlan &&

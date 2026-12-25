@@ -3,6 +3,7 @@ import { bilgisayarAdimi } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
 import { useHafizaMetinleri } from "../hafiza/metinler";
+import { useKolMetinleri } from "../kollar/metinler";
 import { YaridaRozeti } from "../kopma/KopmaSatirlari";
 import { useOdaEylemi } from "../oda/ekipOdasi/OdadanMesaj";
 import { useOncekiMetinleri } from "../onceki/metinler";
@@ -13,6 +14,8 @@ import {
   goreliYol,
   HAFIZA_ARAMASI,
   KlasorBaglami,
+  KOL_BASLATMA,
+  KOLLARA_BAKMA,
   ONCEKI_ARAMASI,
 } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
@@ -25,6 +28,14 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const m = useSohbetMetinleri();
   const { ara } = useHafizaMetinleri();
   const { arac: onceki } = useOncekiMetinleri();
+  const { arac: kol } = useKolMetinleri();
+  /** Calls whose input says less than their name does. */
+  const adlariyla: Record<string, string> = {
+    [HAFIZA_ARAMASI]: ara,
+    [ONCEKI_ARAMASI]: onceki,
+    [KOL_BASLATMA]: kol.basladi,
+    [KOLLARA_BAKMA]: kol.bakti,
+  };
   const odaEylemi = useOdaEylemi();
   const { adimlar } = useBilgisayarMetinleri();
   const klasor = useContext(KlasorBaglami);
@@ -51,13 +62,10 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
         {gorunen.map((arac) => {
           // What was looked for is not in the record, so the call has only its name.
           const hedef =
-            arac.ad === HAFIZA_ARAMASI
-              ? ara
-              : arac.ad === ONCEKI_ARAMASI
-                ? onceki
-                : (odaEylemi(arac.ad, arac.girdi) ??
-                  bilgisayarSozu(arac) ??
-                  aracHedefi(arac.ad, arac.girdi));
+            adlariyla[arac.ad] ??
+            odaEylemi(arac.ad, arac.girdi) ??
+            bilgisayarSozu(arac) ??
+            aracHedefi(arac.ad, arac.girdi);
           return (
             <div
               className={gorunen.length === 1 ? "tline tools-satir tek" : "tline tools-satir"}

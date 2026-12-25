@@ -2,6 +2,7 @@ import { type AyarTaslagi, gelenTaslak, taslakHali } from "../ayarTaslagi/taslak
 import { type Baglam, olcumden, turdan } from "../baglam/dokum";
 import { type BeceriOnerisi, gelenOneri } from "../beceriOnerisi/oneriDurumu";
 import type { GozlemciSozu } from "../gozlemci/GozlemciKarti";
+import type { Kol } from "../kollar/kollar";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -268,7 +269,28 @@ export type Parca =
   | Onaysiz
   | BitenAdim
   | AyarTaslagi
-  | BeceriOnerisi;
+  | BeceriOnerisi
+  | KolParcasi;
+
+/** Where the agent gave a piece of its work to a thread. */
+export interface KolParcasi {
+  tur: "kol";
+  kol: Kol;
+}
+
+/** The piece of another chat's work this one does. */
+export interface KolIsi {
+  tur: "kolGorevi";
+  kimlik: number;
+  gorev: string;
+}
+
+/** Where the answer of a thread set the agent going again. */
+export interface KolCevabi {
+  tur: "kolCevabi";
+  kimlik: number;
+  baslik: string;
+}
 
 export interface KullaniciMesaji {
   tur: "kullanici";
@@ -431,6 +453,8 @@ export type Oge =
   | PlanOnayi
   | KartIsi
   | OdadanGelen
+  | KolIsi
+  | KolCevabi
   | Kopma
   | YenidenBaglandi;
 
@@ -565,6 +589,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   const kuralBekleyenleri = new Map<string, Bekleyen>();
   // Cards on their way to the agent, by the delivery that is told later.
   const yoldakiKartlar = new Map<string, Pick<KartIsi, "baslik" | "metin">>();
+  const koldakiIsler = new Map<string, Omit<KolIsi, "kimlik"> | Omit<KolCevabi, "kimlik">>();
   const odadanGelenler = new Map<string, Pick<OdadanGelen, "kimden" | "metin">>();
   let turda = BOS_GOSTERIM();
   const turBaslat = () => {
@@ -766,6 +791,18 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       case "card_received":
         yoldakiKartlar.set(olay.handoff_id, { baslik: olay.title, metin: olay.details });
         break;
+      case "thread_of":
+        koldakiIsler.set(olay.handoff_id, { tur: "kolGorevi", gorev: olay.task });
+        break;
+      case "thread_started":
+        ajanBlogu(durum, olay.seq).parcalar.push({
+          tur: "kol",
+          kol: { kimlik: olay.thread_session_id, baslik: olay.title },
+        });
+        break;
+      case "thread_answered":
+        koldakiIsler.set(olay.handoff_id, { tur: "kolCevabi", baslik: olay.title });
+        break;
       case "room_received":
         odadanGelenler.set(olay.handoff_id, { kimden: olay.from, metin: olay.text });
         break;
@@ -796,7 +833,11 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         const kart = yoldakiKartlar.get(olay.handoff_id);
         const odadan = odadanGelenler.get(olay.handoff_id);
         const is = devriAl(durum, olay.handoff_id);
-        if (odadan) {
+        const kolda = koldakiIsler.get(olay.handoff_id);
+        if (kolda) {
+          durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
+          durum.ogeler.push({ ...kolda, kimlik: olay.seq });
+        } else if (odadan) {
           durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
           durum.ogeler.push({ tur: "odadan", kimlik: olay.seq, ...odadan });
         } else if (kart) {

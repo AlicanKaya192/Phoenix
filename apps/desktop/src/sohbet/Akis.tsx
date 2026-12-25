@@ -21,6 +21,7 @@ import { GozlemciKarti } from "../gozlemci/GozlemciKarti";
 import { HafizaSatiri } from "../hafiza/HafizaSatiri";
 import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
 import { MiniUygulama } from "../ilerleme/MiniUygulama";
+import { KolCevabiSatiri, KolGorevi, KolSatiri } from "../kollar/parcalar";
 import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
 import { SurdurulemediKarti } from "../kopma/SurdurulemediKarti";
 import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
@@ -188,6 +189,10 @@ function OgeGorunumu({
       return <KartMesaji kart={oge} />;
     case "odadan":
       return <OdadanMesaj gelen={oge} />;
+    case "kolGorevi":
+      return <KolGorevi gorev={oge.gorev} />;
+    case "kolCevabi":
+      return <KolCevabiSatiri baslik={oge.baslik} />;
     case "yanSoru":
       return <YanSoru yanSoru={oge} />;
     case "catal":
@@ -342,6 +347,8 @@ function ParcaGorunumu({
       return <BitenAdimSatiri biten={parca} />;
     case "ayarTaslagi":
       return <AyarTaslagiKarti taslak={parca} />;
+    case "kol":
+      return <KolSatiri kol={parca.kol} />;
     case "beceriOnerisi":
       return <BeceriOnerisiKarti oneri={parca} />;
     case "ajanDurumu":

@@ -25,6 +25,8 @@ interface UstSeritProps {
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
   onKontrolOdasi?: () => void;
+  /** Among the chats nothing leads to the control room. */
+  odasiz?: boolean;
   /** Hands the session's work to another; absent where there is nothing to hand over. */
   onDevret?: () => void;
   /** Before the title: opens the sidebar where the panes took its place. */
@@ -49,6 +51,7 @@ export function UstSerit({
   ajanlar,
   ek,
   onKontrolOdasi,
+  odasiz = false,
   onDevret,
   onSohbeteDon,
   bas,
@@ -96,7 +99,7 @@ export function UstSerit({
         <IkincilDugme simge="chat" cesit="birincil" onClick={onSohbeteDon}>
           {fark.sohbeteDon}
         </IkincilDugme>
-      ) : dar ? (
+      ) : odasiz ? null : dar ? (
         <SimgeDugmesi simge="grid" etiket={m.kontrolOdasi} onClick={onKontrolOdasi} />
       ) : (
         <IkincilDugme simge="grid" onClick={onKontrolOdasi}>

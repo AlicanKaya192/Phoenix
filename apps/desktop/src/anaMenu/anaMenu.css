@@ -76,11 +76,3 @@
   background: var(--uzerinde);
   color: var(--fg);
 }
-
-/*
- * Among the chats the control room's button is left out of their header. It is the
- * last one there, unless a view stands in the chat's place and it leads back.
- */
-.cerceve[data-kip="sohbet"] > .main > .top > :is(.btn2, .ibtn):last-child:not(.pri) {
-  display: none;
-}

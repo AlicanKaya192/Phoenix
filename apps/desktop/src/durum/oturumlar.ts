@@ -89,9 +89,12 @@ export function oturumGruplari(oturumlar: readonly SessionSummary[], simdi: Date
     .filter((grup) => grup.oturumlar.length > 0);
 }
 
-/** Whether it is a chat to the user: one beside some work is none until it answers something. */
-export function sohbetMi({ beside_session, under }: SessionSummary): boolean {
-  return beside_session === undefined || under !== undefined;
+/**
+ * Whether it is a chat to the user: one beside some work is none until it answers something,
+ * and a thread stands in the chat whose work it does.
+ */
+export function sohbetMi({ beside_session, under, thread_of }: SessionSummary): boolean {
+  return thread_of === undefined && (beside_session === undefined || under !== undefined);
 }
 
 /** The groups the user made, by name. They are there as long as a chat stands in them. */

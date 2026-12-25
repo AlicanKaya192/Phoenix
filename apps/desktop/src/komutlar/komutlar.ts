@@ -139,6 +139,7 @@ export const ISTEK_SINIFI = {
   show_app: "onay",
   use_memory: "onay",
   use_room: "onay",
+  use_thread: "onay",
   use_computer: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
