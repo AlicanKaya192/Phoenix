@@ -23,7 +23,12 @@ pub fn after_name(said: &str) -> Option<&str> {
         let name = words.get(first..first + length)?;
         let whole: String = name.iter().map(|(_, word)| *word).collect();
         let (at, last) = name.last()?;
-        is_name(&whole).then(|| rest(&said[at + last.len()..]))
+        // "Pho nix" and "Fin iks" are the name taken apart, "fena kısa" is not.
+        let is_apart = length == 1
+            || last
+                .to_lowercase()
+                .starts_with(|it| "naeıioöuü".contains(it));
+        (is_apart && is_name(&whole)).then(|| rest(&said[at + last.len()..]))
     })
 }
 
@@ -74,7 +79,9 @@ fn is_name(word: &str) -> bool {
     let sounds = sounds(word);
     // `Hey` runs into the name when it is said fast.
     let own = sounds.strip_prefix('h').unwrap_or(&sounds);
-    NAMES.contains(&own) && word.chars().count() > own.len()
+    // It ends with its last sound: "panikse" goes on.
+    let is_whole = !word.to_lowercase().ends_with(|it| "aeıioöuüé".contains(it));
+    is_whole && NAMES.contains(&own) && word.chars().count() > own.len()
 }
 
 /// Without the comma after the name, or an ending the name bears: `'i`.
@@ -97,6 +104,7 @@ mod tests {
             "Phoenix.",
             "Phonix",
             "Pho-nix.",
+            "Fin iks",
             "Finyx",
             "FİNİKS",
             "Hey Phoenix!",
@@ -150,6 +158,8 @@ mod tests {
             "Dün akşam Phoenix'i açtım",
             "Finans, ekonomi",
             "Hey hey",
+            "Fena kısa olmuş",
+            "Panikse gerek yok",
         ] {
             assert_eq!(after_name(said), None, "{said}");
         }

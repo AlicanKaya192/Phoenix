@@ -250,8 +250,8 @@ describe("speaking with Phoenix", () => {
     beforeEach(() => localStorage.clear());
     afterEach(() => localStorage.clear());
     const ACAYIM_MI = KARSILIKLAR.tr.bilgisayarAcayimMi;
-    const sordur = async (sor: Partial<typeof SOR> = {}) => {
-      const kurulan = kur();
+    const sordur = async (sor: Partial<typeof SOR> = {}, ayar = { ...SESLI, sormadan: false }) => {
+      const kurulan = kur(ayar);
       act(() => duy({ told: "wants", text: "YouTube'dan sakin bir müzik aç." }));
       const soru = "YouTube'dan sakin bir müzik aç.";
       const biten = { ...SOR, ...sor, soru, yanit: BILGISAYAR_GEREK };
@@ -266,6 +266,33 @@ describe("speaking with Phoenix", () => {
       await act(async () => duy({ told: "wants", text: "Evet, aç." }));
       expect(onBilgisayarAc).toHaveBeenCalledTimes(1);
       expect(SOR.sor).toHaveBeenCalledWith("YouTube'dan sakin bir müzik aç.", false);
+    });
+
+    it("switches it on by itself where the user wants no questions for what they say", async () => {
+      const { rerender } = await sordur({}, SESLI);
+      expect(onBilgisayarAc).toHaveBeenCalledTimes(1);
+      expect(soylenenler()).toEqual([KARSILIKLAR.tr.bilgisayarAcildi]);
+      expect(emirler()).toEqual([]);
+      const soru = "YouTube'dan sakin bir müzik aç.";
+      expect(SOR.sor.mock.calls).toEqual([
+        [soru, false],
+        [soru, false],
+      ]);
+      // Where that was of no use it says so, and does not go round in circles.
+      await act(async () => rerender({ sor: { ...SOR, soru, yolda: true } }));
+      await act(async () => rerender({ sor: { ...SOR, soru, yanit: BILGISAYAR_GEREK } }));
+      expect(onBilgisayarAc).toHaveBeenCalledTimes(1);
+      expect(soylenenler().at(-1)).toBe(KARSILIKLAR.tr.bilgisayarAcilmadi);
+    });
+
+    it("does the same for what is asked beside the work, and never says the sign aloud", async () => {
+      const { rerender } = kur();
+      const soru = "YouTube'da video aç.";
+      const sonuclar = [{ tur: "bilgisayar", soru } as const];
+      await act(async () => rerender({ sor: SOR, yan: { ...YAN, sonuclar } }));
+      expect(YAN.sor.mock.calls).toEqual([[soru]]);
+      expect(soylenenler()).toEqual([KARSILIKLAR.tr.bilgisayarAcildi]);
+      expect(YAN.kaldir).not.toHaveBeenCalled();
     });
 
     it("leaves it off after a no, and where nobody answers", async () => {
@@ -1719,7 +1746,7 @@ describe("speaking with Phoenix", () => {
   it("asks the ear for the answer to what it asks itself, and for no more than that", async () => {
     vi.useFakeTimers();
     localStorage.clear();
-    const { rerender } = kur();
+    const { rerender } = kur({ ...SESLI, sormadan: false });
     await act(async () => duy({ told: "wants", text: "Yarın hava nasıl?" }));
     expect(emirler()).toEqual(["open"]);
 

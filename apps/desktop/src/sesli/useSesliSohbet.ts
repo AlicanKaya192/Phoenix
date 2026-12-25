@@ -326,13 +326,18 @@ export function useSesliSohbet({
   /** What Phoenix did itself, for the agent to know; the newest last. */
   const kendiYaptigi = useRef<readonly { ne: string; anMs: number }[]>([]);
   /** The wish for which Phoenix asked whether to switch the computer on. */
-  const bilgisayarIster = useRef<{ metin: string; anMs: number } | null>(null);
+  const bilgisayarIster = useRef<{ metin: string; anMs: number; yandan: boolean } | null>(null);
+  /** The wish it was switched on for: where that was of no use, it is not tried again and again. */
+  const acildi = useRef<string | null>(null);
+  /** What the user wants needs the windows of other programs, and that is switched off. */
+  const bilgisayarGerek = useRef((_soru: string, _yandan: boolean) => {});
+  const bilgisayariAc = useRef((_soru: string, _yandan: boolean, _soyle: boolean) => {});
   const bilgisayarSaati = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hatirlaticiKur = useRef((_ne: string | null, _zaman: Zaman) => {});
   const hatirlat = useRef((_emir: HatirlatmaEmri) => {});
   /** Shows what was done, and says it where that is of use; `sorar`: it is a question. */
   const yaptim = useRef((_gorunen: string, _soylenen: string | null, _sorar = false) => {});
-  const guncel = useRef({ sor, yan, ayar, izin, onIzin, onBilgisayarAc });
+  const guncel = useRef({ sor, yan, ayar, izin, onIzin });
   const hatirlaticilar = useHatirlatici(simdi, ({ ne }: Hatirlatma) => {
     const metin = geldiSozu(ne, ayar.dil);
     // Whoever is not at the computer now finds it there later.
@@ -343,7 +348,7 @@ export function useSesliSohbet({
     }
   });
   useEffect(() => {
-    guncel.current = { sor, yan, ayar, izin, onIzin, onBilgisayarAc };
+    guncel.current = { sor, yan, ayar, izin, onIzin };
     cevapBekle.current = (neyi) => {
       if (!ayar.acik) {
         return;
@@ -591,6 +596,64 @@ export function useSesliSohbet({
         bekletme.current(metin);
       }
     };
+    bilgisayariAc.current = (metin, yandan, soyle) => {
+      const { bilgisayarAcildi, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
+      acildi.current = metin;
+      (onBilgisayarAc?.() ?? Promise.reject(new Error("the setting cannot be changed here")))
+        .then(() => {
+          // Codex takes tools only as a chat begins.
+          const yeniden = sor.ajan === "codex";
+          if (yandan && !yeniden) {
+            yan.sor(metin);
+          } else {
+            yeniIstendi.current = yeniden;
+            iseSoyle.current(metin);
+          }
+          if (soyle) {
+            clearTimeout(sessizlik.current);
+            yaptim.current(bilgisayarAcildi, bilgisayarAcildi);
+          }
+        })
+        .catch((hata: unknown) => {
+          bildir(hata);
+          yaptim.current(bilgisayarAcilmadi, bilgisayarAcilmadi);
+        });
+    };
+    bilgisayarGerek.current = (metin, yandan) => {
+      const { bilgisayarAcayimMi, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
+      clearTimeout(sessizlik.current);
+      if (acildi.current === metin) {
+        acildi.current = null;
+        yaptim.current(bilgisayarAcilmadi, bilgisayarAcilmadi);
+        return;
+      }
+      if (ayar.sormadan) {
+        // They said what they want a moment ago, and want no question for that.
+        bilgisayariAc.current(metin, yandan, true);
+        return;
+      }
+      bilgisayarIster.current = { metin, anMs: simdi(), yandan };
+      cevapBekle.current("ask");
+      bilgisayarSaati.current = setTimeout(() => {
+        // Nobody answered: what is said from now on is not for it.
+        if (bilgisayarIster.current) {
+          bilgisayarIster.current = null;
+          cevapBekleme.current();
+        }
+      }, BILGISAYAR_SURER_MS);
+      const goster = () => {
+        const cevap = { question: metin, text: bilgisayarAcayimMi, is_whole: true, asks: true };
+        kabuk?.cevabiGoster(cevap, paylasimdaGizle).catch(bildir);
+      };
+      if (ayar.cevap === "yazi" || dilsiz.current) {
+        goster();
+        return;
+      }
+      seslendir
+        .current(bilgisayarAcayimMi)
+        .then((soylenir) => soylenir || goster())
+        .catch(bildir);
+    };
     projeyeSoyle.current = (metin, yer) => {
       yeniIstendi.current = yer;
       yandan.current = { ...yandan.current, sordu: false };
@@ -622,7 +685,7 @@ export function useSesliSohbet({
     }
     /** Takes it as the answer to the question that stands; `false` where it is none. */
     const yanitla = (metin: string, isimsiz = false): boolean => {
-      const { izin, onIzin, onBilgisayarAc, sor, ayar } = guncel.current;
+      const { izin, onIzin, ayar } = guncel.current;
       const karar = sozluMu.current && izin ? izinYaniti(metin, isimsiz) : null;
       if (izin && karar) {
         if (izin.elle && karar === "allow_once") {
@@ -644,21 +707,12 @@ export function useSesliSohbet({
       }
       bilgisayarIster.current = null;
       cevapBekleme.current();
-      const { bilgisayarKapali, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
-      if (acilsin === "deny" || !onBilgisayarAc) {
+      const { bilgisayarKapali } = KARSILIKLAR[ayar.dil];
+      if (acilsin === "deny") {
         yaptim.current(bilgisayarKapali, bilgisayarKapali);
-        return true;
+      } else {
+        bilgisayariAc.current(istenen.metin, istenen.yandan, false);
       }
-      onBilgisayarAc()
-        .then(() => {
-          // Codex takes tools only as a chat begins.
-          yeniIstendi.current = sor.ajan === "codex";
-          iseSoyle.current(istenen.metin);
-        })
-        .catch((hata: unknown) => {
-          bildir(hata);
-          yaptim.current(bilgisayarAcilmadi, bilgisayarAcilmadi);
-        });
       return true;
     };
     duyulunca.current = (duyulan) => {
@@ -929,13 +983,15 @@ export function useSesliSohbet({
     if (!kabuk || yeniler.length === 0) {
       return;
     }
-    if (yandanGelen.every(({ tur }) => tur !== "cevap")) {
+    if (yandanGelen.every(({ tur }) => tur !== "cevap" && tur !== "bilgisayar")) {
       guncel.current.yan.kaldir();
     }
     for (const sonuc of yeniler) {
       clearTimeout(sessizlik.current);
       if (sonuc.tur === "ise") {
         iseSoyle.current(sonuc.soru);
+      } else if (sonuc.tur === "bilgisayar" && !yandan.current.dilsiz) {
+        bilgisayarGerek.current(sonuc.soru, true);
       } else if (sonuc.tur === "proje") {
         projeyeSoyle.current(sonuc.soru, true);
       } else if (sonuc.tur === "cevap" && !yandan.current.dilsiz) {
@@ -984,30 +1040,8 @@ export function useSesliSohbet({
       return;
     }
     if (isaretli && sonSozu.trim().startsWith(BILGISAYAR_GEREK)) {
-      clearTimeout(sessizlik.current);
       verilen.current = { harf: yazilan.length, bitti };
-      bilgisayarIster.current = { metin: soru, anMs: simdi() };
-      const { bilgisayarAcayimMi } = KARSILIKLAR[guncel.current.ayar.dil];
-      const goster = () => {
-        const cevap = { question: soru, text: bilgisayarAcayimMi, is_whole: true, asks: true };
-        kabuk.cevabiGoster(cevap, paylasimdaGizle).catch(bildir);
-      };
-      cevapBekle.current("ask");
-      bilgisayarSaati.current = setTimeout(() => {
-        // Nobody answered: what is said from now on is not for it.
-        if (bilgisayarIster.current) {
-          bilgisayarIster.current = null;
-          cevapBekleme.current();
-        }
-      }, BILGISAYAR_SURER_MS);
-      if (yaziyla || dilsiz.current) {
-        goster();
-        return;
-      }
-      seslendir
-        .current(bilgisayarAcayimMi)
-        .then((soylenir) => soylenir || goster())
-        .catch(bildir);
+      bilgisayarGerek.current(soru, false);
       return;
     }
     const yaz = () => {

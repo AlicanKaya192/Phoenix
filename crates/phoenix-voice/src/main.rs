@@ -212,7 +212,12 @@ mod saying {
                 if now.load(Ordering::SeqCst) != text.turn {
                     break;
                 }
-                let Ok(mut sound) = voice.say(&piece, &language, STEPS, SPEED) else {
+                // The card may have been taken for a moment; a sentence that is
+                // missing without a word is worse than one that comes late.
+                let made = voice
+                    .say(&piece, &language, STEPS, SPEED)
+                    .or_else(|_| voice.say(&piece, &language, STEPS, SPEED));
+                let Ok(mut sound) = made else {
                     continue;
                 };
                 sound.resize(sound.len() + BREATH, 0.0);

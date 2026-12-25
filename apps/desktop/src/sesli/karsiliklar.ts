@@ -36,6 +36,8 @@ interface Karsiliklar {
   neZaman: string;
   /** Asked where only the setting for other programs is in the way. */
   bilgisayarAcayimMi: string;
+  /** Said where it is switched on without a question, as the user wants it for what they say. */
+  bilgisayarAcildi: string;
   bilgisayarKapali: string;
   bilgisayarAcilmadi: string;
   /** Said once the user named their browser. */
@@ -85,6 +87,7 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     neZaman: "Ne zaman hatırlatayım?",
     bilgisayarAcayimMi:
       "Bunun için programların içinde tıklamam gerekiyor ama bilgisayarı kullanma ayarı kapalı. Açayım mı?",
+    bilgisayarAcildi: "Bilgisayarı kullanmayı açtım, yapıyorum.",
     bilgisayarKapali: "Tamam, kapalı kalsın.",
     bilgisayarAcilmadi: "Ayarı açamadım, ayarlardan bakman gerekiyor.",
     tarayicida: (ad) => `Tamam, siteleri ${ad} ile açarım.`,
@@ -125,6 +128,7 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     neZaman: "When shall I remind you?",
     bilgisayarAcayimMi:
       "For that I have to click inside programs, but using the computer is switched off. Shall I switch it on?",
+    bilgisayarAcildi: "I switched on using the computer, doing it now.",
     bilgisayarKapali: "All right, it stays off.",
     bilgisayarAcilmadi: "I couldn't switch it on; please look in the settings.",
     tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,

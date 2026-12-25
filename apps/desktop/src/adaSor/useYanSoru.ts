@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kaldirildiginiBildir } from "../ada/sohbetteAc";
-import { ISE_AIT, ONA_DEGIL, PROJE } from "../durum/yanSozler";
+import { BILGISAYAR_GEREK, ISE_AIT, ONA_DEGIL, PROJE } from "../durum/yanSozler";
 import type { OturumOlaylari } from "../oda/odaDurumu";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
@@ -13,6 +13,8 @@ export type YanSonuc =
   | { tur: "ise"; soru: string }
   /** It is a project of its own, and gets a chat of its own. */
   | { tur: "proje"; soru: string }
+  /** It needs the windows of other programs, and that is switched off. */
+  | { tur: "bilgisayar"; soru: string }
   | { tur: "hic" };
 
 export function yanSonucu(soru: string, yanit: string): YanSonuc {
@@ -22,6 +24,9 @@ export function yanSonucu(soru: string, yanit: string): YanSonuc {
   }
   if (metin.startsWith(PROJE)) {
     return { tur: "proje", soru };
+  }
+  if (metin.startsWith(BILGISAYAR_GEREK)) {
+    return { tur: "bilgisayar", soru };
   }
   return metin === "" || metin.startsWith(ONA_DEGIL)
     ? { tur: "hic" }
