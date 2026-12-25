@@ -14,6 +14,7 @@ import {
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { ORNEK_LISTE } from "../rutin/ornekRutinler";
 
 const KIP_KAYDI = "phoenix.anaKip";
 const DAL = "fix/geri-tusu";
@@ -97,6 +98,58 @@ async function digerleri(): Promise<string[]> {
   await userEvent.keyboard("{Escape}");
   return adlar;
 }
+
+describe("the scheduled tasks", () => {
+  const RUTINLER = "Zamanlanmış görevler";
+  const sayfa = () => screen.queryByRole("heading", { level: 1, name: RUTINLER });
+  const zamanliCekirdek = () => {
+    const cekirdek = new IkiTurluCekirdek();
+    const { istek: asil } = cekirdek;
+    cekirdek.istek = async (istek) =>
+      istek.method === "routines"
+        ? { type: "routines", reply: { kind: "listing", listing: ORNEK_LISTE } }
+        : asil(istek);
+    return cekirdek;
+  };
+
+  it("stand right after the library, with how many wait for the user", async () => {
+    await ac(zamanliCekirdek());
+    const satirlar = kenar()
+      .getAllByRole("button")
+      .map((dugme) => dugme.textContent ?? "");
+
+    const kitaplik = satirlar.findIndex((metin) => metin.startsWith("Kitaplık"));
+    expect(satirlar[kitaplik + 1]).toContain(RUTINLER);
+    expect(kenar().getByRole("img", { name: "2 görev seni bekliyor" }).textContent).toBe("2");
+  });
+
+  it("open beside the list and give way to the chat that is picked", async () => {
+    await ac(zamanliCekirdek());
+    await userEvent.click(satir(new RegExp(`^${RUTINLER}`)));
+    expect(sayfa()).toBeTruthy();
+    expect(satir(new RegExp(`^${RUTINLER}`)).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("textbox", { name: "Mesaj" })).toBeNull();
+
+    await oturumuAc(IKINCI);
+    expect(sayfa()).toBeNull();
+    expect(baslik()).toBe(IKINCI);
+  });
+
+  it("keep the runs that are over out of the list, for the history has them", async () => {
+    const cekirdek = zamanliCekirdek();
+    cekirdek.ekle({ session_id: "s-biten", title: "Biten koşu", routine: "gece" });
+    cekirdek.ekle({
+      session_id: "s-suren",
+      title: "Süren koşu",
+      routine: "gece",
+      running: true,
+    });
+    await ac(cekirdek);
+
+    expect(listede("Süren koşu")).toBeTruthy();
+    expect(listede("Biten koşu")).toBeNull();
+  });
+});
 
 describe("the switch between chats and code", () => {
   it("starts on the code, with its sessions and the project", async () => {
@@ -365,11 +418,26 @@ describe("the main menu", () => {
 
   it("has a row for each screen there is, and tells its shortcut only when pointed at", async () => {
     await ac();
-    expect(satirlar()).toEqual(["Yeni", "Ara", "Projeler", "Kitaplık", "Eklentiler", "Diğer"]);
+    expect(satirlar()).toEqual([
+      "Yeni",
+      "Ara",
+      "Projeler",
+      "Kitaplık",
+      "Zamanlanmış görevler",
+      "Eklentiler",
+      "Diğer",
+    ]);
     expect(satir("Yeni").title).toBe("Ctrl N");
     expect(satir("Projeler").title).toBe("");
     await kipiSec("Sohbet");
-    expect(satirlar()).toEqual(["Yeni", "Ara", "Kitaplık", "Eklentiler", "Diğer"]);
+    expect(satirlar()).toEqual([
+      "Yeni",
+      "Ara",
+      "Kitaplık",
+      "Zamanlanmış görevler",
+      "Eklentiler",
+      "Diğer",
+    ]);
   });
 
   it("opens the search, the choice of a project, the library and the services", async () => {

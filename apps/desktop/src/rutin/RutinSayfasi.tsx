@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
+import { Simge } from "../ortak/Simge";
+import { useSurukleme } from "../pencere/usePencere";
+import { useRutinMetinleri } from "./metinler";
+import "../kurallar/kurallar.css";
+import "../ayarlar/ayarlar.css";
+import "./rutin.css";
+
+interface RutinSayfasiProps {
+  baslik: string;
+  /** Before the title: opens the sidebar where the panes took its place. */
+  bas?: ReactNode;
+  /** Absent while a routine is written. */
+  onYeni?: () => void;
+  onKapat: () => void;
+  children: ReactNode;
+}
+
+/** The page beside the sidebar (v5a.py `rutin_sayfa`). */
+export function RutinSayfasi({ baslik, bas, onYeni, onKapat, children }: RutinSayfasiProps) {
+  const m = useRutinMetinleri();
+  const surukleme = useSurukleme();
+  return (
+    <main className="main">
+      <header className="top" {...surukleme}>
+        {bas}
+        <h1 className="ttl-yazi rtn-baslik">{baslik}</h1>
+        <span className="sp" />
+        <span className="rtn-bayrak" title={m.yalitimsizAciklama}>
+          <Simge ad="alert" boyut={12} kalinlik={2} />
+          {m.yalitimsiz}
+        </span>
+        {onYeni && (
+          <IkincilDugme simge="plus" cesit="birincil" onClick={onYeni}>
+            {m.yeni}
+          </IkincilDugme>
+        )}
+        <SimgeDugmesi simge="x" etiket={m.kapat} onClick={onKapat} />
+      </header>
+      <div className="rtn-sayfa">{children}</div>
+    </main>
+  );
+}

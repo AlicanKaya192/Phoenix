@@ -67,6 +67,9 @@ interface KenarCubuguProps extends AnaMenuIslevleri {
   /** The sessions are not known yet, so nothing is said about them. */
   okunuyor?: boolean;
   seciliKimlik: string | null;
+  /** The page of the routines is open. */
+  rutinlerde?: boolean;
+  rutinBekleyen?: number;
   /** Shown after "Agents", such as "3 etkin"; nothing reports it outside the sample data. */
   ajanOzeti: string | null;
   telefonBagli: boolean;
@@ -98,6 +101,8 @@ export function KenarCubugu({
   okunuyor = false,
   seciliKimlik,
   ajanOzeti,
+  rutinlerde,
+  rutinBekleyen,
   telefonBagli,
   kullanim,
   onProjeSec,
@@ -126,7 +131,14 @@ export function KenarCubugu({
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
       {onKip && <KipSecici secili={kip} onSec={onKip} />}
-      <AnaMenu kip={kip} ajanOzeti={ajanOzeti} onProjeler={onProjeSec} {...anaIsler} />
+      <AnaMenu
+        kip={kip}
+        ajanOzeti={ajanOzeti}
+        rutinlerde={rutinlerde}
+        rutinBekleyen={rutinBekleyen}
+        onProjeler={onProjeSec}
+        {...anaIsler}
+      />
       {kip === "kod" && (
         <button type="button" className="proj" onClick={onProjeSec}>
           <span className="pdot" />

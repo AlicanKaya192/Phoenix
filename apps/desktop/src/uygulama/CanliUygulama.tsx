@@ -94,6 +94,9 @@ import { resimAcikMi } from "../resim/goruntuTercihi";
 import { useResimMetinleri } from "../resim/metinler";
 import { ResimDugmesi } from "../resim/ResimDugmesi";
 import { ResimEkleri } from "../resim/ResimEkleri";
+import { CanliRutinler } from "../rutin/CanliRutinler";
+import { bekleyenSayisi } from "../rutin/rutinDurumu";
+import { useRutinler } from "../rutin/useRutinler";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -388,6 +391,8 @@ function CanliEkranlar({
   const [vault, setVault] = useState<{ acik: boolean; klasor: string } | null>(null);
   const vaultVar = vault?.acik === true;
   const [vaultAcik, setVaultAcik] = useState(false);
+  const [rutinAcik, setRutinAcik] = useState(false);
+  const rutinler = useRutinler(cekirdek);
   // The note the vault opens on; none when it is opened by itself.
   const [acilacakNot, setAcilacakNot] = useState<string | null>(null);
   const ekranCikisi = useRef<Cikis | null>(null);
@@ -1260,6 +1265,7 @@ function CanliEkranlar({
   };
 
   const yeniOturumEkrani = () => {
+    setRutinAcik(false);
     const sonraki = yeniOturumBolmesi(duzen);
     const anahtar = taslakAnahtari(odaktaki(sonraki));
     metniTasi(anahtar);
@@ -1398,6 +1404,7 @@ function CanliEkranlar({
 
   /** Opens a session on its own side, the chats or the code. */
   const oturumSec = (kimlik: string) => {
+    setRutinAcik(false);
     const yeri = anaKip.yeri(kimlik);
     if (yeri === taraflar.kip) {
       metniTasi(kimlik);
@@ -1500,7 +1507,12 @@ function CanliEkranlar({
   };
 
   const gruplar: SatirGrubu[] = oturumGruplari(
-    listelenenler.filter(anaKip.listelenir),
+    // A run of a routine stands in that one's history once it is over.
+    listelenenler.filter(
+      (aday) =>
+        anaKip.listelenir(aday) &&
+        (aday.routine === undefined || aday.running || aday.session_id === secili),
+    ),
     simdi(),
   ).map((grup) => ({
     grup: grup.grup,
@@ -2119,6 +2131,28 @@ function CanliEkranlar({
   const silinecekOzet = silinecek === null ? null : oturumOzeti(silinecek);
   const suruklenenOzet = suruklenen ? oturumOzeti(suruklenen.oturum) : null;
 
+  const cekmeceDugmesi = yer.kenarGizli && (
+    <button
+      ref={cekmece.dugme}
+      type="button"
+      className="ibtn"
+      aria-label={bolmeMetni.kenariAc}
+      title={bolmeMetni.kenariAc}
+      aria-expanded={cekmece.acik}
+      onClick={cekmece.degistir}
+    >
+      <Simge ad="panel" boyut={17} />
+    </button>
+  );
+  /** Every project a chat was in, the open one first. */
+  const rutinProjeleri = [
+    ...new Map(
+      [proje, ...oturumlar.filter(({ scratch }) => !scratch).map(({ cwd }) => cwd)]
+        .filter((yol): yol is string => !!yol)
+        .map((yol) => [projeAnahtari(yol), projeKlasoru(yol)]),
+    ).values(),
+  ];
+
   const kenarCubugu = (
     <KenarCubugu
       kip={taraflar.kip}
@@ -2129,6 +2163,8 @@ function CanliEkranlar({
       okunuyor={!duzenOkundu}
       seciliKimlik={secili}
       ajanOzeti={ajanYok ? baglantiMetni.hazirYok : null}
+      rutinlerde={rutinAcik}
+      rutinBekleyen={rutinler.liste ? bekleyenSayisi(rutinler.liste) : 0}
       telefonBagli={false}
       kullanim={
         <Kullanim
@@ -2145,6 +2181,12 @@ function CanliEkranlar({
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
       onKitaplik={() => setAcikAyar("komutlar")}
+      onRutinler={() => {
+        setRutinAcik(true);
+        if (yer.kenarGizli) {
+          cekmeceyiKapat();
+        }
+      }}
       onEklentiler={() => setAcikAyar("mcp")}
       onAjanlar={() => setOdaAcik(true)}
       onHesaplar={() => setAcikAyar("hesaplar")}
@@ -2231,21 +2273,7 @@ function CanliEkranlar({
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
       onDevret={acik && devredilebilirMi(acik) ? () => eylemler.devret(acik.kimlik) : undefined}
-      bas={
-        yer.kenarGizli && (
-          <button
-            ref={cekmece.dugme}
-            type="button"
-            className="ibtn"
-            aria-label={bolmeMetni.kenariAc}
-            title={bolmeMetni.kenariAc}
-            aria-expanded={cekmece.acik}
-            onClick={cekmece.degistir}
-          >
-            <Simge ad="panel" boyut={17} />
-          </button>
-        )
-      }
+      bas={cekmeceDugmesi}
       duzen={
         (bolmeli || tumOturumlar.length > 0) &&
         (yer.dar ? <DuzenMenusu {...duzenSecimi} /> : <DuzenSecici {...duzenSecimi} />)
@@ -2278,7 +2306,18 @@ function CanliEkranlar({
                 : kenarCubugu
             }
           >
-            {farkGorunur && acik && klasor ? (
+            {rutinAcik ? (
+              <CanliRutinler
+                cekirdek={cekirdek}
+                rutinler={rutinler}
+                projeler={rutinProjeleri}
+                proje={proje}
+                onKlasorSec={() => kabuk.klasorSec()}
+                onSohbetiAc={oturumSec}
+                bas={cekmeceDugmesi}
+                onKapat={() => setRutinAcik(false)}
+              />
+            ) : farkGorunur && acik && klasor ? (
               <main className="main">
                 {ustSerit}
                 <CanliFark
@@ -2582,7 +2621,7 @@ function CanliEkranlar({
                 )}
               </SohbetEkrani>
             )}
-            {gosterilenKol && (
+            {!rutinAcik && gosterilenKol && (
               <KolPaneli
                 kollar={acikKollar.map((kol) => ({ kol, hal: kolunHali(kol) }))}
                 secili={gosterilenKol.kimlik}
@@ -2598,7 +2637,7 @@ function CanliEkranlar({
                 />
               </KolPaneli>
             )}
-            {acikBelge && acik && (
+            {!rutinAcik && acikBelge && acik && (
               <BelgePaneli
                 key={acikBelge.kimlik}
                 ad="belge"
@@ -2637,7 +2676,7 @@ function CanliEkranlar({
                 }
               />
             )}
-            {acikPlan && acik && (
+            {!rutinAcik && acikPlan && acik && (
               <PlanPaneli
                 key={acik.kimlik}
                 plan={acikPlan}
@@ -2654,7 +2693,7 @@ function CanliEkranlar({
                 }
               />
             )}
-            {noktalarAcik && acik && klasor && (
+            {!rutinAcik && noktalarAcik && acik && klasor && (
               <CanliNoktalar
                 key={klasor}
                 cekirdek={cekirdek}
@@ -2665,7 +2704,7 @@ function CanliEkranlar({
                 simdi={simdi}
               />
             )}
-            {onizlemeAcik && kabuk.onizleme && (
+            {!rutinAcik && onizlemeAcik && kabuk.onizleme && (
               <CanliOnizleme
                 key={onizlenen}
                 kabuk={kabuk.onizleme}
@@ -2679,7 +2718,7 @@ function CanliEkranlar({
                 onKapat={() => setYanPanel(null)}
               />
             )}
-            {agacAcik && acik?.yazilabilir && (
+            {!rutinAcik && agacAcik && acik?.yazilabilir && (
               <CanliAgac
                 cekirdek={cekirdek}
                 oturum={acik.kimlik}

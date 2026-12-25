@@ -64,6 +64,7 @@ import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
+import { RutinTasarimi } from "../rutin/RutinTasarimi";
 import { CevapTasarimi, SesliTasarimi } from "../sesli/SesliTasarimi";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
@@ -105,13 +106,22 @@ const SOHBET_ORNEKLERI = {
   "sohbet-mini-uygulama-engel": ORNEK_ENGEL,
 };
 
-function SohbetKenari({ secili = veri.SECILI_OTURUM }: { secili?: string | null }) {
+function SohbetKenari({
+  secili = veri.SECILI_OTURUM,
+  rutinlerde,
+}: {
+  secili?: string | null;
+  /** The page of the routines is open beside it. */
+  rutinlerde?: boolean;
+}) {
   return (
     <KenarCubugu
       proje={veri.PROJE}
       gruplar={veri.OTURUM_GRUPLARI}
       seciliKimlik={secili}
       ajanOzeti={veri.AJAN_OZETI}
+      rutinlerde={rutinlerde}
+      rutinBekleyen={rutinlerde ? 2 : 0}
       telefonBagli
       kullanim={
         <Kullanim
@@ -588,6 +598,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <TasarimKipi ekran="sohbet" />
         </CamOrnegi>
       );
+    case "rutinler":
+      return <RutinTasarimi hal="liste" kenar={<SohbetKenari secili={null} rutinlerde />} />;
+    case "rutinler-uyari":
+      return <RutinTasarimi hal="uyari" kenar={<SohbetKenari secili={null} rutinlerde />} />;
+    case "rutin-yeni":
+      return <RutinTasarimi hal="yeni" kenar={<SohbetKenari secili={null} rutinlerde />} />;
     case "oda-pano":
       return <PanoTasarimi />;
     case "oda-pano-silme":
