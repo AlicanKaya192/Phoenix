@@ -270,7 +270,16 @@ export type Parca =
   | BitenAdim
   | AyarTaslagi
   | BeceriOnerisi
-  | KolParcasi;
+  | KolParcasi
+  | BelgeParcasi;
+
+/** Where the agent wrote a document beside the chat, or changed it. */
+export interface BelgeParcasi {
+  tur: "belge";
+  kimlik: string;
+  baslik: string;
+  degisti: boolean;
+}
 
 /** Where the agent gave a piece of its work to a thread. */
 export interface KolParcasi {
@@ -800,6 +809,29 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           kol: { kimlik: olay.thread_session_id, baslik: olay.title },
         });
         break;
+      case "document_written": {
+        // What the user changes by hand is seen in the document itself.
+        if (olay.by === "user") {
+          break;
+        }
+        const { parcalar } = ajanBlogu(durum, olay.seq);
+        const satir: BelgeParcasi = {
+          tur: "belge",
+          kimlik: olay.document_id,
+          baslik: olay.title,
+          degisti: olay.version > 1,
+        };
+        // One row for all the changes of one piece of work.
+        const eski = parcalar.findIndex(
+          (parca) => parca.tur === "belge" && parca.kimlik === olay.document_id,
+        );
+        if (eski === -1) {
+          parcalar.push(satir);
+        } else {
+          parcalar[eski] = { ...satir, degisti: (parcalar[eski] as BelgeParcasi).degisti };
+        }
+        break;
+      }
       case "thread_answered":
         koldakiIsler.set(olay.handoff_id, { tur: "kolCevabi", baslik: olay.title });
         break;

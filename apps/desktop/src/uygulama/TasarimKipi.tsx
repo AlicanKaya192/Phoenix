@@ -16,6 +16,7 @@ import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { OneriTasarimi } from "../beceriOnerisi/OneriTasarimi";
+import { BelgeTasarimi } from "../belgeler/BelgeTasarimi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
 import { CamOrnegi } from "../cam/CamOrnegi";
@@ -627,6 +628,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AlintiTasarimi />;
     case "sohbet-is-kollari":
       return <KolTasarimi />;
+    case "sohbet-belge":
+      return <BelgeTasarimi />;
+    case "sohbet-belge-bicim":
+      return <BelgeTasarimi secili />;
     case "ayarlar-bitis-bildirimi":
       return <AyarlarTasarimi ekran="bitis-bildirimi" />;
     case "ayarlar-yerel-api":

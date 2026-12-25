@@ -26,6 +26,10 @@ export const ODADA_BEKLEME = "mcp__phoenix__room_wait";
 export const KOL_BASLATMA = "mcp__phoenix__start_thread";
 export const KOLLARA_BAKMA = "mcp__phoenix__read_threads";
 
+/** Phoenix's own tools for the documents beside the chat. */
+export const BELGE_YAZMA = "mcp__phoenix__write_document";
+export const BELGEYE_BAKMA = "mcp__phoenix__read_document";
+
 /** Phoenix's own tool with which an agent writes a note. */
 const VAULT_YAZMA = "mcp__phoenix__vault_write";
 
@@ -56,6 +60,8 @@ const SIMGE: Record<string, SimgeAdi> = {
   [BILGISAYAR_ARACI]: "monitor",
   [KOL_BASLATMA]: "branch",
   [KOLLARA_BAKMA]: "branch",
+  [BELGE_YAZMA]: "file",
+  [BELGEYE_BAKMA]: "file",
 };
 
 /** The message an agent asks to write in the room; `null` for every other call. */

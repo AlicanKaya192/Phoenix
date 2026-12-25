@@ -23,7 +23,10 @@ import { useBaglamMetinleri } from "../baglam/metinler";
 import { useSikistirmaEsigi } from "../baglam/useSikistirmaEsigi";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
+import { BelgePaneli } from "../belge/BelgePaneli";
 import type { PanelAdi } from "../belge/panelGenisligi";
+import { BelgeBaglami, belgeyeDair, belgeyiBul } from "../belgeler/belgeler";
+import { useBelgelerMetinleri } from "../belgeler/metinler";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
@@ -413,6 +416,8 @@ function CanliEkranlar({
   const [onizlenen, setOnizlenen] = useState<string | undefined>(undefined);
   /** The thread the panel shows, while it shows one. */
   const [secilenKol, setSecilenKol] = useState<string | null>(null);
+  const [secilenBelge, setSecilenBelge] = useState<string | null>(null);
+  const belgeMetni = useBelgelerMetinleri();
   const noktalarAcik = yanPanel === "noktalar";
   const agacAcik = yanPanel === "agac";
   const onizlemeAcik = yanPanel === "onizleme";
@@ -832,6 +837,15 @@ function CanliEkranlar({
     ac: (kimlik) => {
       setSecilenKol(kimlik);
       setYanPanel("kol");
+    },
+  };
+  const acikBelge =
+    yanPanel === "belge" && acik && secilenBelge ? belgeyiBul(acik.olaylar, secilenBelge) : null;
+  const belgeIslevleri = {
+    acik: acikBelge?.kimlik ?? null,
+    ac: (kimlik: string) => {
+      setSecilenBelge(kimlik);
+      setYanPanel("belge");
     },
   };
   const acikPlan = yanPanel === "plan" && durum ? gosterilenPlan(durum.ogeler, eskiPlan) : null;
@@ -2229,505 +2243,549 @@ function CanliEkranlar({
 
   return (
     <BaglantiAcBaglami value={baglantiAc}>
-      <KolBaglami value={kolIslevleri}>
-        <Cerceve
-          menu={{
-            onClaudeOturumlari: claudeOturumlariniAc,
-            onAyarlar: () => setAcikAyar("genel"),
-            onKisayollar: () => setAcikAyar("kisayollar"),
-            onHakkinda: () => setAcikAyar("hakkinda"),
-          }}
-          kip={anaKip.kip}
-          kenarGizli={yer.kenarGizli}
-          kenar={
-            yer.kenarGizli
-              ? cekmece.acik && (
-                  <div ref={cekmece.menu} className="cekmece">
-                    {kenarCubugu}
-                  </div>
-                )
-              : kenarCubugu
-          }
-        >
-          {farkGorunur && acik && klasor ? (
-            <main className="main">
-              {ustSerit}
-              <CanliFark
-                key={acik.kimlik}
-                cekirdek={cekirdek}
-                klasor={klasor}
-                ilkDosya={farkiAcik?.dosya}
-                degisiklikler={degisiklikler}
-                ajan={acik.ajan}
-                yorumlar={yorumlar.get(acik.kimlik) ?? YORUM_YOK}
-                onYorumlar={(yeni) => yorumlariYaz(acik.kimlik, yeni)}
-                onGonder={yazilabilir ? (mesaj) => yorumlariGonder(acik.kimlik, mesaj) : undefined}
-                simdi={simdi}
-              />
-            </main>
-          ) : (
-            <SohbetEkrani
-              sondan={Boolean(acik)}
-              ust={ustSerit}
-              ustAlt={!bolmeli && catal && catalBandi(catal)}
-              yazmaKutusu={
-                <YazmaKutusu
-                  alan={yaziAlani}
-                  ekler={
-                    <>
-                      {taslak.alintilar.length > 0 && (
-                        <AlintiEkleri alintilar={taslak.alintilar} onCikar={alintiyiCikar} />
-                      )}
-                      {taslak.resimler.length > 0 && (
-                        <ResimEkleri resimler={taslak.resimler} onCikar={resmiCikar} />
-                      )}
-                    </>
-                  }
-                  resimEkle={
-                    resimAcikMi() &&
-                    yazilabilir && (
-                      <ResimDugmesi
-                        cekirdek={cekirdek}
-                        onResim={(resim) =>
-                          taslagiYaz(taslakAnahtari(odak), {
-                            resimler: [...taslak.resimler, resim],
-                          })
-                        }
-                        engel={resimEngeli}
-                      />
-                    )
-                  }
-                  hedef={
-                    bolmeli && (
-                      <YazmaHedefi
-                        no={odakSirasi + 1}
-                        baslik={acik?.baslik ?? null}
-                        yazilabilir={yazilabilir}
-                        kisayol={yer.dar ? undefined : duzen.bolmeler.length}
-                      />
-                    )
-                  }
-                  metin={taslak.metin}
-                  onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
-                  dikte={{ taslak: taslakAnahtari(odak), sonradan: taslagaEkle }}
+      <BelgeBaglami value={belgeIslevleri}>
+        <KolBaglami value={kolIslevleri}>
+          <Cerceve
+            menu={{
+              onClaudeOturumlari: claudeOturumlariniAc,
+              onAyarlar: () => setAcikAyar("genel"),
+              onKisayollar: () => setAcikAyar("kisayollar"),
+              onHakkinda: () => setAcikAyar("hakkinda"),
+            }}
+            kip={anaKip.kip}
+            kenarGizli={yer.kenarGizli}
+            kenar={
+              yer.kenarGizli
+                ? cekmece.acik && (
+                    <div ref={cekmece.menu} className="cekmece">
+                      {kenarCubugu}
+                    </div>
+                  )
+                : kenarCubugu
+            }
+          >
+            {farkGorunur && acik && klasor ? (
+              <main className="main">
+                {ustSerit}
+                <CanliFark
+                  key={acik.kimlik}
+                  cekirdek={cekirdek}
+                  klasor={klasor}
+                  ilkDosya={farkiAcik?.dosya}
+                  degisiklikler={degisiklikler}
+                  ajan={acik.ajan}
+                  yorumlar={yorumlar.get(acik.kimlik) ?? YORUM_YOK}
+                  onYorumlar={(yeni) => yorumlariYaz(acik.kimlik, yeni)}
                   onGonder={
-                    yazilabilir &&
-                    !yazmaKapali &&
-                    (secili || (!tanimOlmaz && (projesiz.acik ? projesizHazir : proje)))
-                      ? () => void gonder()
-                      : undefined
+                    yazilabilir ? (mesaj) => yorumlariGonder(acik.kimlik, mesaj) : undefined
                   }
-                  onEkle={
-                    dosyaEkleme && ekKlasoru
-                      ? () => void dosyaEkleme.ekle(taslakAnahtari(odak), ekKlasoru)
-                      : undefined
-                  }
-                  ipucu={ipucu}
-                  baglam={durum?.baglam ?? null}
-                  baglamIsleri={
-                    secili !== null
-                      ? {
-                          ajan: seciliAjan,
-                          onBak: yazilabilir ? () => void baglamaBak(secili) : undefined,
-                          onSikistir:
-                            yazilabilir && SIKISTIRANLAR.has(seciliAjan)
-                              ? () => void sikistir(secili)
-                              : undefined,
-                          esik: SIKISTIRANLAR.has(seciliAjan) ? esik : undefined,
-                        }
-                      : undefined
-                  }
-                  model={kuralliModel}
-                  ajanSecici={
-                    oturumSecici ??
-                    (secili === null && ajanRaporlari
-                      ? {
-                          etiket: yazmaKapali
-                            ? baglantiMetni.ajanBagliDegil
-                            : kurallarSecer
-                              ? yonlendirmeMetni.cip
-                              : (secilenModel?.name ??
-                                ajaninModeli(secimMetni, secilenAjan, secilenCaba)),
-                          caba: secilenCaba && cabaAdi(secimMetni, secilenAjan, secilenCaba),
-                          menu: (kapat) => (
-                            <AjanModelMenusu
-                              raporlar={ajanRaporlari}
-                              secilenAjan={secilenAjan}
-                              secilenModel={secilenModel}
-                              secilenCaba={secilenCaba}
-                              listeler={modelListeleri}
-                              onAjan={ajanSec}
-                              onModel={modelSec}
-                              onCaba={cabaSec}
-                              onBak={modellereBak}
-                              onListele={(ajan) => void modelleriYenile(ajan)}
-                              onYenidenTara={() => void yenidenTara()}
-                              onHesaplar={() => setAcikAyar("hesaplar")}
-                              kurallar={
-                                kurallarAcik
-                                  ? {
-                                      secili: kurallarSecer,
-                                      onSec: () => {
-                                        setIstenenAjan(null);
-                                        kapat();
-                                      },
-                                    }
-                                  : undefined
-                              }
-                              yerel={
-                                yerel
-                                  ? {
-                                      modeller: yerel,
-                                      araniyor: yerelDurum.araniyor,
-                                      onAra: () => void yerelAramayiAyarla(true),
-                                      onTara: () => void yereliTara(),
-                                    }
-                                  : undefined
-                              }
-                            />
-                          ),
-                        }
-                      : undefined)
-                  }
-                  cip={
-                    turSuruyor ? (
-                      <GonderimSecici
-                        secili={taslak.gonderim}
-                        onSec={(gonderim) => taslagiYaz(taslakAnahtari(odak), { gonderim })}
-                      />
-                    ) : secili === null && !yazmaKapali && tanimlar.tanimlar.length > 0 ? (
-                      <TanimSecimi
-                        tanimlar={tanimlar}
-                        ajan={secilenAjan}
-                        secili={secilenTanim}
-                        onSec={tanimSec}
-                      />
-                    ) : null
-                  }
-                  yerTutucu={yerTutucu}
-                  kapali={yazmaKapali}
-                  ust={
-                    <>
-                      {durum && durum.bekleyenDevirler.length > 0 && (
-                        <BekleyenDevirler isler={durum.bekleyenDevirler} />
-                      )}
-                      {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
-                      {durum && secili !== null && durum.acikProgramlar.length > 0 && (
-                        <AcikProgramlar
-                          programlar={durum.acikProgramlar}
-                          gosterilenler={durum.gosterilenler}
-                          tusVar={durum.durdurmaTusu}
-                          ajan={AJAN_ADLARI[durum.ajan].ad}
-                          onKapat={() =>
-                            void cekirdek.istek({
-                              method: "close_computer",
-                              params: { session_id: secili },
+                  simdi={simdi}
+                />
+              </main>
+            ) : (
+              <SohbetEkrani
+                sondan={Boolean(acik)}
+                ust={ustSerit}
+                ustAlt={!bolmeli && catal && catalBandi(catal)}
+                yazmaKutusu={
+                  <YazmaKutusu
+                    alan={yaziAlani}
+                    ekler={
+                      <>
+                        {taslak.alintilar.length > 0 && (
+                          <AlintiEkleri alintilar={taslak.alintilar} onCikar={alintiyiCikar} />
+                        )}
+                        {taslak.resimler.length > 0 && (
+                          <ResimEkleri resimler={taslak.resimler} onCikar={resmiCikar} />
+                        )}
+                      </>
+                    }
+                    resimEkle={
+                      resimAcikMi() &&
+                      yazilabilir && (
+                        <ResimDugmesi
+                          cekirdek={cekirdek}
+                          onResim={(resim) =>
+                            taslagiYaz(taslakAnahtari(odak), {
+                              resimler: [...taslak.resimler, resim],
                             })
                           }
-                        />
-                      )}
-                      {secili !== null && gitmeyenler.has(secili) && (
-                        <div className="note2" role="alert">
-                          <Simge ad="alert" boyut={14} renk="var(--warn)" />
-                          {gitmeyenler.get(secili)}
-                        </div>
-                      )}
-                      {!bolmeli && <KolSeridi kollar={acikKollar} />}
-                      {secili === null && ustBaslik !== null && (
-                        <AltSohbetSeridi
-                          baslik={ustBaslik}
-                          onVazgec={() => taslagiYaz(taslakAnahtari(odak), { ust: null })}
-                        />
-                      )}
-                      {secili === null && kayitTercihi === "sor" && !yazmaKapali && (
-                        <KayitSorusu
-                          secili={taslak.kayit}
-                          acilacakVault={vault && !vault.acik ? vault.klasor : null}
-                          bekliyor={kayitBekleyen === taslakAnahtari(odak)}
-                          onSec={(kayit) => {
-                            taslagiYaz(taslakAnahtari(odak), { kayit });
-                            if (kayitBekleyen === taslakAnahtari(odak)) {
-                              void oturumBaslat(odak, gidenMetin(taslak), null, kayit);
-                            }
-                          }}
-                        />
-                      )}
-                      {/* A pane of its own has no page for a new session. */}
-                      {bolmeli && secili === null && projesizKutusu}
-                      {eklenen !== undefined && <EklenenDosyalar sonuc={eklenen} />}
-                    </>
-                  }
-                />
-              }
-              izgara={
-                bolmeli && (
-                  <BolmeIzgarasi
-                    sutunlar={yer.sutunlar}
-                    onde={bolmelerOnde}
-                    sekmeler={
-                      sekmeler.length > 0 && (
-                        <BolmeSekmeleri
-                          sekmeler={sekmeler}
-                          dar={yer.dar}
-                          onSec={(kimlik) => bolmeleriDegistir(bolmeyeOdaklan(duzen, kimlik))}
+                          engel={resimEngeli}
                         />
                       )
                     }
-                  >
-                    {duzen.bolmeler.map(bolmeCiz)}
-                  </BolmeIzgarasi>
-                )
-              }
-              ortu={
-                suruklenen &&
-                suruklenen.oturum !== secili && (
-                  <YanaBirakma
-                    baslik={suruklenenOzet ? oturumBasligi(suruklenenOzet) : m.yeniOturum}
-                    acikOturumVar={secili !== null}
-                  />
-                )
-              }
-            >
-              {acik ? (
-                <>
-                  <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
-                  {tutulanKarti(odak)}
-                </>
-              ) : baslatmaSorunu ? (
-                baslatmaKarti(odak, baslatmaSorunu)
-              ) : yeniTutulan ? (
-                yeniTutulan
-              ) : kartlarGorunur ? (
-                <BaglantiKartlari
-                  raporlar={ajanRaporlari}
-                  ekKartlar={
-                    yerel
-                      ? [
-                          yerelKart(
-                            yerel,
-                            {
-                              yerel: yerelMetni,
-                              sohbet: m,
-                              baglanti: baglantiMetni,
-                              politika: politikaMetni,
-                            },
-                            {
-                              onAra: () => void yerelAramayiAyarla(true),
-                              onTara: () => void yereliTara(),
-                              onModelSec: () => setAcikAyar("hesaplar"),
-                              onBasla: () => ajanlaBasla("local"),
-                            },
-                          ),
-                        ]
-                      : undefined
-                  }
-                  oturumVar={tumOturumlar.length > 0}
-                  onGiris={(ajan) => void girisYap(ajan)}
-                  onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
-                  onBasla={ajanlaBasla}
-                  onYenidenTara={() => void yenidenTara()}
-                  onKlasorSec={() => void klasorSec()}
-                />
-              ) : (
-                <>
-                  {projesizKutusu || (
-                    <>
-                      <IlkAcilis
-                        ajanlar={
-                          ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m, politikaMetni)) ?? null
-                        }
-                        onKlasorSec={() => void klasorSec()}
-                        onYenidenTara={() => void yenidenTara()}
-                      />
-                      <ProjesizGirisi onBasla={projesizBasla} />
-                    </>
-                  )}
-                  <OnerilenOturumlar
-                    oneriler={oneriler.flatMap(({ session_id, reason }) => {
-                      const ozeti = oturumOzeti(session_id);
-                      return ozeti && anaKip.listelenir(ozeti)
-                        ? {
-                            kimlik: session_id,
-                            baslik: oturumBasligi(ozeti),
-                            ajan: oturumAjani(ozeti),
-                            neden: reason,
-                            sonMs: ozeti.last_event_at_ms,
-                          }
-                        : [];
-                    })}
-                    // The first message continues it, as in any session that has ended.
-                    onSurdur={oturumaYaz}
-                    simdi={simdi()}
-                  />
-                </>
-              )}
-            </SohbetEkrani>
-          )}
-          {gosterilenKol && (
-            <KolPaneli
-              kollar={acikKollar.map((kol) => ({ kol, hal: kolunHali(kol) }))}
-              secili={gosterilenKol.kimlik}
-              onSec={setSecilenKol}
-              onKapat={() => setYanPanel(null)}
-              onDurdur={() => eylemler.durdur(gosterilenKol.kimlik)}
-              onGonder={(metin) => arkadanGonder(gosterilenKol.kimlik, metin)}
-            >
-              <OturumAkisi
-                oturum={acikOturum(gosterilenKol.kimlik)}
-                eylemler={eylemler}
-                devirler={devirler}
-              />
-            </KolPaneli>
-          )}
-          {acikPlan && acik && (
-            <PlanPaneli
-              key={acik.kimlik}
-              plan={acikPlan}
-              onKapat={() => setYanPanel(null)}
-              yorum={
-                acik.yazilabilir
-                  ? {
-                      ajan: acik.ajan,
-                      onGonder: (mesaj) => planaYorumYolla(acik.kimlik, acikPlan, mesaj),
-                      secici: oturumSecici,
-                      calisiyor: turSuruyor,
+                    hedef={
+                      bolmeli && (
+                        <YazmaHedefi
+                          no={odakSirasi + 1}
+                          baslik={acik?.baslik ?? null}
+                          yazilabilir={yazilabilir}
+                          kisayol={yer.dar ? undefined : duzen.bolmeler.length}
+                        />
+                      )
                     }
-                  : undefined
-              }
-            />
-          )}
-          {noktalarAcik && acik && klasor && (
-            <CanliNoktalar
-              key={klasor}
-              cekirdek={cekirdek}
-              klasor={klasor}
-              vesile={`${acik.olaylar.length}`}
-              onKapat={() => setYanPanel(null)}
-              onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
-              simdi={simdi}
-            />
-          )}
-          {onizlemeAcik && kabuk.onizleme && (
-            <CanliOnizleme
-              key={onizlenen}
-              kabuk={kabuk.onizleme}
-              ilkAdres={onizlenen}
-              ajan={acik?.yazilabilir ? acik.ajan : null}
-              onMesaj={async (mesaj) => {
-                if (acik) {
-                  await arkadanGonder(acik.kimlik, mesaj);
+                    metin={taslak.metin}
+                    onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
+                    dikte={{ taslak: taslakAnahtari(odak), sonradan: taslagaEkle }}
+                    onGonder={
+                      yazilabilir &&
+                      !yazmaKapali &&
+                      (secili || (!tanimOlmaz && (projesiz.acik ? projesizHazir : proje)))
+                        ? () => void gonder()
+                        : undefined
+                    }
+                    onEkle={
+                      dosyaEkleme && ekKlasoru
+                        ? () => void dosyaEkleme.ekle(taslakAnahtari(odak), ekKlasoru)
+                        : undefined
+                    }
+                    ipucu={ipucu}
+                    baglam={durum?.baglam ?? null}
+                    baglamIsleri={
+                      secili !== null
+                        ? {
+                            ajan: seciliAjan,
+                            onBak: yazilabilir ? () => void baglamaBak(secili) : undefined,
+                            onSikistir:
+                              yazilabilir && SIKISTIRANLAR.has(seciliAjan)
+                                ? () => void sikistir(secili)
+                                : undefined,
+                            esik: SIKISTIRANLAR.has(seciliAjan) ? esik : undefined,
+                          }
+                        : undefined
+                    }
+                    model={kuralliModel}
+                    ajanSecici={
+                      oturumSecici ??
+                      (secili === null && ajanRaporlari
+                        ? {
+                            etiket: yazmaKapali
+                              ? baglantiMetni.ajanBagliDegil
+                              : kurallarSecer
+                                ? yonlendirmeMetni.cip
+                                : (secilenModel?.name ??
+                                  ajaninModeli(secimMetni, secilenAjan, secilenCaba)),
+                            caba: secilenCaba && cabaAdi(secimMetni, secilenAjan, secilenCaba),
+                            menu: (kapat) => (
+                              <AjanModelMenusu
+                                raporlar={ajanRaporlari}
+                                secilenAjan={secilenAjan}
+                                secilenModel={secilenModel}
+                                secilenCaba={secilenCaba}
+                                listeler={modelListeleri}
+                                onAjan={ajanSec}
+                                onModel={modelSec}
+                                onCaba={cabaSec}
+                                onBak={modellereBak}
+                                onListele={(ajan) => void modelleriYenile(ajan)}
+                                onYenidenTara={() => void yenidenTara()}
+                                onHesaplar={() => setAcikAyar("hesaplar")}
+                                kurallar={
+                                  kurallarAcik
+                                    ? {
+                                        secili: kurallarSecer,
+                                        onSec: () => {
+                                          setIstenenAjan(null);
+                                          kapat();
+                                        },
+                                      }
+                                    : undefined
+                                }
+                                yerel={
+                                  yerel
+                                    ? {
+                                        modeller: yerel,
+                                        araniyor: yerelDurum.araniyor,
+                                        onAra: () => void yerelAramayiAyarla(true),
+                                        onTara: () => void yereliTara(),
+                                      }
+                                    : undefined
+                                }
+                              />
+                            ),
+                          }
+                        : undefined)
+                    }
+                    cip={
+                      turSuruyor ? (
+                        <GonderimSecici
+                          secili={taslak.gonderim}
+                          onSec={(gonderim) => taslagiYaz(taslakAnahtari(odak), { gonderim })}
+                        />
+                      ) : secili === null && !yazmaKapali && tanimlar.tanimlar.length > 0 ? (
+                        <TanimSecimi
+                          tanimlar={tanimlar}
+                          ajan={secilenAjan}
+                          secili={secilenTanim}
+                          onSec={tanimSec}
+                        />
+                      ) : null
+                    }
+                    yerTutucu={yerTutucu}
+                    kapali={yazmaKapali}
+                    ust={
+                      <>
+                        {durum && durum.bekleyenDevirler.length > 0 && (
+                          <BekleyenDevirler isler={durum.bekleyenDevirler} />
+                        )}
+                        {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                        {durum && secili !== null && durum.acikProgramlar.length > 0 && (
+                          <AcikProgramlar
+                            programlar={durum.acikProgramlar}
+                            gosterilenler={durum.gosterilenler}
+                            tusVar={durum.durdurmaTusu}
+                            ajan={AJAN_ADLARI[durum.ajan].ad}
+                            onKapat={() =>
+                              void cekirdek.istek({
+                                method: "close_computer",
+                                params: { session_id: secili },
+                              })
+                            }
+                          />
+                        )}
+                        {secili !== null && gitmeyenler.has(secili) && (
+                          <div className="note2" role="alert">
+                            <Simge ad="alert" boyut={14} renk="var(--warn)" />
+                            {gitmeyenler.get(secili)}
+                          </div>
+                        )}
+                        {!bolmeli && <KolSeridi kollar={acikKollar} />}
+                        {secili === null && ustBaslik !== null && (
+                          <AltSohbetSeridi
+                            baslik={ustBaslik}
+                            onVazgec={() => taslagiYaz(taslakAnahtari(odak), { ust: null })}
+                          />
+                        )}
+                        {secili === null && kayitTercihi === "sor" && !yazmaKapali && (
+                          <KayitSorusu
+                            secili={taslak.kayit}
+                            acilacakVault={vault && !vault.acik ? vault.klasor : null}
+                            bekliyor={kayitBekleyen === taslakAnahtari(odak)}
+                            onSec={(kayit) => {
+                              taslagiYaz(taslakAnahtari(odak), { kayit });
+                              if (kayitBekleyen === taslakAnahtari(odak)) {
+                                void oturumBaslat(odak, gidenMetin(taslak), null, kayit);
+                              }
+                            }}
+                          />
+                        )}
+                        {/* A pane of its own has no page for a new session. */}
+                        {bolmeli && secili === null && projesizKutusu}
+                        {eklenen !== undefined && <EklenenDosyalar sonuc={eklenen} />}
+                      </>
+                    }
+                  />
                 }
-              }}
-              onKapat={() => setYanPanel(null)}
-            />
-          )}
-          {agacAcik && acik?.yazilabilir && (
-            <CanliAgac
-              cekirdek={cekirdek}
-              oturum={acik.kimlik}
-              vesile={`${oturumlar.length} ${acik.olaylar.length}`}
-              onAc={oturumSec}
-              onKapat={() => setYanPanel(null)}
-              simdi={simdi}
-            />
-          )}
-        </Cerceve>
-        {suruklenen && suruklenenOzet && (
-          <TasinanOturum
-            baslik={oturumBasligi(suruklenenOzet)}
-            hal={hali(suruklenen.oturum)}
-            ajanlar={[oturumAjani(suruklenenOzet)]}
-            x={suruklenen.x}
-            y={suruklenen.y}
-          />
-        )}
-        {silinecekOzet && (
-          <SilmePenceresi
-            baslik={oturumBasligi(silinecekOzet)}
-            onSil={() => kaliciSil(silinecekOzet.session_id)}
-            onKapat={() => setSilinecek(null)}
-          />
-        )}
-        {devredenOturum && devredenOzet && (
-          <CanliDevir
-            cekirdek={cekirdek}
-            gonderen={{
-              kimlik: devredenOturum.kimlik,
-              ajan: devredenOturum.ajan,
-              cevap: devredilecekCevap(devredenOturum),
-            }}
-            proje={devredenOzet.scratch ? projesizYeri : oturumunProjesi(devredenOzet)}
-            adaylar={oturumlar.filter(
-              (aday) =>
-                aday.session_id !== devredenOturum.kimlik &&
-                !aday.removed &&
-                projeAnahtari(aday.cwd) === projeAnahtari(devredenOzet.cwd) &&
-                aday.agent !== null,
+                izgara={
+                  bolmeli && (
+                    <BolmeIzgarasi
+                      sutunlar={yer.sutunlar}
+                      onde={bolmelerOnde}
+                      sekmeler={
+                        sekmeler.length > 0 && (
+                          <BolmeSekmeleri
+                            sekmeler={sekmeler}
+                            dar={yer.dar}
+                            onSec={(kimlik) => bolmeleriDegistir(bolmeyeOdaklan(duzen, kimlik))}
+                          />
+                        )
+                      }
+                    >
+                      {duzen.bolmeler.map(bolmeCiz)}
+                    </BolmeIzgarasi>
+                  )
+                }
+                ortu={
+                  suruklenen &&
+                  suruklenen.oturum !== secili && (
+                    <YanaBirakma
+                      baslik={suruklenenOzet ? oturumBasligi(suruklenenOzet) : m.yeniOturum}
+                      acikOturumVar={secili !== null}
+                    />
+                  )
+                }
+              >
+                {acik ? (
+                  <>
+                    <OturumAkisi oturum={acik} eylemler={eylemler} devirler={devirler} />
+                    {tutulanKarti(odak)}
+                  </>
+                ) : baslatmaSorunu ? (
+                  baslatmaKarti(odak, baslatmaSorunu)
+                ) : yeniTutulan ? (
+                  yeniTutulan
+                ) : kartlarGorunur ? (
+                  <BaglantiKartlari
+                    raporlar={ajanRaporlari}
+                    ekKartlar={
+                      yerel
+                        ? [
+                            yerelKart(
+                              yerel,
+                              {
+                                yerel: yerelMetni,
+                                sohbet: m,
+                                baglanti: baglantiMetni,
+                                politika: politikaMetni,
+                              },
+                              {
+                                onAra: () => void yerelAramayiAyarla(true),
+                                onTara: () => void yereliTara(),
+                                onModelSec: () => setAcikAyar("hesaplar"),
+                                onBasla: () => ajanlaBasla("local"),
+                              },
+                            ),
+                          ]
+                        : undefined
+                    }
+                    oturumVar={tumOturumlar.length > 0}
+                    onGiris={(ajan) => void girisYap(ajan)}
+                    onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
+                    onBasla={ajanlaBasla}
+                    onYenidenTara={() => void yenidenTara()}
+                    onKlasorSec={() => void klasorSec()}
+                  />
+                ) : (
+                  <>
+                    {projesizKutusu || (
+                      <>
+                        <IlkAcilis
+                          ajanlar={
+                            ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m, politikaMetni)) ??
+                            null
+                          }
+                          onKlasorSec={() => void klasorSec()}
+                          onYenidenTara={() => void yenidenTara()}
+                        />
+                        <ProjesizGirisi onBasla={projesizBasla} />
+                      </>
+                    )}
+                    <OnerilenOturumlar
+                      oneriler={oneriler.flatMap(({ session_id, reason }) => {
+                        const ozeti = oturumOzeti(session_id);
+                        return ozeti && anaKip.listelenir(ozeti)
+                          ? {
+                              kimlik: session_id,
+                              baslik: oturumBasligi(ozeti),
+                              ajan: oturumAjani(ozeti),
+                              neden: reason,
+                              sonMs: ozeti.last_event_at_ms,
+                            }
+                          : [];
+                      })}
+                      // The first message continues it, as in any session that has ended.
+                      onSurdur={oturumaYaz}
+                      simdi={simdi()}
+                    />
+                  </>
+                )}
+              </SohbetEkrani>
             )}
-            olaylar={canliOlaylar}
-            oturumAjani={oturumAjani}
-            oturumBasligi={oturumBasligi}
-            yeniAjanlar={hazirAjanlar.filter(yanindaCalisir(devredenOzet))}
-            onGonderildi={(yeni) => {
-              setDevreden(null);
-              if (yeni) {
-                setBaslatilanlar((onceki) => new Map(onceki).set(yeni.kimlik, yeni.ajan));
-              }
-              void listeyiYenile();
-            }}
-            onKapat={() => setDevreden(null)}
-          />
-        )}
-        {tasinan && (
-          <CanliTasima
-            cekirdek={cekirdek}
-            {...tasinan}
-            onTasindi={(yeni) => {
-              setTasinan(null);
-              setBaslatilanlar((onceki) => new Map(onceki).set(yeni, tasinan.hedef));
-              oturumSec(yeni);
-              void listeyiYenile();
-            }}
-            onKapat={() => setTasinan(null)}
-          />
-        )}
-        {aramaAcik && (
-          <CanliArama
-            cekirdek={cekirdek}
-            oturumBul={(sonuc, cliOturumu) => {
-              const ozeti = oturumOzeti(
-                cliOturumu ? CLI_ONEKI + sonuc.session_id : sonuc.session_id,
-              );
-              return (
-                ozeti && {
-                  kimlik: ozeti.session_id,
-                  baslik: oturumBasligi(ozeti),
-                  ajan: oturumAjani(ozeti),
-                  cwd: projeAnahtari(ozeti.cwd),
-                  sonOlayMs: ozeti.last_event_at_ms,
+            {gosterilenKol && (
+              <KolPaneli
+                kollar={acikKollar.map((kol) => ({ kol, hal: kolunHali(kol) }))}
+                secili={gosterilenKol.kimlik}
+                onSec={setSecilenKol}
+                onKapat={() => setYanPanel(null)}
+                onDurdur={() => eylemler.durdur(gosterilenKol.kimlik)}
+                onGonder={(metin) => arkadanGonder(gosterilenKol.kimlik, metin)}
+              >
+                <OturumAkisi
+                  oturum={acikOturum(gosterilenKol.kimlik)}
+                  eylemler={eylemler}
+                  devirler={devirler}
+                />
+              </KolPaneli>
+            )}
+            {acikBelge && acik && (
+              <BelgePaneli
+                key={acikBelge.kimlik}
+                ad="belge"
+                baslik={acikBelge.baslik}
+                kapatma={belgeMetni.kapat}
+                onKapat={() => setYanPanel(null)}
+                metin={acikBelge.metin}
+                yorum={
+                  acik.yazilabilir
+                    ? {
+                        ajan: acik.ajan,
+                        onGonder: (mesaj) =>
+                          arkadanGonder(acik.kimlik, belgeyeDair(acikBelge, mesaj), "interject"),
+                        secici: oturumSecici,
+                        calisiyor: turSuruyor,
+                      }
+                    : undefined
                 }
-              );
-            }}
-            proje={kodda && proje ? { ad: klasorAdi(proje), yol: projeAnahtari(proje) } : null}
-            onAc={(kimlik, seq) => {
-              setAramaAcik(false);
-              oturumSec(kimlik);
-              mesajaGit({ oturum: kimlik, seq });
-            }}
-            onKapat={() => setAramaAcik(false)}
-            simdi={simdi()}
-          />
-        )}
-        {iceAktarmaAcik && (
-          <IceAktarma
-            girdiler={gecmis}
-            okunuyor={gecmisOkunuyor}
-            simdi={simdi()}
-            onEkle={(kimlikler) => void listeyeEkle(kimlikler)}
-            onKapat={() => setIceAktarmaAcik(false)}
-          />
-        )}
-      </KolBaglami>
+                duzenleme={
+                  acik.yazilabilir
+                    ? {
+                        secenekler: acikBelge.secenekler,
+                        onKaydet: async (metin) => {
+                          await cekirdek.istek({
+                            method: "edit_document",
+                            params: {
+                              session_id: acik.kimlik,
+                              document_id: acikBelge.kimlik,
+                              version: acikBelge.surum,
+                              text: metin,
+                            },
+                          });
+                        },
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {acikPlan && acik && (
+              <PlanPaneli
+                key={acik.kimlik}
+                plan={acikPlan}
+                onKapat={() => setYanPanel(null)}
+                yorum={
+                  acik.yazilabilir
+                    ? {
+                        ajan: acik.ajan,
+                        onGonder: (mesaj) => planaYorumYolla(acik.kimlik, acikPlan, mesaj),
+                        secici: oturumSecici,
+                        calisiyor: turSuruyor,
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {noktalarAcik && acik && klasor && (
+              <CanliNoktalar
+                key={klasor}
+                cekirdek={cekirdek}
+                klasor={klasor}
+                vesile={`${acik.olaylar.length}`}
+                onKapat={() => setYanPanel(null)}
+                onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
+                simdi={simdi}
+              />
+            )}
+            {onizlemeAcik && kabuk.onizleme && (
+              <CanliOnizleme
+                key={onizlenen}
+                kabuk={kabuk.onizleme}
+                ilkAdres={onizlenen}
+                ajan={acik?.yazilabilir ? acik.ajan : null}
+                onMesaj={async (mesaj) => {
+                  if (acik) {
+                    await arkadanGonder(acik.kimlik, mesaj);
+                  }
+                }}
+                onKapat={() => setYanPanel(null)}
+              />
+            )}
+            {agacAcik && acik?.yazilabilir && (
+              <CanliAgac
+                cekirdek={cekirdek}
+                oturum={acik.kimlik}
+                vesile={`${oturumlar.length} ${acik.olaylar.length}`}
+                onAc={oturumSec}
+                onKapat={() => setYanPanel(null)}
+                simdi={simdi}
+              />
+            )}
+          </Cerceve>
+          {suruklenen && suruklenenOzet && (
+            <TasinanOturum
+              baslik={oturumBasligi(suruklenenOzet)}
+              hal={hali(suruklenen.oturum)}
+              ajanlar={[oturumAjani(suruklenenOzet)]}
+              x={suruklenen.x}
+              y={suruklenen.y}
+            />
+          )}
+          {silinecekOzet && (
+            <SilmePenceresi
+              baslik={oturumBasligi(silinecekOzet)}
+              onSil={() => kaliciSil(silinecekOzet.session_id)}
+              onKapat={() => setSilinecek(null)}
+            />
+          )}
+          {devredenOturum && devredenOzet && (
+            <CanliDevir
+              cekirdek={cekirdek}
+              gonderen={{
+                kimlik: devredenOturum.kimlik,
+                ajan: devredenOturum.ajan,
+                cevap: devredilecekCevap(devredenOturum),
+              }}
+              proje={devredenOzet.scratch ? projesizYeri : oturumunProjesi(devredenOzet)}
+              adaylar={oturumlar.filter(
+                (aday) =>
+                  aday.session_id !== devredenOturum.kimlik &&
+                  !aday.removed &&
+                  projeAnahtari(aday.cwd) === projeAnahtari(devredenOzet.cwd) &&
+                  aday.agent !== null,
+              )}
+              olaylar={canliOlaylar}
+              oturumAjani={oturumAjani}
+              oturumBasligi={oturumBasligi}
+              yeniAjanlar={hazirAjanlar.filter(yanindaCalisir(devredenOzet))}
+              onGonderildi={(yeni) => {
+                setDevreden(null);
+                if (yeni) {
+                  setBaslatilanlar((onceki) => new Map(onceki).set(yeni.kimlik, yeni.ajan));
+                }
+                void listeyiYenile();
+              }}
+              onKapat={() => setDevreden(null)}
+            />
+          )}
+          {tasinan && (
+            <CanliTasima
+              cekirdek={cekirdek}
+              {...tasinan}
+              onTasindi={(yeni) => {
+                setTasinan(null);
+                setBaslatilanlar((onceki) => new Map(onceki).set(yeni, tasinan.hedef));
+                oturumSec(yeni);
+                void listeyiYenile();
+              }}
+              onKapat={() => setTasinan(null)}
+            />
+          )}
+          {aramaAcik && (
+            <CanliArama
+              cekirdek={cekirdek}
+              oturumBul={(sonuc, cliOturumu) => {
+                const ozeti = oturumOzeti(
+                  cliOturumu ? CLI_ONEKI + sonuc.session_id : sonuc.session_id,
+                );
+                return (
+                  ozeti && {
+                    kimlik: ozeti.session_id,
+                    baslik: oturumBasligi(ozeti),
+                    ajan: oturumAjani(ozeti),
+                    cwd: projeAnahtari(ozeti.cwd),
+                    sonOlayMs: ozeti.last_event_at_ms,
+                  }
+                );
+              }}
+              proje={kodda && proje ? { ad: klasorAdi(proje), yol: projeAnahtari(proje) } : null}
+              onAc={(kimlik, seq) => {
+                setAramaAcik(false);
+                oturumSec(kimlik);
+                mesajaGit({ oturum: kimlik, seq });
+              }}
+              onKapat={() => setAramaAcik(false)}
+              simdi={simdi()}
+            />
+          )}
+          {iceAktarmaAcik && (
+            <IceAktarma
+              girdiler={gecmis}
+              okunuyor={gecmisOkunuyor}
+              simdi={simdi()}
+              onEkle={(kimlikler) => void listeyeEkle(kimlikler)}
+              onKapat={() => setIceAktarmaAcik(false)}
+            />
+          )}
+        </KolBaglami>
+      </BelgeBaglami>
     </BaglantiAcBaglami>
   );
 }

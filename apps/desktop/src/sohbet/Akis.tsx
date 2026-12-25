@@ -4,6 +4,7 @@ import { AlintiliMetin } from "../alinti/AlintiliMetin";
 import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
 import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BeceriOnerisiKarti } from "../beceriOnerisi/BeceriOnerisiKarti";
+import { BelgeSatiri } from "../belgeler/BelgeSatiri";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type {
@@ -347,6 +348,8 @@ function ParcaGorunumu({
       return <BitenAdimSatiri biten={parca} />;
     case "ayarTaslagi":
       return <AyarTaslagiKarti taslak={parca} />;
+    case "belge":
+      return <BelgeSatiri belge={parca} />;
     case "kol":
       return <KolSatiri kol={parca.kol} />;
     case "beceriOnerisi":

@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { useBelgelerMetinleri } from "../belgeler/metinler";
 import { bilgisayarAdimi } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import type { AracGrubu as AracGrubuVerisi } from "../durum/sohbet";
@@ -11,6 +12,8 @@ import { Simge } from "../ortak/Simge";
 import {
   aracHedefi,
   aracSimgesi,
+  BELGE_YAZMA,
+  BELGEYE_BAKMA,
   goreliYol,
   HAFIZA_ARAMASI,
   KlasorBaglami,
@@ -29,12 +32,15 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const { ara } = useHafizaMetinleri();
   const { arac: onceki } = useOncekiMetinleri();
   const { arac: kol } = useKolMetinleri();
+  const { arac: belge } = useBelgelerMetinleri();
   /** Calls whose input says less than their name does. */
   const adlariyla: Record<string, string> = {
     [HAFIZA_ARAMASI]: ara,
     [ONCEKI_ARAMASI]: onceki,
     [KOL_BASLATMA]: kol.basladi,
     [KOLLARA_BAKMA]: kol.bakti,
+    [BELGE_YAZMA]: belge.yazdi,
+    [BELGEYE_BAKMA]: belge.bakti,
   };
   const odaEylemi = useOdaEylemi();
   const { adimlar } = useBilgisayarMetinleri();
