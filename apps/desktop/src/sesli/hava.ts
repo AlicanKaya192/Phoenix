@@ -76,12 +76,36 @@ const AYLAR: readonly string[][] = [
   ["kasim", "november"],
   ["aralik", "december"],
 ];
-/** What people call them, where the maps know another name. */
-const TAM_ADLAR: Record<string, string> = {
-  antep: "Gaziantep",
-  urfa: "Şanlıurfa",
-  maras: "Kahramanmaraş",
-};
+/** The provinces of Turkey: the ear may write "muşta" for "Muş'ta". */
+const ILLER = [
+  "Adana Adıyaman Afyonkarahisar Ağrı Aksaray Amasya Ankara Antalya Ardahan Artvin Aydın",
+  "Balıkesir Bartın Batman Bayburt Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale",
+  "Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan Erzurum Eskişehir",
+  "Gaziantep Giresun Gümüşhane Hakkari Hatay Iğdır Isparta İstanbul İzmir Kahramanmaraş",
+  "Karabük Karaman Kars Kastamonu Kayseri Kırıkkale Kırklareli Kırşehir Kilis Kocaeli Konya",
+  "Kütahya Malatya Manisa Mardin Mersin Muğla Muş Nevşehir Niğde Ordu Osmaniye Rize Sakarya",
+  "Samsun Siirt Sinop Sivas Şanlıurfa Şırnak Tekirdağ Tokat Trabzon Tunceli Uşak Van Yalova",
+  "Yozgat Zonguldak",
+].flatMap((satir) => satir.split(" "));
+/** How each is written, by its letters alone, with what people call three of them. */
+const BILINEN = new Map([
+  ...ILLER.map((il) => [sade(il), il] as const),
+  ["antep", "Gaziantep"],
+  ["urfa", "Şanlıurfa"],
+  ["maras", "Kahramanmaraş"],
+] as const);
+/** What Turkish puts to the end of a town that something is asked about. */
+const EK = /^(?:'?(?:[dt][ae](?:ki)?|n?[iu]n|y[ae]|[ae]))?$/;
+
+/** The town that word stands for, whatever its letters and endings; `ekli` with one of these. */
+function bilinen(soz: string): { ad: string; ekli: boolean } | null {
+  for (const [yalin, ad] of BILINEN) {
+    if (soz.startsWith(yalin) && EK.test(soz.slice(yalin.length))) {
+      return { ad, ekli: soz !== yalin };
+    }
+  }
+  return null;
+}
 const EN_UZUN_YER = 3;
 
 interface Okunan {
@@ -103,7 +127,7 @@ function oku(metin: string): Okunan | null {
     .map((ham) => ({ ham, soz: sade(ham), koku: sade(ham).replace(/'.*$/, "") }));
   const yerler: number[] = [];
   let gun: Gun | null = null;
-  let [yagis, havadan] = [false, false];
+  let [yagis, havadan, ekli] = [false, false, false];
   for (let i = 0; i < kelimeler.length; i++) {
     const { ham, soz, koku } = kelimeler[i] as (typeof kelimeler)[number];
     const sonraki = kelimeler[i + 1];
@@ -128,6 +152,11 @@ function oku(metin: string): Okunan | null {
       yagis ||= YAGIS.has(soz);
     } else if (YER_DEGIL.has(koku)) {
       return null;
+    } else if (bilinen(soz)) {
+      const il = bilinen(soz);
+      kelimeler[i] = { ham: il?.ad ?? ham, soz, koku };
+      ekli ||= il?.ekli ?? false;
+      yerler.push(i);
     } else if (!YANINDA.has(soz)) {
       // A name has a capital letter, or an ending that Turkish sets off.
       if (ham[0] === ham[0]?.toLocaleLowerCase("tr") && !soz.includes("'")) {
@@ -142,9 +171,10 @@ function oku(metin: string): Okunan | null {
   }
   const adi = yerler.map((i) => kelimeler[i]?.ham ?? "").join(" ");
   const yer = adi.replace(/'[^' ]*$/, "");
-  const surdurur = adi !== yer || /^(?:ya|peki|and|what about|how about)\b/.test(sade(metin));
+  const surdurur =
+    ekli || adi !== yer || /^(?:ya|peki|and|what about|how about)\b/.test(sade(metin));
   return {
-    yer: yer === "" ? null : (TAM_ADLAR[sade(yer)] ?? yer),
+    yer: yer === "" ? null : yer,
     gun,
     yagis,
     havadan,

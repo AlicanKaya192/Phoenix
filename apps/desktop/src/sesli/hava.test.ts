@@ -29,6 +29,11 @@ describe("a question about the weather", () => {
     ["What's the weather like in New York tomorrow?", "New York", 1, false],
     ["Will it rain in London on Monday?", "London", { haftaninGunu: 1 }, true],
     ["How's the weather?", null, 0, false],
+    // The ear writes the names of towns as other words.
+    ["Yarın muşta yağmur yağacak.", "Muş", 1, true],
+    ["ankara hava nasıl", "Ankara", 0, false],
+    ["Hava şanlıurfada nasıl?", "Şanlıurfa", 0, false],
+    ["Bugün urfanın hava durumu", "Şanlıurfa", 0, false],
     ["What will the weather be on December 28th in Paris?", "Paris", { gun: 28, ay: 11 }, false],
   ])("is known: %s", (metin, yer, gun, yagis) => {
     expect(havaSorusu(metin)).toEqual({ yer, gun, yagis });
@@ -41,6 +46,8 @@ describe("a question about the weather", () => {
 
   it.each([
     "Hafta sonu hava nasıl?",
+    "Hava karşıyakada nasıl?",
+    "Hava vanilyalı mı?",
     "Haftaya Ankara'da hava nasıl olacak?",
     "Dün hava nasıldı?",
     "Hava durumu uygulaması yaz.",
@@ -61,6 +68,8 @@ describe("a question about the weather", () => {
     const once = { yer: "Ankara", gun: 0, yagis: true };
     expect(havaEki("Peki yarın?", once, false)).toEqual({ ...once, gun: 1 });
     expect(havaEki("Ya İzmir'de?", once, false)).toEqual({ ...once, yer: "İzmir" });
+    expect(havaEki("Ya izmir.", once, false)).toEqual({ ...once, yer: "İzmir" });
+    expect(havaEki("muşta?", once, false)).toEqual({ ...once, yer: "Muş" });
     expect(havaEki("And in London on Monday?", once, false)).toEqual({
       ...once,
       yer: "London",
