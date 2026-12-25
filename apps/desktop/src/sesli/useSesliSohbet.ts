@@ -4,6 +4,17 @@ import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
 import { type AnlikEmir, anlikEmirler, bittiMi, saatSozu, tarihSozu } from "./anlikEmir";
 import {
+  aniBul,
+  geldiSozu,
+  type Hatirlatma,
+  type HatirlatmaEmri,
+  hangileriSozu,
+  kurulduSozu,
+  neZamanCevabi,
+  useHatirlatici,
+  type Zaman,
+} from "./hatirlatici";
+import {
   gunun,
   type HavaSorusu,
   havaEki,
@@ -60,6 +71,8 @@ function kisaBaslik(baslik: string): string {
 
 /** So long after the weather was told, "and tomorrow?" is asked of it. */
 const HAVA_SURER_MS = 60_000;
+/** So long after Phoenix asked when, a time is the answer. */
+const NE_ZAMAN_SURER_MS = 30_000;
 /** A word that was begun before a card went is heard so long after it. */
 const SOZ_YOLDA_MS = 4_000;
 
@@ -243,9 +256,22 @@ export function useSesliSohbet({
   const havaSoyle = useRef(async (_soru: HavaSorusu, _soz: string) => {});
   /** The last thing said was about the weather; `soruldu`: Phoenix waits for the place. */
   const sonHava = useRef<{ soru: HavaSorusu; anMs: number; soruldu: boolean } | null>(null);
+  /** What a reminder is for that Phoenix just asked the time of. */
+  const zamaniSorulan = useRef<{ ne: string; anMs: number } | null>(null);
+  const hatirlaticiKur = useRef((_ne: string | null, _zaman: Zaman) => {});
+  const hatirlat = useRef((_emir: HatirlatmaEmri) => {});
   /** Shows what was done, and says it where that is of use. */
   const yaptim = useRef((_gorunen: string, _soylenen: string | null) => {});
   const guncel = useRef({ sor, yan, ayar, izin, onIzin });
+  const hatirlaticilar = useHatirlatici(simdi, ({ ne }: Hatirlatma) => {
+    const metin = geldiSozu(ne, ayar.dil);
+    // Whoever is not at the computer now finds it there later.
+    const cevap = { question: "Phoenix", text: metin, is_whole: true, asks: true };
+    kabuk?.cevabiGoster(cevap, paylasimdaGizle).catch(bildir);
+    if (ayar.acik && ayar.cevap === "sesli") {
+      seslendir.current(metin).catch(bildir);
+    }
+  });
   useEffect(() => {
     guncel.current = { sor, yan, ayar, izin, onIzin };
     dinlemeyeBasla.current = () => {
@@ -360,7 +386,35 @@ export function useSesliSohbet({
         havaSozu(sonuc, { yagis: soru.yagis, sonra, an }, ayar.dil, yaziyla);
       yaptim.current(soz(false), soz(true));
     };
+    hatirlaticiKur.current = (ne, zaman) => {
+      const an = new Date(simdi());
+      const biri = { ne, anMs: aniBul(zaman, an) };
+      hatirlaticilar.kur(biri);
+      const soz = (yaziyla: boolean) => kurulduSozu(biri, an, ayar.dil, yaziyla);
+      yaptim.current(soz(false), soz(true));
+    };
+    hatirlat.current = (emir) => {
+      const { neZaman, hatirlatmaz } = KARSILIKLAR[ayar.dil];
+      if (emir.tur === "kur") {
+        hatirlaticiKur.current(emir.ne, emir.zaman);
+      } else if (emir.tur === "ne_zaman") {
+        yaptim.current(neZaman, neZaman);
+        zamaniSorulan.current = { ne: emir.ne, anMs: simdi() };
+      } else if (emir.tur === "iptal") {
+        const soz = hatirlatmaz(hatirlaticilar.iptal() > 0);
+        yaptim.current(soz, soz);
+      } else {
+        const an = new Date(simdi());
+        const soz = (yaziyla: boolean) =>
+          hangileriSozu(hatirlaticilar.kurulular(), an, ayar.dil, yaziyla);
+        yaptim.current(soz(false), soz(true));
+      }
+    };
     hemenYap.current = async (emir, metin) => {
+      if (emir.tur === "hatirlatma") {
+        hatirlat.current(emir.emir);
+        return;
+      }
       if (emir.tur === "hava") {
         await havaSoyle.current(emir.soru, metin);
         return;
@@ -625,6 +679,14 @@ export function useSesliSohbet({
         if (surdurdu && !soruldu && sonSozMu(haber.text)) {
           surdurur.current = false;
           kabuk.kulagaSoyle("forget").catch(bildir);
+          return;
+        }
+        const sorulan = zamaniSorulan.current;
+        zamaniSorulan.current = null;
+        const zaman =
+          sorulan && simdi() - sorulan.anMs < NE_ZAMAN_SURER_MS ? neZamanCevabi(haber.text) : null;
+        if (sorulan && zaman) {
+          hatirlaticiKur.current(sorulan.ne, zaman);
           return;
         }
         const onceki = sonHava.current;

@@ -685,6 +685,60 @@ async fn things_are_told_by_name_and_place_and_later_only_what_changed() {
     assert_eq!(told(&look.text), all);
 }
 
+/// The click lands at 400,200 in the window.
+#[tokio::test]
+async fn nothing_is_clicked_that_came_where_something_else_was_seen() {
+    let thing = |name: &str, (along, down): (i32, i32), (width, height)| ShownThing {
+        name: name.to_owned(),
+        place: Place {
+            left: PLACE.left + along,
+            top: PLACE.top + down,
+            width,
+            height,
+        },
+        is_holder: false,
+    };
+    let page = |down: i32| {
+        vec![
+            thing("Sayfa", (0, 0), (800, 400)),
+            thing("Haberler", (350, 190 + down), (100, 20)),
+            thing("Kabul et", (350, 230 + down), (100, 20)),
+        ]
+    };
+    let mut rig = rig("kayan", ComputerUse::AskRiskyOnly).await;
+    rig.screen.change(|screen| screen.things = page(0));
+    rig.at_the_editor().await;
+
+    // It scrolled by itself: another link lies there now.
+    rig.screen.change(|screen| screen.things = page(-40));
+    let late = rig.step(click(), Decision::Deny).await;
+    assert!(!late.done, "{}", late.text);
+    assert!(late.text.contains("Nothing was clicked"), "{}", late.text);
+    assert!(late.picture.is_some(), "it need not ask for the window");
+    let far = rig
+        .step(drag(&[(200, 100), (210, 110)]), Decision::Deny)
+        .await;
+    assert!(far.done, "that is what it saw meanwhile: {}", far.text);
+    rig.screen.change(|screen| screen.things = page(0));
+    let far = rig
+        .step(drag(&[(200, 100), (210, 110)]), Decision::Deny)
+        .await;
+    assert!(!far.done, "{}", far.text);
+    assert_eq!(rig.screen.done().len(), 1);
+
+    // What only takes another name is the same thing, and so is what moved a little.
+    rig.screen
+        .change(|screen| screen.things[1].name = "Haberler (3)".to_owned());
+    assert!(rig.step(click(), Decision::Deny).await.done);
+    rig.screen.change(|screen| screen.things[1].place.top += 5);
+    assert!(rig.step(click(), Decision::Deny).await.done);
+    // Where nothing had a name, nothing can be missed.
+    rig.screen.change(|screen| screen.things.clear());
+    assert!(!rig.step(click(), Decision::Deny).await.done);
+    rig.screen.change(|screen| screen.things = page(0));
+    assert!(rig.step(click(), Decision::Deny).await.done);
+}
+
 #[tokio::test]
 async fn step_without_a_program_is_one_in_the_last() {
     let mut rig = rig("adsiz", ComputerUse::AskEveryAction).await;

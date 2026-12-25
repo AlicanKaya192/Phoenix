@@ -139,7 +139,6 @@ describe("what Phoenix does without an agent", () => {
     "Paint'i açıp ev çiz.",
     "Sesi %400 yap.",
     "Saat kaçta toplantım var?",
-    "Saat beşte beni uyar.",
     "Bugün hava nasıl, ne giyeyim?",
     "Bugün ne yapsam?",
     "Sesini hiç beğenmedim.",

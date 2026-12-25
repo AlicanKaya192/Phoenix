@@ -1134,6 +1134,58 @@ describe("speaking with Phoenix", () => {
     kabuk.hemenYap.mockResolvedValue({ told: "unknown" });
   });
 
+  it("reminds the user itself, and leaves it on the screen", async () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    an = new Date(2026, 11, 25, 16, 20).getTime();
+    const { result } = kur();
+    const de = (text: string) => act(async () => duy({ told: "wants", text }));
+    await de("Bana fırını kapatmayı hatırlat.");
+    expect(soylenenler()).toEqual(["Ne zaman hatırlatayım?"]);
+    await de("On dakika sonra.");
+    expect(soylenenler().at(-1)).toBe("Tamam, hatırlatacağım. Saat on altı otuz.");
+    const metin = "Tamam, hatırlatacağım. Saat 16:30.";
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin });
+    await de("Hangi hatırlatıcılar var?");
+    expect(soylenenler().at(-1)).toBe("Bir hatırlatıcı var. Saat on altı otuz.");
+
+    an += 600_000;
+    await act(async () => vi.advanceTimersByTime(600_000));
+    const soz = "Fırını kapatmayı hatırlatmamı istemiştin.";
+    expect(soylenenler().at(-1)).toBe(soz);
+    const cevap = { question: "Phoenix", text: soz, is_whole: true, asks: true };
+    expect(kabuk.cevabiGoster.mock.calls).toEqual([[cevap, true]]);
+    await de("Hatırlatıcıyı iptal et.");
+    expect(soylenenler().at(-1)).toBe("Kurulu hatırlatıcı yok.");
+    expect(SOR.sor).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("takes a time for an answer only soon after it asked, and only that", async () => {
+    localStorage.clear();
+    kur();
+    const de = (text: string) => act(async () => duy({ told: "wants", text }));
+    await de("Fırını kapatmayı hatırlat.");
+    await de("Bana fıkra anlat.");
+    expect(SOR.sor.mock.lastCall).toEqual(["Bana fıkra anlat.", false]);
+    await de("Fırını kapatmayı hatırlat.");
+    an += 31_000;
+    await de("On dakika sonra.");
+    expect(SOR.sor.mock.lastCall).toEqual(["On dakika sonra.", false]);
+  });
+
+  it("only shows a reminder where the voice is switched off", async () => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    an = new Date(2026, 11, 25, 16, 20).getTime();
+    localStorage.setItem("phoenix.sesli.hatirlatmalar", JSON.stringify([{ ne: null, anMs: an }]));
+    kur({ ...SESLI, acik: false });
+    await act(async () => vi.advanceTimersByTime(0));
+    expect(kabuk.cevabiGoster).toHaveBeenCalledOnce();
+    expect(soylenenler()).toEqual([]);
+    vi.useRealTimers();
+  });
+
   it("leaves the weather to the agent where nobody else knows it, and what is no more of it", async () => {
     an = new Date(2026, 11, 25, 22, 30).getTime();
     localStorage.setItem("phoenix.sesli.sehir", "Ankara");

@@ -403,6 +403,8 @@ struct Chat {
     seen: HashMap<String, Seen>,
     /// The things of its window the agent was told of last.
     told: HashMap<String, Vec<String>>,
+    /// Where they stood.
+    stood: HashMap<String, Vec<ShownThing>>,
     /// Its window as the agent saw it last, by what the picture adds up to.
     looked: HashMap<String, u64>,
     judged: Option<Judged>,
@@ -684,6 +686,9 @@ impl Computers {
                 double,
             } => {
                 let at = self.point(desktop, session_id, app, (*x, *y))?;
+                if self.has_changed(desktop, session_id, app, at) {
+                    return self.look_first("clicked", desktop, session_id, app);
+                }
                 self.is_as_judged(session_id, input, desktop.element_at(at.0, at.1).as_ref())?;
                 let times = if *double { 2 } else { 1 };
                 desktop.click(at, *button, times).map_err(failed)?;
@@ -691,6 +696,12 @@ impl Computers {
             }
             ComputerAction::Drag { app, points } => {
                 let way = self.way(desktop, session_id, app, points)?;
+                if way
+                    .first()
+                    .is_some_and(|from| self.has_changed(desktop, session_id, app, *from))
+                {
+                    return self.look_first("dragged", desktop, session_id, app);
+                }
                 self.is_as_judged(session_id, input, from_and_to(desktop, &way).as_ref())?;
                 desktop.drag(&way).map_err(failed)?;
                 Ok(self.after("Dragged", desktop, session_id, app))
@@ -879,7 +890,8 @@ impl Computers {
             height: picture.height,
             place: picture.place,
         };
-        let things = told_of(&desktop.things(window.handle), &seen);
+        let stands = desktop.things(window.handle);
+        let things = told_of(&stands, &seen);
         let mut about = json!({
             "title": cut(&window.title),
             "width": picture.width,
@@ -892,6 +904,7 @@ impl Computers {
             if !changed.is_empty() {
                 about["things"] = json!(changed);
             }
+            chat.stood.insert(name.clone(), stands);
             chat.last = Some(name.clone());
             let mut sum = DefaultHasher::new();
             picture.png.hash(&mut sum);
@@ -1001,6 +1014,56 @@ impl Computers {
         }
     }
 
+    /// Whether something else came to the point since the agent saw the window:
+    /// it scrolled, or a box opened over it. What only took another name is
+    /// the same, and where nothing had a name nobody can tell.
+    fn has_changed(
+        &self,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+        at: (i32, i32),
+    ) -> bool {
+        let Some(seen) = self.seen(session_id, app) else {
+            return false;
+        };
+        let stood = lock(&self.chats)
+            .get(session_id)
+            .and_then(|chat| thing_at(chat.stood.get(&known_as(app))?, at).cloned());
+        let Some(stood) = stood else {
+            return false;
+        };
+        let things = desktop.things(seen.window);
+        let is_elsewhere = || things.iter().any(|thing| thing.name == stood.name);
+        thing_at(&things, at).is_none_or(|now| {
+            now.name != stood.name && (now.place != stood.place || is_elsewhere())
+        })
+    }
+
+    /// Instead of the step: the window as it is now.
+    fn look_first(
+        &self,
+        done: &str,
+        desktop: &dyn Desktop,
+        session_id: &str,
+        app: &str,
+    ) -> Result<ComputerAnswer, String> {
+        // A yes was for what the agent no longer means.
+        if let Some(chat) = lock(&self.chats).get_mut(session_id) {
+            chat.judged = None;
+        }
+        let seen = self.look(desktop, session_id, app)?;
+        Ok(ComputerAnswer {
+            done: false,
+            text: format!(
+                "Nothing was {done}: something else stands at that point than in the picture you \
+                 had. {}",
+                seen.text
+            ),
+            ..seen
+        })
+    }
+
     /// Agents leave out the program where there is only one they can mean: the
     /// one they opened or looked at last.
     fn with_app(&self, session_id: &str, input: &Value) -> Value {
@@ -1036,6 +1099,21 @@ impl Computers {
         let name = known_as(app);
         lock(&self.chats).get(session_id)?.seen.get(&name).copied()
     }
+}
+
+/// The smallest one with a name at that point of the screen.
+fn thing_at(things: &[ShownThing], (x, y): (i32, i32)) -> Option<&ShownThing> {
+    let is_within = |at: i32, start: i32, length: u32| {
+        (0..i64::from(length)).contains(&(i64::from(at) - i64::from(start)))
+    };
+    things
+        .iter()
+        .filter(|thing| !thing.name.trim().is_empty())
+        .filter(|thing| {
+            is_within(x, thing.place.left, thing.place.width)
+                && is_within(y, thing.place.top, thing.place.height)
+        })
+        .min_by_key(|thing| area(&thing.place))
 }
 
 /// Each thing on a line, with its middle in the pixels of the picture; a

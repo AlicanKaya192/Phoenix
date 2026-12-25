@@ -1,3 +1,4 @@
+import { type HatirlatmaEmri, hatirlatmaEmri } from "./hatirlatici";
 import { type Hava, type HavaSorusu, havaSorusu } from "./hava";
 import { yalin } from "./karsiliklar";
 import { rakamla, sayi } from "./sayi";
@@ -36,6 +37,7 @@ export type AnlikEmir =
   | { tur: "saat" }
   | { tur: "tarih" }
   | { tur: "hava"; soru: HavaSorusu }
+  | { tur: "hatirlatma"; emir: HatirlatmaEmri }
   | { tur: "kabuk"; istek: HemenIstek };
 
 const SAAT: readonly RegExp[] = [
@@ -258,6 +260,10 @@ export function anlikEmir(metin: string): AnlikEmir | null {
   if (hava) {
     return { tur: "hava", soru: hava };
   }
+  const emir = hatirlatmaEmri(metin);
+  if (emir) {
+    return { tur: "hatirlatma", emir };
+  }
   const istek = istegi(soz);
   return istek && { tur: "kabuk", istek };
 }
@@ -283,7 +289,10 @@ export function bittiMi(metin: string): boolean {
   const emirler = anlikEmirler(metin);
   return (
     emirler?.every(
-      ({ emir }) => emir.tur !== "hava" && (emir.tur !== "kabuk" || !SURER.has(emir.istek.do)),
+      ({ emir }) =>
+        emir.tur === "saat" ||
+        emir.tur === "tarih" ||
+        (emir.tur === "kabuk" && !SURER.has(emir.istek.do)),
     ) ?? false
   );
 }

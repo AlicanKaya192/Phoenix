@@ -32,6 +32,10 @@ interface Karsiliklar {
   pil: (yuzde: number, sarjda: boolean) => string;
   calanYok: string;
   hangiSehir: string;
+  /** Asked of a reminder without a time. */
+  neZaman: string;
+  /** Whether there was any to be taken back. */
+  hatirlatmaz: (varMiydi: boolean) => string;
 }
 
 /** Something to look up, or something to do. */
@@ -70,6 +74,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     pil: (yuzde, sarjda) => `Pil yüzde ${sayi(yuzde, "tr")}${sarjda ? ", fişe takılı" : ""}.`,
     calanYok: "Şu an çalan bir şey yok.",
     hangiSehir: "Hangi şehir için?",
+    neZaman: "Ne zaman hatırlatayım?",
+    hatirlatmaz: (varMiydi) =>
+      varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
@@ -96,6 +103,8 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     pil: (yuzde, sarjda) => `Battery ${sayi(yuzde, "en")} percent${sarjda ? ", plugged in" : ""}.`,
     calanYok: "Nothing is playing right now.",
     hangiSehir: "For which city?",
+    neZaman: "When shall I remind you?",
+    hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
   },
 };
 
@@ -299,6 +308,11 @@ export function iseEkMi(metin: string): boolean {
 const KIBAR =
   /((abilir|ebilir|ar|er|ır|ir|ur|ür|r) m[ıiuü]s[ıiuü]n(ız|iz|uz|üz)?|s[ae]n[ae]|[ıiuü]ver)$/;
 
+/** Whether that word only goes along with what is said. */
+export function yanindaMi(kelime: string): boolean {
+  return YANINDA.has(kelimeler(kelime)[0] ?? "");
+}
+
 /** What was said without the words and endings that only make it kinder. */
 export function yalin(metin: string): string {
   return oz(metin).replace(KIBAR, "");
@@ -348,6 +362,6 @@ function kelimeler(metin: string): string[] {
       .split(/\s+/)
       .filter(Boolean)
       // An English "I" is another letter in Turkish.
-      .map((kelime) => kelime.replace(/^ı(?=$|'|t$|t'|s$)/, "i"))
+      .map((kelime) => kelime.replace(/^ı(?=$|'|t$|t'|[fns]$)/, "i"))
   );
 }
