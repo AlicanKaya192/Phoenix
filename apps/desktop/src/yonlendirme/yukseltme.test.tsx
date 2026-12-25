@@ -176,7 +176,7 @@ describe("a new session", () => {
     const [ilk] = cekirdek.gonderilen("start_session");
     expect(ilk).toMatchObject({ params: { routing: { attached: 0, answer: null } } });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Yeni Ctrl/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Yeni" }));
     await userEvent.click(cip());
     const kurallar = () => screen.getByRole("button", { name: "Kurallar seçsin" });
     expect(kurallar().getAttribute("aria-pressed")).toBe("true");
@@ -189,7 +189,7 @@ describe("a new session", () => {
     expect(ikinci).toMatchObject({ params: { agent: "codex" } });
     expect(ikinci).not.toHaveProperty("params.routing");
 
-    await userEvent.click(screen.getByRole("button", { name: /^Yeni Ctrl/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Yeni" }));
     expect(cip().textContent).toBe("Modeli kurallar seçer");
   });
 
