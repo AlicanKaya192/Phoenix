@@ -32,6 +32,9 @@ const RISES_WITHIN: Duration = Duration::from_millis(300);
 const BETWEEN_LOOKS: Duration = Duration::from_millis(10);
 /// How long a program is given to show what came of a step.
 const SETTLES: Duration = Duration::from_millis(350);
+/// So long after that one is waited for that shows nothing yet.
+const SHOWS_WITHIN: Duration = Duration::from_millis(650);
+const BETWEEN_PICTURES: Duration = Duration::from_millis(100);
 /// How long a program that was started has for its first window.
 const STARTS_WITHIN: Duration = Duration::from_secs(8);
 /// Its first window is empty for a moment.
@@ -566,12 +569,18 @@ impl Computers {
         let Some(opened) = self.opened(session_id, app) else {
             return ComputerGate::NotOpened;
         };
-        let element = match &action {
+        match &action {
             ComputerAction::Look { .. } | ComputerAction::Point { .. } => {
                 return ComputerGate::Free;
             }
             _ if opened.only_show => return ComputerGate::OnlyShown,
             ComputerAction::Scroll { .. } => return ComputerGate::Free,
+            _ => {}
+        }
+        // What another chat types meanwhile would go to the window that is
+        // brought forward here.
+        let _hands = lock(&self.hands);
+        let element = match &action {
             // The program is brought forward first: it is open to the chat, and
             // the screen tells only of what is in front.
             ComputerAction::Click { app, x, y, .. } => self
@@ -763,9 +772,21 @@ impl Computers {
     ) -> ComputerAnswer {
         thread::sleep(SETTLES);
         let before = self.looked(session_id, app);
-        match self.look(desktop, session_id, app) {
+        let is_same = || before.is_some() && before == self.looked(session_id, app);
+        let known = self.told(session_id, app);
+        let mut now = self.look(desktop, session_id, app);
+        let since = Instant::now();
+        while now.is_ok() && is_same() && since.elapsed() < SHOWS_WITHIN {
+            thread::sleep(BETWEEN_PICTURES);
+            // What the last look told of the agent never heard.
+            if let Some(chat) = lock(&self.chats).get_mut(session_id) {
+                chat.told.insert(known_as(app), known.clone());
+            }
+            now = self.look(desktop, session_id, app);
+        }
+        match now {
             Ok(seen) => {
-                let is_same = before.is_some() && before == self.looked(session_id, app);
+                let is_same = is_same();
                 let note = if is_same { NOTHING_CHANGED } else { "" };
                 ComputerAnswer {
                     text: format!("{done}. {note} {}", seen.text),
@@ -1090,6 +1111,13 @@ impl Computers {
         (lock(&self.chats).get(session_id)?.opened)
             .get(&name)
             .cloned()
+    }
+
+    fn told(&self, session_id: &str, app: &str) -> Vec<String> {
+        lock(&self.chats)
+            .get(session_id)
+            .and_then(|chat| chat.told.get(&known_as(app)).cloned())
+            .unwrap_or_default()
     }
 
     fn looked(&self, session_id: &str, app: &str) -> Option<u64> {

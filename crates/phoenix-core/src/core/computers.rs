@@ -150,7 +150,9 @@ impl Shared {
                     .get(&session_id)
                     .map(|entry| entry.commands.clone());
                 // One that is over already has nothing to stop.
-                let _ = commands.map(|commands| commands.try_send(Command::Stop));
+                if let Some(commands) = commands {
+                    let _ = commands.try_send(Command::Stop);
+                }
             }
             self.close_computer(&session_id);
         }

@@ -50,6 +50,8 @@ struct Screen {
     has_no_picture: bool,
     /// What became of the picture of every window.
     drawn: &'static str,
+    /// So many pictures of it are still the same as before.
+    pictures_until_drawn: Option<u32>,
 }
 
 type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
@@ -95,6 +97,7 @@ impl MadeUp {
                 closes_on_click: false,
                 has_no_picture: false,
                 drawn: "",
+                pictures_until_drawn: None,
             }),
             StopKey::default(),
         ))
@@ -148,6 +151,11 @@ impl Desktop for MadeUp {
     }
 
     fn picture(&self, window: isize, _: u32) -> io::Result<WindowPicture> {
+        self.change(|screen| match screen.pictures_until_drawn {
+            Some(0) => screen.drawn = " geç",
+            Some(count) => screen.pictures_until_drawn = Some(count - 1),
+            None => {}
+        });
         if self.0.lock().unwrap().has_no_picture {
             return Err(io::Error::other("nothing to see"));
         }
@@ -1303,6 +1311,14 @@ async fn step_after_which_the_window_is_the_same_says_so() {
     let step = rig
         .step_while(click(), Decision::AllowOnce, |screen| {
             screen.change(|screen| screen.drawn = " basılı");
+        })
+        .await;
+    assert!(step.done && !step.text.contains(same), "{}", step.text);
+
+    // One that takes longer to show it is waited for.
+    let step = rig
+        .step_while(click(), Decision::AllowOnce, |screen| {
+            screen.change(|screen| screen.pictures_until_drawn = Some(3));
         })
         .await;
     assert!(step.done && !step.text.contains(same), "{}", step.text);

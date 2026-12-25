@@ -1,6 +1,7 @@
 //! The pointer and the keys, as if the user moved them.
 
 use super::TruePixels;
+use crate::in_front;
 use std::io;
 use std::thread;
 use std::time::Duration;
@@ -30,6 +31,9 @@ const LONGEST_DRAG: Duration = Duration::from_secs(3);
 const TAKES_HOLD: Duration = Duration::from_millis(30);
 /// How long a program is given to see that the pointer came to it.
 const NOTICES: Duration = Duration::from_millis(15);
+/// Some programs, such as the system's own editor, lose or repeat letters
+/// that come all at once.
+const BETWEEN_LETTERS: Duration = Duration::from_millis(4);
 const FUNCTION_KEYS: std::ops::RangeInclusive<u16> = 1..=12;
 /// `VK_F1`; the others follow it.
 const FIRST_FUNCTION_KEY: u16 = 0x70;
@@ -101,7 +105,7 @@ pub fn click(x: i32, y: i32, button: Button, times: u32) -> io::Result<()> {
     let steps: Vec<INPUT> = (0..times)
         .flat_map(|_| [mouse(down, 0), mouse(up, 0)])
         .collect();
-    send(&steps)
+    send_or_let_go(&steps, &[mouse(up, 0)])
 }
 
 /// Holds the left button down from the first point to the last one. A
@@ -161,37 +165,54 @@ pub(super) fn touch() -> io::Result<()> {
     send(&[mouse(MOUSEEVENTF_MOVE, 0)])
 }
 
+/// Letter by letter, and only as long as the same window has the keys: the
+/// rest is for no other one.
 pub fn type_text(text: &str) -> io::Result<()> {
-    send(&typed(text))
+    let window = in_front();
+    for (count, letter) in letters(text).enumerate() {
+        if in_front() != window {
+            return Err(io::Error::other(format!(
+                "another window came to the front after {count} letters, and the rest was not typed"
+            )));
+        }
+        send(&letter)?;
+        thread::sleep(BETWEEN_LETTERS);
+    }
+    Ok(())
 }
 
 /// Presses the keys together, the last one last.
 pub fn press(keys: &[Key]) -> io::Result<()> {
-    send(&pressed(keys))
+    send_or_let_go(&pressed(keys), &released(keys))
 }
 
 /// Each letter as such, whatever keyboard the user has. A new line is the
 /// key for it, which programs wait for.
-fn typed(text: &str) -> Vec<INPUT> {
-    let mut steps = Vec::new();
-    for char in text.replace("\r\n", "\n").chars() {
-        if char == '\n' {
-            steps.extend(pressed(&[Key::ENTER]));
-            continue;
+fn letters(text: &str) -> impl Iterator<Item = Vec<INPUT>> {
+    let letters: Vec<char> = text.replace("\r\n", "\n").chars().collect();
+    letters.into_iter().map(|letter| {
+        if letter == '\n' {
+            return pressed(&[Key::ENTER]);
         }
-        for unit in char.encode_utf16(&mut [0; 2]) {
-            steps.push(keyboard(0, *unit, KEYEVENTF_UNICODE));
-            steps.push(keyboard(0, *unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP));
-        }
-    }
-    steps
+        letter
+            .encode_utf16(&mut [0; 2])
+            .iter()
+            .flat_map(|unit| {
+                [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP]
+                    .map(|flags| keyboard(0, *unit, flags))
+            })
+            .collect()
+    })
 }
 
 fn pressed(keys: &[Key]) -> Vec<INPUT> {
     let down = keys.iter().map(|key| keyboard(key.0, 0, 0));
+    down.chain(released(keys)).collect()
+}
+
+fn released(keys: &[Key]) -> Vec<INPUT> {
     let up = keys.iter().rev();
-    down.chain(up.map(|key| keyboard(key.0, 0, KEYEVENTF_KEYUP)))
-        .collect()
+    up.map(|key| keyboard(key.0, 0, KEYEVENTF_KEYUP)).collect()
 }
 
 /// The pointer comes to the place as a hand brings it there. One that is only
@@ -258,6 +279,16 @@ fn keyboard(key: VIRTUAL_KEY, unit: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     }
 }
 
+/// Where the system takes only a part of the steps, nothing stays down.
+fn send_or_let_go(steps: &[INPUT], up: &[INPUT]) -> io::Result<()> {
+    let sent = send(steps);
+    if sent.is_err() {
+        // There is nothing left to do where that is not taken either.
+        let _ = send(up);
+    }
+    sent
+}
+
 /// All of them at once, so that nothing the user does falls between.
 fn send(steps: &[INPUT]) -> io::Result<()> {
     if steps.is_empty() {
@@ -295,7 +326,7 @@ mod tests {
 
     #[test]
     fn letters_go_as_they_are_and_a_new_line_as_its_key() {
-        let steps = read(&typed("ğ\r\n😀"));
+        let steps = read(&letters("ğ\r\n😀").flatten().collect::<Vec<_>>());
 
         let mut pair = [0; 2];
         '😀'.encode_utf16(&mut pair);
@@ -335,6 +366,7 @@ mod tests {
                 (VK_CONTROL, 0, true),
             ]
         );
+        assert_eq!(read(&released(&keys)), steps[3..]);
     }
 
     #[test]
