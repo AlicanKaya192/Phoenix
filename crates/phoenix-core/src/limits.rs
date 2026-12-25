@@ -507,6 +507,9 @@ mod tests {
         // By the core: a rule that picks a provider that is shut out stops
         // the job, and nothing of it is started.
         ("model_routing", Held::WhereUsed),
+        // By `Routines::due`, before each run, and by the ceiling in it.
+        ("routines", Held::WhereUsed),
+        ("routine_runs", Held::OpensNothing),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

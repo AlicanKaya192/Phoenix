@@ -15,6 +15,7 @@ use crate::paths::{
 use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
+use crate::unwatched::UnwatchedRules;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RoomTool, RuleDecision,
     ShellMode, VaultTool,
@@ -87,6 +88,16 @@ const HARMLESS_TOOLS: &[&str] = &[
     READ_THREADS_TOOL,
     WRITE_DOCUMENT_TOOL,
     READ_DOCUMENT_TOOL,
+];
+/// Those of them that are the agent's own list of what it does, and its look
+/// for what tools there are.
+const LIST_TOOLS: &[&str] = &[
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskUpdate",
+    "TodoWrite",
+    "ToolSearch",
 ];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
@@ -246,6 +257,9 @@ pub struct Policy {
     /// What none of the above goes past.
     pub ceiling: Ceiling,
     pub plan: PlanGate,
+    /// Nobody watches: whatever these do not name waits for the user. Set by
+    /// [`Policy::for_an_unwatched_run`].
+    pub unwatched: Option<UnwatchedRules>,
 }
 
 impl Policy {
@@ -269,6 +283,33 @@ impl Policy {
             saved: Vec::new(),
             ceiling: Ceiling::default(),
             plan: PlanGate::Off,
+            unwatched: None,
+        }
+    }
+
+    /// The same for a run of a routine: nothing the user lets agents do beside
+    /// holds in it, and all they keep from them does.
+    pub fn for_an_unwatched_run(self, rules: UnwatchedRules) -> Self {
+        let restricting = self
+            .rules
+            .into_iter()
+            .filter(|rule| rule.decision() != RuleDecision::Allow);
+        Self {
+            shell_mode: ShellMode::AskAlways,
+            file_mode: if rules.change_files {
+                FileMode::FreeInProject
+            } else {
+                FileMode::AskAlways
+            },
+            rules: restricting.chain(rules.commands.iter().cloned()).collect(),
+            vault: VaultAccess::default(),
+            memory: false,
+            room: RoomGate::Closed,
+            computer: ComputerGate::Closed,
+            grants: Vec::new(),
+            saved: Vec::new(),
+            unwatched: Some(rules),
+            ..self
         }
     }
 
@@ -278,6 +319,7 @@ impl Policy {
     /// the web. The policy file and the user's own rules hold there as well.
     pub fn goes_ahead_when_spoken(&self, call: ToolCall<'_>) -> bool {
         if self.for_an_agent
+            || self.unwatched.is_some()
             || self.permissions != AgentPermissions::ALL
             || !matches!(self.evaluate(call), Verdict::Ask(_))
         {
@@ -315,7 +357,11 @@ impl Policy {
     /// What "yes, and don't ask again in this session" would open when it
     /// answers `call`; `None` when such a call is asked every time.
     pub fn session_grant(&self, call: ToolCall<'_>) -> Option<SessionGrant> {
-        if self.for_an_agent || room_tool(call.tool).is_some() || call.tool == COMPUTER_TOOL {
+        if self.for_an_agent
+            || self.unwatched.is_some()
+            || room_tool(call.tool).is_some()
+            || call.tool == COMPUTER_TOOL
+        {
             return None;
         }
         if runs_a_command(call.tool) {
@@ -457,12 +503,38 @@ impl Policy {
         if call.tool == COMPUTER_TOOL {
             return self.evaluate_step();
         }
-        match self.evaluate_permitted(call) {
+        let verdict = match &self.unwatched {
+            Some(rules) => self.evaluate_unwatched(rules, call),
+            None => self.evaluate_permitted(call),
+        };
+        match verdict {
             // A command can read, write and reach the web too, so while any
             // of that is held back the user sees every command first.
             Verdict::Allow if self.restricted() && runs_a_command(call.tool) => {
                 Verdict::Ask(Risk::Normal)
             }
+            verdict => verdict,
+        }
+    }
+
+    /// What would run unasked does so only where a rule of the routine names it.
+    fn evaluate_unwatched(&self, rules: &UnwatchedRules, call: ToolCall<'_>) -> Verdict {
+        let is_page = WEB_TOOLS.contains(&call.tool);
+        let is_named = if runs_a_command(call.tool) {
+            let command = call.input["command"].as_str();
+            command.is_some_and(|command| rules.allow(command))
+        } else if writes_files(call.tool) {
+            rules.change_files
+        } else if FILE_READ_TOOLS.contains(&call.tool) {
+            rules.read_files
+        } else if is_page {
+            rules.use_web
+        } else {
+            LIST_TOOLS.contains(&call.tool) && !rules.open_nothing()
+        };
+        match self.evaluate_permitted(call) {
+            Verdict::Allow if !is_named => Verdict::Ask(Risk::Normal),
+            Verdict::Ask(_) if is_page && is_named => Verdict::Allow,
             verdict => verdict,
         }
     }

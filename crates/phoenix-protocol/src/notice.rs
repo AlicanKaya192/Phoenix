@@ -105,6 +105,10 @@ pub struct FinishNotice {
 pub enum FinishState {
     Finished,
     Failed,
+    /// A run nobody watches waits for the user.
+    NeedsUser,
+    /// Such a run was stopped, having spent what it might.
+    OverLimit,
     /// The user tries the address out.
     Test,
 }

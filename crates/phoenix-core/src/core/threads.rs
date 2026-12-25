@@ -30,6 +30,10 @@ impl Shared {
     }
 
     async fn ask_for_thread(&self, session_id: &str, input: &Value) -> ThreadAnswer {
+        // Its thread would be held by more than the routine's rules.
+        if self.is_unwatched(session_id) {
+            return ThreadAnswer::refused("Refused: a run nobody watches starts no threads.");
+        }
         // In a turn an agent of the room gave, the chat may do less than its
         // thread could.
         if self.turn_limit(session_id).is_some() {
@@ -165,6 +169,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             suggest_skills: false,
             starts_threads: false,
+            unwatched: None,
             tool_servers: Vec::new(),
         };
         let message = piece.message(&handoff_id);

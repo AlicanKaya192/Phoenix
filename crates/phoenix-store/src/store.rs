@@ -247,7 +247,7 @@ impl Store {
     }
 
     /// Every session in the log, most recently active first. The title is
-    /// the session's first user message, the note it was handed work with, the
+    /// the name of the routine it is a run of, its first user message, the note it was handed work with, the
     /// title of the card it was started from, or what the conversation moved
     /// to it started with; a branch nothing was
     /// written in yet has the name of what it branched off.
@@ -293,9 +293,9 @@ impl Store {
         };
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms),
-                    coalesce({own_title}, {title}, {forked_title}),
+                    coalesce({run_name}, {own_title}, {title}, {forked_title}),
                     {cwd}, {agent}, {forked_from}, {under}, {beside_session},
-                    {thread_of},
+                    {thread_of}, {routine},
                     coalesce({spoken_to} < {written}, 0)
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
@@ -307,6 +307,8 @@ impl Store {
             under = first_field("opened_under", "parent_session_id"),
             beside_session = first_field("spoken_to", "beside_session"),
             thread_of = first_field("thread_of", "parent_session_id"),
+            routine = first_field("run_by_routine", "routine_id"),
+            run_name = first_field("run_by_routine", "name"),
             // A chat that was written is not begun aloud where it is spoken
             // to later.
             spoken_to = first_of("spoken_to"),
@@ -325,7 +327,8 @@ impl Store {
                 row.get::<_, Option<String>>(7)?,
                 row.get::<_, Option<String>>(8)?,
                 row.get::<_, Option<String>>(9)?,
-                row.get::<_, bool>(10)?,
+                row.get::<_, Option<String>>(10)?,
+                row.get::<_, bool>(11)?,
             ))
         })?;
         let mut sessions = Vec::new();
@@ -341,6 +344,7 @@ impl Store {
                 under,
                 beside_session,
                 thread_of,
+                routine,
                 spoken,
             ) = row?;
             sessions.push(SessionSummary {
@@ -355,6 +359,7 @@ impl Store {
                 under,
                 beside_session,
                 thread_of,
+                routine,
                 spoken,
                 // The record knows none of these; the core fills them in.
                 running: false,
@@ -1037,6 +1042,7 @@ mod tests {
                     under: None,
                     beside_session: None,
                     thread_of: None,
+                    routine: None,
                     spoken: false,
                     scratch: false,
                 },
@@ -1057,6 +1063,7 @@ mod tests {
                     under: None,
                     beside_session: None,
                     thread_of: None,
+                    routine: None,
                     spoken: false,
                     scratch: false,
                 },

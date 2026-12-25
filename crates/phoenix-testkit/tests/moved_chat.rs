@@ -71,6 +71,8 @@ impl AgentLauncher for StandInClaude {
                 )],
             },
             tool_servers: request.tool_servers.clone(),
+            spending_limit_micro_usd: None,
+            answer_wait: Duration::from_secs(5 * 60),
         };
         ClaudeSession::start(&self.cli, &config)
             .await

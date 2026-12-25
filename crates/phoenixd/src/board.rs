@@ -24,8 +24,8 @@ pub struct CardPlace {
     problem: Option<BoardRefusal>,
 }
 
-/// A project whose cards agents can be started from.
-struct CardProject {
+/// A project whose cards, and routines, agents can be started from.
+pub(crate) struct CardProject {
     pool: WorktreePool,
     branches: Branches,
     /// The branch it is on.
@@ -33,9 +33,9 @@ struct CardProject {
 }
 
 impl CardProject {
-    /// Refused unless `folder` is the root of a repository with a commit: a
-    /// card's agent always gets a worktree of its own.
-    fn of(folder: &Path) -> Result<Result<Self, BoardRefusal>, WorkspaceError> {
+    /// Refused unless `folder` is the root of a repository with a commit: such
+    /// an agent always gets a worktree of its own.
+    pub(crate) fn of(folder: &Path) -> Result<Result<Self, BoardRefusal>, WorkspaceError> {
         let Some(head) = head(folder)? else {
             return Ok(Err(BoardRefusal::NoRepository));
         };
@@ -64,7 +64,17 @@ impl CardProject {
             Some(BranchProblem::Invalid) => format!("{BRANCH_FOLDER}/{NAMELESS_CARD}-{name}"),
             _ => branch,
         };
-        self.branches.free_name(&branch)
+        self.free_name(&branch)
+    }
+
+    pub(crate) fn free_name(&self, branch: &str) -> String {
+        self.branches.free_name(branch)
+    }
+
+    /// Opens a worktree on a new branch, from where the project is now.
+    pub(crate) fn open(&self, branch: &str) -> Result<Worktree, WorktreeError> {
+        let base = self.base.as_deref().unwrap_or("HEAD");
+        self.pool.open(branch, base)
     }
 
     fn problem_of(&self, branch: &str) -> Option<BoardRefusal> {
@@ -118,8 +128,7 @@ impl Workspace {
         if let Some(problem) = project.problem_of(branch) {
             return Ok(Err(problem));
         }
-        let base = project.base.as_deref().unwrap_or("HEAD");
-        Ok(Ok(project.pool.open(branch, base)?))
+        Ok(Ok(project.open(branch)?))
     }
 }
 

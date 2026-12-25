@@ -1,0 +1,718 @@
+//! The routines: what an agent does by itself at the times the user set.
+//!
+//! This keeps them and their runs, and says which run is to start now. The
+//! start itself, and the worktree each run gets, are the caller's.
+//!
+//! A run that was due while Phoenix was closed is never made up for by
+//! itself: the user is asked, once, however many there were.
+
+pub(crate) mod calendar;
+mod cron;
+pub(crate) mod record;
+mod schedule;
+
+use crate::agent::tells_spending;
+use crate::core::is_model_id;
+use crate::guidelines::is_one_line;
+use crate::limits::{Limits, Surface};
+use crate::recorder::{Recorder, now_ms};
+use crate::session::{lock, new_id};
+use calendar::shown_at;
+use phoenix_permission::UnwatchedRules;
+use phoenix_platform::utc_offset_secs;
+use phoenix_protocol::{
+    AgentKind, LEAST_SPENDING_LIMIT, LONGEST_ROUTINE_NAME, LONGEST_ROUTINE_RULE,
+    LONGEST_ROUTINE_TASK, MOST_ROUTINE_RULES, MOST_ROUTINES, MOST_SPENDING_LIMIT, MissedRun,
+    OutsideHours, Routine, RoutineDraft, RoutineListing, RoutineRefusal, RoutineRule, RoutineRun,
+    RoutineSchedule, RunOutcome, WhenMissed,
+};
+use phoenix_store::{StoreError, mask_secrets};
+use record::Standing;
+use schedule::{are_hours, is_within, last_until, next_after, opening_after, problem_of};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
+use tokio::sync::Notify;
+
+/// The store's names for the routines and for their runs.
+pub(crate) const ROUTINES: &str = "routines";
+pub(crate) const ROUTINE_RUNS: &str = "routine_runs";
+/// The oldest go first.
+const MOST_RUNS: usize = 200;
+/// A run that starts this late was not missed; the computer was only busy.
+const ON_TIME_MS: u64 = 2 * 60 * 1000;
+const AGENTS: [AgentKind; 4] = [
+    AgentKind::Claude,
+    AgentKind::Codex,
+    AgentKind::Gemini,
+    AgentKind::Local,
+];
+/// How many of the next times the user is shown.
+const TIMES_SHOWN: usize = 3;
+
+/// Why a request came to nothing.
+#[derive(Debug, thiserror::Error)]
+pub enum RoutineFault {
+    #[error("refused: {0:?}")]
+    Refused(RoutineRefusal),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}
+
+impl From<RoutineRefusal> for RoutineFault {
+    fn from(refusal: RoutineRefusal) -> Self {
+        Self::Refused(refusal)
+    }
+}
+
+/// A run that is to start now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunStart {
+    pub run_id: String,
+    pub routine_id: String,
+    pub draft: RoutineDraft,
+    /// The local day, as `1225` for the 25th of December.
+    pub day: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Kept {
+    id: String,
+    draft: RoutineDraft,
+    on: bool,
+    /// When it was turned on; an interval is counted from here.
+    since_ms: u64,
+    next_ms: Option<u64>,
+    missed: Option<MissedRun>,
+    /// The agent did not say what its last run cost, so no limit would hold.
+    price_lost: bool,
+}
+
+impl Kept {
+    fn shown(&self) -> Routine {
+        Routine {
+            id: self.id.clone(),
+            draft: self.draft.clone(),
+            on: self.on,
+            next_ms: self.next_ms,
+            missed: self.missed,
+        }
+    }
+
+    fn run(&self, at_ms: u64, outcome: RunOutcome) -> RoutineRun {
+        RoutineRun {
+            id: new_id(),
+            routine_id: self.id.clone(),
+            name: self.draft.name.clone(),
+            at_ms,
+            outcome,
+            spent_micro_usd: None,
+            spending_limit_micro_usd: self.draft.spending_limit_micro_usd,
+            branch: None,
+            session_id: None,
+            question: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+struct State {
+    routines: Vec<Kept>,
+    /// The newest first.
+    runs: Vec<RoutineRun>,
+}
+
+impl State {
+    fn load(recorder: &Recorder) -> Self {
+        let mut runs: Vec<RoutineRun> = read(recorder.setting(ROUTINE_RUNS));
+        for run in &mut runs {
+            // Its agent ended with Phoenix.
+            if matches!(run.outcome, RunOutcome::Running | RunOutcome::NeedsUser) {
+                run.outcome = RunOutcome::Interrupted;
+            }
+            run.question = None;
+        }
+        Self {
+            routines: read(recorder.setting(ROUTINES)),
+            runs,
+        }
+    }
+
+    fn routine(&mut self, id: &str) -> Result<&mut Kept, RoutineRefusal> {
+        let found = self.routines.iter_mut().find(|it| it.id == id);
+        found.ok_or(RoutineRefusal::NoSuchRoutine)
+    }
+
+    fn has_open_run(&self, routine_id: &str) -> bool {
+        self.runs
+            .iter()
+            .any(|run| run.routine_id == routine_id && run.outcome.is_open())
+    }
+
+    fn note(&mut self, run: RoutineRun) {
+        self.runs.insert(0, run);
+        self.runs.truncate(MOST_RUNS);
+    }
+}
+
+/// What cannot be read back is empty: nothing runs then.
+fn read<T: for<'de> Deserialize<'de> + Default>(saved: Result<Option<String>, StoreError>) -> T {
+    saved
+        .ok()
+        .flatten()
+        .and_then(|saved| serde_json::from_str(&saved).ok())
+        .unwrap_or_default()
+}
+
+pub struct Routines {
+    recorder: Arc<Recorder>,
+    limits: Arc<Limits>,
+    state: Mutex<State>,
+    /// What the user has asked for now, whatever the time.
+    wanted: Mutex<Vec<RunStart>>,
+    opened_ms: u64,
+    /// Told when there may be something to start.
+    changed: Notify,
+    zone: fn(u64) -> i32,
+}
+
+impl Routines {
+    pub(crate) fn new(recorder: Arc<Recorder>, limits: Arc<Limits>) -> Self {
+        Self {
+            state: Mutex::new(State::load(&recorder)),
+            recorder,
+            limits,
+            wanted: Mutex::default(),
+            opened_ms: now_ms(),
+            changed: Notify::new(),
+            zone: |at_ms| utc_offset_secs(at_ms).unwrap_or(0),
+        }
+    }
+
+    fn is_allowed(&self) -> bool {
+        self.limits.allows(Surface::Routines)
+    }
+
+    fn check_allowed(&self) -> Result<(), RoutineRefusal> {
+        if self.is_allowed() {
+            Ok(())
+        } else {
+            Err(RoutineRefusal::LockedByPolicy)
+        }
+    }
+
+    pub fn listing(&self) -> RoutineListing {
+        let state = lock(&self.state);
+        RoutineListing {
+            routines: state.routines.iter().map(Kept::shown).collect(),
+            runs: state.runs.clone(),
+            opened_ms: self.opened_ms,
+            agents: AGENTS
+                .into_iter()
+                .filter(|agent| tells_spending(*agent))
+                .collect(),
+            allowed: self.is_allowed(),
+        }
+    }
+
+    /// Keeps a new one, which is off.
+    pub fn add(&self, draft: RoutineDraft) -> Result<(), RoutineFault> {
+        let draft = checked(draft)?;
+        self.change(|state| {
+            if state.routines.len() >= MOST_ROUTINES {
+                return Err(RoutineRefusal::TooMany);
+            }
+            state.routines.push(Kept {
+                id: new_id(),
+                draft,
+                on: false,
+                since_ms: 0,
+                next_ms: None,
+                missed: None,
+                price_lost: false,
+            });
+            Ok(())
+        })
+    }
+
+    /// Changes one and turns it off: the user agreed to it as it was.
+    pub fn edit(&self, id: &str, draft: RoutineDraft) -> Result<(), RoutineFault> {
+        let draft = checked(draft)?;
+        self.change(|state| {
+            let routine = state.routine(id)?;
+            routine.draft = draft;
+            routine.price_lost = false;
+            turn_off(state, id)
+        })
+    }
+
+    pub fn remove(&self, id: &str) -> Result<(), RoutineFault> {
+        self.change(|state| {
+            turn_off(state, id)?;
+            state.routines.retain(|routine| routine.id != id);
+            Ok(())
+        })
+    }
+
+    pub fn switch(&self, id: &str, on: bool) -> Result<(), RoutineFault> {
+        self.switch_at(id, on, now_ms())
+    }
+
+    pub(crate) fn switch_at(&self, id: &str, on: bool, now_ms: u64) -> Result<(), RoutineFault> {
+        if on {
+            self.check_allowed()?;
+        }
+        self.change(|state| {
+            if !on {
+                return turn_off(state, id);
+            }
+            let routine = state.routine(id)?;
+            if routine.on {
+                return Ok(());
+            }
+            let next = next_after(&routine.draft.schedule, now_ms, now_ms, &self.zone);
+            routine.next_ms = Some(next.ok_or(RoutineRefusal::BadSchedule)?);
+            routine.since_ms = now_ms;
+            routine.on = true;
+            Ok(())
+        })
+    }
+
+    /// The user's word on a run that was missed: it starts now, or is let go.
+    pub fn answer_missed(&self, id: &str, run: bool) -> Result<(), RoutineFault> {
+        self.answer_missed_at(id, run, now_ms())
+    }
+
+    fn answer_missed_at(&self, id: &str, run: bool, now_ms: u64) -> Result<(), RoutineFault> {
+        if run {
+            self.check_allowed()?;
+        }
+        let mut wanted = None;
+        self.change(|state| {
+            let routine = state.routine(id)?;
+            let missed = routine.missed.take();
+            let missed = missed.ok_or(RoutineRefusal::NothingMissed)?;
+            let routine = routine.clone();
+            if !run {
+                state.note(routine.run(missed.due_ms, RunOutcome::Declined));
+                return Ok(());
+            }
+            if state.has_open_run(id) {
+                return Err(RoutineRefusal::NotNow);
+            }
+            if routine.price_lost {
+                return Err(RoutineRefusal::SpendingUnknown);
+            }
+            let started = routine.run(now_ms, RunOutcome::Running);
+            wanted = Some(self.start(&routine, &started, now_ms));
+            state.note(started);
+            Ok(())
+        })?;
+        lock(&self.wanted).extend(wanted);
+        self.changed.notify_one();
+        Ok(())
+    }
+
+    fn start(&self, routine: &Kept, run: &RoutineRun, now_ms: u64) -> RunStart {
+        let date = shown_at(now_ms, &self.zone).0.date();
+        RunStart {
+            run_id: run.id.clone(),
+            routine_id: routine.id.clone(),
+            draft: routine.draft.clone(),
+            day: format!("{:02}{:02}", date.month, date.day),
+        }
+    }
+
+    /// When a routine with this schedule, turned on now, would be due.
+    pub fn next_times(&self, schedule: &RoutineSchedule) -> Result<Vec<u64>, RoutineRefusal> {
+        if let Some(problem) = problem_of(schedule) {
+            return Err(problem);
+        }
+        let now = now_ms();
+        let next = |after: &u64| next_after(schedule, now, *after, &self.zone);
+        Ok(std::iter::successors(next(&now), next)
+            .take(TIMES_SHOWN)
+            .collect())
+    }
+
+    /// The runs that are to start now. Each is on record as one that goes on;
+    /// whoever starts them says what became of them.
+    pub fn due(&self) -> Result<Vec<RunStart>, StoreError> {
+        self.due_at(now_ms())
+    }
+
+    fn due_at(&self, now_ms: u64) -> Result<Vec<RunStart>, StoreError> {
+        let mut starts = Vec::new();
+        self.keep(|state| {
+            for at in 0..state.routines.len() {
+                self.come_due(state, at, now_ms);
+                starts.extend(self.start_of(state, at, now_ms));
+            }
+        })?;
+        starts.append(&mut lock(&self.wanted));
+        Ok(starts)
+    }
+
+    /// Notes a run that has come due, and why there is none.
+    fn come_due(&self, state: &mut State, at: usize, now_ms: u64) {
+        let routine = &mut state.routines[at];
+        let Some(due) = routine.next_ms.filter(|due| routine.on && *due <= now_ms) else {
+            return;
+        };
+        let (schedule, since) = (&routine.draft.schedule, routine.since_ms);
+        let due = last_until(schedule, since, due, now_ms, &self.zone);
+        routine.next_ms = next_after(schedule, since, now_ms, &self.zone);
+        let routine = routine.clone();
+        let is_late = now_ms - due > ON_TIME_MS;
+        let hours = routine.draft.hours;
+        let outcome = if !self.is_allowed() {
+            RunOutcome::LockedByPolicy
+        } else if is_late {
+            return self.miss(state, at, due);
+        } else if state.has_open_run(&routine.id) {
+            RunOutcome::StillRunning
+        } else if !tells_spending(routine.draft.agent) || routine.price_lost {
+            RunOutcome::SpendingUnknown
+        } else if !is_within(hours, now_ms, &self.zone)
+            && routine.draft.outside_hours == OutsideHours::Skip
+        {
+            RunOutcome::OutsideHours
+        } else {
+            RunOutcome::WaitsForHours
+        };
+        // One that comes on time leaves nothing to make up for.
+        if let Some(missed) = state.routines[at].missed.take() {
+            state.note(routine.run(missed.due_ms, RunOutcome::Missed));
+        }
+        state.note(routine.run(due, outcome));
+    }
+
+    /// A run was due and nobody was there to start it.
+    fn miss(&self, state: &mut State, at: usize, due_ms: u64) {
+        let routine = &mut state.routines[at];
+        match routine.draft.when_missed {
+            WhenMissed::Ask => {
+                routine.missed = Some(MissedRun {
+                    due_ms,
+                    while_closed: due_ms < self.opened_ms,
+                });
+            }
+            WhenMissed::Skip => {
+                let skipped = routine.run(due_ms, RunOutcome::Missed);
+                state.note(skipped);
+            }
+        }
+    }
+
+    /// The run of a routine that has waited for nothing but its hours, once
+    /// they are there.
+    fn start_of(&self, state: &mut State, at: usize, now_ms: u64) -> Option<RunStart> {
+        let routine = state.routines[at].clone();
+        if !routine.on {
+            return None;
+        }
+        let hours = routine.draft.hours;
+        let waiting = state.runs.iter().position(|run| {
+            run.routine_id == routine.id && run.outcome == RunOutcome::WaitsForHours
+        })?;
+        let run = &state.runs[waiting];
+        let could_start = match hours {
+            Some(hours) if !is_within(Some(hours), run.at_ms, &self.zone) => {
+                opening_after(hours, run.at_ms, &self.zone)
+            }
+            _ => run.at_ms,
+        };
+        if now_ms < could_start {
+            return None;
+        }
+        if !self.is_allowed() {
+            state.runs[waiting].outcome = RunOutcome::LockedByPolicy;
+            return None;
+        }
+        if now_ms - could_start > ON_TIME_MS {
+            let missed = state.runs.remove(waiting);
+            self.miss(state, at, missed.at_ms);
+            return None;
+        }
+        let run = &mut state.runs[waiting];
+        run.outcome = RunOutcome::Running;
+        Some(self.start(&routine, run, now_ms))
+    }
+
+    /// When to look again at the latest: the next run, or the hours one waits
+    /// for.
+    pub fn next_look(&self) -> Option<u64> {
+        let state = lock(&self.state);
+        let due = state
+            .routines
+            .iter()
+            .filter(|routine| routine.on)
+            .filter_map(|routine| routine.next_ms);
+        let openings = state.runs.iter().filter_map(|run| {
+            let routine = state.routines.iter().find(|it| it.id == run.routine_id)?;
+            let hours = routine.draft.hours?;
+            (run.outcome == RunOutcome::WaitsForHours)
+                .then(|| opening_after(hours, run.at_ms, &self.zone))
+        });
+        due.chain(openings).min()
+    }
+
+    /// Ends when there may be something to start before that.
+    pub async fn changed(&self) {
+        self.changed.notified().await;
+    }
+
+    /// The run did not come to an agent.
+    pub fn did_not_start(&self, run_id: &str, outcome: RunOutcome) -> Result<(), StoreError> {
+        self.on_run(run_id, |run| run.outcome = outcome)
+    }
+
+    pub(crate) fn started(
+        &self,
+        run_id: &str,
+        session_id: &str,
+        branch: &str,
+    ) -> Result<(), StoreError> {
+        self.on_run(run_id, |run| {
+            run.session_id = Some(session_id.to_owned());
+            run.branch = Some(branch.to_owned());
+        })
+    }
+
+    /// The run that goes on in a session, and what it may cost.
+    pub(crate) fn open_run_of(&self, session_id: &str) -> Option<(String, u64)> {
+        lock(&self.state)
+            .runs
+            .iter()
+            .find(|run| run.outcome.is_open() && run.session_id.as_deref() == Some(session_id))
+            .map(|run| (run.id.clone(), run.spending_limit_micro_usd))
+    }
+
+    /// The sessions of the runs that go on.
+    pub(crate) fn open_runs(&self) -> Vec<(String, String, u64)> {
+        let state = lock(&self.state);
+        let open = state.runs.iter().filter(|run| run.outcome.is_open());
+        open.filter_map(|run| {
+            let session_id = run.session_id.clone()?;
+            Some((session_id, run.id.clone(), run.spending_limit_micro_usd))
+        })
+        .collect()
+    }
+
+    pub(crate) fn stands(&self, run_id: &str, now: Standing) -> Result<(), StoreError> {
+        self.keep(|state| {
+            let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) else {
+                return;
+            };
+            run.outcome = now.outcome;
+            run.spent_micro_usd = now.spent_micro_usd;
+            run.question = now.question;
+            let has_told_all =
+                matches!(run.outcome, RunOutcome::Finished | RunOutcome::SpendingLost);
+            let (id, is_lost) = (run.routine_id.clone(), run.spent_micro_usd.is_none());
+            if let Ok(routine) = state.routine(&id)
+                && has_told_all
+            {
+                routine.price_lost = is_lost;
+            }
+        })
+    }
+
+    /// Whether the session is a run of a routine, over or not.
+    pub fn is_run(&self, session_id: &str) -> bool {
+        let state = lock(&self.state);
+        let mut runs = state.runs.iter();
+        runs.any(|run| run.session_id.as_deref() == Some(session_id))
+    }
+
+    /// What a run of this routine may do now: nothing once it is gone.
+    pub(crate) fn rules_of(&self, routine_id: &str) -> UnwatchedRules {
+        let state = lock(&self.state);
+        let routine = state.routines.iter().find(|it| it.id == routine_id);
+        routine
+            .and_then(|routine| UnwatchedRules::new(&routine.draft.rules).ok())
+            .unwrap_or_default()
+    }
+
+    /// What the agent of such a run is told beside its task.
+    pub(crate) fn told(&self, routine_id: &str) -> String {
+        let state = lock(&self.state);
+        let routine = state.routines.iter().find(|it| it.id == routine_id);
+        let rules = routine.map_or(&[][..], |routine| &routine.draft.rules);
+        let named: Vec<String> = rules.iter().map(rule_told).collect();
+        let named = if named.is_empty() {
+            "- nothing".to_owned()
+        } else {
+            named.join("\n")
+        };
+        format!(
+            "Phoenix started you at a time the user set, and nobody is watching. Without a \
+             question you may only:\n{named}\nAny other call waits until the user comes back, \
+             which can take hours, and everything waits with it. Do what the task needs with what \
+             you may do, and say at the end what you left out."
+        )
+    }
+
+    fn on_run(&self, run_id: &str, change: impl FnOnce(&mut RoutineRun)) -> Result<(), StoreError> {
+        self.keep(|state| {
+            if let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) {
+                change(run);
+            }
+        })
+    }
+
+    /// Changes what is kept at the user's word, or says why not.
+    fn change(
+        &self,
+        change: impl FnOnce(&mut State) -> Result<(), RoutineRefusal>,
+    ) -> Result<(), RoutineFault> {
+        let mut refused = None;
+        self.keep(|state| {
+            let before = state.clone();
+            if let Err(refusal) = change(state) {
+                *state = before;
+                refused = Some(refusal);
+            }
+        })?;
+        match refused {
+            Some(refusal) => Err(refusal.into()),
+            None => {
+                self.changed.notify_one();
+                Ok(())
+            }
+        }
+    }
+
+    /// Writes what `change` has changed, before anybody acts on it.
+    fn keep(&self, change: impl FnOnce(&mut State)) -> Result<(), StoreError> {
+        let mut state = lock(&self.state);
+        let mut now = state.clone();
+        change(&mut now);
+        let (routines, runs) = (to_text(&now.routines), to_text(&now.runs));
+        if routines != to_text(&state.routines) {
+            self.recorder.set_setting(ROUTINES, &routines)?;
+        }
+        if runs != to_text(&state.runs) {
+            self.recorder.set_setting(ROUTINE_RUNS, &runs)?;
+        }
+        *state = now;
+        Ok(())
+    }
+}
+
+/// The routines of a backup, all of them off, and how many were on. What is
+/// kept of one that is not understood is left out.
+pub(crate) fn switched_off(saved: Option<&str>) -> (Value, usize) {
+    let mut routines: Vec<Kept> = saved
+        .and_then(|saved| serde_json::from_str(saved).ok())
+        .unwrap_or_default();
+    let were_on = routines.iter().filter(|routine| routine.on).count();
+    for routine in &mut routines {
+        routine.on = false;
+        routine.next_ms = None;
+        routine.missed = None;
+    }
+    (json!(routines), were_on)
+}
+
+fn to_text(value: &impl Serialize) -> String {
+    serde_json::to_string(value).expect("routines serialise")
+}
+
+/// Nothing is due any more, and nothing waits.
+fn turn_off(state: &mut State, id: &str) -> Result<(), RoutineRefusal> {
+    let routine = state.routine(id)?;
+    routine.on = false;
+    routine.next_ms = None;
+    let missed = routine.missed.take();
+    let skipped = missed.map(|missed| routine.run(missed.due_ms, RunOutcome::Missed));
+    if let Some(skipped) = skipped {
+        state.note(skipped);
+    }
+    for run in &mut state.runs {
+        if run.routine_id == id && run.outcome == RunOutcome::WaitsForHours {
+            run.outcome = RunOutcome::OutsideHours;
+        }
+    }
+    Ok(())
+}
+
+fn rule_told(rule: &RoutineRule) -> String {
+    use phoenix_protocol::RuleDecision::{Allow, Ask, Deny};
+    match rule {
+        RoutineRule::Command { pattern, decision } => match decision {
+            Allow => format!("- run `{pattern}`"),
+            Ask => format!("- (not without a question: `{pattern}`)"),
+            Deny => format!("- (never: `{pattern}`)"),
+        },
+        RoutineRule::ReadFiles => "- read files in your folder".to_owned(),
+        RoutineRule::ChangeFiles => "- change files in your folder".to_owned(),
+        RoutineRule::UseWeb => "- search the web and open pages".to_owned(),
+    }
+}
+
+fn pattern_of(rule: &RoutineRule) -> Option<&str> {
+    match rule {
+        RoutineRule::Command { pattern, .. } => Some(pattern),
+        _ => None,
+    }
+}
+
+/// The draft with its texts tidied, if a routine can be made of it.
+fn checked(draft: RoutineDraft) -> Result<RoutineDraft, RoutineRefusal> {
+    let draft = RoutineDraft {
+        name: draft.name.trim().to_owned(),
+        task: draft.task.trim().to_owned(),
+        ..draft
+    };
+    let patterns: Vec<&str> = draft.rules.iter().filter_map(pattern_of).collect();
+    let longer = |text: &str, limit: usize| text.chars().count() > limit;
+    let is_masked = |text: &str| mask_secrets(text) != text;
+    if draft.name.is_empty() || !is_one_line(&draft.name) {
+        return Err(RoutineRefusal::NoName);
+    }
+    if draft.task.is_empty() {
+        return Err(RoutineRefusal::NoTask);
+    }
+    if longer(&draft.name, LONGEST_ROUTINE_NAME)
+        || longer(&draft.task, LONGEST_ROUTINE_TASK)
+        || patterns
+            .iter()
+            .any(|pattern| longer(pattern, LONGEST_ROUTINE_RULE))
+    {
+        return Err(RoutineRefusal::TooLong);
+    }
+    if draft.rules.len() > MOST_ROUTINE_RULES {
+        return Err(RoutineRefusal::TooMany);
+    }
+    // Masked in the store, a rule would match nothing and a task would lack
+    // what it is about.
+    if is_masked(&draft.name)
+        || is_masked(&draft.task)
+        || patterns.iter().any(|pattern| is_masked(pattern))
+    {
+        return Err(RoutineRefusal::HoldsSecret);
+    }
+    if let Some(problem) = problem_of(&draft.schedule) {
+        return Err(problem);
+    }
+    if !draft.hours.is_none_or(are_hours) {
+        return Err(RoutineRefusal::BadHours);
+    }
+    if UnwatchedRules::new(&draft.rules).is_err() {
+        return Err(RoutineRefusal::BadRule);
+    }
+    if !(LEAST_SPENDING_LIMIT..=MOST_SPENDING_LIMIT).contains(&draft.spending_limit_micro_usd) {
+        return Err(RoutineRefusal::BadLimit);
+    }
+    if !draft.model.as_deref().is_none_or(is_model_id) {
+        return Err(RoutineRefusal::BadModel);
+    }
+    if !tells_spending(draft.agent) {
+        return Err(RoutineRefusal::SpendingUnknown);
+    }
+    Ok(draft)
+}
+
+#[cfg(test)]
+mod tests;

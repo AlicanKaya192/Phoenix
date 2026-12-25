@@ -5,7 +5,7 @@ use crate::gate::{Gate, Handshake, Role};
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
     ErrorCode, Event, FinishNoticeRequest, McpRequest, Request, RequestEnvelope, ResponseBody,
-    RpcError, SUB_PROTOCOL, ServerMessage,
+    RoutineRequest, RpcError, SUB_PROTOCOL, ServerMessage,
 };
 use std::future::Future;
 use std::io;
@@ -164,6 +164,9 @@ fn slow(request: &Request) -> Option<Slow> {
         | Request::PreviewCheckpoint { .. }
         | Request::ComputerUsage { .. }
         | Request::SearchSessions { .. }
+        | Request::Routines {
+            request: RoutineRequest::Add { .. } | RoutineRequest::Edit { .. },
+        }
         | Request::ListLibrary => Some(Slow::Files),
         Request::AgentStatus | Request::ListModels { .. } | Request::FindLocalModels => {
             Some(Slow::Agents)

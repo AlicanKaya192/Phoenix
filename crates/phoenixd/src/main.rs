@@ -25,7 +25,7 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, Server, Workspace, keep_checkpoints, merge_memories,
-    tell_finishes, usage, watch_agents,
+    tell_finishes, tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -270,6 +270,11 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     tokio::spawn(tell_finishes(Arc::clone(&core), core.subscribe()));
     tokio::spawn(watch_agents(Arc::clone(&core), core.subscribe()));
     tokio::spawn(merge_memories(Arc::clone(&core)));
+    let routines = tokio::spawn(tend_routines(
+        Arc::clone(&core),
+        Arc::clone(&workspace),
+        core.subscribe(),
+    ));
     let tending = Arc::clone(&core);
     tokio::spawn(async move { tending.tend_threads().await });
     let program = env::current_exe()?;
@@ -295,6 +300,8 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();
+    // First: a run that ends with Phoenix was not stopped by the user.
+    routines.abort();
     core.merges().close().await;
     core.stop_all_sessions().await;
     Ok(())

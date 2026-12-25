@@ -93,6 +93,7 @@ pub enum BackupPart {
     LocalModels,
     ModelRouting,
     McpServers,
+    Routines,
     Vault,
     /// What the agents remember about the projects, and its settings.
     Memory,
@@ -247,6 +248,10 @@ pub enum BackupClosed {
     ModelRouting,
     /// MCP servers the user had switched on.
     McpServers {
+        count: u32,
+    },
+    /// Routines that were on. They come back switched off.
+    Routines {
         count: u32,
     },
     /// Settings this version does not know.

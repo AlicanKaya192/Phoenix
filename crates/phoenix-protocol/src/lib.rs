@@ -27,6 +27,7 @@ mod plan;
 mod policy;
 mod progress;
 mod room;
+mod routine;
 mod routing;
 mod rpc;
 mod settings;
@@ -115,6 +116,13 @@ pub use room::{
     RoomEvent, RoomFate, RoomMember, RoomMessage, RoomNote, RoomRefusal, RoomReply, RoomRequest,
     RoomSettings, RoomTarget, RoomTool, RoomView, RoomWait, RoomWaitFor,
 };
+pub use routine::{
+    LEAST_MINUTES_BETWEEN_RUNS, LEAST_SPENDING_LIMIT, LONGEST_CRON, LONGEST_ROUTINE_NAME,
+    LONGEST_ROUTINE_RULE, LONGEST_ROUTINE_TASK, MINUTES_A_DAY, MOST_MINUTES_BETWEEN_RUNS,
+    MOST_ROUTINE_RULES, MOST_ROUTINES, MOST_SPENDING_LIMIT, MissedRun, OutsideHours, Routine,
+    RoutineDraft, RoutineListing, RoutineRefusal, RoutineReply, RoutineRequest, RoutineRule,
+    RoutineRun, RoutineSchedule, RunOutcome, RunQuestion, Weekday, WhenMissed, WorkingHours,
+};
 pub use routing::{
     ModelTier, RoutedRule, RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput,
     RoutingOutcome, RoutingProblem, RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding,
@@ -202,6 +210,9 @@ pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";
 pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";
 /// Set while the agent may start threads.
 pub const THREADS_VARIABLE: &str = "PHOENIX_THREADS";
+
+/// Set while nobody watches the session: an answer may take hours.
+pub const UNWATCHED_VARIABLE: &str = "PHOENIX_UNWATCHED";
 
 /// Set while the user wants to be shown skills their agents suggest.
 pub const SUGGEST_SKILLS_VARIABLE: &str = "PHOENIX_SUGGEST_SKILLS";

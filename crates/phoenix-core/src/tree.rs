@@ -308,6 +308,7 @@ mod tests {
             under: None,
             beside_session: None,
             thread_of: None,
+            routine: None,
             spoken: false,
             scratch: false,
         };

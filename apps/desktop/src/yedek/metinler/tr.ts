@@ -89,6 +89,7 @@ export const tr = {
     local_models: "Yerel modeller",
     model_routing: "Model yönlendirme kuralları",
     mcp_servers: "MCP sunucuları",
+    routines: "Zamanlanmış görevler",
     vault: "Vault ayarları",
     memory: "Hafıza",
     session_list: "Oturum listesi",
@@ -115,6 +116,7 @@ export const tr = {
     local_models: () => "Yerel modelleri arama ve kullanma",
     model_routing: () => "Modeli kuralların seçmesi",
     mcp_servers: (sayi: number) => `${s(sayi)} açık MCP sunucusu`,
+    routines: (sayi: number) => `${s(sayi)} açık zamanlanmış görev`,
     unknown: (sayi: number) => `Bu sürümün tanımadığı ${s(sayi)} ayar`,
   },
 

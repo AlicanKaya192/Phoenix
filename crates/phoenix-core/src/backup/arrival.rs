@@ -24,6 +24,7 @@ use crate::notice::FINISH_NOTICE;
 use crate::recorder::now_ms;
 use crate::roles::{AGENT_ROLES, ask_only_who_is_there};
 use crate::room::ROOMS;
+use crate::routine::{ROUTINE_RUNS, ROUTINES, switched_off};
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::vault::VAULT_SETTINGS;
@@ -129,6 +130,18 @@ const SETTINGS: &[Setting] = &[
         part: Some(BackupPart::McpServers),
         comes: Comes::HeldBack(mcp_servers),
         unsaved: || without_approvals(None).0,
+    },
+    Setting {
+        name: ROUTINES,
+        part: Some(BackupPart::Routines),
+        comes: Comes::HeldBack(routines),
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: ROUTINE_RUNS,
+        part: None,
+        comes: Comes::AsItWas,
+        unsaved: || json!([]),
     },
     Setting {
         name: AGENT_LIMITS,
@@ -298,9 +311,10 @@ fn value(setting: &Setting, saved: Option<&str>) -> Value {
 /// The one number that says something about the setting, if there is one.
 fn count(part: BackupPart, value: &Value) -> Option<u32> {
     match part {
-        BackupPart::Agents | BackupPart::Guidelines | BackupPart::KeptAnswers => {
-            value.as_array().map(|entries| number(entries.len()))
-        }
+        BackupPart::Agents
+        | BackupPart::Guidelines
+        | BackupPart::KeptAnswers
+        | BackupPart::Routines => value.as_array().map(|entries| number(entries.len())),
         BackupPart::ModelRouting => value["rules"].as_array().map(|rules| number(rules.len())),
         BackupPart::McpServers => value["servers"]
             .as_array()
@@ -580,6 +594,16 @@ fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClos
         rules,
         fallback,
     })
+}
+
+fn routines(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
+    let (routines, were_on) = switched_off(was);
+    if were_on > 0 {
+        closed.push(BackupClosed::Routines {
+            count: number(were_on),
+        });
+    }
+    routines
 }
 
 fn mcp_servers(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
@@ -911,6 +935,29 @@ mod tests {
         );
         let fresh = arrive(&queue("rm -rf /"), &Settings::new());
         assert!(!fresh.settings.contains_key(MERGE_QUEUES));
+    }
+
+    #[test]
+    fn routine_that_was_on_comes_back_switched_off() {
+        let routine = |on: bool| {
+            json!({
+                "id": "r", "on": on, "since_ms": 1, "next_ms": on.then_some(2),
+                "missed": null, "price_lost": false,
+                "draft": {
+                    "name": "Gece", "project": "C:/kod", "agent": "claude", "model": null,
+                    "definition_id": null, "task": "Dene.", "schedule": {"kind": "daily", "at": 1},
+                    "hours": null, "outside_hours": "wait", "when_missed": "ask",
+                    "rules": [{"kind": "read_files"}], "spending_limit_micro_usd": 10_000,
+                },
+            })
+        };
+        let saved = settings(&[(ROUTINES, json!([routine(true), routine(false)]))]);
+
+        let arrival = arrive(&saved, &Settings::new());
+
+        let kept = read(&arrival, ROUTINES);
+        assert_eq!(kept, json!([routine(false), routine(false)]));
+        assert_eq!(arrival.closed, [BackupClosed::Routines { count: 1 }]);
     }
 
     #[test]

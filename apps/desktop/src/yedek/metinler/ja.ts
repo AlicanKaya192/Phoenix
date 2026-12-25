@@ -96,6 +96,7 @@ export const ja: YedekMetinleri = {
     local_models: "ローカルモデル",
     model_routing: "モデル選択のルール",
     mcp_servers: "MCP サーバー",
+    routines: "予約タスク",
     vault: "Vault の設定",
     memory: "メモリー",
     session_list: "セッションの一覧",
@@ -122,6 +123,7 @@ export const ja: YedekMetinleri = {
     local_models: () => "ローカルモデルの検索と利用",
     model_routing: () => "ルールによるモデルの選択",
     mcp_servers: (sayi) => `オンだった MCP サーバー ${s(sayi)} 件`,
+    routines: (sayi) => `オンだった予約タスク ${s(sayi)} 件`,
     unknown: (sayi) => `このバージョンが知らない設定 ${s(sayi)} 件`,
   },
 

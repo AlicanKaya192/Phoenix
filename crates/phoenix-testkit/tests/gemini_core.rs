@@ -254,6 +254,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         computer_key: None,
         suggest_skills: false,
         starts_threads: false,
+        unwatched: None,
         tool_servers: Vec::new(),
     }
 }

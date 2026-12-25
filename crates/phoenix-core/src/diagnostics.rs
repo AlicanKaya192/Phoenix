@@ -249,6 +249,7 @@ mod tests {
             {"type": "watcher_warned", "model": {"agent": "local", "model": MARK}, "text": MARK, "tool_use_id": MARK},
             {"type": "watcher_missed", "reason": "no_answer"},
             {"type": "opened_under", "parent_session_id": MARK},
+            {"type": "run_by_routine", "routine_id": MARK, "run_id": MARK, "name": MARK, "spending_limit_micro_usd": 1},
             {"type": "spoken_to", "goes_ahead": true, "beside": MARK, "beside_session": MARK},
             {"type": "answered_beside", "question": MARK, "text": MARK},
             {"type": "computer_apps", "apps": [MARK], "stop_key": true, "only_shown": [MARK]},

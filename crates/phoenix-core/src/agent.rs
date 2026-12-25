@@ -3,25 +3,25 @@
 use crate::recorder::now_ms;
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
-    Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, HOOK_TIMEOUT, Instructions,
-    PermissionMode, ServerReach, SessionConfig, SessionOutput, ToolServer,
+    Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, Instructions, PermissionMode,
+    ServerReach, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{
     ApprovalPolicy, ClientTool, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
 };
 use phoenix_adapter_gemini::{GeminiCli, GeminiSession};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
-use phoenix_permission::ANSWER_TIMEOUT;
+use phoenix_permission::{ANSWER_TIMEOUT, UNWATCHED_ANSWER_TIMEOUT};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
     CodexApproval, CodexWriteScope, DocumentTool, EventKind, MEMORY_KEY_VARIABLE, MemoryTool,
     NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE,
     RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE,
-    SpokenChat, THREADS_VARIABLE, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
-    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description,
-    propose_settings_schema, suggest_skill_description, suggest_skill_schema,
-    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
-    weather_description, weather_schema,
+    SpokenChat, THREADS_VARIABLE, ThreadTool, UNWATCHED_VARIABLE, USE_COMPUTER_TOOL,
+    USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL,
+    propose_settings_description, propose_settings_schema, suggest_skill_description,
+    suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
+    use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -81,9 +81,20 @@ pub struct LaunchRequest {
     pub suggest_skills: bool,
     /// Whether the agent gets the tools for threads.
     pub starts_threads: bool,
+    /// Set for a run of a routine, which nobody watches. It gets none of the
+    /// tools above.
+    pub unwatched: Option<Unwatched>,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unwatched {
+    pub routine_id: String,
+    /// What it may still cost, in millionths of a dollar; `None` once the run
+    /// is over and only the user goes on with it.
+    pub spending_left_micro_usd: Option<u64>,
 }
 
 /// A place in one of the agent's own sessions, which stays as it is.
@@ -224,6 +235,15 @@ pub fn can_compact(agent: AgentKind) -> bool {
     matches!(agent, AgentKind::Claude | AgentKind::Codex)
 }
 
+/// The agents whose program says what it has spent. A limit holds only for
+/// these.
+pub(crate) fn tells_spending(agent: AgentKind) -> bool {
+    match agent {
+        AgentKind::Claude => true,
+        AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => false,
+    }
+}
+
 pub trait AgentSession: Send + 'static {
     fn send_user_message(&mut self, text: &str) -> impl Future<Output = Result<(), String>> + Send;
     /// The same with pictures, each a PNG as base64. Refused by an agent that
@@ -346,9 +366,6 @@ async fn words_of<S: AgentSession>(session: &mut S, question: &str) -> Option<An
     }
 }
 
-/// What is left of the hook's time after the longest wait for an answer.
-const CLAUDE_SUSPENSION_LIMIT: Duration = HOOK_TIMEOUT.saturating_sub(ANSWER_TIMEOUT);
-
 /// Launches the `claude` CLI. The CLI always runs in its manual mode: what
 /// may run unasked is decided by Phoenix's own policy, at the hook.
 pub struct ClaudeLauncher {
@@ -397,6 +414,15 @@ impl ClaudeLauncher {
             }),
             broker: broker_for(&self.broker, request),
             tool_servers: request.tool_servers.clone(),
+            spending_limit_micro_usd: request
+                .unwatched
+                .as_ref()
+                .and_then(|run| run.spending_left_micro_usd),
+            answer_wait: if request.unwatched.is_some() {
+                UNWATCHED_ANSWER_TIMEOUT
+            } else {
+                ANSWER_TIMEOUT
+            },
         }
     }
 }
@@ -438,6 +464,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     }
     if request.starts_threads {
         tell(THREADS_VARIABLE, "1");
+    }
+    if request.unwatched.is_some() {
+        tell(UNWATCHED_VARIABLE, "1");
     }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
@@ -556,7 +585,7 @@ impl AgentSession for ClaudeSession {
     /// own timeout, must be in time however late in the hook the suspension
     /// came.
     fn suspension_limit(&self) -> Option<Duration> {
-        Some(CLAUDE_SUSPENSION_LIMIT)
+        Some(ClaudeSession::suspension_limit(self))
     }
 }
 
@@ -1259,6 +1288,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
 #[cfg(test)]
 mod tests {
     use super::*;
+    use phoenix_adapter_claude::HOOK_TIMEOUT;
 
     fn request(agent: AgentKind) -> LaunchRequest {
         LaunchRequest {
@@ -1282,6 +1312,7 @@ mod tests {
             computer_key: None,
             suggest_skills: false,
             starts_threads: false,
+            unwatched: None,
             tool_servers: Vec::new(),
         }
     }
@@ -1454,14 +1485,37 @@ mod tests {
     /// A call asked just before the suspension is answered when the whole
     /// answer time has passed; the hook must still wait then.
     #[test]
-    fn claudes_suspension_limit_leaves_time_for_the_latest_answer() {
-        assert!(CLAUDE_SUSPENSION_LIMIT + ANSWER_TIMEOUT <= HOOK_TIMEOUT);
+    fn hook_waits_longer_than_the_latest_answer_of_any_session_takes() {
+        assert!(ANSWER_TIMEOUT < UNWATCHED_ANSWER_TIMEOUT);
+        assert!(UNWATCHED_ANSWER_TIMEOUT < HOOK_TIMEOUT);
+    }
+
+    #[test]
+    fn run_nobody_watches_is_held_to_its_limit_and_waits_for_hours() {
+        let launcher = claude_launcher();
+        let run = LaunchRequest {
+            unwatched: Some(Unwatched {
+                routine_id: "r".to_owned(),
+                spending_left_micro_usd: Some(1_500_000),
+            }),
+            ..request(AgentKind::Claude)
+        };
+        let config = launcher.config_for(&run);
+        assert_eq!(config.spending_limit_micro_usd, Some(1_500_000));
+        assert_eq!(config.answer_wait, UNWATCHED_ANSWER_TIMEOUT);
+        let told = (UNWATCHED_VARIABLE.to_owned(), "1".to_owned());
+        assert!(config.broker.environment.contains(&told));
+
+        let watched = launcher.config_for(&request(AgentKind::Claude));
+        assert_eq!(watched.spending_limit_micro_usd, None);
+        assert_eq!(watched.answer_wait, ANSWER_TIMEOUT);
+        assert!(!watched.broker.environment.contains(&told));
     }
 
     /// An agent paused in the evening goes on in the morning.
     #[test]
     fn claude_may_stay_suspended_overnight() {
         const NIGHT: Duration = Duration::from_secs(16 * 60 * 60);
-        assert!(CLAUDE_SUSPENSION_LIMIT > NIGHT);
+        assert!(HOOK_TIMEOUT - ANSWER_TIMEOUT > NIGHT);
     }
 }

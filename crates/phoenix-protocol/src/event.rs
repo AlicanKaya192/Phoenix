@@ -62,6 +62,16 @@ pub enum EventKind {
     OpenedUnder {
         parent_session_id: String,
     },
+    /// The session is a run of one of the user's routines. Nobody watches it,
+    /// so only the routine's own rules let anything through, for as long as
+    /// the session is continued.
+    RunByRoutine {
+        routine_id: String,
+        run_id: String,
+        name: String,
+        /// What the run may cost, in millionths of a dollar.
+        spending_limit_micro_usd: u64,
+    },
     /// The user speaks to the session, and may hear its answers read aloud.
     SpokenTo {
         #[serde(default)]
@@ -643,6 +653,9 @@ pub enum EndReason {
     /// Suspended in the middle of a call for so long that the agent might no
     /// longer wait for Phoenix's answer; it was not let go on.
     SuspendedTooLong,
+    /// The run of a routine had cost what it may, or the agent did not say
+    /// what it did.
+    SpendingLimit,
 }
 
 /// Who or what settled a permission request.

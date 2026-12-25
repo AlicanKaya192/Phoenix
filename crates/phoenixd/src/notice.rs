@@ -2,7 +2,7 @@
 //! that does not answer keeps nobody waiting.
 
 use phoenix_core::{AgentLauncher, Core};
-use phoenix_protocol::{Event, EventKind, FinishNotice, FinishState};
+use phoenix_protocol::{EndReason, Event, EventKind, FinishNotice, FinishState};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::broadcast::Receiver;
@@ -37,6 +37,16 @@ impl Turns {
             EventKind::TurnFinished { is_error: true, .. } | EventKind::AgentLost { .. } => {
                 FinishState::Failed
             }
+            // Told only of a run nobody watches.
+            EventKind::PermissionRequested { fingerprint, .. } if !fingerprint.is_empty() => {
+                return Some(self.of_a_turn_that_goes_on(event));
+            }
+            EventKind::QuestionAsked { .. } | EventKind::SecretRequested { .. } => {
+                return Some(self.of_a_turn_that_goes_on(event));
+            }
+            EventKind::SessionEnded {
+                reason: EndReason::SpendingLimit,
+            } => FinishState::OverLimit,
             EventKind::SessionEnded { .. } => {
                 self.began.remove(&event.session_id);
                 return None;
@@ -49,6 +59,17 @@ impl Turns {
             session: event.session_id.clone(),
             seconds: began.map(|began| event.at_ms.saturating_sub(began) / 1000),
         })
+    }
+}
+
+impl Turns {
+    fn of_a_turn_that_goes_on(&self, event: &Event) -> FinishNotice {
+        let began = self.began.get(&event.session_id);
+        FinishNotice {
+            state: FinishState::NeedsUser,
+            session: event.session_id.clone(),
+            seconds: began.map(|began| event.at_ms.saturating_sub(*began) / 1000),
+        }
     }
 }
 
@@ -71,7 +92,11 @@ pub async fn tell_finishes<L: AgentLauncher>(core: Arc<Core<L>>, mut events: Rec
                     let notice = turns.note(&event);
                     if let Some(notice) = notice.filter(|notice| {
                         // Its chat tells of a thread itself.
-                        core.finish_notices().is_on() && !core.is_thread(&notice.session)
+                        let is_wanted = notice.state != FinishState::NeedsUser
+                            || core.routines().is_run(&notice.session);
+                        is_wanted
+                            && core.finish_notices().is_on()
+                            && !core.is_thread(&notice.session)
                     }) {
                         let _ = notices.try_send(notice);
                     }
@@ -136,6 +161,34 @@ mod tests {
         assert_eq!(
             turns.note(&finished(300_000, false)),
             notice(FinishState::Finished, None)
+        );
+    }
+
+    #[test]
+    fn card_is_told_while_the_turn_goes_on_and_so_is_the_spending_limit() {
+        let mut turns = Turns::default();
+        turns.note(&said(1_000));
+        let card = |fingerprint: &str| EventKind::PermissionRequested {
+            request_id: "k".to_owned(),
+            fingerprint: fingerprint.to_owned(),
+            tool_use_id: None,
+            tool: "Bash".to_owned(),
+            input: serde_json::json!({}),
+            risk: phoenix_protocol::Risk::Normal,
+            session_scope: None,
+            project_scope: None,
+        };
+        assert_eq!(turns.note(&event(2_000, card(""))), None);
+        assert_eq!(
+            turns.note(&event(3_000, card("iz"))),
+            notice(FinishState::NeedsUser, Some(2))
+        );
+        let ended = EventKind::SessionEnded {
+            reason: EndReason::SpendingLimit,
+        };
+        assert_eq!(
+            turns.note(&event(9_000, ended)),
+            notice(FinishState::OverLimit, Some(8))
         );
     }
 

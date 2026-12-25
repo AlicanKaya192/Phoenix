@@ -102,6 +102,7 @@ export const de: YedekMetinleri = {
     local_models: "Lokale Modelle",
     model_routing: "Regeln für die Modellwahl",
     mcp_servers: "MCP-Server",
+    routines: "Geplante Aufgaben",
     vault: "Vault-Einstellungen",
     memory: "Gedächtnis",
     session_list: "Sitzungsliste",
@@ -130,6 +131,8 @@ export const de: YedekMetinleri = {
     local_models: () => "Lokale Modelle suchen und nutzen",
     model_routing: () => "Modellwahl durch Regeln",
     mcp_servers: (sayi) => adet(sayi, "eingeschalteter MCP-Server", "eingeschaltete MCP-Server"),
+    routines: (sayi) =>
+      adet(sayi, "eingeschaltete geplante Aufgabe", "eingeschaltete geplante Aufgaben"),
     unknown: (sayi) =>
       `${adet(sayi, "Einstellung", "Einstellungen")}, die diese Version nicht kennt`,
   },

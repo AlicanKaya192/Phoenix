@@ -23,6 +23,7 @@ use tokio::sync::mpsc;
 pub const BROKER_SERVER: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
 const OUTPUT_BUFFER: usize = 256;
+const MICROS: u64 = 1_000_000;
 /// Longer than the broker waits for an answer, so the broker's refusal
 /// always arrives before the CLI gives up on the hook. The time runs on
 /// while the CLI is suspended, so it also bounds how long that may last.
@@ -97,6 +98,11 @@ pub struct SessionConfig {
     pub broker: BrokerLink,
     /// Given to the session beside `broker`.
     pub tool_servers: Vec<ToolServer>,
+    /// The CLI stops by itself once it has spent this many millionths of a
+    /// dollar.
+    pub spending_limit_micro_usd: Option<u64>,
+    /// The longest Phoenix takes to answer whether a call may run.
+    pub answer_wait: Duration,
 }
 
 #[derive(Debug, Clone)]
@@ -123,6 +129,7 @@ pub struct ClaudeSession {
     stdin: ChildStdin,
     output: mpsc::Receiver<SessionOutput>,
     agent_state: AgentState,
+    answer_wait: Duration,
     /// Kept for as long as the CLI may read it.
     _instructions: Option<InstructionFile>,
 }
@@ -164,6 +171,7 @@ impl ClaudeSession {
             stdin,
             output,
             agent_state,
+            answer_wait: config.answer_wait,
             _instructions: instructions,
         })
     }
@@ -171,6 +179,12 @@ impl ClaudeSession {
     /// `Ready`, or `VersionUntested` when the CLI is newer than tested.
     pub fn agent_state(&self) -> &AgentState {
         &self.agent_state
+    }
+
+    /// How long the CLI may stay suspended with a call that waits for its
+    /// answer: that comes, at the latest, while the hook still waits.
+    pub fn suspension_limit(&self) -> Duration {
+        HOOK_TIMEOUT.saturating_sub(self.answer_wait)
     }
 
     pub async fn send_user_message(&mut self, text: &str) -> Result<(), AdapterError> {
@@ -293,6 +307,9 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     if let Some(effort) = &config.effort {
         command.args(["--effort", effort]);
     }
+    if let Some(limit) = config.spending_limit_micro_usd {
+        command.args(["--max-budget-usd", &in_dollars(limit)]);
+    }
     if let Some(session) = &config.resume {
         command.args(["--resume", session]);
         if config.fork {
@@ -313,6 +330,11 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     // So "pause all" can suspend everything it starts.
     ProcessGroup::hold_back(command.as_std_mut());
     command
+}
+
+/// Written out: the CLI is not handed a number that was rounded.
+fn in_dollars(micro_usd: u64) -> String {
+    format!("{}.{:06}", micro_usd / MICROS, micro_usd % MICROS)
 }
 
 async fn forward_events(stdout: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
@@ -385,6 +407,13 @@ mod tests {
         assert_eq!(message["message"]["role"], "user");
         let words = with_pictures("/compact", &[]);
         assert_eq!(words["message"]["content"], "/compact");
+    }
+
+    #[test]
+    fn spending_limit_is_written_in_dollars_to_the_last_millionth() {
+        assert_eq!(in_dollars(2_000_000), "2.000000");
+        assert_eq!(in_dollars(1_500_001), "1.500001");
+        assert_eq!(in_dollars(10), "0.000010");
     }
 
     #[test]

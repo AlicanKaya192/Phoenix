@@ -5,6 +5,7 @@ import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import type { RoomRequest } from "../protokol/uretilen/RoomRequest";
+import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
 import { type Kisayol, RAKAM } from "./tus";
 
 /**
@@ -163,6 +164,8 @@ export const ISTEK_SINIFI = {
   room: "yerinde",
   // As the strictest of what it holds; `KUYRUK_ISTEK_SINIFI` tells them apart.
   merge: "onay",
+  // As the strictest of what it holds; `RUTIN_ISTEK_SINIFI` tells them apart.
+  routines: "onay",
   // The helper makes these for the CLI of a session.
   start_mcp_server: "onay",
   mcp_headers: "onay",
@@ -269,6 +272,19 @@ export const KUYRUK_ISTEK_SINIFI = {
   approve: "onay",
 } as const satisfies Record<MergeRequest["kind"], IstekSinifi>;
 
+/** The same for what one `routines` request holds. */
+export const RUTIN_ISTEK_SINIFI = {
+  look: "okur",
+  next_times: "okur",
+  // What is kept is switched off.
+  add: "yerinde",
+  edit: "yerinde",
+  remove: "yerinde",
+  // These let an agent work while nobody watches.
+  switch: "onay",
+  answer_missed: "onay",
+} as const satisfies Record<RoutineRequest["kind"], IstekSinifi>;
+
 export function istekSinifi(istek: Request): IstekSinifi {
   switch (istek.method) {
     case "mcp":
@@ -281,6 +297,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return ODA_ISTEK_SINIFI[istek.params.request.ask];
     case "merge":
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
+    case "routines":
+      return RUTIN_ISTEK_SINIFI[istek.params.request.kind];
     default:
       return ISTEK_SINIFI[istek.method];
   }

@@ -986,6 +986,7 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(|failure| core_error(failure.into()))
             }
             Request::Board { request } => self.on_board(request).await,
+            Request::Routines { request } => self.on_routines(request).await,
             Request::Room { request } => self
                 .core
                 .room(request)

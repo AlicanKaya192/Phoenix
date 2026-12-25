@@ -3,8 +3,9 @@
 
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    Decision, ErrorCode, Event, EventKind, McpRequest, Request, RequestEnvelope, ResponseBody,
-    RpcError, SUB_PROTOCOL, ServerMessage, SkillChange,
+    AgentKind, Decision, ErrorCode, Event, EventKind, McpRequest, OutsideHours, Request,
+    RequestEnvelope, ResponseBody, RoutineDraft, RoutineRequest, RoutineSchedule, RpcError,
+    SUB_PROTOCOL, ServerMessage, SkillChange, WhenMissed,
 };
 use phoenixd::{Role, Server, Service};
 use std::sync::Arc;
@@ -35,6 +36,9 @@ impl Service for SlowGit {
             Request::Mcp {
                 request: McpRequest::Try { id, .. },
             } => Some(id),
+            Request::Routines {
+                request: RoutineRequest::Add { draft } | RoutineRequest::Edit { draft, .. },
+            } => Some(&draft.project),
             _ => None,
         };
         if let Some(name) = waited_for {
@@ -108,6 +112,24 @@ fn for_somebody_else() -> [Request; 6] {
             model: None,
         },
     ]
+}
+
+/// Its project is looked at with git before it is kept.
+fn routine() -> RoutineDraft {
+    RoutineDraft {
+        name: "Gece".to_owned(),
+        project: "C:/kod/ag-surucusu".to_owned(),
+        agent: AgentKind::Claude,
+        model: None,
+        definition_id: None,
+        task: "Testler".to_owned(),
+        schedule: RoutineSchedule::Every { minutes: 60 },
+        hours: None,
+        outside_hours: OutsideHours::Wait,
+        when_missed: WhenMissed::Ask,
+        rules: Vec::new(),
+        spending_limit_micro_usd: 1_000_000,
+    }
 }
 
 struct Window {
@@ -241,6 +263,31 @@ async fn an_answer_to_a_card_does_not_wait_for_the_trial_of_a_server() {
     assert_eq!(window.answered().await, 3);
     window.let_read.add_permits(1);
     assert_eq!(window.answered().await, 1);
+}
+
+#[tokio::test]
+async fn an_answer_to_a_card_does_not_wait_until_a_routine_is_kept() {
+    let id = "r-1".to_owned();
+    let kept = [
+        RoutineRequest::Add { draft: routine() },
+        RoutineRequest::Edit {
+            id,
+            draft: routine(),
+        },
+    ];
+    for request in kept {
+        let mut window = Window::open().await;
+        window.ask(1, Request::Routines { request }).await;
+        window.ask(2, Request::PauseAll).await;
+        // Looking at the routines is quick.
+        let request = RoutineRequest::Look;
+        window.ask(3, Request::Routines { request }).await;
+
+        assert_eq!(window.answered().await, 2);
+        assert_eq!(window.answered().await, 3);
+        window.let_read.add_permits(1);
+        assert_eq!(window.answered().await, 1);
+    }
 }
 
 #[tokio::test]

@@ -35,6 +35,7 @@ mod question;
 mod recorder;
 mod roles;
 mod room;
+mod routine;
 mod routing;
 mod saved_rules;
 mod secret;
@@ -55,7 +56,7 @@ mod written;
 pub use agent::{
     AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, ClaudeLauncher,
     CodexLauncher, EitherSession, GeminiLauncher, LaunchRequest, Launchers, ModelsError,
-    OwnToolCall,
+    OwnToolCall, Unwatched,
 };
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
@@ -84,6 +85,7 @@ pub use phoenix_adapter_gemini::GeminiCli;
 pub use phoenix_permission::may_change_files;
 pub use plan::PlanReply;
 pub use recorder::{Recorder, now_ms};
+pub use routine::{RoutineFault, Routines, RunStart};
 pub use slots::HeldTurns;
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
 pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};

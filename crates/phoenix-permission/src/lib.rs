@@ -12,13 +12,17 @@ mod policy;
 mod rule;
 mod saved;
 mod site;
+mod unwatched;
 
-pub use approvals::{ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, Unanswered};
+pub use approvals::{
+    ANSWER_TIMEOUT, AnswerError, Approvals, Resolution, Ticket, UNWATCHED_ANSWER_TIMEOUT,
+    Unanswered,
+};
 pub use ceiling::Ceiling;
 pub use command::{is_destructive, is_on_safe_list};
 pub use grants::{Access, SessionGrant};
 pub use paths::{is_inside, names_the_whole_project};
-pub use phoenix_protocol::{FileMode, RuleDecision, ShellMode};
+pub use phoenix_protocol::{FileMode, RoutineRule, RuleDecision, ShellMode};
 pub use policy::{
     CODEX_COMMAND_TOOL, CODEX_FILE_CHANGE_TOOL, COMPUTER_TOOL, ComputerGate, DenyReason, PlanGate,
     Policy, QUESTION_TOOL, RoomGate, SECRET_TOOL, ToolCall, VaultAccess, Verdict, WEB_SEARCH_TOOL,
@@ -27,3 +31,4 @@ pub use policy::{
 };
 pub use rule::{CommandRule, RuleError};
 pub use saved::SavedGrant;
+pub use unwatched::UnwatchedRules;

@@ -9,6 +9,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   note_answered: true,
   note_saved: true,
   opened_under: true,
+  run_by_routine: true,
   spoken_to: true,
   answered_beside: true,
   computer_apps: true,

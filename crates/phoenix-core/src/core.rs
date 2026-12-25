@@ -6,6 +6,7 @@ mod computers;
 mod documents;
 mod rooms;
 mod routed;
+mod routines;
 mod scripts;
 mod threads;
 mod waiting;
@@ -41,6 +42,7 @@ use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recorder::{Recorder, now_ms};
 use crate::roles;
 use crate::room::{self, Rooms};
+use crate::routine::Routines;
 use crate::routing::{Place, Routing, Standing};
 use crate::saved_rules::{SavedRules, offered_pattern};
 use crate::secret;
@@ -60,9 +62,9 @@ use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy, Resolution,
-    RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess,
-    Verdict, WEB_SEARCH_TOOL, can_confine, can_enforce, is_inside, memory_tool_name, vault_tool,
-    vault_tool_name,
+    RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, UNWATCHED_ANSWER_TIMEOUT,
+    Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL, can_confine, can_enforce, is_inside,
+    memory_tool_name, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
@@ -523,6 +525,8 @@ struct SessionEntry {
     grants: Vec<SessionGrant>,
     /// The user speaks with it, and wants to be asked only what matters.
     goes_ahead: bool,
+    /// The routine it is a run of.
+    routine_id: Option<String>,
     /// The searches that went ahead because of that.
     searched: HashSet<String>,
     /// Another agent asked for the turn it is in, or was in last, and might
@@ -623,6 +627,7 @@ pub(crate) struct Shared {
     settings: Mutex<Chosen<PermissionSettings>>,
     saved_rules: SavedRules,
     pub(crate) routing: Routing,
+    pub(crate) routines: Routines,
     local: LocalServers,
     pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
@@ -713,6 +718,7 @@ impl<L: AgentLauncher> Core<L> {
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
                 routing: Routing::new(Arc::clone(&recorder)),
+                routines: Routines::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 vault: Arc::new(VaultDoor::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
@@ -1518,7 +1524,11 @@ impl<L: AgentLauncher> Core<L> {
             .values()
             .filter(|entry| {
                 let model = entry.model.as_deref();
-                !self.shared.allows(entry.agent) || self.shared.is_closed_local(entry.agent, model)
+                let is_closed_run =
+                    entry.routine_id.is_some() && !self.shared.limits.allows(Surface::Routines);
+                is_closed_run
+                    || !self.shared.allows(entry.agent)
+                    || self.shared.is_closed_local(entry.agent, model)
             })
             .map(|entry| entry.commands.clone())
             .collect();
@@ -1650,6 +1660,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             suggest_skills: false,
             starts_threads: true,
+            unwatched: None,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1756,12 +1767,18 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = self
             .shared
             .instructions(definition_id.as_deref(), &request.cwd)?;
-        request.instructions = self.shared.with_skills_told(request.instructions, agent);
-        request.instructions =
-            self.shared
-                .with_computer_told(request.instructions, agent, request.resume.is_some());
-        request.compact_at = self.shared.compact_at();
         let record = self.recorder.events_after(&request.session_id, 0)?;
+        request.unwatched = request.unwatched.or_else(|| routines::run_on(&record));
+        let is_watched = request.unwatched.is_none();
+        request.instructions = match &request.unwatched {
+            Some(run) => self.shared.with_routine_told(request.instructions, run),
+            None => {
+                let told = self.shared.with_skills_told(request.instructions, agent);
+                self.shared
+                    .with_computer_told(told, agent, request.resume.is_some())
+            }
+        };
+        request.compact_at = self.shared.compact_at();
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
         request.spoken = request.spoken.or_else(|| spoken::of(&record));
@@ -1773,21 +1790,25 @@ impl<L: AgentLauncher> Core<L> {
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
-        request.plan_key = self.shared.plan_key(agent, &request.session_id);
-        request.memory_key = self.shared.memory_key(agent, &request.session_id, confined);
-        request.room_key = self
-            .shared
-            .room_key(agent, &request.session_id, &request.cwd, confined);
-        request.computer_key = self.shared.computer_key(agent, &request.session_id);
-        request.suggest_skills = self.shared.suggests_skills(agent);
+        // Not even made for one that nobody watches: what the helper's token
+        // opens needs no question.
+        if is_watched {
+            request.plan_key = self.shared.plan_key(agent, &request.session_id);
+            request.memory_key = self.shared.memory_key(agent, &request.session_id, confined);
+            request.room_key =
+                self.shared
+                    .room_key(agent, &request.session_id, &request.cwd, confined);
+            request.computer_key = self.shared.computer_key(agent, &request.session_id);
+            request.suggest_skills = self.shared.suggests_skills(agent);
+        }
         request.starts_threads &=
-            agent != AgentKind::Local && chat_threads::parent_of(&record).is_none();
+            is_watched && agent != AgentKind::Local && chat_threads::parent_of(&record).is_none();
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
         // Without a project the agent is kept to its folder; the vault and the
         // user's servers would lead out of it.
-        if !confined {
+        if !confined && is_watched {
             request.vault =
                 self.shared
                     .vault_key(agent, &request.session_id, definition_id.as_deref());
@@ -1837,6 +1858,7 @@ impl<L: AgentLauncher> Core<L> {
             has_room_tools: request.room_key.is_some(),
             has_computer: request.computer_key.is_some(),
             is_a_thread: chat_threads::parent_of(&record).is_some(),
+            unwatched: request.unwatched.clone(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
@@ -1863,6 +1885,7 @@ impl<L: AgentLauncher> Core<L> {
                 confined,
                 grants: Vec::new(),
                 goes_ahead,
+                routine_id: request.unwatched.map(|run| run.routine_id),
                 searched: HashSet::new(),
                 turn_limit: room::limit_on_record(&record),
             },
@@ -2028,6 +2051,7 @@ impl<L: AgentLauncher> Core<L> {
                 computer_key: None,
                 suggest_skills: false,
                 starts_threads: true,
+                unwatched: None,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -2068,6 +2092,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             suggest_skills: false,
             starts_threads: true,
+            unwatched: None,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -2363,6 +2388,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             suggest_skills: false,
             starts_threads: true,
+            unwatched: None,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -2440,6 +2466,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             suggest_skills: false,
             starts_threads: true,
+            unwatched: None,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -3408,6 +3435,7 @@ impl Shared {
         // Before the settings are read, so no answer falls between the two.
         let opened = self.opened.subscribe();
         let losses = self.losses_of(session_id);
+        let is_unwatched = self.is_unwatched(session_id);
         let is_step = tool == COMPUTER_TOOL;
         if is_step {
             self.computers.begin(session_id);
@@ -3505,7 +3533,7 @@ impl Shared {
                 }
                 let card = self.card_opened(session_id);
                 let answer = self
-                    .resolution(session_id, call, ticket, opened, losses)
+                    .resolution(session_id, call, ticket, opened, (losses, is_unwatched))
                     .await;
                 drop(card);
                 // The policy file may have been read again, and the plan or
@@ -3590,10 +3618,17 @@ impl Shared {
         call: ToolCall<'_>,
         ticket: Ticket,
         mut opened: watch::Receiver<()>,
-        losses: u32,
+        (losses, is_unwatched): (u32, bool),
     ) -> Resolution {
         let (request_id, fingerprint) = (ticket.request_id.clone(), ticket.fingerprint.clone());
-        let mut answer = pin!(self.approvals.resolution(ticket));
+        let mut answer = pin!(async {
+            if is_unwatched {
+                let within = UNWATCHED_ANSWER_TIMEOUT;
+                self.approvals.resolution_within(within, ticket).await
+            } else {
+                self.approvals.resolution(ticket).await
+            }
+        });
         loop {
             tokio::select! {
                 resolution = &mut answer => return resolution,
@@ -3662,7 +3697,12 @@ impl Shared {
             return BrokerAnswer::denied("Refused: the question could not be recorded.");
         }
         let card = self.card_opened(session_id);
-        let answer = self.questions.wait(ticket).await;
+        let answer = if self.is_unwatched(session_id) {
+            let within = UNWATCHED_ANSWER_TIMEOUT;
+            self.questions.wait_within(within, ticket).await
+        } else {
+            self.questions.wait(ticket).await
+        };
         drop(card);
         let (answers, source) = match answer {
             Ok(answers) => (answers, DecisionSource::Desktop),
@@ -3735,6 +3775,10 @@ impl Shared {
             grants: entry.grants.clone(),
             plan,
             ..self.starting_policy(settings, entry.agent, definition_id, &entry.cwd)
+        };
+        let policy = match &entry.routine_id {
+            Some(routine) => policy.for_an_unwatched_run(self.routines.rules_of(routine)),
+            None => policy,
         };
         Some(match entry.turn_limit {
             None => policy,

@@ -3,7 +3,7 @@
 
 use crate::agent::{
     AgentApproval, AgentFork, AgentLauncher, AgentOutput, AgentSession, COMPACT, LaunchRequest,
-    OwnToolCall,
+    OwnToolCall, Unwatched,
 };
 use crate::awake::AwakeCounter;
 use crate::chat_note;
@@ -16,6 +16,7 @@ use crate::picture::Picture;
 use crate::plan::PlanReply;
 use crate::progress;
 use crate::recorder::Recorder;
+use crate::routine::record::Spent;
 use crate::routing::{Place, Route, Standing};
 use crate::slots::{TurnSlot, TurnSlots};
 use crate::spoken;
@@ -190,6 +191,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub confined: bool,
     /// It does a piece of another chat's work.
     pub is_a_thread: bool,
+    /// It is a run of a routine, or was one.
+    pub unwatched: Option<Unwatched>,
     /// What the agent was started with.
     pub codex: CodexAccess,
     /// The user's answer to whether it gets a note in the vault.
@@ -214,6 +217,8 @@ struct Queued {
 
 struct Turn {
     running: bool,
+    /// Since the agent of a run was first started here.
+    spent: Spent,
     waiting: VecDeque<Queued>,
     loop_guard: LoopGuard,
     agent_session_id: Option<String>,
@@ -263,6 +268,7 @@ impl Turn {
             has_room_tools: false,
             has_computer: false,
             running: false,
+            spent: Spent::default(),
             waiting: VecDeque::new(),
             loop_guard: LoopGuard::default(),
             agent_session_id: None,
@@ -803,8 +809,9 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
     context.shared.hold_turn(&context.session_id, message);
-    let has_room_tools =
-        context
+    let is_watched = context.unwatched.is_none();
+    let has_room_tools = is_watched
+        && context
             .shared
             .has_room_tools(context.agent, &context.cwd, context.confined);
     let (is_another_model, routed) = take_route(context, turn, message);
@@ -813,7 +820,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
         || turn.compact_at != context.shared.compact_at()
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
-        || (context.shared).computer_changed(context.agent, turn.has_computer)
+        || (is_watched && (context.shared).computer_changed(context.agent, turn.has_computer))
     {
         restart(context, agent, turn).await?;
     }
@@ -860,7 +867,11 @@ async fn restart<L: AgentLauncher>(
         .shared
         .instructions(context.definition_id.as_deref(), &context.cwd)
         .map_err(|_| EndReason::Halted)?;
-    let instructions = context.shared.with_skills_told(instructions, context.agent);
+    let instructions = match &context.unwatched {
+        Some(run) => context.shared.with_routine_told(instructions, run),
+        None => context.shared.with_skills_told(instructions, context.agent),
+    };
+    let is_watched = context.unwatched.is_none();
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
     let is_computer_off = context.shared.computer_is_off(context.agent);
     let instructions = spoken::with_told(instructions, context.spoken.as_ref(), is_computer_off);
@@ -876,8 +887,13 @@ async fn restart<L: AgentLauncher>(
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
-    let instructions =
-        (context.shared).with_computer_told(instructions, context.agent, !starts_over);
+    let instructions = if is_watched {
+        (context.shared).with_computer_told(instructions, context.agent, !starts_over)
+    } else {
+        instructions
+    };
+    // Not even made for one that nobody watches.
+    let only_watched = |key: &dyn Fn() -> Option<String>| is_watched.then(key).flatten();
     let request = LaunchRequest {
         compact_at: context.shared.compact_at(),
         note: context.note.clone(),
@@ -892,7 +908,7 @@ async fn restart<L: AgentLauncher>(
         instructions,
         codex: codex_access(context),
         local,
-        vault: if context.confined {
+        vault: if context.confined || !is_watched {
             None
         } else {
             context.shared.vault_key(
@@ -901,22 +917,35 @@ async fn restart<L: AgentLauncher>(
                 context.definition_id.as_deref(),
             )
         },
-        plan_key: context.shared.plan_key(context.agent, &context.session_id),
-        memory_key: context
-            .shared
-            .memory_key(context.agent, &context.session_id, context.confined),
-        room_key: context.shared.room_key(
-            context.agent,
-            &context.session_id,
-            &context.cwd,
-            context.confined,
-        ),
-        computer_key: context
-            .shared
-            .computer_key(context.agent, &context.session_id),
-        suggest_skills: context.shared.suggests_skills(context.agent),
-        starts_threads: context.agent != AgentKind::Local && !context.is_a_thread,
-        tool_servers: if context.confined {
+        plan_key: only_watched(&|| {
+            let shared = &context.shared;
+            shared.plan_key(context.agent, &context.session_id)
+        }),
+        memory_key: only_watched(&|| {
+            let shared = &context.shared;
+            shared.memory_key(context.agent, &context.session_id, context.confined)
+        }),
+        room_key: only_watched(&|| {
+            context.shared.room_key(
+                context.agent,
+                &context.session_id,
+                &context.cwd,
+                context.confined,
+            )
+        }),
+        computer_key: only_watched(&|| {
+            let shared = &context.shared;
+            shared.computer_key(context.agent, &context.session_id)
+        }),
+        suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
+        starts_threads: is_watched && context.agent != AgentKind::Local && !context.is_a_thread,
+        unwatched: context.unwatched.clone().map(|run| Unwatched {
+            spending_left_micro_usd: run
+                .spending_left_micro_usd
+                .map(|left| turn.spent.left_of(left)),
+            ..run
+        }),
+        tool_servers: if context.confined || !is_watched {
             Vec::new()
         } else {
             context
@@ -1133,6 +1162,32 @@ fn news(turn: &mut Turn, told: ContextBreakdown) -> Option<ContextBreakdown> {
     Some(ContextBreakdown { lists, ..told })
 }
 
+/// Stops the run of a routine that has spent what it may, or whose agent does
+/// not say what it spends. A turn that ends well with that is just over.
+fn hold_to_the_limit<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+    event: &EventKind,
+) -> Result<(), EndReason> {
+    let run = context.unwatched.as_ref();
+    let Some(limit) = run.and_then(|run| run.spending_left_micro_usd) else {
+        return Ok(());
+    };
+    let is_the_count = matches!(event, EventKind::TokensSpent { .. });
+    let ends_well = matches!(
+        event,
+        EventKind::TurnFinished {
+            is_error: false,
+            ..
+        }
+    );
+    turn.spent.add(event);
+    if turn.spent.is_up(limit) && !is_the_count && !ends_well {
+        return Err(EndReason::SpendingLimit);
+    }
+    Ok(())
+}
+
 async fn on_event<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
@@ -1154,6 +1209,7 @@ async fn on_event<L: AgentLauncher>(
         put_below_the_work(context)?;
     }
     record(context, &event)?;
+    hold_to_the_limit(context, turn, &event)?;
     if matches!(event, EventKind::TurnFinished { .. }) {
         tell_whom_it_answered_beside(context)?;
         keep_note(context).await;

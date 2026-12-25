@@ -15,6 +15,9 @@ use tokio::sync::oneshot;
 
 /// How long a request waits before it is denied.
 pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// The same in a run nobody watches: what is asked in the night is answered
+/// the day after.
+pub const UNWATCHED_ANSWER_TIMEOUT: Duration = Duration::from_secs(20 * 60 * 60);
 const REQUEST_ID_BYTES: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,7 +133,12 @@ impl<A> Approvals<A> {
 
     /// Waits for the answer to `ticket`, or says why none came.
     pub async fn wait(&self, ticket: Ticket<A>) -> Result<A, Unanswered> {
-        match tokio::time::timeout(self.timeout, ticket.answer).await {
+        self.wait_within(self.timeout, ticket).await
+    }
+
+    /// The same with another limit.
+    pub async fn wait_within(&self, timeout: Duration, ticket: Ticket<A>) -> Result<A, Unanswered> {
+        match tokio::time::timeout(timeout, ticket.answer).await {
             Ok(Ok(answer)) => Ok(answer),
             Ok(Err(_)) => Err(Unanswered::Dropped),
             Err(_) => {
@@ -162,7 +170,12 @@ impl Approvals<Resolution> {
     /// Waits for the answer to a permission question. No answer in time, or
     /// a broker that went away, is a denial.
     pub async fn resolution(&self, ticket: Ticket) -> Resolution {
-        match self.wait(ticket).await {
+        self.resolution_within(self.timeout, ticket).await
+    }
+
+    /// The same with another limit.
+    pub async fn resolution_within(&self, timeout: Duration, ticket: Ticket) -> Resolution {
+        match self.wait_within(timeout, ticket).await {
             Ok(resolution) => resolution,
             Err(Unanswered::Dropped) => Resolution::denied_by(DecisionSource::Error),
             Err(Unanswered::TimedOut) => Resolution::denied_by(DecisionSource::Timeout),

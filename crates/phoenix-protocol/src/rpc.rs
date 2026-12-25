@@ -21,6 +21,7 @@ use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
 use crate::room::{RoomReply, RoomRequest, RoomTool};
+use crate::routine::{RoutineReply, RoutineRequest};
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
 use crate::settings::{
     AgentDefinition, AgentLimits, AgentRole, AgentStanding, Guideline, GuidelineCandidate,
@@ -519,6 +520,10 @@ pub enum Request {
     Room {
         request: RoomRequest,
     },
+    /// What agents do by themselves at set times. Only the window may ask.
+    Routines {
+        request: RoutineRequest,
+    },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
     Merge {
@@ -976,6 +981,9 @@ pub enum ResponseBody {
     Room {
         reply: RoomReply,
     },
+    Routines {
+        reply: RoutineReply,
+    },
     Merge {
         reply: MergeReply,
     },
@@ -1333,6 +1341,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub thread_of: Option<String>,
+    /// The routine it is a run of. It stands in that one's history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub routine: Option<String>,
     /// The user began it with their voice.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]

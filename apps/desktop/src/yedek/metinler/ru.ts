@@ -99,6 +99,7 @@ export const ru: YedekMetinleri = {
     local_models: "Локальные модели",
     model_routing: "Правила выбора модели",
     mcp_servers: "Серверы MCP",
+    routines: "Задачи по расписанию",
     vault: "Настройки vault",
     memory: "Память",
     session_list: "Список сеансов",
@@ -135,6 +136,7 @@ export const ru: YedekMetinleri = {
     model_routing: () => "Выбор модели по правилам",
     mcp_servers: (sayi) =>
       adet(sayi, "включённый MCP-сервер", "включённых MCP-сервера", "включённых MCP-серверов"),
+    routines: (sayi) => `Включённые задачи по расписанию: ${s(sayi)}`,
     unknown: (sayi) =>
       `Неизвестно этой версии: ${adet(sayi, "настройка", "настройки", "настроек")}`,
   },

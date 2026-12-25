@@ -92,6 +92,7 @@ export const id: YedekMetinleri = {
     local_models: "Model lokal",
     model_routing: "Aturan pemilihan model",
     mcp_servers: "Server MCP",
+    routines: "Tugas terjadwal",
     vault: "Pengaturan vault",
     memory: "Memori",
     session_list: "Daftar sesi",
@@ -118,6 +119,7 @@ export const id: YedekMetinleri = {
     local_models: () => "Mencari dan memakai model lokal",
     model_routing: () => "Pemilihan model oleh aturan",
     mcp_servers: (sayi) => `${s(sayi)} server MCP yang aktif`,
+    routines: (sayi) => `${s(sayi)} tugas terjadwal yang aktif`,
     unknown: (sayi) => `${s(sayi)} pengaturan yang tidak dikenal versi ini`,
   },
 

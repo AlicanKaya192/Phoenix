@@ -54,6 +54,10 @@ beside_session?: string,
  */
 thread_of?: string, 
 /**
+ * The routine it is a run of. It stands in that one's history.
+ */
+routine?: string, 
+/**
  * The user began it with their voice.
  */
 spoken?: boolean, };

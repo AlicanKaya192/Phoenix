@@ -86,6 +86,7 @@ export const ko: YedekMetinleri = {
     local_models: "로컬 모델",
     model_routing: "모델 선택 규칙",
     mcp_servers: "MCP 서버",
+    routines: "예약 작업",
     vault: "Vault 설정",
     memory: "메모리",
     session_list: "세션 목록",
@@ -112,6 +113,7 @@ export const ko: YedekMetinleri = {
     local_models: () => "로컬 모델 찾기와 사용",
     model_routing: () => "규칙이 모델을 고르는 것",
     mcp_servers: (sayi) => `켜져 있던 MCP 서버 ${s(sayi)}개`,
+    routines: (sayi) => `켜져 있던 예약 작업 ${s(sayi)}개`,
     unknown: (sayi) => `이 버전이 모르는 설정 ${s(sayi)}개`,
   },
 

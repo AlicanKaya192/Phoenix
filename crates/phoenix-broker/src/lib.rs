@@ -15,7 +15,9 @@ pub mod server;
 
 pub use program::run;
 
-use phoenix_protocol::{Request, RequestEnvelope, ResponseBody, SUB_PROTOCOL, ServerMessage};
+use phoenix_protocol::{
+    Request, RequestEnvelope, ResponseBody, SUB_PROTOCOL, ServerMessage, UNWATCHED_VARIABLE,
+};
 use serde_json::Value;
 use std::env;
 use std::net::TcpStream;
@@ -30,6 +32,8 @@ pub const TOKEN_VARIABLE: &str = "PHOENIX_BROKER_TOKEN";
 /// Longer than the core's own answer timeout, so the core's refusal
 /// arrives before this gives up.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(6 * 60);
+/// The same where nobody watches the session.
+const UNWATCHED_TIMEOUT: Duration = Duration::from_secs(21 * 60 * 60);
 /// The core's answer timeout and its limit on the command's run, with room
 /// to spare, for the same reason.
 const SECRET_TIMEOUT: Duration = Duration::from_secs(16 * 60);
@@ -68,6 +72,7 @@ pub fn decision_from(body: ResponseBody) -> Result<Decision, String> {
 /// Sends one request to the core and waits for its reply.
 pub fn call_core(request: Request) -> Result<ResponseBody, String> {
     let timeout = match request {
+        _ if env::var_os(UNWATCHED_VARIABLE).is_some() => UNWATCHED_TIMEOUT,
         Request::RunWithSecret { .. } => SECRET_TIMEOUT,
         _ => ANSWER_TIMEOUT,
     };

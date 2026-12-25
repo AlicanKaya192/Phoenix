@@ -84,6 +84,7 @@ export const zh: YedekMetinleri = {
     local_models: "本地模型",
     model_routing: "模型选择规则",
     mcp_servers: "MCP 服务器",
+    routines: "定时任务",
     vault: "Vault 设置",
     memory: "记忆",
     session_list: "会话列表",
@@ -110,6 +111,7 @@ export const zh: YedekMetinleri = {
     local_models: () => "查找和使用本地模型",
     model_routing: () => "由规则选择模型",
     mcp_servers: (sayi) => `${s(sayi)} 个已开启的 MCP 服务器`,
+    routines: (sayi) => `${s(sayi)} 个已开启的定时任务`,
     unknown: (sayi) => `此版本不认识的 ${s(sayi)} 项设置`,
   },
 

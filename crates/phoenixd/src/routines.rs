@@ -1,0 +1,188 @@
+//! Starts the runs of the routines when they are due, each in a worktree of
+//! its own, and answers what the window asks about them.
+
+use crate::board::CardProject;
+use crate::service::{CoreService, core_error};
+use crate::workspace::{Workspace, WorkspaceError, plain_name};
+use phoenix_core::{AgentLauncher, Core, RoutineFault, RunStart, now_ms};
+use phoenix_git::Worktree;
+use phoenix_protocol::{
+    BoardRefusal, Event, ResponseBody, RoutineDraft, RoutineRefusal, RoutineReply, RoutineRequest,
+    RpcError, RunOutcome,
+};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::Mutex;
+use tokio::sync::broadcast::{Receiver, error::RecvError};
+
+const BRANCH_FOLDER: &str = "rutin";
+/// What the branch of a routine without a letter in its name is called.
+const NAMELESS: &str = "rutin";
+/// The computer may have slept, or its clock been set.
+const LOOK_AT_LEAST_EVERY: Duration = Duration::from_secs(20);
+
+impl Workspace {
+    /// A worktree for one run, on a branch named after the routine and the
+    /// day; `None` when the project can have none.
+    pub(crate) fn open_for_run(
+        &self,
+        project: &Path,
+        name: &str,
+        day: &str,
+    ) -> Result<Option<Worktree>, WorkspaceError> {
+        let Ok(project) = CardProject::of(project)? else {
+            return Ok(None);
+        };
+        let name = plain_name(name).unwrap_or_else(|| NAMELESS.to_owned());
+        let branch = project.free_name(&format!("{BRANCH_FOLDER}/{name}-{day}"));
+        Ok(Some(project.open(&branch)?))
+    }
+}
+
+/// Starts what is due and follows what goes on, for as long as the core lives.
+pub async fn tend_routines<L: AgentLauncher>(
+    core: Arc<Core<L>>,
+    workspace: Arc<Workspace>,
+    mut events: Receiver<Event>,
+) {
+    // Two runs due at once must not find the same name free.
+    let opening = Arc::new(Mutex::new(()));
+    loop {
+        match core.routines().due() {
+            Ok(starts) => {
+                for start in starts {
+                    let opening = Arc::clone(&opening);
+                    let (core, workspace) = (Arc::clone(&core), Arc::clone(&workspace));
+                    tokio::spawn(async move { begin(core, workspace, &opening, start).await });
+                }
+            }
+            Err(failure) => eprintln!("phoenixd: no routine could start: {failure}"),
+        }
+        let until_next = core
+            .routines()
+            .next_look()
+            .map_or(LOOK_AT_LEAST_EVERY, |at| {
+                Duration::from_millis(at.saturating_sub(now_ms()))
+            });
+        let look_again = tokio::time::sleep(until_next.min(LOOK_AT_LEAST_EVERY));
+        tokio::pin!(look_again);
+        loop {
+            let followed = tokio::select! {
+                () = &mut look_again => break,
+                () = core.routines().changed() => break,
+                event = events.recv() => match event {
+                    Ok(event) => core.follow_run(&event).await,
+                    Err(RecvError::Lagged(_)) => core.follow_every_run().await,
+                    Err(RecvError::Closed) => return,
+                },
+            };
+            if let Err(failure) = followed {
+                eprintln!("phoenixd: a run could not be followed: {failure}");
+            }
+        }
+    }
+}
+
+/// Starts one run, or notes why there is none.
+async fn begin<L: AgentLauncher>(
+    core: Arc<Core<L>>,
+    workspace: Arc<Workspace>,
+    opening: &Mutex<()>,
+    start: RunStart,
+) {
+    let one_at_a_time = opening.lock().await;
+    let opened = open(&workspace, &start).await;
+    drop(one_at_a_time);
+    let failed = match opened {
+        Err(outcome) => outcome,
+        Ok(worktree) => {
+            let folder = worktree.path.clone();
+            match core.start_run(&start, folder, &worktree.branch).await {
+                Ok(_) => return,
+                Err(failure) => {
+                    eprintln!("phoenixd: a run did not start: {failure}");
+                    let unused = move || workspace.close_unused(&worktree);
+                    // One that cannot be taken back is among the others.
+                    let _ = tokio::task::spawn_blocking(unused).await;
+                    Core::<L>::outcome_of(&failure)
+                }
+            }
+        }
+    };
+    if let Err(failure) = core.routines().did_not_start(&start.run_id, failed) {
+        eprintln!("phoenixd: a run that did not start was not noted: {failure}");
+    }
+}
+
+async fn open(workspace: &Arc<Workspace>, start: &RunStart) -> Result<Worktree, RunOutcome> {
+    let (workspace, start) = (Arc::clone(workspace), start.clone());
+    let opening = tokio::task::spawn_blocking(move || {
+        let project = PathBuf::from(&start.draft.project);
+        workspace.open_for_run(&project, &start.draft.name, &start.day)
+    });
+    match opening.await {
+        Ok(Ok(Some(worktree))) => Ok(worktree),
+        Ok(Ok(None)) => Err(RunOutcome::NoRepository),
+        Ok(Err(failure)) => {
+            eprintln!("phoenixd: a run got no worktree: {failure}");
+            Err(RunOutcome::NoRepository)
+        }
+        Err(_) => Err(RunOutcome::Failed),
+    }
+}
+
+impl<L: AgentLauncher> CoreService<L> {
+    pub(crate) async fn on_routines(
+        &self,
+        request: RoutineRequest,
+    ) -> Result<ResponseBody, RpcError> {
+        let routines = self.core.routines();
+        let done = match request {
+            RoutineRequest::Look => Ok(()),
+            RoutineRequest::Add { draft } => match self.problem_with(&draft).await? {
+                Some(refusal) => Err(refusal.into()),
+                None => routines.add(draft),
+            },
+            RoutineRequest::Edit { id, draft } => match self.problem_with(&draft).await? {
+                Some(refusal) => Err(refusal.into()),
+                None => routines.edit(&id, draft),
+            },
+            RoutineRequest::Remove { id } => routines.remove(&id),
+            RoutineRequest::Switch { id, on } => routines.switch(&id, on),
+            RoutineRequest::AnswerMissed { id, run } => routines.answer_missed(&id, run),
+            RoutineRequest::NextTimes { schedule } => {
+                let reply = match routines.next_times(&schedule) {
+                    Ok(times) => RoutineReply::Times { times },
+                    Err(refusal) => RoutineReply::Refused { refusal },
+                };
+                return Ok(ResponseBody::Routines { reply });
+            }
+        };
+        let reply = match done {
+            Ok(()) => RoutineReply::Listing {
+                listing: routines.listing(),
+            },
+            Err(RoutineFault::Refused(refusal)) => RoutineReply::Refused { refusal },
+            Err(RoutineFault::Store(failure)) => return Err(core_error(failure.into())),
+        };
+        Ok(ResponseBody::Routines { reply })
+    }
+
+    /// What only a look at the project and at the user's agents tells.
+    async fn problem_with(&self, draft: &RoutineDraft) -> Result<Option<RoutineRefusal>, RpcError> {
+        let is_gone = |id: &String| !self.core.has_definition(id);
+        if draft.definition_id.as_ref().is_some_and(is_gone) {
+            return Ok(Some(RoutineRefusal::NoSuchAgent));
+        }
+        let project = PathBuf::from(&draft.project);
+        if !project.is_absolute() || !project.is_dir() {
+            return Ok(Some(RoutineRefusal::NoRepository));
+        }
+        let look = move |_: &Workspace| Ok(CardProject::of(&project)?.err());
+        Ok(self.in_workspace(look).await?.map(|refusal| match refusal {
+            BoardRefusal::NoCommit => RoutineRefusal::NoCommit,
+            _ => RoutineRefusal::NoRepository,
+        }))
+    }
+}

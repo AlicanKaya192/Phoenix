@@ -1,0 +1,47 @@
+//! What a run that nobody watches may do: what the rules of its routine name,
+//! and nothing else.
+
+use crate::rule::{CommandRule, RuleError};
+use phoenix_protocol::{RoutineRule, RuleDecision};
+
+/// The rules of one routine. Without any, every call waits for the user.
+#[derive(Debug, Clone, Default)]
+pub struct UnwatchedRules {
+    pub(crate) commands: Vec<CommandRule>,
+    pub(crate) read_files: bool,
+    pub(crate) change_files: bool,
+    pub(crate) use_web: bool,
+}
+
+impl UnwatchedRules {
+    /// One rule that is not valid refuses them all.
+    pub fn new(rules: &[RoutineRule]) -> Result<Self, RuleError> {
+        let mut read = Self::default();
+        for rule in rules {
+            match rule {
+                RoutineRule::Command { pattern, decision } => {
+                    read.commands.push(CommandRule::new(pattern, *decision)?);
+                }
+                RoutineRule::ReadFiles => read.read_files = true,
+                RoutineRule::ChangeFiles => read.change_files = true,
+                RoutineRule::UseWeb => read.use_web = true,
+            }
+        }
+        Ok(read)
+    }
+
+    /// Whether they let nothing through.
+    pub fn open_nothing(&self) -> bool {
+        !self.read_files && !self.change_files && !self.use_web && self.allowing().next().is_none()
+    }
+
+    pub(crate) fn allow(&self, command: &str) -> bool {
+        self.allowing().any(|rule| rule.covers(command))
+    }
+
+    fn allowing(&self) -> impl Iterator<Item = &CommandRule> {
+        self.commands
+            .iter()
+            .filter(|rule| rule.decision() == RuleDecision::Allow)
+    }
+}

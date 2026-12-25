@@ -52,6 +52,8 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
             ],
         },
         tool_servers: Vec::new(),
+        spending_limit_micro_usd: None,
+        answer_wait: Duration::from_secs(5 * 60),
     };
     Scenario {
         work_dir,

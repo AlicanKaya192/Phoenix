@@ -93,6 +93,7 @@ export const ptBR: YedekMetinleri = {
     local_models: "Modelos locais",
     model_routing: "Regras de escolha do modelo",
     mcp_servers: "Servidores MCP",
+    routines: "Tarefas agendadas",
     vault: "Configurações do vault",
     memory: "Memória",
     session_list: "Lista de sessões",
@@ -121,6 +122,7 @@ export const ptBR: YedekMetinleri = {
     local_models: () => "Procurar e usar modelos locais",
     model_routing: () => "Escolha do modelo por regras",
     mcp_servers: (sayi) => adet(sayi, "servidor MCP ativado", "servidores MCP ativados"),
+    routines: (sayi) => adet(sayi, "tarefa agendada ativada", "tarefas agendadas ativadas"),
     unknown: (sayi) => `${adet(sayi, "configuração", "configurações")} que esta versão não conhece`,
   },
 
