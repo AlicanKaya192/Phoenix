@@ -26,6 +26,7 @@ use crate::settings::{
     PermissionConfig, SavedRule,
 };
 use crate::skill::{SkillChange, SkillChanged, SkillFinds};
+use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::vault::{
     NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
@@ -386,6 +387,15 @@ pub enum Request {
     UseSkill {
         /// The key the helper received at launch; it stands for one session.
         key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// Sent by the helper: one call of a tool for the chat's threads. Never
+    /// sent by the window.
+    UseThread {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        tool: ThreadTool,
         /// The tool's input as the agent gave it.
         input: Value,
     },
@@ -881,6 +891,11 @@ pub enum ResponseBody {
     PictureTaken {
         picture: Option<TakenPicture>,
     },
+    /// What a tool for threads says to the agent.
+    ThreadAnswer {
+        done: bool,
+        text: String,
+    },
     /// The weather for the agent, or why it is not known.
     WeatherAnswer {
         done: bool,
@@ -1288,6 +1303,11 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub beside_session: Option<String>,
+    /// The chat whose work it does a piece of. It stands in that chat and
+    /// nowhere else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub thread_of: Option<String>,
     /// The user began it with their voice.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]

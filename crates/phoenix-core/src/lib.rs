@@ -42,6 +42,7 @@ mod slots;
 mod spoken;
 mod suggest;
 mod text;
+mod threads;
 mod transfer;
 mod tree;
 mod vault;

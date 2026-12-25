@@ -24,6 +24,7 @@ import type { RoutingSettings } from "./RoutingSettings";
 import type { SessionChoices } from "./SessionChoices";
 import type { SkillChange } from "./SkillChange";
 import type { SpokenChat } from "./SpokenChat";
+import type { ThreadTool } from "./ThreadTool";
 import type { VaultSettings } from "./VaultSettings";
 import type { VaultTool } from "./VaultTool";
 import type { VaultWay } from "./VaultWay";
@@ -171,6 +172,14 @@ input: JsonValue, } } | { "method": "use_skill", "params": {
  * The key the helper received at launch; it stands for one session.
  */
 key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "use_thread", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, tool: ThreadTool, 
 /**
  * The tool's input as the agent gave it.
  */

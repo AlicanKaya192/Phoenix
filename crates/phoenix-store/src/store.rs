@@ -267,7 +267,7 @@ impl Store {
                       WHERE first.session_id = events.session_id
                         AND json_extract(first.payload, '$.type')
                             IN ('user_message', 'handoff_received', 'conversation_received',
-                                'card_received')
+                                'card_received', 'thread_of')
                       ORDER BY first.seq LIMIT 1)";
         // What a chat beside some work handed over before it stood below that
         // one is not what it is about.
@@ -295,6 +295,7 @@ impl Store {
             "SELECT session_id, min(at_ms), max(at_ms),
                     coalesce({own_title}, {title}, {forked_title}),
                     {cwd}, {agent}, {forked_from}, {under}, {beside_session},
+                    {thread_of},
                     coalesce({spoken_to} < {written}, 0)
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
@@ -305,6 +306,7 @@ impl Store {
             forked_from = first_field("session_forked", "from_session_id"),
             under = first_field("opened_under", "parent_session_id"),
             beside_session = first_field("spoken_to", "beside_session"),
+            thread_of = first_field("thread_of", "parent_session_id"),
             // A chat that was written is not begun aloud where it is spoken
             // to later.
             spoken_to = first_of("spoken_to"),
@@ -322,7 +324,8 @@ impl Store {
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, Option<String>>(7)?,
                 row.get::<_, Option<String>>(8)?,
-                row.get::<_, bool>(9)?,
+                row.get::<_, Option<String>>(9)?,
+                row.get::<_, bool>(10)?,
             ))
         })?;
         let mut sessions = Vec::new();
@@ -337,6 +340,7 @@ impl Store {
                 forked_from,
                 under,
                 beside_session,
+                thread_of,
                 spoken,
             ) = row?;
             sessions.push(SessionSummary {
@@ -350,6 +354,7 @@ impl Store {
                 forked_from,
                 under,
                 beside_session,
+                thread_of,
                 spoken,
                 // The record knows none of these; the core fills them in.
                 running: false,
@@ -1031,6 +1036,7 @@ mod tests {
                     forked_from: None,
                     under: None,
                     beside_session: None,
+                    thread_of: None,
                     spoken: false,
                     scratch: false,
                 },
@@ -1050,6 +1056,7 @@ mod tests {
                     forked_from: None,
                     under: None,
                     beside_session: None,
+                    thread_of: None,
                     spoken: false,
                     scratch: false,
                 },

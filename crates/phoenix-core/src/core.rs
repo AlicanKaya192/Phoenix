@@ -6,6 +6,7 @@ mod computers;
 mod rooms;
 mod routed;
 mod scripts;
+mod threads;
 mod waiting;
 
 pub use routed::{Picked, Start};
@@ -48,6 +49,7 @@ use crate::session::{
 use crate::slots::{HeldTurns, TurnSlots};
 use crate::spoken;
 use crate::suggest;
+use crate::threads::{self as chat_threads, ThreadCall};
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
@@ -590,6 +592,8 @@ pub struct Core<L: AgentLauncher> {
     next_scratch: Mutex<Option<PathBuf>>,
     /// Held while a summary is written and kept: one at a time.
     summarising: tokio::sync::Mutex<()>,
+    /// What is asked of threads, until somebody tends to it.
+    thread_calls: Mutex<Option<mpsc::UnboundedReceiver<ThreadCall>>>,
     board: Board,
 }
 
@@ -640,6 +644,8 @@ pub(crate) struct Shared {
     /// For what goes on by itself after a call that only borrowed this. Set
     /// once the first session starts, when nothing changes it any more.
     itself: OnceLock<Weak<Shared>>,
+    /// The way to the core for what only it can do about threads.
+    thread_calls: mpsc::UnboundedSender<ThreadCall>,
 }
 
 #[derive(Default)]
@@ -675,6 +681,7 @@ impl<L: AgentLauncher> Core<L> {
         let recorder = Arc::new(recorder);
         let policy = Arc::new(Limits::default());
         let slots = TurnSlots::new(limits.max_running_turns);
+        let (thread_sender, thread_calls) = mpsc::unbounded_channel();
         let merges = MergeQueues::new(
             Arc::clone(&recorder),
             Arc::clone(&policy),
@@ -719,6 +726,7 @@ impl<L: AgentLauncher> Core<L> {
                 opened: watch::Sender::new(()),
                 losses: Mutex::default(),
                 itself: OnceLock::new(),
+                thread_calls: thread_sender,
                 protected_paths: Vec::new(),
             }),
             secrets: Approvals::default(),
@@ -732,6 +740,7 @@ impl<L: AgentLauncher> Core<L> {
             scratch_base: env::temp_dir(),
             next_scratch: Mutex::new(None),
             summarising: tokio::sync::Mutex::new(()),
+            thread_calls: Mutex::new(Some(thread_calls)),
         }
     }
 
@@ -1624,6 +1633,7 @@ impl<L: AgentLauncher> Core<L> {
             room_key: None,
             computer_key: None,
             suggest_skills: false,
+            starts_threads: true,
             tool_servers: Vec::new(),
         };
         let session_id = request.session_id.clone();
@@ -1750,6 +1760,8 @@ impl<L: AgentLauncher> Core<L> {
             .room_key(agent, &request.session_id, &request.cwd, confined);
         request.computer_key = self.shared.computer_key(agent, &request.session_id);
         request.suggest_skills = self.shared.suggests_skills(agent);
+        request.starts_threads &=
+            agent != AgentKind::Local && chat_threads::parent_of(&record).is_none();
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -1804,6 +1816,7 @@ impl<L: AgentLauncher> Core<L> {
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             has_computer: request.computer_key.is_some(),
+            is_a_thread: chat_threads::parent_of(&record).is_some(),
             launcher: Arc::clone(&self.launcher),
             recorder: Arc::clone(&self.recorder),
             awake: Arc::clone(&self.awake),
@@ -1994,6 +2007,7 @@ impl<L: AgentLauncher> Core<L> {
                 room_key: None,
                 computer_key: None,
                 suggest_skills: false,
+                starts_threads: true,
                 tool_servers: Vec::new(),
             };
             self.start_branch(request, definition_id, &events, &branch, message, routed)
@@ -2033,6 +2047,7 @@ impl<L: AgentLauncher> Core<L> {
             room_key: None,
             computer_key: None,
             suggest_skills: false,
+            starts_threads: true,
             tool_servers: Vec::new(),
         };
         self.launch_session(request, definition_id, opening, || {
@@ -2245,6 +2260,10 @@ impl<L: AgentLauncher> Core<L> {
                 break;
             }
             let record = self.recorder.events_after(&session.session_id, 0)?;
+            // A thread is nobody's to go on with but its chat's.
+            if chat_threads::parent_of(&record).is_some() {
+                continue;
+            }
             let Some(reason) = suggest::reason(&record) else {
                 continue;
             };
@@ -2323,6 +2342,7 @@ impl<L: AgentLauncher> Core<L> {
             room_key: None,
             computer_key: None,
             suggest_skills: false,
+            starts_threads: true,
             tool_servers: Vec::new(),
         };
         let to_session_id = request.session_id.clone();
@@ -2399,6 +2419,7 @@ impl<L: AgentLauncher> Core<L> {
             room_key: None,
             computer_key: None,
             suggest_skills: false,
+            starts_threads: true,
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
@@ -2488,10 +2509,20 @@ impl<L: AgentLauncher> Core<L> {
 
     /// Takes a session off the list, stopping its agent. Nothing of its
     /// record is lost, and a new message brings it back.
+    /// Its threads go with it: nothing else shows them.
     pub async fn remove_session(&self, session_id: &str) -> Result<(), CoreError> {
-        if self.recorder.events_after(session_id, 0)?.is_empty() {
+        let record = self.recorder.events_after(session_id, 0)?;
+        if record.is_empty() {
             return Err(CoreError::UnknownSession);
         }
+        self.remove_alone(session_id).await?;
+        for thread in self.threads_of(&record) {
+            self.remove_alone(&thread).await?;
+        }
+        Ok(())
+    }
+
+    async fn remove_alone(&self, session_id: &str) -> Result<(), CoreError> {
         if self.running(session_id) {
             self.stop_session(session_id).await?;
         }
@@ -2500,10 +2531,20 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// Deletes what was said and done in a session, once its agent is gone.
+    /// Its threads go with it.
     pub async fn delete_session(&self, session_id: &str) -> Result<(), CoreError> {
-        if self.recorder.events_after(session_id, 0)?.is_empty() {
+        let record = self.recorder.events_after(session_id, 0)?;
+        if record.is_empty() {
             return Err(CoreError::UnknownSession);
         }
+        self.delete_alone(session_id).await?;
+        for thread in self.threads_of(&record) {
+            self.delete_alone(&thread).await?;
+        }
+        Ok(())
+    }
+
+    async fn delete_alone(&self, session_id: &str) -> Result<(), CoreError> {
         let running = lock(&self.shared.sessions)
             .get_mut(session_id)
             .map(|entry| (entry.commands.clone(), entry.task.take()));

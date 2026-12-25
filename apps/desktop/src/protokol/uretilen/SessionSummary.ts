@@ -49,6 +49,11 @@ under?: string,
  */
 beside_session?: string, 
 /**
+ * The chat whose work it does a piece of. It stands in that chat and
+ * nowhere else.
+ */
+thread_of?: string, 
+/**
  * The user began it with their voice.
  */
 spoken?: boolean, };

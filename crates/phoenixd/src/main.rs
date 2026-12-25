@@ -270,6 +270,8 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     tokio::spawn(tell_finishes(Arc::clone(&core), core.subscribe()));
     tokio::spawn(watch_agents(Arc::clone(&core), core.subscribe()));
     tokio::spawn(merge_memories(Arc::clone(&core)));
+    let tending = Arc::clone(&core);
+    tokio::spawn(async move { tending.tend_threads().await });
     let program = env::current_exe()?;
     let program_folder = program.parent().unwrap_or(&program).to_owned();
     let backups = core.backups(data_dir.join(DATABASE_FILE), key);

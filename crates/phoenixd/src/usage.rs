@@ -144,6 +144,7 @@ mod tests {
             forked_from: None,
             under: None,
             beside_session: None,
+            thread_of: None,
             spoken: false,
             scratch: false,
         }

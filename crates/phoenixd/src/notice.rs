@@ -69,7 +69,10 @@ pub async fn tell_finishes<L: AgentLauncher>(core: Arc<Core<L>>, mut events: Rec
             match events.recv().await {
                 Ok(event) => {
                     let notice = turns.note(&event);
-                    if let Some(notice) = notice.filter(|_| core.finish_notices().is_on()) {
+                    if let Some(notice) = notice.filter(|notice| {
+                        // Its chat tells of a thread itself.
+                        core.finish_notices().is_on() && !core.is_thread(&notice.session)
+                    }) {
                         let _ = notices.try_send(notice);
                     }
                 }

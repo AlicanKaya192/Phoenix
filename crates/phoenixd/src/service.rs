@@ -232,6 +232,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::UseThread { key, tool, input }) => {
+                let answer = self.core.use_thread(&key, tool, &input).await;
+                Ok(ResponseBody::ThreadAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             (Role::Broker, Request::SuggestSkill { key, input }) => {
                 let answer = self.core.suggest_skill(&key, &input).await;
                 Ok(ResponseBody::SkillAnswer {
@@ -1028,6 +1035,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::ProposeSettings { .. }
             | Request::UseSkill { .. }
             | Request::Weather { .. }
+            | Request::UseThread { .. }
             | Request::SuggestSkill { .. }
             | Request::StartMcpServer { .. }
             | Request::RelayToMcpServer { .. }

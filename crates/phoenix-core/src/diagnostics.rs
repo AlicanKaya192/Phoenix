@@ -241,7 +241,7 @@ mod tests {
 
     /// One event of every type. A new type needs its line here.
     fn one_of_each() -> Vec<Event> {
-        // In two parts: the macro reads only so many in one.
+        // In parts: the macro reads only so many in one.
         let first = json!([
             {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
             {"type": "note_answered", "answer": {"answer": "yes", "style": {"folder": MARK, "user": MARK, "files": MARK, "utc_offset_minutes": 0}}},
@@ -273,6 +273,11 @@ mod tests {
             {"type": "secret_resolved", "request_id": MARK, "given": true, "source": "desktop"},
             {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}], "escalated": [{"name": MARK, "agent": "claude", "at_ms": 1}]},
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
+        ]);
+        let threads = json!([
+            {"type": "thread_of", "handoff_id": MARK, "parent_session_id": MARK, "title": MARK, "task": MARK},
+            {"type": "thread_started", "thread_session_id": MARK, "title": MARK},
+            {"type": "thread_answered", "handoff_id": MARK, "thread_session_id": MARK, "title": MARK, "outcome": "finished", "text": MARK},
         ]);
         let second = json!([
             {"type": "plan_gate_changed", "on": true, "follows": MARK},
@@ -317,7 +322,7 @@ mod tests {
             {"type": "handoff_failed", "handoff_id": MARK},
             {"type": "session_ended", "reason": "stopped"},
         ]);
-        [first, second]
+        [first, threads, second]
             .into_iter()
             .flat_map(|part| {
                 serde_json::from_value::<Vec<EventKind>>(part).expect("every sample is read")

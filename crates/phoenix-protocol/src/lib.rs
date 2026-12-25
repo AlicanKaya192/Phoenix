@@ -30,6 +30,7 @@ mod routing;
 mod rpc;
 mod settings;
 mod skill;
+mod thread;
 mod tree;
 mod vault;
 mod watcher;
@@ -125,6 +126,9 @@ pub use skill::{
     SkillProblem, SkillSuggestionOutcome, USE_SKILL_TOOL, suggest_skill_description,
     suggest_skill_schema, use_skill_description, use_skill_schema,
 };
+pub use thread::{
+    LONGEST_THREAD_TASK, LONGEST_THREAD_TITLE, MOST_THREADS, ThreadOutcome, ThreadTool,
+};
 pub use watcher::{WatcherMiss, WatcherRefusal, WatcherReply, WatcherRequest, WatcherState};
 pub use weather::{WEATHER_TOOL, weather_description, weather_schema};
 
@@ -191,6 +195,8 @@ pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";
 
 /// Set while the user speaks with the session.
 pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";
+/// Set while the agent may start threads.
+pub const THREADS_VARIABLE: &str = "PHOENIX_THREADS";
 
 /// Set while the user wants to be shown skills their agents suggest.
 pub const SUGGEST_SKILLS_VARIABLE: &str = "PHOENIX_SUGGEST_SKILLS";

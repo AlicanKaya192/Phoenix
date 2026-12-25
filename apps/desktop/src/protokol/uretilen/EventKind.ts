@@ -28,6 +28,7 @@ import type { RoutingOutcome } from "./RoutingOutcome";
 import type { RoutingStanding } from "./RoutingStanding";
 import type { SentPicture } from "./SentPicture";
 import type { SkillSuggestionOutcome } from "./SkillSuggestionOutcome";
+import type { ThreadOutcome } from "./ThreadOutcome";
 import type { TurnTiming } from "./TurnTiming";
 import type { WaitReason } from "./WaitReason";
 import type { WatcherMiss } from "./WatcherMiss";
@@ -200,7 +201,15 @@ left_out: number, } | { "type": "card_received", handoff_id: string, card_id: st
  * What the writer itself might do when it wrote; `None` for the
  * user, who holds back nothing.
  */
-limit: AgentPermissions | null, } | { "type": "computer_apps", apps: Array<string>, 
+limit: AgentPermissions | null, } | { "type": "thread_of", handoff_id: string, parent_session_id: string, title: string, 
+/**
+ * The piece, as that chat's agent wrote it.
+ */
+task: string, } | { "type": "thread_started", thread_session_id: string, title: string, } | { "type": "thread_answered", handoff_id: string, thread_session_id: string, title: string, outcome: ThreadOutcome, 
+/**
+ * What it said last; empty when it said nothing.
+ */
+text: string, } | { "type": "computer_apps", apps: Array<string>, 
 /**
  * Whether the one key that closes them all works meanwhile; another
  * program may hold it.

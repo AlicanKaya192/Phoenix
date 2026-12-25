@@ -22,7 +22,7 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, EndReason, EventKind,
     MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
+    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
     WEATHER_TOOL, WaitReason,
 };
 use std::borrow::Cow;
@@ -183,6 +183,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub fork: Option<AgentFork>,
     /// Kept in a scratch folder of its own.
     pub confined: bool,
+    /// It does a piece of another chat's work.
+    pub is_a_thread: bool,
     /// What the agent was started with.
     pub codex: CodexAccess,
     /// The user's answer to whether it gets a note in the vault.
@@ -369,6 +371,9 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     let _ = context
         .recorder
         .record(&context.session_id, &EventKind::SessionEnded { reason });
+    if context.is_a_thread {
+        context.shared.thread_turn_over(&context.session_id);
+    }
     keep_note(&context).await;
 }
 
@@ -904,6 +909,7 @@ async fn restart<L: AgentLauncher>(
             .shared
             .computer_key(context.agent, &context.session_id),
         suggest_skills: context.shared.suggests_skills(context.agent),
+        starts_threads: context.agent != AgentKind::Local && !context.is_a_thread,
         tool_servers: if context.confined {
             Vec::new()
         } else {
@@ -1173,6 +1179,9 @@ async fn on_event<L: AgentLauncher>(
             context
                 .shared
                 .turn_ended(&context.session_id, !turn.waiting.is_empty());
+            if context.is_a_thread {
+                context.shared.thread_turn_over(&context.session_id);
+            }
             match turn.waiting.pop_front() {
                 Some(next) => {
                     record(
@@ -1243,7 +1252,14 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
     let room_tool = RoomTool::ALL
         .into_iter()
         .find(|tool| tool.name() == call.tool);
+    let thread_tool = ThreadTool::ALL
+        .into_iter()
+        .find(|tool| tool.name() == call.tool);
     tokio::spawn(async move {
+        if let Some(tool) = thread_tool {
+            let answer = shared.use_thread(&session_id, tool, &call.input).await;
+            return call.answer(answer.done, &answer.text);
+        }
         if call.tool == USE_COMPUTER_TOOL {
             let answer = shared.use_computer(&session_id, &call.input).await;
             let picture = answer.picture.as_deref();

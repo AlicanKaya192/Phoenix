@@ -47,6 +47,10 @@ const SUGGEST_TOOL: &str = "mcp__phoenix__suggest_skill";
 /// a town. Only the town's name and the days leave the computer, so nobody is
 /// asked; it is the web all the same to an agent that may not use that.
 const WEATHER_TOOL: &str = "mcp__phoenix__weather";
+/// Phoenix's own tools for threads. A thread is held by the settings its chat
+/// is, so to start one opens nothing.
+const START_THREAD_TOOL: &str = "mcp__phoenix__start_thread";
+const READ_THREADS_TOOL: &str = "mcp__phoenix__read_threads";
 /// Tools that change a file named in the input.
 const FILE_WRITE_TOOLS: &[&str] = &["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const FILE_PATH_FIELDS: &[&str] = &["file_path", "notebook_path"];
@@ -75,6 +79,8 @@ const HARMLESS_TOOLS: &[&str] = &[
     DRAFT_TOOL,
     SKILL_TOOL,
     SUGGEST_TOOL,
+    START_THREAD_TOOL,
+    READ_THREADS_TOOL,
 ];
 /// Claude's tool for asking the user something with choices.
 pub const QUESTION_TOOL: &str = "AskUserQuestion";
@@ -1782,6 +1788,21 @@ mod tests {
             SUGGEST_TOOL,
             format!("{OWN_SERVER}{}", phoenix_protocol::SUGGEST_SKILL_TOOL)
         );
+    }
+
+    #[test]
+    fn threads_are_started_without_asking_and_change_nothing_themselves() {
+        let names = [START_THREAD_TOOL, READ_THREADS_TOOL];
+        for (name, tool) in names.into_iter().zip(phoenix_protocol::ThreadTool::ALL) {
+            assert_eq!(name, format!("{OWN_SERVER}{}", tool.name()));
+            assert!(!may_change_files(name));
+            let closed = restricted(AgentPermissions {
+                write_files: false,
+                run_commands: false,
+                ..AgentPermissions::ALL
+            });
+            assert_eq!(verdict(&closed, name, json!({})), Verdict::Allow);
+        }
     }
 
     #[test]

@@ -11,6 +11,7 @@ use crate::room::RoomAuthor;
 use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
 use crate::skill::SkillSuggestionOutcome;
+use crate::thread::ThreadOutcome;
 use crate::vault::NoteAnswer;
 use crate::watcher::WatcherMiss;
 use serde::{Deserialize, Serialize};
@@ -457,6 +458,28 @@ pub enum EventKind {
         /// What the writer itself might do when it wrote; `None` for the
         /// user, who holds back nothing.
         limit: Option<AgentPermissions>,
+    },
+    /// This session does one piece of another chat's work.
+    ThreadOf {
+        handoff_id: String,
+        parent_session_id: String,
+        title: String,
+        /// The piece, as that chat's agent wrote it.
+        task: String,
+    },
+    /// This chat's agent gave a piece of its work to a thread.
+    ThreadStarted {
+        thread_session_id: String,
+        title: String,
+    },
+    /// A thread of this chat is through with its piece.
+    ThreadAnswered {
+        handoff_id: String,
+        thread_session_id: String,
+        title: String,
+        outcome: ThreadOutcome,
+        /// What it said last; empty when it said nothing.
+        text: String,
     },
     /// The programs whose windows are open to the chat from now on, by name.
     ComputerApps {

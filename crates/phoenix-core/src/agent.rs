@@ -17,10 +17,10 @@ use phoenix_protocol::{
     CodexApproval, CodexWriteScope, EventKind, MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer,
     PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool,
     SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat,
-    USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL,
-    propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
-    use_skill_schema, weather_description, weather_schema,
+    THREADS_VARIABLE, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE,
+    VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
+    suggest_skill_description, suggest_skill_schema, use_computer_description, use_computer_schema,
+    use_skill_description, use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -78,6 +78,8 @@ pub struct LaunchRequest {
     pub computer_key: Option<String>,
     /// The agent is given the tool that shows the user a skill.
     pub suggest_skills: bool,
+    /// Whether the agent gets the tools for threads.
+    pub starts_threads: bool,
     /// The MCP servers the agent is given beside Phoenix's own; the core
     /// fills them in.
     pub tool_servers: Vec<ToolServer>,
@@ -433,6 +435,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if request.suggest_skills {
         tell(SUGGEST_SKILLS_VARIABLE, "1");
     }
+    if request.starts_threads {
+        tell(THREADS_VARIABLE, "1");
+    }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
         if vault.may_write {
@@ -638,6 +643,15 @@ fn room_client_tool(tool: RoomTool) -> ClientTool {
     }
 }
 
+/// The same for a tool for threads.
+fn thread_client_tool(tool: ThreadTool) -> ClientTool {
+    ClientTool {
+        name: tool.name(),
+        description: tool.description(),
+        input_schema: tool.input_schema(),
+    }
+}
+
 /// Phoenix's tools that Codex calls in its own conversation.
 fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     let settings = ClientTool {
@@ -667,6 +681,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
     });
     let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
     let room = request.room_key.is_some().then_some(RoomTool::ALL);
+    let threads = request.starts_threads.then_some(ThreadTool::ALL);
     PlanTool::ALL
         .into_iter()
         .map(client_tool)
@@ -676,6 +691,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .chain(computer)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
+        .chain(threads.into_iter().flatten().map(thread_client_tool))
         .collect()
 }
 
@@ -1254,6 +1270,7 @@ mod tests {
             room_key: None,
             computer_key: None,
             suggest_skills: false,
+            starts_threads: false,
             tool_servers: Vec::new(),
         }
     }
