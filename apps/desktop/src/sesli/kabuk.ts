@@ -10,11 +10,18 @@ export type KulakHaberi =
   /** The name was all that was said, and it listens to what comes next. */
   | { told: "waits" }
   /** This was said so far; without a `take` it waits whether more follows. */
-  | { told: "so_far"; text: string }
-  | { told: "wants"; text: string }
+  | { told: "so_far"; text: string; nameless?: boolean }
+  /**
+   * `nameless`: said without the name while a question stands. It may be the answer; if it is none,
+   * it was said to somebody else.
+   */
+  | { told: "wants"; text: string; nameless?: boolean }
   /** Nothing came after the name. */
   | { told: "nothing" }
-  /** Somebody speaks over Phoenix, which is quiet by now; what they say follows, or `nobody`. */
+  /**
+   * Somebody calls Phoenix while it speaks, or answers it. It is quiet by now; what they say
+   * follows, or `nobody`.
+   */
   | { told: "over" }
   | { told: "nobody" }
   /** Who was heard is not any more, and nothing came of it. */
@@ -57,8 +64,12 @@ export interface SesliKabuk {
   /** Listens for the name in that language; `null` listens to nobody. */
   kulakAyarla(dil: SesliDil | null): Promise<KulakDurumu>;
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
-  /** While Phoenix speaks itself, the shell has the ear hear only who speaks over it. */
-  kulagaSoyle(emir: "open" | "attend" | "forget" | "take"): Promise<void>;
+  /**
+   * `open`: the next thing said is meant, without the name. `ask`: what is said may be the answer
+   * to a yes or no, until `forget`. While Phoenix speaks itself, the ear hears only who calls it,
+   * or who answers.
+   */
+  kulagaSoyle(emir: "open" | "ask" | "forget" | "take"): Promise<void>;
   /**
    * Writes down what is said from now on, in that language, and tells it to `haber`; none of it
    * is a wish. Begun again, it goes on in the other language.

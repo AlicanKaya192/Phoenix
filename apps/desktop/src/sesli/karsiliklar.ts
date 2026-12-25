@@ -194,14 +194,6 @@ export function cekilMi(metin: string): boolean {
   return CEKIL.some((kalip) => kalip.test(soz));
 }
 
-/** The agent's words for one who only wanted to be left alone; `spoken.rs` tells it to say them. */
-const VEDALAR = new Set(["görüşürüz", "goodbye"]);
-
-/** Whether the agent understood that it was sent away. */
-export function vedaMi(yanit: string): boolean {
-  return VEDALAR.has(kelimeler(yanit).join(" "));
-}
-
 /** A sound, and no word. */
 const SES = /^(ı+[kh]*ı*|h*m+|a+h*|e+h*|o+h*|u+[hm]*|ö+|ü+|ha+|he+|hı+)$/;
 
@@ -229,16 +221,31 @@ const DUR = new Set(
       "dur yapma",
     ],
     ["yapma", "yapma dur", "iptal", "iptal et", "vazgeç", "vazgeçtim", "bırak", "kes", "yeter"],
-    ["kapat", "hemen dur", "hemen durdur", "işi durdur", "işlemi durdur", "işlemi iptal et"],
+    ["hemen dur", "hemen durdur", "işi durdur", "işlemi durdur", "işlemi iptal et"],
     ["bunu durdur", "bunu iptal et", "durabilirsin", "devam etme", "gerek yok", "hayır yapma"],
     ["stop", "stop it", "stop that", "no stop", "stop stop", "cancel", "cancel it", "cancel that"],
-    ["abort", "don't", "don't do it", "don't do that", "halt", "wait stop", "close it", "enough"],
+    ["abort", "don't", "don't do it", "don't do that", "halt", "wait stop", "enough"],
   ].flat(),
 );
 
-/** Whether that stops the work; asked only while there is any. */
+/**
+ * Whether that stops the work; asked only while there is any. "Close" is not among them: it is said
+ * of a window as well.
+ */
 export function durMu(metin: string): boolean {
   return DUR.has(oz(metin));
+}
+
+/** Whether it is said of the work also where a card waits for a yes or a no. */
+export function isiDurdurMu(metin: string): boolean {
+  return /^(hemen )?(dur|durun|durdur|durdurun|stop)( (dur|stop|it|that))*$|^işi durdur$/.test(
+    oz(metin),
+  );
+}
+
+/** Said while Phoenix speaks, that is enough of its words and not of the work. */
+export function yeterMi(metin: string): boolean {
+  return /^(yeter|kes|gerek yok|enough)$/.test(oz(metin));
 }
 
 const DUR_VE = /^(?:hayır |yok )?(?:dur|durdur|stop|wait)(?:[.,!]+| )\s*(\S.*)$/i;
@@ -286,18 +293,26 @@ export function kendiSozuMu(duyulan: string, soylenenler: readonly string[]): bo
   });
 }
 
+/** The end of its sentence may still stand before what the user says; of so many words at least. */
+const EN_AZ_KUYRUK = 2;
+
 /**
- * What was heard without the words Phoenix said itself as the user began. All of them have to stand
- * there: "Bir" of "Bir bakayım." begins many a wish.
+ * What was heard without the words Phoenix said itself as the user began: all of them, or the last
+ * of its sentence. "Bir" of "Bir bakayım." begins many a wish, and stays.
  */
 export function kendiSozsuz(duyulan: string, soylenen: string): string {
   const kendi = kelimeler(soylenen);
   const sozler = duyulan.trim().split(/\s+/);
-  const hepsi =
-    kendi.length > 0 &&
-    sozler.length > kendi.length &&
-    kendi.every((kelime, sira) => benzer(kelime, kelimeler(sozler[sira] ?? "")[0] ?? ""));
-  return hepsi ? sozler.slice(kendi.length).join(" ") : duyulan;
+  const basinda = (kac: number) =>
+    kendi
+      .slice(-kac)
+      .every((kelime, sira) => benzer(kelime, kelimeler(sozler[sira] ?? "")[0] ?? ""));
+  for (let kac = Math.min(kendi.length, sozler.length - 1); kac > 0; kac -= 1) {
+    if ((kac === kendi.length || kac >= EN_AZ_KUYRUK) && basinda(kac)) {
+      return sozler.slice(kac).join(" ");
+    }
+  }
+  return duyulan;
 }
 
 /** Whether the ear may have written one for the other: a letter more or less in a longer word. */
@@ -380,35 +395,42 @@ function oz(metin: string): string {
 }
 
 const HAYIR =
-  /^(hayır|yok|olmaz|yapma|etme|verme|reddet|reddediyorum|istemiyorum|dur|durdur|vazgeç|iptal|no|not|don't|deny|denied|reject|refuse|stop|cancel)$/;
+  /^(hayır|yok|değil|olmaz|olmasın|yapma|etme|verme|basma|çalıştırma|gönderme|silme|reddet|reddediyorum|(iste|et|ver|onayla|kabullen)m[iı]yor(um|uz)|istemem|onaylama|dur|durdur|vazgeç|vazgeçtim|iptal|no|not|nope|don't|deny|denied|reject|refuse|stop|cancel)$/;
 const EVET =
-  /^(evet|kabul|onayla|onaylıyorum|onaylandı|izin|olur|tamam|tamamdır|yap|yapabilirsin|bas|basabilirsin|devam|elbette|tabii|tabi|yes|yeah|yep|allow|allowed|accept|approve|approved|okay|ok|sure|press)$/;
+  /^(evet|aynen|kabul|onayla|onaylıyor(um|uz)|onaylandı|izin|olur|uygun|uygundur|tamam|tamamdır|yap|yapabilirsin|bas|basabilirsin|devam|elbette|tabii|tabi|yes|yeah|yep|allow|allowed|accept|approve|approved|okay|ok|sure|press)$/;
 /** What stands beside a yes and makes no other wish of it. */
 const EVETIN_YANINDA =
-  /^(ediyorum|ettim|et|ver|veriyorum|verdim|veririm|bunu|onu|buna|ona|ki|ve|bir|kere|kez|and|this|that|it|do|go|ahead|i|yes|once)$/;
-/** Whoever says more than this is not only answering. */
-const EN_UZUN_YANIT = 6;
+  /^(ediyor(um|uz)|ettim|et|ver|veriyor(um|uz)|verdim|veririm|edebilirsin|ben|biz|bana|benden|benim|için|gerek|bunu|onu|buna|ona|ki|ve|bir|kere|kez|öyle|göre|çalıştır|çalıştırabilirsin|gönder|gönderebilirsin|değiştir|değiştirebilirsin|and|this|that|it|do|go|ahead|i|yes|once|run|send|me|by|fine|with)$/;
+/** They have a "no" in them, and are a yes. */
+const HAYIRLI_EVET =
+  /(^| )(sorun|sıkıntı|problem|mahsuru|sakıncası) (yok|değil)(?= |$)|(^| )(neden|niye) olmasın(?= |$)|(^| )no (problem|objections?)(?= |$)/g;
+/** What stands beside a no. */
+const HAYIRIN_YANINDA = /^(ama|fakat|sakın|but)$/;
+/** Whoever begins so says no, whatever follows; up to so many words. */
+const HAYIRLA_BASLAR = /^(hayır|olmaz|no|nope)$/;
+const EN_UZUN_HAYIR = 6;
 
 /**
- * Whether that gives a permission. `null` where it says neither. One no in it is a no; for a yes
- * all of it has to be one, for "make it blue" is another wish.
+ * Whether that gives a permission. `null` where it says neither: every word of it has to be of a
+ * yes or a no, for "stop the music" and "make it blue" are other wishes. One no in it is a no.
+ * `adsiz`: it was said without the name, so what only begins with a no may be for somebody else.
  */
-export function izinYaniti(metin: string): "allow_once" | "deny" | null {
-  const soz = kelimeler(metin);
-  if (soz.length > EN_UZUN_YANIT) {
-    return null;
+export function izinYaniti(metin: string, adsiz = false): "allow_once" | "deny" | null {
+  const soz = kelimeler(kelimeler(metin).join(" ").replace(HAYIRLI_EVET, " evet"));
+  const hayirMi = soz.some((kelime) => HAYIR.test(kelime));
+  const yaninda = [EVET, EVETIN_YANINDA, ...(hayirMi ? [HAYIR, HAYIRIN_YANINDA] : [])];
+  const yanitMi = soz.every(
+    (kelime) => yaninda.some((biri) => biri.test(kelime)) || YANINDA.has(kelime),
+  );
+  if (yanitMi) {
+    return hayirMi ? "deny" : soz.some((kelime) => EVET.test(kelime)) ? "allow_once" : null;
   }
-  if (soz.some((kelime) => HAYIR.test(kelime))) {
-    return "deny";
-  }
-  const evetMi =
-    soz.some((kelime) => EVET.test(kelime)) &&
-    soz.every((kelime) => EVET.test(kelime) || EVETIN_YANINDA.test(kelime) || YANINDA.has(kelime));
-  return evetMi ? "allow_once" : null;
+  const basladi = !adsiz && HAYIRLA_BASLAR.test(soz[0] ?? "") && soz.length <= EN_UZUN_HAYIR;
+  return basladi ? "deny" : null;
 }
 
 /** The same where the question is whether to switch something on: "open" is a yes to that. */
-export function acYaniti(metin: string): "allow_once" | "deny" | null {
+export function acYaniti(metin: string, adsiz = false): "allow_once" | "deny" | null {
   const soz = kelimeler(metin).map((kelime) =>
     /^açma(yın)?$/.test(kelime)
       ? "no"
@@ -416,7 +438,7 @@ export function acYaniti(metin: string): "allow_once" | "deny" | null {
         ? "yes"
         : kelime,
   );
-  return izinYaniti(soz.join(" "));
+  return izinYaniti(soz.join(" "), adsiz);
 }
 
 function kelimeler(metin: string): string[] {
