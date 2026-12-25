@@ -274,6 +274,25 @@ describe("when the island shows it", () => {
     expect(icerik([], { neZaman: "her" })).toEqual({ tur: "bosta" });
   });
 
+  it("never shows the inner name of a tool of Phoenix's own", () => {
+    const adim = (tool: string, input: object) => ({
+      type: "tool_started",
+      tool_use_id: "t",
+      tool,
+      input,
+    });
+    const simdi = (...son: Parameters<typeof adim>) =>
+      icerik([kayit("a", [9000, BASLADI], [8000, MESAJ], [5000, adim(...son)])]);
+
+    expect(simdi("mcp__phoenix__use_computer", { action: "apps" })).toMatchObject({
+      tur: "calisiyor",
+      hedef: null,
+    });
+    expect(simdi("mcp__phoenix__vault_read", { path: "notlar/a.md" })).toMatchObject({
+      hedef: "notlar/a.md",
+    });
+  });
+
   it("names no command when the user does not want it there", () => {
     const araclar = kayit("a", [9000, BASLADI], [8000, MESAJ], [5000, arac("t1", "pytest -q")]);
 

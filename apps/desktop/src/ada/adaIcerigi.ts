@@ -271,6 +271,9 @@ function surenAdim(olaylar: readonly Event[]): Calisan["adim"] {
   return adim ? { metin: adim.text, sira: yer + 1, toplam: liste.total } : null;
 }
 
+/** How the tools Phoenix gives an agent are named; the user knows them by what they do. */
+const KENDI_ARACLARI = "mcp__phoenix__";
+
 function calisan(
   oturumlar: readonly SessionSummary[],
   olaylar: OturumOlaylari,
@@ -301,6 +304,11 @@ function calisan(
   if (arac?.type !== "tool_started") {
     return { tur: "dusunuyor", arac: sayi, ...ortak };
   }
-  const hedef = ayar.komut ? goreliYol(aracHedefi(arac.tool, arac.input), son.klasor) : null;
-  return { tur: "calisiyor", hedef, ...ortak };
+  const hedef = aracHedefi(arac.tool, arac.input);
+  const gosterilir = ayar.komut && !hedef.startsWith(KENDI_ARACLARI);
+  return {
+    tur: "calisiyor",
+    hedef: gosterilir ? goreliYol(hedef, son.klasor) : null,
+    ...ortak,
+  };
 }
