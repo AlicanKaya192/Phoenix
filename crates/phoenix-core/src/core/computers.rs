@@ -3,12 +3,12 @@
 use super::{Core, Shared};
 use crate::agent::AgentLauncher;
 use crate::computer::{ComputerAnswer, Computers, Desktop, OpenPrograms, Pointed};
-use crate::recorder::Recorder;
+use crate::session::{Command, lock};
 use phoenix_permission::{COMPUTER_TOOL, Policy, ToolCall};
 use phoenix_protocol::{AgentKind, COMPUTER_TOLD, ComputerUse, EventKind};
 use phoenix_store::mask_secrets;
 use serde_json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 const TURNED_OFF: &str = "Refused: the user has working in other programs off.";
 
@@ -116,11 +116,44 @@ impl Shared {
     /// Closes every program to the chat; what waits for an answer is refused
     /// once it is given.
     pub(crate) fn close_computer(&self, session_id: &str) {
-        close(&self.computers, &self.recorder, session_id);
+        let before = self.computers.open_to(session_id);
+        self.computers.close(session_id);
+        self.tell_opened(session_id, &before);
     }
 
     fn tell_opened(&self, session_id: &str, before: &OpenPrograms) {
-        tell_opened(&self.computers, &self.recorder, session_id, before);
+        let open = self.computers.open_to(session_id);
+        if open == *before {
+            return;
+        }
+        let itself = self.itself.get().cloned();
+        let stop_key = self.computers.hold_stop_key(move || {
+            if let Some(shared) = itself.as_ref().and_then(Weak::upgrade) {
+                shared.stop_at_the_computer();
+            }
+        });
+        // The chat then shows an older state; what is open is not decided by it.
+        let told = EventKind::ComputerApps {
+            apps: open.apps,
+            stop_key,
+            only_shown: open.only_shown,
+        };
+        let _ = self.recorder.record(session_id, &told);
+    }
+
+    /// The user pressed the key for it. An agent that only lost its programs
+    /// would ask for them again, so its work stops with them.
+    fn stop_at_the_computer(&self) {
+        for session_id in self.computers.chats() {
+            if !self.computers.open_to(&session_id).apps.is_empty() {
+                let commands = lock(&self.sessions)
+                    .get(&session_id)
+                    .map(|entry| entry.commands.clone());
+                // One that is over already has nothing to stop.
+                let _ = commands.map(|commands| commands.try_send(Command::Stop));
+            }
+            self.close_computer(&session_id);
+        }
     }
 
     /// The user turned it off; no chat keeps a program.
@@ -128,45 +161,10 @@ impl Shared {
         if self.computer_use() != ComputerUse::Off {
             return;
         }
-        close_all(&self.computers, &self.recorder);
-    }
-}
-
-fn close_all(computers: &Arc<Computers>, recorder: &Arc<Recorder>) {
-    for session_id in computers.chats() {
-        close(computers, recorder, &session_id);
-    }
-}
-
-fn close(computers: &Arc<Computers>, recorder: &Arc<Recorder>, session_id: &str) {
-    let before = computers.open_to(session_id);
-    computers.close(session_id);
-    tell_opened(computers, recorder, session_id, &before);
-}
-
-fn tell_opened(
-    computers: &Arc<Computers>,
-    recorder: &Arc<Recorder>,
-    session_id: &str,
-    before: &OpenPrograms,
-) {
-    let open = computers.open_to(session_id);
-    if open == *before {
-        return;
-    }
-    let (all, chats) = (Arc::downgrade(computers), Arc::clone(recorder));
-    let stop_key = computers.hold_stop_key(move || {
-        if let Some(computers) = all.upgrade() {
-            close_all(&computers, &chats);
+        for session_id in self.computers.chats() {
+            self.close_computer(&session_id);
         }
-    });
-    // The chat then shows an older state; what is open is not decided by it.
-    let told = EventKind::ComputerApps {
-        apps: open.apps,
-        stop_key,
-        only_shown: open.only_shown,
-    };
-    let _ = recorder.record(session_id, &told);
+    }
 }
 
 impl<L: AgentLauncher> Core<L> {

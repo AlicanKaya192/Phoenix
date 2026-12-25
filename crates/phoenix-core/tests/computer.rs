@@ -14,7 +14,7 @@ use phoenix_protocol::{
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -890,6 +890,20 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         (named("SATIN AL"), click(), true),
         (named("Silgi"), click(), false),
         (named("Kurşun kalem"), click(), false),
+        // What only begins like one of those words is the name of something.
+        (named("Kurtlar Vadisi 1. Bölüm"), click(), false),
+        (named("Silent Hill"), click(), false),
+        (named("The Beatles - Yesterday"), click(), false),
+        (named("Okan Bayülgen"), click(), false),
+        (named("Order history"), click(), true),
+        (named("Posts"), click(), false),
+        (named("Paylaşılanlar"), click(), false),
+        (named("Ödemeyi tamamla"), click(), true),
+        (named("Siparişi onaylayın"), click(), true),
+        (named("Hesabı silmek istiyorum"), click(), true),
+        (named("İzin ver"), click(), true),
+        (named("Kurulumu başlat"), click(), true),
+        (named("Kur"), click(), true),
         (named("メッセージを削除"), click(), true),
         (named(""), click(), true),
         (None, click(), true),
@@ -914,6 +928,29 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         assert!(outcome.done, "{element:?} {input}: {}", outcome.text);
         assert_eq!(outcome.card.is_some(), asked, "{element:?} {input}");
     }
+}
+
+/// What the agent was at is over with the programs: it would open them again.
+#[tokio::test]
+async fn stop_key_stops_the_work_of_every_chat_that_has_a_program_open() {
+    let mut rig = rig("tusla-dur", ComputerUse::AskRiskyOnly).await;
+    let without = rig.start(AgentKind::Claude).await;
+    rig.at_the_editor().await;
+    assert!(rig.screen.press_stop_key());
+    let session = rig.session.clone();
+    let stopped = async {
+        loop {
+            let event = rig.events.recv().await.expect("the core lives");
+            if matches!(event.kind, EventKind::SessionEnded { .. }) {
+                return event.session_id;
+            }
+        }
+    };
+    let stopped = tokio::time::timeout(STEP_TIMEOUT, stopped).await;
+    assert_eq!(stopped.expect("it ends"), session);
+    // Who works in no program is left alone.
+    rig.session = without;
+    rig.at_the_editor().await;
 }
 
 /// The user said it aloud a moment ago; only what tells of harm by its name is
@@ -1055,12 +1092,17 @@ async fn one_key_closes_the_programs_of_every_chat_and_is_held_only_meanwhile() 
 
     assert!(rig.screen.press_stop_key());
 
-    for session in [rig.session.clone(), first] {
-        rig.session = session;
-        assert!(!rig.step(on("look"), Decision::AllowOnce).await.done);
+    let mut open = HashSet::from([rig.session.clone(), first]);
+    while !open.is_empty() {
+        let event = tokio::time::timeout(STEP_TIMEOUT, rig.events.recv()).await;
+        let event = event.expect("it is told").expect("the core lives");
+        if matches!(&event.kind, EventKind::ComputerApps { apps, .. } if apps.is_empty()) {
+            open.remove(&event.session_id);
+        }
     }
     assert!(!rig.screen.holds_stop_key());
     // It works again for what is opened afterwards, and is let go with it.
+    rig.session = rig.start(AgentKind::Claude).await;
     rig.at_the_editor().await;
     assert!(rig.screen.holds_stop_key());
     rig.core.close_computer(&rig.session);
