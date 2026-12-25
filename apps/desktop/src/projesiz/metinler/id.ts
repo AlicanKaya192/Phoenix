@@ -7,6 +7,10 @@ export const id: ProjesizMetinleri = {
   aciklama: "Untuk pekerjaan yang tidak butuh proyek; agen mulai di folder sementara yang kosong.",
   basla: "Mulai tanpa proyek",
   yer: "Tempat sesi",
+  yeniSohbet: "Obrolan baru",
+  acilis: "Mau membahas apa?",
+  acilisNotu:
+    "Agen hanya menyentuh berkas di folder sementara obrolan ini. Perintah bisa menjangkau ke luar, jadi setiap perintah ditanyakan kepadamu.",
   hazirlaniyor: "Menyiapkan folder sementara…",
   hazirlanamadi: "Folder sementara tidak dapat dibuat.",
   yenidenDene: "Coba lagi",

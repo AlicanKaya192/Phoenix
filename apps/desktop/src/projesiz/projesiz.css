@@ -1,48 +1,36 @@
 /* Sessions without a project, and suggested ones (v5b.py `projesiz`). */
-.prj {
+.prj-acilis {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.prj-yer {
-  flex: 1 1 0;
-}
-
-/* Where the folder is has to be readable to its end. */
-.prj-yer > .mono {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-.prj .seg {
-  flex: none;
-  max-width: 50%;
-}
-
-.prj-proje {
-  min-width: 0;
-}
-
-.prj-proje > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.prj-satir {
-  display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 0 4px;
+  text-align: center;
+}
+
+.prj-acilis h1 {
+  margin: 6px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.015em;
+}
+
+.prj-acilis p {
+  max-width: 460px;
+  margin: 0;
   font-size: 13px;
   line-height: 19px;
   color: var(--muted);
+  text-wrap: balance;
 }
 
-.prj-satir > svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--faint);
+.prj-acilis > .note2 {
+  margin-top: 6px;
+  text-align: start;
+}
+
+.prj-engel > span {
+  flex: 1;
 }
 
 .prj-aciklama span {

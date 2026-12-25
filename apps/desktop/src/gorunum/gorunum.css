@@ -33,6 +33,7 @@
     .rsm-menu,
     .bag,
     .acilir-kutu,
+    .belge-secenekler,
     .mcp-pencere,
     .rsm-pencere,
     .ay-menu,
@@ -54,7 +55,7 @@
   animation: 0.42s var(--yay) backwards;
 }
 
-[data-gecis="akici"] :is(.acilir-kutu, .ay-menu) {
+[data-gecis="akici"] :is(.acilir-kutu, .ay-menu, .belge-secenekler) {
   animation-name: yay-menu;
   transform-origin: top;
 }

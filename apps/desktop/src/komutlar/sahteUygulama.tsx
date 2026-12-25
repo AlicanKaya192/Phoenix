@@ -232,7 +232,8 @@ export async function uygulamayiAc<C extends SahteCekirdek = SahteCekirdek>(
       </AdaSaglayici>
     </DilBaglami>,
   );
-  await screen.findByText(BASLIK);
+  // The sidebar lists only the side its switch stands on.
+  await screen.findAllByText(new RegExp(`^(?:${BASLIK}|${IKINCI})$`));
   return cekirdek;
 }
 

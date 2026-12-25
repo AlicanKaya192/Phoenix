@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
 import type { SuggestedSession } from "../protokol/uretilen/SuggestedSession";
-import type { GeciciKlasor } from "./ProjesizKutusu";
+import type { GeciciKlasor } from "./SohbetAcilisi";
 
 /**
  * Codex does not ask before it reads, and Gemini searches files only through

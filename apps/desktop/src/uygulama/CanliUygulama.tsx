@@ -14,7 +14,9 @@ import { cabaAnahtari, kayitliSecim, SECIM_KAYDI, secimiKaydet } from "../ajanSe
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
+import { useAnaMenuMetinleri } from "../anaMenu/metinler";
 import { useAnaKip } from "../anaMenu/useAnaKip";
+import { useTaraflar } from "../anaMenu/useTaraflar";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
 import { Ayarlar, type CanliSayfa } from "../ayarlar/Ayarlar";
@@ -72,7 +74,8 @@ import { usePolitikaMetinleri } from "../politika/metinler";
 import { EklenenDosyalar, useDosyaEkleme } from "../projesiz/EklenenDosyalar";
 import { useProjesizMetinleri } from "../projesiz/metinler";
 import { OnerilenOturumlar } from "../projesiz/OnerilenOturumlar";
-import { ProjesizGirisi, ProjesizKutusu } from "../projesiz/ProjesizKutusu";
+import { ProjesizGirisi } from "../projesiz/ProjesizGirisi";
+import { SohbetAcilisi, SohbetEngeli } from "../projesiz/SohbetAcilisi";
 import { projesizCalisirMi, useOneriler, useProjesiz } from "../projesiz/useProjesiz";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
@@ -123,13 +126,11 @@ import {
   bosalt,
   type Duzen,
   type DuzenSayisi,
-  duzeniKaydet,
   duzenSec,
-  geriYukle,
-  ILK_DUZEN,
   kayitliDuzen,
   odaktaki,
   oturumAc,
+  oturumuCikar,
   oturumuYerlestir,
   tekBasina,
   yanaAc,
@@ -316,9 +317,10 @@ function CanliEkranlar({
   /** They stand in the chats whose work they do, and on no list. */
   const [kolOturumlari, setKolOturumlari] = useState<SessionSummary[]>([]);
   const [canliOlaylar, setCanliOlaylar] = useState(new Map<string, Event[]>());
-  const [duzen, setDuzen] = useState<Duzen>(ILK_DUZEN);
   // Nothing is kept before the last layout was read, or it would be lost.
   const [duzenOkundu, setDuzenOkundu] = useState(false);
+  const taraflar = useTaraflar(duzenOkundu);
+  const { duzen, setDuzen, geriYukle: taraflariGeriYukle } = taraflar;
   const [taslaklar, setTaslaklar] = useState<ReadonlyMap<string, Taslak>>(new Map());
   // By the pane the session was to start in.
   const [baslatmaSorunlari, setBaslatmaSorunlari] = useState<ReadonlyMap<number, BaslatmaSorunu>>(
@@ -440,6 +442,7 @@ function CanliEkranlar({
   const bolmeMetni = useYanYanaMetinleri();
   const agacMetni = useAgacMetinleri();
   const planMetni = usePlanMetinleri();
+  const anaMetni = useAnaMenuMetinleri();
   const projesizMetni = useProjesizMetinleri();
   const projesiz = useProjesiz(cekirdek);
   const dosyaEkleme = useDosyaEkleme(kabuk);
@@ -539,32 +542,17 @@ function CanliEkranlar({
   /** Brings back the panes of the last time, unless the user was quicker. */
   const duzeniGeriYukle = useCallback(
     (liste: readonly SessionSummary[], girdiler: readonly AgentHistoryEntry[]) => {
-      const kayit = kayitliDuzen();
-      if (kayit) {
-        const acilabilirler = new Set(
-          [
-            ...liste.filter((aday) => !aday.removed),
-            ...girdiler.filter((girdi) => girdi.in_list).map(ozet),
-          ].map((aday) => aday.session_id),
-        );
-        const eski = geriYukle(kayit, (oturum) => acilabilirler.has(oturum));
-        setDuzen((onceki) => (onceki === ILK_DUZEN ? eski : onceki));
-        for (const { oturum } of eski.bolmeler) {
-          if (oturum !== null) {
-            kaydiniOku(oturum);
-          }
-        }
+      const acilabilirler = [
+        ...liste.filter((aday) => !aday.removed),
+        ...girdiler.filter((girdi) => girdi.in_list).map(ozet),
+      ];
+      for (const oturum of taraflariGeriYukle(acilabilirler)) {
+        kaydiniOku(oturum);
       }
       setDuzenOkundu(true);
     },
-    [kaydiniOku],
+    [kaydiniOku, taraflariGeriYukle],
   );
-
-  useEffect(() => {
-    if (duzenOkundu) {
-      duzeniKaydet(duzen);
-    }
-  }, [duzen, duzenOkundu]);
 
   // Asked for at the same moments as the setting below.
   const kurallarAcik = useKurallarAcik(cekirdek, duzenOkundu && !ayarlarAcik);
@@ -762,11 +750,12 @@ function CanliEkranlar({
   const oturumOzeti = (kimlik: string) =>
     [...tumOturumlar, ...kolOturumlari].find((aday) => aday.session_id === kimlik) ?? null;
   const anaKip = useAnaKip({
+    taraflar,
     bul: oturumOzeti,
     yeniOturumda: duzenOkundu && secili === null,
     projesiz,
   });
-  const kodda = anaKip.kip === "kod";
+  const kodda = taraflar.kip === "kod";
   const oturumAjani = (aday: SessionSummary): AjanTuru =>
     aday.agent ?? baslatilanlar.get(aday.session_id) ?? VARSAYILAN_AJAN;
   // Unknown for a moment after a session starts elsewhere; its usage waits until it is listed.
@@ -943,7 +932,8 @@ function CanliEkranlar({
         setBaslatilanlar((onceki) =>
           onceki.has(cevap.session_id) ? onceki : new Map(onceki).set(cevap.session_id, ajan),
         );
-        setDuzen((onceki) => oturumuYerlestir(onceki, bolme.kimlik, cevap.session_id));
+        // The user may be on the other side by now.
+        taraflar.ikisinde((onceki) => oturumuYerlestir(onceki, bolme.kimlik, cevap.session_id));
         sorunuYaz(bolme.kimlik, null);
         tutulanlar.birak(anahtar);
         if (kurallarAcik) {
@@ -1277,7 +1267,6 @@ function CanliEkranlar({
     setDuzen(sonraki);
     sorunuYaz(sonraki.odak, null);
     setKartlarAcik(false);
-    projesiz.kapat();
     if (yer.kenarGizli) {
       cekmeceyiKapat();
     }
@@ -1371,17 +1360,19 @@ function CanliEkranlar({
     }
     yeniOturumEkrani();
     taslagiYaz(taslakAnahtari(odaktaki(yeniOturumBolmesi(duzen))), { ust: kimlik, alintilar });
-    if (ust.scratch) {
-      projesiz.ac();
-    } else {
-      anaKip.sec("kod");
+    if (!ust.scratch) {
       setProje(projeKlasoru(ust.cwd));
     }
   };
 
+  /** Without a project it is a chat, and so on the chats' side. */
   const projesizBasla = () => {
-    yeniOturumEkrani();
-    projesiz.ac();
+    if (kodda) {
+      setKartlarAcik(false);
+      taraflar.ac("sohbet", yeniOturumBolmesi);
+    } else {
+      yeniOturumEkrani();
+    }
   };
 
   const kartlariAc = () => {
@@ -1405,16 +1396,14 @@ function CanliEkranlar({
     await ajanlariTara();
   };
 
+  /** Opens a session on its own side, the chats or the code. */
   const oturumSec = (kimlik: string) => {
-    anaKip.uy(kimlik);
-    listedenSec(kimlik);
-  };
-
-  /** The sidebar stays as it is: the row that was picked is in it. */
-  const listedenSec = (kimlik: string) => {
-    metniTasi(kimlik);
-    setDuzen(oturumAc(duzen, kimlik));
-    sorunuYaz(odak.kimlik, null);
+    const yeri = anaKip.yeri(kimlik);
+    if (yeri === taraflar.kip) {
+      metniTasi(kimlik);
+      sorunuYaz(odak.kimlik, null);
+    }
+    taraflar.ac(yeri, (onceki) => oturumAc(onceki, kimlik));
     kaydiniOku(kimlik);
     if (yer.kenarGizli) {
       cekmeceyiKapat();
@@ -1506,6 +1495,7 @@ function CanliEkranlar({
     if (bolmesi) {
       bolmeleriDegistir(bosalt(duzen, bolmesi.kimlik));
     }
+    taraflar.ikisinde((onceki) => oturumuCikar(onceki, kimlik));
     await (cliOturumuMu(kimlik) ? gecmisiYenile() : listeyiYenile());
   };
 
@@ -1540,9 +1530,8 @@ function CanliEkranlar({
         ? projesiz.klasor.yol
         : null;
   const eklenen = ekKlasoru ? dosyaEkleme?.sonuc(taslakAnahtari(odak)) : undefined;
-  const projesizYeri = `${projesizMetni.projesiz} · ${projesizMetni.geciciKlasor}`;
   const projeAdi = projesizde
-    ? projesizYeri
+    ? anaMetni.sohbet
     : klasor
       ? klasorAdi(projeKlasoru(klasor))
       : proje
@@ -2083,6 +2072,27 @@ function CanliEkranlar({
   };
 
   const yeniTutulan = secili === null && tutulanKarti(odak);
+  const onerilenler = (
+    <OnerilenOturumlar
+      oneriler={oneriler.flatMap(({ session_id, reason }) => {
+        const ozeti = oturumOzeti(session_id);
+        return ozeti && anaKip.listelenir(ozeti)
+          ? {
+              kimlik: session_id,
+              baslik: oturumBasligi(ozeti),
+              ajan: oturumAjani(ozeti),
+              neden: reason,
+              sonMs: ozeti.last_event_at_ms,
+            }
+          : [];
+      })}
+      // The first message continues it, as in any session that has ended.
+      onSurdur={oturumaYaz}
+      simdi={simdi()}
+    />
+  );
+  /** The page a chat begins on, with nothing else to show in its place. */
+  const sohbetBaslar = !kodda && yeniOturumGorunur && !baslatmaSorunu && !yeniTutulan;
   const sekmeler = duzen.bolmeler
     .map(({ kimlik, oturum: acikOlan }, sira) => ({
       kimlik,
@@ -2103,7 +2113,7 @@ function CanliEkranlar({
 
   const kenarCubugu = (
     <KenarCubugu
-      kip={anaKip.kip}
+      kip={taraflar.kip}
       onKip={yer.kenarGizli ? anaKip.sec : undefined}
       proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
       projesiz={projesizde}
@@ -2122,7 +2132,7 @@ function CanliEkranlar({
         />
       }
       onProjeSec={() => void klasorSec()}
-      onOturumSec={listedenSec}
+      onOturumSec={oturumSec}
       onYeni={yeniOturumEkrani}
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
@@ -2137,15 +2147,11 @@ function CanliEkranlar({
     />
   );
 
-  const projesizKutusu = projesiz.acik && (
-    <ProjesizKutusu
-      klasor={projesiz.klasor}
-      proje={proje && klasorAdi(proje)}
-      ajanOlmaz={projesizCalisirMi(secilenAjan) ? null : AJAN_ADLARI[secilenAjan].ad}
-      onProjede={() => (proje ? anaKip.sec("kod") : void klasorSec())}
-      onYenidenDene={projesiz.ac}
-    />
-  );
+  const sohbetEngeli = {
+    klasor: projesiz.klasor,
+    ajanOlmaz: projesizCalisirMi(secilenAjan) ? null : AJAN_ADLARI[secilenAjan].ad,
+    onYenidenDene: projesiz.ac,
+  };
 
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
@@ -2177,7 +2183,7 @@ function CanliEkranlar({
   const acikNot = acik?.durum.not ?? null;
   const ustSerit = (
     <UstSerit
-      baslik={oturum ? oturumBasligi(oturum) : m.yeniOturum}
+      baslik={oturum ? oturumBasligi(oturum) : kodda ? m.yeniOturum : projesizMetni.yeniSohbet}
       dal={kodda && degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
       onNot={
         vaultVar && acikNot !== null
@@ -2187,7 +2193,6 @@ function CanliEkranlar({
             }
           : undefined
       }
-      projesizYeri={secili !== null && projesizde ? projesizYeri : undefined}
       menu={
         acik && klasor
           ? {
@@ -2252,7 +2257,7 @@ function CanliEkranlar({
               onKisayollar: () => setAcikAyar("kisayollar"),
               onHakkinda: () => setAcikAyar("hakkinda"),
             }}
-            kip={anaKip.kip}
+            kip={taraflar.kip}
             onKip={anaKip.sec}
             kenarGizli={yer.kenarGizli}
             kenar={
@@ -2286,6 +2291,7 @@ function CanliEkranlar({
             ) : (
               <SohbetEkrani
                 sondan={Boolean(acik)}
+                acilis={sohbetBaslar && onerilenler}
                 ust={ustSerit}
                 ustAlt={!bolmeli && catal && catalBandi(catal)}
                 yazmaKutusu={
@@ -2470,8 +2476,8 @@ function CanliEkranlar({
                             }}
                           />
                         )}
-                        {/* A pane of its own has no page for a new session. */}
-                        {bolmeli && secili === null && projesizKutusu}
+                        {/* A pane of its own has no page for a new chat. */}
+                        {bolmeli && projesiz.acik && <SohbetEngeli {...sohbetEngeli} />}
                         {eklenen !== undefined && <EklenenDosyalar sonuc={eklenen} />}
                       </>
                     }
@@ -2548,7 +2554,9 @@ function CanliEkranlar({
                   />
                 ) : (
                   <>
-                    {projesizKutusu || (
+                    {!kodda ? (
+                      <SohbetAcilisi {...sohbetEngeli} />
+                    ) : (
                       <>
                         <IlkAcilis
                           ajanlar={
@@ -2561,23 +2569,7 @@ function CanliEkranlar({
                         <ProjesizGirisi onBasla={projesizBasla} />
                       </>
                     )}
-                    <OnerilenOturumlar
-                      oneriler={oneriler.flatMap(({ session_id, reason }) => {
-                        const ozeti = oturumOzeti(session_id);
-                        return ozeti && anaKip.listelenir(ozeti)
-                          ? {
-                              kimlik: session_id,
-                              baslik: oturumBasligi(ozeti),
-                              ajan: oturumAjani(ozeti),
-                              neden: reason,
-                              sonMs: ozeti.last_event_at_ms,
-                            }
-                          : [];
-                      })}
-                      // The first message continues it, as in any session that has ended.
-                      onSurdur={oturumaYaz}
-                      simdi={simdi()}
-                    />
+                    {kodda && onerilenler}
                   </>
                 )}
               </SohbetEkrani>
@@ -2714,7 +2706,7 @@ function CanliEkranlar({
                 ajan: devredenOturum.ajan,
                 cevap: devredilecekCevap(devredenOturum),
               }}
-              proje={devredenOzet.scratch ? projesizYeri : oturumunProjesi(devredenOzet)}
+              proje={devredenOzet.scratch ? anaMetni.sohbet : oturumunProjesi(devredenOzet)}
               adaylar={oturumlar.filter(
                 (aday) =>
                   aday.session_id !== devredenOturum.kimlik &&

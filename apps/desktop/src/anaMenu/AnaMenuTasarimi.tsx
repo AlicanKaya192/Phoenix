@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { Oge } from "../durum/sohbet";
 import { Kullanim } from "../kullanim/Kullanim";
-import { useProjesizMetinleri } from "../projesiz/metinler";
 import { Akis } from "../sohbet/Akis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
 import { SohbetEkrani } from "../sohbet/SohbetEkrani";
@@ -11,6 +10,7 @@ import { Cerceve } from "../uygulama/Cerceve";
 import { KenarCubugu, type OturumSatiri, type SatirGrubu } from "../uygulama/KenarCubugu";
 import * as veri from "../uygulama/tasarimVerisi";
 import type { AnaKip } from "./kip";
+import { useAnaMenuMetinleri } from "./metinler";
 
 const hicbirSey = () => {};
 const BASLIK = "Haftalık yemek planı";
@@ -61,9 +61,8 @@ const YAZISMA: Oge[] = [
 /** The sidebar among the chats without a project; its switch works, so both sides can be seen. */
 export function AnaMenuTasarimi() {
   const m = useSohbetMetinleri();
-  const { projesiz, geciciKlasor } = useProjesizMetinleri();
+  const { sohbet } = useAnaMenuMetinleri();
   const [kip, setKip] = useState<AnaKip>("sohbet");
-  const yer = `${projesiz} · ${geciciKlasor}`;
   return (
     <Cerceve
       kip={kip}
@@ -89,22 +88,14 @@ export function AnaMenuTasarimi() {
       }
     >
       <SohbetEkrani
-        ust={
-          <UstSerit
-            odasiz={kip === "sohbet"}
-            baslik={BASLIK}
-            dal={null}
-            projesizYeri={yer}
-            ajanlar={["claude"]}
-          />
-        }
+        ust={<UstSerit odasiz={kip === "sohbet"} baslik={BASLIK} dal={null} ajanlar={["claude"]} />}
         yazmaKutusu={
           <YazmaKutusu
             metin=""
             onMetin={hicbirSey}
             onGonder={hicbirSey}
             onEkle={hicbirSey}
-            ipucu={m.ipucu(yer)}
+            ipucu={m.ipucu(sohbet)}
             baglam={null}
             model={veri.MODEL}
             cip={null}

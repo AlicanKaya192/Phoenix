@@ -102,6 +102,28 @@
   flex-direction: column-reverse;
 }
 
+/* The composer of a chat that has not begun: a little over the middle, and down again with
+   the first message. */
+.main.acilis > .scroll-yer {
+  justify-content: flex-end;
+}
+
+.main.acilis .scroll {
+  flex: 0 1 auto;
+  padding-bottom: 22px;
+}
+
+.main.acilis > .scroll-yer {
+  flex: 1 1 0;
+}
+
+.acilis-alt {
+  flex: 1.35 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 22px 0;
+}
+
 /* The column narrows with the window; the smallest one leaves it 680 pixels. */
 .col {
   width: min(740px, 100% - 40px);

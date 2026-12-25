@@ -7,6 +7,10 @@ export const en: ProjesizMetinleri = {
   aciklama: "For work that needs no project; the agent starts in an empty temporary folder.",
   basla: "Start without a project",
   yer: "Where the session works",
+  yeniSohbet: "New chat",
+  acilis: "What shall we talk about?",
+  acilisNotu:
+    "The agent touches files only in this chat's temporary folder. Commands can reach outside it, so each one is asked of you.",
   hazirlaniyor: "Preparing the temporary folder…",
   hazirlanamadi: "The temporary folder could not be made.",
   yenidenDene: "Try again",

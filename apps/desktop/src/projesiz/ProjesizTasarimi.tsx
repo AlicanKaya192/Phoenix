@@ -1,3 +1,4 @@
+import { useAnaMenuMetinleri } from "../anaMenu/metinler";
 import type { Oge } from "../durum/sohbet";
 import { Akis } from "../sohbet/Akis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -10,7 +11,7 @@ import * as veri from "../uygulama/tasarimVerisi";
 import { DosyaEkleBaglami } from "./KlasorDisiKarti";
 import { useProjesizMetinleri } from "./metinler";
 import { type Oneri, OnerilenOturumlar } from "./OnerilenOturumlar";
-import { ProjesizKutusu } from "./ProjesizKutusu";
+import { SohbetAcilisi } from "./SohbetAcilisi";
 
 // v5b.py `projesiz` and `projesiz_calisma`.
 
@@ -22,22 +23,22 @@ const BASLIK = "notlar.csv içindeki tekrarları ayıkla";
 
 const ONERILER: Oneri[] = [
   {
-    kimlik: "surum",
-    baslik: "2.1.0 sürüm notu ve etiket",
-    ajan: "codex",
+    kimlik: "yemek",
+    baslik: "Haftalık yemek planı",
+    ajan: "claude",
     neden: "unfinished",
     sonMs: new Date(2026, 11, 17, 18, 40).getTime(),
   },
   {
-    kimlik: "mac",
-    baslik: "Mac derlemesi CI'da düşüyor",
+    kimlik: "sunum",
+    baslik: "Sunum için açılış cümleleri",
     ajan: "claude",
     neden: "failed",
     sonMs: new Date(2026, 11, 12, 9, 30).getTime(),
   },
   {
-    kimlik: "soru",
-    baslik: "Soru kalitesi denetimi",
+    kimlik: "kitap",
+    baslik: "Kitap önerileri",
     ajan: "local",
     neden: "message_waiting",
     sonMs: new Date(2026, 11, 17, 16, 12).getTime(),
@@ -93,30 +94,26 @@ const CALISMA: Oge[] = [
   },
 ];
 
-const PROJESIZ_GRUPLAR: SatirGrubu[] = veri.OTURUM_GRUPLARI.map((grup) =>
-  grup.grup === "bugun"
-    ? {
-        ...grup,
-        satirlar: [
-          { kimlik: "projesiz", baslik: BASLIK, ajanlar: ["claude"], rozet: null },
-          ...grup.satirlar,
-        ],
-      }
-    : grup,
-);
+const GRUPLAR: SatirGrubu[] = [
+  {
+    grup: "bugun",
+    satirlar: [{ kimlik: "projesiz", baslik: BASLIK, ajanlar: ["claude"], rozet: null }],
+  },
+];
 
 /** A new session without a project, or one whose agent reached out of its folder. */
 export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
   const m = useSohbetMetinleri();
-  const { projesiz, geciciKlasor } = useProjesizMetinleri();
-  const yer = `${projesiz} · ${geciciKlasor}`;
+  const { sohbet } = useAnaMenuMetinleri();
+  const { yeniSohbet } = useProjesizMetinleri();
   return (
     <Cerceve
+      kip="sohbet"
       kenar={
         <KenarCubugu
+          kip="sohbet"
           proje={veri.PROJE}
-          projesiz
-          gruplar={calisma ? PROJESIZ_GRUPLAR : veri.OTURUM_GRUPLARI}
+          gruplar={GRUPLAR}
           seciliKimlik={calisma ? "projesiz" : null}
           ajanOzeti={veri.AJAN_OZETI}
           telefonBagli
@@ -124,11 +121,14 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
       }
     >
       <SohbetEkrani
+        acilis={
+          !calisma && <OnerilenOturumlar oneriler={ONERILER} onSurdur={hicbirSey} simdi={SIMDI} />
+        }
         ust={
           <UstSerit
-            baslik={calisma ? BASLIK : m.yeniOturum}
+            baslik={calisma ? BASLIK : yeniSohbet}
             dal={null}
-            projesizYeri={calisma ? yer : undefined}
+            odasiz
             ajanlar={calisma ? ["claude"] : []}
           />
         }
@@ -138,7 +138,7 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
             onMetin={hicbirSey}
             onGonder={hicbirSey}
             onEkle={hicbirSey}
-            ipucu={m.ipucu(yer)}
+            ipucu={m.ipucu(sohbet)}
             baglam={calisma ? veri.BAGLAM : null}
             model={veri.MODEL}
             cip={null}
@@ -150,16 +150,11 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
             <Akis ogeler={CALISMA} />
           </DosyaEkleBaglami>
         ) : (
-          <>
-            <ProjesizKutusu
-              klasor={{ durum: "hazir", yol: YOL }}
-              proje={veri.PROJE.ad}
-              ajanOlmaz={null}
-              onProjede={hicbirSey}
-              onYenidenDene={hicbirSey}
-            />
-            <OnerilenOturumlar oneriler={ONERILER} onSurdur={hicbirSey} simdi={SIMDI} />
-          </>
+          <SohbetAcilisi
+            klasor={{ durum: "hazir", yol: YOL }}
+            ajanOlmaz={null}
+            onYenidenDene={hicbirSey}
+          />
         )}
       </SohbetEkrani>
     </Cerceve>

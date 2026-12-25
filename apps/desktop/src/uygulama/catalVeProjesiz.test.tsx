@@ -554,16 +554,16 @@ describe("a session without a project", () => {
   const projesizeGec = async () => {
     await ac();
     await userEvent.click(await screen.findByRole("button", { name: "Projesiz başla" }));
-    return within(screen.getByRole("region", { name: "Projesiz oturum" }));
+    return within(await screen.findByRole("region", { name: "Yeni sohbet" }));
   };
 
-  it("shows its folder and what cannot be promised of it, then starts there", async () => {
-    const kutu = await projesizeGec();
+  it("says what cannot be promised of it, then starts in a folder of its own", async () => {
+    const acilis = await projesizeGec();
 
-    expect(await kutu.findByText(GECICI)).toBeTruthy();
-    expect(kutu.getByText(/Kabuk komutları klasörün dışına çıkabilir/)).toBeTruthy();
-    expect(kutu.getByText("Phoenix bu klasörü silmez.")).toBeTruthy();
-    expect(kenar().getByText("geçici klasör")).toBeTruthy();
+    expect(
+      acilis.getByText(/Komutlar dışarı çıkabildiği için her komut sana sorulur/),
+    ).toBeTruthy();
+    await waitFor(() => expect(mesaj().disabled).toBe(false));
     await userEvent.type(mesaj(), "karşılaştır{Enter}");
 
     expect(cekirdek.gonderilen("start_session", "start_scratch_session")).toEqual([
@@ -578,15 +578,12 @@ describe("a session without a project", () => {
         },
       },
     ]);
-    await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull(),
-    );
-    expect((await screen.findAllByText("Projesiz · geçici klasör")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull());
   });
 
   it("starts nothing with Codex, which the core cannot keep in the folder", async () => {
     await projesizeGec();
-    await screen.findByText(GECICI);
+    await waitFor(() => expect(mesaj().disabled).toBe(false));
     await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model/ }));
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: /^Codex/, pressed: false }),
@@ -602,23 +599,23 @@ describe("a session without a project", () => {
     cekirdek.klasorOlmaz = true;
     const hata = vi.spyOn(console, "error").mockImplementation(() => {});
     const kutu = await projesizeGec();
-    expect((await kutu.findByRole("alert")).textContent).toBe("Geçici klasör açılamadı.");
+    expect((await kutu.findByRole("alert")).textContent).toContain("Geçici klasör açılamadı.");
     expect(mesaj().disabled).toBe(true);
 
     cekirdek.klasorOlmaz = false;
     await userEvent.click(kutu.getByRole("button", { name: "Yeniden dene" }));
 
-    expect(await kutu.findByText(GECICI)).toBeTruthy();
-    expect(mesaj().disabled).toBe(false);
+    await waitFor(() => expect(mesaj().disabled).toBe(false));
+    expect(kutu.queryByRole("alert")).toBeNull();
     hata.mockRestore();
   });
 
   it("goes back to a project, where the session starts as always", async () => {
-    const kutu = await projesizeGec();
-    await kutu.findByText(GECICI);
-    await userEvent.click(kutu.getByRole("button", { name: "Klasör seç" }));
+    await projesizeGec();
+    await userEvent.click(screen.getByRole("radio", { name: "Kod" }));
+    await userEvent.click(kenar().getByRole("button", { name: /Klasör seç/ }));
 
-    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull();
     await userEvent.type(mesaj(), "projede{Enter}");
     expect(cekirdek.gonderilen("start_session", "start_scratch_session")).toMatchObject([
       { method: "start_session", params: { cwd: PROJE } },
@@ -630,8 +627,8 @@ describe("a session without a project", () => {
       names: ["notlar.csv"],
       refused: [{ name: ".env", problem: "secret" }],
     });
-    const kutu = await projesizeGec();
-    await kutu.findByText(GECICI);
+    await projesizeGec();
+    await waitFor(() => expect(mesaj().disabled).toBe(false));
 
     await userEvent.click(screen.getByRole("button", { name: "Ekle" }));
 
@@ -650,6 +647,7 @@ describe("a session without a project", () => {
   });
 
   it("shows a file kept from it on a card that can add one, and a rule's refusal as before", async () => {
+    localStorage.setItem("phoenix.anaKip", "sohbet");
     cekirdek.oturumlar = [ozet("s-1", { cwd: GECICI, scratch: true })];
     const red = (istek: string, tool: string, source: string, seq: number) => [
       olay("s-1", seq, an(14, 56), {
@@ -693,10 +691,13 @@ describe("a session without a project", () => {
       ozet("s-1", { cwd: GECICI, scratch: true }),
       ozet("s-2", { title: "Projeli", last_event_at_ms: an(9, 0) }),
     ];
+    localStorage.setItem("phoenix.anaKip", "sohbet");
     await oturumuAc();
     await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
     expect(screen.queryByRole("menuitem", { name: /Codex'e taşı/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
 
+    await userEvent.click(screen.getByRole("radio", { name: "Kod" }));
     await userEvent.click(kenar().getByRole("button", { name: /Projeli/ }));
     await userEvent.click(screen.getByRole("button", { name: "Projeli", expanded: false }));
     expect(screen.getByRole("menuitem", { name: /Codex'e taşı/ })).toBeTruthy();

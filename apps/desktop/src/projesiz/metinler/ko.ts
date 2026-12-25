@@ -7,6 +7,10 @@ export const ko: ProjesizMetinleri = {
   aciklama: "프로젝트가 필요 없는 작업용입니다. 에이전트는 빈 임시 폴더에서 시작합니다.",
   basla: "프로젝트 없이 시작",
   yer: "세션 위치",
+  yeniSohbet: "새 채팅",
+  acilis: "무슨 이야기를 할까요?",
+  acilisNotu:
+    "에이전트는 이 채팅의 임시 폴더 안에서만 파일을 다룹니다. 명령은 폴더 밖에도 닿을 수 있어 매번 물어봅니다.",
   hazirlaniyor: "임시 폴더를 준비하는 중…",
   hazirlanamadi: "임시 폴더를 만들지 못했습니다.",
   yenidenDene: "다시 시도",

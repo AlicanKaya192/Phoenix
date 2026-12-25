@@ -7,6 +7,10 @@ export const ja: ProjesizMetinleri = {
   aciklama: "プロジェクトが要らない作業向けです。エージェントは空の一時フォルダーから始めます。",
   basla: "プロジェクトなしで開始",
   yer: "セッションの場所",
+  yeniSohbet: "新しいチャット",
+  acilis: "何を話しましょうか?",
+  acilisNotu:
+    "エージェントが触れるのは、このチャットの一時フォルダー内のファイルだけです。コマンドは外にも届くため、毎回確認します。",
   hazirlaniyor: "一時フォルダーを準備中…",
   hazirlanamadi: "一時フォルダーを作成できませんでした。",
   yenidenDene: "再試行",

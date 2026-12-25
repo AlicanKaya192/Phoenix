@@ -6,6 +6,10 @@ export const tr = {
   aciklama: "Proje gerektirmeyen işler için; ajan boş bir geçici klasörde başlar.",
   basla: "Projesiz başla",
   yer: "Oturumun yeri",
+  yeniSohbet: "Yeni sohbet",
+  acilis: "Ne konuşalım?",
+  acilisNotu:
+    "Ajan dosyalara yalnızca bu sohbetin geçici klasöründe dokunur. Komutlar dışarı çıkabildiği için her komut sana sorulur.",
   hazirlaniyor: "Geçici klasör hazırlanıyor…",
   hazirlanamadi: "Geçici klasör açılamadı.",
   yenidenDene: "Yeniden dene",

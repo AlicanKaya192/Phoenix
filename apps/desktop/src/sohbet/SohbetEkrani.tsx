@@ -13,6 +13,8 @@ interface SohbetEkraniProps {
   ortu?: ReactNode;
   /** The flow is a session's: it opens at the newest message and stays there. */
   sondan?: boolean;
+  /** Under the composer of a chat that begins; with it the composer stands in the middle. */
+  acilis?: ReactNode;
   /** The flow of the one session shown. */
   children?: ReactNode;
 }
@@ -25,11 +27,12 @@ export function SohbetEkrani({
   izgara,
   ortu,
   sondan = false,
+  acilis,
   children,
 }: SohbetEkraniProps) {
   const m = useSohbetMetinleri();
   return (
-    <main className="main">
+    <main className={acilis ? "main acilis" : "main"}>
       {ust}
       {ustAlt}
       {izgara || (
@@ -41,6 +44,11 @@ export function SohbetEkrani({
         </div>
       )}
       {yazmaKutusu}
+      {acilis && (
+        <div className="acilis-alt">
+          <div className="col">{acilis}</div>
+        </div>
+      )}
     </main>
   );
 }

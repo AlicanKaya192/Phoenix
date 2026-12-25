@@ -7,6 +7,10 @@ export const zh: ProjesizMetinleri = {
   aciklama: "用于不需要项目的工作；智能体在一个空的临时文件夹中开始。",
   basla: "不选项目直接开始",
   yer: "会话位置",
+  yeniSohbet: "新聊天",
+  acilis: "想聊点什么？",
+  acilisNotu:
+    "代理只会处理此聊天临时文件夹中的文件。命令可能影响到文件夹之外，因此每条命令都会先问你。",
   hazirlaniyor: "正在准备临时文件夹…",
   hazirlanamadi: "无法创建临时文件夹。",
   yenidenDene: "重试",

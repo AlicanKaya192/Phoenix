@@ -7,6 +7,10 @@ export const de: ProjesizMetinleri = {
   aciklama: "Für Aufgaben ohne Projekt; der Agent beginnt in einem leeren temporären Ordner.",
   basla: "Ohne Projekt beginnen",
   yer: "Ort der Sitzung",
+  yeniSohbet: "Neuer Chat",
+  acilis: "Worüber sprechen wir?",
+  acilisNotu:
+    "Der Agent fasst Dateien nur im temporären Ordner dieses Chats an. Befehle können darüber hinausreichen, deshalb wirst du bei jedem gefragt.",
   hazirlaniyor: "Temporärer Ordner wird vorbereitet…",
   hazirlanamadi: "Der temporäre Ordner konnte nicht angelegt werden.",
   yenidenDene: "Erneut versuchen",

@@ -8,6 +8,10 @@ export const ptBR: ProjesizMetinleri = {
     "Para trabalhos que não precisam de projeto; o agente começa em uma pasta temporária vazia.",
   basla: "Começar sem projeto",
   yer: "Local da sessão",
+  yeniSohbet: "Nova conversa",
+  acilis: "Sobre o que vamos falar?",
+  acilisNotu:
+    "O agente só mexe em arquivos na pasta temporária desta conversa. Comandos podem ir além dela, por isso cada um é perguntado a você.",
   hazirlaniyor: "Preparando a pasta temporária…",
   hazirlanamadi: "Não foi possível criar a pasta temporária.",
   yenidenDene: "Tentar de novo",

@@ -19,11 +19,14 @@ export interface Duzen {
   readonly sonrakiKimlik: number;
 }
 
-export const ILK_DUZEN: Duzen = {
-  bolmeler: [{ kimlik: 1, oturum: null }],
-  odak: 1,
-  sonrakiKimlik: 2,
-};
+/** One empty pane; the panes of this layout are counted from `kimlik`. */
+export const bosDuzen = (kimlik: number): Duzen => ({
+  bolmeler: [{ kimlik, oturum: null }],
+  odak: kimlik,
+  sonrakiKimlik: kimlik + 1,
+});
+
+export const ILK_DUZEN: Duzen = bosDuzen(1);
 
 export function odaktaki(duzen: Duzen): Bolme {
   const bolme = duzen.bolmeler.find((aday) => aday.kimlik === duzen.odak);
@@ -97,6 +100,12 @@ export function bosalt(duzen: Duzen, kimlik: number): Duzen {
   return bolmeyeOdaklan(oturumuDegistir(duzen, kimlik, null), kimlik);
 }
 
+/** The session is in no pane any more; the focus stays where it is. */
+export function oturumuCikar(duzen: Duzen, oturum: string): Duzen {
+  const bolme = acikBolme(duzen, oturum);
+  return bolme ? oturumuDegistir(duzen, bolme.kimlik, null) : duzen;
+}
+
 /** Closes a pane, not its session. The only pane stays. */
 export function bolmeKapat(duzen: Duzen, kimlik: number): Duzen {
   const sira = duzen.bolmeler.findIndex((bolme) => bolme.kimlik === kimlik);
@@ -149,6 +158,8 @@ function ilkGidecek(duzen: Duzen): Bolme {
 }
 
 const STORAGE_KEY = "phoenix.bolmeler";
+/** The panes of the chats without a project are kept apart. */
+export const SOHBET_DUZENI = "phoenix.bolmeler.sohbet";
 
 /** What is kept between starts: the session of each pane, and which one had the focus. */
 export interface DuzenKaydi {
@@ -171,9 +182,12 @@ function duzenKaydiMi(deger: unknown): deger is DuzenKaydi {
 }
 
 /** The panes of the last time; `null` when nothing usable was kept. */
-export function kayitliDuzen(storage: Storage = localStorage): DuzenKaydi | null {
+export function kayitliDuzen(
+  storage: Storage = localStorage,
+  anahtar = STORAGE_KEY,
+): DuzenKaydi | null {
   try {
-    const deger: unknown = JSON.parse(storage.getItem(STORAGE_KEY) ?? "null");
+    const deger: unknown = JSON.parse(storage.getItem(anahtar) ?? "null");
     return duzenKaydiMi(deger) ? deger : null;
   } catch {
     // Storage can be turned off or hold something else; one empty pane still works.
@@ -182,23 +196,35 @@ export function kayitliDuzen(storage: Storage = localStorage): DuzenKaydi | null
 }
 
 /** Keeps the panes for the next start; losing them only costs the layout. */
-export function duzeniKaydet(duzen: Duzen, storage: Storage = localStorage): void {
+export function duzeniKaydet(
+  duzen: Duzen,
+  storage: Storage = localStorage,
+  anahtar = STORAGE_KEY,
+): void {
   const kayit: DuzenKaydi = {
     oturumlar: duzen.bolmeler.map((bolme) => bolme.oturum),
     odak: duzen.bolmeler.findIndex((bolme) => bolme.kimlik === duzen.odak),
   };
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(kayit));
+    storage.setItem(anahtar, JSON.stringify(kayit));
   } catch {
     // Without storage the panes last until the window closes.
   }
 }
 
 /** The kept panes; a session that is no longer there leaves its pane empty. */
-export function geriYukle(kayit: DuzenKaydi, varMi: (oturum: string) => boolean): Duzen {
+export function geriYukle(
+  kayit: DuzenKaydi,
+  varMi: (oturum: string) => boolean,
+  ilkKimlik = 1,
+): Duzen {
   const bolmeler = kayit.oturumlar.map((oturum, sira) => {
     const acilabilir = oturum !== null && varMi(oturum) && kayit.oturumlar.indexOf(oturum) === sira;
-    return { kimlik: sira + 1, oturum: acilabilir ? oturum : null };
+    return { kimlik: ilkKimlik + sira, oturum: acilabilir ? oturum : null };
   });
-  return { bolmeler, odak: kayit.odak + 1, sonrakiKimlik: bolmeler.length + 1 };
+  return {
+    bolmeler,
+    odak: ilkKimlik + kayit.odak,
+    sonrakiKimlik: ilkKimlik + bolmeler.length,
+  };
 }

@@ -7,6 +7,10 @@ export const fr: ProjesizMetinleri = {
   aciklama: "Pour un travail sans projet ; l’agent commence dans un dossier temporaire vide.",
   basla: "Commencer sans projet",
   yer: "Lieu de la session",
+  yeniSohbet: "Nouvelle discussion",
+  acilis: "De quoi parle-t-on ?",
+  acilisNotu:
+    "L'agent ne touche aux fichiers que dans le dossier temporaire de cette discussion. Les commandes peuvent en sortir : chacune t'est donc demandée.",
   hazirlaniyor: "Préparation du dossier temporaire…",
   hazirlanamadi: "Le dossier temporaire n’a pas pu être créé.",
   yenidenDene: "Réessayer",

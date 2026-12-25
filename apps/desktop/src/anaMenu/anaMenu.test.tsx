@@ -77,7 +77,7 @@ const kipiSec = (ad: "Sohbet" | "Kod") => userEvent.click(kipi(ad));
 const satir = (ad: string | RegExp) => kenar().getByRole("button", { name: ad });
 const listede = (ad: string) => kenar().queryByRole("button", { name: new RegExp(`^${ad}`) });
 const baslik = () => document.querySelector(".top :is(.ttl, .ttl-yazi)")?.textContent;
-const projesizKutusu = () => screen.findByRole("region", { name: "Projesiz oturum" });
+const acilis = () => screen.findByRole("region", { name: "Yeni sohbet" });
 
 /** What the island does when a chat is opened from it. */
 function adadanAc(oturum: string): void {
@@ -99,18 +99,19 @@ async function digerleri(): Promise<string[]> {
 }
 
 describe("the switch between chats and code", () => {
-  it("starts on the code, with every session and the project as before", async () => {
+  it("starts on the code, with its sessions and the project", async () => {
     await ac();
 
     expect(screen.getByRole("radiogroup", { name: "Kenar çubuğunun içeriği" })).toBeTruthy();
     expect(kipi("Kod").checked).toBe(true);
     expect(kipi("Sohbet").closest("label")?.title).toBe("Sohbet");
-    expect(listede(BASLIK)).toBeTruthy();
     expect(listede(IKINCI)).toBeTruthy();
+    // A chat without a project is on the other side only.
+    expect(listede(BASLIK)).toBeNull();
     expect(satir(/Klasör seç/)).toBeTruthy();
   });
 
-  it("shows only the chats without a project, and keeps the open one open", async () => {
+  it("shows only the chats without a project, and each side what was open on it", async () => {
     await ac();
     await oturumuAc(IKINCI);
     await kipiSec("Sohbet");
@@ -118,22 +119,69 @@ describe("the switch between chats and code", () => {
     expect(listede(BASLIK)).toBeTruthy();
     expect(listede(IKINCI)).toBeNull();
     expect(kenar().queryByRole("button", { name: /Klasör seç/ })).toBeNull();
-    expect(baslik()).toBe(IKINCI);
+    // Nothing was open here yet, so a new chat begins.
+    await acilis();
+    expect(baslik()).toBe("Yeni sohbet");
 
+    await oturumuAc(BASLIK);
     await kipiSec("Kod");
-    expect(listede(IKINCI)).toBeTruthy();
     expect(baslik()).toBe(IKINCI);
+    await kipiSec("Sohbet");
+    expect(baslik()).toBe(BASLIK);
   });
 
-  it("leaves out what belongs to code: the branch, the control room and the preview", async () => {
+  it("keeps the panes and the words being written of each side apart", async () => {
+    window.innerWidth = 1600;
+    await ac();
+    await userEvent.type(yazmaKutusu(), "kodda");
+    await userEvent.click(screen.getByRole("button", { name: "2 bölme" }));
+    await kipiSec("Sohbet");
+    await acilis();
+    expect(yazmaKutusu().value).toBe("");
+    await userEvent.type(yazmaKutusu(), "sohbette");
+
+    await kipiSec("Kod");
+    expect(screen.getAllByRole("region", { name: /^\d\. bölme/ })).toHaveLength(2);
+    await kipiSec("Sohbet");
+    expect(yazmaKutusu().value).toBe("sohbette");
+  });
+
+  it("puts a chat that starts late on the side it was started from", async () => {
+    const cekirdek = await ac();
+    await kipiSec("Sohbet");
+    await waitFor(() => expect(yazmaKutusu().disabled).toBe(false));
+    const { istek: asil } = cekirdek;
+    let birak = () => {};
+    const kapi = new Promise<void>((coz) => {
+      birak = coz;
+    });
+    cekirdek.istek = async (istek) => {
+      if (istek.method === "start_scratch_session") {
+        await kapi;
+      }
+      return asil(istek);
+    };
+    await userEvent.type(yazmaKutusu(), "merhaba{Enter}");
+    await kipiSec("Kod");
+    birak();
+    await durul();
+
+    expect(kipi("Kod").checked).toBe(true);
+    expect(baslik()).toBe("Yeni oturum");
+    await kipiSec("Sohbet");
+    expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull();
+  });
+
+  it("leaves out what belongs to code: the branch and the control room", async () => {
     await ac();
     await oturumuAc(IKINCI);
     expect(await screen.findByText(DAL)).toBeTruthy();
     await kipiSec("Sohbet");
+    await oturumuAc(BASLIK);
 
     expect(screen.queryByText(DAL)).toBeNull();
     expect(screen.queryByRole("button", { name: "Kontrol odası" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: IKINCI, expanded: false }));
+    await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
     expect(screen.queryByRole("menuitem", { name: "Önizleme" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Listeden kaldır" })).toBeTruthy();
   });
@@ -158,16 +206,28 @@ describe("the switch between chats and code", () => {
     expect(screen.queryByRole("button", { name: `Sürdür: ${IKINCI}` })).toBeNull();
   });
 
-  it("is there again at the next start, whatever chat was left open", async () => {
+  it("is there again at the next start, with what each side had open", async () => {
     await ac();
     await oturumuAc(IKINCI);
     await kipiSec("Sohbet");
+    await oturumuAc(BASLIK);
     cleanup();
 
     await ac();
-    await waitFor(() => expect(baslik()).toBe(IKINCI));
-    await durul();
+    await waitFor(() => expect(baslik()).toBe(BASLIK));
     expect(kipi("Sohbet").checked).toBe(true);
+    await kipiSec("Kod");
+    expect(baslik()).toBe(IKINCI);
+  });
+
+  it("finds the open chat of the time when both sides were one", async () => {
+    window.innerWidth = 1600;
+    localStorage.setItem("phoenix.bolmeler", '{"oturumlar":["s-1","s-2"],"odak":1}');
+    await ac();
+    expect(await screen.findByRole("region", { name: `2. bölme: ${IKINCI}` })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: `1. bölme: ${BASLIK}` })).toBeNull();
+    await kipiSec("Sohbet");
+    expect(baslik()).toBe(BASLIK);
   });
 
   it("takes what it cannot read for the code", async () => {
@@ -196,7 +256,7 @@ describe("the switch between chats and code", () => {
     await ac();
     act(() => kipi("Kod").focus());
     await userEvent.keyboard("{ArrowLeft}");
-    await projesizKutusu();
+    await acilis();
     await durul();
 
     expect(kipi("Sohbet").checked).toBe(true);
@@ -248,8 +308,8 @@ describe("a chat opened from elsewhere", () => {
 
   it("is not one picked in the list, which stays under the pointer", async () => {
     await ac();
-    await oturumuAc(BASLIK);
-    expect(baslik()).toBe(BASLIK);
+    await oturumuAc(IKINCI);
+    expect(baslik()).toBe(IKINCI);
     expect(kipi("Kod").checked).toBe(true);
   });
 });
@@ -263,7 +323,7 @@ describe("a new chat", () => {
     await kipiSec("Sohbet");
     await oturumuAc(BASLIK);
     await basla();
-    await projesizKutusu();
+    await acilis();
     await waitFor(() => expect(yazmaKutusu().disabled).toBe(false));
     await userEvent.type(yazmaKutusu(), "merhaba{Enter}");
 
@@ -275,32 +335,12 @@ describe("a new chat", () => {
   it("goes back to the page with the project when the switch does", async () => {
     await ac();
     await kipiSec("Sohbet");
-    await projesizKutusu();
+    await acilis();
     await kipiSec("Kod");
-    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Projesiz başla" })).toBeTruthy();
-  });
-
-  it("in a folder belongs to the code, and so the switch turns", async () => {
-    await ac();
-    await kipiSec("Sohbet");
-    const kutu = within(await projesizKutusu());
-    await userEvent.click(kutu.getByRole("button", { name: "Klasör seç" }));
-
-    expect(kipi("Kod").checked).toBe(true);
-    expect(kenar().getByText("yeni-klasor")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
-  });
-
-  it("under a chat with a project goes where that one is", async () => {
-    await ac();
-    await oturumuAc(IKINCI);
-    await kipiSec("Sohbet");
-    await userEvent.click(screen.getByRole("button", { name: IKINCI, expanded: false }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Alt sohbet aç" }));
-
-    expect(kipi("Kod").checked).toBe(true);
-    expect(screen.queryByRole("region", { name: "Projesiz oturum" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Projesiz başla" }));
+    await acilis();
+    expect(kipi("Sohbet").checked).toBe(true);
   });
 });
 

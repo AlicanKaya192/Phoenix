@@ -37,7 +37,7 @@ describe("TasarimKipi: branches and sessions without a project", () => {
   it.each([
     ["sohbet-agac", ["Dallar", "Bu dalın özeti yok.", "Claude · Planlayıcı"]],
     ["sohbet-catal", ["Çatal burada başladı", "Asıl oturuma git"]],
-    ["sohbet-projesiz", ["Projesiz oturum", "Önerilen oturumlar"]],
+    ["sohbet-projesiz", ["Ne konuşalım?", "Önerilen oturumlar"]],
     ["sohbet-projesiz-sinir", ["Okuma engellendi: geçici klasörün dışında", "Dosya ekle"]],
   ] as const)("draws %s", (ekran, metinler) => {
     render(<TasarimKipi ekran={ekran} />);
@@ -220,7 +220,7 @@ describe("TasarimKipi", () => {
   it("draws the sidebar among the chats, and what the switch changes", async () => {
     render(<TasarimKipi ekran="sohbet-kipi" />);
 
-    gorunur("Haftalık yemek planı", "Projesiz · geçici klasör", "Kitaplık");
+    gorunur("Haftalık yemek planı", "Kitaplık");
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Sohbet" }).checked).toBe(true);
     expect(screen.queryByRole("button", { name: "Projeler" })).toBeNull();
     expect(screen.queryByText("CHANGELOG 2.1.1 taslağı")).toBeNull();

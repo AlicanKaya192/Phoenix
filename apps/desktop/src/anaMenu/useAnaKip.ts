@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { useProjesiz } from "../projesiz/useProjesiz";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { type AnaKip, kayitliKip, kipiKaydet } from "./kip";
+import type { AnaKip } from "./kip";
+import { oturumunKipi, type Taraflar } from "./useTaraflar";
 
 interface AnaKipGirdisi {
+  taraflar: Taraflar;
   /** What the list knows of a session; `null` while it is not on it. */
   bul: (kimlik: string) => SessionSummary | null;
   /** The page a new session starts from is there. */
@@ -12,61 +14,51 @@ interface AnaKipGirdisi {
 }
 
 interface AnaKipDurumu {
-  kip: AnaKip;
   sec: (kip: AnaKip) => void;
-  /** Turns the switch to where a session that was just opened stands. */
-  uy: (kimlik: string) => void;
+  /** The side a session is to be opened on. One the list does not know yet moves there later. */
+  yeri: (kimlik: string) => AnaKip;
   /** Whether the sidebar lists the session. */
   listelenir: (oturum: SessionSummary) => boolean;
 }
 
-/** Where a session stands; `null` until its folder is known, which says whether it is a project. */
-function oturumunKipi({ scratch, cwd }: SessionSummary): AnaKip | null {
-  if (scratch) {
-    return "sohbet";
-  }
-  return cwd === "" ? null : "kod";
-}
-
-/** The sidebar's switch, kept between starts. Among the chats a new session has no project. */
-export function useAnaKip({ bul, yeniOturumda, projesiz }: AnaKipGirdisi): AnaKipDurumu {
-  const [kip, setKip] = useState(kayitliKip);
-  // The last session opened, until the switch stands where it is.
-  const [uyulacak, setUyulacak] = useState<string | null>(null);
-  const uyulan = uyulacak === null ? null : bul(uyulacak);
-  const hedef = uyulan && oturumunKipi(uyulan);
-
-  useEffect(() => {
-    if (kip !== kayitliKip()) {
-      kipiKaydet(kip);
-    }
-  }, [kip]);
+/** The switch between the chats and the code. Among the chats a new session has no project. */
+export function useAnaKip({ taraflar, bul, yeniOturumda, projesiz }: AnaKipGirdisi): AnaKipDurumu {
+  const { kip, gec, tasi } = taraflar;
+  // The last session opened, until it is known where it stands.
+  const [bekleyen, setBekleyen] = useState<string | null>(null);
+  const bulunan = bekleyen === null ? null : bul(bekleyen);
+  const hedef = bulunan && oturumunKipi(bulunan);
 
   useLayoutEffect(() => {
-    if (hedef) {
-      setKip(hedef);
-      setUyulacak(null);
+    if (bekleyen !== null && hedef) {
+      setBekleyen(null);
+      if (hedef !== kip) {
+        tasi(bekleyen, hedef);
+      }
     }
-  }, [hedef]);
+  }, [bekleyen, hedef, kip, tasi]);
 
-  const { acik: projesizAcik, ac: projesizAc } = projesiz;
-  const projesizOlmali = kip === "sohbet" && yeniOturumda && !projesizAcik;
+  const { acik: projesizAcik, ac: projesizAc, kapat: projesizKapat } = projesiz;
+  const projesizOlmali = kip === "sohbet" && yeniOturumda;
   useLayoutEffect(() => {
-    if (projesizOlmali) {
+    if (projesizOlmali && !projesizAcik) {
       projesizAc();
+    } else if (kip === "kod" && projesizAcik) {
+      projesizKapat();
     }
-  }, [projesizOlmali, projesizAc]);
+  }, [kip, projesizOlmali, projesizAcik, projesizAc, projesizKapat]);
 
   return {
-    kip,
     sec: (yeni) => {
-      setKip(yeni);
-      setUyulacak(null);
-      if (yeni === "kod") {
-        projesiz.kapat();
-      }
+      setBekleyen(null);
+      gec(yeni);
     },
-    uy: setUyulacak,
-    listelenir: (oturum) => kip === "kod" || oturumunKipi(oturum) !== "kod",
+    yeri: (kimlik) => {
+      const aday = bul(kimlik);
+      const bilinen = aday && oturumunKipi(aday);
+      setBekleyen(bilinen ? null : kimlik);
+      return bilinen ?? kip;
+    },
+    listelenir: (oturum) => (oturumunKipi(oturum) ?? kip) === kip,
   };
 }
