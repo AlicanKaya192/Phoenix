@@ -58,6 +58,7 @@ export interface Proje {
 interface KenarCubuguProps extends AnaMenuIslevleri {
   /** Among the chats the project and what belongs to code are not drawn. */
   kip?: AnaKip;
+  /** Given only to the drawer, which has the switch itself; else the title bar has it. */
   onKip?: (kip: AnaKip) => void;
   proje: Proje | null;
   /** The session shown, or about to start, has no project. */
@@ -124,7 +125,7 @@ export function KenarCubugu({
   const projesizMetni = useProjesizMetinleri();
   return (
     <aside className="side" aria-label={m.kenarCubugu}>
-      <KipSecici secili={kip} onSec={onKip} />
+      {onKip && <KipSecici secili={kip} onSec={onKip} />}
       <AnaMenu kip={kip} ajanOzeti={ajanOzeti} onProjeler={onProjeSec} {...anaIsler} />
       {kip === "kod" && (
         <button type="button" className="proj" onClick={onProjeSec}>

@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 const ac = (cekirdek = new IkiTurluCekirdek()) => uygulamayiAc("tr", undefined, cekirdek);
-const kipi = (ad: "Sohbet" | "Kod") => kenar().getByRole<HTMLInputElement>("radio", { name: ad });
+const kipi = (ad: "Sohbet" | "Kod") => screen.getByRole<HTMLInputElement>("radio", { name: ad });
 const kipiSec = (ad: "Sohbet" | "Kod") => userEvent.click(kipi(ad));
 const satir = (ad: string | RegExp) => kenar().getByRole("button", { name: ad });
 const listede = (ad: string) => kenar().queryByRole("button", { name: new RegExp(`^${ad}`) });
@@ -102,7 +102,7 @@ describe("the switch between chats and code", () => {
   it("starts on the code, with every session and the project as before", async () => {
     await ac();
 
-    expect(kenar().getByRole("radiogroup", { name: "Kenar çubuğunun içeriği" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Kenar çubuğunun içeriği" })).toBeTruthy();
     expect(kipi("Kod").checked).toBe(true);
     expect(kipi("Sohbet").closest("label")?.title).toBe("Sohbet");
     expect(listede(BASLIK)).toBeTruthy();
@@ -174,6 +174,22 @@ describe("the switch between chats and code", () => {
     localStorage.setItem(KIP_KAYDI, "baska");
     await ac();
     expect(kipi("Kod").checked).toBe(true);
+  });
+
+  it("shares the title bar's line: the menu, the mark, the name and then the switch", async () => {
+    await ac();
+    const serit = document.querySelector<HTMLElement>(".pencere-sol") as HTMLElement;
+    const sira = [
+      within(serit).getByRole("button", { name: "Menü" }),
+      serit.querySelector("svg.logo, img, .logo") ?? within(serit).getByText("Phoenix"),
+      within(serit).getByText("Phoenix"),
+      within(serit).getByRole("radiogroup"),
+    ];
+    for (const [yer, oge] of sira.slice(1).entries()) {
+      const onceki = sira[yer] as Element;
+      expect(oge === onceki || onceki.compareDocumentPosition(oge) & 4).toBeTruthy();
+    }
+    expect(kenar().queryByRole("radiogroup")).toBeNull();
   });
 
   it("moves with the arrow keys and keeps the focus", async () => {

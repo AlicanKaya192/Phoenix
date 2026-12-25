@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { KipSecici } from "../anaMenu/KipSecici";
 import type { AnaKip } from "../anaMenu/kip";
 import { Pencere } from "../pencere/Pencere";
 import { type MenuIslevleri, PencereMenusu } from "./PencereMenusu";
@@ -10,6 +11,7 @@ interface CerceveProps {
   kenarGizli?: boolean;
   /** The sidebar's switch; among the chats what belongs to code is left out. */
   kip?: AnaKip;
+  onKip?: (kip: AnaKip) => void;
   /** What the menu's entries do; without it the menu is the design's sample. */
   menu?: MenuIslevleri;
   /** The design's sample draws the menu open. */
@@ -29,6 +31,7 @@ export function Cerceve({
   kenar,
   kenarGizli = false,
   kip = "kod",
+  onKip,
   menu,
   menuAcik,
   children,
@@ -36,7 +39,9 @@ export function Cerceve({
   return (
     <Pencere
       yerlesim="sohbet"
-      ek={<PencereMenusu {...(menu ?? ETKISIZ)} tumu={!menu} ilkAcik={menuAcik} />}
+      bas={<PencereMenusu {...(menu ?? ETKISIZ)} tumu={!menu} ilkAcik={menuAcik} />}
+      // Without the sidebar the bar has no room for it; it is in the drawer then.
+      ek={!kenarGizli && <KipSecici secili={kip} onSec={onKip} />}
     >
       <div className={kenarGizli ? "cerceve kenarsiz" : "cerceve"} data-kip={kip}>
         {kenar}

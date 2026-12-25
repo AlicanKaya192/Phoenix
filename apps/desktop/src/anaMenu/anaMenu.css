@@ -1,10 +1,14 @@
-/* The switch and the main menu over the sidebar's list. */
+/* The switch in the title bar and the main menu over the sidebar's list. */
 
 /* The light theme's track is nearly the sidebar's own ground, so a line goes round it. */
 .kip {
-  align-self: flex-end;
   flex: none;
   box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* In the drawer it stands at the end of a line of its own. */
+.side > .kip {
+  align-self: flex-end;
 }
 
 .kip > label {

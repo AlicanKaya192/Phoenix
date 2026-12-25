@@ -34,13 +34,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 6px 0 16px;
+  padding: 0 10px 0 16px;
   background: var(--side);
   border-right: 1px solid var(--line);
 }
 
 .pencere-sohbet .pencere-sol {
   width: 280px;
+}
+
+/* The three lines stand over the icons of the main menu. */
+.pencere-sol:has(> .pm) {
+  padding-left: 14px;
 }
 
 .pencere-ayarlar .pencere-sol {

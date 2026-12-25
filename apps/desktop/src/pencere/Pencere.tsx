@@ -12,7 +12,9 @@ const MARKA = "Phoenix";
 interface PencereProps {
   /** The screen under the bar; the bar's left part is as wide as that screen's menu. */
   yerlesim: "sohbet" | "ayarlar" | "oda";
-  /** Shown at the end of the bar's left part. */
+  /** Shown at the start of the bar's left part, before the mark. */
+  bas?: ReactNode;
+  /** Shown at the end of it. */
   ek?: ReactNode;
   children: ReactNode;
 }
@@ -22,7 +24,7 @@ interface PencereProps {
  * Tauri moves the window by the bar and fills the screen on a double click. Where
  * the system draws the frame, the bar only carries the name.
  */
-export function Pencere({ yerlesim, ek, children }: PencereProps) {
+export function Pencere({ yerlesim, bas, ek, children }: PencereProps) {
   const { kendiCercevesi, odakta } = useContext(PencereBaglami);
   return (
     <div className={`pencere pencere-${yerlesim}${kendiCercevesi ? " dugmeli" : ""}`}>
@@ -31,6 +33,7 @@ export function Pencere({ yerlesim, ek, children }: PencereProps) {
         data-tauri-drag-region={kendiCercevesi ? "deep" : undefined}
       >
         <div className="pencere-sol">
+          {bas}
           <Logo size={18} tekRenk={odakta ? undefined : "var(--muted)"} />
           <span className="pencere-ad">{MARKA}</span>
           <span className="sp" />

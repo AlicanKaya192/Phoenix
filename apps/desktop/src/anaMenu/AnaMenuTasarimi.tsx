@@ -67,10 +67,10 @@ export function AnaMenuTasarimi() {
   return (
     <Cerceve
       kip={kip}
+      onKip={setKip}
       kenar={
         <KenarCubugu
           kip={kip}
-          onKip={setKip}
           onVault={hicbirSey}
           proje={veri.PROJE}
           gruplar={kip === "sohbet" ? SOHBETLER : veri.OTURUM_GRUPLARI}

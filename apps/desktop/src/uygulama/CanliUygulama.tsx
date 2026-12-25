@@ -2104,7 +2104,7 @@ function CanliEkranlar({
   const kenarCubugu = (
     <KenarCubugu
       kip={anaKip.kip}
-      onKip={anaKip.sec}
+      onKip={yer.kenarGizli ? anaKip.sec : undefined}
       proje={proje ? { ad: klasorAdi(proje), yol: proje } : null}
       projesiz={projesizde}
       gruplar={gruplar}
@@ -2253,6 +2253,7 @@ function CanliEkranlar({
               onHakkinda: () => setAcikAyar("hakkinda"),
             }}
             kip={anaKip.kip}
+            onKip={anaKip.sec}
             kenarGizli={yer.kenarGizli}
             kenar={
               yer.kenarGizli

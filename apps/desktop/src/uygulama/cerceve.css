@@ -388,6 +388,11 @@
   position: relative;
 }
 
+/* It is where the window's own work begins, so it is as plain to see as the name. */
+.pencere-serit:not(.odak-disi) .pm > .ibtn {
+  color: var(--fg);
+}
+
 .ibtn.basili {
   background: var(--raised);
   color: var(--fg);

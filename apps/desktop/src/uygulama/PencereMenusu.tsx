@@ -21,7 +21,7 @@ interface PencereMenusuProps extends MenuIslevleri {
   ilkAcik?: boolean;
 }
 
-/** The title bar's "···" and the menu it opens (v6b.py `nokta_menusu`). */
+/** The three lines the title bar begins with, and the menu they open (v6b.py `nokta_menusu`). */
 export function PencereMenusu({
   onClaudeOturumlari,
   onAyarlar,
@@ -68,7 +68,7 @@ export function PencereMenusu({
         aria-expanded={acik}
         onClick={degistir}
       >
-        <Simge ad="dots" boyut={16} />
+        <Simge ad="menu" boyut={18} />
       </button>
       {acik && (
         <div
