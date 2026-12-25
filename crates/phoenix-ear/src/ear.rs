@@ -394,6 +394,7 @@ impl Ear {
         if wanted.is_empty() {
             // The name again, or a noise: they may still be about to say it.
             let state = match self.state {
+                State::Open { .. } if is_called => State::Open { quiet_for: 0 },
                 State::Open { .. } => self.state,
                 State::After { .. } if !is_called => self.state,
                 _ => {
@@ -661,6 +662,20 @@ mod tests {
                 .iter()
                 .all(|ask| matches!(ask, Ask::Name(_)))
         );
+    }
+
+    #[test]
+    fn whoever_says_the_name_again_has_all_the_time_again() {
+        for (said, is_heard) in [("Phoenix.", true), ("Hım.", false)] {
+            let mut ear = Ear::default();
+            ear.open();
+            assert_eq!(quiet(&mut ear, 6_000), []);
+            speak(&mut ear, 800);
+            let asks = quiet(&mut ear, 700);
+            assert_eq!(ear.text_read(number(&asks), said), [], "{said}");
+            let closed = quiet(&mut ear, 4_000);
+            assert_eq!(closed.is_empty(), is_heard, "{said}: {closed:?}");
+        }
     }
 
     #[test]
