@@ -6,6 +6,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod answer;
+mod at_once;
 mod background;
 mod core_process;
 mod diagnostics;
@@ -376,6 +377,7 @@ fn main() {
             speech::say,
             speech::be_quiet,
             speech::speak_on,
+            at_once::do_at_once,
             speech::hear_voice,
             speech_files::speech_files,
             speech_files::fetch_speech_files,

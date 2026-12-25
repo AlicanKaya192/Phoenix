@@ -11,6 +11,16 @@ export const ptBR: SesliMetinleri = {
   tasi: "Arraste para mover",
   yaziyor: "Escrevendo",
   secenekler: "As opções:",
+  anlik: {
+    ses: (yuzde) => `Volume em ${yuzde}%`,
+    sessiz: "Sem som",
+    play: "Música tocando",
+    pause: "Música pausada",
+    next: "Próxima faixa",
+    previous: "Faixa anterior",
+    calanYok: "Nada está tocando",
+    aciliyor: (ad) => `Abrindo ${ad}`,
+  },
   ayar: {
     grup: "Conversar por voz",
     dinle: "Ouvir quando disser “Phoenix”",

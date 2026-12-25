@@ -5,6 +5,12 @@ mod desktop;
 mod full_screen;
 mod group;
 #[cfg(windows)]
+mod installed;
+#[cfg(windows)]
+mod loudness;
+#[cfg(windows)]
+mod media;
+#[cfg(windows)]
 mod microphone;
 mod output;
 #[cfg(windows)]
@@ -22,6 +28,12 @@ pub use desktop::{
 };
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
+#[cfg(windows)]
+pub use installed::{InstalledProgram, installed_programs, open_installed};
+#[cfg(windows)]
+pub use loudness::{amplification, loudness, set_loudness, set_muted};
+#[cfg(windows)]
+pub use media::{Media, media};
 #[cfg(windows)]
 pub use microphone::{Loudspeaker, Microphone};
 pub use output::next_until_exit;

@@ -11,6 +11,16 @@ export const ru: SesliMetinleri = {
   tasi: "Перетащите, чтобы переместить",
   yaziyor: "Пишет",
   secenekler: "Варианты:",
+  anlik: {
+    ses: (yuzde) => `Громкость ${yuzde} %`,
+    sessiz: "Звук выключен",
+    play: "Музыка играет",
+    pause: "Музыка остановлена",
+    next: "Следующий трек",
+    previous: "Предыдущий трек",
+    calanYok: "Ничего не играет",
+    aciliyor: (ad) => `Открываю ${ad}`,
+  },
   ayar: {
     grup: "Разговор с Phoenix",
     dinle: "Слушать, когда звучит «Phoenix»",

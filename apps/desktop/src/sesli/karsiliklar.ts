@@ -1,10 +1,11 @@
+import { sayi, sayiMi } from "./sayi";
 import type { SesliDil } from "./sesliAyari";
 
 interface Karsiliklar {
   /** Said when the user said only the name; one after the other, so that it is not always the same. */
   buyur: readonly string[];
-  /** Said while the answer takes its time. */
-  bekle: readonly string[];
+  /** Said while the answer takes its time, as it fits what the user said. */
+  bekle: Record<BeklemeTuru, readonly string[]>;
   /** Said when it is sent away. */
   cekilir: readonly string[];
   /** Said when its work was stopped. */
@@ -20,7 +21,14 @@ interface Karsiliklar {
   elinle: string;
   /** Said when the answer was neither a yes nor a no. */
   anlamadim: string;
+  /** Said as a program opens. */
+  aciyorum: string;
+  sesDuzeyi: (yuzde: number) => string;
+  calanYok: string;
 }
+
+/** Something to look up, or something to do. */
+export type BeklemeTuru = "bak" | "yap";
 
 /** What a permission is for, as far as it is said aloud. */
 export type IzinIsi = "komut" | "dosya" | "program" | "baska";
@@ -29,7 +37,10 @@ export type IzinIsi = "komut" | "dosya" | "program" | "baska";
 export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
   tr: {
     buyur: ["Evet efendim?", "Buyurun?", "Sizi dinliyorum.", "Efendim?"],
-    bekle: ["Hemen bakıyorum.", "Bir saniye."],
+    bekle: {
+      bak: ["Hemen bakıyorum.", "Bir bakayım."],
+      yap: ["Tamam, yapıyorum.", "Hemen hallediyorum."],
+    },
     cekilir: ["Tamam efendim.", "Buradayım, çağırman yeter."],
     durdu: "Durdurdum.",
     izin: {
@@ -43,10 +54,13 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     basayimMi: (oge) => `“${oge}”, buna basayım mı?`,
     elinle: "Geri alınamayabilir, bunu elinle onayla.",
     anlamadim: "Kabul et ya da reddet de.",
+    aciyorum: "Açıyorum.",
+    sesDuzeyi: (yuzde) => `Ses yüzde ${sayi(yuzde, "tr")}.`,
+    calanYok: "Şu an çalan bir şey yok.",
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
-    bekle: ["Let me see.", "One moment."],
+    bekle: { bak: ["Let me see.", "Let me check."], yap: ["All right, on it.", "Doing it now."] },
     cekilir: ["All right.", "I'm here when you need me."],
     durdu: "Stopped.",
     izin: {
@@ -60,6 +74,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     basayimMi: (oge) => `“${oge}”, shall I press it?`,
     elinle: "It may not be undone, so please confirm it by hand.",
     anlamadim: "Say allow or deny.",
+    aciyorum: "Opening it.",
+    sesDuzeyi: (yuzde) => `Volume ${sayi(yuzde, "en")} percent.`,
+    calanYok: "Nothing is playing right now.",
   },
 };
 
@@ -157,12 +174,79 @@ export function susMu(metin: string): boolean {
 /** Fewer words than these may be in anybody's sentence. */
 const EN_AZ_KENDI = 3;
 
-/** Whether what was heard are only the words Phoenix said itself just then. */
-export function kendiSozuMu(duyulan: string, soylenen: string): boolean {
-  const kendi = new Set(kelimeler(soylenen));
+/**
+ * Whether what was heard are only the words Phoenix said itself just then, in one of its last
+ * sentences. "Volume thirty" may well follow its "Volume twenty": from three words on all but one in
+ * three have to be the same, and a number is never misheard for another.
+ */
+export function kendiSozuMu(duyulan: string, soylenenler: readonly string[]): boolean {
   const soz = kelimeler(duyulan);
-  const ortak = soz.filter((kelime) => kendi.has(kelime)).length;
-  return soz.length >= EN_AZ_KENDI && ortak >= soz.length * 0.7;
+  return soylenenler.some((soylenen) => {
+    const kendi = kelimeler(soylenen);
+    const ortak = soz.filter((kelime) => kendi.includes(kelime));
+    const baskasi = soz.filter((kelime) => !kendi.includes(kelime));
+    return (
+      soz.length >= EN_AZ_KENDI &&
+      ortak.length >= soz.length * 0.7 &&
+      !baskasi.some((kelime) => sayiMi(kelime))
+    );
+  });
+}
+
+/**
+ * What was heard without the words Phoenix said itself as the user began. All of them have to stand
+ * there: "Bir" of "Bir bakayım." begins many a wish.
+ */
+export function kendiSozsuz(duyulan: string, soylenen: string): string {
+  const kendi = kelimeler(soylenen);
+  const sozler = duyulan.trim().split(/\s+/);
+  const hepsi =
+    kendi.length > 0 &&
+    sozler.length > kendi.length &&
+    kendi.every((kelime, sira) => benzer(kelime, kelimeler(sozler[sira] ?? "")[0] ?? ""));
+  return hepsi ? sozler.slice(kendi.length).join(" ") : duyulan;
+}
+
+/** Whether the ear may have written one for the other: a letter more or less in a longer word. */
+function benzer(bir: string, iki: string): boolean {
+  if (bir === iki) {
+    return true;
+  }
+  const [uzun, kisa] = bir.length >= iki.length ? [bir, iki] : [iki, bir];
+  if (kisa.length < 5 || uzun.length - kisa.length > 1) {
+    return false;
+  }
+  const yer = [...kisa].findIndex((harf, sira) => harf !== uzun[sira]);
+  const bas = yer < 0 ? kisa.length : yer;
+  return kisa.slice(uzun.length === kisa.length ? bas + 1 : bas) === uzun.slice(bas + 1);
+}
+
+const SORU =
+  /(^|\s)(ne|nedir|neden|niye|niçin|nasıl|nerede|nereden|nereye|kim|kimin|kaç|kaçta|hangi|hangisi|m[ıiuü]|m[ıiuü]s[ıiuü]n|m[ıiuü]y[ıiuü]m|what|what's|why|how|where|when|who|who's|which)(\s|$)|^(is|are|do|does|did|can|could|will|was|were|has|have) /;
+const BAK =
+  /(^|\s)(bak|ara|araştır|bul|oku|incele|denetle|kontrol et|karşılaştır|özetle|listele|göster|say|anlat|açıkla|look|search|find|check|read|compare|summarize|list|show|tell|explain)(\s|$)/;
+const YAP =
+  /(^|\s)(aç|kapat|çiz|yaz|yap|et|ekle|çıkar|sil|taşı|değiştir|düzelt|düzenle|oluştur|hazırla|kur|başlat|çalıştır|kaydet|gönder|indir|yükle|kopyala|yapıştır|seç|tıkla|bas|boya|büyüt|küçült|çevir|getir|koy|ver|al|hesapla|topla|geç|git|dön|olsun)$|^(open|close|draw|write|make|do|add|remove|delete|move|change|fix|edit|create|prepare|install|start|run|save|send|download|copy|paste|select|click|press|paint|translate|put|turn|set|play|go|calculate) /;
+
+/**
+ * What fits while the user waits for that. `null` where nothing is asked for: who only says
+ * something is not told that it is being looked up.
+ */
+export function beklemeTuru(metin: string): BeklemeTuru | null {
+  const soz = yalin(metin);
+  if (metin.trim().endsWith("?") || SORU.test(soz) || BAK.test(soz)) {
+    return "bak";
+  }
+  return YAP.test(soz) ? "yap" : null;
+}
+
+/** "Would you" and "why don't you" to it, as one asks for something in Turkish. */
+const KIBAR =
+  /((abilir|ebilir|ar|er|ır|ir|ur|ür|r) m[ıiuü]s[ıiuü]n(ız|iz|uz|üz)?|s[ae]n[ae]|[ıiuü]ver)$/;
+
+/** What was said without the words and endings that only make it kinder. */
+export function yalin(metin: string): string {
+  return oz(metin).replace(KIBAR, "");
 }
 
 /** What was said without the words that only go along with it. */
@@ -176,10 +260,16 @@ const HAYIR =
   /^(hayır|yok|olmaz|yapma|etme|verme|reddet|reddediyorum|istemiyorum|dur|durdur|vazgeç|iptal|no|not|don't|deny|denied|reject|refuse|stop|cancel)$/;
 const EVET =
   /^(evet|kabul|onayla|onaylıyorum|onaylandı|izin|olur|tamam|tamamdır|yap|yapabilirsin|bas|basabilirsin|devam|elbette|tabii|tabi|yes|yeah|yep|allow|allowed|accept|approve|approved|okay|ok|sure|press)$/;
+/** What stands beside a yes and makes no other wish of it. */
+const EVETIN_YANINDA =
+  /^(ediyorum|ettim|et|ver|veriyorum|verdim|veririm|bunu|onu|buna|ona|ki|ve|bir|kere|kez|and|this|that|it|do|go|ahead|i|yes|once)$/;
 /** Whoever says more than this is not only answering. */
 const EN_UZUN_YANIT = 6;
 
-/** Whether that gives a permission. `null` where it says neither; one no in it is a no. */
+/**
+ * Whether that gives a permission. `null` where it says neither. One no in it is a no; for a yes
+ * all of it has to be one, for "make it blue" is another wish.
+ */
 export function izinYaniti(metin: string): "allow_once" | "deny" | null {
   const soz = kelimeler(metin);
   if (soz.length > EN_UZUN_YANIT) {
@@ -188,7 +278,10 @@ export function izinYaniti(metin: string): "allow_once" | "deny" | null {
   if (soz.some((kelime) => HAYIR.test(kelime))) {
     return "deny";
   }
-  return soz.some((kelime) => EVET.test(kelime)) ? "allow_once" : null;
+  const evetMi =
+    soz.some((kelime) => EVET.test(kelime)) &&
+    soz.every((kelime) => EVET.test(kelime) || EVETIN_YANINDA.test(kelime) || YANINDA.has(kelime));
+  return evetMi ? "allow_once" : null;
 }
 
 function kelimeler(metin: string): string[] {

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "ada",
-  "description": "What the island may call: the core's address, how much room it takes, when its key is pressed, what the user says to Phoenix, what is said and shown to them in answer, and bringing the main window forward. It opens no dialog, no address and no file.",
+  "description": "What the island may call: the core's address, how much room it takes, when its key is pressed, what the user says to Phoenix, what is said and shown to them in answer, how loud the computer plays, opening a program of the start menu, and bringing the main window forward. It opens no dialog, no address and no file.",
   "webviews": ["ada"],
-  "permissions": ["allow-core-connection", "allow-place-island", "allow-hear-ask-key", "allow-show-main-window", "allow-hear-ear", "allow-order-ear", "allow-learn-to-say", "allow-say", "allow-be-quiet", "allow-speak-on", "allow-hear-voice", "allow-show-answer"]
+  "permissions": ["allow-core-connection", "allow-place-island", "allow-hear-ask-key", "allow-show-main-window", "allow-hear-ear", "allow-order-ear", "allow-learn-to-say", "allow-say", "allow-be-quiet", "allow-speak-on", "allow-do-at-once", "allow-hear-voice", "allow-show-answer"]
 }

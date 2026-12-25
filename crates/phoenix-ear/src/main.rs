@@ -26,6 +26,8 @@ enum Line {
     /// Somebody speaks over Phoenix. What they say follows, or `nobody`.
     Over,
     Nobody,
+    /// Who was heard is not any more, and nothing came of it.
+    Idle,
     /// Why it hears nothing; it tries again by itself where that can help.
     Deaf {
         why: Why,
@@ -108,11 +110,11 @@ mod hearing {
     use phoenix_ear::ear::{Ask, Ear, Told};
     use phoenix_ear::echo::Echo;
     use phoenix_ear::over::Over;
-    use phoenix_ear::played::{Part, Played};
+    use phoenix_ear::played::{Loudness, Part, Played};
     use phoenix_ear::reader::{RATE, Reader};
     use phoenix_ear::scribe::Scribe;
     use phoenix_ear::speech::BLOCK;
-    use phoenix_platform::{Loudspeaker, Microphone};
+    use phoenix_platform::{Loudspeaker, Microphone, amplification};
     use std::collections::VecDeque;
     use std::io;
     use std::path::{Path, PathBuf};
@@ -130,6 +132,8 @@ mod hearing {
     /// The user may have chosen another loudspeaker when this one plays
     /// nothing for so long.
     const LOOKS_AGAIN_AFTER: Duration = Duration::from_secs(5);
+    /// Whoever turns it up hears it at once.
+    const LOOKS_HOW_LOUD_AFTER: Duration = Duration::from_millis(100);
     const TRIES_AGAIN_AFTER: Duration = Duration::from_secs(3);
     /// The large model fills most of a gigabyte; it goes when nobody called
     /// for so long.
@@ -275,9 +279,11 @@ mod hearing {
                         }
                         Order::Forget => ear.forget(),
                         Order::Pause => {
-                            is_paused = true;
+                            is_paused = !ear.phoenix_speaks();
                             over.begin();
-                            ear.forget();
+                            if !is_paused {
+                                tell(&Line::Over);
+                            }
                         }
                         Order::Resume => is_paused = false,
                     }
@@ -285,6 +291,9 @@ mod hearing {
                 }
                 News::Over => return,
             };
+            if ear.gave_up(&asks) {
+                tell(&Line::Idle);
+            }
             for ask in asks {
                 match ask {
                     Ask::Name(clip) => {
@@ -446,6 +455,8 @@ mod hearing {
         loudspeaker: Option<Loudspeaker>,
         /// When it was opened, or played something.
         since: Option<Instant>,
+        loudness: Loudness,
+        looked: Option<Instant>,
     }
 
     impl Own {
@@ -454,13 +465,21 @@ mod hearing {
                 self.loudspeaker = Loudspeaker::open().ok();
                 self.since = Some(Instant::now());
             }
+            if self
+                .looked
+                .is_none_or(|it| it.elapsed() > LOOKS_HOW_LOUD_AFTER)
+            {
+                self.loudness.is_now(amplification().ok().flatten());
+                self.looked = Some(Instant::now());
+            }
             let Some(loudspeaker) = &mut self.loudspeaker else {
                 return;
             };
+            let loudness = &self.loudness;
             let since = &mut self.since;
             let read = loudspeaker.read(|at, sound| {
                 *since = Some(Instant::now());
-                take(at, sound);
+                take(at, &loudness.of(sound));
             });
             if read.is_err() {
                 *self = Self::default();
@@ -479,6 +498,7 @@ mod tests {
         assert_eq!(line(Line::Ready), r#"{"told":"ready"}"#);
         assert_eq!(line(Line::Waits), r#"{"told":"waits"}"#);
         assert_eq!(line(Line::Over), r#"{"told":"over"}"#);
+        assert_eq!(line(Line::Idle), r#"{"told":"idle"}"#);
         assert_eq!(line(Line::Nobody), r#"{"told":"nobody"}"#);
         let wants = Line::Wants {
             text: "saat \"kaç\"?".to_owned(),

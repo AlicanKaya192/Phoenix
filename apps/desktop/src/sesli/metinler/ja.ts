@@ -11,6 +11,16 @@ export const ja: SesliMetinleri = {
   tasi: "ドラッグして移動",
   yaziyor: "書いています",
   secenekler: "選択肢：",
+  anlik: {
+    ses: (yuzde) => `音量 ${yuzde}%`,
+    sessiz: "ミュート中",
+    play: "音楽を再生中",
+    pause: "音楽を停止しました",
+    next: "次の曲",
+    previous: "前の曲",
+    calanYok: "再生中のものはありません",
+    aciliyor: (ad) => `${ad} を開いています`,
+  },
   ayar: {
     grup: "音声で話す",
     dinle: "「Phoenix」と呼ばれたら聞く",

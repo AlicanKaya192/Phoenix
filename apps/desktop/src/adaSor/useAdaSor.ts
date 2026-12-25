@@ -138,6 +138,9 @@ export function useAdaSor({
   // Kept here, where the island's window is told how high it is: clicks reach no more of it.
   const [liste, listeyiAc] = useState<Liste>(null);
   const yolda = useRef(false);
+  /** Said while the one before was still on its way; they go after it, in the same chat. */
+  const [sirada, setSirada] = useState<readonly string[]>([]);
+  const [varan, setVaran] = useState(0);
 
   const { listeler, bak, yenile } = useModelListeleri(cekirdek);
   const { yerel, araniyor, tara, aramayiAyarla } = useYerelModeller(cekirdek);
@@ -265,8 +268,21 @@ export function useAdaSor({
       }
     } finally {
       yolda.current = false;
+      setVaran((kac) => kac + 1);
     }
   };
+  const gonderici = useRef(gonder);
+  useEffect(() => {
+    gonderici.current = gonder;
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `varan` tells that the way is free
+  useEffect(() => {
+    const [ilk, ...kalan] = sirada;
+    if (ilk !== undefined && !yolda.current) {
+      setSirada(kalan);
+      void gonderici.current(ilk, false, false);
+    }
+  }, [sirada, varan]);
 
   const kayitlar = oturum ? (olaylar.get(oturum.kimlik) ?? []) : [];
   const gelen = oturum ? sonYanit(kayitlar, oturum.ajan) : null;
@@ -292,18 +308,19 @@ export function useAdaSor({
     listeyiAc,
     gonder: () => void gonder(metin.trim()),
     /**
-     * The same for what the user said aloud; `yeni` begins another chat with it. `false` while
-     * the one before is still on its way.
+     * The same for what the user said aloud; `yeni` begins another chat with it. What comes while
+     * the one before is still on its way follows it.
      */
-    sor: (istem: string, yeni: boolean): boolean => {
+    sor: (istem: string, yeni: boolean) => {
       if (yolda.current) {
-        return false;
+        setSirada((olanlar) => [...olanlar, istem.trim()]);
+      } else {
+        void gonder(istem.trim(), yeni, false);
       }
-      void gonder(istem.trim(), yeni, false);
-      return true;
     },
     /** Stops the work at once; the next message goes on in the same chat. */
     durdur: () => {
+      setSirada([]);
       if (oturum) {
         cekirdek
           .istek({ method: "stop_session", params: { session_id: oturum.kimlik } })

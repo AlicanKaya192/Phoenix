@@ -10,6 +10,7 @@ const HALLER: [ad: string, hal: Exclude<SesliHal, { tur: "yok" }>][] = [
   ["Adı söylendi", { tur: "dinliyor" }],
   ["Ne duyduğu", { tur: "duydu", metin: "Paint'i aç ve bir ev çiz." }],
   ["Cevabı söylüyor", { tur: "konusuyor" }],
+  ["Kendisi yaptı", { tur: "yapildi", metin: "Hesap Makinesi açılıyor" }],
   ["Soru gitmedi", { tur: "gitmedi", neden: "baslamadi" }],
 ];
 

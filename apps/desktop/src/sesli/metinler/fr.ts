@@ -11,6 +11,16 @@ export const fr: SesliMetinleri = {
   tasi: "Glisser pour déplacer",
   yaziyor: "Écrit",
   secenekler: "Les choix :",
+  anlik: {
+    ses: (yuzde) => `Volume ${yuzde} %`,
+    sessiz: "Son coupé",
+    play: "Lecture en cours",
+    pause: "Musique en pause",
+    next: "Titre suivant",
+    previous: "Titre précédent",
+    calanYok: "Rien n’est en lecture",
+    aciliyor: (ad) => `Ouverture de ${ad}`,
+  },
   ayar: {
     grup: "Parler à Phoenix",
     dinle: "Écouter quand on dit « Phoenix »",

@@ -11,6 +11,16 @@ export const ko: SesliMetinleri = {
   tasi: "끌어서 옮기기",
   yaziyor: "쓰는 중",
   secenekler: "선택지:",
+  anlik: {
+    ses: (yuzde) => `볼륨 ${yuzde}%`,
+    sessiz: "음소거됨",
+    play: "음악 재생 중",
+    pause: "음악을 멈췄습니다",
+    next: "다음 곡",
+    previous: "이전 곡",
+    calanYok: "재생 중인 항목이 없습니다",
+    aciliyor: (ad) => `${ad} 여는 중`,
+  },
   ayar: {
     grup: "음성 대화",
     dinle: "“Phoenix”라고 하면 듣기",

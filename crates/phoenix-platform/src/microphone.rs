@@ -93,7 +93,7 @@ struct Stream {
 }
 
 /// A system object that is given back once.
-struct Object(*mut c_void);
+pub(crate) struct Object(pub(crate) *mut c_void);
 
 impl Drop for Object {
     fn drop(&mut self) {
@@ -105,10 +105,10 @@ impl Drop for Object {
     }
 }
 
-struct ThreadInCom(bool);
+pub(crate) struct ThreadInCom(bool);
 
 impl ThreadInCom {
-    fn enter() -> Self {
+    pub(crate) fn enter() -> Self {
         // SAFETY: it is left again when this is dropped, on the same thread:
         // the pointers beside it keep the whole from going to another.
         #[allow(unsafe_code)]
@@ -129,17 +129,54 @@ impl Drop for ThreadInCom {
     }
 }
 
+/// What the user's own microphone or loudspeaker, the one they have set, can
+/// do under that interface. The thread has entered COM.
+pub(crate) fn of_the_users_device(direction: i32, interface: &GUID) -> io::Result<Object> {
+    type DefaultDevice =
+        unsafe extern "system" fn(*mut c_void, i32, i32, *mut *mut c_void) -> HRESULT;
+    type Activate = unsafe extern "system" fn(
+        *mut c_void,
+        *const GUID,
+        u32,
+        *const c_void,
+        *mut *mut c_void,
+    ) -> HRESULT;
+    let mut devices = Object(ptr::null_mut());
+    let mut device = Object(ptr::null_mut());
+    let mut wanted = Object(ptr::null_mut());
+    // SAFETY: the places in the tables are those of these functions, each
+    // object was made by the call before it, and every place that is written
+    // is valid.
+    #[allow(unsafe_code)]
+    unsafe {
+        told(CoCreateInstance(
+            &DEVICES,
+            ptr::null_mut(),
+            CLSCTX_INPROC_SERVER,
+            &DEVICES_INTERFACE,
+            &raw mut devices.0,
+        ))?;
+        let default_device: DefaultDevice = function(devices.0, DEFAULT_DEVICE);
+        told(default_device(
+            devices.0,
+            direction,
+            eConsole,
+            &raw mut device.0,
+        ))?;
+        let activate: Activate = function(device.0, ACTIVATE);
+        told(activate(
+            device.0,
+            interface,
+            CLSCTX_ALL,
+            ptr::null(),
+            &raw mut wanted.0,
+        ))?;
+    }
+    Ok(wanted)
+}
+
 impl Stream {
     fn open(direction: i32, flags: u32) -> io::Result<Self> {
-        type DefaultDevice =
-            unsafe extern "system" fn(*mut c_void, i32, i32, *mut *mut c_void) -> HRESULT;
-        type Activate = unsafe extern "system" fn(
-            *mut c_void,
-            *const GUID,
-            u32,
-            *const c_void,
-            *mut *mut c_void,
-        ) -> HRESULT;
         type Initialize = unsafe extern "system" fn(
             *mut c_void,
             i32,
@@ -163,37 +200,13 @@ impl Stream {
             wBitsPerSample: BYTES * 8,
             cbSize: 0,
         };
-        let mut devices = Object(ptr::null_mut());
-        let mut device = Object(ptr::null_mut());
-        let mut stream = Object(ptr::null_mut());
+        let stream = of_the_users_device(direction, &STREAM_INTERFACE)?;
         let mut capture = Object(ptr::null_mut());
         // SAFETY: the places in the tables are those of these functions, each
         // object was made by the call before it, and every place that is
         // written is valid.
         #[allow(unsafe_code)]
         unsafe {
-            told(CoCreateInstance(
-                &DEVICES,
-                ptr::null_mut(),
-                CLSCTX_INPROC_SERVER,
-                &DEVICES_INTERFACE,
-                &raw mut devices.0,
-            ))?;
-            let default_device: DefaultDevice = function(devices.0, DEFAULT_DEVICE);
-            told(default_device(
-                devices.0,
-                direction,
-                eConsole,
-                &raw mut device.0,
-            ))?;
-            let activate: Activate = function(device.0, ACTIVATE);
-            told(activate(
-                device.0,
-                &STREAM_INTERFACE,
-                CLSCTX_ALL,
-                ptr::null(),
-                &raw mut stream.0,
-            ))?;
             let set_properties: SetProperties = function(stream.0, SET_PROPERTIES);
             let untouched = Properties {
                 size: size_of::<Properties>() as u32,
@@ -295,7 +308,7 @@ impl Drop for Stream {
     }
 }
 
-fn told(answer: HRESULT) -> io::Result<()> {
+pub(crate) fn told(answer: HRESULT) -> io::Result<()> {
     /// `HRESULT_FROM_WIN32(ERROR_NOT_FOUND)`.
     const NOT_FOUND: HRESULT = (0x8007_0000 | ERROR_NOT_FOUND).cast_signed();
     match answer {

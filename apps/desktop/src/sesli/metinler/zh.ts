@@ -11,6 +11,16 @@ export const zh: SesliMetinleri = {
   tasi: "拖动即可移动",
   yaziyor: "正在书写",
   secenekler: "选项：",
+  anlik: {
+    ses: (yuzde) => `音量 ${yuzde}%`,
+    sessiz: "已静音",
+    play: "正在播放音乐",
+    pause: "音乐已暂停",
+    next: "下一首",
+    previous: "上一首",
+    calanYok: "当前没有播放内容",
+    aciliyor: (ad) => `正在打开 ${ad}`,
+  },
   ayar: {
     grup: "语音对话",
     dinle: "听到“Phoenix”时开始聆听",

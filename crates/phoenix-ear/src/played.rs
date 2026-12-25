@@ -18,6 +18,31 @@ pub struct Part<'a> {
     pub sound: &'a [i16],
 }
 
+/// What is played as loud as the room gets it. The user may turn the
+/// loudspeaker up at any moment, and what comes back of it grows with that.
+#[derive(Default)]
+pub struct Loudness {
+    /// As it was at first, and by how much it is louder now.
+    first: Option<f32>,
+    times: Option<f32>,
+}
+
+impl Loudness {
+    /// `None`: it is muted, or nobody knows; then it stays as it was.
+    pub fn is_now(&mut self, amplification: Option<f32>) {
+        if let Some(now) = amplification.filter(|it| *it > 0.0) {
+            self.times = Some(now / *self.first.get_or_insert(now));
+        }
+    }
+
+    pub fn of(&self, sound: &[i16]) -> Vec<i16> {
+        let times = self.times.unwrap_or(1.0);
+        // Too loud for the numbers, it is as loud as they go.
+        let louder = |it: &i16| (f32::from(*it) * times) as i16;
+        sound.iter().map(louder).collect()
+    }
+}
+
 #[derive(Default)]
 pub struct Played {
     /// When the microphone began.
@@ -117,5 +142,23 @@ mod tests {
         let (_, played) = both.ready().expect("there is more");
         assert!(played[..60].iter().all(|it| *it == 7));
         assert!(played[60..].iter().all(|it| *it == 0));
+    }
+    #[test]
+    fn what_is_played_is_as_loud_as_the_user_has_set_it_since() {
+        let mut loudness = Loudness::default();
+        assert_eq!(loudness.of(&[1_000, -1_000]), [1_000, -1_000]);
+        loudness.is_now(Some(0.1));
+        assert_eq!(
+            loudness.of(&[1_000]),
+            [1_000],
+            "that is what it is measured by"
+        );
+        loudness.is_now(Some(0.3));
+        assert_eq!(loudness.of(&[1_000, 20_000]), [3_000, i16::MAX]);
+        // Muted, nothing comes back; what was known of the room still holds.
+        loudness.is_now(None);
+        assert_eq!(loudness.of(&[1_000]), [3_000]);
+        loudness.is_now(Some(0.05));
+        assert_eq!(loudness.of(&[1_000]), [500]);
     }
 }

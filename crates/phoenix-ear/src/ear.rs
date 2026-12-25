@@ -2,6 +2,7 @@
 //! what is wanted. It takes neither the microphone nor the models itself; it
 //! says what to ask them.
 
+use crate::made_up::is_made_up;
 use crate::name::{after_name, without_first};
 use crate::speech::{BLOCK, Heard, Speech};
 
@@ -23,6 +24,11 @@ const ONLY_CALLED_AFTER: usize = blocks(460);
 const WAITS_FOR: usize = blocks(8_000);
 /// Whoever spoke over Phoenix goes on at once; a noise does not.
 const GOES_ON_WITHIN: usize = blocks(900);
+/// One wish follows the other; for so long after one nobody has to say the
+/// name again.
+const FOLLOWS_WITHIN: usize = blocks(3_000);
+/// Whoever began to speak so shortly before it was to listen, meant it.
+const JUST_BEGUN: usize = blocks(2_000);
 /// The model hears no more than thirty seconds.
 const LONGEST: usize = blocks(28_000);
 
@@ -68,10 +74,16 @@ enum State {
     /// Somebody seems to speak over Phoenix, which holds its tongue until it
     /// is known what they say.
     Over { quiet_for: usize },
+    /// They have just said what they want, and may go on with something else.
+    After { quiet_for: usize },
 }
 
 pub struct Ear {
     state: State,
+    /// Everything is meant again, once this is heard to its end.
+    attends: bool,
+    /// The user sees that they are heard.
+    is_shown: bool,
     speech: Speech,
     /// How often this clip was looked at for the name.
     looks: usize,
@@ -89,6 +101,8 @@ impl Default for Ear {
     fn default() -> Self {
         Self {
             state: State::Waiting,
+            attends: false,
+            is_shown: false,
             speech: Speech::default(),
             looks: 0,
             looking: 0,
@@ -145,7 +159,7 @@ impl Ear {
             self.state = State::Named { alone };
         } else {
             // The pause was over before the name was made out.
-            self.open();
+            self.begin_anew(State::Open { quiet_for: 0 });
             return vec![Ask::Tell(Told::Called), Ask::Tell(Told::Waits)];
         }
         vec![Ask::Tell(Told::Called)]
@@ -157,6 +171,7 @@ impl Ear {
             return Vec::new();
         }
         self.asked = None;
+        let said = if is_made_up(said) { "" } else { said };
         self.text = Some(said.to_owned());
         if self.over { self.settle() } else { Vec::new() }
     }
@@ -164,12 +179,71 @@ impl Ear {
     /// Whatever comes next is meant, without the name: the user pressed the
     /// button for it, or was asked something.
     pub fn open(&mut self) {
-        self.begin_anew(State::Open { quiet_for: 0 });
+        self.attends = false;
+        self.listen(State::Open { quiet_for: 0 });
     }
 
     /// Whatever is said from now on is meant, one thing after another.
     pub fn attend(&mut self) {
-        self.begin_anew(State::Attending);
+        self.attends = true;
+        self.listen(State::Attending);
+    }
+
+    /// What has begun is heard to its end: from out there nobody knows that
+    /// the user is just saying something.
+    fn listen(&mut self, state: State) {
+        let has_just_begun = self.state == State::Waiting
+            && self.speech.is_speaking()
+            && self.speech.clip().len() <= JUST_BEGUN * BLOCK;
+        match self.state {
+            State::Named { .. } | State::Over { .. } => {}
+            _ if self.hears_the_user() || has_just_begun => self.state = state,
+            _ => self.begin_anew(state),
+        }
+    }
+
+    /// Something is being said that is meant, or its words are not there yet.
+    fn hears_the_user(&self) -> bool {
+        match self.state {
+            State::Waiting => false,
+            State::Named { .. } | State::Over { .. } => true,
+            State::Open { .. } | State::Attending | State::After { .. } => {
+                self.over || self.speech.is_speaking()
+            }
+        }
+    }
+
+    /// Phoenix begins to speak. Whether it is to hold its tongue, for the user
+    /// was sooner.
+    pub fn phoenix_speaks(&mut self) -> bool {
+        let is_late = self.hears_the_user();
+        if is_late {
+            self.state = State::Over { quiet_for: 0 };
+        } else {
+            self.begin_anew(State::Waiting);
+        }
+        self.is_shown = is_late;
+        is_late
+    }
+
+    /// Whether the user, who sees that they are heard, is not any more, and
+    /// nothing of what was `told` says so.
+    pub fn gave_up(&mut self, told: &[Ask]) -> bool {
+        let is_heard = matches!(
+            self.state,
+            State::Named { .. } | State::Open { .. } | State::Over { .. }
+        );
+        let last = told.iter().rev().find_map(|ask| match ask {
+            Ask::Tell(told) => Some(matches!(told, Told::Called | Told::Waits)),
+            _ => None,
+        });
+        let was_shown = self.is_shown;
+        self.is_shown = last.unwrap_or(was_shown) || is_heard;
+        if last.is_none() && was_shown && !is_heard {
+            self.is_shown = false;
+            return true;
+        }
+        false
     }
 
     /// Somebody began to speak over Phoenix with this.
@@ -181,21 +255,30 @@ impl Ear {
             .collect()
     }
 
-    /// Nothing of what was heard so far is meant any more.
+    /// Nothing more is meant without the name. Whoever called it, speaks over
+    /// it or adds something to the work that just ended is heard to the end.
     pub fn forget(&mut self) {
-        self.begin_anew(State::Waiting);
+        self.attends = false;
+        match self.state {
+            State::Named { .. } | State::Over { .. } => {}
+            State::Attending if self.hears_the_user() => {
+                self.state = State::After { quiet_for: 0 };
+            }
+            _ => self.begin_anew(State::Waiting),
+        }
     }
 
     fn nothing(&mut self, asks: &mut Vec<Ask>) {
         let (quiet_for, waits_for, told) = match &mut self.state {
-            State::Open { quiet_for } => (quiet_for, WAITS_FOR, Told::Nothing),
-            State::Over { quiet_for } => (quiet_for, GOES_ON_WITHIN, Told::Nobody),
+            State::Open { quiet_for } => (quiet_for, WAITS_FOR, Some(Told::Nothing)),
+            State::Over { quiet_for } => (quiet_for, GOES_ON_WITHIN, Some(Told::Nobody)),
+            State::After { quiet_for } => (quiet_for, FOLLOWS_WITHIN, None),
             _ => return,
         };
         *quiet_for += 1;
         if *quiet_for >= waits_for {
-            self.forget();
-            asks.push(Ask::Tell(told));
+            self.begin_anew(State::Waiting);
+            asks.extend(told.map(Ask::Tell));
         }
     }
 
@@ -214,7 +297,7 @@ impl Ear {
         }
         if self.state == (State::Named { alone: true }) {
             if quiet >= ONLY_CALLED_AFTER {
-                self.open();
+                self.begin_anew(State::Open { quiet_for: 0 });
                 asks.push(Ask::Tell(Told::Waits));
             }
             return;
@@ -269,24 +352,32 @@ impl Ear {
                 "" => Vec::new(),
                 wanted => vec![Ask::Tell(Told::Wants(wanted.to_owned()))],
             };
-            self.attend();
+            self.begin_anew(State::Attending);
             return told;
         }
         if wanted.is_empty() && matches!(self.state, State::Over { .. }) && !is_called {
-            self.forget();
+            self.begin_anew(State::Waiting);
             return vec![Ask::Tell(Told::Nobody)];
         }
         if wanted.is_empty() {
             // The name again, or a noise: they may still be about to say it.
-            let State::Open { quiet_for } = self.state else {
-                self.open();
-                return vec![Ask::Tell(Told::Waits)];
+            let state = match self.state {
+                State::Open { .. } => self.state,
+                State::After { .. } if !is_called => self.state,
+                _ => {
+                    self.begin_anew(State::Open { quiet_for: 0 });
+                    return vec![Ask::Tell(Told::Waits)];
+                }
             };
-            self.begin_anew(State::Open { quiet_for });
+            self.begin_anew(state);
             return Vec::new();
         }
         let wants = Told::Wants(wanted.to_owned());
-        self.forget();
+        self.begin_anew(if self.attends {
+            State::Attending
+        } else {
+            State::After { quiet_for: 0 }
+        });
         vec![Ask::Tell(wants)]
     }
 
@@ -445,7 +536,8 @@ mod tests {
         assert_eq!(speak(&mut ear, 1_000), []);
         let asked = number(&quiet(&mut ear, 1_100));
         assert_eq!(ear.text_read(asked, "Hava nasıl?"), wants("Hava nasıl?"));
-        // It has to be called again.
+        // After a while it has to be called again.
+        assert_eq!(quiet(&mut ear, 4_000), []);
         speak(&mut ear, 1_000);
         assert!(
             quiet(&mut ear, 1_100)
@@ -607,5 +699,219 @@ mod tests {
         let asked = number(&quiet(&mut ear, 500));
         ear.forget();
         assert_eq!(ear.text_read(asked, "gizli"), []);
+    }
+    /// Says it, and has it read at once.
+    fn say(ear: &mut Ear, text: &str) -> Vec<Ask> {
+        let mut told = speak(ear, 800);
+        told.extend(quiet(ear, 1_100));
+        answer(ear, told, text)
+    }
+
+    /// The texts and names that were asked for are read as that.
+    fn answer(ear: &mut Ear, asks: Vec<Ask>, text: &str) -> Vec<Ask> {
+        let read = |ask| match ask {
+            Ask::Text(number, _) => ear.text_read(number, text),
+            Ask::Name(_) => ear.name_read(text),
+            told => vec![told],
+        };
+        asks.into_iter().flat_map(read).collect()
+    }
+
+    #[test]
+    fn what_the_user_has_begun_to_say_is_heard_whatever_phoenix_does_meanwhile() {
+        for (began, goes_on) in [
+            // The work ends as they add something to it.
+            (Ear::attend as fn(&mut Ear), Ear::forget as fn(&mut Ear)),
+            (Ear::attend, Ear::open),
+            (Ear::attend, Ear::attend),
+            // They answer before Phoenix has settled to listen.
+            (Ear::open, Ear::open),
+            (Ear::open, Ear::attend),
+        ] {
+            let mut ear = Ear::default();
+            began(&mut ear);
+            speak(&mut ear, 600);
+            goes_on(&mut ear);
+            assert_eq!(say(&mut ear, "Bir de ağaç çiz."), wants("Bir de ağaç çiz."));
+
+            // Also when only the words are still to come.
+            let mut ear = Ear::default();
+            began(&mut ear);
+            speak(&mut ear, 600);
+            let asked = number(&quiet(&mut ear, 1_100));
+            goes_on(&mut ear);
+            assert_eq!(ear.text_read(asked, "Dur."), wants("Dur."));
+        }
+    }
+
+    #[test]
+    fn who_calls_it_is_heard_also_when_it_was_just_told_to_forget() {
+        for order in [Ear::forget as fn(&mut Ear), Ear::open, Ear::attend] {
+            let mut ear = Ear::default();
+            speak(&mut ear, 1_000);
+            assert_eq!(ear.name_read("Phoenix, Paint'i"), [CALLED]);
+            order(&mut ear);
+            let told = say(&mut ear, "Phoenix, Paint'i aç.");
+            assert_eq!(told, wants("Paint'i aç."));
+        }
+    }
+
+    #[test]
+    fn one_wish_follows_the_other_without_the_name() {
+        let mut ear = Ear::default();
+        ear.open();
+        assert_eq!(say(&mut ear, "Sesi kıs."), wants("Sesi kıs."));
+        assert_eq!(say(&mut ear, "Müziği durdur."), wants("Müziği durdur."));
+        assert_eq!(say(&mut ear, ""), []);
+        assert_eq!(say(&mut ear, "Phoenix."), [WAITS]);
+        assert_eq!(say(&mut ear, "Saat kaç?"), wants("Saat kaç?"));
+        // Not for long, and nobody is told that it is over.
+        assert_eq!(quiet(&mut ear, 4_000), []);
+        assert_eq!(say(&mut ear, "Yarın gelirim."), []);
+    }
+
+    #[test]
+    fn who_was_sent_away_hears_nothing_more_without_the_name() {
+        let mut ear = Ear::default();
+        ear.open();
+        say(&mut ear, "Geri çekil.");
+        ear.forget();
+        assert_eq!(say(&mut ear, "Yarın gelirim."), []);
+    }
+
+    #[test]
+    fn what_was_said_as_it_began_to_listen_belongs_to_it_unless_it_is_old() {
+        for (before, is_meant) in [(600, true), (6_000, false)] {
+            let mut ear = Ear::default();
+            let asks = speak(&mut ear, before);
+            answer(&mut ear, asks, "bir şeyler");
+            ear.open();
+            let asks = quiet(&mut ear, 1_100);
+            let told = answer(&mut ear, asks, "Evet.");
+            assert_eq!(told, if is_meant { wants("Evet.") } else { vec![] });
+        }
+    }
+
+    #[test]
+    fn phoenix_that_begins_to_speak_takes_no_word_from_the_user() {
+        for begin in [Ear::open as fn(&mut Ear), Ear::attend] {
+            let mut ear = Ear::default();
+            begin(&mut ear);
+            assert!(!ear.phoenix_speaks(), "nobody says anything");
+            begin(&mut ear);
+            speak(&mut ear, 400);
+            assert!(ear.phoenix_speaks(), "it is to hold its tongue");
+            assert!(ear.phoenix_speaks(), "also when it begins once more");
+            assert_eq!(say(&mut ear, "Hayır, mavi."), wants("Hayır, mavi."));
+        }
+        let mut ear = Ear::default();
+        ear.open();
+        speak(&mut ear, 200);
+        assert!(ear.phoenix_speaks());
+        let asks = quiet(&mut ear, 1_100);
+        assert_eq!(answer(&mut ear, asks, ""), [Ask::Tell(Told::Nobody)]);
+    }
+
+    #[test]
+    fn phoenix_that_speaks_itself_is_not_told_as_the_end_of_listening() {
+        let mut ear = Ear::default();
+        ear.open();
+        assert!(!ear.gave_up(&[]));
+        ear.phoenix_speaks();
+        assert!(!ear.gave_up(&[]));
+        ear.open();
+        assert!(!ear.gave_up(&[]));
+        ear.forget();
+        assert!(ear.gave_up(&[]));
+        assert!(!ear.gave_up(&[]), "once is enough");
+    }
+
+    #[test]
+    fn it_goes_on_attending_after_somebody_spoke_over_phoenix() {
+        let mut ear = Ear::default();
+        ear.attend();
+        speak(&mut ear, 400);
+        assert!(ear.phoenix_speaks());
+        assert_eq!(say(&mut ear, "Hayır, mavi."), wants("Hayır, mavi."));
+        assert_eq!(quiet(&mut ear, 20_000), []);
+        assert_eq!(say(&mut ear, "Bir de ağaç."), wants("Bir de ağaç."));
+    }
+
+    #[test]
+    fn sentences_the_model_makes_up_of_a_noise_are_no_wish() {
+        for made_up in [
+            "İzlediğiniz için teşekkür ederim.",
+            "Altyazı M.K.",
+            "Thanks for watching!",
+        ] {
+            let mut ear = Ear::default();
+            ear.attend();
+            assert_eq!(say(&mut ear, made_up), [], "{made_up}");
+        }
+        let mut ear = Ear::default();
+        ear.attend();
+        assert_eq!(say(&mut ear, "Teşekkür ederim."), wants("Teşekkür ederim."));
+    }
+
+    /// Whatever happens in whatever order: whoever sees that they are heard
+    /// gets to know when they are not any more.
+    #[test]
+    fn nobody_is_left_waiting_for_an_ear_that_hears_no_more() {
+        let mut seed = 7_u32;
+        let mut any = move |of: u32| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) % of
+        };
+        for round in 0..400 {
+            let mut ear = Ear::default();
+            let mut is_shown = false;
+            let mut path = Vec::new();
+            let see = |ear: &mut Ear, asks: Vec<Ask>, is_shown: &mut bool| {
+                let gave_up = ear.gave_up(&asks);
+                for ask in asks {
+                    *is_shown = matches!(ask, Ask::Tell(Told::Called | Told::Waits));
+                }
+                *is_shown &= !gave_up;
+            };
+            for _ in 0..12 {
+                let step = any(7);
+                path.push(step);
+                let asks = match step {
+                    0 | 1 => {
+                        let asks = speak(&mut ear, 200 + any(1_500) as usize);
+                        answer(&mut ear, asks, ["Phoenix", "Sesi kıs", ""][any(3) as usize])
+                    }
+                    2 => {
+                        let asks = quiet(&mut ear, 100 + any(1_500) as usize);
+                        answer(&mut ear, asks, ["Phoenix", "Sesi kıs", ""][any(3) as usize])
+                    }
+                    3 => {
+                        ear.open();
+                        is_shown = true;
+                        Vec::new()
+                    }
+                    4 => {
+                        ear.attend();
+                        Vec::new()
+                    }
+                    5 => {
+                        ear.forget();
+                        Vec::new()
+                    }
+                    _ => {
+                        // The page sees it speak, or that somebody speaks over it.
+                        is_shown = ear.phoenix_speaks();
+                        Vec::new()
+                    }
+                };
+                see(&mut ear, asks, &mut is_shown);
+            }
+            for _ in 0..12 {
+                let asks = quiet(&mut ear, 1_000);
+                let asks = answer(&mut ear, asks, "");
+                see(&mut ear, asks, &mut is_shown);
+            }
+            assert!(!is_shown, "round {round}: {path:?}");
+        }
     }
 }

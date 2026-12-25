@@ -11,6 +11,16 @@ export const id: SesliMetinleri = {
   tasi: "Seret untuk memindahkan",
   yaziyor: "Menulis",
   secenekler: "Pilihannya:",
+  anlik: {
+    ses: (yuzde) => `Volume ${yuzde}%`,
+    sessiz: "Suara dimatikan",
+    play: "Musik diputar",
+    pause: "Musik dijeda",
+    next: "Lagu berikutnya",
+    previous: "Lagu sebelumnya",
+    calanYok: "Tidak ada yang diputar",
+    aciliyor: (ad) => `Membuka ${ad}`,
+  },
   ayar: {
     grup: "Bicara dengan Phoenix",
     dinle: "Dengarkan saat dipanggil “Phoenix”",

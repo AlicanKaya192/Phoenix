@@ -1,12 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BekleyenSoru } from "../adaSor/useAdaSor";
+import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type { KulakHaberi, SesHaberi } from "./kabuk";
 import {
+  beklemeTuru,
   cekilMi,
   durMu,
   izinYaniti,
   KARSILIKLAR,
+  kendiSozsuz,
   kendiSozuMu,
   sonSozMu,
   susMu,
@@ -54,7 +57,7 @@ describe("what is kept of the choices", () => {
 
 describe("what can be said of an answer that grows", () => {
   it("is whole sentences, and the rest at the end", () => {
-    expect(soylenecek("Paint'i aç", 0, false)).toEqual({ metin: "", sonra: 0 });
+    expect(soylenecek("Paint'i aç, ev çiz", 0, false)).toEqual({ metin: "", sonra: 0 });
     const yanit = "Paint açık. Sürüm 3.14 iy";
     expect(soylenecek(yanit, 0, false)).toEqual({ metin: "Paint açık.", sonra: 12 });
     expect(soylenecek(`${yanit}i`, 12, true)).toEqual({ metin: "Sürüm 3.14 iyi", sonra: 26 });
@@ -109,10 +112,11 @@ describe("speaking with Phoenix", () => {
     soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
     sus: vi.fn(async () => {}),
     sozeDevam: vi.fn(async () => {}),
+    hemenYap: vi.fn(async (_: HemenIstek): Promise<HemenSonuc> => ({ told: "unknown" })),
     cevabiGoster: vi.fn(async (_: unknown, _gizle: boolean) => {}),
   };
   const SOR = {
-    sor: vi.fn<(istem: string, yeni: boolean) => boolean>(),
+    sor: vi.fn<(istem: string, yeni: boolean) => void>(),
     soru: null as string | null,
     yanit: "",
     sonuc: 0,
@@ -155,7 +159,6 @@ describe("speaking with Phoenix", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     kabuk.soyle.mockResolvedValue(true);
-    SOR.sor.mockReturnValue(true);
     an = 1_000;
   });
 
@@ -166,9 +169,9 @@ describe("speaking with Phoenix", () => {
     expect(result.current.hal.tur).toBe("dinliyor");
     expect(kabuk.soyle).not.toHaveBeenCalled();
 
-    act(() => duy({ told: "wants", text: "Paint'i aç" }));
+    act(() => duy({ told: "wants", text: "Paint'i aç, ev çiz" }));
     expect(result.current.hal.tur).toBe("yok");
-    expect(SOR.sor.mock.calls).toEqual([["Paint'i aç", true]]);
+    expect(SOR.sor.mock.calls).toEqual([["Paint'i aç, ev çiz", true]]);
   });
 
   it("goes on in the same chat for a while, then begins another", () => {
@@ -183,8 +186,8 @@ describe("speaking with Phoenix", () => {
 
   it("says what came of it, and nothing of what was said between the steps", () => {
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "sayfamı aç" }));
-    const surer = { ...SOR, soru: "sayfamı aç", suruyor: true };
+    act(() => duy({ told: "wants", text: "sayfamı aç ve oku" }));
+    const surer = { ...SOR, soru: "sayfamı aç ve oku", suruyor: true };
     rerender({ sor: { ...surer, yanit: "Sayfayı buldum." } });
     rerender({ sor: { ...surer, yanit: "Sayfayı buldum.\n\nŞimdi açıyorum.", sonuc: 17 } });
     rerender({
@@ -205,10 +208,10 @@ describe("speaking with Phoenix", () => {
 
   it("says a long answer sentence by sentence, and none of it twice", () => {
     const { result, rerender } = kur();
-    act(() => duy({ told: "wants", text: "Paint'i aç" }));
-    rerender({ sor: { ...SOR, soru: "Paint'i aç", yolda: true } });
-    expect(result.current.hal).toEqual({ tur: "duydu", metin: "Paint'i aç" });
-    const surer = { ...SOR, soru: "Paint'i aç", suruyor: true, yaziliyor: true };
+    act(() => duy({ told: "wants", text: "Paint'i aç, ev çiz" }));
+    rerender({ sor: { ...SOR, soru: "Paint'i aç, ev çiz", yolda: true } });
+    expect(result.current.hal).toEqual({ tur: "duydu", metin: "Paint'i aç, ev çiz" });
+    const surer = { ...SOR, soru: "Paint'i aç, ev çiz", suruyor: true, yaziliyor: true };
     const uzun = `${"Bir varmış bir yokmuş ".repeat(8).trim()}.`;
     rerender({ sor: { ...surer, yanit: `${uzun} Şimdi` } });
     rerender({ sor: { ...surer, yanit: `${uzun} Şimdi çiziyorum. ` } });
@@ -305,7 +308,7 @@ describe("speaking with Phoenix", () => {
     for (const soz of ["Şimdi çatıyı boya", "Hayır onu demedim", "What about the other one"]) {
       expect(susMu(soz), soz).toBe(false);
     }
-    expect(kendiSozuMu("Paint açık", "Paint açık ve hazır")).toBe(false);
+    expect(kendiSozuMu("Paint açık", ["Paint açık ve hazır"])).toBe(false);
   });
 
   it("shows that it speaks, and is quiet when told", () => {
@@ -370,9 +373,9 @@ describe("speaking with Phoenix", () => {
     // Learnt while its files were still missing: the ear is ready only once they are there.
     kabuk.hazirla.mockClear();
     act(() => duy({ told: "ready" }));
-    const { buyur, bekle, cekilir, durdu } = KARSILIKLAR.tr;
+    const { buyur, bekle, cekilir, durdu, aciyorum } = KARSILIKLAR.tr;
     expect(kabuk.hazirla.mock.lastCall).toEqual([
-      [...buyur, ...bekle, ...cekilir, durdu],
+      [...buyur, ...bekle.bak, ...bekle.yap, ...cekilir, durdu, aciyorum],
       "F2",
       "tr",
     ]);
@@ -404,8 +407,8 @@ describe("speaking with Phoenix", () => {
 
   it("goes on with the talk after its answer, until the user has nothing more to say", () => {
     const { result, rerender } = kur();
-    act(() => duy({ told: "wants", text: "Paint'i aç" }));
-    const biten = { ...SOR, soru: "Paint'i aç", yanit: `${"Bir varmış. ".repeat(20)}Son.` };
+    act(() => duy({ told: "wants", text: "Paint'i aç, ev çiz" }));
+    const biten = { ...SOR, soru: "Paint'i aç, ev çiz", yanit: `${"Bir varmış. ".repeat(20)}Son.` };
     rerender({ sor: { ...biten, suruyor: true } });
     act(() => ses({ told: "speaking" }));
     act(() => ses({ told: "quiet" }));
@@ -445,19 +448,19 @@ describe("speaking with Phoenix", () => {
 
   it("goes on after a written answer too", () => {
     const { rerender } = kur({ ...SESLI, cevap: "yazi" });
-    act(() => duy({ told: "wants", text: "saat kaç" }));
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Beş.", suruyor: true } });
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş.", suruyor: true } });
     expect(emirler()).not.toContain("open");
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Beş." } });
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş." } });
     expect(emirler().at(-1)).toBe("open");
   });
 
   it("says that it is at it when the answer takes long, and only then", () => {
     vi.useFakeTimers();
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "saat kaç" }));
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Beş. ", suruyor: true } });
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Beş. " } });
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş. ", suruyor: true } });
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Beş. " } });
     act(() => vi.advanceTimersByTime(5_000));
     expect(soylenenler()).toEqual(["Beş."]);
 
@@ -465,7 +468,7 @@ describe("speaking with Phoenix", () => {
     rerender({ sor: { ...SOR, soru: "ev çiz", yolda: true } });
     act(() => vi.advanceTimersByTime(5_000));
     expect(soylenenler()).toHaveLength(2);
-    expect(KARSILIKLAR.tr.bekle).toContain(soylenenler()[1]);
+    expect(KARSILIKLAR.tr.bekle.yap).toContain(soylenenler()[1]);
     vi.useRealTimers();
   });
 
@@ -784,23 +787,23 @@ describe("speaking with Phoenix", () => {
   it("writes the answer on the screen instead, as it grows", () => {
     const { rerender } = kur({ ...SESLI, cevap: "yazi" });
     act(() => duy({ told: "called" }));
-    act(() => duy({ told: "wants", text: "saat kaç" }));
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Saat", suruyor: true } });
-    rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Saat beş.", suruyor: false } });
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat", suruyor: true } });
+    rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat beş.", suruyor: false } });
 
     expect(kabuk.soyle).not.toHaveBeenCalled();
     expect(kabuk.cevabiGoster.mock.calls).toEqual([
-      [{ question: "saat kaç", text: "Saat", is_whole: false, asks: false }, true],
-      [{ question: "saat kaç", text: "Saat beş.", is_whole: true, asks: false }, true],
+      [{ question: "hava nasıl", text: "Saat", is_whole: false, asks: false }, true],
+      [{ question: "hava nasıl", text: "Saat beş.", is_whole: true, asks: false }, true],
     ]);
   });
 
   it("writes it too where the voice cannot speak", async () => {
     kabuk.soyle.mockResolvedValue(false);
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "saat kaç" }));
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
     await act(async () =>
-      rerender({ sor: { ...SOR, soru: "saat kaç", yanit: "Saat beş.", suruyor: false } }),
+      rerender({ sor: { ...SOR, soru: "hava nasıl", yanit: "Saat beş.", suruyor: false } }),
     );
     expect(kabuk.cevabiGoster.mock.lastCall?.[0]).toMatchObject({ text: "Saat beş." });
   });
@@ -815,11 +818,304 @@ describe("speaking with Phoenix", () => {
   it("tells for a while why the question did not go", () => {
     vi.useFakeTimers();
     const { result, rerender } = kur();
-    act(() => duy({ told: "wants", text: "saat kaç" }));
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
     rerender({ sor: { ...SOR, sorun: "baslamadi" } });
     expect(result.current.hal).toEqual({ tur: "gitmedi", neden: "baslamadi" });
     act(() => vi.advanceTimersByTime(8_000));
     expect(result.current.hal.tur).toBe("yok");
     vi.useRealTimers();
+  });
+
+  it("does itself what needs no agent, says so and goes on listening", async () => {
+    vi.useFakeTimers();
+    const { result } = kur();
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "loudness", percent: 40 });
+    await act(async () => duy({ told: "wants", text: "Sesi %40 yap." }));
+    expect(kabuk.hemenYap.mock.calls).toEqual([[{ do: "loudness", percent: 40 }]]);
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Ses %40" });
+    expect(soylenenler()).toEqual(["Ses yüzde kırk."]);
+    expect(SOR.sor).not.toHaveBeenCalled();
+    // It stands there while it is said, however long that takes, and then goes.
+    act(() => ses({ told: "speaking" }));
+    act(() => vi.advanceTimersByTime(4_000));
+    an += 4_000;
+    expect(result.current.hal.tur).toBe("yapildi");
+    act(() => ses({ told: "quiet" }));
+    expect(emirler()).toEqual(["open"]);
+    act(() => vi.advanceTimersByTime(0));
+    expect(result.current.hal).toEqual({ tur: "dinliyor" });
+
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "muted" });
+    await act(async () => duy({ told: "wants", text: "Sesi kapat." }));
+    act(() => vi.advanceTimersByTime(2_900));
+    expect(result.current.hal.tur).toBe("yapildi");
+    act(() => vi.advanceTimersByTime(100));
+    expect(result.current.hal).toEqual({ tur: "dinliyor" });
+    vi.useRealTimers();
+  });
+
+  it("tells the time in words, and shows it in the window's language", async () => {
+    an = new Date(2026, 11, 25, 9, 41).getTime();
+    const { result } = kur();
+    await act(async () => duy({ told: "wants", text: "Saat kaç?" }));
+    expect(soylenenler()).toEqual(["Saat dokuz kırk bir."]);
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "09:41" });
+    await act(async () => duy({ told: "wants", text: "Bugün günlerden ne?" }));
+    expect(soylenenler()[1]).toBe("Bugün yirmi beş Aralık, Cuma.");
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "25 Aralık 2026 Cuma" });
+    expect(kabuk.hemenYap).not.toHaveBeenCalled();
+    expect(SOR.sor).not.toHaveBeenCalled();
+  });
+
+  it("says nothing over the music and into a muted loudspeaker, but listens at once", async () => {
+    const { result } = kur();
+    for (const [text, sonuc, metin] of [
+      ["Müziği durdur.", { told: "done" }, "Müzik durdu"],
+      ["Sonraki şarkı.", { told: "done" }, "Sonraki parça"],
+      ["Sesi kapat.", { told: "muted" }, "Ses kapalı"],
+    ] as const) {
+      kabuk.hemenYap.mockResolvedValueOnce(sonuc);
+      await act(async () => duy({ told: "wants", text }));
+      expect(result.current.hal).toEqual({ tur: "yapildi", metin });
+    }
+    expect(soylenenler()).toEqual([]);
+    expect(emirler()).toEqual(["open", "open", "open"]);
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "nothing_plays" });
+    await act(async () => duy({ told: "wants", text: "Müziği durdur." }));
+    expect(soylenenler()).toEqual(["Şu an çalan bir şey yok."]);
+    act(() => duy({ told: "called" }));
+    expect(result.current.hal).toEqual({ tur: "dinliyor" });
+  });
+
+  it("opens a program, and asks the agent where there is none or it did not work", async () => {
+    const { result } = kur();
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "opened", name: "Paint" });
+    await act(async () => duy({ told: "wants", text: "Paint'i aç." }));
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Paint açılıyor" });
+    expect(soylenenler()).toEqual(["Açıyorum."]);
+    expect(SOR.sor).not.toHaveBeenCalled();
+    // Not before it has said so; at once where it cannot say it.
+    expect(emirler()).toEqual([]);
+    kabuk.soyle.mockResolvedValueOnce(false);
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "opened", name: "Paint" });
+    await act(async () => duy({ told: "wants", text: "Paint'i aç." }));
+    expect(emirler()).toEqual(["open"]);
+
+    await act(async () => duy({ told: "wants", text: "Ödev dosyasını aç." }));
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "nothing_plays" });
+    await act(async () => duy({ told: "wants", text: "Müzik aç." }));
+    const hata = vi.spyOn(console, "error").mockImplementation(() => {});
+    kabuk.hemenYap.mockRejectedValueOnce(new Error("no loudspeaker"));
+    await act(async () => duy({ told: "wants", text: "Sesi kıs." }));
+    hata.mockRestore();
+    expect(SOR.sor.mock.calls.map(([metin]) => metin)).toEqual([
+      "Ödev dosyasını aç.",
+      "Müzik aç.",
+      "Sesi kıs.",
+    ]);
+  });
+
+  it("does it while the agent works, and takes nothing from an answer the agent waits for", async () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    rerender({ sor: { ...SOR, soru: "ev çiz", suruyor: true } });
+    kabuk.kulagaSoyle.mockClear();
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "muted" });
+    await act(async () => duy({ told: "wants", text: "Sesi kapat." }));
+    expect(emirler()).toEqual(["attend"]);
+    expect(SOR.sor).toHaveBeenCalledOnce();
+
+    rerender({ sor: { ...SOR, soru: "ev çiz", yanit: "Hangi programı açayım?" } });
+    kabuk.hemenYap.mockClear();
+    await act(async () => duy({ told: "wants", text: "Paint'i aç." }));
+    expect(kabuk.hemenYap).not.toHaveBeenCalled();
+    expect(SOR.sor).toHaveBeenLastCalledWith("Paint'i aç.", false);
+  });
+
+  it("does several wishes that were said in one breath, one after the other", async () => {
+    const { result } = kur();
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "loudness", percent: 20 });
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "done" });
+    await act(async () => duy({ told: "wants", text: "Sesi %20 yap. Müziği durdur." }));
+    expect(kabuk.hemenYap.mock.calls.map(([istek]) => istek.do)).toEqual(["loudness", "pause"]);
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Müzik durdu" });
+    expect(SOR.sor).not.toHaveBeenCalled();
+
+    // One that is for the agent takes the others along.
+    await act(async () => duy({ told: "wants", text: "Sesi kıs. Sonra ev çiz." }));
+    expect(kabuk.hemenYap).toHaveBeenCalledTimes(2);
+    expect(SOR.sor.mock.lastCall?.[0]).toBe("Sesi kıs. Sonra ev çiz.");
+  });
+
+  it("says what it waits for when the user goes on while a card waits for their hand", async () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "geçici dosyaları temizle" }));
+    const surer = { ...SOR, soru: "geçici dosyaları temizle", suruyor: true };
+    const izin: SesliIzin = { kimlik: "i-1", is: "komut", elle: true };
+    rerender({ sor: surer, izin });
+    kabuk.soyle.mockClear();
+    await act(async () => duy({ told: "wants", text: "Bir de ağaç çiz." }));
+    expect(SOR.sor.mock.lastCall?.[0]).toBe("Bir de ağaç çiz.");
+    expect(soylenenler()).toEqual([KARSILIKLAR.tr.elinle]);
+  });
+
+  it("does not ask again what is wanted from whoever said it while it still answered", () => {
+    const { result, rerender } = kur();
+    act(() => duy({ told: "waits" }));
+    expect(soylenenler()).toHaveLength(1);
+    act(() => ses({ told: "speaking" }));
+    act(() => duy({ told: "over" }));
+    act(() => duy({ told: "wants", text: "Ev çiz." }));
+    rerender({ sor: { ...SOR, soru: "Ev çiz.", suruyor: true } });
+    act(() => ses({ told: "quiet" }));
+    expect(emirler()).not.toContain("open");
+    expect(result.current.hal.tur).toBe("yok");
+  });
+
+  it("takes its own words out of what was heard over them", () => {
+    kur();
+    const [buyur] = KARSILIKLAR.tr.buyur;
+    act(() => duy({ told: "waits" }));
+    const kendi = soylenenler()[0] ?? "";
+    expect(KARSILIKLAR.tr.buyur).toContain(kendi);
+    expect(buyur).toBeDefined();
+    act(() => ses({ told: "speaking" }));
+    act(() => duy({ told: "over" }));
+    act(() => duy({ told: "wants", text: `${kendi} Ev çiz.` }));
+    expect(SOR.sor.mock.lastCall?.[0]).toBe("Ev çiz.");
+  });
+
+  it("knows its own words also from the sentence before the last", async () => {
+    kur();
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "nothing_plays" });
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "loudness", percent: 56 });
+    await act(async () => duy({ told: "wants", text: "Müziği durdur. Sesi %56 yap." }));
+    expect(soylenenler()).toEqual(["Şu an çalan bir şey yok.", "Ses yüzde elli altı."]);
+    act(() => ses({ told: "speaking" }));
+    act(() => duy({ told: "over" }));
+    act(() => duy({ told: "wants", text: "Şu an çalan bir şey yok." }));
+    expect(kabuk.sozeDevam).toHaveBeenCalledOnce();
+    expect(SOR.sor).not.toHaveBeenCalled();
+  });
+
+  it("shows what it did also while a card waits", async () => {
+    const { result, rerender } = kur();
+    act(() => duy({ told: "wants", text: "geçici dosyaları temizle" }));
+    const surer = { ...SOR, soru: "geçici dosyaları temizle", suruyor: true };
+    rerender({ sor: surer, izin: { kimlik: "i-1", is: "komut", elle: true } as SesliIzin });
+    kabuk.hemenYap.mockResolvedValueOnce({ told: "loudness", percent: 30 });
+    await act(async () => duy({ told: "wants", text: "Sesi %30 yap." }));
+    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Ses %30" });
+  });
+
+  it("only writes what it did where answers are written", async () => {
+    const { result } = kur({ ...SESLI, cevap: "yazi" });
+    await act(async () => duy({ told: "wants", text: "Saat kaç?" }));
+    expect(soylenenler()).toEqual([]);
+    expect(result.current.hal.tur).toBe("yapildi");
+    expect(emirler()).toEqual(["open"]);
+  });
+
+  it("says nothing of looking or doing where the user asked for neither", () => {
+    vi.useFakeTimers();
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "Çok yoruldum bugün." }));
+    rerender({ sor: { ...SOR, soru: "Çok yoruldum bugün.", yolda: true } });
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(soylenenler()).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("shows no more that it listens once the ear says that it does not", () => {
+    const { result } = kur();
+    act(() => duy({ told: "called" }));
+    expect(result.current.hal.tur).toBe("dinliyor");
+    act(() => duy({ told: "idle" }));
+    expect(result.current.hal.tur).toBe("yok");
+    expect(kabuk.sozeDevam).not.toHaveBeenCalled();
+
+    act(() => ses({ told: "speaking" }));
+    act(() => duy({ told: "over" }));
+    act(() => duy({ told: "idle" }));
+    expect(result.current.hal.tur).toBe("konusuyor");
+    expect(kabuk.sozeDevam).toHaveBeenCalledOnce();
+  });
+
+  it("has the ear take nothing more for a wish once it was sent away", () => {
+    kur({ ...SESLI, cevap: "yazi" });
+    act(() => duy({ told: "wants", text: "Geri çekil." }));
+    expect(emirler()).toEqual(["forget"]);
+  });
+});
+
+describe("the user's words that sound like Phoenix's", () => {
+  it("are the user's where another number is in them", () => {
+    const soylenenler = ["Ses yüzde yirmi.", "Şu an çalan bir şey yok."];
+    expect(kendiSozuMu("Ses yüzde yirmi dört.", soylenenler)).toBe(false);
+    expect(kendiSozuMu("Ses %24", soylenenler)).toBe(false);
+    expect(kendiSozuMu("Ses yüzde yirmi.", soylenenler)).toBe(true);
+    expect(kendiSozuMu("Şu an çalan bir şey yok.", soylenenler)).toBe(true);
+    // Words of two sentences are nobody's sentence.
+    expect(kendiSozuMu("Yirmi şey çalan ses", soylenenler)).toBe(false);
+  });
+});
+
+describe("a yes to a permission", () => {
+  it.each([
+    "Evet.",
+    "Tamam, kabul ediyorum.",
+    "Evet, izin veriyorum.",
+    "Onaylıyorum, devam et.",
+    "Hadi yap bunu.",
+    "Yes, go ahead and allow it.",
+    "Okay, do it.",
+  ])("is one: %s", (soz) => {
+    expect(izinYaniti(soz)).toBe("allow_once");
+  });
+
+  it.each([
+    "Sesi yüzde 30 yap.",
+    "Çatıyı mavi yap.",
+    "Tamam, müziği durdurma.",
+    "Şimdi hava nasıl?",
+    "Okay make it blue.",
+    "Devam eden işi göster.",
+  ])("is none: %s", (soz) => {
+    expect(izinYaniti(soz)).not.toBe("allow_once");
+  });
+});
+
+describe("Phoenix's own words in what was heard", () => {
+  it.each([
+    ["Buyrun. Sesi kıs.", "Buyurun?", "Sesi kıs."],
+    ["Buyurun sesi kıs", "Buyurun?", "sesi kıs"],
+    ["Sizi dinliyorum. Ev çiz.", "Sizi dinliyorum.", "Ev çiz."],
+    ["Ev çiz.", "Buyurun?", "Ev çiz."],
+    // Only from its beginning, and never all of it.
+    ["Paint'i aç, efendim.", "Efendim?", "Paint'i aç, efendim."],
+    ["Efendim?", "Efendim?", "Efendim?"],
+    ["Bir ev çiz.", "Bir bakayım.", "Bir ev çiz."],
+  ])("%s", (duyulan, soylenen, kalan) => {
+    expect(kendiSozsuz(duyulan, soylenen)).toBe(kalan);
+  });
+});
+
+describe("what is said while the user waits", () => {
+  it.each([
+    ["Türkiye'nin başkenti neresi?", "bak"],
+    ["Yarın hava nasıl olacak", "bak"],
+    ["Bana bir fıkra anlat.", "bak"],
+    ["Şu dosyayı özetler misin?", "bak"],
+    ["What's the weather like", "bak"],
+    ["Paint'te bir ev çiz.", "yap"],
+    ["Çatısı kırmızı olsun.", "yap"],
+    ["Şunu düzeltsene.", "yap"],
+    ["Write a poem about rain.", "yap"],
+    ["Tamam, gerici.", null],
+    ["İyi çalışmalar.", null],
+    ["Seninle konuşmak güzel.", null],
+    ["Nice work.", null],
+  ])("%s", (soz, tur) => {
+    expect(beklemeTuru(soz)).toBe(tur);
   });
 });

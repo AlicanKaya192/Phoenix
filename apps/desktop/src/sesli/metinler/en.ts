@@ -11,6 +11,16 @@ export const en: SesliMetinleri = {
   tasi: "Drag to move",
   yaziyor: "Writing",
   secenekler: "The choices:",
+  anlik: {
+    ses: (yuzde) => `Volume ${yuzde}%`,
+    sessiz: "Muted",
+    play: "Music is playing",
+    pause: "Music stopped",
+    next: "Next track",
+    previous: "Previous track",
+    calanYok: "Nothing is playing",
+    aciliyor: (ad) => `Opening ${ad}`,
+  },
   ayar: {
     grup: "Talking to Phoenix",
     dinle: "Listen for “Phoenix”",

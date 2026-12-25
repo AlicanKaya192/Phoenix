@@ -74,9 +74,26 @@ fn main() {
     saying::run(folder.as_ref(), style.as_ref());
 }
 
+/// Whether it was told that Phoenix speaks, by the turn it was told for. What
+/// is said right after a stop is told anew: the ear took the stop for its end.
+#[derive(Default)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Told(Option<u64>);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Told {
+    fn is_news(&mut self, turn: u64) -> bool {
+        self.0.replace(turn) != Some(turn)
+    }
+
+    fn is_over(&mut self) {
+        self.0 = None;
+    }
+}
+
 #[cfg(windows)]
 mod saying {
-    use super::{Line, Order, orders, tell};
+    use super::{Line, Order, Told, orders, tell};
     use phoenix_voice::text::{language_of, pieces, plain};
     use phoenix_voice::{RATE, Speaker, Voice, Wish};
     use std::collections::HashMap;
@@ -229,6 +246,7 @@ mod saying {
     fn play(sounds: &Receiver<Sound>, wanted: &Wanted) {
         // Opened anew each time, for the user may have chosen another since.
         let mut speaker = None;
+        let mut told = Told::default();
         for sound in sounds {
             match sound {
                 Sound::Piece(turn, sound) => {
@@ -237,6 +255,9 @@ mod saying {
                     }
                     if speaker.is_none() {
                         speaker = Speaker::open().ok();
+                        told.is_over();
+                    }
+                    if told.is_news(turn) {
                         tell(if speaker.is_some() {
                             &Line::Speaking
                         } else {
@@ -267,6 +288,7 @@ mod saying {
                     }
                     if is_last() {
                         speaker = None;
+                        told.is_over();
                         tell(&Line::Quiet);
                     }
                 }
@@ -278,6 +300,16 @@ mod saying {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_is_said_after_a_stop_is_told_as_a_new_beginning() {
+        let mut told = Told::default();
+        assert!(told.is_news(0));
+        assert!(!told.is_news(0), "the next sentence of the same");
+        assert!(told.is_news(1), "it was stopped in between");
+        told.is_over();
+        assert!(told.is_news(1));
+    }
 
     #[test]
     fn orders_and_lines_are_those_phoenix_knows() {

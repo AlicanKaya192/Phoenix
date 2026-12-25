@@ -11,6 +11,16 @@ export const de: SesliMetinleri = {
   tasi: "Zum Verschieben ziehen",
   yaziyor: "Schreibt",
   secenekler: "Zur Wahl:",
+  anlik: {
+    ses: (yuzde) => `Lautstärke ${yuzde} %`,
+    sessiz: "Stumm",
+    play: "Musik läuft",
+    pause: "Musik angehalten",
+    next: "Nächster Titel",
+    previous: "Vorheriger Titel",
+    calanYok: "Es läuft nichts",
+    aciliyor: (ad) => `${ad} wird geöffnet`,
+  },
   ayar: {
     grup: "Mit Phoenix sprechen",
     dinle: "Auf „Phoenix“ hören",

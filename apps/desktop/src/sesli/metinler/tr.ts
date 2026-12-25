@@ -10,6 +10,16 @@ export const tr = {
   tasi: "Taşımak için sürükle",
   yaziyor: "Yazıyor",
   secenekler: "Seçenekler:",
+  anlik: {
+    ses: (yuzde: number) => `Ses %${yuzde}`,
+    sessiz: "Ses kapalı",
+    play: "Müzik çalıyor",
+    pause: "Müzik durdu",
+    next: "Sonraki parça",
+    previous: "Önceki parça",
+    calanYok: "Çalan bir şey yok",
+    aciliyor: (ad: string) => `${ad} açılıyor`,
+  },
   ayar: {
     grup: "Sesle konuşma",
     dinle: "“Phoenix” deyince dinle",

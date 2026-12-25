@@ -6,7 +6,7 @@ import { useSesliMetinleri } from "./metinler";
 import type { SesliHal } from "./useSesliSohbet";
 import "./sesli.css";
 
-const GENISLIK = { dinliyor: 280, duydu: 380, gitmedi: 340, konusuyor: 290 } as const;
+const GENISLIK = { dinliyor: 280, duydu: 380, gitmedi: 340, konusuyor: 290, yapildi: 260 } as const;
 
 interface SesliKutuProps {
   hal: Exclude<SesliHal, { tur: "yok" }>;
@@ -27,7 +27,7 @@ export function SesliKutu({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
       <div className="ada-bas">
         <Karakter hal={karakter} boyut={30} />
         <div className="ada-yazi" role="status">
-          <b>{m[hal.tur]}</b>
+          <b>{hal.tur === "yapildi" ? hal.metin : m[hal.tur]}</b>
           {alt !== null && <span title={alt}>{alt}</span>}
         </div>
         {hal.tur === "konusuyor" ? (

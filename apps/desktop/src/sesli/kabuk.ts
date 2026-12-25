@@ -1,3 +1,4 @@
+import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type { SesAdi, SesliDil } from "./sesliAyari";
 
 /** What the ear tells, one after the other. */
@@ -13,6 +14,8 @@ export type KulakHaberi =
   /** Somebody speaks over Phoenix, which is quiet by now; what they say follows, or `nobody`. */
   | { told: "over" }
   | { told: "nobody" }
+  /** Who was heard is not any more, and nothing came of it. */
+  | { told: "idle" }
   | { told: "deaf"; why: SagirlikNedeni };
 
 export type SagirlikNedeni = "no_microphone" | "not_allowed" | "no_model" | "unsupported" | "gone";
@@ -50,6 +53,8 @@ export interface SesliKabuk {
   sus(): Promise<void>;
   /** Goes on where it stopped when somebody seemed to speak over it. */
   sozeDevam(): Promise<void>;
+  /** What needs no agent: the loudness, the music, a program of the start menu. */
+  hemenYap(istek: HemenIstek): Promise<HemenSonuc>;
   sesiDinle(haber: (olan: SesHaberi) => void): Promise<void>;
   sesDosyalari(): Promise<SesDosyalari>;
   /** Fetches the models of a part; `gelen` hears how many bytes are there. */

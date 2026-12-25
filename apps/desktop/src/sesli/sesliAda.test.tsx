@@ -10,6 +10,7 @@ import { okumaSuresi } from "../cevap/okumaSuresi";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type {
   EkranCevabi,
   IndirmeSonu,
@@ -47,6 +48,7 @@ const sesli = {
   soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
   sus: vi.fn(async () => {}),
   sozeDevam: vi.fn(async () => {}),
+  hemenYap: vi.fn(async (_: HemenIstek): Promise<HemenSonuc> => ({ told: "unknown" })),
   sesiDinle: vi.fn(async (haber: typeof ses) => {
     ses = haber;
   }),
@@ -116,14 +118,22 @@ describe("the island when the user speaks to it", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("shows what it did itself for a moment", async () => {
+    sesli.hemenYap.mockResolvedValueOnce({ told: "opened", name: "Hesap Makinesi" });
+    act(() => duy({ told: "wants", text: "Hesap makinesini aç" }));
+    await bekle();
+    expect(screen.getByRole("status").textContent).toBe("Hesap Makinesi açılıyor");
+    expect(istek.mock.calls.some(([{ method }]) => method === "start_scratch_session")).toBe(false);
+  });
+
   it("listens before everything else, asks, and says the answer without the user's keys", async () => {
     act(() => duy({ told: "called" }));
     expect(screen.getByText("Dinliyorum")).toBeTruthy();
     expect(dikkat()).toBe("called");
 
-    act(() => duy({ told: "wants", text: "saat kaç" }));
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
     expect(screen.getByText("Duydum")).toBeTruthy();
-    expect(screen.getByText("saat kaç")).toBeTruthy();
+    expect(screen.getByText("hava nasıl")).toBeTruthy();
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -131,12 +141,12 @@ describe("the island when the user speaks to it", () => {
     // Nobody has a switch to press while speaking: the chat is recorded without a question.
     expect(baslat).toMatchObject({
       params: {
-        prompt: "saat kaç",
+        prompt: "hava nasıl",
         choices: { note: { answer: "yes" }, spoken: { goes_ahead: true } },
       },
     });
 
-    olay({ type: "user_message", text: "saat kaç" });
+    olay({ type: "user_message", text: "hava nasıl" });
     olay({ type: "assistant_typing", text: "Saat" });
     olay({ type: "assistant_text", text: "Saate bakıyorum." });
     olay({ type: "tool_started", tool_use_id: "a", tool: "Bash", input: { command: "date" } });
@@ -201,9 +211,38 @@ describe("the island when the user speaks to it", () => {
     expect(sesli.soyle.mock.lastCall?.[0]).toBe("Durdurdum.");
   });
 
+  it("loses nothing of what is said in quick succession, and keeps it in one chat", async () => {
+    let basladi = () => {};
+    const once = istek.getMockImplementation();
+    istek.mockImplementation((gelen) =>
+      gelen.method === "start_scratch_session"
+        ? new Promise((bitti) => {
+            basladi = () => bitti({ type: "session_started", session_id: "yeni" } as ResponseBody);
+          })
+        : (once as NonNullable<typeof once>)(gelen),
+    );
+    const gidenler = () =>
+      istek.mock.calls.flatMap(([biri]) =>
+        biri.method === "send_message" ? [biri.params.text] : [],
+      );
+    act(() => duy({ told: "wants", text: "Ev çiz." }));
+    await bekle();
+    act(() => duy({ told: "wants", text: "Çatısı kırmızı olsun." }));
+    act(() => duy({ told: "wants", text: "Bir de ağaç ekle." }));
+    await bekle();
+    expect(gidenler()).toEqual([]);
+
+    await act(async () => basladi());
+    await bekle();
+    expect(gidenler()).toEqual(["Çatısı kırmızı olsun.", "Bir de ağaç ekle."]);
+    expect(
+      istek.mock.calls.filter(([{ method }]) => method === "start_scratch_session"),
+    ).toHaveLength(1);
+  });
+
   it("records nothing of a chat where the user wants none recorded", async () => {
     localStorage.setItem("phoenix.kayitTercihi", "hic");
-    act(() => duy({ told: "wants", text: "saat kaç" }));
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -216,7 +255,7 @@ describe("the island when the user speaks to it", () => {
       sesliyiKaydet({ ...ACIK, sormadan: false });
       window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.sesli" }));
     });
-    act(() => duy({ told: "wants", text: "saat kaç" }));
+    act(() => duy({ told: "wants", text: "hava nasıl" }));
     await bekle();
     const [baslat] = istek.mock.calls
       .map(([biri]) => biri)
@@ -369,13 +408,13 @@ describe("the answer's window", () => {
     render(<CevapUygulama kabuk={sesli} />);
     await act(async () => {});
     act(() =>
-      goster({ question: "saat kaç", text: "Saat **beş**.", is_whole: false, asks: false }),
+      goster({ question: "hava nasıl", text: "Saat **beş**.", is_whole: false, asks: false }),
     );
 
     expect(screen.getByText("beş").tagName).toBe("STRONG");
     expect(screen.getByRole("img", { name: "Yazıyor" })).toBeTruthy();
     expect(sesli.cevabiYerlestir).toHaveBeenCalled();
-    fireEvent.pointerDown(screen.getByText("saat kaç"), { button: 0 });
+    fireEvent.pointerDown(screen.getByText("hava nasıl"), { button: 0 });
     expect(sesli.cevabiTasi).toHaveBeenCalledOnce();
 
     const kapat = screen.getByRole("button", { name: "Kapat" });
@@ -384,7 +423,7 @@ describe("the answer's window", () => {
     expect(sesli.cevabiTasi).toHaveBeenCalledOnce();
     expect(sesli.cevabiKapat).toHaveBeenCalledOnce();
 
-    act(() => goster({ question: "saat kaç", text: "Saat beş.", is_whole: true, asks: false }));
+    act(() => goster({ question: "hava nasıl", text: "Saat beş.", is_whole: true, asks: false }));
     expect(screen.queryByRole("img", { name: "Yazıyor" })).toBeNull();
   });
 
