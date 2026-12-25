@@ -22,7 +22,7 @@ export const id: AdaSorMetinleri = {
   ayar: {
     ad: "Tanya di pulau",
     aciklama:
-      "Tekan tombol ini di program mana pun untuk bertanya; jawabannya muncul di pulau. Obrolan tetap di Phoenix, dan layarmu tidak dikirim.",
+      "Di program mana pun, tekan tombol ini sebentar untuk menulis atau tahan untuk berbicara; begitu dilepas pertanyaan terkirim dan jawabannya muncul di pulau. Mikrofon hanya aktif selama ditahan. Obrolan tetap di Phoenix, dan layarmu tidak dikirim.",
     baskasinda: "Program lain memakai tombol ini. Pilih yang lain.",
     yok: "Belum berfungsi di sistem ini.",
     adaKapali: "Tidak berfungsi saat pulau dimatikan.",

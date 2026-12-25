@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdaSorDurumu, BekleyenSoru } from "../adaSor/useAdaSor";
 import type { YanSonuc } from "../adaSor/useYanSoru";
 import { type HemenIstek, type HemenSonuc, saatSozu } from "./anlikEmir";
-import type { KulakHaberi, SesHaberi } from "./kabuk";
+import type { DikteHaberi, KulakDurumu, KulakHaberi, SesHaberi } from "./kabuk";
 import {
   beklemeTuru,
   cekilMi,
   durMu,
+  durVeSonra,
   iseEkMi,
   izinYaniti,
   KARSILIKLAR,
@@ -31,6 +32,7 @@ describe("what is kept of the choices", () => {
       cevap: "sesli",
       ses: "F1",
       sormadan: true,
+      haberVer: false,
     });
     expect(kayitliSesli("de", depo("{bozuk")).acik).toBe(false);
     const bozuk = '{"acik":"evet","dil":"fr","cevap":1,"ses":"../F1"}';
@@ -40,6 +42,7 @@ describe("what is kept of the choices", () => {
       cevap: "sesli",
       ses: "F1",
       sormadan: true,
+      haberVer: false,
     });
   });
 
@@ -50,6 +53,7 @@ describe("what is kept of the choices", () => {
       cevap: "yazi",
       ses: "M4",
       sormadan: false,
+      haberVer: false,
     };
     const setItem = vi.fn();
     sesliyiKaydet(ayar, { setItem });
@@ -117,6 +121,7 @@ describe("an answer to the agent's question by voice", () => {
 describe("speaking with Phoenix", () => {
   let duy: (haber: KulakHaberi) => void;
   let ses: (haber: SesHaberi) => void;
+  let yaz: (haber: DikteHaberi) => void;
   let an = 0;
   const simdi = () => an;
   const kabuk = {
@@ -133,6 +138,13 @@ describe("speaking with Phoenix", () => {
     sozeDevam: vi.fn(async () => {}),
     hemenYap: vi.fn(async (_: HemenIstek): Promise<HemenSonuc> => ({ told: "unknown" })),
     cevabiGoster: vi.fn(async (_: unknown, _gizle: boolean) => {}),
+    dikteBaslat: vi.fn(
+      async (_dil: string, haber: (olan: DikteHaberi) => void): Promise<KulakDurumu> => {
+        yaz = haber;
+        return "started";
+      },
+    ),
+    dikteBitir: vi.fn(async () => {}),
   };
   const SOR = {
     sor: vi.fn<AdaSorDurumu["sor"]>(),
@@ -164,6 +176,7 @@ describe("speaking with Phoenix", () => {
     cevap: "sesli",
     ses: "F2",
     sormadan: true,
+    haberVer: false,
   };
   const onIzin = vi.fn();
   interface Girdi {
@@ -1132,6 +1145,104 @@ describe("speaking with Phoenix", () => {
     expect(kabuk.hemenYap.mock.lastCall).toEqual([{ ...istek, date: null }]);
     expect(SOR.sor).not.toHaveBeenCalled();
     kabuk.hemenYap.mockResolvedValue({ told: "unknown" });
+  });
+
+  it("stops the work for what is wished instead, and for nothing else", () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "bir araba çiz" }));
+    rerender({ sor: { ...SOR, soru: "bir araba çiz", suruyor: true } });
+    act(() => duy({ told: "wants", text: "Dur, kırmızı bir ev çiz." }));
+    expect(SOR.durdur).toHaveBeenCalledOnce();
+    expect(SOR.sor.mock.lastCall).toEqual(["kırmızı bir ev çiz.", false]);
+    act(() => duy({ told: "wants", text: "Dur işareti çizmeyi unutma." }));
+    expect(SOR.durdur).toHaveBeenCalledOnce();
+    expect(durVeSonra("Stop, make it blue")).toBe("make it blue");
+    expect(durVeSonra("Dur yapma")).toBeNull();
+    expect(durVeSonra("Durum ne?")).toBeNull();
+  });
+
+  describe("while its keys are held", () => {
+    const KAPALI = { ...SESLI, acik: false };
+    const bas = async (ayar: SesliAyari) => {
+      const kurulan = kur(ayar);
+      let basladi = false;
+      await act(async () => {
+        basladi = await kurulan.result.current.basiliyken(true);
+      });
+      return { ...kurulan, basladi };
+    };
+    const birak = (result: { current: ReturnType<typeof useSesliSohbet> }) =>
+      act(async () => {
+        await result.current.basiliyken(false);
+      });
+
+    it.each([
+      ["listened for", SESLI],
+      ["not listened for", KAPALI],
+    ])("takes what is said without the name, which is %s", async (_ad, ayar) => {
+      const { result, basladi, rerender } = await bas(ayar);
+      expect(basladi).toBe(true);
+      expect(kabuk.dikteBaslat.mock.lastCall?.[0]).toBe("tr");
+      expect(result.current.hal.tur).toBe("yok");
+      act(() => yaz({ told: "writes" }));
+      expect(result.current.hal.tur).toBe("dinliyor");
+      act(() => yaz({ told: "written", text: "Bana bir" }));
+      act(() => yaz({ told: "written", text: "masal anlat." }));
+      expect(SOR.sor).not.toHaveBeenCalled();
+      await birak(result);
+      expect(kabuk.dikteBitir).toHaveBeenCalledOnce();
+      act(() => yaz({ told: "wrote" }));
+      expect(SOR.sor.mock.calls).toEqual([["Bana bir masal anlat.", false]]);
+      expect(result.current.hal.tur).toBe("yok");
+
+      // Nobody is waited for afterwards whose microphone is off.
+      rerender({ sor: { ...SOR, soru: "Bana bir masal anlat.", yanit: "Bir varmış." } });
+      act(() => ses({ told: "speaking" }));
+      act(() => ses({ told: "quiet" }));
+      expect(result.current.hal.tur).toBe(ayar.acik ? "dinliyor" : "yok");
+      expect(emirler().includes("open")).toBe(ayar.acik);
+    });
+
+    it("asks nobody anything where nothing was said", async () => {
+      const { result } = await bas(KAPALI);
+      act(() => yaz({ told: "writes" }));
+      await birak(result);
+      act(() => yaz({ told: "wrote" }));
+      expect(result.current.hal.tur).toBe("yok");
+      expect(SOR.sor).not.toHaveBeenCalled();
+    });
+
+    it("is quiet itself, and takes a yes", async () => {
+      const izin: SesliIzin = { kimlik: "i-1", is: "program", oge: "Gönder", elle: false };
+      const { result, rerender } = await bas(KAPALI);
+      act(() => yaz({ told: "writes" }));
+      act(() => yaz({ told: "written", text: "gönder" }));
+      act(() => yaz({ told: "wrote" }));
+      rerender({ sor: { ...SOR, soru: "gönder", suruyor: true }, izin });
+      kabuk.sus.mockClear();
+      await act(async () => {
+        await result.current.basiliyken(true);
+      });
+      expect(kabuk.sus).toHaveBeenCalledOnce();
+      act(() => yaz({ told: "written", text: "Evet." }));
+      act(() => yaz({ told: "wrote" }));
+      expect(onIzin.mock.calls).toEqual([["allow_once"]]);
+    });
+
+    it("says where nothing can be heard", async () => {
+      kabuk.dikteBaslat.mockResolvedValueOnce("no_files");
+      expect((await bas(KAPALI)).basladi).toBe(false);
+      vi.spyOn(console, "error").mockImplementationOnce(() => {});
+      kabuk.dikteBaslat.mockRejectedValueOnce(new Error("gone"));
+      expect((await bas(KAPALI)).basladi).toBe(false);
+    });
+
+    it("listens no more where the microphone is gone", async () => {
+      const { result } = await bas(KAPALI);
+      act(() => yaz({ told: "writes" }));
+      act(() => yaz({ told: "deaf", why: "no_microphone" }));
+      expect(result.current.hal.tur).toBe("yok");
+    });
   });
 
   it("reminds the user itself, and leaves it on the screen", async () => {

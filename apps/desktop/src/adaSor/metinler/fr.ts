@@ -23,7 +23,7 @@ export const fr: AdaSorMetinleri = {
   ayar: {
     ad: "Demander sur l’îlot",
     aciklama:
-      "Appuie sur ces touches dans n’importe quel programme pour demander ; la réponse s’affiche sur l’îlot. Le chat reste dans Phoenix et ton écran n’est pas envoyé.",
+      "Dans n’importe quel programme, appuie brièvement sur ces touches pour écrire ou maintiens-les pour parler ; en les relâchant tu envoies, et la réponse s’affiche sur l’îlot. Le micro n’est ouvert que pendant l’appui. Le chat reste dans Phoenix et ton écran n’est pas envoyé.",
     baskasinda: "Un autre programme utilise ces touches. Choisis-en d’autres.",
     yok: "Ne fonctionne pas encore sur ce système.",
     adaKapali: "Ne fonctionne pas quand l’îlot est désactivé.",

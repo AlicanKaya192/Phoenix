@@ -61,6 +61,9 @@ export const ko: SesliMetinleri = {
     sormadan: "말한 일은 묻지 않고 하기",
     sormadanAciklama:
       "프로그램 열기, 그리기, 파일 쓰기, 웹 검색은 허락을 기다리지 않습니다. 삭제, 전송, 내려받기, 설치는 계속 묻습니다.",
+    haberVer: "다른 채팅도 알려 주기",
+    haberVerAciklama:
+      "채팅이 끝나거나 질문하거나 허락을 구할 때 그 이름을 말합니다. 그 채팅을 앞에 열어 두고 있으면 조용히 있습니다.",
     yollar: { sesli: "음성", yazi: "화면 글자" },
     ses: "Phoenix의 목소리",
     sesAciklama: "목소리는 이 컴퓨터에서 AI가 만듭니다.",

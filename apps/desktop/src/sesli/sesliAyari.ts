@@ -18,6 +18,8 @@ export interface SesliAyari {
   ses: SesAdi;
   /** What was asked for aloud is done without a question where it can be made good again. */
   sormadan: boolean;
+  /** Phoenix says when any chat is done or waits for the user, not only those they spoke in. */
+  haberVer: boolean;
 }
 
 export const SESLI_KAYDI = "phoenix.sesli";
@@ -41,6 +43,7 @@ export function kayitliSesli(
     cevap: CEVAP_YOLLARI.find((ad) => ad === ham?.cevap) ?? "sesli",
     ses: SESLER.find((ad) => ad === ham?.ses) ?? "F1",
     sormadan: ham?.sormadan !== false,
+    haberVer: ham?.haberVer === true,
   };
 }
 

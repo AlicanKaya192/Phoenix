@@ -22,7 +22,7 @@ export const en: AdaSorMetinleri = {
   ayar: {
     ad: "Ask on the island",
     aciklama:
-      "Press these keys in any program to ask; the answer shows on the island. The chat stays in Phoenix, and your screen is not sent.",
+      "In any program, press these keys briefly to write, or hold them to speak; letting go sends it, and the answer shows on the island. The microphone is on only while you hold them. The chat stays in Phoenix, and your screen is not sent.",
     baskasinda: "Another program uses these keys. Pick others.",
     yok: "Does not work on this system yet.",
     adaKapali: "Does not work while the island is off.",

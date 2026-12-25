@@ -62,6 +62,9 @@ export const en: SesliMetinleri = {
     sormadan: "Do what I say without asking",
     sormadanAciklama:
       "Opening programs, drawing, writing files or searching the web waits for no permission. Deleting, sending, downloading and installing is still asked.",
+    haberVer: "Tell me about other chats too",
+    haberVerAciklama:
+      "Says a chat's name when it is done, asks something or needs a permission. It stays quiet while you have that chat open in front of you.",
     yollar: { sesli: "Spoken", yazi: "Text on the screen" },
     ses: "Phoenix’s voice",
     sesAciklama: "The voice is made by AI on this computer.",

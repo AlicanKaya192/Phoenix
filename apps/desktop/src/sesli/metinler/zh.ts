@@ -60,6 +60,8 @@ export const zh: SesliMetinleri = {
     sormadan: "我说的事直接做，不再询问",
     sormadanAciklama:
       "打开程序、绘图、写文件、上网搜索不等待许可。删除、发送、下载和安装仍会询问。",
+    haberVer: "也播报其他会话",
+    haberVerAciklama: "会话完成、提问或需要许可时说出它的名称。如果你正打开着该会话，则保持安静。",
     yollar: { sesli: "语音", yazi: "屏幕文字" },
     ses: "Phoenix 的声音",
     sesAciklama: "声音由 AI 在这台电脑上生成。",

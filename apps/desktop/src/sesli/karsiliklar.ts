@@ -36,6 +36,8 @@ interface Karsiliklar {
   neZaman: string;
   /** Whether there was any to be taken back. */
   hatirlatmaz: (varMiydi: boolean) => string;
+  /** What became of a chat the user does not see, by its first words. */
+  haber: Record<"bitti" | "izin" | "cevap" | "hata", (sohbet: string | null) => string>;
 }
 
 /** Something to look up, or something to do. */
@@ -77,6 +79,12 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     neZaman: "Ne zaman hatırlatayım?",
     hatirlatmaz: (varMiydi) =>
       varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
+    haber: {
+      bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} bitti.`,
+      izin: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} iznini bekliyor.`,
+      cevap: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} cevabını bekliyor.`,
+      hata: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} yarım kaldı.`,
+    },
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
@@ -105,6 +113,12 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     hangiSehir: "For which city?",
     neZaman: "When shall I remind you?",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
+    haber: {
+      bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} is done.`,
+      izin: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} waits for your permission.`,
+      cevap: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} waits for your answer.`,
+      hata: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} stopped halfway.`,
+    },
   },
 };
 
@@ -193,6 +207,14 @@ const DUR = new Set(
 /** Whether that stops the work; asked only while there is any. */
 export function durMu(metin: string): boolean {
   return DUR.has(oz(metin));
+}
+
+const DUR_VE = /^(?:hayır |yok )?(?:dur|durdur|stop|wait)(?:[.,!]+| )\s*(\S.*)$/i;
+
+/** What is wished instead of the work that goes on: "stop, make it blue". */
+export function durVeSonra(metin: string): string | null {
+  const sonra = DUR_VE.exec(metin.trim())?.[1] ?? null;
+  return sonra !== null && !durMu(metin) && beklemeTuru(sonra) !== null ? sonra : null;
 }
 
 const SUS: readonly RegExp[] = [

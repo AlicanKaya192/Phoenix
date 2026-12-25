@@ -15,12 +15,13 @@ import { SesliKutu } from "../sesli/SesliKutu";
 import { kayitliSesli, type SesliAyari } from "../sesli/sesliAyari";
 import { type SesliIzin, useSesliSohbet } from "../sesli/useSesliSohbet";
 import { dosyaYazarMi, komutMu } from "../sohbet/arac";
-import type { AdaDikkati, AdaKabugu } from "../uygulama/kabuk";
+import type { AdaDikkati, AdaKabugu, SorTusuBasisi } from "../uygulama/kabuk";
 import { Ada, IzinIstegi, Ozet, SormaKutusu, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
 import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
+import { useSesliHaber } from "./useSesliHaber";
 
 /** How long the pointer rests on the island before it opens, and how long it may be away. */
 const ACILMA_MS = 120;
@@ -83,9 +84,10 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     sormadan: sesliAyari.sormadan,
   });
   const yan = useYanSoru({ cekirdek, olaylar, is: sor.is, baslat: sor.baslatYanda });
+  const basilinca = useRef((_basis: SorTusuBasisi) => {});
   useEffect(() => {
     kabuk
-      .adaSorulunca(() => setSoruluyor((onceki) => !onceki))
+      .adaSorulunca((basis) => basilinca.current(basis))
       .catch((hata: unknown) => {
         console.error("phoenix: the island will not hear its keys", hata);
       });
@@ -123,6 +125,26 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     izin: sorulanIzin.tur === "izin" ? sesliIzin(sorulanIzin.istek) : null,
     onIzin: (karar) => yanitla(sorulanIzin, karar),
     simdi,
+  });
+  useEffect(() => {
+    basilinca.current = (basis) => {
+      if (basis === "short") {
+        setSoruluyor((onceki) => !onceki);
+      } else if (basis === "let_go") {
+        void sesli.basiliyken(false);
+      } else {
+        // Who cannot be heard writes.
+        void sesli.basiliyken(true).then((duyulur) => setSoruluyor(!duyulur));
+      }
+    };
+  });
+  useSesliHaber({
+    icerik,
+    konusulan: [sor.oturum, yan.oturum],
+    sesleMi: (oturum) =>
+      oturumlar.some(({ session_id, spoken }) => session_id === oturum && spoken === true),
+    hepsi: sesliAyari.haberVer,
+    soyle: sesli.haberVer,
   });
   // What waits for the user's hand is not covered by the voice that only tells.
   const sesliHal =

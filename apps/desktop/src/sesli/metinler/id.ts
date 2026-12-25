@@ -62,6 +62,9 @@ export const id: SesliMetinleri = {
     sormadan: "Kerjakan ucapanku tanpa bertanya",
     sormadanAciklama:
       "Membuka program, menggambar, menulis berkas, atau mencari di web tidak menunggu izin. Menghapus, mengirim, mengunduh, dan memasang tetap ditanyakan.",
+    haberVer: "Kabari juga obrolan lain",
+    haberVerAciklama:
+      "Menyebut nama obrolan saat selesai, bertanya, atau meminta izin. Diam jika obrolan itu sedang terbuka di depanmu.",
     yollar: { sesli: "Suara", yazi: "Teks di layar" },
     ses: "Suara Phoenix",
     sesAciklama: "Suara dibuat oleh AI di komputer ini.",

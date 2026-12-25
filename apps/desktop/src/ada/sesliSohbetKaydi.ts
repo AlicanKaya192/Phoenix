@@ -4,6 +4,8 @@ import type { SorulanOturum } from "../adaSor/useAdaSor";
 const SESLI_SOHBET = "phoenix.sesli.sohbet";
 /** The one that is open in the main window, as "this chat". */
 const ACIK_SOHBET = "phoenix.acikSohbet";
+/** Whether the main window is the one the user works in. */
+const ONDE = "phoenix.onde";
 
 export function kayitliSesliSohbet(): SorulanOturum | null {
   try {
@@ -31,6 +33,19 @@ export function acikSohbet(): string | null {
 
 export function acikSohbetiBildir(oturum: string): void {
   yaz(ACIK_SOHBET, oturum);
+}
+
+export function ondeBildir(onde: boolean): void {
+  yaz(ONDE, String(onde));
+}
+
+/** Whether the user has that chat before their eyes. */
+export function gorunuyorMu(oturum: string): boolean {
+  try {
+    return localStorage.getItem(ONDE) === "true" && acikSohbet() === oturum;
+  } catch {
+    return false;
+  }
 }
 
 function yaz(anahtar: string, deger: string): void {

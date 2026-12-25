@@ -7,8 +7,8 @@ use std::thread;
 use std::time::Duration;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, RegisterHotKey,
-    UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_SPACE,
+    GetAsyncKeyState, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
+    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_SPACE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_HOTKEY, WM_QUIT,
@@ -47,6 +47,38 @@ impl Combination {
     };
 }
 
+/// How the keys were pressed, for whoever wants to know.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Press {
+    /// And let go at once.
+    Short,
+    /// They are still down.
+    Held,
+    /// After they were held.
+    LetGo,
+}
+
+/// Longer than anyone presses a key that they do not want to hold.
+const HELD_AFTER: Duration = Duration::from_millis(300);
+/// Nobody holds them so long; something keeps them down.
+const HELD_FOR: Duration = Duration::from_secs(120);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(15);
+
+/// Tells of one press, from its begin on.
+fn follow(mut is_down: impl FnMut() -> bool, tell: impl Fn(Press)) {
+    let mut held_for = Duration::ZERO;
+    let mut is_held = false;
+    while is_down() && held_for < HELD_FOR {
+        if !is_held && held_for >= HELD_AFTER {
+            is_held = true;
+            tell(Press::Held);
+        }
+        thread::sleep(BETWEEN_LOOKS);
+        held_for += BETWEEN_LOOKS;
+    }
+    tell(if is_held { Press::LetGo } else { Press::Short });
+}
+
 /// The combination belongs to Phoenix for as long as this is kept.
 #[derive(Debug)]
 pub struct GlobalKey {
@@ -78,6 +110,16 @@ impl GlobalKey {
         });
         told.recv().ok().map(|thread| Self { thread })
     }
+
+    /// The same, but tells also how long the combination is held.
+    pub fn watch_presses(
+        combination: Combination,
+        tell: impl Fn(Press) + Send + 'static,
+    ) -> Option<Self> {
+        Self::watch(combination, move || {
+            follow(|| is_down(combination.key), &tell);
+        })
+    }
 }
 
 impl Drop for GlobalKey {
@@ -89,6 +131,15 @@ impl Drop for GlobalKey {
             PostThreadMessageW(self.thread, WM_QUIT, 0, 0)
         };
     }
+}
+
+/// Whether the key is down now, whoever it was pressed for.
+fn is_down(key: VIRTUAL_KEY) -> bool {
+    // SAFETY: the call only asks for the state of a key.
+    #[allow(unsafe_code)]
+    let state = unsafe { GetAsyncKeyState(i32::from(key)) };
+    // The highest bit is the one for now.
+    state < 0
 }
 
 fn take(Combination { modifiers, key }: Combination) -> bool {
@@ -130,5 +181,31 @@ fn next_press() -> bool {
         if message.message == WM_HOTKEY {
             return true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+
+    fn told_of(looks: u128) -> Vec<Press> {
+        let (left, told) = (Cell::new(looks), RefCell::new(Vec::new()));
+        let is_down = || {
+            let before = left.get();
+            left.set(before.saturating_sub(1));
+            before > 0
+        };
+        follow(is_down, |press| told.borrow_mut().push(press));
+        told.into_inner()
+    }
+
+    #[test]
+    fn a_key_is_held_only_after_a_moment_and_told_of_once() {
+        let moment = HELD_AFTER.as_millis() / BETWEEN_LOOKS.as_millis();
+
+        assert_eq!(told_of(0), [Press::Short]);
+        assert_eq!(told_of(moment), [Press::Short]);
+        assert_eq!(told_of(moment + 5), [Press::Held, Press::LetGo]);
     }
 }

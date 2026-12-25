@@ -61,6 +61,9 @@ export const ptBR: SesliMetinleri = {
     sormadan: "Fazer o que eu falar sem perguntar",
     sormadanAciklama:
       "Abrir programas, desenhar, gravar arquivos ou pesquisar na web não espera permissão. Apagar, enviar, baixar e instalar continua sendo perguntado.",
+    haberVer: "Avisar também sobre outras conversas",
+    haberVerAciklama:
+      "Diz o nome da conversa quando ela termina, pergunta algo ou pede permissão. Fica em silêncio se essa conversa estiver aberta na sua frente.",
     yollar: { sesli: "Por voz", yazi: "Texto na tela" },
     ses: "A voz do Phoenix",
     sesAciklama: "A voz é criada por IA neste computador.",

@@ -21,7 +21,7 @@ export const tr = {
   ayar: {
     ad: "Ada'dan sor",
     aciklama:
-      "Hangi programda olursan ol bu tuşlara basıp sorarsın, cevap adada görünür. Sohbet Phoenix'te kalır; ekranın gönderilmez.",
+      "Hangi programda olursan ol kısaca basınca yazarak, basılı tutunca konuşarak sorarsın; bırakınca gider ve cevap adada görünür. Mikrofon yalnızca basılı tutarken açıktır. Sohbet Phoenix'te kalır; ekranın gönderilmez.",
     baskasinda: "Bu tuşları başka bir program kullanıyor. Başkasını seç.",
     yok: "Bu sistemde henüz çalışmıyor.",
     adaKapali: "Ada penceresi kapalıyken çalışmaz.",

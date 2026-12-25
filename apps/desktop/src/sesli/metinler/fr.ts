@@ -63,6 +63,9 @@ export const fr: SesliMetinleri = {
     sormadan: "Faire ce que je dis sans demander",
     sormadanAciklama:
       "Ouvrir un programme, dessiner, écrire un fichier ou chercher sur le web n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
+    haberVer: "Prévenir aussi pour les autres chats",
+    haberVerAciklama:
+      "Dit le nom d’un chat quand il a fini, pose une question ou demande une autorisation. Reste silencieux si ce chat est ouvert devant toi.",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

@@ -21,6 +21,7 @@ import type {
   IsaretKabugu,
   KlasorYeri,
   SaklananDosya,
+  SorTusuBasisi,
   SorTusuDurumu,
 } from "../uygulama/kabuk";
 
@@ -132,9 +133,9 @@ export function adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorT
   return cagir("set_ask_key", { key: tus });
 }
 
-export function adaSorulunca(haber: () => void): Promise<void> {
+export function adaSorulunca(haber: (basis: SorTusuBasisi) => void): Promise<void> {
   kabukGerekli();
-  return cagir("hear_ask_key", { tell: new Channel<null>(haber) });
+  return cagir("hear_ask_key", { tell: new Channel<SorTusuBasisi>(haber) });
 }
 
 export function anaPencereyiGoster(): Promise<void> {

@@ -23,7 +23,7 @@ export const ptBR: AdaSorMetinleri = {
   ayar: {
     ad: "Perguntar na ilha",
     aciklama:
-      "Pressione estas teclas em qualquer programa para perguntar; a resposta aparece na ilha. A conversa fica no Phoenix e sua tela não é enviada.",
+      "Em qualquer programa, pressione rápido estas teclas para escrever ou segure-as para falar; ao soltar, a pergunta é enviada e a resposta aparece na ilha. O microfone só fica ligado enquanto você segura. A conversa fica no Phoenix e sua tela não é enviada.",
     baskasinda: "Outro programa usa estas teclas. Escolha outras.",
     yok: "Ainda não funciona neste sistema.",
     adaKapali: "Não funciona com a ilha desligada.",

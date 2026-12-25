@@ -80,6 +80,9 @@ export type SorTusuDurumu = "off" | "held" | "taken" | "unsupported";
  */
 export type AdaDikkati = "none" | "called" | "asking";
 
+/** Pressed for a moment one writes; as long as they are held one speaks. */
+export type SorTusuBasisi = "short" | "held" | "let_go";
+
 /** What the island needs from the desktop shell: changing it and its keys from the main window, the rest from its own. */
 export interface AdaKabugu {
   /** Opens or changes the island; `null` closes it. */
@@ -88,8 +91,8 @@ export interface AdaKabugu {
   adaYerlestir(boyut: { width: number; height: number } | null, dikkat: AdaDikkati): Promise<void>;
   /** Takes the keys that call the island to ask on it; `null` takes none. */
   adaSorTusu(tus: Exclude<SorTusu, "kapali"> | null): Promise<SorTusuDurumu>;
-  /** Tells `haber` each time those keys are pressed. */
-  adaSorulunca(haber: () => void): Promise<void>;
+  /** Tells `haber` how those keys are pressed. */
+  adaSorulunca(haber: (basis: SorTusuBasisi) => void): Promise<void>;
   anaPencereyiGoster(): Promise<void>;
   /** Speaking with Phoenix; absent where it cannot be done. */
   sesli?: SesliKabuk;

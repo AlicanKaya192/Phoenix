@@ -62,6 +62,9 @@ export const ja: SesliMetinleri = {
     sormadan: "話したことを確認なしで行う",
     sormadanAciklama:
       "プログラムを開く、描く、ファイルを書く、ウェブで検索するなどは許可を待ちません。削除、送信、ダウンロード、インストールは今までどおり確認します。",
+    haberVer: "ほかのチャットも知らせる",
+    haberVerAciklama:
+      "チャットが終わったとき、質問や許可を求めているときに名前を読み上げます。そのチャットを目の前で開いている間は話しません。",
     yollar: { sesli: "音声", yazi: "画面の文字" },
     ses: "Phoenix の声",
     sesAciklama: "声はこのコンピューターで AI が作ります。",

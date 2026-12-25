@@ -60,6 +60,9 @@ export const tr = {
     sormadan: "Sesle istediğini sormadan yap",
     sormadanAciklama:
       "Program açma, çizme, dosya yazma, internette arama gibi işler izin beklemez. Silme, gönderme, internetten indirme ve kurma yine sorulur.",
+    haberVer: "Öteki sohbetleri de haber ver",
+    haberVerAciklama:
+      "Bir sohbet bitince, soru sorunca ya da izin isteyince adını söyler. O sohbet önünde açıksa sessiz kalır.",
     yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
     ses: "Phoenix'in sesi",
     sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",

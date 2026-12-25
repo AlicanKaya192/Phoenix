@@ -10,8 +10,10 @@ import { okumaSuresi } from "../cevap/okumaSuresi";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import type { SorTusuBasisi } from "../uygulama/kabuk";
 import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type {
+  DikteHaberi,
   EkranCevabi,
   IndirmeSonu,
   KulakDurumu,
@@ -29,6 +31,7 @@ const ACIK: SesliAyari = {
   cevap: "sesli",
   ses: "F1",
   sormadan: true,
+  haberVer: false,
 };
 
 let duy: (haber: KulakHaberi) => void;
@@ -44,7 +47,7 @@ const sesli = {
     duy = haber;
   }),
   kulagaSoyle: vi.fn(async () => {}),
-  dikteBaslat: vi.fn(async (): Promise<KulakDurumu> => "started"),
+  dikteBaslat: vi.fn<SesliKabuk["dikteBaslat"]>(async () => "started"),
   dikteBitir: vi.fn(async () => {}),
   hazirla: vi.fn(async () => true),
   soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
@@ -243,10 +246,13 @@ describe("the chat the user speaks in", () => {
 
 describe("the island when the user speaks to it", () => {
   let dinleyici: (olay: Event) => void;
+  let tusla: (basis: SorTusuBasisi) => void;
   const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
   const kabuk = {
     adaYerlestir: vi.fn(async () => {}),
-    adaSorulunca: async () => {},
+    adaSorulunca: async (haber: typeof tusla) => {
+      tusla = haber;
+    },
     anaPencereyiGoster: async () => {},
     sesli,
   };
@@ -265,7 +271,10 @@ describe("the island when the user speaks to it", () => {
       method === "list_sessions"
         ? ({
             type: "sessions",
-            sessions: ["yeni", "yan"].map((session_id) => ({ session_id, title: "", cwd: "" })),
+            sessions: [
+              ...["yeni", "yan", "baska"].map((session_id) => ({ session_id, title: "", cwd: "" })),
+              { session_id: "sesle", title: "Yılan oyunu yap.", cwd: "", spoken: true },
+            ],
           } as unknown as ResponseBody)
         : method === "start_scratch_session"
           ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
@@ -284,6 +293,56 @@ describe("the island when the user speaks to it", () => {
     await bekle();
   });
   afterEach(() => vi.useRealTimers());
+
+  it("says what became of a chat that nobody hears or sees, if the user wants that", async () => {
+    const biten = (session_id: string) =>
+      act(() => {
+        for (const govde of [
+          { type: "user_message", text: "yap" },
+          { type: "turn_finished", is_error: false, context: null },
+        ]) {
+          seq += 1;
+          dinleyici({ seq, session_id, at_ms: SIMDI + seq, ...govde } as Event);
+        }
+      });
+    biten("baska");
+    expect(sesli.soyle).not.toHaveBeenCalled();
+    // Asked for by voice, and then another project was begun.
+    biten("sesle");
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe("“Yılan oyunu yap” bitti.");
+  });
+
+  it("hears the user while its keys are held, and lets them write where it cannot", async () => {
+    const yaziyor = () => screen.queryByRole("textbox") !== null;
+    act(() => tusla("short"));
+    expect(yaziyor()).toBe(true);
+    let yaz: (haber: DikteHaberi) => void = () => {};
+    sesli.dikteBaslat.mockImplementationOnce(async (_dil, haber) => {
+      yaz = haber;
+      return "started";
+    });
+    act(() => tusla("held"));
+    await bekle();
+    act(() => yaz({ told: "writes" }));
+    expect(yaziyor()).toBe(false);
+    expect(screen.getByText("Dinliyorum")).toBeTruthy();
+    act(() => tusla("let_go"));
+    await bekle();
+    act(() => yaz({ told: "written", text: "Bir fikir ver." }));
+    act(() => yaz({ told: "wrote" }));
+    await bekle();
+    expect(istek.mock.calls.map(([{ method }]) => method)).toContain("start_scratch_session");
+    expect(yaziyor()).toBe(false);
+
+    sesli.dikteBaslat.mockResolvedValueOnce("no_files");
+    act(() => tusla("held"));
+    await bekle();
+    expect(yaziyor()).toBe(true);
+    // Letting them go closes nothing they are to write in.
+    act(() => tusla("let_go"));
+    await bekle();
+    expect(yaziyor()).toBe(true);
+  });
 
   it("takes no answer to its question for a new project", async () => {
     act(() => duy({ told: "wants", text: "Bir fikir ver." }));

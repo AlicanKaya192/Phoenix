@@ -8,6 +8,7 @@ import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { SorTusuBasisi } from "../uygulama/kabuk";
 
 import { isYaptiMi } from "./useAdaSor";
 
@@ -30,15 +31,16 @@ const OPUS: AgentModel = {
 };
 
 let dinleyici: (olay: Event) => void;
-let tusaBas: () => void;
+let tusla: (basis: SorTusuBasisi) => void;
+const tusaBas = () => tusla("short");
 let oturumlar: SessionSummary[];
 let izinler: PermissionConfig;
 const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
 const kabuk = {
   adaYerlestir: vi.fn(async () => {}),
   anaPencereyiGoster: vi.fn(async () => {}),
-  adaSorulunca: vi.fn(async (haber: () => void) => {
-    tusaBas = haber;
+  adaSorulunca: vi.fn(async (haber: typeof tusla) => {
+    tusla = haber;
   }),
 };
 const cekirdek = {

@@ -155,12 +155,33 @@ pub enum AskKeyState {
     Unsupported,
 }
 
+/// How the key was pressed: a short press is to write, a held one to speak.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub enum AskKeyPress {
+    Short,
+    Held,
+    LetGo,
+}
+
+#[cfg(windows)]
+impl From<phoenix_platform::Press> for AskKeyPress {
+    fn from(press: phoenix_platform::Press) -> Self {
+        match press {
+            phoenix_platform::Press::Short => Self::Short,
+            phoenix_platform::Press::Held => Self::Held,
+            phoenix_platform::Press::LetGo => Self::LetGo,
+        }
+    }
+}
+
 /// The key that calls the island, and the page that is told of it.
 #[derive(Default)]
 pub struct Asking {
     #[cfg(windows)]
     key: Mutex<Option<phoenix_platform::GlobalKey>>,
-    tell: Mutex<Option<Channel<()>>>,
+    tell: Mutex<Option<Channel<AskKeyPress>>>,
 }
 
 fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -186,9 +207,9 @@ pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
             AskKey::CtrlAlt => Combination::CTRL_ALT_SPACE,
         };
         let handle = app.clone();
-        *held = GlobalKey::watch(combination, move || {
+        *held = GlobalKey::watch_presses(combination, move |press| {
             if let Some(page) = &*lock(&handle.state::<Asking>().tell) {
-                let _ = page.send(());
+                let _ = page.send(press.into());
             }
         });
         if held.is_some() {
@@ -208,9 +229,9 @@ pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
     }
 }
 
-/// The island's page is told on `tell` each time the user presses the key.
+/// The island's page is told on `tell` how the user presses the key.
 #[tauri::command]
-pub fn hear_ask_key(asking: tauri::State<'_, Asking>, tell: Channel<()>) {
+pub fn hear_ask_key(asking: tauri::State<'_, Asking>, tell: Channel<AskKeyPress>) {
     *lock(&asking.tell) = Some(tell);
 }
 

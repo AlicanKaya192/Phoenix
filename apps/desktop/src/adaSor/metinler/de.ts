@@ -23,7 +23,7 @@ export const de: AdaSorMetinleri = {
   ayar: {
     ad: "Auf der Insel fragen",
     aciklama:
-      "Drücke diese Tasten in jedem Programm, um zu fragen; die Antwort erscheint auf der Insel. Der Chat bleibt in Phoenix, dein Bildschirm wird nicht gesendet.",
+      "Drücke diese Tasten in jedem Programm kurz, um zu schreiben, oder halte sie, um zu sprechen; beim Loslassen wird gefragt, und die Antwort erscheint auf der Insel. Das Mikrofon ist nur an, solange du sie hältst. Der Chat bleibt in Phoenix, dein Bildschirm wird nicht gesendet.",
     baskasinda: "Ein anderes Programm benutzt diese Tasten. Wähle andere.",
     yok: "Funktioniert auf diesem System noch nicht.",
     adaKapali: "Funktioniert nicht, solange die Insel aus ist.",

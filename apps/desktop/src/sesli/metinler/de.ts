@@ -63,6 +63,9 @@ export const de: SesliMetinleri = {
     sormadan: "Gesprochenes ohne Rückfrage erledigen",
     sormadanAciklama:
       "Programme öffnen, zeichnen, Dateien schreiben oder im Web suchen wartet auf keine Erlaubnis. Löschen, Senden, Herunterladen und Installieren wird weiter gefragt.",
+    haberVer: "Auch von anderen Chats berichten",
+    haberVerAciklama:
+      "Nennt den Chat, wenn er fertig ist, etwas fragt oder eine Erlaubnis braucht. Bleibt still, wenn du diesen Chat gerade vor dir hast.",
     yollar: { sesli: "Gesprochen", yazi: "Text auf dem Bildschirm" },
     ses: "Phoenix’ Stimme",
     sesAciklama: "Die Stimme wird auf diesem Computer von einer KI erzeugt.",
