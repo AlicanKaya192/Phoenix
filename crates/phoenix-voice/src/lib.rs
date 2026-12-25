@@ -2,6 +2,7 @@
 //! of Supertonic 3; what runs them is a part of Windows.
 
 mod numbers;
+pub mod quiet;
 pub mod reading;
 #[cfg(windows)]
 mod speaker;
