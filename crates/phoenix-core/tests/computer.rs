@@ -48,6 +48,8 @@ struct Screen {
     done: Vec<String>,
     closes_on_click: bool,
     has_no_picture: bool,
+    /// What became of the picture of every window.
+    drawn: &'static str,
 }
 
 type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
@@ -92,6 +94,7 @@ impl MadeUp {
                 done: Vec::new(),
                 closes_on_click: false,
                 has_no_picture: false,
+                drawn: "",
             }),
             StopKey::default(),
         ))
@@ -149,7 +152,7 @@ impl Desktop for MadeUp {
             return Err(io::Error::other("nothing to see"));
         }
         Ok(WindowPicture {
-            png: format!("resim {window}").into_bytes(),
+            png: format!("resim {window}{}", self.0.lock().unwrap().drawn).into_bytes(),
             width: 400,
             height: 200,
             place: self.0.lock().unwrap().place,
@@ -1188,6 +1191,24 @@ async fn nothing_is_shown_outside_the_picture_over_another_window_or_without_wor
 }
 
 /// It would look anyway, and that way it sees what came of the step.
+#[tokio::test]
+async fn step_after_which_the_window_is_the_same_says_so() {
+    let mut rig = rig("degismedi", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let same = "Nothing in the window changed";
+    let step = rig.step(click(), Decision::AllowOnce).await;
+    assert!(step.done && step.text.contains(same), "{}", step.text);
+    let look = rig.step(on("look"), Decision::AllowOnce).await;
+    assert!(!look.text.contains(same), "{}", look.text);
+
+    let step = rig
+        .step_while(click(), Decision::AllowOnce, |screen| {
+            screen.change(|screen| screen.drawn = " basılı");
+        })
+        .await;
+    assert!(step.done && !step.text.contains(same), "{}", step.text);
+}
+
 #[tokio::test]
 async fn step_brings_back_what_the_window_looks_like_after_it() {
     let mut rig = rig("sonra", ComputerUse::AskEveryAction).await;

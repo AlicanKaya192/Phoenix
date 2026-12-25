@@ -8,6 +8,8 @@ export type KulakHaberi =
   | { told: "called" }
   /** The name was all that was said, and it listens to what comes next. */
   | { told: "waits" }
+  /** This was said so far; without a `take` it waits whether more follows. */
+  | { told: "so_far"; text: string }
   | { told: "wants"; text: string }
   /** Nothing came after the name. */
   | { told: "nothing" }
@@ -45,7 +47,7 @@ export interface SesliKabuk {
   kulakAyarla(dil: SesliDil | null): Promise<KulakDurumu>;
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
   /** While Phoenix speaks itself, the shell has the ear hear only who speaks over it. */
-  kulagaSoyle(emir: "open" | "attend" | "forget"): Promise<void>;
+  kulagaSoyle(emir: "open" | "attend" | "forget" | "take"): Promise<void>;
   /** Has these ready, to be said at once when they are asked for. `false`: it cannot. */
   hazirla(metinler: readonly string[], ses: SesAdi, dil: SesliDil): Promise<boolean>;
   /** Says a text after those before it. `false`: it cannot. */

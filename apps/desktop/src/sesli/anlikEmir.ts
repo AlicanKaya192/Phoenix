@@ -262,6 +262,15 @@ export function anlikEmirler(metin: string): { emir: AnlikEmir; soz: string }[] 
   return emirler.length > 0 && emirler.length === sozler.length ? emirler : null;
 }
 
+/** So many are said in one breath; what is still to be opened may go on: "open Paint and draw". */
+const SURER = new Set<HemenIstek["do"]>(["open", "browse"]);
+
+/** Whether nothing can follow that: it is whole, and done sooner without waiting for more. */
+export function bittiMi(metin: string): boolean {
+  const emirler = anlikEmirler(metin);
+  return emirler?.every(({ emir }) => emir.tur !== "kabuk" || !SURER.has(emir.istek.do)) ?? false;
+}
+
 function istegi(soz: string): HemenIstek | null {
   const yalin = YALIN.find(([, biri]) => biri.test(soz));
   if (yalin) {

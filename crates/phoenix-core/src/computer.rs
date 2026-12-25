@@ -12,6 +12,7 @@ use phoenix_protocol::{
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -49,6 +50,12 @@ const STARTED: &[(&[&str], &str, &str)] = &[
         "calculatorapp",
     ),
 ];
+
+/// Without that an agent takes a step for done that did nothing, and says so
+/// to the user, or does the same again.
+const NOTHING_CHANGED: &str = "Nothing in the window changed. The step may not have worked, or \
+     the program may need a moment. Look again before you go on, and if it is still the same, try \
+     another way, not the same step.";
 
 /// So many named things of a window are told of; a long page has more.
 const MOST_THINGS: usize = 160;
@@ -396,6 +403,8 @@ struct Chat {
     seen: HashMap<String, Seen>,
     /// The things of its window the agent was told of last.
     told: HashMap<String, Vec<String>>,
+    /// Its window as the agent saw it last, by what the picture adds up to.
+    looked: HashMap<String, u64>,
     judged: Option<Judged>,
     /// A yes that was given before the call came.
     pass: Option<Value>,
@@ -736,11 +745,16 @@ impl Computers {
         app: &str,
     ) -> ComputerAnswer {
         thread::sleep(SETTLES);
+        let before = self.looked(session_id, app);
         match self.look(desktop, session_id, app) {
-            Ok(seen) => ComputerAnswer {
-                text: format!("{done}. {}", seen.text),
-                ..seen
-            },
+            Ok(seen) => {
+                let is_same = before.is_some() && before == self.looked(session_id, app);
+                let note = if is_same { NOTHING_CHANGED } else { "" };
+                ComputerAnswer {
+                    text: format!("{done}. {note} {}", seen.text),
+                    ..seen
+                }
+            }
             Err(why) => ComputerAnswer::done(format!("{done}. There is no picture: {why}")),
         }
     }
@@ -879,6 +893,9 @@ impl Computers {
                 about["things"] = json!(changed);
             }
             chat.last = Some(name.clone());
+            let mut sum = DefaultHasher::new();
+            picture.png.hash(&mut sum);
+            chat.looked.insert(name.clone(), sum.finish());
             chat.seen.insert(name, seen);
         }
         Ok(ComputerAnswer {
@@ -1004,6 +1021,15 @@ impl Computers {
         (lock(&self.chats).get(session_id)?.opened)
             .get(&name)
             .cloned()
+    }
+
+    fn looked(&self, session_id: &str, app: &str) -> Option<u64> {
+        let name = known_as(app);
+        lock(&self.chats)
+            .get(session_id)?
+            .looked
+            .get(&name)
+            .copied()
     }
 
     fn seen(&self, session_id: &str, app: &str) -> Option<Seen> {

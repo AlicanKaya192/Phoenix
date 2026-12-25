@@ -176,6 +176,24 @@ impl Ear {
         if self.over { self.settle() } else { Vec::new() }
     }
 
+    /// What the user means so far, while it is not sure yet that they are at
+    /// the end: the pause may be one for a breath.
+    pub fn meant_so_far(&self) -> Option<&str> {
+        let wanted = self.wanted_in(self.text.as_deref()?);
+        (!wanted.is_empty()).then_some(wanted)
+    }
+
+    /// Phoenix knows that nothing can follow what is meant so far: nobody
+    /// waits for the end of the pause. Whoever went on meanwhile is heard to
+    /// the end as ever.
+    pub fn take(&mut self) -> Vec<Ask> {
+        let mut asks = Vec::new();
+        if self.meant_so_far().is_some() {
+            self.end(&mut asks);
+        }
+        asks
+    }
+
     /// Whatever comes next is meant, without the name: the user pressed the
     /// button for it, or was asked something.
     pub fn open(&mut self) {
@@ -336,15 +354,7 @@ impl Ear {
     /// The speech is over and its words are there.
     fn settle(&mut self) -> Vec<Ask> {
         let said = self.text.take().unwrap_or_default();
-        let wanted = match (after_name(&said), self.state) {
-            (Some(rest), _) => rest,
-            // The small model heard the name; the large one wrote another
-            // word for it.
-            (None, State::Named { .. }) => without_first(&said),
-            (None, _) => said.trim(),
-        };
-        // Said again, or after a word nobody meant.
-        let wanted = after_name(wanted).unwrap_or(wanted);
+        let wanted = self.wanted_in(&said);
         let is_called = after_name(&said).is_some();
         if self.state == State::Attending {
             let told = match wanted {
@@ -379,6 +389,19 @@ impl Ear {
             State::After { quiet_for: 0 }
         });
         vec![Ask::Tell(wants)]
+    }
+
+    /// Without the name before it.
+    fn wanted_in<'a>(&self, said: &'a str) -> &'a str {
+        let wanted = match (after_name(said), self.state) {
+            (Some(rest), _) => rest,
+            // The small model heard the name; the large one wrote another
+            // word for it.
+            (None, State::Named { .. }) => without_first(said),
+            (None, _) => said.trim(),
+        };
+        // Said again, or after a word nobody meant.
+        after_name(wanted).unwrap_or(wanted)
     }
 
     fn look_for_name(&mut self, asks: &mut Vec<Ask>) {
@@ -490,6 +513,41 @@ mod tests {
         assert_eq!(ear.text_read(asked, "Phoenix, Paint'i aç ve ev çiz."), []);
         assert_eq!(quiet(&mut ear, 700), wants("Paint'i aç ve ev çiz."));
         assert_eq!(quiet(&mut ear, 2_000), []);
+    }
+
+    #[test]
+    fn wish_is_taken_before_the_pause_is_over_when_nothing_can_follow_it() {
+        let mut ear = Ear::default();
+        assert_eq!(ear.meant_so_far(), None);
+        ear.attend();
+        speak(&mut ear, 1_000);
+        let asked = number(&quiet(&mut ear, 300));
+        assert_eq!(ear.meant_so_far(), None);
+        assert_eq!(ear.take(), []);
+        ear.text_read(asked, "Phoenix, sesi kıs.");
+        assert_eq!(ear.meant_so_far(), Some("sesi kıs."));
+        assert_eq!(ear.take(), wants("sesi kıs."));
+        // It is told once, and the next wish is heard.
+        assert_eq!(ear.take(), []);
+        assert_eq!(quiet(&mut ear, 1_000), []);
+        speak(&mut ear, 1_000);
+        let asked = number(&quiet(&mut ear, 300));
+        ear.text_read(asked, "Saat");
+        speak(&mut ear, 500);
+        // They went on: what was meant so far is only the half of it.
+        assert_eq!(ear.meant_so_far(), None);
+        assert_eq!(ear.take(), []);
+        let asked = number(&quiet(&mut ear, 300));
+        ear.text_read(asked, "Saat kaçta toplantım var?");
+        assert_eq!(quiet(&mut ear, 700), wants("Saat kaçta toplantım var?"));
+    }
+
+    #[test]
+    fn nothing_is_meant_by_talk_without_the_name() {
+        let mut ear = Ear::default();
+        speak(&mut ear, 1_000);
+        assert_eq!(ear.meant_so_far(), None);
+        assert_eq!(ear.take(), []);
     }
 
     #[test]

@@ -3,9 +3,10 @@
 //!
 //! `phoenix-ear <small model> <large model> <language> [<folder>]` tells one
 //! line of JSON for each thing on its output, and takes one word for each on
-//! its input: `open`, `attend`, `forget`, `pause`, `resume`. Between the last two
-//! Phoenix speaks itself, and only who speaks over it is heard. The folder holds
-//! the models of the graphics card; once they are loaded, they do it all.
+//! its input: `open`, `attend`, `forget`, `take`, `pause`, `resume`. Between the
+//! last two Phoenix speaks itself, and only who speaks over it is heard. `take`
+//! ends the pause after which a wish is over. The folder holds the models of
+//! the graphics card; once they are loaded, they do it all.
 
 use serde::Serialize;
 use std::io::{self, BufRead, Write};
@@ -19,6 +20,10 @@ enum Line {
     Called,
     /// The name was all that was said.
     Waits,
+    /// This was said so far; more may follow, and then this never was.
+    SoFar {
+        text: String,
+    },
     Wants {
         text: String,
     },
@@ -58,6 +63,7 @@ enum Order {
     Open,
     Attend,
     Forget,
+    Take,
     Pause,
     Resume,
 }
@@ -68,6 +74,7 @@ impl Order {
             "open" => Some(Self::Open),
             "attend" => Some(Self::Attend),
             "forget" => Some(Self::Forget),
+            "take" => Some(Self::Take),
             "pause" => Some(Self::Pause),
             "resume" => Some(Self::Resume),
             _ => None,
@@ -257,7 +264,15 @@ mod hearing {
                 }
                 News::Block(block) => ear.push(&block.heard),
                 News::Name(said) => ear.name_read(&said),
-                News::Text(number, said) => ear.text_read(number, &said),
+                News::Text(number, said) => {
+                    let asks = ear.text_read(number, &said);
+                    if let Some(text) = ear.meant_so_far() {
+                        let text = text.to_owned();
+                        tell(&Line::SoFar { text });
+                    }
+                    asks
+                }
+                News::Order(Order::Take) => ear.take(),
                 News::Listens => {
                     tell(&Line::Ready);
                     Vec::new()
@@ -278,6 +293,7 @@ mod hearing {
                             ear.attend();
                         }
                         Order::Forget => ear.forget(),
+                        Order::Take => {}
                         Order::Pause => {
                             is_paused = !ear.phoenix_speaks();
                             over.begin();

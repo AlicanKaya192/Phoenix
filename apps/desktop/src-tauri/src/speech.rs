@@ -239,6 +239,8 @@ pub enum EarOrder {
     /// Everything said is meant, until it is told to forget.
     Attend,
     Forget,
+    /// Nothing can follow what was said so far.
+    Take,
 }
 
 #[tauri::command]
@@ -247,6 +249,7 @@ pub async fn order_ear(speech: tauri::State<'_, Speech>, order: EarOrder) -> Res
         EarOrder::Open => "open",
         EarOrder::Attend => "attend",
         EarOrder::Forget => "forget",
+        EarOrder::Take => "take",
     })
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AdaSorDurumu, SorSorunu } from "../adaSor/useAdaSor";
 import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
-import { type AnlikEmir, anlikEmirler, saatSozu, tarihSozu } from "./anlikEmir";
+import { type AnlikEmir, anlikEmirler, bittiMi, saatSozu, tarihSozu } from "./anlikEmir";
 import type { SesHaberi, SesliKabuk } from "./kabuk";
 import {
   beklemeTuru,
@@ -393,6 +393,14 @@ export function useSesliSohbet({
     }
     kabuk
       .kulagiDinle((duyulan) => {
+        if (duyulan.told === "so_far") {
+          const kendisi = sozuKesildi.current && kendiSozuMu(duyulan.text, sonSoylenenler.current);
+          const durur = turVar.current && durMu(duyulan.text);
+          if (!kendisi && (durur || bittiMi(duyulan.text))) {
+            kabuk.kulagaSoyle("take").catch(bildir);
+          }
+          return;
+        }
         const haber =
           duyulan.told === "wants" && sozuKesildi.current
             ? { ...duyulan, text: sonSoylenenler.current.reduce(kendiSozsuz, duyulan.text) }

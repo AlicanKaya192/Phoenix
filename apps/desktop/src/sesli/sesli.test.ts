@@ -619,6 +619,28 @@ describe("speaking with Phoenix", () => {
 
   const calisirken = { ...SOR, soru: "ev çiz", suruyor: true };
 
+  it("waits for no more once what was said so far is a whole wish", () => {
+    const { result, rerender } = kur();
+    const kadar = (text: string) => {
+      kabuk.kulagaSoyle.mockClear();
+      act(() => duy({ told: "so_far", text }));
+      return emirler();
+    };
+    expect(kadar("Sesi kıs.")).toEqual(["take"]);
+    expect(kadar("Saat kaç?")).toEqual(["take"]);
+    // More may follow these.
+    expect(kadar("Paint'i aç.")).toEqual([]);
+    expect(kadar("Bana bir")).toEqual([]);
+    expect(kadar("Dur.")).toEqual([]);
+    expect(SOR.sor).not.toHaveBeenCalled();
+    expect(kabuk.hemenYap).not.toHaveBeenCalled();
+    expect(result.current.hal.tur).toBe("yok");
+
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    rerender({ sor: { ...SOR, soru: "ev çiz", suruyor: true } });
+    expect(kadar("Dur.")).toEqual(["take"]);
+  });
+
   describe("with something asked beside the work", () => {
     const IS = { ...SOR, soru: "Market sistemi kodla.", suruyor: true };
     const HAVA = { tur: "cevap", soru: "Hava nasıl?", metin: "Güneşli." } as const;
