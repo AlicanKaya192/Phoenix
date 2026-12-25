@@ -813,7 +813,7 @@ async fn restart<L: AgentLauncher>(
         .map_err(|_| EndReason::Halted)?;
     let instructions = context.shared.with_skills_told(instructions, context.agent);
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
-    let instructions = spoken::with_told(instructions, context.spoken);
+    let instructions = spoken::with_told(instructions, context.spoken.as_ref());
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
@@ -831,7 +831,7 @@ async fn restart<L: AgentLauncher>(
     let request = LaunchRequest {
         compact_at: context.shared.compact_at(),
         note: context.note.clone(),
-        spoken: context.spoken,
+        spoken: context.spoken.clone(),
         agent: context.agent,
         session_id: context.session_id.clone(),
         cwd: context.cwd.clone(),

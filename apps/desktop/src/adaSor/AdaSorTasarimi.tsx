@@ -23,6 +23,8 @@ const BOS: AdaSorDurumu = {
   listeyiAc: hicbirSey,
   gonder: hicbirSey,
   yeniSoru: hicbirSey,
+  is: null,
+  baslatYanda: async () => null,
   ajan: "claude",
   model: OPUS,
   caba: "high",

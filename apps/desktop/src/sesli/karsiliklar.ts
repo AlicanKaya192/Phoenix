@@ -24,6 +24,8 @@ interface Karsiliklar {
   /** Said as a program opens. */
   aciyorum: string;
   sesDuzeyi: (yuzde: number) => string;
+  parlaklik: (yuzde: number) => string;
+  pil: (yuzde: number, sarjda: boolean) => string;
   calanYok: string;
 }
 
@@ -56,6 +58,8 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     anlamadim: "Kabul et ya da reddet de.",
     aciyorum: "Açıyorum.",
     sesDuzeyi: (yuzde) => `Ses yüzde ${sayi(yuzde, "tr")}.`,
+    parlaklik: (yuzde) => `Parlaklık yüzde ${sayi(yuzde, "tr")}.`,
+    pil: (yuzde, sarjda) => `Pil yüzde ${sayi(yuzde, "tr")}${sarjda ? ", fişe takılı" : ""}.`,
     calanYok: "Şu an çalan bir şey yok.",
   },
   en: {
@@ -76,6 +80,8 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     anlamadim: "Say allow or deny.",
     aciyorum: "Opening it.",
     sesDuzeyi: (yuzde) => `Volume ${sayi(yuzde, "en")} percent.`,
+    parlaklik: (yuzde) => `Brightness ${sayi(yuzde, "en")} percent.`,
+    pil: (yuzde, sarjda) => `Battery ${sayi(yuzde, "en")} percent${sarjda ? ", plugged in" : ""}.`,
     calanYok: "Nothing is playing right now.",
   },
 };
@@ -238,6 +244,31 @@ export function beklemeTuru(metin: string): BeklemeTuru | null {
     return "bak";
   }
   return YAP.test(soz) ? "yap" : null;
+}
+
+/** Said of the work that goes on: how far it is, and how it is to be done. */
+const IS_NE_DURUMDA =
+  /(^|\s)(bitti mi|bitiyor mu|biter|ne durumda|nasıl gidiyor|ne kadar (kaldı|sürer)|hazır mı|ne yapıyorsun|nerede kaldın|oldu mu|are you done|how far|how is it going|how's it going|is it (done|ready|finished)|what are you doing)(\s|$)/;
+const ISE_EK =
+  /^(hayır|yok|öyle değil|onun yerine|bir de|ayrıca|ek olarak|ama|ve|daha|biraz|aynı|no|instead|also|and|but|more|make it)(\s|$)|(^|\s)(olsun|olmasın)$|(^|\s)(yerine|unutma|instead)(\s|$)/;
+const ISTEKI = /(^|\s)(bunu|şunu|onu|buna|şuna|ona|bunun|onun|onları|it|them|its)(\s|$)/;
+/** So few words without a wish of their own are only of use to whoever is at work. */
+const EK_KELIME = 2;
+
+/**
+ * Whether what is said while the agent works is plainly about that work. Where it is not plain,
+ * another agent looks at it, and hands it over if it is after all.
+ */
+export function iseEkMi(metin: string): boolean {
+  const soz = oz(metin);
+  if (IS_NE_DURUMDA.test(soz)) {
+    return true;
+  }
+  const istek = beklemeTuru(metin);
+  return (
+    istek !== "bak" &&
+    (ISE_EK.test(soz) || ISTEKI.test(soz) || (istek === null && soz.split(" ").length <= EK_KELIME))
+  );
 }
 
 /** "Would you" and "why don't you" to it, as one asks for something in Turkish. */

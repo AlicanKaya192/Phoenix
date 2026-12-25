@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AdaSor, bekliyorMu } from "../adaSor/AdaSor";
 import { useAdaSor } from "../adaSor/useAdaSor";
+import { useYanSoru } from "../adaSor/useYanSoru";
 import { baslangicDili } from "../dil/DilSaglayici";
 import { type Dil, DilBaglami } from "../dil/dil";
 import { olayEkle } from "../durum/olayEkle";
@@ -81,6 +82,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     komut: ayar.komut,
     sormadan: sesliAyari.sormadan,
   });
+  const yan = useYanSoru({ cekirdek, olaylar, is: sor.is, baslat: sor.baslatYanda });
   useEffect(() => {
     kabuk
       .adaSorulunca(() => setSoruluyor((onceki) => !onceki))
@@ -103,14 +105,23 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         });
     }
   };
+  // Whoever waits for a permission is heard, whichever of the two it is.
+  const yandaki = adaIcerigi(
+    oturumlar.filter(({ session_id }) => session_id === yan.oturum),
+    new Map(yan.oturum ? [[yan.oturum, olaylar.get(yan.oturum) ?? []]] : []),
+    an,
+    { neZaman: "calisirken", komut: ayar.komut },
+  );
+  const sorulanIzin = sor.durum.tur !== "izin" && yandaki.tur === "izin" ? yandaki : sor.durum;
   const sesli = useSesliSohbet({
     kabuk: kabuk.sesli,
     sor,
+    yan,
     ayar: sesliAyari,
     arayuzDili: dil,
     paylasimdaGizle: ayar.paylasimdaGizle,
-    izin: sor.durum.tur === "izin" ? sesliIzin(sor.durum.istek) : null,
-    onIzin: (karar) => yanitla(sor.durum, karar),
+    izin: sorulanIzin.tur === "izin" ? sesliIzin(sorulanIzin.istek) : null,
+    onIzin: (karar) => yanitla(sorulanIzin, karar),
     simdi,
   });
   // What waits for the user's hand is not covered by the voice that only tells.
@@ -184,10 +195,16 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     return null;
   }
   // A chat is named after its first question; who asked from here is waiting for the last.
+  const sonSoru =
+    "baslik" in gorunen
+      ? gorunen.oturum === sor.oturum
+        ? sor.soru
+        : gorunen.oturum === yan.oturum
+          ? yan.soru
+          : null
+      : null;
   const sorulu =
-    "baslik" in gorunen && gorunen.oturum === sor.oturum && sor.soru !== null
-      ? { ...gorunen, baslik: sor.soru }
-      : gorunen;
+    "baslik" in gorunen && sonSoru !== null ? { ...gorunen, baslik: sonSoru } : gorunen;
   return (
     <DilBaglami value={dil}>
       <div

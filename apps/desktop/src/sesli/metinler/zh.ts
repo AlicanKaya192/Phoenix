@@ -19,6 +19,10 @@ export const zh: SesliMetinleri = {
     next: "下一首",
     previous: "上一首",
     calanYok: "当前没有播放内容",
+    parlaklik: (yuzde) => `亮度 ${yuzde}%`,
+    pil: (yuzde, sarjda) => `电量 ${yuzde}%${sarjda ? "，已接通电源" : ""}`,
+    goruntu: "截图已保存到“图片”文件夹",
+    tamam: "完成",
     aciliyor: (ad) => `正在打开 ${ad}`,
   },
   ayar: {

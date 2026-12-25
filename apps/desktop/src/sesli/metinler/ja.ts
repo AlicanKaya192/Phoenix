@@ -19,6 +19,10 @@ export const ja: SesliMetinleri = {
     next: "次の曲",
     previous: "前の曲",
     calanYok: "再生中のものはありません",
+    parlaklik: (yuzde) => `明るさ ${yuzde}%`,
+    pil: (yuzde, sarjda) => `バッテリー ${yuzde}%${sarjda ? "（電源接続中）" : ""}`,
+    goruntu: "スクリーンショットを「ピクチャ」に保存しました",
+    tamam: "完了",
     aciliyor: (ad) => `${ad} を開いています`,
   },
   ayar: {

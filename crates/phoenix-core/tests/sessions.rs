@@ -4041,7 +4041,10 @@ async fn name_and_place_the_user_gives_a_session_stay_until_they_take_them_back(
 async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
     let mut harness = harness("spoken-chat");
     let choices = SessionChoices {
-        spoken: Some(SpokenChat { goes_ahead: true }),
+        spoken: Some(SpokenChat {
+            goes_ahead: true,
+            beside: None,
+        }),
         ..SessionChoices::default()
     };
     let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "peynt aç");
@@ -4075,6 +4078,65 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
     assert_eq!(launches.len(), 2);
     for launch in launches.iter() {
         let told = launch.instructions.as_deref().expect("it is told");
+        assert!(told.contains("written down by a speech model"), "{told}");
+    }
+}
+
+#[tokio::test]
+async fn message_right_behind_a_stop_is_not_lost() {
+    let mut harness = harness("behind-a-stop");
+    let session = harness.start_with_answer(None).await;
+    harness.reply(&session, "Bir.", false).await;
+
+    harness.core.stop_session(&session).await.expect("it runs");
+    harness.say(&session, "müziği aç").await;
+
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(launches.len(), 2, "it goes on in the same chat");
+}
+
+#[tokio::test]
+async fn chat_beside_other_work_knows_of_it_and_is_noted_only_once_it_answers() {
+    let mut harness = harness("beside-chat");
+    let vault = harness.open_vault();
+    let choices = SessionChoices {
+        note: Some(yes()),
+        spoken: Some(SpokenChat {
+            goes_ahead: true,
+            beside: Some("market sistemi kodla".to_owned()),
+        }),
+        ..SessionChoices::default()
+    };
+    let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "sepet mavi olsun");
+    let start = Start::from(new).with_choices(choices);
+    let session = harness.core.start_session(start).await.expect("starts");
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness.reply(&session, "[[work]]", false).await;
+    harness.say(&session, "son haberler ne").await;
+    assert_eq!(notes_in(&vault.join("Sohbetler")), [], "it was handed over");
+    harness.reply(&session, "Bugün iki haber var.", true).await;
+    let notes = notes_in(&vault.join("Sohbetler"));
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].1.contains("Bugün iki haber var."), "{notes:?}");
+
+    harness.core.stop_session(&session).await.expect("it runs");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+    harness.say(&session, "peki yarın?").await;
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(launches.len(), 2);
+    for launch in launches.iter() {
+        let told = launch.instructions.as_deref().expect("it is told");
+        assert!(told.contains("\"market sistemi kodla\""), "{told}");
         assert!(told.contains("written down by a speech model"), "{told}");
     }
 }

@@ -19,6 +19,10 @@ export const en: SesliMetinleri = {
     next: "Next track",
     previous: "Previous track",
     calanYok: "Nothing is playing",
+    parlaklik: (yuzde) => `Brightness ${yuzde}%`,
+    pil: (yuzde, sarjda) => `Battery ${yuzde}%${sarjda ? ", plugged in" : ""}`,
+    goruntu: "The screenshot is in your pictures",
+    tamam: "Done",
     aciliyor: (ad) => `Opening ${ad}`,
   },
   ayar: {

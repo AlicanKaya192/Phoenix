@@ -20,6 +20,7 @@ import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
 import { useBilgisayarIzni } from "./useBilgisayarIzni";
+import type { SurenIs } from "./useYanSoru";
 
 /** What is open below the box to pick from. */
 export type Liste = "model" | "yer" | "bilgisayar" | null;
@@ -73,32 +74,54 @@ export function sonProjeler(oturumlar: readonly SessionSummary[]): string[] {
 /** Between two parts of an answer. */
 const ARA = "\n\n";
 
-/** The last question that reached the agent and what it has said to it so far. */
-export function sonYanit(
-  olaylar: readonly Event[],
-  ajan: AjanTuru,
-): {
-  soru: string | null;
-  sira: number;
+interface Yanit {
   yanit: string;
   /** Where its last words begin: those that nothing the agent did stands between. */
   sonuc: number;
-} {
-  const { ogeler } = sohbetDurumu(olaylar, ajan);
-  const yer = ogeler.map(({ tur }) => tur).lastIndexOf("kullanici");
-  const soru = ogeler[yer];
-  const parcalar = ogeler.slice(yer + 1).flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []));
+}
+
+type Ogeler = ReturnType<typeof sohbetDurumu>["ogeler"];
+
+/** What the agent says in these. */
+function yaniti(ogeler: Ogeler): Yanit {
+  const parcalar = ogeler.flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []));
   const metni = (olanlar: typeof parcalar) =>
     olanlar.flatMap((parca) => (parca.tur === "metin" ? [parca.metin] : [])).join(ARA);
   const turler = parcalar.map(({ tur }) => tur === "metin");
   const son = turler.lastIndexOf(true);
   const once = metni(parcalar.slice(0, son < 0 ? 0 : turler.lastIndexOf(false, son) + 1));
-  return {
-    soru: soru?.tur === "kullanici" ? soru.metin : null,
-    sira: ogeler.filter(({ tur }) => tur === "kullanici").length,
-    yanit: metni(parcalar),
-    sonuc: once === "" ? 0 : once.length + ARA.length,
-  };
+  return { yanit: metni(parcalar), sonuc: once === "" ? 0 : once.length + ARA.length };
+}
+
+/** Every question that reached the agent, and what it said to it. */
+export function butunYanitlar(
+  olaylar: readonly Event[],
+  ajan: AjanTuru,
+): (Yanit & { soru: string })[] {
+  const { ogeler } = sohbetDurumu(olaylar, ajan);
+  const yerler = ogeler.flatMap((oge, yer) =>
+    oge.tur === "kullanici" ? [{ soru: oge.metin, yer }] : [],
+  );
+  return yerler.map(({ soru, yer }, kacinci) => ({
+    soru,
+    ...yaniti(ogeler.slice(yer + 1, yerler[kacinci + 1]?.yer)),
+  }));
+}
+
+/** The last question that reached the agent and what it has said to it so far. */
+export function sonYanit(
+  olaylar: readonly Event[],
+  ajan: AjanTuru,
+): Yanit & { soru: string | null; sira: number } {
+  const yanitlar = butunYanitlar(olaylar, ajan);
+  const son = yanitlar.at(-1) ?? { soru: null, ...yaniti(sohbetDurumu(olaylar, ajan).ogeler) };
+  return { ...son, sira: yanitlar.length };
+}
+
+/** A chat the island began, and whose it is. */
+export interface SorulanOturum {
+  kimlik: string;
+  ajan: AjanTuru;
 }
 
 interface AdaSorGirdisi {
@@ -131,7 +154,9 @@ export function useAdaSor({
   /** `null` where the user is not asked in every chat. */
   const [kayit, setKayit] = useState<boolean | null>(null);
   const [raporlar, setRaporlar] = useState<AgentReport[]>([]);
-  const [oturum, setOturum] = useState<{ kimlik: string; ajan: AjanTuru } | null>(null);
+  const [oturum, setOturum] = useState<SorulanOturum | null>(null);
+  /** What the user began last; what they add to it meanwhile is no new work. */
+  const [is, setIs] = useState<SurenIs | null>(null);
   /** The question on its way, and which one of the chat it will be. */
   const [gonderilen, setGonderilen] = useState<{ metin: string; sira: number } | null>(null);
   const [sorun, setSorun] = useState<SorSorunu | null>(null);
@@ -201,30 +226,36 @@ export function useAdaSor({
   /** `null` is without a project, which not every agent can be. */
   const yer = projesizOlur ? (istenenYer ?? null) : (istenenYer ?? projeler[0] ?? null);
 
-  const baslat = async (istem: string, yazildi: boolean) => {
+  /** `surenIs` is the work the chat is to stand beside. */
+  const baslat = async (
+    istem: string,
+    yazildi: boolean,
+    surenIs?: string,
+  ): Promise<SorulanOturum | null> => {
     const params = {
       prompt: istem,
       agent: ajan,
       model: model?.id ?? null,
       ...(caba && { effort: caba }),
       definition_id: null,
-      ...cevap(yazildi),
+      ...cevap(yazildi, surenIs),
     };
+    // Beside other work no folder is shared with it unless the agent needs one.
+    const nerede = surenIs !== undefined && projesizOlur ? null : yer;
     const gelen = await cekirdek.istek(
-      yer === null
+      nerede === null
         ? { method: "start_scratch_session", params }
-        : { method: "start_session", params: { cwd: yer, ...params } },
+        : { method: "start_session", params: { cwd: nerede, ...params } },
     );
-    if (gelen.type === "session_started") {
-      setOturum({ kimlik: gelen.session_id, ajan });
-    }
+    return gelen.type === "session_started" ? { kimlik: gelen.session_id, ajan } : null;
   };
   /** Who speaks sees no switch to press: such a chat is recorded, unless the user wants none to be. */
-  const cevap = (yazildi: boolean) => {
+  const cevap = (yazildi: boolean, surenIs?: string) => {
     const tercih = kayitliTercih();
     const kaydedilsin = yazildi ? (kayit ?? tercih === "hep") : tercih !== "hic";
     const note = notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs));
-    return { choices: { note, ...(!yazildi && { spoken: { goes_ahead: sormadan } }) } };
+    const spoken = { goes_ahead: sormadan, ...(surenIs !== undefined && { beside: surenIs }) };
+    return { choices: { note, ...(!yazildi && { spoken }) } };
   };
 
   /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
@@ -239,6 +270,10 @@ export function useAdaSor({
     }
     yolda.current = true;
     setSorun(null);
+    const surerken = surmekte !== null && turSuruyorMu(kayitlar);
+    if (!surerken) {
+      setIs((onceki) => ({ sira: (onceki?.sira ?? 0) + 1, soz: istem }));
+    }
     setGonderilen({ metin: istem, sira: surmekte ? (gelen?.sira ?? 0) + 1 : 1 });
     if (yazildi) {
       setMetin("");
@@ -251,12 +286,15 @@ export function useAdaSor({
             session_id: surmekte.kimlik,
             text: istem,
             // Whoever speaks wants it done another way now, not afterwards.
-            delivery: !yazildi && turSuruyorMu(kayitlar) ? "interject" : "queue",
+            delivery: !yazildi && surerken ? "interject" : "queue",
           },
         });
       } else {
         setOturum(null);
-        await baslat(istem, yazildi);
+        const yeniOturum = await baslat(istem, yazildi);
+        if (yeniOturum) {
+          setOturum(yeniOturum);
+        }
       }
     } catch (hata) {
       // What was written comes back, before anything written since.
@@ -330,6 +368,9 @@ export function useAdaSor({
       }
     },
     yeniSoru,
+    is,
+    /** Begins a chat beside the work that goes on, and leaves that alone. */
+    baslatYanda: (istem: string, surenIs: string) => baslat(istem, false, surenIs),
     ajan: oturum?.ajan ?? ajan,
     model,
     caba,

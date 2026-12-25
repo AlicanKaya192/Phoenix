@@ -1,16 +1,30 @@
 import { yalin } from "./karsiliklar";
 import { rakamla, sayi } from "./sayi";
 import type { SesliDil } from "./sesliAyari";
+import { aramaAdresi, siteAdresi } from "./siteler";
 
 /** What the shell does at once; see `at_once.rs`. */
 export type HemenIstek =
-  | { do: "louder" | "quieter" | "mute" | "play" | "pause" | "next" | "previous" }
-  | { do: "loudness"; percent: number }
-  | { do: "open"; name: string };
+  | { do: Yalin }
+  | { do: "loudness" | "brightness"; percent: number }
+  /** Where no such program is, the site at the address is opened. */
+  | { do: "open"; name: string; address?: string }
+  | { do: "browse"; address: string };
+
+/** What is wished with nothing to be said beside it. */
+type Yalin =
+  | ("louder" | "quieter" | "mute" | "play" | "pause" | "next" | "previous")
+  | ("brighter" | "dimmer" | "battery" | "show_desktop" | "screenshot")
+  | SayfaIstegi;
+/** For the window that is in front. */
+type SayfaIstegi =
+  | ("page_down" | "page_up" | "to_top" | "to_end" | "back" | "forward" | "reload")
+  | ("next_tab" | "previous_tab" | "new_tab" | "full_screen");
 
 /** What came of it. `unknown`: an agent may know better. */
 export type HemenSonuc =
-  | { told: "loudness"; percent: number }
+  | { told: "loudness" | "brightness"; percent: number }
+  | { told: "battery"; percent: number; is_charging: boolean }
   | { told: "opened"; name: string }
   | { told: "muted" | "done" | "nothing_plays" | "unknown" };
 
@@ -34,8 +48,115 @@ const SARKI = "(?:şarkı|parça|müzik)(?:ya|yı|yi|ye|ği|ğe|i|e|a)?";
 const THE_SONG = "(?:the |this )?(?:music|song|track|video)";
 const kalip = (...parcalar: string[]) => new RegExp(`^(?:${parcalar.join("|")})$`);
 
-type Yalin = Exclude<HemenIstek["do"], "loudness" | "open">;
+const PARLAKLIGI = "(?:ekran(?:ın)? )?(?:parlaklık|parlaklığı|parlaklığını)";
+const THE_BRIGHTNESS = "(?:the )?(?:screen )?brightness";
+const SAYFAYI = "(?:(?:sayfayı|sayfada|ekranı|biraz|birazcık|daha|azıcık|bir tık) )*";
+const SEKME = "sekme(?:ye|yi)?(?: geç| git| aç)?";
+const SAYFAYA = "sayfa(?:ya)?(?: geç| git| dön)?";
 const YALIN: readonly [Yalin, RegExp][] = [
+  [
+    "page_down",
+    kalip(
+      `${SAYFAYI}aşağı(?:ya)? (?:kaydır|kay|in)|sayfayı kaydır`,
+      "scroll(?: down)?(?: a bit| a little| more)?|page down",
+    ),
+  ],
+  [
+    "page_up",
+    kalip(
+      `${SAYFAYI}yukarı(?:ya)? (?:kaydır|kay|çık)`,
+      "scroll up(?: a bit| a little| more)?|page up",
+    ),
+  ],
+  [
+    "to_end",
+    kalip(
+      "(?:sayfanın |en )(?:sonuna|altına|alta|aşağıya|aşağı) (?:in|git|kaydır)",
+      "(?:scroll|go) to the (?:bottom|end)(?: of the page)?",
+    ),
+  ],
+  [
+    "to_top",
+    kalip(
+      "(?:sayfanın |en )(?:başına|üstüne|üste|yukarıya|yukarı) (?:çık|git|dön|kaydır)",
+      "(?:scroll|go)(?: back)? to the (?:top|beginning)(?: of the page)?",
+    ),
+  ],
+  [
+    "next_tab",
+    kalip(
+      `(?:bir )?(?:sonraki|sıradaki|diğer|öteki) ${SEKME}|sekme(?:yi)? değiştir`,
+      "(?:(?:go|switch) to )?(?:the )?next tab|switch (?:the )?tabs?",
+    ),
+  ],
+  [
+    "previous_tab",
+    kalip(`(?:bir )?önceki ${SEKME}`, "(?:(?:go|switch) to )?(?:the )?(?:previous|last) tab"),
+  ],
+  ["new_tab", kalip("yeni (?:bir )?sekme(?: aç)?", "(?:open )?(?:a )?new tab")],
+  [
+    "back",
+    kalip(
+      `(?:bir )?önceki ${SAYFAYA}|(?:sayfada )?geri git`,
+      "go back(?: a page| one page)?|previous page",
+    ),
+  ],
+  [
+    "forward",
+    kalip(
+      `(?:bir )?sonraki ${SAYFAYA}|(?:sayfada )?ileri git`,
+      "go forward(?: a page| one page)?|next page",
+    ),
+  ],
+  [
+    "reload",
+    kalip("sayfayı (?:yenile|tazele)", "(?:reload|refresh)(?: (?:the|this) page| the site)?"),
+  ],
+  [
+    "full_screen",
+    kalip(
+      "tam ekran(?: yap| aç|a geç|dan çık)?",
+      "(?:(?:go|enter|exit|leave) )?(?:full ?screen)(?: mode)?",
+    ),
+  ],
+  [
+    "show_desktop",
+    kalip(
+      "masaüstünü (?:göster|aç)|masaüstüne (?:dön|git|geç)",
+      "(?:(?:bütün|tüm) pencereleri|her şeyi) (?:küçült|indir)",
+      "show (?:me )?(?:the )?desktop|minimi[sz]e (?:everything|all(?: windows)?)",
+    ),
+  ],
+  [
+    "screenshot",
+    kalip(
+      "(?:bir )?ekran(?:ın)? (?:görüntüsü|görüntüsünü|resmi|resmini|fotoğrafını) (?:al|çek|kaydet)",
+      "(?:take |make )?(?:a )?screenshot(?: of (?:the|my) screen)?",
+    ),
+  ],
+  [
+    "brighter",
+    kalip(
+      `${PARLAKLIGI} ${AZICIK}(?:aç|yükselt|artır|arttır|çoğalt)|ekranı ${AZICIK}(?:aydınlat|parlat)`,
+      `(?:increase|raise|turn up) ${THE_BRIGHTNESS}|turn ${THE_BRIGHTNESS} up|brightness up|brighter`,
+    ),
+  ],
+  [
+    "dimmer",
+    kalip(
+      `${PARLAKLIGI} ${AZICIK}(?:kıs|kız|azalt|düşür|alçalt)|ekranı ${AZICIK}(?:karart|kıs)`,
+      `(?:decrease|lower|reduce|turn down) ${THE_BRIGHTNESS}|turn ${THE_BRIGHTNESS} down`,
+      "brightness down|dimmer|dim the screen",
+    ),
+  ],
+  [
+    "battery",
+    kalip(
+      "(?:bilgisayarın )?(?:pil|pili|pilim|şarj|şarjı|şarjım|batarya)(?: durumu| seviyesi)?(?: yüzde)? (?:kaç|ne kadar|ne durumda)(?: kaldı| var)?",
+      "how much battery(?: do i have| is)?(?: left)?|battery(?: level| status)?",
+      "what(?:'s| is) (?:my |the )?battery(?: level| status)?",
+    ),
+  ],
   [
     "louder",
     kalip(
@@ -83,10 +204,14 @@ const YALIN: readonly [Yalin, RegExp][] = [
   ],
 ];
 
+const YUZDESI =
+  "(?:yüzde |%)?(\\d{1,3})(?:'?(?:a|e|ya|ye|na|ı|i|u|ü))?(?: (?:yap|getir|ayarla?|al|çek|olsun|kıs|aç|düşür|yükselt|indir|çıkar))?";
+const PARLAKLIK: readonly RegExp[] = [
+  new RegExp(`^${PARLAKLIGI} ${YUZDESI}$`),
+  new RegExp(`^(?:set |turn )?${THE_BRIGHTNESS} (?:to |at )?%?(\\d{1,3})%?(?: percent)?$`),
+];
 const YUZDE: readonly RegExp[] = [
-  new RegExp(
-    `^${SESI} (?:yüzde |%)?(\\d{1,3})(?:'?(?:a|e|ya|ye|na|ı|i|u|ü))?(?: (?:yap|getir|ayarla?|al|çek|olsun|kıs|aç|düşür|yükselt|indir|çıkar))?$`,
-  ),
+  new RegExp(`^${SESI} ${YUZDESI}$`),
   new RegExp(`^(?:set|turn) ${THE_VOLUME} (?:to|up to|down to) %?(\\d{1,3})%?(?: percent)?$`),
   /^volume (?:to )?(\d{1,3})%?(?: percent)?$/,
 ];
@@ -105,6 +230,8 @@ const AC: readonly RegExp[] = [
   /^(.+?)(?: (?:uygulamasını|programını|oyununu))? aç$/,
   /^(?:open|launch|start) (?:the )?(.+?)(?: app)?$/,
 ];
+/** Said of a site, not of a program. */
+const GIR: readonly RegExp[] = [/^(.+?)(?: sitesine)? (?:gir|git)$/, /^go to (.+)$/];
 
 /**
  * What the user wants when that is all they want, and Phoenix can do it itself: it is done sooner
@@ -144,15 +271,26 @@ function istegi(soz: string): HemenIstek | null {
   if (derece) {
     return { do: "loudness", percent: derece[0] };
   }
-  const yuzde = yakalanan(YUZDE, rakamla(soz));
-  if (yuzde !== null) {
-    return Number(yuzde) <= 100 ? { do: "loudness", percent: Number(yuzde) } : null;
+  const rakamli = rakamla(soz);
+  for (const [istek, kaliplar] of [
+    ["loudness", YUZDE] as const,
+    ["brightness", PARLAKLIK] as const,
+  ]) {
+    const yuzde = yakalanan(kaliplar, rakamli);
+    if (yuzde !== null) {
+      return Number(yuzde) <= 100 ? { do: istek, percent: Number(yuzde) } : null;
+    }
+  }
+  const aranan = aramaAdresi(soz) ?? siteAdresi(yakalanan(GIR, soz) ?? "");
+  if (aranan !== null) {
+    return { do: "browse", address: aranan };
   }
   const ad = yakalanan(AC, soz);
   if (ad === null || AD_DEGIL.test(ad)) {
     return null;
   }
-  return { do: "open", name: ad };
+  const address = siteAdresi(ad.replace(/ sitesini$/, ""));
+  return { do: "open", name: ad, ...(address !== null && { address }) };
 }
 
 function yakalanan(kaliplar: readonly RegExp[], soz: string): string | null {

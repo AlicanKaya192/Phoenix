@@ -19,6 +19,10 @@ export const fr: SesliMetinleri = {
     next: "Titre suivant",
     previous: "Titre précédent",
     calanYok: "Rien n’est en lecture",
+    parlaklik: (yuzde) => `Luminosité ${yuzde} %`,
+    pil: (yuzde, sarjda) => `Batterie ${yuzde} %${sarjda ? ", sur secteur" : ""}`,
+    goruntu: "La capture est dans tes images",
+    tamam: "C’est fait",
     aciliyor: (ad) => `Ouverture de ${ad}`,
   },
   ayar: {

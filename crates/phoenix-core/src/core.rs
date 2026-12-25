@@ -1691,7 +1691,7 @@ impl<L: AgentLauncher> Core<L> {
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
         request.spoken = request.spoken.or_else(|| spoken::of(&record));
-        request.instructions = spoken::with_told(request.instructions, request.spoken);
+        request.instructions = spoken::with_told(request.instructions, request.spoken.as_ref());
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());
@@ -1734,7 +1734,11 @@ impl<L: AgentLauncher> Core<L> {
         let standing = Standing::from_record(&record, agent);
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
-        let (model, spoken) = (request.model.clone(), request.spoken);
+        let model = request.model.clone();
+        let goes_ahead = request
+            .spoken
+            .as_ref()
+            .is_some_and(|spoken| spoken.goes_ahead);
         let context = SessionContext {
             effort: request.effort,
             agent: request.agent,
@@ -1748,7 +1752,7 @@ impl<L: AgentLauncher> Core<L> {
             confined,
             codex: request.codex,
             note: request.note,
-            spoken: request.spoken,
+            spoken: request.spoken.clone(),
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             has_computer: request.computer_key.is_some(),
@@ -1777,7 +1781,7 @@ impl<L: AgentLauncher> Core<L> {
                 cwd,
                 confined,
                 grants: Vec::new(),
-                goes_ahead: spoken.is_some_and(|spoken| spoken.goes_ahead),
+                goes_ahead,
                 turn_limit: room::limit_on_record(&record),
             },
         );
@@ -1793,8 +1797,8 @@ impl<L: AgentLauncher> Core<L> {
             let answered = EventKind::NoteAnswered { answer };
             self.recorder.record(&request.session_id, &answered)?;
         }
-        if let Some(SpokenChat { goes_ahead }) = request.spoken {
-            let spoken = EventKind::SpokenTo { goes_ahead };
+        if let Some(SpokenChat { goes_ahead, beside }) = request.spoken.clone() {
+            let spoken = EventKind::SpokenTo { goes_ahead, beside };
             self.recorder.record(&request.session_id, &spoken)?;
         }
         if let Some(id) = definition_id {
@@ -1848,8 +1852,7 @@ impl<L: AgentLauncher> Core<L> {
         else {
             return Err(message);
         };
-        // Without a rule nothing can be asked, so nobody waits for the session.
-        let kept = message.route.is_some().then(|| message.clone());
+        let kept = message.clone();
         let (taken, question) = oneshot::channel();
         let command = Command::Send {
             message,
@@ -1864,11 +1867,8 @@ impl<L: AgentLauncher> Core<L> {
                 Command::Send { message, .. } => message,
                 _ => unreachable!("only a message was sent"),
             })?;
-        match kept {
-            // The session ended before it came to the message.
-            Some(message) => question.await.map_err(|_| message),
-            None => Ok(None),
-        }
+        // A session that is about to end still takes what it never comes to.
+        question.await.map_err(|_| kept)
     }
 
     /// Continues a stored session: same agent, same folder, the agent's

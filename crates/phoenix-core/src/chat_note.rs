@@ -4,6 +4,7 @@
 
 use crate::handoff::agent_name;
 use crate::recorder::{Recorder, now_ms};
+use crate::spoken;
 use crate::vault::{DoorError, VaultDoor, utc};
 use crate::written::Written;
 use phoenix_platform::scratch_folder_of;
@@ -70,6 +71,9 @@ pub(crate) fn keep_up(
     let Some(NoteAnswer::Yes { style }) = answer(&record) else {
         return Ok(());
     };
+    if spoken::only_handed_over(&record) {
+        return Ok(());
+    }
     let vault = vault.open()?;
     let folder = vault.folder().display().to_string();
     // A vault the user has changed to since then has nothing of the chat yet.

@@ -1,6 +1,6 @@
-//! What the user asks for aloud that needs no agent: the loudness, the music
-//! and a program of the start menu. It is done at once, and only when they
-//! asked for just that.
+//! What the user asks for aloud that needs no agent: the loudness, the music,
+//! the screen, the page in front, a program of the start menu or a website.
+//! It is done at once, and only when they asked for just that.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,13 +9,43 @@ use serde::{Deserialize, Serialize};
 pub enum Wish {
     Louder,
     Quieter,
-    Loudness { percent: u8 },
+    Loudness {
+        percent: u8,
+    },
     Mute,
     Play,
     Pause,
     Next,
     Previous,
-    Open { name: String },
+    Brighter,
+    Dimmer,
+    Brightness {
+        percent: u8,
+    },
+    Battery,
+    PageDown,
+    PageUp,
+    ToTop,
+    ToEnd,
+    NextTab,
+    PreviousTab,
+    NewTab,
+    Back,
+    Forward,
+    Reload,
+    FullScreen,
+    ShowDesktop,
+    /// The system keeps it in the user's pictures.
+    Screenshot,
+    Open {
+        name: String,
+        /// Where it is on the web, if no such program is there.
+        #[serde(default)]
+        address: Option<String>,
+    },
+    Browse {
+        address: String,
+    },
 }
 
 /// What came of it.
@@ -27,6 +57,13 @@ pub enum Outcome {
         percent: u8,
     },
     Muted,
+    Brightness {
+        percent: u8,
+    },
+    Battery {
+        percent: u8,
+        is_charging: bool,
+    },
     Done,
     Opened {
         name: String,
@@ -56,16 +93,18 @@ use on_this_system::done;
 
 #[cfg(windows)]
 mod on_this_system {
-    use super::{Outcome, Wish, find};
+    use super::{Outcome, Wish, find, is_on_the_web};
     use phoenix_platform::{
-        InstalledProgram, Media, installed_programs, loudness, media, open_installed, set_loudness,
-        set_muted,
+        InstalledProgram, Key, Media, battery, brightness, installed_programs, loudness, media,
+        open_installed, press, set_brightness, set_loudness, set_muted, start,
     };
     use std::io;
     use std::sync::{Mutex, PoisonError};
 
     /// So much louder or quieter at a time, as people hear a difference.
     const STEP: i16 = 10;
+    const BRIGHTER_BY: u8 = 20;
+    const DARKEST: u8 = 5;
 
     /// Reading the start menu takes half a second.
     static PROGRAMS: Mutex<Vec<InstalledProgram>> = Mutex::new(Vec::new());
@@ -85,8 +124,58 @@ mod on_this_system {
             Wish::Pause => tell(Media::Pause),
             Wish::Next => tell(Media::Next),
             Wish::Previous => tell(Media::Previous),
-            Wish::Open { name } => open(name),
+            Wish::Brighter => light(brightness()?.saturating_add(BRIGHTER_BY)),
+            Wish::Dimmer => light(brightness()?.saturating_sub(BRIGHTER_BY)),
+            Wish::Brightness { percent } => light(*percent),
+            Wish::Battery => Ok(match battery()? {
+                Some((percent, is_charging)) => Outcome::Battery {
+                    percent,
+                    is_charging,
+                },
+                None => Outcome::Unknown,
+            }),
+            Wish::Open { name, address } => open(name, address.as_deref()),
+            Wish::Browse { address } => browse(address),
+            keys => match keys_of(keys) {
+                Some(keys) => press(&keys).map(|()| Outcome::Done),
+                None => Ok(Outcome::Unknown),
+            },
         }
+    }
+
+    /// What the window in front, or the system, is told by keys.
+    pub(super) fn keys_of(wish: &Wish) -> Option<Vec<Key>> {
+        let names: &[&str] = match wish {
+            Wish::PageDown => &["PageDown"],
+            Wish::PageUp => &["PageUp"],
+            Wish::ToTop => &["Ctrl", "Home"],
+            Wish::ToEnd => &["Ctrl", "End"],
+            Wish::NextTab => &["Ctrl", "Tab"],
+            Wish::PreviousTab => &["Ctrl", "Shift", "Tab"],
+            Wish::NewTab => &["Ctrl", "T"],
+            Wish::Back => &["Alt", "Left"],
+            Wish::Forward => &["Alt", "Right"],
+            Wish::Reload => &["F5"],
+            Wish::FullScreen => &["F11"],
+            Wish::ShowDesktop => return Some(vec![Key::SYSTEM, Key::named("D")?]),
+            Wish::Screenshot => return Some(vec![Key::SYSTEM, Key::PICTURE]),
+            _ => return None,
+        };
+        names.iter().map(|name| Key::named(name)).collect()
+    }
+
+    fn light(percent: u8) -> io::Result<Outcome> {
+        // Nobody finds the way back on a black screen.
+        let percent = percent.clamp(DARKEST, 100);
+        set_brightness(percent)?;
+        Ok(Outcome::Brightness { percent })
+    }
+
+    fn browse(address: &str) -> io::Result<Outcome> {
+        if !is_on_the_web(address) {
+            return Ok(Outcome::Unknown);
+        }
+        start(address).map(|()| Outcome::Done)
     }
 
     fn tell(player: Media) -> io::Result<Outcome> {
@@ -110,20 +199,30 @@ mod on_this_system {
         (level * 100.0).round() as i16
     }
 
-    fn open(name: &str) -> io::Result<Outcome> {
+    fn open(name: &str, address: Option<&str>) -> io::Result<Outcome> {
         let mut programs = PROGRAMS.lock().unwrap_or_else(PoisonError::into_inner);
         if find(&programs, name).is_none() {
             // It may have been installed since.
             *programs = installed_programs()?;
         }
         let Some(program) = find(&programs, name) else {
-            return Ok(Outcome::Unknown);
+            return address.map_or(Ok(Outcome::Unknown), browse);
         };
         open_installed(program)?;
         Ok(Outcome::Opened {
             name: program.name.clone(),
         })
     }
+}
+
+/// Whether that opens a page and nothing else: the system would start a
+/// program by such a line too.
+#[cfg(windows)]
+fn is_on_the_web(address: &str) -> bool {
+    address
+        .strip_prefix("https://")
+        .is_some_and(|rest| rest.starts_with(|it: char| it.is_ascii_alphanumeric()))
+        && address.chars().all(|it| it.is_ascii_graphic() && it != '"')
 }
 
 /// What Turkish puts to the end of a name when that is to be opened.
@@ -232,8 +331,20 @@ mod tests {
         let name = "Paint".to_owned();
         assert_eq!(
             wish(json!({"do": "open", "name": name})),
-            Some(Wish::Open { name })
+            Some(Wish::Open {
+                name: name.clone(),
+                address: None
+            })
         );
+        let address = "https://www.youtube.com/".to_owned();
+        assert_eq!(
+            wish(json!({"do": "open", "name": name, "address": address})),
+            Some(Wish::Open {
+                name,
+                address: Some(address)
+            })
+        );
+        assert_eq!(wish(json!({"do": "page_down"})), Some(Wish::PageDown));
         assert_eq!(wish(json!({"do": "delete"})), None);
         assert_eq!(
             serde_json::to_value(Outcome::NothingPlays).ok(),
@@ -243,6 +354,48 @@ mod tests {
             serde_json::to_value(Outcome::Loudness { percent: 40 }).ok(),
             Some(json!({"told": "loudness", "percent": 40}))
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn every_wish_for_the_window_in_front_has_its_keys() {
+        for wish in [
+            Wish::PageDown,
+            Wish::PageUp,
+            Wish::ToTop,
+            Wish::ToEnd,
+            Wish::NextTab,
+            Wish::PreviousTab,
+            Wish::NewTab,
+            Wish::Back,
+            Wish::Forward,
+            Wish::Reload,
+            Wish::FullScreen,
+            Wish::ShowDesktop,
+            Wish::Screenshot,
+        ] {
+            assert!(on_this_system::keys_of(&wish).is_some(), "{wish:?}");
+        }
+        assert!(on_this_system::keys_of(&Wish::Battery).is_none());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_a_page_of_the_web_is_browsed() {
+        assert!(is_on_the_web(
+            "https://www.google.com/search?q=hava%20durumu"
+        ));
+        for other in [
+            "calc.exe",
+            "http://example.com/",
+            "file:///C:/Windows/System32/calc.exe",
+            "https://",
+            "https:///C:/",
+            "https://example.com/ /x",
+            "ms-settings:",
+        ] {
+            assert!(!is_on_the_web(other), "{other}");
+        }
     }
 
     #[cfg(windows)]

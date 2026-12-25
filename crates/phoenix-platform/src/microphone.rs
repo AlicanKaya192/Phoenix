@@ -315,8 +315,6 @@ pub(crate) fn told(answer: HRESULT) -> io::Result<()> {
         0.. => Ok(()),
         E_ACCESSDENIED => Err(io::ErrorKind::PermissionDenied.into()),
         NOT_FOUND => Err(io::ErrorKind::NotFound.into()),
-        other => Err(io::Error::other(format!(
-            "the sound system says {other:#x}"
-        ))),
+        other => Err(io::Error::other(format!("the system says {other:#x}"))),
     }
 }

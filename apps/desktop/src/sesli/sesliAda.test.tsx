@@ -126,6 +126,31 @@ describe("the island when the user speaks to it", () => {
     expect(istek.mock.calls.some(([{ method }]) => method === "start_scratch_session")).toBe(false);
   });
 
+  it.each<[string, HemenSonuc, string, string | null]>([
+    [
+      "Parlaklığı 40 yap",
+      { told: "brightness", percent: 40 },
+      "Parlaklık %40",
+      "Parlaklık yüzde kırk.",
+    ],
+    [
+      "Pil kaç?",
+      { told: "battery", percent: 80, is_charging: true },
+      "Pil %80, fişe takılı",
+      "Pil yüzde seksen, fişe takılı.",
+    ],
+    ["YouTube'u aç", { told: "done" }, "youtube.com açılıyor", "Açıyorum."],
+    ["Aşağı kaydır", { told: "done" }, "Tamam", null],
+    ["Müziği durdur", { told: "done" }, "Müzik durdu", null],
+    ["Ekran görüntüsü al", { told: "done" }, "Ekran görüntüsü Resimler klasöründe", null],
+  ])("tells what came of %j", async (soz, sonuc, gorunen, soylenen) => {
+    sesli.hemenYap.mockResolvedValueOnce(sonuc);
+    act(() => duy({ told: "wants", text: soz }));
+    await bekle();
+    expect(screen.getByRole("status").textContent).toBe(gorunen);
+    expect(sesli.soyle.mock.calls.map(([metin]) => metin)).toEqual(soylenen ? [soylenen] : []);
+  });
+
   it("listens before everything else, asks, and says the answer without the user's keys", async () => {
     act(() => duy({ told: "called" }));
     expect(screen.getByText("Dinliyorum")).toBeTruthy();
@@ -209,6 +234,116 @@ describe("the island when the user speaks to it", () => {
       params: { session_id: "yeni" },
     });
     expect(sesli.soyle.mock.lastCall?.[0]).toBe("Durdurdum.");
+  });
+
+  describe("when something else is asked while the agent works", () => {
+    const HABER = "Son güncel haberler ne?";
+    const baslayanlar = () =>
+      istek.mock.calls.flatMap(([biri]) =>
+        biri.method === "start_scratch_session" ? [biri.params] : [],
+      );
+    const gidenler = () =>
+      istek.mock.calls.flatMap(([biri]) => (biri.method === "send_message" ? [biri.params] : []));
+
+    beforeEach(async () => {
+      const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
+      istek.mockImplementation(async (gelen) => {
+        const cevap = await once(gelen);
+        return cevap.type === "session_started" && baslayanlar().length > 1
+          ? { ...cevap, session_id: "yan" }
+          : cevap;
+      });
+      act(() => duy({ told: "wants", text: "Market sistemi kodla." }));
+      await bekle();
+      olay({ type: "user_message", text: "Market sistemi kodla." });
+      act(() => duy({ told: "wants", text: HABER }));
+      await bekle();
+      olay({ type: "user_message", session_id: "yan", text: HABER });
+      sesli.soyle.mockClear();
+    });
+
+    it("lets the work go on, and gives the answer of another chat", async () => {
+      expect(baslayanlar()[1]).toMatchObject({
+        prompt: HABER,
+        choices: { spoken: { goes_ahead: true, beside: "Market sistemi kodla." } },
+      });
+      expect(gidenler()).toEqual([]);
+
+      olay({ type: "assistant_text", session_id: "yan", text: "İki haber var." });
+      expect(sesli.soyle).not.toHaveBeenCalled();
+      olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
+      expect(sesli.soyle.mock.calls).toEqual([["İki haber var.", "F1", "tr"]]);
+
+      act(() => duy({ told: "wants", text: "Peki yarın hava nasıl?" }));
+      await bekle();
+      expect(baslayanlar()).toHaveLength(2);
+      expect(gidenler()).toEqual([
+        { session_id: "yan", text: "Peki yarın hava nasıl?", delivery: "queue" },
+      ]);
+
+      olay({ type: "assistant_text", text: "Market hazır." });
+      olay({ type: "turn_finished", is_error: false, context: null });
+      expect(sesli.soyle.mock.lastCall?.[0]).toBe("Market hazır.");
+    });
+
+    it("hands over what turns out to be about the work, and keeps no chat of it", async () => {
+      olay({ type: "assistant_text", session_id: "yan", text: "[[work]]" });
+      olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
+      await bekle();
+      expect(gidenler()).toEqual([{ session_id: "yeni", text: HABER, delivery: "interject" }]);
+      expect(istek.mock.calls.map(([biri]) => biri)).toContainEqual({
+        method: "remove_session",
+        params: { session_id: "yan" },
+      });
+      expect(sesli.soyle).not.toHaveBeenCalled();
+    });
+
+    it("says nothing to what was not meant for it", async () => {
+      olay({ type: "assistant_text", session_id: "yan", text: "[[nothing]]" });
+      olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
+      await bekle();
+      expect(gidenler()).toEqual([]);
+      expect(sesli.soyle).not.toHaveBeenCalled();
+    });
+
+    it("begins another chat beside other work, and stops both at once", async () => {
+      olay({ type: "assistant_text", session_id: "yan", text: "İki haber var." });
+      act(() => duy({ told: "wants", text: "Dur." }));
+      await bekle();
+      const durdurulan = istek.mock.calls.flatMap(([biri]) =>
+        biri.method === "stop_session" ? [biri.params.session_id] : [],
+      );
+      expect(durdurulan).toEqual(["yeni", "yan"]);
+
+      olay({ type: "session_ended", reason: "stopped" });
+      olay({ type: "session_ended", session_id: "yan", reason: "stopped" });
+      act(() => duy({ told: "wants", text: "Ev çiz." }));
+      await bekle();
+      olay({ type: "user_message", text: "Ev çiz." });
+      act(() => duy({ told: "wants", text: HABER }));
+      await bekle();
+      expect(baslayanlar()).toHaveLength(3);
+      expect(baslayanlar()[2]).toMatchObject({ choices: { spoken: { beside: "Ev çiz." } } });
+    });
+
+    it("takes a yes by voice for the chat beside the work too", async () => {
+      olay({
+        type: "permission_requested",
+        session_id: "yan",
+        request_id: "i-2",
+        fingerprint: "iz",
+        tool_use_id: null,
+        tool: "Bash",
+        input: { command: "npm test" },
+        risk: "normal",
+      });
+      act(() => duy({ told: "wants", text: "Kabul et." }));
+      await bekle();
+      expect(istek.mock.lastCall?.[0]).toMatchObject({
+        method: "answer_permission",
+        params: { request_id: "i-2", decision: "allow_once" },
+      });
+    });
   });
 
   it("loses nothing of what is said in quick succession, and keeps it in one chat", async () => {

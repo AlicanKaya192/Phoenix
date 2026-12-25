@@ -64,6 +64,10 @@ pub enum EventKind {
     SpokenTo {
         #[serde(default)]
         goes_ahead: bool,
+        /// What another chat was at when this one began beside it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        beside: Option<String>,
     },
     /// The user chose the model when starting the session; a continued
     /// session keeps it.

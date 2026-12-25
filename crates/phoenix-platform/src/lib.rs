@@ -1,6 +1,8 @@
 //! The few things Phoenix asks of the operating system directly.
 
 #[cfg(windows)]
+mod brightness;
+#[cfg(windows)]
 mod desktop;
 mod full_screen;
 mod group;
@@ -20,6 +22,8 @@ mod program;
 mod scratch;
 mod sleep;
 
+#[cfg(windows)]
+pub use brightness::{battery, brightness, set_brightness};
 #[cfg(windows)]
 pub use desktop::{
     Area, Button, Combination, Element, GlobalKey, Key, OpenWindow, Picture, area_of,

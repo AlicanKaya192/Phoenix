@@ -19,6 +19,10 @@ export const id: SesliMetinleri = {
     next: "Lagu berikutnya",
     previous: "Lagu sebelumnya",
     calanYok: "Tidak ada yang diputar",
+    parlaklik: (yuzde) => `Kecerahan ${yuzde}%`,
+    pil: (yuzde, sarjda) => `Baterai ${yuzde}%${sarjda ? ", terhubung ke listrik" : ""}`,
+    goruntu: "Tangkapan layar ada di folder Gambar",
+    tamam: "Selesai",
     aciliyor: (ad) => `Membuka ${ad}`,
   },
   ayar: {

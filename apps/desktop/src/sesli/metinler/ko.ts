@@ -19,6 +19,10 @@ export const ko: SesliMetinleri = {
     next: "다음 곡",
     previous: "이전 곡",
     calanYok: "재생 중인 항목이 없습니다",
+    parlaklik: (yuzde) => `밝기 ${yuzde}%`,
+    pil: (yuzde, sarjda) => `배터리 ${yuzde}%${sarjda ? ", 전원 연결됨" : ""}`,
+    goruntu: "스크린샷을 사진 폴더에 저장했습니다",
+    tamam: "완료",
     aciliyor: (ad) => `${ad} 여는 중`,
   },
   ayar: {

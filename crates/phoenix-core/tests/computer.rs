@@ -866,7 +866,10 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
     for wanted in [ComputerUse::AskRiskyOnly, ComputerUse::AskEveryAction] {
         let mut rig = rig("sesle", wanted).await;
         let choices = SessionChoices {
-            spoken: Some(SpokenChat { goes_ahead: true }),
+            spoken: Some(SpokenChat {
+                goes_ahead: true,
+                beside: None,
+            }),
             ..SessionChoices::default()
         };
         rig.session = rig.start_with(AgentKind::Codex, choices).await;

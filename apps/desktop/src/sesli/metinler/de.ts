@@ -19,6 +19,10 @@ export const de: SesliMetinleri = {
     next: "Nächster Titel",
     previous: "Vorheriger Titel",
     calanYok: "Es läuft nichts",
+    parlaklik: (yuzde) => `Helligkeit ${yuzde} %`,
+    pil: (yuzde, sarjda) => `Akku ${yuzde} %${sarjda ? ", am Netz" : ""}`,
+    goruntu: "Das Bildschirmfoto liegt bei deinen Bildern",
+    tamam: "Erledigt",
     aciliyor: (ad) => `${ad} wird geöffnet`,
   },
   ayar: {

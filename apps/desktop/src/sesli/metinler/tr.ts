@@ -18,6 +18,10 @@ export const tr = {
     next: "Sonraki parça",
     previous: "Önceki parça",
     calanYok: "Çalan bir şey yok",
+    parlaklik: (yuzde: number) => `Parlaklık %${yuzde}`,
+    pil: (yuzde: number, sarjda: boolean) => `Pil %${yuzde}${sarjda ? ", fişe takılı" : ""}`,
+    goruntu: "Ekran görüntüsü Resimler klasöründe",
+    tamam: "Tamam",
     aciliyor: (ad: string) => `${ad} açılıyor`,
   },
   ayar: {

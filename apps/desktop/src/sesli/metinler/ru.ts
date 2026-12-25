@@ -19,6 +19,10 @@ export const ru: SesliMetinleri = {
     next: "Следующий трек",
     previous: "Предыдущий трек",
     calanYok: "Ничего не играет",
+    parlaklik: (yuzde) => `Яркость ${yuzde} %`,
+    pil: (yuzde, sarjda) => `Заряд ${yuzde} %${sarjda ? ", от сети" : ""}`,
+    goruntu: "Снимок экрана — в папке «Изображения»",
+    tamam: "Готово",
     aciliyor: (ad) => `Открываю ${ad}`,
   },
   ayar: {

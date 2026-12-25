@@ -19,6 +19,10 @@ export const ptBR: SesliMetinleri = {
     next: "Próxima faixa",
     previous: "Faixa anterior",
     calanYok: "Nada está tocando",
+    parlaklik: (yuzde) => `Brilho em ${yuzde}%`,
+    pil: (yuzde, sarjda) => `Bateria em ${yuzde}%${sarjda ? ", na tomada" : ""}`,
+    goruntu: "A captura de tela está em Imagens",
+    tamam: "Pronto",
     aciliyor: (ad) => `Abrindo ${ad}`,
   },
   ayar: {

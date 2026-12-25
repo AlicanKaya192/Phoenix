@@ -1,12 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BekleyenSoru } from "../adaSor/useAdaSor";
+import type { YanSonuc } from "../adaSor/useYanSoru";
 import type { HemenIstek, HemenSonuc } from "./anlikEmir";
 import type { KulakHaberi, SesHaberi } from "./kabuk";
 import {
   beklemeTuru,
   cekilMi,
   durMu,
+  iseEkMi,
   izinYaniti,
   KARSILIKLAR,
   kendiSozsuz,
@@ -128,6 +130,14 @@ describe("speaking with Phoenix", () => {
     cevapla: vi.fn(),
     durdur: vi.fn(),
   };
+  const YAN = {
+    sor: vi.fn<(istem: string) => void>(),
+    durdur: vi.fn(),
+    kaldir: vi.fn(),
+    yolda: null as string | null,
+    suruyor: false,
+    sonuclar: [] as readonly YanSonuc[],
+  };
   const SESLI: SesliAyari = {
     acik: true,
     dil: "tr",
@@ -136,12 +146,18 @@ describe("speaking with Phoenix", () => {
     sormadan: true,
   };
   const onIzin = vi.fn();
+  interface Girdi {
+    sor: typeof SOR;
+    izin?: SesliIzin;
+    yan?: typeof YAN;
+  }
   const kur = (ayar: SesliAyari = SESLI) =>
     renderHook(
-      ({ sor, izin }: { sor: typeof SOR; izin?: SesliIzin }) =>
+      ({ sor, izin, yan = YAN }: Girdi) =>
         useSesliSohbet({
           kabuk,
           sor,
+          yan,
           ayar,
           arayuzDili: "tr",
           paylasimdaGizle: true,
@@ -150,7 +166,7 @@ describe("speaking with Phoenix", () => {
           simdi,
         }),
       {
-        initialProps: { sor: SOR } as { sor: typeof SOR; izin?: SesliIzin },
+        initialProps: { sor: SOR } as Girdi,
       },
     );
   const soylenenler = () => kabuk.soyle.mock.calls.map(([metin]) => metin);
@@ -602,6 +618,97 @@ describe("speaking with Phoenix", () => {
   });
 
   const calisirken = { ...SOR, soru: "ev çiz", suruyor: true };
+
+  describe("with something asked beside the work", () => {
+    const IS = { ...SOR, soru: "Market sistemi kodla.", suruyor: true };
+    const HAVA = { tur: "cevap", soru: "Hava nasıl?", metin: "Güneşli." } as const;
+    const calisirken = () => {
+      const kanca = kur();
+      act(() => duy({ told: "wants", text: "Market sistemi kodla." }));
+      kanca.rerender({ sor: IS });
+      act(() => duy({ told: "wants", text: "Hava nasıl?" }));
+      SOR.sor.mockClear();
+      return kanca;
+    };
+
+    it("shows that it was heard, and is quiet about the work at 'enough'", () => {
+      const { result, rerender } = calisirken();
+      expect(YAN.sor.mock.calls).toEqual([["Hava nasıl?"]]);
+      rerender({ sor: IS, yan: { ...YAN, yolda: "Hava nasıl?" } });
+      expect(result.current.hal).toEqual({ tur: "duydu", metin: "Hava nasıl?" });
+
+      rerender({ sor: IS, yan: { ...YAN, sonuclar: [HAVA] } });
+      expect(soylenenler()).toEqual(["Güneşli."]);
+      act(() => ses({ told: "speaking" }));
+      act(() => duy({ told: "over" }));
+      act(() => duy({ told: "wants", text: "Yeter." }));
+      expect(kabuk.sus).toHaveBeenCalledOnce();
+      expect(SOR.durdur).not.toHaveBeenCalled();
+    });
+
+    it("takes what follows its question as the answer to it, and thanks for nothing more", () => {
+      const { rerender } = calisirken();
+      const sorusu = { ...HAVA, metin: "Hangi şehir?" };
+      rerender({ sor: IS, yan: { ...YAN, sonuclar: [sorusu] } });
+      act(() => duy({ told: "wants", text: "Ankara." }));
+      expect(YAN.sor.mock.lastCall).toEqual(["Ankara."]);
+
+      rerender({ sor: IS, yan: { ...YAN, sonuclar: [sorusu, HAVA] } });
+      expect(soylenenler()).toEqual(["Hangi şehir?", "Güneşli."]);
+      act(() => duy({ told: "wants", text: "Teşekkürler." }));
+      expect(YAN.sor).toHaveBeenCalledTimes(2);
+      expect(SOR.sor).not.toHaveBeenCalled();
+    });
+
+    it("goes on with whom the user heard last once the work is done", () => {
+      const { rerender } = calisirken();
+      const bitti = { ...IS, suruyor: false, yanit: "Hazır." };
+      rerender({ sor: bitti, yan: { ...YAN, suruyor: true } });
+      rerender({ sor: bitti, yan: { ...YAN, sonuclar: [HAVA] } });
+      expect(soylenenler()).toEqual(["Hazır.", "Güneşli."]);
+      act(() => duy({ told: "wants", text: "Yarın nasıl olacak?" }));
+      expect(YAN.sor.mock.lastCall).toEqual(["Yarın nasıl olacak?"]);
+      expect(SOR.sor).not.toHaveBeenCalled();
+    });
+
+    it("says nothing of it once it was sent away", () => {
+      const { rerender } = calisirken();
+      act(() => duy({ told: "wants", text: "Geri çekil." }));
+      kabuk.soyle.mockClear();
+      rerender({ sor: IS, yan: { ...YAN, sonuclar: [HAVA] } });
+      expect(kabuk.soyle).not.toHaveBeenCalled();
+    });
+
+    it("shows the answer to who reads", () => {
+      const { rerender } = kur({ ...SESLI, cevap: "yazi" });
+      rerender({ sor: IS, yan: { ...YAN, sonuclar: [HAVA] } });
+      expect(kabuk.cevabiGoster).toHaveBeenCalledWith(
+        { question: "Hava nasıl?", text: "Güneşli.", is_whole: true, asks: false },
+        true,
+      );
+    });
+  });
+
+  it.each([
+    ["Çatısı kırmızı olsun.", true],
+    ["Bir de sepet ekle.", true],
+    ["Hayır, daha büyük.", true],
+    ["Bunu maviye boya.", true],
+    ["Kırmızı.", true],
+    ["Ne durumda?", true],
+    ["Bitti mi?", true],
+    ["Dolar yerine lira kullan.", true],
+    ["Testleri de yaz, unutma.", true],
+    ["Make it blue.", true],
+    ["How far are you?", true],
+    ["Son güncel haberler ne?", false],
+    ["Hava nasıl?", false],
+    ["Bir de hava durumuna bak.", false],
+    ["Bana bir fıkra anlat.", false],
+    ["What's the weather like?", false],
+  ])("tells whether %j plainly is about the work", (soz, onunMu) => {
+    expect(iseEkMi(soz)).toBe(onunMu);
+  });
 
   it("hears the user without the name while it works, and stops at once when told", () => {
     const { result, rerender } = kur();

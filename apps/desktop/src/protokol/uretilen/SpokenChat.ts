@@ -8,4 +8,9 @@ export type SpokenChat = {
  * What stays on the computer and can be made good again is done without
  * asking.
  */
-goes_ahead: boolean, };
+goes_ahead: boolean, 
+/**
+ * What the user asked another chat for that is still at it. This one
+ * answers what has nothing to do with that.
+ */
+beside?: string, };

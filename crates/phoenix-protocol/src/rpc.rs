@@ -1286,12 +1286,17 @@ pub struct SessionChoices {
 }
 
 /// How the user wants a chat to be that they speak with.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SpokenChat {
     /// What stays on the computer and can be made good again is done without
     /// asking.
     pub goes_ahead: bool,
+    /// What the user asked another chat for that is still at it. This one
+    /// answers what has nothing to do with that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub beside: Option<String>,
 }
 
 impl SessionChoices {
