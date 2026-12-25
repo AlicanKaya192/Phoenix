@@ -161,6 +161,7 @@ export const ISTEK_SINIFI = {
   // The helper makes these for the CLI of a session.
   start_mcp_server: "onay",
   mcp_headers: "onay",
+  relay_to_mcp_server: "onay",
   set_agent_definitions: "yerinde",
   set_agent_roles: "yerinde",
   set_guidelines: "yerinde",
@@ -203,6 +204,11 @@ export const MCP_ISTEK_SINIFI = {
   save: "onay",
   switch_on: "onay",
   try: "onay",
+  // From there on agents use the account.
+  connect: "onay",
+  await_account: "onay",
+  give_up_account: "yerinde",
+  disconnect: "yerinde",
 } as const satisfies Record<McpRequest["kind"], IstekSinifi>;
 
 /** The same for what one `memory` request holds. */

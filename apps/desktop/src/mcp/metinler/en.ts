@@ -28,6 +28,25 @@ export const en: McpMetinleri = {
   bos: "No servers yet",
   bosAciklama: "Until you add or import one, nothing runs and no settings file is read.",
 
+  hesapBagla: "Connect account",
+  hesapBasligi: (ad) => `${ad} account`,
+  baglaAdi: (ad) => `Connect your ${ad} account`,
+  bagla: "Connect",
+  hesapAciklama:
+    "The service's own sign-in page opens in your browser. Phoenix never sees your password; the key it gets stays in this computer's keychain and is not told to agents.",
+  hesapRiski:
+    "What the agent gives to the tools goes to that service, and it may ask for whatever your account can do there. Every tool call goes through the permission rules.",
+  baskaHizmet: "MCP address of another service",
+  girisBekleniyor: (ad) =>
+    `Sign in and allow it on the ${ad} page that opened in your browser. This window then closes by itself.`,
+  sayfayiAc: "Open the page again",
+  sayfadaDonus: "You can go back to Phoenix and close this tab.",
+  hesapBagli: "account connected",
+  baglantiyiKes: "Disconnect",
+  baglantiyiKesAdi: (ad) => `${ad}: disconnect the account`,
+  hesapBitti: "The account is signed out. Agents cannot use it until you connect it again.",
+  yenidenBagla: "Connect again",
+
   neredeDurur: "Where it is written",
   tanimlar: "List of servers",
   tanimlarAciklama: "In Phoenix's encrypted record. The CLIs' own settings files are left alone.",
@@ -121,6 +140,15 @@ export const en: McpMetinleri = {
       "Only addresses that start with https:// or http://127.0.0.1 can be added, without a user name or password in them.",
     not_what_was_seen: "The server changed while you were looking. Look at it again and retry.",
     vault_failed: "The system keychain did not take or give the value.",
+    sign_in_not_offered: "This address offers no sign-in with an account.",
+    sign_in_needs_registration:
+      "This service only accepts apps that were registered with it beforehand; your account cannot be connected from here.",
+    sign_in_unreachable: "The service could not be reached. Check your connection and try again.",
+    sign_in_not_safe:
+      "What the address says about signing in does not fit together. It was not connected, as that is not safe.",
+    sign_in_refused: "The sign-in was not allowed.",
+    sign_in_timed_out: "The sign-in was not finished within ten minutes. Try again.",
+    sign_in_given_up: "The sign-in was given up.",
   },
   retAdli: {
     variable_invalid: (ad) => `“${ad}” cannot be the name of a variable or header.`,

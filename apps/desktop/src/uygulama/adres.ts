@@ -108,6 +108,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-mcp-fark",
   "ayarlar-mcp-ice-aktar",
   "ayarlar-mcp-dene",
+  "ayarlar-mcp-hesap",
   "sohbet-agac",
   "sohbet-catal",
   "sohbet-projesiz",

@@ -4,4 +4,4 @@ import type { McpRefusal } from "./McpRefusal";
 import type { McpServer } from "./McpServer";
 import type { McpTrial } from "./McpTrial";
 
-export type McpReply = { "kind": "servers", servers: Array<McpServer>, } | { "kind": "tried", trial: McpTrial, } | { "kind": "cli_files", files: Array<McpCliFile>, } | { "kind": "refused", refusal: McpRefusal, };
+export type McpReply = { "kind": "servers", servers: Array<McpServer>, } | { "kind": "tried", trial: McpTrial, } | { "kind": "cli_files", files: Array<McpCliFile>, } | { "kind": "sign_in", url: string, } | { "kind": "refused", refusal: McpRefusal, };

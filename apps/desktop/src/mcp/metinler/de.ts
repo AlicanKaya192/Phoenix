@@ -28,6 +28,26 @@ export const de: McpMetinleri = {
   bosAciklama:
     "Bis du einen hinzufügst oder importierst, läuft nichts und es wird keine Einstellungsdatei gelesen.",
 
+  hesapBagla: "Konto verbinden",
+  hesapBasligi: (ad) => `${ad}-Konto`,
+  baglaAdi: (ad) => `${ad}-Konto verbinden`,
+  bagla: "Verbinden",
+  hesapAciklama:
+    "Die Anmeldeseite des Dienstes öffnet sich in deinem Browser. Phoenix sieht dein Passwort nie; der Schlüssel bleibt im Schlüsselbund dieses Computers und wird Agenten nicht genannt.",
+  hesapRiski:
+    "Was der Agent den Werkzeugen gibt, geht an diesen Dienst, und er kann dort alles verlangen, was dein Konto darf. Jeder Aufruf geht durch die Berechtigungsregeln.",
+  baskaHizmet: "MCP-Adresse eines anderen Dienstes",
+  girisBekleniyor: (ad) =>
+    `Melde dich auf der ${ad}-Seite an, die sich im Browser geöffnet hat, und erlaube den Zugriff. Dieses Fenster schließt sich dann von selbst.`,
+  sayfayiAc: "Seite erneut öffnen",
+  sayfadaDonus: "Du kannst zu Phoenix zurückkehren und diesen Tab schließen.",
+  hesapBagli: "Konto verbunden",
+  baglantiyiKes: "Trennen",
+  baglantiyiKesAdi: (ad) => `${ad}: Konto trennen`,
+  hesapBitti:
+    "Das Konto ist abgemeldet. Agenten können es erst wieder nutzen, wenn du es neu verbindest.",
+  yenidenBagla: "Neu verbinden",
+
   neredeDurur: "Wohin geschrieben wird",
   tanimlar: "Liste der Server",
   tanimlarAciklama:
@@ -130,6 +150,17 @@ export const de: McpMetinleri = {
     not_what_was_seen:
       "Der Server hat sich geändert, während du ihn angesehen hast. Sieh ihn dir neu an und versuche es noch einmal.",
     vault_failed: "Der Schlüsselbund des Systems hat den Wert nicht angenommen oder nicht gegeben.",
+    sign_in_not_offered: "Diese Adresse bietet keine Anmeldung mit einem Konto an.",
+    sign_in_needs_registration:
+      "Dieser Dienst nimmt nur Apps an, die vorher bei ihm registriert wurden; dein Konto lässt sich hier nicht verbinden.",
+    sign_in_unreachable:
+      "Der Dienst war nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+    sign_in_not_safe:
+      "Die Angaben der Adresse zur Anmeldung passen nicht zusammen. Das ist nicht sicher, daher wurde nichts verbunden.",
+    sign_in_refused: "Die Anmeldung wurde nicht erlaubt.",
+    sign_in_timed_out:
+      "Die Anmeldung wurde nicht innerhalb von zehn Minuten beendet. Versuche es erneut.",
+    sign_in_given_up: "Die Anmeldung wurde abgebrochen.",
   },
   retAdli: {
     variable_invalid: (ad) => `„${ad}“ geht nicht als Name einer Variable oder eines Headers.`,

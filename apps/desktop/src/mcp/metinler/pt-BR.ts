@@ -29,6 +29,26 @@ export const ptBR: McpMetinleri = {
   bosAciklama:
     "Até você adicionar ou importar um, nada roda e nenhum arquivo de configuração é lido.",
 
+  hesapBagla: "Conectar conta",
+  hesapBasligi: (ad) => `Conta ${ad}`,
+  baglaAdi: (ad) => `Conectar sua conta ${ad}`,
+  bagla: "Conectar",
+  hesapAciklama:
+    "A página de login do próprio serviço abre no seu navegador. O Phoenix nunca vê sua senha; a chave recebida fica no chaveiro deste computador e não é informada aos agentes.",
+  hesapRiski:
+    "O que o agente passa às ferramentas vai para esse serviço, e ele pode pedir tudo o que sua conta permite. Cada chamada passa pelas regras de permissão.",
+  baskaHizmet: "Endereço MCP de outro serviço",
+  girisBekleniyor: (ad) =>
+    `Entre e autorize na página de ${ad} que abriu no navegador. Depois esta janela se fecha sozinha.`,
+  sayfayiAc: "Abrir a página de novo",
+  sayfadaDonus: "Você pode voltar ao Phoenix e fechar esta aba.",
+  hesapBagli: "conta conectada",
+  baglantiyiKes: "Desconectar",
+  baglantiyiKesAdi: (ad) => `${ad}: desconectar a conta`,
+  hesapBitti:
+    "A sessão da conta terminou. Os agentes só voltam a usá-la quando você conectar de novo.",
+  yenidenBagla: "Conectar de novo",
+
   neredeDurur: "Onde fica gravado",
   tanimlar: "Lista de servidores",
   tanimlarAciklama:
@@ -126,6 +146,16 @@ export const ptBR: McpMetinleri = {
       "Só valem endereços que começam com https:// ou http://127.0.0.1, sem nome de usuário nem senha.",
     not_what_was_seen: "O servidor mudou enquanto você olhava. Veja de novo e tente outra vez.",
     vault_failed: "As chaves do sistema não aceitaram ou não entregaram o valor.",
+    sign_in_not_offered: "Este endereço não oferece login com conta.",
+    sign_in_needs_registration:
+      "Este serviço só aceita aplicativos registrados nele antes; sua conta não pode ser conectada por aqui.",
+    sign_in_unreachable:
+      "Não foi possível alcançar o serviço. Verifique sua conexão e tente de novo.",
+    sign_in_not_safe:
+      "As informações de login do endereço não combinam entre si. Por não ser seguro, nada foi conectado.",
+    sign_in_refused: "O login não foi autorizado.",
+    sign_in_timed_out: "O login não terminou em dez minutos. Tente de novo.",
+    sign_in_given_up: "O login foi cancelado.",
   },
   retAdli: {
     variable_invalid: (ad) => `“${ad}” não pode ser nome de variável ou de cabeçalho.`,

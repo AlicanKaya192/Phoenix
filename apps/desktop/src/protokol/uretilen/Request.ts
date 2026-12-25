@@ -104,7 +104,7 @@ agent_session_id: string | null, tool_use_id: string | null, tool: string, input
 /**
  * Phoenix's session id, as the helper received it at launch.
  */
-session_id: string, command: string, names: Array<string>, } } | { "method": "start_mcp_server", "params": { session_id: string, name: string, } } | { "method": "mcp_headers", "params": { session_id: string, name: string, } } | { "method": "use_vault", "params": { 
+session_id: string, command: string, names: Array<string>, } } | { "method": "start_mcp_server", "params": { session_id: string, name: string, } } | { "method": "relay_to_mcp_server", "params": { session_id: string, name: string, message: JsonValue, } } | { "method": "mcp_headers", "params": { session_id: string, name: string, } } | { "method": "use_vault", "params": { 
 /**
  * The key the helper received at launch; it stands for one session,
  * as a session's id is no secret between agents.

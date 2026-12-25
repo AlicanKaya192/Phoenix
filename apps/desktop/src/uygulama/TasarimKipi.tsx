@@ -1059,6 +1059,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="mcp-ice-aktar" />;
     case "ayarlar-mcp-dene":
       return <AyarlarTasarimi ekran="mcp-dene" />;
+    case "ayarlar-mcp-hesap":
+      return <AyarlarTasarimi ekran="mcp-hesap" />;
     case "ayarlar-yedek":
       return <AyarlarTasarimi ekran="yedek" />;
     case "ayarlar-yedek-geri-yukle":

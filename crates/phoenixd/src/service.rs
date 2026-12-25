@@ -247,6 +247,20 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 .launch_for(&session_id, &name)
                 .map(|launch| ResponseBody::McpLaunch { launch })
                 .ok_or_else(server_not_given),
+            (
+                Role::Broker,
+                Request::RelayToMcpServer {
+                    session_id,
+                    name,
+                    message,
+                },
+            ) => self
+                .core
+                .mcp()
+                .relay(&session_id, &name, message)
+                .await
+                .map(|messages| ResponseBody::McpRelayed { messages })
+                .ok_or_else(server_not_given),
             (Role::Broker, Request::McpHeaders { session_id, name }) => self
                 .core
                 .mcp()
@@ -1014,6 +1028,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::Weather { .. }
             | Request::SuggestSkill { .. }
             | Request::StartMcpServer { .. }
+            | Request::RelayToMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
         }
     }

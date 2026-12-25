@@ -75,9 +75,9 @@ pub use look::{
     TEXT_STEP, TextSize, propose_settings_description, propose_settings_schema,
 };
 pub use mcp::{
-    McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState, McpEndpoint,
-    McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft, McpTool,
-    McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
+    McpAccount, McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpCliFileState,
+    McpEndpoint, McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer,
+    McpServerDraft, McpTool, McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
 };
 pub use memory::{
     LONGEST_MEMORY, MemoryAct, MemoryActor, MemoryEntry, MemoryFinding, MemoryListing,

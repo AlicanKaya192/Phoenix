@@ -2,6 +2,7 @@ import { Anahtar, Satir } from "../ayarlar/parcalar";
 import { Simge } from "../ortak/Simge";
 import { DenePenceresi } from "./DenePenceresi";
 import { DuzenlePenceresi } from "./DuzenlePenceresi";
+import { HesapPenceresi } from "./HesapPenceresi";
 import { IceAktarPenceresi } from "./IceAktarPenceresi";
 import { McpPencere } from "./McpPencere";
 import { McpSayfasi } from "./McpSayfasi";
@@ -10,7 +11,14 @@ import * as ornek from "./ornekMcp";
 const ETKISIZ = () => {};
 
 /** The design's frames: the page, and each of its dialogs over it. */
-export const MCP_EKRANLARI = ["mcp", "mcp-ekle", "mcp-fark", "mcp-ice-aktar", "mcp-dene"] as const;
+export const MCP_EKRANLARI = [
+  "mcp",
+  "mcp-ekle",
+  "mcp-fark",
+  "mcp-ice-aktar",
+  "mcp-dene",
+  "mcp-hesap",
+] as const;
 export type McpEkrani = (typeof MCP_EKRANLARI)[number];
 
 export function McpTasarimi({ ekran }: { ekran: McpEkrani }) {
@@ -43,6 +51,9 @@ export function McpTasarimi({ ekran }: { ekran: McpEkrani }) {
           onAktar={ETKISIZ}
           onKapat={ETKISIZ}
         />
+      )}
+      {ekran === "mcp-hesap" && (
+        <HesapPenceresi beklenen={null} onBagla={ETKISIZ} onYenidenAc={ETKISIZ} onKapat={ETKISIZ} />
       )}
       {ekran === "mcp-dene" && (
         <DenePenceresi sunucu={ornek.ODYSSEY_DB} onCalistir={ETKISIZ} onKapat={ETKISIZ} />

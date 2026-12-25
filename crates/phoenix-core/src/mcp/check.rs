@@ -84,7 +84,7 @@ pub(super) fn check_endpoint(endpoint: &McpEndpoint) -> Result<(), McpRefusal> {
 
 /// `https://<host>…`, or `http://127.0.0.1…` and no other spelling of this
 /// computer: another name could lead elsewhere.
-fn is_allowed_address(url: &str) -> bool {
+pub(super) fn is_allowed_address(url: &str) -> bool {
     let is_plain = url
         .chars()
         .all(|char| char.is_ascii_alphanumeric() || ADDRESS_MARKS.contains(char));

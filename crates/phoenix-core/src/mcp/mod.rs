@@ -6,8 +6,11 @@
 //! environment carries a value: the CLI starts Phoenix's helper, and the
 //! helper asks here.
 
+mod account;
 mod check;
 mod files;
+mod net;
+mod sign_in;
 mod toml;
 mod trial;
 
@@ -20,7 +23,7 @@ use check::{check, check_endpoint};
 use files::Found;
 use phoenix_adapter_claude::{ServerReach, ToolServer};
 use phoenix_protocol::{
-    AgentKind, McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpEndpoint,
+    AgentKind, McpAccount, McpApproval, McpCandidate, McpCandidateState, McpCliFile, McpEndpoint,
     McpImportPick, McpLaunch, McpRefusal, McpReply, McpRequest, McpServer, McpServerDraft,
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
 };
@@ -36,6 +39,7 @@ pub(crate) const MCP_SERVERS: &str = "mcp_servers";
 /// How the helper is told to become a server, and to print its headers.
 const SERVER_ARGUMENT: &str = "server";
 const HEADERS_ARGUMENT: &str = "headers";
+const ACCOUNT_ARGUMENT: &str = "account";
 
 /// The servers of this installation. A new one has none, and looks for none.
 pub struct McpServers {
@@ -52,6 +56,7 @@ pub struct McpServers {
     approved: Mutex<HashMap<String, String>>,
     /// The servers each running session was given, by session and name.
     given: Mutex<HashMap<String, HashMap<String, Given>>>,
+    accounts: account::Accounts,
 }
 
 /// One server as a session was given it.
@@ -61,6 +66,8 @@ struct Given {
     /// The values were handed over. The agent's own commands reach the core
     /// the same way as the helper, so a program gets them once.
     spent: bool,
+    /// With a server the user has an account at.
+    talk: account::Talk,
 }
 
 /// Why a request changed nothing.
@@ -123,6 +130,7 @@ impl McpServers {
             editing: Mutex::default(),
             approved: Mutex::new(kept.approved),
             given: Mutex::default(),
+            accounts: account::Accounts::default(),
         }
     }
 
@@ -143,6 +151,22 @@ impl McpServers {
             McpRequest::SwitchOn { id, fingerprint } => self.switch_on(&id, &fingerprint),
             McpRequest::SwitchOff { id } => self.switch_off(&id),
             McpRequest::Import { picks } => self.import(&picks),
+            McpRequest::Connect { id, fingerprint } => {
+                match self.connect(&id, &fingerprint).await {
+                    Ok(url) => return Ok(McpReply::SignIn { url }),
+                    Err(fault) => Err(fault),
+                }
+            }
+            McpRequest::AwaitAccount {
+                id,
+                fingerprint,
+                said,
+            } => self.await_account(&id, &fingerprint, &said).await,
+            McpRequest::GiveUpAccount { id } => {
+                self.give_up(&id);
+                Ok(())
+            }
+            McpRequest::Disconnect { id } => self.disconnect(&id).await,
             McpRequest::ReadCliFiles => {
                 return Ok(McpReply::CliFiles {
                     files: self.read_cli_files(),
@@ -212,12 +236,18 @@ impl McpServers {
             .filter(|old| !server.variables.iter().any(|new| new.name == old.name))
             .map(|old| value_name(&server.id, &old.name))
             .collect();
+        let (server_id, server_account) = (server.id.clone(), server.account);
         match known {
             Some(at) => servers[at] = server,
             None => servers.push(server),
         }
+        let id = server_id;
+        let is_connected = server_account != McpAccount::None;
         self.store(servers, None)?;
         self.forget_values(&dropped);
+        if !is_connected {
+            account::forget(&*self.vault, &id);
+        }
         Ok(())
     }
 
@@ -259,6 +289,10 @@ impl McpServers {
             enabled: unchanged.is_some_and(|server| server.enabled)
                 && variables.iter().all(|variable| variable.has_value),
             last_trial: unchanged.and_then(|server| server.last_trial),
+            // A token is for the one address.
+            account: before
+                .filter(|server| server.endpoint == draft.endpoint)
+                .map_or(McpAccount::None, |server| server.account),
             id,
             name: draft.name,
             endpoint: draft.endpoint,
@@ -273,6 +307,8 @@ impl McpServers {
         let mut servers = self.kept();
         servers.retain(|server| server.id != id);
         self.store(servers, None)?;
+        self.give_up(id);
+        account::forget(&*self.vault, id);
         let values: Vec<String> = server
             .variables
             .iter()
@@ -503,6 +539,7 @@ impl McpServers {
                 id: server.id,
                 fingerprint: server.fingerprint,
                 spent: false,
+                talk: account::Talk::default(),
             };
             given.insert(server.name, ticket);
         }
@@ -578,7 +615,9 @@ fn can_be_given(server: &McpServer, agent: AgentKind) -> bool {
     match agent {
         AgentKind::Claude => true,
         AgentKind::Codex | AgentKind::Gemini => {
-            server.variables.is_empty() || matches!(server.endpoint, McpEndpoint::Command { .. })
+            server.variables.is_empty()
+                || server.account != McpAccount::None
+                || matches!(server.endpoint, McpEndpoint::Command { .. })
         }
         AgentKind::Local => false,
     }
@@ -589,6 +628,9 @@ fn reach(server: &McpServer) -> ServerReach {
     match &server.endpoint {
         McpEndpoint::Command { .. } => ServerReach::Helper {
             arguments: ask(SERVER_ARGUMENT),
+        },
+        McpEndpoint::Address { .. } if server.account != McpAccount::None => ServerReach::Helper {
+            arguments: ask(ACCOUNT_ARGUMENT),
         },
         McpEndpoint::Address { url } => ServerReach::Address {
             url: url.clone(),
@@ -647,7 +689,13 @@ fn read(saved: Option<&str>) -> Kept {
 /// The servers as they come out of a backup, and how many of them were on:
 /// each waits for the user to look at it again.
 pub(crate) fn without_approvals(saved: Option<&str>) -> (serde_json::Value, usize) {
-    let kept = read(saved);
+    let mut kept = read(saved);
+    // The token is not in the backup.
+    for server in &mut kept.servers {
+        if server.account != McpAccount::None {
+            server.account = McpAccount::Ended;
+        }
+    }
     let were_on = kept.servers.iter().filter(|server| server.enabled).count();
     let closed = settled(Kept {
         servers: kept.servers,

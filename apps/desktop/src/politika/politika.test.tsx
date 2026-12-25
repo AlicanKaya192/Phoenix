@@ -35,6 +35,7 @@ const SUNUCU: McpServer = {
   approval: "approved",
   enabled: false,
   last_trial: null,
+  account: "none",
 };
 
 /** The core with a policy file; `sonraki` is what it finds when it reads the file again. */

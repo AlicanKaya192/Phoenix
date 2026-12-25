@@ -26,6 +26,25 @@ export const id: McpMetinleri = {
   bosAciklama:
     "Sebelum kamu menambah atau mengimpor, tidak ada yang berjalan dan tidak ada berkas pengaturan yang dibaca.",
 
+  hesapBagla: "Hubungkan akun",
+  hesapBasligi: (ad) => `Akun ${ad}`,
+  baglaAdi: (ad) => `Hubungkan akun ${ad}`,
+  bagla: "Hubungkan",
+  hesapAciklama:
+    "Halaman masuk milik layanan itu terbuka di browsermu. Phoenix tidak pernah melihat kata sandimu; kunci yang diterima disimpan di gantungan kunci komputer ini dan tidak diberitahukan ke agen.",
+  hesapRiski:
+    "Teks yang diberikan agen ke alat dikirim ke layanan itu, dan agen bisa meminta apa pun yang boleh dilakukan akunmu di sana. Setiap panggilan alat melewati aturan izin.",
+  baskaHizmet: "Alamat MCP layanan lain",
+  girisBekleniyor: (ad) =>
+    `Masuk dan beri izin di halaman ${ad} yang terbuka di browser. Setelah itu jendela ini tertutup sendiri.`,
+  sayfayiAc: "Buka lagi halamannya",
+  sayfadaDonus: "Kamu bisa kembali ke Phoenix dan menutup tab ini.",
+  hesapBagli: "akun terhubung",
+  baglantiyiKes: "Putuskan",
+  baglantiyiKesAdi: (ad) => `${ad}: putuskan akun`,
+  hesapBitti: "Akun sudah keluar. Agen tidak bisa memakainya sampai kamu menghubungkannya lagi.",
+  yenidenBagla: "Hubungkan lagi",
+
   neredeDurur: "Disimpan di mana",
   tanimlar: "Daftar server",
   tanimlarAciklama: "Di catatan terenkripsi Phoenix. Berkas pengaturan milik CLI tidak disentuh.",
@@ -124,6 +143,15 @@ export const id: McpMetinleri = {
       "Hanya alamat yang diawali https:// atau http://127.0.0.1, tanpa nama pengguna dan kata sandi.",
     not_what_was_seen: "Server berubah saat kamu melihatnya. Lihat lagi lalu coba kembali.",
     vault_failed: "Penyimpanan kunci sistem tidak menerima atau tidak memberikan nilainya.",
+    sign_in_not_offered: "Alamat ini tidak menyediakan masuk dengan akun.",
+    sign_in_needs_registration:
+      "Layanan ini hanya menerima aplikasi yang sudah didaftarkan sebelumnya; akunmu tidak bisa dihubungkan dari sini.",
+    sign_in_unreachable: "Layanan tidak bisa dijangkau. Periksa koneksimu lalu coba lagi.",
+    sign_in_not_safe:
+      "Keterangan masuk dari alamat ini tidak cocok satu sama lain. Karena tidak aman, tidak dihubungkan.",
+    sign_in_refused: "Masuk tidak diizinkan.",
+    sign_in_timed_out: "Masuk tidak selesai dalam sepuluh menit. Coba lagi.",
+    sign_in_given_up: "Masuk dibatalkan.",
   },
   retAdli: {
     variable_invalid: (ad) => `“${ad}” tidak bisa menjadi nama variabel atau header.`,

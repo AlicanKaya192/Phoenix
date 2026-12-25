@@ -24,6 +24,7 @@ function sunucu(id: string, komut: string, ek: Partial<McpServer>): McpServer {
     approval: "approved",
     enabled: true,
     last_trial: null,
+    account: "none",
     ...ek,
   };
 }

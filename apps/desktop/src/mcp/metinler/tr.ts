@@ -24,6 +24,25 @@ export const tr = {
   bosAciklama:
     "Ekleyene ya da içe aktarana kadar hiçbir şey çalışmaz ve hiçbir ayar dosyası okunmaz.",
 
+  hesapBagla: "Hesap bağla",
+  hesapBasligi: (ad: string) => `${ad} hesabı`,
+  baglaAdi: (ad: string) => `${ad} hesabını bağla`,
+  bagla: "Bağla",
+  hesapAciklama:
+    "Seçtiğin hizmetin kendi giriş sayfası tarayıcında açılır. Phoenix parolanı görmez; verilen anahtar bu bilgisayarın anahtarlığında durur ve ajanlara söylenmez.",
+  hesapRiski:
+    "Ajanın araçlara verdiği metin o hizmete gider ve ajan orada hesabının yapabildiklerini isteyebilir. Her araç çağrısı izin kurallarından geçer.",
+  baskaHizmet: "Başka bir hizmetin MCP adresi",
+  girisBekleniyor: (ad: string) =>
+    `Tarayıcıda açılan ${ad} sayfasında giriş yapıp izin ver. Bitince bu pencere kendiliğinden kapanır.`,
+  sayfayiAc: "Sayfayı yeniden aç",
+  sayfadaDonus: "Phoenix'e dönebilirsin; bu sekmeyi kapatabilirsin.",
+  hesapBagli: "hesap bağlı",
+  baglantiyiKes: "Bağlantıyı kes",
+  baglantiyiKesAdi: (ad: string) => `${ad}: hesabın bağlantısını kes`,
+  hesapBitti: "Hesabın oturumu sona erdi. Yeniden bağlanana kadar ajanlar kullanamaz.",
+  yenidenBagla: "Yeniden bağla",
+
   neredeDurur: "Nereye yazılır",
   tanimlar: "Sunucu listesi",
   tanimlarAciklama: "Phoenix'in şifreli kaydında. CLI'ların kendi ayar dosyalarına dokunulmaz.",
@@ -121,6 +140,15 @@ export const tr = {
       "Yalnızca https:// ya da http://127.0.0.1 ile başlayan adresler eklenebilir. Adreste kullanıcı adı ve parola olamaz.",
     not_what_was_seen: "Sunucu sen bakarken değişti. Yeni hâline bakıp yeniden dene.",
     vault_failed: "Bilgisayarın anahtarlığı değeri almadı ya da vermedi.",
+    sign_in_not_offered: "Bu adres hesapla giriş sunmuyor.",
+    sign_in_needs_registration:
+      "Bu hizmet yalnızca kendisine önceden kaydedilmiş uygulamaları kabul ediyor; hesabın buradan bağlanamıyor.",
+    sign_in_unreachable: "Hizmete ulaşılamadı. İnternet bağlantına bakıp yeniden dene.",
+    sign_in_not_safe:
+      "Adresin giriş bilgileri birbirini tutmuyor. Güvenli olmadığı için bağlanılmadı.",
+    sign_in_refused: "Giriş onaylanmadı.",
+    sign_in_timed_out: "Giriş on dakika içinde bitmedi. Yeniden dene.",
+    sign_in_given_up: "Girişten vazgeçildi.",
   },
   retAdli: {
     variable_invalid: (ad: string) => `“${ad}” değişken ya da başlık adı olarak kullanılamaz.`,

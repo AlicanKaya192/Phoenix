@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { KayitHatasi } from "../ayarlar/GuvenlikSayfasi";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { neden } from "../ayarlar/neden";
@@ -9,9 +9,12 @@ import type { McpReply } from "../protokol/uretilen/McpReply";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { McpServer } from "../protokol/uretilen/McpServer";
 import type { McpTrial } from "../protokol/uretilen/McpTrial";
+import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { retMetni } from "./cevaplar";
 import { DenePenceresi } from "./DenePenceresi";
 import { DuzenlePenceresi } from "./DuzenlePenceresi";
+import { HesapPenceresi } from "./HesapPenceresi";
+import { bosAd, type Hizmet } from "./hizmetler";
 import { IceAktarPenceresi } from "./IceAktarPenceresi";
 import { McpSayfasi } from "./McpSayfasi";
 import { useMcpMetinleri } from "./metinler";
@@ -23,7 +26,9 @@ type AcikPencere =
   | { tur: "duzenle"; sunucu: McpServer }
   | { tur: "onay"; sunucu: McpServer }
   | { tur: "dene"; sunucu: McpServer; sonuc: McpTrial | null }
-  | { tur: "aktar"; dosyalar: McpCliFile[] | null };
+  | { tur: "aktar"; dosyalar: McpCliFile[] | null }
+  /** `giris`: whose page is open in the browser, and where it is. */
+  | { tur: "hesap"; giris: { baslik: string; sayfa: string } | null };
 
 interface CanliMcpProps {
   cekirdek: Pick<Istemci, "istek">;
@@ -35,6 +40,7 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
   const m = useMcpMetinleri();
   const politika = usePolitikaMetinleri();
   const ayar = useAyarMetinleri();
+  const disaridaAc = useContext(BaglantiAcBaglami);
   const [sunucular, setSunucular] = useState<McpServer[] | null>(null);
   const [pencere, setPencere] = useState<AcikPencere | null>(null);
   const [suruyor, setSuruyor] = useState(false);
@@ -114,6 +120,78 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
     }
   };
 
+  /** The server that waits for the user on its service's page; `yeni`: it was added for that. */
+  const giriste = useRef<{ id: string; yeni: boolean } | null>(null);
+  const girisiBirak = useCallback(() => {
+    const biri = giriste.current;
+    giriste.current = null;
+    if (biri) {
+      const { id, yeni } = biri;
+      sor({ kind: "give_up_account", id })
+        .then(() => (yeni ? sor({ kind: "remove", id }) : null))
+        .catch((hata: unknown) => setSorun(neden(hata)));
+    }
+  }, [sor]);
+  // Nobody comes back to a page that is closed.
+  useEffect(() => girisiBirak, [girisiBirak]);
+
+  const hesapBagla = async (baslik: string, { id, fingerprint }: McpServer, yeni: boolean) => {
+    giriste.current = { id, yeni };
+    const benim = () => giriste.current?.id === id;
+    const olmadi = async () => {
+      if (benim()) {
+        giriste.current = null;
+        setPencere((acik) => (acik?.tur === "hesap" ? { tur: "hesap", giris: null } : acik));
+        if (yeni) {
+          await sor({ kind: "remove", id }).catch((hata: unknown) => setSorun(neden(hata)));
+        }
+      }
+    };
+    const sayfa = await dene({ kind: "connect", id, fingerprint });
+    if (sayfa?.kind !== "sign_in" || !benim()) {
+      await olmadi();
+      return;
+    }
+    setPencere({ tur: "hesap", giris: { baslik, sayfa: sayfa.url } });
+    disaridaAc(sayfa.url);
+    // The window stays free to be closed meanwhile.
+    const cevap = await sor({ kind: "await_account", id, fingerprint, said: m.sayfadaDonus }).catch(
+      (hata: unknown) => neden(hata),
+    );
+    if (!benim()) {
+      return;
+    }
+    if (typeof cevap !== "string" && cevap.kind !== "refused") {
+      giriste.current = null;
+      kapat();
+      return;
+    }
+    setSorun(typeof cevap === "string" ? cevap : retMetni(m, politika, cevap.refusal));
+    await olmadi();
+  };
+
+  const hizmetiBagla = async ({ ad, baslik, adres }: Hizmet) => {
+    const oncekiler = sunucular ?? [];
+    const ayni = oncekiler.find(
+      ({ endpoint, account }) =>
+        endpoint.kind === "address" && endpoint.url === adres && account !== "connected",
+    );
+    if (ayni) {
+      await hesapBagla(baslik, ayni, false);
+      return;
+    }
+    const name = bosAd(
+      ad,
+      oncekiler.map((biri) => biri.name),
+    );
+    const endpoint = { kind: "address", url: adres } as const;
+    const cevap = await dene({ kind: "save", id: null, draft: { name, endpoint, variables: [] } });
+    const eklenen = cevap?.kind === "servers" && cevap.servers.find((biri) => biri.name === name);
+    if (eklenen) {
+      await hesapBagla(baslik, eklenen, true);
+    }
+  };
+
   const anahtar = (sunucu: McpServer, acik: boolean) => {
     const { id, fingerprint } = sunucu;
     if (!acik) {
@@ -146,7 +224,25 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
         onDene={(sunucu) => ac({ tur: "dene", sunucu, sonuc: null })}
         onIncele={(sunucu) => ac({ tur: "onay", sunucu })}
         onAnahtar={anahtar}
+        onHesap={() => ac({ tur: "hesap", giris: null })}
+        onBagla={(sunucu) => {
+          ac({ tur: "hesap", giris: null });
+          void hesapBagla(sunucu.name, sunucu, false);
+        }}
+        onKes={(sunucu) => void dene({ kind: "disconnect", id: sunucu.id })}
       />
+      {pencere?.tur === "hesap" && (
+        <HesapPenceresi
+          {...pencereDurumu}
+          beklenen={pencere.giris?.baslik ?? null}
+          onBagla={(hizmet) => void hizmetiBagla(hizmet)}
+          onYenidenAc={() => pencere.giris && disaridaAc(pencere.giris.sayfa)}
+          onKapat={() => {
+            girisiBirak();
+            kapat();
+          }}
+        />
+      )}
       {pencere?.tur === "ekle" && (
         <DuzenlePenceresi
           {...pencereDurumu}

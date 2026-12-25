@@ -19,9 +19,11 @@ phoenix-store = { path = "../phoenix-store" }
 phoenix-vault = { path = "../phoenix-vault" }
 phoenix-weather = { path = "../phoenix-weather" }
 regex.workspace = true
+serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
+sha2 = "0.11"
 thiserror = "2.0.21"
-tokio = { workspace = true, features = ["macros", "process", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 
 [dev-dependencies]
 phoenix-testkit = { path = "../phoenix-testkit" }

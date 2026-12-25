@@ -25,6 +25,25 @@ export const ko: McpMetinleri = {
   bos: "아직 서버가 없습니다",
   bosAciklama: "추가하거나 가져오기 전에는 아무것도 실행되지 않고 설정 파일도 읽지 않습니다.",
 
+  hesapBagla: "계정 연결",
+  hesapBasligi: (ad) => `${ad} 계정`,
+  baglaAdi: (ad) => `${ad} 계정 연결`,
+  bagla: "연결",
+  hesapAciklama:
+    "서비스의 로그인 페이지가 브라우저에서 열립니다. Phoenix는 비밀번호를 보지 않으며, 받은 키는 이 컴퓨터의 키체인에 저장되고 에이전트에게 알려지지 않습니다.",
+  hesapRiski:
+    "에이전트가 도구에 넘긴 내용은 그 서비스로 전송되며, 계정으로 할 수 있는 일을 에이전트가 요청할 수 있습니다. 모든 도구 호출은 권한 규칙을 거칩니다.",
+  baskaHizmet: "다른 서비스의 MCP 주소",
+  girisBekleniyor: (ad) =>
+    `브라우저에 열린 ${ad} 페이지에서 로그인하고 허용하세요. 끝나면 이 창은 저절로 닫힙니다.`,
+  sayfayiAc: "페이지 다시 열기",
+  sayfadaDonus: "Phoenix로 돌아가고 이 탭은 닫아도 됩니다.",
+  hesapBagli: "계정 연결됨",
+  baglantiyiKes: "연결 끊기",
+  baglantiyiKesAdi: (ad) => `${ad}: 계정 연결 끊기`,
+  hesapBitti: "계정 로그인이 끝났습니다. 다시 연결할 때까지 에이전트가 쓸 수 없습니다.",
+  yenidenBagla: "다시 연결",
+
   neredeDurur: "저장되는 곳",
   tanimlar: "서버 목록",
   tanimlarAciklama: "Phoenix의 암호화된 기록에 있습니다. CLI 자체 설정 파일은 건드리지 않습니다.",
@@ -116,6 +135,15 @@ export const ko: McpMetinleri = {
       "https:// 또는 http://127.0.0.1로 시작하는 주소만 추가할 수 있으며, 사용자 이름과 비밀번호는 넣을 수 없습니다.",
     not_what_was_seen: "보는 동안 서버가 바뀌었습니다. 다시 확인한 뒤 시도하세요.",
     vault_failed: "시스템 키체인이 값을 받지 않았거나 주지 않았습니다.",
+    sign_in_not_offered: "이 주소는 계정 로그인을 제공하지 않습니다.",
+    sign_in_needs_registration:
+      "이 서비스는 미리 등록된 앱만 받으므로 여기서는 계정을 연결할 수 없습니다.",
+    sign_in_unreachable: "서비스에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.",
+    sign_in_not_safe:
+      "이 주소의 로그인 정보가 서로 맞지 않습니다. 안전하지 않아 연결하지 않았습니다.",
+    sign_in_refused: "로그인이 허용되지 않았습니다.",
+    sign_in_timed_out: "10분 안에 로그인이 끝나지 않았습니다. 다시 시도하세요.",
+    sign_in_given_up: "로그인을 그만두었습니다.",
   },
   retAdli: {
     variable_invalid: (ad) => `“${ad}”은(는) 변수나 헤더 이름으로 쓸 수 없습니다.`,

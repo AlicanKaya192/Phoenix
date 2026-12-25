@@ -602,3 +602,107 @@
     width: 84px;
   }
 }
+
+/* The services whose accounts can be connected. */
+.mcp-hizmetler {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcp-hizmet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: start;
+}
+
+.mcp-hizmet:hover {
+  background: var(--raised);
+}
+
+.mcp-hizmet-harf {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--raised);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.mcp-hizmet:hover .mcp-hizmet-harf {
+  background: var(--surface);
+}
+
+.mcp-hizmet-ad {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mcp-hizmet-baslik {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.mcp-hizmet-yer {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mcp-baska {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.mcp-baska label {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.mcp-baska .inp {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+}
+
+.mcp-bekler {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mcp-nokta {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+:where([data-hareket="tam"]) .mcp-nokta {
+  animation: mcp-bekler 1.4s ease-in-out infinite;
+}
+
+@keyframes mcp-bekler {
+  50% {
+    opacity: 0.25;
+  }
+}

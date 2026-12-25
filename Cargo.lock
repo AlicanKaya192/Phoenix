@@ -907,7 +907,9 @@ dependencies = [
  "phoenix-vault",
  "phoenix-weather",
  "regex",
+ "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
 ]

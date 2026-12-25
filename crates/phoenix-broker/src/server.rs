@@ -4,8 +4,11 @@
 
 use phoenix_platform::{ProgramError, program};
 use phoenix_protocol::{McpLaunch, Request, ResponseBody, SESSION_VARIABLE};
-use serde_json::json;
+use serde_json::{Value, json};
+use std::io::{self, BufRead, Write};
 use std::process::Command;
+use std::sync::{Mutex, PoisonError};
+use std::thread;
 
 type Call<'a> = &'a dyn Fn(Request) -> Result<ResponseBody, String>;
 
@@ -31,6 +34,61 @@ pub fn headers_for(session_id: Option<&str>, name: &str, call: Call) -> Result<S
         ResponseBody::McpHeaders { headers } => Ok(json!(headers).to_string()),
         _ => Err("the core sent an unexpected reply".to_owned()),
     }
+}
+
+/// Stands in for the server `name`, where the user has an account: the core
+/// alone has the token, so each message goes there. What nobody waits for is
+/// handed on in its turn; a call may take minutes, and others go on beside it.
+pub fn relay(
+    session_id: Option<&str>,
+    name: &str,
+    input: impl BufRead,
+    output: impl Write + Send,
+    call: impl Fn(Request) -> Result<ResponseBody, String> + Sync,
+) -> Result<(), String> {
+    let session_id = known(session_id)?;
+    let output = Mutex::new(output);
+    let hand_on = |message: Value| {
+        let id = message
+            .get("id")
+            .filter(|_| message.get("method").is_some());
+        let id = id.cloned();
+        let request = Request::RelayToMcpServer {
+            session_id: session_id.clone(),
+            name: name.to_owned(),
+            message,
+        };
+        let messages = match (call(request), id) {
+            (Ok(ResponseBody::McpRelayed { messages }), _) => messages,
+            (_, None) => Vec::new(),
+            (answer, Some(id)) => {
+                let why = answer
+                    .err()
+                    .unwrap_or_else(|| "unexpected reply".to_owned());
+                let error = json!({ "code": -32000, "message": format!("Phoenix: {why}") });
+                vec![json!({ "jsonrpc": "2.0", "id": id, "error": error })]
+            }
+        };
+        let mut output = output.lock().unwrap_or_else(PoisonError::into_inner);
+        for message in messages {
+            writeln!(output, "{message}")?;
+        }
+        output.flush()
+    };
+    thread::scope(|scope| {
+        for line in input.lines() {
+            let line = line.map_err(|error| error.to_string())?;
+            let Ok(message) = serde_json::from_str::<Value>(&line) else {
+                continue;
+            };
+            if message.get("id").is_some() {
+                scope.spawn(|| hand_on(message));
+            } else {
+                hand_on(message).map_err(|error: io::Error| error.to_string())?;
+            }
+        }
+        Ok(())
+    })
 }
 
 fn known(session_id: Option<&str>) -> Result<String, String> {
@@ -150,6 +208,45 @@ mod tests {
         });
 
         assert_eq!(printed.as_deref(), Ok(r#"{"Authorization":"Bearer x\"y"}"#));
+    }
+
+    #[test]
+    fn messages_go_to_the_core_and_its_answers_come_back_whichever_is_first() {
+        let input = "{\"id\":1,\"method\":\"yavas\"}\nkötü\n{\"method\":\"not\"}\n\
+                     {\"id\":2,\"method\":\"cabuk\"}\n{\"id\":3,\"method\":\"bozuk\"}\n";
+        let (tell, told) = std::sync::mpsc::channel();
+        let told = Mutex::new(told);
+        let mut output = Vec::new();
+
+        relay(
+            Some("o"),
+            "defter",
+            input.as_bytes(),
+            &mut output,
+            |request| {
+                let Request::RelayToMcpServer { name, message, .. } = request else {
+                    panic!("{request:?}");
+                };
+                assert_eq!(name, "defter");
+                match message["method"].as_str() {
+                    // Answered only once the one after it was.
+                    Some("yavas") => told.lock().unwrap().recv().expect("the other came"),
+                    Some("cabuk") => tell.send(()).expect("somebody waits"),
+                    Some("bozuk") => return Err("kapalı".to_owned()),
+                    _ => return Ok(ResponseBody::McpRelayed { messages: vec![] }),
+                }
+                let messages = vec![json!({ "id": message["id"] })];
+                Ok(ResponseBody::McpRelayed { messages })
+            },
+        )
+        .expect("it ends with its input");
+
+        let output = String::from_utf8(output).expect("text");
+        let mut lines: Vec<&str> = output.lines().collect();
+        lines.sort_unstable();
+        assert_eq!(lines.len(), 3, "{output}");
+        assert!(output.contains("{\"id\":1}") && output.contains("{\"id\":2}"));
+        assert!(output.contains("Phoenix: kapalı"), "{output}");
     }
 
     #[test]

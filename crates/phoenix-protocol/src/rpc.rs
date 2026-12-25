@@ -255,6 +255,13 @@ pub enum Request {
         session_id: String,
         name: String,
     },
+    /// Sent by the helper in the place of a server the user has an account
+    /// at: one message of the agent's to it.
+    RelayToMcpServer {
+        session_id: String,
+        name: String,
+        message: Value,
+    },
     /// Sent by the helper: the headers of such a server at an address.
     McpHeaders {
         session_id: String,
@@ -930,6 +937,10 @@ pub enum ResponseBody {
     /// For the helper only.
     McpLaunch {
         launch: McpLaunch,
+    },
+    /// For the helper only: what the server said to a message.
+    McpRelayed {
+        messages: Vec<Value>,
     },
     /// For the helper only.
     McpHeaders {

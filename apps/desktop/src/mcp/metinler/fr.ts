@@ -30,6 +30,25 @@ export const fr: McpMetinleri = {
   bosAciklama:
     "Tant que tu n'en ajoutes ou n'en importes pas, rien ne s'exécute et aucun fichier de réglages n'est lu.",
 
+  hesapBagla: "Connecter un compte",
+  hesapBasligi: (ad) => `Compte ${ad}`,
+  baglaAdi: (ad) => `Connecter le compte ${ad}`,
+  bagla: "Connecter",
+  hesapAciklama:
+    "La page de connexion du service s’ouvre dans ton navigateur. Phoenix ne voit jamais ton mot de passe ; la clé reçue reste dans le trousseau de cet ordinateur et n’est pas donnée aux agents.",
+  hesapRiski:
+    "Ce que l’agent donne aux outils part vers ce service, et il peut y demander tout ce que ton compte permet. Chaque appel passe par les règles d’autorisation.",
+  baskaHizmet: "Adresse MCP d’un autre service",
+  girisBekleniyor: (ad) =>
+    `Connecte-toi et donne l’accès sur la page ${ad} ouverte dans ton navigateur. Cette fenêtre se fermera ensuite toute seule.`,
+  sayfayiAc: "Rouvrir la page",
+  sayfadaDonus: "Tu peux revenir à Phoenix et fermer cet onglet.",
+  hesapBagli: "compte connecté",
+  baglantiyiKes: "Déconnecter",
+  baglantiyiKesAdi: (ad) => `${ad} : déconnecter le compte`,
+  hesapBitti: "Le compte est déconnecté. Les agents ne pourront l’utiliser qu’une fois reconnecté.",
+  yenidenBagla: "Reconnecter",
+
   neredeDurur: "Où c'est écrit",
   tanimlar: "Liste des serveurs",
   tanimlarAciklama:
@@ -130,6 +149,15 @@ export const fr: McpMetinleri = {
       "Seules les adresses commençant par https:// ou http://127.0.0.1 sont acceptées, sans nom d'utilisateur ni mot de passe.",
     not_what_was_seen: "Le serveur a changé pendant que tu le regardais. Regarde-le et réessaie.",
     vault_failed: "Le trousseau du système n'a pas pris ou pas donné la valeur.",
+    sign_in_not_offered: "Cette adresse ne propose pas de connexion avec un compte.",
+    sign_in_needs_registration:
+      "Ce service n’accepte que les applications enregistrées chez lui à l’avance ; ton compte ne peut pas être connecté d’ici.",
+    sign_in_unreachable: "Le service est injoignable. Vérifie ta connexion et réessaie.",
+    sign_in_not_safe:
+      "Ce que l’adresse dit de la connexion ne concorde pas. Rien n’a été connecté, car ce n’est pas sûr.",
+    sign_in_refused: "La connexion n’a pas été autorisée.",
+    sign_in_timed_out: "La connexion n’a pas été terminée en dix minutes. Réessaie.",
+    sign_in_given_up: "La connexion a été abandonnée.",
   },
   retAdli: {
     variable_invalid: (ad) => `« ${ad} » ne peut pas être un nom de variable ou d'en-tête.`,

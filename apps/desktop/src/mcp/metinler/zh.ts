@@ -25,6 +25,24 @@ export const zh: McpMetinleri = {
   bos: "还没有服务器",
   bosAciklama: "在你添加或导入之前，不会运行任何程序，也不会读取任何设置文件。",
 
+  hesapBagla: "连接账号",
+  hesapBasligi: (ad) => `${ad} 账号`,
+  baglaAdi: (ad) => `连接 ${ad} 账号`,
+  bagla: "连接",
+  hesapAciklama:
+    "该服务自己的登录页面会在浏览器中打开。Phoenix 看不到你的密码；得到的密钥保存在本机的钥匙串中，不会告诉智能体。",
+  hesapRiski:
+    "智能体交给工具的内容会发送到该服务，它也可能请求你的账号在那里能做的任何事。每次工具调用都要经过权限规则。",
+  baskaHizmet: "其他服务的 MCP 地址",
+  girisBekleniyor: (ad) => `请在浏览器打开的 ${ad} 页面上登录并允许。完成后此窗口会自动关闭。`,
+  sayfayiAc: "重新打开页面",
+  sayfadaDonus: "你可以回到 Phoenix，并关闭此标签页。",
+  hesapBagli: "账号已连接",
+  baglantiyiKes: "断开连接",
+  baglantiyiKesAdi: (ad) => `${ad}：断开账号`,
+  hesapBitti: "账号的登录已失效。重新连接之前，智能体无法使用它。",
+  yenidenBagla: "重新连接",
+
   neredeDurur: "写入位置",
   tanimlar: "服务器列表",
   tanimlarAciklama: "保存在 Phoenix 的加密记录中，不会改动 CLI 自己的设置文件。",
@@ -112,6 +130,13 @@ export const zh: McpMetinleri = {
       "只能添加以 https:// 或 http://127.0.0.1 开头的地址，且不能包含用户名和密码。",
     not_what_was_seen: "你查看期间服务器发生了变化。请重新查看后再试。",
     vault_failed: "系统钥匙串没有接受或没有给出该值。",
+    sign_in_not_offered: "此地址不提供账号登录。",
+    sign_in_needs_registration: "该服务只接受事先注册过的应用；无法从这里连接你的账号。",
+    sign_in_unreachable: "无法连接到该服务。请检查网络后重试。",
+    sign_in_not_safe: "此地址的登录信息前后不一致。因为不安全，没有连接。",
+    sign_in_refused: "登录未获允许。",
+    sign_in_timed_out: "登录没有在十分钟内完成。请重试。",
+    sign_in_given_up: "已放弃登录。",
   },
   retAdli: {
     variable_invalid: (ad) => `“${ad}”不能用作变量或请求头的名称。`,

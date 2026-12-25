@@ -1,5 +1,5 @@
 //! The helper as a program:
-//! `phoenix-broker hook | mcp | server <name> | headers <name>`.
+//! `phoenix-broker hook | mcp | server <name> | headers <name> | account <name>`.
 
 use crate::{ask_core, call_core, hook, mcp, server};
 use phoenix_protocol::{
@@ -18,7 +18,7 @@ const BLOCK: u8 = 2;
 pub fn run() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if let [task, name] = arguments.as_slice()
-        && matches!(task.as_str(), "server" | "headers")
+        && matches!(task.as_str(), "server" | "headers" | "account")
     {
         return stand_in(task, name);
     }
@@ -46,6 +46,9 @@ fn stand_in(task: &str, name: &str) -> ExitCode {
             println!("{headers}");
             0
         })
+    } else if task == "account" {
+        let (input, output) = (io::stdin().lock(), io::stdout());
+        server::relay(session_id.as_deref(), name, input, output, call_core).map(|()| 0)
     } else {
         server::command_for(session_id.as_deref(), name, &call_core).and_then(server::become_server)
     };

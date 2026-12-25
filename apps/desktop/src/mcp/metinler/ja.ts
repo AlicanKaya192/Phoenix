@@ -25,6 +25,25 @@ export const ja: McpMetinleri = {
   bos: "サーバーはまだありません",
   bosAciklama: "追加またはインポートするまで、何も実行されず、設定ファイルも読み込まれません。",
 
+  hesapBagla: "アカウントを接続",
+  hesapBasligi: (ad) => `${ad} のアカウント`,
+  baglaAdi: (ad) => `${ad} のアカウントを接続`,
+  bagla: "接続",
+  hesapAciklama:
+    "サービス自身のログインページがブラウザで開きます。Phoenix がパスワードを見ることはありません。受け取ったキーはこのコンピューターのキーチェーンに保存され、エージェントには伝えられません。",
+  hesapRiski:
+    "エージェントがツールに渡した内容はそのサービスに送られ、アカウントでできることをエージェントが求める場合があります。すべてのツール呼び出しは許可ルールを通ります。",
+  baskaHizmet: "ほかのサービスの MCP アドレス",
+  girisBekleniyor: (ad) =>
+    `ブラウザで開いた ${ad} のページでログインして許可してください。終わるとこのウィンドウは自動で閉じます。`,
+  sayfayiAc: "ページをもう一度開く",
+  sayfadaDonus: "Phoenix に戻って、このタブを閉じてかまいません。",
+  hesapBagli: "アカウント接続済み",
+  baglantiyiKes: "接続を解除",
+  baglantiyiKesAdi: (ad) => `${ad}: アカウントの接続を解除`,
+  hesapBitti: "アカウントのログインが切れました。もう一度接続するまでエージェントは使えません。",
+  yenidenBagla: "もう一度接続",
+
   neredeDurur: "書き込み先",
   tanimlar: "サーバーの一覧",
   tanimlarAciklama:
@@ -122,6 +141,15 @@ export const ja: McpMetinleri = {
     not_what_was_seen:
       "見ている間にサーバーが変わりました。もう一度確認してからやり直してください。",
     vault_failed: "システムのキーチェーンが値を受け付けないか、返しませんでした。",
+    sign_in_not_offered: "このアドレスはアカウントでのログインに対応していません。",
+    sign_in_needs_registration:
+      "このサービスは事前に登録されたアプリだけを受け付けるため、ここからは接続できません。",
+    sign_in_unreachable: "サービスにつながりませんでした。接続を確認してもう一度お試しください。",
+    sign_in_not_safe:
+      "このアドレスのログイン情報に食い違いがあります。安全でないため接続しませんでした。",
+    sign_in_refused: "ログインが許可されませんでした。",
+    sign_in_timed_out: "10 分以内にログインが終わりませんでした。もう一度お試しください。",
+    sign_in_given_up: "ログインを取りやめました。",
   },
   retAdli: {
     variable_invalid: (ad) => `「${ad}」は変数やヘッダーの名前に使えません。`,

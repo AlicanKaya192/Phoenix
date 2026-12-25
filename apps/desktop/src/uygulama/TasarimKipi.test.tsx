@@ -663,6 +663,7 @@ describe("TasarimKipi", () => {
     ["ayarlar-mcp-fark", "Yazmadan önce fark", "Yaz"],
     ["ayarlar-mcp-ice-aktar", "log-okuyucu", "İçe aktar (1)"],
     ["ayarlar-mcp-dene", "ODYSSEY_DB_PAROLA", "Çalıştır"],
+    ["ayarlar-mcp-hesap", "mcp.notion.com", "Notion hesabını bağla"],
   ] as const)("draws the dialog of %s", (ekran, metin, dugme) => {
     render(<TasarimKipi ekran={ekran} />);
 

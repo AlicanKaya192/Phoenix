@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { DILLER, DilBaglami } from "../dil/dil";
 import { sohbetDurumu } from "../durum/sohbet";
@@ -11,8 +11,10 @@ import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { McpServer } from "../protokol/uretilen/McpServer";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
+import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { Akis } from "../sohbet/Akis";
 import { AcilmayanSunucular } from "./AcilmayanSunucular";
+import { adiBul, bosAd, HIZMETLER } from "./hizmetler";
 import css from "./mcp.css?raw";
 import { ceviriler } from "./metinler";
 import { CLI_DOSYALARI, ODYSSEY_DB } from "./ornekMcp";
@@ -39,6 +41,8 @@ class SahteCekirdek {
   sunucular: McpServer[] = [];
   readonly istekler: McpRequest[] = [];
   readonly cevap = new Map<McpRequest["kind"], McpReply>();
+  /** Answered only once that is over. */
+  readonly beklet = new Map<McpRequest["kind"], Promise<void>>();
   hata: Error | null = null;
 
   istek = async (istek: Request): Promise<ResponseBody> => {
@@ -50,6 +54,14 @@ class SahteCekirdek {
     }
     const { request } = istek.params;
     this.istekler.push(request);
+    await this.beklet.get(request.kind);
+    if (request.kind === "save") {
+      const { name, endpoint } = request.draft;
+      const yeni = { name, endpoint, id: `id-${name}`, fingerprint: name, variables: [] };
+      this.sunucular.push(sunucu(yeni));
+    } else if (request.kind === "remove") {
+      this.sunucular = this.sunucular.filter(({ id }) => id !== request.id);
+    }
     const cevap = this.cevap.get(request.kind);
     return {
       type: "mcp",
@@ -64,23 +76,26 @@ class SahteCekirdek {
 }
 
 let cekirdek: SahteCekirdek;
+const acilan = vi.fn<(adres: string) => void>();
 
 function ciz(): void {
   render(
-    <Ayarlar
-      cekirdek={cekirdek}
-      kabuk={{ acilistaBaslat: async () => false, acilistaBaslatAyarla: async () => {} }}
-      ajanRaporlari={null}
-      kotalar={new Map()}
-      onYenidenTara={() => {}}
-      onGiris={() => {}}
-      onSayfaAc={() => {}}
-      tema="phoenix"
-      onTema={() => {}}
-      ilkSayfa="mcp"
-      onKapat={() => {}}
-      simdi={() => new Date(2026, 11, 22, 15, 0)}
-    />,
+    <BaglantiAcBaglami value={acilan}>
+      <Ayarlar
+        cekirdek={cekirdek}
+        kabuk={{ acilistaBaslat: async () => false, acilistaBaslatAyarla: async () => {} }}
+        ajanRaporlari={null}
+        kotalar={new Map()}
+        onYenidenTara={() => {}}
+        onGiris={() => {}}
+        onSayfaAc={() => {}}
+        tema="phoenix"
+        onTema={() => {}}
+        ilkSayfa="mcp"
+        onKapat={() => {}}
+        simdi={() => new Date(2026, 11, 22, 15, 0)}
+      />
+    </BaglantiAcBaglami>,
   );
 }
 
@@ -456,5 +471,121 @@ describe("the look", () => {
     expect(kural(".mcp-komut > span:last-child")).toContain("overflow-wrap: anywhere");
     expect(kural(".mcp-ad > *")).toContain("text-overflow: ellipsis");
     expect(kural(".mcp-tablo")).toContain("table-layout: fixed");
+  });
+});
+
+describe("an account of the user's", () => {
+  const SAYFA = "https://giris.example/onay?x=1";
+  const bagliHali = (kisi: Partial<McpServer> = {}) =>
+    sunucu({
+      name: "notion",
+      endpoint: { kind: "address", url: "https://mcp.notion.com/mcp" },
+      variables: [],
+      approval: "approved",
+      enabled: true,
+      account: "connected",
+      ...kisi,
+    });
+  const ac = async () => {
+    ciz();
+    await userEvent.click(await screen.findByRole("button", { name: "Hesap bağla" }));
+    return screen.getByRole("dialog");
+  };
+
+  it("is connected on the service's own page, and the window closes by itself", async () => {
+    cekirdek.cevap.set("connect", { kind: "sign_in", url: SAYFA });
+    let geldi = () => {};
+    cekirdek.beklet.set("await_account", new Promise((bitir) => (geldi = bitir)));
+    cekirdek.cevap.set("await_account", { kind: "servers", servers: [bagliHali()] });
+    const pencere = await ac();
+    expect(cekirdek.isler).toEqual([]);
+
+    await userEvent.click(within(pencere).getByRole("button", { name: "Notion hesabını bağla" }));
+
+    expect(await screen.findByText(/Tarayıcıda açılan Notion sayfasında/)).toBeTruthy();
+    expect(acilan.mock.calls).toEqual([[SAYFA]]);
+    await userEvent.click(screen.getByRole("button", { name: "Sayfayı yeniden aç" }));
+    expect(acilan).toHaveBeenCalledTimes(2);
+    expect(cekirdek.isler).toEqual([
+      {
+        kind: "save",
+        id: null,
+        draft: {
+          name: "notion",
+          endpoint: { kind: "address", url: "https://mcp.notion.com/mcp" },
+          variables: [],
+        },
+      },
+      { kind: "connect", id: "id-notion", fingerprint: "notion" },
+      {
+        kind: "await_account",
+        id: "id-notion",
+        fingerprint: "notion",
+        said: "Phoenix'e dönebilirsin; bu sekmeyi kapatabilirsin.",
+      },
+    ]);
+
+    geldi();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("hesap bağlı")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /hesabın bağlantısını kes/ }));
+    expect(cekirdek.isler.at(-1)).toEqual({ kind: "disconnect", id: "s1" });
+  });
+
+  it("leaves nothing behind where it cannot be connected, and says why", async () => {
+    cekirdek.cevap.set("connect", {
+      kind: "refused",
+      refusal: { reason: "sign_in_needs_registration" },
+    });
+    const pencere = await ac();
+    await userEvent.type(
+      within(pencere).getByLabelText("Başka bir hizmetin MCP adresi"),
+      "https://mcp.ornek.com/x{Enter}",
+    );
+    expect((await screen.findByRole("alert")).textContent).toContain("önceden kaydedilmiş");
+    expect(cekirdek.isler.at(0)).toMatchObject({ draft: { name: "ornek" } });
+    await waitFor(() => expect(cekirdek.sunucular).toEqual([]));
+    expect(acilan).not.toHaveBeenCalled();
+    // Another can be tried right away.
+    expect(screen.getByRole("button", { name: "Linear hesabını bağla" })).toBeTruthy();
+  });
+
+  it("is given up with the window, or when the page is left", async () => {
+    cekirdek.cevap.set("connect", { kind: "sign_in", url: SAYFA });
+    cekirdek.beklet.set("await_account", new Promise(() => {}));
+    const pencere = await ac();
+    await userEvent.click(within(pencere).getByRole("button", { name: "Sentry hesabını bağla" }));
+    await screen.findByText(/Tarayıcıda açılan Sentry/);
+    await userEvent.click(screen.getByRole("button", { name: "İptal" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(cekirdek.sunucular).toEqual([]));
+    expect(cekirdek.isler.map(({ kind }) => kind)).toContain("give_up_account");
+  });
+
+  it("says that it ended, and is connected again without being added twice", async () => {
+    cekirdek.sunucular = [bagliHali({ account: "ended" })];
+    cekirdek.cevap.set("connect", { kind: "sign_in", url: SAYFA });
+    cekirdek.beklet.set("await_account", new Promise(() => {}));
+    ciz();
+    expect(await screen.findByText(/oturumu sona erdi/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden bağla" }));
+    await waitFor(() => expect(acilan).toHaveBeenCalledOnce());
+    expect(cekirdek.isler.map(({ kind }) => kind)).toEqual(["connect", "await_account"]);
+    await userEvent.click(screen.getByRole("button", { name: "İptal" }));
+    // The server was the user's before.
+    await waitFor(() => expect(cekirdek.isler.at(-1)?.kind).toBe("give_up_account"));
+    expect(cekirdek.sunucular).toHaveLength(1);
+  });
+
+  it("is named by its site, as the core takes names", () => {
+    expect(adiBul("https://mcp.ornek.com/mcp")).toBe("ornek");
+    expect(adiBul("https://www.a-b.co.uk")).toBe("a-b");
+    expect(adiBul("http://127.0.0.1:8080/mcp")).toMatch(/^[a-zA-Z0-9-]+$/);
+    expect(adiBul("bozuk adres")).toMatch(/^[a-zA-Z0-9-]+$/);
+    expect(bosAd("notion", ["Notion", "notion-2"])).toBe("notion-3");
+    for (const { ad, adres } of HIZMETLER) {
+      expect(ad).toMatch(/^[a-z]+$/);
+      expect(adres).toMatch(/^https:\/\/mcp\./);
+    }
   });
 });

@@ -67,6 +67,18 @@ pub enum McpApproval {
     Approved,
 }
 
+/// Whether the user signed in to the server with an account of theirs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum McpAccount {
+    #[default]
+    None,
+    Connected,
+    /// The service lets it in no longer; the user has to sign in again.
+    Ended,
+}
+
 /// The last time the server was tried as it is now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -90,6 +102,8 @@ pub struct McpServer {
     pub approval: McpApproval,
     pub enabled: bool,
     pub last_trial: Option<McpTrialMark>,
+    #[serde(default)]
+    pub account: McpAccount,
 }
 
 /// What the window asks about the servers.
@@ -120,6 +134,26 @@ pub enum McpRequest {
         id: String,
         fingerprint: String,
     },
+    /// Asks the server at an address where the user signs in to it.
+    Connect {
+        id: String,
+        fingerprint: String,
+    },
+    /// Waits for the user on that page, and switches the server on. `said`
+    /// is what the page tells them that they come back to.
+    AwaitAccount {
+        id: String,
+        fingerprint: String,
+        said: String,
+    },
+    /// Nobody waits for them any more.
+    GiveUpAccount {
+        id: String,
+    },
+    /// Gives the account back and forgets it.
+    Disconnect {
+        id: String,
+    },
     /// Reads the agent CLIs' own settings files. Nothing else does.
     ReadCliFiles,
     /// Adds servers the user picked among those; they come switched off.
@@ -140,6 +174,10 @@ pub enum McpReply {
     },
     CliFiles {
         files: Vec<McpCliFile>,
+    },
+    /// The page the user's browser is to open.
+    SignIn {
+        url: String,
     },
     /// Nothing was changed or started.
     Refused {
@@ -184,6 +222,19 @@ pub enum McpRefusal {
     VaultFailed,
     /// The policy file allows no MCP server to run.
     LockedByPolicy,
+    /// The server asks nobody who they are.
+    SignInNotOffered,
+    /// Its service lets in only programs that were made known to it by hand.
+    SignInNeedsRegistration,
+    /// The server or its service did not answer.
+    SignInUnreachable,
+    /// What the server says of its service does not fit together, and could
+    /// lead the token elsewhere.
+    SignInNotSafe,
+    /// The user said no there, or the service did.
+    SignInRefused,
+    SignInTimedOut,
+    SignInGivenUp,
 }
 
 /// What came of trying a server.

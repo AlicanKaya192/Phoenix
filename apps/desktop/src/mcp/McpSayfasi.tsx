@@ -22,6 +22,10 @@ interface McpSayfasiProps {
   /** Shows what the user is to say yes to before the server is switched on. */
   onIncele?: (sunucu: McpServer) => void;
   onAnahtar?: (sunucu: McpServer, acik: boolean) => void;
+  onHesap?: () => void;
+  /** Connects an account to a server at an address, or again. */
+  onBagla?: (sunucu: McpServer) => void;
+  onKes?: (sunucu: McpServer) => void;
   /** Set only by the design-data mode: what the design draws and this version does not have. */
   tasarim?: McpTasarimEki;
 }
@@ -47,6 +51,9 @@ export function McpSayfasi({
   onDene,
   onIncele,
   onAnahtar,
+  onHesap,
+  onBagla,
+  onKes,
   tasarim,
 }: McpSayfasiProps) {
   const m = useMcpMetinleri();
@@ -55,7 +62,10 @@ export function McpSayfasi({
   const neden = useId();
   const acik = sunucular.filter((sunucu) => sunucu.enabled).length;
 
-  const sonDeneme = ({ endpoint, last_trial }: McpServer): string => {
+  const sonDeneme = ({ endpoint, last_trial, account }: McpServer): string => {
+    if (account !== "none") {
+      return "";
+    }
     if (endpoint.kind === "address") {
       return m.denenemez;
     }
@@ -85,10 +95,16 @@ export function McpSayfasi({
           <Simge ad="file" boyut={14} />
           {m.iceAktar}
         </button>
-        <button type="button" className="btn2 pri" onClick={onEkle}>
+        <button type="button" className={onHesap ? "btn2" : "btn2 pri"} onClick={onEkle}>
           <Simge ad="plus" boyut={15} kalinlik={2} />
           {m.sunucuEkle}
         </button>
+        {onHesap && (
+          <button type="button" className="btn2 pri" onClick={onHesap}>
+            <Simge ad="fis" boyut={15} />
+            {m.hesapBagla}
+          </button>
+        )}
       </div>
       {hata}
       {sunucular.length === 0 ? (
@@ -115,6 +131,7 @@ export function McpSayfasi({
                 const onayli = sunucu.approval === "approved";
                 const eksik = sunucu.variables.filter((degisken) => !degisken.has_value);
                 const degisti = sunucu.approval === "changed";
+                const bitti = sunucu.account === "ended";
                 return (
                   <Fragment key={sunucu.id}>
                     <tr>
@@ -133,7 +150,11 @@ export function McpSayfasi({
                       {tasarim && <td className="mcp-dosya">{tasarim.dosyalar[sunucu.id]}</td>}
                       <td>
                         <span className={onayli ? "pill mcp-onayli" : "pill mcp-onaysiz"}>
-                          {onayli ? m.onayli : m.onaysiz}
+                          {!onayli
+                            ? m.onaysiz
+                            : sunucu.account === "none"
+                              ? m.onayli
+                              : m.hesapBagli}
                         </span>
                       </td>
                       <td className="mcp-deneme">{sonDeneme(sunucu)}</td>
@@ -151,6 +172,23 @@ export function McpSayfasi({
                               {m.dene}
                             </button>
                           )}
+                          {onBagla && sunucu.endpoint.kind === "address" && !bitti && (
+                            <button
+                              type="button"
+                              className="btn2 mcp-kucuk"
+                              aria-label={
+                                sunucu.account === "none"
+                                  ? m.baglaAdi(sunucu.name)
+                                  : m.baglantiyiKesAdi(sunucu.name)
+                              }
+                              disabled={kilit !== null && sunucu.account === "none"}
+                              onClick={() =>
+                                sunucu.account === "none" ? onBagla(sunucu) : onKes?.(sunucu)
+                              }
+                            >
+                              {sunucu.account === "none" ? m.hesapBagla : m.baglantiyiKes}
+                            </button>
+                          )}
                           <KilitBaglami value={kilit === null ? null : neden}>
                             <Anahtar
                               acik={sunucu.enabled}
@@ -162,7 +200,7 @@ export function McpSayfasi({
                         </span>
                       </td>
                     </tr>
-                    {(degisti || eksik.length > 0) && (
+                    {(degisti || bitti || eksik.length > 0) && (
                       <tr className="mcp-uyari">
                         <td colSpan={tasarim ? 5 : 4}>
                           <span>
@@ -170,16 +208,24 @@ export function McpSayfasi({
                             <span>
                               {eksik.length > 0
                                 ? m.degerYok(eksik.map(({ name }) => name).join(", "))
-                                : m.degisti}
+                                : bitti
+                                  ? m.hesapBitti
+                                  : m.degisti}
                             </span>
                             <button
                               type="button"
                               className="btn2 mcp-kucuk"
                               onClick={() =>
-                                eksik.length > 0 ? onDuzenle?.(sunucu) : onIncele?.(sunucu)
+                                (eksik.length > 0 ? onDuzenle : bitti ? onBagla : onIncele)?.(
+                                  sunucu,
+                                )
                               }
                             >
-                              {eksik.length > 0 ? m.degeriGir : m.inceleVeOnayla}
+                              {eksik.length > 0
+                                ? m.degeriGir
+                                : bitti
+                                  ? m.yenidenBagla
+                                  : m.inceleVeOnayla}
                             </button>
                           </span>
                         </td>

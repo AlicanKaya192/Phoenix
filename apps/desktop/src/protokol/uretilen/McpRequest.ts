@@ -5,4 +5,4 @@ import type { McpServerDraft } from "./McpServerDraft";
 /**
  * What the window asks about the servers.
  */
-export type McpRequest = { "kind": "list" } | { "kind": "save", id: string | null, draft: McpServerDraft, } | { "kind": "remove", id: string, } | { "kind": "switch_on", id: string, fingerprint: string, } | { "kind": "switch_off", id: string, } | { "kind": "try", id: string, fingerprint: string, } | { "kind": "read_cli_files" } | { "kind": "import", picks: Array<McpImportPick>, };
+export type McpRequest = { "kind": "list" } | { "kind": "save", id: string | null, draft: McpServerDraft, } | { "kind": "remove", id: string, } | { "kind": "switch_on", id: string, fingerprint: string, } | { "kind": "switch_off", id: string, } | { "kind": "try", id: string, fingerprint: string, } | { "kind": "connect", id: string, fingerprint: string, } | { "kind": "await_account", id: string, fingerprint: string, said: string, } | { "kind": "give_up_account", id: string, } | { "kind": "disconnect", id: string, } | { "kind": "read_cli_files" } | { "kind": "import", picks: Array<McpImportPick>, };
