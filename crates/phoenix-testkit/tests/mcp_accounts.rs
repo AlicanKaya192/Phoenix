@@ -53,11 +53,14 @@ impl SecretVault for MemoryVault {
     }
 }
 
+/// Changes what the service says, by the path it is asked at.
+type Says = dyn Fn(&str, &mut Value) + Send + Sync;
+
 /// How the stand-in of a service behaves.
 #[derive(Clone)]
 struct Manner {
     /// Changes what it says of itself, by the path it is asked at.
-    says: Arc<dyn Fn(&str, &mut Value) + Send + Sync>,
+    says: Arc<Says>,
     /// The seconds a token is good for.
     lasts: u64,
     /// No token is renewed any more.

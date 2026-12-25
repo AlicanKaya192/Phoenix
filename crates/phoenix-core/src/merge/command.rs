@@ -276,15 +276,17 @@ mod tests {
     #[tokio::test]
     async fn what_the_command_leaves_running_ends_with_it() {
         let folder = folder("arka");
-        let command = "(sleep 3; echo alive > left-behind) & echo bitti";
+        // A shell alone takes three seconds to start while the computer is busy.
+        let command = "(sleep 9; echo alive > left-behind) & echo bitti";
         let began = Instant::now();
 
         let finished = run(command, &folder, LONG, &mut nobody()).await;
 
         assert_eq!(finished.outcome, MergeOutcome::Passed);
         assert_eq!(finished.output, "bitti");
-        assert!(began.elapsed() < Duration::from_secs(3));
-        tokio::time::sleep(Duration::from_secs(4)).await;
+        assert!(began.elapsed() < Duration::from_secs(9));
+        tokio::time::sleep(Duration::from_secs(10).saturating_sub(began.elapsed())).await;
+        tokio::time::sleep(Duration::from_secs(1)).await;
         assert!(!folder.join("left-behind").exists());
     }
 

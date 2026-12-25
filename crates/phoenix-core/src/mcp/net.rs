@@ -230,7 +230,7 @@ fn read_back(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use phoenix_testkit::model_server::{ModelServer, Step, whole};
+    use phoenix_testkit::{ModelServer, Step, whole};
     use std::time::{Duration, Instant};
 
     fn at(url: &str) -> Ask<'_> {
@@ -292,10 +292,7 @@ mod tests {
         assert_eq!(answer.status, 307);
         assert_eq!(other.connections(), 0);
 
-        let silent = format!(
-            "http://127.0.0.1:{}/",
-            phoenix_testkit::model_server::silent_port()
-        );
+        let silent = format!("http://127.0.0.1:{}/", phoenix_testkit::silent_port());
         assert_eq!(ask(at(&silent), |_| false).await, None);
         // The name only begins like this computer's.
         let elsewhere = format!("http://127.0.0.1.ornek.example:{}/", server.port);
