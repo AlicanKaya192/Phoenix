@@ -4,7 +4,7 @@
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
     Decision, ErrorCode, Event, EventKind, McpRequest, Request, RequestEnvelope, ResponseBody,
-    RpcError, SUB_PROTOCOL, ServerMessage,
+    RpcError, SUB_PROTOCOL, ServerMessage, SkillChange,
 };
 use phoenixd::{Role, Server, Service};
 use std::sync::Arc;
@@ -18,7 +18,8 @@ const WINDOW_ORIGIN: &str = "http://tauri.localhost";
 const LONG_ENOUGH: Duration = Duration::from_secs(3);
 
 /// Reads the folder's changes, and tries a server, only when the test lets it,
-/// and never gets done with anything about backups.
+/// and never gets done with anything about backups or with what waits for
+/// somebody else.
 struct SlowGit {
     let_read: Arc<Semaphore>,
     events: broadcast::Sender<Event>,
@@ -26,7 +27,7 @@ struct SlowGit {
 
 impl Service for SlowGit {
     async fn call(&self, _role: Role, request: Request) -> Result<ResponseBody, RpcError> {
-        if about_backups().contains(&request) {
+        if about_backups().contains(&request) || for_somebody_else().contains(&request) {
             return std::future::pending().await;
         }
         let waited_for = match &request {
@@ -73,6 +74,39 @@ fn about_backups() -> [Request; 6] {
             hide_secrets: false,
         },
         Request::ExportBackupKey { folder: text() },
+    ]
+}
+
+fn mcp(request: McpRequest) -> Request {
+    Request::Mcp { request }
+}
+
+fn await_account() -> Request {
+    mcp(McpRequest::AwaitAccount {
+        id: "sunucu".to_owned(),
+        fingerprint: String::new(),
+        said: String::new(),
+    })
+}
+
+/// The user on a service's page, a website, or a model.
+fn for_somebody_else() -> [Request; 6] {
+    let text = String::new;
+    [
+        await_account(),
+        mcp(McpRequest::Connect {
+            id: text(),
+            fingerprint: text(),
+        }),
+        mcp(McpRequest::Disconnect { id: text() }),
+        Request::FindSkills { query: text() },
+        Request::ChangeSkills {
+            change: SkillChange::AddFound { id: text() },
+        },
+        Request::SummariseBranch {
+            session_id: text(),
+            model: None,
+        },
     ]
 }
 
@@ -193,7 +227,6 @@ async fn neither_an_answer_to_a_card_nor_a_look_at_the_folder_waits_for_a_backup
 #[tokio::test]
 async fn an_answer_to_a_card_does_not_wait_for_the_trial_of_a_server() {
     let mut window = Window::open().await;
-    let mcp = |request| Request::Mcp { request };
 
     let trial = McpRequest::Try {
         id: "sunucu".to_owned(),
@@ -296,4 +329,46 @@ async fn a_slow_look_is_given_up_when_the_window_goes() {
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     assert_eq!(let_read.available_permits(), 1);
+}
+
+/// The user may take minutes to sign in, or never come back from that page.
+#[tokio::test]
+async fn nothing_waits_for_what_waits_for_somebody_else() {
+    for request in for_somebody_else() {
+        let mut window = Window::open().await;
+
+        window.ask(1, request).await;
+        let change = Request::ChangeModel {
+            session_id: "s-1".to_owned(),
+            model: None,
+            effort: None,
+        };
+        window.ask(2, change).await;
+        window
+            .ask(
+                3,
+                mcp(McpRequest::GiveUpAccount {
+                    id: "sunucu".to_owned(),
+                }),
+            )
+            .await;
+
+        assert_eq!(window.answered().await, 2);
+        assert_eq!(window.answered().await, 3);
+    }
+}
+
+#[tokio::test]
+async fn a_server_is_tried_while_the_user_signs_in_to_another() {
+    let mut window = Window::open().await;
+    window.let_read.add_permits(1);
+
+    window.ask(1, await_account()).await;
+    let trial = McpRequest::Try {
+        id: "sunucu".to_owned(),
+        fingerprint: String::new(),
+    };
+    window.ask(2, mcp(trial)).await;
+
+    assert_eq!(window.answered().await, 2);
 }

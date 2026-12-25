@@ -144,6 +144,10 @@ enum Slow {
     Transcripts,
     /// The start of another program or the copy of a whole vault.
     Long,
+    /// Somebody else's server on the web.
+    Web,
+    /// The user, on a page where they sign in: for minutes, or for nothing.
+    SignIn,
     /// The whole record, maybe on a slow stick.
     Backups,
 }
@@ -165,8 +169,17 @@ fn slow(request: &Request) -> Option<Slow> {
             Some(Slow::Agents)
         }
         Request::ListAgentHistory | Request::ReadAgentHistory { .. } => Some(Slow::Transcripts),
+        Request::Mcp {
+            request: McpRequest::AwaitAccount { .. },
+        } => Some(Slow::SignIn),
+        Request::Mcp {
+            request: McpRequest::Connect { .. } | McpRequest::Disconnect { .. },
+        }
+        | Request::FindSkills { .. }
+        | Request::ChangeSkills { .. } => Some(Slow::Web),
         Request::LookOverVaultCarry { .. }
         | Request::CarryVault { .. }
+        | Request::SummariseBranch { .. }
         | Request::AskAgentQuota { .. }
         | Request::FinishNotice {
             request: FinishNoticeRequest::Try,
