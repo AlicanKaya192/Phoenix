@@ -48,6 +48,7 @@ const SIMGELER = {
   term: [yol("m5 8 4 4-4 4M12 17h7")],
   edit: [yol("M4 20h4L19 9l-4-4L4 16Z")],
   arrow: [yol("M5 12h14M13 6l6 6-6 6")],
+  alinti: [yol("M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1")],
   up: [yol("M12 19V5M6 11l6-6 6 6")],
   sliders: [
     yol("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"),

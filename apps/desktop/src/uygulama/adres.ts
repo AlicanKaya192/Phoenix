@@ -96,6 +96,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-gozlemci",
   "ayarlar-gozlemci-uyari",
   "sohbet-gozlemci",
+  "sohbet-alinti",
   "ayarlar-vault",
   "ayarlar-vault-cop",
   "ayarlar-vault-obsidian",

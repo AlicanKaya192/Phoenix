@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { AlintiAlani, type AlintiIslevleri } from "../alinti/AlintiAlani";
 import {
   type AyarTaslagi,
   AyarTaslagiBaglami,
@@ -81,6 +82,8 @@ export interface OturumEylemleri {
   catalla: (oturum: string, seq: number) => void;
   /** Copies files into the session's folder; absent for a session with a project. */
   dosyaEkle: (oturum: string) => (() => void) | undefined;
+  /** What can be done with words selected in the session's messages. */
+  alinti: (oturum: string) => AlintiIslevleri;
 }
 
 /** Whether the session can have branches; a local model keeps no conversation of its own. */
@@ -205,29 +208,31 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
                       : null
                   }
                 >
-                  <Akis
-                    ogeler={durum.ogeler}
-                    izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-                    sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-                    soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-                    planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-                    oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-                    cevapEylemleri={
-                      sonCevap !== null && (
-                        <CevapEylemleri
-                          onKopyala={() => kopyala(sonCevap)}
-                          onCatalla={catallama(sonBitenMetin(durum))}
-                          onDevret={() => eylemler.devret(kimlik)}
-                          onFark={
-                            dosyaDegistirdiMi(oturum.olaylar)
-                              ? () => eylemler.farkiAc(kimlik)
-                              : undefined
-                          }
-                        />
-                      )
-                    }
-                    blokEylemleri={eskiCevapEylemleri}
-                  />
+                  <AlintiAlani {...eylemler.alinti(kimlik)}>
+                    <Akis
+                      ogeler={durum.ogeler}
+                      izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                      sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                      soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                      planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                      oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                      cevapEylemleri={
+                        sonCevap !== null && (
+                          <CevapEylemleri
+                            onKopyala={() => kopyala(sonCevap)}
+                            onCatalla={catallama(sonBitenMetin(durum))}
+                            onDevret={() => eylemler.devret(kimlik)}
+                            onFark={
+                              dosyaDegistirdiMi(oturum.olaylar)
+                                ? () => eylemler.farkiAc(kimlik)
+                                : undefined
+                            }
+                          />
+                        )
+                      }
+                      blokEylemleri={eskiCevapEylemleri}
+                    />
+                  </AlintiAlani>
                 </KopmaBaglami>
               </BeceriOnerisiBaglami>
             </AyarTaslagiBaglami>

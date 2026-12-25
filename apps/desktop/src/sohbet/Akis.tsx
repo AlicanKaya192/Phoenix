@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
+import { AlintiliMetin } from "../alinti/AlintiliMetin";
 import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
 import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BeceriOnerisiKarti } from "../beceriOnerisi/BeceriOnerisiKarti";
@@ -27,7 +28,6 @@ import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
 import { OncekiOturum } from "../onceki/OncekiOturum";
-import { KullaniciMetni } from "../onizleme/KullaniciMetni";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -157,7 +157,7 @@ function OgeGorunumu({
     case "kullanici":
       return (
         <div className="umsg" data-seq={oge.kimlik}>
-          <KullaniciMetni metin={oge.metin} />
+          <AlintiliMetin metin={oge.metin} />
           {oge.resimler && <GidenResimler resimler={oge.resimler} />}
         </div>
       );

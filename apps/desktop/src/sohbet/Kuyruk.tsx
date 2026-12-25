@@ -1,3 +1,4 @@
+import { SiradakiMetin } from "../alinti/AlintiliMetin";
 import type { SiradakiMesaj } from "../durum/sohbet";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -29,7 +30,9 @@ export function Kuyruk({ mesajlar, duzenleme }: KuyrukProps) {
               </span>
             )}
             <span className="k">{sira + 1}</span>
-            <span className="x4a-qt">{mesaj.metin}</span>
+            <span className="x4a-qt">
+              <SiradakiMetin metin={mesaj.metin} />
+            </span>
             {duzenleme && (
               <>
                 <SimgeDugmesi

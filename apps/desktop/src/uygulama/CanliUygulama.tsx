@@ -11,6 +11,8 @@ import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { cabaAnahtari, kayitliSecim, SECIM_KAYDI, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { AlintiEkleri } from "../alinti/AlintiEkleri";
+import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
 import { CanliArama } from "../arama/CanliArama";
 import { useMesajaGit } from "../arama/useMesajaGit";
@@ -183,9 +185,23 @@ interface Taslak {
   ust: string | null;
   /** Pictures of windows that go with it. */
   resimler: TakenPicture[];
+  /** Words of the chat that it answers to. */
+  alintilar: readonly string[];
 }
 
-const BOS_TASLAK: Taslak = { metin: "", gonderim: "queue", kayit: null, ust: null, resimler: [] };
+const BOS_TASLAK: Taslak = {
+  metin: "",
+  gonderim: "queue",
+  kayit: null,
+  ust: null,
+  resimler: [],
+  alintilar: [],
+};
+
+/** What is sent of a draft; the core and the agent know quotes only as part of the text. */
+function gidenMetin({ alintilar, metin }: Taslak): string {
+  return alintiliMesaj(alintilar, metin);
+}
 
 /**
  * Whose draft a pane shows: its session's, so a text never ends up in
@@ -735,7 +751,7 @@ function CanliEkranlar({
     return AJAN_ADLARI[bilinenAjan(kimlik) ?? VARSAYILAN_AJAN].ad;
   });
   const oturumBasligi = (aday: SessionSummary): string => {
-    const baslik = aday.title || m.yeniOturum;
+    const baslik = alintisizBaslik(aday.title) || m.yeniOturum;
     return aday.forked_from ? agacMetni.catal(baslik) : baslik;
   };
 
@@ -908,6 +924,11 @@ function CanliEkranlar({
     // The core lets go of it by itself in time; this is only sooner.
     void cekirdek.istek({ method: "forget_picture", params: { id: cikan.id } }).catch(() => {});
   };
+  const alintiyiCikar = (cikan: string) => {
+    const alintilar = taslak.alintilar.filter((alinti) => alinti !== cikan);
+    taslagiYaz(taslakAnahtari(odak), { alintilar });
+    yaziAlani.current?.focus();
+  };
   const resimEngeli =
     (secili === null ? secilenAjan : seciliAjan) === "local"
       ? resimMetni.yerelOlmaz
@@ -917,10 +938,10 @@ function CanliEkranlar({
 
   const gonder = async () => {
     if (secili === null) {
-      await oturumBaslat(odak, taslak.metin);
+      await oturumBaslat(odak, gidenMetin(taslak));
       return;
     }
-    await mesajYolla(secili, taslak);
+    await mesajYolla(secili, { metin: gidenMetin(taslak), gonderim: taslak.gonderim });
   };
 
   const mesajYolla = async (
@@ -978,7 +999,7 @@ function CanliEkranlar({
   const tutulanKarti = (bolme: Bolme) => {
     const anahtar = taslakAnahtari(bolme);
     const { oturum: kimlik } = bolme;
-    const tutulan = tutulanlar.bul(anahtar, (taslaklar.get(anahtar) ?? BOS_TASLAK).metin);
+    const tutulan = tutulanlar.bul(anahtar, gidenMetin(taslaklar.get(anahtar) ?? BOS_TASLAK));
     if (!tutulan) {
       return null;
     }
@@ -1127,6 +1148,25 @@ function CanliEkranlar({
         ? () => void dosyaEkleme.ekle(kimlik, ozeti.cwd)
         : undefined;
     },
+    alinti: (kimlik) => {
+      if (cliOturumuMu(kimlik)) {
+        return {};
+      }
+      const { alintilar } = taslaklar.get(kimlik) ?? BOS_TASLAK;
+      return {
+        dolu: alintilar.length >= EN_COK_ALINTI,
+        alintila: (yazi) => {
+          taslagiYaz(kimlik, { alintilar: alintiEkle(alintilar, yazi) });
+          oturumaYaz(kimlik);
+        },
+        yanSor: oturumOzeti(kimlik)
+          ? (yazi) => {
+              flushSync(() => altSohbetAc(kimlik, [yazi]));
+              yaziAlani.current?.focus();
+            }
+          : undefined,
+      };
+    },
   };
 
   const klasorSec = async () => {
@@ -1163,7 +1203,7 @@ function CanliEkranlar({
     const sonraki = yeniOturumBolmesi(duzen);
     const anahtar = taslakAnahtari(odaktaki(sonraki));
     metniTasi(anahtar);
-    taslagiYaz(anahtar, { ust: null });
+    taslagiYaz(anahtar, { ust: null, alintilar: [] });
     setDuzen(sonraki);
     sorunuYaz(sonraki.odak, null);
     setKartlarAcik(false);
@@ -1254,13 +1294,13 @@ function CanliEkranlar({
     }
   };
 
-  const altSohbetAc = (kimlik: string) => {
+  const altSohbetAc = (kimlik: string, alintilar: readonly string[] = []) => {
     const ust = oturumOzeti(kimlik);
     if (!ust) {
       return;
     }
     yeniOturumEkrani();
-    taslagiYaz(taslakAnahtari(odaktaki(yeniOturumBolmesi(duzen))), { ust: kimlik });
+    taslagiYaz(taslakAnahtari(odaktaki(yeniOturumBolmesi(duzen))), { ust: kimlik, alintilar });
     if (ust.scratch) {
       projesiz.ac();
     } else {
@@ -1887,7 +1927,7 @@ function CanliEkranlar({
       ajan={ajan}
       hata={hata}
       onYeniden={() =>
-        void oturumBaslat(bolme, (taslaklar.get(taslakAnahtari(bolme)) ?? BOS_TASLAK).metin)
+        void oturumBaslat(bolme, gidenMetin(taslaklar.get(taslakAnahtari(bolme)) ?? BOS_TASLAK))
       }
       onGiris={() => void girisYap(ajan)}
       onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
@@ -2155,9 +2195,14 @@ function CanliEkranlar({
               <YazmaKutusu
                 alan={yaziAlani}
                 ekler={
-                  taslak.resimler.length > 0 && (
-                    <ResimEkleri resimler={taslak.resimler} onCikar={resmiCikar} />
-                  )
+                  <>
+                    {taslak.alintilar.length > 0 && (
+                      <AlintiEkleri alintilar={taslak.alintilar} onCikar={alintiyiCikar} />
+                    )}
+                    {taslak.resimler.length > 0 && (
+                      <ResimEkleri resimler={taslak.resimler} onCikar={resmiCikar} />
+                    )}
+                  </>
                 }
                 resimEkle={
                   resimAcikMi() &&
@@ -2322,7 +2367,7 @@ function CanliEkranlar({
                         onSec={(kayit) => {
                           taslagiYaz(taslakAnahtari(odak), { kayit });
                           if (kayitBekleyen === taslakAnahtari(odak)) {
-                            void oturumBaslat(odak, taslak.metin, null, kayit);
+                            void oturumBaslat(odak, gidenMetin(taslak), null, kayit);
                           }
                         }}
                       />

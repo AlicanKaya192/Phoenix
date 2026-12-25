@@ -5,6 +5,7 @@ import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { AlintiTasarimi } from "../alinti/AlintiTasarimi";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
 import { AyarlarTasarimi } from "../ayarlar/AyarlarTasarimi";
 import { TaslakTasarimi } from "../ayarTaslagi/TaslakTasarimi";
@@ -620,6 +621,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="gozlemci-uyari" />;
     case "sohbet-gozlemci":
       return <GozlemciTasarimi />;
+    case "sohbet-alinti":
+      return <AlintiTasarimi />;
     case "ayarlar-bitis-bildirimi":
       return <AyarlarTasarimi ekran="bitis-bildirimi" />;
     case "ayarlar-yerel-api":
