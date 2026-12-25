@@ -9,6 +9,7 @@ mod full_screen;
 mod group;
 #[cfg(windows)]
 mod installed;
+mod local_time;
 #[cfg(windows)]
 mod loudness;
 #[cfg(windows)]
@@ -36,6 +37,7 @@ pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
 #[cfg(windows)]
 pub use installed::{InstalledProgram, installed_programs, open_installed};
+pub use local_time::utc_offset_secs;
 #[cfg(windows)]
 pub use loudness::{amplification, loudness, set_loudness, set_muted};
 #[cfg(windows)]
