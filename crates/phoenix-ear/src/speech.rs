@@ -129,7 +129,7 @@ impl Speech {
     }
 }
 
-fn power(block: &[i16]) -> f32 {
+pub(crate) fn power(block: &[i16]) -> f32 {
     let sum: f32 = block.iter().map(|it| f32::from(*it).powi(2)).sum();
     sum / block.len().max(1) as f32
 }

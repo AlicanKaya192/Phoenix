@@ -21,6 +21,8 @@ const ENDS_AFTER: usize = blocks(700);
 const ONLY_CALLED_AFTER: usize = blocks(460);
 /// Nothing is wanted when it is quiet for so long after the name.
 const WAITS_FOR: usize = blocks(8_000);
+/// Whoever spoke over Phoenix goes on at once; a noise does not.
+const GOES_ON_WITHIN: usize = blocks(900);
 /// The model hears no more than thirty seconds.
 const LONGEST: usize = blocks(28_000);
 
@@ -46,6 +48,8 @@ pub enum Told {
     Wants(String),
     /// Nothing came after the name, or nothing that could be understood.
     Nothing,
+    /// Nobody spoke over Phoenix after all; it can go on.
+    Nobody,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +65,9 @@ enum State {
     /// Everything is meant, until it is told to forget: Phoenix is at work
     /// for the user, who may want it another way.
     Attending,
+    /// Somebody seems to speak over Phoenix, which holds its tongue until it
+    /// is known what they say.
+    Over { quiet_for: usize },
 }
 
 pub struct Ear {
@@ -165,18 +172,30 @@ impl Ear {
         self.begin_anew(State::Attending);
     }
 
+    /// Somebody began to speak over Phoenix with this.
+    pub fn speaks_over(&mut self, begun: &[i16]) -> Vec<Ask> {
+        self.begin_anew(State::Over { quiet_for: 0 });
+        begun
+            .chunks(BLOCK)
+            .flat_map(|block| self.push(block))
+            .collect()
+    }
+
     /// Nothing of what was heard so far is meant any more.
     pub fn forget(&mut self) {
         self.begin_anew(State::Waiting);
     }
 
     fn nothing(&mut self, asks: &mut Vec<Ask>) {
-        if let State::Open { quiet_for } = &mut self.state {
-            *quiet_for += 1;
-            if *quiet_for >= WAITS_FOR {
-                self.forget();
-                asks.push(Ask::Tell(Told::Nothing));
-            }
+        let (quiet_for, waits_for, told) = match &mut self.state {
+            State::Open { quiet_for } => (quiet_for, WAITS_FOR, Told::Nothing),
+            State::Over { quiet_for } => (quiet_for, GOES_ON_WITHIN, Told::Nobody),
+            _ => return,
+        };
+        *quiet_for += 1;
+        if *quiet_for >= waits_for {
+            self.forget();
+            asks.push(Ask::Tell(told));
         }
     }
 
@@ -243,8 +262,8 @@ impl Ear {
         };
         // Said again, or after a word nobody meant.
         let wanted = after_name(wanted).unwrap_or(wanted);
+        let is_called = after_name(&said).is_some();
         if self.state == State::Attending {
-            let is_called = after_name(&said).is_some();
             let told = match wanted {
                 "" if is_called => vec![Ask::Tell(Told::Waits)],
                 "" => Vec::new(),
@@ -252,6 +271,10 @@ impl Ear {
             };
             self.attend();
             return told;
+        }
+        if wanted.is_empty() && matches!(self.state, State::Over { .. }) && !is_called {
+            self.forget();
+            return vec![Ask::Tell(Told::Nobody)];
         }
         if wanted.is_empty() {
             // The name again, or a noise: they may still be about to say it.
@@ -317,6 +340,33 @@ mod tests {
         (0..blocks(milliseconds))
             .flat_map(|_| ear.push(&block))
             .collect()
+    }
+
+    #[test]
+    fn who_speaks_over_phoenix_is_heard_from_their_first_word_on() {
+        let mut ear = Ear::default();
+        let begun: Vec<i16> = [sound(0).repeat(10), sound(3_000).repeat(10)].concat();
+        assert_eq!(ear.speaks_over(&begun), []);
+        let asks = quiet(&mut ear, 300);
+        let [Ask::Text(number, clip)] = asks.as_slice() else {
+            panic!("the words are asked for");
+        };
+        assert!(clip.len() > 15 * BLOCK, "with what they began with");
+        assert_eq!(ear.text_read(*number, "Tamam, sus."), []);
+        let told = Ask::Tell(Told::Wants("Tamam, sus.".to_owned()));
+        assert_eq!(quiet(&mut ear, 500), [told]);
+    }
+
+    #[test]
+    fn noise_over_phoenix_lets_it_go_on() {
+        let mut ear = Ear::default();
+        assert_eq!(ear.speaks_over(&sound(0)), []);
+        assert_eq!(quiet(&mut ear, 1_000), [Ask::Tell(Told::Nobody)]);
+        // It was loud, but there are no words in it.
+        ear.speaks_over(&sound(3_000).repeat(10));
+        let number = number(&quiet(&mut ear, 300));
+        ear.text_read(number, "");
+        assert_eq!(quiet(&mut ear, 500), [Ask::Tell(Told::Nobody)]);
     }
 
     fn is_name(asks: &[Ask]) -> bool {

@@ -8,13 +8,23 @@ use std::thread;
 use std::time::Duration;
 use windows_sys::Win32::Media::Audio::{
     CALLBACK_NULL, HWAVEOUT, WAVE_FORMAT_PCM, WAVE_MAPPER, WAVEFORMATEX, WAVEHDR, WHDR_DONE,
-    waveOutClose, waveOutOpen, waveOutPrepareHeader, waveOutReset, waveOutUnprepareHeader,
-    waveOutWrite,
+    waveOutClose, waveOutOpen, waveOutPause, waveOutPrepareHeader, waveOutReset, waveOutRestart,
+    waveOutUnprepareHeader, waveOutWrite,
 };
 
 const BYTES: u16 = 2;
 const LOOK_EVERY: Duration = Duration::from_millis(10);
 const HEADER_SIZE: u32 = size_of::<WAVEHDR>() as u32;
+
+/// What is to become of a sound that is played.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wish {
+    GoOn,
+    /// It stops where it is, and may go on from there.
+    Hold,
+    /// Nobody wants to hear it any more.
+    End,
+}
 
 /// The one the user has set as theirs when it is opened.
 pub struct Speaker(HWAVEOUT);
@@ -46,9 +56,9 @@ impl Speaker {
         Ok(Self(speaker))
     }
 
-    /// Returns when all of it was heard, or as soon as `is_over` says that
-    /// nobody wants to hear it any more.
-    pub fn play(&mut self, sound: &[f32], is_over: impl Fn() -> bool) -> io::Result<()> {
+    /// Returns when all of it was heard, or as soon as `wish` says that nobody
+    /// wants to hear it any more.
+    pub fn play(&mut self, sound: &[f32], mut wish: impl FnMut() -> Wish) -> io::Result<()> {
         let mut samples: Vec<i16> = sound
             .iter()
             .map(|it| (it.clamp(-1.0, 1.0) * f32::from(i16::MAX)) as i16)
@@ -70,12 +80,24 @@ impl Speaker {
         unsafe {
             told(waveOutPrepareHeader(self.0, place, HEADER_SIZE))?;
             let written = told(waveOutWrite(self.0, place, HEADER_SIZE));
+            let mut is_held = false;
             while written.is_ok()
                 && ptr::read_volatile(&raw const (*place).dwFlags) & WHDR_DONE == 0
             {
-                if is_over() {
-                    waveOutReset(self.0);
-                    break;
+                match wish() {
+                    Wish::End => {
+                        waveOutReset(self.0);
+                        break;
+                    }
+                    Wish::Hold if !is_held => {
+                        waveOutPause(self.0);
+                        is_held = true;
+                    }
+                    Wish::GoOn if is_held => {
+                        waveOutRestart(self.0);
+                        is_held = false;
+                    }
+                    Wish::Hold | Wish::GoOn => {}
                 }
                 thread::sleep(LOOK_EVERY);
             }

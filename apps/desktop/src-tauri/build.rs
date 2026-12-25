@@ -33,6 +33,7 @@ const COMMANDS: &[&str] = &[
     "learn_to_say",
     "say",
     "be_quiet",
+    "speak_on",
     "hear_voice",
     "speech_files",
     "fetch_speech_files",

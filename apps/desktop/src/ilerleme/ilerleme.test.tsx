@@ -45,7 +45,7 @@ function cerceve(): HTMLIFrameElement {
 }
 
 describe("the progress card", () => {
-  it("tells the steps, how much is done and when it last changed", () => {
+  it("tells the steps, and how many are done", () => {
     render(<IlerlemeKarti ilerleme={ILERLEME} />);
 
     const satirlar = screen.getAllByRole("listitem").map((satir) => satir.textContent);
@@ -55,9 +55,35 @@ describe("the progress card", () => {
       "sürüyor",
       "bekliyor",
     ]);
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("33");
-    expect(screen.getByText("%33")).toBeTruthy();
-    expect(screen.getByText("güncellendi 14:55:40")).toBeTruthy();
+    expect(screen.getByText("1/3")).toBeTruthy();
+    const suren = screen.getAllByRole("listitem").filter((satir) => satir.ariaCurrent === "step");
+    expect(suren.map((satir) => satir.textContent)).toEqual(["Uçtan uca testler"]);
+  });
+
+  it("stands under the last word while it goes on, and where it was made afterwards", () => {
+    const akis = (suruyor: boolean): Oge[] => [
+      {
+        tur: "ajan",
+        kimlik: 1,
+        ajan: "claude",
+        alt: null,
+        parcalar: [
+          { ...ILERLEME, suruyor },
+          { tur: "metin", metin: "Duvarları bitirdim.", seq: 2 },
+        ],
+      } as Oge,
+    ];
+    const sonraMi = () =>
+      Boolean(
+        screen
+          .getByText("Duvarları bitirdim.")
+          .compareDocumentPosition(screen.getByRole("region", { name: "İlerleme" })) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    const { rerender } = render(<Akis ogeler={akis(true)} />);
+    expect(sonraMi()).toBe(true);
+    rerender(<Akis ogeler={akis(false)} />);
+    expect(sonraMi()).toBe(false);
   });
 
   it("does not say a step still goes on once the turn is over", () => {
@@ -67,10 +93,9 @@ describe("the progress card", () => {
     expect(screen.getByRole("img", { name: "yarıda kaldı" })).toBeTruthy();
   });
 
-  it("is full only when every step is done, and names the steps it leaves out", () => {
+  it("names the steps it leaves out", () => {
     render(<IlerlemeKarti ilerleme={{ ...ILERLEME, biten: 299, toplam: 300 }} />);
 
-    expect(screen.getByText("%99")).toBeTruthy();
     expect(screen.getByText("297 adım daha")).toBeTruthy();
   });
 

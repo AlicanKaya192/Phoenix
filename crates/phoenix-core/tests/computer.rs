@@ -5,7 +5,7 @@
 use phoenix_core::{
     AgentLauncher, AgentOutput, AgentSession, Core, CoreError, Desktop, KeepAwake, LaunchRequest,
     ModelsError, NewSession, OwnToolCall, PermissionSettings, Place, Recorder, ShownElement,
-    ShownWindow, Start, WindowPicture,
+    ShownThing, ShownWindow, Start, WindowPicture,
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision,
@@ -40,12 +40,14 @@ struct Screen {
     put_away: bool,
     /// The user works elsewhere, and the screen tells of what is there.
     behind: bool,
+    things: Vec<ShownThing>,
     on_top: isize,
     /// So many looks still find another window there: it takes a moment to come up.
     looks_until_up: u32,
     element: Option<ShownElement>,
     done: Vec<String>,
     closes_on_click: bool,
+    has_no_picture: bool,
 }
 
 type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
@@ -83,11 +85,13 @@ impl MadeUp {
                 place: PLACE,
                 put_away: false,
                 behind: false,
+                things: Vec::new(),
                 on_top: EDITOR,
                 looks_until_up: 0,
                 element: named("Metin"),
                 done: Vec::new(),
                 closes_on_click: false,
+                has_no_picture: false,
             }),
             StopKey::default(),
         ))
@@ -131,12 +135,19 @@ impl Desktop for MadeUp {
         self.0.lock().unwrap().windows.clone()
     }
 
+    fn things(&self, _: isize) -> Vec<ShownThing> {
+        self.0.lock().unwrap().things.clone()
+    }
+
     fn place_of(&self, _: isize) -> Option<Place> {
         let screen = self.0.lock().unwrap();
         (!screen.put_away).then_some(screen.place)
     }
 
     fn picture(&self, window: isize, _: u32) -> io::Result<WindowPicture> {
+        if self.0.lock().unwrap().has_no_picture {
+            return Err(io::Error::other("nothing to see"));
+        }
         Ok(WindowPicture {
             png: format!("resim {window}").into_bytes(),
             width: 400,
@@ -620,6 +631,87 @@ async fn program_of_the_system_is_started_with_the_users_yes_and_shown_at_once()
     let again = rig.step(open, Decision::Deny).await;
     assert!(again.done && again.card.is_none(), "{}", again.text);
     assert_eq!(rig.screen.done(), ["start mspaint.exe"]);
+}
+
+/// The picture is half as large as the window.
+#[tokio::test]
+async fn things_are_told_by_name_and_place_and_later_only_what_changed() {
+    let thing = |name: &str, (along, down): (i32, i32), (width, height), is_holder| ShownThing {
+        name: name.to_owned(),
+        place: Place {
+            left: PLACE.left + along,
+            top: PLACE.top + down,
+            width,
+            height,
+        },
+        is_holder,
+    };
+    let mut rig = rig("adlar", ComputerUse::AskRiskyOnly).await;
+    rig.screen.change(|screen| {
+        screen.element = named("Kalem");
+        screen.things = vec![
+            thing("Araçlar", (0, 0), (100, 20), true),
+            thing("Kalem", (20, 40), (40, 20), false),
+            // A list has it once as its entry, and once as the button in it.
+            thing("Kalem", (22, 42), (30, 10), false),
+            thing("Tuval", (100, 100), (600, 200), true),
+            thing("Ekran dışı", (-500, 0), (20, 20), false),
+        ];
+    });
+    let open = rig.step(on("open"), Decision::AllowOnce).await;
+    let told = |text: &str| -> Value {
+        let data = &text[text.find('{').expect("it is told")..];
+        let about: Value = serde_json::from_str(data).expect("it is JSON");
+        about["things"].clone()
+    };
+    let all = json!(["Kalem 20,25", "Tuval 50,50-350,150"]);
+    assert_eq!(told(&open.text), all, "{}", open.text);
+
+    let step = rig.step(click(), Decision::Deny).await;
+    assert_eq!(told(&step.text), Value::Null, "{}", step.text);
+    rig.screen.change(|screen| {
+        screen
+            .things
+            .push(thing("Geri al", (0, 40), (20, 20), false));
+    });
+    let step = rig.step(click(), Decision::Deny).await;
+    assert_eq!(told(&step.text), json!(["Geri al 5,25"]));
+    // Whoever looks wants to know it all.
+    let look = rig.step(on("look"), Decision::Deny).await;
+    let all = json!(["Kalem 20,25", "Tuval 50,50-350,150", "Geri al 5,25"]);
+    assert_eq!(told(&look.text), all);
+}
+
+#[tokio::test]
+async fn step_without_a_program_is_one_in_the_last() {
+    let mut rig = rig("adsiz", ComputerUse::AskEveryAction).await;
+    let mut step = click();
+    step.as_object_mut().expect("fields").remove("app");
+    let before = rig.step(step.clone(), Decision::AllowOnce).await;
+    assert!(!before.done, "{}", before.text);
+    assert!(before.text.contains("missing field `app`"));
+
+    rig.at_the_editor().await;
+    let after = rig.step(step.clone(), Decision::AllowOnce).await;
+    assert!(after.done, "{}", after.text);
+    let (shown, ..) = after.card.expect("the user is asked");
+    assert_eq!(shown["app"], "notepad", "and is told where");
+
+    // One that was opened is the last, also while it cannot be seen.
+    rig.screen.change(|screen| screen.has_no_picture = true);
+    let open = json!({ "action": "open", "app": "chrome" });
+    assert!(rig.step(open, Decision::AllowOnce).await.done);
+    let look = json!({ "action": "look" });
+    let unseen = rig.step(look.clone(), Decision::AllowOnce).await;
+    assert!(unseen.text.contains("nothing to see"), "{}", unseen.text);
+    rig.screen.change(|screen| screen.has_no_picture = false);
+    let seen = rig.step(look, Decision::Deny).await;
+    // "resim 2" in base64.
+    assert_eq!(seen.picture.as_deref(), Some("cmVzaW0gMg=="));
+    // And one that is looked at again is the last again.
+    assert!(rig.step(on("look"), Decision::Deny).await.done);
+    let back = rig.step(step, Decision::AllowOnce).await;
+    assert_eq!(back.card.expect("asked").0["app"], "notepad");
 }
 
 #[tokio::test]

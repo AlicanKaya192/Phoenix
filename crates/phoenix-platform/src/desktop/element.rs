@@ -23,19 +23,31 @@ const ELEMENT_FROM_HANDLE: usize = 6;
 const ELEMENT_FROM_POINT: usize = 7;
 const GET_FOCUSED_ELEMENT: usize = 8;
 const CONTROL_VIEW_WALKER: usize = 14;
+const CREATE_CACHE_REQUEST: usize = 20;
 const CREATE_TRUE_CONDITION: usize = 21;
 const CREATE_PROPERTY_CONDITION: usize = 23;
 const FIND_ALL: usize = 6;
+const FIND_ALL_BUILD_CACHE: usize = 8;
+const ADD_PROPERTY: usize = 3;
 const PARENT_ELEMENT: usize = 3;
 const CURRENT_CONTROL_TYPE: usize = 21;
 const CURRENT_NAME: usize = 23;
 const CURRENT_IS_PASSWORD: usize = 35;
 const CURRENT_BOUNDING_RECTANGLE: usize = 43;
+const CACHED_CONTROL_TYPE: usize = 53;
+const CACHED_NAME: usize = 55;
+const CACHED_IS_PASSWORD: usize = 67;
+const CACHED_BOUNDING_RECTANGLE: usize = 75;
 const ARRAY_LENGTH: usize = 3;
 const ARRAY_ELEMENT: usize = 4;
 
 /// `UIA_IsPasswordPropertyId`.
 const IS_PASSWORD: i32 = 30_019;
+/// `UIA_IsOffscreenPropertyId`.
+const IS_OFFSCREEN: i32 = 30_022;
+/// What is told of each part at once: where it is, its kind, its name, and
+/// whether it hides what is typed.
+const TOLD: [i32; 4] = [30_001, 30_003, 30_005, IS_PASSWORD];
 /// `TreeScope_Subtree`.
 const WHOLE_TREE: i32 = 7;
 /// A program with a very large page may take long to tell of all of it.
@@ -47,7 +59,8 @@ const MOST_PARTS: i32 = 1_500;
 const PARTS_TELL_WITHIN: Duration = Duration::from_millis(700);
 
 // `UIA_…ControlTypeId`: what holds other parts, and what only adorns one.
-const HOLDERS: [i32; 4] = [50_025, 50_026, 50_032, 50_033];
+const WINDOW: i32 = 50_032;
+const HOLDERS: [i32; 4] = [50_025, 50_026, WINDOW, 50_033];
 /// How far above its picture a button may be.
 const MOST_STEPS_UP: usize = 3;
 const IMAGE: i32 = 50_006;
@@ -72,6 +85,10 @@ impl Truth {
         value: -1,
         rest: [0; 7],
     };
+    const NO: Self = Self {
+        value: 0,
+        ..Self::YES
+    };
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,6 +99,17 @@ pub struct Element {
     pub kind: i32,
     /// What is typed there is hidden.
     pub is_password: bool,
+}
+
+impl Element {
+    /// It holds other parts, and does nothing itself.
+    pub fn is_holder(&self) -> bool {
+        HOLDERS.contains(&self.kind)
+    }
+
+    pub fn is_window(&self) -> bool {
+        self.kind == WINDOW
+    }
 }
 
 /// `None` when nothing there tells of itself.
@@ -230,14 +258,11 @@ unsafe fn each_below(
     element: *mut c_void,
     condition: *mut c_void,
     most: i32,
-    mut look: impl FnMut(*mut c_void) -> bool,
+    look: impl FnMut(*mut c_void) -> bool,
 ) -> bool {
     type FindAll =
         unsafe extern "system" fn(*mut c_void, i32, *mut c_void, *mut *mut c_void) -> HRESULT;
-    type Length = unsafe extern "system" fn(*mut c_void, *mut i32) -> HRESULT;
-    type Get = unsafe extern "system" fn(*mut c_void, i32, *mut *mut c_void) -> HRESULT;
     let mut found = ptr::null_mut();
-    let mut length = 0;
     // SAFETY: the places in the tables are those of these functions, every
     // place that is written is valid, and each object is released once.
     unsafe {
@@ -245,6 +270,27 @@ unsafe fn each_below(
         if find_all(element, WHOLE_TREE, condition, &raw mut found) < 0 || found.is_null() {
             return false;
         }
+        let all_told = each_in(found, most, look);
+        release(found);
+        all_told
+    }
+}
+
+/// The same for each of a list of elements.
+///
+/// # Safety
+/// `found` is an `IUIAutomationElementArray`.
+#[allow(unsafe_code)]
+unsafe fn each_in(
+    found: *mut c_void,
+    most: i32,
+    mut look: impl FnMut(*mut c_void) -> bool,
+) -> bool {
+    type Length = unsafe extern "system" fn(*mut c_void, *mut i32) -> HRESULT;
+    type Get = unsafe extern "system" fn(*mut c_void, i32, *mut *mut c_void) -> HRESULT;
+    let mut length = 0;
+    // SAFETY: as above.
+    unsafe {
         let get_length: Length = function(found, ARRAY_LENGTH);
         let get: Get = function(found, ARRAY_ELEMENT);
         let mut goes_on = get_length(found, &raw mut length) >= 0;
@@ -255,7 +301,6 @@ unsafe fn each_below(
                 release(part);
             }
         }
-        release(found);
         goes_on && length <= most
     }
 }
@@ -264,12 +309,20 @@ unsafe fn each_below(
 /// `element` is an `IUIAutomationElement`.
 #[allow(unsafe_code)]
 unsafe fn area_of(element: *mut c_void) -> Option<Area> {
+    // SAFETY: that is the place of the function.
+    unsafe { area_by(element, CURRENT_BOUNDING_RECTANGLE) }
+}
+
+/// # Safety
+/// As above; `place_in_table` is that of a function that tells of the place.
+#[allow(unsafe_code)]
+unsafe fn area_by(element: *mut c_void, place_in_table: usize) -> Option<Area> {
     type Rectangle = unsafe extern "system" fn(*mut c_void, *mut RECT) -> HRESULT;
     let mut place = RECT::default();
     // SAFETY: the place in the table is that of this function, and `place`
     // is valid.
     unsafe {
-        let rectangle: Rectangle = function(element, CURRENT_BOUNDING_RECTANGLE);
+        let rectangle: Rectangle = function(element, place_in_table);
         (rectangle(element, &raw mut place) >= 0)
             .then(|| Area::of(&place))
             .flatten()
@@ -331,6 +384,77 @@ fn ask_for_hidden_fields(window: isize) -> Option<Vec<Area>> {
     })
 }
 
+/// The named parts of a window that are to be seen, in the order the program
+/// has them in, with their places on the screen. All of it comes in one
+/// answer: a page asked part by part takes seconds. `None` when the program
+/// does not tell in time.
+pub fn parts_of(window: isize) -> Option<Vec<(Element, Area)>> {
+    let (tell, told) = mpsc::channel();
+    thread::spawn(move || {
+        let _pixels = TruePixels::on_this_thread();
+        let _ = tell.send(ask_for_parts(window));
+    });
+    told.recv_timeout(TELLS_WITHIN).ok().flatten()
+}
+
+fn ask_for_parts(window: isize) -> Option<Vec<(Element, Area)>> {
+    type FromHandle = unsafe extern "system" fn(*mut c_void, HWND, *mut *mut c_void) -> HRESULT;
+    type Condition =
+        unsafe extern "system" fn(*mut c_void, i32, Truth, *mut *mut c_void) -> HRESULT;
+    type NewRequest = unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT;
+    type Add = unsafe extern "system" fn(*mut c_void, i32) -> HRESULT;
+    type Find = unsafe extern "system" fn(
+        *mut c_void,
+        i32,
+        *mut c_void,
+        *mut c_void,
+        *mut *mut c_void,
+    ) -> HRESULT;
+    with_automation(|automation| {
+        let (mut root, mut condition) = (ptr::null_mut(), ptr::null_mut());
+        let (mut request, mut found) = (ptr::null_mut(), ptr::null_mut());
+        let mut parts = Vec::new();
+        // SAFETY: see `with_automation`; the places in the tables are those
+        // of these functions, and each object is released once.
+        #[allow(unsafe_code)]
+        unsafe {
+            let from_handle: FromHandle = function(automation, ELEMENT_FROM_HANDLE);
+            let make: Condition = function(automation, CREATE_PROPERTY_CONDITION);
+            let new_request: NewRequest = function(automation, CREATE_CACHE_REQUEST);
+            let ready = from_handle(automation, window as HWND, &raw mut root) >= 0
+                && !root.is_null()
+                && make(automation, IS_OFFSCREEN, Truth::NO, &raw mut condition) >= 0
+                && !condition.is_null()
+                && new_request(automation, &raw mut request) >= 0
+                && !request.is_null()
+                && TOLD.iter().all(|it| {
+                    let add: Add = function(request, ADD_PROPERTY);
+                    add(request, *it) >= 0
+                });
+            let told = ready && {
+                let find: Find = function(root, FIND_ALL_BUILD_CACHE);
+                find(root, WHOLE_TREE, condition, request, &raw mut found) >= 0 && !found.is_null()
+            };
+            if told {
+                each_in(found, MOST_PARTS, |part| {
+                    if let (Some(element), Some(area)) = (
+                        read_by(part, CACHED),
+                        area_by(part, CACHED_BOUNDING_RECTANGLE),
+                    ) && !element.name.trim().is_empty()
+                    {
+                        parts.push((element, area));
+                    }
+                    true
+                });
+            }
+            for object in [found, request, condition, root] {
+                release(object);
+            }
+            told.then_some(parts)
+        }
+    })
+}
+
 fn ask(find: impl FnOnce(*mut c_void, *mut *mut c_void) -> HRESULT) -> Option<Element> {
     with_automation(|automation| {
         let mut element = ptr::null_mut();
@@ -382,6 +506,23 @@ fn with_automation<T>(use_it: impl FnOnce(*mut c_void) -> Option<T>) -> Option<T
 /// `element` is an `IUIAutomationElement`.
 #[allow(unsafe_code)]
 unsafe fn read(element: *mut c_void) -> Option<Element> {
+    // SAFETY: the element is one.
+    unsafe { read_by(element, CURRENT) }
+}
+
+/// Where the functions are that tell of an element: its kind, its name, and
+/// whether it hides what is typed. As it is now, or as it was asked for.
+type Places = [usize; 3];
+const CURRENT: Places = [CURRENT_CONTROL_TYPE, CURRENT_NAME, CURRENT_IS_PASSWORD];
+const CACHED: Places = [CACHED_CONTROL_TYPE, CACHED_NAME, CACHED_IS_PASSWORD];
+
+/// # Safety
+/// As above; with `CACHED` it was found together with what it tells.
+#[allow(unsafe_code)]
+unsafe fn read_by(
+    element: *mut c_void,
+    [kind_at, name_at, password_at]: Places,
+) -> Option<Element> {
     type GetText = unsafe extern "system" fn(*mut c_void, *mut BSTR) -> HRESULT;
     type GetNumber = unsafe extern "system" fn(*mut c_void, *mut i32) -> HRESULT;
     let mut name: BSTR = ptr::null();
@@ -390,9 +531,9 @@ unsafe fn read(element: *mut c_void) -> Option<Element> {
     // SAFETY: the places in the table are those of these functions, each
     // place that is written is valid, and the text is freed once.
     unsafe {
-        let get_name: GetText = function(element, CURRENT_NAME);
-        let get_kind: GetNumber = function(element, CURRENT_CONTROL_TYPE);
-        let get_password: GetNumber = function(element, CURRENT_IS_PASSWORD);
+        let get_name: GetText = function(element, name_at);
+        let get_kind: GetNumber = function(element, kind_at);
+        let get_password: GetNumber = function(element, password_at);
         get_name(element, &raw mut name);
         get_kind(element, &raw mut kind);
         let told = get_password(element, &raw mut is_password) >= 0;
@@ -470,7 +611,6 @@ mod tests {
 
     #[test]
     fn nameless_picture_is_the_button_it_lies_on_but_never_its_window() {
-        const WINDOW: i32 = 50_032;
         let named = |above: Vec<Element>| adorned(element("", IMAGE), above).name;
         let window = || element("Adsız - Paint", WINDOW);
 

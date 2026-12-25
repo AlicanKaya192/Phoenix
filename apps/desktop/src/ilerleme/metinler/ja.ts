@@ -2,8 +2,6 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ja: IlerlemeMetinleri = {
   ilerleme: "進行状況",
-  guncellendi: (saat) => `${saat} に更新`,
-  yerinde: "このカードはその場で更新され、新しいメッセージは追加しません。",
   durum: {
     done: "完了",
     running: "進行中",

@@ -10,6 +10,9 @@ export type KulakHaberi =
   | { told: "wants"; text: string }
   /** Nothing came after the name. */
   | { told: "nothing" }
+  /** Somebody speaks over Phoenix, which is quiet by now; what they say follows, or `nobody`. */
+  | { told: "over" }
+  | { told: "nobody" }
   | { told: "deaf"; why: SagirlikNedeni };
 
 export type SagirlikNedeni = "no_microphone" | "not_allowed" | "no_model" | "unsupported" | "gone";
@@ -38,13 +41,15 @@ export interface SesliKabuk {
   /** Listens for the name in that language; `null` listens to nobody. */
   kulakAyarla(dil: SesliDil | null): Promise<KulakDurumu>;
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
-  /** While Phoenix speaks itself, the shell has the ear hear nothing. */
+  /** While Phoenix speaks itself, the shell has the ear hear only who speaks over it. */
   kulagaSoyle(emir: "open" | "attend" | "forget"): Promise<void>;
   /** Has these ready, to be said at once when they are asked for. `false`: it cannot. */
   hazirla(metinler: readonly string[], ses: SesAdi, dil: SesliDil): Promise<boolean>;
   /** Says a text after those before it. `false`: it cannot. */
   soyle(metin: string, ses: SesAdi, dil: SesliDil): Promise<boolean>;
   sus(): Promise<void>;
+  /** Goes on where it stopped when somebody seemed to speak over it. */
+  sozeDevam(): Promise<void>;
   sesiDinle(haber: (olan: SesHaberi) => void): Promise<void>;
   sesDosyalari(): Promise<SesDosyalari>;
   /** Fetches the models of a part; `gelen` hears how many bytes are there. */

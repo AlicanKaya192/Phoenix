@@ -3,8 +3,9 @@
 //!
 //! `phoenix-ear <small model> <large model> <language> [<folder>]` tells one
 //! line of JSON for each thing on its output, and takes one word for each on
-//! its input: `open`, `attend`, `forget`, `pause`, `resume`. The folder holds the
-//! models of the graphics card; once they are loaded, they do it all.
+//! its input: `open`, `attend`, `forget`, `pause`, `resume`. Between the last two
+//! Phoenix speaks itself, and only who speaks over it is heard. The folder holds
+//! the models of the graphics card; once they are loaded, they do it all.
 
 use serde::Serialize;
 use std::io::{self, BufRead, Write};
@@ -22,6 +23,9 @@ enum Line {
         text: String,
     },
     Nothing,
+    /// Somebody speaks over Phoenix. What they say follows, or `nobody`.
+    Over,
+    Nobody,
     /// Why it hears nothing; it tries again by itself where that can help.
     Deaf {
         why: Why,
@@ -103,11 +107,13 @@ mod hearing {
     use super::{Line, Order, Why, orders, tell};
     use phoenix_ear::ear::{Ask, Ear, Told};
     use phoenix_ear::echo::Echo;
+    use phoenix_ear::over::Over;
     use phoenix_ear::played::{Part, Played};
     use phoenix_ear::reader::{RATE, Reader};
     use phoenix_ear::scribe::Scribe;
     use phoenix_ear::speech::BLOCK;
     use phoenix_platform::{Loudspeaker, Microphone};
+    use std::collections::VecDeque;
     use std::io;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -137,13 +143,19 @@ mod hearing {
     type Card = Arc<Mutex<Option<Scribe>>>;
 
     enum News {
-        Block(Vec<i16>),
+        Block(Block),
         Listens,
         Deaf(Why),
         Name(String),
         Text(u64, String),
         Order(Order),
         Over,
+    }
+
+    struct Block {
+        heard: Vec<i16>,
+        /// What this computer played then.
+        played: Vec<i16>,
     }
 
     enum Job {
@@ -224,12 +236,22 @@ mod hearing {
     fn attend(news: &Receiver<News>, names: &Sender<Vec<i16>>, texts: &Sender<Job>) {
         let mut ear = Ear::default();
         let mut is_paused = false;
+        let mut over = Over::default();
         // Set once nobody wants the text that is being read any more.
         let mut given_up = Arc::new(AtomicBool::new(false));
         while let Ok(news) = news.recv() {
             let asks = match news {
-                News::Block(_) if is_paused => Vec::new(),
-                News::Block(block) => ear.push(&block),
+                News::Block(block) if is_paused => {
+                    if over.push(&block.heard, &block.played) {
+                        is_paused = false;
+                        tell(&Line::Over);
+                        let _ = texts.send(Job::Load);
+                        ear.speaks_over(&over.take_before())
+                    } else {
+                        Vec::new()
+                    }
+                }
+                News::Block(block) => ear.push(&block.heard),
                 News::Name(said) => ear.name_read(&said),
                 News::Text(number, said) => ear.text_read(number, &said),
                 News::Listens => {
@@ -254,6 +276,7 @@ mod hearing {
                         Order::Forget => ear.forget(),
                         Order::Pause => {
                             is_paused = true;
+                            over.begin();
                             ear.forget();
                         }
                         Order::Resume => is_paused = false,
@@ -279,6 +302,7 @@ mod hearing {
                     Ask::Tell(Told::Waits) => tell(&Line::Waits),
                     Ask::Tell(Told::Wants(text)) => tell(&Line::Wants { text }),
                     Ask::Tell(Told::Nothing) => tell(&Line::Nothing),
+                    Ask::Tell(Told::Nobody) => tell(&Line::Nobody),
                 }
             }
         }
@@ -372,19 +396,48 @@ mod hearing {
     fn hand_on(mut microphone: Microphone, news: &Sender<News>) -> Option<()> {
         let (mut both, mut echo) = (Played::default(), Echo::default());
         let mut own = Own::default();
+        let mut tried = Tried::default();
         while microphone
-            .read(|at, sound| both.hear(&Part { at, sound }))
+            .read(|at, sound| {
+                let sound = &tried.along_with(sound);
+                both.hear(&Part { at, sound });
+            })
             .is_ok()
         {
             own.read(|at, sound| both.play(&Part { at, sound }));
             while let Some((heard, played)) = both.ready() {
-                for block in echo.take_out(&heard, &played).chunks(BLOCK) {
-                    news.send(News::Block(block.to_vec())).ok()?;
+                let heard = echo.take_out(&heard, &played);
+                for (heard, played) in heard.chunks(BLOCK).zip(played.chunks(BLOCK)) {
+                    let (heard, played) = (heard.to_vec(), played.to_vec());
+                    news.send(News::Block(Block { heard, played })).ok()?;
                 }
             }
             thread::sleep(BETWEEN_READS);
         }
         Some(())
+    }
+
+    /// To try the ear without anybody there: in a build for that, sentences
+    /// from a file are heard as if somebody said them.
+    #[derive(Default)]
+    struct Tried(VecDeque<i16>);
+
+    impl Tried {
+        fn along_with(&mut self, sound: &[i16]) -> Vec<i16> {
+            if cfg!(debug_assertions)
+                && self.0.is_empty()
+                && let Some(file) = std::env::var_os("PHOENIX_EAR_HEARS_FILE")
+                && let Ok(said) = std::fs::read(&file)
+            {
+                // Once each; the next takes its place.
+                let _ = std::fs::remove_file(&file);
+                let (samples, _) = said.as_chunks::<2>();
+                self.0
+                    .extend(samples.iter().copied().map(i16::from_le_bytes));
+            }
+            let said = |it: &i16| it.saturating_add(self.0.pop_front().unwrap_or(0));
+            sound.iter().map(said).collect()
+        }
     }
 
     /// What this computer plays itself. Without it, that is heard as well.
@@ -397,10 +450,6 @@ mod hearing {
 
     impl Own {
         fn read(&mut self, mut take: impl FnMut(u64, &[i16])) {
-            // To try the ear with sentences this computer plays.
-            if cfg!(debug_assertions) && std::env::var_os("PHOENIX_EAR_HEARS_ALL").is_some() {
-                return;
-            }
             if self.since.is_none_or(|it| it.elapsed() > LOOKS_AGAIN_AFTER) {
                 self.loudspeaker = Loudspeaker::open().ok();
                 self.since = Some(Instant::now());
@@ -429,6 +478,8 @@ mod tests {
         let line = |line| serde_json::to_string(&line).expect("text");
         assert_eq!(line(Line::Ready), r#"{"told":"ready"}"#);
         assert_eq!(line(Line::Waits), r#"{"told":"waits"}"#);
+        assert_eq!(line(Line::Over), r#"{"told":"over"}"#);
+        assert_eq!(line(Line::Nobody), r#"{"told":"nobody"}"#);
         let wants = Line::Wants {
             text: "saat \"kaç\"?".to_owned(),
         };

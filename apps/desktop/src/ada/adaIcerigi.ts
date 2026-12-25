@@ -43,6 +43,8 @@ interface Bekleyen extends Kimden {
 interface Calisan extends Kimden {
   baslik: string;
   calisan: number;
+  /** The step it is at, where it keeps a list of them. */
+  adim?: { metin: string; sira: number; toplam: number } | null;
   /** The programs it works in for what was asked last; those of earlier wishes stay open to it. */
   programlar: readonly string[];
 }
@@ -254,6 +256,21 @@ function turunProgramlari(olaylar: readonly Event[]): readonly string[] {
   return acikProgramlar(olaylar).filter((ad) => !once.includes(ad) || kullanilan.includes(ad));
 }
 
+/** What the agent's own list says it is at, in the turn that runs. */
+function surenAdim(olaylar: readonly Event[]): Calisan["adim"] {
+  const basi = olaylar.map(({ type }) => type).lastIndexOf("user_message") + 1;
+  const liste = olaylar
+    .slice(basi)
+    .filter(({ type }) => type === "progress_updated")
+    .at(-1);
+  if (liste?.type !== "progress_updated") {
+    return null;
+  }
+  const yer = liste.steps.findIndex(({ state }) => state === "running");
+  const adim = liste.steps[yer];
+  return adim ? { metin: adim.text, sira: yer + 1, toplam: liste.total } : null;
+}
+
 function calisan(
   oturumlar: readonly SessionSummary[],
   olaylar: OturumOlaylari,
@@ -278,6 +295,7 @@ function calisan(
     kim: { ajan: son.ajan, ad: son.ad },
     baslik: basligi(oturumlar, son.kimlik),
     calisan: calisanlar.length,
+    adim: surenAdim(olaylar.get(son.kimlik) ?? []),
     programlar: turunProgramlari(olaylar.get(son.kimlik) ?? []),
   };
   if (arac?.type !== "tool_started") {

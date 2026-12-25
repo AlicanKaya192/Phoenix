@@ -6,6 +6,7 @@ use crate::context;
 use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
 use crate::servers::{ToolServer, mcp_config, shell_command};
+use crate::steps;
 use crate::translate::{StreamError, StreamTranslator};
 use phoenix_platform::{ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentState, EventKind};
@@ -303,6 +304,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     }
     command
         .current_dir(&config.cwd)
+        .env(steps::ENABLED.0, steps::ENABLED.1)
         .envs(broker.environment.iter().map(|(name, value)| (name, value)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

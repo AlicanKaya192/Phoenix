@@ -46,6 +46,7 @@ const sesli = {
   hazirla: vi.fn(async () => true),
   soyle: vi.fn(async (_metin: string, _ses: string, _dil: string) => true),
   sus: vi.fn(async () => {}),
+  sozeDevam: vi.fn(async () => {}),
   sesiDinle: vi.fn(async (haber: typeof ses) => {
     ses = haber;
   }),

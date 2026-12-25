@@ -9,6 +9,7 @@ mod instructions;
 mod models;
 mod servers;
 mod session;
+mod steps;
 mod translate;
 mod usage;
 mod version;

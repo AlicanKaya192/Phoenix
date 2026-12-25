@@ -165,6 +165,7 @@ export const sesli: SesliKabuk = {
   hazirla: (texts, style, language) => cagir("learn_to_say", { texts, style, language }),
   soyle: (text, style, language) => cagir("say", { text, style, language }),
   sus: () => cagir("be_quiet"),
+  sozeDevam: () => cagir("speak_on"),
   sesiDinle: (haber) => dinle<SesHaberi>("hear_voice", haber),
   sesDosyalari: () => cagir("speech_files"),
   sesDosyalariniIndir: (part, gelen) => {

@@ -148,14 +148,14 @@ export function yazilar(
       return (
         bilgisayarda(m, icerik, kim) ?? {
           baslik: m.calisiyor(kim),
-          alt: icerik.hedef ?? icerik.baslik,
+          alt: adimi(icerik) ?? icerik.hedef ?? icerik.baslik,
         }
       );
     case "dusunuyor":
       return (
         bilgisayarda(m, icerik, kim) ?? {
           baslik: m.dusunuyor(kim),
-          alt: icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik,
+          alt: adimi(icerik) ?? (icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik),
         }
       );
     case "bitti":
@@ -172,15 +172,21 @@ export function yazilar(
   }
 }
 
+/** Such as "2/5 Paint the roof". */
+function adimi({ adim }: Extract<AdaIcerigi, { tur: "calisiyor" | "dusunuyor" }>): string | null {
+  return adim ? `${adim.sira}/${adim.toplam} ${adim.metin}` : null;
+}
+
 function bilgisayarda(
   m: AdaMetinleri,
-  { programlar, baslik }: { programlar: readonly string[]; baslik: string },
+  icerik: Extract<AdaIcerigi, { tur: "calisiyor" | "dusunuyor" }>,
   kim: string,
 ): { baslik: string; alt: string } | null {
+  const { programlar, baslik } = icerik;
   return programlar.length > 0
     ? {
         baslik: m.bilgisayarda(kim),
-        alt: [programlar.join(", "), baslik].filter(Boolean).join(" · "),
+        alt: [programlar.join(", "), adimi(icerik) ?? baslik].filter(Boolean).join(" · "),
       }
     : null;
 }

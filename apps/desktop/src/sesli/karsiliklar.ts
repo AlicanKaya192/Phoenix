@@ -139,6 +139,32 @@ export function durMu(metin: string): boolean {
   return DUR.has(oz(metin));
 }
 
+const SUS: readonly RegExp[] = [
+  /(söyle|anlat|oku|açıkla|say)m(e|a)(ne|na|nıza|nize)? gerek yok|(söyle|anlat|oku|açıkla)m(e|a)n gerekmez/,
+  /^(\S+ ){0,2}(söyleme|anlatma|okuma|açıklama)$/,
+  /^(sus|sessiz ol|konuşma|kısa kes|kes|yeter|anladım|anladım anladım|anlaşıldı|biliyorum|geç|geçelim|gerek yok|tamamdır)$/,
+  /no need to (say|tell|read|explain)|(don't|do not) (have to|need to) (say|tell|read|explain)/,
+  /^(\S+ )?(stop|quit) (talking|speaking|reading|explaining)$/,
+  /^(skip( it| that)?|got it|i know|i get it|i understand|understood|hush|quiet|be quiet|shut up)$/,
+];
+
+/** Whether whoever says that over Phoenix's words only wants to hear no more of them. */
+export function susMu(metin: string): boolean {
+  const soz = oz(metin);
+  return soz === "" || durMu(metin) || SUS.some((kalip) => kalip.test(soz));
+}
+
+/** Fewer words than these may be in anybody's sentence. */
+const EN_AZ_KENDI = 3;
+
+/** Whether what was heard are only the words Phoenix said itself just then. */
+export function kendiSozuMu(duyulan: string, soylenen: string): boolean {
+  const kendi = new Set(kelimeler(soylenen));
+  const soz = kelimeler(duyulan);
+  const ortak = soz.filter((kelime) => kendi.has(kelime)).length;
+  return soz.length >= EN_AZ_KENDI && ortak >= soz.length * 0.7;
+}
+
 /** What was said without the words that only go along with it. */
 function oz(metin: string): string {
   return kelimeler(metin)

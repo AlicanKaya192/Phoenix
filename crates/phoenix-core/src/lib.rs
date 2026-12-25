@@ -58,7 +58,9 @@ pub use agent::{
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
 pub use board::{Board, BoardFault, CardStart};
-pub use computer::{ComputerAnswer, Desktop, Place, ShownElement, ShownWindow, WindowPicture};
+pub use computer::{
+    ComputerAnswer, Desktop, Place, ShownElement, ShownThing, ShownWindow, WindowPicture,
+};
 pub use core::{
     ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
     Start, guideline_candidates,

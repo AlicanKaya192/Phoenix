@@ -14,7 +14,10 @@ use std::io::{self, BufRead, Write};
 enum Order {
     /// After what is being said already. `language` is meant where the text
     /// does not show another.
-    Say { text: String, language: String },
+    Say {
+        text: String,
+        language: String,
+    },
     /// To be said at once when they are asked for.
     Learn {
         texts: Vec<String>,
@@ -22,6 +25,9 @@ enum Order {
     },
     /// Not another word of it.
     Stop,
+    /// Quiet where it is, for somebody speaks; `go_on` when they do not.
+    Hold,
+    GoOn,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -72,12 +78,12 @@ fn main() {
 mod saying {
     use super::{Line, Order, orders, tell};
     use phoenix_voice::text::{language_of, pieces, plain};
-    use phoenix_voice::{RATE, Speaker, Voice};
+    use phoenix_voice::{RATE, Speaker, Voice, Wish};
     use std::collections::HashMap;
     use std::path::Path;
     use std::process;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
     use std::thread;
     use std::time::Duration;
@@ -118,8 +124,13 @@ mod saying {
         let (sounds, to_play) = mpsc::channel();
         let now = Arc::clone(&turn);
         thread::spawn(move || make(voice, &to_make, &sounds, &now));
-        let (now, all) = (Arc::clone(&turn), Arc::clone(&asked));
-        thread::spawn(move || play(&to_play, &now, &all));
+        let is_held = Arc::new(AtomicBool::new(false));
+        let wanted = Wanted {
+            turn: Arc::clone(&turn),
+            asked: Arc::clone(&asked),
+            is_held: Arc::clone(&is_held),
+        };
+        thread::spawn(move || play(&to_play, &wanted));
         orders(|order| match order {
             Order::Say { text, language } => {
                 asked.fetch_add(1, Ordering::SeqCst);
@@ -146,7 +157,10 @@ mod saying {
             }
             Order::Stop => {
                 turn.fetch_add(1, Ordering::SeqCst);
+                is_held.store(false, Ordering::SeqCst);
             }
+            Order::Hold => is_held.store(true, Ordering::SeqCst),
+            Order::GoOn => is_held.store(false, Ordering::SeqCst),
         });
     }
 
@@ -191,14 +205,34 @@ mod saying {
         }
     }
 
-    fn play(sounds: &Receiver<Sound>, now: &AtomicU64, asked: &AtomicU64) {
+    /// What Phoenix wants of the voice by now.
+    struct Wanted {
+        turn: Arc<AtomicU64>,
+        /// How many texts it was to say.
+        asked: Arc<AtomicU64>,
+        is_held: Arc<AtomicBool>,
+    }
+
+    impl Wanted {
+        /// For a sound of that turn.
+        fn wish(&self, turn: u64) -> Wish {
+            if self.turn.load(Ordering::SeqCst) != turn {
+                Wish::End
+            } else if self.is_held.load(Ordering::SeqCst) {
+                Wish::Hold
+            } else {
+                Wish::GoOn
+            }
+        }
+    }
+
+    fn play(sounds: &Receiver<Sound>, wanted: &Wanted) {
         // Opened anew each time, for the user may have chosen another since.
         let mut speaker = None;
         for sound in sounds {
             match sound {
                 Sound::Piece(turn, sound) => {
-                    let is_over = || now.load(Ordering::SeqCst) != turn;
-                    if is_over() {
+                    if wanted.wish(turn) == Wish::End {
                         continue;
                     }
                     if speaker.is_none() {
@@ -209,15 +243,25 @@ mod saying {
                             &Line::Mute
                         });
                     }
+                    let mut last = Wish::GoOn;
+                    let wish = || {
+                        let wish = wanted.wish(turn);
+                        if (last, wish) == (Wish::Hold, Wish::GoOn) {
+                            // Whoever listens is told as when it began.
+                            tell(&Line::Speaking);
+                        }
+                        last = wish;
+                        wish
+                    };
                     if let Some(open) = &mut speaker
-                        && open.play(&sound, is_over).is_err()
+                        && open.play(&sound, wish).is_err()
                     {
                         speaker = None;
                     }
                 }
                 Sound::End(said) => {
                     // Asked only now: more may have come while this was heard.
-                    let is_last = || said == asked.load(Ordering::SeqCst);
+                    let is_last = || said == wanted.asked.load(Ordering::SeqCst);
                     if is_last() && speaker.is_some() {
                         thread::sleep(LINGERS);
                     }
@@ -255,6 +299,8 @@ mod tests {
             Some(learn)
         );
         assert_eq!(order(r#"{"do":"stop"}"#), Some(Order::Stop));
+        assert_eq!(order(r#"{"do":"hold"}"#), Some(Order::Hold));
+        assert_eq!(order(r#"{"do":"go_on"}"#), Some(Order::GoOn));
         assert_eq!(order("stop"), None);
         let line = |line| serde_json::to_string(&line).expect("text");
         assert_eq!(line(Line::Speaking), r#"{"told":"speaking"}"#);

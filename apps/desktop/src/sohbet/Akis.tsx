@@ -5,7 +5,17 @@ import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BeceriOnerisiKarti } from "../beceriOnerisi/BeceriOnerisiKarti";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
-import type { AjanBlogu, Devir, Izin, Oge, Parca, Sir, Soru, YaridaKalan } from "../durum/sohbet";
+import type {
+  AjanBlogu,
+  Devir,
+  Ilerleme,
+  Izin,
+  Oge,
+  Parca,
+  Sir,
+  Soru,
+  YaridaKalan,
+} from "../durum/sohbet";
 import { GozlemciKarti } from "../gozlemci/GozlemciKarti";
 import { HafizaSatiri } from "../hafiza/HafizaSatiri";
 import { IlerlemeKarti } from "../ilerleme/IlerlemeKarti";
@@ -79,6 +89,14 @@ function etkinKart(ogeler: Oge[]): EtkinKart | undefined {
     .at(-1);
 }
 
+/** The list of the turn that runs now. */
+function surenIlerleme(ogeler: Oge[]): Ilerleme | undefined {
+  return ogeler
+    .flatMap((oge) => (oge.tur === "ajan" ? oge.parcalar : []))
+    .filter((parca): parca is Ilerleme => parca.tur === "ilerleme" && parca.suruyor)
+    .at(-1);
+}
+
 export function Akis({
   ogeler,
   izinYanitla,
@@ -90,6 +108,7 @@ export function Akis({
   blokEylemleri,
 }: AkisProps) {
   const etkin = etkinKart(ogeler);
+  const suren = surenIlerleme(ogeler);
   const altina = (oge: Oge) =>
     (oge === ogeler.at(-1) && cevapEylemleri) || (oge.tur === "ajan" && blokEylemleri?.(oge));
   return (
@@ -107,6 +126,8 @@ export function Akis({
           altinda={altina(oge)}
         />
       ))}
+      {/* Under the last word while it goes on, so that it is always there to be seen. */}
+      {suren && <IlerlemeKarti ilerleme={suren} />}
     </>
   );
 }
@@ -261,7 +282,7 @@ function ParcaGorunumu({
     case "acilmayanSunucular":
       return <AcilmayanSunucular adlar={parca.adlar} />;
     case "ilerleme":
-      return <IlerlemeKarti ilerleme={parca} />;
+      return parca.suruyor ? null : <IlerlemeKarti ilerleme={parca} />;
     case "miniUygulama":
       return <MiniUygulama uygulama={parca} />;
     case "hafiza":

@@ -57,6 +57,10 @@ const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
 const PAGE_TOOL: &str = "WebFetch";
 /// Tools that touch nothing but the agent's own notes and what it shows.
 const HARMLESS_TOOLS: &[&str] = &[
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskUpdate",
     "TodoWrite",
     "ToolSearch",
     SHOW_TOOL,
@@ -1669,7 +1673,9 @@ mod tests {
             verdict(&no_shell, "Write", json!({ "file_path": "a.rs" })),
             Verdict::Allow
         );
-        assert_eq!(verdict(&no_shell, "TodoWrite", json!({})), Verdict::Allow);
+        for tool in ["TodoWrite", "TaskCreate", "TaskUpdate"] {
+            assert_eq!(verdict(&no_shell, tool, json!({})), Verdict::Allow);
+        }
         assert_eq!(
             verdict(
                 &restricted(AgentPermissions::ALL),

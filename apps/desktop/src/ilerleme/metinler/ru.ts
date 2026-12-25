@@ -2,8 +2,6 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ru: IlerlemeMetinleri = {
   ilerleme: "Ход работы",
-  guncellendi: (saat) => `обновлено ${saat}`,
-  yerinde: "Эта карточка обновляется на месте и не добавляет новых сообщений.",
   durum: {
     done: "готово",
     running: "выполняется",

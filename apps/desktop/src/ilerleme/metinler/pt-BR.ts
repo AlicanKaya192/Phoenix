@@ -2,8 +2,6 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ptBR: IlerlemeMetinleri = {
   ilerleme: "Progresso",
-  guncellendi: (saat) => `atualizado às ${saat}`,
-  yerinde: "Este cartão é atualizado no lugar; não acrescenta mensagens.",
   durum: {
     done: "concluído",
     running: "em andamento",

@@ -8,7 +8,9 @@ import {
   type IzinIsi,
   izinYaniti,
   KARSILIKLAR,
+  kendiSozuMu,
   sonSozMu,
+  susMu,
   vedaMi,
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
@@ -36,7 +38,14 @@ export type SesliHal =
 
 type Kabuk = Pick<
   SesliKabuk,
-  "kulagiDinle" | "kulagaSoyle" | "hazirla" | "soyle" | "sus" | "sesiDinle" | "cevabiGoster"
+  | "kulagiDinle"
+  | "kulagaSoyle"
+  | "hazirla"
+  | "soyle"
+  | "sus"
+  | "sozeDevam"
+  | "sesiDinle"
+  | "cevabiGoster"
 >;
 
 /** A permission the chat waits for. */
@@ -129,6 +138,10 @@ export function useSesliSohbet({
   const seste = useRef(false);
   /** Nobody answered at once: what is no answer may not be meant for it, and is passed over. */
   const izinUzadi = useRef(false);
+  /** Somebody speaks over Phoenix, which holds its tongue until it is known what they say. */
+  const sozuKesildi = useRef(false);
+  /** What it said last. */
+  const sonSoylenen = useRef("");
   /** It says goodbye, and that is nothing to look at. */
   const cekiliyor = useRef(false);
   /** The agent works, and nothing is asked of the user: what they say meanwhile is for it. */
@@ -144,6 +157,8 @@ export function useSesliSohbet({
   const dinlemeyeBasla = useRef(() => {});
   const surdur = useRef(() => {});
   const isteDinle = useRef(() => {});
+  /** Phoenix has said everything it had to say. */
+  const sustu = useRef(() => {});
   /** Says it; `false` when it cannot be said. */
   const seslendir = useRef(async (_metin: string): Promise<boolean> => false);
   const karsilikVer = useRef(async (_ne: "buyur" | "bekle" | "cekilir") => false);
@@ -172,9 +187,17 @@ export function useSesliSohbet({
         isteDinle.current();
       }
     };
+    sustu.current = () => {
+      if (cevapBekler.current) {
+        dinlemeyeBasla.current();
+      } else {
+        surdur.current();
+      }
+    };
     seslendir.current = async (metin) => {
       clearTimeout(sessizlik.current);
       seste.current = true;
+      sonSoylenen.current = metin;
       const soylenir = (await kabuk?.soyle(metin, ayar.ses, ayar.dil)) ?? false;
       if (!soylenir) {
         seste.current = false;
@@ -236,6 +259,26 @@ export function useSesliSohbet({
       .kulagiDinle((haber) => {
         const { sor, ayar, izin, onIzin } = guncel.current;
         const sesle = ayar.cevap === "sesli";
+        if (haber.told === "over") {
+          sozuKesildi.current = true;
+          setDinliyor(true);
+          return;
+        }
+        const kesti = sozuKesildi.current;
+        sozuKesildi.current = false;
+        const kendisi =
+          haber.told === "wants" && kesti && kendiSozuMu(haber.text, sonSoylenen.current);
+        if (haber.told === "nobody" || kendisi) {
+          setDinliyor(false);
+          kabuk.sozeDevam().catch(bildir);
+          if (!seste.current) {
+            sustu.current();
+          }
+          return;
+        }
+        if (kesti) {
+          kabuk.sus().catch(bildir);
+        }
         setDinliyor(haber.told === "called" || haber.told === "waits");
         cekiliyor.current = false;
         const surdurdu = surduruyor.current;
@@ -263,6 +306,13 @@ export function useSesliSohbet({
         }
         // Where the agent asked something, "stop" is an answer to it.
         const soruldu = sor.yanit.trim().endsWith("?") || sor.sorulan !== null;
+        if (haber.told === "wants" && kesti && !soruldu && !izin && susMu(haber.text)) {
+          // It is said in the chat; the work goes on, and so does the listening while it does.
+          verilen.current = { ...verilen.current, bitti: true };
+          dilsiz.current = true;
+          surdurur.current = false;
+          return;
+        }
         if (haber.told === "wants" && (cekilMi(haber.text) || (!soruldu && durMu(haber.text)))) {
           cekil.current(false);
           return;
@@ -332,10 +382,8 @@ export function useSesliSohbet({
         if (told === "speaking" && cevaplanan.current) {
           cevapBekler.current = true;
         }
-        if (told !== "speaking" && cevapBekler.current) {
-          dinlemeyeBasla.current();
-        } else if (told !== "speaking") {
-          surdur.current();
+        if (told !== "speaking" && !sozuKesildi.current) {
+          sustu.current();
         }
       })
       .catch(bildir);
@@ -537,6 +585,7 @@ export function useSesliSohbet({
     sustur: () => {
       verilen.current = { ...verilen.current, bitti: true };
       surdurur.current = false;
+      sozuKesildi.current = false;
       clearTimeout(sessizlik.current);
       kabuk?.sus().catch(bildir);
     },

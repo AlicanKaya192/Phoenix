@@ -227,6 +227,38 @@ fn what_the_quota_message_leaves_out_is_unknown_and_not_zero() {
     );
 }
 
+/// As the CLI wrote them (2.1.332).
+#[test]
+fn list_of_steps_is_told_instead_of_the_calls_that_make_it() {
+    let told = |parent: &str| {
+        let mut translator = StreamTranslator::new();
+        let call = format!(
+            r#"{{"type":"assistant","parent_tool_use_id":{parent},"message":{{"content":[{{"type":"tool_use","id":"t-1","name":"TaskCreate","input":{{"subject":"Duvarlar"}}}}]}}}}"#
+        );
+        let answer = format!(
+            r#"{{"type":"user","parent_tool_use_id":{parent},"message":{{"content":[{{"type":"tool_result","tool_use_id":"t-1","content":"Task #1 created successfully: Duvarlar"}}]}}}}"#
+        );
+        [call, answer]
+            .iter()
+            .flat_map(|line| translator.translate(line).expect("a known line"))
+            .collect::<Vec<_>>()
+    };
+    let list = told("null");
+    let [EventKind::ProgressUpdated { steps, .. }] = list.as_slice() else {
+        panic!("one list, and no call");
+    };
+    assert_eq!(steps[0].text, "Duvarlar");
+    // An agent it has work for it is seen by its calls, as before.
+    let calls = told(r#""toolu_1""#);
+    assert!(matches!(
+        calls.as_slice(),
+        [
+            EventKind::ToolStarted { .. },
+            EventKind::ToolFinished { .. }
+        ]
+    ));
+}
+
 #[test]
 fn unknown_message_type_is_ignored() {
     let line = json!({"type": "hologram", "subtype": "projected"}).to_string();

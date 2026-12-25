@@ -1,6 +1,7 @@
 //! Turns lines of the CLI's stream-json output into normalised events.
 
 use crate::context;
+use crate::steps::Steps;
 use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::Value;
 
@@ -33,6 +34,7 @@ pub struct StreamTranslator {
     failed_servers: Vec<String>,
     /// What the CLI counted until the last turn's end.
     model_ms_before: u64,
+    steps: Steps,
 }
 
 impl StreamTranslator {
@@ -51,10 +53,7 @@ impl StreamTranslator {
                 .into_iter()
                 .chain(self.servers_failed(&message["mcp_servers"]))
                 .collect(),
-            ("assistant", _) => content_blocks(&message)
-                .filter_map(assistant_block)
-                .collect(),
-            ("user", _) => content_blocks(&message).filter_map(tool_result).collect(),
+            ("assistant" | "user", _) => self.blocks(&message),
             ("control_response", _) => context::measured(&message).into_iter().collect(),
             ("system", "compact_boundary") => vec![compacted(&message["compact_metadata"])],
             ("rate_limit_event", _) => vec![quota_updated(&message["rate_limit_info"])],
@@ -72,6 +71,17 @@ impl StreamTranslator {
             }
             _ => Vec::new(),
         })
+    }
+
+    fn blocks(&mut self, message: &Value) -> Vec<EventKind> {
+        // An agent Claude has work for it keeps a list of its own.
+        let is_its_own = message["parent_tool_use_id"].is_null();
+        content_blocks(message)
+            .filter_map(|block| {
+                let of_the_list = is_its_own.then(|| self.steps.take(block)).flatten();
+                of_the_list.unwrap_or_else(|| assistant_block(block).or_else(|| tool_result(block)))
+            })
+            .collect()
     }
 
     fn session_started(&mut self, init: &Value) -> EventKind {
@@ -211,7 +221,7 @@ pub(crate) fn tool_result(block: &Value) -> Option<EventKind> {
 
 /// A tool result is either plain text or a list of blocks; only the text
 /// blocks are kept.
-fn result_text(content: &Value) -> String {
+pub(crate) fn result_text(content: &Value) -> String {
     match content {
         Value::String(plain) => plain.clone(),
         Value::Array(blocks) => blocks

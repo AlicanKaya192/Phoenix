@@ -29,6 +29,7 @@
     "allow-hear-ear",
     "allow-say",
     "allow-be-quiet",
+    "allow-speak-on",
     "allow-speech-files",
     "allow-fetch-speech-files",
     "allow-stop-fetching-speech-files",

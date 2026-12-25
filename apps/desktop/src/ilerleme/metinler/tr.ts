@@ -1,8 +1,6 @@
 /** The agent's own list and its small page in the chat (v5d.py `progress_app`). */
 export const tr = {
   ilerleme: "İlerleme",
-  guncellendi: (saat: string) => `güncellendi ${saat}`,
-  yerinde: "Bu kart yerinde güncellenir; yeni mesaj eklemez.",
   /** What stands for a step's icon to who does not see it. */
   durum: {
     done: "bitti",

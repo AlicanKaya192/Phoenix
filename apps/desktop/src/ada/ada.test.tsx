@@ -122,6 +122,20 @@ describe("the island's window", () => {
     expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith(null, "none");
   });
 
+  it("names the step the agent is at, in a program as well", async () => {
+    await ac();
+    olay({ type: "user_message", text: "ev çiz" });
+    const steps = [
+      { text: "Duvarlar", state: "done" },
+      { text: "Çatı", state: "running" },
+    ];
+    olay({ type: "progress_updated", steps, done: 1, total: 2 });
+    expect(screen.getByText("2/2 Çatı")).toBeTruthy();
+
+    olay({ type: "computer_apps", apps: ["mspaint"], stop_key: true, only_shown: [] });
+    expect(screen.getByText("mspaint · 2/2 Çatı")).toBeTruthy();
+  });
+
   it("grows its window before it grows and shrinks it after it has shrunk", async () => {
     await ac();
     olay({ type: "user_message", text: "başla" });

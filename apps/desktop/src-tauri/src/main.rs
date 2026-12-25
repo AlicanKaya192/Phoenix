@@ -375,6 +375,7 @@ fn main() {
             speech::learn_to_say,
             speech::say,
             speech::be_quiet,
+            speech::speak_on,
             speech::hear_voice,
             speech_files::speech_files,
             speech_files::fetch_speech_files,

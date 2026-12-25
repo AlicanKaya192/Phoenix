@@ -115,7 +115,10 @@ pub fn use_computer_description() -> &'static str {
      the first picture with it. `open` also starts `mspaint`, `notepad` and `calc` when they do \
      not run; another one you start with a short command. `apps` tells what runs. Each step gives \
      you the next picture, and `x` and `y` are pixels of the last one, so `look` only when \
-     something may have changed since. Make several calls at once wherever you need not see what \
+     something may have changed since. With the picture come its `things`: the name of each and \
+     the middle of it, or its corners when it is large, such as a canvas; after a step only those \
+     that changed. Take the numbers from there instead of judging them by eye. Where a program \
+     takes keys, `type` instead of pressing its buttons: a sum as `125*8=`. Make several calls at once wherever you need not see what \
      came of one before the next, as for the keys of a sum or the parts of a drawing. To draw, \
      `drag` with a pencil or brush through all points of a line at once; with a tool for shapes, \
      from one corner to the opposite one, two points and no more. When the user wants to learn how or where, `open` it with `only_show` and `point`: a mark with your \
@@ -132,7 +135,7 @@ pub fn use_computer_schema() -> Value {
                 "type": "string",
                 "enum": ["apps", "open", "look", "click", "drag", "type", "press", "scroll", "point"],
             },
-            "app": { "type": "string", "description": "The program, by the name `apps` gives it." },
+            "app": { "type": "string", "description": "The program, by the name of its file, such as mspaint. Without it the one you opened or looked at last." },
             "x": { "type": "integer", "minimum": 0 },
             "y": { "type": "integer", "minimum": 0 },
             "points": {

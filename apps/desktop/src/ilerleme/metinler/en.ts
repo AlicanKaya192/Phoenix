@@ -2,8 +2,6 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const en: IlerlemeMetinleri = {
   ilerleme: "Progress",
-  guncellendi: (saat) => `updated ${saat}`,
-  yerinde: "This card updates in place; it adds no new messages.",
   durum: {
     done: "done",
     running: "running",

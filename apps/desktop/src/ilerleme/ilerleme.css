@@ -1,5 +1,24 @@
 /* The agent's list and its small page in the chat (v5d.py `progress_app`). */
 
+.ile-kart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ile-bas {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+}
+
 /* A long list scrolls here, so the card never takes the whole chat. */
 .ile-adimlar {
   display: flex;
@@ -17,20 +36,72 @@
   align-items: flex-start;
   gap: 10px;
   flex: none;
-  padding: 3px 0;
-  font-size: 13.5px;
+  padding: 4px 0;
+  font-size: 14px;
   line-height: 20px;
+  color: var(--muted);
 }
 
-.ile-adim.bekliyor {
+/* What it is at now is what one looks for. */
+.ile-adim.running {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.ile-adim.pending {
   color: var(--faint);
 }
 
 .ile-simge {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   flex: none;
-  height: 20px;
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  margin: 1.5px 0;
+  border-radius: 50%;
+}
+
+.ile-adim.done .ile-simge {
+  background: var(--muted);
+  color: var(--surface);
+}
+
+.ile-adim.running .ile-simge {
+  border: 1.6px solid var(--fg);
+}
+
+.ile-adim.pending .ile-simge {
+  border: 1.6px dashed var(--faint);
+}
+
+.ile-simge i {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentcolor;
+  animation: ile-nokta 1.2s ease-in-out infinite;
+}
+
+.ile-simge i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ile-simge i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ile-nokta {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+:root[data-hareket="az"] .ile-simge i {
+  animation: none;
 }
 
 .ile-adim > span:nth-child(2) {
@@ -41,31 +112,6 @@
 
 .ile-adim > .mono {
   flex: none;
-}
-
-.ile-oran {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ile-oran .mono {
-  font-size: 12px;
-}
-
-.ile-cubuk {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--raised);
-  overflow: hidden;
-}
-
-.ile-cubuk i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
 }
 
 /* The dashed line marks what is the agent's. A layer of its own, cut at its

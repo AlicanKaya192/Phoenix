@@ -139,6 +139,19 @@ impl Speech {
         }
         Ok(())
     }
+
+    /// Nothing becomes of it when no voice stands there.
+    fn order_voice(&self, what: &str) -> Result<(), String> {
+        if let Some(voice) = &mut *lock(&self.voice.helper)
+            && !voice.is_gone()
+        {
+            let order = json!({"do": what});
+            voice
+                .order(&order.to_string())
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
 }
 
 impl Post {
@@ -195,9 +208,13 @@ pub async fn set_ear(app: AppHandle, language: Option<Language>) -> Result<EarSt
     arguments.extend(models.card.map(OsString::from));
     let handle = app.clone();
     let started = Helper::start(EAR, arguments, move |line| {
-        let gone = || json!({"told": "deaf", "why": "gone"});
-        let ear = &handle.state::<Speech>().ear;
-        ear.told(turn, &line.unwrap_or_else(gone));
+        let line = line.unwrap_or_else(|| json!({"told": "deaf", "why": "gone"}));
+        let speech = handle.state::<Speech>();
+        // Whoever speaks over Phoenix is not kept waiting for the page.
+        if speech.ear.is_turn(turn) && line["told"] == "over" {
+            let _ = speech.order_voice("hold");
+        }
+        speech.ear.told(turn, &line);
     });
     Ok(match started {
         Ok(helper) => {
@@ -287,8 +304,9 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
             // Gone, it is quiet as well.
             let line = line.unwrap_or_else(|| json!({"told": "quiet"}));
             let speech = handle.state::<Speech>();
-            // Phoenix would take its own words for the user's. Here, for the
-            // page would tell the ear too late.
+            // Phoenix would take its own words for the user's; the ear hears
+            // only who speaks over them. Here, for the page would tell it too
+            // late.
             if speech.voice.is_turn(turn) {
                 let is_speaking = line["told"] == "speaking";
                 let _ = speech.order_ear(if is_speaking { "pause" } else { "resume" });
@@ -311,15 +329,13 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
 
 #[tauri::command]
 pub async fn be_quiet(speech: tauri::State<'_, Speech>) -> Result<(), String> {
-    if let Some(voice) = &mut *lock(&speech.voice.helper)
-        && !voice.is_gone()
-    {
-        let order = json!({"do": "stop"});
-        voice
-            .order(&order.to_string())
-            .map_err(|error| error.to_string())?;
-    }
-    Ok(())
+    speech.order_voice("stop")
+}
+
+/// Nobody spoke over Phoenix after all: it goes on where it stopped.
+#[tauri::command]
+pub async fn speak_on(speech: tauri::State<'_, Speech>) -> Result<(), String> {
+    speech.order_voice("go_on")
 }
 
 #[cfg(test)]

@@ -8,6 +8,6 @@ pub mod text;
 mod voice;
 
 #[cfg(windows)]
-pub use speaker::Speaker;
+pub use speaker::{Speaker, Wish};
 #[cfg(windows)]
 pub use voice::{RATE, Voice};

@@ -2,8 +2,6 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const zh: IlerlemeMetinleri = {
   ilerleme: "进度",
-  guncellendi: (saat) => `更新于 ${saat}`,
-  yerinde: "此卡片会原地更新，不会添加新消息。",
   durum: {
     done: "已完成",
     running: "进行中",

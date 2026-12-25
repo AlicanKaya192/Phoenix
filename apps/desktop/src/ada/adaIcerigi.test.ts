@@ -248,6 +248,28 @@ describe("when the island shows it", () => {
     expect(simdi([4000, yeni])).toMatchObject({ programlar: ["notepad"] });
   });
 
+  it("tells which step of its list the agent is at", () => {
+    const liste = {
+      type: "progress_updated",
+      steps: [
+        { text: "Duvarlar", state: "done" },
+        { text: "Çatı", state: "running" },
+      ],
+      done: 1,
+      total: 2,
+    };
+    const suren = [
+      [9000, BASLADI],
+      [8000, MESAJ],
+      [7000, liste],
+    ] as Parameters<typeof kayit>[1][];
+    expect(icerik([kayit("a", ...suren)])).toMatchObject({
+      adim: { metin: "Çatı", sira: 2, toplam: 2 },
+    });
+    // The list of the last wish says nothing of this one.
+    expect(icerik([kayit("a", ...suren, [5000, MESAJ])])).toMatchObject({ adim: null });
+  });
+
   it("can be always", () => {
     expect(icerik([], { neZaman: "her" })).toEqual({ tur: "bosta" });
   });
