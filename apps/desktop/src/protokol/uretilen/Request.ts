@@ -77,7 +77,12 @@ pinned?: boolean, unread?: boolean,
 /**
  * The user's own group it stands in; an empty one takes it out.
  */
-group?: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
+group?: string, 
+/**
+ * What stands before its name, as the window names it; an empty one
+ * takes it away.
+ */
+symbol?: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
 /**
  * The preview's.
  */

@@ -33,6 +33,7 @@ export const de: UygulamaMetinleri = {
     okunmamis: "Als ungelesen markieren",
     okundu: "Als gelesen markieren",
     adlandir: "Umbenennen",
+    simgeSec: "Symbol wählen",
     dallandir: "Abzweigen",
     altSohbet: "Unterchat öffnen",
     arsivle: "Archivieren",

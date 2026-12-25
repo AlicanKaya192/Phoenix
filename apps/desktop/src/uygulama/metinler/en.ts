@@ -33,6 +33,7 @@ export const en: UygulamaMetinleri = {
     okunmamis: "Mark as unread",
     okundu: "Mark as read",
     adlandir: "Rename",
+    simgeSec: "Pick a symbol",
     dallandir: "Fork",
     altSohbet: "Open sub-chat",
     arsivle: "Archive",

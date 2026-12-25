@@ -33,6 +33,7 @@ export const id: UygulamaMetinleri = {
     okunmamis: "Tandai belum dibaca",
     okundu: "Tandai sudah dibaca",
     adlandir: "Ganti nama",
+    simgeSec: "Pilih simbol",
     dallandir: "Cabangkan",
     altSohbet: "Buka subobrolan",
     arsivle: "Arsipkan",

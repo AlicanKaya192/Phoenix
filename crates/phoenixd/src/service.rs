@@ -502,12 +502,14 @@ impl<L: AgentLauncher> CoreService<L> {
                 pinned,
                 unread,
                 group,
+                symbol,
             } => {
                 let change = MarkChange {
                     title,
                     pinned,
                     unread,
                     group,
+                    symbol,
                 };
                 self.core
                     .mark_session(&session_id, change)

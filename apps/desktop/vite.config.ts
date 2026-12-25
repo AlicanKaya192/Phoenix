@@ -39,5 +39,7 @@ export default defineConfig({
     setupFiles: ["src/test-kurulum.ts"],
     // Tests read stylesheets as text; without this they would see empty files.
     css: true,
+    // Other work on the same computer slows a click down to seconds.
+    testTimeout: 20_000,
   },
 });

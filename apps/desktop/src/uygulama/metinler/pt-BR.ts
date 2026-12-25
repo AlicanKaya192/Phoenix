@@ -33,6 +33,7 @@ export const ptBR: UygulamaMetinleri = {
     okunmamis: "Marcar como não lido",
     okundu: "Marcar como lido",
     adlandir: "Renomear",
+    simgeSec: "Escolher símbolo",
     dallandir: "Ramificar",
     altSohbet: "Abrir subchat",
     arsivle: "Arquivar",

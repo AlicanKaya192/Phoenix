@@ -4031,11 +4031,18 @@ async fn name_and_place_the_user_gives_a_session_stay_until_they_take_them_back(
         title: Some("  Vergi\n hesabı ".to_owned()),
         pinned: Some(true),
         group: Some(" Ev  işleri ".to_owned()),
+        symbol: Some("araba:mavi".to_owned()),
         ..MarkChange::default()
     };
     mark(&harness.core, named).expect("kept");
     let group = |core: &Core<ScriptedLauncher>| core.sessions().expect("listed").remove(0).group;
     assert_eq!(group(&restarted(&harness)).as_deref(), Some("Ev işleri"));
+    let symbol = |core: &Core<ScriptedLauncher>| core.sessions().expect("listed").remove(0).symbol;
+    let another = |symbol: &str| MarkChange {
+        symbol: Some(symbol.to_owned()),
+        ..MarkChange::default()
+    };
+    assert_eq!(symbol(&restarted(&harness)).as_deref(), Some("araba:mavi"));
     let unread = MarkChange {
         unread: Some(true),
         ..MarkChange::default()
@@ -4047,13 +4054,20 @@ async fn name_and_place_the_user_gives_a_session_stay_until_they_take_them_back(
         ("Vergi hesabı".to_owned(), true, true)
     );
 
+    // It names a drawing of Phoenix's, and is no place for a text.
+    mark(&harness.core, another("<b>Merhaba</b>")).expect("kept");
+    assert_eq!(symbol(&harness.core), None);
+    mark(&harness.core, another("ev:yesil")).expect("kept");
+
     let taken_back = MarkChange {
         title: Some(" ".to_owned()),
         pinned: Some(false),
         unread: Some(false),
         group: Some(String::new()),
+        symbol: Some(String::new()),
     };
     mark(&harness.core, taken_back).expect("kept");
+    assert_eq!(symbol(&harness.core), None);
     assert_eq!(group(&harness.core), None);
     assert_eq!(seen(&harness.core), ("ilk".to_owned(), false, false));
     let nobody = harness.core.mark_session("yok", MarkChange::default());

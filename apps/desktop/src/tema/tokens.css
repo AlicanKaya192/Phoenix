@@ -274,3 +274,15 @@
   --karakter-toprak: #c96f46;
   --karakter-krem: #fbead0;
 }
+
+/* What the user has stand before a chat's name, in a colour of their own. */
+:root {
+  --simge-kirmizi: light-dark(#c8322b, #f2746b);
+  --simge-turuncu: light-dark(#b8570a, #f59a4c);
+  --simge-sari: light-dark(#8a6a00, #e8c547);
+  --simge-yesil: light-dark(#227a3d, #6fcf8a);
+  --simge-mavi: light-dark(#1f66c1, #74aefc);
+  --simge-mor: light-dark(#7440c4, #b794f6);
+  --simge-pembe: light-dark(#b8307c, #f58ac0);
+  --simge-gri: light-dark(#6b6b70, #a5a5ad);
+}

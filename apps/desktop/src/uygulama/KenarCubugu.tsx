@@ -8,6 +8,9 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useProjesizMetinleri } from "../projesiz/metinler";
+import { SimgeSecici } from "../sohbetSimgesi/SimgeSecici";
+import { SohbetSimgesi } from "../sohbetSimgesi/SohbetSimgesi";
+import { simgeOku } from "../sohbetSimgesi/simgeler";
 import { useVaultMetinleri } from "../vault/metinler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
@@ -34,6 +37,8 @@ export interface OturumSatiri {
   okunmamis?: boolean;
   /** The user began it with their voice. */
   sesli?: boolean;
+  /** What the user has stand before its name. */
+  simge?: string | null;
 }
 
 export interface SatirGrubu {
@@ -193,6 +198,7 @@ export function KenarCubugu({
         )}
       </nav>
       {sagTik.menu && <SohbetMenusu key={sagTik.menu.kimlik} {...sagTik.menu} />}
+      {sagTik.simge && <SimgeSecici key={sagTik.simge.kimlik} {...sagTik.simge} />}
       {kullanim}
       <div className="me">
         <button type="button" className="nitem" onClick={onAyarlar}>
@@ -309,6 +315,7 @@ function Satir({
   const secili = satir.kimlik === seciliKimlik;
   const bolme = bolmeNumaralari?.get(satir.kimlik);
   const altiAcilir = satir.altiAcilir && onAltSohbet;
+  const simge = simgeOku(satir.simge);
   if (sagTik.adlandirilan?.kimlik === satir.kimlik) {
     const { ne } = sagTik.adlandirilan;
     return <AdKutusu baslik={satir.baslik} ne={ne} onBitti={sagTik.adlandir} />;
@@ -334,6 +341,7 @@ function Satir({
         onClick={() => onOturumSec?.(satir.kimlik)}
         onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
       >
+        {simge && <SohbetSimgesi simge={simge} />}
         {satir.sesli && <SesliIsareti />}
         {satir.catal && <Simge ad="catal" boyut={13} />}
         {bolme !== undefined && (

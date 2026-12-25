@@ -28,6 +28,10 @@ unread?: boolean,
  */
 group?: string, 
 /**
+ * What the user has stand before its name.
+ */
+symbol?: string, 
+/**
  * The session it is a branch of.
  */
 forked_from?: string, 

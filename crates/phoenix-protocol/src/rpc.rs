@@ -152,6 +152,11 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         group: Option<String>,
+        /// What stands before its name, as the window names it; an empty one
+        /// takes it away.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        symbol: Option<String>,
     },
     /// The user hands one session's work to another; the receiver gets it
     /// when its running turn ends.
@@ -1262,6 +1267,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub group: Option<String>,
+    /// What the user has stand before its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub symbol: Option<String>,
     /// The session it is a branch of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -1297,6 +1306,8 @@ pub struct SessionMark {
     pub unread: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
 }
 
 /// What the user said of a new session beside its agent and its model.

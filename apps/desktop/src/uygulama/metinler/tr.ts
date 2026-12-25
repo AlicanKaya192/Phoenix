@@ -31,6 +31,7 @@ export const tr = {
     okunmamis: "Okunmadı yap",
     okundu: "Okundu yap",
     adlandir: "Yeniden adlandır",
+    simgeSec: "Simge seç",
     dallandir: "Dallandır",
     altSohbet: "Alt sohbet aç",
     arsivle: "Arşivle",

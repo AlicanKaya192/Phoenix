@@ -138,6 +138,7 @@ mod tests {
             running: false,
             removed: false,
             pinned: false,
+            symbol: None,
             unread: false,
             group: None,
             forked_from: None,

@@ -33,6 +33,7 @@ export const ru: UygulamaMetinleri = {
     okunmamis: "Отметить непрочитанным",
     okundu: "Отметить прочитанным",
     adlandir: "Переименовать",
+    simgeSec: "Выбрать значок",
     dallandir: "Ответвить",
     altSohbet: "Открыть подчат",
     arsivle: "В архив",

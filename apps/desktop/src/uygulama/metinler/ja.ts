@@ -33,6 +33,7 @@ export const ja: UygulamaMetinleri = {
     okunmamis: "未読にする",
     okundu: "既読にする",
     adlandir: "名前を変更",
+    simgeSec: "シンボルを選ぶ",
     dallandir: "分岐",
     altSohbet: "サブチャットを開く",
     arsivle: "アーカイブ",

@@ -301,6 +301,7 @@ mod tests {
             running: false,
             removed: event.session_id == "kaldırılan",
             pinned: false,
+            symbol: None,
             unread: false,
             group: None,
             forked_from: None,

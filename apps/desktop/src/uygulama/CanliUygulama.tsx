@@ -1176,7 +1176,7 @@ function CanliEkranlar({
   /** A new chat under `kimlik`, in the folder of that one's project. */
   const isaretle = async (
     kimlik: string,
-    isaret: { title?: string; pinned?: boolean; unread?: boolean; group?: string },
+    isaret: { title?: string; pinned?: boolean; unread?: boolean; group?: string; symbol?: string },
   ) => {
     await cekirdek.istek({ method: "mark_session", params: { session_id: kimlik, ...isaret } });
     await listeyiYenile();
@@ -1221,6 +1221,8 @@ function CanliEkranlar({
       okunmamis,
       onOkunmamis: (unread) => void isaretle(kimlik, { unread }),
       onAdlandir: (title) => void isaretle(kimlik, { title }),
+      simge: oturumOzeti(kimlik)?.symbol ?? null,
+      onSimge: (symbol) => void isaretle(kimlik, { symbol }),
       onAltSohbet: () => altSohbetAc(kimlik),
       onDallandir: oturumAjani(aday) === "local" ? undefined : () => void sonundanDallandir(kimlik),
       gruplar: kendiGruplari(oturumlar),
@@ -1403,6 +1405,7 @@ function CanliEkranlar({
       altiAcilir: !cliOturumuMu(aday.session_id),
       okunmamis: aday.unread === true,
       sesli: aday.spoken === true,
+      simge: aday.symbol ?? null,
     })),
   }));
   const ustOturum = taslak.ust === null ? undefined : oturumOzeti(taslak.ust);

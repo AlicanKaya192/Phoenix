@@ -33,6 +33,7 @@ export const fr: UygulamaMetinleri = {
     okunmamis: "Marquer comme non lu",
     okundu: "Marquer comme lu",
     adlandir: "Renommer",
+    simgeSec: "Choisir un symbole",
     dallandir: "Bifurquer",
     altSohbet: "Ouvrir une sous-discussion",
     arsivle: "Archiver",

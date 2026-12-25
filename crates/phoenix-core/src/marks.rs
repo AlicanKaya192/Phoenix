@@ -11,6 +11,7 @@ pub(crate) const SESSION_MARKS: &str = "session_marks";
 /// As long as a line of the list can be; in characters.
 const LONGEST_TITLE: usize = 120;
 const LONGEST_GROUP: usize = 40;
+const LONGEST_SYMBOL: usize = 40;
 
 /// By the session's id.
 pub(crate) type Marks = BTreeMap<String, SessionMark>;
@@ -22,6 +23,7 @@ pub struct MarkChange {
     pub pinned: Option<bool>,
     pub unread: Option<bool>,
     pub group: Option<String>,
+    pub symbol: Option<String>,
 }
 
 pub(crate) fn changed(mark: SessionMark, change: MarkChange) -> SessionMark {
@@ -32,6 +34,9 @@ pub(crate) fn changed(mark: SessionMark, change: MarkChange) -> SessionMark {
         group: change
             .group
             .map_or(mark.group, |group| tidy(&group, LONGEST_GROUP)),
+        symbol: change.symbol.map_or(mark.symbol, |symbol| {
+            Some(symbol).filter(|it| is_symbol(it))
+        }),
         pinned: change.pinned.unwrap_or(mark.pinned),
         unread: change.unread.unwrap_or(mark.unread),
     }
@@ -43,6 +48,13 @@ pub(crate) fn put_on(session: &mut SessionSummary, mark: &SessionMark) {
     }
     (session.pinned, session.unread) = (mark.pinned, mark.unread);
     session.group.clone_from(&mark.group);
+    session.symbol.clone_from(&mark.symbol);
+}
+
+/// The name of a drawing and of its colour, never a text of its own.
+fn is_symbol(symbol: &str) -> bool {
+    let is_part = |byte: u8| byte.is_ascii_lowercase() || matches!(byte, b'-' | b'_' | b':');
+    !symbol.is_empty() && symbol.len() <= LONGEST_SYMBOL && symbol.bytes().all(is_part)
 }
 
 /// On one line; `None` when nothing is left.

@@ -1,0 +1,81 @@
+/* What the user has stand before a chat's name. */
+.ssimge {
+  flex: none;
+  color: var(--simge-gri);
+}
+
+.ssimge[data-renk="kirmizi"] {
+  color: var(--simge-kirmizi);
+}
+
+.ssimge[data-renk="turuncu"] {
+  color: var(--simge-turuncu);
+}
+
+.ssimge[data-renk="sari"] {
+  color: var(--simge-sari);
+}
+
+.ssimge[data-renk="yesil"] {
+  color: var(--simge-yesil);
+}
+
+.ssimge[data-renk="mavi"] {
+  color: var(--simge-mavi);
+}
+
+.ssimge[data-renk="mor"] {
+  color: var(--simge-mor);
+}
+
+.ssimge[data-renk="pembe"] {
+  color: var(--simge-pembe);
+}
+
+.acilir-kutu.ssimge-kutu {
+  position: fixed;
+  width: auto;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.ssimge-renkler {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ssimge-renk {
+  width: 20px;
+  margin: 0;
+  appearance: none;
+  height: 20px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ssimge-renk:checked {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px currentColor;
+}
+
+.ssimge-izgara {
+  display: grid;
+  grid-template-columns: repeat(6, 34px);
+  gap: 2px;
+}
+
+.ssimge-izgara button {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.ssimge-izgara button:hover,
+.ssimge-izgara button[aria-pressed="true"] {
+  background: var(--raised);
+}

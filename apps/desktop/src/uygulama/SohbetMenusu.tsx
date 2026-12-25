@@ -10,6 +10,7 @@ import {
 } from "react";
 import { oklarlaGez } from "../ortak/acilirMenu";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { simgeOku } from "../sohbetSimgesi/simgeler";
 import type { KlasorYeri } from "./kabuk";
 import { useUygulamaMetinleri } from "./metinler";
 
@@ -30,6 +31,9 @@ export interface SohbetIsleri {
   onOkunmamis?: (okunmamis: boolean) => void;
   /** An empty name gives back the chat's own. */
   onAdlandir?: (ad: string) => void;
+  /** What stands before its name, as the core keeps it; an empty one takes it away. */
+  simge?: string | null;
+  onSimge?: (simge: string) => void;
   /** The user's own groups, and the one it stands in. */
   gruplar?: readonly string[];
   grup?: string | null;
@@ -61,13 +65,23 @@ export function useSohbetMenusu(isleri?: (kimlik: string) => SohbetIsleri) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const [adlandirilan, setAdlandirilan] = useState<{ kimlik: string; ne: YazilanAd } | null>(null);
   const kapat = useCallback(() => setAcik(null), []);
+  const [simgesi, setSimgesi] = useState<Acik | null>(null);
+  const simgeyiKapat = useCallback(() => setSimgesi(null), []);
   return {
     menu: acik &&
       isleri && {
         ...acik,
         isler: isleri(acik.kimlik),
         onAdYaz: (ne: YazilanAd) => setAdlandirilan({ kimlik: acik.kimlik, ne }),
+        onSimgeSec: () => setSimgesi(acik),
         onKapat: kapat,
+      },
+    simge: simgesi &&
+      isleri && {
+        ...simgesi,
+        simge: simgeOku(isleri(simgesi.kimlik).simge),
+        onSec: (yeni: string) => isleri(simgesi.kimlik).onSimge?.(yeni),
+        onKapat: simgeyiKapat,
       },
     adlandirilan,
     adlandir: (ad: string | null) => {
@@ -93,6 +107,7 @@ export function useSohbetMenusu(isleri?: (kimlik: string) => SohbetIsleri) {
 interface SohbetMenusuProps extends Acik {
   isler: SohbetIsleri;
   onAdYaz: (ne: YazilanAd) => void;
+  onSimgeSec: () => void;
   onKapat: () => void;
 }
 
@@ -122,6 +137,7 @@ export function SohbetMenusu({
   y,
   isler,
   onAdYaz,
+  onSimgeSec,
   onKapat,
 }: Omit<SohbetMenusuProps, "kimlik">) {
   const { sohbetMenusu: m } = useUygulamaMetinleri();
@@ -158,7 +174,7 @@ export function SohbetMenusu({
   }, [onKapat]);
 
   const { onYanaAc, sabit, onSabitle, okunmamis, onOkunmamis, yerler = [], onKlasoruAc } = isler;
-  const { onAdlandir, onAltSohbet, onDallandir, onArsivle, onSil } = isler;
+  const { onAdlandir, onSimge, onAltSohbet, onDallandir, onArsivle, onSil } = isler;
   const { gruplar: kendiGruplari = [], grup = null, onTasi } = isler;
   const { onYoluKopyala, onKimligiKopyala, onSohbetiKopyala } = isler;
   const yerAdi: Record<KlasorYeri, string> = {
@@ -196,6 +212,7 @@ export function SohbetMenusu({
         onOkunmamis && (() => onOkunmamis(!okunmamis)),
       ),
       ...oge("edit", m.adlandir, "r", onAdlandir && (() => onAdYaz("ad"))),
+      ...oge("palette", m.simgeSec, "i", onSimge && onSimgeSec),
     ],
     onTasi
       ? altMenu("folder", m.tasi, [

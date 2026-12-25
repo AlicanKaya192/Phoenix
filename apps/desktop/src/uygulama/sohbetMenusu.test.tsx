@@ -19,6 +19,7 @@ const isler = {
   onSabitle: vi.fn(),
   onOkunmamis: vi.fn(),
   onAdlandir: vi.fn(),
+  onSimge: vi.fn(),
   onAltSohbet: vi.fn(),
   onDallandir: vi.fn(),
   onArsivle: vi.fn(),
@@ -72,6 +73,7 @@ describe("the menu of a chat on the list", () => {
       "Sabitle",
       "Okunmadı yap",
       "Yeniden adlandır",
+      "Simge seç",
       "Taşı",
       "Dallandır",
       "Alt sohbet aç",
@@ -143,7 +145,7 @@ describe("the menu of a chat on the list", () => {
   it("goes into a menu and back out of it with the arrows", async () => {
     ac();
     sagTikla("Ev çiz");
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}");
     expect(document.activeElement?.textContent).toBe("Ev");
     await userEvent.keyboard("{ArrowUp}");
     expect(document.activeElement?.textContent).toBe("Gruptan çıkar");
@@ -231,5 +233,20 @@ describe("the browser's own menu", () => {
     window.getSelection()?.selectAllChildren(screen.getByText("yazı"));
     expect(fireEvent.contextMenu(screen.getByText("yazı"))).toBe(true);
     document.removeEventListener("contextmenu", tarayiciMenusunuKapat);
+  });
+
+  it("has a drawing put before the name, and shows the one there is", async () => {
+    ac({ simge: "yildiz:mavi" });
+    sagTikla("Ev çiz");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Simge seç" }));
+    const kutu = screen.getByRole("dialog", { name: "Ev çiz için simge seç" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(within(kutu).getByRole("button", { name: "Yıldız" }).ariaPressed).toBe("true");
+    await userEvent.click(within(kutu).getByRole("button", { name: "Ev" }));
+    expect(isler.onSimge.mock.calls).toEqual([["ev:mavi"]]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The other chat offers nothing of the kind.
+    sagTikla("Rapor");
+    expect(screen.queryByRole("menuitem", { name: "Simge seç" })).toBeNull();
   });
 });

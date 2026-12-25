@@ -33,6 +33,7 @@ export const ko: UygulamaMetinleri = {
     okunmamis: "읽지 않음으로 표시",
     okundu: "읽음으로 표시",
     adlandir: "이름 바꾸기",
+    simgeSec: "기호 고르기",
     dallandir: "분기",
     altSohbet: "하위 채팅 열기",
     arsivle: "보관",

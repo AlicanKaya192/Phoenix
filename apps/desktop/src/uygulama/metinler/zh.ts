@@ -33,6 +33,7 @@ export const zh: UygulamaMetinleri = {
     okunmamis: "标为未读",
     okundu: "标为已读",
     adlandir: "重命名",
+    simgeSec: "选择符号",
     dallandir: "分叉",
     altSohbet: "打开子聊天",
     arsivle: "归档",
