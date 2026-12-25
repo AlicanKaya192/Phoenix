@@ -152,7 +152,7 @@ const YALIN: readonly [Yalin, RegExp][] = [
   [
     "battery",
     kalip(
-      "(?:bilgisayarın )?(?:pil|pili|pilim|şarj|şarjı|şarjım|batarya)(?: durumu| seviyesi)?(?: yüzde)? (?:kaç|ne kadar|ne durumda)(?: kaldı| var)?",
+      "(?:bilgisayarın )?(?:pil|pili|pilim|şarj|şarjı|şarjım|batarya)(?: durumu| seviyesi)?(?: yüzde)? (?:kaç|ne kadar|ne durumda)(?: kaldı| var)?|bilim yüzde kaç",
       "how much battery(?: do i have| is)?(?: left)?|battery(?: level| status)?",
       "what(?:'s| is) (?:my |the )?battery(?: level| status)?",
     ),
@@ -204,14 +204,15 @@ const YALIN: readonly [Yalin, RegExp][] = [
   ],
 ];
 
+/** The last word is the one most often misheard: "yap" comes as "yaptı", "yağı" or "yavrum". */
 const YUZDESI =
-  "(?:yüzde |%)?(\\d{1,3})(?:'?(?:a|e|ya|ye|na|ı|i|u|ü))?(?: (?:yap|getir|ayarla?|al|çek|olsun|kıs|aç|düşür|yükselt|indir|çıkar))?";
+  "(?:yüzde |%)?(\\d{1,3})(?:'?(?:a|e|ya|ye|na|ı|i|u|ü))?(?: (?:ya(?!pma|pam)\\p{L}*|getir|ayarla?|al|çek|olsun|kıs|aç|düşür|yükselt|indir|çıkar))?";
 const PARLAKLIK: readonly RegExp[] = [
-  new RegExp(`^${PARLAKLIGI} ${YUZDESI}$`),
+  new RegExp(`^${PARLAKLIGI} ${YUZDESI}$`, "u"),
   new RegExp(`^(?:set |turn )?${THE_BRIGHTNESS} (?:to |at )?%?(\\d{1,3})%?(?: percent)?$`),
 ];
 const YUZDE: readonly RegExp[] = [
-  new RegExp(`^${SESI} ${YUZDESI}$`),
+  new RegExp(`^${SESI} ${YUZDESI}$`, "u"),
   new RegExp(`^(?:set|turn) ${THE_VOLUME} (?:to|up to|down to) %?(\\d{1,3})%?(?: percent)?$`),
   /^volume (?:to )?(\d{1,3})%?(?: percent)?$/,
 ];

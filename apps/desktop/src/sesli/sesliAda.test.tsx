@@ -295,6 +295,7 @@ describe("the island when the user speaks to it", () => {
         method: "remove_session",
         params: { session_id: "yan" },
       });
+      expect(localStorage.getItem("phoenix.ada.kaldirilan")).toContain('"yan"');
       expect(sesli.soyle).not.toHaveBeenCalled();
     });
 

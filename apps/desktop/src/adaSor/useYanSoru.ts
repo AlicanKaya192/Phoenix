@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { kaldirildiginiBildir } from "../ada/sohbetteAc";
 import type { OturumOlaylari } from "../oda/odaDurumu";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
@@ -126,6 +127,7 @@ export function useYanSoru({ cekirdek, olaylar, is, baslat }: YanSoruGirdisi) {
       if (oturum) {
         cekirdek
           .istek({ method: "remove_session", params: { session_id: oturum.kimlik } })
+          .then(() => kaldirildiginiBildir(oturum.kimlik))
           .catch((hata: unknown) => {
             console.error("phoenix: a chat without an answer stays on the list", hata);
           });

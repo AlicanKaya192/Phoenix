@@ -52,9 +52,13 @@ const FILE_READ_TOOLS: &[&str] = &["Read", "Glob", "Grep", "LS", "NotebookRead"]
 const CONTENT_SEARCH_TOOL: &str = "Grep";
 /// The tool that lists the files a pattern matches.
 const FILE_SEARCH_TOOL: &str = "Glob";
-const WEB_TOOLS: &[&str] = &[PAGE_TOOL, "WebSearch"];
+const WEB_TOOLS: &[&str] = &[PAGE_TOOL, WEB_SEARCH_TOOL];
 /// The tool that opens the web page in `input.url`.
 const PAGE_TOOL: &str = "WebFetch";
+/// The tool that looks for `input.query` on the web.
+pub const WEB_SEARCH_TOOL: &str = "WebSearch";
+/// What a person would look for is no longer; more of it may be a file.
+const LONGEST_SEARCH: usize = 200;
 /// Tools that touch nothing but the agent's own notes and what it shows.
 const HARMLESS_TOOLS: &[&str] = &[
     "TaskCreate",
@@ -254,8 +258,8 @@ impl Policy {
 
     /// Whether a call that would be asked about just goes ahead in a chat the
     /// user speaks with and wants no questions in: what stays on this
-    /// computer and can be made good again. The policy file and the user's
-    /// own rules hold there as well.
+    /// computer and can be made good again, and a few words to look for on
+    /// the web. The policy file and the user's own rules hold there as well.
     pub fn goes_ahead_when_spoken(&self, call: ToolCall<'_>) -> bool {
         if self.for_an_agent
             || self.permissions != AgentPermissions::ALL
@@ -277,6 +281,11 @@ impl Policy {
                     && !self.may_change_an_agent(command)
                     && self.may_run_unasked(command)
             });
+        }
+        if call.tool == WEB_SEARCH_TOOL {
+            return call.input["query"]
+                .as_str()
+                .is_some_and(|query| query.chars().count() <= LONGEST_SEARCH);
         }
         let may_write = |path: &PathBuf| {
             self.is_in_project(path)
@@ -1472,6 +1481,15 @@ mod tests {
             "WebFetch",
             json!({ "url": "https://example.com" })
         ));
+        // What to look for is a few words; more of them may be a file.
+        let search = |query: &str| json!({ "query": query });
+        let weather = search("Ankara 26 Aralık hava durumu");
+        assert!(ahead(&policy, "WebSearch", weather.clone()));
+        assert!(!ahead(&policy, "WebSearch", search(&"a".repeat(201))));
+        assert!(!ahead(&policy, "WebSearch", json!({})));
+        policy.for_an_agent = true;
+        assert!(!ahead(&policy, "WebSearch", weather));
+        policy.for_an_agent = false;
 
         for (gate, goes) in [
             (ComputerGate::Asks(Risk::Normal), true),

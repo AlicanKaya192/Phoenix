@@ -57,7 +57,8 @@ use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
     AnswerError, Approvals, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy, Resolution,
     RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, Unanswered, VaultAccess,
-    Verdict, can_confine, can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
+    Verdict, WEB_SEARCH_TOOL, can_confine, can_enforce, is_inside, memory_tool_name, vault_tool,
+    vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
@@ -503,9 +504,21 @@ struct SessionEntry {
     grants: Vec<SessionGrant>,
     /// The user speaks with it, and wants to be asked only what matters.
     goes_ahead: bool,
+    /// The searches that went ahead because of that.
+    searched: HashSet<String>,
     /// Another agent asked for the turn it is in, or was in last, and might
     /// do this much itself.
     turn_limit: Option<AgentPermissions>,
+}
+
+impl SessionEntry {
+    /// Whether nobody but Phoenix asks about the call. The CLI asks a second
+    /// time about a search it was let only where a hook of the user is in the
+    /// way, and that is not for Phoenix to answer.
+    fn is_own_question(&mut self, call: ToolCall<'_>, tool_use_id: Option<&str>) -> bool {
+        call.tool != WEB_SEARCH_TOOL
+            || tool_use_id.is_some_and(|id| self.searched.insert(id.to_owned()))
+    }
 }
 
 /// What a session is told through, and the task that runs it.
@@ -1782,6 +1795,7 @@ impl<L: AgentLauncher> Core<L> {
                 confined,
                 grants: Vec::new(),
                 goes_ahead,
+                searched: HashSet::new(),
                 turn_limit: room::limit_on_record(&record),
             },
         );
@@ -3283,13 +3297,14 @@ impl Shared {
         let verdict = policy
             .as_ref()
             .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
-        let goes_ahead = matches!(verdict, Verdict::Ask(_))
+        let goes_ahead = policy
+            .as_ref()
+            .is_some_and(|policy| policy.goes_ahead_when_spoken(call))
             && lock(&self.sessions)
-                .get(session_id)
-                .is_some_and(|entry| entry.goes_ahead)
-            && policy
-                .as_ref()
-                .is_some_and(|policy| policy.goes_ahead_when_spoken(call));
+                .get_mut(session_id)
+                .is_some_and(|entry| {
+                    entry.goes_ahead && entry.is_own_question(call, tool_use_id.as_deref())
+                });
         let verdict = if goes_ahead { Verdict::Allow } else { verdict };
         // An allowed question still needs the user: without answers in its
         // input the tool never finishes.

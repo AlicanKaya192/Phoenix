@@ -59,7 +59,7 @@ export const tr = {
       "Sesli söylersen cevap böyle gelir. Böyle başlayan sohbet sorulmadan vault'a kaydedilir; “Hiç kaydetme” seçiliyse kaydedilmez.",
     sormadan: "Sesle istediğini sormadan yap",
     sormadanAciklama:
-      "Program açma, çizme, dosya yazma gibi işler izin beklemez. Silme, gönderme, internetten indirme ve kurma yine sorulur.",
+      "Program açma, çizme, dosya yazma, internette arama gibi işler izin beklemez. Silme, gönderme, internetten indirme ve kurma yine sorulur.",
     yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
     ses: "Phoenix'in sesi",
     sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",

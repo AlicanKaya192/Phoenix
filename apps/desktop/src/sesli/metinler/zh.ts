@@ -58,7 +58,8 @@ export const zh: SesliMetinleri = {
     cevapAciklama:
       "你用语音提问时，回答以这种方式给出。这样开始的对话会直接保存到 vault，不再询问；如果选了“从不保存”，则不会保存。",
     sormadan: "我说的事直接做，不再询问",
-    sormadanAciklama: "打开程序、绘图、写文件不等待许可。删除、发送、下载和安装仍会询问。",
+    sormadanAciklama:
+      "打开程序、绘图、写文件、上网搜索不等待许可。删除、发送、下载和安装仍会询问。",
     yollar: { sesli: "语音", yazi: "屏幕文字" },
     ses: "Phoenix 的声音",
     sesAciklama: "声音由 AI 在这台电脑上生成。",

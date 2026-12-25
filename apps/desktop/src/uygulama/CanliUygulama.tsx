@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
-import { useAdadanAcilan } from "../ada/sohbetteAc";
+import { useAdadanAcilan, useAdaninKaldirdigi } from "../ada/sohbetteAc";
 import { CanliAgac } from "../agac/CanliAgac";
 import { CatalBandi } from "../agac/CatalBandi";
 import { useAgacMetinleri } from "../agac/metinler";
@@ -1289,6 +1289,8 @@ function CanliEkranlar({
     setAcikAyar(null);
     oturumSec(kimlik);
   });
+
+  useAdaninKaldirdigi(() => void listeyiYenile());
 
   const oturumuBirak = (kimlik: string, birakilan: BirakmaYeri) => {
     if (birakilan === "yan") {

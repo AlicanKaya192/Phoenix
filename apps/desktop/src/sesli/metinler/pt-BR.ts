@@ -60,7 +60,7 @@ export const ptBR: SesliMetinleri = {
       "Como a resposta chega quando você fala. Uma conversa iniciada assim é salva no vault sem perguntar, a não ser que “Nunca salvar” esteja escolhido.",
     sormadan: "Fazer o que eu falar sem perguntar",
     sormadanAciklama:
-      "Abrir programas, desenhar ou gravar arquivos não espera permissão. Apagar, enviar, baixar e instalar continua sendo perguntado.",
+      "Abrir programas, desenhar, gravar arquivos ou pesquisar na web não espera permissão. Apagar, enviar, baixar e instalar continua sendo perguntado.",
     yollar: { sesli: "Por voz", yazi: "Texto na tela" },
     ses: "A voz do Phoenix",
     sesAciklama: "A voz é criada por IA neste computador.",

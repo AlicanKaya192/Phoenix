@@ -62,7 +62,7 @@ export const de: SesliMetinleri = {
       "So kommt die Antwort, wenn du sprichst. Ein so begonnener Chat wird ohne Nachfrage im Vault gespeichert, außer „Nie speichern“ ist gewählt.",
     sormadan: "Gesprochenes ohne Rückfrage erledigen",
     sormadanAciklama:
-      "Programme öffnen, zeichnen oder Dateien schreiben wartet auf keine Erlaubnis. Löschen, Senden, Herunterladen und Installieren wird weiter gefragt.",
+      "Programme öffnen, zeichnen, Dateien schreiben oder im Web suchen wartet auf keine Erlaubnis. Löschen, Senden, Herunterladen und Installieren wird weiter gefragt.",
     yollar: { sesli: "Gesprochen", yazi: "Text auf dem Bildschirm" },
     ses: "Phoenix’ Stimme",
     sesAciklama: "Die Stimme wird auf diesem Computer von einer KI erzeugt.",

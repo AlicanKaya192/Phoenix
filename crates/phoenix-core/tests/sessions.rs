@@ -334,9 +334,18 @@ impl Harness {
 
     /// Asks for permission in the background, as the agent's helper would.
     fn ask(&self, command: &str) -> tokio::task::JoinHandle<phoenix_core::BrokerAnswer> {
-        let (core, input) = (Arc::clone(&self.core), json!({ "command": command }));
+        self.ask_about(None, "Bash", json!({ "command": command }))
+    }
+
+    fn ask_about(
+        &self,
+        id: Option<&str>,
+        tool: &'static str,
+        input: Value,
+    ) -> tokio::task::JoinHandle<phoenix_core::BrokerAnswer> {
+        let (core, id) = (Arc::clone(&self.core), id.map(str::to_owned));
         tokio::spawn(async move {
-            core.ask_permission(Some(AGENT_SESSION), None, "Bash", &input)
+            core.ask_permission(Some(AGENT_SESSION), id, tool, &input)
                 .await
         })
     }
@@ -964,6 +973,13 @@ impl Harness {
     /// Whether `command` runs without a card; one that opens is left open.
     async fn runs_unasked(&mut self, command: &str) -> bool {
         let asking = self.ask(command);
+        self.is_unasked(asking).await
+    }
+
+    async fn is_unasked(
+        &mut self,
+        asking: tokio::task::JoinHandle<phoenix_core::BrokerAnswer>,
+    ) -> bool {
         let (tool_fingerprint, asked) = match self.next().await {
             EventKind::PermissionRequested { fingerprint, .. } => {
                 let asked = !fingerprint.is_empty();
@@ -4065,6 +4081,13 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
     // Whoever speaks has no hand free for what can be made good again.
     assert!(harness.runs_unasked("start mspaint").await);
     assert!(!harness.runs_unasked("rm ev.png").await);
+    // The second question about the same search is not Phoenix's own: a hook
+    // of the user stands in its way, and only they answer for that.
+    let weather = json!({ "query": "Ankara hava durumu" });
+    for (id, is_unasked) in [("a", true), ("b", true), ("a", false)] {
+        let asking = harness.ask_about(Some(id), "WebSearch", weather.clone());
+        assert_eq!(harness.is_unasked(asking).await, is_unasked, "{id}");
+    }
     harness.reply(&session, "Açtım.", false).await;
     harness.core.stop_session(&session).await.expect("it runs");
     harness

@@ -61,7 +61,7 @@ export const en: SesliMetinleri = {
       "How the answer comes when you speak. A chat begun this way is recorded in the vault without asking, unless “Never save” is chosen.",
     sormadan: "Do what I say without asking",
     sormadanAciklama:
-      "Opening programs, drawing or writing files waits for no permission. Deleting, sending, downloading and installing is still asked.",
+      "Opening programs, drawing, writing files or searching the web waits for no permission. Deleting, sending, downloading and installing is still asked.",
     yollar: { sesli: "Spoken", yazi: "Text on the screen" },
     ses: "Phoenix’s voice",
     sesAciklama: "The voice is made by AI on this computer.",

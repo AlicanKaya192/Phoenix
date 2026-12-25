@@ -10,7 +10,7 @@ import { AdaAyarlari } from "./AdaAyarlari";
 import { AdaSaglayici } from "./AdaSaglayici";
 import { AdaUygulama } from "./AdaUygulama";
 import { type AdaAyari, adayiKaydet, kayitliAda, VARSAYILAN_ADA } from "./adaAyari";
-import { useAdadanAcilan } from "./sohbetteAc";
+import { useAdadanAcilan, useAdaninKaldirdigi } from "./sohbetteAc";
 
 const SIMDI = 1_700_000_000_000;
 const OTURUM: SessionSummary = {
@@ -474,5 +474,19 @@ describe("the main window's side", () => {
     haber("phoenix.ada.ac", JSON.stringify({ oturum: "s-1", anMs: 1 }));
 
     expect(acan.mock.calls).toEqual([["s-1"]]);
+  });
+
+  it("reads the list again when the island takes a chat off it", () => {
+    const kaldirilan = vi.fn();
+    renderHook(() => useAdaninKaldirdigi(kaldirilan));
+    const haber = (key: string, newValue: string | null) =>
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+
+    haber("phoenix.ada.ac", JSON.stringify({ oturum: "s-1", anMs: 1 }));
+    haber("phoenix.ada.kaldirilan", null);
+    expect(kaldirilan).not.toHaveBeenCalled();
+    haber("phoenix.ada.kaldirilan", JSON.stringify({ oturum: "s-1", anMs: 1 }));
+
+    expect(kaldirilan).toHaveBeenCalledOnce();
   });
 });

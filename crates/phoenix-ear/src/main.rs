@@ -273,6 +273,15 @@ mod hearing {
                     asks
                 }
                 News::Order(Order::Take) => ear.take(),
+                News::Order(Order::Resume) => {
+                    let begun = if is_paused { over.end() } else { None };
+                    is_paused = false;
+                    begun.map_or_else(Vec::new, |begun| {
+                        tell(&Line::Over);
+                        let _ = texts.send(Job::Load);
+                        ear.speaks_over(&begun)
+                    })
+                }
                 News::Listens => {
                     tell(&Line::Ready);
                     Vec::new()
@@ -293,7 +302,7 @@ mod hearing {
                             ear.attend();
                         }
                         Order::Forget => ear.forget(),
-                        Order::Take => {}
+                        Order::Take | Order::Resume => {}
                         Order::Pause => {
                             is_paused = !ear.phoenix_speaks();
                             over.begin();
@@ -301,7 +310,6 @@ mod hearing {
                                 tell(&Line::Over);
                             }
                         }
-                        Order::Resume => is_paused = false,
                     }
                     Vec::new()
                 }
@@ -460,7 +468,13 @@ mod hearing {
                 self.0
                     .extend(samples.iter().copied().map(i16::from_le_bytes));
             }
-            let said = |it: &i16| it.saturating_add(self.0.pop_front().unwrap_or(0));
+            // Where others speak in the room, nothing could be measured.
+            let is_room_heard =
+                !cfg!(debug_assertions) || std::env::var_os("PHOENIX_EAR_HEARS_NO_ROOM").is_none();
+            let said = |it: &i16| {
+                let room = if is_room_heard { *it } else { 0 };
+                room.saturating_add(self.0.pop_front().unwrap_or(0))
+            };
             sound.iter().map(said).collect()
         }
     }

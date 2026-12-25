@@ -148,7 +148,7 @@ pub fn use_computer_schema() -> Value {
                     "minItems": 2,
                     "maxItems": 2,
                 },
-                "description": "With `drag`: each as [x, y], in order.",
+                "description": "With `drag`: each as [x, y], in order. With a tool for shapes exactly two, a corner and the one opposite, also for a triangle: it finds the third itself.",
             },
             "button": { "type": "string", "enum": ["left", "right"] },
             "double": { "type": "boolean" },

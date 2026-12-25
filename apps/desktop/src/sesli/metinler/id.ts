@@ -61,7 +61,7 @@ export const id: SesliMetinleri = {
       "Begini jawaban datang saat kamu berbicara. Obrolan yang dimulai dengan suara disimpan di vault tanpa bertanya, kecuali “Jangan pernah simpan” dipilih.",
     sormadan: "Kerjakan ucapanku tanpa bertanya",
     sormadanAciklama:
-      "Membuka program, menggambar, atau menulis berkas tidak menunggu izin. Menghapus, mengirim, mengunduh, dan memasang tetap ditanyakan.",
+      "Membuka program, menggambar, menulis berkas, atau mencari di web tidak menunggu izin. Menghapus, mengirim, mengunduh, dan memasang tetap ditanyakan.",
     yollar: { sesli: "Suara", yazi: "Teks di layar" },
     ses: "Suara Phoenix",
     sesAciklama: "Suara dibuat oleh AI di komputer ini.",

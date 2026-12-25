@@ -62,7 +62,7 @@ export const fr: SesliMetinleri = {
       "La façon dont la réponse arrive quand vous parlez. Une discussion commencée ainsi est enregistrée dans le vault sans demander, sauf si « Ne jamais enregistrer » est choisi.",
     sormadan: "Faire ce que je dis sans demander",
     sormadanAciklama:
-      "Ouvrir un programme, dessiner ou écrire un fichier n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
+      "Ouvrir un programme, dessiner, écrire un fichier ou chercher sur le web n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

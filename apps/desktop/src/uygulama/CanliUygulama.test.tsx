@@ -847,6 +847,21 @@ describe("CanliUygulama", () => {
     expect(cekirdek.gonderilen("list_sessions")).toHaveLength(3);
   });
 
+  it("no longer lists a chat that the island took off the list", async () => {
+    cekirdek.oturumlar = [oturum("s-9", "Ankara'da hava nasıl?", SIMDI)];
+    ac();
+    await kenar().findByText("Ankara'da hava nasıl?");
+
+    cekirdek.oturumlar = [];
+    act(() => {
+      const newValue = JSON.stringify({ oturum: "s-9", anMs: 1 });
+      const haber = new StorageEvent("storage", { key: "phoenix.ada.kaldirilan", newValue });
+      window.dispatchEvent(haber);
+    });
+
+    await waitFor(() => expect(kenar().queryByText("Ankara'da hava nasıl?")).toBeNull());
+  });
+
   it("connects and fills the sidebar from the session list, by date", async () => {
     cekirdek.oturumlar = [
       oturum("s-1", "İzin testi", new Date(2026, 11, 18, 9)),
