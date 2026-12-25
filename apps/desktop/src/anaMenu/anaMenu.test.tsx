@@ -172,7 +172,7 @@ describe("the switch between chats and code", () => {
     expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull();
   });
 
-  it("leaves out what belongs to code: the branch and the control room", async () => {
+  it("leaves out what belongs to code, such as the branch, and keeps the control room", async () => {
     await ac();
     await oturumuAc(IKINCI);
     expect(await screen.findByText(DAL)).toBeTruthy();
@@ -180,7 +180,7 @@ describe("the switch between chats and code", () => {
     await oturumuAc(BASLIK);
 
     expect(screen.queryByText(DAL)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Kontrol odası" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Kontrol odası" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
     expect(screen.queryByRole("menuitem", { name: "Önizleme" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Listeden kaldır" })).toBeTruthy();
@@ -363,14 +363,16 @@ describe("the main menu", () => {
       .getAllByRole("button")
       .map((dugme) => dugme.textContent);
 
-  it("has a row for each screen there is, with its shortcut", async () => {
+  it("has a row for each screen there is, and tells its shortcut only when pointed at", async () => {
     await ac();
-    expect(satirlar()).toEqual(["YeniCtrl N", "AraCtrl K", "Projeler", "Kitaplık", "Diğer"]);
+    expect(satirlar()).toEqual(["Yeni", "Ara", "Projeler", "Kitaplık", "Eklentiler", "Diğer"]);
+    expect(satir("Yeni").title).toBe("Ctrl N");
+    expect(satir("Projeler").title).toBe("");
     await kipiSec("Sohbet");
-    expect(satirlar()).toEqual(["YeniCtrl N", "AraCtrl K", "Kitaplık", "Diğer"]);
+    expect(satirlar()).toEqual(["Yeni", "Ara", "Kitaplık", "Eklentiler", "Diğer"]);
   });
 
-  it("opens the search, the choice of a project and the library", async () => {
+  it("opens the search, the choice of a project, the library and the services", async () => {
     await ac();
     await userEvent.click(satir(/^Ara/));
     expect(screen.getByRole("dialog", { name: "Ara" })).toBeTruthy();
@@ -381,13 +383,17 @@ describe("the main menu", () => {
 
     await userEvent.click(satir("Kitaplık"));
     expect(screen.getByRole("heading", { name: "Komutlar ve beceriler" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+
+    await userEvent.click(satir("Eklentiler"));
+    expect(screen.getByRole("heading", { name: "MCP sunucuları" })).toBeTruthy();
   });
 
   it("keeps the rest of the sidebar's rows under the last one", async () => {
     await ac();
     expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller", "Vault"]);
     await kipiSec("Sohbet");
-    expect(await digerleri()).toEqual(["Hesaplar ve modeller", "Vault"]);
+    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller", "Vault"]);
   });
 
   it("is used with the keyboard, and gives the focus back", async () => {

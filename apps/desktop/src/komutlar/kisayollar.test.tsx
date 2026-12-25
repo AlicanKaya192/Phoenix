@@ -42,14 +42,14 @@ const sohbeteDon = () => userEvent.click(screen.getByRole("button", { name: "Soh
 describe("changing a shortcut", () => {
   it("takes the new keys, shows them wherever the old ones stood, and keeps them", async () => {
     await uygulamayiAc();
-    expect(kenar().getByRole("button", { name: /^Yeni/ }).textContent).toContain("Ctrl N");
+    expect(kenar().getByRole("button", { name: "Yeni" }).title).toBe("Ctrl N");
     await sayfayiAc();
     await bas("Ara", { key: "J", ctrlKey: true, shiftKey: true });
 
     expect(tuslari("Ara")).toBe("Ctrl Shift J");
     expect(document.activeElement).toBe(kisayolDugmesi("Ara"));
     await sohbeteDon();
-    expect(kenar().getByRole("button", { name: /^Ara/ }).textContent).toBe("AraCtrl Shift J");
+    expect(kenar().getByRole("button", { name: "Ara" }).title).toBe("Ctrl Shift J");
 
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(arama()).toBeNull();
@@ -59,7 +59,7 @@ describe("changing a shortcut", () => {
     // The next start reads them again.
     cleanup();
     await uygulamayiAc();
-    expect(kenar().getByRole("button", { name: /^Ara/ }).textContent).toBe("AraCtrl Shift J");
+    expect(kenar().getByRole("button", { name: "Ara" }).title).toBe("Ctrl Shift J");
   });
 
   it("is refused for keys another command has, and says which", async () => {

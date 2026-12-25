@@ -13,15 +13,28 @@ function kurallar(css: string): { secici: string; govde: string }[] {
   );
 }
 
+/** An input that is chosen by a press on its label, unlike one that is written in. */
+const SECENEK = 'input:is([type="checkbox"], [type="radio"])';
+
 describe("what can be pressed, under the pointer", () => {
   it("gets a veil over its background: buttons, links and the labels of choices", () => {
     const uzerinde = kurallar(stiller["./temel.css"] ?? "").find(({ secici }) =>
       secici.endsWith(":hover"),
     );
-    for (const oge of ["button:enabled", "a[href]", "summary", "label:has(> input:enabled)"]) {
+    for (const oge of ["button:enabled", "a[href]", "summary", `label:has(> ${SECENEK}:enabled)`]) {
       expect(uzerinde?.secici).toContain(oge);
     }
     expect(uzerinde?.govde).toContain("box-shadow: inset 0 0 0 100vmax var(--uzerinde)");
+  });
+
+  it("leaves the label of a field that is written in alone", () => {
+    const etiketler = Object.values(stiller)
+      .flatMap(kurallar)
+      .flatMap(({ secici }) => secici.match(/label:has\(> input\S*/g) ?? []);
+    expect(etiketler.length).toBeGreaterThan(0);
+    for (const etiket of etiketler) {
+      expect(etiket).toMatch(/^label:has\(> input:is\(\[type="checkbox"\],$/);
+    }
   });
 
   it("has a color for it in every theme", () => {

@@ -1640,7 +1640,13 @@ function CanliEkranlar({
   };
 
   /** Another model or effort for the open chat; the next new one starts with it too. */
-  const modeliDegistir = async (kimlik: string, model: AgentModel | null, caba: string | null) => {
+  const modeliDegistir = async (
+    kimlik: string,
+    model: AgentModel | null,
+    caba: string | null,
+    /** The menu lies over the place where a refusal is told. */
+    menuyuKapat: () => void,
+  ) => {
     try {
       await cekirdek.istek({
         method: "change_model",
@@ -1652,6 +1658,7 @@ function CanliEkranlar({
         throw hata;
       }
       gitmeyeniYaz(kimlik, secimMetni.degistirilemedi);
+      menuyuKapat();
       return;
     }
     if (kurallarAcik) {
@@ -1669,7 +1676,7 @@ function CanliEkranlar({
       ? {
           etiket: kuralliModel,
           caba: null,
-          menu: () => (
+          menu: (kapat) => (
             <AjanModelMenusu
               raporlar={ajanRaporlari.filter((rapor) => rapor.agent === seciliAjan)}
               secilenAjan={seciliAjan}
@@ -1684,9 +1691,10 @@ function CanliEkranlar({
                   secili,
                   model,
                   secilenCabalar.get(cabaAnahtari(ajan, model)) ?? null,
+                  kapat,
                 )
               }
-              onCaba={(caba) => void modeliDegistir(secili, oturumunModeli, caba)}
+              onCaba={(caba) => void modeliDegistir(secili, oturumunModeli, caba, kapat)}
               onBak={modellereBak}
               onListele={(ajan) => void modelleriYenile(ajan)}
               onYenidenTara={() => void yenidenTara()}
@@ -2137,6 +2145,7 @@ function CanliEkranlar({
       onAyarlar={() => setAcikAyar("genel")}
       onAra={() => setAramaAcik(true)}
       onKitaplik={() => setAcikAyar("komutlar")}
+      onEklentiler={() => setAcikAyar("mcp")}
       onAjanlar={() => setOdaAcik(true)}
       onHesaplar={() => setAcikAyar("hesaplar")}
       onVault={vaultVar ? () => setVaultAcik(true) : undefined}
@@ -2221,7 +2230,6 @@ function CanliEkranlar({
       ajanlar={secili ? [seciliAjan] : []}
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
-      odasiz={!kodda}
       onDevret={acik && devredilebilirMi(acik) ? () => eylemler.devret(acik.kimlik) : undefined}
       bas={
         yer.kenarGizli && (

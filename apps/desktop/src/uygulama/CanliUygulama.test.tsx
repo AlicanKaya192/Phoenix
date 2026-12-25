@@ -2217,6 +2217,8 @@ describe("CanliUygulama: choosing the agent", () => {
       expect(
         await screen.findByText("Model değiştirilemedi; sohbet eskisiyle sürüyor."),
       ).toBeTruthy();
+      // The menu would lie over it.
+      expect(screen.queryByRole("dialog", { name: "Ajan ve model" })).toBeNull();
       expect(localStorage.getItem("phoenix.sonSecim")).toBeNull();
     });
   });

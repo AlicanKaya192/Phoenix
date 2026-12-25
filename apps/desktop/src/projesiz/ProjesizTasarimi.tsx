@@ -128,7 +128,6 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
           <UstSerit
             baslik={calisma ? BASLIK : yeniSohbet}
             dal={null}
-            odasiz
             ajanlar={calisma ? ["claude"] : []}
           />
         }

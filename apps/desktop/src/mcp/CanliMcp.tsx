@@ -148,7 +148,12 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
       }
     };
     const sayfa = await dene({ kind: "connect", id, fingerprint });
-    if (sayfa?.kind !== "sign_in" || !benim()) {
+    if (sayfa?.kind === "sign_in" && !benim()) {
+      // It was given up before the core had anything to give up.
+      await sor({ kind: "give_up_account", id }).catch((hata: unknown) => setSorun(neden(hata)));
+      return;
+    }
+    if (sayfa?.kind !== "sign_in") {
       await olmadi();
       return;
     }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Ayarlar } from "../ayarlar/Ayarlar";
@@ -470,7 +470,13 @@ describe("the look", () => {
   it("breaks a command that is approved and cuts the one in the list", () => {
     expect(kural(".mcp-komut > span:last-child")).toContain("overflow-wrap: anywhere");
     expect(kural(".mcp-ad > *")).toContain("text-overflow: ellipsis");
-    expect(kural(".mcp-tablo")).toContain("table-layout: fixed");
+    expect(kural(".mcp-tablo td:has(> .mcp-ad)")).toContain("max-width: 0");
+  });
+
+  it("makes the column of the buttons as wide as they are in the user's language", () => {
+    expect(kural(".mcp-tablo")).not.toContain("table-layout: fixed");
+    expect(kural(".mcp-tablo th:last-child")).toContain("width: 1px");
+    expect(kural(".btn2.mcp-kucuk")).toContain("white-space: nowrap");
   });
 });
 
@@ -560,6 +566,21 @@ describe("an account of the user's", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(cekirdek.sunucular).toEqual([]));
     expect(cekirdek.isler.map(({ kind }) => kind)).toContain("give_up_account");
+  });
+
+  it("is given up as well when its page comes after the user has left the settings", async () => {
+    cekirdek.sunucular = [bagliHali({ account: "ended" })];
+    let geldi = () => {};
+    cekirdek.beklet.set("connect", new Promise<void>((bitir) => (geldi = bitir)));
+    cekirdek.cevap.set("connect", { kind: "sign_in", url: SAYFA });
+    ciz();
+    await userEvent.click(await screen.findByRole("button", { name: "Yeniden bağla" }));
+    cleanup();
+    const birakilan = () => cekirdek.isler.filter(({ kind }) => kind === "give_up_account").length;
+    await waitFor(() => expect(birakilan()).toBe(1));
+    geldi();
+    await waitFor(() => expect(birakilan()).toBe(2));
+    expect(acilan).not.toHaveBeenCalled();
   });
 
   it("says that it ended, and is connected again without being added twice", async () => {

@@ -41,6 +41,18 @@
   outline-offset: 2px;
 }
 
+/* Plain rows as bright as the words of a chat, each with room around it. */
+.side > .nav {
+  gap: 2px;
+}
+
+.side > .nav .nitem {
+  gap: 12px;
+  height: 36px;
+  font-size: 14px;
+  color: var(--fg);
+}
+
 /* A long word gives way; the shortcut beside it stays whole. */
 .ana-ad {
   min-width: 0;

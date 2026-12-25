@@ -68,20 +68,29 @@ b {
  * background is, so that a row, a chosen entry and a filled button all answer
  * the same way. It is a shadow within the shape and leaves the background and
  * the layout alone. A class with a shadow of its own has to say the same itself.
+ * The label of a field that is written in is left out: the veil would lie
+ * behind the field's name.
  */
-:where(button:enabled, a[href], summary, label:has(> input:enabled)):not(
-  [aria-disabled="true"]
-):hover {
+:where(
+  button:enabled,
+  a[href],
+  summary,
+  label:has(> input:is([type="checkbox"], [type="radio"]):enabled)
+):not([aria-disabled="true"]):hover {
   box-shadow: inset 0 0 0 100vmax var(--uzerinde);
 }
 
-:where(button:enabled, a[href], summary, label:has(> input:enabled)):not(
-  [aria-disabled="true"]
-):active {
+:where(
+  button:enabled,
+  a[href],
+  summary,
+  label:has(> input:is([type="checkbox"], [type="radio"]):enabled)
+):not([aria-disabled="true"]):active {
   box-shadow: inset 0 0 0 100vmax var(--basiliyken);
 }
 
-:where([data-hareket="tam"]) :where(button, a[href], summary, label:has(> input)) {
+:where([data-hareket="tam"])
+  :where(button, a[href], summary, label:has(> input:is([type="checkbox"], [type="radio"]))) {
   transition: box-shadow 0.12s ease-out;
 }
 

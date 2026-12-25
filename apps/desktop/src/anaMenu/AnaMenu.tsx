@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
@@ -17,6 +18,8 @@ export interface AnaMenuIslevleri {
   onProjeler?: () => void;
   /** Opens the commands and skills of this computer. */
   onKitaplik?: () => void;
+  /** Opens the settings on the services and accounts the agents may use. */
+  onEklentiler?: () => void;
   /** Opens the control room, where the agents are. */
   onAjanlar?: () => void;
   /** Opens the settings on the accounts. */
@@ -42,6 +45,7 @@ interface MenuOgesi {
 /** The sidebar's main menu; what it has no row of its own for is under the last one. */
 export function AnaMenu({ kip, ajanOzeti, ...isler }: AnaMenuProps) {
   const m = useAnaMenuMetinleri();
+  const { sayfalar } = useAyarMetinleri();
   const { ara, ajanlar, hesaplar } = useUygulamaMetinleri();
   const { vault } = useVaultMetinleri();
   const kisayollar = {
@@ -49,13 +53,13 @@ export function AnaMenu({ kip, ajanOzeti, ...isler }: AnaMenuProps) {
     ara: useKisayolYazisi("ara"),
     projeler: useKisayolYazisi("klasor-sec"),
     kitaplik: useKisayolYazisi("ayar-komutlar"),
+    eklentiler: useKisayolYazisi("ayar-mcp"),
     ajanlar: useKisayolYazisi("kontrol-odasi"),
     hesaplar: useKisayolYazisi("ayar-hesaplar"),
     vault: useKisayolYazisi("vault"),
   };
-  const kodda = kip === "kod";
   const projeler: MenuOgesi = {
-    simge: "folder",
+    simge: "projeler",
     ad: m.projeler,
     kisayol: kisayollar.projeler,
     is: isler.onProjeler,
@@ -76,19 +80,26 @@ export function AnaMenu({ kip, ajanOzeti, ...isler }: AnaMenuProps) {
   const satirlar: MenuOgesi[] = [
     { simge: "plus", ad: m.yeni, kisayol: kisayollar.yeni, is: isler.onYeni },
     { simge: "search", ad: ara, kisayol: kisayollar.ara, is: isler.onAra },
-    ...(kodda ? [projeler] : []),
-    { simge: "book", ad: m.kitaplik, kisayol: kisayollar.kitaplik, is: isler.onKitaplik },
+    ...(kip === "kod" ? [projeler] : []),
+    { simge: "kitaplik", ad: m.kitaplik, kisayol: kisayollar.kitaplik, is: isler.onKitaplik },
+    {
+      simge: "fis",
+      ad: sayfalar.eklentiler,
+      kisayol: kisayollar.eklentiler,
+      is: isler.onEklentiler,
+    },
   ];
   const digerleri: MenuOgesi[] = [
-    ...(kodda ? [oda] : []),
+    oda,
     { simge: "key", ad: hesaplar, kisayol: kisayollar.hesaplar, is: isler.onHesaplar },
     ...(isler.onVault ? [kasa] : []),
   ];
   return (
     <nav className="nav" aria-label={m.menu}>
-      {satirlar.map((oge) => (
-        <button key={oge.ad} type="button" className="nitem" onClick={oge.is}>
-          <OgeIci {...oge} />
+      {satirlar.map(({ simge, ad, kisayol, is }) => (
+        <button key={ad} type="button" className="nitem" title={kisayol ?? undefined} onClick={is}>
+          <Simge ad={simge} boyut={18} />
+          <span className="ana-ad">{ad}</span>
         </button>
       ))}
       <Digerleri ogeler={digerleri} />
@@ -127,7 +138,8 @@ function Digerleri({ ogeler }: { ogeler: readonly MenuOgesi[] }) {
         aria-expanded={acik}
         onClick={degistir}
       >
-        <OgeIci simge="dots" ad={m.diger} />
+        <Simge ad="dots" boyut={18} />
+        <span className="ana-ad">{m.diger}</span>
       </button>
       {acik && (
         <div
