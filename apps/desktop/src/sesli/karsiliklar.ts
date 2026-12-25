@@ -148,7 +148,18 @@ export function vedaMi(yanit: string): boolean {
 
 const DUR = new Set(
   [
-    ["dur", "durdur", "dur dur", "dur dur dur", "bir dur", "hayır dur", "yok dur", "dur yapma"],
+    [
+      "dur",
+      "durun",
+      "durdur",
+      "durdurun",
+      "dur dur",
+      "dur dur dur",
+      "bir dur",
+      "hayır dur",
+      "yok dur",
+      "dur yapma",
+    ],
     ["yapma", "yapma dur", "iptal", "iptal et", "vazgeç", "vazgeçtim", "bırak", "kes", "yeter"],
     ["kapat", "hemen dur", "hemen durdur", "işi durdur", "işlemi durdur", "işlemi iptal et"],
     ["bunu durdur", "bunu iptal et", "durabilirsin", "devam etme", "gerek yok", "hayır yapma"],

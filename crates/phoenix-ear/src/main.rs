@@ -246,6 +246,9 @@ mod hearing {
     /// Everything comes together here, one after the other.
     fn attend(news: &Receiver<News>, names: &Sender<Vec<i16>>, texts: &Sender<Job>) {
         let mut ear = Ear::default();
+        // As the voice tells it. Where it goes on after nobody spoke over it
+        // after all, it may not tell so again.
+        let mut is_speaking = false;
         let mut is_paused = false;
         let mut over = Over::default();
         // Set once nobody wants the text that is being read any more.
@@ -275,6 +278,7 @@ mod hearing {
                 News::Order(Order::Take) => ear.take(),
                 News::Order(Order::Resume) => {
                     let begun = if is_paused { over.end() } else { None };
+                    is_speaking = false;
                     is_paused = false;
                     begun.map_or_else(Vec::new, |begun| {
                         tell(&Line::Over);
@@ -304,6 +308,7 @@ mod hearing {
                         Order::Forget => ear.forget(),
                         Order::Take | Order::Resume => {}
                         Order::Pause => {
+                            is_speaking = true;
                             is_paused = !ear.phoenix_speaks();
                             over.begin();
                             if !is_paused {
@@ -315,6 +320,10 @@ mod hearing {
                 }
                 News::Over => return,
             };
+            if is_speaking && !is_paused && ear.is_idle() {
+                is_paused = true;
+                over.begin();
+            }
             if ear.gave_up(&asks) {
                 tell(&Line::Idle);
             }

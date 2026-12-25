@@ -37,6 +37,9 @@ const YAPILAN_MS = 3_000;
 const HATIRLANAN = 4;
 
 /** What the island shows of the talk; the agent's work it shows as always. */
+/** A word that was begun before a card went is heard so long after it. */
+const SOZ_YOLDA_MS = 4_000;
+
 export type SesliHal =
   | { tur: "yok" }
   | { tur: "dinliyor" }
@@ -164,6 +167,8 @@ export function useSesliSohbet({
   const seste = useRef(false);
   /** Nobody answered at once: what is no answer may not be meant for it, and is passed over. */
   const izinUzadi = useRef(false);
+  /** When the last card went: a yes said meanwhile was for it. */
+  const izinGitti = useRef(Number.NEGATIVE_INFINITY);
   /** Somebody speaks over Phoenix, which holds its tongue until it is known what they say. */
   const sozuKesildi = useRef(false);
   /** What it said last, the newest first: they may still be on their way out. */
@@ -487,6 +492,13 @@ export function useSesliSohbet({
         if (haber.told !== "wants") {
           return;
         }
+        if (
+          !izin &&
+          simdi() - izinGitti.current < SOZ_YOLDA_MS &&
+          izinYaniti(haber.text) === "allow_once"
+        ) {
+          return;
+        }
         const karar = sozluMu.current && izin ? izinYaniti(haber.text) : null;
         if (izin?.elle && karar) {
           // A no takes nothing away that would not come back.
@@ -555,7 +567,7 @@ export function useSesliSohbet({
       })
       .catch(bildir);
     return () => clearTimeout(sessizlik.current);
-  }, [kabuk]);
+  }, [kabuk, simdi]);
 
   // The ear says that it is ready only once; another voice has to learn them anew.
   useEffect(() => {
@@ -773,13 +785,14 @@ export function useSesliSohbet({
       dinlemeyeBasla.current();
     }
     return () => {
+      izinGitti.current = simdi();
       // Answered by hand meanwhile: nobody is asked any more.
       cevapBekler.current = false;
       setDinliyor(false);
       kabuk.kulagaSoyle("forget").catch(bildir);
       isteDinle.current();
     };
-  }, [kabuk, izinKimligi, izinIsi, izinOgesi, izinElle, izinRiskli, yaziyla, ayar.dil]);
+  }, [kabuk, izinKimligi, izinIsi, izinOgesi, izinElle, izinRiskli, yaziyla, ayar.dil, simdi]);
 
   // The card itself says what is waited for.
   const hal: SesliHal =

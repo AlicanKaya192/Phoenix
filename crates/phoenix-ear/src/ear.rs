@@ -244,6 +244,17 @@ impl Ear {
         is_late
     }
 
+    /// Whether nobody speaks to Phoenix: what is heard while it goes on is its
+    /// own voice again.
+    pub fn is_idle(&self) -> bool {
+        match self.state {
+            State::Waiting | State::Attending | State::After { .. } => {
+                !self.over && !self.speech.is_speaking()
+            }
+            State::Named { .. } | State::Open { .. } | State::Over { .. } => false,
+        }
+    }
+
     /// Whether the user, who sees that they are heard, is not any more, and
     /// nothing of what was `told` says so.
     pub fn gave_up(&mut self, told: &[Ask]) -> bool {
@@ -475,12 +486,23 @@ mod tests {
     fn noise_over_phoenix_lets_it_go_on() {
         let mut ear = Ear::default();
         assert_eq!(ear.speaks_over(&sound(0)), []);
+        assert!(!ear.is_idle(), "somebody may be about to speak");
         assert_eq!(quiet(&mut ear, 1_000), [Ask::Tell(Told::Nobody)]);
+        assert!(ear.is_idle());
         // It was loud, but there are no words in it.
         ear.speaks_over(&sound(3_000).repeat(10));
         let number = number(&quiet(&mut ear, 300));
         ear.text_read(number, "");
+        assert!(!ear.is_idle(), "they may go on");
         assert_eq!(quiet(&mut ear, 500), [Ask::Tell(Told::Nobody)]);
+        assert!(ear.is_idle());
+        ear.open();
+        assert!(!ear.is_idle(), "it waits for them");
+        ear.attend();
+        assert!(ear.is_idle());
+        ear.push(&sound(3_000).repeat(10));
+        speak(&mut ear, 200);
+        assert!(!ear.is_idle());
     }
 
     fn is_name(asks: &[Ask]) -> bool {

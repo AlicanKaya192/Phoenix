@@ -533,6 +533,25 @@ describe("speaking with Phoenix", () => {
     expect(onIzin.mock.calls).toEqual([["allow_once"]]);
   });
 
+  it("takes a yes for the question that was just answered by hand, and for no other", () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "not al" }));
+    const surer = { ...SOR, soru: "not al", suruyor: true };
+    rerender({ sor: surer, izin: { kimlik: "i-1", is: "dosya", elle: false } });
+    // Pressed while the word was still on its way; another agent waits for a yes as well.
+    const sorar = { ...surer, suruyor: false, yanit: "Kaydetmeden kapatayım mı?" };
+    rerender({ sor: sorar });
+    an += 3_000;
+    act(() => duy({ told: "wants", text: "Evet." }));
+    expect(SOR.sor).toHaveBeenCalledOnce();
+
+    act(() => duy({ told: "wants", text: "Hayır." }));
+    expect(SOR.sor).toHaveBeenCalledTimes(2);
+    an += 3_000;
+    act(() => duy({ told: "wants", text: "Evet." }));
+    expect(SOR.sor).toHaveBeenCalledTimes(3);
+  });
+
   it("leaves what may not be undone to the user's hand", () => {
     const { rerender } = kur();
     act(() => duy({ told: "wants", text: "sil" }));
@@ -836,7 +855,15 @@ describe("speaking with Phoenix", () => {
   });
 
   it("knows what stops the work from what only changes it", () => {
-    for (const dur of ["Dur.", "Tamam dur artık", "İptal et!", "Kapat", "Vazgeçtim.", "Stop it."]) {
+    for (const dur of [
+      "Dur.",
+      "Durun.",
+      "Tamam dur artık",
+      "İptal et!",
+      "Kapat",
+      "Vazgeçtim.",
+      "Stop it.",
+    ]) {
       expect(durMu(dur), dur).toBe(true);
     }
     for (const istek of ["Müziği durdur", "Kapıyı da çiz", "Pencereyi kapat", "Durum ne?"]) {
