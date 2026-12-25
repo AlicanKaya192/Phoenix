@@ -105,7 +105,10 @@ pub enum ComputerAction {
 pub const COMPUTER_TOLD: &str = "The user lets you work in the windows of other programs on this computer, with Phoenix's tool \
      `use_computer`. When they ask for something in a program, such as to open Paint and draw a \
      house, do it in that program with the tool, where they see it happen. Do not make the result \
-     with a script instead, and do not say that you cannot use the computer.";
+     with a script instead, and do not say that you cannot use the computer. A website is worked in \
+     the same way: open its page once, in the browser they named or have open already, then go on in \
+     that window with the tool until it is done, such as until the video plays. Never open the page \
+     again for the next step, and never leave the last click to them.";
 
 pub fn use_computer_description() -> &'static str {
     "Works in the windows of other programs on the user's computer. Use it when the user wants \

@@ -3,7 +3,8 @@ import { type Hava, type HavaSorusu, havaSorusu } from "./hava";
 import { yalin } from "./karsiliklar";
 import { rakamla, sayi } from "./sayi";
 import type { SesliDil } from "./sesliAyari";
-import { aramaAdresi, siteAdresi } from "./siteler";
+import { aramaAdresi, oradaAcilsinMi, siteAdresi } from "./siteler";
+import { type Tarayici, tarayicida, tarayiciTercihi } from "./tarayici";
 
 /** What the shell does at once; see `at_once.rs`. */
 export type HemenIstek =
@@ -11,7 +12,8 @@ export type HemenIstek =
   | { do: "loudness" | "brightness"; percent: number }
   /** Where no such program is, the site at the address is opened. */
   | { do: "open"; name: string; address?: string }
-  | { do: "browse"; address: string }
+  /** Without a browser, in the one the system opens a link in. */
+  | { do: "browse"; address: string; browser?: Tarayici }
   /** `date` is `null` for today, else year, month and day. */
   | { do: "weather"; place: string; language: SesliDil; date: string | null };
 
@@ -38,6 +40,8 @@ export type AnlikEmir =
   | { tur: "tarih" }
   | { tur: "hava"; soru: HavaSorusu }
   | { tur: "hatirlatma"; emir: HatirlatmaEmri }
+  /** Which browser sites are opened in from now on. */
+  | { tur: "tarayici"; tarayici: Tarayici }
   | { tur: "kabuk"; istek: HemenIstek };
 
 const SAAT: readonly RegExp[] = [
@@ -264,15 +268,26 @@ export function anlikEmir(metin: string): AnlikEmir | null {
   if (emir) {
     return { tur: "hatirlatma", emir };
   }
+  const tarayici = tarayiciTercihi(metin);
+  if (tarayici) {
+    return { tur: "tarayici", tarayici };
+  }
   const istek = istegi(soz);
   return istek && { tur: "kabuk", istek };
 }
+
+/** The sentence before names what is not wanted, and alone it is a riddle. */
+const YERINE = /kullanma[.!]?\s+(?=\S)|(?:don't|do not) use [^.!]+[.!]\s+(?=\S)/i;
 
 /**
  * The same for several sentences: whoever says one wish right after the other is heard as one.
  * `null` as soon as one of them is for the agent, for it may need the others to understand it.
  */
 export function anlikEmirler(metin: string): { emir: AnlikEmir; soz: string }[] | null {
+  const tarayici = YERINE.test(metin) ? tarayiciTercihi(metin) : null;
+  if (tarayici) {
+    return [{ emir: { tur: "tarayici", tarayici }, soz: metin }];
+  }
   const sozler = metin.split(/(?<=[.!?…])\s+/).filter(Boolean);
   const emirler = sozler.flatMap((soz) => {
     const emir = anlikEmir(soz);
@@ -315,6 +330,14 @@ function istegi(soz: string): HemenIstek | null {
     if (yuzde !== null) {
       return Number(yuzde) <= 100 ? { do: istek, percent: Number(yuzde) } : null;
     }
+  }
+  if (oradaAcilsinMi(soz)) {
+    return null;
+  }
+  const icinde = tarayicida(soz);
+  const orada = icinde && istegi(icinde.kalan);
+  if (icinde && orada && "address" in orada && orada.address) {
+    return { do: "browse", address: orada.address, browser: icinde.tarayici };
   }
   const aranan = aramaAdresi(soz) ?? siteAdresi(yakalanan(GIR, soz) ?? "");
   if (aranan !== null) {

@@ -2,7 +2,7 @@
 //! picks is looked at before anything is sent, and a rule that cannot be
 //! followed stops the message instead of making way for another.
 
-use super::{Core, CoreError, NewSession, is_model_id};
+use super::{Core, CoreError, NewSession, aside_of, is_model_id};
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError};
 use crate::routing::{
     Place, Route, Standing, Work, are_valid, asks_in_new, files_named, first_match, standing_of,
@@ -12,7 +12,7 @@ use phoenix_permission::can_confine;
 use phoenix_protocol::{
     AgentKind, AgentState, Delivery, EventKind, RoutedRule, RoutingHeld, RoutingInput,
     RoutingOutcome, RoutingProblem, RoutingSettings, RoutingStanding, RoutingTarget, RoutingTrial,
-    SessionChoices,
+    SessionChoices, SpokenChat,
 };
 
 /// A session about to start.
@@ -206,11 +206,12 @@ impl<L: AgentLauncher> Core<L> {
         delivery: Delivery,
         input: RoutingInput,
     ) -> Result<Option<RoutingHeld>, CoreError> {
-        self.send_with_pictures(session_id, text, delivery, input, &[])
+        self.send_with_pictures(session_id, text, delivery, input, &[], None)
             .await
     }
 
-    /// The same with pictures the user took, by their ids.
+    /// The same with pictures the user took, by their ids, and with what goes
+    /// along with words that were spoken.
     pub async fn send_with_pictures(
         &self,
         session_id: &str,
@@ -218,8 +219,10 @@ impl<L: AgentLauncher> Core<L> {
         delivery: Delivery,
         input: RoutingInput,
         pictures: &[String],
+        spoken: Option<&SpokenChat>,
     ) -> Result<Option<RoutingHeld>, CoreError> {
         let mut message = Message::from_user(text);
+        message.aside = aside_of(spoken);
         message.pictures = self.pictures_named(pictures, self.agent_of(session_id))?;
         if let Some((route, runs)) = self.route_in(session_id, &message.text, input)? {
             let changes = route.to.agent == runs.agent && route.to.model != runs.model;

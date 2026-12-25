@@ -43,10 +43,17 @@ const ARANAN: Record<string, (aranan: string) => string> = {
   youtube: (aranan) => `https://www.youtube.com/results?search_query=${aranan}`,
 };
 const ARA: readonly RegExp[] = [
-  /^(?<nerede>google|youtube)'?(?:da|de|ta|te|dan|den) (?<ne>.+?)(?:'[yn]?[ıiuü])? (?:ara|arat|aç)$/,
+  /^(?<nerede>google|youtube)'?(?:da|de|ta|te|dan|den) (?<ne>.+?)(?:'[yn]?[ıiuü])? (?:ara|arat)$/,
   /^search (?:on )?(?<nerede>google|youtube) for (?<ne>.+)$/,
   /^search (?:for )?(?<ne>.+) on (?<nerede>google|youtube)$/,
 ];
+
+const ORADA_AC = /^(?:google|youtube)'?(?:da|de|ta|te|dan|den) .+ aç$/;
+
+/** Whoever wants something opened there wants to see or hear it, not a list: that is an agent's work. */
+export function oradaAcilsinMi(soz: string): boolean {
+  return ORADA_AC.test(soz);
+}
 
 /** Where the page is that shows what the user wants to look for there. */
 export function aramaAdresi(soz: string): string | null {

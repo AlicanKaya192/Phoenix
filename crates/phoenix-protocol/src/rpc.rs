@@ -1370,6 +1370,11 @@ pub struct SpokenChat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub beside_session: Option<String>,
+    /// What Phoenix itself did for the user just before, and what else the
+    /// agent is to know with these words. The user does not see it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub aside: Option<String>,
 }
 
 impl SessionChoices {

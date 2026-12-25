@@ -125,6 +125,7 @@ impl Transfer {
             goes_on: false,
             compacts: false,
             limit: None,
+            aside: None,
             pictures: Vec::new(),
         }
     }

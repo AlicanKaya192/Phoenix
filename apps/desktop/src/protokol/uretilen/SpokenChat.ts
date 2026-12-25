@@ -18,4 +18,9 @@ beside?: string,
  * That chat: what is answered here is told there too, and this one
  * stands below it.
  */
-beside_session?: string, };
+beside_session?: string, 
+/**
+ * What Phoenix itself did for the user just before, and what else the
+ * agent is to know with these words. The user does not see it.
+ */
+aside?: string, };

@@ -34,6 +34,12 @@ interface Karsiliklar {
   hangiSehir: string;
   /** Asked of a reminder without a time. */
   neZaman: string;
+  /** Asked where only the setting for other programs is in the way. */
+  bilgisayarAcayimMi: string;
+  bilgisayarKapali: string;
+  bilgisayarAcilmadi: string;
+  /** Said once the user named their browser. */
+  tarayicida: (ad: string) => string;
   /** Whether there was any to be taken back. */
   hatirlatmaz: (varMiydi: boolean) => string;
   /** What became of a chat the user does not see, by its first words. */
@@ -77,6 +83,11 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     calanYok: "Şu an çalan bir şey yok.",
     hangiSehir: "Hangi şehir için?",
     neZaman: "Ne zaman hatırlatayım?",
+    bilgisayarAcayimMi:
+      "Bunun için programların içinde tıklamam gerekiyor ama bilgisayarı kullanma ayarı kapalı. Açayım mı?",
+    bilgisayarKapali: "Tamam, kapalı kalsın.",
+    bilgisayarAcilmadi: "Ayarı açamadım, ayarlardan bakman gerekiyor.",
+    tarayicida: (ad) => `Tamam, siteleri ${ad} ile açarım.`,
     hatirlatmaz: (varMiydi) =>
       varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
     haber: {
@@ -112,6 +123,11 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     calanYok: "Nothing is playing right now.",
     hangiSehir: "For which city?",
     neZaman: "When shall I remind you?",
+    bilgisayarAcayimMi:
+      "For that I have to click inside programs, but using the computer is switched off. Shall I switch it on?",
+    bilgisayarKapali: "All right, it stays off.",
+    bilgisayarAcilmadi: "I couldn't switch it on; please look in the settings.",
+    tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
     haber: {
       bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} is done.`,
@@ -150,6 +166,10 @@ const YANINDA = new Set(
 const CEKIL: readonly RegExp[] = [
   // The endings are those of a wish; "çekilme" is the opposite of one.
   /^(hemen )?((geri|kenara) )?çekil(ebilirsin|in|sene|iver)?$/,
+  // At the end of whatever else is said; the ear also writes "geri çekin".
+  /^(\S+ ){0,7}geri çek(il|in|ilin|ilebilirsin|ilsene|iliver)$/,
+  /^(\S+ ){0,3}(sana|size) (bir şey )?(demedim|söylemedim|demiyorum|söylemiyorum)( (ki|zaten))?$/,
+  /^(ben )?seninle konuşmuyorum$|^(i'm |i am |i was |i wasn't )?(not )?talking to$/,
   /^(hemen |kendini |ekranı |adayı |pencereni )*(kapan|kapat|gizlen|kaybol)(abilirsin|ın|sana|ıver)?( kendini| gitsin)?$/,
   /^(hemen )?(git|gidebilirsin|uzaklaş|yok ol)( başımdan| buradan)?$/,
   /^(artık )?(sus|sessiz ol|konuşma|dinleme|beni dinleme|dinlemeyi (bırak|kes|durdur)|uyu|uyku moduna geç)$/,
@@ -180,6 +200,18 @@ const VEDALAR = new Set(["görüşürüz", "goodbye"]);
 /** Whether the agent understood that it was sent away. */
 export function vedaMi(yanit: string): boolean {
   return VEDALAR.has(kelimeler(yanit).join(" "));
+}
+
+/** A sound, and no word. */
+const SES = /^(ı+[kh]*ı*|h*m+|a+h*|e+h*|o+h*|u+[hm]*|ö+|ü+|ha+|he+|hı+)$/;
+
+/** Whether that is a sound or a word that was broken off, and nothing anybody could answer. */
+export function bosSozMu(metin: string): boolean {
+  const soz = kelimeler(metin);
+  return (
+    soz.every((kelime) => SES.test(kelime)) ||
+    (soz.length === 1 && /(\.\.\.|…)$/.test(metin.trim()))
+  );
 }
 
 const DUR = new Set(
@@ -373,6 +405,18 @@ export function izinYaniti(metin: string): "allow_once" | "deny" | null {
     soz.some((kelime) => EVET.test(kelime)) &&
     soz.every((kelime) => EVET.test(kelime) || EVETIN_YANINDA.test(kelime) || YANINDA.has(kelime));
   return evetMi ? "allow_once" : null;
+}
+
+/** The same where the question is whether to switch something on: "open" is a yes to that. */
+export function acYaniti(metin: string): "allow_once" | "deny" | null {
+  const soz = kelimeler(metin).map((kelime) =>
+    /^açma(yın)?$/.test(kelime)
+      ? "no"
+      : /^(aç|açın|açabilirsin|switch|turn|on)$/.test(kelime)
+        ? "yes"
+        : kelime,
+  );
+  return izinYaniti(soz.join(" "));
 }
 
 function kelimeler(metin: string): string[] {

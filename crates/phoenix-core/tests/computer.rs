@@ -927,6 +927,7 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
                 goes_ahead: true,
                 beside: None,
                 beside_session: None,
+                aside: None,
             }),
             ..SessionChoices::default()
         };
@@ -1127,6 +1128,7 @@ impl Rig {
                 Delivery::Interject,
                 RoutingInput::default(),
                 pictures,
+                None,
             )
             .await
             .map(|held| assert!(held.is_none()))

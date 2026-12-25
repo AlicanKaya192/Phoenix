@@ -129,6 +129,7 @@ impl Mail {
             goes_on: false,
             compacts: false,
             limit: self.limit,
+            aside: None,
             pictures: Vec::new(),
         }
     }

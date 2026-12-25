@@ -142,6 +142,7 @@ export interface YeniYer {
 interface Siradaki {
   istem: string;
   yeni: boolean | YeniYer;
+  aside?: string;
 }
 
 /** A chat the island began, and whose it is. */
@@ -264,7 +265,7 @@ export function useAdaSor({
   const baslat = async (
     istem: string,
     yazildi: boolean,
-    { surenIs, klasor }: { surenIs?: string; klasor?: string } = {},
+    { surenIs, klasor, aside }: { surenIs?: string; klasor?: string; aside?: string } = {},
   ): Promise<SorulanOturum | null> => {
     const params = {
       prompt: istem,
@@ -272,7 +273,7 @@ export function useAdaSor({
       model: model?.id ?? null,
       ...(caba && { effort: caba }),
       definition_id: null,
-      ...cevap(yazildi, surenIs),
+      ...cevap(yazildi, surenIs, aside),
     };
     // Beside other work no folder is shared with it unless the agent needs one.
     const nerede = klasor ?? (surenIs !== undefined && projesizOlur ? null : yer);
@@ -284,7 +285,7 @@ export function useAdaSor({
     return gelen.type === "session_started" ? { kimlik: gelen.session_id, ajan } : null;
   };
   /** Who speaks sees no switch to press: such a chat is recorded, unless the user wants none to be. */
-  const cevap = (yazildi: boolean, surenIs?: string) => {
+  const cevap = (yazildi: boolean, surenIs?: string, aside?: string) => {
     const tercih = kayitliTercih();
     const kaydedilsin = yazildi ? (kayit ?? tercih === "hep") : tercih !== "hic";
     const note = notCevabi(kaydedilsin, kayitMetni, new Date(simdiMs));
@@ -292,7 +293,7 @@ export function useAdaSor({
       beside: surenIs,
       ...(oturum && { beside_session: oturum.kimlik }),
     };
-    const spoken = { goes_ahead: sormadan, ...yaninda };
+    const spoken = { goes_ahead: sormadan, ...yaninda, ...(aside && { aside }) };
     return { choices: { note, ...(!yazildi && { spoken }) } };
   };
 
@@ -314,8 +315,16 @@ export function useAdaSor({
     );
   };
 
-  /** `yeni` leaves the chat before; what was said aloud takes nothing from the box. */
-  const gonder = async (istem: string, yeni: boolean | YeniYer = false, yazildi = true) => {
+  /**
+   * `yeni` leaves the chat before; what was said aloud takes nothing from the box. `aside` is for
+   * the agent alone.
+   */
+  const gonder = async (
+    istem: string,
+    yeni: boolean | YeniYer = false,
+    yazildi = true,
+    aside?: string,
+  ) => {
     if (istem === "" || yolda.current) {
       return;
     }
@@ -353,12 +362,15 @@ export function useAdaSor({
             text: istem,
             // Whoever speaks wants it done another way now, not afterwards.
             delivery: !yazildi && surerken ? "interject" : "queue",
-            ...(!yazildi && surmekte.surdurulen && { spoken: { goes_ahead: sormadan } }),
+            ...(!yazildi &&
+              (surmekte.surdurulen || aside) && {
+                spoken: { goes_ahead: sormadan, ...(aside && { aside }) },
+              }),
           },
         });
       } else {
         setOturum(null);
-        const yeniOturum = await baslat(istem, yazildi, { klasor });
+        const yeniOturum = await baslat(istem, yazildi, { klasor, aside });
         if (yeniOturum) {
           setOturum(yeniOturum);
           if (!yazildi) {
@@ -388,7 +400,7 @@ export function useAdaSor({
     const [ilk, ...kalan] = sirada;
     if (ilk !== undefined && !yolda.current) {
       setSirada(kalan);
-      void gonderici.current(ilk.istem, ilk.yeni, false);
+      void gonderici.current(ilk.istem, ilk.yeni, false, ilk.aside);
     }
   }, [sirada, varan]);
 
@@ -419,11 +431,11 @@ export function useAdaSor({
      * The same for what the user said aloud; `yeni` begins another chat with it, in a project where
      * it names one. What comes while the one before is still on its way follows it.
      */
-    sor: (istem: string, yeni: boolean | YeniYer) => {
+    sor: (istem: string, yeni: boolean | YeniYer, aside?: string) => {
       if (yolda.current) {
-        setSirada((olanlar) => [...olanlar, { istem: istem.trim(), yeni }]);
+        setSirada((olanlar) => [...olanlar, { istem: istem.trim(), yeni, aside }]);
       } else {
-        void gonder(istem.trim(), yeni, false);
+        void gonder(istem.trim(), yeni, false, aside);
       }
     },
     /**
@@ -524,6 +536,8 @@ export function useAdaSor({
     /** Whether it may use the computer; `null` where that cannot be chosen now. */
     bilgisayar: bilgisayarOlur ? bilgisayar.kip : null,
     bilgisayarSec,
+    /** The user said yes to it; rejects where the core does not let them. */
+    bilgisayarAc: () => bilgisayar.sec("ask_risky_only"),
     oturum: oturum?.kimlik ?? null,
     soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
     yanit: yoldaki ? "" : (gelen?.yanit ?? ""),

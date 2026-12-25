@@ -47,6 +47,9 @@ pub enum Wish {
     },
     Browse {
         address: String,
+        /// The one the system opens a link in where it is `None`.
+        #[serde(default)]
+        browser: Option<Browser>,
     },
     Weather {
         place: String,
@@ -54,6 +57,33 @@ pub enum Wish {
         /// Today where it is `None`.
         date: Option<String>,
     },
+}
+
+/// A browser the user can name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Browser {
+    Brave,
+    Chrome,
+    Edge,
+    Firefox,
+    Opera,
+    Vivaldi,
+}
+
+#[cfg(windows)]
+impl Browser {
+    /// The name the system knows it by, wherever it was installed.
+    fn program(self) -> &'static str {
+        match self {
+            Self::Brave => "brave.exe",
+            Self::Chrome => "chrome.exe",
+            Self::Edge => "msedge.exe",
+            Self::Firefox => "firefox.exe",
+            Self::Opera => "opera.exe",
+            Self::Vivaldi => "vivaldi.exe",
+        }
+    }
 }
 
 /// What came of it.
@@ -130,10 +160,10 @@ use on_this_system::done;
 
 #[cfg(windows)]
 mod on_this_system {
-    use super::{Outcome, Wish, find, is_on_the_web};
+    use super::{Browser, Outcome, Wish, find, is_on_the_web};
     use phoenix_platform::{
         InstalledProgram, Key, Media, battery, brightness, installed_programs, loudness, media,
-        open_installed, press, set_brightness, set_loudness, set_muted, start,
+        open_installed, press, set_brightness, set_loudness, set_muted, start, start_with,
     };
     use std::io;
     use std::sync::{Mutex, PoisonError};
@@ -172,7 +202,7 @@ mod on_this_system {
                 None => Outcome::Unknown,
             }),
             Wish::Open { name, address } => open(name, address.as_deref()),
-            Wish::Browse { address } => browse(address),
+            Wish::Browse { address, browser } => browse(address, *browser),
             keys => match keys_of(keys) {
                 Some(keys) => press(&keys).map(|()| Outcome::Done),
                 None => Ok(Outcome::Unknown),
@@ -208,11 +238,18 @@ mod on_this_system {
         Ok(Outcome::Brightness { percent })
     }
 
-    fn browse(address: &str) -> io::Result<Outcome> {
+    fn browse(address: &str, browser: Option<Browser>) -> io::Result<Outcome> {
         if !is_on_the_web(address) {
             return Ok(Outcome::Unknown);
         }
-        start(address).map(|()| Outcome::Done)
+        match browser {
+            None => start(address).map(|()| Outcome::Done),
+            // It may not be there; an agent can say so.
+            Some(browser) => {
+                Ok(start_with(browser.program(), address)
+                    .map_or(Outcome::Unknown, |()| Outcome::Done))
+            }
+        }
     }
 
     fn tell(player: Media) -> io::Result<Outcome> {
@@ -243,7 +280,7 @@ mod on_this_system {
             *programs = installed_programs()?;
         }
         let Some(program) = find(&programs, name) else {
-            return address.map_or(Ok(Outcome::Unknown), browse);
+            return address.map_or(Ok(Outcome::Unknown), |address| browse(address, None));
         };
         open_installed(program)?;
         Ok(Outcome::Opened {
@@ -381,6 +418,16 @@ mod tests {
                 address: Some(address)
             })
         );
+        let address = "https://www.youtube.com/".to_owned();
+        assert_eq!(
+            wish(json!({"do": "browse", "address": address, "browser": "brave"})),
+            Some(Wish::Browse {
+                address,
+                browser: Some(Browser::Brave)
+            })
+        );
+        let other = json!({"do": "browse", "address": "https://a.test/", "browser": "cmd"});
+        assert_eq!(wish(other), None);
         assert_eq!(wish(json!({"do": "page_down"})), Some(Wish::PageDown));
         let place = "Ankara".to_owned();
         assert_eq!(

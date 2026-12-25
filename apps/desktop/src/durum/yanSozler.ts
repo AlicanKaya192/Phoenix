@@ -1,11 +1,13 @@
 import type { SohbetDurumu } from "./sohbet";
 
-/** What an agent beside some work answers with alone; `spoken.rs` tells it to. */
+/** What an agent that is spoken with answers with alone; `spoken.rs` tells it to. */
 export const ISE_AIT = "[[work]]";
 export const ONA_DEGIL = "[[nothing]]";
 export const PROJE = "[[project]]";
+/** What the user wants needs the windows of other programs, and that is switched off. */
+export const BILGISAYAR_GEREK = "[[computer]]";
 
-const ISARETLER = [ISE_AIT, ONA_DEGIL, PROJE];
+const ISARETLER = [ISE_AIT, ONA_DEGIL, PROJE, BILGISAYAR_GEREK];
 
 type Oge = SohbetDurumu["ogeler"][number];
 

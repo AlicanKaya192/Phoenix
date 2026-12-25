@@ -74,6 +74,8 @@ pub(crate) struct Message {
     /// What the agent that wrote it might do itself: its turn may do no more.
     /// `None` for whatever the user sent.
     pub limit: Option<AgentPermissions>,
+    /// Goes to the agent before the words, and stands nowhere.
+    pub aside: Option<String>,
     /// Taken by the user to go with the words.
     pub pictures: Vec<Arc<Picture>>,
 }
@@ -87,6 +89,7 @@ impl Message {
             goes_on: false,
             compacts: false,
             limit: None,
+            aside: None,
             pictures: Vec::new(),
         }
     }
@@ -106,6 +109,7 @@ impl Message {
             goes_on: true,
             compacts: false,
             limit: None,
+            aside: None,
             pictures: Vec::new(),
         }
     }
@@ -857,7 +861,8 @@ async fn restart<L: AgentLauncher>(
         .map_err(|_| EndReason::Halted)?;
     let instructions = context.shared.with_skills_told(instructions, context.agent);
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
-    let instructions = spoken::with_told(instructions, context.spoken.as_ref());
+    let is_computer_off = context.shared.computer_is_off(context.agent);
+    let instructions = spoken::with_told(instructions, context.spoken.as_ref(), is_computer_off);
     // A model that was switched off meanwhile is not talked to again.
     let local = context
         .shared
@@ -1063,6 +1068,9 @@ async fn deliver<L: AgentLauncher>(
             .room_notice(&context.session_id, &context.cwd)
     {
         text = Cow::Owned(format!("{notice}\n\n{text}"));
+    }
+    if let Some(aside) = &message.aside {
+        text = Cow::Owned(format!("[Phoenix] {aside}\n\n{text}"));
     }
     if let Some(preface) = turn.preface.take() {
         text = Cow::Owned(format!("{preface}\n\n{text}"));

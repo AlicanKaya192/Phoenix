@@ -8,11 +8,11 @@ use phoenix_core::{
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
-    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ContextBreakdown,
-    ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery, EndReason, Event,
-    EventKind, FileMode, Guideline, GuidelineScope, MovePreview, NoteAnswer, NoteStyle,
-    PermissionConfig, ProgressStep, Risk, SavedRule, SessionChoices, Speaker, SpokenChat,
-    StepState, VaultSettings, WaitReason, WorkspaceSettings,
+    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ComputerUse,
+    ContextBreakdown, ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery,
+    EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, MovePreview, NoteAnswer,
+    NoteStyle, PermissionConfig, ProgressStep, Risk, RoutingInput, SavedRule, SessionChoices,
+    Speaker, SpokenChat, StepState, VaultSettings, WaitReason, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -4082,6 +4082,7 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
             goes_ahead: true,
             beside: None,
             beside_session: None,
+            aside: None,
         }),
         ..SessionChoices::default()
     };
@@ -4127,6 +4128,88 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
     }
 }
 
+/// The agent hears what Phoenix did itself, and the user does not see it said.
+#[tokio::test]
+async fn agent_that_is_spoken_with_hears_what_phoenix_did_itself() {
+    let mut harness = harness("aside");
+    let aside = |text: &str| SpokenChat {
+        aside: Some(text.to_owned()),
+        ..SpokenChat::default()
+    };
+    let choices = SessionChoices {
+        spoken: Some(aside("Phoenix opened YouTube in Brave.")),
+        ..SessionChoices::default()
+    };
+    let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "oradan müzik aç");
+    let start = Start::from(new).with_choices(choices);
+    let session = harness.core.start_session(start).await.expect("starts");
+    harness.reply(&session, "Açtım.", false).await;
+    let first = harness.stage.received.lock().unwrap()[0].clone();
+    assert_eq!(
+        first,
+        "[Phoenix] Phoenix opened YouTube in Brave.\n\noradan müzik aç"
+    );
+
+    harness
+        .core
+        .send_with_pictures(
+            &session,
+            "başkasını aç".to_owned(),
+            Delivery::Queue,
+            RoutingInput::default(),
+            &[],
+            Some(&aside("Phoenix turned the sound up.")),
+        )
+        .await
+        .expect("it is sent");
+    harness
+        .until(
+            &session,
+            |kind| matches!(kind, EventKind::UserMessage { text } if text == "başkasını aç"),
+        )
+        .await;
+    let record = harness.core.events_after(&session, 0).expect("readable");
+    let told = serde_json::to_string(&record).expect("it is JSON");
+    assert!(!told.contains("Phoenix opened") && !told.contains("sound up"));
+    let last = harness.stage.received.lock().unwrap().last().cloned();
+    let last = last.expect("it is heard");
+    assert_eq!(
+        last,
+        "[Phoenix] Phoenix turned the sound up.\n\nbaşkasını aç"
+    );
+}
+
+/// Without the tool for windows the agent says so with a mark, and only where
+/// the user's setting is what keeps it away.
+#[cfg(windows)]
+#[tokio::test]
+async fn agent_that_is_spoken_with_knows_that_other_programs_are_switched_off() {
+    let harness = harness("computer-off");
+    let spoken = || SessionChoices {
+        spoken: Some(SpokenChat::default()),
+        ..SessionChoices::default()
+    };
+    let is_told = |choices: SessionChoices| {
+        let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "müzik aç");
+        let start = Start::from(new).with_choices(choices);
+        let (core, stage) = (&harness.core, &harness.stage);
+        async move {
+            core.start_session(start).await.expect("starts");
+            let launches = stage.launches.lock().unwrap();
+            let told = launches.last().expect("it runs").instructions.clone();
+            told.is_some_and(|told| told.contains("[[computer]]"))
+        }
+    };
+    assert!(is_told(spoken()).await);
+    assert!(!is_told(SessionChoices::default()).await, "it is written");
+
+    harness.core.set_permission_settings(PermissionSettings {
+        computer: ComputerUse::AskRiskyOnly,
+        ..PermissionSettings::default()
+    });
+    assert!(!is_told(spoken()).await);
+}
+
 #[tokio::test]
 async fn message_right_behind_a_stop_is_not_lost() {
     let mut harness = harness("behind-a-stop");
@@ -4150,6 +4233,7 @@ async fn chat_beside_other_work_knows_of_it_and_is_noted_only_once_it_answers() 
             goes_ahead: true,
             beside: Some("market sistemi kodla".to_owned()),
             beside_session: None,
+            aside: None,
         }),
         ..SessionChoices::default()
     };
@@ -4198,6 +4282,7 @@ async fn what_is_answered_beside_the_work_stands_in_the_chat_at_it() {
             goes_ahead: true,
             beside: Some("market sistemi kodla".to_owned()),
             beside_session: Some(work.clone()),
+            aside: None,
         }),
         ..SessionChoices::default()
     };

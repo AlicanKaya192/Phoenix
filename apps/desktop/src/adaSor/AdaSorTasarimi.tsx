@@ -48,6 +48,7 @@ const BOS: AdaSorDurumu = {
   kayitSec: hicbirSey,
   bilgisayar: "off",
   bilgisayarSec: hicbirSey,
+  bilgisayarAc: async () => {},
   oturum: null,
   soru: null,
   yanit: "",

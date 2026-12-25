@@ -135,6 +135,7 @@ const SEARCH_LIMIT: usize = 100;
 /// Past this many turns at once the window warns about usage quotas and
 /// subscription terms, the first time only.
 const USAGE_WARNING_ABOVE: u32 = 8;
+const LONGEST_ASIDE: usize = 2_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -526,11 +527,19 @@ struct SessionEntry {
     turn_limit: Option<AgentPermissions>,
 }
 
+/// What goes along with the words, as long as anybody would read it.
+fn aside_of(spoken: Option<&SpokenChat>) -> Option<String> {
+    let aside = spoken?.aside.as_deref()?.trim();
+    let aside: String = aside.chars().take(LONGEST_ASIDE).collect();
+    (!aside.is_empty()).then_some(aside)
+}
+
 fn spoken_to(spoken: SpokenChat) -> EventKind {
     let SpokenChat {
         goes_ahead,
         beside,
         beside_session,
+        aside: _,
     } = spoken;
     EventKind::SpokenTo {
         goes_ahead,
@@ -1582,6 +1591,7 @@ impl<L: AgentLauncher> Core<L> {
     pub async fn start_session(&self, start: impl Into<Start>) -> Result<String, CoreError> {
         let start = start.into();
         let mut first = Message::from_user(start.new.prompt.clone());
+        first.aside = aside_of(start.choices.spoken.as_ref());
         let taken = start.choices.pictures.clone();
         first.pictures = self.pictures_named(&taken, Some(start.new.agent))?;
         let started = self.start_with(start, first, |_| Ok(())).await?;
@@ -1749,7 +1759,11 @@ impl<L: AgentLauncher> Core<L> {
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
         request.spoken = request.spoken.or_else(|| spoken::of(&record));
-        request.instructions = spoken::with_told(request.instructions, request.spoken.as_ref());
+        request.instructions = spoken::with_told(
+            request.instructions,
+            request.spoken.as_ref(),
+            self.shared.computer_is_off(agent),
+        );
         request.codex =
             self.shared
                 .codex_access(agent, &request.session_id, definition_id.as_deref());

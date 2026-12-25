@@ -1,11 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdaSorDurumu, BekleyenSoru } from "../adaSor/useAdaSor";
 import type { YanSonuc } from "../adaSor/useYanSoru";
+import { BILGISAYAR_GEREK, ONA_DEGIL } from "../durum/yanSozler";
 import { type HemenIstek, type HemenSonuc, saatSozu } from "./anlikEmir";
 import type { DikteHaberi, KulakDurumu, KulakHaberi, SesHaberi } from "./kabuk";
 import {
   beklemeTuru,
+  bosSozMu,
   cekilMi,
   durMu,
   durVeSonra,
@@ -118,6 +120,22 @@ describe("an answer to the agent's question by voice", () => {
   });
 });
 
+describe("being sent away in the middle of other words", () => {
+  it.each([
+    "Ya sana bir şey demedim, geri çekil.",
+    "Tamam geri çekin.",
+    "Sana demedim.",
+    "Kafanı siçim senin, tam geri çekil.",
+  ])("%s", (soz) => expect(cekilMi(soz)).toBe(true));
+  it.each(["Paint'i geri çekme.", "Sana bir şey sorayım.", "Fotoğrafı geri çek."])(
+    "not %s",
+    (soz) => expect(cekilMi(soz)).toBe(false),
+  );
+  it("a word is no sound", () => {
+    expect(["Evet.", "Aç", "O ne?", "Dur..", "Müzik aç..."].some(bosSozMu)).toBe(false);
+  });
+});
+
 describe("speaking with Phoenix", () => {
   let duy: (haber: KulakHaberi) => void;
   let ses: (haber: SesHaberi) => void;
@@ -161,6 +179,7 @@ describe("speaking with Phoenix", () => {
     sorulan: null as BekleyenSoru | null,
     cevapla: vi.fn(),
     durdur: vi.fn(),
+    ajan: "claude" as "claude" | "codex",
   };
   const YAN = {
     sor: vi.fn<(istem: string) => void>(),
@@ -179,6 +198,7 @@ describe("speaking with Phoenix", () => {
     haberVer: false,
   };
   const onIzin = vi.fn();
+  const onBilgisayarAc = vi.fn(async () => {});
   interface Girdi {
     sor: typeof SOR;
     izin?: SesliIzin;
@@ -196,6 +216,7 @@ describe("speaking with Phoenix", () => {
           paylasimdaGizle: true,
           izin,
           onIzin,
+          onBilgisayarAc,
           simdi,
         }),
       {
@@ -209,6 +230,93 @@ describe("speaking with Phoenix", () => {
     vi.clearAllMocks();
     kabuk.soyle.mockResolvedValue(true);
     an = 1_000;
+  });
+
+  describe("what stood in the way on 25 December", () => {
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+    const ACAYIM_MI = KARSILIKLAR.tr.bilgisayarAcayimMi;
+    const sordur = async (sor: Partial<typeof SOR> = {}) => {
+      const kurulan = kur();
+      act(() => duy({ told: "wants", text: "YouTube'dan sakin bir müzik aç." }));
+      const soru = "YouTube'dan sakin bir müzik aç.";
+      const biten = { ...SOR, ...sor, soru, yanit: BILGISAYAR_GEREK };
+      await act(async () => kurulan.rerender({ sor: biten }));
+      return kurulan;
+    };
+
+    it("asks whether to switch the computer on, and does the wish after a yes", async () => {
+      await sordur();
+      expect(soylenenler()).toEqual([ACAYIM_MI]);
+      SOR.sor.mockClear();
+      await act(async () => duy({ told: "wants", text: "Evet, aç." }));
+      expect(onBilgisayarAc).toHaveBeenCalledTimes(1);
+      expect(SOR.sor).toHaveBeenCalledWith("YouTube'dan sakin bir müzik aç.", false);
+    });
+
+    it("leaves it off after a no, and where nobody answers", async () => {
+      await sordur();
+      SOR.sor.mockClear();
+      await act(async () => duy({ told: "wants", text: "Hayır." }));
+      expect(onBilgisayarAc).not.toHaveBeenCalled();
+      expect(SOR.sor).not.toHaveBeenCalled();
+      expect(soylenenler().at(-1)).toBe(KARSILIKLAR.tr.bilgisayarKapali);
+
+      await sordur();
+      an += 60_000;
+      await act(async () => duy({ told: "wants", text: "Evet." }));
+      expect(onBilgisayarAc).not.toHaveBeenCalled();
+    });
+
+    it("begins a new chat with Codex, which takes tools only at its start", async () => {
+      await sordur({ ajan: "codex" });
+      SOR.sor.mockClear();
+      await act(async () => duy({ told: "wants", text: "Evet." }));
+      expect(SOR.sor).toHaveBeenCalledWith("YouTube'dan sakin bir müzik aç.", true);
+    });
+
+    it("is quiet where what was heard was not for it", async () => {
+      const { rerender } = kur();
+      act(() => duy({ told: "wants", text: "Ya çok güldüm ona dün akşam." }));
+      const biten = { ...SOR, soru: "Ya çok güldüm ona dün akşam.", yanit: ONA_DEGIL };
+      await act(async () => rerender({ sor: biten }));
+      expect(soylenenler()).toEqual([]);
+      expect(kabuk.cevabiGoster).not.toHaveBeenCalled();
+    });
+
+    it("asks no agent about a sound or a broken word", async () => {
+      kur();
+      for (const text of ["Hmm.", "At...", "Ama...", "ııkııı"]) {
+        await act(async () => duy({ told: "wants", text }));
+      }
+      expect(SOR.sor).not.toHaveBeenCalled();
+    });
+
+    it("tells the agent what Phoenix opened itself, once", async () => {
+      kur();
+      kabuk.hemenYap.mockResolvedValueOnce({ told: "done" });
+      await act(async () => duy({ told: "wants", text: "YouTube aç." }));
+      await act(async () => duy({ told: "wants", text: "Oradan sakin bir müzik aç." }));
+      const [, , yanina] = SOR.sor.mock.calls[0] ?? [];
+      expect(yanina).toContain("“YouTube aç.”: opened https://www.youtube.com/");
+      expect(yanina).toContain("do not open it again");
+      await act(async () => duy({ told: "wants", text: "Şimdi de başka bir tane çal." }));
+      expect(SOR.sor).toHaveBeenLastCalledWith("Şimdi de başka bir tane çal.", false);
+    });
+
+    it("opens sites in the browser the user named, and tells the agent", async () => {
+      kur();
+      await act(async () =>
+        duy({ told: "wants", text: "Edge kullanma. Brave tarayıcısını kullan." }),
+      );
+      expect(SOR.sor).not.toHaveBeenCalled();
+      expect(soylenenler()).toEqual(["Tamam, siteleri Brave ile açarım."]);
+      await act(async () => duy({ told: "wants", text: "YouTube aç." }));
+      const address = "https://www.youtube.com/";
+      expect(kabuk.hemenYap).toHaveBeenLastCalledWith({ do: "browse", browser: "brave", address });
+      await act(async () => duy({ told: "wants", text: "Bana bir şarkı öner." }));
+      expect(SOR.sor.mock.calls[0]?.[2]).toContain("websites in Brave");
+    });
   });
 
   it("listens at the name and hands on what is wanted", () => {

@@ -31,6 +31,9 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      - While you work you may hear more from them. Where it is about what you do, do it that way \
      from there on. Where it is plainly not meant for you, such as talk in their room, go on as if \
      nothing was said, without a word about it.\n\
+     - Where you do nothing and what they say is plainly not meant for you either, such as talk to \
+     somebody else, a laugh or words of a film, your whole answer is [[nothing]] and not a word \
+     more.\n\
      - Where they only send you away or want quiet, in whatever words, say \"Görüşürüz.\" in \
      Turkish or \"Goodbye.\" in any other language and not a word more: that closes the talk.\n\
      - A rule for the form of written answers, such as a section at their end, does not hold here.";
@@ -42,6 +45,15 @@ const ABOUT_THE_WORK: &str = "[[work]]";
 const NOT_FOR_IT: &str = "[[nothing]]";
 /// The same where it is a project of its own, which gets a chat of its own.
 const A_PROJECT: &str = "[[project]]";
+
+/// The same where only the setting for other programs' windows is in the way.
+const NEEDS_COMPUTER: &str = "[[computer]]";
+
+const COMPUTER_OFF: &str = "Clicking and typing in the windows of other programs is switched off \
+     in the user's settings, so you have no tool for it. Where what they want needs that, such as \
+     to start a video in their browser or to draw in Paint, do not get halfway there with a \
+     command and leave the rest to them. Your whole answer is then [[computer]] and not a word \
+     more: Phoenix asks them whether to switch it on, and gives you the wish again.";
 
 /// Longest piece of the wish that is told; what follows seldom says what it is.
 const WISH_LIMIT: usize = 1_000;
@@ -79,6 +91,7 @@ pub(crate) fn of(record: &[Event]) -> Option<SpokenChat> {
             goes_ahead: *goes_ahead,
             beside: beside.clone(),
             beside_session: beside_session.clone(),
+            aside: None,
         }),
         _ => None,
     })
@@ -98,7 +111,7 @@ pub(crate) fn only_handed_over(record: &[Event]) -> bool {
 fn is_no_answer(text: &str) -> bool {
     let text = text.trim();
     text.is_empty()
-        || [ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT]
+        || [ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT, NEEDS_COMPUTER]
             .iter()
             .any(|marker| text.starts_with(marker))
 }
@@ -170,11 +183,13 @@ pub(crate) fn is_at_work(record: &[Event]) -> bool {
 pub(crate) fn with_told(
     instructions: Option<String>,
     spoken: Option<&SpokenChat>,
+    is_computer_off: bool,
 ) -> Option<String> {
     let Some(spoken) = spoken else {
         return instructions;
     };
     let beside = spoken.beside.as_deref().map(told_beside);
-    let parts = [instructions, Some(TOLD.to_owned()), beside];
+    let off = is_computer_off.then(|| COMPUTER_OFF.to_owned());
+    let parts = [instructions, Some(TOLD.to_owned()), off, beside];
     Some(parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n"))
 }

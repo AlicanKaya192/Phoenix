@@ -194,8 +194,18 @@ fn own_program_of(window: isize) -> Option<PathBuf> {
 
 /// Starts a program by the name the system knows it by, as the user would.
 pub fn start(program: &str) -> io::Result<()> {
-    let program: Vec<u16> = program.encode_utf16().chain([0]).collect();
-    // SAFETY: the name ends in a zero and outlives the call; the rest may be
+    execute(program, None)
+}
+
+/// The same with one thing to open. The caller answers for what stands in it.
+pub fn start_with(program: &str, argument: &str) -> io::Result<()> {
+    execute(program, Some(argument))
+}
+
+fn execute(program: &str, argument: Option<&str>) -> io::Result<()> {
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+    let (program, argument) = (wide(program), argument.map(wide));
+    // SAFETY: both texts end in a zero and outlive the call; the rest may be
     // missing.
     #[allow(unsafe_code)]
     let told = unsafe {
@@ -203,7 +213,7 @@ pub fn start(program: &str) -> io::Result<()> {
             ptr::null_mut(),
             ptr::null(),
             program.as_ptr(),
-            ptr::null(),
+            argument.as_ref().map_or(ptr::null(), |it| it.as_ptr()),
             ptr::null(),
             SW_SHOWNORMAL,
         )

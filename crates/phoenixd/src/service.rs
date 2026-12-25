@@ -342,14 +342,21 @@ impl<L: AgentLauncher> CoreService<L> {
                 pictures,
                 spoken,
             } => {
-                if let Some(spoken) = spoken {
+                if let Some(spoken) = &spoken {
                     let speaking = self.core.speak_to(&session_id, spoken.goes_ahead);
                     speaking.await.map_err(core_error)?;
                 }
                 let routing = routing.unwrap_or_default();
                 let held = self
                     .core
-                    .send_with_pictures(&session_id, text, delivery, routing, &pictures)
+                    .send_with_pictures(
+                        &session_id,
+                        text,
+                        delivery,
+                        routing,
+                        &pictures,
+                        spoken.as_ref(),
+                    )
                     .await
                     .map_err(core_error)?;
                 Ok(match held {

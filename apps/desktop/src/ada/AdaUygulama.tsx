@@ -124,6 +124,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     paylasimdaGizle: ayar.paylasimdaGizle,
     izin: sorulanIzin.tur === "izin" ? sesliIzin(sorulanIzin.istek) : null,
     onIzin: (karar) => yanitla(sorulanIzin, karar),
+    onBilgisayarAc: sor.bilgisayarAc,
     simdi,
   });
   useEffect(() => {

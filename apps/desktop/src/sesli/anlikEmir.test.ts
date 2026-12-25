@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type AnlikEmir, anlikEmir, saatSozu, tarihSozu } from "./anlikEmir";
+import { type AnlikEmir, anlikEmir, anlikEmirler, saatSozu, tarihSozu } from "./anlikEmir";
 import { sayi } from "./sayi";
 
 const kabuk = (istek: Extract<AnlikEmir, { tur: "kabuk" }>["istek"]) => ({ tur: "kabuk", istek });
@@ -112,7 +112,7 @@ describe("what Phoenix does without an agent", () => {
       kabuk({ do: "browse", address: "https://www.google.com/search?q=hava%20durumu" }),
     ],
     [
-      "YouTube'da Barış Manço aç.",
+      "YouTube'da Barış Manço ara.",
       kabuk({
         do: "browse",
         address: "https://www.youtube.com/results?search_query=bar%C4%B1%C5%9F%20man%C3%A7o",
@@ -208,5 +208,33 @@ describe("what Phoenix does without an agent", () => {
     expect(saatSozu(an(0, 0), "en")).toBe("It's twelve AM.");
     expect(tarihSozu(an(9, 0), "tr")).toBe("Bugün yirmi beş Aralık, Cuma.");
     expect(tarihSozu(an(9, 0), "en")).toBe("Today is Friday, December twenty-five.");
+  });
+});
+
+describe("the browser a site is opened in", () => {
+  const YOUTUBE = "https://www.youtube.com/";
+  it.each([
+    ["Tamam şimdi Brave'i kullanarak YouTube aç.", "brave"],
+    ["Brave tarayıcısından YouTube'u aç.", "brave"],
+    ["Chrome'da YouTube aç", "chrome"],
+    ["Open YouTube in Firefox", "firefox"],
+  ])("is the one that was named with it: %s", (soz, browser) => {
+    const istek = { do: "browse", address: YOUTUBE, browser };
+    expect(anlikEmir(soz)).toEqual({ tur: "kabuk", istek });
+  });
+  it.each([
+    ["Edge kullanma. Brave tarayıcısını kullan.", "brave"],
+    ["H tarayıcısını kullanma. Brave tarayıcısını kullan.", "brave"],
+    ["Bundan sonra Chrome kullan.", "chrome"],
+    ["Don't use Edge. Use Brave.", "brave"],
+  ])("is kept for all of them: %s", (soz, tarayici) => {
+    expect(anlikEmirler(soz)).toEqual([{ emir: { tur: "tarayici", tarayici }, soz }]);
+  });
+  it("is no reason to take a wish from the agent", () => {
+    expect(anlikEmir("Brave aç")).toEqual({ tur: "kabuk", istek: { do: "open", name: "brave" } });
+    expect(anlikEmir("Brave'de yeni bir hesap oluştur")).toBeNull();
+    expect(anlikEmir("Bilgisayarı kullan")).toBeNull();
+    // A list of what was found plays nothing.
+    expect(anlikEmir("YouTube'dan sakin bir müzik aç")).toBeNull();
   });
 });

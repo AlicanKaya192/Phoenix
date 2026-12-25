@@ -22,6 +22,13 @@ impl Shared {
             && agent != AgentKind::Local
     }
 
+    /// Whether only the user's setting keeps the tool from an agent.
+    pub(crate) fn computer_is_off(&self, agent: AgentKind) -> bool {
+        self.computers.is_offered()
+            && self.computer_use() == ComputerUse::Off
+            && agent != AgentKind::Local
+    }
+
     /// The way to the tool for an agent that is about to start.
     pub(crate) fn computer_key(&self, agent: AgentKind, session_id: &str) -> Option<String> {
         self.has_computer(agent)
