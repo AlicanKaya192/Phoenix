@@ -8,8 +8,10 @@ import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import { AjanDuzenleyici } from "./AjanDuzenleyici";
 import { ajaninKurallari, basHarf, bosAd, type Ekip, type EkipEylemleri, yeniKimlik } from "./ekip";
+import { bostaKarakter } from "./karakterler";
 import { type EkipMetinleri, useEkipMetinleri } from "./metinler";
 import { RolDuzenleyici } from "./RolDuzenleyici";
+import { TanimAvatari } from "./TanimAvatari";
 import { BUTUN_YETKILER, YENI_AJAN_YETKISI, YETKILER } from "./yetkiler";
 import "../kurallar/kurallar.css";
 import "./ekip.css";
@@ -51,7 +53,13 @@ export function EkipSayfasi({
     setSecili(id);
   };
   const yeniAjan = () =>
-    ajanEkle({ name: m.yeniAjanAdi, role: "", permissions: YENI_AJAN_YETKISI, role_id: null });
+    ajanEkle({
+      name: m.yeniAjanAdi,
+      role: "",
+      permissions: YENI_AJAN_YETKISI,
+      role_id: null,
+      character: bostaKarakter(tanimlar),
+    });
   const yeniRol = () =>
     rolEkle({ name: m.yeniRolAdi, instruction: "", limit: BUTUN_YETKILER, asks: null });
 
@@ -90,6 +98,7 @@ export function EkipSayfasi({
             ? tanimlar.map((aday) => (
                 <Kart
                   key={aday.id}
+                  avatar={<TanimAvatari tanim={aday} boyut={34} halka="var(--surface)" />}
                   ad={aday.name}
                   alt={rolAdi(aday, roller, m)}
                   etiket={m.kuralSayisi(ajaninKurallari(ekip, aday.id).length)}
@@ -100,6 +109,14 @@ export function EkipSayfasi({
             : roller.map((aday) => (
                 <Kart
                   key={aday.id}
+                  avatar={
+                    <Avatar
+                      harf={basHarf(aday.name)}
+                      renk="var(--claude)"
+                      boyut={34}
+                      halka="var(--surface)"
+                    />
+                  }
                   ad={aday.name}
                   alt={
                     tanimlar
@@ -183,6 +200,7 @@ function rolAdi(tanim: AgentDefinition, roller: readonly AgentRole[], m: EkipMet
 }
 
 interface KartProps {
+  avatar: ReactNode;
   ad: string;
   alt: string;
   etiket: string;
@@ -190,10 +208,10 @@ interface KartProps {
   onSec: () => void;
 }
 
-function Kart({ ad, alt, etiket, secili, onSec }: KartProps) {
+function Kart({ avatar, ad, alt, etiket, secili, onSec }: KartProps) {
   return (
     <button type="button" className="ekp-kart" aria-pressed={secili} onClick={onSec}>
-      <Avatar harf={basHarf(ad)} renk="var(--claude)" boyut={34} halka="var(--surface)" />
+      {avatar}
       <span className="pcol">
         <b>{ad}</b>
         <span>{alt}</span>

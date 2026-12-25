@@ -89,6 +89,22 @@ export const ptBR: EkipMetinleri = {
   programlaOlmaz: (program) => `não inicia com ${program}`,
   ipucuOlmaz: (ad, program) =>
     `${ad} não é iniciado com ${program}; escolha outro programa ou agente`,
+  karakter: "Personagem",
+  karakterYok: "Sem personagem",
+  karakterler: {
+    damla: "Gota curiosa",
+    bulut: "Nuvem sonolenta",
+    kaktus: "Cacto espantado",
+    kup: "Cubo dentuço",
+    kabak: "Abóbora bigoduda",
+    mantar: "Cogumelo de óculos",
+    ahtapot: "Polvo de cartola",
+    limon: "Limão zangado",
+    tas: "Pedra sorridente",
+    yumurta: "Ovo sonhador",
+    kurbaga: "Sapo musical",
+    alev: "Chama travessa",
+  },
   hazirRoller: {
     planlayici: {
       name: "Planejador",

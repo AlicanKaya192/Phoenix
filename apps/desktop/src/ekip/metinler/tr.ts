@@ -85,6 +85,22 @@ export const tr = {
   programlaOlmaz: (program: string) => `${program} ile başlatılmaz`,
   ipucuOlmaz: (ad: string, program: string) =>
     `${ad}, ${program} ile başlatılmaz; başka bir program ya da ajan seç`,
+  karakter: "Karakter",
+  karakterYok: "Karakter yok",
+  karakterler: {
+    damla: "Meraklı damla",
+    bulut: "Uykucu bulut",
+    kaktus: "Şaşkın kaktüs",
+    kup: "Dişlek küp",
+    kabak: "Bıyıklı kabak",
+    mantar: "Gözlüklü mantar",
+    ahtapot: "Şapkalı ahtapot",
+    limon: "Kızgın limon",
+    tas: "Sırıtkan taş",
+    yumurta: "Dalgın yumurta",
+    kurbaga: "Müzikçi kurbağa",
+    alev: "Şakacı alev",
+  },
   hazirRoller: {
     planlayici: {
       name: "Planlayıcı",

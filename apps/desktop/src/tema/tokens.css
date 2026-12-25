@@ -249,3 +249,28 @@
   --ada-masa-orta: #151a24;
   --ada-masa-alt: #0e1118;
 }
+
+/* The ready-made characters of the user's agents; the same in every theme. */
+:root {
+  --karakter-damla: #3d9be9;
+  --karakter-bulut: #a9b4f2;
+  --karakter-kaktus: #3fa860;
+  --karakter-kup: #9b6be0;
+  --karakter-kabak: #f28a2e;
+  --karakter-mantar: #21a99e;
+  --karakter-ahtapot: #e5659f;
+  --karakter-limon: #f7d433;
+  --karakter-tas: #98a1ab;
+  --karakter-yumurta: #f6e3c0;
+  --karakter-kurbaga: #a2cf3f;
+  --karakter-alev: #ef4d2d;
+  /* What they share: the line, the white of an eye and what they wear or grow. */
+  --karakter-murekkep: #2a1c26;
+  --karakter-ak: #ffffff;
+  --karakter-dil: #f4839a;
+  --karakter-yaprak: #5cae4b;
+  --karakter-sari: #ffc845;
+  --karakter-mor: #7a5fe0;
+  --karakter-toprak: #c96f46;
+  --karakter-krem: #fbead0;
+}

@@ -6,6 +6,7 @@ import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentStanding } from "../protokol/uretilen/AgentStanding";
 import { sorulanAdi } from "../sorulanModel/sorulanModel";
 import { useEkipMetinleri } from "./metinler";
+import { TanimAvatari } from "./TanimAvatari";
 import type { EkipCekirdegi } from "./useEkip";
 import "./tanimSecimi.css";
 
@@ -13,6 +14,8 @@ export interface BaslatilabilirTanimlar {
   tanimlar: readonly AgentDefinition[];
   durumlar: readonly AgentStanding[];
 }
+
+const AVATAR_BOYUTU = 20;
 
 const YOK: BaslatilabilirTanimlar = { tanimlar: [], durumlar: [] };
 
@@ -80,7 +83,11 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
         title={m.kimOlarak}
         onClick={degistir}
       >
-        <Simge ad="bot" boyut={15} />
+        {secili ? (
+          <TanimAvatari tanim={secili} boyut={AVATAR_BOYUTU} halka="transparent" />
+        ) : (
+          <Simge ad="bot" boyut={15} />
+        )}
         <span>{secili?.name ?? m.ajansiz}</span>
         <Simge ad="chev" boyut={13} />
       </button>
@@ -106,6 +113,7 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
                 disabled={!olur && !buMu}
                 onClick={() => sec(tanim)}
               >
+                {tanim && <TanimAvatari tanim={tanim} boyut={AVATAR_BOYUTU} halka="transparent" />}
                 <b>{tanim?.name ?? m.ajansiz}</b>
                 {!olur && <em>{m.programlaOlmaz(AJAN_ADLARI[calistiran].ad)}</em>}
                 {olur && !buMu && tanim?.runs_on && <em>{sorulanAdi(tanim.runs_on)}</em>}

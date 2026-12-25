@@ -224,6 +224,7 @@ const LOOSE_WORKSPACE: WorkspaceSettings = WorkspaceSettings {
 fn everything() -> AgentDefinition {
     AgentDefinition {
         runs_on: None,
+        character: None,
         id: "her-sey".to_owned(),
         name: "Her şeyi yapan".to_owned(),
         role: String::new(),

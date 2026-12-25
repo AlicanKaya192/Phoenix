@@ -89,6 +89,22 @@ export const id: EkipMetinleri = {
   programlaOlmaz: (program) => `tidak dimulai dengan ${program}`,
   ipucuOlmaz: (ad, program) =>
     `${ad} tidak dimulai dengan ${program}; pilih program atau agen lain`,
+  karakter: "Karakter",
+  karakterYok: "Tanpa karakter",
+  karakterler: {
+    damla: "Tetes penasaran",
+    bulut: "Awan mengantuk",
+    kaktus: "Kaktus kaget",
+    kup: "Kubus tonggos",
+    kabak: "Labu berkumis",
+    mantar: "Jamur berkacamata",
+    ahtapot: "Gurita bertopi",
+    limon: "Lemon cemberut",
+    tas: "Batu nyengir",
+    yumurta: "Telur melamun",
+    kurbaga: "Katak bermusik",
+    alev: "Api jail",
+  },
   hazirRoller: {
     planlayici: {
       name: "Perencana",

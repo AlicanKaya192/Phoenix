@@ -466,6 +466,18 @@ describe("starting an agent from a card", () => {
     );
   });
 
+  it("shows the user's agents by their characters, and one without by its letter", async () => {
+    panoyuAc({ tanimlar: [{ ...tanim("Uygulayıcı"), character: "limon" }, tanim("Belgeci")] });
+    await paneliAc();
+    const panel = within(screen.getByRole("region", { name: "Karttan ajan başlat" }));
+
+    const uygulayici = await panel.findByRole("button", { name: /^Uygulayıcı/ });
+    expect(uygulayici.querySelector("[data-karakter=limon]")).toBeTruthy();
+    const belgeci = panel.getByRole("button", { name: "Belgeci" });
+    expect(belgeci.querySelector("[data-karakter]")).toBeNull();
+    expect(belgeci.querySelector(".av")?.textContent).toBe("B");
+  });
+
   it("writes the permissions the core gives, not a fixed sentence", async () => {
     panoyuAc({
       cevap: (istek) =>

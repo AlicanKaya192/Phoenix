@@ -89,6 +89,22 @@ export const en: EkipMetinleri = {
   programlaOlmaz: (program) => `not started with ${program}`,
   ipucuOlmaz: (ad, program) =>
     `${ad} is not started with ${program}; pick another program or agent`,
+  karakter: "Character",
+  karakterYok: "No character",
+  karakterler: {
+    damla: "Curious drop",
+    bulut: "Sleepy cloud",
+    kaktus: "Startled cactus",
+    kup: "Toothy cube",
+    kabak: "Mustached pumpkin",
+    mantar: "Bookish mushroom",
+    ahtapot: "Dapper octopus",
+    limon: "Grumpy lemon",
+    tas: "Grinning rock",
+    yumurta: "Dreamy egg",
+    kurbaga: "Groovy frog",
+    alev: "Cheeky flame",
+  },
   hazirRoller: {
     planlayici: {
       name: "Planner",

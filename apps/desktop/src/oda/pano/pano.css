@@ -363,6 +363,19 @@
   text-overflow: ellipsis;
 }
 
+/* One of the user's agents, with its picture before the name. */
+.pan-ajancip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+}
+
+.pan-ajancip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pan-cip.on {
   background: var(--accent);
   color: var(--accent-fg);

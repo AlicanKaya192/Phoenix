@@ -659,6 +659,7 @@ async fn what_the_agent_may_do_is_told_from_the_settings_that_hold() {
     bench.ask(Request::SetPermissionSettings { settings }).await;
     let reader = AgentDefinition {
         runs_on: None,
+        character: None,
         id: "okur".to_owned(),
         name: "İnceleyici".to_owned(),
         role: String::new(),

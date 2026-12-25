@@ -355,6 +355,18 @@ pub(crate) fn is_agent_name(name: &str) -> bool {
     !name.trim().is_empty() && guidelines::is_one_line(name)
 }
 
+/// Longer than the id of any character a window offers.
+const CHARACTER_ID_LIMIT: usize = 32;
+
+/// The windows know which characters there are; here an id only has to look
+/// like one.
+fn is_character_id(id: &str) -> bool {
+    (1..=CHARACTER_ID_LIMIT).contains(&id.len())
+        && id
+            .chars()
+            .all(|char| char.is_ascii_lowercase() || char == '-')
+}
+
 /// The saved agents. A session whose agent cannot be read back may do
 /// nothing, so a lost list opens nothing.
 fn load_definitions(recorder: &Recorder) -> Vec<AgentDefinition> {
@@ -1349,6 +1361,7 @@ impl<L: AgentLauncher> Core<L> {
                 && is_agent_name(&agent.name)
                 && guidelines::is_one_line(&agent.role)
                 && agent.runs_on.as_ref().is_none_or(is_model)
+                && agent.character.as_deref().is_none_or(is_character_id)
         });
         if !named || ids.len() != definitions.len() {
             return Err(CoreError::InvalidDefinition);

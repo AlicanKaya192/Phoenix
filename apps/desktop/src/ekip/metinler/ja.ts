@@ -89,6 +89,22 @@ export const ja: EkipMetinleri = {
   programlaOlmaz: (program) => `${program} では起動しません`,
   ipucuOlmaz: (ad, program) =>
     `${ad} は ${program} では起動しません。別のプログラムかエージェントを選んでください`,
+  karakter: "キャラクター",
+  karakterYok: "キャラクターなし",
+  karakterler: {
+    damla: "好奇心しずく",
+    bulut: "ねむたい雲",
+    kaktus: "びっくりサボテン",
+    kup: "出っ歯キューブ",
+    kabak: "ひげかぼちゃ",
+    mantar: "めがねキノコ",
+    ahtapot: "ぼうしのタコ",
+    limon: "ぷんぷんレモン",
+    tas: "にやにや石",
+    yumurta: "うわのそら卵",
+    kurbaga: "ノリノリかえる",
+    alev: "いたずら炎",
+  },
   hazirRoller: {
     planlayici: {
       name: "プランナー",

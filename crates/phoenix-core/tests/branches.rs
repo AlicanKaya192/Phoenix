@@ -275,6 +275,7 @@ impl Rig {
         self.core
             .save_agent_definitions(vec![AgentDefinition {
                 runs_on: None,
+                character: None,
                 id: id.to_owned(),
                 name: "Kısıtlı".to_owned(),
                 role: String::new(),

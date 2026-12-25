@@ -1,8 +1,8 @@
 //! Requests as the window writes them.
 
 use phoenix_protocol::{
-    AgentKind, CodexAccess, CodexApproval, CodexWriteScope, PermissionConfig, Request,
-    RequestEnvelope, SessionChoices, WorkspaceSettings,
+    AgentDefinition, AgentKind, AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope,
+    PermissionConfig, Request, RequestEnvelope, SessionChoices, WorkspaceSettings,
 };
 
 fn start_request(params: &str) -> Request {
@@ -96,4 +96,34 @@ fn codex_access_exceeds_another_when_it_asks_less_or_writes_further() {
     assert!(writes_further.exceeds(default));
     assert!(!default.exceeds(default));
     assert!(!default.exceeds(writes_further));
+}
+
+#[test]
+fn agent_saved_before_there_were_characters_reads_as_one_without_and_is_written_as_it_was() {
+    let saved = r#"{"id":"a","name":"Belgeci","role":"","permissions":{"read_files":true,"write_files":false,"run_commands":false,"use_web":false},"role_id":null}"#;
+
+    let agent: AgentDefinition = serde_json::from_str(saved).expect("the agent is read");
+
+    assert_eq!(agent.character, None);
+    assert_eq!(serde_json::to_string(&agent).expect("it is written"), saved);
+}
+
+#[test]
+fn agent_keeps_a_character_nobody_here_knows() {
+    let agent = AgentDefinition {
+        id: "a".to_owned(),
+        name: "Belgeci".to_owned(),
+        role: String::new(),
+        permissions: AgentPermissions::NONE,
+        role_id: None,
+        runs_on: None,
+        character: Some("ejderha".to_owned()),
+    };
+
+    let written = serde_json::to_string(&agent).expect("it is written");
+
+    assert_eq!(
+        serde_json::from_str::<AgentDefinition>(&written).expect("the agent is read"),
+        agent
+    );
 }

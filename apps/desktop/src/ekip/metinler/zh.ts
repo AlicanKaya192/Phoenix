@@ -81,6 +81,22 @@ export const zh: EkipMetinleri = {
   ajansiz: "不指定智能体",
   programlaOlmaz: (program) => `不会用 ${program} 启动`,
   ipucuOlmaz: (ad, program) => `${ad} 不会用 ${program} 启动；请选择其他程序或智能体`,
+  karakter: "形象",
+  karakterYok: "不用形象",
+  karakterler: {
+    damla: "好奇水滴",
+    bulut: "瞌睡云朵",
+    kaktus: "惊讶仙人掌",
+    kup: "龅牙方块",
+    kabak: "胡子南瓜",
+    mantar: "眼镜蘑菇",
+    ahtapot: "礼帽章鱼",
+    limon: "生气柠檬",
+    tas: "咧嘴石头",
+    yumurta: "发呆鸡蛋",
+    kurbaga: "耳机青蛙",
+    alev: "调皮火苗",
+  },
   hazirRoller: {
     planlayici: {
       name: "规划者",

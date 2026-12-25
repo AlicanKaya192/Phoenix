@@ -141,6 +141,7 @@ mod tests {
     fn agent(permissions: AgentPermissions, role_id: Option<&str>) -> AgentDefinition {
         AgentDefinition {
             runs_on: None,
+            character: None,
             id: "a".to_owned(),
             name: "Belgeci".to_owned(),
             role: String::new(),

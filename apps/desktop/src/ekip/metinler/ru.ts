@@ -97,6 +97,22 @@ export const ru: EkipMetinleri = {
   programlaOlmaz: (program) => `не запускается с ${program}`,
   ipucuOlmaz: (ad, program) =>
     `${ad} не запускается с ${program}; выберите другую программу или агента`,
+  karakter: "Персонаж",
+  karakterYok: "Без персонажа",
+  karakterler: {
+    damla: "Любопытная капля",
+    bulut: "Сонное облако",
+    kaktus: "Удивлённый кактус",
+    kup: "Зубастый кубик",
+    kabak: "Усатая тыква",
+    mantar: "Гриб в очках",
+    ahtapot: "Осьминог в шляпе",
+    limon: "Сердитый лимон",
+    tas: "Весёлый камень",
+    yumurta: "Мечтательное яйцо",
+    kurbaga: "Лягушка-меломан",
+    alev: "Озорной огонёк",
+  },
   hazirRoller: {
     planlayici: {
       name: "Планировщик",

@@ -24,4 +24,9 @@ role_id: string | null,
  * The model the window picks when the user starts it; without one the
  * last chosen one stays. The user can still take another.
  */
-runs_on?: AskedModel, };
+runs_on?: AskedModel, 
+/**
+ * The ready-made figure the windows draw it as, by its id. One they do
+ * not know is drawn like none: with the first letter of the name.
+ */
+character?: string, };

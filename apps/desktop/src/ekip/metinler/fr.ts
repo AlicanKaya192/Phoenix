@@ -92,6 +92,22 @@ export const fr: EkipMetinleri = {
   programlaOlmaz: (program) => `pas démarré avec ${program}`,
   ipucuOlmaz: (ad, program) =>
     `${ad} n'est pas démarré avec ${program} ; choisissez un autre programme ou agent`,
+  karakter: "Personnage",
+  karakterYok: "Sans personnage",
+  karakterler: {
+    damla: "Goutte curieuse",
+    bulut: "Nuage endormi",
+    kaktus: "Cactus étonné",
+    kup: "Cube tout en dents",
+    kabak: "Citrouille à moustache",
+    mantar: "Champignon à lunettes",
+    ahtapot: "Poulpe à chapeau",
+    limon: "Citron grognon",
+    tas: "Caillou hilare",
+    yumurta: "Œuf rêveur",
+    kurbaga: "Grenouille mélomane",
+    alev: "Flamme espiègle",
+  },
   hazirRoller: {
     planlayici: {
       name: "Planificateur",

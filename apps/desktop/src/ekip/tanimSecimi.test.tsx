@@ -34,3 +34,22 @@ it("can be picked by the AI it runs with, whichever is chosen now", async () => 
 
   expect(onSec).toHaveBeenCalledWith(OKUR);
 });
+
+it("shows the character of the one chosen and of those in the list", async () => {
+  const cizgili = { ...OKUR, character: "yumurta" };
+  const { container } = render(
+    <TanimSecimi
+      tanimlar={{ ...tanimlar, tanimlar: [cizgili] }}
+      ajan="gemini"
+      secili={cizgili}
+      onSec={() => {}}
+    />,
+  );
+  expect(container.querySelector(".tns-dugme [data-karakter=yumurta]")).toBeTruthy();
+
+  await userEvent.click(screen.getByRole("button", { name: "Kim olarak çalışsın: Okur" }));
+
+  const secenek = screen.getByRole("option", { name: "Okur" });
+  expect(secenek.querySelector("[data-karakter=yumurta]")).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Ajansız" }).querySelector("svg")).toBeNull();
+});

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useModelListeleri } from "../../ajanSecimi/modelListeleri";
 import { AcilirSecim } from "../../ayarlar/AcilirSecim";
+import { TanimAvatari } from "../../ekip/TanimAvatari";
 import { AJAN_ADLARI, type AjanTuru } from "../../ortak/ajanlar";
 import { SimgeDugmesi } from "../../ortak/Dugme";
 import { useIlkOdak } from "../../ortak/pencereOdagi";
@@ -191,11 +192,11 @@ export function BaslatPaneli({
               {m.ajan}
             </span>
             <div className="pan-cipler">
-              {tanimlar.map(({ id, name }) => (
+              {tanimlar.map(({ id, name, character }) => (
                 <button
                   key={id}
                   type="button"
-                  className={id === tanim ? "pan-cip on" : "pan-cip"}
+                  className={id === tanim ? "pan-cip pan-ajancip on" : "pan-cip pan-ajancip"}
                   aria-pressed={id === tanim}
                   onClick={() => {
                     setSecilenTanim(id === tanim ? null : id);
@@ -203,7 +204,10 @@ export function BaslatPaneli({
                     setSecilenModel(null);
                   }}
                 >
-                  {id === tanim && ajan !== null ? `${name} · ${AJAN_ADLARI[ajan].ad}` : name}
+                  <TanimAvatari tanim={{ name, character }} boyut={20} halka="transparent" />
+                  <span>
+                    {id === tanim && ajan !== null ? `${name} · ${AJAN_ADLARI[ajan].ad}` : name}
+                  </span>
                 </button>
               ))}
             </div>

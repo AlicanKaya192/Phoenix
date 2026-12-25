@@ -232,6 +232,7 @@ impl Rig {
             .iter()
             .map(|(name, permissions)| AgentDefinition {
                 runs_on: None,
+                character: None,
                 id: format!("tanim-{name}"),
                 name: (*name).to_owned(),
                 role: String::new(),
@@ -1269,6 +1270,7 @@ async fn chain(
         .expect("the roles are saved");
     let agent = |name: &str, permissions, role: &str| AgentDefinition {
         runs_on: None,
+        character: None,
         id: format!("tanim-{name}"),
         name: name.to_owned(),
         role: String::new(),

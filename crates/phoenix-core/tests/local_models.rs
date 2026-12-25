@@ -490,6 +490,7 @@ async fn agent_that_may_do_nothing_can_run_on_a_local_model() {
         .core
         .save_agent_definitions(vec![AgentDefinition {
             runs_on: None,
+            character: None,
             id: "danisman".to_owned(),
             name: "Danışman".to_owned(),
             role: "Yalnızca fikir verir.".to_owned(),

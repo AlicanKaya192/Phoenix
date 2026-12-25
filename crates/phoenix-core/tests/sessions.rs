@@ -4336,6 +4336,7 @@ const NO_SHELL: AgentPermissions = AgentPermissions {
 fn definition(id: &str, permissions: AgentPermissions) -> AgentDefinition {
     AgentDefinition {
         runs_on: None,
+        character: None,
         id: id.to_owned(),
         name: format!("Ajan {id}"),
         role: String::new(),
@@ -4620,7 +4621,9 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
     let harness = harness("definitions");
     let saved = vec![
         definition("a", NO_SHELL),
-        definition("b", AgentPermissions::ALL),
+        with_character("b", "kurbaga"),
+        // A window newer than this core may offer one it has not heard of.
+        with_character("f", &"z".repeat(32)),
     ];
     harness.define(&saved).await;
 
@@ -4642,6 +4645,11 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
         vec![nameless],
         vec![two_lines],
         vec![two_line_role],
+        vec![with_character("g", "")],
+        vec![with_character("g", &"z".repeat(33))],
+        vec![with_character("g", "../damla")],
+        vec![with_character("g", "Damla")],
+        vec![with_character("g", "damla\n")],
     ] {
         let outcome = harness.core.save_agent_definitions(bad).await;
         assert!(matches!(outcome, Err(CoreError::InvalidDefinition)));
@@ -4665,6 +4673,13 @@ fn role(id: &str, limit: AgentPermissions) -> AgentRole {
         instruction: String::new(),
         limit,
         asks: None,
+    }
+}
+
+fn with_character(id: &str, character: &str) -> AgentDefinition {
+    AgentDefinition {
+        character: Some(character.to_owned()),
+        ..definition(id, AgentPermissions::ALL)
     }
 }
 

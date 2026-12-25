@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Anahtar } from "../ayarlar/parcalar";
 import { KuralListesi } from "../kurallar/KuralListesi";
 import { useKuralMetinleri } from "../kurallar/metinler";
-import { AjanAvatari, Avatar } from "../ortak/Avatar";
+import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -13,15 +13,10 @@ import type { AgentStanding } from "../protokol/uretilen/AgentStanding";
 import type { Guideline } from "../protokol/uretilen/Guideline";
 import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
 import { AcmaPenceresi, AjanSilmePenceresi } from "./EkipPencereleri";
-import {
-  ajaninKurallari,
-  basHarf,
-  type Ekip,
-  type EkipEylemleri,
-  EN_UZUN_AD,
-  yeniKimlik,
-} from "./ekip";
+import { ajaninKurallari, type Ekip, type EkipEylemleri, EN_UZUN_AD, yeniKimlik } from "./ekip";
+import { KarakterSecici } from "./KarakterSecici";
 import { useEkipMetinleri } from "./metinler";
+import { TanimAvatari } from "./TanimAvatari";
 import { YaziAlani } from "./YaziAlani";
 import { acilacaklar, YETKILER, type Yetki } from "./yetkiler";
 
@@ -73,7 +68,7 @@ export function AjanDuzenleyici({
   return (
     <section className="ekp-sag" aria-label={tanim.name}>
       <div className="ekp-bas">
-        <Avatar harf={basHarf(tanim.name)} renk="var(--claude)" boyut={48} halka="var(--surface)" />
+        <TanimAvatari tanim={tanim} boyut={48} halka="var(--surface)" />
         <YaziAlani
           etiket={m.ajanAdi}
           deger={tanim.name}
@@ -88,6 +83,10 @@ export function AjanDuzenleyici({
         <IkincilDugme simge="cop" simgeBoyutu={14} onClick={() => setSiliniyor(true)}>
           {m.sil}
         </IkincilDugme>
+      </div>
+      <div className="field">
+        <span className="flbl">{m.karakter}</span>
+        <KarakterSecici tanim={tanim} onSec={(character) => degistir({ character })} />
       </div>
       <YaziAlani
         etiket={m.tanitim}

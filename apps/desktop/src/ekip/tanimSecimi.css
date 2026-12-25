@@ -18,7 +18,7 @@
   color: var(--muted);
 }
 
-.tns-dugme > span {
+.tns-dugme > span:not(.av) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -43,7 +43,7 @@
   overflow-wrap: anywhere;
 }
 
-.tns-liste .acilir-oge > svg {
+.tns-liste .acilir-oge > svg:last-child {
   margin-left: auto;
   color: var(--accent);
 }

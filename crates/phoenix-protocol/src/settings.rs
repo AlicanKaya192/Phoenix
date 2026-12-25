@@ -227,6 +227,11 @@ pub struct AgentDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub runs_on: Option<AskedModel>,
+    /// The ready-made figure the windows draw it as, by its id. One they do
+    /// not know is drawn like none: with the first letter of the name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub character: Option<String>,
 }
 
 /// A part the user gives to agents of theirs: the most they may do in it

@@ -88,6 +88,22 @@ export const ko: EkipMetinleri = {
   programlaOlmaz: (program) => `${program}(으)로 시작 안 함`,
   ipucuOlmaz: (ad, program) =>
     `${ad}은(는) ${program}(으)로 시작하지 않습니다. 다른 프로그램이나 에이전트를 고르세요`,
+  karakter: "캐릭터",
+  karakterYok: "캐릭터 없음",
+  karakterler: {
+    damla: "호기심 물방울",
+    bulut: "졸린 구름",
+    kaktus: "깜짝 선인장",
+    kup: "뻐드렁니 큐브",
+    kabak: "콧수염 호박",
+    mantar: "안경 쓴 버섯",
+    ahtapot: "모자 쓴 문어",
+    limon: "심술 난 레몬",
+    tas: "싱글벙글 돌",
+    yumurta: "멍한 달걀",
+    kurbaga: "음악광 개구리",
+    alev: "장난꾸러기 불꽃",
+  },
   hazirRoller: {
     planlayici: {
       name: "기획자",

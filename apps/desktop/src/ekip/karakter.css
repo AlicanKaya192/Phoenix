@@ -1,0 +1,46 @@
+/* The ready-made characters, and the list one is picked from. */
+
+.krk {
+  --krk-koyu: color-mix(in srgb, var(--krk) 35%, var(--karakter-murekkep));
+  --krk-golge: color-mix(in srgb, var(--krk) 80%, var(--karakter-murekkep));
+  --krk-acik: color-mix(in srgb, var(--krk) 55%, var(--karakter-ak));
+  display: block;
+  flex: none;
+}
+
+.krk-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.krk-secenek {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* The real radio button lies over the drawing, unseen. */
+.krk-secenek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.krk-secenek:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.krk-secenek:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

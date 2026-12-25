@@ -33,6 +33,7 @@ export const ORNEK_EKIP: Ekip = {
       role: "İşi anlar, parçalara böler, uygun ajana devreder ve sonucu kullanıcıya özetler.",
       permissions: { ...BUTUN_YETKILER, write_files: false, run_commands: false },
       role_id: null,
+      character: "mantar",
     },
     {
       id: "uygulayici",
@@ -40,6 +41,7 @@ export const ORNEK_EKIP: Ekip = {
       role: "Verilen adımı uygular.",
       permissions: BUTUN_YETKILER,
       role_id: null,
+      character: "kup",
     },
     {
       id: "claude-opus",
