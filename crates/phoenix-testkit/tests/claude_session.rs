@@ -1,7 +1,7 @@
 //! The Claude adapter driving a stand-in CLI process end to end.
 
 use phoenix_adapter_claude::{
-    AdapterError, BrokerLink, ClaudeCli, ClaudeSession, Instructions, PermissionMode,
+    AdapterError, BrokerLink, ClaudeCli, ClaudeSession, Instructions, NewerModels, PermissionMode,
     SessionConfig, SessionOutput, StreamError,
 };
 use phoenix_protocol::{AgentKind, AgentModel, AgentReport, AgentState, EventKind};
@@ -23,6 +23,12 @@ struct Scenario {
     config: SessionConfig,
 }
 
+impl Scenario {
+    async fn models(&self, used: &[String]) -> Option<Vec<AgentModel>> {
+        self.cli.models(used, &self.config.newer).await
+    }
+}
+
 /// A stand-in CLI installed in its own folder, found through a search path
 /// like the real one, and a session configuration that steers it.
 fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario {
@@ -35,6 +41,7 @@ fn scenario(name: &str, cassette: &str, version_line: Option<&str>) -> Scenario 
         compact_at: None,
         cwd: work_dir.clone(),
         model: None,
+        newer: NewerModels::default(),
         effort: None,
         permission_mode: PermissionMode::Manual,
         resume: None,
@@ -367,7 +374,7 @@ async fn models_are_the_ones_the_cli_lists_for_the_account() {
         {"displayName": "no value"}]}"#;
     fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
 
-    let models = scenario.cli.models(&[]).await;
+    let models = scenario.models(&[]).await;
 
     let model = |id: &str, name: &str, description: &str, is_default| AgentModel {
         id: id.to_owned(),
@@ -406,7 +413,7 @@ async fn model_the_account_used_but_the_cli_does_not_list_is_offered_too() {
     ]
     .map(str::to_owned);
 
-    let models = scenario.cli.models(&used).await.expect("a list");
+    let models = scenario.models(&used).await.expect("a list");
 
     let shown: Vec<_> = models
         .iter()
@@ -416,14 +423,36 @@ async fn model_the_account_used_but_the_cli_does_not_list_is_offered_too() {
         shown,
         [
             ("default", "Default (recommended)"),
-            ("claude-opus-5-6", "Opus 5.6"),
             ("claude-fable-6-20270101", "Fable 6"),
             ("claude-deneme", "claude-deneme"),
-            ("opus", "Opus"),
+            ("opus", "Opus 5.6"),
+            ("claude-opus-5-5[1m]", "Opus 5.5"),
             ("sonnet", "Sonnet 5.5"),
             ("claude-haiku-4-5-20251001", "Haiku"),
         ]
     );
+}
+
+#[tokio::test]
+async fn short_name_of_a_session_means_the_newest_model_the_account_has_used() {
+    let scenario = scenario("newest", "claude-2.1.332/izin-kabul.jsonl", None);
+    let answer = r#"{"models": [
+        {"value": "default", "resolvedModel": "claude-opus-5-5",
+         "displayName": "Default (recommended)", "description": "Opus 5.5 · Everyday"},
+        {"value": "opus", "resolvedModel": "claude-opus-5-5", "displayName": "Opus 5.5"}]}"#;
+    fs::write(scenario.work_dir.join(INITIALIZE_FILE), answer).expect("answer is written");
+
+    let models = scenario.models(&["claude-opus-5-6".to_owned()]).await;
+
+    let models = models.expect("a list");
+    assert_eq!(models[0].description, "Opus 5.6 · Everyday");
+    let started = ClaudeSession::start(&scenario.cli, &scenario.config).await;
+    let mut session = started.expect("session starts");
+    session.send_user_message("merhaba").await.expect("sent");
+    events_until_turn_end(&mut session).await;
+    session.stop().await;
+    let told = fs::read_to_string(scenario.argv_log.with_extension("opus")).expect("it is logged");
+    assert_eq!(told, "claude-opus-5-6");
 }
 
 /// Haiku tells none, and a word that could be read as an option is no level.
@@ -443,7 +472,7 @@ async fn model_is_listed_with_the_efforts_it_can_work_with() {
     // The CLI does not list these two yet; the second is of no known family.
     let used = ["claude-opus-5-6", "claude-deneme"].map(str::to_owned);
 
-    let models = scenario.cli.models(&used).await.expect("a list");
+    let models = scenario.models(&used).await.expect("a list");
 
     let levels = |id: &str| {
         let model = models.iter().find(|model| model.id == id).expect("listed");
@@ -480,7 +509,7 @@ async fn cli_is_told_how_hard_to_work_only_when_the_user_chose_it() {
 async fn cli_that_refuses_to_list_its_models_gives_no_list() {
     let scenario = scenario("no-models", "claude-2.1.332/izin-kabul.jsonl", None);
 
-    assert_eq!(scenario.cli.models(&[]).await, None);
+    assert_eq!(scenario.models(&[]).await, None);
 }
 
 #[tokio::test]

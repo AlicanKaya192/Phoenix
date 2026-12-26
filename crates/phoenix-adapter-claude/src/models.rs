@@ -1,9 +1,11 @@
 //! Asking the CLI which models it offers.
 
 use crate::cli::ClaudeCli;
+use crate::newer::NewerModels;
 use phoenix_platform::ProcessGroup;
 use phoenix_protocol::{AgentModel, efforts_to_choose};
 use serde_json::{Value, json};
+use std::cmp::Ordering;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -22,8 +24,9 @@ impl ClaudeCli {
     /// no list in time.
     ///
     /// A new model may work before the CLI lists it, so the ones in `used`
-    /// that the list does not hold stand right after the default.
-    pub async fn models(&self, used: &[String]) -> Option<Vec<AgentModel>> {
+    /// that the list does not hold stand right after the default, and the
+    /// newest of a family behind its short name; `newer` keeps those.
+    pub async fn models(&self, used: &[String], newer: &NewerModels) -> Option<Vec<AgentModel>> {
         let mut command = Command::new(self.program());
         command
             .args(["-p", "--verbose"])
@@ -50,18 +53,46 @@ impl ClaudeCli {
             let _ = group.terminate();
         }
         let _ = child.kill().await;
-        models.ok().flatten().map(|listed| offered(&listed, used))
+        newer.note_asked();
+        let listed = models.ok().flatten()?;
+        newer.learn(&listed, used);
+        Some(offered(&listed, used, newer))
     }
 }
 
 /// One entry of the CLI's list.
-struct Listed {
-    model: AgentModel,
+pub(crate) struct Listed {
+    pub model: AgentModel,
     /// The model behind a short name such as `opus`.
-    resolved: Option<String>,
+    pub resolved: Option<String>,
 }
 
 impl Listed {
+    /// `opus` or `default`, not one certain version.
+    pub fn is_short_name(&self) -> bool {
+        version_of(&self.model.id).is_none()
+    }
+
+    /// The entry with the newer model behind its short name, and then the one
+    /// it stood for, which can still be chosen by its id.
+    fn moved_on(&self, newer: &NewerModels) -> Option<Vec<AgentModel>> {
+        let before = self.resolved.as_deref().filter(|_| self.is_short_name())?;
+        let now = shown_name(&newer.in_place_of(before)?)?;
+        let was = shown_name(before)?;
+        let mut model = self.model.clone();
+        model.description = model.description.replace(&was, &now);
+        if model.is_default {
+            return Some(vec![model]);
+        }
+        model.name = now;
+        let earlier = AgentModel {
+            id: before.to_owned(),
+            name: was,
+            ..self.model.clone()
+        };
+        Some(vec![model, earlier])
+    }
+
     fn stands_for(&self, id: &str) -> bool {
         let same = |listed: &str| plain_id(listed) == plain_id(id);
         same(&self.model.id)
@@ -70,10 +101,21 @@ impl Listed {
     }
 }
 
-fn offered(listed: &[Listed], used: &[String]) -> Vec<AgentModel> {
+fn offered(listed: &[Listed], used: &[String], newer: &NewerModels) -> Vec<AgentModel> {
+    let mut models: Vec<AgentModel> = Vec::new();
+    for entry in listed {
+        let moved_on = entry.moved_on(newer);
+        let entries = moved_on.unwrap_or_else(|| vec![entry.model.clone()]);
+        let is_new = |id: &str| models.iter().all(|model| model.id != id);
+        let entries: Vec<_> = (entries.into_iter()).filter(|it| is_new(&it.id)).collect();
+        models.extend(entries);
+    }
     let mut unlisted: Vec<AgentModel> = Vec::new();
     for id in used {
-        let is_known = listed.iter().any(|entry| entry.stands_for(id))
+        let is_known = models
+            .iter()
+            .any(|model| shown_name(id).as_ref() == Some(&model.name))
+            || listed.iter().any(|entry| entry.stands_for(id))
             || unlisted
                 .iter()
                 .any(|model| plain_id(&model.id) == plain_id(id));
@@ -87,11 +129,10 @@ fn offered(listed: &[Listed], used: &[String]) -> Vec<AgentModel> {
             });
         }
     }
-    let after_default = listed
+    let after_default = models
         .iter()
-        .position(|entry| entry.model.is_default)
+        .position(|model| model.is_default)
         .map_or(0, |default| default + 1);
-    let mut models: Vec<AgentModel> = listed.iter().map(|entry| entry.model.clone()).collect();
     models.splice(after_default..after_default, unlisted);
     models
 }
@@ -118,18 +159,34 @@ fn plain_id(id: &str) -> &str {
     }
 }
 
+/// `claude-opus-5-6` as its family and its version. `None` for an id of
+/// another shape.
+pub(crate) fn version_of(id: &str) -> Option<(&str, Vec<u32>)> {
+    let (family, version) = plain_id(id).strip_prefix("claude-")?.split_once('-')?;
+    let is_family = !family.is_empty() && family.chars().all(|c| c.is_ascii_lowercase());
+    let version = version
+        .split('-')
+        .map(|part| part.parse().ok().filter(|_| is_number(part)))
+        .collect::<Option<_>>()?;
+    is_family.then_some((family, version))
+}
+
+pub(crate) fn newest_first(a: &str, b: &str) -> Ordering {
+    let version = |id| version_of(id).map(|(_, version)| version);
+    version(b).cmp(&version(a))
+}
+
 /// `claude-opus-5-6` as the CLI would show it: "Opus 5.6". `None` for an id
 /// of another shape.
 fn shown_name(id: &str) -> Option<String> {
-    let (family, version) = plain_id(id).strip_prefix("claude-")?.split_once('-')?;
-    let is_plain =
-        family.chars().all(|c| c.is_ascii_lowercase()) && version.split('-').all(is_number);
-    let first = family.chars().next().filter(|_| is_plain)?;
+    let (family, version) = version_of(id)?;
+    let first = family.chars().next()?;
+    let version: Vec<String> = version.iter().map(u32::to_string).collect();
     Some(format!(
         "{}{} {}",
         first.to_ascii_uppercase(),
         &family[1..],
-        version.replace('-', ".")
+        version.join(".")
     ))
 }
 

@@ -14,7 +14,8 @@ export type ModelListesi =
       yenileme?: "suruyor" | "olmadi";
     };
 
-const KAYIT_ANAHTARI = "phoenix.modeller";
+// Lists kept under the name before did not know which model is the newest.
+const KAYIT_ANAHTARI = "phoenix.modeller.2";
 const SAAT_MS = 3_600_000;
 /** A list that is looked at is asked for again when it is older than this. */
 export const TAZE_MS = SAAT_MS;

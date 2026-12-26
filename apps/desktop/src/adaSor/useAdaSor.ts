@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type AdaIcerigi, adaIcerigi } from "../ada/adaIcerigi";
 import { acikSohbet, kayitliSesliSohbet, sesliSohbetiKaydet } from "../ada/sesliSohbetKaydi";
+import { secildi } from "../ajanSecimi/enYeni";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { cabaAnahtari, kayitliSecim, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
 import { useMetinler } from "../dil/dil";
@@ -509,7 +510,7 @@ export function useAdaSor({
     modelSec: (kimin: AjanTuru, yeni: AgentModel | null) => {
       const modeller = new Map(secim.modeller);
       if (yeni) {
-        modeller.set(kimin, yeni);
+        modeller.set(kimin, secildi(yeni, listeler.get(kimin)));
       } else {
         modeller.delete(kimin);
       }

@@ -3,8 +3,8 @@
 use crate::recorder::now_ms;
 use crate::vault::VaultKey;
 use phoenix_adapter_claude::{
-    Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, Instructions, PermissionMode,
-    ServerReach, SessionConfig, SessionOutput, ToolServer,
+    Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, Instructions, NewerModels,
+    PermissionMode, ServerReach, SessionConfig, SessionOutput, ToolServer,
 };
 use phoenix_adapter_codex::{
     ApprovalPolicy, ClientTool, CodexCli, CodexSession, Sandbox, ThreadFork, ThreadSettings,
@@ -29,10 +29,14 @@ use std::fmt;
 use std::future::Future;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
+use tokio::time::timeout;
 
 /// How far back a model must have been used to be offered although the CLI
 /// does not list it. Longer ago, it may have been retired.
 const MODEL_USE_WINDOW: Duration = Duration::from_secs(14 * 24 * 60 * 60);
+
+/// The longest a session waits to learn which models are new.
+const LEARNING_TIMEOUT: Duration = Duration::from_secs(8);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchRequest {
@@ -371,6 +375,7 @@ async fn words_of<S: AgentSession>(session: &mut S, question: &str) -> Option<An
 
 /// Launches the `claude` CLI. The CLI always runs in its manual mode: what
 /// may run unasked is decided by Phoenix's own policy, at the hook.
+#[derive(Clone)]
 pub struct ClaudeLauncher {
     pub broker: BrokerLink,
     /// The model to ask for; `None` leaves the choice to the CLI.
@@ -381,6 +386,8 @@ pub struct ClaudeLauncher {
     pub instructions_folder: PathBuf,
     /// The CLI's transcripts, which name the models the account has used.
     pub history: ClaudeHistory,
+    /// Learnt with the list of models, and told to every session.
+    pub newer: NewerModels,
 }
 
 impl ClaudeLauncher {
@@ -395,6 +402,18 @@ impl ClaudeLauncher {
         reading.await.ok().and_then(Result::ok).unwrap_or_default()
     }
 
+    /// Finds out which short names stand for a newer model than the CLI
+    /// takes them for. Only the very first session waits for it.
+    pub async fn learn_newer_models(&self) {
+        if self.newer.is_unknown() {
+            // Without an answer the CLI's own meaning stands.
+            let _ = timeout(LEARNING_TIMEOUT, self.models(AgentKind::Claude)).await;
+        } else if self.newer.is_old() {
+            let launcher = self.clone();
+            tokio::spawn(async move { launcher.models(AgentKind::Claude).await });
+        }
+    }
+
     /// What the CLI is started with for this request.
     pub fn config_for(&self, request: &LaunchRequest) -> SessionConfig {
         let fork = request.fork.as_ref();
@@ -402,6 +421,7 @@ impl ClaudeLauncher {
             compact_at: request.compact_at,
             cwd: request.cwd.clone(),
             model: request.model.clone().or_else(|| self.model.clone()),
+            newer: self.newer.clone(),
             effort: request.effort.clone(),
             permission_mode: PermissionMode::Manual,
             // The CLI branches a session off its end only; the core asks for
@@ -498,7 +518,7 @@ impl AgentLauncher for ClaudeLauncher {
             .filter(|_| agent == AgentKind::Claude)
             .ok_or(ModelsError::NotReady(AgentState::CliMissing))?;
         ready(cli.state().await)?;
-        cli.models(&self.models_used_lately().await)
+        cli.models(&self.models_used_lately().await, &self.newer)
             .await
             .ok_or(ModelsError::NoAnswer)
     }
@@ -521,6 +541,7 @@ impl AgentLauncher for ClaudeLauncher {
             return Err(AgentState::CliMissing);
         }
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
+        self.learn_newer_models().await;
         ClaudeSession::start(&cli, &self.config_for(request))
             .await
             .map_err(|error| match error {
@@ -1341,6 +1362,7 @@ mod tests {
             load_user_settings: false,
             instructions_folder: PathBuf::from("kullanilmaz"),
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
+            newer: NewerModels::default(),
         }
     }
 
@@ -1450,6 +1472,7 @@ mod tests {
             load_user_settings: false,
             instructions_folder: PathBuf::from("kullanilmaz"),
             history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
+            newer: NewerModels::default(),
         };
 
         let broker = broker_for(&launcher.broker, &request(AgentKind::Claude));

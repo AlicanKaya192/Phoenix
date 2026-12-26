@@ -5,11 +5,16 @@ import { modelMi } from "./modelListeleri";
 /** The island and the main window both read and write it. */
 export const SECIM_KAYDI = "phoenix.sonSecim";
 
+export interface SecilenModel extends AgentModel {
+  /** It was picked although a newer one was there, so none takes its place. */
+  sabit?: boolean;
+}
+
 /** What the user last picked for a chat; the next new one starts with it. */
 export interface SonSecim {
   ajan: AjanTuru | null;
   /** An agent without an entry picks its own model. */
-  modeller: ReadonlyMap<AjanTuru, AgentModel>;
+  modeller: ReadonlyMap<AjanTuru, SecilenModel>;
   /** By `cabaAnahtari`; one without an entry is left to the agent. */
   cabalar: ReadonlyMap<string, string>;
 }
@@ -37,7 +42,7 @@ export function kayitliSecim(depo: Pick<Storage, "getItem"> = localStorage): Son
     ajan: ajanMi(kayit.ajan) ? kayit.ajan : null,
     modeller: new Map(
       girdiler(kayit.modeller).filter(
-        (girdi): girdi is [AjanTuru, AgentModel] => ajanMi(girdi[0]) && modelMi(girdi[1]),
+        (girdi): girdi is [AjanTuru, SecilenModel] => ajanMi(girdi[0]) && modelMi(girdi[1]),
       ),
     ),
     cabalar: new Map(

@@ -59,6 +59,7 @@ fn bench(name: &str, port: u16) -> Bench {
             load_user_settings: false,
             instructions_folder: unused.clone(),
             history: ClaudeHistory::new(unused.clone()),
+            newer: phoenix_adapter_claude::NewerModels::default(),
         },
         codex: CodexLauncher {
             program: Some(unused.clone()),

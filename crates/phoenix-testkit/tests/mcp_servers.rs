@@ -96,6 +96,7 @@ fn core_in(dir: &Path, files: Vec<CliFile>) -> Core<ClaudeLauncher> {
         load_user_settings: false,
         instructions_folder: PathBuf::from("kullanilmaz"),
         history: ClaudeHistory::new(PathBuf::from("kullanilmaz")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     };
     Core::new(launcher, Recorder::new(store), NoSleepControl).importing_from(files)
 }

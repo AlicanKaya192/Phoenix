@@ -5,6 +5,7 @@ use crate::cli::ClaudeCli;
 use crate::context;
 use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
+use crate::newer::NewerModels;
 use crate::servers::{ToolServer, mcp_config, shell_command};
 use crate::steps;
 use crate::translate::{StreamError, StreamTranslator};
@@ -81,6 +82,8 @@ pub struct SessionConfig {
     pub compact_at: Option<u32>,
     pub cwd: PathBuf,
     pub model: Option<String>,
+    /// What the short names of models are to mean.
+    pub newer: NewerModels,
     /// One of the efforts the CLI lists for the model.
     pub effort: Option<String>,
     pub permission_mode: PermissionMode,
@@ -163,7 +166,7 @@ impl ClaudeSession {
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr = child.stderr.take().expect("stderr is piped");
         let (sender, output) = mpsc::channel(OUTPUT_BUFFER);
-        tokio::spawn(forward_events(stdout, sender.clone()));
+        tokio::spawn(forward_events(stdout, sender.clone(), config.newer.clone()));
         tokio::spawn(forward_diagnostics(stderr, sender));
         Ok(Self {
             group,
@@ -322,6 +325,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
     command
         .current_dir(&config.cwd)
         .env(steps::ENABLED.0, steps::ENABLED.1)
+        .envs(config.newer.environment())
         .envs(broker.environment.iter().map(|(name, value)| (name, value)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -337,10 +341,15 @@ fn in_dollars(micro_usd: u64) -> String {
     format!("{}.{:06}", micro_usd / MICROS, micro_usd % MICROS)
 }
 
-async fn forward_events(stdout: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
+async fn forward_events(
+    stdout: impl AsyncRead + Unpin,
+    sender: mpsc::Sender<SessionOutput>,
+    newer: NewerModels,
+) {
     let mut translator = StreamTranslator::new();
     let mut lines = OutputLines::of(stdout);
     while let Some(line) = lines.next().await {
+        newer.note_refusal(&line);
         let outputs = match translator.translate(&line) {
             Ok(events) => events.into_iter().map(SessionOutput::Event).collect(),
             // Not part of the event stream; worth a journal line, nothing more.

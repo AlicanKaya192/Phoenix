@@ -7,7 +7,7 @@ import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { kayitliListeler, ONDEN_MS, TAZE_MS, useModelListeleri } from "./modelListeleri";
 
-const ANAHTAR = "phoenix.modeller";
+const ANAHTAR = "phoenix.modeller.2";
 const OPUS: AgentModel = {
   id: "opus",
   name: "Opus",

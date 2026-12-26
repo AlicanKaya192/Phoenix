@@ -15,7 +15,7 @@
 //! its life to standard input means it cannot outlive the window that
 //! started it.
 
-use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory, NewerModels};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
     ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, OwnSkills,
@@ -252,16 +252,21 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         data_dir.join(REMOVED_SKILLS_FOLDER),
         home_dir().ok(),
     ));
+    let claude = ClaudeLauncher {
+        broker: broker.clone(),
+        model: None,
+        load_user_settings: true,
+        instructions_folder: data_dir.join("instructions"),
+        history: claude_history.clone(),
+        newer: NewerModels::default(),
+    };
+    // So that the first session need not wait for it.
+    let learner = claude.clone();
+    tokio::spawn(async move { learner.learn_newer_models().await });
     let core = Arc::new(
         Core::new(
             Launchers {
-                claude: ClaudeLauncher {
-                    broker: broker.clone(),
-                    model: None,
-                    load_user_settings: true,
-                    instructions_folder: data_dir.join("instructions"),
-                    history: claude_history.clone(),
-                },
+                claude,
                 // Codex asks for every approval under its strictest policy.
                 codex: CodexLauncher {
                     program: None,

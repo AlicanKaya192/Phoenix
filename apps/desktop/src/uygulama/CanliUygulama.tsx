@@ -8,9 +8,16 @@ import { CatalBandi } from "../agac/CatalBandi";
 import { useAgacMetinleri } from "../agac/metinler";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
+import { enYeniyle, secildi } from "../ajanSecimi/enYeni";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
-import { cabaAnahtari, kayitliSecim, SECIM_KAYDI, secimiKaydet } from "../ajanSecimi/sonSecim";
+import {
+  cabaAnahtari,
+  kayitliSecim,
+  SECIM_KAYDI,
+  type SecilenModel,
+  secimiKaydet,
+} from "../ajanSecimi/sonSecim";
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
@@ -695,6 +702,15 @@ function CanliEkranlar({
     cekirdek,
     (ajanRaporlari ?? []).filter(kullanilabilir).map((r) => r.agent),
   );
+  // A newer model the account has got takes the place of the one before it.
+  useEffect(() => {
+    const secim = { ajan: sonAjan, modeller: secilenModeller, cabalar: secilenCabalar };
+    const yeni = enYeniyle(secim, modelListeleri);
+    if (yeni !== secim) {
+      setSecilenModeller(yeni.modeller);
+      setSecilenCabalar(yeni.cabalar);
+    }
+  }, [sonAjan, secilenModeller, secilenCabalar, modelListeleri]);
   const [ilkYerel] = acikModeller(yerel);
   // The agents answer first; until the local models have too, one of them may still be there.
   const yerelBelirsiz = yerel === null && yerelDurum.araniyor;
@@ -1671,7 +1687,7 @@ function CanliEkranlar({
         ? bolmeYerTutucusu
         : undefined;
 
-  const modeliYaz = (ajan: AjanTuru, model: AgentModel | null) =>
+  const modeliYaz = (ajan: AjanTuru, model: SecilenModel | null) =>
     setSecilenModeller((onceki) => {
       const sonraki = new Map(onceki);
       if (model) {
@@ -1682,9 +1698,9 @@ function CanliEkranlar({
       return sonraki;
     });
 
-  const modelSec = (ajan: AjanTuru, model: AgentModel | null) => {
+  const modelSec = (ajan: AjanTuru, model: SecilenModel | null) => {
     ajanSec(ajan);
-    modeliYaz(ajan, model);
+    modeliYaz(ajan, model && secildi(model, modelListeleri.get(ajan)));
   };
 
   /** An agent of the user's brings the model it was given. */
@@ -1697,6 +1713,8 @@ function CanliEkranlar({
         name: secilenAdi(tanim.runs_on),
         description: "",
         is_default: false,
+        // The agent was made with this very one.
+        sabit: true,
       });
     }
   };

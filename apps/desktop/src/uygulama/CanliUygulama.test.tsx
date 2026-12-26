@@ -2137,12 +2137,29 @@ describe("CanliUygulama: choosing the agent", () => {
 
     it("does not bring back a model its agent no longer offers", async () => {
       await miniSec();
-      localStorage.removeItem("phoenix.modeller");
+      localStorage.removeItem("phoenix.modeller.2");
       cekirdek.modeller = { codex: LISTE.slice(0, 1) };
 
       ac();
 
       await waitFor(async () => expect((await cip()).textContent).toBe("Codex · varsayılan model"));
+    });
+
+    it("goes on with the newer version once the account has it", async () => {
+      await miniSec();
+      localStorage.removeItem("phoenix.modeller.2");
+      const yeni = { ...LISTE[1], id: "gpt-6-mini", name: "gpt-6-mini" } as AgentModel;
+      cekirdek.modeller = { codex: [...LISTE, yeni] };
+
+      ac();
+      await waitFor(async () => expect((await cip()).textContent).toBe("gpt-6-mini· Ekstra yüksek"));
+      await projeSec();
+      await yazVeGonder("testleri çalıştır");
+
+      await waitFor(() => expect(cekirdek.gonderilen("start_session")).toHaveLength(1));
+      expect(cekirdek.gonderilen("start_session")[0]).toMatchObject({
+        params: { agent: "codex", model: "gpt-6-mini", effort: "xhigh" },
+      });
     });
 
     it("does not bring back an agent that cannot start now", async () => {

@@ -46,13 +46,17 @@ fn next_to_executable(file_name: &str) -> Option<String> {
     fs::read_to_string(program.with_file_name(file_name)).ok()
 }
 
-/// Logs the arguments, then prints the cassette once per message. Control
+/// Logs the arguments, and beside them which model `opus` is to mean if it
+/// is told, then prints the cassette once per message. Control
 /// requests are answered on their own and need no cassette.
 fn replay(arguments: &[String]) -> io::Result<()> {
     let answers = next_to_executable(ANSWER_FILE).is_some();
     let beside = || Some(env::current_exe().ok()?.with_file_name(ANSWER_ARGV_FILE));
     let log = env::var_os(ARGV_LOG_VARIABLE).map(PathBuf::from);
     if let Some(log) = log.or_else(|| beside().filter(|_| answers)) {
+        if let Ok(opus) = env::var("ANTHROPIC_DEFAULT_OPUS_MODEL") {
+            fs::write(log.with_extension("opus"), opus)?;
+        }
         let mut file = OpenOptions::new().create(true).append(true).open(log)?;
         writeln!(file, "{}", serde_json::json!(arguments))?;
     }
