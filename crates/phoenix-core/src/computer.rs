@@ -245,6 +245,8 @@ const RISKY_WORDS: &[&str] = &[
 /// What stands for money beside a number.
 const CURRENCY_SIGNS: &[char] = &['₺', '$', '€', '£', '¥', '₩', '₽', '₹'];
 const CURRENCIES: &[&str] = &["tl", "try", "usd", "eur", "gbp"];
+/// Whose dollars or reais they are: "US$ 5", "R$ 5".
+const BEFORE_A_SIGN: &[&str] = &["us", "ca", "au", "a", "c", "r"];
 /// Keys that only move about; any other may do something.
 const HARMLESS_KEYS: &[&str] = &[
     "tab", "up", "down", "left", "right", "home", "end", "pageup", "pagedown", "escape", "esc",
@@ -1458,7 +1460,9 @@ fn is_price(name: &str) -> bool {
     (has_sign || has_word)
         && name.contains(|char: char| char.is_ascii_digit())
         && words.all(|word| {
-            CURRENCIES.contains(&word) || word.chars().all(|char| char.is_ascii_digit())
+            CURRENCIES.contains(&word)
+                || (has_sign && BEFORE_A_SIGN.contains(&word))
+                || word.chars().all(|char| char.is_ascii_digit())
         })
 }
 

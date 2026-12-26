@@ -986,7 +986,7 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         (named("De\u{ad}le\u{202e}te"), click(), true),
         (named("\u{e74d}"), click(), true),
         (named("₺149,99"), click(), true),
-        (named("US$ 9.99"), click(), false),
+        (named("US$ 9.99"), click(), true),
         (named("149,99 TL"), click(), true),
         (named("$5 kahve bardağı"), click(), false),
         (named("メッセージを削除"), click(), true),

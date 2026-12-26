@@ -661,7 +661,7 @@ mod tests {
     /// What the store is asked for by name anywhere in the core, however
     /// it is spelled: a constant or the name itself.
     fn names_in_use() -> BTreeSet<String> {
-        let asks = Regex::new(r"\.(?:set_)?setting\(\s*([^,)]+)").unwrap();
+        let asks = Regex::new(r"\.(?:set_)?setting(?:_as)?\(\s*([^,)]+)").unwrap();
         let constant = Regex::new(r#"const (\w+): &str = "([^"]*)""#).unwrap();
         let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let files: Vec<(PathBuf, String)> = ["phoenix-core/src", "phoenixd/src"]
@@ -682,8 +682,9 @@ mod tests {
         for (file, text) in &files {
             for asked in asks.captures_iter(text) {
                 let asked = asked[1].trim();
-                // The recorder hands the name of its caller on.
-                if file.ends_with("recorder.rs") && asked == "name" {
+                // The recorder hands the name of its caller on, and keeps
+                // beside it what could not be read; no restore needs that.
+                if file.ends_with("recorder.rs") && matches!(asked, "name" | "&beside") {
                     continue;
                 }
                 let name = constants.get(asked).copied();
