@@ -41,6 +41,7 @@ export const ru: SohbetMetinleri = {
   hayir: (ajan) => `Нет, и сказать ${ajan}, что делать вместо этого`,
   yikiciKomut: "Опасная команда",
   yikiciNot: "Об опасных командах спрашиваем каждый раз",
+  herSeferNot: "Об этом спрашиваем каждый раз",
   telefonaGitti: "отправлено и на телефон",
   zamanAsimi: "время истекло",
   kuralReddetti: (arac) => `Правило отклонило вызов ${arac}`,

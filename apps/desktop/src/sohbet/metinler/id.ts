@@ -27,6 +27,7 @@ export const id: SohbetMetinleri = {
   hayir: (ajan) => `Tidak, beri tahu ${ajan} apa yang harus dilakukan`,
   yikiciKomut: "Perintah destruktif",
   yikiciNot: "Perintah destruktif selalu ditanyakan",
+  herSeferNot: "Ini selalu ditanyakan",
   telefonaGitti: "juga dikirim ke ponsel",
   zamanAsimi: "waktu habis",
   kuralReddetti: (arac) => `Sebuah aturan menolak panggilan ${arac}`,

@@ -547,6 +547,11 @@ fn login_is_filled_in_only_after_a_question_about_that_very_call() {
     bench.gate(fill());
     let answer = bench.does(fill());
     assert!(answer.done, "{}", answer.text);
+    assert!(
+        (answer.text).starts_with("The username and the password are both filled in"),
+        "an agent that is not told asks again for the other field: {}",
+        answer.text
+    );
     let filled = r#"fill 1 Some("ayse") Some("kanarya-parola")"#;
     assert_eq!(bench.done(), [filled]);
     assert!(!bench.does(fill()).done, "one yes is for one time");

@@ -27,6 +27,7 @@ export const ptBR: SohbetMetinleri = {
   hayir: (ajan) => `Não, e dizer ao ${ajan} o que fazer`,
   yikiciKomut: "Comando destrutivo",
   yikiciNot: "Comandos destrutivos são perguntados toda vez",
+  herSeferNot: "Isto é perguntado toda vez",
   telefonaGitti: "também enviado ao celular",
   zamanAsimi: "tempo esgotado",
   kuralReddetti: (arac) => `Uma regra recusou uma chamada de ${arac}`,

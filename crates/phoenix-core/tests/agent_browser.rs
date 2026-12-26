@@ -408,6 +408,7 @@ async fn login_is_filled_in_only_after_a_yes_each_time_whatever_is_asked_elsewhe
         let step = rig.step(&chat, fill.clone(), Decision::AllowForSession);
         let (done, told, card) = step.await;
         assert!(done && card.is_some(), "asked each time: {told}");
+        assert!(told.starts_with("The password is filled in"), "{told}");
         assert!(!told.contains("kanarya"));
     }
     let filled = r#"fill 2 Some("kanarya-parola")"#;

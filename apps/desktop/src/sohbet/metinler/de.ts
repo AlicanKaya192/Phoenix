@@ -27,6 +27,7 @@ export const de: SohbetMetinleri = {
   hayir: (ajan) => `Nein, ${ajan} sagen, was stattdessen zu tun ist`,
   yikiciKomut: "Zerstörerischer Befehl",
   yikiciNot: "Zerstörerische Befehle werden jedes Mal abgefragt",
+  herSeferNot: "Das wird jedes Mal abgefragt",
   telefonaGitti: "auch ans Telefon gesendet",
   zamanAsimi: "Zeit abgelaufen",
   kuralReddetti: (arac) => `Eine Regel hat einen ${arac}-Aufruf abgelehnt`,

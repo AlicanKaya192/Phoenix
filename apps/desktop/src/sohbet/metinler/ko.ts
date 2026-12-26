@@ -27,6 +27,7 @@ export const ko: SohbetMetinleri = {
   hayir: (ajan) => `아니요, ${ajan}에게 대신 할 일을 알려 주기`,
   yikiciKomut: "파괴적인 명령",
   yikiciNot: "파괴적인 명령은 매번 확인합니다",
+  herSeferNot: "이 작업은 매번 확인합니다",
   telefonaGitti: "휴대폰에도 전송됨",
   zamanAsimi: "시간 초과",
   kuralReddetti: (arac) => `규칙이 ${arac} 호출을 거부했습니다`,

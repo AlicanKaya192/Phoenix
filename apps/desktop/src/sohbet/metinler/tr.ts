@@ -30,6 +30,7 @@ export const tr = {
   hayir: (ajan: string) => `Hayır, ${ajan}${yonelmeEki(ajan)} ne yapacağını söyle`,
   yikiciKomut: "Yıkıcı komut",
   yikiciNot: "Yıkıcı komutlar her seferinde sorulur",
+  herSeferNot: "Bu her seferinde sorulur",
   telefonaGitti: "telefona da gitti",
   zamanAsimi: "zaman aşımı",
   kuralReddetti: (arac: string) => `Bir kural ${arac} çağrısını reddetti`,

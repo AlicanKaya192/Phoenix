@@ -746,7 +746,9 @@ impl AgentBrowsers {
             values.password.as_deref(),
         )?;
         self.logins.note(&found.login.place, FillOutcome::Filled);
-        self.look(session_id, &hold, FILLED)
+        let has_username = found.form.has_username && values.username.is_some();
+        let has_password = found.form.has_password && values.password.is_some();
+        self.look(session_id, &hold, &filled_in(has_username, has_password))
     }
 
     fn start(&self, session_id: &str) -> Result<(String, u64), String> {
@@ -893,7 +895,20 @@ const NO_SUCH_LOGIN: &str =
     "none of the logins kept for this site has that name and something for this form.";
 const SEVERAL_LOGINS: &str =
     "the user keeps several logins for this site: give the name of one as `login`.";
-const FILLED: &str = "Filled in, but not sent. What was filled in is hidden from you.";
+
+/// Which fields hold the login now. The page does not show it, and an agent
+/// that is not told fills in the same form once more for the other field.
+fn filled_in(has_username: bool, has_password: bool) -> String {
+    let what = match (has_username, has_password) {
+        (true, true) => "The username and the password are both",
+        (true, false) => "The username is",
+        _ => "The password is",
+    };
+    format!(
+        "{what} filled in now, but not sent. The page does not show it to you; do not `fill` \
+         this form again."
+    )
+}
 
 fn read(input: &Value) -> Result<BrowserAction, serde_json::Error> {
     serde_json::from_value(input.clone())

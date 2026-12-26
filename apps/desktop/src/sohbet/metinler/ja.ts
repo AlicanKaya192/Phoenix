@@ -27,6 +27,7 @@ export const ja: SohbetMetinleri = {
   hayir: (ajan) => `いいえ、${ajan} に代わりの指示を伝える`,
   yikiciKomut: "破壊的なコマンド",
   yikiciNot: "破壊的なコマンドは毎回確認されます",
+  herSeferNot: "これは毎回確認されます",
   telefonaGitti: "スマートフォンにも送信済み",
   zamanAsimi: "タイムアウト",
   kuralReddetti: (arac) => `ルールにより ${arac} の呼び出しが拒否されました`,

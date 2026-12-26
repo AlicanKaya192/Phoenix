@@ -41,10 +41,11 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const adim = bilgisayarAdimi(izin.arac, izin.girdi);
   const { kart: tarayiciMetni } = useTarayiciMetinleri();
   const gezinme = tarayiciAdimi(izin.arac, izin.girdi);
-  const komutDegil = adim !== null || gezinme !== null;
+  const ekranIsi = adim !== null || gezinme !== null;
+  const komut = komutMu(izin.arac);
   const yikici = izin.risk === "destructive";
   // Codex starts every command from the same shell, so the core never remembers one.
-  const yalnizBuKomut = ajan === "codex" && komutMu(izin.arac);
+  const yalnizBuKomut = ajan === "codex" && komut;
   const secenekler: Secenek[] = [
     { karar: "allow_once", metin: m.birKez },
     // The core names what the answer would cover; without a name the call is asked every time.
@@ -96,7 +97,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
           ? odaMetni.baslik(ajanAdi, oda.kime)
           : not !== null
             ? vaultMetni.yazmak(ajanAdi)
-            : komutMu(izin.arac)
+            : komut
               ? m.komutIstiyor(ajanAdi)
               : m.aracIstiyor(ajanAdi, izin.arac);
   const cevaplandi = izin.karar !== null;
@@ -113,7 +114,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         {yikici && (
           <span className="x4a-flag">
             <Simge ad="alert" boyut={12} kalinlik={2} />
-            {komutDegil ? riskli : m.yikiciKomut}
+            {komut ? m.yikiciKomut : riskli}
           </span>
         )}
         {izin.telefonaGitti && (
@@ -130,7 +131,7 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
         <TarayiciIzni adim={gezinme} />
       ) : oda === null ? (
         <div className="cmd mono">
-          {komutMu(izin.arac) && <span className="faint">$ </span>}
+          {komut && <span className="faint">$ </span>}
           {aracHedefi(izin.arac, izin.girdi)}
         </div>
       ) : (
@@ -164,10 +165,10 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
             </button>
           ),
         )}
-        {!cevaplandi && ((yikici && !komutDegil) || yalnizBuKomut) && (
+        {!cevaplandi && ((yikici && !ekranIsi) || yalnizBuKomut) && (
           <div className="x4a-note">
             <Simge ad="info" boyut={13} />
-            {yikici ? m.yikiciNot : m.yalnizBuKomut}
+            {!yikici ? m.yalnizBuKomut : komut ? m.yikiciNot : m.herSeferNot}
           </div>
         )}
       </div>

@@ -27,6 +27,7 @@ export const fr: SohbetMetinleri = {
   hayir: (ajan) => `Non, et dire à ${ajan} quoi faire à la place`,
   yikiciKomut: "Commande destructrice",
   yikiciNot: "Les commandes destructrices sont demandées à chaque fois",
+  herSeferNot: "Ceci est demandé à chaque fois",
   telefonaGitti: "envoyé aussi au téléphone",
   zamanAsimi: "délai dépassé",
   kuralReddetti: (arac) => `Une règle a refusé un appel ${arac}`,

@@ -188,6 +188,25 @@ describe("IzinKarti", () => {
     expect(onYanit).toHaveBeenCalledWith("deny");
   });
 
+  it("does not call reading a file that is asked every time a destructive command", () => {
+    render(
+      <IzinKarti
+        izin={izin({
+          arac: "Read",
+          girdi: { file_path: "app.phoenix.desktop/not.txt" },
+          risk: "destructive",
+          oturumKapsami: null,
+        })}
+        ajan="claude"
+        etkin
+        onYanit={vi.fn(async () => {})}
+      />,
+    );
+
+    expect(screen.queryByText(/Yıkıcı komut/)).toBeNull();
+    expect(screen.getByText("Bu her seferinde sorulur")).toBeTruthy();
+  });
+
   it("names the tool for a call that is not a command", () => {
     render(
       <IzinKarti

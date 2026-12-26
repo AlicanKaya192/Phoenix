@@ -27,6 +27,7 @@ export const zh: SohbetMetinleri = {
   hayir: (ajan) => `否，并告诉 ${ajan} 该怎么做`,
   yikiciKomut: "破坏性命令",
   yikiciNot: "破坏性命令每次都会询问",
+  herSeferNot: "此操作每次都会询问",
   telefonaGitti: "也已发送到手机",
   zamanAsimi: "已超时",
   kuralReddetti: (arac) => `一条规则拒绝了 ${arac} 调用`,
