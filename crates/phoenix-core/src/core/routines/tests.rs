@@ -227,7 +227,7 @@ impl Rig {
             outside_hours: OutsideHours::Wait,
             when_missed: WhenMissed::Ask,
             rules,
-            spending_limit_micro_usd: LIMIT,
+            spending_limit_micro_usd: Some(LIMIT),
         }
     }
 

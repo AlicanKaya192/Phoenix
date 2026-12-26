@@ -336,7 +336,11 @@ impl Policy {
             .into_iter()
             .filter(|rule| rule.decision() != RuleDecision::Allow);
         Self {
-            shell_mode: ShellMode::AskAlways,
+            shell_mode: if rules.any_command {
+                ShellMode::NeverAsk
+            } else {
+                ShellMode::AskAlways
+            },
             file_mode: if rules.change_files {
                 FileMode::FreeInProject
             } else {

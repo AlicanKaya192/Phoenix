@@ -5,4 +5,4 @@ import type { RuleDecision } from "./RuleDecision";
  * What a run may do with nobody there. Whatever no rule names waits for the
  * user; without any rule that is everything.
  */
-export type RoutineRule = { "kind": "command", pattern: string, decision: RuleDecision, } | { "kind": "read_files" } | { "kind": "change_files" } | { "kind": "use_web" };
+export type RoutineRule = { "kind": "command", pattern: string, decision: RuleDecision, } | { "kind": "any_command" } | { "kind": "read_files" } | { "kind": "change_files" } | { "kind": "use_web" };

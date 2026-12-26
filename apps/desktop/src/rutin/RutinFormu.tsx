@@ -5,7 +5,6 @@ import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
-import { SeviyeSecimi, useOdemeli } from "../ortak/isSiniri";
 import { klasorAdi } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { Istemci } from "../protokol/istemci";
@@ -30,20 +29,28 @@ import {
   saatOku,
   saatYaz,
   tutarAlani,
-  tutarOku,
 } from "./rutinDurumu";
+import { SinirAlani, sinirOku } from "./SinirAlani";
 
 /** The core is asked for the next times once the typing has paused. */
 const YAZMA_ARASI_MS = 250;
 const VARSAYILAN = "";
 const DOLAR = 1_000_000;
+/** Runs that are closer than this are told of: they eat the quota. */
+const SIK_MS = 15 * 60_000;
 /** What no field that cannot be read may be taken for; the core refuses it. */
 const OKUNAMAYAN = 24 * 60;
 
 type Siklik = RoutineSchedule["kind"];
 type KuralTuru = RoutineRule["kind"];
 const SIKLIKLAR: readonly Siklik[] = ["daily", "weekly", "every", "cron"];
-const KURAL_TURLERI: readonly KuralTuru[] = ["command", "read_files", "change_files", "use_web"];
+const KURAL_TURLERI: readonly KuralTuru[] = [
+  "command",
+  "any_command",
+  "read_files",
+  "change_files",
+  "use_web",
+];
 const KARARLAR: readonly RuleDecision[] = ["allow", "ask", "deny"];
 const KARAR_SINIFI: Record<RuleDecision, string> = {
   allow: "x4b-ok",
@@ -77,8 +84,10 @@ interface RutinFormuProps {
   onKlasorSec: () => Promise<string | null>;
   tanimlar: readonly AgentDefinition[];
   tarifler: readonly Recipe[];
-  /** Whose spending is known; no other agent is offered. */
+  /** Whose spending is known: only these can be held to a limit. */
   ajanlar: readonly AgentKind[];
+  /** Those there are to choose from without one. */
+  sinirsizAjanlar: readonly AgentKind[];
   /** `null` when the core cannot read the schedule. */
   sonrakiler: (zaman: RoutineSchedule) => Promise<number[] | null>;
   /** Resolves to why it was not kept, or `null` once it was. */
@@ -98,13 +107,13 @@ export function RutinFormu({
   tanimlar,
   tarifler,
   ajanlar,
+  sinirsizAjanlar,
   sonrakiler,
   onKaydet,
   onVazgec,
 }: RutinFormuProps) {
   const m = useRutinMetinleri();
   const f = m.form;
-  const odemeli = useOdemeli();
   const t = useTarifMetinleri().gorev;
   const dil = useContext(DilBaglami);
   const [taslak, setTaslak] = useState(ilk);
@@ -123,7 +132,8 @@ export function RutinFormu({
   const [saatli, setSaatli] = useState(ilk.hours !== null);
   const [baslangic, setBaslangic] = useState(saatYaz(ilk.hours?.from ?? 9 * 60));
   const [bitis, setBitis] = useState(saatYaz(ilk.hours?.to ?? 19 * 60));
-  const [sinir, setSinir] = useState(tutarAlani(ilk.spending_limit_micro_usd, dil));
+  const [sinirli, setSinirli] = useState(ilk.spending_limit_micro_usd !== null);
+  const [sinir, setSinir] = useState(tutarAlani(ilk.spending_limit_micro_usd ?? DOLAR, dil));
   const [zamanlar, setZamanlar] = useState<number[] | null>([]);
   const [sorun, setSorun] = useState<string | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
@@ -191,7 +201,7 @@ export function RutinFormu({
       hours: saatli
         ? { from: saatOku(baslangic) ?? OKUNAMAYAN, to: saatOku(bitis) ?? OKUNAMAYAN }
         : null,
-      spending_limit_micro_usd: tutarOku(sinir) ?? 0,
+      spending_limit_micro_usd: sinirOku(sinirli, sinir),
     });
     // Once it is kept the form is gone.
     if (neden !== null) {
@@ -200,7 +210,18 @@ export function RutinFormu({
     }
   };
 
-  const ajanSecenekleri = ajanlar.flatMap((tur) => {
+  const secilebilir = sinirli ? ajanlar : sinirsizAjanlar;
+  const sinirla = (acik: boolean) => {
+    setSinirli(acik);
+    // One that cannot be held to a limit is no choice any more.
+    const [ilki] = ajanlar;
+    if (acik && ilki && !ajanlar.includes(ajan)) {
+      degistir({ agent: ilki, model: null });
+    }
+  };
+  const cokSik = zamanlar?.some((an, sira) => sira > 0 && an - (zamanlar[sira - 1] ?? 0) < SIK_MS);
+
+  const ajanSecenekleri = secilebilir.flatMap((tur) => {
     const { ad } = AJAN_ADLARI[tur];
     return [
       { deger: `${tur}/`, ad: f.rolsuz(ad) },
@@ -263,12 +284,17 @@ export function RutinFormu({
                 secili={`${ajan}/${taslak.definition_id ?? ""}`}
                 onSec={(secilen) => {
                   const [tur, tanim] = secilen.split("/");
-                  const agent = ajanlar.find((aday) => aday === tur) ?? ajan;
+                  const agent = secilebilir.find((aday) => aday === tur) ?? ajan;
                   const verilen = tanimlar.find(({ id }) => id === tanim)?.runs_on;
                   degistir({
                     agent,
                     definition_id: tanim || null,
-                    model: verilen?.agent === agent ? verilen.model : taslak.model,
+                    model:
+                      verilen?.agent === agent
+                        ? verilen.model
+                        : agent === ajan
+                          ? taslak.model
+                          : null,
                   });
                 }}
               />
@@ -349,6 +375,12 @@ export function RutinFormu({
               zamanlar.map((an) => <span key={an}>{anMetni(an, dil)}</span>)
             )}
           </span>
+          {cokSik && (
+            <div className="rtn-uyari">
+              <Simge ad="alert" boyut={15} />
+              <span>{f.cokSik}</span>
+            </div>
+          )}
         </Blok>
       </Grup>
 
@@ -403,21 +435,21 @@ export function RutinFormu({
       </Grup>
 
       <Grup baslik={f.harcama}>
-        <Satir ad={odemeli ? f.sinir : f.isSiniri} aciklama={f.sinirAciklama}>
-          {odemeli ? (
-            <KisaAlan etiket={f.sinir} deger={sinir} onDegis={setSinir} />
-          ) : (
-            <SeviyeSecimi
-              etiket={f.isSiniri}
-              seviyeler={GOREV_SEVIYELERI}
-              secili={tutarOku(sinir)}
-              onSec={(mikro) => setSinir(tutarAlani(mikro, dil))}
-            />
-          )}
-        </Satir>
-        <Satir ad={f.bilinmezse} aciklama={f.bilinmezseAciklama}>
-          <span className="pill">{f.baslamaz}</span>
-        </Satir>
+        <SinirAlani
+          sinirli={sinirli}
+          onSinirli={sinirla}
+          deger={sinir}
+          onDeger={setSinir}
+          ad={f.sinir}
+          seviyeAdi={f.isSiniri}
+          aciklama={f.sinirAciklama}
+          seviyeler={GOREV_SEVIYELERI}
+        />
+        {sinirli && (
+          <Satir ad={f.bilinmezse} aciklama={f.bilinmezseAciklama}>
+            <span className="pill">{f.baslamaz}</span>
+          </Satir>
+        )}
       </Grup>
 
       <Grup baslik={f.yalitim}>

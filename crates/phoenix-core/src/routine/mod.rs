@@ -13,7 +13,7 @@ pub(crate) mod record;
 mod schedule;
 mod steps;
 
-use crate::agent::tells_spending;
+use crate::agent::{runs_unlimited, tells_spending};
 use crate::core::is_model_id;
 use crate::guidelines::is_one_line;
 use crate::limits::{Limits, Surface};
@@ -123,7 +123,8 @@ pub(crate) struct RunOf {
     /// The routine or the batch.
     pub owner_id: String,
     pub name: String,
-    pub limit_micro_usd: u64,
+    /// `None` where nothing holds it.
+    pub limit_micro_usd: Option<u64>,
 }
 
 impl RunStart {
@@ -145,7 +146,7 @@ pub struct RunStart {
     pub routine_id: String,
     pub name: String,
     pub project: String,
-    pub limit_micro_usd: u64,
+    pub limit_micro_usd: Option<u64>,
     pub job: Job,
     /// What came with the request that set it off.
     pub data: Option<String>,
@@ -177,6 +178,12 @@ struct Kept {
 }
 
 impl Kept {
+    /// It has a limit that would not hold.
+    fn is_beyond_its_limit(&self) -> bool {
+        let limit = self.draft.spending_limit_micro_usd;
+        !is_held(self.draft.agent, limit) || (limit.is_some() && self.price_lost)
+    }
+
     fn shown(&self) -> Routine {
         Routine {
             id: self.id.clone(),
@@ -320,6 +327,10 @@ impl Routines {
                 .into_iter()
                 .filter(|agent| tells_spending(*agent))
                 .collect(),
+            agents_without_limit: AGENTS
+                .into_iter()
+                .filter(|agent| runs_unlimited(*agent))
+                .collect(),
             allowed: self.is_allowed(),
         }
     }
@@ -409,7 +420,7 @@ impl Routines {
             if state.has_open_run(id) {
                 return Err(RoutineRefusal::NotNow);
             }
-            if routine.price_lost {
+            if routine.is_beyond_its_limit() {
                 return Err(RoutineRefusal::SpendingUnknown);
             }
             let started = routine.run(now_ms, RunOutcome::Running);
@@ -452,7 +463,7 @@ impl Routines {
         if state.has_open_run(id) {
             return Err(NotSetOff::StillRunning);
         }
-        if !tells_spending(routine.draft.agent) || routine.price_lost {
+        if routine.is_beyond_its_limit() {
             return Err(NotSetOff::SpendingUnknown);
         }
         if !is_within(routine.draft.hours, now, &self.zone) {
@@ -531,7 +542,7 @@ impl Routines {
             return self.miss(state, at, due);
         } else if state.has_open_run(&routine.id) {
             RunOutcome::StillRunning
-        } else if !tells_spending(routine.draft.agent) || routine.price_lost {
+        } else if routine.is_beyond_its_limit() {
             RunOutcome::SpendingUnknown
         } else if !is_within(hours, now_ms, &self.zone)
             && routine.draft.outside_hours == OutsideHours::Skip
@@ -646,7 +657,7 @@ impl Routines {
     }
 
     /// The run that goes on in a session, and what it may cost.
-    pub(crate) fn open_run_of(&self, session_id: &str) -> Option<(String, u64)> {
+    pub(crate) fn open_run_of(&self, session_id: &str) -> Option<(String, Option<u64>)> {
         lock(&self.state)
             .runs
             .iter()
@@ -655,7 +666,7 @@ impl Routines {
     }
 
     /// The sessions of the runs that go on.
-    pub(crate) fn open_runs(&self) -> Vec<(String, String, u64)> {
+    pub(crate) fn open_runs(&self) -> Vec<(String, String, Option<u64>)> {
         let state = lock(&self.state);
         let open = state.runs.iter().filter(|run| is_at_work(run));
         open.filter_map(|run| {
@@ -925,6 +936,16 @@ fn turn_off(state: &mut State, id: &str) -> Result<(), RoutineRefusal> {
     Ok(())
 }
 
+fn is_limit(limit_micro_usd: Option<u64>) -> bool {
+    limit_micro_usd
+        .is_none_or(|limit| (LEAST_SPENDING_LIMIT..=MOST_SPENDING_LIMIT).contains(&limit))
+}
+
+/// Whether the agent can be held to the limit, or can do without one.
+fn is_held(agent: AgentKind, limit_micro_usd: Option<u64>) -> bool {
+    tells_spending(agent) || (limit_micro_usd.is_none() && runs_unlimited(agent))
+}
+
 fn rule_told(rule: &RoutineRule) -> String {
     use phoenix_protocol::RuleDecision::{Allow, Ask, Deny};
     match rule {
@@ -933,6 +954,10 @@ fn rule_told(rule: &RoutineRule) -> String {
             Ask => format!("- (not without a question: `{pattern}`)"),
             Deny => format!("- (never: `{pattern}`)"),
         },
+        RoutineRule::AnyCommand => {
+            "- run any command (one that deletes or overwrites waits, unless it is named here)"
+                .to_owned()
+        }
         RoutineRule::ReadFiles => "- read files in your folder".to_owned(),
         RoutineRule::ChangeFiles => "- change files in your folder".to_owned(),
         RoutineRule::UseWeb => "- search the web and open pages".to_owned(),
@@ -994,13 +1019,13 @@ fn checked(draft: RoutineDraft) -> Result<RoutineDraft, RoutineRefusal> {
     if UnwatchedRules::new(&draft.rules).is_err() {
         return Err(RoutineRefusal::BadRule);
     }
-    if !(LEAST_SPENDING_LIMIT..=MOST_SPENDING_LIMIT).contains(&draft.spending_limit_micro_usd) {
+    if !is_limit(draft.spending_limit_micro_usd) {
         return Err(RoutineRefusal::BadLimit);
     }
     if !draft.model.as_deref().is_none_or(is_model_id) {
         return Err(RoutineRefusal::BadModel);
     }
-    if !tells_spending(draft.agent) {
+    if !is_held(draft.agent, draft.spending_limit_micro_usd) {
         return Err(RoutineRefusal::SpendingUnknown);
     }
     Ok(draft)

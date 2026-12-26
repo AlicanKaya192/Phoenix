@@ -13,9 +13,14 @@ runs: Array<RoutineRun>,
  */
 opened_ms: number, 
 /**
- * The agents that say what a run costs. No other can have a routine.
+ * The agents that say what a run costs: only these can be held to a
+ * limit.
  */
 agents: Array<AgentKind>, 
+/**
+ * Those that can have a routine without one.
+ */
+agents_without_limit: Array<AgentKind>, 
 /**
  * The policy file lets routines run.
  */

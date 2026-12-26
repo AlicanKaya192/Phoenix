@@ -209,7 +209,7 @@ impl Bench {
             parameter: "dosya".to_owned(),
             values: values.iter().map(|value| (*value).to_owned()).collect(),
             rules: Vec::new(),
-            spending_limit_micro_usd: 1_000_000,
+            spending_limit_micro_usd: Some(1_000_000),
         }
     }
 
@@ -319,7 +319,7 @@ async fn batch_that_could_not_go_well_is_not_started() {
         RecipeRefusal::NoRepository
     );
     assert_eq!(
-        refused(&|draft| draft.spending_limit_micro_usd = 0).await,
+        refused(&|draft| draft.spending_limit_micro_usd = Some(0)).await,
         RecipeRefusal::BadLimit
     );
     let listing = bench.listing_after(RecipeRequest::Look).await;

@@ -17,7 +17,7 @@ pub const LONGEST_CRON: usize = 200;
 pub const MOST_ROUTINES: usize = 100;
 pub const MOST_ROUTINE_RULES: usize = 100;
 /// Any oftener, and one run is hardly over when the next is due.
-pub const LEAST_MINUTES_BETWEEN_RUNS: u32 = 15;
+pub const LEAST_MINUTES_BETWEEN_RUNS: u32 = 1;
 /// A week; what is rarer has a day and a time.
 pub const MOST_MINUTES_BETWEEN_RUNS: u32 = 7 * 24 * 60;
 pub const MINUTES_A_DAY: u16 = 24 * 60;
@@ -100,12 +100,20 @@ pub enum RoutineRule {
         pattern: String,
         decision: RuleDecision,
     },
+    /// Every command, as in a chat that never asks: one that deletes or
+    /// overwrites still waits, unless a rule of its own names it.
+    AnyCommand,
     /// The files of its worktree.
     ReadFiles,
     /// The same, but for those that say what agents or programs do.
     ChangeFiles,
     /// Searches and pages.
     UseWeb,
+}
+
+/// A dollar.
+pub(crate) fn usual_limit() -> Option<u64> {
+    Some(1_000_000)
 }
 
 /// What the user writes of a routine.
@@ -130,8 +138,10 @@ pub struct RoutineDraft {
     pub outside_hours: OutsideHours,
     pub when_missed: WhenMissed,
     pub rules: Vec<RoutineRule>,
-    /// Of one run, in millionths of a dollar.
-    pub spending_limit_micro_usd: u64,
+    /// Of one run, in millionths of a dollar; `null` where nothing holds it.
+    /// Whoever does not speak of it gets the usual one.
+    #[serde(default = "usual_limit")]
+    pub spending_limit_micro_usd: Option<u64>,
 }
 
 /// A run that was missed and that the user has not been heard about.
@@ -226,7 +236,7 @@ pub struct RoutineRun {
     pub outcome: RunOutcome,
     /// `None` when it is not known, and before anything is.
     pub spent_micro_usd: Option<u64>,
-    pub spending_limit_micro_usd: u64,
+    pub spending_limit_micro_usd: Option<u64>,
     pub branch: Option<String>,
     pub session_id: Option<String>,
     pub question: Option<RunQuestion>,
@@ -246,8 +256,11 @@ pub struct RoutineListing {
     pub runs: Vec<RoutineRun>,
     /// When Phoenix was opened, in milliseconds since the Unix epoch.
     pub opened_ms: u64,
-    /// The agents that say what a run costs. No other can have a routine.
+    /// The agents that say what a run costs: only these can be held to a
+    /// limit.
     pub agents: Vec<AgentKind>,
+    /// Those that can have a routine without one.
+    pub agents_without_limit: Vec<AgentKind>,
     /// The policy file lets routines run.
     pub allowed: bool,
 }
@@ -321,7 +334,6 @@ pub enum RoutineRefusal {
     HoldsSecret,
     /// It would never be due, or cannot be read.
     BadSchedule,
-    TooOften,
     BadHours,
     BadRule,
     BadLimit,

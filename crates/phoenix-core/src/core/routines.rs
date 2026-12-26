@@ -31,7 +31,9 @@ pub(super) fn run_on(record: &[Event]) -> Option<Unwatched> {
     record.iter().for_each(|event| spent.add(&event.kind));
     Some(Unwatched {
         routine_id: mark.routine_id,
-        spending_left_micro_usd: is_open.then(|| spent.left_of(mark.limit_micro_usd)),
+        spending_left_micro_usd: (mark.limit_micro_usd)
+            .filter(|_| is_open)
+            .map(|limit| spent.left_of(limit)),
     })
 }
 
@@ -252,7 +254,7 @@ impl<L: AgentLauncher> Core<L> {
             starts_threads: false,
             unwatched: Some(Unwatched {
                 routine_id: of.owner_id.clone(),
-                spending_left_micro_usd: Some(limit),
+                spending_left_micro_usd: limit,
             }),
             tool_servers: Vec::new(),
         };
@@ -379,7 +381,7 @@ impl<L: AgentLauncher> Core<L> {
         &self,
         session_id: &str,
         run_id: &str,
-        limit: u64,
+        limit: Option<u64>,
     ) -> Result<(), CoreError> {
         let now = standing(&self.recorder.events_after(session_id, 0)?, limit);
         // One that waits for the quota needs no agent meanwhile.

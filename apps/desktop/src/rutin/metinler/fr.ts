@@ -119,6 +119,7 @@ export const fr: RutinMetinleri = {
       "Aucune règle de la tâche n’autorise quoi que ce soit : elle s’arrête à la première demande et vous attend.",
     enCok: (tutar) => `Une exécution dépense au plus ${tutar}.`,
     enCokIs: (seviye) => `Limite de travail d’une exécution : ${seviye}.`,
+    sinirsiz: "Cette tâche n’a pas de limite et peut épuiser votre quota.",
     yalitimsiz:
       "La tâche n’est pas isolée : les commandes autorisées peuvent atteindre les fichiers de cet ordinateur.",
     koruma: "Protections",
@@ -138,7 +139,7 @@ export const fr: RutinMetinleri = {
     baskaKlasor: "Autre dossier",
     ajan: "Agent",
     ajanAciklama:
-      "La tâche s’exécute avec le rôle et les droits de l’agent choisi. Codex, Gemini et les modèles locaux ne peuvent pas être choisis, car ils n’indiquent pas leur usage.",
+      "La tâche s’exécute avec le rôle et les droits de l’agent choisi. Codex et Gemini n’indiquent pas leur usage ; désactivez la limite pour les choisir.",
     rolsuz: (ajan) => `${ajan} · sans rôle`,
     model: "Modèle",
     varsayilanModel: "Celui de l’agent par défaut",
@@ -156,7 +157,8 @@ export const fr: RutinMetinleri = {
     saat: "Heure",
     saatAciklama: "Selon l’horloge de cet ordinateur.",
     aralik: "Intervalle en minutes",
-    aralikAciklama: "Entre 15 minutes et 7 jours. Compté à partir de l’activation de la tâche.",
+    aralikAciklama: "Entre 1 minute et 7 jours. Compté à partir de l’activation de la tâche.",
+    cokSik: "Elle s’exécutera très souvent et peut vite épuiser votre quota.",
     cron: "Expression cron",
     cronAciklama: "Minute, heure, jour du mois, mois et jour de la semaine.",
     sonrakiler: "Prochaines exécutions",
@@ -180,11 +182,14 @@ export const fr: RutinMetinleri = {
     kuralTuru: "Type de règle",
     turler: {
       command: "Commande",
+      any_command: "Toute commande",
       read_files: "Lecture de fichiers",
       change_files: "Modification de fichiers",
       use_web: "Web",
     },
     turAdlari: {
+      any_command:
+        "Exécute toute commande ; celles qui suppriment ou écrasent vous attendent toujours",
       read_files: "Lit les fichiers de son worktree",
       change_files: "Modifie les fichiers de son worktree",
       use_web: "Cherche sur le web et ouvre des pages",
@@ -206,6 +211,8 @@ export const fr: RutinMetinleri = {
     harcama: "Limite",
     sinir: "Plafond d’une exécution (dollars américains)",
     isSiniri: "Limite de travail d’une exécution",
+    sinirKoy: "Fixer une limite",
+    sinirsiz: "La tâche tourne jusqu’au bout et peut épuiser votre quota.",
     sinirAciklama: "Une fois la limite atteinte, le tour s’arrête et l’historique l’indique.",
     bilinmezse: "Si l’usage ne peut pas être connu",
     bilinmezseAciklama: "L’usage n’est pas estimé.",
@@ -227,10 +234,8 @@ export const fr: RutinMetinleri = {
     holds_secret:
       "Le texte contient quelque chose qui ressemble à un mot de passe ou à une clé. Retirez-le.",
     bad_schedule: "Cet horaire n’arrive jamais ou est illisible.",
-    too_often: "Il faut au moins 15 minutes entre deux exécutions.",
     bad_hours: "Les heures de début et de fin doivent être valides et différentes.",
-    bad_rule:
-      "L’une des règles n’est pas valide. Une règle qui autorise toutes les commandes n’est pas enregistrée.",
+    bad_rule: "L’une des règles n’est pas valide.",
     bad_limit: "La limite doit être comprise entre 0,01 et 1 000 dollars.",
     bad_model: "Ce modèle est inutilisable.",
     no_such_agent: "L’agent choisi n’existe plus.",

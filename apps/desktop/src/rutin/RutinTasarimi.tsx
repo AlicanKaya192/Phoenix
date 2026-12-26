@@ -41,6 +41,7 @@ export function RutinTasarimi({
             tanimlar={ornek.ORNEK_TANIMLAR}
             tarifler={ORNEK_TARIFLER.recipes}
             ajanlar={ornek.ORNEK_LISTE.agents}
+            sinirsizAjanlar={ornek.ORNEK_LISTE.agents_without_limit}
             sonrakiler={async () => ornek.ORNEK_SONRAKILER}
             onKaydet={async () => null}
             onVazgec={hicbirSey}

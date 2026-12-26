@@ -70,10 +70,10 @@ impl Run {
         self.progress.as_ref().map_or(0, |it| it.spent_micro_usd)
     }
 
-    /// What its session may spend.
-    pub fn left_micro_usd(&self) -> u64 {
+    /// What its session may spend; `None` where nothing holds it.
+    pub fn left_micro_usd(&self) -> Option<u64> {
         self.spending_limit_micro_usd
-            .saturating_sub(self.spent_before())
+            .map(|limit| limit.saturating_sub(self.spent_before()))
     }
 
     pub fn is_between_steps(&self) -> bool {
@@ -122,8 +122,10 @@ impl Routines {
             progress.between = true;
             match spent {
                 // Without a price no limit would hold for the next one.
-                None if has_more => run.outcome = RunOutcome::SpendingLost,
-                Some(spent) if has_more && spent >= limit => run.outcome = RunOutcome::OverLimit,
+                None if has_more && limit.is_some() => run.outcome = RunOutcome::SpendingLost,
+                Some(spent) if has_more && limit.is_some_and(|limit| spent >= limit) => {
+                    run.outcome = RunOutcome::OverLimit;
+                }
                 _ => {}
             }
             run.spent_micro_usd = spent;

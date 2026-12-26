@@ -18,6 +18,7 @@ parameter: string, values: Array<string>,
  */
 rules: Array<RoutineRule>, 
 /**
- * Of all tasks together, in millionths of a dollar.
+ * Of all tasks together, in millionths of a dollar; `null` where nothing
+ * holds them.
  */
-spending_limit_micro_usd: number, };
+spending_limit_micro_usd: number | null, };

@@ -32,6 +32,7 @@ recipe: RecipeUse | null, schedule: RoutineSchedule,
  */
 hours: WorkingHours | null, outside_hours: OutsideHours, when_missed: WhenMissed, rules: Array<RoutineRule>, 
 /**
- * Of one run, in millionths of a dollar.
+ * Of one run, in millionths of a dollar; `null` where nothing holds it.
+ * Whoever does not speak of it gets the usual one.
  */
-spending_limit_micro_usd: number, };
+spending_limit_micro_usd: number | null, };

@@ -18,7 +18,7 @@ const TELLING_FIELDS: &[&str] = &[
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Mark {
     pub routine_id: String,
-    pub limit_micro_usd: u64,
+    pub limit_micro_usd: Option<u64>,
 }
 
 pub(crate) fn mark_of(record: &[Event]) -> Option<Mark> {
@@ -85,7 +85,9 @@ pub(crate) struct Standing {
 /// first; what the user says there afterwards is no part of it. One whose
 /// account had no usage left goes on with the next turn, and its agent may be
 /// gone until then.
-pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
+pub(crate) fn standing(record: &[Event], limit_micro_usd: impl Into<Option<u64>>) -> Standing {
+    let limit_micro_usd = limit_micro_usd.into();
+    let is_up = |spent: Spent| limit_micro_usd.is_some_and(|limit| spent.is_up(limit));
     let mut spent = Spent::default();
     let mut waits: Vec<(String, Option<RunQuestion>)> = Vec::new();
     let mut is_cut_off = false;
@@ -134,7 +136,7 @@ pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
             }
             EventKind::UserMessage { .. } | EventKind::TurnContinued => quota = None,
             EventKind::TurnFinished { is_error: true, .. }
-                if reached.is_some() && !spent.is_up(limit_micro_usd) =>
+                if reached.is_some() && !is_up(spent) =>
             {
                 waits.clear();
                 quota = reached.take();
@@ -142,7 +144,7 @@ pub(crate) fn standing(record: &[Event], limit_micro_usd: u64) -> Standing {
             EventKind::TurnFinished { is_error, .. } => {
                 over = Some(match is_error {
                     false => RunOutcome::Finished,
-                    true if spent.is_up(limit_micro_usd) => stopped_for(spent),
+                    true if is_up(spent) => stopped_for(spent),
                     true => RunOutcome::Failed,
                 });
             }
@@ -246,8 +248,8 @@ mod tests {
         EventKind::SessionEnded { reason }
     }
 
-    fn after(kinds: &[EventKind]) -> Standing {
-        let events: Vec<Event> = kinds
+    fn record(kinds: &[EventKind]) -> Vec<Event> {
+        kinds
             .iter()
             .zip(1..)
             .map(|(kind, seq)| Event {
@@ -256,8 +258,11 @@ mod tests {
                 at_ms: seq,
                 kind: kind.clone(),
             })
-            .collect();
-        standing(&events, LIMIT)
+            .collect()
+    }
+
+    fn after(kinds: &[EventKind]) -> Standing {
+        standing(&record(kinds), LIMIT)
     }
 
     #[test]
@@ -319,6 +324,14 @@ mod tests {
         let lost = after(&[cost(None), ended(EndReason::SpendingLimit)]);
         assert_eq!(lost.outcome, RunOutcome::SpendingLost);
         assert_eq!(lost.spent_micro_usd, None);
+    }
+
+    #[test]
+    fn without_a_limit_neither_a_cost_nor_a_missing_price_stops_a_run() {
+        let ends = |events: &[EventKind]| standing(&record(events), None).outcome;
+        let dear = [cost(Some(u64::MAX)), finished(true)];
+        assert_eq!(ends(&dear), RunOutcome::Failed, "for its own reason");
+        assert_eq!(ends(&[cost(None), finished(false)]), RunOutcome::Finished);
     }
 
     #[test]

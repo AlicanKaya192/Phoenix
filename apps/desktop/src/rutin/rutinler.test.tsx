@@ -419,6 +419,40 @@ describe("writing a task", () => {
     });
   });
 
+  it("can do without a limit, and then offers the agents that tell no usage", async () => {
+    const cekirdek = await yeniyiAc();
+    const ajanAlani = () => screen.getByRole("button", { name: /^Ajan: / });
+    const anahtar = screen.getByRole("switch", { name: "Sınır koy" });
+    await userEvent.click(ajanAlani());
+    expect(screen.queryByRole("option", { name: /Codex/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(anahtar);
+    expect(screen.queryByRole("textbox", { name: /üst sınırı/ })).toBeNull();
+    expect(screen.getByText(/kullanımın tükenebilir/)).toBeTruthy();
+    await userEvent.click(ajanAlani());
+    await userEvent.click(screen.getByRole("option", { name: "Codex · rolsüz" }));
+    expect(ajanAlani().getAttribute("aria-label")).toContain("Codex");
+    // Held to a limit again, it is one that can be.
+    await userEvent.click(anahtar);
+    expect(ajanAlani().getAttribute("aria-label")).toContain("Claude");
+    await userEvent.click(anahtar);
+    await tikla("Kaydet");
+
+    expect(eklenen(cekirdek)).toMatchObject({ agent: "claude", spending_limit_micro_usd: null });
+  });
+
+  it("lets any command run where the user adds that", async () => {
+    const cekirdek = await yeniyiAc();
+    await tikla("Kural ekle");
+    await userEvent.click(screen.getByRole("button", { name: "Her komut" }));
+    await tikla("Ekle");
+    expect(screen.getByText(/silen ya da üstüne yazan komutlar yine seni bekler/)).toBeTruthy();
+    await tikla("Kaydet");
+
+    expect(eklenen(cekirdek)).toMatchObject({ rules: [{ kind: "any_command" }] });
+  });
+
   it("adds a rule and takes it back", async () => {
     const cekirdek = await yeniyiAc();
     expect(screen.getByText("Kural eklemezsen görev hiçbir araca izin vermez.")).toBeTruthy();
@@ -469,7 +503,7 @@ describe("writing a task", () => {
 
   it("offers only agents whose spending is known, and says why", async () => {
     await yeniyiAc();
-    expect(screen.getByText(/Codex, Gemini ve yerel modeller kullanımlarını/)).toBeTruthy();
+    expect(screen.getByText(/Codex ve Gemini kullanımını bildirmez/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /^Ajan/ }));
 
     expect(screen.queryByRole("option", { name: /Codex|Gemini/ })).toBeNull();

@@ -63,7 +63,7 @@ fn draft() -> RoutineDraft {
         outside_hours: OutsideHours::Wait,
         when_missed: WhenMissed::Ask,
         rules: Vec::new(),
-        spending_limit_micro_usd: 2_000_000,
+        spending_limit_micro_usd: Some(2_000_000),
     }
 }
 
@@ -415,7 +415,7 @@ fn draft_nothing_good_could_come_of_is_refused() {
         Some(Refusal::BadHours)
     );
     assert_eq!(
-        bench.refusal(|it| it.spending_limit_micro_usd = 0),
+        bench.refusal(|it| it.spending_limit_micro_usd = Some(0)),
         Some(Refusal::BadLimit)
     );
     assert_eq!(
@@ -433,6 +433,12 @@ fn draft_nothing_good_could_come_of_is_refused() {
     for silent in [AgentKind::Codex, AgentKind::Gemini, AgentKind::Local] {
         let refused = bench.refusal(|it| it.agent = silent);
         assert_eq!(refused, Some(Refusal::SpendingUnknown), "{silent:?}");
+        let unlimited = bench.refusal(|it| {
+            it.agent = silent;
+            it.spending_limit_micro_usd = None;
+        });
+        let refused = (silent == AgentKind::Local).then_some(Refusal::SpendingUnknown);
+        assert_eq!(unlimited, refused, "{silent:?} without a limit");
     }
 }
 
@@ -448,10 +454,10 @@ fn next_times_are_shown_before_anything_is_kept() {
         (times[1] - times[0], times[2] - times[1]),
         (24 * HOUR, 24 * HOUR)
     );
-    let wrong = RoutineSchedule::Every { minutes: 1 };
+    let wrong = RoutineSchedule::Every { minutes: 0 };
     assert_eq!(
         bench.routines.next_times(&wrong),
-        Err(RoutineRefusal::TooOften)
+        Err(RoutineRefusal::BadSchedule)
     );
 }
 

@@ -69,8 +69,9 @@ pub enum EventKind {
         routine_id: String,
         run_id: String,
         name: String,
-        /// What the run may cost, in millionths of a dollar.
-        spending_limit_micro_usd: u64,
+        /// What the run may cost, in millionths of a dollar; `null` where
+        /// nothing holds it.
+        spending_limit_micro_usd: Option<u64>,
     },
     /// The user speaks to the session, and may hear its answers read aloud.
     SpokenTo {

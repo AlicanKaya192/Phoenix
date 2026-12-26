@@ -1,7 +1,7 @@
 //! The recipes: work in steps, written once in a file of this computer and
 //! run again with other values. A batch runs one for each of many values.
 
-use crate::routine::{RoutineRule, RunQuestion};
+use crate::routine::{RoutineRule, RunQuestion, usual_limit};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
@@ -119,8 +119,10 @@ pub struct BatchDraft {
     pub values: Vec<String>,
     /// What an agent may do with nobody there, as in a routine.
     pub rules: Vec<RoutineRule>,
-    /// Of all tasks together, in millionths of a dollar.
-    pub spending_limit_micro_usd: u64,
+    /// Of all tasks together, in millionths of a dollar; `null` where nothing
+    /// holds them.
+    #[serde(default = "usual_limit")]
+    pub spending_limit_micro_usd: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -248,7 +250,8 @@ pub enum RecipeRequest {
     GoOnWithBatch {
         id: String,
         /// Of all tasks together, those done included.
-        spending_limit_micro_usd: u64,
+        #[serde(default = "usual_limit")]
+        spending_limit_micro_usd: Option<u64>,
     },
     /// Takes it off the list. Its branch stays.
     RemoveBatch {

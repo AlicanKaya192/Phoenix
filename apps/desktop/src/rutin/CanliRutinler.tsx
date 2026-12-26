@@ -102,6 +102,7 @@ export function CanliRutinler({
           tanimlar={tanimlar}
           tarifler={tarifler.liste?.recipes ?? []}
           ajanlar={liste?.agents ?? []}
+          sinirsizAjanlar={liste?.agents_without_limit ?? []}
           sonrakiler={sonrakiler}
           onKaydet={async (draft) => {
             const { kimlik } = yazilan;

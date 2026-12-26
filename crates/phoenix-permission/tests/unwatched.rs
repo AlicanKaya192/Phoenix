@@ -204,6 +204,27 @@ fn each_other_rule_opens_its_own_kind_and_no_other() {
 }
 
 #[test]
+fn any_command_is_every_one_but_what_deletes_until_a_rule_names_that_too() {
+    let shell =
+        |policy: &Policy, command: &str| ask(policy, "Bash", &json!({ "command": command }));
+    let policy = run(&[RoutineRule::AnyCommand]);
+    for command in ["npm test", "curl example.com", "git log && make"] {
+        assert_eq!(shell(&policy, command), Verdict::Allow, "{command}");
+    }
+    assert_eq!(
+        shell(&policy, "rm -rf build"),
+        Verdict::Ask(Risk::Destructive)
+    );
+    let deleting = run(&[RoutineRule::AnyCommand, allow("rm *")]);
+    assert_eq!(shell(&deleting, "rm -rf build"), Verdict::Allow);
+
+    let user_rule = Verdict::Deny(DenyReason::UserRule);
+    assert_eq!(shell(&policy, "cargo publish --all"), user_rule);
+    let page = json!({ "url": "https://example.invalid" });
+    assert_eq!(ask(&policy, "WebFetch", &page), ASKED, "it is no command");
+}
+
+#[test]
 fn agent_may_keep_its_own_list_once_there_is_a_rule() {
     let policy = run(&[RoutineRule::ReadFiles]);
     for tool in ["TodoWrite", "TaskUpdate", "ToolSearch"] {

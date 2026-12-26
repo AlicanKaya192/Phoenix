@@ -14,37 +14,22 @@ const DAYS_AHEAD: usize = 9 * 366;
 /// Why nothing could be due by this schedule as it should.
 pub(crate) fn problem_of(schedule: &RoutineSchedule) -> Option<RoutineRefusal> {
     let is_time = |at: u16| at < MINUTES_A_DAY;
-    let (is_sound, is_rare_enough) = match schedule {
-        RoutineSchedule::Daily { at } => (is_time(*at), true),
-        RoutineSchedule::Weekly { days, at } => (is_time(*at) && !days.is_empty(), true),
-        RoutineSchedule::Every { minutes } => (
-            *minutes <= MOST_MINUTES_BETWEEN_RUNS,
-            *minutes >= LEAST_MINUTES_BETWEEN_RUNS,
-        ),
-        RoutineSchedule::Cron { expression } => match Cron::parse(expression) {
-            None => (false, true),
-            Some(cron) => (comes_up(&cron), least_between(&cron.times())),
-        },
+    let is_sound = match schedule {
+        RoutineSchedule::Daily { at } => is_time(*at),
+        RoutineSchedule::Weekly { days, at } => is_time(*at) && !days.is_empty(),
+        RoutineSchedule::Every { minutes } => {
+            (LEAST_MINUTES_BETWEEN_RUNS..=MOST_MINUTES_BETWEEN_RUNS).contains(minutes)
+        }
+        RoutineSchedule::Cron { expression } => {
+            Cron::parse(expression).is_some_and(|cron| comes_up(&cron))
+        }
     };
-    match (is_sound, is_rare_enough) {
-        (false, _) => Some(RoutineRefusal::BadSchedule),
-        (true, false) => Some(RoutineRefusal::TooOften),
-        (true, true) => None,
-    }
+    (!is_sound).then_some(RoutineRefusal::BadSchedule)
 }
 
 /// Whether there is a day it is on at all; 30 February is none.
 fn comes_up(cron: &Cron) -> bool {
     days_from(Day(0)).any(|day| cron.is_on(day.date()))
-}
-
-/// Whether the times of a day, and the first one of the next, are far enough
-/// apart.
-fn least_between(times: &[u16]) -> bool {
-    let next_day = times.first().map(|first| first + MINUTES_A_DAY);
-    let all: Vec<u16> = times.iter().copied().chain(next_day).collect();
-    all.windows(2)
-        .all(|pair| u32::from(pair[1] - pair[0]) >= LEAST_MINUTES_BETWEEN_RUNS)
 }
 
 fn days_from(first: Day) -> impl Iterator<Item = Day> {
@@ -234,8 +219,8 @@ mod tests {
     }
 
     #[test]
-    fn schedule_that_never_comes_or_comes_too_often_is_refused() {
-        use RoutineRefusal::{BadSchedule, TooOften};
+    fn schedule_that_never_comes_is_refused_and_one_for_every_minute_is_not() {
+        use RoutineRefusal::BadSchedule;
         let every = |minutes| RoutineSchedule::Every { minutes };
         let weekly = |days| RoutineSchedule::Weekly { days, at: 0 };
         for (schedule, expected) in [
@@ -243,16 +228,11 @@ mod tests {
             (RoutineSchedule::Daily { at: 1_440 }, Some(BadSchedule)),
             (weekly(vec![Weekday::Sunday]), None),
             (weekly(Vec::new()), Some(BadSchedule)),
-            (every(15), None),
-            (every(14), Some(TooOften)),
-            (every(0), Some(TooOften)),
+            (every(1), None),
+            (every(0), Some(BadSchedule)),
             (every(10_081), Some(BadSchedule)),
-            (cron("*/15 * * * *"), None),
-            (cron("* * * * *"), Some(TooOften)),
-            (cron("0,50 * * * *"), Some(TooOften)),
+            (cron("* * * * *"), None),
             (cron("0,50 3 * * *"), None),
-            (cron("55 23 * * *"), None),
-            (cron("0 0,23 * * *"), None),
             (cron("0 0 30 2 *"), Some(BadSchedule)),
             (cron("0 0 29 2 *"), None),
             (cron("yarın"), Some(BadSchedule)),

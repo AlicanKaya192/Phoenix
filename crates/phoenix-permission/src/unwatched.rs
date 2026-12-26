@@ -8,6 +8,7 @@ use phoenix_protocol::{RoutineRule, RuleDecision};
 #[derive(Debug, Clone, Default)]
 pub struct UnwatchedRules {
     pub(crate) commands: Vec<CommandRule>,
+    pub(crate) any_command: bool,
     pub(crate) read_files: bool,
     pub(crate) change_files: bool,
     pub(crate) use_web: bool,
@@ -22,6 +23,7 @@ impl UnwatchedRules {
                 RoutineRule::Command { pattern, decision } => {
                     read.commands.push(CommandRule::new(pattern, *decision)?);
                 }
+                RoutineRule::AnyCommand => read.any_command = true,
                 RoutineRule::ReadFiles => read.read_files = true,
                 RoutineRule::ChangeFiles => read.change_files = true,
                 RoutineRule::UseWeb => read.use_web = true,
@@ -32,11 +34,12 @@ impl UnwatchedRules {
 
     /// Whether they let nothing through.
     pub fn open_nothing(&self) -> bool {
-        !self.read_files && !self.change_files && !self.use_web && self.allowing().next().is_none()
+        let opens_a_kind = self.any_command || self.read_files || self.change_files || self.use_web;
+        !opens_a_kind && self.allowing().next().is_none()
     }
 
     pub(crate) fn allow(&self, command: &str) -> bool {
-        self.allowing().any(|rule| rule.covers(command))
+        self.any_command || self.allowing().any(|rule| rule.covers(command))
     }
 
     fn allowing(&self) -> impl Iterator<Item = &CommandRule> {

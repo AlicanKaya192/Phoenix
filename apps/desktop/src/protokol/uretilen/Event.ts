@@ -54,9 +54,10 @@ at_ms: number, } & ({ "type": "session_started", agent: AgentKind,
  */
 agent_session_id: string | null, model: string | null, cli_version: string | null, cwd: string, } | { "type": "note_answered", answer: NoteAnswer, } | { "type": "note_saved", folder: string, path: string, } | { "type": "opened_under", parent_session_id: string, } | { "type": "run_by_routine", routine_id: string, run_id: string, name: string, 
 /**
- * What the run may cost, in millionths of a dollar.
+ * What the run may cost, in millionths of a dollar; `null` where
+ * nothing holds it.
  */
-spending_limit_micro_usd: number, } | { "type": "spoken_to", goes_ahead: boolean, 
+spending_limit_micro_usd: number | null, } | { "type": "spoken_to", goes_ahead: boolean, 
 /**
  * What another chat was at when this one began beside it.
  */

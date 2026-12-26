@@ -128,7 +128,9 @@ impl KeptBatch {
             run.outcome,
             RunOutcome::Finished | RunOutcome::CommandFailed | RunOutcome::Failed
         );
-        let is_price_lost = has_ended && run.spent_micro_usd.is_none();
+        let is_price_lost = has_ended
+            && run.spent_micro_usd.is_none()
+            && self.shown.draft.spending_limit_micro_usd.is_some();
         let at_hand = self
             .shown
             .tasks
@@ -170,9 +172,9 @@ impl KeptBatch {
         };
     }
 
-    fn left_micro_usd(&self) -> u64 {
+    fn left_micro_usd(&self) -> Option<u64> {
         let limit = self.shown.draft.spending_limit_micro_usd;
-        limit.saturating_sub(self.shown.spent_micro_usd)
+        limit.map(|limit| limit.saturating_sub(self.shown.spent_micro_usd))
     }
 }
 
@@ -260,7 +262,11 @@ impl Routines {
         Ok(session_id)
     }
 
-    pub fn go_on_with_batch(&self, id: &str, limit_micro_usd: u64) -> Result<(), BatchFault> {
+    pub fn go_on_with_batch(
+        &self,
+        id: &str,
+        limit_micro_usd: Option<u64>,
+    ) -> Result<(), BatchFault> {
         self.check_batches_allowed()?;
         self.change_batches(|state| {
             let batch = state.batch(id)?;
@@ -272,9 +278,8 @@ impl Routines {
             if !is_ready {
                 return Err(RecipeRefusal::NotNow);
             }
-            if limit_micro_usd > MOST_SPENDING_LIMIT
-                || limit_micro_usd <= batch.shown.spent_micro_usd
-            {
+            let spent = batch.shown.spent_micro_usd;
+            if limit_micro_usd.is_some_and(|limit| limit > MOST_SPENDING_LIMIT || limit <= spent) {
                 return Err(RecipeRefusal::BadLimit);
             }
             batch.shown.draft.spending_limit_micro_usd = limit_micro_usd;
@@ -334,7 +339,7 @@ impl Routines {
             batch.shown.state = BatchState::LockedByPolicy;
             return None;
         }
-        if left_micro_usd < LEAST_SPENDING_LIMIT {
+        if left_micro_usd.is_some_and(|left| left < LEAST_SPENDING_LIMIT) {
             batch.shown.state = BatchState::OverLimit;
             return None;
         }
@@ -517,7 +522,7 @@ fn checked(draft: BatchDraft) -> Result<BatchDraft, RecipeRefusal> {
     if UnwatchedRules::new(&draft.rules).is_err() {
         return Err(RecipeRefusal::BadRule);
     }
-    if !(LEAST_SPENDING_LIMIT..=MOST_SPENDING_LIMIT).contains(&draft.spending_limit_micro_usd) {
+    if !super::is_limit(draft.spending_limit_micro_usd) {
         return Err(RecipeRefusal::BadLimit);
     }
     Ok(draft)

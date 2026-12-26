@@ -3,13 +3,13 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
-import { SeviyeSecimi, useOdemeli } from "../ortak/isSiniri";
 import type { BatchDraft } from "../protokol/uretilen/BatchDraft";
 import type { Recipe } from "../protokol/uretilen/Recipe";
 import type { RoutineRule } from "../protokol/uretilen/RoutineRule";
 import { useRutinMetinleri } from "../rutin/metinler";
 import { Kurallar } from "../rutin/RutinFormu";
-import { tutarAlani, tutarOku, YIGIN_SEVIYELERI } from "../rutin/rutinDurumu";
+import { tutarAlani, YIGIN_SEVIYELERI } from "../rutin/rutinDurumu";
+import { SinirAlani, sinirOku } from "../rutin/SinirAlani";
 import { ProjeSecimi } from "../tetik/ProjeSecimi";
 import { useTarifMetinleri } from "./metinler";
 
@@ -37,7 +37,6 @@ export function YiginFormu({
 }: YiginFormuProps) {
   const m = useTarifMetinleri();
   const f = m.form;
-  const odemeli = useOdemeli();
   const g = useRutinMetinleri().form;
   const dil = useContext(DilBaglami);
   const uygun = tarifler.filter(({ parameters }) => parameters.length > 0);
@@ -47,6 +46,7 @@ export function YiginFormu({
   const [parametre, setParametre] = useState<string | null>(null);
   const [degerler, setDegerler] = useState("");
   const [kurallar, setKurallar] = useState<readonly RoutineRule[]>([]);
+  const [sinirli, setSinirli] = useState(true);
   const [sinir, setSinir] = useState(tutarAlani(BES_DOLAR, dil));
   const [sorun, setSorun] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
@@ -62,7 +62,7 @@ export function YiginFormu({
       parameter: secili,
       values: degerler.split("\n"),
       rules: [...kurallar],
-      spending_limit_micro_usd: tutarOku(sinir) ?? 0,
+      spending_limit_micro_usd: sinirOku(sinirli, sinir),
     });
     if (neden !== null) {
       setSorun(neden);
@@ -132,23 +132,16 @@ export function YiginFormu({
         </Satir>
       </Grup>
       <Grup baslik={g.harcama}>
-        <Satir ad={odemeli ? f.sinir : m.yigin.isSiniri} aciklama={f.sinirAciklama}>
-          {odemeli ? (
-            <input
-              className="inp mono rtn-kisa"
-              aria-label={f.sinir}
-              value={sinir}
-              onChange={(olay) => setSinir(olay.target.value)}
-            />
-          ) : (
-            <SeviyeSecimi
-              etiket={m.yigin.isSiniri}
-              seviyeler={YIGIN_SEVIYELERI}
-              secili={tutarOku(sinir)}
-              onSec={(mikro) => setSinir(tutarAlani(mikro, dil))}
-            />
-          )}
-        </Satir>
+        <SinirAlani
+          sinirli={sinirli}
+          onSinirli={setSinirli}
+          deger={sinir}
+          onDeger={setSinir}
+          ad={f.sinir}
+          seviyeAdi={m.yigin.isSiniri}
+          aciklama={f.sinirAciklama}
+          seviyeler={YIGIN_SEVIYELERI}
+        />
       </Grup>
       {sorun && (
         <p className="dos-engel" role="alert">

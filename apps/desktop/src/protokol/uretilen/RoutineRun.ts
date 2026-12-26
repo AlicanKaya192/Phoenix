@@ -15,7 +15,7 @@ at_ms: number, outcome: RunOutcome,
 /**
  * `None` when it is not known, and before anything is.
  */
-spent_micro_usd: number | null, spending_limit_micro_usd: number, branch: string | null, session_id: string | null, question: RunQuestion | null, 
+spent_micro_usd: number | null, spending_limit_micro_usd: number | null, branch: string | null, session_id: string | null, question: RunQuestion | null, 
 /**
  * Set while it waits for that.
  */

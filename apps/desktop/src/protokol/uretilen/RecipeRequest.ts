@@ -8,4 +8,4 @@ export type RecipeRequest = { "kind": "look" } | { "kind": "preview", text: stri
 /**
  * Of all tasks together, those done included.
  */
-spending_limit_micro_usd: number, } | { "kind": "remove_batch", id: string, };
+spending_limit_micro_usd: number | null, } | { "kind": "remove_batch", id: string, };

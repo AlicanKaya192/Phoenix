@@ -99,8 +99,8 @@ pub struct LaunchRequest {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unwatched {
     pub routine_id: String,
-    /// What it may still cost, in millionths of a dollar; `None` once the run
-    /// is over and only the user goes on with it.
+    /// What it may still cost, in millionths of a dollar; `None` where the
+    /// user set no limit, and once the run is over and only they go on with it.
     pub spending_left_micro_usd: Option<u64>,
 }
 
@@ -240,6 +240,12 @@ pub(crate) const COMPACT: &str = "/compact";
 /// The agents that sum a conversation up when told to.
 pub fn can_compact(agent: AgentKind) -> bool {
     matches!(agent, AgentKind::Claude | AgentKind::Codex)
+}
+
+/// The agents that can work by themselves with nothing to hold what they spend.
+pub(crate) fn runs_unlimited(agent: AgentKind) -> bool {
+    // Which local model it would be is found out in a chat only.
+    agent != AgentKind::Local
 }
 
 /// The agents whose program says what it has spent. A limit holds only for

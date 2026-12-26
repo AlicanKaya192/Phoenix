@@ -162,7 +162,7 @@ impl Bench {
             outside_hours: OutsideHours::Wait,
             when_missed: WhenMissed::Ask,
             rules: vec![RoutineRule::ReadFiles],
-            spending_limit_micro_usd: 1_000_000,
+            spending_limit_micro_usd: Some(1_000_000),
         }
     }
 

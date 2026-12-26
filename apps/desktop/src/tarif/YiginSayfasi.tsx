@@ -27,7 +27,8 @@ const GOREV_RENGI: Record<BatchTaskState, string> = {
 
 export interface YiginIsleri {
   onDurdur: (yigin: Batch) => void;
-  onSurdur: (yigin: Batch, sinir: number) => void;
+  /** Without a limit it goes on without one. */
+  onSurdur: (yigin: Batch, sinir: number | null) => void;
   onKaldir: (yigin: Batch) => void;
   onIzin: (soru: RunQuestion, izin: boolean) => void;
   onSohbetiAc: (oturum: string) => void;
@@ -107,8 +108,8 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
   const sinir = draft.spending_limit_micro_usd;
   const acik = ACIK.has(state);
   const kalan = sayi(yigin, "waiting");
-  const [yeniSinir, setYeniSinir] = useState(tutarAlani(sinir, dil));
-  const oran = Math.min(100, Math.round((harcanan / sinir) * 100));
+  const [yeniSinir, setYeniSinir] = useState(tutarAlani(sinir ?? 0, dil));
+  const oran = sinir === null ? 0 : Math.min(100, Math.round((harcanan / sinir) * 100));
   const atlananlar = tasks.filter(({ state: durum }) => durum === "skipped");
   return (
     <section className="trf-ayrinti" aria-label={draft.name}>
@@ -126,22 +127,24 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
           </IkincilDugme>
         )}
       </div>
-      <div className="trf-harcama">
-        <span className="faint">{harcama}</span>
-        <span
-          className="bar"
-          role="progressbar"
-          aria-label={harcama}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={oran}
-        >
-          <i style={{ width: `${oran}%` }} />
-        </span>
-        <span className="mono">
-          {odemeli ? `${tutarYaz(harcanan, dil)} / ${tutarYaz(sinir, dil)}` : yuzdeYaz(oran, dil)}
-        </span>
-      </div>
+      {sinir !== null && (
+        <div className="trf-harcama">
+          <span className="faint">{harcama}</span>
+          <span
+            className="bar"
+            role="progressbar"
+            aria-label={harcama}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={oran}
+          >
+            <i style={{ width: `${oran}%` }} />
+          </span>
+          <span className="mono">
+            {odemeli ? `${tutarYaz(harcanan, dil)} / ${tutarYaz(sinir, dil)}` : yuzdeYaz(oran, dil)}
+          </span>
+        </div>
+      )}
       <p className="help">{y.aciklama}</p>
       {question && (
         <div className="trf-soru">
@@ -216,7 +219,7 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
       </section>
       {!acik && kalan > 0 && (
         <div className="trf-surdur">
-          {odemeli && (
+          {odemeli && sinir !== null && (
             <label>
               <span className="faint">{y.yeniSinir}</span>
               <input
@@ -230,7 +233,10 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
             cesit="birincil"
             devreDisi={bekliyor}
             onClick={() =>
-              isler.onSurdur(yigin, odemeli ? (tutarOku(yeniSinir) ?? 0) : harcanan + sinir)
+              isler.onSurdur(
+                yigin,
+                sinir === null ? null : odemeli ? (tutarOku(yeniSinir) ?? 0) : harcanan + sinir,
+              )
             }
           >
             {y.surdur}

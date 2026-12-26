@@ -130,7 +130,7 @@ impl Bench {
                 outside_hours: OutsideHours::Skip,
                 when_missed: WhenMissed::Skip,
                 rules: Vec::new(),
-                spending_limit_micro_usd: 1_000_000,
+                spending_limit_micro_usd: Some(1_000_000),
             })
             .expect("it is kept");
         let id = bench.routine();

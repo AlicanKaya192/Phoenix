@@ -492,9 +492,14 @@ function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
   const zaman = zamanMetni(schedule, m, dil).replaceAll(" ", "\u00a0");
   const riskler = [
     izinVerenVar(rules) ? m.uyari.sinir : m.uyari.kuralsiz,
-    odemeli
-      ? m.uyari.enCok(tutarYaz(spending_limit_micro_usd, dil))
-      : m.uyari.enCokIs(seviyeAdi(spending_limit_micro_usd, GOREV_SEVIYELERI)),
+    ...(rules.some(({ kind }) => kind === "any_command")
+      ? [`${m.form.turAdlari.any_command}.`]
+      : []),
+    spending_limit_micro_usd === null
+      ? m.uyari.sinirsiz
+      : odemeli
+        ? m.uyari.enCok(tutarYaz(spending_limit_micro_usd, dil))
+        : m.uyari.enCokIs(seviyeAdi(spending_limit_micro_usd, GOREV_SEVIYELERI)),
     m.uyari.yalitimsiz,
   ];
   return (
@@ -515,7 +520,11 @@ function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
       </p>
       <div className="rtn-koruma">
         <span className="flbl">{m.uyari.koruma}</span>
-        {[m.uyari.dal, m.uyari.bekler, m.uyari.harcama].map((koruma) => (
+        {[
+          m.uyari.dal,
+          m.uyari.bekler,
+          ...(spending_limit_micro_usd === null ? [] : [m.uyari.harcama]),
+        ].map((koruma) => (
           <div key={koruma}>
             <Simge ad="check" boyut={14} kalinlik={2} />
             <span>{koruma}</span>

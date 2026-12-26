@@ -114,7 +114,7 @@ impl Rig {
             parameter: "dosya".to_owned(),
             values: values.iter().map(|value| (*value).to_owned()).collect(),
             rules: vec![RoutineRule::ReadFiles],
-            spending_limit_micro_usd: limit,
+            spending_limit_micro_usd: Some(limit),
         };
         self.core.routines().start_batch(batch).expect("it is kept");
     }
@@ -324,9 +324,9 @@ async fn batch_stops_at_the_limit_of_all_its_tasks_and_goes_on_with_a_higher_one
     assert_eq!(batch.spent_micro_usd, 100_000);
 
     let routines = rig.core.routines();
-    assert!(routines.go_on_with_batch(&batch.id, 100_000).is_err());
+    assert!(routines.go_on_with_batch(&batch.id, Some(100_000)).is_err());
     routines
-        .go_on_with_batch(&batch.id, 200_000)
+        .go_on_with_batch(&batch.id, Some(200_000))
         .expect("it goes on");
     assert!(rig.next_task().await.is_some());
 }
