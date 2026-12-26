@@ -55,6 +55,7 @@ export const ko: TarayiciMetinleri = {
   politika: "정책이 에이전트 브라우저를 끕니다.",
   denetim: (sayi: number) => `묻지 않고 여는 사이트 ${sayi}개`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan}이(가) ${site}의 로그인 양식을 채우려고 합니다`,
     open: (ajan: string, site: string) => `${ajan}이(가) ${site}에 가려고 합니다`,
     click: (ajan: string, site: string) => `${ajan}이(가) ${site}에서 클릭하려고 합니다`,
     write: (ajan: string, site: string) => `${ajan}이(가) ${site}에 입력하고 보내려고 합니다`,
@@ -64,6 +65,7 @@ export const ko: TarayiciMetinleri = {
   sayfaninAdi: "페이지가 부르는 이름:",
   adYok: "페이지가 여기 이름을 알려 주지 않습니다.",
   adimlar: {
+    fill: "로그인 양식을 채웠습니다",
     open: "사이트를 열었습니다",
     look: "페이지를 봤습니다",
     click: "클릭했습니다",

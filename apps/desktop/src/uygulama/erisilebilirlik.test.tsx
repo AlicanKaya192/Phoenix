@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { LISTE, METIN } from "../beceriler/ornekVeri";
+import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { ONIZLEME, LISTE as YEDEKLER } from "../yedek/ornekVeri";
@@ -135,6 +136,11 @@ describe("the live settings", () => {
               spoken_harm_unasked: false,
               computer: "off",
             },
+          };
+        case "logins":
+          return {
+            type: "logins",
+            reply: { kind: "listing", listing: { ...ORNEK_KASA, on: false } },
           };
         case "browser":
           return {

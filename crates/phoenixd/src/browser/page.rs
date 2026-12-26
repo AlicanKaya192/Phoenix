@@ -1,7 +1,7 @@
 //! One browser and its page: starting it, reading the page and acting in it.
 
 use super::wire::Wire;
-use phoenix_core::{BrowserPage, MayVisit, PageThing, SeenPage};
+use phoenix_core::{BrowserPage, LoginForm, MayVisit, PageThing, SeenPage};
 use phoenix_platform::{ProcessGroup, without_own_variables};
 use serde_json::{Value, json};
 use std::fs;
@@ -236,6 +236,19 @@ pub(super) fn remove_forgotten() {
     }
 }
 
+fn form_of(value: &Value) -> Option<LoginForm> {
+    let addresses = value["sends_to"].as_array()?;
+    Some(LoginForm {
+        page: value["page"].as_str()?.to_owned(),
+        // One that is no text would be none to compare with.
+        sends_to: (addresses.iter())
+            .map(|address| address.as_str().map(str::to_owned))
+            .collect::<Option<_>>()?,
+        has_username: value["has_username"].as_bool()?,
+        has_password: value["has_password"].as_bool()?,
+    })
+}
+
 fn thing_of(value: &Value, mark: u32) -> Option<PageThing> {
     let text = |name: &str| value[name].as_str().unwrap_or_default().to_owned();
     let holds = |name: &str| value[name].as_bool().unwrap_or(false);
@@ -247,6 +260,7 @@ fn thing_of(value: &Value, mark: u32) -> Option<PageThing> {
         is_hidden: holds("is_hidden"),
         sends: holds("sends"),
         searches: holds("searches"),
+        login: form_of(&value["login"]),
     })
 }
 
@@ -310,12 +324,41 @@ impl BrowserPage for Page {
         Ok(())
     }
 
+    fn fill(
+        &mut self,
+        mark: u32,
+        form: &LoginForm,
+        username: Option<&str>,
+        password: Option<&str>,
+    ) -> Result<(), String> {
+        self.act(&json!({
+            "what": "fill",
+            "mark": mark,
+            "form": {
+                "page": form.page,
+                "sends_to": form.sends_to,
+                "has_username": form.has_username,
+                "has_password": form.has_password,
+            },
+            "username": username,
+            "password": password,
+        }))
+    }
+
     fn scroll(&mut self, screens: i32) -> Result<(), String> {
         self.act(&json!({ "what": "scroll", "screens": screens }))
     }
 
-    fn picture(&mut self) -> Result<String, String> {
-        let taken = self.ask("Page.captureScreenshot", json!({ "format": "png" }))?;
+    fn picture(&mut self, hidden: &[String]) -> Result<String, String> {
+        if !hidden.is_empty() {
+            self.act(&json!({ "what": "cover", "hidden": hidden }))?;
+        }
+        let taken = self.ask("Page.captureScreenshot", json!({ "format": "png" }));
+        if !hidden.is_empty() {
+            // A page that is another one by now has nothing covered.
+            let _ = self.act(&json!({ "what": "uncover" }));
+        }
+        let taken = taken?;
         let png = taken["data"].as_str().ok_or("there is no picture.")?;
         Ok(png.to_owned())
     }

@@ -863,14 +863,19 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.limits.report()
     }
 
-    /// Keeps the values of MCP servers, the keys of the local API and the
-    /// webhook and the address of the finish notice in `vault`. Called before any session starts, like the next one.
+    /// Keeps the values of MCP servers and of the logins for the agents'
+    /// browser, the keys of the local API and the webhook and the address of
+    /// the finish notice in `vault`. Called before any session starts, like
+    /// the next one.
     pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
         let vault: Arc<dyn SecretVault> = Arc::new(vault);
         self.local_api.set_vault(Arc::clone(&vault));
         self.finish_notices.set_vault(Arc::clone(&vault));
         let shared = self.shared_before_start();
         shared.triggers.set_vault(Arc::clone(&vault));
+        Arc::get_mut(&mut shared.browsers)
+            .expect("no chat has one yet")
+            .set_vault(Arc::clone(&vault));
         shared.mcp.set_vault(vault);
         self
     }

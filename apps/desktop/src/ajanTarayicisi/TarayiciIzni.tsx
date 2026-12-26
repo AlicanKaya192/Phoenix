@@ -1,9 +1,13 @@
+import { DoldurmaIzni } from "../girisKasasi/DoldurmaIzni";
 import type { TarayiciAdimi } from "./adim";
 import { useTarayiciMetinleri } from "./metinler";
 
 /** What the card says of a step in the agent's browser. */
 export function TarayiciIzni({ adim }: { adim: TarayiciAdimi }) {
   const m = useTarayiciMetinleri();
+  if (adim.doldurma !== null) {
+    return <DoldurmaIzni doldurma={adim.doldurma} />;
+  }
   if (adim.eylem === "open") {
     return (
       <>

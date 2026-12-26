@@ -56,6 +56,8 @@ export const fr: TarayiciMetinleri = {
   politika: "La politique désactive le navigateur des agents.",
   denetim: (sayi: number) => `${sayi} sites ouverts sans demander`,
   kart: {
+    fill: (ajan: string, site: string) =>
+      `${ajan} veut remplir le formulaire de connexion sur ${site}`,
     open: (ajan: string, site: string) => `${ajan} veut aller sur ${site}`,
     click: (ajan: string, site: string) => `${ajan} veut cliquer sur ${site}`,
     write: (ajan: string, site: string) => `${ajan} veut écrire sur ${site} et envoyer`,
@@ -66,6 +68,7 @@ export const fr: TarayiciMetinleri = {
   sayfaninAdi: "La page l'appelle :",
   adYok: "La page ne donne pas de nom ici.",
   adimlar: {
+    fill: "a rempli le formulaire de connexion",
     open: "a ouvert le site",
     look: "a regardé la page",
     click: "a cliqué",

@@ -53,6 +53,8 @@ export const tr = {
   politika: "Politika ajan tarayıcısını kapatır.",
   denetim: (sayi: number) => `${sayi} site sormadan açılır`,
   kart: {
+    fill: (ajan: string, site: string) =>
+      `${ajan}, ${site} sitesindeki giriş formunu doldurmak istiyor`,
     open: (ajan: string, site: string) => `${ajan}, ${site} sitesine gitmek istiyor`,
     click: (ajan: string, site: string) => `${ajan}, ${site} sitesinde tıklamak istiyor`,
     write: (ajan: string, site: string) => `${ajan}, ${site} sitesine yazıp göndermek istiyor`,
@@ -62,6 +64,7 @@ export const tr = {
   sayfaninAdi: "Sayfanın verdiği ad:",
   adYok: "Sayfa buranın adını vermiyor.",
   adimlar: {
+    fill: "giriş formunu doldurdu",
     open: "siteyi açtı",
     look: "sayfaya baktı",
     click: "tıkladı",

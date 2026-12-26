@@ -529,6 +529,8 @@ mod tests {
         ("triggers", Held::WhereUsed),
         // By `AgentBrowsers::is_on`, before each step.
         ("browser", Held::WhereUsed),
+        // They are filled in only in a step of that browser.
+        ("logins", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

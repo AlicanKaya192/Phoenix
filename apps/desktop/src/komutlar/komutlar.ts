@@ -2,6 +2,7 @@ import type { SimgeAdi } from "../ortak/Simge";
 import type { BoardRequest } from "../protokol/uretilen/BoardRequest";
 import type { BrowserRequest } from "../protokol/uretilen/BrowserRequest";
 import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
+import type { LoginRequest } from "../protokol/uretilen/LoginRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
@@ -153,6 +154,8 @@ export const ISTEK_SINIFI = {
   use_browser: "onay",
   // As the strictest of what it holds; `TARAYICI_ISTEK_SINIFI` tells them apart.
   browser: "onay",
+  // As the strictest of what it holds; `KASA_ISTEK_SINIFI` tells them apart.
+  logins: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
@@ -311,6 +314,16 @@ export const TARAYICI_ISTEK_SINIFI = {
   add_site: "onay",
 } as const satisfies Record<BrowserRequest["kind"], IstekSinifi>;
 
+/** The same for what one `logins` request holds. */
+export const KASA_ISTEK_SINIFI = {
+  look: "okur",
+  // It lets agents ask for a login.
+  switch: "onay",
+  // Only the user types a password, and one that is gone does not come back.
+  add: "onay",
+  remove: "onay",
+} as const satisfies Record<LoginRequest["kind"], IstekSinifi>;
+
 /** The same for what one `recipes` request holds. */
 export const TARIF_ISTEK_SINIFI = {
   look: "okur",
@@ -374,6 +387,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return TARIF_ISTEK_SINIFI[istek.params.request.kind];
     case "browser":
       return TARAYICI_ISTEK_SINIFI[istek.params.request.kind];
+    case "logins":
+      return KASA_ISTEK_SINIFI[istek.params.request.kind];
     case "triggers":
       return TETIK_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":

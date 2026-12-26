@@ -55,6 +55,7 @@ export const ptBR: TarayiciMetinleri = {
   politika: "A política desativa o navegador dos agentes.",
   denetim: (sayi: number) => `${sayi} sites abertos sem perguntar`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan} quer preencher o formulário de login em ${site}`,
     open: (ajan: string, site: string) => `${ajan} quer ir a ${site}`,
     click: (ajan: string, site: string) => `${ajan} quer clicar em ${site}`,
     write: (ajan: string, site: string) => `${ajan} quer escrever em ${site} e enviar`,
@@ -65,6 +66,7 @@ export const ptBR: TarayiciMetinleri = {
   sayfaninAdi: "A página chama de:",
   adYok: "A página não dá um nome aqui.",
   adimlar: {
+    fill: "preencheu o formulário de login",
     open: "abriu o site",
     look: "olhou a página",
     click: "clicou",

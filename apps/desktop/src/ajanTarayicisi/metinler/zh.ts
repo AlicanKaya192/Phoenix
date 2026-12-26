@@ -52,6 +52,7 @@ export const zh: TarayiciMetinleri = {
   politika: "策略关闭了智能体浏览器。",
   denetim: (sayi: number) => `${sayi} 个网站无需询问`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan} 想填写 ${site} 上的登录表单`,
     open: (ajan: string, site: string) => `${ajan} 想打开 ${site}`,
     click: (ajan: string, site: string) => `${ajan} 想在 ${site} 上点击`,
     write: (ajan: string, site: string) => `${ajan} 想在 ${site} 上填写并发送`,
@@ -61,6 +62,7 @@ export const zh: TarayiciMetinleri = {
   sayfaninAdi: "页面上的名称：",
   adYok: "页面没有给出这里的名称。",
   adimlar: {
+    fill: "填写了登录表单",
     open: "打开了网站",
     look: "查看了页面",
     click: "点击了",

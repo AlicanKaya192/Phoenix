@@ -18,6 +18,7 @@ use crate::core::{
 use crate::later::LATER_MESSAGES;
 use crate::local::LOCAL_MODELS;
 use crate::local_api::LOCAL_API;
+use crate::login::LOGINS;
 use crate::marks::SESSION_MARKS;
 use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
@@ -254,6 +255,12 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: LOCAL_API,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    Setting {
+        name: LOGINS,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

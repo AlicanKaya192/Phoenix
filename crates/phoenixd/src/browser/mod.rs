@@ -7,8 +7,10 @@ mod wire;
 
 use crate::service::{CoreService, core_error};
 use page::Page;
-use phoenix_core::{AgentLauncher, BrowserFault, BrowserPage, Browsers, MayVisit};
-use phoenix_protocol::{BrowserReply, BrowserRequest, ResponseBody, RpcError};
+use phoenix_core::{AgentLauncher, BrowserFault, BrowserPage, Browsers, LoginFault, MayVisit};
+use phoenix_protocol::{
+    BrowserReply, BrowserRequest, LoginReply, LoginRequest, ResponseBody, RpcError,
+};
 use std::path::PathBuf;
 use std::thread;
 use tokio::runtime::Handle;
@@ -146,5 +148,24 @@ impl<L: AgentLauncher> CoreService<L> {
             Err(BrowserFault::Store(failure)) => return Err(core_error(failure.into())),
         };
         Ok(ResponseBody::Browser { reply })
+    }
+
+    pub(crate) fn on_logins(&self, request: LoginRequest) -> Result<ResponseBody, RpcError> {
+        let browsers = self.core.browsers();
+        let logins = browsers.logins();
+        let done = match request {
+            LoginRequest::Look => Ok(()),
+            LoginRequest::Switch { on } => logins.switch(on),
+            LoginRequest::Add { login } => logins.add(login),
+            LoginRequest::Remove { id } => logins.remove(&id),
+        };
+        let reply = match done {
+            Ok(()) => LoginReply::Listing {
+                listing: browsers.login_listing(),
+            },
+            Err(LoginFault::Refused(refusal)) => LoginReply::Refused { refusal },
+            Err(LoginFault::Store(failure)) => return Err(core_error(failure.into())),
+        };
+        Ok(ResponseBody::Logins { reply })
     }
 }

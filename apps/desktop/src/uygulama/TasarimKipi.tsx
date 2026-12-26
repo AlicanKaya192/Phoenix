@@ -34,6 +34,7 @@ import {
   ORNEK_YAZILAN,
   ORNEK_YORUMLAR,
 } from "../fark/ornekFark";
+import { DoldurmaTasarimi } from "../girisKasasi/DoldurmaTasarimi";
 import { GozlemciTasarimi } from "../gozlemci/GozlemciTasarimi";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { IsaretTasarimi } from "../isaret/IsaretTasarimi";
@@ -668,6 +669,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="ajan-tarayicisi" />;
     case "ayarlar-ajan-tarayicisi-uyari":
       return <AyarlarTasarimi ekran="ajan-tarayicisi-uyari" />;
+    case "ayarlar-giris-kasasi":
+      return <AyarlarTasarimi ekran="giris-kasasi" />;
+    case "ayarlar-giris-kasasi-uyari":
+      return <AyarlarTasarimi ekran="giris-kasasi-uyari" />;
+    case "sohbet-doldurma-izni":
+      return <DoldurmaTasarimi />;
     case "ayarlar-yerel-api":
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":

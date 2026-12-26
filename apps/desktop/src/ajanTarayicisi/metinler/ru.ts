@@ -55,6 +55,7 @@ export const ru: TarayiciMetinleri = {
   politika: "Политика отключает браузер агентов.",
   denetim: (sayi: number) => `сайтов без вопроса: ${sayi}`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan} хочет заполнить форму входа на ${site}`,
     open: (ajan: string, site: string) => `${ajan} хочет открыть ${site}`,
     click: (ajan: string, site: string) => `${ajan} хочет нажать на ${site}`,
     write: (ajan: string, site: string) => `${ajan} хочет написать на ${site} и отправить`,
@@ -65,6 +66,7 @@ export const ru: TarayiciMetinleri = {
   sayfaninAdi: "Страница называет это:",
   adYok: "Страница не даёт здесь названия.",
   adimlar: {
+    fill: "заполнил форму входа",
     open: "открыл сайт",
     look: "посмотрел страницу",
     click: "нажал",

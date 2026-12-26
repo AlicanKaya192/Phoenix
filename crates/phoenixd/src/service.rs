@@ -1018,6 +1018,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
             Request::Browser { request } => self.on_browser(request).await,
+            Request::Logins { request } => self.on_logins(request),
             Request::Recipes { request } => self.on_recipes(request).await,
             Request::LaterMessages { request } => {
                 let reply = self.core.later_messages(request).map_err(core_error)?;

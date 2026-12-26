@@ -8,6 +8,7 @@ import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { CanliEkip } from "../ekip/CanliEkip";
+import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
@@ -478,6 +479,7 @@ export function Ayarlar({
                   bekliyor={bekliyor}
                 />
                 <AjanTarayicisi cekirdek={cekirdek} />
+                <GirisKasasi cekirdek={cekirdek} />
                 <ResimAyari />
                 <YerelApi cekirdek={cekirdek} />
                 <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />

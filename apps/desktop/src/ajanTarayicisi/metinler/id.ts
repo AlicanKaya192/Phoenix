@@ -55,6 +55,7 @@ export const id: TarayiciMetinleri = {
   politika: "Kebijakan menonaktifkan browser agen.",
   denetim: (sayi: number) => `${sayi} situs dibuka tanpa bertanya`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan} ingin mengisi formulir masuk di ${site}`,
     open: (ajan: string, site: string) => `${ajan} ingin membuka ${site}`,
     click: (ajan: string, site: string) => `${ajan} ingin mengeklik di ${site}`,
     write: (ajan: string, site: string) => `${ajan} ingin menulis di ${site} dan mengirimnya`,
@@ -64,6 +65,7 @@ export const id: TarayiciMetinleri = {
   sayfaninAdi: "Halaman menyebutnya:",
   adYok: "Halaman tidak memberi nama di sini.",
   adimlar: {
+    fill: "mengisi formulir masuk",
     open: "membuka situs",
     look: "melihat halaman",
     click: "mengeklik",

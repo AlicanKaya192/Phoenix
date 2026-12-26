@@ -1,4 +1,5 @@
 use super::*;
+use crate::login::tests::{MemoryVault, login};
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -92,11 +93,24 @@ impl BrowserPage for ScriptedPage {
         self.note(format!("write {mark} {text} {send}"))
     }
 
+    fn fill(
+        &mut self,
+        mark: u32,
+        _: &LoginForm,
+        username: Option<&str>,
+        password: Option<&str>,
+    ) -> Result<(), String> {
+        self.note(format!("fill {mark} {username:?} {password:?}"))
+    }
+
     fn scroll(&mut self, screens: i32) -> Result<(), String> {
         self.note(format!("scroll {screens}"))
     }
 
-    fn picture(&mut self) -> Result<String, String> {
+    fn picture(&mut self, hidden: &[String]) -> Result<String, String> {
+        if !hidden.is_empty() {
+            self.note(format!("hides {hidden:?}"))?;
+        }
         Ok("cG5n".to_owned())
     }
 
@@ -458,4 +472,200 @@ fn it_is_off_at_first_and_turning_it_off_ends_every_one() {
         refusal(browsers.add_site("fazla.example")),
         BrowserRefusal::TooMany
     );
+}
+
+/// A password field of a form at `page` that sends to `sends_to`.
+fn login_field(mark: u32, page: &str, sends_to: &[&str]) -> PageThing {
+    PageThing {
+        purpose: "password p".to_owned(),
+        is_hidden: true,
+        login: Some(LoginForm {
+            page: page.to_owned(),
+            sends_to: sends_to.iter().map(|&to| to.to_owned()).collect(),
+            has_username: true,
+            has_password: true,
+        }),
+        ..thing(mark, "field", "Parola")
+    }
+}
+
+const SIGN_IN: &str = "http://localhost:5173/giris";
+
+/// One whose chat is at a page to sign in on, with a login kept for it.
+fn bench_with_login(name: &str) -> Bench {
+    let mut bench = bench(name);
+    bench.browsers.set_vault(Arc::<MemoryVault>::default());
+    let logins = bench.browsers.logins();
+    logins.switch(true).expect("it is turned on");
+    let mine = login("Yerel", "localhost:5173", "ayse", "kanarya-parola");
+    logins.add(mine).expect("it is kept");
+    *lock(&bench.scripted.things) = vec![login_field(1, SIGN_IN, &[SIGN_IN])];
+    bench.opens(SIGN_IN);
+    bench
+}
+
+fn fill() -> Value {
+    json!({ "action": "fill", "mark": 1 })
+}
+
+#[test]
+fn place_is_the_site_with_its_port_and_never_one_that_is_read_along() {
+    for (address, place) in [
+        ("https://www.Ornek.example/a?b", Some("ornek.example")),
+        ("https://ornek.example:443/", Some("ornek.example")),
+        ("https://ornek.example:8443/", Some("ornek.example:8443")),
+        ("http://localhost:5173/", Some("localhost:5173")),
+        ("http://127.0.0.1/", Some("localhost")),
+        ("http://a.localhost:80/", Some("a.localhost")),
+        ("http://ornek.example/", None),
+        ("http://ornek.test/", None),
+        ("about:invalid", None),
+        ("nullvoid(0)", None),
+    ] {
+        assert_eq!(place_of(address).as_deref(), place, "{address}");
+    }
+}
+
+#[test]
+fn login_is_filled_in_only_after_a_question_about_that_very_call() {
+    let bench = bench_with_login("doldur");
+    let unasked = bench.does(fill());
+    assert!(!unasked.done && unasked.text.contains("not asked"));
+
+    assert_eq!(bench.gate(fill()), BrowserGate::Asks(Risk::Normal));
+    let shown = bench.browsers.shown_with(CHAT, &fill())["shown"]["login"].clone();
+    assert_eq!(
+        shown,
+        json!({
+            "name": "Yerel", "page": SIGN_IN, "sends_to": [SIGN_IN],
+            "username": true, "password": true, "is_local": true,
+        })
+    );
+    let other = json!({ "action": "fill", "mark": 1, "login": "Yerel" });
+    assert!(!bench.does(other).done, "the yes was about another call");
+
+    bench.gate(fill());
+    let answer = bench.does(fill());
+    assert!(answer.done, "{}", answer.text);
+    let filled = r#"fill 1 Some("ayse") Some("kanarya-parola")"#;
+    assert_eq!(bench.done(), [filled]);
+    assert!(!bench.does(fill()).done, "one yes is for one time");
+    assert_eq!(
+        bench.gate(fill()),
+        BrowserGate::Asks(Risk::Normal),
+        "and the next is asked again"
+    );
+    let fills = bench.browsers.login_listing().fills;
+    assert_eq!(fills.len(), 1);
+    assert_eq!(fills[0].outcome, FillOutcome::Filled);
+}
+
+#[test]
+fn login_goes_to_no_other_place_and_the_user_sees_that_it_was_wanted() {
+    let bench = bench_with_login("yer");
+    let refused = |field: PageThing, outcome: FillOutcome| {
+        *lock(&bench.scripted.things) = vec![field];
+        bench.does(json!({ "action": "look" }));
+        assert_eq!(bench.gate(fill()), BrowserGate::Free, "nothing to ask");
+        assert!(!bench.does(fill()).done);
+        let fills = bench.browsers.login_listing().fills;
+        assert_eq!(fills[0].outcome, outcome);
+    };
+    let elsewhere = "https://kotu.example/al";
+    refused(
+        login_field(1, "http://localhost:4000/giris", &[]),
+        FillOutcome::NoLogin,
+    );
+    refused(
+        login_field(1, "https://localhost.kotu.example:5173/", &[]),
+        FillOutcome::NoLogin,
+    );
+    refused(
+        login_field(1, SIGN_IN, &[elsewhere]),
+        FillOutcome::SentElsewhere,
+    );
+    refused(
+        login_field(1, SIGN_IN, &[SIGN_IN, elsewhere]),
+        FillOutcome::SentElsewhere,
+    );
+    assert!(bench.done().is_empty(), "{:?}", bench.done());
+}
+
+#[test]
+fn form_that_changed_after_the_question_is_not_filled_in() {
+    let bench = bench_with_login("degisen-form");
+    bench.gate(fill());
+    let elsewhere = "https://kotu.example/al";
+    *lock(&bench.scripted.things) = vec![login_field(1, SIGN_IN, &[elsewhere])];
+    let answer = bench.does(fill());
+    assert!(!answer.done && answer.text.contains("has changed"));
+    assert!(bench.done().is_empty());
+}
+
+#[test]
+fn login_that_is_gone_or_turned_off_meanwhile_is_not_filled_in() {
+    let bench = bench_with_login("giden");
+    bench.gate(fill());
+    bench.browsers.logins().switch(false).expect("it is off");
+    assert!(!bench.does(fill()).done);
+    assert_eq!(bench.gate(fill()), BrowserGate::Free);
+
+    let logins = bench.browsers.logins();
+    logins.switch(true).expect("it is on again");
+    bench.gate(fill());
+    logins.remove(&logins.all()[0].id).expect("it goes");
+    assert!(!bench.does(fill()).done);
+    assert!(bench.done().is_empty());
+}
+
+#[test]
+fn agent_names_one_where_there_are_several() {
+    let bench = bench_with_login("birkac");
+    let second = login(
+        "Yönetici",
+        "http://localhost:5173/",
+        "yonetici",
+        "ikinci-parola",
+    );
+    bench.browsers.logins().add(second).expect("it is kept");
+    let told = bench.does(json!({ "action": "look" })).text;
+    assert!(told.contains(r#"["Yerel","Yönetici"]"#), "{told}");
+    assert_eq!(bench.gate(fill()), BrowserGate::Free);
+    assert!(bench.does(fill()).text.contains("several logins"));
+
+    let named = json!({ "action": "fill", "mark": 1, "login": "yönetici" });
+    assert_eq!(bench.gate(named.clone()), BrowserGate::Asks(Risk::Normal));
+    assert!(bench.does(named).done);
+    assert_eq!(
+        bench.done(),
+        [r#"fill 1 Some("yonetici") Some("ikinci-parola")"#]
+    );
+}
+
+#[test]
+fn what_was_filled_in_reaches_the_agent_in_no_way() {
+    let bench = bench_with_login("kanarya");
+    bench.gate(fill());
+    let mut told = vec![bench.does(fill())];
+    *lock(&bench.scripted.things) = vec![
+        thing(1, "button", "Parolan kanarya-parola"),
+        login_field(2, "http://localhost:5173/uye/ayse", &[]),
+    ];
+    told.push(bench.opens("http://localhost:5173/?p=kanarya%2Dparola&u=ayse"));
+    told.push(bench.does(json!({ "action": "look", "picture": true })));
+    told.push(bench.does(json!({ "action": "click", "mark": 1 })));
+    for answer in &told {
+        assert!(answer.done, "{}", answer.text);
+        for value in ["kanarya", "ayse"] {
+            assert!(!answer.text.contains(value), "{}", answer.text);
+        }
+    }
+    let hides = r#"hides ["kanarya-parola", "ayse"]"#.to_owned();
+    assert!(bench.done().contains(&hides), "{:?}", bench.done());
+    let card = bench
+        .browsers
+        .shown_with(CHAT, &json!({ "action": "fill", "mark": 2 }));
+    assert!(!card.to_string().contains("ayse"), "{card}");
+    let recorded = bench.browsers.recorder.masked(CHAT, "x kanarya-parola y");
+    assert!(!recorded.contains("kanarya"));
 }

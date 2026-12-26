@@ -6,7 +6,8 @@ use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AgentKind, BrowserRefusal, BrowserReply, BrowserRequest, CommandRuleConfig, ErrorCode,
-    PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode, WorkspaceSettings,
+    LoginReply, LoginRequest, PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -578,6 +579,20 @@ async fn only_the_window_sets_up_the_browser_and_only_the_helper_uses_it() {
             }
         }
     );
+
+    let look = Request::Logins {
+        request: LoginRequest::Look,
+    };
+    let by_window = service.call(Role::Client, look.clone()).await;
+    let ResponseBody::Logins {
+        reply: LoginReply::Listing { listing },
+    } = by_window.expect("it is answered")
+    else {
+        panic!("another answer");
+    };
+    assert!(!listing.on && listing.logins.is_empty());
+    let by_helper = service.call(Role::Broker, look).await;
+    assert_eq!(by_helper.expect_err("refused").code, ErrorCode::Forbidden);
 
     let uses = Request::UseBrowser {
         key: "tahmin".to_owned(),

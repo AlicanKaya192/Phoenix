@@ -50,6 +50,95 @@
     ];
     return names.map(words).find((name) => name !== '') ?? '';
   };
+  // A field of a form may bear the name of one of the form's own properties, so
+  // these are asked for past it.
+  const attribute = (element, name) => Element.prototype.getAttribute.call(element, name) ?? '';
+  const elementsOf = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, 'elements').get;
+  const withoutQuery = (address) => {
+    try {
+      const { origin, pathname } = new URL(address || location.href, document.baseURI);
+      return origin + pathname;
+    } catch {
+      return address;
+    }
+  };
+  const ASKS_WHO = /user|login|e-?mail|kullan[ıi]c/i;
+  // The fields of a form to sign in with; one for a new password, a code or a
+  // card is none.
+  const loginOf = (element) => {
+    if (!(element instanceof HTMLInputElement)) return null;
+    const { form } = element;
+    const root = element.getRootNode();
+    const inputs = [...root.querySelectorAll('input')].filter((one) => one.form === form);
+    const uses = (one) => attribute(one, 'autocomplete').toLowerCase().split(/\s+/);
+    const isOther = (one) =>
+      uses(one).some((use) => /^(cc-|new-password$|one-time-code$)/.test(use));
+    const fields = inputs.filter(
+      (one) => FIELDS.has(typeOf(one)) && isShown(one) && !one.disabled && !one.readOnly,
+    );
+    const passwords = fields.filter(isHidden);
+    if (passwords.length > 1 || fields.some(isOther)) return null;
+    const [password = null] = passwords;
+    const isName = (one) => !isHidden(one) && ['text', 'email', 'tel'].includes(typeOf(one));
+    const names = fields.filter(isName);
+    const says = (one) =>
+      ['type', 'name', 'id', 'autocomplete'].map((it) => attribute(one, it)).join(' ');
+    const username =
+      (password
+        ? names.filter((one) => fields.indexOf(one) < fields.indexOf(password)).at(-1)
+        : names.length === 1 && names.find((one) => ASKS_WHO.test(says(one)))) || null;
+    if (element !== username && element !== password) return null;
+    const senders = form
+      ? [...elementsOf.call(form), ...inputs].filter((one) => one.hasAttribute('formaction'))
+      : [];
+    const addresses = form
+      ? [attribute(form, 'action'), ...senders.map((one) => attribute(one, 'formaction'))]
+      : [];
+    return {
+      username,
+      password,
+      told: {
+        page: withoutQuery(location.href),
+        sends_to: [...new Set(addresses.map(withoutQuery))],
+        has_username: username !== null,
+        has_password: password !== null,
+      },
+    };
+  };
+  const isSameForm = (one, other) =>
+    one.page === other.page &&
+    one.has_username === other.has_username &&
+    one.has_password === other.has_password &&
+    one.sends_to.length === other.sends_to.length &&
+    one.sends_to.every((address, at) => address === other.sends_to[at]);
+  // Everything that shows one of `hidden`, as small as it can be told apart.
+  const showing = (hidden) => {
+    const bare = (text) => (text ?? '').replace(/\s+/g, '').toLowerCase();
+    const wanted = hidden.map(bare).filter((one) => one !== '');
+    const holds = (text) => {
+      const said = bare(text);
+      return wanted.some((one) => said.includes(one));
+    };
+    const found = [];
+    const search = (root) => {
+      const inside = [...root.children].filter((one) => holds(one.textContent));
+      const own = [...root.childNodes].filter((one) => one.nodeType === Node.TEXT_NODE);
+      if (inside.length === 0 || holds(own.map((one) => one.data).join(''))) found.push(root);
+      inside.forEach(search);
+    };
+    const enter = (root) => {
+      const [top] = [root.body ?? root].filter((one) => holds(one.textContent));
+      if (top) search(top);
+      for (const one of root.querySelectorAll('*')) {
+        const isFrame = one.matches('iframe,frame,object,embed');
+        if (isFrame || holds(one.value) || holds(attribute(one, 'placeholder'))) found.push(one);
+        if (one.shadowRoot) enter(one.shadowRoot);
+      }
+    };
+    enter(document);
+    // The text of a shadow root is that of no element.
+    return found.map((one) => one.host ?? one);
+  };
   const describe = (element) => {
     const kind = kindOf(element);
     const role = element.getAttribute('role') ?? '';
@@ -74,6 +163,7 @@
           : '',
       is_hidden: kind === 'field' && isHidden(element),
       sends: isSubmit && form !== null,
+      login: kind === 'field' ? (loginOf(element)?.told ?? null) : null,
       searches:
         looksFor(element) || role === 'searchbox' ||
         (isGet && [...form.elements].some((one) => looksFor(one))),
@@ -148,6 +238,42 @@
       }
       tell(element, 'input');
       tell(element, 'change');
+      return '';
+    },
+    fill: ({ mark, form, username, password }) => {
+      const element = marked(mark);
+      const login = element && loginOf(element);
+      if (!login || !isSameForm(login.told, form)) return 'the form has changed. Look again';
+      const pairs = [[login.username, username], [login.password, password]].filter(
+        ([field, value]) => field !== null && value !== null,
+      );
+      // All of them before the page hears of any: it could change the form.
+      for (const [field, value] of pairs) field.value = value;
+      for (const [field] of pairs) {
+        field.focus();
+        tell(field, 'input');
+        tell(field, 'change');
+      }
+      return '';
+    },
+    cover: ({ hidden }) => {
+      world.covered ??= new Map();
+      for (const element of showing(hidden)) {
+        if (!world.covered.has(element)) {
+          world.covered.set(element, element.getAttribute('style'));
+        }
+        for (const [name, value] of [['transition', 'none'], ['animation', 'none'], ['opacity', '0']]) {
+          element.style.setProperty(name, value, 'important');
+        }
+      }
+      return '';
+    },
+    uncover: () => {
+      for (const [element, style] of world.covered ?? []) {
+        if (style === null) element.removeAttribute('style');
+        else element.setAttribute('style', style);
+      }
+      world.covered = undefined;
       return '';
     },
     holds_keys: ({ mark }) => {

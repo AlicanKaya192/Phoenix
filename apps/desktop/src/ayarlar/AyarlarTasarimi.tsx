@@ -13,6 +13,8 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { EKIP_EKRANLARI, type EkipEkrani, EkipTasarimi } from "../ekip/EkipTasarimi";
+import { GirisKasasi } from "../girisKasasi/GirisKasasi";
+import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
@@ -68,6 +70,8 @@ export type AyarEkrani =
   | "guvenlik"
   | "ajan-tarayicisi"
   | "ajan-tarayicisi-uyari"
+  | "giris-kasasi"
+  | "giris-kasasi-uyari"
   | "yerel-api"
   | "yerel-api-uyari"
   | "bitis-bildirimi"
@@ -165,6 +169,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "bilgisayar" ||
     ekran === "ajan-tarayicisi" ||
     ekran === "ajan-tarayicisi-uyari" ||
+    ekran === "giris-kasasi" ||
+    ekran === "giris-kasasi-uyari" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
     ekran === "bitis-bildirimi" ||
@@ -379,6 +385,19 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           cekirdek={ORNEK_CEKIRDEK}
           ilkListe={ekran === "ajan-tarayicisi" ? ORNEK_TARAYICI : { ...ORNEK_TARAYICI, on: false }}
           ilkUyari={ekran === "ajan-tarayicisi-uyari"}
+        />
+      );
+    case "giris-kasasi":
+    case "giris-kasasi-uyari":
+      return (
+        <GirisKasasi
+          cekirdek={ORNEK_CEKIRDEK}
+          ilkListe={
+            ekran === "giris-kasasi"
+              ? ORNEK_KASA
+              : { ...ORNEK_KASA, on: false, logins: [], fills: [] }
+          }
+          ilkUyari={ekran === "giris-kasasi-uyari"}
         />
       );
     case "yerel-api":

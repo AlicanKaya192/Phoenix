@@ -55,6 +55,7 @@ export const en: TarayiciMetinleri = {
   politika: "The policy turns off the agent browser.",
   denetim: (sayi: number) => `${sayi} sites open without asking`,
   kart: {
+    fill: (ajan: string, site: string) => `${ajan} wants to fill in the sign-in form on ${site}`,
     open: (ajan: string, site: string) => `${ajan} wants to go to ${site}`,
     click: (ajan: string, site: string) => `${ajan} wants to click on ${site}`,
     write: (ajan: string, site: string) => `${ajan} wants to write on ${site} and send it`,
@@ -65,6 +66,7 @@ export const en: TarayiciMetinleri = {
   sayfaninAdi: "The page calls it:",
   adYok: "The page gives this no name.",
   adimlar: {
+    fill: "filled in the sign-in form",
     open: "opened the site",
     look: "looked at the page",
     click: "clicked",

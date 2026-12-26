@@ -19,6 +19,7 @@ mod event;
 mod later;
 mod library;
 mod local;
+mod login;
 mod look;
 mod mcp;
 mod memory;
@@ -89,6 +90,10 @@ pub use library::{
     LibraryProblem, LibrarySave,
 };
 pub use local::{LocalModel, LocalModelSettings, LocalModels, LocalNotice, LocalServer};
+pub use login::{
+    FillOutcome, KeptLogin, LONGEST_LOGIN_NAME, LoginListing, LoginRefusal, LoginReply,
+    LoginRequest, MOST_LOGINS, NewLogin, PastFill,
+};
 pub use look::{
     DraftAnswer, DraftOutcome, DraftRow, LARGEST_TEXT, LockedArea, LookChoice, LookDensity,
     LookFont, LookSetting, LookTheme, MOST_DRAFT_ROWS, PROPOSE_SETTINGS_TOOL, SMALLEST_TEXT,

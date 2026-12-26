@@ -55,6 +55,8 @@ export const de: TarayiciMetinleri = {
   politika: "Die Richtlinie schaltet den Agenten-Browser aus.",
   denetim: (sayi: number) => `${sayi} Websites ohne Nachfrage`,
   kart: {
+    fill: (ajan: string, site: string) =>
+      `${ajan} möchte das Anmeldeformular auf ${site} ausfüllen`,
     open: (ajan: string, site: string) => `${ajan} möchte ${site} öffnen`,
     click: (ajan: string, site: string) => `${ajan} möchte auf ${site} klicken`,
     write: (ajan: string, site: string) =>
@@ -66,6 +68,7 @@ export const de: TarayiciMetinleri = {
   sayfaninAdi: "Die Seite nennt es:",
   adYok: "Die Seite gibt hier keinen Namen an.",
   adimlar: {
+    fill: "hat das Anmeldeformular ausgefüllt",
     open: "hat die Website geöffnet",
     look: "hat die Seite angesehen",
     click: "hat geklickt",

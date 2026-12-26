@@ -14,6 +14,7 @@ use crate::event::{
 use crate::later::{LaterReply, LaterRequest};
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
+use crate::login::{LoginReply, LoginRequest};
 use crate::look::{DraftAnswer, LookChoice};
 use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
@@ -553,6 +554,11 @@ pub enum Request {
     Browser {
         request: BrowserRequest,
     },
+    /// The logins kept for that browser. Only the window may ask, and no reply
+    /// holds a value of one.
+    Logins {
+        request: LoginRequest,
+    },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
     Merge {
@@ -1033,6 +1039,9 @@ pub enum ResponseBody {
     },
     Browser {
         reply: BrowserReply,
+    },
+    Logins {
+        reply: LoginReply,
     },
     Merge {
         reply: MergeReply,

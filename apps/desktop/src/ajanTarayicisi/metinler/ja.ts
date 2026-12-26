@@ -54,6 +54,8 @@ export const ja: TarayiciMetinleri = {
   politika: "ポリシーによりエージェントのブラウザーはオフです。",
   denetim: (sayi: number) => `確認なしで開くサイト：${sayi}件`,
   kart: {
+    fill: (ajan: string, site: string) =>
+      `${ajan}が${site}のログインフォームに入力しようとしています`,
     open: (ajan: string, site: string) => `${ajan}が${site}を開こうとしています`,
     click: (ajan: string, site: string) => `${ajan}が${site}でクリックしようとしています`,
     write: (ajan: string, site: string) => `${ajan}が${site}に入力して送信しようとしています`,
@@ -63,6 +65,7 @@ export const ja: TarayiciMetinleri = {
   sayfaninAdi: "ページでの名前：",
   adYok: "ページにはここの名前がありません。",
   adimlar: {
+    fill: "ログインフォームに入力しました",
     open: "サイトを開きました",
     look: "ページを見ました",
     click: "クリックしました",

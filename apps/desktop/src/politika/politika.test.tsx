@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { Ayarlar, type AyarlarCekirdegi, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { YEREL_MODELLER } from "../ayarlar/ornekVeri";
+import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { McpServer } from "../protokol/uretilen/McpServer";
 import type { PermissionConfig } from "../protokol/uretilen/PermissionConfig";
@@ -77,6 +78,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
             moving_chats_on: false,
             skill_suggestions_on: false,
           },
+        };
+      case "logins":
+        return {
+          type: "logins",
+          reply: { kind: "listing", listing: { ...ORNEK_KASA, on: false } },
         };
       case "browser":
         return {
