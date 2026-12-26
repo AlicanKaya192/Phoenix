@@ -9,7 +9,7 @@
 //! for what it asks.
 
 mod answer;
-mod head;
+pub(crate) mod head;
 
 use answer::{Refusal, admit, answer, told};
 use phoenix_core::{AgentLauncher, Core, LocalApiFault, now_ms};
@@ -32,9 +32,9 @@ use tokio::time::timeout;
 /// use them; the ones between are left for Phoenix's own doors to come.
 pub const API_PORTS: &[u16] = &[47800, 47810, 47820, 47830, 47840];
 /// So many scripts at once; one more is not let in.
-const MOST_CONNECTIONS: usize = 32;
+pub(crate) const MOST_CONNECTIONS: usize = 32;
 /// A script says what it wants at once, and takes the answer.
-const PATIENCE: Duration = Duration::from_secs(5);
+pub(crate) const PATIENCE: Duration = Duration::from_secs(5);
 /// A line that says nothing, so that both ends notice when the other is gone.
 const SIGN_OF_LIFE: Duration = Duration::from_secs(20);
 
@@ -184,6 +184,7 @@ async fn converse<L: AgentLauncher>(mut stream: TcpStream, host: Arc<str>, core:
         Ok(Err(_)) | Err(_) => return,
     };
     let admitted = head
+        .and_then(|(head, _)| head::read(&head))
         .ok_or(Refusal::BadRequest)
         .and_then(|head| admit(&head, &host, &keys_of(&core)));
     let answered = match admitted {
@@ -218,8 +219,9 @@ fn keys_of<L: AgentLauncher>(core: &Core<L>) -> Vec<(ApiKey, SecretText)> {
         .collect()
 }
 
-/// Everything before the empty line; `None` when it is too long or not read.
-async fn head_of(stream: &mut TcpStream) -> io::Result<Option<head::Head>> {
+/// Everything before the empty line, and what was read after it; `None` when
+/// it is too long.
+pub(crate) async fn head_of(stream: &mut TcpStream) -> io::Result<Option<(Vec<u8>, Vec<u8>)>> {
     let mut read = Vec::new();
     let mut part = [0; 1024];
     loop {
@@ -234,7 +236,9 @@ async fn head_of(stream: &mut TcpStream) -> io::Result<Option<head::Head>> {
             .windows(head::END.len())
             .position(|window| window == head::END);
         if let Some(end) = end {
-            return Ok(head::read(&read[..from + end]));
+            let rest = read.split_off(from + end + head::END.len());
+            read.truncate(from + end);
+            return Ok(Some((read, rest)));
         }
         if read.len() > head::LONGEST {
             return Ok(None);
@@ -248,7 +252,7 @@ async fn head_of(stream: &mut TcpStream) -> io::Result<Option<head::Head>> {
 const ABOUT: &str = "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
                      Cross-Origin-Resource-Policy: same-origin\r\nConnection: close\r\n";
 
-async fn finish(mut stream: TcpStream, status: &str, body: &Value) -> io::Result<()> {
+pub(crate) async fn finish(mut stream: TcpStream, status: &str, body: &Value) -> io::Result<()> {
     let body = body.to_string();
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{ABOUT}\r\n",

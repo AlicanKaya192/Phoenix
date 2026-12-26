@@ -40,6 +40,7 @@ export const de: AyarMetinleri = {
       "Was sich Agenten zu einem Projekt merken. Jeder neue Eintrag braucht deine Zustimmung.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, wofür Agenten um Erlaubnis fragen müssen.",
+    tetikleyiciler: "Was Phoenix außer der Uhr in Gang setzt. Alles ist anfangs aus.",
     yedek: "Verschlüsselte Sicherung von Einstellungen, Regeln und Sitzungsverlauf.",
     kisayollar:
       "Zum Ändern auf den Stift in der Zeile klicken und die neuen Tasten drücken. Ein schon vergebenes Kürzel wird nicht gespeichert.",

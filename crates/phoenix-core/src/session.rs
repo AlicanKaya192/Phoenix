@@ -1109,6 +1109,11 @@ async fn deliver<L: AgentLauncher>(
     {
         text = Cow::Owned(format!("{notice}\n\n{text}"));
     }
+    if !context.shared.is_unwatched(&context.session_id)
+        && let Some(notice) = context.shared.triggers.notice(&context.cwd)
+    {
+        text = Cow::Owned(format!("{notice}\n\n{text}"));
+    }
     if let Some(edited) = edited {
         text = Cow::Owned(format!("{edited}\n\n{text}"));
     }

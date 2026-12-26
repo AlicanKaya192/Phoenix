@@ -40,6 +40,7 @@ import { KlasorDisiKarti } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { GidenResimler } from "../resim/ResimEkleri";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
+import { HatirlatDugmesi } from "../tetik/HatirlatDugmesi";
 import { YerelBildirim } from "../yerel/YerelBildirim";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
@@ -158,10 +159,13 @@ function OgeGorunumu({
   switch (oge.tur) {
     case "kullanici":
       return (
-        <div className="umsg" data-seq={oge.kimlik}>
-          <AlintiliMetin metin={oge.metin} />
-          {oge.resimler && <GidenResimler resimler={oge.resimler} />}
-        </div>
+        <>
+          <div className="umsg" data-seq={oge.kimlik}>
+            <AlintiliMetin metin={oge.metin} />
+            {oge.resimler && <GidenResimler resimler={oge.resimler} />}
+          </div>
+          <HatirlatDugmesi metin={oge.metin} />
+        </>
       );
     case "ajan":
       return (

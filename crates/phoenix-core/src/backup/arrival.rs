@@ -28,6 +28,7 @@ use crate::room::ROOMS;
 use crate::routine::{ROUTINE_RUNS, ROUTINES, switched_off};
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
+use crate::trigger::TRIGGERS;
 use crate::vault::VAULT_SETTINGS;
 use crate::watcher::WATCHER;
 use phoenix_protocol::{
@@ -150,6 +151,13 @@ const SETTINGS: &[Setting] = &[
         part: None,
         comes: Comes::HeldBack(|_, _, _| json!([])),
         unsaved: || json!([]),
+    },
+    // Nobody has approved it here, and its key is not here either.
+    Setting {
+        name: TRIGGERS,
+        part: None,
+        comes: Comes::HeldBack(|_, _, _| json!({})),
+        unsaved: || json!({}),
     },
     Setting {
         name: AGENT_LIMITS,

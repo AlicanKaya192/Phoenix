@@ -4,6 +4,7 @@
 mod ask_up;
 mod computers;
 mod documents;
+mod hooks;
 mod later;
 mod rooms;
 mod routed;
@@ -12,6 +13,9 @@ mod scripts;
 mod threads;
 mod waiting;
 
+use hooks::HookQueues;
+
+pub use hooks::Writing;
 pub use routed::{Picked, Start};
 pub use scripts::ApiMessages;
 
@@ -57,6 +61,7 @@ use crate::suggest;
 use crate::threads::{self as chat_threads, ThreadCall};
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
+use crate::trigger::Triggers;
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use crate::watcher::{Watched, Watcher};
 use crate::weather::{self, WeatherAnswer};
@@ -631,6 +636,8 @@ pub(crate) struct Shared {
     pub(crate) routing: Routing,
     pub(crate) routines: Routines,
     later: LaterMessages,
+    pub(crate) triggers: Triggers,
+    hook_queues: Mutex<HookQueues>,
     /// The usage each agent ran out of last.
     quota_reached: Mutex<HashMap<AgentKind, QuotaWait>>,
     quota_asked_ms: Mutex<u64>,
@@ -726,6 +733,8 @@ impl<L: AgentLauncher> Core<L> {
                 routing: Routing::new(Arc::clone(&recorder)),
                 routines: Routines::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 later: LaterMessages::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                triggers: Triggers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                hook_queues: Mutex::default(),
                 quota_reached: Mutex::default(),
                 quota_asked_ms: Mutex::default(),
                 local: LocalServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
@@ -834,12 +843,14 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// Keeps the values of MCP servers, the keys of the local API and the
-    /// address of the finish notice in `vault`. Called before any session starts, like the next one.
+    /// webhook and the address of the finish notice in `vault`. Called before any session starts, like the next one.
     pub fn keeping_values_in(mut self, vault: impl SecretVault) -> Self {
         let vault: Arc<dyn SecretVault> = Arc::new(vault);
         self.local_api.set_vault(Arc::clone(&vault));
         self.finish_notices.set_vault(Arc::clone(&vault));
-        self.mcp_before_start().set_vault(vault);
+        let shared = self.shared_before_start();
+        shared.triggers.set_vault(Arc::clone(&vault));
+        shared.mcp.set_vault(vault);
         self
     }
 
@@ -850,9 +861,11 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     fn mcp_before_start(&mut self) -> &mut McpServers {
-        &mut Arc::get_mut(&mut self.shared)
-            .expect("no session has started yet")
-            .mcp
+        &mut self.shared_before_start().mcp
+    }
+
+    fn shared_before_start(&mut self) -> &mut Shared {
+        Arc::get_mut(&mut self.shared).expect("no session has started yet")
     }
 
     /// The MCP servers the user gives to the agents.

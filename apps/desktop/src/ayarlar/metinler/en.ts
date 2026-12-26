@@ -38,6 +38,7 @@ export const en: AyarMetinleri = {
     hafiza: "What agents remember about a project. Each new memory is written only if you agree.",
     gorunum: "Theme, text and motion.",
     guvenlik: "You decide what agents have to ask permission for.",
+    tetikleyiciler: "What sets Phoenix to work beside the clock. All of it starts off.",
     yedek: "An encrypted backup of Phoenix's settings, rules and session history.",
     kisayollar:
       "To change one, click the pencil in its row and press the new keys. A shortcut already in use is not saved.",

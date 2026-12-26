@@ -31,6 +31,7 @@ use crate::settings::{
 use crate::skill::{SkillChange, SkillChanged, SkillFinds};
 use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
+use crate::trigger::{TriggerReply, TriggerRequest};
 use crate::vault::{
     NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
     VaultTool, VaultVersion, VaultWay, VaultWrite,
@@ -529,6 +530,10 @@ pub enum Request {
     LaterMessages {
         request: LaterRequest,
     },
+    /// What sets work off beside the clock. Only the window may ask.
+    Triggers {
+        request: TriggerRequest,
+    },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
     Merge {
@@ -991,6 +996,9 @@ pub enum ResponseBody {
     },
     LaterMessages {
         reply: LaterReply,
+    },
+    Triggers {
+        reply: TriggerReply,
     },
     Merge {
         reply: MergeReply,

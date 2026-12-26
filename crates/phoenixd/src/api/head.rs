@@ -1,16 +1,16 @@
 //! The head of a request, read strictly: what two readers could take in two
 //! ways is not taken at all. The local API only answers questions, so a
-//! request with a body is not one of its own.
+//! request with a body is not one of its own; the webhook takes one.
 
 /// More than any script needs to ask something, in bytes.
-pub(super) const LONGEST: usize = 8 * 1024;
-pub(super) const END: &[u8] = b"\r\n\r\n";
+pub(crate) const LONGEST: usize = 8 * 1024;
+pub(crate) const END: &[u8] = b"\r\n\r\n";
 
 const VERSION: &str = "HTTP/1.1";
 const SCHEME: &str = "bearer ";
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct Head {
+pub(crate) struct Head {
     pub method: String,
     pub path: String,
     pub query: Option<String>,
@@ -20,11 +20,22 @@ pub(super) struct Head {
     /// A web page sent it: a browser says so on its own, and no page can
     /// keep it from doing that.
     pub from_a_page: bool,
+    /// Of the body that comes after it, in bytes.
+    pub length: Option<usize>,
+    /// How a request to the webhook is signed.
+    pub time: Option<String>,
+    pub nonce: Option<String>,
+    pub signature: Option<String>,
 }
 
-/// Reads everything before the empty line; `None` for anything out of the
-/// ordinary.
-pub(super) fn read(bytes: &[u8]) -> Option<Head> {
+/// Reads everything before the empty line of a request without a body;
+/// `None` for anything out of the ordinary.
+pub(crate) fn read(bytes: &[u8]) -> Option<Head> {
+    read_with_body(bytes).filter(|head| head.length.is_none_or(|length| length == 0))
+}
+
+/// The same for one that may have a body, of a length it tells.
+pub(crate) fn read_with_body(bytes: &[u8]) -> Option<Head> {
     let text = std::str::from_utf8(bytes).ok()?;
     let mut lines = text.split("\r\n");
     let mut head = asked(lines.next()?)?;
@@ -36,8 +47,11 @@ pub(super) fn read(bytes: &[u8]) -> Option<Head> {
             "host" => head.host = Some(value.to_owned()),
             "authorization" => head.key = bearer(value).map(str::to_owned),
             "origin" | "referer" => head.from_a_page = true,
-            "content-length" if value == "0" => {}
-            "content-length" | "transfer-encoding" | "upgrade" => return None,
+            "content-length" => head.length = Some(length(value)?),
+            "x-phoenix-time" => head.time = Some(value.to_owned()),
+            "x-phoenix-nonce" => head.nonce = Some(value.to_owned()),
+            "x-phoenix-signature" => head.signature = Some(value.to_owned()),
+            "transfer-encoding" | "upgrade" => return None,
             other if other.starts_with("sec-fetch-") => {
                 head.from_a_page = true;
                 continue;
@@ -84,6 +98,12 @@ fn header(line: &str) -> Option<(&str, &str)> {
     (is_name && is_plain(value)).then_some((name, value.trim_matches(' ')))
 }
 
+/// Digits only: a sign or a list could be read in another way.
+fn length(value: &str) -> Option<usize> {
+    let is_number = !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit());
+    is_number.then(|| value.parse().ok())?
+}
+
 /// Also keeps a lone line break from hiding in a line.
 fn is_plain(text: &str) -> bool {
     text.bytes().all(|byte| (b' '..=b'~').contains(&byte))
@@ -113,9 +133,34 @@ mod tests {
                 query: Some("after=3".to_owned()),
                 host: Some("127.0.0.1:47800".to_owned()),
                 key: Some("phx_read_1".to_owned()),
-                from_a_page: false,
+                ..Head::default()
             })
         );
+    }
+
+    #[test]
+    fn body_is_taken_only_where_it_is_expected_and_of_a_plain_length() {
+        let post = "POST /rutin HTTP/1.1\r\nHost: a\r\nX-Phoenix-Time: 5\r\n\
+                    X-Phoenix-Nonce: n\r\nX-Phoenix-Signature: s";
+        let with = |line: &str| format!("{post}\r\n{line}").into_bytes();
+        let head = read_with_body(&with("Content-Length: 12")).expect("read");
+        assert_eq!(head.length, Some(12));
+        assert_eq!(head.time.as_deref(), Some("5"));
+        assert_eq!(head.nonce.as_deref(), Some("n"));
+        assert_eq!(head.signature.as_deref(), Some("s"));
+        assert_eq!(read(&with("Content-Length: 12")), None);
+        assert!(read(&with("Content-Length: 0")).is_some());
+        for line in [
+            "Content-Length: +12",
+            "Content-Length: 12, 12",
+            "Content-Length:",
+            "Content-Length: 99999999999999999999999",
+            "Content-Length: 1\r\nContent-Length: 1",
+            "Transfer-Encoding: chunked",
+            "X-Phoenix-Nonce: another",
+        ] {
+            assert_eq!(read_with_body(&with(line)), None, "{line}");
+        }
     }
 
     #[test]

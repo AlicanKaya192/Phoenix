@@ -37,6 +37,7 @@ export const ptBR: AyarMetinleri = {
     hafiza: "O que os agentes lembram de um projeto. Cada novo registro depende da sua aprovação.",
     gorunum: "Tema, texto e movimento.",
     guvenlik: "Você decide para que os agentes precisam pedir permissão.",
+    tetikleyiciler: "O que põe o Phoenix para trabalhar além do relógio. Tudo começa desativado.",
     yedek: "Um backup criptografado das configurações, regras e histórico de sessões do Phoenix.",
     kisayollar:
       "Para mudar, clique no lápis da linha e pressione as novas teclas. Um atalho já em uso não é salvo.",

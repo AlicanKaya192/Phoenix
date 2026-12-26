@@ -338,7 +338,7 @@ impl Search {
     async fn run_in(&mut self, folder: &std::path::Path, commit: &str) -> Result<Finished, Cut> {
         let (desk, path, commit) = (self.desk.clone(), folder.to_path_buf(), commit.to_owned());
         beside(move || Ok(desk.open_trial(&path, &commit)?)).await?;
-        Ok(command::run(&self.command, folder, self.limit, &mut self.halt).await)
+        Ok(command::run(&self.command, &[], folder, self.limit, &mut self.halt).await)
     }
 
     async fn close(&self, folder: PathBuf, commit: &str) -> Result<(), Cut> {

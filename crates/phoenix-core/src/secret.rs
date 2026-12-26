@@ -213,6 +213,12 @@ pub(crate) fn shell(command: &str) -> Command {
     shell
 }
 
+/// Whether [`shell`] takes `"$NAME"` for one word, whatever it holds. `cmd`
+/// would read the value as a part of the command.
+pub(crate) fn shell_reads_variables() -> bool {
+    !cfg!(windows) || git_bash().is_some()
+}
+
 /// Git Bash: where the Claude CLI is told to find it, else next to `git`.
 fn git_bash() -> Option<PathBuf> {
     if let Some(path) = env::var_os("CLAUDE_CODE_GIT_BASH_PATH").map(PathBuf::from)

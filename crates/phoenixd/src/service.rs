@@ -5,6 +5,7 @@ use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
+use crate::webhook::WebhookDoor;
 use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
 use phoenix_core::{
@@ -38,6 +39,7 @@ pub struct CoreService<L: AgentLauncher> {
     program_folder: Option<PathBuf>,
     backups: Option<Arc<Backups>>,
     api: Option<ApiDoor<L>>,
+    webhook: Option<WebhookDoor<L>>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -57,6 +59,7 @@ impl<L: AgentLauncher> CoreService<L> {
             program_folder: None,
             backups: None,
             api: None,
+            webhook: None,
         }
     }
 
@@ -82,6 +85,21 @@ impl<L: AgentLauncher> CoreService<L> {
             obsidian_list: list,
             ..self
         }
+    }
+
+    /// Lets the user open the webhook at the first of `ports` that is free,
+    /// and opens it now if it was left open.
+    pub async fn with_webhook(self, ports: &[u16]) -> Self {
+        let webhook = WebhookDoor::new(Arc::clone(&self.core), ports.to_vec());
+        webhook.settle().await;
+        Self {
+            webhook: Some(webhook),
+            ..self
+        }
+    }
+
+    pub(crate) fn webhook(&self) -> Option<&WebhookDoor<L>> {
+        self.webhook.as_ref()
     }
 
     /// Lets the user open the local API at the first of `ports` that is free,
@@ -658,6 +676,9 @@ impl<L: AgentLauncher> CoreService<L> {
                 if let Some(api) = &self.api {
                     api.settle().await;
                 }
+                if let Some(webhook) = &self.webhook {
+                    webhook.settle().await;
+                }
                 Ok(ResponseBody::Policy { policy })
             }
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
@@ -987,6 +1008,7 @@ impl<L: AgentLauncher> CoreService<L> {
             }
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
+            Request::Triggers { request } => self.on_triggers(request).await,
             Request::LaterMessages { request } => {
                 let reply = self.core.later_messages(request).map_err(core_error)?;
                 Ok(ResponseBody::LaterMessages { reply })
@@ -1411,7 +1433,7 @@ fn history_unreadable() -> RpcError {
     )
 }
 
-fn forbidden() -> RpcError {
+pub(crate) fn forbidden() -> RpcError {
     error(
         ErrorCode::Forbidden,
         "this connection may not send this request",

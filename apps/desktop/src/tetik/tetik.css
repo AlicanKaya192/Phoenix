@@ -1,0 +1,233 @@
+/* The triggers' page (v5a.py `CSS_EK`). */
+
+.tet-proje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tet-maske {
+  display: inline-flex;
+  gap: 5px;
+  margin-right: 6px;
+}
+
+.tet-maske i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.tet-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tet-liste > li {
+  border-top: 1px solid var(--line);
+}
+
+.tet-satir {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 210px 30px;
+  align-items: center;
+  gap: 14px;
+  min-height: 50px;
+  padding: 8px 18px;
+  font-size: 13.5px;
+}
+
+.tet-satir.tet-talimat {
+  grid-template-columns: minmax(0, 1fr) 120px 150px auto;
+}
+
+.tet-talimat > :first-child {
+  overflow-wrap: anywhere;
+}
+
+.tet-satir.tet-bas {
+  min-height: 34px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.tet-kapali {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.tet-kesik {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tet-soluk {
+  color: var(--muted);
+}
+
+.tet-durum {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.tet-durum > .st {
+  font-size: 13px;
+}
+
+.tet-kotu {
+  color: var(--warn);
+}
+
+.tet-cikti {
+  padding: 0 18px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tet-cikti > summary {
+  cursor: pointer;
+}
+
+.tet-cikti > pre {
+  max-height: 200px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tet-dip,
+.tet-nasil {
+  margin: 0;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--faint);
+}
+
+.tet-nasil {
+  color: var(--muted);
+}
+
+.tet-nasil > dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 8px 0 0;
+}
+
+.tet-nasil dt {
+  color: var(--fg);
+}
+
+.tet-nasil dt:first-child {
+  grid-column: 1 / -1;
+}
+
+.tet-nasil dd {
+  margin: 0;
+}
+
+.tet-nasil dd:empty {
+  display: none;
+}
+
+.tet-yeni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.tet-yeni > .inp {
+  flex: 1 1 100%;
+  height: 34px;
+  font-size: 13.5px;
+}
+
+.tet-yeni > .tet-proje {
+  flex: 1;
+}
+
+.tet-alan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.tet-alan > .flbl {
+  margin-bottom: 0;
+}
+
+.tet-yol {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.inp.tet-komut {
+  width: 100%;
+  height: auto;
+  min-height: 64px;
+  max-height: 240px;
+  padding: 10px 12px;
+  line-height: 20px;
+  color: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+/* Under a message of the user, on its side. */
+.tet-hatirlat {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -8px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+button.tet-hatirlat:hover,
+button.tet-hatirlat:focus-visible {
+  color: var(--fg);
+}
+
+@media (max-width: 1100px) {
+  .tet-satir {
+    grid-template-columns: minmax(0, 1fr) 190px 30px;
+    row-gap: 4px;
+  }
+
+  .tet-satir.tet-bas {
+    display: none;
+  }
+
+  .tet-satir > .mono {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .tet-satir.tet-talimat {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

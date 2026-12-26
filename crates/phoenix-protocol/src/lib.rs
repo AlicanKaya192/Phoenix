@@ -35,6 +35,7 @@ mod settings;
 mod skill;
 mod thread;
 mod tree;
+mod trigger;
 mod vault;
 mod watcher;
 mod weather;
@@ -160,6 +161,12 @@ pub use tree::{
     Branch, BranchSummary, LineageEntry, SessionTree, Starter, SuggestedSession, SuggestionReason,
 };
 
+pub use trigger::{
+    HOOK_FILE, Hook, HookDraft, HookEvent, HookOutcome, HookRun, LONGEST_HOOK_COMMAND,
+    LONGEST_STANDING_ORDER, MOST_HOOKS, MOST_STANDING_HOURS, MOST_STANDING_ORDERS, StandingOrder,
+    TriggerListing, TriggerRefusal, TriggerReply, TriggerRequest, USUAL_STANDING_HOURS,
+    WebhookState,
+};
 pub use vault::{
     NoteAnswer, NoteStyle, VaultAuthor, VaultCarry, VaultHit, VaultLink, VaultListing, VaultNote,
     VaultNoteEntry, VaultRemoval, VaultSettings, VaultSkipped, VaultStructure, VaultTool,

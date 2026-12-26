@@ -39,6 +39,8 @@ export const fr: AyarMetinleri = {
     hafiza: "Ce que les agents retiennent d’un projet. Chaque nouveau souvenir demande ton accord.",
     gorunum: "Thème, texte et animations.",
     guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
+    tetikleyiciler:
+      "Ce qui met Phoenix au travail en dehors de l’horloge. Tout est désactivé au départ.",
     yedek: "Une sauvegarde chiffrée des réglages, des règles et de l’historique des sessions.",
     kisayollar:
       "Pour modifier, cliquer sur le crayon de la ligne puis appuyer sur les nouvelles touches. Un raccourci déjà pris n’est pas enregistré.",

@@ -38,6 +38,7 @@ export const id: AyarMetinleri = {
       "Yang diingat agen tentang sebuah proyek. Setiap catatan baru ditulis hanya kalau kamu setuju.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
+    tetikleyiciler: "Hal yang membuat Phoenix bekerja selain jadwal. Semuanya awalnya nonaktif.",
     yedek: "Cadangan terenkripsi untuk pengaturan, aturan, dan riwayat sesi Phoenix.",
     kisayollar:
       "Untuk mengubah, klik pensil di barisnya lalu tekan tombol baru. Pintasan yang sudah dipakai tidak disimpan.",

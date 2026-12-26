@@ -7,6 +7,7 @@ import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import type { RoomRequest } from "../protokol/uretilen/RoomRequest";
 import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
+import type { TriggerRequest } from "../protokol/uretilen/TriggerRequest";
 import { type Kisayol, RAKAM } from "./tus";
 
 /**
@@ -167,6 +168,8 @@ export const ISTEK_SINIFI = {
   merge: "onay",
   // As the strictest of what it holds; `RUTIN_ISTEK_SINIFI` tells them apart.
   routines: "onay",
+  // As the strictest of what it holds; `TETIK_ISTEK_SINIFI` tells them apart.
+  triggers: "onay",
   // As the strictest of what it holds; `SONRA_ISTEK_SINIFI` tells them apart.
   later_messages: "yerinde",
   // The helper makes these for the CLI of a session.
@@ -290,6 +293,26 @@ export const RUTIN_ISTEK_SINIFI = {
   stop_run: "yerinde",
 } as const satisfies Record<RoutineRequest["kind"], IstekSinifi>;
 
+/** The same for what one `triggers` request holds. */
+export const TETIK_ISTEK_SINIFI = {
+  look: "okur",
+  pick_routine: "yerinde",
+  edit_hook: "yerinde",
+  remove_hook: "yerinde",
+  set_standing_hours: "yerinde",
+  // It speaks for the user in every turn.
+  add_standing: "yerinde",
+  cancel_standing: "yerinde",
+  switch_standing: "yerinde",
+  // These let something run while nobody asks, or open the door for it.
+  switch_webhook: "onay",
+  make_key: "onay",
+  copy_key: "onay",
+  switch_hooks: "onay",
+  add_hook: "onay",
+  approve_hook: "onay",
+} as const satisfies Record<TriggerRequest["kind"], IstekSinifi>;
+
 /** The same for what one `later_messages` request holds. */
 export const SONRA_ISTEK_SINIFI = {
   look: "okur",
@@ -314,6 +337,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
     case "routines":
       return RUTIN_ISTEK_SINIFI[istek.params.request.kind];
+    case "triggers":
+      return TETIK_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":
       return SONRA_ISTEK_SINIFI[istek.params.request.kind];
     default:
@@ -431,6 +456,7 @@ export const KOMUTLAR = komutlariKaydet({
   "ayar-hafiza": { grup: "ayarlar", simge: "hafiza", yer: "ayarlar" },
   "ayar-gorunum": { grup: "ayarlar", simge: "palette", yer: "ayarlar" },
   "ayar-guvenlik": { grup: "ayarlar", simge: "lock", yer: "ayarlar" },
+  "ayar-tetikleyiciler": { grup: "ayarlar", simge: "simsek", yer: "ayarlar" },
   "ayar-yedek": { grup: "ayarlar", simge: "yedek", yer: "ayarlar" },
   "ayar-kisayollar": { grup: "ayarlar", simge: "kbd", yer: "ayarlar" },
   "ayar-hakkinda": { grup: "ayarlar", simge: "info", yer: "ayarlar" },

@@ -73,6 +73,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     "ayar-hafiza": ayar.sayfalar.hafiza,
     "ayar-gorunum": ayar.sayfalar.gorunum,
     "ayar-guvenlik": ayar.sayfalar.guvenlik,
+    "ayar-tetikleyiciler": ayar.sayfalar.tetikleyiciler,
     "ayar-yedek": ayar.sayfalar.yedek,
     "ayar-kisayollar": ayar.sayfalar.kisayollar,
     "ayar-hakkinda": ayar.sayfalar.hakkinda,

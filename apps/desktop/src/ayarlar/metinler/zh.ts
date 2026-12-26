@@ -37,6 +37,7 @@ export const zh: AyarMetinleri = {
     hafiza: "智能体记住的项目内容。每条新记录都要经你同意才会写入。",
     gorunum: "主题、文字和动效。",
     guvenlik: "由你决定智能体在哪些事情上需要请求许可。",
+    tetikleyiciler: "除定时之外让 Phoenix 开始工作的方式。默认全部关闭。",
     yedek: "Phoenix 的设置、规则和会话记录的加密备份。",
     kisayollar: "要更改，请点击该行的铅笔并按下新的按键。已被占用的快捷键不会保存。",
     hakkinda: "版本、更新和许可信息。",

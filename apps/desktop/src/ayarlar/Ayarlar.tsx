@@ -26,6 +26,7 @@ import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import { ResimAyari } from "../resim/ResimAyari";
 import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
+import { Tetikleyiciler } from "../tetik/Tetikleyiciler";
 import type { Kabuk } from "../uygulama/kabuk";
 import { CanliYedek } from "../yedek/CanliYedek";
 import type { YerelDurum } from "../yerel/useYerelModeller";
@@ -68,6 +69,7 @@ const CANLI_SAYFALAR = [
   "hafiza",
   "gorunum",
   "guvenlik",
+  "tetikleyiciler",
   "yedek",
   "kisayollar",
   "hakkinda",
@@ -100,6 +102,9 @@ interface AyarlarProps {
   onTema: (secim: ThemeChoice) => void;
   /** The page it opens on; the general one unless something led to another. */
   ilkSayfa?: CanliSayfa;
+  /** The folders of the projects Phoenix knows, and the one that is open. */
+  projeler?: readonly string[];
+  proje?: string | null;
   onKapat: () => void;
   /** Leaves the settings for the vault's screen. */
   onVaultAc?: () => void;
@@ -136,6 +141,8 @@ export function Ayarlar({
   onMesajaGit,
   cikis,
   simdi,
+  projeler = [],
+  proje = null,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
@@ -480,6 +487,16 @@ export function Ayarlar({
               </>
             }
             tumu={false}
+          />
+        );
+      case "tetikleyiciler":
+        return (
+          <Tetikleyiciler
+            cekirdek={cekirdek}
+            projeler={projeler}
+            proje={proje}
+            onKlasorSec={kabuk.klasorSec?.bind(kabuk)}
+            simdi={simdi}
           />
         );
       case "yedek":

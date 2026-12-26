@@ -36,6 +36,7 @@ export const tr = {
     hafiza: "Ajanların projede hatırladıkları. Her yeni kayıt senin onayınla yazılır.",
     gorunum: "Tema, yazı ve hareket.",
     guvenlik: "Ajanların ne için izin isteyeceğini sen belirlersin.",
+    tetikleyiciler: "Phoenix'i saat dışında harekete geçirenler. Hepsi kapalı gelir.",
     yedek: "Phoenix ayarlarının, kurallarının ve oturum geçmişinin şifreli yedeği.",
     kisayollar:
       "Değiştirmek için satırdaki kaleme tıkla ve yeni tuşlara bas. Çakışan kısayol kaydedilmez.",

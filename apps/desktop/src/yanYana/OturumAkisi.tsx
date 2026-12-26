@@ -36,6 +36,7 @@ import { Akis } from "../sohbet/Akis";
 import { dosyaYazarMi, KlasorBaglami } from "../sohbet/arac";
 import type { SirDegerleri } from "../sohbet/SirKarti";
 import type { SoruYanitlari } from "../sohbet/SoruKarti";
+import { type Hatirlat, HatirlatBaglami } from "../tetik/HatirlatDugmesi";
 
 /** A session a pane shows, with what its events add up to. */
 export interface AcikOturum {
@@ -83,6 +84,8 @@ export interface OturumEylemleri {
   kaydiniOku: (oturum: string) => void;
   /** Starts a branch after the message with that number in the session's record. */
   catalla: (oturum: string, seq: number) => void;
+  /** Keeps words as a standing order of the session's project; absent where that is off. */
+  hatirlat: (oturum: string) => Hatirlat | undefined;
   /** Copies files into the session's folder; absent for a session with a project. */
   dosyaEkle: (oturum: string) => (() => void) | undefined;
   /** What can be done with words selected in the session's messages. */
@@ -184,70 +187,74 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
       }}
     >
       <KlasorBaglami value={klasor}>
-        <DosyaEkleBaglami value={eylemler.dosyaEkle(kimlik)}>
-          <OturumHafizasi oturum={kimlik} oneriler={oneriler} sor={eylemler.hafizaSor}>
-            <AyarTaslagiBaglami
-              value={{
-                simdi: ayarTaslagi.simdi,
-                sayfaAc: ayarTaslagi.sayfaAc,
-                yanitla: yazilabilir
-                  ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
-                  : undefined,
-              }}
-            >
-              <BeceriOnerisiBaglami
-                value={
-                  yazilabilir ? (oneri, ekle) => eylemler.beceriOnerisi(kimlik, oneri, ekle) : null
-                }
+        <HatirlatBaglami value={(yazilabilir && eylemler.hatirlat(kimlik)) || null}>
+          <DosyaEkleBaglami value={eylemler.dosyaEkle(kimlik)}>
+            <OturumHafizasi oturum={kimlik} oneriler={oneriler} sor={eylemler.hafizaSor}>
+              <AyarTaslagiBaglami
+                value={{
+                  simdi: ayarTaslagi.simdi,
+                  sayfaAc: ayarTaslagi.sayfaAc,
+                  yanitla: yazilabilir
+                    ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
+                    : undefined,
+                }}
               >
-                <KopmaBaglami
+                <BeceriOnerisiBaglami
                   value={
                     yazilabilir
-                      ? {
-                          yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
-                          mesajYaz: () => eylemler.mesajYaz(kimlik),
-                          yeniOturum: eylemler.yeniOturum,
-                        }
+                      ? (oneri, ekle) => eylemler.beceriOnerisi(kimlik, oneri, ekle)
                       : null
                   }
                 >
-                  <AlintiAlani {...eylemler.alinti(kimlik)}>
-                    <PlanPaneliBaglami
-                      value={{
-                        acik: eylemler.planPaneli.acik,
-                        ac: (plan) => eylemler.planPaneli.ac(eskiPlanKimligi(durum.ogeler, plan)),
-                      }}
-                    >
-                      <Akis
-                        ogeler={durum.ogeler}
-                        izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-                        sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-                        soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-                        planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-                        oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-                        cevapEylemleri={
-                          sonCevap !== null && (
-                            <CevapEylemleri
-                              onKopyala={() => kopyala(sonCevap)}
-                              onCatalla={catallama(sonBitenMetin(durum))}
-                              onDevret={() => eylemler.devret(kimlik)}
-                              onFark={
-                                dosyaDegistirdiMi(oturum.olaylar)
-                                  ? () => eylemler.farkiAc(kimlik)
-                                  : undefined
-                              }
-                            />
-                          )
-                        }
-                        blokEylemleri={eskiCevapEylemleri}
-                      />
-                    </PlanPaneliBaglami>
-                  </AlintiAlani>
-                </KopmaBaglami>
-              </BeceriOnerisiBaglami>
-            </AyarTaslagiBaglami>
-          </OturumHafizasi>
-        </DosyaEkleBaglami>
+                  <KopmaBaglami
+                    value={
+                      yazilabilir
+                        ? {
+                            yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
+                            mesajYaz: () => eylemler.mesajYaz(kimlik),
+                            yeniOturum: eylemler.yeniOturum,
+                          }
+                        : null
+                    }
+                  >
+                    <AlintiAlani {...eylemler.alinti(kimlik)}>
+                      <PlanPaneliBaglami
+                        value={{
+                          acik: eylemler.planPaneli.acik,
+                          ac: (plan) => eylemler.planPaneli.ac(eskiPlanKimligi(durum.ogeler, plan)),
+                        }}
+                      >
+                        <Akis
+                          ogeler={durum.ogeler}
+                          izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                          sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                          soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                          planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                          oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                          cevapEylemleri={
+                            sonCevap !== null && (
+                              <CevapEylemleri
+                                onKopyala={() => kopyala(sonCevap)}
+                                onCatalla={catallama(sonBitenMetin(durum))}
+                                onDevret={() => eylemler.devret(kimlik)}
+                                onFark={
+                                  dosyaDegistirdiMi(oturum.olaylar)
+                                    ? () => eylemler.farkiAc(kimlik)
+                                    : undefined
+                                }
+                              />
+                            )
+                          }
+                          blokEylemleri={eskiCevapEylemleri}
+                        />
+                      </PlanPaneliBaglami>
+                    </AlintiAlani>
+                  </KopmaBaglami>
+                </BeceriOnerisiBaglami>
+              </AyarTaslagiBaglami>
+            </OturumHafizasi>
+          </DosyaEkleBaglami>
+        </HatirlatBaglami>
       </KlasorBaglami>
     </DevirBaglami>
   );

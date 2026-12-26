@@ -44,6 +44,7 @@ export type CizilenSayfa =
   | "hafiza"
   | "gorunum"
   | "guvenlik"
+  | "tetikleyiciler"
   | "yedek"
   | "kisayollar"
   | "hakkinda";

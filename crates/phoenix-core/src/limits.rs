@@ -512,6 +512,8 @@ mod tests {
         ("routine_runs", Held::OpensNothing),
         // By `LaterMessages::take_due`, before each goes out.
         ("later_messages", Held::WhereUsed),
+        // By `Triggers::is_allowed`, before each request, hook and turn.
+        ("triggers", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

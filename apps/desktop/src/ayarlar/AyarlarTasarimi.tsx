@@ -22,6 +22,7 @@ import { SesOrnegi } from "../sesler/SesOrnegi";
 import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { ORNEK_SESLI, ORNEK_YAZILI } from "../sesli/SesliTasarimi";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
+import { TetikTasarimi } from "../tetik/TetikTasarimi";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { YedekTasarimi } from "../yedek/YedekTasarimi";
@@ -75,6 +76,9 @@ export type AyarEkrani =
   | "kisayollar"
   | "sesler-kapali"
   | "sesler-acik"
+  | "tetikleyiciler"
+  | "tetikleyiciler-kanca"
+  | "tetikleyiciler-uyari"
   | "yedek"
   | "yedek-geri-yukle"
   | "bilgisayar"
@@ -184,6 +188,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "vault-cop" || ekran === "vault-obsidian") {
     return "vault";
+  }
+  if (ekran === "tetikleyiciler-kanca" || ekran === "tetikleyiciler-uyari") {
+    return "tetikleyiciler";
   }
   if (ekran === "yedek-geri-yukle") {
     return "yedek";
@@ -296,6 +303,12 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <SesOrnegi acik={false} />;
     case "sesler-acik":
       return <SesOrnegi acik />;
+    case "tetikleyiciler":
+      return <TetikTasarimi />;
+    case "tetikleyiciler-kanca":
+      return <TetikTasarimi pencere="kanca" />;
+    case "tetikleyiciler-uyari":
+      return <TetikTasarimi pencere="uyari" />;
     case "yedek":
       return <YedekTasarimi />;
     case "yedek-geri-yukle":

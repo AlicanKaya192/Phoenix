@@ -57,7 +57,7 @@ export function degisiklikler(satirlar: readonly DraftRow[]): LookChoice[] {
 const ALAN_SAYFASI: Record<LockedArea, CanliSayfa | null> = {
   permission_cards: "guvenlik",
   policy_file: "guvenlik",
-  hooks: null,
+  hooks: "tetikleyiciler",
   mcp_servers: "mcp",
   routines: null,
   vault: "vault",

@@ -37,6 +37,7 @@ export const ko: AyarMetinleri = {
     hafiza: "에이전트가 프로젝트에 대해 기억하는 내용입니다. 새 기록은 승인해야만 저장됩니다.",
     gorunum: "테마, 글자, 움직임.",
     guvenlik: "에이전트가 무엇에 대해 허락을 구할지 직접 정합니다.",
+    tetikleyiciler: "시간 외에 Phoenix를 움직이는 것들. 처음에는 모두 꺼져 있습니다.",
     yedek: "Phoenix의 설정, 규칙, 세션 기록을 암호화해 백업합니다.",
     kisayollar:
       "바꾸려면 줄의 연필을 누르고 새 키를 누르세요. 이미 쓰는 단축키는 저장되지 않습니다.",

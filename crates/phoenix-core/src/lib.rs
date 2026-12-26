@@ -48,6 +48,7 @@ mod text;
 mod threads;
 mod transfer;
 mod tree;
+mod trigger;
 mod vault;
 mod waits;
 mod watcher;
@@ -67,7 +68,7 @@ pub use computer::{
 };
 pub use core::{
     ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
-    Start, guideline_candidates,
+    Start, Writing, guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
 pub use library::{Library, OwnSkills, SkillAnswer, SkillHub, SuggestionError};
@@ -86,8 +87,9 @@ pub use phoenix_adapter_gemini::GeminiCli;
 pub use phoenix_permission::may_change_files;
 pub use plan::PlanReply;
 pub use recorder::{Recorder, now_ms};
-pub use routine::{RoutineFault, Routines, RunStart};
+pub use routine::{NotSetOff, RoutineFault, Routines, RunStart};
 pub use slots::HeldTurns;
+pub use trigger::{BadSignature, SIGNED_FOR_SECS, Signed, TriggerFault, Triggers, signature};
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
 pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};
 pub use weather::WeatherAnswer;

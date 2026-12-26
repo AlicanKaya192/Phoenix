@@ -5,7 +5,7 @@
 //! Only the window reaches it. No agent puts a branch in it, hears its
 //! command or starts it, and nothing here is said to one.
 
-mod command;
+pub(crate) mod command;
 mod run;
 
 use crate::guidelines::is_invisible;

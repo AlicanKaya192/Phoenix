@@ -114,7 +114,9 @@ describe("a draft in the chat", () => {
 });
 
 describe("the pages of the locked rows", () => {
-  const kilitli = (area: "hooks" | "mcp_servers" | "permission_cards" | null): DraftRow => ({
+  const kilitli = (
+    area: "hooks" | "routines" | "mcp_servers" | "permission_cards" | null,
+  ): DraftRow => ({
     kind: "locked",
     area,
     name: "x",
@@ -127,7 +129,8 @@ describe("the pages of the locked rows", () => {
       "guvenlik",
       "mcp",
     ]);
-    expect(kilitliSayfalar([kilitli("hooks"), kilitli(null)])).toEqual(["genel"]);
+    expect(kilitliSayfalar([kilitli("hooks")])).toEqual(["tetikleyiciler"]);
+    expect(kilitliSayfalar([kilitli("routines"), kilitli(null)])).toEqual(["genel"]);
     expect(kilitliSayfalar([buyut(110)])).toEqual([]);
   });
 });

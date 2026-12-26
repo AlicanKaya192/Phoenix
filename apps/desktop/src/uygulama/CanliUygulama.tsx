@@ -126,6 +126,8 @@ import {
   saveThemeChoice,
   type ThemeChoice,
 } from "../tema/tema";
+import { useTetikMetinleri } from "../tetik/metinler";
+import { useTetikler } from "../tetik/useTetikler";
 import { CanliVault } from "../vault/CanliVault";
 import { type BolmeYeri, BosBolmeCercevesi, OturumBolmesi } from "../yanYana/Bolme";
 import { BolmeIzgarasi } from "../yanYana/BolmeIzgarasi";
@@ -884,6 +886,8 @@ function CanliEkranlar({
   const sonraMetni = useSonraMetinleri();
   const rutinMetni = useRutinMetinleri();
   const gidenler = acik?.olaylar.filter((olay) => olay.type === "user_message").length ?? 0;
+  const tetikler = useTetikler(cekirdek, acikAyar !== null);
+  const tetikMetni = useTetikMetinleri();
   const sonrakiler = useSonrakiMesajlar(cekirdek, yazilabilir ? secili : null, gidenler);
   const sonrakiIste = async (istek: LaterRequest): Promise<string | null> => {
     const cevap = await sonrakiler.iste(istek);
@@ -1270,6 +1274,21 @@ function CanliEkranlar({
     },
     kaydiniOku,
     catalla: (kimlik, seq) => void catalla(kimlik, seq),
+    hatirlat: (kimlik) => {
+      const ozeti = oturumOzeti(kimlik);
+      if (!tetikler.liste?.allowed || !tetikler.liste.standing_on || !ozeti?.cwd || ozeti.scratch) {
+        return undefined;
+      }
+      const folder = projeKlasoru(ozeti.cwd);
+      return async (text) => {
+        const cevap = await tetikler.iste({ kind: "add_standing", text, folder });
+        return cevap === null
+          ? tetikMetni.olmadi
+          : cevap.kind === "refused"
+            ? tetikMetni.redler[cevap.refusal]
+            : null;
+      };
+    },
     dosyaEkle: (kimlik) => {
       const ozeti = oturumOzeti(kimlik);
       return dosyaEkleme && ozeti?.scratch
@@ -1978,10 +1997,20 @@ function CanliEkranlar({
     "ayar-hafiza": ayarSayfasi("hafiza"),
     "ayar-gorunum": ayarSayfasi("gorunum"),
     "ayar-guvenlik": ayarSayfasi("guvenlik"),
+    "ayar-tetikleyiciler": ayarSayfasi("tetikleyiciler"),
     "ayar-yedek": ayarSayfasi("yedek"),
     "ayar-kisayollar": ayarSayfasi("kisayollar"),
     "ayar-hakkinda": ayarSayfasi("hakkinda"),
   });
+
+  /** Every project a chat was in, the open one first. */
+  const bilinenProjeler = [
+    ...new Map(
+      [proje, ...oturumlar.filter(({ scratch }) => !scratch).map(({ cwd }) => cwd)]
+        .filter((yol): yol is string => !!yol)
+        .map((yol) => [projeAnahtari(yol), projeKlasoru(yol)]),
+    ).values(),
+  ];
 
   if (acikAyar) {
     return (
@@ -2000,6 +2029,8 @@ function CanliEkranlar({
         onTema={temaSec}
         ilkSayfa={acikAyar}
         cikis={ekranCikisi}
+        projeler={bilinenProjeler}
+        proje={proje}
         onKapat={() => setAcikAyar(null)}
         onVaultAc={() => {
           setAcikAyar(null);
@@ -2217,15 +2248,6 @@ function CanliEkranlar({
       <Simge ad="panel" boyut={17} />
     </button>
   );
-  /** Every project a chat was in, the open one first. */
-  const rutinProjeleri = [
-    ...new Map(
-      [proje, ...oturumlar.filter(({ scratch }) => !scratch).map(({ cwd }) => cwd)]
-        .filter((yol): yol is string => !!yol)
-        .map((yol) => [projeAnahtari(yol), projeKlasoru(yol)]),
-    ).values(),
-  ];
-
   const kenarCubugu = (
     <KenarCubugu
       kip={taraflar.kip}
@@ -2383,7 +2405,7 @@ function CanliEkranlar({
               <CanliRutinler
                 cekirdek={cekirdek}
                 rutinler={rutinler}
-                projeler={rutinProjeleri}
+                projeler={bilinenProjeler}
                 proje={proje}
                 onKlasorSec={() => kabuk.klasorSec()}
                 onSohbetiAc={oturumSec}

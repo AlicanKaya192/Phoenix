@@ -67,12 +67,32 @@ impl From<RoutineRefusal> for RoutineFault {
     }
 }
 
+/// Why a request from outside started no run.
+#[derive(Debug, thiserror::Error)]
+pub enum NotSetOff {
+    /// It is off, or gone.
+    #[error("the routine is not on")]
+    NotOn,
+    #[error("the run before has not ended")]
+    StillRunning,
+    #[error("it is outside the routine's hours")]
+    OutsideHours,
+    #[error("what the last run cost is not known")]
+    SpendingUnknown,
+    #[error("the policy file does not allow it")]
+    LockedByPolicy,
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}
+
 /// A run that is to start now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunStart {
     pub run_id: String,
     pub routine_id: String,
     pub draft: RoutineDraft,
+    /// What came with the request that set it off.
+    pub data: Option<String>,
     /// The local day, as `1225` for the 25th of December.
     pub day: String,
 }
@@ -319,12 +339,56 @@ impl Routines {
         Ok(())
     }
 
+    /// Starts one now for a request from outside, which brought `data`. The
+    /// user turned it on, and its hours hold as at any other time.
+    pub fn set_off(&self, id: &str, data: String) -> Result<String, NotSetOff> {
+        self.set_off_at(id, data, now_ms())
+    }
+
+    fn set_off_at(&self, id: &str, data: String, now_ms: u64) -> Result<String, NotSetOff> {
+        let mut done = Err(NotSetOff::NotOn);
+        self.keep(|state| {
+            done = self.set_off_in(state, id, now_ms);
+        })?;
+        let start = done?;
+        let run_id = start.run_id.clone();
+        let data = Some(data).filter(|data| !data.is_empty());
+        lock(&self.wanted).push(RunStart { data, ..start });
+        self.changed.notify_one();
+        Ok(run_id)
+    }
+
+    fn set_off_in(&self, state: &mut State, id: &str, now: u64) -> Result<RunStart, NotSetOff> {
+        if !self.is_allowed() {
+            return Err(NotSetOff::LockedByPolicy);
+        }
+        let routine = state.routine(id).map_err(|_| NotSetOff::NotOn)?.clone();
+        if !routine.on {
+            return Err(NotSetOff::NotOn);
+        }
+        if state.has_open_run(id) {
+            return Err(NotSetOff::StillRunning);
+        }
+        if !tells_spending(routine.draft.agent) || routine.price_lost {
+            return Err(NotSetOff::SpendingUnknown);
+        }
+        if !is_within(routine.draft.hours, now, &self.zone) {
+            state.note(routine.run(now, RunOutcome::OutsideHours));
+            return Err(NotSetOff::OutsideHours);
+        }
+        let run = routine.run(now, RunOutcome::Running);
+        let start = self.start(&routine, &run, now);
+        state.note(run);
+        Ok(start)
+    }
+
     fn start(&self, routine: &Kept, run: &RoutineRun, now_ms: u64) -> RunStart {
         let date = shown_at(now_ms, &self.zone).0.date();
         RunStart {
             run_id: run.id.clone(),
             routine_id: routine.id.clone(),
             draft: routine.draft.clone(),
+            data: None,
             day: format!("{:02}{:02}", date.month, date.day),
         }
     }
@@ -643,7 +707,7 @@ impl Routines {
             named.join("\n")
         };
         format!(
-            "Phoenix started you at a time the user set, and nobody is watching. Without a \
+            "Phoenix started you by itself, as the user has set up, and nobody is watching. Without a \
              question you may only:\n{named}\nAny other call waits until the user comes back, \
              which can take hours, and everything waits with it. Do what the task needs with what \
              you may do, and say at the end what you left out."

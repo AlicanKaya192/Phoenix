@@ -215,6 +215,7 @@ mod tests {
             host: Some(HOST.to_owned()),
             key: Some(key.to_owned()),
             from_a_page: false,
+            ..Head::default()
         }
     }
 

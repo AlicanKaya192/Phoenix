@@ -1,5 +1,6 @@
 //! Runs of routines, with scripted agents, under settings that ask nothing.
 
+mod hooks;
 mod quota;
 
 use super::super::PermissionSettings;
@@ -56,11 +57,13 @@ struct Stage {
     feeds: Mutex<HashMap<String, mpsc::UnboundedSender<AgentOutput>>>,
     /// The program of the agents is gone.
     is_missing: AtomicBool,
+    /// What the agents were told, turn by turn.
+    heard: Mutex<Vec<String>>,
 }
 
 struct Scripted(Arc<Stage>);
 
-struct ScriptedAgent(mpsc::UnboundedReceiver<AgentOutput>);
+struct ScriptedAgent(mpsc::UnboundedReceiver<AgentOutput>, Arc<Stage>);
 
 impl AgentLauncher for Scripted {
     type Session = ScriptedAgent;
@@ -81,12 +84,13 @@ impl AgentLauncher for Scripted {
         self.0.launches.lock().unwrap().push(request.clone());
         let mut feeds = self.0.feeds.lock().unwrap();
         feeds.insert(request.session_id.clone(), feed);
-        Ok(ScriptedAgent(outputs))
+        Ok(ScriptedAgent(outputs, Arc::clone(&self.0)))
     }
 }
 
 impl AgentSession for ScriptedAgent {
-    async fn send_user_message(&mut self, _: &str) -> Result<(), String> {
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        self.1.heard.lock().unwrap().push(text.to_owned());
         Ok(())
     }
 

@@ -167,7 +167,17 @@ impl<L: AgentLauncher> CoreService<L> {
                 Some(refusal) => Err(refusal.into()),
                 None => routines.edit(&id, draft),
             },
-            RoutineRequest::Remove { id } => routines.remove(&id),
+            RoutineRequest::Remove { id } => {
+                let done = routines.remove(&id);
+                if done.is_ok() {
+                    let forgotten = self.core.triggers().forget_routine(&id);
+                    forgotten.map_err(|failure| core_error(failure.into()))?;
+                    if let Some(webhook) = self.webhook() {
+                        webhook.settle().await;
+                    }
+                }
+                done
+            }
             RoutineRequest::Switch { id, on } => routines.switch(&id, on),
             RoutineRequest::AnswerMissed { id, run } => routines.answer_missed(&id, run),
             RoutineRequest::StopRun { run_id } => routines.stop_run(&run_id),

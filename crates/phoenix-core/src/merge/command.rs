@@ -39,14 +39,14 @@ static ORDERS: LazyLock<Regex> = LazyLock::new(|| {
 
 /// Why a run is to end before it has an answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Halt {
+pub(crate) enum Halt {
     /// The user stopped it.
     Stopped,
     /// Phoenix is closing.
     Closing,
 }
 
-pub(super) struct Finished {
+pub(crate) struct Finished {
     pub outcome: MergeOutcome,
     pub output: String,
     pub cut: bool,
@@ -74,14 +74,15 @@ impl Drop for Tree {
 }
 
 /// Runs `command` in `folder` until it ends, `limit` has passed or `halt`
-/// says so.
-pub(super) async fn run(
+/// says so. It finds `variables` beside those Phoenix has.
+pub(crate) async fn run(
     command: &str,
+    variables: &[(&str, &str)],
     folder: &Path,
     limit: Duration,
     halt: &mut watch::Receiver<Option<Halt>>,
 ) -> Finished {
-    let Ok((mut child, tree)) = start(shell(command), folder) else {
+    let Ok((mut child, tree)) = start(shell(command), variables, folder) else {
         return Finished::without_output(MergeOutcome::NotStarted);
     };
     let tail = Arc::new(Mutex::new(Tail::default()));
@@ -131,7 +132,11 @@ async fn halted(halt: &mut watch::Receiver<Option<Halt>>) -> Halt {
 
 /// Starts the command in a group of its own; where no group can hold it, it
 /// does not run, as nothing could end what it starts.
-fn start(mut command: Command, folder: &Path) -> io::Result<(Child, Tree)> {
+fn start(
+    mut command: Command,
+    variables: &[(&str, &str)],
+    folder: &Path,
+) -> io::Result<(Child, Tree)> {
     command
         .current_dir(folder)
         .stdin(Stdio::null())
@@ -139,6 +144,7 @@ fn start(mut command: Command, folder: &Path) -> io::Result<(Child, Tree)> {
         .stderr(Stdio::piped())
         .kill_on_drop(true);
     without_own_variables(command.as_std_mut());
+    command.envs(variables.iter().copied());
     ProcessGroup::hold_back(command.as_std_mut());
     let child = command.spawn()?;
     let pid = child
@@ -224,7 +230,7 @@ mod tests {
     }
 
     async fn ran(command: &str) -> Finished {
-        run(command, &folder("komut"), LONG, &mut nobody()).await
+        run(command, &[], &folder("komut"), LONG, &mut nobody()).await
     }
 
     #[tokio::test]
@@ -246,7 +252,7 @@ mod tests {
         let command = "(sleep 3; echo alive > left-behind) & wait";
 
         let limit = Duration::from_secs(1);
-        let finished = run(command, &folder, limit, &mut nobody()).await;
+        let finished = run(command, &[], &folder, limit, &mut nobody()).await;
 
         assert_eq!(finished.outcome, MergeOutcome::TimedOut);
         tokio::time::sleep(Duration::from_secs(4)).await;
@@ -266,7 +272,7 @@ mod tests {
             say.send_replace(Some(Halt::Stopped));
         };
 
-        let (finished, ()) = tokio::join!(run(command, &folder, LONG, &mut halt), stopper);
+        let (finished, ()) = tokio::join!(run(command, &[], &folder, LONG, &mut halt), stopper);
 
         assert_eq!(finished.outcome, MergeOutcome::Stopped);
         tokio::time::sleep(Duration::from_secs(4)).await;
@@ -280,7 +286,7 @@ mod tests {
         let command = "(sleep 9; echo alive > left-behind) & echo bitti";
         let began = Instant::now();
 
-        let finished = run(command, &folder, LONG, &mut nobody()).await;
+        let finished = run(command, &[], &folder, LONG, &mut nobody()).await;
 
         assert_eq!(finished.outcome, MergeOutcome::Passed);
         assert_eq!(finished.output, "bitti");
