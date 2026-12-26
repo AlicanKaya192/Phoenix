@@ -247,7 +247,9 @@ describe("the usage section", () => {
 
   it("has a row without a quota for the models that are on", () => {
     ac(2);
-    expect(screen.getByText("2 model açık").parentElement?.textContent).toContain("kota yok");
+    expect(screen.getByText("2 model açık").closest(".kul-satir")?.textContent).toContain(
+      "kota yok",
+    );
   });
 
   it("has none while no local model is on", () => {
