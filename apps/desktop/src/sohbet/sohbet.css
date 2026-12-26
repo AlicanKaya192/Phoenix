@@ -317,11 +317,14 @@
 }
 
 .dbody {
+  overflow: auto hidden;
   padding: 6px 0;
 }
 
 .dl {
   display: flex;
+  width: fit-content;
+  min-width: 100%;
   gap: 12px;
   padding: 0 12px;
   line-height: 21px;
@@ -337,12 +340,14 @@
 }
 
 .ln {
+  flex: none;
   width: 24px;
   text-align: right;
   color: var(--faint);
 }
 
 .sg {
+  flex: none;
   width: 8px;
   color: var(--faint);
 }
