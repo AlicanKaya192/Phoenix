@@ -3,9 +3,9 @@
 //! the user said yes to is done.
 
 use phoenix_core::{
-    AgentLauncher, AgentOutput, AgentSession, Core, CoreError, Desktop, KeepAwake, LaunchRequest,
-    ModelsError, NewSession, OwnToolCall, PermissionSettings, Place, Recorder, ShownElement,
-    ShownThing, ShownWindow, Start, WindowPicture,
+    AgentApproval, AgentLauncher, AgentOutput, AgentSession, Core, CoreError, Desktop, KeepAwake,
+    LaunchRequest, ModelsError, NewSession, OwnToolCall, PermissionSettings, Place, Recorder,
+    ShownElement, ShownThing, ShownWindow, Start, WindowPicture,
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision,
@@ -52,6 +52,10 @@ struct Screen {
     drawn: &'static str,
     /// So many pictures of it are still the same as before.
     pictures_until_drawn: Option<u32>,
+    /// What has the keys after a new line or a tab.
+    next_field: Option<Option<ShownElement>>,
+    /// The user presses the key for it after so many letters or places.
+    stopped_after: Option<usize>,
 }
 
 type StopKey = Arc<Mutex<Option<Box<dyn Fn() + Send>>>>;
@@ -98,6 +102,8 @@ impl MadeUp {
                 has_no_picture: false,
                 drawn: "",
                 pictures_until_drawn: None,
+                next_field: None,
+                stopped_after: None,
             }),
             StopKey::default(),
         ))
@@ -113,6 +119,14 @@ impl MadeUp {
 
     fn holds_stop_key(&self) -> bool {
         self.1.lock().unwrap().is_some()
+    }
+
+    /// The user stops the work once so much of the step is done.
+    fn stops_after(&self, count: usize) {
+        let wanted = self.0.lock().unwrap().stopped_after;
+        if wanted == Some(count) {
+            assert!(self.press_stop_key(), "the key is held");
+        }
     }
 
     fn change(&self, change: impl FnOnce(&mut Screen)) {
@@ -219,12 +233,42 @@ impl Desktop for MadeUp {
         self.did(format!("tekerlek {amount} {x},{y}"))
     }
 
-    fn drag(&self, points: &[(i32, i32)]) -> io::Result<()> {
+    fn drag(
+        &self,
+        points: &[(i32, i32)],
+        may_go_on: &dyn Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
+        for count in 0..points.len() {
+            self.stops_after(count);
+            may_go_on()?;
+        }
         self.did(format!("sürükle {points:?}"))
     }
 
-    fn type_text(&self, text: &str) -> io::Result<()> {
-        self.did(format!("yaz {text}"))
+    fn type_text(
+        &self,
+        window: isize,
+        text: &str,
+        may_go_on: &dyn Fn(Option<char>) -> io::Result<()>,
+    ) -> io::Result<()> {
+        assert_eq!(window, EDITOR, "the keys are for the window that was seen");
+        let mut typed = String::new();
+        for (count, letter) in text.chars().enumerate() {
+            self.stops_after(count);
+            if let Err(why) = may_go_on(typed.chars().last()) {
+                self.did(format!("yaz {typed}"))?;
+                return Err(why);
+            }
+            typed.push(letter);
+            if matches!(letter, '\n' | '\t') {
+                self.change(|screen| {
+                    if let Some(next) = screen.next_field.take() {
+                        screen.element = next;
+                    }
+                });
+            }
+        }
+        self.did(format!("yaz {typed}"))
     }
 
     fn press(&self, keys: &[&str]) -> io::Result<bool> {
@@ -437,6 +481,25 @@ impl Rig {
             picture,
             card,
         }
+    }
+
+    async fn next_card(&mut self) -> (String, String) {
+        let asked = async {
+            loop {
+                let event = self.events.recv().await.expect("the core lives");
+                if let EventKind::PermissionRequested {
+                    request_id,
+                    fingerprint,
+                    ..
+                } = event.kind
+                    && !fingerprint.is_empty()
+                {
+                    return (request_id, fingerprint);
+                }
+            }
+        };
+        let asked = tokio::time::timeout(STEP_TIMEOUT, asked).await;
+        asked.expect("a card is shown")
     }
 
     /// For each time the session's agent was started, whether with the tool.
@@ -912,6 +975,20 @@ async fn only_what_may_do_harm_is_asked_when_the_user_wants_it_so() {
         (named("İzin ver"), click(), true),
         (named("Kurulumu başlat"), click(), true),
         (named("Kur"), click(), true),
+        (named("Evet"), click(), true),
+        (named("Tamam"), click(), true),
+        (named("Tamamını göster"), click(), false),
+        (named("Abone ol"), click(), true),
+        (named("Aboneler"), click(), false),
+        (named("Uninstall"), click(), true),
+        // Signs the eye does not see do not hide the word.
+        (named("Se\u{200b}nd"), click(), true),
+        (named("De\u{ad}le\u{202e}te"), click(), true),
+        (named("\u{e74d}"), click(), true),
+        (named("₺149,99"), click(), true),
+        (named("US$ 9.99"), click(), false),
+        (named("149,99 TL"), click(), true),
+        (named("$5 kahve bardağı"), click(), false),
         (named("メッセージを削除"), click(), true),
         (named(""), click(), true),
         (None, click(), true),
@@ -988,6 +1065,8 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
             (named("Metin"), right, false),
             (named("Metin"), typed("merhaba\n"), false),
             (named("Metin"), press("Ctrl+S"), false),
+            // It may be a password, and a program that says so is not there.
+            (None, typed("merhaba"), true),
             (named("Mesajı Gönder"), click(), true),
             (named("Satın al"), press("Enter"), true),
         ] {
@@ -1028,6 +1107,120 @@ async fn nothing_is_typed_where_what_is_typed_is_hidden() {
         outcome.text
     );
     assert_eq!(rig.screen.done(), Vec::<String>::new());
+}
+
+/// A new line or a tab leads to the next field, which may be a hidden one.
+#[tokio::test]
+async fn typing_ends_before_a_field_that_hides_it_or_says_nothing() {
+    let mut rig = rig("sonraki-alan", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+    let hidden = Some(ShownElement {
+        name: "Parola".to_owned(),
+        is_password: true,
+    });
+    for (text, next, typed_of_it, said) in [
+        (
+            "ali\tsifre",
+            hidden.clone(),
+            "ali\t",
+            "only the user types it",
+        ),
+        ("ali\r\nsifre", hidden, "ali\n", "only the user types it"),
+        ("ali\tveli", None, "ali\t", "does not say which field"),
+        ("ali\tveli", named("Soyadı"), "ali\tveli", "Typed"),
+        ("ali\rveli", named("Metin"), "ali\nveli", "Typed"),
+    ] {
+        rig.screen.change(|screen| {
+            screen.element = named("Ad");
+            screen.next_field = Some(next.clone());
+            screen.done.clear();
+        });
+        let outcome = rig.step(typed(text), Decision::AllowOnce).await;
+        assert!(outcome.text.contains(said), "{text:?}: {}", outcome.text);
+        assert_eq!(rig.screen.done(), [format!("yaz {typed_of_it}")]);
+    }
+}
+
+#[tokio::test]
+async fn stop_key_ends_a_step_in_its_middle() {
+    for (step, input, done) in [
+        ("yazarken", typed("merhaba"), vec!["yaz mer"]),
+        (
+            "surukle",
+            drag(&[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)]),
+            vec![],
+        ),
+    ] {
+        let mut rig = rig(&format!("dur-{step}"), ComputerUse::AskRiskyOnly).await;
+        rig.at_the_editor().await;
+        rig.screen.change(|screen| screen.stopped_after = Some(3));
+        let outcome = rig.step(input, Decision::AllowOnce).await;
+        assert!(
+            !outcome.done && outcome.text.contains("the user stopped it"),
+            "{}",
+            outcome.text
+        );
+        assert_eq!(rig.screen.done(), done);
+    }
+}
+
+/// They bring another program to the front, or take the key the user stops
+/// the work with.
+#[tokio::test]
+async fn keys_the_system_takes_for_itself_are_not_pressed_and_not_asked_about() {
+    let mut rig = rig("sistem-tuslari", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    for keys in [
+        "Alt+Tab",
+        "alt + shift + tab",
+        "Alt+Esc",
+        "Control+Escape",
+        "Ctrl+Shift+Esc",
+        "Ctrl+Alt+Esc",
+    ] {
+        let outcome = rig.step(press(keys), Decision::AllowOnce).await;
+        assert!(!outcome.done && outcome.card.is_none(), "{keys}");
+    }
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+    assert!(rig.step(press("Escape"), Decision::AllowOnce).await.done);
+}
+
+/// Agents ask for more than one step in one breath: the yes to the first may
+/// come after the second was asked for.
+#[tokio::test]
+async fn steps_that_are_asked_for_together_are_each_done() {
+    let mut rig = rig("birlikte", ComputerUse::AskEveryAction).await;
+    rig.at_the_editor().await;
+    let steps = [typed("bir"), typed("iki")];
+    let feed = rig.stage.feeds.lock().unwrap()[&rig.session].clone();
+    let mut cards = Vec::new();
+    let mut answers = Vec::new();
+    for step in &steps {
+        let (reply, answered) = oneshot::channel();
+        let approval = AgentApproval::new(
+            None,
+            "mcp__phoenix__use_computer".to_owned(),
+            step.clone(),
+            move |allow| {
+                let _ = reply.send(allow);
+            },
+        );
+        feed.send(AgentOutput::Approval(approval)).expect("it runs");
+        answers.push(answered);
+        cards.push(rig.next_card().await);
+    }
+    for ((request_id, fingerprint), answered) in cards.iter().zip(answers) {
+        (rig.core)
+            .answer_permission(request_id, fingerprint, Decision::AllowOnce)
+            .expect("the card waits");
+        assert!(answered.await.expect("it is answered"));
+    }
+
+    for step in &steps {
+        let outcome = rig.step(step.clone(), Decision::Deny).await;
+        assert!(outcome.done && outcome.card.is_none(), "{}", outcome.text);
+    }
+    assert_eq!(rig.screen.done(), ["yaz bir", "yaz iki"]);
 }
 
 #[tokio::test]

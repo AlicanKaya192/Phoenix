@@ -110,8 +110,9 @@ pub fn click(x: i32, y: i32, button: Button, times: u32) -> io::Result<()> {
 
 /// Holds the left button down from the first point to the last one. A
 /// program sees only the places the pointer is at when it looks, so the way
-/// between them is gone in small steps.
-pub fn drag(points: &[(i32, i32)]) -> io::Result<()> {
+/// between them is gone in small steps. `may_go_on` is asked before each of
+/// them; its error ends the way there.
+pub fn drag(points: &[(i32, i32)], may_go_on: &dyn Fn() -> io::Result<()>) -> io::Result<()> {
     let Some((first, way)) = points.split_first() else {
         return Ok(());
     };
@@ -128,6 +129,7 @@ pub fn drag(points: &[(i32, i32)]) -> io::Result<()> {
     send(&[mouse(MOUSEEVENTF_LEFTDOWN, 0)])?;
     thread::sleep(TAKES_HOLD);
     let moved = steps.into_iter().try_for_each(|(x, y)| {
+        may_go_on()?;
         send(&[moved_to(x, y)])?;
         thread::sleep(pause);
         Ok(())
@@ -165,17 +167,32 @@ pub(super) fn touch() -> io::Result<()> {
     send(&[mouse(MOUSEEVENTF_MOVE, 0)])
 }
 
-/// Letter by letter, and only as long as the same window has the keys: the
-/// rest is for no other one.
-pub fn type_text(text: &str) -> io::Result<()> {
-    let window = in_front();
-    for (count, letter) in letters(text).enumerate() {
-        if in_front() != window {
-            return Err(io::Error::other(format!(
-                "another window came to the front after {count} letters, and the rest was not typed"
-            )));
+/// Letter by letter, and only as long as `window` has the keys: the rest is
+/// for no other one. `may_go_on` is given the letter before and asked before
+/// each; its error ends the typing there.
+pub fn type_text(
+    window: isize,
+    text: &str,
+    may_go_on: &dyn Fn(Option<char>) -> io::Result<()>,
+) -> io::Result<()> {
+    let is_in_front = || {
+        if in_front() == Some(window) {
+            Ok(())
+        } else {
+            Err(io::Error::other("another window came to the front"))
         }
-        send(&letter)?;
+    };
+    let mut last = None;
+    for (count, (letter, steps)) in letters(text).enumerate() {
+        may_go_on(last)
+            .and_then(|()| is_in_front())
+            .map_err(|why| {
+                io::Error::other(format!(
+                    "{why} after {count} letters, and the rest was not typed"
+                ))
+            })?;
+        send(&steps)?;
+        last = Some(letter);
         thread::sleep(BETWEEN_LETTERS);
     }
     Ok(())
@@ -188,20 +205,18 @@ pub fn press(keys: &[Key]) -> io::Result<()> {
 
 /// Each letter as such, whatever keyboard the user has. A new line is the
 /// key for it, which programs wait for.
-fn letters(text: &str) -> impl Iterator<Item = Vec<INPUT>> {
+fn letters(text: &str) -> impl Iterator<Item = (char, Vec<INPUT>)> {
     let letters: Vec<char> = text.replace("\r\n", "\n").chars().collect();
     letters.into_iter().map(|letter| {
         if letter == '\n' {
-            return pressed(&[Key::ENTER]);
+            return (letter, pressed(&[Key::ENTER]));
         }
-        letter
-            .encode_utf16(&mut [0; 2])
-            .iter()
-            .flat_map(|unit| {
-                [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP]
-                    .map(|flags| keyboard(0, *unit, flags))
-            })
-            .collect()
+        let units = letter.encode_utf16(&mut [0; 2]).to_vec();
+        let steps = units.into_iter().flat_map(|unit| {
+            [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP]
+                .map(|flags| keyboard(0, unit, flags))
+        });
+        (letter, steps.collect())
     })
 }
 
@@ -326,7 +341,8 @@ mod tests {
 
     #[test]
     fn letters_go_as_they_are_and_a_new_line_as_its_key() {
-        let steps = read(&letters("ğ\r\n😀").flatten().collect::<Vec<_>>());
+        let steps: Vec<_> = letters("ğ\r\n😀").flat_map(|(_, steps)| steps).collect();
+        let steps = read(&steps);
 
         let mut pair = [0; 2];
         '😀'.encode_utf16(&mut pair);
@@ -335,6 +351,18 @@ mod tests {
         expected.extend([(VK_RETURN, 0, false), (VK_RETURN, 0, true)]);
         expected.extend(pair.into_iter().flat_map(letter));
         assert_eq!(steps, expected);
+    }
+
+    #[test]
+    fn nothing_is_typed_for_a_window_that_is_not_in_front() {
+        // No window has this handle.
+        let typed = type_text(-1, "a", &|_| Ok(()));
+        let why = typed.expect_err("it is not in front").to_string();
+        assert!(why.contains("after 0 letters"), "{why}");
+
+        let stopped = type_text(-1, "a", &|_| Err(io::Error::other("dur")));
+        let why = stopped.expect_err("it was stopped").to_string();
+        assert!(why.starts_with("dur after 0 letters"), "{why}");
     }
 
     #[test]

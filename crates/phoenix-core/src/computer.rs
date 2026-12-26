@@ -5,6 +5,7 @@
 //! Phoenix. They decide only whether the user is asked, never that they are
 //! not asked where the setting says so.
 
+use crate::guidelines::is_invisible;
 use crate::session::{lock, new_id};
 use phoenix_permission::ComputerGate;
 use phoenix_protocol::{
@@ -35,6 +36,11 @@ const SETTLES: Duration = Duration::from_millis(350);
 /// So long after that one is waited for that shows nothing yet.
 const SHOWS_WITHIN: Duration = Duration::from_millis(650);
 const BETWEEN_PICTURES: Duration = Duration::from_millis(100);
+/// How long a program is given to go to the next field after a new line or a
+/// tab, before it is asked which one that is.
+const GOES_ON: Duration = Duration::from_millis(60);
+/// How long the yes to a step waits for the step itself.
+const PASS_LIFETIME: Duration = Duration::from_secs(60);
 /// How long a program that was started has for its first window.
 const STARTS_WITHIN: Duration = Duration::from_secs(8);
 /// Its first window is empty for a moment.
@@ -147,6 +153,12 @@ const RISKY_IN_TURKISH: &[&str] = &[
     "aktar",
     "boşalt",
     "çıkış",
+    "abone",
+    "kirala",
+    "bağışla",
+    "kaydol",
+    "sıfırla",
+    "yanıtla",
 ];
 /// "Silin", "Silmek", "Siparişi", "Ödemeyi": as `plain` writes them.
 const TURKISH_ENDINGS: &[&str] = &[
@@ -180,6 +192,19 @@ const RISKY_WORDS: &[&str] = &[
     "discard",
     "yes",
     "ok",
+    "uninstall",
+    "erase",
+    "subscribe",
+    "unsubscribe",
+    "upgrade",
+    "donate",
+    "rent",
+    "reply",
+    "reset",
+    "upload",
+    // Turkish, without the endings: "Tamamını göster" only shows more
+    "evet",
+    "tamam",
     // The other languages of Phoenix
     "senden",
     "absenden",
@@ -217,6 +242,9 @@ const RISKY_WORDS: &[&str] = &[
     "구매",
     "결제",
 ];
+/// What stands for money beside a number.
+const CURRENCY_SIGNS: &[char] = &['₺', '$', '€', '£', '¥', '₩', '₽', '₹'];
+const CURRENCIES: &[&str] = &["tl", "try", "usd", "eur", "gbp"];
 /// Keys that only move about; any other may do something.
 const HARMLESS_KEYS: &[&str] = &[
     "tab", "up", "down", "left", "right", "home", "end", "pageup", "pagedown", "escape", "esc",
@@ -280,9 +308,18 @@ pub trait Desktop: Send + Sync + 'static {
     fn start(&self, program: &str) -> io::Result<()>;
     fn click(&self, at: (i32, i32), button: ComputerButton, times: u32) -> io::Result<()>;
     /// With the left button held down, from the first point to the last.
-    fn drag(&self, points: &[(i32, i32)]) -> io::Result<()>;
+    /// `may_go_on` is asked on the way, and ends it by an error.
+    fn drag(&self, points: &[(i32, i32)], may_go_on: &dyn Fn() -> io::Result<()>)
+    -> io::Result<()>;
     fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()>;
-    fn type_text(&self, text: &str) -> io::Result<()>;
+    /// Only as long as `window` has the keys. `may_go_on` is asked before
+    /// each letter, by the one before it, and ends it by an error.
+    fn type_text(
+        &self,
+        window: isize,
+        text: &str,
+        may_go_on: &dyn Fn(Option<char>) -> io::Result<()>,
+    ) -> io::Result<()>;
     /// `false` when one of the names is no key.
     fn press(&self, keys: &[&str]) -> io::Result<bool>;
     /// Calls `stop` whenever the user presses the one key for it, for as long
@@ -416,9 +453,11 @@ struct Chat {
     stood: HashMap<String, Vec<ShownThing>>,
     /// Its window as the agent saw it last, by what the picture adds up to.
     looked: HashMap<String, u64>,
-    judged: Option<Judged>,
-    /// A yes that was given before the call came.
-    pass: Option<Value>,
+    /// Agents ask for several steps at once, so each is kept by its input
+    /// until it is done or refused.
+    judged: Vec<Judged>,
+    /// Each yes that was given before the call came, and when.
+    passes: Vec<(Value, Instant)>,
 }
 
 pub(crate) struct Computers {
@@ -463,10 +502,11 @@ impl Computers {
         lock(&self.keys).get(key).cloned()
     }
 
-    /// A step is about to be decided on, by what stands on the screen now.
-    pub fn begin(&self, session_id: &str) {
+    /// The step was done or refused: the next one like it is decided on by
+    /// what stands on the screen then.
+    pub fn forget_step(&self, session_id: &str, input: &Value) {
         if let Some(chat) = lock(&self.chats).get_mut(session_id) {
-            chat.judged = None;
+            chat.judged.retain(|judged| judged.input != *input);
         }
     }
 
@@ -521,14 +561,20 @@ impl Computers {
         lock(&self.chats)
             .entry(session_id.to_owned())
             .or_default()
-            .pass = Some(input.clone());
+            .passes
+            .push((input.clone(), Instant::now()));
     }
 
+    /// Whether this very step was allowed a moment ago; good for one.
     pub fn take_pass(&self, session_id: &str, input: &Value) -> bool {
-        lock(&self.chats)
-            .get_mut(session_id)
-            .and_then(|chat| chat.pass.take())
-            .is_some_and(|pass| pass == *input)
+        let mut chats = lock(&self.chats);
+        let Some(chat) = chats.get_mut(session_id) else {
+            return false;
+        };
+        chat.passes
+            .retain(|(_, given)| given.elapsed() < PASS_LIFETIME);
+        let found = chat.passes.iter().position(|(pass, _)| pass == input);
+        found.map(|at| chat.passes.swap_remove(at)).is_some()
     }
 
     /// What the step needs, as the screen is now. What it stands for is kept,
@@ -575,6 +621,10 @@ impl Computers {
             }
             _ if opened.only_show => return ComputerGate::OnlyShown,
             ComputerAction::Scroll { .. } => return ComputerGate::Free,
+            // `serve` refuses it, whatever the user would say.
+            ComputerAction::Press { keys, .. } if leaves_the_window(keys) => {
+                return ComputerGate::Free;
+            }
             _ => {}
         }
         // What another chat types meanwhile would go to the window that is
@@ -606,18 +656,17 @@ impl Computers {
             return ComputerGate::Password;
         }
         let is_risky = is_risky(&action, element.as_ref());
-        let is_unnamed = !element
-            .as_ref()
-            .is_some_and(|element| tells_of_harm(&element.name));
+        // Nobody knows whether the field hides what is typed there.
+        let may_be_hidden = matches!(action, ComputerAction::Type { .. }) && element.is_none();
+        let is_unnamed = !may_be_hidden
+            && !element
+                .as_ref()
+                .is_some_and(|element| tells_of_harm(&element.name));
         let mut chats = lock(&self.chats);
         let chat = chats.entry(session_id.to_owned()).or_default();
         // The card shows what stood there first; that is what the yes is for.
-        if chat
-            .judged
-            .as_ref()
-            .is_none_or(|judged| judged.input != *input)
-        {
-            chat.judged = Some(Judged {
+        if !chat.judged.iter().any(|judged| judged.input == *input) {
+            chat.judged.push(Judged {
                 input: input.clone(),
                 element,
             });
@@ -645,8 +694,7 @@ impl Computers {
             .and_then(|app| find(desktop, app));
         let element = lock(&self.chats)
             .get(session_id)
-            .and_then(|chat| chat.judged.as_ref())
-            .filter(|judged| judged.input == *input)
+            .and_then(|chat| chat.judged.iter().find(|judged| judged.input == *input))
             .and_then(|judged| judged.element.as_ref())
             .map(|element| cut(&element.name));
         fields.insert(
@@ -673,8 +721,9 @@ impl Computers {
             }
         };
         let _hands = lock(&self.hands);
-        self.serve_action(desktop, session_id, input, &action)
-            .unwrap_or_else(|refused| ComputerAnswer::refused(format!("Refused: {refused}")))
+        let answer = self.serve_action(desktop, session_id, input, &action);
+        self.forget_step(session_id, input);
+        answer.unwrap_or_else(|refused| ComputerAnswer::refused(format!("Refused: {refused}")))
     }
 
     fn serve_action(
@@ -718,7 +767,8 @@ impl Computers {
                     return self.look_first("dragged", desktop, session_id, app);
                 }
                 self.is_as_judged(session_id, input, from_and_to(desktop, &way).as_ref())?;
-                desktop.drag(&way).map_err(failed)?;
+                let may_go_on = || self.is_still_open(session_id, app);
+                desktop.drag(&way, &may_go_on).map_err(failed)?;
                 Ok(self.after("Dragged", desktop, session_id, app))
             }
             ComputerAction::Scroll { app, x, y, amount } => {
@@ -742,11 +792,28 @@ impl Computers {
                 if text.chars().count() > LONGEST_TYPED {
                     return Err(format!("no more than {LONGEST_TYPED} letters at a time."));
                 }
-                self.ready_for_keys(desktop, session_id, app, input)?;
-                desktop.type_text(text).map_err(failed)?;
+                let (window, field) = self.ready_for_keys(desktop, session_id, app, input)?;
+                let may_go_on = |last: Option<char>| {
+                    self.is_still_open(session_id, app)?;
+                    match last {
+                        Some('\n' | '\t') => may_be_typed_in_the_next(desktop, field.is_some()),
+                        _ => Ok(()),
+                    }
+                };
+                let text = text.replace("\r\n", "\n").replace('\r', "\n");
+                desktop
+                    .type_text(window, &text, &may_go_on)
+                    .map_err(failed)?;
                 Ok(self.after("Typed", desktop, session_id, app))
             }
             ComputerAction::Press { app, keys } => {
+                if leaves_the_window(keys) {
+                    return Err(
+                        "these keys go to the system, not to the program. Open the other program \
+                         instead."
+                            .to_owned(),
+                    );
+                }
                 let keys: Vec<&str> = keys.split('+').map(str::trim).collect();
                 if keys.len() > MOST_KEYS {
                     return Err(format!("no more than {MOST_KEYS} keys at a time."));
@@ -997,16 +1064,26 @@ impl Computers {
             .collect()
     }
 
+    /// The window the keys go to now, and what it says of the place in it.
     fn ready_for_keys(
         &self,
         desktop: &dyn Desktop,
         session_id: &str,
         app: &str,
         input: &Value,
-    ) -> Result<(), String> {
-        self.in_front(desktop, session_id, app)?;
+    ) -> Result<(isize, Option<ShownElement>), String> {
+        let seen = self.in_front(desktop, session_id, app)?;
         let focused = desktop.focused();
-        self.is_as_judged(session_id, input, focused.as_ref())
+        self.is_as_judged(session_id, input, focused.as_ref())?;
+        Ok((seen.window, focused))
+    }
+
+    /// The user closes a program to the chat in the middle of a step as well.
+    fn is_still_open(&self, session_id: &str, app: &str) -> io::Result<()> {
+        match self.opened(session_id, app) {
+            Some(_) => Ok(()),
+            None => Err(io::Error::other("the user stopped it")),
+        }
     }
 
     fn in_front(&self, desktop: &dyn Desktop, session_id: &str, app: &str) -> Result<Seen, String> {
@@ -1031,8 +1108,10 @@ impl Computers {
     ) -> Result<(), String> {
         let judged = lock(&self.chats)
             .get_mut(session_id)
-            .and_then(|chat| chat.judged.take())
-            .filter(|judged| judged.input == *input)
+            .and_then(|chat| {
+                let at = chat.judged.iter().position(|it| it.input == *input)?;
+                Some(chat.judged.swap_remove(at))
+            })
             .ok_or("the step was not decided on.")?;
         if judged.element.as_ref() == now {
             Ok(())
@@ -1075,10 +1154,6 @@ impl Computers {
         session_id: &str,
         app: &str,
     ) -> Result<ComputerAnswer, String> {
-        // A yes was for what the agent no longer means.
-        if let Some(chat) = lock(&self.chats).get_mut(session_id) {
-            chat.judged = None;
-        }
         let seen = self.look(desktop, session_id, app)?;
         Ok(ComputerAnswer {
             done: false,
@@ -1276,10 +1351,43 @@ fn name_of(program: &Path) -> Option<String> {
     (!is_closed).then_some(name)
 }
 
+/// Whether the field that has the keys after a new line or a tab may be typed
+/// in. Where the first one could not be read, the user said yes knowing it.
+fn may_be_typed_in_the_next(desktop: &dyn Desktop, was_readable: bool) -> io::Result<()> {
+    let since = Instant::now();
+    loop {
+        thread::sleep(GOES_ON);
+        match desktop.focused() {
+            Some(field) if field.is_password => {
+                return Err(io::Error::other(
+                    "the next field hides what is typed, and only the user types it",
+                ));
+            }
+            None if was_readable && since.elapsed() < RISES_WITHIN => {}
+            None if was_readable => {
+                return Err(io::Error::other(
+                    "the program does not say which field comes next",
+                ));
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// Whether the system takes the keys for itself: they bring another program
+/// to the front, or are the one the user stops the work with.
+fn leaves_the_window(keys: &str) -> bool {
+    let keys = keys.to_lowercase();
+    let has = |names: &[&str]| keys.split('+').any(|key| names.contains(&key.trim()));
+    let is_escape = has(&["escape", "esc"]);
+    (has(&["alt"]) && (has(&["tab"]) || is_escape)) || (has(&["ctrl", "control"]) && is_escape)
+}
+
 /// Small letters with one kind of `i`: `SİL` and `SATIN` are `sil` and
 /// `satın` to the one who reads them.
 fn plain(text: &str) -> String {
     const DOT_ABOVE: char = '\u{307}';
+    let text: String = without_controls(text).collect();
     text.to_lowercase().replace(DOT_ABOVE, "").replace('ı', "i")
 }
 
@@ -1291,7 +1399,7 @@ fn from_and_to(desktop: &dyn Desktop, way: &[(i32, i32)]) -> Option<ShownElement
         return Some(from);
     }
     // One without a name leaves the whole without one, so it is asked about.
-    let is_named = [&from, &to].iter().all(|it| !it.name.trim().is_empty());
+    let is_named = [&from, &to].iter().all(|it| !cut(&it.name).is_empty());
     Some(ShownElement {
         name: if is_named {
             format!("{} → {}", cut(&from.name), cut(&to.name))
@@ -1304,8 +1412,8 @@ fn from_and_to(desktop: &dyn Desktop, way: &[(i32, i32)]) -> Option<ShownElement
 
 /// What the program does not name could be anything.
 fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
-    let named = element.map(|element| element.name.trim());
-    let may_do_harm = |name: &str| name.is_empty() || tells_of_harm(name);
+    let named = element.map(|element| element.name.as_str());
+    let may_do_harm = |name: &str| cut(name).is_empty() || tells_of_harm(name);
     match action {
         ComputerAction::Click { button, .. } => {
             *button == ComputerButton::Right || named.is_none_or(may_do_harm)
@@ -1333,10 +1441,25 @@ fn tells_of_harm(name: &str) -> bool {
     };
     let mut words = name.split(|char: char| !char.is_alphanumeric());
     words.any(is_one)
+        || is_price(&name)
         // Some languages put no space between words.
         || RISKY_WORDS
             .iter()
             .any(|word| word.starts_with(|first| first > '\u{2E7F}') && name.contains(word))
+}
+
+/// A button with a price and nothing else on it buys what it is beside.
+fn is_price(name: &str) -> bool {
+    let mut words = name
+        .split(|char: char| !char.is_alphanumeric())
+        .filter(|word| !word.is_empty());
+    let has_sign = name.contains(CURRENCY_SIGNS);
+    let has_word = words.clone().any(|word| CURRENCIES.contains(&word));
+    (has_sign || has_word)
+        && name.contains(|char: char| char.is_ascii_digit())
+        && words.all(|word| {
+            CURRENCIES.contains(&word) || word.chars().all(|char| char.is_ascii_digit())
+        })
 }
 
 pub(crate) fn base64(bytes: &[u8]) -> String {
@@ -1361,8 +1484,12 @@ fn cut(text: &str) -> String {
     plain.trim().to_owned()
 }
 
+/// Without what the eye does not see either: letters between others that take
+/// no room, and those that turn the way of reading.
 fn without_controls(text: &str) -> impl Iterator<Item = char> {
-    (text.chars()).map(|char| if char.is_control() { ' ' } else { char })
+    text.chars()
+        .map(|char| if char.is_control() { ' ' } else { char })
+        .filter(|char| char.is_ascii() || !is_invisible(*char))
 }
 
 #[cfg(windows)]
@@ -1473,16 +1600,25 @@ mod windows {
             platform::click(at.0, at.1, button, times)
         }
 
-        fn drag(&self, points: &[(i32, i32)]) -> io::Result<()> {
-            platform::drag(points)
+        fn drag(
+            &self,
+            points: &[(i32, i32)],
+            may_go_on: &dyn Fn() -> io::Result<()>,
+        ) -> io::Result<()> {
+            platform::drag(points, may_go_on)
         }
 
         fn scroll(&self, at: (i32, i32), amount: i32) -> io::Result<()> {
             platform::scroll(at.0, at.1, amount)
         }
 
-        fn type_text(&self, text: &str) -> io::Result<()> {
-            platform::type_text(text)
+        fn type_text(
+            &self,
+            window: isize,
+            text: &str,
+            may_go_on: &dyn Fn(Option<char>) -> io::Result<()>,
+        ) -> io::Result<()> {
+            platform::type_text(window, text, may_go_on)
         }
 
         fn press(&self, keys: &[&str]) -> io::Result<bool> {

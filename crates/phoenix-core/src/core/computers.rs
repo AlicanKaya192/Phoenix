@@ -84,6 +84,7 @@ impl Shared {
         if !self.computers.take_pass(session_id, input) {
             let answer = self.decide(session_id, None, COMPUTER_TOOL, input).await;
             if !answer.allow {
+                self.computers.forget_step(session_id, input);
                 return ComputerAnswer::refused(answer.message);
             }
         }

@@ -3440,8 +3440,12 @@ impl Shared {
         if let Some(tool) = vault_tool(tool).filter(|_| answer.allow) {
             self.vault.leave_pass(session_id, tool, input);
         }
-        if tool == COMPUTER_TOOL && answer.allow {
-            self.computers.leave_pass(session_id, input);
+        if tool == COMPUTER_TOOL {
+            if answer.allow {
+                self.computers.leave_pass(session_id, input);
+            } else {
+                self.computers.forget_step(session_id, input);
+            }
         }
         answer
     }
@@ -3461,9 +3465,6 @@ impl Shared {
         let losses = self.losses_of(session_id);
         let is_unwatched = self.is_unwatched(session_id);
         let is_step = tool == COMPUTER_TOOL;
-        if is_step {
-            self.computers.begin(session_id);
-        }
         let policy = self.policy_for_call(session_id, call);
         let shown = if is_step {
             self.computers.shown_with(session_id, input)
