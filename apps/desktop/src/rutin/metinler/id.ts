@@ -116,7 +116,8 @@ export const id: RutinMetinleri = {
       "Tugas berjalan tanpa isolasi: perintah yang Anda izinkan dapat menjangkau file di komputer ini.",
     koruma: "Perlindungan",
     dal: "Bekerja di worktree tersendiri tanpa menyentuh branch utama",
-    bekler: "Permintaan di luar aturan menunggu dan Anda diberi tahu",
+    bekler:
+      "Permintaan di luar aturan menunggu Anda; jika pemberitahuan selesai aktif, Anda juga diberi tahu",
     harcama: "Tidak dimulai jika biayanya tidak diketahui",
     ac: "Aktifkan",
   },
@@ -183,7 +184,7 @@ export const id: RutinMetinleri = {
     kaldir: "Buang",
     kuraliKaldir: (kural) => `Buang aturan: ${kural}`,
     uymayan: "Permintaan di luar aturan",
-    uymayanAciklama: "Tidak disetujui dengan sendirinya; tugas menunggu dan Anda diberi tahu.",
+    uymayanAciklama: "Tidak disetujui dengan sendirinya; tugas menunggu jawaban Anda di sini.",
     herZamanBekler: "selalu menunggu",
     sikiKip: "Mode ketat",
     sikiKipAciklama:
@@ -191,7 +192,7 @@ export const id: RutinMetinleri = {
     herZamanAcik: "selalu aktif",
     harcama: "Biaya",
     sinir: "Batas atas sekali jalan (dolar AS)",
-    sinirAciklama: "Di batas itu giliran berhenti dan Anda diberi tahu.",
+    sinirAciklama: "Di batas itu giliran berhenti dan tercatat di riwayat.",
     bilinmezse: "Jika biayanya tidak dapat diketahui",
     bilinmezseAciklama: "Biaya tidak pernah ditebak.",
     baslamaz: "tugas tidak dimulai",

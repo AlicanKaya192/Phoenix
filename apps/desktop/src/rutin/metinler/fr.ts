@@ -118,7 +118,8 @@ export const fr: RutinMetinleri = {
       "La tâche n’est pas isolée : les commandes autorisées peuvent atteindre les fichiers de cet ordinateur.",
     koruma: "Protections",
     dal: "Travaille dans son propre worktree, sans toucher à la branche principale",
-    bekler: "Une demande hors règles attend et vous êtes averti",
+    bekler:
+      "Une demande hors règles vous attend ; si l’avis de fin est activé, vous êtes aussi averti",
     harcama: "Ne démarre pas si la dépense est inconnue",
     ac: "Activer",
   },
@@ -191,7 +192,7 @@ export const fr: RutinMetinleri = {
     kaldir: "Retirer",
     kuraliKaldir: (kural) => `Retirer la règle : ${kural}`,
     uymayan: "Demande sans règle correspondante",
-    uymayanAciklama: "Pas approuvée d’elle-même ; l’exécution attend et vous êtes averti.",
+    uymayanAciklama: "Pas approuvée d’elle-même ; l’exécution attend ici votre réponse.",
     herZamanBekler: "attend toujours",
     sikiKip: "Mode strict",
     sikiKipAciklama:
@@ -199,7 +200,7 @@ export const fr: RutinMetinleri = {
     herZamanAcik: "toujours actif",
     harcama: "Dépense",
     sinir: "Plafond d’une exécution (dollars américains)",
-    sinirAciklama: "Une fois la limite atteinte, le tour s’arrête et vous êtes averti.",
+    sinirAciklama: "Une fois la limite atteinte, le tour s’arrête et l’historique l’indique.",
     bilinmezse: "Si la dépense est impossible à connaître",
     bilinmezseAciklama: "La dépense n’est jamais estimée.",
     baslamaz: "la tâche ne démarre pas",

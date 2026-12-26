@@ -118,7 +118,8 @@ export const de: RutinMetinleri = {
       "Die Aufgabe läuft nicht isoliert: Die erlaubten Befehle können auf die Dateien dieses Computers zugreifen.",
     koruma: "Schutz",
     dal: "Arbeitet in einem eigenen Worktree und lässt den Haupt-Branch unberührt",
-    bekler: "Eine Anfrage außerhalb der Regeln wartet, und du wirst benachrichtigt",
+    bekler:
+      "Eine Anfrage außerhalb der Regeln wartet auf dich; ist die Abschlussmeldung an, wirst du auch benachrichtigt",
     harcama: "Startet nicht, wenn die Ausgaben unbekannt sind",
     ac: "Einschalten",
   },
@@ -186,8 +187,7 @@ export const de: RutinMetinleri = {
     kaldir: "Entfernen",
     kuraliKaldir: (kural) => `Regel entfernen: ${kural}`,
     uymayan: "Anfrage ohne passende Regel",
-    uymayanAciklama:
-      "Wird nicht von selbst genehmigt; der Lauf wartet, und du wirst benachrichtigt.",
+    uymayanAciklama: "Wird nicht von selbst genehmigt; der Lauf wartet hier auf deine Antwort.",
     herZamanBekler: "wartet immer",
     sikiKip: "Strenger Modus",
     sikiKipAciklama:
@@ -195,7 +195,7 @@ export const de: RutinMetinleri = {
     herZamanAcik: "immer ein",
     harcama: "Ausgaben",
     sinir: "Obergrenze eines Laufs (US-Dollar)",
-    sinirAciklama: "An der Grenze stoppt der Durchgang, und du wirst benachrichtigt.",
+    sinirAciklama: "An der Grenze stoppt der Durchgang; das steht dann im Verlauf.",
     bilinmezse: "Falls die Ausgaben nicht abrufbar sind",
     bilinmezseAciklama: "Ausgaben werden nie geschätzt.",
     baslamaz: "die Aufgabe startet nicht",

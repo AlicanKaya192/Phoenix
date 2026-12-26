@@ -118,7 +118,8 @@ export const ptBR: RutinMetinleri = {
       "A tarefa roda sem isolamento: os comandos permitidos podem acessar os arquivos deste computador.",
     koruma: "Proteção",
     dal: "Trabalha em um worktree próprio, sem tocar no branch principal",
-    bekler: "Um pedido fora das regras espera e você é avisado",
+    bekler:
+      "Um pedido fora das regras espera por você; com o aviso de conclusão ativo, você também é avisado",
     harcama: "Não inicia se o gasto for desconhecido",
     ac: "Ativar",
   },
@@ -185,7 +186,7 @@ export const ptBR: RutinMetinleri = {
     kaldir: "Remover",
     kuraliKaldir: (kural) => `Remover a regra: ${kural}`,
     uymayan: "Pedido que não segue nenhuma regra",
-    uymayanAciklama: "Não é aprovado sozinho; a execução espera e você é avisado.",
+    uymayanAciklama: "Não é aprovado sozinho; a execução espera aqui pela sua resposta.",
     herZamanBekler: "sempre espera",
     sikiKip: "Modo estrito",
     sikiKipAciklama:
@@ -193,7 +194,7 @@ export const ptBR: RutinMetinleri = {
     herZamanAcik: "sempre ativo",
     harcama: "Gasto",
     sinir: "Limite máximo de uma execução (dólares americanos)",
-    sinirAciklama: "No limite, a rodada para e você é avisado.",
+    sinirAciklama: "No limite, a rodada para e isso fica no histórico.",
     bilinmezse: "Se não for possível saber o gasto",
     bilinmezseAciklama: "O gasto nunca é estimado.",
     baslamaz: "a tarefa não inicia",

@@ -118,7 +118,8 @@ export const en: RutinMetinleri = {
       "The task is not isolated: the commands you allow can reach the files on this computer.",
     koruma: "Protection",
     dal: "Works in a worktree of its own and leaves the main branch alone",
-    bekler: "A request outside the rules waits, and you are notified",
+    bekler:
+      "A request outside the rules waits for you; you are also told if the finish notice is on",
     harcama: "Does not start when its spending is unknown",
     ac: "Switch on",
   },
@@ -185,7 +186,7 @@ export const en: RutinMetinleri = {
     kaldir: "Remove",
     kuraliKaldir: (kural) => `Remove the rule: ${kural}`,
     uymayan: "A request that fits no rule",
-    uymayanAciklama: "Not approved by itself; the run waits and you are notified.",
+    uymayanAciklama: "Not approved by itself; the run waits here for your answer.",
     herZamanBekler: "always waits",
     sikiKip: "Strict mode",
     sikiKipAciklama:
@@ -193,7 +194,7 @@ export const en: RutinMetinleri = {
     herZamanAcik: "always on",
     harcama: "Spending",
     sinir: "Upper limit of one run (US dollars)",
-    sinirAciklama: "At the limit the turn stops and you are notified.",
+    sinirAciklama: "At the limit the turn stops, and the history says so.",
     bilinmezse: "If the spending cannot be read",
     bilinmezseAciklama: "Spending is never guessed.",
     baslamaz: "the task does not start",
