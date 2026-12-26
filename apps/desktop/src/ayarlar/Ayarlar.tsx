@@ -41,6 +41,7 @@ import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
 import { GuvenlikEkleri } from "./guvenlik/GuvenlikEkleri";
+import { KapaliOlanlar } from "./guvenlik/KapaliOlanlar";
 import { SormaAyarlari } from "./guvenlik/SormaAyarlari";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
@@ -476,6 +477,11 @@ export function Ayarlar({
                 <SormaAyarlari
                   ayar={ayar}
                   onDegistir={(yeni) => void kaydet({ ...ayar, ...yeni })}
+                  bekliyor={bekliyor}
+                />
+                <KapaliOlanlar
+                  acilanlar={ayar.opened}
+                  onDegistir={(opened) => void kaydet({ ...ayar, opened })}
                   bekliyor={bekliyor}
                 />
                 <AjanTarayicisi cekirdek={cekirdek} />

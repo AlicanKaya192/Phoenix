@@ -172,7 +172,8 @@ pub use weather::{WEATHER_TOOL, weather_description, weather_schema};
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, AgentRole, AgentStanding, CodexAccess,
     CodexApproval, CodexWriteScope, CommandRuleConfig, FileMode, Guideline, GuidelineCandidate,
-    GuidelineScope, LEAST_COMPACT_AT, PermissionConfig, RuleDecision, SavedRule, ShellMode,
+    GuidelineScope, KeptClosed, LEAST_COMPACT_AT, PermissionConfig, RuleDecision, SavedRule,
+    ShellMode,
 };
 
 pub use tree::{

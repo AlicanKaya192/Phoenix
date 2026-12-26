@@ -118,6 +118,8 @@ export const de: YedekMetinleri = {
     keeping_answers: () => "Regeln aus der Berechtigungskarte speichern",
     computer: () => "Agenten, die den Computer benutzen",
     secret_files: () => "Dateien mit Schlüsseln und Passwörtern ohne Rückfrage lesen",
+    kept_closed: (sayi) =>
+      adet(sayi, "für Agenten aufgehobene Sperre", "für Agenten aufgehobene Sperren"),
     spoken_harm: () =>
       "Per Sprache Verlangtes ohne Rückfrage ausführen, auch wenn es sich nicht rückgängig machen lässt",
     kept_answers: (sayi) => adet(sayi, "gespeicherte Freigabe", "gespeicherte Freigaben"),

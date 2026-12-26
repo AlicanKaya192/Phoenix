@@ -5,6 +5,57 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const fr: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "Fermé aux agents",
+    aciklama:
+      "Tout ceci est fermé au départ. Même une fois ouvert, l'agent te demande à chaque fois.",
+    soru: "Ouvrir ceci aux agents ?",
+    ac: "Ouvrir",
+    acikDurumu: "ouvert aux agents",
+    turler: {
+      terminals: {
+        ad: "Terminaux",
+        acarsa: "L'agent peut y lancer des commandes sans être retenu par tes règles de commande.",
+      },
+      file_explorer: {
+        ad: "Explorateur de fichiers",
+        acarsa:
+          "L'agent peut y ouvrir, déplacer et supprimer n'importe quel fichier de ton ordinateur.",
+      },
+      system_settings: {
+        ad: "Réglages du système",
+        acarsa:
+          "L'agent peut modifier les réglages de Windows, le registre et le Gestionnaire des tâches, et voir ce que Windows te demande.",
+      },
+      password_managers: {
+        ad: "Gestionnaires de mots de passe",
+        acarsa: "L'agent peut lire les mots de passe affichés à l'écran.",
+      },
+      other_agents: {
+        ad: "Autres applis d'IA",
+        acarsa: "L'agent peut y donner une autorisation à un agent à ta place.",
+      },
+      phoenix: {
+        ad: "Phoenix lui-même",
+        acarsa:
+          "L'agent peut approuver ses propres cartes d'autorisation et abîmer les réglages et les chats de Phoenix.",
+      },
+      sign_in_files: {
+        ad: "Fichiers de connexion des agents",
+        acarsa: "L'agent peut lire les identifiants de tes comptes Claude, Codex et Gemini.",
+      },
+      password_fields: {
+        ad: "Champs de mot de passe",
+        acarsa:
+          "L'agent peut écrire dans les champs de mot de passe d'autres programmes. Ce qu'il écrit apparaît dans l'historique du chat.",
+      },
+      system_keys: {
+        ad: "Raccourcis du système",
+        acarsa:
+          "L'agent peut passer avec Alt+Tab ou Ctrl+Maj+Échap à un programme que tu n'as pas autorisé.",
+      },
+    },
+  },
   yineDeSor: "Demander quand même",
   sirDosyasi: "Avant de lire des fichiers de clés et de mots de passe",
   sirDosyasiAciklama:

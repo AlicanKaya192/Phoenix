@@ -9,12 +9,12 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, ComputerButton, ComputerUse, Decision,
-    Delivery, Event, EventKind, Risk, RoutingInput, SessionChoices, SpokenChat,
+    Delivery, Event, EventKind, KeptClosed, Risk, RoutingInput, SessionChoices, SpokenChat,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -871,6 +871,64 @@ async fn phoenix_terminals_and_password_keepers_are_never_open() {
             outcome.text
         );
     }
+}
+
+impl Rig {
+    fn keep_open(&self, opened: &[KeptClosed]) {
+        self.core.set_permission_settings(PermissionSettings {
+            computer: ComputerUse::AskRiskyOnly,
+            opened: opened.iter().copied().collect::<BTreeSet<_>>(),
+            ..PermissionSettings::default()
+        });
+    }
+}
+
+#[tokio::test]
+async fn kind_of_program_the_user_opened_is_asked_for_and_the_others_stay_closed() {
+    let mut rig = rig("acilan-tur", ComputerUse::AskRiskyOnly).await;
+    rig.keep_open(&[KeptClosed::Terminals]);
+    let open = |app: &str| json!({ "action": "open", "app": app });
+    let look = json!({ "action": "look", "app": "windowsterminal" });
+
+    let refused = rig.step(open("windowsterminal"), Decision::Deny).await;
+    assert!(!refused.done && refused.card.is_some(), "the user is asked");
+    let other = rig.step(open("keepassxc"), Decision::AllowOnce).await;
+    assert!(!other.done && other.card.is_none(), "{}", other.text);
+    let opened = rig.step(open("windowsterminal"), Decision::AllowOnce).await;
+    assert!(opened.done, "{}", opened.text);
+    assert!(rig.step(look.clone(), Decision::Deny).await.done);
+
+    rig.keep_open(&[]);
+    let closed = rig.step(look, Decision::AllowOnce).await;
+    assert!(!closed.done, "it is closed to the chat again");
+}
+
+#[tokio::test]
+async fn hidden_fields_and_the_systems_keys_are_asked_about_once_the_user_opened_them() {
+    let mut rig = rig("acilan-alan", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+    rig.keep_open(&[KeptClosed::PasswordFields]);
+    let hidden = Some(ShownElement {
+        name: "Parola".to_owned(),
+        is_password: true,
+    });
+    rig.screen.change(|screen| screen.element = hidden.clone());
+    let refused = rig.step(typed("1234"), Decision::Deny).await;
+    let (_, risk, _) = refused.card.expect("the user is asked");
+    assert_eq!(risk, Risk::Destructive);
+    assert!(rig.step(typed("1234"), Decision::AllowOnce).await.done);
+    let keys = rig.step(press("Alt+Tab"), Decision::AllowOnce).await;
+    assert!(!keys.done && keys.card.is_none(), "they stay closed");
+
+    rig.keep_open(&[KeptClosed::SystemKeys]);
+    rig.screen.change(|screen| screen.element = named("Metin"));
+    let refused = rig.step(press("Alt+Tab"), Decision::Deny).await;
+    assert!(!refused.done && refused.card.is_some());
+    assert!(rig.step(press("Alt+Tab"), Decision::AllowOnce).await.done);
+    rig.screen.change(|screen| screen.element = hidden.clone());
+    let closed = rig.step(typed("1234"), Decision::AllowOnce).await;
+    assert!(!closed.done && closed.card.is_none());
+    assert_eq!(rig.screen.done().len(), 2, "{:?}", rig.screen.done());
 }
 
 #[tokio::test]

@@ -105,6 +105,7 @@ export const tr = {
     keeping_answers: () => "İzin kartından kural kaydetme",
     computer: () => "Ajanların bilgisayarı kullanması",
     secret_files: () => "Anahtar ve parola dosyalarını sormadan okuma",
+    kept_closed: (sayi: number) => `Ajanlara açılmış ${s(sayi)} yasak`,
     spoken_harm: () => "Sesle istenen geri alınamaz işleri sormadan yapma",
     kept_answers: (sayi: number) => `Kayıtlı ${s(sayi)} izin`,
     agent_permissions: (sayi: number) => `${s(sayi)} ajanın bugünkünden geniş izni`,

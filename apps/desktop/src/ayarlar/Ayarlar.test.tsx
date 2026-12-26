@@ -28,6 +28,7 @@ const YENI_KURULUM: PermissionConfig = {
   saved_rules_on: false,
   secret_files_unasked: false,
   spoken_harm_unasked: false,
+  opened: [],
   computer: "off",
 };
 

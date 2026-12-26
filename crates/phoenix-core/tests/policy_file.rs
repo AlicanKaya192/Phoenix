@@ -18,6 +18,7 @@ use phoenix_protocol::{
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -204,6 +205,7 @@ fn loose_permissions() -> PermissionConfig {
         computer: ComputerUse::AskRiskyOnly,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        opened: BTreeSet::new(),
     }
 }
 
@@ -627,6 +629,7 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
             computer: ComputerUse::Off,
             secret_files_unasked: false,
             spoken_harm_unasked: false,
+            opened: BTreeSet::new(),
         }
     );
     assert!(!rig.core.workspace_settings().moving_chats_on);

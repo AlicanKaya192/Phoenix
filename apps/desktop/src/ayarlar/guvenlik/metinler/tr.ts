@@ -1,5 +1,53 @@
 /** The texts of the kept permissions, the security audit and the diagnostic package. */
 export const tr = {
+  kapalilar: {
+    baslik: "Ajanlara kapalı olanlar",
+    aciklama: "Bunlar hazır hâlde kapalıdır. Açtığında ajan yine her seferinde sana sorar.",
+    soru: "Ajanlara açılsın mı?",
+    ac: "Aç",
+    acikDurumu: "ajanlara açık",
+    turler: {
+      terminals: {
+        ad: "Terminaller",
+        acarsa: "Ajan orada senin komut kurallarına takılmadan komut çalıştırabilir.",
+      },
+      file_explorer: {
+        ad: "Dosya Gezgini",
+        acarsa: "Ajan bilgisayarındaki her dosyayı oradan açabilir, taşıyabilir ve silebilir.",
+      },
+      system_settings: {
+        ad: "Sistem ayarları",
+        acarsa:
+          "Ajan Windows ayarlarını, kayıt defterini ve Görev Yöneticisi'ni değiştirebilir, Windows'un sana sorduğu soruları görebilir.",
+      },
+      password_managers: {
+        ad: "Parola yöneticileri",
+        acarsa: "Ajan ekranda görünen parolaları okuyabilir.",
+      },
+      other_agents: {
+        ad: "Öteki yapay zekâ uygulamaları",
+        acarsa: "Ajan oradaki bir ajana senin yerine izin verebilir.",
+      },
+      phoenix: {
+        ad: "Phoenix'in kendisi",
+        acarsa:
+          "Ajan kendi izin kartlarını onaylayabilir, Phoenix'in ayarlarını ve sohbet kayıtlarını bozabilir.",
+      },
+      sign_in_files: {
+        ad: "Ajanların giriş dosyaları",
+        acarsa: "Ajan Claude, Codex ve Gemini hesaplarının giriş bilgisini okuyabilir.",
+      },
+      password_fields: {
+        ad: "Parola kutuları",
+        acarsa:
+          "Ajan öteki programlardaki parola kutularına yazabilir. Yazdığı, sohbet kaydında görünür.",
+      },
+      system_keys: {
+        ad: "Sistem kısayolları",
+        acarsa: "Ajan Alt+Tab ya da Ctrl+Shift+Esc ile izin vermediğin bir programa geçebilir.",
+      },
+    },
+  },
   yineDeSor: "Yine de sorulsun",
   sirDosyasi: "Anahtar ve parola dosyaları okunmadan önce",
   sirDosyasiAciklama:

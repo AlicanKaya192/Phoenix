@@ -1,6 +1,42 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const zh: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "对智能体关闭的内容",
+    aciklama: "这些一开始都是关闭的。开放后，智能体仍会每次询问你。",
+    soru: "要对智能体开放吗？",
+    ac: "开放",
+    acikDurumu: "已对智能体开放",
+    turler: {
+      terminals: { ad: "终端", acarsa: "智能体可以在那里运行命令，不受你的命令规则限制。" },
+      file_explorer: {
+        ad: "文件资源管理器",
+        acarsa: "智能体可以从那里打开、移动和删除电脑上的任何文件。",
+      },
+      system_settings: {
+        ad: "系统设置",
+        acarsa: "智能体可以更改 Windows 设置、注册表和任务管理器，并看到 Windows 向你提出的询问。",
+      },
+      password_managers: { ad: "密码管理器", acarsa: "智能体可以读取屏幕上显示的密码。" },
+      other_agents: { ad: "其他 AI 应用", acarsa: "智能体可以代替你向那里的智能体授予权限。" },
+      phoenix: {
+        ad: "Phoenix 自身",
+        acarsa: "智能体可以批准自己的权限卡片，并损坏 Phoenix 的设置和聊天记录。",
+      },
+      sign_in_files: {
+        ad: "智能体的登录文件",
+        acarsa: "智能体可以读取你的 Claude、Codex 和 Gemini 账户的登录信息。",
+      },
+      password_fields: {
+        ad: "密码框",
+        acarsa: "智能体可以在其他程序的密码框中输入。输入的内容会出现在聊天记录中。",
+      },
+      system_keys: {
+        ad: "系统快捷键",
+        acarsa: "智能体可以用 Alt+Tab 或 Ctrl+Shift+Esc 切换到你没有允许的程序。",
+      },
+    },
+  },
   yineDeSor: "仍然询问",
   sirDosyasi: "读取密钥和密码文件之前",
   sirDosyasiAciklama:

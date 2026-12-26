@@ -222,6 +222,10 @@ pub enum BackupClosed {
     SecretFiles,
     /// What was said aloud went ahead also where it cannot be undone.
     SpokenHarm,
+    /// Things agents are else kept from in every mode.
+    KeptClosed {
+        count: u32,
+    },
     KeptAnswers {
         count: u32,
     },

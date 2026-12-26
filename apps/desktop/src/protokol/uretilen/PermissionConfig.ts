@@ -3,6 +3,7 @@ import type { CodexAccess } from "./CodexAccess";
 import type { CommandRuleConfig } from "./CommandRuleConfig";
 import type { ComputerUse } from "./ComputerUse";
 import type { FileMode } from "./FileMode";
+import type { KeptClosed } from "./KeptClosed";
 import type { ShellMode } from "./ShellMode";
 
 /**
@@ -37,4 +38,8 @@ secret_files_unasked: boolean,
  * Whether a wish said aloud goes ahead without a question also where it
  * deletes, pays or sends something.
  */
-spoken_harm_unasked: boolean, };
+spoken_harm_unasked: boolean, 
+/**
+ * What the user opened of what agents are else kept from.
+ */
+opened: Array<KeptClosed>, };

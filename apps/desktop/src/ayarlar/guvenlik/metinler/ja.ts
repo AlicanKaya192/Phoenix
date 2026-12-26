@@ -1,6 +1,55 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const ja: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "エージェントに閉じているもの",
+    aciklama: "最初はすべて閉じています。開いた後も、エージェントは毎回確認します。",
+    soru: "エージェントに開きますか？",
+    ac: "開く",
+    acikDurumu: "エージェントに開放中",
+    turler: {
+      terminals: {
+        ad: "ターミナル",
+        acarsa: "エージェントは、あなたのコマンドのルールに止められずにコマンドを実行できます。",
+      },
+      file_explorer: {
+        ad: "エクスプローラー",
+        acarsa: "エージェントは、このパソコンのどのファイルも開き、移動し、削除できます。",
+      },
+      system_settings: {
+        ad: "システム設定",
+        acarsa:
+          "エージェントはWindowsの設定、レジストリ、タスクマネージャーを変更でき、Windowsからの確認も見られます。",
+      },
+      password_managers: {
+        ad: "パスワード管理アプリ",
+        acarsa: "エージェントは画面に出ているパスワードを読めます。",
+      },
+      other_agents: {
+        ad: "ほかのAIアプリ",
+        acarsa: "エージェントは、そこのエージェントにあなたの代わりに許可を出せます。",
+      },
+      phoenix: {
+        ad: "Phoenix自身",
+        acarsa:
+          "エージェントは自分の許可カードを承認でき、Phoenixの設定やチャットの記録を壊せます。",
+      },
+      sign_in_files: {
+        ad: "エージェントのログインファイル",
+        acarsa: "エージェントはClaude、Codex、Geminiのアカウントのログイン情報を読めます。",
+      },
+      password_fields: {
+        ad: "パスワード欄",
+        acarsa:
+          "エージェントはほかのプログラムのパスワード欄に入力できます。入力した内容はチャットの記録に残ります。",
+      },
+      system_keys: {
+        ad: "システムのショートカット",
+        acarsa:
+          "エージェントはAlt+TabやCtrl+Shift+Escで、許可していないプログラムに切り替えられます。",
+      },
+    },
+  },
   yineDeSor: "それでも確認する",
   sirDosyasi: "鍵やパスワードのファイルを読む前",
   sirDosyasiAciklama:

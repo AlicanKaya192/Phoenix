@@ -108,6 +108,7 @@ export const id: YedekMetinleri = {
     keeping_answers: () => "Menyimpan aturan dari kartu izin",
     computer: () => "Agen memakai komputer",
     secret_files: () => "Membaca file kunci dan kata sandi tanpa bertanya",
+    kept_closed: (sayi) => `${s(sayi)} larangan yang dibuka untuk agen`,
     spoken_harm: () => "Mengerjakan permintaan suara yang tidak bisa dibatalkan tanpa bertanya",
     kept_answers: (sayi) => `${s(sayi)} izin tersimpan`,
     agent_permissions: (sayi) => `Izin lebih luas dari sekarang untuk ${s(sayi)} agen`,

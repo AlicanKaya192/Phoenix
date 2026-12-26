@@ -1,6 +1,7 @@
 //! Decides what happens to a tool call before anyone is asked.
 //!
-//! Order: floor rules, then the ceiling of the policy file, then the user's
+//! Order: floor rules, which hold until the user opens them and are asked
+//! about each time then, then the ceiling of the policy file, then the user's
 //! restricting rules, then what the user has allowed, then the mode.
 //! Anything not understood is asked.
 
@@ -18,10 +19,11 @@ use crate::site::site_of;
 use crate::unwatched::UnwatchedRules;
 use phoenix_git::is_secret;
 use phoenix_protocol::{
-    AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RoomTool, RuleDecision,
-    ShellMode, VaultTool,
+    AgentKind, AgentPermissions, FileMode, KeptClosed, MemoryTool, PlanTool, Risk, RoomTool,
+    RuleDecision, ShellMode, VaultTool,
 };
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
 /// Codex's shell command, as its app server names the item.
@@ -136,7 +138,7 @@ const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DenyReason {
-    /// A rule no setting can lift.
+    /// What agents are kept from in every mode, and the user has not opened.
     Floor,
     /// The policy file of the computer does not allow it.
     PolicyFile,
@@ -292,6 +294,9 @@ pub struct Policy {
     /// The user wants none either before what they said aloud deletes, pays
     /// or sends something.
     pub spoken_harm_unasked: bool,
+    /// What the user opened of what agents are else kept from. It is asked
+    /// about each time.
+    pub opened: BTreeSet<KeptClosed>,
 }
 
 impl Policy {
@@ -319,6 +324,7 @@ impl Policy {
             unwatched: None,
             secret_files_unasked: false,
             spoken_harm_unasked: false,
+            opened: BTreeSet::new(),
         }
     }
 
@@ -347,6 +353,7 @@ impl Policy {
             unwatched: Some(rules),
             secret_files_unasked: false,
             spoken_harm_unasked: false,
+            opened: BTreeSet::new(),
             ..self
         }
     }
@@ -359,6 +366,7 @@ impl Policy {
         if self.for_an_agent
             || self.unwatched.is_some()
             || self.permissions != AgentPermissions::ALL
+            || self.touches_what_was_opened(call)
             || !matches!(self.evaluate(call), Verdict::Ask(_))
         {
             return false;
@@ -402,6 +410,7 @@ impl Policy {
             || room_tool(call.tool).is_some()
             || call.tool == COMPUTER_TOOL
             || call.tool == BROWSER_TOOL
+            || self.touches_what_was_opened(call)
         {
             return None;
         }
@@ -527,10 +536,7 @@ impl Policy {
     }
 
     pub fn evaluate(&self, call: ToolCall<'_>) -> Verdict {
-        if self.touches_credentials(call)
-            || self.touches_phoenix_data(call)
-            || self.searches_a_closed_file(call)
-        {
+        if self.touches_what_is_closed(call) {
             return Verdict::Deny(DenyReason::Floor);
         }
         if self.ceiling.forbids(call.tool) {
@@ -565,6 +571,9 @@ impl Policy {
             // of that is held back the user sees every command first.
             Verdict::Allow if self.restricted() && runs_a_command(call.tool) => {
                 Verdict::Ask(Risk::Normal)
+            }
+            Verdict::Allow | Verdict::Ask(_) if self.touches_what_was_opened(call) => {
+                Verdict::Ask(Risk::Destructive)
             }
             verdict => verdict,
         }
@@ -761,26 +770,55 @@ impl Policy {
         self.grants.iter().any(|grant| grant.covers_tool(call.tool))
     }
 
-    /// Whether a path the call names, or its shell command, reaches into
-    /// Phoenix's own data or to the policy file. File contents are not
-    /// searched: an agent working on Phoenix itself may write the app
-    /// identifier into its code.
-    fn touches_phoenix_data(&self, call: ToolCall<'_>) -> bool {
-        let named: Vec<String> = if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
-            let commands: Vec<&str> = text_fields(call, &["command"]).collect();
-            if commands.iter().any(|command| names_policy_place(command)) {
-                return true;
-            }
-            commands
-                .into_iter()
+    /// What the call reaches of what agents are kept from. The folders the
+    /// policy was given, such as the vault's and that of the policy file, are
+    /// not among it: no choice here opens those.
+    fn reached(&self, call: ToolCall<'_>) -> impl Iterator<Item = KeptClosed> {
+        let is_search = call.tool == CONTENT_SEARCH_TOOL;
+        let folder = is_search.then(|| self.search_folder(call));
+        let finds_sign_in =
+            folder.is_some_and(|folder| sign_in_files().any(|path| is_inside(&path, &folder)));
+        let sign_in = self.touches_credentials(call) || finds_sign_in;
+        let names_phoenix = |text: &String| text.contains(PHOENIX_DATA_MARKER);
+        let phoenix = self.named_by(call).iter().any(names_phoenix);
+        [
+            sign_in.then_some(KeptClosed::SignInFiles),
+            phoenix.then_some(KeptClosed::Phoenix),
+        ]
+        .into_iter()
+        .flatten()
+    }
+
+    fn touches_what_is_closed(&self, call: ToolCall<'_>) -> bool {
+        self.touches_a_protected_folder(call)
+            || self.reached(call).any(|it| !self.opened.contains(&it))
+    }
+
+    fn touches_what_was_opened(&self, call: ToolCall<'_>) -> bool {
+        !self.opened.is_empty() && self.reached(call).any(|it| self.opened.contains(&it))
+    }
+
+    /// Every path the call names, and what its command may mean.
+    fn named_by(&self, call: ToolCall<'_>) -> Vec<String> {
+        if runs_a_command(call.tool) || call.tool == SECRET_TOOL {
+            text_fields(call, &["command"])
                 .flat_map(|command| [unified(command)].into_iter().chain(readings(command)))
                 .collect()
         } else {
-            if self.ends_up_in_phoenix_data(call) {
-                return true;
-            }
             self.named_paths(call)
-        };
+        }
+    }
+
+    /// Whether a path the call names, or its shell command, reaches into a
+    /// folder no tool may touch or to the policy file. File contents are not
+    /// searched: an agent working on Phoenix itself may write the app
+    /// identifier into its code.
+    fn touches_a_protected_folder(&self, call: ToolCall<'_>) -> bool {
+        let names_policy = (runs_a_command(call.tool) || call.tool == SECRET_TOOL)
+            && text_fields(call, &["command"]).any(names_policy_place);
+        if names_policy || self.ends_up_in_a_protected_folder(call) || self.searches_one(call) {
+            return true;
+        }
         let protected: Vec<String> = self
             .protected_paths
             .iter()
@@ -790,9 +828,8 @@ impl Policy {
                     .to_owned()
             })
             .filter(|path| !path.is_empty())
-            .chain([PHOENIX_DATA_MARKER.to_owned()])
             .collect();
-        named.iter().any(|text| {
+        self.named_by(call).iter().any(|text| {
             protected
                 .iter()
                 .any(|marker| text.contains(marker.as_str()))
@@ -801,7 +838,7 @@ impl Policy {
 
     /// The same for a path that does not show it: a link on the way, or
     /// another name of a folder.
-    fn ends_up_in_phoenix_data(&self, call: ToolCall<'_>) -> bool {
+    fn ends_up_in_a_protected_folder(&self, call: ToolCall<'_>) -> bool {
         text_fields(call, PATH_FIELDS)
             .chain(changed_paths(call.input))
             .map(|path| resolved(path, &self.project_root))
@@ -826,11 +863,12 @@ impl Policy {
             })
     }
 
-    /// Whether a search would show what is in a file no tool may touch.
-    fn searches_a_closed_file(&self, call: ToolCall<'_>) -> bool {
+    /// Whether a search would show what is in a folder no tool may touch.
+    fn searches_one(&self, call: ToolCall<'_>) -> bool {
         call.tool == CONTENT_SEARCH_TOOL && {
             let folder = self.search_folder(call);
-            self.closed_paths().any(|path| is_inside(&path, &folder))
+            let mut folders = self.protected_paths.iter();
+            folders.any(|path| is_inside(path, &folder))
         }
     }
 
@@ -1508,6 +1546,50 @@ mod tests {
         );
         assert_eq!(
             shell(&policy, "rm -rf ~/.local/share/app.phoenix.desktop"),
+            Verdict::Deny(DenyReason::Floor)
+        );
+    }
+
+    #[test]
+    fn what_the_user_opened_is_asked_about_each_time_in_every_mode() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::NeverAsk;
+        policy.file_mode = FileMode::FreeInProject;
+        policy.rules = vec![rule("cat *", RuleDecision::Allow)];
+        policy.grants = vec![SessionGrant::for_command("cat a.txt").expect("a program")];
+        policy.opened = [KeptClosed::SignInFiles].into();
+        let asks = Verdict::Ask(Risk::Destructive);
+        let sign_in = "C:/Users/biri/.codex/auth.json";
+        let database = format!("{DATA_DIR}/phoenix.db");
+
+        assert_eq!(read(&policy, sign_in), asks);
+        let command = "cat ~/.claude/.credentials.json";
+        assert_eq!(shell(&policy, command), asks);
+        let input = json!({ "command": command });
+        let call = ToolCall {
+            tool: "Bash",
+            input: &input,
+        };
+        let grant = policy.session_grant(call);
+        assert!(grant.is_none(), "one yes is for one time");
+        assert!(!policy.goes_ahead_when_spoken(call));
+        assert_eq!(
+            read(&policy, &database),
+            Verdict::Deny(DenyReason::Floor),
+            "the rest stays closed"
+        );
+
+        policy.opened = [KeptClosed::Phoenix].into();
+        assert_eq!(read(&policy, &database), asks);
+        assert_eq!(read(&policy, sign_in), Verdict::Deny(DenyReason::Floor));
+        assert_eq!(
+            shell(&policy, "cat C:/ProgramData/Phoenix/policy.json"),
+            Verdict::Deny(DenyReason::Floor),
+            "the policy file is not the user's to open"
+        );
+        let unwatched = policy.for_an_unwatched_run(UnwatchedRules::default());
+        assert_eq!(
+            read(&unwatched, &database),
             Verdict::Deny(DenyReason::Floor)
         );
     }

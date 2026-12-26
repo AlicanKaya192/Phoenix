@@ -100,6 +100,7 @@ export const zh: YedekMetinleri = {
     keeping_answers: () => "从权限卡片保存规则",
     computer: () => "智能体使用电脑",
     secret_files: () => "不经询问读取密钥和密码文件",
+    kept_closed: (sayi) => `对智能体开放的 ${s(sayi)} 项禁令`,
     spoken_harm: () => "不经询问执行语音要求的不可撤销操作",
     kept_answers: (sayi) => `${s(sayi)} 条已保存的权限`,
     agent_permissions: (sayi) => `${s(sayi)} 个智能体比现在更宽的权限`,

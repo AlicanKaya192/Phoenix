@@ -111,6 +111,7 @@ export const en: YedekMetinleri = {
     keeping_answers: () => "Saving rules from the permission card",
     computer: () => "Agents using the computer",
     secret_files: () => "Reading files of keys and passwords without asking",
+    kept_closed: (sayi) => adet(sayi, "thing opened to agents", "things opened to agents"),
     spoken_harm: () => "Doing what was asked for aloud without asking, even if it cannot be undone",
     kept_answers: (sayi) => adet(sayi, "saved permission", "saved permissions"),
     agent_permissions: (sayi) =>

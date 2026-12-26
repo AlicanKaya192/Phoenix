@@ -1,6 +1,55 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const ko: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "에이전트에게 닫힌 것",
+    aciklama: "처음에는 모두 닫혀 있습니다. 열어도 에이전트는 매번 물어봅니다.",
+    soru: "에이전트에게 열까요?",
+    ac: "열기",
+    acikDurumu: "에이전트에게 열림",
+    turler: {
+      terminals: {
+        ad: "터미널",
+        acarsa: "에이전트가 명령 규칙에 막히지 않고 그곳에서 명령을 실행할 수 있습니다.",
+      },
+      file_explorer: {
+        ad: "파일 탐색기",
+        acarsa: "에이전트가 컴퓨터의 모든 파일을 그곳에서 열고 옮기고 삭제할 수 있습니다.",
+      },
+      system_settings: {
+        ad: "시스템 설정",
+        acarsa:
+          "에이전트가 Windows 설정, 레지스트리, 작업 관리자를 바꾸고 Windows가 묻는 내용을 볼 수 있습니다.",
+      },
+      password_managers: {
+        ad: "비밀번호 관리자",
+        acarsa: "에이전트가 화면에 보이는 비밀번호를 읽을 수 있습니다.",
+      },
+      other_agents: {
+        ad: "다른 AI 앱",
+        acarsa: "에이전트가 그곳의 에이전트에게 대신 허락할 수 있습니다.",
+      },
+      phoenix: {
+        ad: "Phoenix 자체",
+        acarsa:
+          "에이전트가 자신의 권한 카드를 승인하고 Phoenix의 설정과 대화 기록을 망가뜨릴 수 있습니다.",
+      },
+      sign_in_files: {
+        ad: "에이전트의 로그인 파일",
+        acarsa: "에이전트가 Claude, Codex, Gemini 계정의 로그인 정보를 읽을 수 있습니다.",
+      },
+      password_fields: {
+        ad: "비밀번호 칸",
+        acarsa:
+          "에이전트가 다른 프로그램의 비밀번호 칸에 입력할 수 있습니다. 입력한 내용은 대화 기록에 보입니다.",
+      },
+      system_keys: {
+        ad: "시스템 단축키",
+        acarsa:
+          "에이전트가 Alt+Tab이나 Ctrl+Shift+Esc로 허락하지 않은 프로그램으로 넘어갈 수 있습니다.",
+      },
+    },
+  },
   yineDeSor: "그래도 묻기",
   sirDosyasi: "키와 비밀번호 파일을 읽기 전에",
   sirDosyasiAciklama:

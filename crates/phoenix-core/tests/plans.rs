@@ -15,6 +15,7 @@ use phoenix_protocol::{
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -354,6 +355,7 @@ fn loosest(shell_mode: ShellMode, approval: CodexApproval) -> PermissionSettings
         computer: ComputerUse::Off,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        opened: BTreeSet::new(),
     }
 }
 

@@ -9,10 +9,11 @@ use crate::guidelines::is_invisible;
 use crate::session::{lock, new_id};
 use phoenix_permission::ComputerGate;
 use phoenix_protocol::{
-    ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED, MOST_DRAGGED, Risk,
+    ComputerAction, ComputerButton, ComputerUse, KeptClosed, LONGEST_POINTED, LONGEST_TYPED,
+    MOST_DRAGGED, Risk,
 };
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -73,60 +74,84 @@ const LONGEST_NAME: usize = 48;
 /// with its edges: what matters is where it ends.
 const LARGE: u64 = 10;
 
-/// Programs no chat is ever given, by the name of their file: Phoenix and
-/// other agents, whose cards an agent could answer; terminals and what
-/// starts programs, which no rule for commands would hold; the system's own
-/// settings; and what keeps passwords.
-const NEVER: &[&str] = &[
-    "phoenix-desktop",
-    "phoenixd",
-    "phoenix-broker",
-    "claude",
-    "chatgpt",
-    "codex",
-    "antigravity",
-    "windowsterminal",
-    "wt",
-    "cmd",
-    "powershell",
-    "powershell_ise",
-    "pwsh",
-    "conhost",
-    "openconsole",
-    "mintty",
-    "bash",
-    "wsl",
-    "ubuntu",
-    "alacritty",
-    "wezterm-gui",
-    "kitty",
-    "putty",
-    "hyper",
-    "tabby",
-    "explorer",
-    "taskmgr",
-    "regedit",
-    "mmc",
-    "control",
-    "systemsettings",
-    "consent",
-    "credentialuibroker",
-    "logonui",
-    "lockapp",
-    "securityhealthsystray",
-    "sechealthui",
-    // The frame of the system's newer apps, while nobody can say whose it is.
-    "applicationframehost",
-    "1password",
-    "bitwarden",
-    "dashlane",
-    "enpass",
-    "keepass",
-    "keepassxc",
-    "lastpass",
-    "nordpass",
-    "protonpass",
-    "roboform",
+/// Programs no chat is given until the user opens their kind, by the name of
+/// their file, small and without its ending.
+const CLOSED_PROGRAMS: &[(KeptClosed, &[&str])] = &[
+    // An agent could answer its own cards there.
+    (
+        KeptClosed::Phoenix,
+        &["phoenix-desktop", "phoenixd", "phoenix-broker"],
+    ),
+    (
+        KeptClosed::OtherAgents,
+        &["claude", "chatgpt", "codex", "antigravity"],
+    ),
+    // No rule for commands holds there.
+    (
+        KeptClosed::Terminals,
+        &[
+            "windowsterminal",
+            "wt",
+            "cmd",
+            "powershell",
+            "powershell_ise",
+            "pwsh",
+            "conhost",
+            "openconsole",
+            "mintty",
+            "bash",
+            "wsl",
+            "ubuntu",
+            "alacritty",
+            "wezterm-gui",
+            "kitty",
+            "putty",
+            "hyper",
+            "tabby",
+        ],
+    ),
+    (KeptClosed::FileExplorer, &["explorer"]),
+    (
+        KeptClosed::SystemSettings,
+        &[
+            "taskmgr",
+            "regedit",
+            "mmc",
+            "control",
+            "systemsettings",
+            "consent",
+            "credentialuibroker",
+            "logonui",
+            "lockapp",
+            "securityhealthsystray",
+            "sechealthui",
+            // The frame of the system's newer apps, while nobody can say whose
+            // it is.
+            "applicationframehost",
+        ],
+    ),
+    (
+        KeptClosed::PasswordManagers,
+        &[
+            "1password",
+            "bitwarden",
+            "dashlane",
+            "enpass",
+            "keepass",
+            "keepassxc",
+            "lastpass",
+            "nordpass",
+            "protonpass",
+            "roboform",
+        ],
+    ),
+];
+/// How others of a kind begin.
+const CLOSED_BEGINNINGS: &[(KeptClosed, &str)] = &[
+    (KeptClosed::Phoenix, "phoenix"),
+    (KeptClosed::PasswordManagers, "1password"),
+    (KeptClosed::PasswordManagers, "keepass"),
+    (KeptClosed::Terminals, "windowsterminal"),
 ];
 
 /// Words of a button that sends, deletes, pays or lets something in, in small
@@ -493,6 +518,9 @@ pub(crate) struct Computers {
     hands: Mutex<()>,
     /// Held only while a chat has a program open.
     stop_key: Mutex<Option<Box<dyn Send>>>,
+    /// What the user has opened of what agents are else kept from. Taken before
+    /// the chats.
+    kept_open: Mutex<BTreeSet<KeptClosed>>,
 }
 
 impl Computers {
@@ -503,7 +531,30 @@ impl Computers {
             keys: Mutex::default(),
             hands: Mutex::default(),
             stop_key: Mutex::default(),
+            kept_open: Mutex::default(),
         }
+    }
+
+    /// What of the things agents are kept from the user has opened. A program
+    /// that is not among it any more is closed to every chat.
+    pub fn keep_open(&self, opened: BTreeSet<KeptClosed>) {
+        let mut now = lock(&self.kept_open);
+        if *now == opened {
+            return;
+        }
+        for chat in lock(&self.chats).values_mut() {
+            chat.opened
+                .retain(|_, program| name_of(&program.program, &opened).is_some());
+        }
+        *now = opened;
+    }
+
+    fn kept_open(&self) -> BTreeSet<KeptClosed> {
+        lock(&self.kept_open).clone()
+    }
+
+    fn is_kept_open(&self, kind: KeptClosed) -> bool {
+        lock(&self.kept_open).contains(&kind)
     }
 
     pub fn desktop(&self) -> Option<&dyn Desktop> {
@@ -623,7 +674,7 @@ impl Computers {
                     None => false,
                     Some(opened) => *only_show || !opened.only_show,
                 };
-                return match (is_open, find(desktop, app)) {
+                return match (is_open, find(desktop, app, &self.kept_open())) {
                     (false, Some(_)) => ComputerGate::Asks(Risk::Normal),
                     (false, None) if started(app).is_some() => ComputerGate::Asks(Risk::Normal),
                     _ => ComputerGate::Free,
@@ -647,7 +698,9 @@ impl Computers {
             _ if opened.only_show => return ComputerGate::OnlyShown,
             ComputerAction::Scroll { .. } => return ComputerGate::Free,
             // `serve` refuses it, whatever the user would say.
-            ComputerAction::Press { keys, .. } if leaves_the_window(keys) => {
+            ComputerAction::Press { keys, .. }
+                if leaves_the_window(keys) && !self.is_kept_open(KeptClosed::SystemKeys) =>
+            {
                 return ComputerGate::Free;
             }
             _ => {}
@@ -677,7 +730,8 @@ impl Computers {
             action,
             ComputerAction::Type { .. } | ComputerAction::Press { .. }
         );
-        if types && element.as_ref().is_some_and(|it| it.is_password) {
+        let is_password = types && element.as_ref().is_some_and(|it| it.is_password);
+        if is_password && !self.is_kept_open(KeptClosed::PasswordFields) {
             return ComputerGate::Password;
         }
         let is_risky = is_risky(&action, element.as_ref());
@@ -698,6 +752,7 @@ impl Computers {
         }
         drop(chats);
         match (wanted, is_risky) {
+            _ if is_password => ComputerGate::Asks(Risk::Destructive),
             (ComputerUse::AskRiskyOnly, false) => ComputerGate::Free,
             (_, true) if may_be_hidden => ComputerGate::Unreadable,
             (_, true) if is_unnamed => ComputerGate::Unnamed,
@@ -717,7 +772,7 @@ impl Computers {
         fields.remove("shown");
         let program = (fields.get("app"))
             .and_then(Value::as_str)
-            .and_then(|app| find(desktop, app));
+            .and_then(|app| find(desktop, app, &self.kept_open()));
         let element = lock(&self.chats)
             .get(session_id)
             .and_then(|chat| chat.judged.iter().find(|judged| judged.input == *input))
@@ -819,10 +874,13 @@ impl Computers {
                     return Err(format!("no more than {LONGEST_TYPED} letters at a time."));
                 }
                 let (window, field) = self.ready_for_keys(desktop, session_id, app, input)?;
+                let hides_nothing = self.is_kept_open(KeptClosed::PasswordFields);
                 let may_go_on = |last: Option<char>| {
                     self.is_still_open(session_id, app)?;
                     match last {
-                        Some('\n' | '\t') => may_be_typed_in_the_next(desktop, field.is_some()),
+                        Some('\n' | '\t') if !hides_nothing => {
+                            may_be_typed_in_the_next(desktop, field.is_some())
+                        }
                         _ => Ok(()),
                     }
                 };
@@ -833,7 +891,7 @@ impl Computers {
                 Ok(self.after("Typed", desktop, session_id, app))
             }
             ComputerAction::Press { app, keys } => {
-                if leaves_the_window(keys) {
+                if leaves_the_window(keys) && !self.is_kept_open(KeptClosed::SystemKeys) {
                     return Err(
                         "these keys go to the system, not to the program. Open the other program \
                          instead."
@@ -924,7 +982,7 @@ impl Computers {
 
     fn apps(&self, desktop: &dyn Desktop, session_id: &str) -> ComputerAnswer {
         let opened = self.open_to(session_id);
-        let names = running(desktop);
+        let names = running(desktop, &self.kept_open());
         // No titles: they may hold what the user reads, and these programs
         // are not open to the chat yet.
         ComputerAnswer::done(json!({ "open_to_you": opened.apps, "running": names }).to_string())
@@ -937,14 +995,15 @@ impl Computers {
         app: &str,
         only_show: bool,
     ) -> Result<ComputerAnswer, String> {
-        let window = match (find(desktop, app), started(app)) {
+        let kept_open = self.kept_open();
+        let window = match (find(desktop, app, &kept_open), started(app)) {
             (Some(window), _) => window,
-            (None, Some((program, name))) => start(desktop, program, name)?,
+            (None, Some((program, name))) => start(desktop, program, name, &kept_open)?,
             (None, None) => {
                 return Err(format!(
-                    "no such program has a window open, or it is never open to agents. Windows \
+                    "no such program has a window open, or the user keeps agents from it. Windows \
                      are open of: {}. Start another with a command, and give it a moment.",
-                    running(desktop).join(", ")
+                    running(desktop, &kept_open).join(", ")
                 ));
             }
         };
@@ -1316,10 +1375,10 @@ fn failed(error: io::Error) -> String {
 }
 
 /// What agents call the programs with a window, each once.
-fn running(desktop: &dyn Desktop) -> Vec<String> {
+fn running(desktop: &dyn Desktop, opened: &BTreeSet<KeptClosed>) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for window in desktop.windows() {
-        if let Some(name) = name_of(&window.program)
+        if let Some(name) = name_of(&window.program, opened)
             && !names.contains(&name)
         {
             names.push(name);
@@ -1343,11 +1402,16 @@ fn known_as(app: &str) -> String {
 }
 
 /// Starts it and waits for its window.
-fn start(desktop: &dyn Desktop, program: &str, name: &str) -> Result<ShownWindow, String> {
+fn start(
+    desktop: &dyn Desktop,
+    program: &str,
+    name: &str,
+    opened: &BTreeSet<KeptClosed>,
+) -> Result<ShownWindow, String> {
     desktop.start(program).map_err(failed)?;
     let since = Instant::now();
     loop {
-        if let Some(window) = find(desktop, name) {
+        if let Some(window) = find(desktop, name, opened) {
             thread::sleep(FILLS);
             return Ok(window);
         }
@@ -1359,22 +1423,29 @@ fn start(desktop: &dyn Desktop, program: &str, name: &str) -> Result<ShownWindow
 }
 
 /// The front window of the program an agent named, if a chat may have it.
-fn find(desktop: &dyn Desktop, app: &str) -> Option<ShownWindow> {
+fn find(desktop: &dyn Desktop, app: &str, opened: &BTreeSet<KeptClosed>) -> Option<ShownWindow> {
     let wanted = known_as(app);
     desktop
         .windows()
         .into_iter()
-        .find(|window| name_of(&window.program).is_some_and(|name| name == wanted))
+        .find(|window| name_of(&window.program, opened).is_some_and(|name| name == wanted))
 }
 
-/// What agents call the program; `None` for one that is never open to them.
-fn name_of(program: &Path) -> Option<String> {
+/// What agents call the program; `None` for one they are kept from.
+fn name_of(program: &Path, opened: &BTreeSet<KeptClosed>) -> Option<String> {
     let name = program.file_stem()?.to_str()?.to_lowercase();
-    let is_closed = NEVER.contains(&name.as_str())
-        || ["phoenix", "1password", "keepass", "windowsterminal"]
-            .iter()
-            .any(|start| name.starts_with(start));
-    (!is_closed).then_some(name)
+    let by_name = CLOSED_PROGRAMS
+        .iter()
+        .find(|(_, names)| names.contains(&name.as_str()))
+        .map(|(kind, _)| kind);
+    let by_beginning = || {
+        let mut all = CLOSED_BEGINNINGS.iter();
+        all.find(|(_, start)| name.starts_with(start))
+            .map(|(kind, _)| kind)
+    };
+    let kind = by_name.or_else(by_beginning);
+    kind.is_none_or(|kind| opened.contains(kind))
+        .then_some(name)
 }
 
 /// Whether the field that has the keys after a new line or a tab may be typed

@@ -82,11 +82,12 @@ use phoenix_protocol::{
     AgentRole, AgentStanding, AgentState, AskedModel, AskedQuestion, BranchSummary, CodexAccess,
     CodexApproval, CodexWriteScope, CommandRuleConfig, ComputerUse, Decision, DecisionSource,
     Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply, MemoryRequest,
-    MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool, PolicyReport,
-    QuotaWait, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult, SessionMark,
-    SessionSummary, SessionTree, SkillChanged, SpokenChat, StartAccess, SuggestedSession,
-    TurnSpend, UserDecision, VaultTool, WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
+    GuidelineScope, KeptClosed, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply,
+    MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool,
+    PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult,
+    SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat, StartAccess,
+    SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply, WatcherRequest,
+    WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -319,6 +320,7 @@ pub struct PermissionSettings {
     pub computer: ComputerUse,
     pub secret_files_unasked: bool,
     pub spoken_harm_unasked: bool,
+    pub opened: BTreeSet<KeptClosed>,
 }
 
 impl PermissionSettings {
@@ -339,6 +341,7 @@ impl PermissionSettings {
             computer: config.computer,
             secret_files_unasked: config.secret_files_unasked,
             spoken_harm_unasked: config.spoken_harm_unasked,
+            opened: config.opened.clone(),
         })
     }
 
@@ -360,6 +363,7 @@ impl PermissionSettings {
             computer: self.computer,
             secret_files_unasked: self.secret_files_unasked,
             spoken_harm_unasked: self.spoken_harm_unasked,
+            opened: self.opened.clone(),
         }
     }
 
@@ -1081,6 +1085,7 @@ impl<L: AgentLauncher> Core<L> {
         Policy {
             shell_mode: ShellMode::NeverAsk,
             protected_paths: self.shared.closed_paths(),
+            opened: self.shared.settings().opened,
             ..Policy::for_project(folder)
         }
         .closes(folder)
@@ -3822,7 +3827,13 @@ impl Shared {
     /// Folders no tool may touch: Phoenix's own, the policy file's and the
     /// vault, which has tools of its own.
     fn closed_paths(&self) -> Vec<PathBuf> {
-        [self.own_folders(), self.vault.guarded()].concat()
+        let own = if self.settings().opened.contains(&KeptClosed::Phoenix) {
+            // That of the policy file is not the user's to open.
+            self.limits.folder().into_iter().collect()
+        } else {
+            self.own_folders()
+        };
+        [own, self.vault.guarded()].concat()
     }
 
     fn own_folders(&self) -> Vec<PathBuf> {
@@ -3886,6 +3897,7 @@ impl Shared {
             permissions,
             secret_files_unasked: settings.secret_files_unasked,
             spoken_harm_unasked: settings.spoken_harm_unasked,
+            opened: settings.opened,
             ceiling: self.limits.ceiling(agent),
             saved: if settings.saved_rules_on {
                 self.saved_rules.grants_in(folder)

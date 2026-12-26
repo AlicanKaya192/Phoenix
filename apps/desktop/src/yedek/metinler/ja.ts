@@ -112,6 +112,7 @@ export const ja: YedekMetinleri = {
     keeping_answers: () => "許可カードからのルールの保存",
     computer: () => "エージェントによるコンピューターの使用",
     secret_files: () => "鍵やパスワードのファイルを確認なしで読むこと",
+    kept_closed: (sayi) => `エージェントに開いた禁止事項${s(sayi)}件`,
     spoken_harm: () => "声で頼まれた元に戻せない操作を確認なしで行うこと",
     kept_answers: (sayi) => `保存された許可 ${s(sayi)} 件`,
     agent_permissions: (sayi) => `今より広いエージェントの許可 ${s(sayi)} 件`,

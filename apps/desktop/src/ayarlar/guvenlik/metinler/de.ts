@@ -5,6 +5,57 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const de: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "Für Agenten gesperrt",
+    aciklama:
+      "Das ist von Anfang an gesperrt. Auch wenn du etwas freigibst, fragt der Agent dich jedes Mal.",
+    soru: "Für Agenten freigeben?",
+    ac: "Freigeben",
+    acikDurumu: "für Agenten frei",
+    turler: {
+      terminals: {
+        ad: "Terminals",
+        acarsa: "Der Agent kann dort Befehle ausführen, ohne dass deine Befehlsregeln greifen.",
+      },
+      file_explorer: {
+        ad: "Datei-Explorer",
+        acarsa:
+          "Der Agent kann von dort jede Datei auf deinem Computer öffnen, verschieben und löschen.",
+      },
+      system_settings: {
+        ad: "Systemeinstellungen",
+        acarsa:
+          "Der Agent kann Windows-Einstellungen, die Registrierung und den Task-Manager ändern und sehen, was Windows dich fragt.",
+      },
+      password_managers: {
+        ad: "Passwort-Manager",
+        acarsa: "Der Agent kann Passwörter lesen, die auf dem Bildschirm stehen.",
+      },
+      other_agents: {
+        ad: "Andere KI-Apps",
+        acarsa: "Der Agent kann einem Agenten dort an deiner Stelle Erlaubnis geben.",
+      },
+      phoenix: {
+        ad: "Phoenix selbst",
+        acarsa:
+          "Der Agent kann seine eigenen Erlaubniskarten bestätigen und Einstellungen und Chatverläufe von Phoenix beschädigen.",
+      },
+      sign_in_files: {
+        ad: "Anmeldedateien der Agenten",
+        acarsa: "Der Agent kann die Anmeldedaten deiner Claude-, Codex- und Gemini-Konten lesen.",
+      },
+      password_fields: {
+        ad: "Passwortfelder",
+        acarsa:
+          "Der Agent kann in Passwortfelder anderer Programme schreiben. Das Geschriebene steht im Chatverlauf.",
+      },
+      system_keys: {
+        ad: "System-Tastenkürzel",
+        acarsa:
+          "Der Agent kann mit Alt+Tab oder Strg+Umschalt+Esc zu einem Programm wechseln, das du nicht erlaubt hast.",
+      },
+    },
+  },
   yineDeSor: "Trotzdem fragen",
   sirDosyasi: "Bevor Dateien mit Schlüsseln und Passwörtern gelesen werden",
   sirDosyasiAciklama:

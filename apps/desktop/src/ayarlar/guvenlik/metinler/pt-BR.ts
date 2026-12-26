@@ -5,6 +5,55 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const ptBR: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "Fechado aos agentes",
+    aciklama: "Tudo isto começa fechado. Mesmo depois de aberto, o agente pergunta toda vez.",
+    soru: "Abrir isto aos agentes?",
+    ac: "Abrir",
+    acikDurumu: "aberto aos agentes",
+    turler: {
+      terminals: {
+        ad: "Terminais",
+        acarsa: "O agente pode executar comandos ali sem ser barrado pelas suas regras de comando.",
+      },
+      file_explorer: {
+        ad: "Explorador de Arquivos",
+        acarsa: "O agente pode abrir, mover e apagar qualquer arquivo do seu computador por ali.",
+      },
+      system_settings: {
+        ad: "Configurações do sistema",
+        acarsa:
+          "O agente pode mudar as configurações do Windows, o registro e o Gerenciador de Tarefas, e ver o que o Windows pergunta a você.",
+      },
+      password_managers: {
+        ad: "Gerenciadores de senhas",
+        acarsa: "O agente pode ler as senhas que aparecem na tela.",
+      },
+      other_agents: {
+        ad: "Outros apps de IA",
+        acarsa: "O agente pode dar permissão a um agente de lá no seu lugar.",
+      },
+      phoenix: {
+        ad: "O próprio Phoenix",
+        acarsa:
+          "O agente pode aprovar os próprios cartões de permissão e danificar as configurações e os chats do Phoenix.",
+      },
+      sign_in_files: {
+        ad: "Arquivos de login dos agentes",
+        acarsa: "O agente pode ler os dados de login das suas contas Claude, Codex e Gemini.",
+      },
+      password_fields: {
+        ad: "Campos de senha",
+        acarsa:
+          "O agente pode escrever em campos de senha de outros programas. O que ele escreve aparece no registro do chat.",
+      },
+      system_keys: {
+        ad: "Atalhos do sistema",
+        acarsa:
+          "O agente pode mudar com Alt+Tab ou Ctrl+Shift+Esc para um programa que você não permitiu.",
+      },
+    },
+  },
   yineDeSor: "Perguntar mesmo assim",
   sirDosyasi: "Antes de ler arquivos de chaves e senhas",
   sirDosyasiAciklama:

@@ -5,8 +5,8 @@ use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BrowserListing,
-    CodexAccess, FileMode, MemorySettings, PermissionConfig, PolicyState, SecurityAudit, ShellMode,
-    VaultSettings,
+    CodexAccess, FileMode, KeptClosed, MemorySettings, PermissionConfig, PolicyState,
+    SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -44,7 +44,15 @@ pub(crate) fn audit<L: AgentLauncher>(
         if let Some(folder) = sources.database.parent() {
             findings.push(AuditFinding {
                 check: AuditCheck::DataFolderClosed,
-                state: passed_if(core.is_closed_to_agents(folder)),
+                state: if core
+                    .permission_config()
+                    .opened
+                    .contains(&KeptClosed::Phoenix)
+                {
+                    AuditState::Loosened
+                } else {
+                    passed_if(core.is_closed_to_agents(folder))
+                },
             });
         }
     }

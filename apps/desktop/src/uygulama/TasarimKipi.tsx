@@ -1125,6 +1125,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           </SohbetEkrani>
         </Cerceve>
       );
+    case "ayarlar-kapali-olanlar":
+      return <AyarlarTasarimi ekran="kapali-olanlar" />;
     case "ayarlar-bilgisayar":
       return <AyarlarTasarimi ekran="bilgisayar" />;
     case "sohbet-baglam":

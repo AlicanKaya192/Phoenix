@@ -38,6 +38,7 @@ import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi } from "./GuvenlikSayfasi";
 import { GuvenlikDenetimi } from "./guvenlik/GuvenlikDenetimi";
+import { KapaliOlanlar } from "./guvenlik/KapaliOlanlar";
 import { KayitliIzinler } from "./guvenlik/KayitliIzinler";
 import * as guvenlikOrnegi from "./guvenlik/ornekVeri";
 import { TanilamaPaketi } from "./guvenlik/TanilamaPaketi";
@@ -90,6 +91,7 @@ export type AyarEkrani =
   | "yedek"
   | "yedek-geri-yukle"
   | "bilgisayar"
+  | "kapali-olanlar"
   | PolitikaEkrani
   | DenetimEkrani
   | CodexEkrani
@@ -167,6 +169,7 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "komut-kurallari" ||
     ekran === "yardim" ||
     ekran === "bilgisayar" ||
+    ekran === "kapali-olanlar" ||
     ekran === "ajan-tarayicisi" ||
     ekran === "ajan-tarayicisi-uyari" ||
     ekran === "giris-kasasi" ||
@@ -387,6 +390,8 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
           ilkUyari={ekran === "ajan-tarayicisi-uyari"}
         />
       );
+    case "kapali-olanlar":
+      return <KapaliOlanlar acilanlar={["file_explorer"]} onDegistir={ETKISIZ} bekliyor={false} />;
     case "giris-kasasi":
     case "giris-kasasi-uyari":
       return (

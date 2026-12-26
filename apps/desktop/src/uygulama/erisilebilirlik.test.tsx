@@ -134,6 +134,7 @@ describe("the live settings", () => {
               saved_rules_on: true,
               secret_files_unasked: false,
               spoken_harm_unasked: false,
+              opened: [],
               computer: "off",
             },
           };

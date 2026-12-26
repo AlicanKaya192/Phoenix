@@ -102,6 +102,7 @@ export const ko: YedekMetinleri = {
     keeping_answers: () => "권한 카드에서 규칙 저장",
     computer: () => "에이전트의 컴퓨터 사용",
     secret_files: () => "키와 비밀번호 파일을 묻지 않고 읽기",
+    kept_closed: (sayi) => `에이전트에게 연 금지 항목 ${s(sayi)}개`,
     spoken_harm: () => "음성으로 요청한 되돌릴 수 없는 작업을 묻지 않고 실행",
     kept_answers: (sayi) => `저장된 허용 ${s(sayi)}개`,
     agent_permissions: (sayi) => `지금보다 넓은 에이전트 ${s(sayi)}개의 권한`,

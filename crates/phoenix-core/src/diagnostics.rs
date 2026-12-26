@@ -110,6 +110,7 @@ pub(crate) fn package(facts: &Facts<'_>) -> String {
             "saved_rules_on": settings.saved_rules_on,
             "secret_files_unasked": settings.secret_files_unasked,
             "spoken_harm_unasked": settings.spoken_harm_unasked,
+            "opened": settings.opened,
             "saved_rules": facts.saved_rules,
             "max_running_turns": facts.max_running_turns,
         },
@@ -478,6 +479,7 @@ mod tests {
                 "saved_rules_on": true,
                 "secret_files_unasked": false,
                 "spoken_harm_unasked": false,
+                "opened": [],
                 "saved_rules": 2,
                 "max_running_turns": 4,
             })

@@ -40,7 +40,7 @@ use phoenix_protocol::{
     RuleDecision, SavedRule, ShellMode, VaultSettings, VaultStructure, WorkspaceSettings,
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The store's name for what it keeps about backups.
 pub(super) const BACKUP_SETTINGS: &str = "backup_settings";
@@ -393,6 +393,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         computer,
         secret_files_unasked,
         spoken_harm_unasked,
+        opened,
     } = read(was);
 
     if shell_mode != ShellMode::AskAlways {
@@ -442,6 +443,11 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
     if spoken_harm_unasked {
         closed.push(BackupClosed::SpokenHarm);
     }
+    if !opened.is_empty() {
+        closed.push(BackupClosed::KeptClosed {
+            count: number(opened.len()),
+        });
+    }
     json!(PermissionConfig {
         shell_mode: ShellMode::AskAlways,
         file_mode: file_mode_kept,
@@ -452,6 +458,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         computer: ComputerUse::Off,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        opened: BTreeSet::new(),
     })
 }
 
@@ -679,6 +686,7 @@ mod tests {
     use crate::roles::permissions;
     use phoenix_protocol::{
         AgentPermissions, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
+        KeptClosed,
     };
     use regex::Regex;
     use std::collections::BTreeSet;
@@ -802,6 +810,7 @@ mod tests {
                     computer: ComputerUse::AskRiskyOnly,
                     secret_files_unasked: true,
                     spoken_harm_unasked: true,
+                    opened: [KeptClosed::Terminals, KeptClosed::SignInFiles].into(),
                 }),
             ),
             (
@@ -909,6 +918,7 @@ mod tests {
                 BackupClosed::Computer,
                 BackupClosed::SecretFiles,
                 BackupClosed::SpokenHarm,
+                BackupClosed::KeptClosed { count: 2 },
                 BackupClosed::KeptAnswers { count: 1 },
                 BackupClosed::MovingChats,
                 BackupClosed::SkillSuggestions,

@@ -110,6 +110,8 @@ export const ptBR: YedekMetinleri = {
     keeping_answers: () => "Salvar regras pelo cartão de permissão",
     computer: () => "Agentes usando o computador",
     secret_files: () => "Ler arquivos de chaves e senhas sem perguntar",
+    kept_closed: (sayi) =>
+      adet(sayi, "proibição aberta aos agentes", "proibições abertas aos agentes"),
     spoken_harm: () => "Fazer sem perguntar o que foi pedido por voz, mesmo sem volta",
     kept_answers: (sayi) => adet(sayi, "permissão salva", "permissões salvas"),
     agent_permissions: (sayi) =>

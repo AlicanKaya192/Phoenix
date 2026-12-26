@@ -1,6 +1,56 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const id: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "Tertutup bagi agen",
+    aciklama: "Semua ini awalnya tertutup. Setelah dibuka pun, agen tetap bertanya setiap kali.",
+    soru: "Buka ini untuk agen?",
+    ac: "Buka",
+    acikDurumu: "terbuka bagi agen",
+    turler: {
+      terminals: {
+        ad: "Terminal",
+        acarsa: "Agen bisa menjalankan perintah di sana tanpa ditahan aturan perintahmu.",
+      },
+      file_explorer: {
+        ad: "File Explorer",
+        acarsa:
+          "Agen bisa membuka, memindahkan, dan menghapus file apa pun di komputermu dari sana.",
+      },
+      system_settings: {
+        ad: "Pengaturan sistem",
+        acarsa:
+          "Agen bisa mengubah pengaturan Windows, registri, dan Task Manager, serta melihat pertanyaan Windows kepadamu.",
+      },
+      password_managers: {
+        ad: "Pengelola kata sandi",
+        acarsa: "Agen bisa membaca kata sandi yang tampil di layar.",
+      },
+      other_agents: {
+        ad: "Aplikasi AI lain",
+        acarsa: "Agen bisa memberi izin kepada agen di sana atas namamu.",
+      },
+      phoenix: {
+        ad: "Phoenix sendiri",
+        acarsa:
+          "Agen bisa menyetujui kartu izinnya sendiri dan merusak pengaturan serta catatan obrolan Phoenix.",
+      },
+      sign_in_files: {
+        ad: "File masuk para agen",
+        acarsa: "Agen bisa membaca data masuk akun Claude, Codex, dan Gemini milikmu.",
+      },
+      password_fields: {
+        ad: "Kotak kata sandi",
+        acarsa:
+          "Agen bisa mengetik di kotak kata sandi program lain. Yang diketik terlihat di catatan obrolan.",
+      },
+      system_keys: {
+        ad: "Pintasan sistem",
+        acarsa:
+          "Agen bisa berpindah ke program yang tidak kamu izinkan dengan Alt+Tab atau Ctrl+Shift+Esc.",
+      },
+    },
+  },
   yineDeSor: "Tetap tanyakan",
   sirDosyasi: "Sebelum file kunci dan kata sandi dibaca",
   sirDosyasiAciklama:

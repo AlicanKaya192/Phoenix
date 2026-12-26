@@ -129,3 +129,15 @@
 .gd-yok > svg {
   color: var(--faint);
 }
+
+/* What a whole group is about, above its rows. */
+.gd-not {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.gd-not + .srow2 {
+  border-top: 1px solid var(--line);
+}

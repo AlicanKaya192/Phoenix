@@ -5,6 +5,56 @@ function adet(sayi: number, tekil: string): string {
 }
 
 export const en: GuvenlikMetinleri = {
+  kapalilar: {
+    baslik: "Closed to agents",
+    aciklama:
+      "These are closed to begin with. Once you open one, the agent still asks you every time.",
+    soru: "Open this to agents?",
+    ac: "Open",
+    acikDurumu: "open to agents",
+    turler: {
+      terminals: {
+        ad: "Terminals",
+        acarsa: "The agent can run commands there without your command rules holding it back.",
+      },
+      file_explorer: {
+        ad: "File Explorer",
+        acarsa: "The agent can open, move and delete any file on your computer from there.",
+      },
+      system_settings: {
+        ad: "System settings",
+        acarsa:
+          "The agent can change Windows settings, the registry and Task Manager, and see what Windows asks you.",
+      },
+      password_managers: {
+        ad: "Password managers",
+        acarsa: "The agent can read passwords that are on the screen.",
+      },
+      other_agents: {
+        ad: "Other AI apps",
+        acarsa: "The agent can give an agent there permission in your place.",
+      },
+      phoenix: {
+        ad: "Phoenix itself",
+        acarsa:
+          "The agent can approve its own permission cards and damage Phoenix's settings and chat records.",
+      },
+      sign_in_files: {
+        ad: "Sign-in files of the agents",
+        acarsa: "The agent can read the sign-in details of your Claude, Codex and Gemini accounts.",
+      },
+      password_fields: {
+        ad: "Password boxes",
+        acarsa:
+          "The agent can type into password boxes of other programs. What it types shows in the chat record.",
+      },
+      system_keys: {
+        ad: "System shortcuts",
+        acarsa:
+          "The agent can switch to a program you didn't allow with Alt+Tab or Ctrl+Shift+Esc.",
+      },
+    },
+  },
   yineDeSor: "Ask all the same",
   sirDosyasi: "Before files of keys and passwords are read",
   sirDosyasiAciklama:

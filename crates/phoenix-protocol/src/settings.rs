@@ -4,6 +4,7 @@ use crate::asked::AskedModel;
 use crate::computer::ComputerUse;
 use crate::event::AgentKind;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use ts_rs::TS;
 
 /// How shell commands are treated when no rule decides, from the strictest
@@ -98,6 +99,31 @@ impl CodexAccess {
     }
 }
 
+/// What agents are kept from in every mode until the user opens it. Once it is
+/// open they are still asked about each time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum KeptClosed {
+    /// Programs that run commands, which no rule for commands holds there.
+    Terminals,
+    /// What starts and deletes anything on this computer.
+    FileExplorer,
+    /// The system's settings, and what it asks the user itself.
+    SystemSettings,
+    PasswordManagers,
+    /// Other programs with agents, whose cards an agent could answer.
+    OtherAgents,
+    /// Phoenix's own window and data.
+    Phoenix,
+    /// Where the agents' programs keep their sign-in.
+    SignInFiles,
+    /// Fields of other programs that hide what is typed.
+    PasswordFields,
+    /// Keys the system takes for itself, such as Alt+Tab.
+    SystemKeys,
+}
+
 /// What the user chose under "Security and permissions". The default is
 /// what a new installation starts with: every command is asked, files
 /// inside the project may be changed, no rules.
@@ -128,6 +154,9 @@ pub struct PermissionConfig {
     /// deletes, pays or sends something.
     #[serde(default)]
     pub spoken_harm_unasked: bool,
+    /// What the user opened of what agents are else kept from.
+    #[serde(default)]
+    pub opened: BTreeSet<KeptClosed>,
 }
 
 /// A yes to a command that was kept for its project until it runs out.

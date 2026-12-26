@@ -151,6 +151,7 @@ export const TASARIM_EKRANLARI = [
   "sohbet-kayit-sorusu",
   "sohbet-bilgisayar",
   "ayarlar-bilgisayar",
+  "ayarlar-kapali-olanlar",
   "sohbet-ilerleme",
   "sohbet-mini-uygulama-engel",
   "ayarlar-politika",

@@ -72,6 +72,7 @@ impl Shared {
         if call.tool != COMPUTER_TOOL || policy.for_an_agent {
             return policy;
         }
+        self.computers.keep_open(self.settings().opened);
         let computer = self
             .computers
             .gate(session_id, call.input, self.computer_use());
