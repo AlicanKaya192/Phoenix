@@ -7,7 +7,7 @@ import { useDiscordMetinleri } from "./metinler";
  * The public id of the application registered with Discord, whose name and
  * picture the profile shows. Without one the setting is not offered.
  */
-export const DISCORD_KIMLIGI: string | null = null;
+export const DISCORD_KIMLIGI: string | null = "1586468887380099165";
 
 const KAYIT_ANAHTARI = "phoenix.discord";
 const ACIK = "acik";
