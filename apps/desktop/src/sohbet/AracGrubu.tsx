@@ -1,4 +1,6 @@
 import { useContext, useState } from "react";
+import { tarayiciAdimi } from "../ajanTarayicisi/adim";
+import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
 import { useBelgelerMetinleri } from "../belgeler/metinler";
 import { bilgisayarAdimi } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
@@ -44,9 +46,14 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   };
   const odaEylemi = useOdaEylemi();
   const { adimlar } = useBilgisayarMetinleri();
+  const { adimlar: gezinmeler } = useTarayiciMetinleri();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
   const bilgisayarSozu = ({ ad, girdi }: AracGrubuVerisi["araclar"][number]) => {
+    const gezinme = tarayiciAdimi(ad, girdi);
+    if (gezinme !== null) {
+      return [gezinme.adres, gezinmeler[gezinme.eylem]].filter(Boolean).join(" · ");
+    }
     const adim = bilgisayarAdimi(ad, girdi);
     return adim && [adim.uygulama, adimlar[adim.eylem]].filter(Boolean).join(" · ");
   };

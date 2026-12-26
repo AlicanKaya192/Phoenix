@@ -5,6 +5,7 @@ use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
 };
 use crate::board::{BoardReply, BoardRequest};
+use crate::browser::{BrowserReply, BrowserRequest};
 use crate::document::DocumentTool;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
@@ -336,6 +337,14 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: one call of the tool for the agents' browser.
+    /// Never sent by the window.
+    UseBrowser {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// Closes every program to the chat that the user opened to it.
     CloseComputer {
         session_id: String,
@@ -538,6 +547,11 @@ pub enum Request {
     /// Work in steps, and one such for many values. Only the window may ask.
     Recipes {
         request: RecipeRequest,
+    },
+    /// The browser of the agents. Only the window may ask: no agent opens a
+    /// site to itself.
+    Browser {
+        request: BrowserRequest,
     },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
@@ -912,6 +926,15 @@ pub enum ResponseBody {
         #[ts(optional)]
         picture: Option<String>,
     },
+    /// What the tool for the browser says to the agent.
+    BrowserAnswer {
+        done: bool,
+        text: String,
+        /// A PNG in base64.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        picture: Option<String>,
+    },
     /// What a tool for the plan says to the agent.
     PlanAnswer {
         done: bool,
@@ -1007,6 +1030,9 @@ pub enum ResponseBody {
     },
     Recipes {
         reply: RecipeReply,
+    },
+    Browser {
+        reply: BrowserReply,
     },
     Merge {
         reply: MergeReply,

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
+import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { POLITIKA_YOK } from "../politika/ornekPolitika";
@@ -60,6 +61,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
       }
+      case "browser":
+        return {
+          type: "browser",
+          reply: { kind: "listing", listing: { ...ORNEK_TARAYICI, on: false } },
+        };
       case "watcher":
         return {
           type: "watcher",

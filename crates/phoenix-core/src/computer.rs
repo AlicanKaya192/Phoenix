@@ -1455,7 +1455,7 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
 }
 
 /// Whether a click there may do what cannot be made good again.
-fn tells_of_harm(name: &str) -> bool {
+pub(crate) fn tells_of_harm(name: &str) -> bool {
     names_harm(name) || holds_word(&plain(name), ONLY_AGREES, &[])
 }
 

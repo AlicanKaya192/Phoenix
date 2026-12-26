@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { LISTE, METIN } from "../beceriler/ornekVeri";
 import type { Request } from "../protokol/uretilen/Request";
@@ -134,6 +135,11 @@ describe("the live settings", () => {
               spoken_harm_unasked: false,
               computer: "off",
             },
+          };
+        case "browser":
+          return {
+            type: "browser",
+            reply: { kind: "listing", listing: { ...ORNEK_TARAYICI, on: false } },
           };
         case "watcher":
           return {

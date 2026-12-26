@@ -24,8 +24,8 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, DocumentTool, EndReason,
     EventKind, MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL,
-    WEATHER_TOOL, WaitReason,
+    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_BROWSER_TOOL,
+    USE_COMPUTER_TOOL, USE_SKILL_TOOL, WEATHER_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -211,6 +211,7 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub has_room_tools: bool,
     /// Whether it was given the one for other programs.
     pub has_computer: bool,
+    pub has_browser: bool,
     pub launcher: Arc<L>,
     pub recorder: Arc<Recorder>,
     pub awake: Arc<AwakeCounter>,
@@ -243,6 +244,7 @@ struct Turn {
     compact_at: Option<u32>,
     has_room_tools: bool,
     has_computer: bool,
+    has_browser: bool,
     runs: RoutingStanding,
     effort: Option<String>,
     /// What filled the context when the agent last told, with its lists.
@@ -275,6 +277,7 @@ impl Turn {
         Self {
             has_room_tools: false,
             has_computer: false,
+            has_browser: false,
             running: false,
             spent: Spent::default(),
             waiting: VecDeque::new(),
@@ -351,6 +354,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         cut_off,
         has_room_tools: context.has_room_tools,
         has_computer: context.has_computer,
+        has_browser: context.has_browser,
         effort: context.effort.clone(),
         compact_at: context.compact_at,
         ..Turn::new(context.codex, context.standing.runs.clone(), preface)
@@ -380,6 +384,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.rooms.forget_session(&context.session_id);
     context.shared.close_computer(&context.session_id);
     context.shared.computers.forget_session(&context.session_id);
+    context.shared.browsers.forget_session(&context.session_id);
     context
         .shared
         .pass_on_questions_of(&context.session_id, true);
@@ -829,6 +834,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
         || (is_watched && (context.shared).computer_changed(context.agent, turn.has_computer))
+        || (is_watched && (context.shared).browser_changed(context.agent, turn.has_browser))
     {
         restart(context, agent, turn).await?;
     }
@@ -945,6 +951,10 @@ async fn restart<L: AgentLauncher>(
             let shared = &context.shared;
             shared.computer_key(context.agent, &context.session_id)
         }),
+        browser_key: only_watched(&|| {
+            let shared = &context.shared;
+            shared.browser_key(context.agent, &context.session_id)
+        }),
         suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
         starts_threads: is_watched && context.agent != AgentKind::Local && !context.is_a_thread,
         unwatched: context.unwatched.clone().map(|run| Unwatched {
@@ -977,6 +987,7 @@ async fn restart<L: AgentLauncher>(
     turn.compact_at = request.compact_at;
     turn.has_room_tools = request.room_key.is_some();
     turn.has_computer = request.computer_key.is_some();
+    turn.has_browser = request.browser_key.is_some();
     turn.open_tools.clear();
     if starts_over {
         turn.preface.clone_from(&turn.copied_past);
@@ -1363,6 +1374,11 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         }
         if call.tool == USE_COMPUTER_TOOL {
             let answer = shared.use_computer(&session_id, &call.input).await;
+            let picture = answer.picture.as_deref();
+            return call.answer_with_picture(answer.done, &answer.text, picture);
+        }
+        if call.tool == USE_BROWSER_TOOL {
+            let answer = shared.use_browser(&session_id, &call.input).await;
             let picture = answer.picture.as_deref();
             return call.answer_with_picture(answer.done, &answer.text, picture);
         }

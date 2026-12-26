@@ -24,8 +24,9 @@ use phoenix_core::{
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
-    API_PORTS, AuditSources, CoreService, Server, WEBHOOK_PORTS, Workspace, keep_checkpoints,
-    merge_memories, tell_finishes, tend_hooks, tend_later, tend_routines, usage, watch_agents,
+    API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEBHOOK_PORTS, Workspace,
+    keep_checkpoints, merge_memories, tell_finishes, tend_hooks, tend_later, tend_routines, usage,
+    watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -278,6 +279,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         .protecting(vec![data_dir.clone()])
         .with_skills(Arc::clone(&skills))
         .with_recipes(data_dir.join(RECIPES_FOLDER))
+        .browsing_with(Arc::new(ThisBrowser::find()))
         .held_to_policy(policy)
         .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
         // Read only when the user asks to import from them.

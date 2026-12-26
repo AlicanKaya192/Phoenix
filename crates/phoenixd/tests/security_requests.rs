@@ -230,6 +230,10 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 read: false,
             },
+            AuditCheck::AgentBrowser {
+                on: false,
+                sites: 0,
+            },
             AuditCheck::FinishNotice { on: false },
             AuditCheck::Watcher {
                 on: false,

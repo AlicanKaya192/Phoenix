@@ -13,15 +13,16 @@ use phoenix_adapter_gemini::{GeminiCli, GeminiSession};
 use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::{ANSWER_TIMEOUT, UNWATCHED_ANSWER_TIMEOUT};
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, COMPUTER_KEY_VARIABLE, CodexAccess,
-    CodexApproval, CodexWriteScope, DocumentTool, EventKind, MEMORY_KEY_VARIABLE, MemoryTool,
-    NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE,
-    RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE,
-    SpokenChat, THREADS_VARIABLE, ThreadTool, UNWATCHED_VARIABLE, USE_COMPUTER_TOOL,
-    USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL,
-    propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
-    use_skill_schema, weather_description, weather_schema,
+    AgentKind, AgentModel, AgentReport, AgentState, BROWSER_KEY_VARIABLE, COMPUTER_KEY_VARIABLE,
+    CodexAccess, CodexApproval, CodexWriteScope, DocumentTool, EventKind, MEMORY_KEY_VARIABLE,
+    MemoryTool, NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow,
+    ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL,
+    SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE, ThreadTool, UNWATCHED_VARIABLE,
+    USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    WEATHER_TOOL, propose_settings_description, propose_settings_schema, suggest_skill_description,
+    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
+    use_computer_schema, use_skill_description, use_skill_schema, weather_description,
+    weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -77,6 +78,8 @@ pub struct LaunchRequest {
     /// Set when the agent is given the tool for other programs' windows: the
     /// session's key to it.
     pub computer_key: Option<String>,
+    /// The way to the tool for a browser of its own; `None` leaves it out.
+    pub browser_key: Option<String>,
     /// The agent is given the tool that shows the user a skill.
     pub suggest_skills: bool,
     /// Whether the agent gets the tools for threads.
@@ -456,6 +459,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if let Some(key) = &request.computer_key {
         tell(COMPUTER_KEY_VARIABLE, key);
     }
+    if let Some(key) = &request.browser_key {
+        tell(BROWSER_KEY_VARIABLE, key);
+    }
     if request.spoken.is_some() {
         tell(SPOKEN_VARIABLE, "1");
     }
@@ -718,6 +724,11 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: use_computer_description(),
         input_schema: use_computer_schema(),
     });
+    let browser = request.browser_key.is_some().then(|| ClientTool {
+        name: USE_BROWSER_TOOL,
+        description: use_browser_description(),
+        input_schema: use_browser_schema(),
+    });
     let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
     let room = request.room_key.is_some().then_some(RoomTool::ALL);
     let threads = request.starts_threads.then_some(ThreadTool::ALL);
@@ -728,6 +739,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .chain(suggest)
         .chain(weather)
         .chain(computer)
+        .chain(browser)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
         .chain(threads.into_iter().flatten().map(thread_client_tool))
@@ -1310,6 +1322,7 @@ mod tests {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: false,
             unwatched: None,

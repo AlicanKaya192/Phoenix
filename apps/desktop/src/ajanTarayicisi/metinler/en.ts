@@ -1,0 +1,75 @@
+import type { TarayiciMetinleri } from "./tr";
+
+export const en: TarayiciMetinleri = {
+  baslik: "Agent browser",
+  ayar: "Let agents browse in a browser of their own",
+  aciklama:
+    "Claude, Codex and Gemini open the sites you allow in a browser you don't see and that starts empty each time. In open chats it begins with your next message; in Codex only in new chats.",
+  programYok: "This needs Microsoft Edge or Google Chrome on this computer.",
+  program: (ad: string) => `${ad} is used.`,
+  siteler: "Sites opened without asking",
+  sitelerAciklama:
+    "Agents go to these without asking. Only the exact name counts, not names below it.",
+  siteYok: "No site yet; agents ask about each one.",
+  siteAdi: "Site name",
+  ekle: "Add",
+  kaldir: "Remove",
+  siteyiKaldir: (site: string) => `${site}: remove`,
+  sorulur: "Every new site is asked about",
+  sorulurAciklama:
+    "Once per chat, before going to a site that isn't on the list. If a page leads to another site, it is stopped.",
+  cerez: "Access to cookies and what sites store",
+  cerezAciklama: "Agents can't read these. All of it is deleted when the browser closes.",
+  gizli: "Writing in password, code and payment fields",
+  gizliAciklama:
+    "Phoenix recognizes the field by what the page says of it; if the page misleads, it can't tell.",
+  herZamanAcik: "always on",
+  herZamanKapali: "always off",
+  sure: "How long the browser may stay open",
+  sureAciklama: "At most 3 chats have a browser open at once.",
+  dakika: (sayi: number) => `${sayi} min`,
+  acikOlanlar: (sayi: number) => `Open now: ${sayi}`,
+  bosSayfa: "empty page",
+  kapanir: (saat: string) => `Closes at ${saat} at the latest`,
+  kapat: "Close",
+  uyari: {
+    baslik: "Turn on the agent browser",
+    risk: "Agents may act on the text of web pages; a malicious page can mislead them.",
+    koruma: "Protection",
+    korumalar: [
+      "Only sites you allow",
+      "Page text counts as data, never as a command",
+      "Access to cookies and writing in password and payment fields are always off",
+    ],
+    ac: "Turn on",
+  },
+  okunamadi: "The agent browser setting couldn't be read",
+  degismedi: "The agent browser setting didn't change",
+  redler: {
+    locked_by_policy: "This computer's policy file doesn't allow it.",
+    no_browser: "Neither Edge nor Chrome was found on this computer.",
+    bad_site: "Write the name of a site, such as docs.python.org.",
+    too_many: "The list is full. Remove one first.",
+    bad_minutes: "This time can't be chosen.",
+  },
+  politika: "The policy turns off the agent browser.",
+  denetim: (sayi: number) => `${sayi} sites open without asking`,
+  kart: {
+    open: (ajan: string, site: string) => `${ajan} wants to go to ${site}`,
+    click: (ajan: string, site: string) => `${ajan} wants to click on ${site}`,
+    write: (ajan: string, site: string) => `${ajan} wants to write on ${site} and send it`,
+  },
+  acmaNotu:
+    "If you say yes, this chat goes to this site without asking again until its browser closes.",
+  yazilacak: "What will be written",
+  sayfaninAdi: "The page calls it:",
+  adYok: "The page gives this no name.",
+  adimlar: {
+    open: "opened the site",
+    look: "looked at the page",
+    click: "clicked",
+    write: "wrote",
+    scroll: "scrolled",
+    close: "closed the browser",
+  },
+};

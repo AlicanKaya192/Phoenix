@@ -105,6 +105,7 @@ impl Shared {
     /// has to be known what it would do.
     pub(super) fn policy_for_call(&self, session_id: &str, call: ToolCall<'_>) -> Option<Policy> {
         let policy = self.with_computer(self.policy_for(session_id)?, session_id, call);
+        let policy = self.with_browser(policy, session_id, call);
         let Some(tool) = room_tool(call.tool) else {
             return Some(policy);
         };

@@ -5,6 +5,7 @@ mod asking;
 mod awake;
 mod backup;
 mod board;
+mod browser;
 mod changed;
 mod chat_note;
 mod computer;
@@ -64,6 +65,10 @@ pub use agent::{
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
 pub use board::{Board, BoardFault, CardStart};
+pub use browser::{
+    AgentBrowsers, BrowserAnswer, BrowserFault, BrowserPage, Browsers, MayVisit, PageThing,
+    SeenPage, Visit,
+};
 pub use computer::{
     ComputerAnswer, Desktop, Place, ShownElement, ShownThing, ShownWindow, WindowPicture,
 };

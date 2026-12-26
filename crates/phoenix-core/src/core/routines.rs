@@ -233,6 +233,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: false,
             unwatched: Some(Unwatched {

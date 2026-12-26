@@ -2,6 +2,7 @@
 //! settles the permission questions their agents raise.
 
 mod ask_up;
+mod browsers;
 mod computers;
 mod documents;
 mod hooks;
@@ -23,6 +24,7 @@ use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
+use crate::browser::{AgentBrowsers, CLOSED_FIELD};
 use crate::chat_note;
 use crate::computer::{Computers, this_computer};
 use crate::cut_off;
@@ -69,10 +71,10 @@ use crate::weather::{self, WeatherAnswer};
 use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
-    AnswerError, Approvals, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy, Resolution,
-    RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall, UNWATCHED_ANSWER_TIMEOUT,
-    Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL, can_confine, can_enforce, is_inside,
-    memory_tool_name, vault_tool, vault_tool_name,
+    AnswerError, Approvals, BROWSER_TOOL, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy,
+    Resolution, RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall,
+    UNWATCHED_ANSWER_TIMEOUT, Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL, can_confine,
+    can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
 use phoenix_protocol::{
@@ -462,6 +464,8 @@ fn refusal(reason: DenyReason) -> &'static str {
                          the user does it. To act in it yourself, ask with `open` again."
         }
         DenyReason::PasswordField => PASSWORD_FIELD,
+        DenyReason::Browser => "Refused: the user has the browser of the agents off.",
+        DenyReason::SecretField => CLOSED_FIELD,
         DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
     }
 }
@@ -658,6 +662,7 @@ pub(crate) struct Shared {
     pub(crate) memory: Arc<Memories>,
     pub(crate) rooms: Rooms,
     pub(crate) computers: Arc<Computers>,
+    pub(crate) browsers: Arc<AgentBrowsers>,
     pub(crate) pages: PagesShown,
     pub(crate) pictures: Pictures,
     pub(crate) plans: Plans,
@@ -748,6 +753,10 @@ impl<L: AgentLauncher> Core<L> {
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 rooms: Rooms::new(Arc::clone(&recorder)),
                 computers: Arc::new(Computers::new(this_computer())),
+                browsers: Arc::new(AgentBrowsers::new(
+                    Arc::clone(&recorder),
+                    Arc::clone(&policy),
+                )),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
@@ -1692,6 +1701,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: true,
             unwatched: None,
@@ -1833,6 +1843,7 @@ impl<L: AgentLauncher> Core<L> {
                 self.shared
                     .room_key(agent, &request.session_id, &request.cwd, confined);
             request.computer_key = self.shared.computer_key(agent, &request.session_id);
+            request.browser_key = self.shared.browser_key(agent, &request.session_id);
             request.suggest_skills = self.shared.suggests_skills(agent);
         }
         request.starts_threads &=
@@ -1856,6 +1867,7 @@ impl<L: AgentLauncher> Core<L> {
             self.shared.memory.forget_session(&request.session_id);
             self.shared.rooms.forget_session(&request.session_id);
             self.shared.computers.forget_session(&request.session_id);
+            self.shared.browsers.forget_session(&request.session_id);
             CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
@@ -1891,6 +1903,7 @@ impl<L: AgentLauncher> Core<L> {
             compact_at: request.compact_at,
             has_room_tools: request.room_key.is_some(),
             has_computer: request.computer_key.is_some(),
+            has_browser: request.browser_key.is_some(),
             is_a_thread: chat_threads::parent_of(&record).is_some(),
             unwatched: request.unwatched.clone(),
             launcher: Arc::clone(&self.launcher),
@@ -2083,6 +2096,7 @@ impl<L: AgentLauncher> Core<L> {
                 memory_key: None,
                 room_key: None,
                 computer_key: None,
+                browser_key: None,
                 suggest_skills: false,
                 starts_threads: true,
                 unwatched: None,
@@ -2124,6 +2138,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: true,
             unwatched: None,
@@ -2420,6 +2435,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: true,
             unwatched: None,
@@ -2498,6 +2514,7 @@ impl<L: AgentLauncher> Core<L> {
             memory_key: None,
             room_key: None,
             computer_key: None,
+            browser_key: None,
             suggest_skills: false,
             starts_threads: true,
             unwatched: None,
@@ -3463,6 +3480,9 @@ impl Shared {
                 self.computers.forget_step(session_id, input);
             }
         }
+        if tool == BROWSER_TOOL && answer.allow {
+            self.browsers.leave_pass(session_id, input);
+        }
         answer
     }
 
@@ -3484,6 +3504,8 @@ impl Shared {
         let policy = self.policy_for_call(session_id, call);
         let shown = if is_step {
             self.computers.shown_with(session_id, input)
+        } else if tool == BROWSER_TOOL {
+            self.browsers.shown_with(session_id, input)
         } else {
             input.clone()
         };
@@ -3589,7 +3611,9 @@ impl Shared {
                         | DenyReason::Computer
                         | DenyReason::ProgramClosed
                         | DenyReason::OnlyShown
-                        | DenyReason::PasswordField),
+                        | DenyReason::PasswordField
+                        | DenyReason::Browser
+                        | DenyReason::SecretField),
                     ) => Some(reason),
                     _ => None,
                 });

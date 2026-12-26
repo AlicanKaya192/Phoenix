@@ -9,6 +9,7 @@
 //! through the source for one that has not. The settings are taken apart
 //! field by field, so a new field does not compile until it has its rule.
 
+use crate::browser::BROWSER;
 use crate::core::{
     AGENT_DEFINITIONS, AGENT_LIMITS, ASKED_QUOTAS, BRANCH_SUMMARIES, GUIDELINES,
     LISTED_AGENT_SESSIONS, PERMISSION_SETTINGS, REMOVED_SESSIONS, USAGE_WARNING_SHOWN,
@@ -162,6 +163,13 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: RECIPES,
+        part: None,
+        comes: Comes::HeldBack(|_, _, _| json!({})),
+        unsaved: || json!({}),
+    },
+    // Which sites are open is decided on each computer.
+    Setting {
+        name: BROWSER,
         part: None,
         comes: Comes::HeldBack(|_, _, _| json!({})),
         unsaved: || json!({}),

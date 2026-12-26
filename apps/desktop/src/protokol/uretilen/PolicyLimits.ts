@@ -35,6 +35,10 @@ merge_queue: boolean, remote_access: boolean, triggers: boolean, routines: boole
  */
 computer_use: boolean, 
 /**
+ * Whether agents may have a web browser of their own.
+ */
+agent_browser: boolean, 
+/**
  * Whether scripts of this computer may ask Phoenix through its API.
  */
 local_api: boolean, 

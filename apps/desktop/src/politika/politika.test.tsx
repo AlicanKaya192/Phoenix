@@ -2,6 +2,7 @@ import { render, renderHook, screen, waitFor, within } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { Ayarlar, type AyarlarCekirdegi, type CanliSayfa } from "../ayarlar/Ayarlar";
 import { YEREL_MODELLER } from "../ayarlar/ornekVeri";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -76,6 +77,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
             moving_chats_on: false,
             skill_suggestions_on: false,
           },
+        };
+      case "browser":
+        return {
+          type: "browser",
+          reply: { kind: "listing", listing: { ...ORNEK_TARAYICI, on: false } },
         };
       case "watcher":
         return {
@@ -196,6 +202,7 @@ describe("the locks", () => {
     routines: ["rutin"],
     plugins: ["eklenti"],
     computer_use: ["bilgisayar"],
+    agent_browser: ["ajanTarayicisi"],
     local_api: ["yerelApi"],
     finish_notice: ["bitisBildirimi"],
     watcher: ["gozlemci"],

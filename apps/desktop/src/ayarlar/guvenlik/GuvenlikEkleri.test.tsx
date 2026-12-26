@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ORNEK_TARAYICI } from "../../ajanTarayicisi/ornekTarayici";
 import { ORNEK_POLITIKA, POLITIKA_YOK } from "../../politika/ornekPolitika";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { PermissionConfig } from "../../protokol/uretilen/PermissionConfig";
@@ -72,6 +73,11 @@ class SahteCekirdek implements AyarlarCekirdegi {
       case "set_permission_settings":
         this.ayar = structuredClone(istek.params.settings);
         return { type: "accepted" };
+      case "browser":
+        return {
+          type: "browser",
+          reply: { kind: "listing", listing: { ...ORNEK_TARAYICI, on: false } },
+        };
       case "watcher":
         return {
           type: "watcher",

@@ -129,6 +129,8 @@ pub const COMPUTER_TOOL: &str = "mcp__phoenix__use_computer";
 const FORMS_TO_FILL_IN: &[&str] = &[".example", ".sample", ".template", ".dist"];
 /// How code names the environment, as in `process.env`; no file is meant.
 const ENVIRONMENT_IN_CODE: &[&str] = &["process.env", "meta.env"];
+/// Phoenix's tool for a browser of the agent's own.
+pub const BROWSER_TOOL: &str = "mcp__phoenix__use_browser";
 /// Input fields that name a file or folder.
 const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
@@ -157,6 +159,10 @@ pub enum DenyReason {
     OnlyShown,
     /// What is typed there is hidden.
     PasswordField,
+    /// The user has the browser of the agents off.
+    Browser,
+    /// Only the user writes in a field for a password, a code or a payment.
+    SecretField,
     /// The call leads out of the one folder the session may use.
     Outside,
     /// The user wants a plan first, and none is approved.
@@ -214,6 +220,18 @@ pub enum ComputerGate {
     Unreadable,
 }
 
+/// What a step in the agent's own browser needs now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum BrowserGate {
+    /// The user has it off.
+    #[default]
+    Closed,
+    /// What is written there is a password, a code or a payment.
+    SecretField,
+    Free,
+    Asks(Risk),
+}
+
 /// How far the user has opened the vault to one agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct VaultAccess {
@@ -255,6 +273,7 @@ pub struct Policy {
     pub memory: bool,
     pub room: RoomGate,
     pub computer: ComputerGate,
+    pub browser: BrowserGate,
     /// Another agent asked for the turn: what the user has allowed for
     /// longer than one call was for their own work.
     pub for_an_agent: bool,
@@ -291,6 +310,7 @@ impl Policy {
             memory: false,
             room: RoomGate::Closed,
             computer: ComputerGate::Closed,
+            browser: BrowserGate::Closed,
             for_an_agent: false,
             grants: Vec::new(),
             saved: Vec::new(),
@@ -321,6 +341,7 @@ impl Policy {
             memory: false,
             room: RoomGate::Closed,
             computer: ComputerGate::Closed,
+            browser: BrowserGate::Closed,
             grants: Vec::new(),
             saved: Vec::new(),
             unwatched: Some(rules),
@@ -380,6 +401,7 @@ impl Policy {
             || self.unwatched.is_some()
             || room_tool(call.tool).is_some()
             || call.tool == COMPUTER_TOOL
+            || call.tool == BROWSER_TOOL
         {
             return None;
         }
@@ -525,6 +547,14 @@ impl Policy {
         }
         if call.tool == COMPUTER_TOOL {
             return self.evaluate_step();
+        }
+        if call.tool == BROWSER_TOOL {
+            return match self.browser {
+                BrowserGate::Closed => Verdict::Deny(DenyReason::Browser),
+                BrowserGate::SecretField => Verdict::Deny(DenyReason::SecretField),
+                BrowserGate::Free => Verdict::Allow,
+                BrowserGate::Asks(risk) => Verdict::Ask(risk),
+            };
         }
         let verdict = match &self.unwatched {
             Some(rules) => self.evaluate_unwatched(rules, call),
@@ -1116,7 +1146,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
         Need::WriteFiles
     } else if FILE_READ_TOOLS.contains(&tool) {
         Need::ReadFiles
-    } else if WEB_TOOLS.contains(&tool) || tool == WEATHER_TOOL {
+    } else if WEB_TOOLS.contains(&tool) || tool == WEATHER_TOOL || tool == BROWSER_TOOL {
         Need::UseWeb
     } else if HARMLESS_TOOLS.contains(&tool) || room_tool(tool).is_some() {
         Need::Nothing

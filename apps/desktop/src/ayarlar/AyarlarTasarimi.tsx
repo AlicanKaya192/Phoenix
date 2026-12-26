@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { AjanTarayicisi } from "../ajanTarayicisi/AjanTarayicisi";
+import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { BeceriDuzenleyici } from "../beceriler/BeceriDuzenleyici";
 import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
 import * as ornekBeceri from "../beceriler/ornekVeri";
@@ -64,6 +66,8 @@ export type AyarEkrani =
   | "vault-cop"
   | "vault-obsidian"
   | "guvenlik"
+  | "ajan-tarayicisi"
+  | "ajan-tarayicisi-uyari"
   | "yerel-api"
   | "yerel-api-uyari"
   | "bitis-bildirimi"
@@ -159,6 +163,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "komut-kurallari" ||
     ekran === "yardim" ||
     ekran === "bilgisayar" ||
+    ekran === "ajan-tarayicisi" ||
+    ekran === "ajan-tarayicisi-uyari" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
     ekran === "bitis-bildirimi" ||
@@ -364,6 +370,15 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
               outcome: { kind: "delivered" },
             },
           }}
+        />
+      );
+    case "ajan-tarayicisi":
+    case "ajan-tarayicisi-uyari":
+      return (
+        <AjanTarayicisi
+          cekirdek={ORNEK_CEKIRDEK}
+          ilkListe={ekran === "ajan-tarayicisi" ? ORNEK_TARAYICI : { ...ORNEK_TARAYICI, on: false }}
+          ilkUyari={ekran === "ajan-tarayicisi-uyari"}
         />
       );
     case "yerel-api":
