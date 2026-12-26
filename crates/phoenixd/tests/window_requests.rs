@@ -41,6 +41,7 @@ fn service_in(dir: &Path) -> (CoreService<ClaudeLauncher>, PathBuf) {
         load_user_settings: false,
         instructions_folder: dir.join("instructions"),
         history: ClaudeHistory::new(dir.join("projects")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     let service = CoreService::new(

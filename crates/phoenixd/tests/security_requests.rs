@@ -49,6 +49,7 @@ async fn setup_with(name: &str, protected: bool, database: Option<PathBuf>) -> S
         load_user_settings: false,
         instructions_folder: dir.join("instructions"),
         history: ClaudeHistory::new(dir.join("projects")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     };
     let closed = if protected {
         vec![dir.clone()]

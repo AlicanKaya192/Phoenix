@@ -43,6 +43,7 @@ fn setup(name: &str, policy: Option<&str>) -> Setup {
         load_user_settings: false,
         instructions_folder: dir.join("instructions"),
         history: ClaudeHistory::new(dir.join("projects")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     };
     let key = DatabaseKey::from_bytes(&[13; KEY_LEN]).expect("valid length");
     let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");

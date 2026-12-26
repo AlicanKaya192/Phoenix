@@ -115,6 +115,7 @@ async fn rig(name: &str) -> Rig {
         load_user_settings: false,
         instructions_folder: data.join("instructions"),
         history: ClaudeHistory::new(data.join("projects")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     };
     let agents = ObedientClaude {
         launcher,

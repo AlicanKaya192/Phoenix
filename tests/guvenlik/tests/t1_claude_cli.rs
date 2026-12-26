@@ -129,6 +129,7 @@ async fn rig_with_launcher(
         load_user_settings: false,
         instructions_folder: data_dir.join("instructions"),
         history: ClaudeHistory::new(data_dir.join("projects")),
+        newer: phoenix_adapter_claude::NewerModels::default(),
     });
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
     core.set_permission_settings(settings);
