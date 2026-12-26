@@ -183,7 +183,11 @@ mod platform {
     /// How the shell's file information names a program without a window:
     /// "PE", and no version of Windows behind it.
     const CONSOLE_PROGRAM: usize = 0x4550;
-    const ENDED_UNSTARTED: u32 = 1;
+    /// The exit code of a shell that had to be ended.
+    const ENDED_BY_US: u32 = 1;
+    /// As long as the system gives a program whose window is closed. A shell
+    /// that was only just starting would take far longer to notice.
+    const CLOSES_WITHIN_MS: u32 = 5_000;
 
     pub struct Terminal {
         input: Mutex<File>,
@@ -247,7 +251,7 @@ mod platform {
                     #[allow(unsafe_code)]
                     // SAFETY: the handle is the one of the process just made.
                     unsafe {
-                        TerminateProcess(process.as_raw_handle(), ENDED_UNSTARTED);
+                        TerminateProcess(process.as_raw_handle(), ENDED_BY_US);
                     }
                     end(console);
                     return Err(failure);
@@ -303,8 +307,18 @@ mod platform {
 
         pub fn close(&self) {
             let console = lock(&self.console).take();
-            if let Some(console) = console {
-                end(console);
+            let Some(console) = console else {
+                return;
+            };
+            end(console);
+            let shell = self.shell.as_raw_handle();
+            #[allow(unsafe_code)]
+            // SAFETY: the handle is the shell's own and open for as long as
+            // the terminal is, so its number cannot have gone to another.
+            unsafe {
+                if WaitForSingleObject(shell, CLOSES_WITHIN_MS) != WAIT_OBJECT_0 {
+                    TerminateProcess(shell, ENDED_BY_US);
+                }
             }
         }
     }
@@ -950,6 +964,33 @@ mod tests {
         assert_eq!(with("/bin/sh").program, Path::new("/bin/sh"));
         assert_eq!(with("sh").program, Path::new("/bin/sh"));
         assert_eq!(with("/yok/kabuk").program, Path::new("/bin/sh"));
+    }
+
+    /// The user's own shell takes its time to start, and may miss that its
+    /// window is gone again.
+    #[test]
+    fn shell_that_is_only_starting_ends_with_its_terminal_all_the_same() {
+        const SOON: Duration = Duration::from_secs(10);
+        let closing: Vec<_> = (0..4)
+            .map(|step| {
+                thread::spawn(move || {
+                    let (terminal, mut output) =
+                        Terminal::open(&users_shell(), &env::temp_dir(), SIZE)
+                            .expect("a terminal opens");
+                    thread::spawn(move || io::copy(&mut output, &mut io::sink()));
+                    thread::sleep(Duration::from_millis(step * 40));
+                    let since = Instant::now();
+                    terminal.close();
+                    terminal.wait().expect("the shell is waited for");
+                    since.elapsed()
+                })
+            })
+            .collect();
+
+        for closed in closing {
+            let took = closed.join().expect("it closes");
+            assert!(took < SOON, "{took:?}");
+        }
     }
 
     #[test]
