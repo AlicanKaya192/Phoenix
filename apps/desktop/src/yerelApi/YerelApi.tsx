@@ -147,6 +147,8 @@ export function YerelApi({ cekirdek, ilkDurum, ilkUyari = false }: YerelApiProps
       </Grup>
       {soruyor && (
         <AcmaUyarisi
+          metin={m.uyari}
+          simge="term"
           onKapat={() => setSoruyor(false)}
           onAc={() => {
             setSoruyor(false);

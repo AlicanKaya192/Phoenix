@@ -14,6 +14,8 @@
     "allow-pick-ringtone",
     "allow-ringtone",
     "allow-open-external",
+    "allow-prepare-web-page",
+    "allow-open-web-page",
     "allow-open-sign-in-terminal",
     "allow-folder-places",
     "allow-open-folder",

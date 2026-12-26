@@ -139,6 +139,7 @@ import {
 import { useTetikMetinleri } from "../tetik/metinler";
 import { useTetikler } from "../tetik/useTetikler";
 import { CanliVault } from "../vault/CanliVault";
+import { useSekme } from "../webSayfasi/sekme";
 import { type BolmeYeri, BosBolmeCercevesi, OturumBolmesi } from "../yanYana/Bolme";
 import { BolmeIzgarasi } from "../yanYana/BolmeIzgarasi";
 import { BolmeSekmeleri } from "../yanYana/BolmeSekmeleri";
@@ -409,15 +410,25 @@ function CanliEkranlar({
   const [dokumler, setDokumler] = useState(new Map<string, Event[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [aramaAcik, setAramaAcik] = useState(false);
-  const [acikAyar, setAcikAyar] = useState<CanliSayfa | null>(null);
+  const { kararVerir, penceredeYapilir } = useSekme();
+  /** Has the window do what a tab may not; closing a screen is always done here. */
+  const pencereninse =
+    <T,>(ac: (yeni: T) => void) =>
+    (yeni: T) =>
+      kararVerir || !yeni ? ac(yeni) : penceredeYapilir("yetki");
+  const [acikAyar, ayariGoster] = useState<CanliSayfa | null>(null);
+  const setAcikAyar = pencereninse(ayariGoster);
   // Counts the openings: a command goes to its page from any page the user went on to.
   const [ayarAcilisi, setAyarAcilisi] = useState(0);
   const adaVar = useContext(AdaBaglami) !== null;
-  const [odaAcik, setOdaAcik] = useState(false);
+  const [odaAcik, odayiGoster] = useState(false);
+  const setOdaAcik = pencereninse(odayiGoster);
   const [vault, setVault] = useState<{ acik: boolean; klasor: string } | null>(null);
   const vaultVar = vault?.acik === true;
-  const [vaultAcik, setVaultAcik] = useState(false);
-  const [rutinAcik, setRutinAcik] = useState(false);
+  const [vaultAcik, vaultuGoster] = useState(false);
+  const setVaultAcik = pencereninse(vaultuGoster);
+  const [rutinAcik, rutinleriGoster] = useState(false);
+  const setRutinAcik = pencereninse(rutinleriGoster);
   const rutinler = useRutinler(cekirdek);
   // The note the vault opens on; none when it is opened by itself.
   const [acilacakNot, setAcilacakNot] = useState<string | null>(null);
@@ -1198,33 +1209,35 @@ function CanliEkranlar({
     }
   };
 
+  /** Absent in a tab that may not decide: the card then says where it is answered. */
+  const kararsiz = <T,>(yanitla: T): T | undefined => (kararVerir ? yanitla : undefined);
   const eylemler: OturumEylemleri = {
     hafizaSor,
-    izinYanitla: async (izin, karar) => {
+    izinYanitla: kararsiz(async (izin, karar) => {
       await cekirdek.istek({
         method: "answer_permission",
         params: { request_id: izin.istekKimligi, fingerprint: izin.parmakIzi, decision: karar },
       });
-    },
+    }),
     // The values go straight to the core; nothing here keeps or logs them.
-    sirYanitla: async (sir, degerler) => {
+    sirYanitla: kararsiz(async (sir, degerler) => {
       await cekirdek.istek({
         method: "answer_secret",
         params: { request_id: sir.istekKimligi, fingerprint: sir.parmakIzi, values: degerler },
       });
-    },
+    }),
     soruYanitla: async (soru, yanitlar) => {
       await cekirdek.istek({
         method: "answer_question",
         params: { request_id: soru.istekKimligi, fingerprint: soru.parmakIzi, answers: yanitlar },
       });
     },
-    planYanitla: async (plan, onay) => {
+    planYanitla: kararsiz(async (plan, onay) => {
       await cekirdek.istek({
         method: "answer_plan",
         params: { request_id: plan.istekKimligi, fingerprint: plan.parmakIzi, approve: onay },
       });
-    },
+    }),
     planPaneli: {
       acik: acikPlan?.istekKimligi ?? null,
       ac: (eski) => {
@@ -1236,7 +1249,7 @@ function CanliEkranlar({
       simdi: gorunum.simdi,
       sayfaAc: setAcikAyar,
       // The core says what may change; this window keeps these settings, so it sets them.
-      yanitla: async (kimlik, taslak, answer) => {
+      yanitla: kararsiz(async (kimlik, taslak, answer) => {
         const cevap = await cekirdek.istek({
           method: "answer_settings_draft",
           params: {
@@ -1249,9 +1262,9 @@ function CanliEkranlar({
         if (cevap.type === "look_to_apply") {
           gorunum.uygula(cevap.choices);
         }
-      },
+      }),
     },
-    beceriOnerisi: async (kimlik, oneri, add) => {
+    beceriOnerisi: kararsiz(async (kimlik, oneri, add) => {
       const cevap = await cekirdek.istek({
         method: "answer_skill_suggestion",
         params: {
@@ -1264,7 +1277,7 @@ function CanliEkranlar({
       return cevap.type === "skills_changed" && cevap.changed.outcome === "refused"
         ? cevap.changed.problem
         : null;
-    },
+    }),
     yaridaKalaniYinele: async (kimlik, seq) => {
       await cekirdek.istek({ method: "repeat_interrupted", params: { session_id: kimlik, seq } });
     },
@@ -2348,7 +2361,7 @@ function CanliEkranlar({
   /** What to change about a plan: a no while it waits, and the words into the turn that hears it. */
   const planaYorumYolla = async (kimlik: string, plan: Plan, mesaj: string) => {
     if (plan.onay === null) {
-      await eylemler.planYanitla(plan, false);
+      await eylemler.planYanitla?.(plan, false);
     }
     await arkadanGonder(kimlik, mesaj, "interject");
   };

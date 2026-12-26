@@ -92,6 +92,8 @@ import {
 } from "../tasima/ornekTasima";
 import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
 import { VaultTasarimi } from "../vault/VaultTasarimi";
+import { SekmeTasarimi } from "../webSayfasi/SekmeTasarimi";
+import { SekmeKapisi } from "../webSayfasi/SekmeUygulama";
 import { YanYanaTasarimi } from "../yanYana/YanYanaTasarimi";
 import { useYerelMetinleri } from "../yerel/metinler";
 import { yerelKart } from "../yerel/yerelKart";
@@ -680,6 +682,14 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":
       return <AyarlarTasarimi ekran="yerel-api-uyari" />;
+    case "ayarlar-web-sayfasi":
+      return <AyarlarTasarimi ekran="web-sayfasi" />;
+    case "ayarlar-web-sayfasi-uyari":
+      return <AyarlarTasarimi ekran="web-sayfasi-uyari" />;
+    case "sekme-disarida":
+      return <SekmeKapisi hal="disarida" />;
+    case "sekme-izin":
+      return <SekmeTasarimi />;
     case "ayarlar-komutlar-duzenle":
       return <AyarlarTasarimi ekran="komutlar-duzenle" />;
     case "ayarlar-vault":

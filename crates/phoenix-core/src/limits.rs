@@ -35,6 +35,7 @@ pub enum Surface {
     Routines,
     Plugins,
     LocalApi,
+    WebPage,
     FinishNotice,
     Watcher,
     Browser,
@@ -96,6 +97,7 @@ impl Limits {
             Surface::Browser => limits.agent_browser,
             Surface::Plugins => limits.plugins,
             Surface::LocalApi => limits.local_api,
+            Surface::WebPage => limits.web_page,
             Surface::FinishNotice => limits.finish_notice,
             Surface::Watcher => limits.watcher,
         }
@@ -538,6 +540,8 @@ mod tests {
         ("logins", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
+        // By `WebPage::is_on` and, for each request, by `WebPage::decides`.
+        ("web_page", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.
         ("finish_notice", Held::WhereUsed),
         // By `Watcher::watching`, before each look.

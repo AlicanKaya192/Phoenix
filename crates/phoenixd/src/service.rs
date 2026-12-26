@@ -5,6 +5,7 @@ use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
 use crate::server::Service;
+use crate::web_page::{WebDoor, tab};
 use crate::webhook::WebhookDoor;
 use crate::workspace::{Workspace, WorkspaceError, worktree_info};
 use phoenix_adapter_claude::{ClaudeHistory, HistoryError};
@@ -16,12 +17,12 @@ use phoenix_git::{Worktree, repository_of};
 use phoenix_protocol::{
     AgentKind, BackupRestore, CheckpointRestore, ErrorCode, Event, EventKind, NoteAnswer,
     PROTOCOL_VERSION, Request, ResponseBody, RoutingInput, RpcError, SearchResult, SessionChoices,
-    VaultSettings, WorktreeRemoval,
+    VaultSettings, WebPageRequest, WorktreeRemoval,
 };
 use phoenix_store::{SearchWords, StoreError, mask_json, mask_secrets};
 use phoenix_vault::{CarryError, VaultError};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, Weak};
 use tokio::sync::broadcast;
 
 const SHORT_ID_BYTES: usize = 3;
@@ -40,6 +41,9 @@ pub struct CoreService<L: AgentLauncher> {
     backups: Option<Arc<Backups>>,
     api: Option<ApiDoor<L>>,
     webhook: Option<WebhookDoor<L>>,
+    web_page: Option<WebDoor<L>>,
+    /// For the tabs, which ask this service by a door it holds itself.
+    itself: OnceLock<Weak<Self>>,
 }
 
 impl<L: AgentLauncher> CoreService<L> {
@@ -60,6 +64,8 @@ impl<L: AgentLauncher> CoreService<L> {
             backups: None,
             api: None,
             webhook: None,
+            web_page: None,
+            itself: OnceLock::new(),
         }
     }
 
@@ -96,6 +102,36 @@ impl<L: AgentLauncher> CoreService<L> {
             webhook: Some(webhook),
             ..self
         }
+    }
+
+    /// Lets the user open Phoenix in their browser at the first of `ports`
+    /// that is free; the page's files are in `folder`. The door opens with
+    /// [`Self::open_web_page`].
+    pub fn with_web_page(self, ports: &[u16], folder: PathBuf) -> Self {
+        let door = WebDoor::new(Arc::clone(&self.core), ports.to_vec(), folder);
+        Self {
+            web_page: Some(door),
+            ..self
+        }
+    }
+
+    /// Opens it now if it was left open. A tab asks this service, so it has
+    /// to be where it stays.
+    pub async fn open_web_page(self: &Arc<Self>) {
+        let itself = self.itself.get_or_init(|| Arc::downgrade(self));
+        if let Some(door) = &self.web_page {
+            door.settle(itself).await;
+        }
+    }
+
+    async fn on_web_page(&self, request: WebPageRequest) -> Result<ResponseBody, RpcError> {
+        let (Some(door), Some(itself)) = (&self.web_page, self.itself.get()) else {
+            return Err(forbidden());
+        };
+        door.on_request(request, itself)
+            .await
+            .map(|reply| ResponseBody::WebPage { reply })
+            .map_err(|failure| core_error(failure.into()))
     }
 
     pub(crate) fn webhook(&self) -> Option<&WebhookDoor<L>> {
@@ -309,6 +345,16 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                 .ok_or_else(server_not_given),
             (Role::Broker, _) => Err(forbidden()),
             (Role::Client, request) => self.call_from_window(request).await,
+            (Role::Tab, request) => {
+                let decides = self.core.web_page().decides();
+                if tab::reads_or_writes(&request)
+                    || (decides && !tab::is_the_windows_alone(&request))
+                {
+                    self.call_from_window(request).await
+                } else {
+                    Err(forbidden())
+                }
+            }
         }
     }
 
@@ -687,6 +733,9 @@ impl<L: AgentLauncher> CoreService<L> {
                 if let Some(webhook) = &self.webhook {
                     webhook.settle().await;
                 }
+                if let (Some(door), Some(itself)) = (&self.web_page, self.itself.get()) {
+                    door.settle(itself).await;
+                }
                 Ok(ResponseBody::Policy { policy })
             }
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
@@ -1017,6 +1066,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
+            Request::WebPage { request } => self.on_web_page(request).await,
             Request::Plugins { request } => {
                 let core = Arc::clone(&self.core);
                 tokio::task::spawn_blocking(move || core.answer_about_plugins(request))

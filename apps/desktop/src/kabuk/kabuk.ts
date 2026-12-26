@@ -23,6 +23,7 @@ import type {
   SaklananDosya,
   SorTusuBasisi,
   SorTusuDurumu,
+  WebSayfasiKabugu,
 } from "../uygulama/kabuk";
 
 export interface CekirdekBaglantisi {
@@ -36,6 +37,11 @@ export class KabukYokHatasi extends Error {
     super("Bu işlem yalnızca Phoenix masaüstü uygulamasında yapılabilir.");
     this.name = "KabukYokHatasi";
   }
+}
+
+/** Whether the page is in Phoenix's own window, not in a browser. */
+export function kabukVar(): boolean {
+  return isTauri();
 }
 
 function kabukGerekli(): void {
@@ -74,6 +80,12 @@ export function dosyaEkle(klasorAdi: string): Promise<EklenenDosyalar> {
 export function disaridaAc(url: string): Promise<void> {
   return cagir("open_external", { url });
 }
+
+/** See `WebSayfasiKabugu`. */
+export const webSayfasi: WebSayfasiKabugu = {
+  hazirla: () => cagir("prepare_web_page"),
+  ac: (url) => cagir("open_web_page", { url }),
+};
 
 /** Opens the agent CLI's own sign-in in a terminal; see `Kabuk`. */
 export function girisTerminaliAc(ajan: AjanTuru): Promise<void> {

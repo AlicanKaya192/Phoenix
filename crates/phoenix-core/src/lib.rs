@@ -57,6 +57,7 @@ mod vault;
 mod waits;
 mod watcher;
 mod weather;
+mod web_page;
 mod written;
 
 pub use agent::{
@@ -104,3 +105,4 @@ pub use trigger::{BadSignature, SIGNED_FOR_SECS, Signed, TriggerFault, Triggers,
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
 pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};
 pub use weather::WeatherAnswer;
+pub use web_page::WebPage;

@@ -53,6 +53,16 @@ pub enum AuditCheck {
         on: bool,
         read: bool,
     },
+    /// Whether Phoenix can be opened in the user's browser, and whether a tab
+    /// may answer cards there.
+    WebPage {
+        on: bool,
+        decides: bool,
+    },
+    /// How many plugins the user has switched on.
+    Plugins {
+        count: u32,
+    },
     /// Whether agents have a web browser of their own, and to how many sites
     /// they go without a question.
     AgentBrowser {

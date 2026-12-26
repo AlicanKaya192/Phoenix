@@ -70,6 +70,7 @@ use crate::trigger::Triggers;
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use crate::watcher::{Watched, Watcher};
 use crate::weather::{self, WeatherAnswer};
+use crate::web_page::WebPage;
 use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
@@ -608,6 +609,7 @@ pub struct Core<L: AgentLauncher> {
     finish_notices: FinishNotices,
     watcher: Watcher,
     plugins: Plugins,
+    web_page: WebPage,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -743,6 +745,7 @@ impl<L: AgentLauncher> Core<L> {
             finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
             watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
             plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            web_page: WebPage::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -926,6 +929,11 @@ impl<L: AgentLauncher> Core<L> {
     /// The small message after each turn.
     pub fn finish_notices(&self) -> &FinishNotices {
         &self.finish_notices
+    }
+
+    /// Whether Phoenix may be opened in the user's browser.
+    pub fn web_page(&self) -> &WebPage {
+        &self.web_page
     }
 
     /// The door for scripts of this computer.

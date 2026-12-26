@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const ja: EklentiMetinleri = {
   baslik: "インストール済みのプラグイン",
   ozet: (sayi, acik) => `プラグイン ${sayi} 件 · オン ${acik} 件`,
+  denetim: (sayi) => (sayi === 0 ? "オンのプラグインはありません" : `オンのプラグイン: ${sayi}`),
   okunuyor: "プラグインを読み込んでいます…",
   okunamadi: "プラグインを読み込めませんでした。",
   yenidenDene: "再試行",

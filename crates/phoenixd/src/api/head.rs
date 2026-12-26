@@ -20,6 +20,10 @@ pub(crate) struct Head {
     /// A web page sent it: a browser says so on its own, and no page can
     /// keep it from doing that.
     pub from_a_page: bool,
+    /// Which one, as far as the browser says it.
+    pub origin: Option<String>,
+    /// It asks for a WebSocket.
+    pub upgrades: bool,
     /// Of the body that comes after it, in bytes.
     pub length: Option<usize>,
     /// How a request to the webhook is signed.
@@ -36,6 +40,11 @@ pub(crate) fn read(bytes: &[u8]) -> Option<Head> {
 
 /// The same for one that may have a body, of a length it tells.
 pub(crate) fn read_with_body(bytes: &[u8]) -> Option<Head> {
+    read_of_a_page(bytes).filter(|head| !head.upgrades)
+}
+
+/// The same for one of a page, which may ask for a WebSocket.
+pub(crate) fn read_of_a_page(bytes: &[u8]) -> Option<Head> {
     let text = std::str::from_utf8(bytes).ok()?;
     let mut lines = text.split("\r\n");
     let mut head = asked(lines.next()?)?;
@@ -46,12 +55,17 @@ pub(crate) fn read_with_body(bytes: &[u8]) -> Option<Head> {
         match name.as_str() {
             "host" => head.host = Some(value.to_owned()),
             "authorization" => head.key = bearer(value).map(str::to_owned),
-            "origin" | "referer" => head.from_a_page = true,
+            "origin" => {
+                head.from_a_page = true;
+                head.origin = Some(value.to_owned());
+            }
+            "referer" => head.from_a_page = true,
             "content-length" => head.length = Some(length(value)?),
             "x-phoenix-time" => head.time = Some(value.to_owned()),
             "x-phoenix-nonce" => head.nonce = Some(value.to_owned()),
             "x-phoenix-signature" => head.signature = Some(value.to_owned()),
-            "transfer-encoding" | "upgrade" => return None,
+            "upgrade" => head.upgrades = true,
+            "transfer-encoding" => return None,
             other if other.starts_with("sec-fetch-") => {
                 head.from_a_page = true;
                 continue;

@@ -35,12 +35,14 @@ import type {
   SesKabugu,
 } from "./uygulama/kabuk";
 import { TasarimKipi } from "./uygulama/TasarimKipi";
+import { SekmeKoku, SekmeUygulama } from "./webSayfasi/SekmeUygulama";
+import { davetiAl, webSor } from "./webSayfasi/sekmeAcilisi";
 
 type TumKabuk = Kabuk &
   CamKabugu &
   GorunumKabugu &
   AdaKabugu &
-  SesKabugu & { isaret: IsaretKabugu; sesli: SesliKabuk };
+  SesKabugu & { isaret: IsaretKabugu; sesli: SesliKabuk; kabukVar(): boolean };
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
@@ -100,8 +102,46 @@ async function cevabiAc(): Promise<void> {
   );
 }
 
+/** Scales a page where no shell does; 1 is the design's size. */
+async function sayfayiYakinlastir(oran: number): Promise<void> {
+  document.documentElement.style.zoom = String(oran);
+}
+
+/** Phoenix in a tab of the user's browser. Sounds, voice and the island stay with the window. */
+async function sekmeyiAc(): Promise<void> {
+  const davet = davetiAl(window.location, window.history);
+  const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(resolveTheme(savedThemeChoice(), systemPrefersDark));
+  const sekme = new SekmeKoku(Number(window.location.port), sessionStorage, webSor);
+  await sekme.giris.gir(davet).catch((hata: unknown) => {
+    console.error("phoenix: the tab could not be let in", hata);
+  });
+  kok.render(
+    <StrictMode>
+      <HataSiniri>
+        <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
+          <GorunumSaglayici
+            ilkAyar={kayitliGorunum()}
+            kaydet={gorunumuKaydet}
+            yakinlastir={sayfayiYakinlastir}
+          >
+            <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
+              <SekmeUygulama kok={sekme}>
+                <CanliUygulama cekirdek={sekme.cekirdek} kabuk={sekme.kabuk} />
+              </SekmeUygulama>
+            </KayitSaglayici>
+          </GorunumSaglayici>
+        </DilSaglayici>
+      </HataSiniri>
+    </StrictMode>,
+  );
+}
+
 async function canliUygulamayiAc(): Promise<void> {
   const kabuk = await kabuguYukle();
+  if (!kabuk.kabukVar()) {
+    return sekmeyiAc();
+  }
   const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   applyTheme(resolveTheme(savedThemeChoice(), systemPrefersDark));
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());

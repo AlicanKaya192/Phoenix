@@ -9,6 +9,7 @@ import { useBirlestirmeMetinleri } from "../oda/birlestirme/metinler";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PolicyLimits } from "../protokol/uretilen/PolicyLimits";
 import type { PolicyReport } from "../protokol/uretilen/PolicyReport";
+import { useWebSayfasiMetinleri } from "../webSayfasi/metinler";
 import { useYerelApiMetinleri } from "../yerelApi/metinler";
 import { usePolitikaMetinleri } from "./metinler";
 
@@ -37,6 +38,7 @@ export type Kilit =
   | "bilgisayar"
   | "ajanTarayicisi"
   | "yerelApi"
+  | "webSayfasi"
   | "bitisBildirimi"
   | "gozlemci"
   | "ag";
@@ -66,6 +68,7 @@ export const SINIRSIZ: PolicyLimits = {
   computer_use: true,
   agent_browser: true,
   local_api: true,
+  web_page: true,
   finish_notice: true,
   watcher: true,
   network: "on",
@@ -83,6 +86,7 @@ export function useKilitler(): Kilitler {
   const hafiza = useHafizaMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
+  const webSayfasi = useWebSayfasiMetinleri();
   const bitis = useBitisMetinleri();
   const gozlemci = useGozlemciMetinleri();
   const tarayici = useTarayiciMetinleri();
@@ -119,6 +123,7 @@ export function useKilitler(): Kilitler {
     bilgisayar: neden(limits.computer_use, m.kapatir.bilgisayar),
     ajanTarayicisi: neden(limits.agent_browser, tarayici.politika),
     yerelApi: neden(limits.local_api, yerelApi.politika),
+    webSayfasi: neden(limits.web_page, webSayfasi.politika),
     bitisBildirimi: neden(limits.finish_notice, bitis.politika),
     gozlemci: neden(limits.watcher, gozlemci.politika),
     ag: neden(network === "on", network === "ask" ? m.izinVermez(ayar.acik) : m.enCok(ayar.kapali)),

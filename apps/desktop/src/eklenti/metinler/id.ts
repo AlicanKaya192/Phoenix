@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const id: EklentiMetinleri = {
   baslik: "Plugin terpasang",
   ozet: (sayi, acik) => `${sayi} plugin · ${acik} aktif`,
+  denetim: (sayi) => (sayi === 0 ? "Tidak ada plugin yang aktif" : `Plugin aktif: ${sayi}`),
   okunuyor: "Membaca plugin…",
   okunamadi: "Plugin tidak bisa dibaca.",
   yenidenDene: "Coba lagi",

@@ -43,6 +43,10 @@ agent_browser: boolean,
  */
 local_api: boolean, 
 /**
+ * Whether Phoenix may be opened in a tab of the user's browser.
+ */
+web_page: boolean, 
+/**
  * Whether a message may go out after each turn.
  */
 finish_notice: boolean, 

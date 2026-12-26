@@ -4,6 +4,7 @@ export const fr: EklentiMetinleri = {
   baslik: "Extensions installées",
   ozet: (sayi, acik) =>
     `${sayi} ${sayi > 1 ? "extensions" : "extension"} · ${acik} ${acik > 1 ? "activées" : "activée"}`,
+  denetim: (sayi) => (sayi === 0 ? "Aucun plugin activé" : `Plugins activés : ${sayi}`),
   okunuyor: "Lecture des extensions…",
   okunamadi: "Les extensions n'ont pas pu être lues.",
   yenidenDene: "Réessayer",

@@ -211,6 +211,7 @@ describe("the locks", () => {
     computer_use: ["bilgisayar"],
     agent_browser: ["ajanTarayicisi"],
     local_api: ["yerelApi"],
+    web_page: ["webSayfasi"],
     finish_notice: ["bitisBildirimi"],
     watcher: ["gozlemci"],
     network: ["ag"],

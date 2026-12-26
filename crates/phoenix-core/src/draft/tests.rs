@@ -294,6 +294,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         computer_use: _,
         agent_browser: _,
         local_api: _,
+        web_page: _,
         finish_notice: _,
         watcher: _,
         network: _,

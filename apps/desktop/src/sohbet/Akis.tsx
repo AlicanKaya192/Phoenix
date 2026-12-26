@@ -46,6 +46,7 @@ import type { Decision } from "../protokol/uretilen/Decision";
 import { GidenResimler } from "../resim/ResimEkleri";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
 import { HatirlatDugmesi } from "../tetik/HatirlatDugmesi";
+import { PenceredeCevapla } from "../webSayfasi/PenceredeCevapla";
 import { YerelBildirim } from "../yerel/YerelBildirim";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
@@ -307,20 +308,26 @@ function ParcaGorunumu({
       return <AracGrubu grup={parca} />;
     case "izin":
       return (
-        <IzinKarti
-          izin={parca}
-          ajan={ajan}
-          etkin={etkin}
-          onYanit={izinYanitla && ((karar) => izinYanitla(parca, karar))}
-        />
+        <>
+          <IzinKarti
+            izin={parca}
+            ajan={ajan}
+            etkin={etkin}
+            onYanit={izinYanitla && ((karar) => izinYanitla(parca, karar))}
+          />
+          {parca.karar === null && <PenceredeCevapla />}
+        </>
       );
     case "sir":
       return (
-        <SirKarti
-          sir={parca}
-          ajanAdi={ajanAdi}
-          onYanit={sirYanitla && ((degerler) => sirYanitla(parca, degerler))}
-        />
+        <>
+          <SirKarti
+            sir={parca}
+            ajanAdi={ajanAdi}
+            onYanit={sirYanitla && ((degerler) => sirYanitla(parca, degerler))}
+          />
+          {parca.verildi === null && <PenceredeCevapla />}
+        </>
       );
     case "soru":
       return (
@@ -338,7 +345,10 @@ function ParcaGorunumu({
       return <KlasorDisiKarti engellenen={parca} />;
     case "plan":
       return (
-        <PlanKarti plan={parca} onYanit={planYanitla && ((onay) => planYanitla(parca, onay))} />
+        <>
+          <PlanKarti plan={parca} onYanit={planYanitla && ((onay) => planYanitla(parca, onay))} />
+          {parca.onay === null && <PenceredeCevapla />}
+        </>
       );
     case "onaysiz":
       return <OnaysizSatiri onaysiz={parca} />;
@@ -349,13 +359,23 @@ function ParcaGorunumu({
     case "bitenAdim":
       return <BitenAdimSatiri biten={parca} />;
     case "ayarTaslagi":
-      return <AyarTaslagiKarti taslak={parca} />;
+      return (
+        <>
+          <AyarTaslagiKarti taslak={parca} />
+          {parca.sonuc === null && !parca.eskidi && <PenceredeCevapla />}
+        </>
+      );
     case "belge":
       return <BelgeSatiri belge={parca} />;
     case "kol":
       return <KolSatiri kol={parca.kol} />;
     case "beceriOnerisi":
-      return <BeceriOnerisiKarti oneri={parca} />;
+      return (
+        <>
+          <BeceriOnerisiKarti oneri={parca} />
+          {parca.sonuc === null && <PenceredeCevapla />}
+        </>
+      );
     case "ajanDurumu":
       return hazirDegilMi(parca.durum) ? <AjanDurumuKarti ajan={ajan} durum={parca.durum} /> : null;
     case "fark":

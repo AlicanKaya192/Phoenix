@@ -51,20 +51,21 @@ export interface AcikOturum {
 
 /** What a session's flow asks for; each names the session or the request it is about. */
 export interface OturumEylemleri {
-  izinYanitla: (izin: Izin, karar: Decision) => Promise<void>;
-  sirYanitla: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
+  /** What decides is absent in a tab of the browser that may not; it is done in the window. */
+  izinYanitla?: (izin: Izin, karar: Decision) => Promise<void>;
+  sirYanitla?: (sir: Sir, degerler: SirDegerleri) => Promise<void>;
   soruYanitla: (soru: Soru, yanitlar: SoruYanitlari) => Promise<void>;
-  planYanitla: (plan: Plan, onay: boolean) => Promise<void>;
+  planYanitla?: (plan: Plan, onay: boolean) => Promise<void>;
   /** The panel beside the chat: the plan open in it, and the way there; `null` opens the latest. */
   planPaneli: { acik: string | null; ac: (eski: string | null) => void };
   /** One and the same function as long as the core is the same. */
   hafizaSor: HafizaSor;
   /** The look a draft of settings is held against, and what its card can do. */
   ayarTaslagi: Omit<TaslakIslevleri, "yanitla"> & {
-    yanitla: (oturum: string, taslak: AyarTaslagi, yanit: DraftAnswer) => Promise<void>;
+    yanitla?: (oturum: string, taslak: AyarTaslagi, yanit: DraftAnswer) => Promise<void>;
   };
   /** Adds a suggested skill or puts it aside; resolves to why it was not added. */
-  beceriOnerisi: (
+  beceriOnerisi?: (
     oturum: string,
     oneri: BeceriOnerisi,
     ekle: boolean,
@@ -145,7 +146,8 @@ interface OturumAkisiProps {
 /** One session's flow and everything that can be done in it; it knows no other session. */
 export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
   const { kimlik, durum, yazilabilir } = oturum;
-  const { kaydiniOku, ayarTaslagi } = eylemler;
+  const { kaydiniOku, ayarTaslagi, beceriOnerisi } = eylemler;
+  const taslagiYanitla = ayarTaslagi.yanitla;
   const klasor = calismaKlasoru(oturum.olaylar);
 
   // How a handoff went is in the receiver's record.
@@ -194,15 +196,16 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
                 value={{
                   simdi: ayarTaslagi.simdi,
                   sayfaAc: ayarTaslagi.sayfaAc,
-                  yanitla: yazilabilir
-                    ? (taslak, yanit) => ayarTaslagi.yanitla(kimlik, taslak, yanit)
-                    : undefined,
+                  yanitla:
+                    yazilabilir && taslagiYanitla
+                      ? (taslak, yanit) => taslagiYanitla(kimlik, taslak, yanit)
+                      : undefined,
                 }}
               >
                 <BeceriOnerisiBaglami
                   value={
-                    yazilabilir
-                      ? (oneri, ekle) => eylemler.beceriOnerisi(kimlik, oneri, ekle)
+                    yazilabilir && beceriOnerisi
+                      ? (oneri, ekle) => beceriOnerisi(kimlik, oneri, ekle)
                       : null
                   }
                 >

@@ -31,6 +31,8 @@ import { SesAyarlari } from "../sesler/SesAyarlari";
 import type { ThemeChoice } from "../tema/tema";
 import { Tetikleyiciler } from "../tetik/Tetikleyiciler";
 import type { Kabuk } from "../uygulama/kabuk";
+import { useSekme } from "../webSayfasi/sekme";
+import { WebSayfasi } from "../webSayfasi/WebSayfasi";
 import { CanliYedek } from "../yedek/CanliYedek";
 import type { YerelDurum } from "../yerel/useYerelModeller";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
@@ -56,7 +58,7 @@ export type AyarlarCekirdegi = Pick<Istemci, "istek">;
 /** The part of the desktop shell the settings use; tests pass a fake. */
 export type AyarlarKabuk = Pick<
   Kabuk,
-  "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet"
+  "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet" | "webSayfasi"
 > &
   // Where one is absent, what needs it is not offered.
   Partial<Pick<Kabuk, "klasorSec" | "anahtarDosyasiSec" | "yenidenBaslat">>;
@@ -151,6 +153,7 @@ export function Ayarlar({
   proje = null,
 }: AyarlarProps) {
   const m = useAyarMetinleri();
+  const { sekmede } = useSekme();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
   const kendiCikisi = useRef<Cikis | null>(null);
   const cikisYeri = cikis ?? kendiCikisi;
@@ -168,7 +171,7 @@ export function Ayarlar({
   const [bekliyor, setBekliyor] = useState(false);
 
   const acilisiOku = useCallback(async () => {
-    setAcilis(await kabuk.acilistaBaslat());
+    setAcilis((await kabuk.acilistaBaslat?.()) ?? null);
   }, [kabuk]);
 
   const calismayiOku = useCallback(async () => {
@@ -320,14 +323,14 @@ export function Ayarlar({
   const govde = () => {
     switch (sayfa) {
       case "genel":
-        if (acilis === null) {
+        if (acilis === null && kabuk.acilistaBaslat) {
           return hataKarti;
         }
         return (
           <GenelSayfasi
             acilistaBaslat={acilis}
             onAcilistaBaslat={(acik) =>
-              void degistir(() => kabuk.acilistaBaslatAyarla(acik), acilisiOku)
+              void degistir(async () => kabuk.acilistaBaslatAyarla?.(acik), acilisiOku)
             }
             worktree={
               calisma && {
@@ -497,7 +500,9 @@ export function Ayarlar({
                 <AjanTarayicisi cekirdek={cekirdek} />
                 <GirisKasasi cekirdek={cekirdek} />
                 <ResimAyari />
-                <YerelApi cekirdek={cekirdek} />
+                {/* Who else gets in is told in the window alone; no tab opens another one. */}
+                {!sekmede && <YerelApi cekirdek={cekirdek} />}
+                {kabuk.webSayfasi && <WebSayfasi cekirdek={cekirdek} kabuk={kabuk.webSayfasi} />}
                 <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />
                 <Gozlemci cekirdek={cekirdek} />
                 <GuvenlikEkleri

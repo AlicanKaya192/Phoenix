@@ -35,6 +35,9 @@ export const ORNEK_PENCERE: PencereGorunumu = {
   onKapat: hicbirSey,
 };
 
+/** Where something else draws the frame, such as the user's browser. */
+export const PENCERESIZ: PencereGorunumu = { ...ORNEK_PENCERE, kendiCercevesi: false };
+
 export const PencereBaglami = createContext<PencereGorunumu>(ORNEK_PENCERE);
 
 /** For a screen's header, which is one line with the title bar: the window is moved by it too. */

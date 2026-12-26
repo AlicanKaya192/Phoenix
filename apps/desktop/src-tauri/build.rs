@@ -12,6 +12,8 @@ const COMMANDS: &[&str] = &[
     "pick_ringtone",
     "ringtone",
     "open_external",
+    "prepare_web_page",
+    "open_web_page",
     "open_sign_in_terminal",
     "folder_places",
     "open_folder",

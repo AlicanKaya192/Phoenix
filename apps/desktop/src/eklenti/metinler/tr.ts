@@ -2,6 +2,7 @@
 export const tr = {
   baslik: "Kurulu eklentiler",
   ozet: (sayi: number, acik: number) => `${sayi} eklenti · ${acik} açık`,
+  denetim: (sayi: number) => (sayi === 0 ? "Açık eklenti yok" : `${sayi} eklenti açık`),
   okunuyor: "Eklentiler okunuyor…",
   okunamadi: "Eklentiler okunamadı.",
   yenidenDene: "Yeniden dene",

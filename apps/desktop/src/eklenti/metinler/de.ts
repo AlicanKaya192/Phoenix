@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const de: EklentiMetinleri = {
   baslik: "Installierte Erweiterungen",
   ozet: (sayi, acik) => `${sayi} ${sayi === 1 ? "Erweiterung" : "Erweiterungen"} · ${acik} an`,
+  denetim: (sayi) => (sayi === 0 ? "Kein Plugin ist an" : `Plugins an: ${sayi}`),
   okunuyor: "Erweiterungen werden gelesen …",
   okunamadi: "Die Erweiterungen konnten nicht gelesen werden.",
   yenidenDene: "Erneut versuchen",

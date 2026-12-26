@@ -85,9 +85,9 @@ async function tablaUlasilmayanlar(kok: HTMLElement): Promise<Element[]> {
   });
 }
 
-/** The control room, a room not opened yet and the vault are there to look at; they have few buttons. The island has only its own. */
+/** The control room, a room not opened yet and the vault are there to look at; they have few buttons. The island has only its own, and a tab that was not let in has none. */
 function enAzBasilan(ekran: string): number {
-  if (ekran.startsWith("ada-")) {
+  if (ekran.startsWith("ada-") || ekran === "sekme-disarida") {
     return 0;
   }
   return /^(kontrol-odasi|oda-harita|oda-kuyruk|oda-ekip-odasi-kapali|vault)/.test(ekran) ? 2 : 11;

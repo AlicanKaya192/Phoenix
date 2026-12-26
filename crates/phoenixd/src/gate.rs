@@ -20,6 +20,9 @@ pub enum Role {
     /// for a secret and for what its session was given, and nothing else:
     /// the agent's own tools can read its token.
     Broker,
+    /// A tab of the user's browser: it reads chats and writes in them, and
+    /// does more only where the user says so. It comes by a door of its own.
+    Tab,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -76,7 +79,7 @@ impl Gate {
         let origin_fits = match (role, handshake.origin) {
             (Role::Client, Some(origin)) => self.client_origins.iter().any(|own| own == origin),
             (Role::Broker, None) => true,
-            (Role::Client, None) | (Role::Broker, Some(_)) => false,
+            (Role::Client, None) | (Role::Broker, Some(_)) | (Role::Tab, _) => false,
         };
         if origin_fits {
             Ok(role)
@@ -106,7 +109,7 @@ pub(crate) fn tokens_match(offered: &str, expected: &str) -> bool {
     offered.as_bytes().ct_eq(expected.as_bytes()).into()
 }
 
-fn new_token() -> io::Result<String> {
+pub(crate) fn new_token() -> io::Result<String> {
     let mut bytes = [0u8; TOKEN_BYTES];
     getrandom::fill(&mut bytes).map_err(io::Error::other)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())

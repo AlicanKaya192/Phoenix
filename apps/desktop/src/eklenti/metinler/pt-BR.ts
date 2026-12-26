@@ -4,6 +4,7 @@ export const ptBR: EklentiMetinleri = {
   baslik: "Extensões instaladas",
   ozet: (sayi, acik) =>
     `${sayi} ${sayi === 1 ? "extensão" : "extensões"} · ${acik} ${acik === 1 ? "ligada" : "ligadas"}`,
+  denetim: (sayi) => (sayi === 0 ? "Nenhum plugin ativado" : `Plugins ativados: ${sayi}`),
   okunuyor: "Lendo as extensões…",
   okunamadi: "Não foi possível ler as extensões.",
   yenidenDene: "Tentar de novo",

@@ -163,6 +163,8 @@ export const ISTEK_SINIFI = {
   mcp: "onay",
   // Its keys open what was said to any program that has one.
   local_api: "onay",
+  // Lets a tab of the browser in.
+  web_page: "onay",
   // Says where something goes out to.
   finish_notice: "onay",
   // Says which model sees the calls.

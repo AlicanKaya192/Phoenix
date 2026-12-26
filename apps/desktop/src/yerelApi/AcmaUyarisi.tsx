@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef } from "react";
 import { SimgeDugmesi } from "../ortak/Dugme";
-import { Simge } from "../ortak/Simge";
-import { useYerelApiMetinleri } from "./metinler";
+import { Simge, type SimgeAdi } from "../ortak/Simge";
+import type { YerelApiMetinleri } from "./metinler/tr";
 import "../codexIzinleri/codexIzinleri.css";
 
 interface AcmaUyarisiProps {
+  metin: YerelApiMetinleri["uyari"];
+  simge: SimgeAdi;
   onAc: () => void;
   onKapat: () => void;
 }
 
-/** Says what the local API gives away before it is opened (v4f.py `uyari_penceresi`). */
-export function AcmaUyarisi({ onAc, onKapat }: AcmaUyarisiProps) {
-  const { uyari: m } = useYerelApiMetinleri();
+/** Says what a door to Phoenix gives away before it is opened (v4f.py `uyari_penceresi`). */
+export function AcmaUyarisi({ metin: m, simge, onAc, onKapat }: AcmaUyarisiProps) {
   const baslik = useId();
   const vazgec = useRef<HTMLButtonElement>(null);
   useEffect(() => vazgec.current?.focus(), []);
@@ -29,7 +30,7 @@ export function AcmaUyarisi({ onAc, onKapat }: AcmaUyarisiProps) {
         }}
       >
         <div className="cxi-pbas">
-          <Simge ad="term" boyut={16} />
+          <Simge ad={simge} boyut={16} />
           <h2 id={baslik}>{m.baslik}</h2>
           <span className="sp" />
           <SimgeDugmesi simge="x" etiket={m.kapat} onClick={onKapat} />

@@ -41,9 +41,9 @@ export interface Kabuk extends PencereKabugu {
    * window closes, or at once where the system does not tell.
    */
   girisTerminaliAc(ajan: AjanTuru): Promise<void>;
-  /** Whether Phoenix starts when the user signs in to the computer. */
-  acilistaBaslat(): Promise<boolean>;
-  acilistaBaslatAyarla(acik: boolean): Promise<void>;
+  /** Whether Phoenix starts when the user signs in to the computer; absent where a page cannot say. */
+  acilistaBaslat?(): Promise<boolean>;
+  acilistaBaslatAyarla?(acik: boolean): Promise<void>;
   /** Shows the line on the user's Discord profile while Discord runs; `null` takes it off. */
   discordDurumu(durum: DiscordDurumu | null): Promise<void>;
   /**
@@ -60,8 +60,18 @@ export interface Kabuk extends PencereKabugu {
   onizleme?: OnizlemeKabugu;
   /** The marks of the agents over other programs; absent where no window can lie over the screen. */
   isaret?: Pick<IsaretKabugu, "goster" | "sil">;
+  /** Phoenix in the user's browser; absent in a tab there: only the window lets one in. */
+  webSayfasi?: WebSayfasiKabugu;
   /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
   yenidenBaslat?(): Promise<void>;
+}
+
+/** What opening Phoenix in the user's browser needs from the desktop shell. */
+export interface WebSayfasiKabugu {
+  /** Puts the page's files where the core gives them out from. */
+  hazirla(): Promise<void>;
+  /** Opens the core's own address in the browser; the shell refuses any other. */
+  ac(url: string): Promise<void>;
 }
 
 /** How the shell keeps the island's window. */

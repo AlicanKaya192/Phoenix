@@ -3,6 +3,7 @@ import { useTarayiciMetinleri } from "../../ajanTarayicisi/metinler";
 import { useBitisMetinleri } from "../../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
+import { useEklentiMetinleri } from "../../eklenti/metinler";
 import { useGozlemciMetinleri } from "../../gozlemci/metinler";
 import { useHafizaMetinleri } from "../../hafiza/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
@@ -19,6 +20,7 @@ import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
 import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
+import { useWebSayfasiMetinleri } from "../../webSayfasi/metinler";
 import { useKucukZaman } from "../../yedek/zaman";
 import { useYerelApiMetinleri } from "../../yerelApi/metinler";
 import { useYonlendirmeMetinleri } from "../../yonlendirme/metinler";
@@ -60,6 +62,8 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const odalar = useEkipOdasiMetinleri();
   const yonlendirme = useYonlendirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
+  const webSayfasi = useWebSayfasiMetinleri();
+  const eklenti = useEklentiMetinleri();
   const bitis = useBitisMetinleri();
   const tarayici = useTarayiciMetinleri();
   const gozlemci = useGozlemciMetinleri();
@@ -150,6 +154,17 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${yerelApi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.read && yerelApi.denetimOkur),
           yer: "yerelApi",
+        };
+      case "web_page":
+        return {
+          metin: `${webSayfasi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), bulgu.decides && webSayfasi.denetimKarar),
+          yer: "webSayfasi",
+        };
+      case "plugins":
+        return {
+          metin: eklenti.denetim(bulgu.count),
+          ayrinti: birlesik(ayarHali(state), bulgu.count > 0 && ayar.sayfalar.eklentiler),
         };
       case "agent_browser":
         return {

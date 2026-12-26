@@ -35,6 +35,7 @@ use crate::saved_rules::SAVED_RULES;
 use crate::trigger::TRIGGERS;
 use crate::vault::VAULT_SETTINGS;
 use crate::watcher::WATCHER;
+use crate::web_page::WEB_PAGE;
 use phoenix_protocol::{
     AgentDefinition, AgentLimits, AgentRole, BackupChange, BackupClosed, BackupPart, ComputerUse,
     FileMode, LocalModelSettings, MemorySettings, PermissionConfig, RoomSettings, RoutingSettings,
@@ -262,6 +263,12 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: LOGINS,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    Setting {
+        name: WEB_PAGE,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

@@ -68,6 +68,8 @@ pub struct PolicyLimits {
     pub agent_browser: bool,
     /// Whether scripts of this computer may ask Phoenix through its API.
     pub local_api: bool,
+    /// Whether Phoenix may be opened in a tab of the user's browser.
+    pub web_page: bool,
     /// Whether a message may go out after each turn.
     pub finish_notice: bool,
     /// Whether a second model may look at the agents' calls.
@@ -105,6 +107,7 @@ impl PolicyLimits {
             computer_use: true,
             agent_browser: true,
             local_api: true,
+            web_page: true,
             finish_notice: true,
             watcher: true,
             network: NetworkAccess::On,
@@ -136,6 +139,7 @@ impl PolicyLimits {
             computer_use: false,
             agent_browser: false,
             local_api: false,
+            web_page: false,
             finish_notice: false,
             watcher: false,
             network: NetworkAccess::Off,
@@ -236,6 +240,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     local_api: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    web_page: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     finish_notice: Option<bool>,
     #[serde(default, deserialize_with = "written")]
     watcher: Option<bool>,
@@ -296,6 +302,7 @@ impl PolicyFile {
             computer_use: self.computer_use.unwrap_or(widest.computer_use),
             agent_browser: self.agent_browser.unwrap_or(widest.agent_browser),
             local_api: self.local_api.unwrap_or(widest.local_api),
+            web_page: self.web_page.unwrap_or(widest.web_page),
             finish_notice: self.finish_notice.unwrap_or(widest.finish_notice),
             watcher: self.watcher.unwrap_or(widest.watcher),
             network: self.max_network_access.unwrap_or(widest.network),
@@ -510,6 +517,13 @@ mod tests {
                 r#""local_api": false"#,
                 PolicyLimits {
                     local_api: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""web_page": false"#,
+                PolicyLimits {
+                    web_page: false,
                     ..widest()
                 },
             ),

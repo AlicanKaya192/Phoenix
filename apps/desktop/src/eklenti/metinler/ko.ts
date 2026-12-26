@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const ko: EklentiMetinleri = {
   baslik: "설치된 플러그인",
   ozet: (sayi, acik) => `플러그인 ${sayi}개 · 켜짐 ${acik}개`,
+  denetim: (sayi) => (sayi === 0 ? "켜진 플러그인 없음" : `켜진 플러그인: ${sayi}개`),
   okunuyor: "플러그인을 읽는 중…",
   okunamadi: "플러그인을 읽지 못했습니다.",
   yenidenDene: "다시 시도",

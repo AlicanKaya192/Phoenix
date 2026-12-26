@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const ru: EklentiMetinleri = {
   baslik: "Установленные расширения",
   ozet: (sayi, acik) => `Расширений: ${sayi} · включено: ${acik}`,
+  denetim: (sayi) => (sayi === 0 ? "Нет включённых плагинов" : `Включено плагинов: ${sayi}`),
   okunuyor: "Чтение расширений…",
   okunamadi: "Не удалось прочитать расширения.",
   yenidenDene: "Повторить",

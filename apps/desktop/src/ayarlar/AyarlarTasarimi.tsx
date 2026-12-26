@@ -30,6 +30,7 @@ import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { TetikTasarimi } from "../tetik/TetikTasarimi";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
+import { WebSayfasi } from "../webSayfasi/WebSayfasi";
 import { YedekTasarimi } from "../yedek/YedekTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { YerelApi } from "../yerelApi/YerelApi";
@@ -76,6 +77,8 @@ export type AyarEkrani =
   | "giris-kasasi-uyari"
   | "yerel-api"
   | "yerel-api-uyari"
+  | "web-sayfasi"
+  | "web-sayfasi-uyari"
   | "bitis-bildirimi"
   | "gozlemci"
   | "gozlemci-uyari"
@@ -180,6 +183,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "giris-kasasi-uyari" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
+    ekran === "web-sayfasi" ||
+    ekran === "web-sayfasi-uyari" ||
     ekran === "bitis-bildirimi" ||
     ekran === "gozlemci" ||
     ekran === "gozlemci-uyari" ||
@@ -429,6 +434,20 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
               : { on: false, address: null, keys: [] }
           }
           ilkUyari={ekran === "yerel-api-uyari"}
+        />
+      );
+    case "web-sayfasi":
+    case "web-sayfasi-uyari":
+      return (
+        <WebSayfasi
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          kabuk={{ hazirla: async () => {}, ac: async () => {} }}
+          ilkDurum={
+            ekran === "web-sayfasi"
+              ? { on: true, decides: false, address: "http://127.0.0.1:47804", tabs: 1 }
+              : { on: false, decides: false, address: null, tabs: 0 }
+          }
+          ilkUyari={ekran === "web-sayfasi-uyari"}
         />
       );
     case "komutlar-phoenix":

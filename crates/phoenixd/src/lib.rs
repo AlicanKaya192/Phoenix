@@ -17,6 +17,7 @@ mod server;
 mod service;
 pub mod usage;
 mod watcher;
+mod web_page;
 mod webhook;
 mod workspace;
 
@@ -33,5 +34,6 @@ pub use routines::{tend_later, tend_routines};
 pub use server::{Server, Service};
 pub use service::CoreService;
 pub use watcher::watch_agents;
+pub use web_page::WEB_PAGE_PORTS;
 pub use webhook::WEBHOOK_PORTS;
 pub use workspace::{Workspace, WorkspaceError, keep_checkpoints};

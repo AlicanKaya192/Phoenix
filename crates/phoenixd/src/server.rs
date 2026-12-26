@@ -14,6 +14,7 @@ use std::sync::Arc;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
+use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{
     ErrorResponse, Request as Upgrade, Response,
@@ -81,13 +82,21 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
     let Ok(socket) = tokio_tungstenite::accept_hdr_async(stream, admit).await else {
         return;
     };
-    let Some(role) = admitted else {
-        return;
-    };
+    if let Some(role) = admitted {
+        talk(socket, role, &service).await;
+    }
+}
+
+/// Answers what one connection asks, and tells it what happens, until it ends.
+pub(crate) async fn talk(
+    socket: WebSocketStream<TcpStream>,
+    role: Role,
+    service: &Arc<impl Service>,
+) {
     let (mut outgoing, mut incoming) = socket.split();
-    // Only the window is told what happens; the helper just asks.
-    let mut events = (role == Role::Client).then(|| service.events());
-    let mut lanes = SlowLanes::open(&service, role);
+    // The window and a tab are told what happens; the helper just asks.
+    let mut events = (role != Role::Broker).then(|| service.events());
+    let mut lanes = SlowLanes::open(service, role);
     loop {
         let outgoing_message = tokio::select! {
             message = incoming.next() => match message {
@@ -97,7 +106,7 @@ async fn serve_connection(stream: TcpStream, gate: Arc<Gate>, service: Arc<impl 
                             lanes.take(lane, envelope);
                             continue;
                         }
-                        None => answer(&*service, role, envelope).await,
+                        None => answer(&**service, role, envelope).await,
                     },
                     // Without a readable id the reply cannot be matched; 0 is
                     // never used by clients.

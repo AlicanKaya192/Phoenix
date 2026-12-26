@@ -1,7 +1,7 @@
 //! "Check now": what can be found out about this installation's security at
 //! this moment. It only reads, and nothing of it is kept or sent.
 
-use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
+use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, WebPage, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BrowserListing,
@@ -64,7 +64,11 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(memory(&core.memory_settings()));
     findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
+    findings.push(plugins(
+        core.plugins().list().iter().filter(|it| it.enabled).count(),
+    ));
     findings.push(local_api(core.local_api()));
+    findings.push(web_page(core.web_page()));
     findings.push(agent_browser(&core.browsers().listing()));
     findings.push(finish_notice(core.finish_notices().is_on()));
     findings.push(watcher(core.watching().as_ref()));
@@ -234,6 +238,36 @@ fn local_api(api: &LocalApi) -> AuditFinding {
         check: AuditCheck::LocalApi {
             on,
             read: on && api.keys().contains(&ApiKey::Read),
+        },
+        state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Each one runs with the user's own rights.
+fn plugins(switched_on: usize) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::Plugins {
+            count: u32::try_from(switched_on).unwrap_or(u32::MAX),
+        },
+        state: if switched_on > 0 {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Whoever sits at a tab that was let in reads and writes the chats.
+fn web_page(page: &WebPage) -> AuditFinding {
+    let on = page.is_on();
+    AuditFinding {
+        check: AuditCheck::WebPage {
+            on,
+            decides: page.decides(),
         },
         state: if on {
             AuditState::Loosened

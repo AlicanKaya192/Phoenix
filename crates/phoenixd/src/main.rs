@@ -24,9 +24,9 @@ use phoenix_core::{
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
-    API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEBHOOK_PORTS, Workspace,
-    keep_checkpoints, merge_memories, tell_finishes, tend_hooks, tend_later, tend_plugins,
-    tend_routines, usage, watch_agents,
+    API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEB_PAGE_PORTS, WEBHOOK_PORTS,
+    Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_hooks, tend_later,
+    tend_plugins, tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -51,6 +51,8 @@ const LIBRARY_COPIES_FOLDER: &str = "library-copies";
 const SKILLS_FOLDER: &str = "skills";
 /// The files the user writes or takes in, one for each recipe.
 const RECIPES_FOLDER: &str = "recipes";
+/// Holds the files of the page for a browser; the desktop app puts them there.
+const WEB_PAGE_FOLDER: &str = "web";
 /// Holds Phoenix's copies of the plugins.
 const PLUGINS_FOLDER: &str = "plugins";
 const SKILLS_ON_THE_WAY_FOLDER: &str = "skills-on-the-way";
@@ -343,11 +345,13 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             .with_obsidian(obsidian_list())
             .keeping_notes_out_of(program_folder)
             .with_backups(backups)
+            .with_web_page(WEB_PAGE_PORTS, data_dir.join(WEB_PAGE_FOLDER))
             .with_local_api(API_PORTS)
             .await
             .with_webhook(WEBHOOK_PORTS)
             .await,
     );
+    service.open_web_page().await;
     let serving = tokio::spawn(server.run(service));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();

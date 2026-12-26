@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const en: EklentiMetinleri = {
   baslik: "Installed plugins",
   ozet: (sayi, acik) => `${sayi} ${sayi === 1 ? "plugin" : "plugins"} · ${acik} on`,
+  denetim: (sayi) => (sayi === 0 ? "No plugin is on" : `Plugins on: ${sayi}`),
   okunuyor: "Reading the plugins…",
   okunamadi: "The plugins could not be read.",
   yenidenDene: "Try again",

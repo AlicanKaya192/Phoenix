@@ -43,6 +43,7 @@ mod trigger;
 mod vault;
 mod watcher;
 mod weather;
+mod web_page;
 mod workspace;
 
 pub use api::{
@@ -197,6 +198,7 @@ pub use vault::{
     VaultVersion, VaultVersionReason, VaultWay, VaultWrite,
 };
 
+pub use web_page::{WebPageRefusal, WebPageReply, WebPageRequest, WebPageState};
 pub use workspace::{
     ChangeKind, ChangedFile, CheckpointInfo, CheckpointReason, CheckpointRestore, DiffHunk,
     DiffLine, DiffLineKind, FileDifference, ProjectChanges, WorkspaceSettings, WorktreeInfo,

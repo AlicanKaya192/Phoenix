@@ -3,6 +3,7 @@ import type { EklentiMetinleri } from "./tr";
 export const zh: EklentiMetinleri = {
   baslik: "已安装的插件",
   ozet: (sayi, acik) => `${sayi} 个插件 · ${acik} 个已开启`,
+  denetim: (sayi) => (sayi === 0 ? "没有开启的插件" : `已开启 ${sayi} 个插件`),
   okunuyor: "正在读取插件…",
   okunamadi: "无法读取插件。",
   yenidenDene: "重试",

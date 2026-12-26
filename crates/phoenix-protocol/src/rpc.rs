@@ -41,6 +41,7 @@ use crate::vault::{
     VaultTool, VaultVersion, VaultWay, VaultWrite,
 };
 use crate::watcher::{WatcherReply, WatcherRequest};
+use crate::web_page::{WebPageReply, WebPageRequest};
 use crate::workspace::{
     ChangedFile, CheckpointInfo, CheckpointRestore, FileDifference, ProjectChanges,
     WorkspaceSettings, WorktreeInfo, WorktreeRemoval,
@@ -550,6 +551,10 @@ pub enum Request {
     Plugins {
         request: PluginRequest,
     },
+    /// Phoenix in a tab of the user's browser. Only the window may ask.
+    WebPage {
+        request: WebPageRequest,
+    },
     /// Work in steps, and one such for many values. Only the window may ask.
     Recipes {
         request: RecipeRequest,
@@ -1041,6 +1046,9 @@ pub enum ResponseBody {
     },
     Plugins {
         reply: PluginReply,
+    },
+    WebPage {
+        reply: WebPageReply,
     },
     Recipes {
         reply: RecipeReply,

@@ -19,6 +19,8 @@ const EN_UZUN_BEKLEME_MS = 5_000;
 export interface CekirdekBaglantisi {
   port: number;
   token: string;
+  /** The path a tab of the user's browser talks at; the window needs none. */
+  yol?: string;
 }
 
 export interface SoketOlaylari {
@@ -195,7 +197,7 @@ export class Istemci {
       return;
     }
     this.#soket = this.#soketAc(
-      `ws://127.0.0.1:${baglanti.port}/`,
+      `ws://127.0.0.1:${baglanti.port}/${baglanti.yol ?? ""}`,
       [ALT_PROTOKOL, baglanti.token],
       {
         acildi: () => void this.#tanis(),

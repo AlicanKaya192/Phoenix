@@ -17,7 +17,7 @@ export function baslangicDili(
   }
 }
 
-function kaydet(dil: Dil): void {
+export function dilAyarla(dil: Dil): void {
   try {
     localStorage.setItem(KAYIT_ANAHTARI, dil);
   } catch {
@@ -46,7 +46,7 @@ export function DilSaglayici({ ilkDil, children }: { ilkDil: Dil; children: Reac
   const degistir = (yeni: Dil) => {
     sayfaDiliniYaz(yeni);
     setDil(yeni);
-    kaydet(yeni);
+    dilAyarla(yeni);
   };
   return (
     <DegistirBaglami value={degistir}>

@@ -23,6 +23,7 @@ mod sign_in;
 mod speech;
 mod speech_files;
 mod tray;
+mod web_page;
 
 use crate::background::BACKGROUND;
 use crate::core_process::{
@@ -189,6 +190,26 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
         .map_err(|error| format!("Adres açılamadı: {error}"))
 }
 
+/// Puts the page for the user's browser where the core gives it out from.
+#[tauri::command]
+async fn prepare_web_page(app: AppHandle) -> Result<(), String> {
+    let data_dir = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        web_page::prepare(&data_dir, &web_page::files(&app))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Opens a tab with the invitation the core gave.
+#[tauri::command]
+fn open_web_page(app: AppHandle, url: String) -> Result<(), String> {
+    let url = web_page::own_address(&url)?;
+    app.opener()
+        .open_url(url.as_str(), None::<&str>)
+        .map_err(|error| format!("Sekme açılamadı: {error}"))
+}
+
 /// Where the folder of a chat can be opened on this computer.
 #[tauri::command]
 fn folder_places() -> Vec<folders::Place> {
@@ -287,7 +308,12 @@ fn start_core(app: &AppHandle) {
     let link = Arc::new(CoreLink::default());
     app.manage(Arc::clone(&link));
     let command = core_command(app);
+    let app = app.clone();
     thread::spawn(move || {
+        // Before the core gives them out.
+        if let Ok(data_dir) = data_dir(&app) {
+            web_page::refresh(&data_dir, || web_page::files(&app));
+        }
         let started = command.and_then(|(program, arguments)| {
             core_process::start(&program, &arguments, READY_TIMEOUT)
         });
@@ -358,6 +384,8 @@ fn main() {
             pick_ringtone,
             ringtone,
             open_external,
+            prepare_web_page,
+            open_web_page,
             open_sign_in_terminal,
             folder_places,
             open_folder,

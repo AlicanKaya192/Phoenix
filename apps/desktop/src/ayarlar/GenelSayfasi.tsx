@@ -8,8 +8,8 @@ import { useAyarMetinleri } from "./metinler";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
 
 interface GenelSayfasiProps {
-  /** Whether Phoenix starts with the computer. */
-  acilistaBaslat: boolean;
+  /** Whether Phoenix starts with the computer; `null` where that cannot be said. */
+  acilistaBaslat: boolean | null;
   onAcilistaBaslat?: (acik: boolean) => void;
   /** The language list is drawn open; the design's sample shows it. */
   dilAcik?: boolean;
@@ -53,14 +53,16 @@ export function GenelSayfasi({
         <Satir ad={m.dil} aciklama={m.arayuzDili}>
           <DilSecici ilkAcik={dilAcik} />
         </Satir>
-        <Satir ad={m.acilistaBaslat}>
-          <Anahtar
-            acik={acilistaBaslat}
-            etiket={m.acilistaBaslat}
-            onDegistir={onAcilistaBaslat}
-            bekliyor={bekliyor}
-          />
-        </Satir>
+        {acilistaBaslat !== null && (
+          <Satir ad={m.acilistaBaslat}>
+            <Anahtar
+              acik={acilistaBaslat}
+              etiket={m.acilistaBaslat}
+              onDegistir={onAcilistaBaslat}
+              bekliyor={bekliyor}
+            />
+          </Satir>
+        )}
         {discord && (
           <Satir ad={discordMetni.goster} aciklama={discordMetni.gosterAciklama}>
             <Anahtar

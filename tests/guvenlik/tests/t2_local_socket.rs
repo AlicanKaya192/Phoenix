@@ -28,7 +28,7 @@ impl Service for RoleEcho {
             Role::Client => Ok(ResponseBody::Hello {
                 protocol_version: PROTOCOL_VERSION,
             }),
-            Role::Broker => Err(RpcError {
+            Role::Broker | Role::Tab => Err(RpcError {
                 code: ErrorCode::InvalidRequest,
                 message: "broker".to_owned(),
                 agent_state: None,
