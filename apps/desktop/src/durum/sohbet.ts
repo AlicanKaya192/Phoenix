@@ -307,6 +307,8 @@ export interface KullaniciMesaji {
   tur: "kullanici";
   kimlik: number;
   metin: string;
+  /** Who wrote it from Telegram, as the user calls them. */
+  yazan?: string;
   /** The pictures that went along; the record keeps what they were of, not them. */
   resimler?: SentPicture[];
 }
@@ -591,6 +593,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   };
   // Recorded just before the message it is about.
   let gelenKural: SecilenKural | null = null;
+  /** Who wrote the message that comes next. */
+  let yazan: string | null = null;
   // The last input of each tool, to show which command a repetition repeats.
   const sonGirdiler = new Map<string, JsonValue>();
   /** The calls by their id, for what the watcher says about one. */
@@ -757,10 +761,20 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
       }
       case "user_message":
         durum.kuyruk = durum.kuyruk.filter((mesaj) => !mesaj.kimlik.startsWith(BEKLEYEN_TUR));
-        durum.ogeler.push({ tur: "kullanici", kimlik: olay.seq, metin: olay.text });
+        durum.ogeler.push({
+          tur: "kullanici",
+          kimlik: olay.seq,
+          metin: olay.text,
+          ...(yazan !== null && { yazan }),
+        });
+        yazan = null;
         durum.turKurali = gelenKural;
         gelenKural = null;
         turBaslat();
+        break;
+      // It stands on record right before the words.
+      case "written_by_bridge":
+        yazan = olay.name;
         break;
       case "pictures_sent": {
         const mesaj = [...durum.ogeler].reverse().find((oge) => oge.tur === "kullanici");

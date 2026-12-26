@@ -11,6 +11,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   opened_under: true,
   run_by_routine: true,
   spoken_to: true,
+  written_by_bridge: true,
   answered_beside: true,
   computer_apps: true,
   computer_pointed: true,

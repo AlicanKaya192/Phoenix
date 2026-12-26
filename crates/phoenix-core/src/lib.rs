@@ -5,6 +5,7 @@ mod asking;
 mod awake;
 mod backup;
 mod board;
+mod bridge;
 mod browser;
 mod changed;
 mod chat_note;
@@ -68,6 +69,7 @@ pub use agent::{
 pub use awake::KeepAwake;
 pub use backup::{Backups, finish_restore};
 pub use board::{Board, BoardFault, CardStart};
+pub use bridge::{Bridge, BridgeNet, Incoming};
 pub use browser::{
     AgentBrowsers, BrowserAnswer, BrowserFault, BrowserPage, Browsers, LoginForm, MayVisit,
     PageThing, SeenPage, Visit,

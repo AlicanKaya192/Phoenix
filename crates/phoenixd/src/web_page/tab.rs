@@ -68,6 +68,9 @@ pub(crate) fn reads_or_writes(request: &Request) -> bool {
 pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
     matches!(
         request,
-        Request::WebPage { .. } | Request::LocalApi { .. } | Request::ExportBackupKey { .. }
+        Request::WebPage { .. }
+            | Request::Bridge { .. }
+            | Request::LocalApi { .. }
+            | Request::ExportBackupKey { .. }
     )
 }

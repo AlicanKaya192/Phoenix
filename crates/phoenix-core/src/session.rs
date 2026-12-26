@@ -84,8 +84,19 @@ pub(crate) struct Message {
     pub limit: Option<AgentPermissions>,
     /// Goes to the agent before the words, and stands nowhere.
     pub aside: Option<String>,
+    /// Who wrote it in a chat app.
+    pub by_bridge: Option<Box<BridgeWriter>>,
     /// Taken by the user to go with the words.
     pub pictures: Vec<Arc<Picture>>,
+}
+
+/// Somebody the user lets write to their agents from a chat app.
+#[derive(Clone)]
+pub(crate) struct BridgeWriter {
+    pub id: String,
+    /// What the user calls them.
+    pub name: String,
+    pub is_held: bool,
 }
 
 impl Message {
@@ -99,6 +110,7 @@ impl Message {
             compacts: false,
             limit: None,
             aside: None,
+            by_bridge: None,
             pictures: Vec::new(),
         }
     }
@@ -1085,6 +1097,14 @@ async fn deliver<L: AgentLauncher>(
             text: message.text.clone(),
         },
     };
+    if let Some(writer) = message.by_bridge.as_deref() {
+        let written = EventKind::WrittenByBridge {
+            writer_id: writer.id.clone(),
+            name: writer.name.clone(),
+            is_held: writer.is_held,
+        };
+        record(context, &written)?;
+    }
     record(context, &delivered)?;
     if !message.pictures.is_empty() {
         let pictures = message.pictures.iter().map(|it| it.sent.clone()).collect();

@@ -236,6 +236,11 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 decides: false,
             },
+            AuditCheck::Bridge {
+                on: false,
+                keeps_permissions: false,
+                people: 0,
+            },
             AuditCheck::AgentBrowser {
                 on: false,
                 sites: 0,

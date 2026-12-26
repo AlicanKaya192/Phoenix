@@ -59,6 +59,13 @@ pub enum AuditCheck {
         on: bool,
         decides: bool,
     },
+    /// Whether somebody may write to the agents from a chat app, and how many.
+    Bridge {
+        on: bool,
+        /// Whether a command of the user's from there may run unasked.
+        keeps_permissions: bool,
+        people: u32,
+    },
     /// How many plugins the user has switched on.
     Plugins {
         count: u32,

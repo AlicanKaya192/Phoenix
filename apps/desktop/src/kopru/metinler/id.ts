@@ -1,0 +1,78 @@
+import type { KopruMetinleri } from "./tr";
+
+export const id: KopruMetinleri = {
+  baslik: "Menulis dari Telegram",
+  ayar: "Teruskan tulisan ke botmu kepada agen",
+  aciklama:
+    "Kamu menulis ke botmu sendiri dari ponsel, lalu agen di komputer ini menjawab. Phoenix harus tetap terbuka.",
+  once: "Tambahkan botmu dulu.",
+  bot: "Botmu",
+  botNasil:
+    "Di Telegram, tulis /newbot ke @BotFather lalu tempelkan token yang diberikannya di sini.",
+  botAciklama: "Tokennya disimpan di gantungan kunci sistem operasi.",
+  belirtec: "Token bot",
+  kaydet: "Simpan",
+  kaldir: "Hapus",
+  baslangic: "Agen yang memulai obrolan baru",
+  projesiz: "Tanpa proyek; bekerja di folder sementara milik obrolan.",
+  klasorSec: "Pilih folder",
+  projesizYap: "Tanpa proyek",
+  ben: "Aku",
+  sen: "Melihat semua obrolanmu.",
+  baskasi: "Hanya melihat obrolan yang dimulainya sendiri.",
+  cikar: "Keluarkan",
+  kendiniEkle: "Tambahkan dirimu",
+  kendiniEkleAciklama:
+    "Kamu mendapat kode dan menulisnya ke botmu. Siapa pun tanpa kode tidak mendapat jawaban.",
+  baskasiniEkle: "Tambahkan orang lain",
+  baskasiUyari:
+    "Langganan Claude dan ChatGPT untuk satu orang; membiarkan orang lain memakainya bisa melanggar ketentuannya.",
+  ekle: "Tambah",
+  adi: "Nama",
+  kodAl: "Ambil kode",
+  kod: (ad) => `Kode: ${ad}`,
+  kodNasil: (bot) =>
+    `Tulis kode ini ke bot @${bot} di Telegram. Berlaku sekali dan selama 10 menit.`,
+  vazgec: "Batal",
+  izinler: "Izinku berlaku juga saat aku menulis dari Telegram",
+  izinlerAciklama:
+    "Saat mati, setiap perintah ditanyakan di komputer. Jika dinyalakan, siapa pun yang memegang ponselmu bisa menjalankan perintah yang sudah kamu izinkan tanpa ditanya. Tidak pernah berlaku untuk orang lain yang kamu tambahkan. Dalam obrolan tanpa proyek, setiap perintah tetap ditanyakan.",
+  not: "Izin hanya diberikan di komputer, tidak pernah dari Telegram.",
+  aksaklik: {
+    token_refused: "Telegram tidak lagi menerima token ini. Hapus bot lalu tambahkan lagi.",
+    token_lost: "Token tidak ditemukan di gantungan kunci. Hapus bot lalu tambahkan lagi.",
+    heard_elsewhere: "Program lain juga mendengarkan bot ini. Tutup salah satunya.",
+    unreachable: "Telegram tidak bisa dijangkau. Sedang dicoba lagi.",
+  },
+  uyari: {
+    baslik: "Nyalakan menulis dari Telegram",
+    ne: "Orang yang kamu tambahkan memulai obrolan dan menulis ke agen dari Telegram.",
+    risk: "Yang kamu tulis dan jawaban agen melewati server Telegram. Siapa pun yang memegang ponselmu bisa menulis atas namamu.",
+    koruma: "Perlindungan",
+    korumalar: [
+      "Hanya orang yang kamu tambahkan dengan kode; yang lain bahkan tidak mendapat jawaban",
+      "Izin hanya diberikan di komputer",
+      "Pesan lama yang datang saat Phoenix tertutup tidak dikerjakan",
+      "Tidak ada pintu ke luar yang dibuka di komputermu",
+    ],
+    vazgec: "Batal",
+    ac: "Nyalakan",
+    kapat: "Tutup",
+  },
+  okunamadi: "Pengaturan Telegram tidak bisa dibaca",
+  degismedi: "Pengaturan Telegram tidak berubah",
+  sorun: {
+    locked_by_policy: "Berkas kebijakan komputer ini tidak mengizinkannya.",
+    vault_failed: "Gantungan kunci sistem operasi tidak menjawab.",
+    not_a_token: "Ini tidak tampak seperti token bot. Tempelkan persis yang diberikan @BotFather.",
+    token_refused: "Telegram tidak mengenal token ini.",
+    unreachable: "Telegram tidak bisa dijangkau. Periksa internetmu lalu coba lagi.",
+    no_token: "Tambahkan botmu dulu.",
+    name_needed: "Tulis nama, paling banyak 40 huruf.",
+    too_many_people: "Paling banyak 10 orang bisa ditambahkan.",
+    folder_needed: "Agen ini tidak bisa bekerja tanpa proyek. Pilih folder.",
+    no_such_folder: "Folder ini tidak ditemukan.",
+  },
+  politika: "Kebijakan mematikan menulis dari Telegram.",
+  denetimKisi: (sayi) => `${sayi} orang bisa menulis`,
+};

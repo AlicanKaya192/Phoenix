@@ -736,6 +736,7 @@ impl<L: AgentLauncher> CoreService<L> {
                 if let (Some(door), Some(itself)) = (&self.web_page, self.itself.get()) {
                     door.settle(itself).await;
                 }
+                self.core.bridge().look_again();
                 Ok(ResponseBody::Policy { policy })
             }
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
@@ -1067,6 +1068,14 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
             Request::WebPage { request } => self.on_web_page(request).await,
+            Request::Bridge { request } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || core.bridge().answer(request))
+                    .await
+                    .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                    .map(|reply| ResponseBody::Bridge { reply })
+                    .map_err(|failure| core_error(failure.into()))
+            }
             Request::Plugins { request } => {
                 let core = Arc::clone(&self.core);
                 tokio::task::spawn_blocking(move || core.answer_about_plugins(request))

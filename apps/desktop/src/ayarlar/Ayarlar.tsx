@@ -13,6 +13,7 @@ import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
+import { Kopru } from "../kopru/Kopru";
 import type { Kota } from "../kullanim/kota";
 import { CanliKurallar } from "../kurallar/CanliKurallar";
 import { CanliMcp } from "../mcp/CanliMcp";
@@ -501,7 +502,12 @@ export function Ayarlar({
                 <GirisKasasi cekirdek={cekirdek} />
                 <ResimAyari />
                 {/* Who else gets in is told in the window alone; no tab opens another one. */}
-                {!sekmede && <YerelApi cekirdek={cekirdek} />}
+                {!sekmede && (
+                  <>
+                    <Kopru cekirdek={cekirdek} klasorSec={kabuk.klasorSec?.bind(kabuk)} />
+                    <YerelApi cekirdek={cekirdek} />
+                  </>
+                )}
                 {kabuk.webSayfasi && <WebSayfasi cekirdek={cekirdek} kabuk={kabuk.webSayfasi} />}
                 <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />
                 <Gozlemci cekirdek={cekirdek} />

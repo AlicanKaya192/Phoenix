@@ -2,6 +2,7 @@
 //! settles the permission questions their agents raise.
 
 mod ask_up;
+mod bridge;
 mod browsers;
 mod computers;
 mod documents;
@@ -25,6 +26,7 @@ use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
+use crate::bridge::{Bridge, BridgeNet};
 use crate::browser::{AgentBrowsers, CLOSED_FIELD};
 use crate::chat_note;
 use crate::computer::{Computers, this_computer};
@@ -610,6 +612,7 @@ pub struct Core<L: AgentLauncher> {
     watcher: Watcher,
     plugins: Plugins,
     web_page: WebPage,
+    bridge: Bridge,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -746,6 +749,7 @@ impl<L: AgentLauncher> Core<L> {
             watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
             plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
             web_page: WebPage::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            bridge: Bridge::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -891,6 +895,7 @@ impl<L: AgentLauncher> Core<L> {
         self.local_api.set_vault(Arc::clone(&vault));
         self.finish_notices.set_vault(Arc::clone(&vault));
         self.plugins.set_vault(Arc::clone(&vault));
+        self.bridge.set_vault(Arc::clone(&vault));
         let shared = self.shared_before_start();
         shared.triggers.set_vault(Arc::clone(&vault));
         Arc::get_mut(&mut shared.browsers)
@@ -923,6 +928,12 @@ impl<L: AgentLauncher> Core<L> {
     /// tests.
     pub fn sending_through(mut self, net: Arc<dyn NoticeNet>) -> Self {
         self.finish_notices.set_net(net);
+        self
+    }
+
+    /// Asks `net` instead of the chat app. Only for tests.
+    pub fn bridging_over(mut self, net: Arc<dyn BridgeNet>) -> Self {
+        self.bridge.set_net(net);
         self
     }
 
@@ -1777,30 +1788,24 @@ impl<L: AgentLauncher> Core<L> {
         &self,
         start: impl Into<Start>,
     ) -> Result<String, CoreError> {
-        let Start {
-            new,
-            effort,
-            routed,
-            choices,
-        } = start.into();
+        self.in_a_scratch_folder(start.into(), async |start| self.start_session(start).await)
+            .await
+    }
+
+    async fn in_a_scratch_folder(
+        &self,
+        mut start: Start,
+        begin: impl AsyncFnOnce(Start) -> Result<String, CoreError>,
+    ) -> Result<String, CoreError> {
         // Before a folder is made for it.
-        self.shared.check_provider(new.agent)?;
-        if !can_confine(new.agent) {
+        self.shared.check_provider(start.new.agent)?;
+        if !can_confine(start.new.agent) {
             return Err(CoreError::PermissionNotEnforceable);
         }
         let folder = self.scratch_folder()?;
         lock(&self.next_scratch).take_if(|next| *next == folder);
-        let started = self
-            .start_session(Start {
-                new: NewSession {
-                    cwd: folder.clone(),
-                    ..new
-                },
-                effort,
-                routed,
-                choices,
-            })
-            .await;
+        start.new.cwd.clone_from(&folder);
+        let started = begin(start).await;
         if started.is_err() {
             // What the user put in it is still there for the next attempt.
             lock(&self.next_scratch).get_or_insert(folder);

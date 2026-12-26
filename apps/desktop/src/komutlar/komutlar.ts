@@ -165,6 +165,8 @@ export const ISTEK_SINIFI = {
   local_api: "onay",
   // Lets a tab of the browser in.
   web_page: "onay",
+  // Says who may write to the agents.
+  bridge: "onay",
   // Says where something goes out to.
   finish_notice: "onay",
   // Says which model sees the calls.

@@ -4,8 +4,8 @@
 use crate::gate::{Gate, Handshake, Role};
 use futures_util::{SinkExt, StreamExt};
 use phoenix_protocol::{
-    ErrorCode, Event, FinishNoticeRequest, McpRequest, PluginRequest, Request, RequestEnvelope,
-    ResponseBody, RoutineRequest, RpcError, SUB_PROTOCOL, ServerMessage,
+    BridgeRequest, ErrorCode, Event, FinishNoticeRequest, McpRequest, PluginRequest, Request,
+    RequestEnvelope, ResponseBody, RoutineRequest, RpcError, SUB_PROTOCOL, ServerMessage,
 };
 use std::future::Future;
 use std::io;
@@ -201,6 +201,9 @@ fn slow(request: &Request) -> Option<Slow> {
         | Request::AskAgentQuota { .. }
         | Request::FinishNotice {
             request: FinishNoticeRequest::Try,
+        }
+        | Request::Bridge {
+            request: BridgeRequest::SaveToken { .. },
         }
         | Request::Mcp {
             request: McpRequest::Try { .. },

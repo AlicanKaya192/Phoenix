@@ -290,6 +290,7 @@ impl<'a> CardWork<'a> {
             compacts: false,
             limit: None,
             aside: None,
+            by_bridge: None,
             pictures: Vec::new(),
         }
     }

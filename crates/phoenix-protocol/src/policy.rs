@@ -70,6 +70,8 @@ pub struct PolicyLimits {
     pub local_api: bool,
     /// Whether Phoenix may be opened in a tab of the user's browser.
     pub web_page: bool,
+    /// Whether a chat app may bring messages to the agents.
+    pub bridge: bool,
     /// Whether a message may go out after each turn.
     pub finish_notice: bool,
     /// Whether a second model may look at the agents' calls.
@@ -108,6 +110,7 @@ impl PolicyLimits {
             agent_browser: true,
             local_api: true,
             web_page: true,
+            bridge: true,
             finish_notice: true,
             watcher: true,
             network: NetworkAccess::On,
@@ -140,6 +143,7 @@ impl PolicyLimits {
             agent_browser: false,
             local_api: false,
             web_page: false,
+            bridge: false,
             finish_notice: false,
             watcher: false,
             network: NetworkAccess::Off,
@@ -242,6 +246,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     web_page: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    bridge: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     finish_notice: Option<bool>,
     #[serde(default, deserialize_with = "written")]
     watcher: Option<bool>,
@@ -303,6 +309,7 @@ impl PolicyFile {
             agent_browser: self.agent_browser.unwrap_or(widest.agent_browser),
             local_api: self.local_api.unwrap_or(widest.local_api),
             web_page: self.web_page.unwrap_or(widest.web_page),
+            bridge: self.bridge.unwrap_or(widest.bridge),
             finish_notice: self.finish_notice.unwrap_or(widest.finish_notice),
             watcher: self.watcher.unwrap_or(widest.watcher),
             network: self.max_network_access.unwrap_or(widest.network),
@@ -517,6 +524,13 @@ mod tests {
                 r#""local_api": false"#,
                 PolicyLimits {
                     local_api: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""bridge": false"#,
+                PolicyLimits {
+                    bridge: false,
                     ..widest()
                 },
             ),

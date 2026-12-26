@@ -31,6 +31,7 @@ import { KolCevabiSatiri, KolGorevi, KolSatiri } from "../kollar/parcalar";
 import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
 import { SurdurulemediKarti } from "../kopma/SurdurulemediKarti";
 import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
+import { TelegramdanYazan } from "../kopru/TelegramdanYazan";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
@@ -166,6 +167,7 @@ function OgeGorunumu({
     case "kullanici":
       return (
         <>
+          {oge.yazan !== undefined && <TelegramdanYazan ad={oge.yazan} />}
           <div className="umsg" data-seq={oge.kimlik}>
             <AlintiliMetin metin={oge.metin} />
             {oge.resimler && <GidenResimler resimler={oge.resimler} />}

@@ -254,6 +254,7 @@ mod tests {
             {"type": "opened_under", "parent_session_id": MARK},
             {"type": "run_by_routine", "routine_id": MARK, "run_id": MARK, "name": MARK, "spending_limit_micro_usd": 1},
             {"type": "spoken_to", "goes_ahead": true, "beside": MARK, "beside_session": MARK},
+            {"type": "written_by_bridge", "writer_id": MARK, "name": MARK, "is_held": true},
             {"type": "answered_beside", "question": MARK, "text": MARK},
             {"type": "computer_apps", "apps": [MARK], "stop_key": true, "only_shown": [MARK]},
             {"type": "computer_pointed", "left": 1, "top": 1, "width": 1, "height": 1, "text": MARK},

@@ -100,6 +100,23 @@ class SahteCekirdek implements AyarlarCekirdegi {
           type: "finish_notice",
           reply: { kind: "state", state: { on: false, host: null, last: null } },
         };
+      case "bridge":
+        return {
+          type: "bridge",
+          reply: {
+            kind: "state",
+            state: {
+              on: false,
+              bot: null,
+              agent: "claude",
+              folder: null,
+              keeps_permissions: false,
+              people: [],
+              invitation: null,
+              trouble: null,
+            },
+          },
+        };
       case "local_api":
         return {
           type: "local_api",
@@ -212,6 +229,7 @@ describe("the locks", () => {
     agent_browser: ["ajanTarayicisi"],
     local_api: ["yerelApi"],
     web_page: ["webSayfasi"],
+    bridge: ["kopru"],
     finish_notice: ["bitisBildirimi"],
     watcher: ["gozlemci"],
     network: ["ag"],

@@ -45,7 +45,16 @@ agent_session_id: string | null, model: string | null, cli_version: string | nul
  * What the run may cost, in millionths of a dollar; `null` where
  * nothing holds it.
  */
-spending_limit_micro_usd: number | null, } | { "type": "spoken_to", goes_ahead: boolean, 
+spending_limit_micro_usd: number | null, } | { "type": "written_by_bridge", writer_id: string, 
+/**
+ * What the user calls them.
+ */
+name: string, 
+/**
+ * Whether the turn they begin does nothing on a yes given for longer
+ * than one call.
+ */
+is_held: boolean, } | { "type": "spoken_to", goes_ahead: boolean, 
 /**
  * What another chat was at when this one began beside it.
  */

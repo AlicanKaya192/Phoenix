@@ -5,6 +5,7 @@ use crate::backup::{
     BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
 };
 use crate::board::{BoardReply, BoardRequest};
+use crate::bridge::{BridgeReply, BridgeRequest};
 use crate::browser::{BrowserReply, BrowserRequest};
 use crate::document::DocumentTool;
 use crate::event::{
@@ -551,6 +552,11 @@ pub enum Request {
     Plugins {
         request: PluginRequest,
     },
+    /// The user's own bot in a chat app, and who may write to it. Only the
+    /// window may ask.
+    Bridge {
+        request: BridgeRequest,
+    },
     /// Phoenix in a tab of the user's browser. Only the window may ask.
     WebPage {
         request: WebPageRequest,
@@ -1049,6 +1055,9 @@ pub enum ResponseBody {
     },
     WebPage {
         reply: WebPageReply,
+    },
+    Bridge {
+        reply: BridgeReply,
     },
     Recipes {
         reply: RecipeReply,

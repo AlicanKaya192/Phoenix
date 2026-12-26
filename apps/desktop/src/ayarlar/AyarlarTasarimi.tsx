@@ -20,6 +20,7 @@ import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
+import { KOPRU_YOK, Kopru } from "../kopru/Kopru";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { PolitikaBaglami } from "../politika/kilitler";
 import { BOZUK_POLITIKA, ORNEK_POLITIKA } from "../politika/ornekPolitika";
@@ -77,6 +78,8 @@ export type AyarEkrani =
   | "giris-kasasi-uyari"
   | "yerel-api"
   | "yerel-api-uyari"
+  | "kopru"
+  | "kopru-uyari"
   | "web-sayfasi"
   | "web-sayfasi-uyari"
   | "bitis-bildirimi"
@@ -183,6 +186,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "giris-kasasi-uyari" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
+    ekran === "kopru" ||
+    ekran === "kopru-uyari" ||
     ekran === "web-sayfasi" ||
     ekran === "web-sayfasi-uyari" ||
     ekran === "bitis-bildirimi" ||
@@ -434,6 +439,26 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
               : { on: false, address: null, keys: [] }
           }
           ilkUyari={ekran === "yerel-api-uyari"}
+        />
+      );
+    case "kopru":
+    case "kopru-uyari":
+      return (
+        <Kopru
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          klasorSec={async () => null}
+          ilkDurum={
+            ekran === "kopru"
+              ? {
+                  ...KOPRU_YOK,
+                  on: true,
+                  bot: "ornek_phoenix_bot",
+                  people: [{ id: "1", name: "Ben", is_user: true }],
+                  invitation: { code: "K7MPQ2XD", name: "Ayşe", is_user: false, until_ms: 0 },
+                }
+              : { ...KOPRU_YOK, bot: "ornek_phoenix_bot" }
+          }
+          ilkUyari={ekran === "kopru-uyari"}
         />
       );
     case "web-sayfasi":

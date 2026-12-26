@@ -73,6 +73,15 @@ pub enum EventKind {
         /// nothing holds it.
         spending_limit_micro_usd: Option<u64>,
     },
+    /// The words that come next on record were written from a chat app.
+    WrittenByBridge {
+        writer_id: String,
+        /// What the user calls them.
+        name: String,
+        /// Whether the turn they begin does nothing on a yes given for longer
+        /// than one call.
+        is_held: bool,
+    },
     /// The user speaks to the session, and may hear its answers read aloud.
     SpokenTo {
         #[serde(default)]

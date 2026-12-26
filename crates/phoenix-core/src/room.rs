@@ -131,6 +131,7 @@ impl Mail {
             compacts: false,
             limit: self.limit,
             aside: None,
+            by_bridge: None,
             pictures: Vec::new(),
         }
     }
@@ -943,12 +944,28 @@ fn told(event: &RoomEvent) -> String {
 
 /// What the turn a session was in when its record ends was held to.
 pub(crate) fn limit_on_record(record: &[Event]) -> Option<AgentPermissions> {
-    let began = record.iter().rev().find_map(|event| match &event.kind {
-        EventKind::UserMessage { .. } => Some(None),
-        EventKind::HandoffDelivered { handoff_id } => Some(Some(handoff_id)),
-        _ => None,
-    });
-    let delivered = began??;
+    let began = record.iter().rposition(|event| {
+        matches!(
+            event.kind,
+            EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. }
+        )
+    })?;
+    let EventKind::HandoffDelivered {
+        handoff_id: delivered,
+    } = &record[began].kind
+    else {
+        // What came from a chat app may be held as an agent's wish is. Something
+        // of the turn before can stand between.
+        let mut since = record[..began].iter().rev().take_while(|event| {
+            !matches!(
+                event.kind,
+                EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. }
+            )
+        });
+        return since
+            .any(|event| matches!(event.kind, EventKind::WrittenByBridge { is_held: true, .. }))
+            .then_some(AgentPermissions::ALL);
+    };
     record.iter().rev().find_map(|event| match &event.kind {
         EventKind::RoomReceived {
             handoff_id, limit, ..

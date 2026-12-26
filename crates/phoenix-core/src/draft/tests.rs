@@ -295,6 +295,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         agent_browser: _,
         local_api: _,
         web_page: _,
+        bridge: _,
         finish_notice: _,
         watcher: _,
         network: _,

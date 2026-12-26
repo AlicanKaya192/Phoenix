@@ -14,10 +14,10 @@ use phoenix_core::{
     AgentLauncher, ClaudeLauncher, Core, KeepAwake, LaunchRequest, ModelsError, Recorder,
 };
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, AuditCheck, AuditState, Decision, Delivery,
-    ErrorCode, Event, EventKind, LocalApiRequest, PROTOCOL_VERSION, PermissionConfig, Request,
-    RequestEnvelope, ResponseBody, RpcError, ServerMessage, SessionChoices, SpokenChat,
-    WebPageRefusal, WebPageReply, WebPageRequest, WebPageState,
+    AgentKind, AgentModel, AgentReport, AgentState, AuditCheck, AuditState, BridgeRequest,
+    Decision, Delivery, ErrorCode, Event, EventKind, LocalApiRequest, PROTOCOL_VERSION,
+    PermissionConfig, Request, RequestEnvelope, ResponseBody, RpcError, ServerMessage,
+    SessionChoices, SpokenChat, WebPageRefusal, WebPageReply, WebPageRequest, WebPageState,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{fresh_dir, install_fake_claude};
@@ -424,6 +424,9 @@ fn who_gets_in() -> Vec<Request> {
         },
         Request::WebPage {
             request: WebPageRequest::SendAway,
+        },
+        Request::Bridge {
+            request: BridgeRequest::Look,
         },
         Request::LocalApi {
             request: LocalApiRequest::Look,

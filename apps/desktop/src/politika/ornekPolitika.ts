@@ -27,6 +27,7 @@ export const EN_SIKI: PolicyLimits = {
   agent_browser: false,
   local_api: false,
   web_page: false,
+  bridge: false,
   finish_notice: false,
   watcher: false,
   network: "off",

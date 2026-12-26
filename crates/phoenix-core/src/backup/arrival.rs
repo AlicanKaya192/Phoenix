@@ -9,6 +9,7 @@
 //! through the source for one that has not. The settings are taken apart
 //! field by field, so a new field does not compile until it has its rule.
 
+use crate::bridge::BRIDGE;
 use crate::browser::BROWSER;
 use crate::core::{
     AGENT_DEFINITIONS, AGENT_LIMITS, ASKED_QUOTAS, BRANCH_SUMMARIES, GUIDELINES,
@@ -263,6 +264,12 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: LOGINS,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    Setting {
+        name: BRIDGE,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

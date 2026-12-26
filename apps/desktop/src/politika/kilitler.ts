@@ -5,6 +5,7 @@ import { useBitisMetinleri } from "../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
 import { useGozlemciMetinleri } from "../gozlemci/metinler";
 import { useHafizaMetinleri } from "../hafiza/metinler";
+import { useKopruMetinleri } from "../kopru/metinler";
 import { useBirlestirmeMetinleri } from "../oda/birlestirme/metinler";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PolicyLimits } from "../protokol/uretilen/PolicyLimits";
@@ -39,6 +40,7 @@ export type Kilit =
   | "ajanTarayicisi"
   | "yerelApi"
   | "webSayfasi"
+  | "kopru"
   | "bitisBildirimi"
   | "gozlemci"
   | "ag";
@@ -69,6 +71,7 @@ export const SINIRSIZ: PolicyLimits = {
   agent_browser: true,
   local_api: true,
   web_page: true,
+  bridge: true,
   finish_notice: true,
   watcher: true,
   network: "on",
@@ -87,6 +90,7 @@ export function useKilitler(): Kilitler {
   const kuyruk = useBirlestirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
   const webSayfasi = useWebSayfasiMetinleri();
+  const kopru = useKopruMetinleri();
   const bitis = useBitisMetinleri();
   const gozlemci = useGozlemciMetinleri();
   const tarayici = useTarayiciMetinleri();
@@ -124,6 +128,7 @@ export function useKilitler(): Kilitler {
     ajanTarayicisi: neden(limits.agent_browser, tarayici.politika),
     yerelApi: neden(limits.local_api, yerelApi.politika),
     webSayfasi: neden(limits.web_page, webSayfasi.politika),
+    kopru: neden(limits.bridge, kopru.politika),
     bitisBildirimi: neden(limits.finish_notice, bitis.politika),
     gozlemci: neden(limits.watcher, gozlemci.politika),
     ag: neden(network === "on", network === "ask" ? m.izinVermez(ayar.acik) : m.enCok(ayar.kapali)),

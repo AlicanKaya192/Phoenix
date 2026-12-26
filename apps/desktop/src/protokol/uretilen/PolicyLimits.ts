@@ -47,6 +47,10 @@ local_api: boolean,
  */
 web_page: boolean, 
 /**
+ * Whether a chat app may bring messages to the agents.
+ */
+bridge: boolean, 
+/**
  * Whether a message may go out after each turn.
  */
 finish_notice: boolean, 

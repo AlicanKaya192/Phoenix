@@ -114,6 +114,7 @@ fn delivered(handoff_id: &str, text: String) -> Message {
         compacts: false,
         limit: None,
         aside: None,
+        by_bridge: None,
         pictures: Vec::new(),
     }
 }

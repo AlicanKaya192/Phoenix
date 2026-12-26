@@ -10,6 +10,7 @@ mod asked;
 mod audit;
 mod backup;
 mod board;
+mod bridge;
 mod browser;
 mod computer;
 mod context;
@@ -198,6 +199,10 @@ pub use vault::{
     VaultVersion, VaultVersionReason, VaultWay, VaultWrite,
 };
 
+pub use bridge::{
+    BridgeInvitation, BridgePerson, BridgeRefusal, BridgeReply, BridgeRequest, BridgeState,
+    BridgeTrouble, LONGEST_BRIDGE_NAME, MOST_BRIDGE_PEOPLE,
+};
 pub use web_page::{WebPageRefusal, WebPageReply, WebPageRequest, WebPageState};
 pub use workspace::{
     ChangeKind, ChangedFile, CheckpointInfo, CheckpointReason, CheckpointRestore, DiffHunk,

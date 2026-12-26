@@ -682,6 +682,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":
       return <AyarlarTasarimi ekran="yerel-api-uyari" />;
+    case "ayarlar-kopru":
+      return <AyarlarTasarimi ekran="kopru" />;
+    case "ayarlar-kopru-uyari":
+      return <AyarlarTasarimi ekran="kopru-uyari" />;
     case "ayarlar-web-sayfasi":
       return <AyarlarTasarimi ekran="web-sayfasi" />;
     case "ayarlar-web-sayfasi-uyari":

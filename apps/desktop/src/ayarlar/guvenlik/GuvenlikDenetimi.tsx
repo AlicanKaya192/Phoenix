@@ -6,6 +6,7 @@ import { DilBaglami } from "../../dil/dil";
 import { useEklentiMetinleri } from "../../eklenti/metinler";
 import { useGozlemciMetinleri } from "../../gozlemci/metinler";
 import { useHafizaMetinleri } from "../../hafiza/metinler";
+import { useKopruMetinleri } from "../../kopru/metinler";
 import { useMcpMetinleri } from "../../mcp/metinler";
 import { useBirlestirmeMetinleri } from "../../oda/birlestirme/metinler";
 import { useEkipOdasiMetinleri } from "../../oda/ekipOdasi/metinler";
@@ -63,6 +64,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const yonlendirme = useYonlendirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
   const webSayfasi = useWebSayfasiMetinleri();
+  const kopru = useKopruMetinleri();
   const eklenti = useEklentiMetinleri();
   const bitis = useBitisMetinleri();
   const tarayici = useTarayiciMetinleri();
@@ -160,6 +162,16 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${webSayfasi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.decides && webSayfasi.denetimKarar),
           yer: "webSayfasi",
+        };
+      case "bridge":
+        return {
+          metin: `${kopru.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(
+            ayarHali(state),
+            bulgu.on && kopru.denetimKisi(bulgu.people),
+            bulgu.on && bulgu.keeps_permissions && kopru.izinler,
+          ),
+          yer: "kopru",
         };
       case "plugins":
         return {

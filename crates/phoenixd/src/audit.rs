@@ -1,7 +1,7 @@
 //! "Check now": what can be found out about this installation's security at
 //! this moment. It only reads, and nothing of it is kept or sent.
 
-use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, WebPage, now_ms};
+use phoenix_core::{AgentLauncher, Backups, Bridge, Core, CoreError, LocalApi, WebPage, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BrowserListing,
@@ -69,6 +69,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     ));
     findings.push(local_api(core.local_api()));
     findings.push(web_page(core.web_page()));
+    findings.push(bridge(core.bridge()));
     findings.push(agent_browser(&core.browsers().listing()));
     findings.push(finish_notice(core.finish_notices().is_on()));
     findings.push(watcher(core.watching().as_ref()));
@@ -268,6 +269,23 @@ fn web_page(page: &WebPage) -> AuditFinding {
         check: AuditCheck::WebPage {
             on,
             decides: page.decides(),
+        },
+        state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// What is said goes over the servers of the chat app.
+fn bridge(bridge: &Bridge) -> AuditFinding {
+    let on = bridge.is_on();
+    AuditFinding {
+        check: AuditCheck::Bridge {
+            on,
+            keeps_permissions: bridge.keeps_permissions(),
+            people: u32::try_from(bridge.people()).unwrap_or(u32::MAX),
         },
         state: if on {
             AuditState::Loosened

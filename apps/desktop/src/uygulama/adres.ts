@@ -106,6 +106,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-doldurma-izni",
   "ayarlar-yerel-api",
   "ayarlar-yerel-api-uyari",
+  "ayarlar-kopru",
+  "ayarlar-kopru-uyari",
   "ayarlar-web-sayfasi",
   "ayarlar-web-sayfasi-uyari",
   "sekme-disarida",

@@ -5,6 +5,7 @@ export type AyarYeri =
   | "kayitli"
   | "yerelApi"
   | "webSayfasi"
+  | "kopru"
   | "bitisBildirimi"
   | "gozlemci"
   | "ajanTarayicisi";
