@@ -10,6 +10,7 @@ use phoenix_protocol::{
     TurnSpend, UserDecision,
 };
 use phoenix_store::{SearchWords, Store, StoreError, mask_secrets};
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -27,6 +28,22 @@ pub struct Recorder {
     hidden: Mutex<HashMap<String, HashSet<String>>>,
     /// The calls of the memory's tools that go on, by session and call.
     memory_calls: Mutex<HashSet<(String, String)>>,
+    /// The settings the store did not give out when they were asked for.
+    unread: Mutex<HashSet<String>>,
+}
+
+/// What of a saved list can be read, and whether that is all of it. One entry
+/// a newer or older Phoenix wrote does not take the others with it.
+pub(crate) fn each_readable<T: DeserializeOwned>(saved: Option<&Value>) -> (Vec<T>, bool) {
+    let Some(entries) = saved.and_then(Value::as_array) else {
+        return (Vec::new(), false);
+    };
+    let read: Vec<T> = entries
+        .iter()
+        .filter_map(|entry| T::deserialize(entry).ok())
+        .collect();
+    let is_whole = read.len() == entries.len();
+    (read, is_whole)
 }
 
 impl Recorder {
@@ -36,6 +53,7 @@ impl Recorder {
             live: broadcast::Sender::new(LIVE_BUFFER),
             hidden: Mutex::default(),
             memory_calls: Mutex::default(),
+            unread: Mutex::default(),
         }
     }
 
@@ -127,7 +145,48 @@ impl Recorder {
         self.store().setting(name)
     }
 
+    /// The setting as `read` takes it, which also says whether it could take
+    /// all of it. If not, what is saved is kept beside it as well: whatever
+    /// is saved next takes its place.
+    pub(crate) fn setting_as<T: Default>(
+        &self,
+        name: &str,
+        read: impl FnOnce(&Value) -> (T, bool),
+    ) -> T {
+        let saved = match self.setting(name) {
+            Ok(Some(saved)) => saved,
+            Ok(None) => return T::default(),
+            Err(_) => {
+                lock(&self.unread).insert(name.to_owned());
+                return T::default();
+            }
+        };
+        let (value, is_whole) =
+            serde_json::from_str(&saved).map_or_else(|_| (T::default(), false), |it| read(&it));
+        if !is_whole && self.keep_beside(name, &saved).is_err() {
+            lock(&self.unread).insert(name.to_owned());
+        }
+        value
+    }
+
+    /// Under the first name that is free, unless it is there already.
+    fn keep_beside(&self, name: &str, saved: &str) -> Result<(), StoreError> {
+        let as_kept = mask_secrets(saved);
+        for number in 1.. {
+            let beside = format!("{name}_unreadable_{number}");
+            match self.setting(&beside)? {
+                Some(there) if there == as_kept => break,
+                Some(_) => {}
+                None => return self.set_setting(&beside, saved),
+            }
+        }
+        Ok(())
+    }
+
     pub fn set_setting(&self, name: &str, value: &str) -> Result<(), StoreError> {
+        if lock(&self.unread).contains(name) {
+            return Err(StoreError::UnreadSetting(name.to_owned()));
+        }
         self.store().set_setting(name, value)
     }
 

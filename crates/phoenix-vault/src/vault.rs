@@ -20,6 +20,9 @@ use std::sync::{Mutex, MutexGuard};
 pub const NOTE_LIMIT: u64 = 1024 * 1024;
 const BYTE_ORDER_MARK: &str = "\u{feff}";
 
+/// How often a note is read again that changes while something is added to it.
+const MOST_LOOKS: usize = 5;
+
 /// What came of [`Vault::append`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Appended {
@@ -188,6 +191,17 @@ impl Vault {
     /// Puts `text` at the end of a note that is there. What stands in it is
     /// not touched, so nothing goes to the trash.
     pub fn append(&self, path: &str, text: &str) -> Result<Appended, VaultError> {
+        self.append_while(path, text, || ())
+    }
+
+    /// `meanwhile` runs just before each last look at the file; tests change
+    /// it there as another program would.
+    fn append_while(
+        &self,
+        path: &str,
+        text: &str,
+        mut meanwhile: impl FnMut(),
+    ) -> Result<Appended, VaultError> {
         if secret_line(text).is_some() {
             return Ok(Appended::Refused);
         }
@@ -195,21 +209,33 @@ impl Vault {
         let Some(place) = self.place(path)?.filter(|place| place.exists) else {
             return Ok(Appended::Missing);
         };
-        let before = fs::read(&place.file)?;
-        let Some(there) = decoded(&before) else {
-            return Ok(Appended::Missing);
-        };
-        let line_end = if there.is_empty() || there.ends_with('\n') {
-            ""
-        } else {
-            "\n"
-        };
-        let bytes = as_before(&format!("{there}{line_end}{text}"), Some(&before));
-        if u64::try_from(bytes.len()).is_ok_and(|length| length > NOTE_LIMIT) {
-            return Ok(Appended::Refused);
+        let mut before = fs::read(&place.file)?;
+        for _ in 0..MOST_LOOKS {
+            let Some(there) = decoded(&before) else {
+                return Ok(Appended::Missing);
+            };
+            let line_end = if there.is_empty() || there.ends_with('\n') {
+                ""
+            } else {
+                "\n"
+            };
+            let bytes = as_before(&format!("{there}{line_end}{text}"), Some(&before));
+            if u64::try_from(bytes.len()).is_ok_and(|length| length > NOTE_LIMIT) {
+                return Ok(Appended::Refused);
+            }
+            let draft = Draft::write(&place.file, &bytes)?;
+            meanwhile();
+            // Writing took a moment; what another program wrote in it stays.
+            let now = fs::read(&place.file)?;
+            if now == before {
+                draft.replace(&place.file)?;
+                return Ok(Appended::Done);
+            }
+            before = now;
         }
-        Draft::write(&place.file, &bytes)?.replace(&place.file)?;
-        Ok(Appended::Done)
+        Err(VaultError::Io(io::Error::other(
+            "another program keeps writing in the note",
+        )))
     }
 
     /// `meanwhile` runs just before the last look at the file; tests change
@@ -449,6 +475,35 @@ mod tests {
         );
         assert_eq!(as_before("a\r\nb\n", Some(b"x\ny\n")), b"a\nb\n");
         assert_eq!(as_before("a\nb", None), b"a\nb");
+    }
+
+    #[test]
+    fn what_another_program_writes_while_text_is_added_stays() {
+        let folder = folder("sona-ekle-arada");
+        let vault = Vault::open(&folder).expect("the vault opens");
+        let note = folder.join("a.md");
+        fs::write(&note, "ilk\n").expect("the note is written");
+        let mut times = 0;
+
+        let appended = vault.append_while("a.md", "son\n", || {
+            times += 1;
+            if times < 3 {
+                fs::write(&note, format!("onların {times}\n")).expect("another program writes");
+            }
+        });
+
+        assert_eq!(appended.expect("it is answered"), Appended::Done);
+        let now = || fs::read_to_string(&note).expect("the file is there");
+        assert_eq!(now(), "onların 2\nson\n");
+
+        // One that never stops is not written over either.
+        let mut times = 0;
+        let appended = vault.append_while("a.md", "son\n", || {
+            times += 1;
+            fs::write(&note, format!("sürekli {times}")).expect("another program writes");
+        });
+        assert!(appended.is_err());
+        assert_eq!(now(), format!("sürekli {MOST_LOOKS}"));
     }
 
     #[test]

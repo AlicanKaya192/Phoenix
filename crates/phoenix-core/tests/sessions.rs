@@ -4889,6 +4889,37 @@ async fn definitions_survive_a_restart_and_a_bad_list_is_refused_whole() {
     assert_eq!(restarted(&harness).agent_definitions(), saved);
 }
 
+/// Another Phoenix wrote one of them, or the record was hurt.
+#[tokio::test]
+async fn agent_that_cannot_be_read_takes_no_other_with_it_and_is_not_lost() {
+    let harness = harness("unread-definitions");
+    let whole = serde_json::to_value(definition("a", NO_SHELL)).expect("it is written");
+    let key = DatabaseKey::from_bytes(&[1; KEY_LEN]).expect("valid length");
+    let store = Store::open(&harness.cwd.join("phoenix.db"), &key).expect("store opens");
+    for (number, saved, read) in [
+        (1, json!([whole, { "id": "b" }]).to_string(), 1),
+        (2, "[{\"id\":".to_owned(), 0),
+    ] {
+        store
+            .set_setting("agent_definitions", &saved)
+            .expect("it is saved");
+        for _ in 0..2 {
+            let core = restarted(&harness);
+            assert_eq!(core.agent_definitions().len(), read, "{saved}");
+            let new = vec![definition("c", NO_SHELL)];
+            let kept = core.save_agent_definitions(new).await;
+            kept.expect("others can be saved");
+            store
+                .set_setting("agent_definitions", &saved)
+                .expect("it is saved");
+        }
+        let beside = format!("agent_definitions_unreadable_{number}");
+        assert_eq!(store.setting(&beside).expect("readable"), Some(saved));
+    }
+    let more = store.setting("agent_definitions_unreadable_3");
+    assert_eq!(more.expect("readable"), None, "each is kept once");
+}
+
 fn role(id: &str, limit: AgentPermissions) -> AgentRole {
     AgentRole {
         id: id.to_owned(),

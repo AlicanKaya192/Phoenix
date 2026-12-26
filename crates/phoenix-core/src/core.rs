@@ -45,7 +45,7 @@ use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
-use crate::recorder::{Recorder, now_ms};
+use crate::recorder::{Recorder, each_readable, now_ms};
 use crate::roles;
 use crate::room::{self, Rooms};
 use crate::routine::Routines;
@@ -386,12 +386,7 @@ fn is_character_id(id: &str) -> bool {
 /// The saved agents. A session whose agent cannot be read back may do
 /// nothing, so a lost list opens nothing.
 fn load_definitions(recorder: &Recorder) -> Vec<AgentDefinition> {
-    recorder
-        .setting(AGENT_DEFINITIONS)
-        .ok()
-        .flatten()
-        .and_then(|saved| serde_json::from_str(&saved).ok())
-        .unwrap_or_default()
+    recorder.setting_as(AGENT_DEFINITIONS, |saved| each_readable(Some(saved)))
 }
 
 fn load_limits(recorder: &Recorder) -> AgentLimits {

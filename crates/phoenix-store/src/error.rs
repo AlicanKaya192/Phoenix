@@ -31,6 +31,9 @@ pub enum StoreError {
     UnknownEvent,
     #[error("the file is no event store, or an unfinished one")]
     NoStore,
+    /// Saving over it would lose what is there.
+    #[error("the setting {0} could not be read when Phoenix began")]
+    UnreadSetting(String),
     #[error("the file holds no key of an event store")]
     NoKey,
     #[error("the stored key has {found} bytes, expected {expected}")]

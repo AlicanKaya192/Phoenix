@@ -440,6 +440,28 @@ async fn servers_and_yeses_outlive_a_restart() {
     assert_eq!(second.core.mcp().switched_on(), 1);
 }
 
+#[tokio::test]
+async fn server_that_cannot_be_read_takes_no_other_with_it_and_is_not_lost() {
+    let desk = desk("okunmaz");
+    desk.save(None, draft("db", command("db", &[]), &[])).await;
+    let store = store_in(&desk.dir);
+    let saved = store.setting("mcp_servers").expect("readable");
+    let mut saved: Value = serde_json::from_str(&saved.expect("saved")).expect("JSON");
+    let servers = saved["servers"].as_array_mut().expect("a list");
+    servers.push(json!({ "id": "x", "name": "yeni tur" }));
+    let saved = saved.to_string();
+    store.set_setting("mcp_servers", &saved).expect("saved");
+
+    let again = desk_in(desk.dir.clone(), desk.vault.clone());
+
+    let servers = again.servers(McpRequest::List).await;
+    assert_eq!(servers.len(), 1);
+    let id = servers[0].id.clone();
+    again.servers(McpRequest::Remove { id }).await;
+    let beside = store.setting("mcp_servers_unreadable_1");
+    assert_eq!(beside.expect("readable"), Some(saved));
+}
+
 /// Whatever the record says of a server: without a yes to what it is now, it
 /// is off.
 #[tokio::test]

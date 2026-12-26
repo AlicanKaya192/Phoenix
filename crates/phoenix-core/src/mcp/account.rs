@@ -24,6 +24,12 @@ const SECONDS_TO_TAKE_NOTE: u32 = 20;
 /// JSON-RPC leaves the numbers from here on to the server.
 const NOT_REACHED: i64 = -32000;
 const SESSION_HEADER: &str = "mcp-session-id";
+/// The id of the greeting Phoenix sends again itself.
+const AGAIN_ID: &str = "phoenix-again";
+const NOT_ANSWERED: &str = "the server did not answer.";
+/// An agent that only hears of an error does it once more.
+const MAY_BE_DONE: &str = "the server did not answer to the end. What was asked may have been \
+                           done all the same: look before you ask for it again.";
 
 #[derive(Default)]
 pub(super) struct Accounts {
@@ -43,6 +49,8 @@ struct Waiting {
 pub(super) struct Talk {
     session: Option<String>,
     version: Option<String>,
+    /// What the agent greeted it with, for when it has forgotten the talk.
+    greeting: Option<Value>,
 }
 
 fn part_name(server_id: &str, part: usize) -> String {
@@ -184,8 +192,6 @@ impl McpServers {
         url: &str,
         message: &Value,
     ) -> Result<Vec<Value>, &'static str> {
-        const AGAIN: &str = "The user has to connect this account again, in Phoenix's settings \
-                             under MCP servers. Tell them so.";
         let mut headers = Vec::new();
         for name in &server.variables {
             let value = self.vault.load(&super::value_name(&server.id, &name.name));
@@ -194,27 +200,74 @@ impl McpServers {
         }
         self.recorder
             .hide(session_id, headers.iter().map(|(_, value)| value));
+        let whom = Whom {
+            session_id,
+            server,
+            url,
+            headers: &headers,
+        };
+        let talk = self.talk(session_id, &server.name);
+        let answer = self.asked(&whom, &talk, message).await?;
+        // It was not looked at then, so it is not done twice.
+        let is_forgotten =
+            answer.status == 404 && talk.session.is_some() && message["method"] != "initialize";
+        if !is_forgotten {
+            return self.understood(session_id, &server.name, message, &answer);
+        }
+        let talk = self.greeted_again(&whom, &talk).await?;
+        let answer = self.asked(&whom, &talk, message).await?;
+        self.understood(session_id, &server.name, message, &answer)
+    }
+
+    /// Begins the talk anew that the server has forgotten, as after a restart
+    /// of its own.
+    async fn greeted_again(&self, whom: &Whom<'_>, old: &Talk) -> Result<Talk, &'static str> {
+        let name = &whom.server.name;
+        let now = self.talk(whom.session_id, name);
+        if now.session != old.session {
+            // Another call of the same agent was faster.
+            return Ok(now);
+        }
+        let hello = json!({
+            "jsonrpc": "2.0", "id": AGAIN_ID, "method": "initialize", "params": old.greeting,
+        });
+        let answer = self.asked(whom, &Talk::default(), &hello).await?;
+        self.understood(whom.session_id, name, &hello, &answer)?;
+        let talk = self.talk(whom.session_id, name);
+        let ready = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+        self.asked(whom, &talk, &ready).await?;
+        Ok(talk)
+    }
+
+    /// Asks with a token the server takes.
+    async fn asked(
+        &self,
+        whom: &Whom<'_>,
+        talk: &Talk,
+        message: &Value,
+    ) -> Result<Answer, &'static str> {
+        const AGAIN: &str = "The user has to connect this account again, in Phoenix's settings \
+                             under MCP servers. Tell them so.";
+        let id = &whom.server.id;
         let mut old = None;
         // A token can end sooner than its service said it would.
         for _ in 0..2 {
-            let token = self.token(&server.id, old.as_deref()).await;
+            let token = self.token(id, old.as_deref()).await;
             let token = token.map_err(|why| match why {
                 NotRenewed::Ended => AGAIN,
                 NotRenewed::Unreachable => "the service did not answer. Try again later.",
             })?;
             let secret = SecretText(token.clone());
-            self.recorder.hide(session_id, [&secret]);
-            let talk = self.talk(session_id, &server.name);
-            let answer = post(url, &token, &headers, &talk, message)
+            self.recorder.hide(whom.session_id, [&secret]);
+            let answer = post(whom.url, &token, whom.headers, talk, message)
                 .await
-                .ok_or("the server did not answer.")?;
-            if answer.status == 401 {
-                old = Some(token);
-                continue;
+                .ok_or_else(|| if_cut_off(message, NOT_ANSWERED))?;
+            if answer.status != 401 {
+                return Ok(answer);
             }
-            return self.understood(session_id, &server.name, message, &answer);
+            old = Some(token);
         }
-        self.mark_ended(&server.id);
+        self.mark_ended(id);
         Err(AGAIN)
     }
 
@@ -281,12 +334,13 @@ impl McpServers {
                 .iter()
                 .find_map(|it| it["result"]["protocolVersion"].as_str());
             given.talk = Talk {
+                greeting: message.get("params").cloned(),
                 session: answer.header(SESSION_HEADER).map(str::to_owned),
                 version: version.filter(|it| is_word(it)).map(str::to_owned),
             };
         }
         if is_asked(message) && !messages.iter().any(|it| is_answer_to(it, message)) {
-            return Err("the server's answer was not whole.");
+            return Err(if_cut_off(message, "the server's answer was not whole."));
         }
         Ok(messages)
     }
@@ -328,6 +382,24 @@ async fn post(
         },
     )
     .await
+}
+
+/// The server a message goes to, and for whom.
+struct Whom<'a> {
+    session_id: &'a str,
+    server: &'a McpServer,
+    url: &'a str,
+    /// Those the user gave it.
+    headers: &'a [(String, SecretText)],
+}
+
+/// `why`, or more than that where the answer to a tool's work is missing.
+fn if_cut_off(message: &Value, why: &'static str) -> &'static str {
+    if message["method"] == "tools/call" {
+        MAY_BE_DONE
+    } else {
+        why
+    }
 }
 
 /// Whether somebody waits for an answer to it.

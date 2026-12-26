@@ -66,6 +66,9 @@ struct Manner {
     /// No token is renewed any more.
     is_over: Arc<AtomicBool>,
     tokens: Arc<AtomicUsize>,
+    /// The one talk the server knows; it began to count anew with the last
+    /// restart.
+    talk: Arc<AtomicUsize>,
 }
 
 impl Default for Manner {
@@ -75,6 +78,7 @@ impl Default for Manner {
             lasts: 3600,
             is_over: Arc::default(),
             tokens: Arc::default(),
+            talk: Arc::new(AtomicUsize::new(1)),
         }
     }
 }
@@ -146,17 +150,22 @@ fn at_the_server(request: &str, body: &str, here: &str, manner: &Manner) -> Vec<
         return vec![Step::Send(head)];
     }
     let message: Value = serde_json::from_str(body).expect("a message");
+    let talk = manner.talk.load(Ordering::SeqCst);
+    let is_known = request.contains(&format!("Mcp-Session-Id: s-{talk}\r\n"));
+    if message["method"] != "initialize" && !is_known {
+        return whole("404 Not Found", "");
+    }
     let answer = |result: Value| json!({ "jsonrpc": "2.0", "id": message["id"], "result": result });
     match message["method"].as_str() {
         Some("initialize") => {
             let body = answer(json!({ "protocolVersion": "2025-11-25" })).to_string();
             vec![Step::Send(format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nMcp-Session-Id: s-1\r\n\
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nMcp-Session-Id: s-{talk}\r\n\
                  Content-Length: {}\r\n\r\n{body}",
                 body.len()
             ))]
         }
-        Some("tools/call") => {
+        Some("tools/call") if message["params"]["name"] != "yarim" => {
             let told = json!({ "jsonrpc": "2.0", "method": "notifications/progress" });
             let answer = answer(json!({ "content": [{ "type": "text", "text": "Muş" }] }));
             vec![
@@ -166,6 +175,10 @@ fn at_the_server(request: &str, body: &str, here: &str, manner: &Manner) -> Vec<
                 Step::Hold,
             ]
         }
+        // It hangs up in the middle of its work.
+        Some("tools/call") => vec![Step::Send(
+            "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n".into(),
+        )],
         Some("sus") => whole("500 Internal Server Error", ""),
         _ => vec![Step::Send(
             "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\n\r\n".into(),
@@ -395,6 +408,53 @@ async fn agent_of_any_kind_uses_the_account_and_is_told_no_token() {
     assert!(!json!(sent).to_string().contains("belirtec"));
     let mcp = desk.core.mcp();
     assert_eq!(mcp.relay("baska", "defter", asked(4, "a")).await, None);
+}
+
+#[tokio::test]
+async fn server_that_forgot_the_talk_is_greeted_again_and_asked_once_more() {
+    let desk = desk("unuttu");
+    let manner = Manner::default();
+    let (service, _) = desk.connected(manner.clone()).await;
+    let session = desk.session().await;
+    let mut hello = asked(1, "initialize");
+    hello["params"] = json!({ "clientInfo": { "name": "ajan" } });
+    desk.relayed(&session, hello).await;
+    let before = service.requests().len();
+
+    // The server was started again.
+    manner.talk.store(2, Ordering::SeqCst);
+    let told = desk.relayed(&session, asked(2, "tools/call")).await;
+
+    assert_eq!(told[1]["result"]["content"][0]["text"], "Muş");
+    let requests = service.requests();
+    let said: Vec<(&str, bool)> = requests[before..]
+        .iter()
+        .map(|request| {
+            let method = ["tools/call", "initialize\"", "notifications/initialized"]
+                .into_iter()
+                .find(|method| request.contains(method));
+            (method.expect("a message"), request.contains("s-2\r\n"))
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("tools/call", false),
+            ("initialize\"", false),
+            ("notifications/initialized", true),
+            ("tools/call", true),
+        ]
+    );
+    assert!(requests[before + 1].contains("\"name\":\"ajan\""));
+
+    // Nobody can say whether it was done, so nobody does it again unasked.
+    let before = service.requests().len();
+    let mut half = asked(3, "tools/call");
+    half["params"] = json!({ "name": "yarim" });
+    let told = desk.relayed(&session, half).await;
+    let message = told[0]["error"]["message"].as_str().expect("an error");
+    assert!(message.contains("may have been done"), "{message}");
+    assert_eq!(service.requests().len(), before + 1);
 }
 
 #[tokio::test]

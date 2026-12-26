@@ -17,7 +17,7 @@ mod trial;
 pub use files::CliFile;
 
 use crate::limits::{Limits, Surface};
-use crate::recorder::{Recorder, now_ms};
+use crate::recorder::{Recorder, each_readable, now_ms};
 use crate::session::{lock, new_id};
 use check::{check, check_endpoint};
 use files::Found;
@@ -28,7 +28,8 @@ use phoenix_protocol::{
     McpTrial, McpTrialMark, McpVariable, McpVariableState, SecretText,
 };
 use phoenix_store::{SecretVault, StoreError, mask_secrets};
-use serde_json::json;
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -671,25 +672,26 @@ fn settled(mut kept: Kept) -> Kept {
 }
 
 fn load(recorder: &Recorder) -> Kept {
-    read(recorder.setting(MCP_SERVERS).ok().flatten().as_deref())
+    settled(recorder.setting_as(MCP_SERVERS, read))
 }
 
-/// Servers that cannot be read are none: nothing then runs.
-fn read(saved: Option<&str>) -> Kept {
-    let read = || {
-        let mut saved: serde_json::Value = serde_json::from_str(saved?).ok()?;
-        Some(Kept {
-            servers: serde_json::from_value(saved["servers"].take()).ok()?,
-            approved: serde_json::from_value(saved["approved"].take()).ok()?,
-        })
+/// A server that cannot be read is none: it does not run. Without its approval
+/// one waits for the user again.
+fn read(saved: &Value) -> (Kept, bool) {
+    let (servers, all_servers) = each_readable(saved.get("servers"));
+    let approved = saved.get("approved").map(HashMap::deserialize);
+    let (approved, all_approved) = match approved {
+        Some(Ok(approved)) => (approved, true),
+        _ => (HashMap::new(), false),
     };
-    settled(read().unwrap_or_default())
+    (Kept { servers, approved }, all_servers && all_approved)
 }
 
 /// The servers as they come out of a backup, and how many of them were on:
 /// each waits for the user to look at it again.
 pub(crate) fn without_approvals(saved: Option<&str>) -> (serde_json::Value, usize) {
-    let mut kept = read(saved);
+    let saved = saved.and_then(|saved| serde_json::from_str(saved).ok());
+    let mut kept = settled(saved.map_or_else(Kept::default, |saved| read(&saved).0));
     // The token is not in the backup.
     for server in &mut kept.servers {
         if server.account != McpAccount::None {
