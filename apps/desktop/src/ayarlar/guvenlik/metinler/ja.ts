@@ -1,6 +1,12 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const ja: GuvenlikMetinleri = {
+  yineDeSor: "それでも確認する",
+  sirDosyasi: "鍵やパスワードのファイルを読む前",
+  sirDosyasiAciklama:
+    ".env、.npmrc、*.pem などのファイルです。オフにすると、エージェントが確認なしで読み、その内容がモデルに送られます。",
+  sesleZarar: "声で頼んだ削除、支払い、送信の前",
+  sesleZararAciklama: "オフにすると、声で頼んだことは元に戻せない操作でも確認なしで実行されます。",
   kayitliIzinler: "保存された許可",
   kapaliGelir: "保存された許可 · 初期設定はオフ",
   kaydetmeyeIzinVer: "許可カードからルールを保存できるようにする",

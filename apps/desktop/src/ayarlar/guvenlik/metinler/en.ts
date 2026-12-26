@@ -5,6 +5,13 @@ function adet(sayi: number, tekil: string): string {
 }
 
 export const en: GuvenlikMetinleri = {
+  yineDeSor: "Ask all the same",
+  sirDosyasi: "Before files of keys and passwords are read",
+  sirDosyasiAciklama:
+    "Files such as .env, .npmrc and *.pem. When this is off, agents read them without asking and what is in them goes to the model.",
+  sesleZarar: "Before deleting, paying or sending what you asked for aloud",
+  sesleZararAciklama:
+    "When this is off, what you ask for aloud is done on this computer without a question, even if it cannot be undone.",
   kayitliIzinler: "Saved permissions",
   kapaliGelir: "Saved permissions · off by default",
   kaydetmeyeIzinVer: "Allow saving a rule from the permission card",

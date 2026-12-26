@@ -578,6 +578,8 @@ const KAPANANLAR: BackupClosed[] = [
   { kind: "codex" },
   { kind: "allow_rules", count: 1 },
   { kind: "keeping_answers" },
+  { kind: "secret_files" },
+  { kind: "spoken_harm" },
   { kind: "kept_answers", count: 2 },
   { kind: "agent_permissions", count: 1 },
   { kind: "role_limits", count: 1 },

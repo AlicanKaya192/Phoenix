@@ -1069,6 +1069,14 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
             (None, typed("merhaba"), true),
             (named("Mesajı Gönder"), click(), true),
             (named("Satın al"), press("Enter"), true),
+            // There a new line sends what was written.
+            (named("Bir mesaj yazın"), typed("merhaba"), false),
+            (named("Bir mesaj yazın"), typed("merhaba\n"), true),
+            (named("Bir mesaj yazın"), press("Ctrl+Enter"), true),
+            (named("Message #general"), press("Enter"), true),
+            (named("Mesajlarda ara"), press("Enter"), false),
+            // To what it agrees, the card before it asked.
+            (named("Tamam"), click(), false),
         ] {
             rig.screen.change(|screen| screen.element = element.clone());
             let outcome = rig.step(input.clone(), Decision::Deny).await;
@@ -1107,6 +1115,37 @@ async fn nothing_is_typed_where_what_is_typed_is_hidden() {
         outcome.text
     );
     assert_eq!(rig.screen.done(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn user_may_want_no_question_for_what_they_said_aloud() {
+    let mut rig = rig("sesle-hic", ComputerUse::AskRiskyOnly).await;
+    rig.core.set_permission_settings(PermissionSettings {
+        computer: ComputerUse::AskRiskyOnly,
+        spoken_harm_unasked: true,
+        ..PermissionSettings::default()
+    });
+    let choices = SessionChoices {
+        spoken: Some(SpokenChat {
+            goes_ahead: true,
+            beside: None,
+            beside_session: None,
+            aside: None,
+        }),
+        ..SessionChoices::default()
+    };
+    rig.session = rig.start_with(AgentKind::Codex, choices).await;
+    assert!(rig.step(on("open"), Decision::Deny).await.done);
+    for (element, input, asked) in [
+        (named("Mesajı Gönder"), click(), false),
+        (named("Bir mesaj yazın"), press("Enter"), false),
+        // It may be a password, which no wish is about.
+        (None, typed("merhaba"), true),
+    ] {
+        rig.screen.change(|screen| screen.element = element.clone());
+        let outcome = rig.step(input.clone(), Decision::Deny).await;
+        assert_eq!(outcome.card.is_some(), asked, "{element:?} {input}");
+    }
 }
 
 /// A new line or a tab leads to the next field, which may be a hidden one.

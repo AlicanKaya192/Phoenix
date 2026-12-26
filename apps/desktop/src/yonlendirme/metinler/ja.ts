@@ -1,6 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const ja: YonlendirmeMetinleri = {
+  eklerle: "トルコ語の語尾が付いた単語も見つける",
+  eklerleAciklama:
+    "「test」のルールが「testleri」や「testten」にも一致します。オフにすると、その単語だけが対象です。",
   baslik: "ルールによるモデル選択",
   anahtar: "タスクの大きさでモデルを選ぶ",
   uyari:

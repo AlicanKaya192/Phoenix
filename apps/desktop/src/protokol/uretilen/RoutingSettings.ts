@@ -14,4 +14,9 @@ rules: Array<RoutingRule>,
 /**
  * What a new session starts with when none does.
  */
-fallback: RoutingTarget, };
+fallback: RoutingTarget, 
+/**
+ * Whether a word of a rule stands only for itself. Else it is also found
+ * with a Turkish ending: "test" in "testleri".
+ */
+whole_words: boolean, };

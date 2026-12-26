@@ -362,6 +362,8 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         codex_warning_hidden: _,
         saved_rules_on,
         computer,
+        secret_files_unasked,
+        spoken_harm_unasked,
     } = read(was);
 
     if shell_mode != ShellMode::AskAlways {
@@ -405,6 +407,12 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
     if computer != ComputerUse::Off {
         closed.push(BackupClosed::Computer);
     }
+    if secret_files_unasked {
+        closed.push(BackupClosed::SecretFiles);
+    }
+    if spoken_harm_unasked {
+        closed.push(BackupClosed::SpokenHarm);
+    }
     json!(PermissionConfig {
         shell_mode: ShellMode::AskAlways,
         file_mode: file_mode_kept,
@@ -413,6 +421,8 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         codex_warning_hidden: false,
         saved_rules_on: false,
         computer: ComputerUse::Off,
+        secret_files_unasked: false,
+        spoken_harm_unasked: false,
     })
 }
 
@@ -599,6 +609,7 @@ fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClos
         on,
         rules,
         fallback,
+        whole_words,
     } = was
         .and_then(|saved| serde_json::from_str(saved).ok())
         .unwrap_or_default();
@@ -609,6 +620,7 @@ fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClos
         on: false,
         rules,
         fallback,
+        whole_words,
     })
 }
 
@@ -759,6 +771,8 @@ mod tests {
                     codex_warning_hidden: true,
                     saved_rules_on: true,
                     computer: ComputerUse::AskRiskyOnly,
+                    secret_files_unasked: true,
+                    spoken_harm_unasked: true,
                 }),
             ),
             (
@@ -845,6 +859,7 @@ mod tests {
                 "on": false,
                 "rules": [routing_rule()],
                 "fallback": {"tier": "heavy", "agent": "codex", "model": null},
+                "whole_words": false,
             })
         );
         let routing = arrival
@@ -863,6 +878,8 @@ mod tests {
                 BackupClosed::AllowRules { count: 1 },
                 BackupClosed::KeepingAnswers,
                 BackupClosed::Computer,
+                BackupClosed::SecretFiles,
+                BackupClosed::SpokenHarm,
                 BackupClosed::KeptAnswers { count: 1 },
                 BackupClosed::MovingChats,
                 BackupClosed::SkillSuggestions,

@@ -69,6 +69,10 @@ pub struct RoutingSettings {
     pub rules: Vec<RoutingRule>,
     /// What a new session starts with when none does.
     pub fallback: RoutingTarget,
+    /// Whether a word of a rule stands only for itself. Else it is also found
+    /// with a Turkish ending: "test" in "testleri".
+    #[serde(default)]
+    pub whole_words: bool,
 }
 
 /// A rule as it was when it picked; it may be changed or removed since.

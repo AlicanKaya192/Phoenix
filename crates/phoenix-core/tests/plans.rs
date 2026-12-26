@@ -352,6 +352,8 @@ fn loosest(shell_mode: ShellMode, approval: CodexApproval) -> PermissionSettings
         codex_warning_hidden: true,
         saved_rules_on: true,
         computer: ComputerUse::Off,
+        secret_files_unasked: false,
+        spoken_harm_unasked: false,
     }
 }
 

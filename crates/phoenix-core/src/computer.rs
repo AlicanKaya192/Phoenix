@@ -165,6 +165,32 @@ const TURKISH_ENDINGS: &[&str] = &[
     "i", "yi", "u", "ini", "in", "un", "ün", "yin", "iniz", "unuz", "ünüz", "yiniz", "mek", "mak",
     "me", "ma", "meyi", "mayi",
 ];
+/// What a button says that agrees to something said beside it: nobody can tell
+/// from the word to what. Without the endings, as "Tamamını göster" only shows
+/// more.
+const ONLY_AGREES: &[&str] = &["evet", "tamam"];
+/// What a field is called whose new line sends what stands in it.
+const MESSAGE_IN_TURKISH: &[&str] = &["mesaj", "ileti", "yanıt", "yorum"];
+const MESSAGE_WORDS: &[&str] = &[
+    "message",
+    "comment",
+    "chat",
+    "nachricht",
+    "kommentar",
+    "mensagem",
+    "comentário",
+    "pesan",
+    "komentar",
+    "сообщение",
+    "комментарий",
+    "commentaire",
+    "消息",
+    "评论",
+    "メッセージ",
+    "コメント",
+    "메시지",
+    "댓글",
+];
 const RISKY_WORDS: &[&str] = &[
     // English
     "send",
@@ -202,9 +228,6 @@ const RISKY_WORDS: &[&str] = &[
     "reply",
     "reset",
     "upload",
-    // Turkish, without the endings: "Tamamını göster" only shows more
-    "evet",
-    "tamam",
     // The other languages of Phoenix
     "senden",
     "absenden",
@@ -660,10 +683,10 @@ impl Computers {
         let is_risky = is_risky(&action, element.as_ref());
         // Nobody knows whether the field hides what is typed there.
         let may_be_hidden = matches!(action, ComputerAction::Type { .. }) && element.is_none();
-        let is_unnamed = !may_be_hidden
-            && !element
-                .as_ref()
-                .is_some_and(|element| tells_of_harm(&element.name));
+        let is_unnamed = !element.as_ref().is_some_and(|element| {
+            names_harm(&element.name)
+                || (makes_a_new_line(&action) && takes_messages(&element.name))
+        });
         let mut chats = lock(&self.chats);
         let chat = chats.entry(session_id.to_owned()).or_default();
         // The card shows what stood there first; that is what the yes is for.
@@ -676,6 +699,7 @@ impl Computers {
         drop(chats);
         match (wanted, is_risky) {
             (ComputerUse::AskRiskyOnly, false) => ComputerGate::Free,
+            (_, true) if may_be_hidden => ComputerGate::Unreadable,
             (_, true) if is_unnamed => ComputerGate::Unnamed,
             (_, true) => ComputerGate::Asks(Risk::Destructive),
             _ => ComputerGate::Asks(Risk::Normal),
@@ -1421,8 +1445,7 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
             *button == ComputerButton::Right || named.is_none_or(may_do_harm)
         }
         ComputerAction::Drag { .. } => named.is_none_or(may_do_harm),
-        // A new line sends the message in many programs.
-        ComputerAction::Type { text, .. } => named.is_none() || text.contains(['\n', '\r']),
+        ComputerAction::Type { .. } => named.is_none() || makes_a_new_line(action),
         ComputerAction::Press { keys, .. } => !keys
             .to_lowercase()
             .split('+')
@@ -1431,23 +1454,51 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
     }
 }
 
-/// Whether the name itself says that it sends, deletes, pays or the like.
+/// Whether a click there may do what cannot be made good again.
 fn tells_of_harm(name: &str) -> bool {
+    names_harm(name) || holds_word(&plain(name), ONLY_AGREES, &[])
+}
+
+/// Whether the name itself says that it sends, deletes, pays or the like.
+fn names_harm(name: &str) -> bool {
     let name = plain(name);
+    holds_word(&name, RISKY_WORDS, RISKY_IN_TURKISH) || is_price(&name)
+}
+
+/// Whether what is written in the field of that name goes to somebody.
+fn takes_messages(name: &str) -> bool {
+    holds_word(&plain(name), MESSAGE_WORDS, MESSAGE_IN_TURKISH)
+}
+
+/// Whether one of the words of `name`, a plain one, is among the others; the
+/// Turkish ones also with an ending.
+fn holds_word(name: &str, others: &[&str], turkish: &[&str]) -> bool {
     let is_one = |word: &str| {
-        RISKY_WORDS.iter().any(|it| plain(it) == word)
-            || RISKY_IN_TURKISH.iter().any(|it| {
+        others.iter().any(|it| plain(it) == word)
+            || turkish.iter().any(|it| {
                 word.strip_prefix(plain(it).as_str())
                     .is_some_and(|ending| ending.is_empty() || TURKISH_ENDINGS.contains(&ending))
             })
     };
     let mut words = name.split(|char: char| !char.is_alphanumeric());
     words.any(is_one)
-        || is_price(&name)
         // Some languages put no space between words.
-        || RISKY_WORDS
+        || others
             .iter()
             .any(|word| word.starts_with(|first| first > '\u{2E7F}') && name.contains(word))
+}
+
+/// Whether the step presses the key for a new line, which sends in many
+/// programs.
+fn makes_a_new_line(action: &ComputerAction) -> bool {
+    match action {
+        ComputerAction::Type { text, .. } => text.contains(['\n', '\r']),
+        ComputerAction::Press { keys, .. } => keys
+            .to_lowercase()
+            .split('+')
+            .any(|key| matches!(key.trim(), "enter" | "return")),
+        _ => false,
+    }
 }
 
 /// A button with a price and nothing else on it buys what it is beside.

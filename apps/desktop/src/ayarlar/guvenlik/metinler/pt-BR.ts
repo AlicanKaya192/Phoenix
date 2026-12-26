@@ -5,6 +5,13 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const ptBR: GuvenlikMetinleri = {
+  yineDeSor: "Perguntar mesmo assim",
+  sirDosyasi: "Antes de ler arquivos de chaves e senhas",
+  sirDosyasiAciklama:
+    "Arquivos como .env, .npmrc e *.pem. Com isto desligado, os agentes leem sem perguntar e o conteúdo vai para o modelo.",
+  sesleZarar: "Antes de excluir, pagar ou enviar o que você pediu por voz",
+  sesleZararAciklama:
+    "Com isto desligado, o que você pede por voz é feito neste computador sem perguntar, mesmo que não possa ser desfeito.",
   kayitliIzinler: "Permissões salvas",
   kapaliGelir: "Permissões salvas · desativadas por padrão",
   kaydetmeyeIzinVer: "Permitir salvar uma regra pelo cartão de permissão",

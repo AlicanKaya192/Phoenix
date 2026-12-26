@@ -218,6 +218,10 @@ pub enum BackupClosed {
     KeepingAnswers,
     /// Agents in the windows of other programs.
     Computer,
+    /// Agents read files of keys without a question.
+    SecretFiles,
+    /// What was said aloud went ahead also where it cannot be undone.
+    SpokenHarm,
     KeptAnswers {
         count: u32,
     },

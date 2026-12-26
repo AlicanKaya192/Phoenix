@@ -39,6 +39,7 @@ import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
 import { GuvenlikEkleri } from "./guvenlik/GuvenlikEkleri";
+import { SormaAyarlari } from "./guvenlik/SormaAyarlari";
 import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
@@ -468,6 +469,11 @@ export function Ayarlar({
                 <BilgisayarAyari
                   kip={ayar.computer}
                   onKip={(kip) => void kaydet({ ...ayar, computer: kip })}
+                  bekliyor={bekliyor}
+                />
+                <SormaAyarlari
+                  ayar={ayar}
+                  onDegistir={(yeni) => void kaydet({ ...ayar, ...yeni })}
                   bekliyor={bekliyor}
                 />
                 <ResimAyari />

@@ -1,6 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const de: YonlendirmeMetinleri = {
+  eklerle: "Wörter auch mit türkischen Endungen finden",
+  eklerleAciklama:
+    "Eine Regel mit „test“ passt dann auch auf „testleri“ und „testten“. Ist dies aus, zählt nur das Wort selbst.",
   baslik: "Modellwahl nach Regeln",
   anahtar: "Modell nach Größe der Aufgabe wählen",
   uyari:

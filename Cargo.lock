@@ -957,6 +957,7 @@ name = "phoenix-permission"
 version = "0.1.0"
 dependencies = [
  "getrandom",
+ "phoenix-git",
  "phoenix-protocol",
  "phoenix-testkit",
  "regex",

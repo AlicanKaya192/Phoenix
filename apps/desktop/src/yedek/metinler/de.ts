@@ -117,6 +117,9 @@ export const de: YedekMetinleri = {
     allow_rules: (sayi) => adet(sayi, "Befehlsregel, die erlaubt", "Befehlsregeln, die erlauben"),
     keeping_answers: () => "Regeln aus der Berechtigungskarte speichern",
     computer: () => "Agenten, die den Computer benutzen",
+    secret_files: () => "Dateien mit Schlüsseln und Passwörtern ohne Rückfrage lesen",
+    spoken_harm: () =>
+      "Per Sprache Verlangtes ohne Rückfrage ausführen, auch wenn es sich nicht rückgängig machen lässt",
     kept_answers: (sayi) => adet(sayi, "gespeicherte Freigabe", "gespeicherte Freigaben"),
     agent_permissions: (sayi) =>
       `Weitere Berechtigungen als heute für ${adet(sayi, "Agenten", "Agenten")}`,

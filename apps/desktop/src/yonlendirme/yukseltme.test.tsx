@@ -92,6 +92,7 @@ class SahteCekirdek implements Cekirdek {
             on: this.acik,
             rules: [],
             fallback: { tier: "medium", agent: "claude", model: null },
+            whole_words: false,
           },
         };
       case "start_session":

@@ -5,6 +5,13 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const de: GuvenlikMetinleri = {
+  yineDeSor: "Trotzdem fragen",
+  sirDosyasi: "Bevor Dateien mit Schlüsseln und Passwörtern gelesen werden",
+  sirDosyasiAciklama:
+    "Dateien wie .env, .npmrc und *.pem. Ist dies aus, lesen Agenten sie ohne Rückfrage und ihr Inhalt geht an das Modell.",
+  sesleZarar: "Bevor gelöscht, bezahlt oder gesendet wird, was du per Sprache verlangst",
+  sesleZararAciklama:
+    "Ist dies aus, wird auf diesem Computer ohne Rückfrage ausgeführt, was du per Sprache verlangst, auch wenn es sich nicht rückgängig machen lässt.",
   kayitliIzinler: "Gespeicherte Freigaben",
   kapaliGelir: "Gespeicherte Freigaben · standardmäßig aus",
   kaydetmeyeIzinVer: "Speichern von Regeln über die Berechtigungskarte erlauben",

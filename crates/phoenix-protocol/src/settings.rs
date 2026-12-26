@@ -120,6 +120,14 @@ pub struct PermissionConfig {
     /// Whether agents may work in the windows of other programs.
     #[serde(default)]
     pub computer: ComputerUse,
+    /// Whether agents read the files that hold keys and passwords, such as
+    /// `.env`, without a question.
+    #[serde(default)]
+    pub secret_files_unasked: bool,
+    /// Whether a wish said aloud goes ahead without a question also where it
+    /// deletes, pays or sends something.
+    #[serde(default)]
+    pub spoken_harm_unasked: bool,
 }
 
 /// A yes to a command that was kept for its project until it runs out.

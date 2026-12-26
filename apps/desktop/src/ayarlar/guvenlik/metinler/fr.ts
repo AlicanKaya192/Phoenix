@@ -5,6 +5,13 @@ function adet(sayi: number, tekil: string, cogul: string): string {
 }
 
 export const fr: GuvenlikMetinleri = {
+  yineDeSor: "Demander quand même",
+  sirDosyasi: "Avant de lire des fichiers de clés et de mots de passe",
+  sirDosyasiAciklama:
+    "Des fichiers comme .env, .npmrc et *.pem. Si c'est désactivé, les agents les lisent sans demander et leur contenu part vers le modèle.",
+  sesleZarar: "Avant de supprimer, payer ou envoyer ce que tu as demandé à voix haute",
+  sesleZararAciklama:
+    "Si c'est désactivé, ce que tu demandes à voix haute est fait sur cet ordinateur sans question, même si on ne peut pas l'annuler.",
   kayitliIzinler: "Autorisations enregistrées",
   kapaliGelir: "Autorisations enregistrées · désactivées par défaut",
   kaydetmeyeIzinVer: "Permettre d’enregistrer une règle depuis la carte d’autorisation",

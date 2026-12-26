@@ -312,6 +312,8 @@ pub struct PermissionSettings {
     pub codex_warning_hidden: bool,
     pub saved_rules_on: bool,
     pub computer: ComputerUse,
+    pub secret_files_unasked: bool,
+    pub spoken_harm_unasked: bool,
 }
 
 impl PermissionSettings {
@@ -330,6 +332,8 @@ impl PermissionSettings {
             codex_warning_hidden: config.codex_warning_hidden,
             saved_rules_on: config.saved_rules_on,
             computer: config.computer,
+            secret_files_unasked: config.secret_files_unasked,
+            spoken_harm_unasked: config.spoken_harm_unasked,
         })
     }
 
@@ -349,6 +353,8 @@ impl PermissionSettings {
             codex_warning_hidden: self.codex_warning_hidden,
             saved_rules_on: self.saved_rules_on,
             computer: self.computer,
+            secret_files_unasked: self.secret_files_unasked,
+            spoken_harm_unasked: self.spoken_harm_unasked,
         }
     }
 
@@ -3834,6 +3840,8 @@ impl Shared {
             rules: settings.rules,
             protected_paths: self.closed_paths(),
             permissions,
+            secret_files_unasked: settings.secret_files_unasked,
+            spoken_harm_unasked: settings.spoken_harm_unasked,
             ceiling: self.limits.ceiling(agent),
             saved: if settings.saved_rules_on {
                 self.saved_rules.grants_in(folder)

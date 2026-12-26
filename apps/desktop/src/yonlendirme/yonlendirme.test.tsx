@@ -33,6 +33,7 @@ const AYAR: RoutingSettings = {
   on: false,
   rules: [kural("belge"), kural("test"), kural("plan", "opus")],
   fallback: { tier: "medium", agent: "claude", model: null },
+  whole_words: false,
 };
 
 /** Holds the rules as the core does, and lists two models for Claude. */
@@ -140,6 +141,15 @@ describe("the switch", () => {
     await waitFor(() => expect(cekirdek.ayar.on).toBe(false));
     expect(screen.queryByText("Gevşetildi")).toBeNull();
   });
+});
+
+it("words are found with their endings until the user wants only whole ones", async () => {
+  await ac();
+  const eklerle = () => screen.getByRole("switch", { name: "Kelimeleri Türkçe ekleriyle de bul" });
+  expect(eklerle().getAttribute("aria-checked")).toBe("true");
+  await userEvent.click(eklerle());
+  await waitFor(() => expect(eklerle().getAttribute("aria-checked")).toBe("false"));
+  expect(cekirdek.ayar).toEqual({ ...AYAR, whole_words: true });
 });
 
 describe("the rules", () => {

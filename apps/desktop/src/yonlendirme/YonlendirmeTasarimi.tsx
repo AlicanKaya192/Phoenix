@@ -54,6 +54,7 @@ const AYAR: RoutingSettings = {
     },
   ],
   fallback: { tier: "medium", agent: "claude", model: SONNET },
+  whole_words: false,
 };
 
 const BILINENLER: Bilinenler = {

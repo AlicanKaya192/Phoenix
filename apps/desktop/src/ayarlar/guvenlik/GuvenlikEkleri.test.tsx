@@ -55,6 +55,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
     codex: { approval: "every_action", write_scope: "project_folder" },
     codex_warning_hidden: false,
     saved_rules_on: false,
+    secret_files_unasked: false,
+    spoken_harm_unasked: false,
     computer: "off",
   };
 
@@ -171,6 +173,21 @@ describe("Kayıtlı izinler", () => {
     await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("true"));
     expect(cekirdek.ayar).toEqual({ ...onceki, saved_rules_on: true });
     expect(screen.getByText("Gevşetildi")).toBeTruthy();
+  });
+
+  it("asks before secrets and spoken harm until the user turns each off", async () => {
+    await guvenligiAc();
+    for (const [ad, alan] of [
+      ["Anahtar ve parola dosyaları okunmadan önce", "secret_files_unasked"],
+      ["Sesle istenen silme, ödeme ve gönderme", "spoken_harm_unasked"],
+    ] as const) {
+      const dugme = () => screen.getByRole("switch", { name: ad });
+      expect(dugme().getAttribute("aria-checked")).toBe("true");
+      await userEvent.click(dugme());
+      await waitFor(() => expect(dugme().getAttribute("aria-checked")).toBe("false"));
+      expect(cekirdek.ayar[alan]).toBe(true);
+    }
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
   });
 
   it("lists each permission with its shell, project and time left", async () => {

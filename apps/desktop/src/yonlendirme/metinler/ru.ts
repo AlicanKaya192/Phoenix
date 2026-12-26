@@ -1,6 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const ru: YonlendirmeMetinleri = {
+  eklerle: "Находить слова и с турецкими окончаниями",
+  eklerleAciklama:
+    "Правило со словом «test» сработает и для «testleri», «testten». Если выключить, считается только само слово.",
   baslik: "Выбор модели по правилам",
   anahtar: "Выбирать модель по размеру задачи",
   uyari:

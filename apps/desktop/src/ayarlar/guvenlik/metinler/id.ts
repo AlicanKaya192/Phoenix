@@ -1,6 +1,13 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const id: GuvenlikMetinleri = {
+  yineDeSor: "Tetap tanyakan",
+  sirDosyasi: "Sebelum file kunci dan kata sandi dibaca",
+  sirDosyasiAciklama:
+    "File seperti .env, .npmrc, dan *.pem. Jika dimatikan, agen membacanya tanpa bertanya dan isinya dikirim ke model.",
+  sesleZarar: "Sebelum menghapus, membayar, atau mengirim yang Anda minta lewat suara",
+  sesleZararAciklama:
+    "Jika dimatikan, yang Anda minta lewat suara dikerjakan di komputer ini tanpa bertanya, meskipun tidak bisa dibatalkan.",
   kayitliIzinler: "Izin tersimpan",
   kapaliGelir: "Izin tersimpan · mati secara bawaan",
   kaydetmeyeIzinVer: "Izinkan menyimpan aturan dari kartu izin",

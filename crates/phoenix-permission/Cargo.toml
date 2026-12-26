@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 getrandom = "0.4.4"
+phoenix-git = { path = "../phoenix-git" }
 phoenix-protocol = { path = "../phoenix-protocol" }
 regex.workspace = true
 serde_json.workspace = true

@@ -1,6 +1,12 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const zh: GuvenlikMetinleri = {
+  yineDeSor: "仍然询问",
+  sirDosyasi: "读取密钥和密码文件之前",
+  sirDosyasiAciklama:
+    "例如 .env、.npmrc、*.pem。关闭后，智能体会不经询问直接读取，其中的内容会发送给模型。",
+  sesleZarar: "执行你用语音要求的删除、付款或发送之前",
+  sesleZararAciklama: "关闭后，你用语音要求的操作会不经询问直接在电脑上执行，即使无法撤销。",
   kayitliIzinler: "已保存的权限",
   kapaliGelir: "已保存的权限 · 默认关闭",
   kaydetmeyeIzinVer: "允许从权限卡片保存规则",

@@ -12,9 +12,10 @@ use phoenix_protocol::{
     RoutingOutcome, RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding, RoutingTarget,
 };
 use phoenix_store::StoreError;
+use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 /// The store's name for the rules.
@@ -104,7 +105,7 @@ pub(crate) fn first_match(
     settings: &RoutingSettings,
     work: &Work<'_>,
 ) -> Option<(RoutedRule, RoutingTarget)> {
-    let looked_at = LookedAt::new(work);
+    let looked_at = LookedAt::new(work, settings.whole_words);
     let (number, rule) = (1..)
         .zip(&settings.rules)
         .find(|(_, rule)| looked_at.meets(&rule.when))?;
@@ -123,11 +124,14 @@ struct LookedAt {
     chars: u32,
     files: u32,
     plan_first: bool,
+    /// No word is found with an ending.
+    whole_words: bool,
 }
 
 impl LookedAt {
-    fn new(work: &Work<'_>) -> Self {
+    fn new(work: &Work<'_>, whole_words: bool) -> Self {
         Self {
+            whole_words,
             text: lower(work.text),
             words: words(work.text),
             chars: count(work.text.trim().chars().count()),
@@ -156,18 +160,22 @@ impl LookedAt {
             && (!plan_first || self.plan_first)
     }
 
-    /// Whether `wanted`, a word or a few, stands in the text as it is.
+    /// Whether `wanted`, a word or a few, stands in the text as it is, or
+    /// with a Turkish ending at its end.
     fn holds(&self, wanted: &str) -> bool {
         // Between these letters no space says where a word ends.
         if wanted.chars().any(is_written_together) {
             return self.text.contains(&lower(wanted.trim()));
         }
         let wanted = words(wanted);
-        !wanted.is_empty()
-            && self
-                .words
-                .windows(wanted.len())
-                .any(|here| here.iter().zip(&wanted).all(|(one, other)| one.is(other)))
+        let Some((last, first)) = wanted.split_last() else {
+            return false;
+        };
+        self.words.windows(wanted.len()).any(|here| {
+            let (end, start) = here.split_last().expect("as long as what is wanted");
+            start.iter().zip(first).all(|(one, other)| one.is(other))
+                && (end.is(last) || (!self.whole_words && end.is_with_an_ending(last)))
+        })
     }
 }
 
@@ -190,6 +198,42 @@ impl Word {
     fn is(&self, other: &Self) -> bool {
         self.turkish == other.turkish || self.other == other.other
     }
+
+    /// Whether it is `stem` with one or more Turkish endings.
+    fn is_with_an_ending(&self, stem: &Self) -> bool {
+        [(&self.turkish, &stem.turkish), (&self.other, &stem.other)]
+            .into_iter()
+            .any(|(word, stem)| {
+                word.strip_prefix(stem.as_str())
+                    .is_some_and(|ending| is_an_ending(ending, stem))
+            })
+    }
+}
+
+/// The endings of nouns, one after another ("-ler-imiz-den"), and those that
+/// make a noun of a verb ("-me-si"). `A` stands for a and e, `I` for ı, i, u
+/// and ü.
+const ENDINGS: &str = concat!(
+    r"^(?:mAk?)?(?:lAr)?(?:ImIz|InIz|Im|In|[sy]?I|m|n)?",
+    r"(?:n?I|[yn]?A|n?[dt]An?|n?In|y?lA)?(?:ki)?$"
+);
+static AFTER_BACK: LazyLock<Regex> = LazyLock::new(|| endings("a", "[ıu]"));
+static AFTER_FRONT: LazyLock<Regex> = LazyLock::new(|| endings("e", "[iü]"));
+
+fn endings(open: &str, closed: &str) -> Regex {
+    let pattern = ENDINGS.replace('A', open).replace('I', closed);
+    Regex::new(&pattern).expect("the pattern of endings compiles")
+}
+
+/// Whether `ending` is one that Turkish puts after `stem`. Its vowels follow
+/// the last one there, so that "plane" is no "plan"; words from other
+/// languages that end in `l` go either way, as "kontrolü" does.
+fn is_an_ending(ending: &str, stem: &str) -> bool {
+    let last = stem.chars().rev().find(|char| "aıoueiöü".contains(*char));
+    let is_free = last.is_none() || stem.ends_with('l');
+    let is_back = last.is_some_and(|vowel| "aıou".contains(vowel));
+    ((is_back || is_free) && AFTER_BACK.is_match(ending))
+        || ((!is_back || is_free) && AFTER_FRONT.is_match(ending))
 }
 
 fn words(text: &str) -> Vec<Word> {
@@ -263,6 +307,7 @@ pub(crate) fn are_valid(settings: &RoutingSettings, is_model_id: fn(&str) -> boo
         on: _,
         rules,
         fallback,
+        whole_words: _,
     } = settings;
     let ids: HashSet<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
     let is_target = |to: &RoutingTarget| match (&to.model, to.agent) {
@@ -519,11 +564,14 @@ mod tests {
     }
 
     fn holds_for(when: &RoutingConditions, text: &str, attached: u32, plan_first: bool) -> bool {
-        LookedAt::new(&Work {
-            text,
-            attached,
-            plan_first,
-        })
+        LookedAt::new(
+            &Work {
+                text,
+                attached,
+                plan_first,
+            },
+            false,
+        )
         .meets(when)
     }
 
@@ -536,6 +584,7 @@ mod tests {
             on: true,
             rules,
             fallback: RoutingTarget::default(),
+            whole_words: false,
         }
     }
 
@@ -592,7 +641,9 @@ mod tests {
             assert!(holds(&any(&[word]), text), "{word:?} is in {text:?}");
         }
         for (word, text) in [
-            ("test", "testler"),
+            ("test", "testere al"),
+            ("test", "testing"),
+            ("plan", "a plane"),
             ("test", "latest"),
             ("test", "test_geri_tusu"),
             ("sınır", "sinir bozucu"),
@@ -602,6 +653,36 @@ mod tests {
         ] {
             assert!(!holds(&any(&[word]), text), "{word:?} is not in {text:?}");
         }
+    }
+
+    #[test]
+    fn word_is_found_with_a_turkish_ending_unless_only_whole_ones_count() {
+        let whole = |word: &str, text: &str| {
+            let work = Work {
+                text,
+                attached: 0,
+                plan_first: false,
+            };
+            LookedAt::new(&work, true).meets(&any(&[word]))
+        };
+        for (word, text) in [
+            ("test", "testler"),
+            ("test", "TESTLERİ düzelt"),
+            ("test", "testlerimizden biri"),
+            ("test", "teste bak"),
+            ("hata", "hatayı bul"),
+            ("hata", "hatalarını"),
+            ("modül", "modülün"),
+            ("kontrol", "kontrolleri ekle"),
+            ("düzelt", "bunu düzeltme"),
+            ("düzelt", "düzeltmeni istiyorum"),
+            ("çoklu modül", "çoklu modülleri"),
+            ("ışık", "IŞIKLARI"),
+        ] {
+            assert!(holds(&any(&[word]), text), "{word:?} is in {text:?}");
+            assert!(!whole(word, text), "{word:?} is not whole in {text:?}");
+        }
+        assert!(whole("test", "bir test"));
     }
 
     #[test]

@@ -201,6 +201,8 @@ fn loose_permissions() -> PermissionConfig {
         codex_warning_hidden: false,
         saved_rules_on: true,
         computer: ComputerUse::AskRiskyOnly,
+        secret_files_unasked: false,
+        spoken_harm_unasked: false,
     }
 }
 
@@ -622,6 +624,8 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
             codex_warning_hidden: false,
             saved_rules_on: false,
             computer: ComputerUse::Off,
+            secret_files_unasked: false,
+            spoken_harm_unasked: false,
         }
     );
     assert!(!rig.core.workspace_settings().moving_chats_on);

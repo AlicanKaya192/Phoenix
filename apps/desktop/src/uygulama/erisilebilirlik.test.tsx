@@ -130,6 +130,8 @@ describe("the live settings", () => {
               codex: { approval: "when_needed", write_scope: "everywhere" },
               codex_warning_hidden: true,
               saved_rules_on: true,
+              secret_files_unasked: false,
+              spoken_harm_unasked: false,
               computer: "off",
             },
           };

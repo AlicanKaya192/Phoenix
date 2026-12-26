@@ -127,6 +127,8 @@ class SahteCekirdek implements Cekirdek {
             codex: { approval: "every_action", write_scope: "project_folder" },
             codex_warning_hidden: false,
             saved_rules_on: false,
+            secret_files_unasked: false,
+            spoken_harm_unasked: false,
             computer: "off",
           },
         };

@@ -1,5 +1,12 @@
 /** The texts of the kept permissions, the security audit and the diagnostic package. */
 export const tr = {
+  yineDeSor: "Yine de sorulsun",
+  sirDosyasi: "Anahtar ve parola dosyaları okunmadan önce",
+  sirDosyasiAciklama:
+    ".env, .npmrc, *.pem gibi dosyalar. Kapatırsan ajan bunları sormadan okur ve içindekiler modele gider.",
+  sesleZarar: "Sesle istenen silme, ödeme ve gönderme",
+  sesleZararAciklama:
+    "Kapatırsan bilgisayarda sesle istediğin geri alınamayan işler de sormadan yapılır.",
   kayitliIzinler: "Kayıtlı izinler",
   kapaliGelir: "Kayıtlı izinler · kapalı gelir",
   kaydetmeyeIzinVer: "İzin kartından kural kaydetmeye izin ver",

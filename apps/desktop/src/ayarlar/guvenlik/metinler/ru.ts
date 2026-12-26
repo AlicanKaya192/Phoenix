@@ -11,6 +11,13 @@ function adet(sayi: number, bir: string, birkac: string, cok: string): string {
 }
 
 export const ru: GuvenlikMetinleri = {
+  yineDeSor: "Всё равно спрашивать",
+  sirDosyasi: "Перед чтением файлов с ключами и паролями",
+  sirDosyasiAciklama:
+    "Файлы вроде .env, .npmrc и *.pem. Если выключить, агенты читают их без вопроса, и содержимое уходит модели.",
+  sesleZarar: "Перед удалением, оплатой или отправкой по голосовой просьбе",
+  sesleZararAciklama:
+    "Если выключить, всё, о чём вы просите голосом, выполняется на этом компьютере без вопроса, даже если это нельзя отменить.",
   kayitliIzinler: "Сохранённые разрешения",
   kapaliGelir: "Сохранённые разрешения · по умолчанию выключены",
   kaydetmeyeIzinVer: "Разрешить сохранять правило из карточки разрешения",

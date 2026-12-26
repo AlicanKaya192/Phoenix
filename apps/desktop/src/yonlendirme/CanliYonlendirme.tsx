@@ -127,6 +127,7 @@ export function CanliYonlendirme({ cekirdek, raporlar, yerel }: CanliYonlendirme
         ayar={ayar}
         bilinenler={bilinenler}
         onAcik={(on) => void kaydet({ ...ayar, on })}
+        onEklerle={(eklerle) => void kaydet({ ...ayar, whole_words: !eklerle })}
         onEkle={() => pencereAc({ tur: "kural", kural: null })}
         onDuzenle={(kural) => pencereAc({ tur: "kural", kural })}
         onTasi={(kural, yon) => kurallariKaydet(kuraliTasi(ayar.rules, kural.id, yon))}

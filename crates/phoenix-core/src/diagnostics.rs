@@ -108,6 +108,8 @@ pub(crate) fn package(facts: &Facts<'_>) -> String {
             "codex": settings.codex,
             "command_rules": settings.rules.len(),
             "saved_rules_on": settings.saved_rules_on,
+            "secret_files_unasked": settings.secret_files_unasked,
+            "spoken_harm_unasked": settings.spoken_harm_unasked,
             "saved_rules": facts.saved_rules,
             "max_running_turns": facts.max_running_turns,
         },
@@ -473,6 +475,8 @@ mod tests {
                 "codex": { "approval": "every_action", "write_scope": "project_folder" },
                 "command_rules": 0,
                 "saved_rules_on": true,
+                "secret_files_unasked": false,
+                "spoken_harm_unasked": false,
                 "saved_rules": 2,
                 "max_running_turns": 4,
             })

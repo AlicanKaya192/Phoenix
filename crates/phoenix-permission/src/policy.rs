@@ -16,6 +16,7 @@ use crate::rule::CommandRule;
 use crate::saved::SavedGrant;
 use crate::site::site_of;
 use crate::unwatched::UnwatchedRules;
+use phoenix_git::is_secret;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, FileMode, MemoryTool, PlanTool, Risk, RoomTool, RuleDecision,
     ShellMode, VaultTool,
@@ -124,6 +125,10 @@ const CREDENTIAL_PATH_PARTS: &[(&str, &str)] = &[
 const PHOENIX_DATA_MARKER: &str = "/app.phoenix.desktop";
 /// Phoenix's tool for the windows of other programs.
 pub const COMPUTER_TOOL: &str = "mcp__phoenix__use_computer";
+/// `.env.example` and the like stand in most projects for everybody to read.
+const FORMS_TO_FILL_IN: &[&str] = &[".example", ".sample", ".template", ".dist"];
+/// How code names the environment, as in `process.env`; no file is meant.
+const ENVIRONMENT_IN_CODE: &[&str] = &["process.env", "meta.env"];
 /// Input fields that name a file or folder.
 const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
@@ -204,6 +209,9 @@ pub enum ComputerGate {
     /// gives the place no name, such as the picture in a painting program, or
     /// it is a key.
     Unnamed,
+    /// Something is typed, and the program does not say whether the field
+    /// hides it.
+    Unreadable,
 }
 
 /// How far the user has opened the vault to one agent.
@@ -260,6 +268,11 @@ pub struct Policy {
     /// Nobody watches: whatever these do not name waits for the user. Set by
     /// [`Policy::for_an_unwatched_run`].
     pub unwatched: Option<UnwatchedRules>,
+    /// The user wants no question before a file of keys is read.
+    pub secret_files_unasked: bool,
+    /// The user wants none either before what they said aloud deletes, pays
+    /// or sends something.
+    pub spoken_harm_unasked: bool,
 }
 
 impl Policy {
@@ -284,6 +297,8 @@ impl Policy {
             ceiling: Ceiling::default(),
             plan: PlanGate::Off,
             unwatched: None,
+            secret_files_unasked: false,
+            spoken_harm_unasked: false,
         }
     }
 
@@ -309,6 +324,8 @@ impl Policy {
             grants: Vec::new(),
             saved: Vec::new(),
             unwatched: Some(rules),
+            secret_files_unasked: false,
+            spoken_harm_unasked: false,
             ..self
         }
     }
@@ -326,14 +343,16 @@ impl Policy {
             return false;
         }
         if call.tool == COMPUTER_TOOL {
-            return matches!(
-                self.computer,
-                ComputerGate::Asks(Risk::Normal) | ComputerGate::Unnamed
-            );
+            return match self.computer {
+                ComputerGate::Asks(Risk::Normal) | ComputerGate::Unnamed => true,
+                ComputerGate::Asks(Risk::Destructive) => self.spoken_harm_unasked,
+                _ => false,
+            };
         }
         if runs_a_command(call.tool) {
             return call.input["command"].as_str().is_some_and(|command| {
-                !is_destructive(command)
+                (self.spoken_harm_unasked || !is_destructive(command))
+                    && !self.asks_for_its_secrets(command)
                     && !reaches_out(command)
                     && !self.has_rule_against(command)
                     && !self.may_change_an_agent(command)
@@ -374,6 +393,7 @@ impl Policy {
             if is_destructive(command)
                 || self.has_rule_against(command)
                 || self.may_change_an_agent(command)
+                || self.asks_for_its_secrets(command)
                 || !self.may_run_unasked(command)
             {
                 return None;
@@ -384,6 +404,9 @@ impl Policy {
             return None;
         }
         if FILE_READ_TOOLS.contains(&call.tool) {
+            if self.shows_a_secret_file(call) {
+                return None;
+            }
             let folders = self.read_folders(call)?;
             return self.folder_grant(Access::Read, folders);
         }
@@ -550,7 +573,7 @@ impl Policy {
             ComputerGate::Password => Verdict::Deny(DenyReason::PasswordField),
             ComputerGate::Free => Verdict::Allow,
             ComputerGate::Asks(risk) => Verdict::Ask(risk),
-            ComputerGate::Unnamed => Verdict::Ask(Risk::Destructive),
+            ComputerGate::Unnamed | ComputerGate::Unreadable => Verdict::Ask(Risk::Destructive),
         }
     }
 
@@ -865,6 +888,10 @@ impl Policy {
         if risk == Risk::Destructive || changes_an_agent {
             return Verdict::Ask(risk);
         }
+        // An answer for `cat` was for the files that were shown then.
+        if self.asks_for_its_secrets(command) && self.shell_mode() != ShellMode::NeverAsk {
+            return Verdict::Ask(risk);
+        }
         let is_granted = self
             .grants
             .iter()
@@ -937,8 +964,36 @@ impl Policy {
         }
     }
 
+    /// Whether the call would show a file of keys and passwords, and the user
+    /// wants to be asked about those. A search through a whole folder is not
+    /// known to.
+    fn shows_a_secret_file(&self, call: ToolCall<'_>) -> bool {
+        // The other two only name files.
+        let shows_contents = !matches!(call.tool, FILE_SEARCH_TOOL | "LS");
+        !self.secret_files_unasked
+            && shows_contents
+            && self
+                .named_paths(call)
+                .iter()
+                .any(|path| holds_secrets(&path.replace('*', "")))
+    }
+
+    /// The same for a file a command names. Like all that is read off a
+    /// command's text, this does not see through a wildcard or a script.
+    fn asks_for_its_secrets(&self, command: &str) -> bool {
+        !self.secret_files_unasked
+            && command
+                .split(|sign: char| sign.is_whitespace() || "\"'`=<>;|&(){},:".contains(sign))
+                .any(|word| {
+                    !ENVIRONMENT_IN_CODE.iter().any(|it| word.ends_with(it)) && holds_secrets(word)
+                })
+    }
+
     /// Reading is free inside the project; elsewhere the user is asked.
     fn evaluate_file_read(&self, call: ToolCall<'_>) -> Verdict {
+        if self.shows_a_secret_file(call) {
+            return Verdict::Ask(Risk::Normal);
+        }
         let is_free =
             |path: &PathBuf| self.is_in_project(path) || self.is_granted(path, Access::Read);
         match self.read_places(call) {
@@ -989,6 +1044,13 @@ impl Policy {
     fn is_in_project(&self, path: &Path) -> bool {
         is_inside(path, &self.project_root)
     }
+}
+
+/// Whether the file at `path` holds keys or passwords by its name. One that
+/// only shows which there are to fill in holds none.
+fn holds_secrets(path: &str) -> bool {
+    let lowered = path.to_lowercase();
+    is_secret(path) && !FORMS_TO_FILL_IN.iter().any(|end| lowered.ends_with(end))
 }
 
 /// Whether every call that needs a closed permission reaches Phoenix.
@@ -1435,6 +1497,69 @@ mod tests {
             Verdict::Deny(DenyReason::Floor)
         );
         assert_eq!(shell(&policy, "ls D:/Veri"), Verdict::Allow);
+    }
+
+    #[test]
+    fn file_of_keys_is_asked_about_until_the_user_wants_it_no_more() {
+        let mut policy = policy();
+        let search = |policy: &Policy, input: Value| {
+            policy.evaluate(ToolCall {
+                tool: "Grep",
+                input: &input,
+            })
+        };
+        for file in [
+            ".env",
+            "app/.env.local",
+            "production.env",
+            "server.pem",
+            ".npmrc",
+        ] {
+            assert_eq!(read(&policy, file), Verdict::Ask(Risk::Normal), "{file}");
+            let input = json!({ "file_path": file });
+            let call = ToolCall {
+                tool: "Read",
+                input: &input,
+            };
+            assert!(policy.session_grant(call).is_none(), "{file}");
+            assert!(!policy.goes_ahead_when_spoken(call), "{file}");
+        }
+        for glob in [".env*", "*.pem"] {
+            let input = json!({ "pattern": "x", "glob": glob });
+            assert_eq!(search(&policy, input), Verdict::Ask(Risk::Normal), "{glob}");
+        }
+        for file in [".env.example", "src/env.ts", "README.md"] {
+            assert_eq!(read(&policy, file), Verdict::Allow, "{file}");
+        }
+        let everywhere = json!({ "pattern": "x", "glob": "*.ts" });
+        assert_eq!(search(&policy, everywhere), Verdict::Allow);
+
+        policy.secret_files_unasked = true;
+        assert_eq!(read(&policy, ".env"), Verdict::Allow);
+    }
+
+    #[test]
+    fn command_that_names_a_file_of_keys_is_asked_about_unless_none_is() {
+        let mut policy = policy();
+        policy.shell_mode = ShellMode::SkipSafeList;
+        policy.grants = vec![SessionGrant::for_command("cat a.txt").expect("a program")];
+        for command in [
+            "cat .env",
+            "git show HEAD:.env",
+            "head -3 \"app/server.key\"",
+        ] {
+            let asked = shell(&policy, command);
+            assert_eq!(asked, Verdict::Ask(Risk::Normal), "{command}");
+        }
+        for command in ["cat a.txt", "grep process.env src/a.ts", "cat .env.example"] {
+            assert_eq!(shell(&policy, command), Verdict::Allow, "{command}");
+        }
+        // Their own word goes before the question.
+        policy.shell_mode = ShellMode::NeverAsk;
+        assert_eq!(shell(&policy, "cat .env"), Verdict::Allow);
+        policy.shell_mode = ShellMode::SkipSafeList;
+        policy.secret_files_unasked = true;
+        assert_eq!(shell(&policy, "cat .env"), Verdict::Allow);
     }
 
     #[test]

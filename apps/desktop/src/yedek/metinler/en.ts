@@ -110,6 +110,8 @@ export const en: YedekMetinleri = {
     allow_rules: (sayi) => adet(sayi, "command rule that allows", "command rules that allow"),
     keeping_answers: () => "Saving rules from the permission card",
     computer: () => "Agents using the computer",
+    secret_files: () => "Reading files of keys and passwords without asking",
+    spoken_harm: () => "Doing what was asked for aloud without asking, even if it cannot be undone",
     kept_answers: (sayi) => adet(sayi, "saved permission", "saved permissions"),
     agent_permissions: (sayi) =>
       `Wider permissions than today's for ${adet(sayi, "agent", "agents")}`,

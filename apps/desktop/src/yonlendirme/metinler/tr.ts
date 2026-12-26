@@ -1,4 +1,7 @@
 export const tr = {
+  eklerle: "Kelimeleri Türkçe ekleriyle de bul",
+  eklerleAciklama:
+    "“test” yazan kural “testleri” ve “testten” sözcüklerinde de eşleşir. Kapatırsan yalnızca kelimenin kendisi sayılır.",
   baslik: "Model yönlendirme",
   anahtar: "Görev boyutuna göre model seç",
   uyari:

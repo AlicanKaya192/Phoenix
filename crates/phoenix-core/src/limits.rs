@@ -278,6 +278,9 @@ impl Limited for PermissionSettings {
             codex_warning_hidden,
             saved_rules_on,
             computer,
+            // No limit of the policy file is about these.
+            secret_files_unasked,
+            spoken_harm_unasked,
         } = self;
         rules.retain(|rule| limits.allow_rules || rule.decision() != RuleDecision::Allow);
         Self {
@@ -292,6 +295,8 @@ impl Limited for PermissionSettings {
             } else {
                 ComputerUse::Off
             },
+            secret_files_unasked,
+            spoken_harm_unasked,
         }
     }
 
@@ -327,6 +332,8 @@ impl Limited for PermissionSettings {
                 &shown.saved_rules_on,
             ),
             computer: field(self.computer, &before.computer, &shown.computer),
+            secret_files_unasked: self.secret_files_unasked,
+            spoken_harm_unasked: self.spoken_harm_unasked,
         }
     }
 }
@@ -737,6 +744,8 @@ mod tests {
             codex_warning_hidden: true,
             saved_rules_on: true,
             computer: ComputerUse::AskRiskyOnly,
+            secret_files_unasked: true,
+            spoken_harm_unasked: true,
         }
     }
 
@@ -759,6 +768,8 @@ mod tests {
                 codex_warning_hidden: true,
                 saved_rules_on: false,
                 computer: ComputerUse::Off,
+                secret_files_unasked: true,
+                spoken_harm_unasked: true,
             }
         );
         let workspace = WorkspaceSettings {

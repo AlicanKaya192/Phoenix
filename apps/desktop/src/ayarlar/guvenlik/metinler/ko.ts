@@ -1,6 +1,13 @@
 import type { GuvenlikMetinleri } from "./tr";
 
 export const ko: GuvenlikMetinleri = {
+  yineDeSor: "그래도 묻기",
+  sirDosyasi: "키와 비밀번호 파일을 읽기 전에",
+  sirDosyasiAciklama:
+    ".env, .npmrc, *.pem 같은 파일입니다. 끄면 에이전트가 묻지 않고 읽으며 그 내용이 모델로 전송됩니다.",
+  sesleZarar: "음성으로 요청한 삭제, 결제, 전송 전에",
+  sesleZararAciklama:
+    "끄면 음성으로 요청한 작업이 되돌릴 수 없더라도 묻지 않고 컴퓨터에서 실행됩니다.",
   kayitliIzinler: "저장된 허용",
   kapaliGelir: "저장된 허용 · 기본값은 꺼짐",
   kaydetmeyeIzinVer: "권한 카드에서 규칙을 저장하도록 허용",

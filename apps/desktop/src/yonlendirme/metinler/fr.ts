@@ -1,6 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const fr: YonlendirmeMetinleri = {
+  eklerle: "Trouver aussi les mots avec une terminaison turque",
+  eklerleAciklama:
+    "Une règle avec « test » correspond aussi à « testleri » et « testten ». Si c'est désactivé, seul le mot lui-même compte.",
   baslik: "Choix du modèle par règles",
   anahtar: "Choisir le modèle selon la taille de la tâche",
   uyari:

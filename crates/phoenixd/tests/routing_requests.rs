@@ -127,6 +127,7 @@ fn rules() -> RoutingSettings {
             rule("gpt", ModelTier::Light, AgentKind::Codex, None),
         ],
         fallback: RoutingTarget::default(),
+        whole_words: false,
     }
 }
 

@@ -27,4 +27,14 @@ saved_rules_on: boolean,
 /**
  * Whether agents may work in the windows of other programs.
  */
-computer: ComputerUse, };
+computer: ComputerUse, 
+/**
+ * Whether agents read the files that hold keys and passwords, such as
+ * `.env`, without a question.
+ */
+secret_files_unasked: boolean, 
+/**
+ * Whether a wish said aloud goes ahead without a question also where it
+ * deletes, pays or sends something.
+ */
+spoken_harm_unasked: boolean, };

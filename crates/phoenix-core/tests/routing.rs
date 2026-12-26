@@ -191,6 +191,7 @@ fn rules() -> RoutingSettings {
             ),
         ],
         fallback: target(ModelTier::Medium, MEDIUM),
+        whole_words: false,
     }
 }
 
@@ -1095,6 +1096,7 @@ async fn files_added_and_a_wanted_plan_are_looked_at() {
                 ),
             ],
             fallback: target(ModelTier::Medium, MEDIUM),
+            whole_words: false,
         })
         .expect("valid");
     let two = RoutingInput {
