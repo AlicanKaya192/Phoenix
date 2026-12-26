@@ -366,11 +366,11 @@ async fn batch_stops_when_a_task_does_not_tell_its_price() {
     assert_eq!(rig.batch().tasks[0].state, BatchTaskState::Done);
 }
 
-#[tokio::test]
-async fn batch_stopped_between_two_steps_runs_neither_command_nor_agent() {
-    let rig = rig("yigin-arada");
-    rig.recipe(TWO_STEPS.replace("ad: iki", "ad: tek").as_str())
-        .await;
+/// A batch that was stopped once the agent of a step was done, and the run it
+/// was at.
+async fn stopped_between(name: &str) -> (Rig, String) {
+    let rig = rig(name);
+    rig.recipe(&TWO_STEPS.replace("ad: iki", "ad: tek")).await;
     rig.start_batch(&["a.py", "b.py"], LIMIT);
     let session = rig.next_task().await.expect("it starts");
     rig.says(&session, cost(Some(1)));
@@ -383,14 +383,29 @@ async fn batch_stopped_between_two_steps_runs_neither_command_nor_agent() {
         !between.is_empty()
     })
     .await;
-
     let id = rig.batch().id;
     rig.core.stop_batch(&id).await.expect("it stops");
     let run_id = between.lock().unwrap().remove(0);
+    (rig, run_id)
+}
+
+#[tokio::test]
+async fn batch_stopped_between_two_steps_runs_neither_command_nor_agent() {
+    let (rig, run_id) = stopped_between("yigin-arada").await;
+    let session = rig.last_session();
     rig.core.go_on(&run_id).await.expect("it is noted");
 
     assert!(!rig.dir.join("proje/komut.txt").exists());
     assert_eq!(rig.last_session(), session, "no other agent starts");
+    assert!(rig.next_task().await.is_none());
+    assert_eq!(rig.batch().state, BatchState::Stopped);
+}
+
+#[tokio::test]
+async fn batch_stopped_as_the_command_passes_has_no_next_step() {
+    let (rig, run_id) = stopped_between("yigin-son-an").await;
+    let next = rig.core.routines().step_has_passed(&run_id);
+    assert!(next.expect("it is kept").is_none());
     assert!(rig.next_task().await.is_none());
     assert_eq!(rig.batch().state, BatchState::Stopped);
 }
