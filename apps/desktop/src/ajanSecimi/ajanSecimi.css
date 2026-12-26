@@ -339,3 +339,46 @@
 .sec-bilgi:last-child {
   padding-right: 8px;
 }
+
+/* Under the header: an agent goes on with a newer model. */
+.ymb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 12px 4px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 13px;
+}
+
+.ymb > :is(.av, b, .ibtn) {
+  flex: none;
+}
+
+.ymb > .faint {
+  flex: 1;
+  min-width: 0;
+}
+
+.ymb > .ibtn {
+  width: 26px;
+  height: 26px;
+}
+
+@media (max-width: 720px) {
+  .ymb {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .ymb > .faint {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .ymb > .ibtn {
+    margin-left: auto;
+  }
+}

@@ -4,6 +4,7 @@ import { acikSohbet, kayitliSesliSohbet, sesliSohbetiKaydet } from "../ada/sesli
 import { secildi } from "../ajanSecimi/enYeni";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { cabaAnahtari, kayitliSecim, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { elleSecildi } from "../ajanSecimi/yeniModel";
 import { useMetinler } from "../dil/dil";
 import { sohbetMi } from "../durum/oturumlar";
 import { sohbetDurumu } from "../durum/sohbet";
@@ -515,6 +516,8 @@ export function useAdaSor({
         modeller.delete(kimin);
       }
       sec({ ...secim, ajan: kimin, modeller });
+      // After the choice: the main window would take the older one for the choice until then.
+      elleSecildi(kimin, yeni, listeler.get(kimin));
     },
     cabaSec: (yeni: string | null) => {
       const cabalar = new Map(secim.cabalar);

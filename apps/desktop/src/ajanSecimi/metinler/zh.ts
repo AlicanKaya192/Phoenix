@@ -21,6 +21,12 @@ export const zh: SecimMetinleri = {
   yenilenemedi: "列表未能刷新",
   caba: "思考强度",
   degistirilemedi: "无法更换模型；对话将照旧继续。",
+  yeniModel: {
+    cikti: (model) => `新模型：${model}`,
+    degisti: (model) => `默认模型已更改：${model}`,
+    aciklama: (ajan, eski) => `新的 ${ajan} 对话现在使用它。之前：${eski}`,
+    kapat: "关闭提示",
+  },
   cabaVarsayilan: "默认",
   cabalar: {
     none: "关闭",

@@ -35,6 +35,13 @@ function yeniMi(a: readonly number[], b: readonly number[]): boolean {
   return fark !== undefined && (a[fark] ?? 0) > (b[fark] ?? 0);
 }
 
+/** Whether `yeni` names a later version of what `eski` names. */
+export function yeniSurumMu(eski: string, yeni: string): boolean {
+  const adi = (name: string) => surumu({ id: name, name, description: "", is_default: false });
+  const [once, simdi] = [adi(eski), adi(yeni)];
+  return once !== null && once.hat === simdi?.hat && yeniMi(simdi.sayilar, once.sayilar);
+}
+
 /** The newest model of the same line; `null` when the list has none newer or as new. */
 function enYenisi(model: AgentModel, modeller: readonly AgentModel[]): AgentModel | null {
   const kendi = surumu(model);

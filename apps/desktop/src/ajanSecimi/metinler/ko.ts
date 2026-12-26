@@ -21,6 +21,12 @@ export const ko: SecimMetinleri = {
   yenilenemedi: "목록을 새로 고치지 못함",
   caba: "추론 강도",
   degistirilemedi: "모델을 바꾸지 못했습니다. 대화는 이전 설정으로 계속됩니다.",
+  yeniModel: {
+    cikti: (model) => `새 모델: ${model}`,
+    degisti: (model) => `기본 모델이 바뀌었습니다: ${model}`,
+    aciklama: (ajan, eski) => `이제 새 ${ajan} 대화는 이 모델로 시작합니다. 이전: ${eski}`,
+    kapat: "알림 닫기",
+  },
   cabaVarsayilan: "기본값",
   cabalar: {
     none: "끔",

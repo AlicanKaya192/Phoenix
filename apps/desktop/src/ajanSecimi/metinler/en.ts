@@ -21,6 +21,12 @@ export const en: SecimMetinleri = {
   yenilenemedi: "the list was not refreshed",
   caba: "Effort",
   degistirilemedi: "The model could not be changed; the chat goes on as before.",
+  yeniModel: {
+    cikti: (model) => `New model: ${model}`,
+    degisti: (model) => `The default model has changed: ${model}`,
+    aciklama: (ajan, eski) => `New ${ajan} chats now start with it. Before: ${eski}`,
+    kapat: "Dismiss",
+  },
   cabaVarsayilan: "Default",
   cabalar: {
     none: "None",

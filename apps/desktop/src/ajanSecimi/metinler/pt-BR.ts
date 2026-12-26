@@ -21,6 +21,13 @@ export const ptBR: SecimMetinleri = {
   yenilenemedi: "a lista não foi atualizada",
   caba: "Esforço",
   degistirilemedi: "Não foi possível trocar o modelo; a conversa continua como antes.",
+  yeniModel: {
+    cikti: (model) => `Novo modelo: ${model}`,
+    degisti: (model) => `O modelo padrão mudou: ${model}`,
+    aciklama: (ajan, eski) =>
+      `As novas conversas com ${ajan} agora começam com ele. Antes: ${eski}`,
+    kapat: "Fechar aviso",
+  },
   cabaVarsayilan: "Padrão",
   cabalar: {
     none: "Nenhum",

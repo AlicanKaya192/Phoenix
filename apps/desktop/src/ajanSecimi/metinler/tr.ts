@@ -19,6 +19,14 @@ export const tr = {
   yenilenemedi: "liste yenilenemedi",
   caba: "Çaba",
   degistirilemedi: "Model değiştirilemedi; sohbet eskisiyle sürüyor.",
+  /** Above a chat, once an agent goes on with another model by itself. */
+  yeniModel: {
+    cikti: (model: string) => `Yeni model çıktı: ${model}`,
+    degisti: (model: string) => `Varsayılan model değişti: ${model}`,
+    aciklama: (ajan: string, eski: string) =>
+      `Yeni ${ajan} sohbetleri artık bununla açılıyor. Önceki: ${eski}`,
+    kapat: "Uyarıyı kapat",
+  },
   cabaVarsayilan: "Varsayılan",
   /** Which agent uses which of them stands in `cabalar.ts`. */
   cabalar: {

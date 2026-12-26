@@ -22,6 +22,12 @@ export const de: SecimMetinleri = {
   yenilenemedi: "Liste nicht aktualisiert",
   caba: "Denkaufwand",
   degistirilemedi: "Das Modell konnte nicht geändert werden; der Chat läuft wie bisher weiter.",
+  yeniModel: {
+    cikti: (model) => `Neues Modell: ${model}`,
+    degisti: (model) => `Das Standardmodell hat sich geändert: ${model}`,
+    aciklama: (ajan, eski) => `Neue Chats mit ${ajan} starten jetzt damit. Vorher: ${eski}`,
+    kapat: "Hinweis schließen",
+  },
   cabaVarsayilan: "Standard",
   cabalar: {
     none: "Aus",

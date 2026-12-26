@@ -5,6 +5,7 @@ import { AgacTasarimi } from "../agac/AgacTasarimi";
 import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
 import { AlintiTasarimi } from "../alinti/AlintiTasarimi";
 import { AnaMenuTasarimi } from "../anaMenu/AnaMenuTasarimi";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
@@ -965,6 +966,32 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             }
           >
             <Akis ogeler={sonra.SAATLI_SOHBET} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "sohbet-yeni-model":
+      return (
+        <Cerceve kenar={<SohbetKenari secili={null} />}>
+          <SohbetEkrani
+            ust={ust}
+            ustAlt={
+              <YeniModelBandi
+                haberler={[
+                  { ajan: "claude", eski: "Opus 5.5", yeni: "Opus 5.6", yeniSurum: true },
+                  { ajan: "codex", eski: "GPT-5.6-Luna", yeni: "GPT-6-Luna", yeniSurum: true },
+                  {
+                    ajan: "gemini",
+                    eski: "Gemini Hydrogen",
+                    yeni: "Gemini Helium",
+                    yeniSurum: false,
+                  },
+                ]}
+                onKapat={hicbirSey}
+              />
+            }
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis ogeler={veri.AJAN_DURUMLARI.slice(0, 1)} />
           </SohbetEkrani>
         </Cerceve>
       );

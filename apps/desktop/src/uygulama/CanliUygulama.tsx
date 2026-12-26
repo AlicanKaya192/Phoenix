@@ -18,6 +18,8 @@ import {
   type SecilenModel,
   secimiKaydet,
 } from "../ajanSecimi/sonSecim";
+import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
+import { useYeniModeller } from "../ajanSecimi/yeniModel";
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
@@ -711,6 +713,7 @@ function CanliEkranlar({
       setSecilenCabalar(yeni.cabalar);
     }
   }, [sonAjan, secilenModeller, secilenCabalar, modelListeleri]);
+  const yeniModeller = useYeniModeller(secilenModeller, modelListeleri);
   const [ilkYerel] = acikModeller(yerel);
   // The agents answer first; until the local models have too, one of them may still be there.
   const yerelBelirsiz = yerel === null && yerelDurum.araniyor;
@@ -1687,7 +1690,8 @@ function CanliEkranlar({
         ? bolmeYerTutucusu
         : undefined;
 
-  const modeliYaz = (ajan: AjanTuru, model: SecilenModel | null) =>
+  const modeliYaz = (ajan: AjanTuru, model: SecilenModel | null) => {
+    yeniModeller.secildi(ajan, model);
     setSecilenModeller((onceki) => {
       const sonraki = new Map(onceki);
       if (model) {
@@ -1697,6 +1701,7 @@ function CanliEkranlar({
       }
       return sonraki;
     });
+  };
 
   const modelSec = (ajan: AjanTuru, model: SecilenModel | null) => {
     ajanSec(ajan);
@@ -2462,25 +2467,31 @@ function CanliEkranlar({
                   acilis={sohbetBaslar && onerilenler}
                   ust={ustSerit}
                   ustAlt={
-                    !bolmeli && (
-                      <>
-                        {calistirma?.quota && (
-                          <KotaBandi
-                            calistirma={calistirma}
-                            quota={calistirma.quota}
-                            ajan={seciliAjan}
-                            otekiler={otekiKotalar(
-                              ajanRaporlari ?? [],
-                              kotalar,
-                              seciliAjan,
-                              simdi(),
-                            )}
-                            simdi={simdi()}
-                          />
-                        )}
-                        {catal && catalBandi(catal)}
-                      </>
-                    )
+                    <>
+                      <YeniModelBandi
+                        haberler={yeniModeller.haberler}
+                        onKapat={yeniModeller.goruldu}
+                      />
+                      {!bolmeli && (
+                        <>
+                          {calistirma?.quota && (
+                            <KotaBandi
+                              calistirma={calistirma}
+                              quota={calistirma.quota}
+                              ajan={seciliAjan}
+                              otekiler={otekiKotalar(
+                                ajanRaporlari ?? [],
+                                kotalar,
+                                seciliAjan,
+                                simdi(),
+                              )}
+                              simdi={simdi()}
+                            />
+                          )}
+                          {catal && catalBandi(catal)}
+                        </>
+                      )}
+                    </>
                   }
                   yazmaKutusu={
                     <YazmaKutusu

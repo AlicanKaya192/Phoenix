@@ -22,6 +22,12 @@ export const id: SecimMetinleri = {
   yenilenemedi: "daftar gagal disegarkan",
   caba: "Upaya",
   degistirilemedi: "Model tidak dapat diganti; obrolan berlanjut seperti sebelumnya.",
+  yeniModel: {
+    cikti: (model) => `Model baru: ${model}`,
+    degisti: (model) => `Model bawaan berubah: ${model}`,
+    aciklama: (ajan, eski) => `Obrolan ${ajan} baru kini dimulai dengannya. Sebelumnya: ${eski}`,
+    kapat: "Tutup pemberitahuan",
+  },
   cabaVarsayilan: "Bawaan",
   cabalar: {
     none: "Mati",

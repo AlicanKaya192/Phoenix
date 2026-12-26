@@ -21,6 +21,12 @@ export const ru: SecimMetinleri = {
   yenilenemedi: "список не обновлён",
   caba: "Усилие",
   degistirilemedi: "Не удалось сменить модель; чат продолжается с прежней.",
+  yeniModel: {
+    cikti: (model) => `Новая модель: ${model}`,
+    degisti: (model) => `Модель по умолчанию изменилась: ${model}`,
+    aciklama: (ajan, eski) => `Новые чаты с ${ajan} теперь начинаются с неё. Раньше: ${eski}`,
+    kapat: "Закрыть уведомление",
+  },
   cabaVarsayilan: "По умолчанию",
   cabalar: {
     none: "Нет",

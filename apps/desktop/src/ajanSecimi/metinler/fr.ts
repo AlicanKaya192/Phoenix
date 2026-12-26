@@ -22,6 +22,13 @@ export const fr: SecimMetinleri = {
   yenilenemedi: "liste non actualisée",
   caba: "Effort",
   degistirilemedi: "Impossible de changer de modèle ; la conversation continue comme avant.",
+  yeniModel: {
+    cikti: (model) => `Nouveau modèle : ${model}`,
+    degisti: (model) => `Le modèle par défaut a changé : ${model}`,
+    aciklama: (ajan, eski) =>
+      `Les nouvelles conversations avec ${ajan} l’utilisent désormais. Avant : ${eski}`,
+    kapat: "Fermer l’avis",
+  },
   cabaVarsayilan: "Par défaut",
   cabalar: {
     none: "Aucun",

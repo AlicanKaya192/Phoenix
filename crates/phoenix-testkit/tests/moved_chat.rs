@@ -57,6 +57,7 @@ impl AgentLauncher for StandInClaude {
             compact_at: None,
             cwd: request.cwd.clone(),
             model: None,
+            newer: phoenix_adapter_claude::NewerModels::default(),
             effort: None,
             permission_mode: PermissionMode::Manual,
             resume: None,

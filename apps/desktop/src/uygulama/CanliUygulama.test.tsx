@@ -2152,7 +2152,12 @@ describe("CanliUygulama: choosing the agent", () => {
       cekirdek.modeller = { codex: [...LISTE, yeni] };
 
       ac();
-      await waitFor(async () => expect((await cip()).textContent).toBe("gpt-6-mini· Ekstra yüksek"));
+      await waitFor(async () =>
+        expect((await cip()).textContent).toBe("gpt-6-mini· Ekstra yüksek"),
+      );
+      expect(screen.getByText("Yeni model çıktı: gpt-6-mini")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Uyarıyı kapat: gpt-6-mini" }));
+      expect(screen.queryByText(/Yeni model çıktı/)).toBeNull();
       await projeSec();
       await yazVeGonder("testleri çalıştır");
 

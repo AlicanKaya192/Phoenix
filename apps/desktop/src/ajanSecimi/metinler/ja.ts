@@ -21,6 +21,12 @@ export const ja: SecimMetinleri = {
   yenilenemedi: "リストを更新できませんでした",
   caba: "推論の強さ",
   degistirilemedi: "モデルを変更できませんでした。チャットはこれまでの設定で続きます。",
+  yeniModel: {
+    cikti: (model) => `新しいモデル: ${model}`,
+    degisti: (model) => `既定のモデルが変わりました: ${model}`,
+    aciklama: (ajan, eski) => `${ajan} の新しいチャットはこのモデルで始まります。以前: ${eski}`,
+    kapat: "お知らせを閉じる",
+  },
   cabaVarsayilan: "既定",
   cabalar: {
     none: "オフ",
