@@ -311,6 +311,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "ayar-hesaplar": () => ayarSayfasi("Hesaplar ve modeller"),
   "ayar-komutlar": () => ayarSayfasi("Komutlar ve beceriler"),
   "ayar-mcp": () => ayarSayfasi("MCP sunucuları"),
+  "ayar-eklentiler": () => ayarSayfasi("Eklentiler"),
   "ayar-ada": () => ayarSayfasi("Ada penceresi"),
   "ayar-vault": () => ayarSayfasi("Vault"),
   "ayar-hafiza": () => ayarSayfasi("Hafıza"),
@@ -416,6 +417,7 @@ const ADLAR: Record<PaletKomutu, string> = {
   "ayar-hesaplar": "Hesaplar ve modeller",
   "ayar-komutlar": "Komutlar ve beceriler",
   "ayar-mcp": "MCP sunucuları",
+  "ayar-eklentiler": "Eklentiler",
   "ayar-ada": "Ada penceresi",
   "ayar-vault": "Vault ayarlarını aç",
   "ayar-hafiza": "Hafıza",
@@ -510,6 +512,10 @@ describe("approvals", () => {
       const request = { kind, id: "s", fingerprint: "f" };
       expect(istekSinifi({ method: "mcp", params: { request } })).toBe("onay");
     }
+    // The same for the plugins: one comes in and runs only from its own page.
+    expect(istekSinifi({ method: "plugins", params: { request: { kind: "list" } } })).toBe("okur");
+    const kurma = { kind: "install", folder: "C:/eklenti", fingerprint: "f" } as const;
+    expect(istekSinifi({ method: "plugins", params: { request: kurma } })).toBe("onay");
     // Looking at the memory is no approval; saving a proposal or opening it to agents is.
     expect(ISTEK_SINIFI.memory).toBe("onay");
     expect(ISTEK_SINIFI.use_memory).toBe("onay");

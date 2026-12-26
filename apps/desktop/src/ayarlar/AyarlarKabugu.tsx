@@ -39,6 +39,7 @@ export type CizilenSayfa =
   | "komutlar"
   | "hesaplar"
   | "mcp"
+  | "eklentiler"
   | "ada"
   | "vault"
   | "hafiza"

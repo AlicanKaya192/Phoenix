@@ -71,7 +71,7 @@ export function AnaMenu({
     ara: useKisayolYazisi("ara"),
     projeler: useKisayolYazisi("klasor-sec"),
     kitaplik: useKisayolYazisi("ayar-komutlar"),
-    eklentiler: useKisayolYazisi("ayar-mcp"),
+    eklentiler: useKisayolYazisi("ayar-eklentiler"),
     ajanlar: useKisayolYazisi("kontrol-odasi"),
     hesaplar: useKisayolYazisi("ayar-hesaplar"),
     vault: useKisayolYazisi("vault"),

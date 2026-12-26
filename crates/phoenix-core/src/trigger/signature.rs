@@ -27,7 +27,7 @@ pub(super) fn sign(key: &[u8], parts: &[&[u8]]) -> String {
     hex(&outer.finalize())
 }
 
-pub(super) fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 

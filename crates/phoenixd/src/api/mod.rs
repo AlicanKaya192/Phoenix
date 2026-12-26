@@ -11,7 +11,8 @@
 mod answer;
 pub(crate) mod head;
 
-use answer::{Refusal, admit, answer, told};
+pub(crate) use answer::told;
+use answer::{Refusal, admit, answer};
 use phoenix_core::{AgentLauncher, Core, LocalApiFault, now_ms};
 use phoenix_protocol::{
     ApiEvent, ApiKey, Event, LocalApiReply, LocalApiRequest, LocalApiState, SecretText,

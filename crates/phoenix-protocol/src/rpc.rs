@@ -22,6 +22,7 @@ use crate::merge::{MergeReply, MergeRequest};
 use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
+use crate::plugin::{PluginReply, PluginRequest};
 use crate::policy::PolicyReport;
 use crate::recipe::{RecipeReply, RecipeRequest};
 use crate::room::{RoomReply, RoomRequest, RoomTool};
@@ -545,6 +546,10 @@ pub enum Request {
     Triggers {
         request: TriggerRequest,
     },
+    /// Programs of somebody else's beside Phoenix. Only the window may ask.
+    Plugins {
+        request: PluginRequest,
+    },
     /// Work in steps, and one such for many values. Only the window may ask.
     Recipes {
         request: RecipeRequest,
@@ -1033,6 +1038,9 @@ pub enum ResponseBody {
     },
     Triggers {
         reply: TriggerReply,
+    },
+    Plugins {
+        reply: PluginReply,
     },
     Recipes {
         reply: RecipeReply,

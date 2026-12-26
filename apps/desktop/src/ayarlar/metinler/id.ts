@@ -33,6 +33,7 @@ export const id: AyarMetinleri = {
     komutlar: "File perintah dan keterampilan di komputer ini.",
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",
     mcp: "Server alat yang dipakai agen: tambah, impor, coba.",
+    eklentiler: "Plugin yang dipasang dari folder lokal; masing-masing program terpisah.",
     vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
     hafiza:
       "Yang diingat agen tentang sebuah proyek. Setiap catatan baru ditulis hanya kalau kamu setuju.",

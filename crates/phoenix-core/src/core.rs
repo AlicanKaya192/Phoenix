@@ -7,6 +7,7 @@ mod computers;
 mod documents;
 mod hooks;
 mod later;
+mod plugins;
 mod rooms;
 mod routed;
 mod routines;
@@ -46,6 +47,7 @@ use crate::notice::{FinishNotices, NoticeNet};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
+use crate::plugin::Plugins;
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recipe::Recipes;
 use crate::recorder::{Recorder, each_readable, now_ms};
@@ -605,6 +607,7 @@ pub struct Core<L: AgentLauncher> {
     local_api: LocalApi,
     finish_notices: FinishNotices,
     watcher: Watcher,
+    plugins: Plugins,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
     listing: Mutex<()>,
@@ -739,6 +742,7 @@ impl<L: AgentLauncher> Core<L> {
             local_api: LocalApi::new(Arc::clone(&recorder), Arc::clone(&policy)),
             finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
             watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
             awake: Arc::new(AwakeCounter::new(keep_awake)),
@@ -862,12 +866,20 @@ impl<L: AgentLauncher> Core<L> {
     /// allows no longer is stopped.
     pub async fn read_policy_again(&self) -> PolicyReport {
         self.shared.limits.read_again();
+        self.plugins.tell_changed();
         self.stop_closed_sessions().await;
         self.tell_all(|| Command::AccessChanged).await;
         self.shared.limits.report()
     }
 
-    /// Keeps the values of MCP servers and of the logins for the agents'
+    /// Keeps the copies of the user's plugins in `folder`. Without it none is
+    /// taken in.
+    pub fn with_plugins(mut self, folder: PathBuf) -> Self {
+        self.plugins.keep_in(folder);
+        self
+    }
+
+    /// Keeps the values of MCP servers, of plugins and of the logins for the agents'
     /// browser, the keys of the local API and the webhook and the address of
     /// the finish notice in `vault`. Called before any session starts, like
     /// the next one.
@@ -875,6 +887,7 @@ impl<L: AgentLauncher> Core<L> {
         let vault: Arc<dyn SecretVault> = Arc::new(vault);
         self.local_api.set_vault(Arc::clone(&vault));
         self.finish_notices.set_vault(Arc::clone(&vault));
+        self.plugins.set_vault(Arc::clone(&vault));
         let shared = self.shared_before_start();
         shared.triggers.set_vault(Arc::clone(&vault));
         Arc::get_mut(&mut shared.browsers)

@@ -11,7 +11,7 @@ export const de: AyarMetinleri = {
     komutlar: "Befehle und Skills",
     hesaplar: "Konten und Modelle",
     mcp: "MCP-Server",
-    eklentiler: "Plugins",
+    eklentiler: "Erweiterungen",
     ses: "Sprache",
     telefon: "Telefon und Kopplung",
     cihazlar: "Geräte",
@@ -35,6 +35,7 @@ export const de: AyarMetinleri = {
     komutlar: "Die Befehls- und Skill-Dateien auf diesem Computer.",
     hesaplar: "Verbundene Agenten-CLIs, Nutzung und lokale Modelle auf diesem Computer.",
     mcp: "Werkzeugserver, die die Agenten nutzen: hinzufügen, importieren, testen.",
+    eklentiler: "Aus einem lokalen Ordner installiert; jede ist ein eigenes Programm.",
     vault: "Ein Gedächtnis für deine Notizen, Entscheidungen und Agenten, wenn du es möchtest.",
     hafiza:
       "Was sich Agenten zu einem Projekt merken. Jeder neue Eintrag braucht deine Zustimmung.",

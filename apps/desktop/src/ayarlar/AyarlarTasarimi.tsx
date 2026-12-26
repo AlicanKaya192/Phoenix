@@ -13,6 +13,7 @@ import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
 import { DilBaglami } from "../dil/dil";
 import { EKIP_EKRANLARI, type EkipEkrani, EkipTasarimi } from "../ekip/EkipTasarimi";
+import { EklentiTasarimi } from "../eklenti/EklentiTasarimi";
 import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
@@ -85,6 +86,9 @@ export type AyarEkrani =
   | "kisayollar"
   | "sesler-kapali"
   | "sesler-acik"
+  | "eklentiler"
+  | "eklentiler-kur"
+  | "eklentiler-ac"
   | "tetikleyiciler"
   | "tetikleyiciler-kanca"
   | "tetikleyiciler-uyari"
@@ -204,6 +208,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "vault-cop" || ekran === "vault-obsidian") {
     return "vault";
   }
+  if (ekran === "eklentiler-kur" || ekran === "eklentiler-ac") {
+    return "eklentiler";
+  }
   if (ekran === "tetikleyiciler-kanca" || ekran === "tetikleyiciler-uyari") {
     return "tetikleyiciler";
   }
@@ -318,6 +325,12 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <SesOrnegi acik={false} />;
     case "sesler-acik":
       return <SesOrnegi acik />;
+    case "eklentiler":
+      return <EklentiTasarimi />;
+    case "eklentiler-kur":
+      return <EklentiTasarimi pencere="kur" />;
+    case "eklentiler-ac":
+      return <EklentiTasarimi pencere="ac" />;
     case "tetikleyiciler":
       return <TetikTasarimi />;
     case "tetikleyiciler-kanca":

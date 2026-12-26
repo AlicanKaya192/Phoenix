@@ -140,6 +140,8 @@ export class SahteCekirdek implements Cekirdek {
         return { type: "agent_limits", limits: { max_running_turns: 4 }, paused: false };
       case "mcp":
         return { type: "mcp", reply: { kind: "servers", servers: [] } };
+      case "plugins":
+        return { type: "plugins", reply: { kind: "plugins", plugins: [] } };
       case "memory":
         return {
           type: "memory",

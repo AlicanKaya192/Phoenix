@@ -6,6 +6,7 @@ import type { LoginRequest } from "../protokol/uretilen/LoginRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
+import type { PluginRequest } from "../protokol/uretilen/PluginRequest";
 import type { RecipeRequest } from "../protokol/uretilen/RecipeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import type { RoomRequest } from "../protokol/uretilen/RoomRequest";
@@ -180,6 +181,8 @@ export const ISTEK_SINIFI = {
   recipes: "onay",
   // As the strictest of what it holds; `TETIK_ISTEK_SINIFI` tells them apart.
   triggers: "onay",
+  // As the strictest of what it holds; `EKLENTI_ISTEK_SINIFI` tells them apart.
+  plugins: "onay",
   // As the strictest of what it holds; `SONRA_ISTEK_SINIFI` tells them apart.
   later_messages: "yerinde",
   // The helper makes these for the CLI of a session.
@@ -359,6 +362,18 @@ export const TETIK_ISTEK_SINIFI = {
   approve_hook: "onay",
 } as const satisfies Record<TriggerRequest["kind"], IstekSinifi>;
 
+/** The same for what one `plugins` request holds. */
+export const EKLENTI_ISTEK_SINIFI = {
+  list: "okur",
+  look_at: "okur",
+  switch_off: "yerinde",
+  remove: "yerinde",
+  set_value: "yerinde",
+  // Somebody else's program comes in with the one and runs with the other.
+  install: "onay",
+  switch_on: "onay",
+} as const satisfies Record<PluginRequest["kind"], IstekSinifi>;
+
 /** The same for what one `later_messages` request holds. */
 export const SONRA_ISTEK_SINIFI = {
   look: "okur",
@@ -391,6 +406,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return KASA_ISTEK_SINIFI[istek.params.request.kind];
     case "triggers":
       return TETIK_ISTEK_SINIFI[istek.params.request.kind];
+    case "plugins":
+      return EKLENTI_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":
       return SONRA_ISTEK_SINIFI[istek.params.request.kind];
     default:
@@ -503,6 +520,7 @@ export const KOMUTLAR = komutlariKaydet({
   "ayar-hesaplar": { grup: "ayarlar", simge: "key", yer: "ayarlar" },
   "ayar-komutlar": { grup: "ayarlar", simge: "term", yer: "ayarlar" },
   "ayar-mcp": { grup: "ayarlar", simge: "fis", yer: "ayarlar" },
+  "ayar-eklentiler": { grup: "ayarlar", simge: "parca", yer: "ayarlar" },
   "ayar-ada": { grup: "ayarlar", simge: "island", yer: "ayarlar" },
   "ayar-vault": { grup: "ayarlar", simge: "note", yer: "ayarlar" },
   "ayar-hafiza": { grup: "ayarlar", simge: "hafiza", yer: "ayarlar" },

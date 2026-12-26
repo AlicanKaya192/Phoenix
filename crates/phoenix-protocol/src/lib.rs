@@ -27,6 +27,7 @@ mod merge;
 mod notice;
 mod picture;
 mod plan;
+mod plugin;
 mod policy;
 mod progress;
 mod recipe;
@@ -123,6 +124,10 @@ pub use picture::{MOST_PICTURES, PictureWindow, SentPicture, TakenPicture};
 pub use plan::{
     LONGEST_PLAN_PATH, LONGEST_PLAN_TEXT, MOST_PLAN_PATHS, MOST_PLAN_STEPS, PlanLine, PlanMark,
     PlanTool,
+};
+pub use plugin::{
+    PLUGIN_FILE, PLUGIN_FOLDER, Plugin, PluginAbout, PluginCommand, PluginListener, PluginOffer,
+    PluginRefusal, PluginReply, PluginRequest, PluginState,
 };
 pub use policy::{
     NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,

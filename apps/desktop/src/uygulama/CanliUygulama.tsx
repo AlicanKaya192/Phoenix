@@ -2020,6 +2020,7 @@ function CanliEkranlar({
     "ayar-hesaplar": ayarSayfasi("hesaplar"),
     "ayar-komutlar": ayarSayfasi("komutlar"),
     "ayar-mcp": ayarSayfasi("mcp"),
+    "ayar-eklentiler": ayarSayfasi("eklentiler"),
     "ayar-ada": { ...ayarSayfasi("ada"), engel: adaVar ? undefined : "gizli" },
     "ayar-vault": ayarSayfasi("vault"),
     "ayar-hafiza": ayarSayfasi("hafiza"),
@@ -2312,7 +2313,7 @@ function CanliEkranlar({
           cekmeceyiKapat();
         }
       }}
-      onEklentiler={() => setAcikAyar("mcp")}
+      onEklentiler={() => setAcikAyar("eklentiler")}
       onAjanlar={() => setOdaAcik(true)}
       onHesaplar={() => setAcikAyar("hesaplar")}
       onVault={vaultVar ? () => setVaultAcik(true) : undefined}

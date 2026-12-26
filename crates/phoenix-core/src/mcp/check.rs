@@ -39,7 +39,7 @@ pub(super) fn check<'a>(
 
 /// One server name and one tool name make one tool of the agent's,
 /// `mcp__<server>__<tool>`; it must not be readable in two ways.
-fn check_name(name: &str) -> Result<(), McpRefusal> {
+pub(crate) fn check_name(name: &str) -> Result<(), McpRefusal> {
     let is_word = !name.is_empty()
         && name.len() <= NAME_LIMIT
         && name
@@ -55,7 +55,7 @@ fn check_name(name: &str) -> Result<(), McpRefusal> {
     Ok(())
 }
 
-pub(super) fn check_endpoint(endpoint: &McpEndpoint) -> Result<(), McpRefusal> {
+pub(crate) fn check_endpoint(endpoint: &McpEndpoint) -> Result<(), McpRefusal> {
     match endpoint {
         McpEndpoint::Command { command, args } => {
             if command.trim().is_empty() {

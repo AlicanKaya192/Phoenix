@@ -24,6 +24,7 @@ use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::notice::FINISH_NOTICE;
+use crate::plugin::PLUGINS;
 use crate::recipe::RECIPES;
 use crate::recorder::now_ms;
 use crate::roles::{AGENT_ROLES, ask_only_who_is_there};
@@ -261,6 +262,13 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: LOGINS,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    // Their files are Phoenix's copies on this computer.
+    Setting {
+        name: PLUGINS,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

@@ -8,6 +8,7 @@ import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { CanliEkip } from "../ekip/CanliEkip";
+import { EklentilerSayfasi } from "../eklenti/EklentilerSayfasi";
 import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
@@ -68,6 +69,7 @@ const CANLI_SAYFALAR = [
   "komutlar",
   "hesaplar",
   "mcp",
+  "eklentiler",
   "ada",
   "vault",
   "hafiza",
@@ -406,6 +408,14 @@ export function Ayarlar({
         );
       case "mcp":
         return <CanliMcp cekirdek={cekirdek} simdi={simdi} />;
+      case "eklentiler":
+        return (
+          <EklentilerSayfasi
+            cekirdek={cekirdek}
+            onKlasorSec={kabuk.klasorSec?.bind(kabuk)}
+            onMcp={() => sec("mcp")}
+          />
+        );
       case "ada":
         return (
           <>

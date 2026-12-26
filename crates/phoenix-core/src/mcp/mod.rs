@@ -19,7 +19,8 @@ pub use files::CliFile;
 use crate::limits::{Limits, Surface};
 use crate::recorder::{Recorder, each_readable, now_ms};
 use crate::session::{lock, new_id};
-use check::{check, check_endpoint};
+use check::check;
+pub(crate) use check::{check_endpoint, check_name};
 use files::Found;
 use phoenix_adapter_claude::{ServerReach, ToolServer};
 use phoenix_protocol::{
@@ -34,6 +35,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+pub(crate) use trial::start_program;
 
 /// The store's name for the servers.
 pub(crate) const MCP_SERVERS: &str = "mcp_servers";
@@ -58,6 +60,16 @@ pub struct McpServers {
     /// The servers each running session was given, by session and name.
     given: Mutex<HashMap<String, HashMap<String, Given>>>,
     accounts: account::Accounts,
+    of_plugins: Mutex<OfPlugins>,
+}
+
+/// What the plugins bring. They are the plugins' own and are not kept here.
+#[derive(Default)]
+struct OfPlugins {
+    /// Of all of them, so that no server of the user's takes one.
+    names: Vec<String>,
+    /// Of those that are on.
+    servers: Vec<McpServer>,
 }
 
 /// One server as a session was given it.
@@ -132,6 +144,7 @@ impl McpServers {
             approved: Mutex::new(kept.approved),
             given: Mutex::default(),
             accounts: account::Accounts::default(),
+            of_plugins: Mutex::default(),
         }
     }
 
@@ -207,6 +220,26 @@ impl McpServers {
         lock(&self.servers).clone()
     }
 
+    pub(crate) fn names(&self) -> Vec<String> {
+        lock(&self.servers)
+            .iter()
+            .map(|it| it.name.clone())
+            .collect()
+    }
+
+    pub(crate) fn take_of_plugins(&self, names: Vec<String>, servers: Vec<McpServer>) {
+        *lock(&self.of_plugins) = OfPlugins { names, servers };
+    }
+
+    /// The servers the plugins bring, while the policy file allows both.
+    fn of_plugins(&self) -> Vec<McpServer> {
+        if self.are_allowed() && self.limits.allows(Surface::Plugins) {
+            lock(&self.of_plugins).servers.clone()
+        } else {
+            Vec::new()
+        }
+    }
+
     /// How many servers a session started now would be given.
     pub fn switched_on(&self) -> usize {
         self.list().iter().filter(|it| is_on(it)).count()
@@ -219,7 +252,8 @@ impl McpServers {
             .iter()
             .filter(|server| Some(server.id.as_str()) != id)
             .map(|server| server.name.as_str());
-        check(&draft, others)?;
+        let plugins = lock(&self.of_plugins).names.clone();
+        check(&draft, others.chain(plugins.iter().map(String::as_str)))?;
         let known = match id {
             Some(id) => Some(
                 servers
@@ -531,7 +565,8 @@ impl McpServers {
         let mut given = HashMap::new();
         let mut servers = Vec::new();
         let is_given = |server: &McpServer| is_on(server) && can_be_given(server, agent);
-        for server in self.list().into_iter().filter(is_given) {
+        let all = self.list().into_iter().chain(self.of_plugins());
+        for server in all.filter(is_given) {
             servers.push(ToolServer {
                 name: server.name.clone(),
                 reach: reach(&server),
@@ -600,9 +635,11 @@ impl McpServers {
             let ticket = given.get(session_id)?.get(name)?;
             (ticket.id.clone(), ticket.fingerprint.clone())
         };
+        let is_it = |server: &McpServer| server.id == id && server.fingerprint == fingerprint;
         self.as_seen(&id, &fingerprint)
             .ok()
             .filter(|server| self.are_allowed() && is_on(server))
+            .or_else(|| self.of_plugins().into_iter().find(is_it))
     }
 }
 
@@ -640,7 +677,28 @@ fn reach(server: &McpServer) -> ServerReach {
     }
 }
 
-fn value_name(server_id: &str, variable: &str) -> String {
+/// The tools of a plugin as a server the user has said yes to with it.
+pub(crate) fn plugin_server(
+    id: String,
+    name: String,
+    endpoint: McpEndpoint,
+    variables: Vec<McpVariableState>,
+) -> McpServer {
+    let fingerprint = fingerprint(&endpoint, variables.iter().map(|it| it.name.as_str()));
+    McpServer {
+        id,
+        name,
+        endpoint,
+        variables,
+        fingerprint,
+        approval: McpApproval::Approved,
+        enabled: true,
+        last_trial: None,
+        account: McpAccount::None,
+    }
+}
+
+pub(crate) fn value_name(server_id: &str, variable: &str) -> String {
     format!("mcp/{server_id}/{variable}")
 }
 

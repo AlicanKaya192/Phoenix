@@ -5,8 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
-# Stand-ins of the test kit for the CLI and for an MCP server, built here so
-# that these tests run on their own.
+# Stand-ins of the test kit for the CLI, for an MCP server and for a plugin,
+# built here so that these tests run on their own.
 [[bin]]
 name = "guvenlik-sahte-claude"
 path = "../../crates/phoenix-testkit/src/bin/fake-claude-tools.rs"
@@ -15,6 +15,11 @@ test = false
 [[bin]]
 name = "guvenlik-sahte-sunucu"
 path = "../../crates/phoenix-testkit/src/bin/fake-mcp-server.rs"
+test = false
+
+[[bin]]
+name = "guvenlik-sahte-eklenti"
+path = "../../crates/phoenix-testkit/src/bin/fake-plugin.rs"
 test = false
 
 # The product's core process, built where the tests can start it.

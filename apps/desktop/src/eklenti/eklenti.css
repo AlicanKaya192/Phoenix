@@ -1,0 +1,228 @@
+/* The plugins' page and its dialogs (v5c.py, the `x5c-plg` rules). */
+
+.ekl-liste {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ekl-kart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.ekl-kart:first-child {
+  border-top: 0;
+}
+
+.ekl-bas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ekl-simge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--muted);
+}
+
+.ekl-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ekl-ad > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ekl-ad span,
+.ekl-kapali {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ekl-bas > .pill,
+.ekl-kapali {
+  flex: none;
+}
+
+.ekl-aciklama {
+  margin: 0;
+  padding-left: 46px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.ekl-haplar,
+.ekl-istekler {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ekl-haplar {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 46px;
+}
+
+.ekl-haplar li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 13px;
+  background: var(--raised);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ekl-istekler {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ekl-istekler li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ekl-haplar svg,
+.ekl-istekler svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.ekl-haplar li > span:first-of-type,
+.ekl-istekler li > span:first-of-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-kotu] > svg {
+  color: var(--err);
+}
+
+[data-yok] > svg {
+  color: var(--faint);
+}
+
+.ekl-not {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+[data-kotu] > .ekl-not {
+  background: color-mix(in srgb, var(--err) 14%, transparent);
+  color: var(--err);
+}
+
+.ekl-uyari {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 46px;
+  font-size: 13px;
+  color: var(--warn);
+}
+
+.ekl-uyari svg,
+.ekl-uyari .btn2 {
+  flex: none;
+}
+
+.ekl-neden {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ekl-klasor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.ekl-yol {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+
+.ekl-tanim,
+.ekl-koruma {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.ekl-tanim {
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.ekl-koruma {
+  background: var(--raised);
+}
+
+.ekl-tanim .flbl,
+.ekl-koruma .flbl {
+  margin-bottom: 2px;
+}
+
+.ekl-tanim dl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.ekl-tanim dl > div {
+  display: grid;
+  grid-template-columns: minmax(70px, max-content) minmax(0, 1fr);
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ekl-tanim dt {
+  min-width: 90px;
+  color: var(--faint);
+}
+
+.ekl-tanim dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

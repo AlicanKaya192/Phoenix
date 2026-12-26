@@ -1017,6 +1017,14 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
+            Request::Plugins { request } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || core.answer_about_plugins(request))
+                    .await
+                    .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                    .map(|reply| ResponseBody::Plugins { reply })
+                    .map_err(|failure| core_error(failure.into()))
+            }
             Request::Browser { request } => self.on_browser(request).await,
             Request::Logins { request } => self.on_logins(request),
             Request::Recipes { request } => self.on_recipes(request).await,

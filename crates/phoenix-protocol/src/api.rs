@@ -135,8 +135,9 @@ pub enum ApiSpeaker {
 }
 
 /// What a listener hears of. No text of a session is in it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
+#[ts(export)]
 pub enum ApiEventKind {
     SessionStarted,
     TurnStarted,

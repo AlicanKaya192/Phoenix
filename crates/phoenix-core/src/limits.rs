@@ -530,6 +530,8 @@ mod tests {
         ("later_messages", Held::WhereUsed),
         // By `Triggers::is_allowed`, before each request, hook and turn.
         ("triggers", Held::WhereUsed),
+        // By `Plugins::to_run` and, for their tools, by `McpServers`.
+        ("plugins", Held::WhereUsed),
         // By `AgentBrowsers::is_on`, before each step.
         ("browser", Held::WhereUsed),
         // They are filled in only in a step of that browser.

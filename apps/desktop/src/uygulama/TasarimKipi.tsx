@@ -1229,6 +1229,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="mcp-dene" />;
     case "ayarlar-mcp-hesap":
       return <AyarlarTasarimi ekran="mcp-hesap" />;
+    case "ayarlar-eklentiler":
+      return <AyarlarTasarimi ekran="eklentiler" />;
+    case "ayarlar-eklentiler-kur":
+      return <AyarlarTasarimi ekran="eklentiler-kur" />;
+    case "ayarlar-eklentiler-ac":
+      return <AyarlarTasarimi ekran="eklentiler-ac" />;
     case "ayarlar-tetikleyiciler":
       return <AyarlarTasarimi ekran="tetikleyiciler" />;
     case "ayarlar-tetikleyiciler-kanca":

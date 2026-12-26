@@ -164,7 +164,7 @@ pub(super) fn answer<L: AgentLauncher>(
 
 /// What a listener is told of an event, if anything. The event itself, with
 /// its text, stays here.
-pub(super) fn told(event: &Event) -> Option<ApiEvent> {
+pub(crate) fn told(event: &Event) -> Option<ApiEvent> {
     let kind = match &event.kind {
         EventKind::SessionStarted { .. } => ApiEventKind::SessionStarted,
         EventKind::UserMessage { .. }

@@ -64,13 +64,22 @@ async fn run_within(limit: Duration, launch: &McpLaunch, folder: &Path) -> McpTr
 
 /// The server and all it started. They end with this, also when the trial is
 /// given up in the middle because the window that asked for it is gone.
-struct Tried(ProcessGroup);
+pub(crate) struct Tried(ProcessGroup);
 
 impl Drop for Tried {
     fn drop(&mut self) {
         // Failure here means the processes are already gone.
         let _ = self.0.terminate();
     }
+}
+
+/// Starts a program that goes on for as long as what is returned, and ends
+/// with Phoenix however that ends.
+pub(crate) fn start_program(launch: &McpLaunch, folder: &Path) -> Option<(Child, Tried)> {
+    let command = program(&launch.command, &launch.args).ok()?;
+    let (child, group) = start(command.into(), launch, folder).ok()?;
+    group.0.end_with_us().ok()?;
+    Some((child, group))
 }
 
 /// Starts the server in a group of its own, so that nothing it starts can

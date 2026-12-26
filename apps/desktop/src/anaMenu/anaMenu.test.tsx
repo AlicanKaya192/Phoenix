@@ -454,7 +454,7 @@ describe("the main menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
 
     await userEvent.click(satir("Eklentiler"));
-    expect(screen.getByRole("heading", { name: "MCP sunucuları" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Eklentiler" })).toBeTruthy();
   });
 
   it("keeps the rest of the sidebar's rows under the last one", async () => {

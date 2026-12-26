@@ -34,6 +34,7 @@ export const en: AyarMetinleri = {
     komutlar: "The command and skill files on this computer.",
     hesaplar: "Connected agent CLIs, usage and local models found on this computer.",
     mcp: "Tool servers the agents use: add, import, try.",
+    eklentiler: "Plugins installed from a local folder; each is a separate program.",
     vault: "A memory for your notes, your decisions and your agents, if you want one.",
     hafiza: "What agents remember about a project. Each new memory is written only if you agree.",
     gorunum: "Theme, text and motion.",

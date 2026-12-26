@@ -32,6 +32,7 @@ export const tr = {
     komutlar: "Bu bilgisayardaki komut ve beceri dosyaları.",
     hesaplar: "Bağlı ajan CLI'ları, kullanım ve bilgisayarda bulunan yerel modeller.",
     mcp: "Ajanların kullandığı araç sunucuları: ekle, içe aktar, dene.",
+    eklentiler: "Yerel klasörden kurulan eklentiler; her biri ayrı bir programdır.",
     vault: "Notların, kararların ve ajanların hafızası; istersen kullan.",
     hafiza: "Ajanların projede hatırladıkları. Her yeni kayıt senin onayınla yazılır.",
     gorunum: "Tema, yazı ve hareket.",

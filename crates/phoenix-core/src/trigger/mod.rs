@@ -22,7 +22,8 @@ use phoenix_protocol::{
 use phoenix_store::{SecretVault, StoreError, mask_secrets};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use signature::{hex, is_same, sign};
+pub(crate) use signature::hex;
+use signature::{is_same, sign};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};

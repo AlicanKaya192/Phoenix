@@ -25,8 +25,8 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEBHOOK_PORTS, Workspace,
-    keep_checkpoints, merge_memories, tell_finishes, tend_hooks, tend_later, tend_routines, usage,
-    watch_agents,
+    keep_checkpoints, merge_memories, tell_finishes, tend_hooks, tend_later, tend_plugins,
+    tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -51,6 +51,8 @@ const LIBRARY_COPIES_FOLDER: &str = "library-copies";
 const SKILLS_FOLDER: &str = "skills";
 /// The files the user writes or takes in, one for each recipe.
 const RECIPES_FOLDER: &str = "recipes";
+/// Holds Phoenix's copies of the plugins.
+const PLUGINS_FOLDER: &str = "plugins";
 const SKILLS_ON_THE_WAY_FOLDER: &str = "skills-on-the-way";
 const REMOVED_SKILLS_FOLDER: &str = "removed-skills";
 const VAULT_SERVICE: &str = "Phoenix";
@@ -284,6 +286,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         .protecting(vec![data_dir.clone()])
         .with_skills(Arc::clone(&skills))
         .with_recipes(data_dir.join(RECIPES_FOLDER))
+        .with_plugins(data_dir.join(PLUGINS_FOLDER))
         .browsing_with(Arc::new(ThisBrowser::find()))
         .held_to_policy(policy)
         .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
@@ -320,6 +323,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     ));
     let later = tokio::spawn(tend_later(Arc::clone(&core)));
     let hooks = tokio::spawn(tend_hooks(Arc::clone(&core), core.subscribe()));
+    let plugins = tokio::spawn(tend_plugins(Arc::clone(&core), core.subscribe()));
     let tending = Arc::clone(&core);
     tokio::spawn(async move { tending.tend_threads().await });
     let program = env::current_exe()?;
@@ -351,6 +355,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     routines.abort();
     later.abort();
     hooks.abort();
+    plugins.abort();
     core.merges().close().await;
     core.stop_all_sessions().await;
     Ok(())
