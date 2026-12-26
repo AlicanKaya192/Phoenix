@@ -4,6 +4,7 @@ import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
+import type { RecipeRequest } from "../protokol/uretilen/RecipeRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import type { RoomRequest } from "../protokol/uretilen/RoomRequest";
 import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
@@ -168,6 +169,8 @@ export const ISTEK_SINIFI = {
   merge: "onay",
   // As the strictest of what it holds; `RUTIN_ISTEK_SINIFI` tells them apart.
   routines: "onay",
+  // As the strictest of what it holds; `TARIF_ISTEK_SINIFI` tells them apart.
+  recipes: "onay",
   // As the strictest of what it holds; `TETIK_ISTEK_SINIFI` tells them apart.
   triggers: "onay",
   // As the strictest of what it holds; `SONRA_ISTEK_SINIFI` tells them apart.
@@ -293,6 +296,21 @@ export const RUTIN_ISTEK_SINIFI = {
   stop_run: "yerinde",
 } as const satisfies Record<RoutineRequest["kind"], IstekSinifi>;
 
+/** The same for what one `recipes` request holds. */
+export const TARIF_ISTEK_SINIFI = {
+  look: "okur",
+  preview: "okur",
+  import: "yerinde",
+  remove: "yerinde",
+  set_depth: "yerinde",
+  stop_batch: "yerinde",
+  remove_batch: "yerinde",
+  // These have work done while nobody asks.
+  approve: "onay",
+  start_batch: "onay",
+  go_on_with_batch: "onay",
+} as const satisfies Record<RecipeRequest["kind"], IstekSinifi>;
+
 /** The same for what one `triggers` request holds. */
 export const TETIK_ISTEK_SINIFI = {
   look: "okur",
@@ -337,6 +355,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return KUYRUK_ISTEK_SINIFI[istek.params.request.kind];
     case "routines":
       return RUTIN_ISTEK_SINIFI[istek.params.request.kind];
+    case "recipes":
+      return TARIF_ISTEK_SINIFI[istek.params.request.kind];
     case "triggers":
       return TETIK_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":

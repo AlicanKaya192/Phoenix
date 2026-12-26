@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
+import { ORNEK_TARIFLER } from "../tarif/ornekTarifler";
 import { Cerceve } from "../uygulama/Cerceve";
 import { useRutinMetinleri } from "./metinler";
 import * as ornek from "./ornekRutinler";
@@ -38,6 +39,7 @@ export function RutinTasarimi({
             projeler={ornek.ORNEK_PROJELER}
             onKlasorSec={async () => null}
             tanimlar={ornek.ORNEK_TANIMLAR}
+            tarifler={ORNEK_TARIFLER.recipes}
             ajanlar={ornek.ORNEK_LISTE.agents}
             sonrakiler={async () => ornek.ORNEK_SONRAKILER}
             onKaydet={async () => null}

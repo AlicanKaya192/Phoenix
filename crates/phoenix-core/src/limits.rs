@@ -510,6 +510,10 @@ mod tests {
         // By `Routines::due`, before each run, and by the ceiling in it.
         ("routines", Held::WhereUsed),
         ("routine_runs", Held::OpensNothing),
+        // By `Routines::task_to_start`, before each task.
+        ("batches", Held::WhereUsed),
+        // An approval opens nothing by itself: a run does, and it is held.
+        ("recipes", Held::OpensNothing),
         // By `LaterMessages::take_due`, before each goes out.
         ("later_messages", Held::WhereUsed),
         // By `Triggers::is_allowed`, before each request, hook and turn.

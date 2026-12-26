@@ -82,6 +82,7 @@ import { useSonraMetinleri } from "../sonra/metinler";
 import * as sonra from "../sonra/ornekSonra";
 import { SonrakiMesajlar } from "../sonra/SonrakiMesajlar";
 import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
+import { TarifTasarimi } from "../tarif/TarifTasarimi";
 import {
   ORNEK_ONIZLEME as ORNEK_TASIMA,
   ORNEK_TASINAN,
@@ -609,6 +610,12 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <RutinTasarimi hal="liste" kenar={<SohbetKenari secili={null} rutinlerde />} />;
     case "rutinler-uyari":
       return <RutinTasarimi hal="uyari" kenar={<SohbetKenari secili={null} rutinlerde />} />;
+    case "rutin-tarifler":
+      return <TarifTasarimi hal="tarifler" kenar={<SohbetKenari secili={null} rutinlerde />} />;
+    case "rutin-tarif-ice-aktar":
+      return <TarifTasarimi hal="ice-aktar" kenar={<SohbetKenari secili={null} rutinlerde />} />;
+    case "rutin-yiginlar":
+      return <TarifTasarimi hal="yiginlar" kenar={<SohbetKenari secili={null} rutinlerde />} />;
     case "rutin-yeni":
       return <RutinTasarimi hal="yeni" kenar={<SohbetKenari secili={null} rutinlerde />} />;
     case "oda-pano":

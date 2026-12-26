@@ -57,6 +57,7 @@ fn draft() -> RoutineDraft {
         model: None,
         definition_id: None,
         task: "Testleri çalıştır, sonucu özetle.".to_owned(),
+        recipe: None,
         schedule: RoutineSchedule::Daily { at: 120 },
         hours: None,
         outside_hours: OutsideHours::Wait,
@@ -459,7 +460,9 @@ fn run_without_usage_is_tried_again_when_there_is_some_and_not_all_the_time() {
     let bench = bench("kota");
     bench.on(draft());
     let start = bench.due(at(21, 2, 0)).remove(0);
-    let started = bench.routines.started(&start.run_id, "s", "rutin/gece");
+    let started = bench
+        .routines
+        .started(&start.run_id, "s", Some("rutin/gece"), None);
     started.expect("it is kept");
     let quota = QuotaWait {
         since_ms: at(21, 2, 10),
@@ -504,7 +507,9 @@ fn run_without_usage_does_not_go_on_where_the_policy_file_forbids_it() {
     let bench = bench("kota-ilke");
     bench.on(draft());
     let start = bench.due(at(21, 2, 0)).remove(0);
-    let started = bench.routines.started(&start.run_id, "s", "rutin/gece");
+    let started = bench
+        .routines
+        .started(&start.run_id, "s", Some("rutin/gece"), None);
     started.expect("it is kept");
     let waits = Standing {
         outcome: RunOutcome::WaitsForQuota,

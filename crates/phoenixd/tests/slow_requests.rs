@@ -123,6 +123,7 @@ fn routine() -> RoutineDraft {
         model: None,
         definition_id: None,
         task: "Testler".to_owned(),
+        recipe: None,
         schedule: RoutineSchedule::Every { minutes: 60 },
         hours: None,
         outside_hours: OutsideHours::Wait,

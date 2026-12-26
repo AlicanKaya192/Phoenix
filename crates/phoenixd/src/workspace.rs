@@ -175,6 +175,15 @@ impl Workspace {
         Ok(())
     }
 
+    /// Keeps the folder as it is now, and says by which name it comes back.
+    pub(crate) fn keep_as_it_is(
+        &self,
+        folder: &Path,
+        label: &str,
+    ) -> Result<String, WorkspaceError> {
+        Ok(self.checkpoints_of(folder)?.take(label)?.id)
+    }
+
     fn checkpoints_of(&self, folder: &Path) -> Result<Checkpoints, WorkspaceError> {
         Ok(Checkpoints::new(&self.checkpoints, folder)?)
     }

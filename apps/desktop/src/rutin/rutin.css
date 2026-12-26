@@ -1,9 +1,18 @@
 /* The routines beside the sidebar (v5a.py `CSS_EK`). */
 
+/* In a narrow window the title gives way, not the tabs and the buttons. */
 .rtn-baslik {
+  display: block;
   margin: 0;
   font-size: inherit;
   line-height: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rtn-baslik ~ :not(.sp) {
+  flex: none;
 }
 
 .rtn-bayrak {
@@ -469,5 +478,13 @@
 @media (max-width: 1000px) {
   .rtn-sayfa {
     padding: 20px 20px 32px;
+  }
+}
+
+/* A narrow header has room for the sign alone; its words stay for a reader. */
+@media (max-width: 1180px) {
+  .rtn-bayrak {
+    gap: 0;
+    font-size: 0;
   }
 }

@@ -35,6 +35,8 @@ export const SONUC_RENGI: Record<RunOutcome, SonucRengi> = {
   interrupted: "hata",
   over_limit: "hata",
   spending_lost: "hata",
+  command_failed: "hata",
+  recipe_not_ready: "idle",
   spending_unknown: "idle",
   agent_not_ready: "hata",
   no_repository: "hata",

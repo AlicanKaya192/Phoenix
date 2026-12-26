@@ -1,14 +1,15 @@
 //! Starts the runs of the routines when they are due, each in a worktree of
 //! its own, and answers what the window asks about them.
 
+use crate::batches::{begin_task, do_chore};
 use crate::board::CardProject;
 use crate::service::{CoreService, core_error};
 use crate::workspace::{Workspace, WorkspaceError, plain_name};
-use phoenix_core::{AgentLauncher, Core, RoutineFault, RunStart, now_ms};
+use phoenix_core::{AgentLauncher, BatchPlace, Core, RoutineFault, RunStart, now_ms};
 use phoenix_git::Worktree;
 use phoenix_protocol::{
-    BoardRefusal, Event, ResponseBody, RoutineDraft, RoutineRefusal, RoutineReply, RoutineRequest,
-    RpcError, RunOutcome,
+    BoardRefusal, Event, RecipeRefusal, ResponseBody, RoutineDraft, RoutineRefusal, RoutineReply,
+    RoutineRequest, RpcError, RunOutcome,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -58,6 +59,14 @@ pub async fn tend_routines<L: AgentLauncher>(
                     let (core, workspace) = (Arc::clone(&core), Arc::clone(&workspace));
                     tokio::spawn(async move { begin(core, workspace, &opening, start).await });
                 }
+                for run_id in core.routines().take_between() {
+                    let core = Arc::clone(&core);
+                    tokio::spawn(async move { go_on(core, run_id).await });
+                }
+                for chore in core.routines().take_chores() {
+                    let (core, workspace) = (Arc::clone(&core), Arc::clone(&workspace));
+                    tokio::spawn(async move { do_chore(core, workspace, chore).await });
+                }
             }
             Err(failure) => eprintln!("phoenixd: no routine could start: {failure}"),
         }
@@ -103,6 +112,17 @@ pub async fn tend_later<L: AgentLauncher>(core: Arc<Core<L>>) {
     }
 }
 
+/// Goes on with a run between two of its steps.
+async fn go_on<L: AgentLauncher>(core: Arc<Core<L>>, run_id: String) {
+    if let Err(failure) = core.go_on(&run_id).await {
+        eprintln!("phoenixd: a run did not go on: {failure}");
+        let noted = core.routines().did_not_start(&run_id, RunOutcome::Failed);
+        if let Err(failure) = noted {
+            eprintln!("phoenixd: a run that did not go on was not noted: {failure}");
+        }
+    }
+}
+
 /// Starts one run, or notes why there is none.
 async fn begin<L: AgentLauncher>(
     core: Arc<Core<L>>,
@@ -111,7 +131,18 @@ async fn begin<L: AgentLauncher>(
     start: RunStart,
 ) {
     let one_at_a_time = opening.lock().await;
-    let opened = open(&workspace, &start).await;
+    let place = start.task.as_ref().and_then(|task| task.place.clone());
+    let opened = match place {
+        Some(BatchPlace { folder, branch }) => Ok(Worktree {
+            path: folder,
+            branch,
+        }),
+        None => open(&workspace, &start).await,
+    };
+    let opened = match opened {
+        Ok(worktree) => begin_task(&core, &workspace, &start, worktree).await,
+        failed => failed,
+    };
     drop(one_at_a_time);
     let failed = match opened {
         Err(outcome) => outcome,
@@ -121,9 +152,12 @@ async fn begin<L: AgentLauncher>(
                 Ok(_) => return,
                 Err(failure) => {
                     eprintln!("phoenixd: a run did not start: {failure}");
-                    let unused = move || workspace.close_unused(&worktree);
-                    // One that cannot be taken back is among the others.
-                    let _ = tokio::task::spawn_blocking(unused).await;
+                    // The worktree of a batch is for its other tasks too.
+                    if start.task.is_none() {
+                        let unused = move || workspace.close_unused(&worktree);
+                        // One that cannot be taken back is among the others.
+                        let _ = tokio::task::spawn_blocking(unused).await;
+                    }
                     Core::<L>::outcome_of(&failure)
                 }
             }
@@ -137,8 +171,8 @@ async fn begin<L: AgentLauncher>(
 async fn open(workspace: &Arc<Workspace>, start: &RunStart) -> Result<Worktree, RunOutcome> {
     let (workspace, start) = (Arc::clone(workspace), start.clone());
     let opening = tokio::task::spawn_blocking(move || {
-        let project = PathBuf::from(&start.draft.project);
-        workspace.open_for_run(&project, &start.draft.name, &start.day)
+        let project = PathBuf::from(&start.project);
+        workspace.open_for_run(&project, &start.name, &start.day)
     });
     match opening.await {
         Ok(Ok(Some(worktree))) => Ok(worktree),
@@ -202,6 +236,15 @@ impl<L: AgentLauncher> CoreService<L> {
 
     /// What only a look at the project and at the user's agents tells.
     async fn problem_with(&self, draft: &RoutineDraft) -> Result<Option<RoutineRefusal>, RpcError> {
+        if let Some(recipe) = &draft.recipe
+            && let Some(problem) = self.problem_with_recipe(recipe).await?
+        {
+            return Ok(Some(match problem {
+                RecipeRefusal::NotApproved => RoutineRefusal::RecipeNotApproved,
+                RecipeRefusal::HasProblem => RoutineRefusal::RecipeHasProblem,
+                _ => RoutineRefusal::NoSuchRecipe,
+            }));
+        }
         let is_gone = |id: &String| !self.core.has_definition(id);
         if draft.definition_id.as_ref().is_some_and(is_gone) {
             return Ok(Some(RoutineRefusal::NoSuchAgent));

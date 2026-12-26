@@ -6,37 +6,48 @@
 //! A run that was due while Phoenix was closed is never made up for by
 //! itself: the user is asked, once, however many there were.
 
+mod batch;
 pub(crate) mod calendar;
 mod cron;
 pub(crate) mod record;
 mod schedule;
+mod steps;
 
 use crate::agent::tells_spending;
 use crate::core::is_model_id;
 use crate::guidelines::is_one_line;
 use crate::limits::{Limits, Surface};
+use crate::merge::command::Halt;
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
+use batch::KeptBatch;
+pub use batch::{BatchChore, ChoreKind};
 use calendar::shown_at;
 use phoenix_permission::UnwatchedRules;
 use phoenix_platform::utc_offset_secs;
 use phoenix_protocol::{
-    AgentKind, LEAST_SPENDING_LIMIT, LONGEST_ROUTINE_NAME, LONGEST_ROUTINE_RULE,
-    LONGEST_ROUTINE_TASK, MOST_ROUTINE_RULES, MOST_ROUTINES, MOST_SPENDING_LIMIT, MissedRun,
-    OutsideHours, QuotaWait, Routine, RoutineDraft, RoutineListing, RoutineRefusal, RoutineRule,
-    RoutineRun, RoutineSchedule, RunOutcome, WhenMissed,
+    AgentKind, LEAST_SPENDING_LIMIT, LONGEST_RECIPE_VALUE, LONGEST_ROUTINE_NAME,
+    LONGEST_ROUTINE_RULE, LONGEST_ROUTINE_TASK, MOST_ROUTINE_RULES, MOST_ROUTINES,
+    MOST_SPENDING_LIMIT, MissedRun, OutsideHours, QuotaWait, RecipeUse, Routine, RoutineDraft,
+    RoutineListing, RoutineRefusal, RoutineRule, RoutineRun, RoutineSchedule, RunOutcome,
+    WhenMissed,
 };
 use phoenix_store::{StoreError, mask_secrets};
 use record::Standing;
 use schedule::{are_hours, is_within, last_until, next_after, opening_after, problem_of};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tokio::sync::Notify;
+use steps::Run;
+pub(crate) use steps::{DoneStep, Progress};
+use tokio::sync::{Notify, watch};
 
 /// The store's names for the routines and for their runs.
 pub(crate) const ROUTINES: &str = "routines";
 pub(crate) const ROUTINE_RUNS: &str = "routine_runs";
+pub(crate) const BATCHES: &str = "batches";
 /// The oldest go first.
 const MOST_RUNS: usize = 200;
 /// A run that starts this late was not missed; the computer was only busy.
@@ -85,16 +96,70 @@ pub enum NotSetOff {
     Store(#[from] StoreError),
 }
 
+/// What a run does.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Job {
+    Task {
+        agent: AgentKind,
+        model: Option<String>,
+        definition_id: Option<String>,
+        task: String,
+    },
+    Recipe(RecipeUse),
+}
+
+/// Where a batch does its tasks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BatchPlace {
+    pub folder: PathBuf,
+    pub branch: String,
+}
+
+/// Which run a chat is of, and what it may spend.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RunOf {
+    pub run_id: String,
+    /// The routine or the batch.
+    pub owner_id: String,
+    pub name: String,
+    pub limit_micro_usd: u64,
+}
+
+impl RunStart {
+    pub(crate) fn run(&self) -> RunOf {
+        RunOf {
+            run_id: self.run_id.clone(),
+            owner_id: self.routine_id.clone(),
+            name: self.name.clone(),
+            limit_micro_usd: self.limit_micro_usd,
+        }
+    }
+}
+
 /// A run that is to start now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunStart {
     pub run_id: String,
+    /// The routine or the batch it is of.
     pub routine_id: String,
-    pub draft: RoutineDraft,
+    pub name: String,
+    pub project: String,
+    pub limit_micro_usd: u64,
+    pub job: Job,
     /// What came with the request that set it off.
     pub data: Option<String>,
     /// The local day, as `1225` for the 25th of December.
     pub day: String,
+    /// Set for a task of a batch.
+    pub task: Option<TaskStart>,
+}
+
+/// How a task of a batch begins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskStart {
+    /// The worktree the batch has already.
+    pub place: Option<BatchPlace>,
+    pub is_first_try: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,6 +199,7 @@ impl Kept {
             session_id: None,
             question: None,
             quota: None,
+            said: None,
         }
     }
 }
@@ -141,13 +207,15 @@ impl Kept {
 #[derive(Debug, Clone, Default)]
 struct State {
     routines: Vec<Kept>,
+    /// The newest first, those of the batches among them.
+    runs: Vec<Run>,
     /// The newest first.
-    runs: Vec<RoutineRun>,
+    batches: Vec<KeptBatch>,
 }
 
 impl State {
     fn load(recorder: &Recorder) -> Self {
-        let mut runs: Vec<RoutineRun> = read(recorder.setting(ROUTINE_RUNS));
+        let mut runs: Vec<Run> = read(recorder.setting(ROUTINE_RUNS));
         for run in &mut runs {
             // Its agent ended with Phoenix.
             if matches!(run.outcome, RunOutcome::Running | RunOutcome::NeedsUser) {
@@ -158,6 +226,7 @@ impl State {
         Self {
             routines: read(recorder.setting(ROUTINES)),
             runs,
+            batches: read(recorder.setting(BATCHES)),
         }
     }
 
@@ -172,8 +241,16 @@ impl State {
             .any(|run| run.routine_id == routine_id && run.outcome.is_open())
     }
 
+    /// What a run may do, of a routine or of a batch.
+    fn rules_of(&self, owner_id: &str) -> Option<&[RoutineRule]> {
+        let routine = self.routines.iter().find(|it| it.id == owner_id);
+        routine
+            .map(|routine| routine.draft.rules.as_slice())
+            .or_else(|| self.rules_of_batch(owner_id))
+    }
+
     fn note(&mut self, run: RoutineRun) {
-        self.runs.insert(0, run);
+        self.runs.insert(0, run.into());
         self.runs.truncate(MOST_RUNS);
     }
 }
@@ -193,6 +270,12 @@ pub struct Routines {
     state: Mutex<State>,
     /// What the user has asked for now, whatever the time.
     wanted: Mutex<Vec<RunStart>>,
+    /// The runs whose agent is done with a step and that have more to do.
+    between: Mutex<Vec<String>>,
+    /// Ends the command of a step, by the run.
+    halts: Mutex<HashMap<String, watch::Sender<Option<Halt>>>>,
+    /// The batches somebody does a chore for.
+    busy: Mutex<HashSet<String>>,
     opened_ms: u64,
     /// Told when there may be something to start.
     changed: Notify,
@@ -208,6 +291,9 @@ impl Routines {
             recorder,
             limits,
             wanted: Mutex::default(),
+            between: Mutex::default(),
+            halts: Mutex::default(),
+            busy: Mutex::default(),
             opened_ms: now_ms(),
             changed: Notify::new(),
             waiting_changed: Notify::new(),
@@ -231,7 +317,7 @@ impl Routines {
         let state = lock(&self.state);
         RoutineListing {
             routines: state.routines.iter().map(Kept::shown).collect(),
-            runs: state.runs.clone(),
+            runs: state.runs_of_routines(),
             opened_ms: self.opened_ms,
             agents: AGENTS
                 .into_iter()
@@ -387,8 +473,12 @@ impl Routines {
         RunStart {
             run_id: run.id.clone(),
             routine_id: routine.id.clone(),
-            draft: routine.draft.clone(),
+            name: routine.draft.name.clone(),
+            project: routine.draft.project.clone(),
+            limit_micro_usd: routine.draft.spending_limit_micro_usd,
+            job: job_of(&routine.draft),
             data: None,
+            task: None,
             day: format!("{:02}{:02}", date.month, date.day),
         }
     }
@@ -417,6 +507,9 @@ impl Routines {
             for at in 0..state.routines.len() {
                 self.come_due(state, at, now_ms);
                 starts.extend(self.start_of(state, at, now_ms));
+            }
+            for at in 0..state.batches.len() {
+                starts.extend(self.task_to_start(state, at, now_ms));
             }
         })?;
         starts.append(&mut lock(&self.wanted));
@@ -534,18 +627,24 @@ impl Routines {
 
     /// The run did not come to an agent.
     pub fn did_not_start(&self, run_id: &str, outcome: RunOutcome) -> Result<(), StoreError> {
-        self.on_run(run_id, |run| run.outcome = outcome)
+        self.on_run(run_id, |run| run.outcome = outcome)?;
+        self.changed.notify_one();
+        Ok(())
     }
 
     pub(crate) fn started(
         &self,
         run_id: &str,
         session_id: &str,
-        branch: &str,
+        branch: Option<&str>,
+        progress: Option<Progress>,
     ) -> Result<(), StoreError> {
         self.on_run(run_id, |run| {
             run.session_id = Some(session_id.to_owned());
-            run.branch = Some(branch.to_owned());
+            if let Some(branch) = branch {
+                run.branch = Some(branch.to_owned());
+            }
+            run.progress = progress.or(run.progress.take());
         })
     }
 
@@ -554,29 +653,31 @@ impl Routines {
         lock(&self.state)
             .runs
             .iter()
-            .find(|run| run.outcome.is_open() && run.session_id.as_deref() == Some(session_id))
-            .map(|run| (run.id.clone(), run.spending_limit_micro_usd))
+            .find(|run| is_at_work(run) && run.session_id.as_deref() == Some(session_id))
+            .map(|run| (run.id.clone(), run.left_micro_usd()))
     }
 
     /// The sessions of the runs that go on.
     pub(crate) fn open_runs(&self) -> Vec<(String, String, u64)> {
         let state = lock(&self.state);
-        let open = state.runs.iter().filter(|run| run.outcome.is_open());
+        let open = state.runs.iter().filter(|run| is_at_work(run));
         open.filter_map(|run| {
             let session_id = run.session_id.clone()?;
-            Some((session_id, run.id.clone(), run.spending_limit_micro_usd))
+            Some((session_id, run.id.clone(), run.left_micro_usd()))
         })
         .collect()
     }
 
     pub(crate) fn stands(&self, run_id: &str, now: Standing) -> Result<(), StoreError> {
         let waits = now.quota.is_some();
+        let is_over = !now.outcome.is_open();
         self.keep(|state| {
             let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) else {
                 return;
             };
             run.outcome = now.outcome;
-            run.spent_micro_usd = now.spent_micro_usd;
+            let before = run.spent_before();
+            run.spent_micro_usd = now.spent_micro_usd.map(|spent| spent + before);
             run.question = now.question;
             run.quota = now.quota;
             let has_told_all =
@@ -590,6 +691,10 @@ impl Routines {
         })?;
         if waits {
             self.waiting_changed.notify_one();
+        }
+        if is_over {
+            // A batch goes on with its next task.
+            self.changed.notify_one();
         }
         Ok(())
     }
@@ -606,16 +711,21 @@ impl Routines {
             return Ok(back);
         }
         self.keep(|state| {
-            let routines = &state.routines;
+            let (routines, batches) = (&state.routines, &state.batches);
             for run in &mut state.runs {
                 let routine = routines.iter().find(|it| it.id == run.routine_id);
-                let (Some(quota), Some(session_id), Some(routine)) =
-                    (run.quota, run.session_id.clone(), routine)
+                let is_of_a_batch = batches.iter().any(|it| it.shown.id == run.routine_id);
+                let agent = match &run.progress {
+                    Some(progress) if is_of_a_batch || routine.is_some() => Some(progress.agent),
+                    _ => routine.map(|routine| routine.draft.agent),
+                };
+                let (Some(quota), Some(session_id), Some(agent)) =
+                    (run.quota, run.session_id.clone(), agent)
                 else {
                     continue;
                 };
                 let is_time = now_ms >= quota.since_ms + TRY_AGAIN_MS;
-                if is_time && is_back(routine.draft.agent, quota) {
+                if is_time && is_back(agent, quota) {
                     run.outcome = RunOutcome::Running;
                     run.quota = None;
                     back.push((run.id.clone(), session_id));
@@ -664,11 +774,7 @@ impl Routines {
         self.on_waiting(run_id, |run| run.quota = Some(past))
     }
 
-    fn on_waiting(
-        &self,
-        run_id: &str,
-        change: impl FnOnce(&mut RoutineRun),
-    ) -> Result<(), RoutineFault> {
+    fn on_waiting(&self, run_id: &str, change: impl FnOnce(&mut Run)) -> Result<(), RoutineFault> {
         self.change(|state| {
             let mut runs = state.runs.iter_mut();
             let waiting = runs.find(|run| run.id == run_id && run.quota.is_some());
@@ -689,17 +795,16 @@ impl Routines {
     /// What a run of this routine may do now: nothing once it is gone.
     pub(crate) fn rules_of(&self, routine_id: &str) -> UnwatchedRules {
         let state = lock(&self.state);
-        let routine = state.routines.iter().find(|it| it.id == routine_id);
-        routine
-            .and_then(|routine| UnwatchedRules::new(&routine.draft.rules).ok())
+        let rules = state.rules_of(routine_id);
+        rules
+            .and_then(|rules| UnwatchedRules::new(rules).ok())
             .unwrap_or_default()
     }
 
     /// What the agent of such a run is told beside its task.
     pub(crate) fn told(&self, routine_id: &str) -> String {
         let state = lock(&self.state);
-        let routine = state.routines.iter().find(|it| it.id == routine_id);
-        let rules = routine.map_or(&[][..], |routine| &routine.draft.rules);
+        let rules = state.rules_of(routine_id).unwrap_or_default();
         let named: Vec<String> = rules.iter().map(rule_told).collect();
         let named = if named.is_empty() {
             "- nothing".to_owned()
@@ -714,7 +819,7 @@ impl Routines {
         )
     }
 
-    fn on_run(&self, run_id: &str, change: impl FnOnce(&mut RoutineRun)) -> Result<(), StoreError> {
+    fn on_run(&self, run_id: &str, change: impl FnOnce(&mut Run)) -> Result<(), StoreError> {
         self.keep(|state| {
             if let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) {
                 change(run);
@@ -756,6 +861,10 @@ impl Routines {
         if runs != to_text(&state.runs) {
             self.recorder.set_setting(ROUTINE_RUNS, &runs)?;
         }
+        let batches = to_text(&now.batches);
+        if batches != to_text(&state.batches) {
+            self.recorder.set_setting(BATCHES, &batches)?;
+        }
         *state = now;
         Ok(())
     }
@@ -774,6 +883,23 @@ pub(crate) fn switched_off(saved: Option<&str>) -> (Value, usize) {
         routine.missed = None;
     }
     (json!(routines), were_on)
+}
+
+/// Whether an agent is at a step of it now, or one waits for its quota.
+fn is_at_work(run: &Run) -> bool {
+    run.outcome.is_open() && !run.is_between_steps()
+}
+
+fn job_of(draft: &RoutineDraft) -> Job {
+    match &draft.recipe {
+        Some(recipe) => Job::Recipe(recipe.clone()),
+        None => Job::Task {
+            agent: draft.agent,
+            model: draft.model.clone(),
+            definition_id: draft.definition_id.clone(),
+            task: draft.task.clone(),
+        },
+    }
 }
 
 fn to_text(value: &impl Serialize) -> String {
@@ -833,10 +959,12 @@ fn checked(draft: RoutineDraft) -> Result<RoutineDraft, RoutineRefusal> {
     let patterns: Vec<&str> = draft.rules.iter().filter_map(pattern_of).collect();
     let longer = |text: &str, limit: usize| text.chars().count() > limit;
     let is_masked = |text: &str| mask_secrets(text) != text;
+    let values = draft.recipe.iter().flat_map(|it| it.values.values());
+    let values: Vec<&String> = values.collect();
     if draft.name.is_empty() || !is_one_line(&draft.name) {
         return Err(RoutineRefusal::NoName);
     }
-    if draft.task.is_empty() {
+    if draft.task.is_empty() && draft.recipe.is_none() {
         return Err(RoutineRefusal::NoTask);
     }
     if longer(&draft.name, LONGEST_ROUTINE_NAME)
@@ -844,6 +972,7 @@ fn checked(draft: RoutineDraft) -> Result<RoutineDraft, RoutineRefusal> {
         || patterns
             .iter()
             .any(|pattern| longer(pattern, LONGEST_ROUTINE_RULE))
+        || (values.iter()).any(|value| longer(value, LONGEST_RECIPE_VALUE))
     {
         return Err(RoutineRefusal::TooLong);
     }
@@ -855,6 +984,7 @@ fn checked(draft: RoutineDraft) -> Result<RoutineDraft, RoutineRefusal> {
     if is_masked(&draft.name)
         || is_masked(&draft.task)
         || patterns.iter().any(|pattern| is_masked(pattern))
+        || values.iter().any(|value| is_masked(value))
     {
         return Err(RoutineRefusal::HoldsSecret);
     }

@@ -3,4 +3,4 @@
 /**
  * How a run went, or why there was none.
  */
-export type RunOutcome = "waits_for_hours" | "running" | "needs_user" | "waits_for_quota" | "finished" | "failed" | "stopped" | "interrupted" | "over_limit" | "spending_lost" | "spending_unknown" | "agent_not_ready" | "no_repository" | "locked_by_policy" | "outside_hours" | "still_running" | "missed" | "declined";
+export type RunOutcome = "waits_for_hours" | "running" | "needs_user" | "waits_for_quota" | "finished" | "failed" | "stopped" | "interrupted" | "over_limit" | "spending_lost" | "command_failed" | "spending_unknown" | "agent_not_ready" | "recipe_not_ready" | "no_repository" | "locked_by_policy" | "outside_hours" | "still_running" | "missed" | "declined";

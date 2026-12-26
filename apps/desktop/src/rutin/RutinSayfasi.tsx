@@ -11,21 +11,36 @@ interface RutinSayfasiProps {
   baslik: string;
   /** Before the title: opens the sidebar where the panes took its place. */
   bas?: ReactNode;
+  /** The parts of the page; absent while something is written. */
+  sekmeler?: ReactNode;
   /** Absent while a routine is written. */
   onYeni?: () => void;
+  /** What is done in place of a new routine on the other parts. */
+  eylem?: ReactNode;
   onKapat: () => void;
   children: ReactNode;
 }
 
 /** The page beside the sidebar (v5a.py `rutin_sayfa`). */
-export function RutinSayfasi({ baslik, bas, onYeni, onKapat, children }: RutinSayfasiProps) {
+export function RutinSayfasi({
+  baslik,
+  bas,
+  sekmeler,
+  onYeni,
+  eylem,
+  onKapat,
+  children,
+}: RutinSayfasiProps) {
   const m = useRutinMetinleri();
   const surukleme = useSurukleme();
   return (
     <main className="main">
       <header className="top" {...surukleme}>
         {bas}
-        <h1 className="ttl-yazi rtn-baslik">{baslik}</h1>
+        <h1 className="ttl-yazi rtn-baslik" title={baslik}>
+          {baslik}
+        </h1>
+        {sekmeler}
         <span className="sp" />
         <span className="rtn-bayrak" title={m.yalitimsizAciklama}>
           <Simge ad="alert" boyut={12} kalinlik={2} />
@@ -36,6 +51,7 @@ export function RutinSayfasi({ baslik, bas, onYeni, onKapat, children }: RutinSa
             {m.yeni}
           </IkincilDugme>
         )}
+        {eylem}
         <SimgeDugmesi simge="x" etiket={m.kapat} onClick={onKapat} />
       </header>
       <div className="rtn-sayfa">{children}</div>

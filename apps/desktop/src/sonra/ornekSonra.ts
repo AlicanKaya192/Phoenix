@@ -41,6 +41,7 @@ export const ORNEK_BEKLEYEN: RoutineRun = {
   branch: "rutin/ders-baglantilari",
   session_id: "s-5",
   question: null,
+  said: null,
   quota: ORNEK_KOTA,
 };
 

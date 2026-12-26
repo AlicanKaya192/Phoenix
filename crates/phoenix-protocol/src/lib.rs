@@ -27,6 +27,7 @@ mod picture;
 mod plan;
 mod policy;
 mod progress;
+mod recipe;
 mod room;
 mod routine;
 mod routing;
@@ -116,6 +117,12 @@ pub use policy::{
     NetworkAccess, PolicyLimits, PolicyProblem, PolicyReport, PolicyState, read_policy,
 };
 pub use progress::{ProgressStep, StepState};
+pub use recipe::{
+    Batch, BatchChanges, BatchDraft, BatchState, BatchTask, BatchTaskState, LARGEST_RECIPE,
+    LONGEST_RECIPE_VALUE, MOST_BATCH_TASKS, MOST_BATCHES, MOST_RECIPE_DEPTH, MOST_RECIPE_STEPS,
+    MOST_RECIPES, Recipe, RecipeListing, RecipeParameter, RecipeProblem, RecipeRefusal,
+    RecipeReply, RecipeRequest, RecipeStep, RecipeUse, TRIES_OF_A_TASK, USUAL_RECIPE_DEPTH,
+};
 pub use room::{
     LONGEST_ROOM_CHAIN, LONGEST_ROOM_CHOICE, LONGEST_ROOM_MESSAGE, LONGEST_ROOM_NOTE,
     LONGEST_ROOM_PATH, LONGEST_ROOM_QUESTION, MOST_ROOM_CHOICES, MOST_ROOM_NOTES, RoomAuthor,

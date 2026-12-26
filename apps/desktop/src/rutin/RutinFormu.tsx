@@ -11,12 +11,15 @@ import type { Istemci } from "../protokol/istemci";
 import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
 import type { OutsideHours } from "../protokol/uretilen/OutsideHours";
+import type { Recipe } from "../protokol/uretilen/Recipe";
+import type { RecipeUse } from "../protokol/uretilen/RecipeUse";
 import type { RoutineDraft } from "../protokol/uretilen/RoutineDraft";
 import type { RoutineRule } from "../protokol/uretilen/RoutineRule";
 import type { RoutineSchedule } from "../protokol/uretilen/RoutineSchedule";
 import type { RuleDecision } from "../protokol/uretilen/RuleDecision";
 import type { Weekday } from "../protokol/uretilen/Weekday";
 import type { WhenMissed } from "../protokol/uretilen/WhenMissed";
+import { useTarifMetinleri } from "../tarif/metinler";
 import { useRutinMetinleri } from "./metinler";
 import { anMetni, GUNLER, gunAdi, saatOku, saatYaz, tutarAlani, tutarOku } from "./rutinDurumu";
 
@@ -45,6 +48,7 @@ export const BOS_TASLAK: RoutineDraft = {
   model: null,
   definition_id: null,
   task: "",
+  recipe: null,
   schedule: { kind: "weekly", days: ["friday"], at: 9 * 60 },
   hours: null,
   outside_hours: "skip",
@@ -62,6 +66,7 @@ interface RutinFormuProps {
   /** Lets the user pick another folder. */
   onKlasorSec: () => Promise<string | null>;
   tanimlar: readonly AgentDefinition[];
+  tarifler: readonly Recipe[];
   /** Whose spending is known; no other agent is offered. */
   ajanlar: readonly AgentKind[];
   /** `null` when the core cannot read the schedule. */
@@ -71,6 +76,9 @@ interface RutinFormuProps {
   onVazgec: () => void;
 }
 
+/** Its values are those of the recipe unless the user writes others. */
+const tarifle = (name: string): RoutineDraft["recipe"] => ({ name, values: {} });
+
 /** A new routine, or a change to one (v5a.py `yeni_rutin`). */
 export function RutinFormu({
   cekirdek,
@@ -78,6 +86,7 @@ export function RutinFormu({
   projeler,
   onKlasorSec,
   tanimlar,
+  tarifler,
   ajanlar,
   sonrakiler,
   onKaydet,
@@ -85,6 +94,7 @@ export function RutinFormu({
 }: RutinFormuProps) {
   const m = useRutinMetinleri();
   const f = m.form;
+  const t = useTarifMetinleri().gorev;
   const dil = useContext(DilBaglami);
   const [taslak, setTaslak] = useState(ilk);
   const [eklenen, setEklenen] = useState<string | null>(null);
@@ -214,40 +224,63 @@ export function RutinFormu({
             {f.baskaKlasor}
           </IkincilDugme>
         </Satir>
-        <Satir ad={f.ajan} aciklama={f.ajanAciklama}>
-          <AcilirSecim
-            etiket={f.ajan}
-            secenekler={ajanSecenekleri}
-            secili={`${ajan}/${taslak.definition_id ?? ""}`}
-            onSec={(secilen) => {
-              const [tur, tanim] = secilen.split("/");
-              const agent = ajanlar.find((aday) => aday === tur) ?? ajan;
-              const verilen = tanimlar.find(({ id }) => id === tanim)?.runs_on;
-              degistir({
-                agent,
-                definition_id: tanim || null,
-                model: verilen?.agent === agent ? verilen.model : taslak.model,
-              });
-            }}
+        <Satir ad={t.neYapsin} aciklama={t.neYapsinAciklama}>
+          <Secim
+            etiket={t.neYapsin}
+            secenekler={[
+              { deger: "metin", ad: t.metin },
+              { deger: "tarif", ad: t.tarif },
+            ]}
+            secili={taslak.recipe ? "tarif" : "metin"}
+            onSec={(secilen) =>
+              degistir({ recipe: secilen === "tarif" ? tarifle(tarifler[0]?.name ?? "") : null })
+            }
           />
         </Satir>
-        <Satir ad={f.model}>
-          <AcilirSecim
-            etiket={f.model}
-            secenekler={[{ deger: VARSAYILAN, ad: f.varsayilanModel }, ...modeller]}
-            secili={taslak.model ?? VARSAYILAN}
-            onSec={(secilen) => degistir({ model: secilen || null })}
+        {taslak.recipe ? (
+          <TarifAlanlari
+            secili={taslak.recipe}
+            tarifler={tarifler}
+            onDegis={(recipe) => degistir({ recipe })}
           />
-        </Satir>
-        <Blok baslik={f.gorev}>
-          <textarea
-            className="inp rtn-gorev"
-            aria-label={f.gorev}
-            placeholder={f.gorevIpucu}
-            value={taslak.task}
-            onChange={(olay) => degistir({ task: olay.target.value })}
-          />
-        </Blok>
+        ) : (
+          <>
+            <Satir ad={f.ajan} aciklama={f.ajanAciklama}>
+              <AcilirSecim
+                etiket={f.ajan}
+                secenekler={ajanSecenekleri}
+                secili={`${ajan}/${taslak.definition_id ?? ""}`}
+                onSec={(secilen) => {
+                  const [tur, tanim] = secilen.split("/");
+                  const agent = ajanlar.find((aday) => aday === tur) ?? ajan;
+                  const verilen = tanimlar.find(({ id }) => id === tanim)?.runs_on;
+                  degistir({
+                    agent,
+                    definition_id: tanim || null,
+                    model: verilen?.agent === agent ? verilen.model : taslak.model,
+                  });
+                }}
+              />
+            </Satir>
+            <Satir ad={f.model}>
+              <AcilirSecim
+                etiket={f.model}
+                secenekler={[{ deger: VARSAYILAN, ad: f.varsayilanModel }, ...modeller]}
+                secili={taslak.model ?? VARSAYILAN}
+                onSec={(secilen) => degistir({ model: secilen || null })}
+              />
+            </Satir>
+            <Blok baslik={f.gorev}>
+              <textarea
+                className="inp rtn-gorev"
+                aria-label={f.gorev}
+                placeholder={f.gorevIpucu}
+                value={taslak.task}
+                onChange={(olay) => degistir({ task: olay.target.value })}
+              />
+            </Blok>
+          </>
+        )}
       </Grup>
 
       <Grup baslik={f.zaman}>
@@ -405,6 +438,55 @@ function Blok({ baslik, children }: { baslik: string; children: ReactNode }) {
   );
 }
 
+interface TarifAlanlariProps {
+  secili: RecipeUse;
+  tarifler: readonly Recipe[];
+  onDegis: (secili: RecipeUse) => void;
+}
+
+/** Which recipe, and the values that are to be others than its own. */
+function TarifAlanlari({ secili, tarifler, onDegis }: TarifAlanlariProps) {
+  const m = useTarifMetinleri();
+  const tarif = tarifler.find(({ name }) => name === secili.name);
+  const adlar = tarifler.map(({ name }) => name);
+  return (
+    <>
+      <Satir ad={m.gorev.tarif} aciklama={tarifler.length > 0 ? "" : m.tarif.yok}>
+        {adlar.length > 0 && (
+          <AcilirSecim
+            etiket={m.gorev.tarif}
+            secenekler={[
+              ...(tarif ? [] : [{ deger: secili.name, ad: secili.name || m.gorev.tarifSec }]),
+              ...adlar.map((ad) => ({ deger: ad, ad })),
+            ]}
+            secili={secili.name}
+            onSec={(name) => onDegis({ name, values: {} })}
+            mono
+          />
+        )}
+      </Satir>
+      {tarif?.parameters.map(({ name, usual }) => (
+        <Satir key={name} ad={`{${name}}`}>
+          <input
+            className="inp mono rtn-genis"
+            aria-label={name}
+            placeholder={usual}
+            value={secili.values[name] ?? ""}
+            onChange={(olay) => {
+              const { [name]: _eski, ...oteki } = secili.values;
+              const yeni = olay.target.value;
+              onDegis({
+                name: secili.name,
+                values: yeni === "" ? oteki : { ...oteki, [name]: yeni },
+              });
+            }}
+          />
+        </Satir>
+      ))}
+    </>
+  );
+}
+
 interface KisaAlanProps {
   etiket: string;
   deger: string;
@@ -429,7 +511,7 @@ interface KurallarProps {
   onDegis: (kurallar: RoutineRule[]) => void;
 }
 
-function Kurallar({ kurallar, onDegis }: KurallarProps) {
+export function Kurallar({ kurallar, onDegis }: KurallarProps) {
   const m = useRutinMetinleri();
   const f = m.form;
   const kimlik = useId();
