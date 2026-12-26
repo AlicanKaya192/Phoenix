@@ -102,6 +102,8 @@ fn can_be_asked(model: &AskedModel, local: &LocalServers) -> bool {
     match model.agent {
         AgentKind::Local => local.place_of(&model.model).is_some(),
         AgentKind::Claude | AgentKind::Codex | AgentKind::Gemini => is_model_id(&model.model),
+        // It answers in a chat only.
+        AgentKind::Plugin => false,
     }
 }
 

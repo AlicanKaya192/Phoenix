@@ -1,9 +1,17 @@
 import { DILLER, KAYNAK_DIL } from "../dil/dil";
+import { ceviriler as eklentiCevirileri } from "../eklenti/metinler";
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
 import { ceviriler as yerelCeviriler } from "../yerel/metinler";
 
-/** The agents the interface can draw and start; `local` is a model on this computer. */
+/**
+ * The agents the interface can draw and start; `local` is a model on this computer, `plugin` the
+ * agent a plugin brought, whose model names the plugin.
+ */
 export type AjanTuru = AgentKind;
+
+/** Whether it is given Phoenix's own tools (`AgentKind::takes_tools` of the core). */
+export const aracAlirMi = (ajan: AjanTuru | null | undefined): boolean =>
+  ajan !== "local" && ajan !== "plugin";
 
 /** The colour token each avatar is drawn with. */
 export const AVATAR_RENGI: Record<AjanTuru, string> = {
@@ -11,6 +19,7 @@ export const AVATAR_RENGI: Record<AjanTuru, string> = {
   codex: "var(--codex)",
   gemini: "var(--gemini)",
   local: "var(--local)",
+  plugin: "var(--accent)",
 };
 
 export const AVATAR_HARFI: Record<AjanTuru, string> = {
@@ -18,6 +27,7 @@ export const AVATAR_HARFI: Record<AjanTuru, string> = {
   codex: "Cx",
   gemini: "G",
   local: "Q",
+  plugin: "E",
 };
 
 export interface AjanAdlari {
@@ -30,14 +40,13 @@ export interface AjanAdlari {
 }
 
 /** `DilSaglayici` keeps the page's language the one the interface shows. */
-function yerelMetinleri() {
-  const dil = DILLER.find((aday) => aday === document.documentElement.lang) ?? KAYNAK_DIL;
-  return yerelCeviriler[dil];
+function gorunenDil() {
+  return DILLER.find((aday) => aday === document.documentElement.lang) ?? KAYNAK_DIL;
 }
 
 /**
  * Product names are proper nouns; no language translates them. A local model
- * belongs to no product, so its entry speaks the interface's language.
+ * and a plugin's agent belong to no product, so theirs speak the interface's language.
  */
 export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
   claude: { ad: "Claude", urun: "Claude Code", komut: "claude" },
@@ -45,10 +54,19 @@ export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
   gemini: { ad: "Gemini", urun: "Gemini (Antigravity)", komut: "agy" },
   local: {
     get ad() {
-      return yerelMetinleri().ad;
+      return yerelCeviriler[gorunenDil()].ad;
     },
     get urun() {
-      return yerelMetinleri().urun;
+      return yerelCeviriler[gorunenDil()].urun;
+    },
+    komut: "",
+  },
+  plugin: {
+    get ad() {
+      return eklentiCevirileri[gorunenDil()].ajan.ad;
+    },
+    get urun() {
+      return eklentiCevirileri[gorunenDil()].ajan.urun;
     },
     komut: "",
   },
@@ -56,7 +74,7 @@ export const AJAN_ADLARI: Record<AjanTuru, AjanAdlari> = {
 
 /**
  * Each CLI's own pages; Phoenix only opens them and never installs or updates
- * a CLI. A local model has no CLI, and the core never reports one for it.
+ * a CLI. A local model has no CLI, and a plugin comes with its own.
  */
 export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: string }> = {
   claude: {
@@ -72,4 +90,5 @@ export const KURULUM_SAYFASI: Record<AjanTuru, { kurulum: string; guncelleme: st
     guncelleme: "https://antigravity.google/download",
   },
   local: { kurulum: "", guncelleme: "" },
+  plugin: { kurulum: "", guncelleme: "" },
 };

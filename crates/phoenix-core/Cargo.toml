@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 getrandom = "0.4.4"
+phoenix-adapter-acp = { path = "../phoenix-adapter-acp" }
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }
 phoenix-adapter-codex = { path = "../phoenix-adapter-codex" }
 phoenix-adapter-gemini = { path = "../phoenix-adapter-gemini" }

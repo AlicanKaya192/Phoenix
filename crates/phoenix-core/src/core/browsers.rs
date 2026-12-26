@@ -13,7 +13,7 @@ const TURNED_OFF: &str = "Refused: the user has the browser of the agents off.";
 
 impl Shared {
     fn has_browser(&self, agent: AgentKind) -> bool {
-        agent != AgentKind::Local && self.browsers.is_on()
+        agent.takes_tools() && self.browsers.is_on()
     }
 
     /// The way to the tool for an agent that is about to start.

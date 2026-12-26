@@ -29,12 +29,23 @@ export const ptBR: EklentiMetinleri = {
   izinleriDegistir: "Mudar permissões",
   degerleriGir: "Informar valores",
   kaldir: "Remover",
+  ajan: {
+    ad: "Agente de extensão",
+    urun: "Agentes das extensões",
+    baslik: "Agente",
+    sormayabilir: "pode agir sem perguntar",
+    aciklama:
+      "O agente que ela traz é um programa de outra pessoa: pode alterar arquivos e executar comandos sem perguntar. O Phoenix só pergunta o que ele perguntar e mostra na conversa o que ele faz.",
+    kapali:
+      "A extensão que traz o agente desta conversa está desligada ou foi removida. Ligue-a e a conversa continua.",
+  },
   istekler: "O que ela pede",
   istek: {
     olay: (olaylar) => `É avisada: ${olaylar}`,
     okur: "Ler o que é escrito nas conversas",
     yazar: "Escrever mensagens nas conversas",
     arac: "Dar ferramentas aos agentes",
+    ajan: "Trazer um agente próprio",
     site: (site) => `Internet: ${site}`,
     deger: (ad) => `Valor: ${ad}`,
   },
@@ -112,7 +123,7 @@ export const ptBR: EklentiMetinleri = {
     id_invalid:
       "O identificador da extensão não serve: pode ter letras, números, - e _, e não pode começar com “phoenix”.",
     name_taken: "Você tem um servidor MCP com o mesmo nome. Mude o nome dele primeiro.",
-    asks_nothing: "Esta extensão não faz nada: não tem ouvinte nem ferramentas.",
+    asks_nothing: "Esta extensão não faz nada: não tem ouvinte, ferramentas nem agente.",
     too_large: "A pasta é grande demais: no máximo 500 MB e 20.000 arquivos podem ser instalados.",
     secret_in_text:
       "Há uma senha ou chave à vista no arquivo de descrição. O autor deve colocá-la na lista “secrets”.",

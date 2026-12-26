@@ -29,12 +29,23 @@ export const fr: EklentiMetinleri = {
   izinleriDegistir: "Modifier les autorisations",
   degerleriGir: "Saisir les valeurs",
   kaldir: "Retirer",
+  ajan: {
+    ad: "Agent d'extension",
+    urun: "Agents des extensions",
+    baslik: "Agent",
+    sormayabilir: "peut agir sans demander",
+    aciklama:
+      "L'agent apporté est le programme de quelqu'un d'autre : il peut modifier des fichiers et lancer des commandes sans demander. Phoenix te demande seulement ce qu'il demande et montre dans la discussion ce qu'il fait.",
+    kapali:
+      "L'extension qui apporte l'agent de cette discussion est désactivée ou retirée. Active-la et la discussion reprend.",
+  },
   istekler: "Ce qu'elle demande",
   istek: {
     olay: (olaylar) => `Est prévenue : ${olaylar}`,
     okur: "Lire ce qui est écrit dans les discussions",
     yazar: "Écrire des messages dans les discussions",
     arac: "Donner des outils aux agents",
+    ajan: "Apporter son propre agent",
     site: (site) => `Internet : ${site}`,
     deger: (ad) => `Valeur : ${ad}`,
   },
@@ -114,7 +125,7 @@ export const fr: EklentiMetinleri = {
     id_invalid:
       "L'identifiant de l'extension ne convient pas : lettres, chiffres, - et _ sont permis, et il ne peut pas commencer par « phoenix ».",
     name_taken: "Tu as un serveur MCP du même nom. Renomme-le d'abord.",
-    asks_nothing: "Cette extension ne fait rien : elle n'écoute rien et n'a pas d'outils.",
+    asks_nothing: "Cette extension ne fait rien : elle n'a ni écoute, ni outils, ni agent.",
     too_large:
       "Le dossier est trop grand : 500 Mo et 20 000 fichiers au plus peuvent être installés.",
     secret_in_text:

@@ -1,7 +1,7 @@
 import { Fragment, useContext, useState } from "react";
 import { birlestir, DilBaglami } from "../dil/dil";
 import { type Kota, kullanimDurumu } from "../kullanim/kota";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
@@ -25,7 +25,7 @@ export function otekiKotalar(
   simdi: Date,
 ): OtekiKota[] {
   return raporlar
-    .filter(({ agent }) => agent !== bekleyen && agent !== "local")
+    .filter(({ agent }) => agent !== bekleyen && aracAlirMi(agent))
     .map((rapor) => ({
       ajan: rapor.agent,
       durum: kullanimDurumu(rapor, kotalar.get(rapor.agent), simdi.getTime()),

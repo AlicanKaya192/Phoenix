@@ -213,8 +213,9 @@ fn message_of(person: &Person, text: &str, is_held: bool) -> Message {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::is_held_in_vain;
     use crate::room::limit_on_record;
-    use phoenix_protocol::Event;
+    use phoenix_protocol::{AgentKind, Event};
     use serde_json::{Value, json};
 
     fn record(kinds: &[Value]) -> Vec<Event> {
@@ -240,6 +241,23 @@ mod tests {
         assert_eq!(limit_on_record(&record(&free)), None);
         let own = [from_there(true), words.clone(), said, words];
         assert_eq!(limit_on_record(&record(&own)), None, "the user goes on");
+    }
+
+    #[test]
+    fn agent_that_need_not_ask_is_not_written_to_where_each_command_must_wait() {
+        let person = Person {
+            id: "k".to_owned(),
+            chat: 5,
+            name: "a".to_owned(),
+            is_user: true,
+            session: None,
+            own: Vec::new(),
+        };
+        let held = message_of(&person, "a", true);
+        assert!(is_held_in_vain(AgentKind::Plugin, &held));
+        assert!(!is_held_in_vain(AgentKind::Codex, &held));
+        let free = message_of(&person, "a", false);
+        assert!(!is_held_in_vain(AgentKind::Plugin, &free));
     }
 
     #[test]

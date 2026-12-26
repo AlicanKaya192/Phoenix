@@ -1138,6 +1138,8 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
         }
         // It has no tools, so there is no call to hold back.
         AgentKind::Local => true,
+        // Its program may ask about some calls and not about others.
+        AgentKind::Plugin => permissions == AgentPermissions::ALL,
     }
 }
 
@@ -1147,7 +1149,7 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
 pub fn can_confine(agent: AgentKind) -> bool {
     match agent {
         AgentKind::Claude | AgentKind::Local => true,
-        AgentKind::Codex | AgentKind::Gemini => false,
+        AgentKind::Codex | AgentKind::Gemini | AgentKind::Plugin => false,
     }
 }
 

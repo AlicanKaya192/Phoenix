@@ -1550,6 +1550,8 @@ pub enum ErrorCode {
     ConversationChanged,
     /// The local model is not switched on, or Phoenix may not look for any.
     LocalModelUnavailable,
+    /// No plugin that is on brings this agent.
+    PluginAgentUnavailable,
     /// The user has not turned the vault on.
     VaultOff,
     /// The vault's folder is gone or cannot be read or written.

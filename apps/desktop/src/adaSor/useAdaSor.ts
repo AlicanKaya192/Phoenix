@@ -221,7 +221,8 @@ export function useAdaSor({
   const ajanlariTara = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "agent_status" });
     if (cevap.type === "agent_status") {
-      setRaporlar(cevap.agents);
+      // Which plugin's agent it is to be is picked in the window.
+      setRaporlar(cevap.agents.filter(({ agent }) => agent !== "plugin"));
     }
   }, [cekirdek]);
 

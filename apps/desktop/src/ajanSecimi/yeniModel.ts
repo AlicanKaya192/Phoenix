@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import { yeniSurumMu } from "./enYeni";
 import type { ModelListesi } from "./modelListeleri";
@@ -96,7 +96,7 @@ export function useYeniModeller(
     const sessizce = new Map<AjanTuru, string>();
     for (const ajan of new Set([...secilenler.keys(), ...listeler.keys()])) {
       const secilen = secilenler.get(ajan);
-      const yeni = ajan === "local" ? null : baslayanAd(secilen, listeler.get(ajan));
+      const yeni = aracAlirMi(ajan) ? baslayanAd(secilen, listeler.get(ajan)) : null;
       const eski = bilinenler.get(ajan);
       if (yeni === null || yeni === eski) {
         continue;

@@ -15,6 +15,10 @@ id: string, name: string, version: string, publisher: string, description: strin
  */
 tools: PluginCommand | null, 
 /**
+ * An agent of its own, which speaks the Agent Client Protocol.
+ */
+agent: PluginCommand | null, 
+/**
  * Where it says it goes on the internet. Nothing holds it to that.
  */
 sites: Array<string>, };

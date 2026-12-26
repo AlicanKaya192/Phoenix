@@ -19,6 +19,8 @@ const ADLARI: Record<AjanTuru, Readonly<Record<string, keyof SecimMetinleri["cab
     max: "max",
     ultra: "ultra",
   },
+  // Its program is told of no effort.
+  plugin: {},
   gemini: { low: "low", medium: "medium", high: "high", xhigh: "extra" },
   local: {},
 };

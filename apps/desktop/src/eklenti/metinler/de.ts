@@ -28,12 +28,23 @@ export const de: EklentiMetinleri = {
   izinleriDegistir: "Rechte ändern",
   degerleriGir: "Werte eingeben",
   kaldir: "Entfernen",
+  ajan: {
+    ad: "Erweiterungsagent",
+    urun: "Agenten der Erweiterungen",
+    baslik: "Agent",
+    sormayabilir: "handelt evtl. ungefragt",
+    aciklama:
+      "Der mitgebrachte Agent ist ein fremdes Programm: Er kann ohne Rückfrage Dateien ändern und Befehle ausführen. Phoenix fragt dich nur, wonach er fragt, und zeigt im Chat, was er tut.",
+    kapali:
+      "Die Erweiterung mit dem Agenten dieses Chats ist aus oder entfernt. Schalte sie ein, dann geht der Chat weiter.",
+  },
   istekler: "Was sie möchte",
   istek: {
     olay: (olaylar) => `Erfährt: ${olaylar}`,
     okur: "Lesen, was in Chats steht",
     yazar: "Nachrichten in Chats schreiben",
     arac: "Den Agenten Werkzeuge geben",
+    ajan: "Einen eigenen Agenten mitbringen",
     site: (site) => `Internet: ${site}`,
     deger: (ad) => `Wert: ${ad}`,
   },
@@ -115,7 +126,8 @@ export const de: EklentiMetinleri = {
     id_invalid:
       "Die Kennung der Erweiterung passt nicht: Erlaubt sind Buchstaben, Ziffern, - und _, und sie darf nicht mit „phoenix“ beginnen.",
     name_taken: "Du hast einen MCP-Server mit demselben Namen. Benenne zuerst diesen um.",
-    asks_nothing: "Diese Erweiterung tut nichts: Sie hat weder einen Zuhörer noch Werkzeuge.",
+    asks_nothing:
+      "Diese Erweiterung tut nichts: Sie hat weder Zuhörer noch Werkzeuge noch einen Agenten.",
     too_large:
       "Der Ordner ist zu groß: Höchstens 500 MB und 20.000 Dateien können installiert werden.",
     secret_in_text:

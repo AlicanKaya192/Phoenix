@@ -21,7 +21,7 @@ use tokio::sync::oneshot;
 
 /// A session without a project has no room, and a local model no tools.
 fn can_be_in_a_room(agent: AgentKind, confined: bool) -> bool {
-    !confined && agent != AgentKind::Local
+    !confined && agent.takes_tools()
 }
 
 impl Shared {

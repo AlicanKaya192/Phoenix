@@ -96,6 +96,7 @@ impl PolicyLimits {
                 AgentKind::Codex,
                 AgentKind::Gemini,
                 AgentKind::Local,
+                AgentKind::Plugin,
             ],
             moving_chats: true,
             vault_for_agents: true,
@@ -362,7 +363,8 @@ mod tests {
             AgentKind::Claude => Some(AgentKind::Codex),
             AgentKind::Codex => Some(AgentKind::Gemini),
             AgentKind::Gemini => Some(AgentKind::Local),
-            AgentKind::Local => None,
+            AgentKind::Local => Some(AgentKind::Plugin),
+            AgentKind::Plugin => None,
         };
         let all: Vec<AgentKind> = std::iter::successors(Some(AgentKind::Claude), next).collect();
 

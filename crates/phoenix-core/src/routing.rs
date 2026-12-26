@@ -312,7 +312,7 @@ pub(crate) fn are_valid(settings: &RoutingSettings, is_model_id: fn(&str) -> boo
     let ids: HashSet<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
     let is_target = |to: &RoutingTarget| match (&to.model, to.agent) {
         // One of these has no model of its own to fall back on.
-        (None, agent) => agent != AgentKind::Local,
+        (None, agent) => agent.takes_tools(),
         (Some(model), AgentKind::Local) => !model.is_empty(),
         (Some(model), _) => is_model_id(model),
     };

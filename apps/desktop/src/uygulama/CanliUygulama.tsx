@@ -10,6 +10,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi, modelVeCaba } from "../ajanSecimi/cabalar";
 import { enYeniyle, secildi } from "../ajanSecimi/enYeni";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import type { ModelListesi } from "../ajanSecimi/modelListeleri";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import {
   cabaAnahtari,
@@ -48,6 +49,7 @@ import { kendiGruplari, oturumGruplari, sohbetMi } from "../durum/oturumlar";
 import { catalBasi, type GidenDevir, sonBitenMetin } from "../durum/sohbet";
 import { useEkipMetinleri } from "../ekip/metinler";
 import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
+import { useEklentiMetinleri } from "../eklenti/metinler";
 import { CanliFark } from "../fark/CanliFark";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
@@ -69,7 +71,7 @@ import { CanliOda } from "../oda/CanliOda";
 import { CanliOnizleme } from "../onizleme/CanliOnizleme";
 import { yerelAdresMi } from "../onizleme/oge";
 import { useAcilirMenu } from "../ortak/acilirMenu";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import { type Cikis, cikarken } from "../ortak/cikis";
 import { OdemeBaglami } from "../ortak/isSiniri";
 import { modelAdi } from "../ortak/modelAdi";
@@ -211,6 +213,7 @@ function cliOturumuMu(kimlik: string): boolean {
 
 /** The core takes no more with one message. */
 const EN_COK_RESIM = 4;
+const LISTE_YOK: ReadonlyMap<AjanTuru, ModelListesi> = new Map();
 
 const CALISTIRMA_BEKLEME_MS = 500;
 
@@ -337,6 +340,7 @@ function CanliEkranlar({
   const baglamMetni = useBaglamMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const eklentiMetni = useEklentiMetinleri();
   const resimMetni = useResimMetinleri();
   const politikaMetni = usePolitikaMetinleri();
   const yonlendirmeMetni = useYonlendirmeMetinleri();
@@ -516,6 +520,11 @@ function CanliEkranlar({
   // Only Claude says what a turn costs, so only its sign-in matters.
   const odemeli = (ajanRaporlari ?? []).some(
     ({ agent, pays_by_use }) => agent === "claude" && pays_by_use === true,
+  );
+  // A plugin's agent has no account and no usage; only a new chat can be begun with it.
+  const hesapliAjanlar = useMemo(
+    () => ajanRaporlari?.filter(({ agent }) => agent !== "plugin") ?? null,
+    [ajanRaporlari],
   );
   const ajanlariTara = useCallback(async () => {
     const cevap = await cekirdek.istek({ method: "agent_status" });
@@ -756,9 +765,16 @@ function CanliEkranlar({
   const secilenAjan =
     istenenAjan ??
     (sonAjan && hazirMi(sonAjan) ? sonAjan : cliYok && ilkYerel ? "local" : VARSAYILAN_AJAN);
+  const eklentiListesi = modelListeleri.get("plugin");
+  // These two have no model of their own to start with.
+  const ilkModel = {
+    local: ilkYerel && secimModeli(ilkYerel),
+    plugin: eklentiListesi?.durum === "hazir" ? eklentiListesi.modeller[0] : undefined,
+  };
   const secilenModel =
     listedeki(secilenAjan, secilenModeller.get(secilenAjan)) ??
-    (secilenAjan === "local" && ilkYerel ? secimModeli(ilkYerel) : null);
+    (secilenAjan === "local" || secilenAjan === "plugin" ? ilkModel[secilenAjan] : null) ??
+    null;
   const secilenTanim = tanimlar.tanimlar.find(({ id }) => id === istenenTanim) ?? null;
   const tanimOlmaz = secilenTanim !== null && !baslarMi(tanimlar, secilenTanim.id, secilenAjan);
   const kurallarSecer = kurallarAcik && istenenAjan === null;
@@ -1137,6 +1153,8 @@ function CanliEkranlar({
       // the text stays where it is, and the user is told why.
       if (kod === "local_model_unavailable") {
         gitmeyeniYaz(oturumKimligi, yerelMetni.kullanilamiyor);
+      } else if (kod === "plugin_agent_unavailable") {
+        gitmeyeniYaz(oturumKimligi, eklentiMetni.ajan.kapali);
       } else if (kod === "locked_by_policy") {
         gitmeyeniYaz(oturumKimligi, politikaMetni.reddedildi);
       } else if (
@@ -1449,7 +1467,7 @@ function CanliEkranlar({
       simge: oturumOzeti(kimlik)?.symbol ?? null,
       onSimge: (symbol) => void isaretle(kimlik, { symbol }),
       onAltSohbet: () => altSohbetAc(kimlik),
-      onDallandir: oturumAjani(aday) === "local" ? undefined : () => void sonundanDallandir(kimlik),
+      onDallandir: aracAlirMi(oturumAjani(aday)) ? () => void sonundanDallandir(kimlik) : undefined,
       gruplar: kendiGruplari(oturumlar),
       grup: aday.group ?? null,
       onTasi: (group) => void isaretle(kimlik, { group }),
@@ -1822,7 +1840,8 @@ function CanliEkranlar({
                 seciliAjan === "local" ? yereldeki(durum?.secilenModel) : oturumunModeli
               }
               secilenCaba={durum?.caba ?? null}
-              listeler={modelListeleri}
+              // The chat belongs to the one plugin that began it.
+              listeler={seciliAjan === "plugin" ? LISTE_YOK : modelListeleri}
               onAjan={() => {}}
               onModel={(ajan, model) =>
                 void modeliDegistir(
@@ -1870,7 +1889,7 @@ function CanliEkranlar({
   const bolmelerOnde =
     !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
 
-  const hazirAjanlar = (ajanRaporlari ?? []).filter(kullanilabilir).map(({ agent }) => agent);
+  const hazirAjanlar = (hesapliAjanlar ?? []).filter(kullanilabilir).map(({ agent }) => agent);
   // Codex cannot be kept in the folder of a session without a project; the core refuses it.
   const yanindaCalisir = (kaynak: SessionSummary | null) => (ajan: AjanTuru) =>
     !kaynak?.scratch || projesizCalisirMi(ajan);
@@ -1923,8 +1942,8 @@ function CanliEkranlar({
   const catallanacak = acik && catallanabilirMi(acik) ? sonBitenMetin(acik.durum) : null;
   const kayitEngeli =
     ekranEngeli ?? (acik === null ? "oturumYok" : !acik.yazilabilir ? "saltOkunur" : undefined);
-  // Its own agent has no tools of Phoenix's, so a local model can show no plan.
-  const planGosterir = acik?.ajan !== "local";
+  // One that is given none of Phoenix's tools can show no plan.
+  const planGosterir = aracAlirMi(acik?.ajan);
   const planIsteniyor = durum !== null && durum.plan !== "yok";
   // Work handed on may bring the wish along; it can always be taken back.
   const planIstenir = acik?.yazilabilir === true && (planGosterir || planIsteniyor);
@@ -2307,7 +2326,7 @@ function CanliEkranlar({
       telefonBagli={false}
       kullanim={
         <Kullanim
-          raporlar={ajanRaporlari ?? []}
+          raporlar={hesapliAjanlar ?? []}
           kotalar={kotalar}
           yerelModel={acikModeller(yerel).length}
           onBagla={kartlariAc}
@@ -2765,7 +2784,7 @@ function CanliEkranlar({
                     yeniTutulan
                   ) : kartlarGorunur ? (
                     <BaglantiKartlari
-                      raporlar={ajanRaporlari}
+                      raporlar={hesapliAjanlar ?? []}
                       ekKartlar={
                         yerel
                           ? [
@@ -2802,7 +2821,7 @@ function CanliEkranlar({
                         <>
                           <IlkAcilis
                             ajanlar={
-                              ajanRaporlari?.map((rapor) => ajanSatiri(rapor, m, politikaMetni)) ??
+                              hesapliAjanlar?.map((rapor) => ajanSatiri(rapor, m, politikaMetni)) ??
                               null
                             }
                             onKlasorSec={() => void klasorSec()}
@@ -3037,6 +3056,7 @@ interface BaslatmaHatasiProps {
 function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaHatasiProps) {
   const m = useSohbetMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const eklentiMetni = useEklentiMetinleri();
   const ajanDurumu: AgentState | null =
     hata.kod === "locked_by_policy" ? { status: "not_allowed" } : hata.ajanDurumu;
   return (
@@ -3058,7 +3078,11 @@ function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaH
           </div>
           <div className="x4a-act">
             <span>
-              {hata.kod === "local_model_unavailable" ? yerelMetni.kullanilamiyor : hata.message}
+              {hata.kod === "local_model_unavailable"
+                ? yerelMetni.kullanilamiyor
+                : hata.kod === "plugin_agent_unavailable"
+                  ? eklentiMetni.ajan.kapali
+                  : hata.message}
             </span>
           </div>
         </div>

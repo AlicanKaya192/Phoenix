@@ -48,7 +48,7 @@ export type Kilit =
 /** Why each setting is locked, in the user's words; `null` for one that is not. */
 export type Kilitler = Record<Kilit, string | null>;
 
-export const SAGLAYICILAR: readonly AjanTuru[] = ["claude", "codex", "gemini", "local"];
+export const SAGLAYICILAR: readonly AjanTuru[] = ["claude", "codex", "gemini", "local", "plugin"];
 
 /** `PolicyLimits::widest()` of the core: what holds without a file. */
 export const SINIRSIZ: PolicyLimits = {

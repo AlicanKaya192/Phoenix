@@ -6,10 +6,10 @@ import type { GeciciKlasor } from "./SohbetAcilisi";
 
 /**
  * Codex does not ask before it reads, and Gemini searches files only through
- * commands, so the core cannot keep them in a folder.
+ * commands, so the core cannot keep them in a folder. A plugin's agent need not ask at all.
  */
 export function projesizCalisirMi(ajan: AjanTuru): boolean {
-  return ajan !== "codex" && ajan !== "gemini";
+  return ajan === "claude" || ajan === "local";
 }
 
 interface Projesiz {

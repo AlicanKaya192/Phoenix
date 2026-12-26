@@ -2,6 +2,7 @@
 
 use crate::recorder::now_ms;
 use crate::vault::VaultKey;
+use phoenix_adapter_acp::{AcpProgram, AcpSession};
 use phoenix_adapter_claude::{
     Answer, BrokerLink, ClaudeCli, ClaudeHistory, ClaudeSession, Instructions, NewerModels,
     PermissionMode, ServerReach, SessionConfig, SessionOutput, ToolServer,
@@ -68,6 +69,8 @@ pub struct LaunchRequest {
     /// Where a local model is and what was said to it before; the core fills
     /// it in from its own list and record, for no other agent.
     pub local: Option<ChatConfig>,
+    /// The program of a plugin's agent; the core fills it in, for no other.
+    pub plugin: Option<AcpProgram>,
     /// Set when the agent may read the user's vault.
     pub vault: Option<VaultKey>,
     /// The session's key to the plan's tools, for an agent that calls them
@@ -245,7 +248,8 @@ pub fn can_compact(agent: AgentKind) -> bool {
 /// The agents that can work by themselves with nothing to hold what they spend.
 pub(crate) fn runs_unlimited(agent: AgentKind) -> bool {
     // Which local model it would be is found out in a chat only.
-    agent != AgentKind::Local
+    // Nor would a plugin's agent have to ask before it does anything.
+    agent.takes_tools()
 }
 
 /// The agents whose program says what it has spent. A limit holds only for
@@ -253,7 +257,7 @@ pub(crate) fn runs_unlimited(agent: AgentKind) -> bool {
 pub(crate) fn tells_spending(agent: AgentKind) -> bool {
     match agent {
         AgentKind::Claude => true,
-        AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => false,
+        AgentKind::Codex | AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin => false,
     }
 }
 
@@ -1096,6 +1100,70 @@ fn open_chat(request: &LaunchRequest) -> Option<ChatSession> {
     ))
 }
 
+/// Starts the agent of the plugin the core named; no branch of an earlier
+/// session, which the protocol does not know.
+fn open_plugin(request: &LaunchRequest) -> Result<AcpSession, AgentState> {
+    let program = request.plugin.as_ref().filter(|_| request.fork.is_none());
+    let started = AcpSession::start(
+        program.ok_or(AgentState::CliMissing)?,
+        &request.cwd,
+        request.resume.clone(),
+        request.instructions.clone(),
+    );
+    started.map_err(|error| {
+        eprintln!("phoenixd: {error}");
+        AgentState::CliMissing
+    })
+}
+
+impl AgentSession for AcpSession {
+    async fn send_with_pictures(&mut self, text: &str, pictures: &[String]) -> Result<(), String> {
+        self.send(text, pictures).map_err(|error| error.to_string())
+    }
+
+    async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
+        self.send(text, &[]).map_err(|error| error.to_string())
+    }
+
+    async fn next_output(&mut self) -> Option<AgentOutput> {
+        use phoenix_adapter_acp::SessionOutput as Output;
+        Some(match AcpSession::next_output(self).await? {
+            Output::Event(event) => AgentOutput::Event(event),
+            Output::Typing(text) => AgentOutput::Typing(text),
+            Output::Approval(pending) => AgentOutput::Approval(AgentApproval::new(
+                Some(pending.tool_use_id().to_owned()),
+                pending.tool().to_owned(),
+                pending.input().clone(),
+                move |allow| pending.answer(allow),
+            )),
+            Output::Halted(error) => AgentOutput::Halted(error.to_string()),
+            Output::Diagnostic(line) => AgentOutput::Diagnostic(line),
+        })
+    }
+
+    async fn stop(&mut self) {
+        AcpSession::stop(self).await;
+    }
+
+    fn process_id(&self) -> Option<u32> {
+        AcpSession::process_id(self)
+    }
+
+    fn suspend(&mut self) -> Result<(), String> {
+        AcpSession::suspend(self).map_err(|error| error.to_string())
+    }
+
+    fn resume(&mut self) -> Result<(), String> {
+        AcpSession::resume(self).map_err(|error| error.to_string())
+    }
+
+    /// How long its program waits for an answer is not known; most wait
+    /// without a limit.
+    fn suspension_limit(&self) -> Option<Duration> {
+        None
+    }
+}
+
 impl AgentSession for ChatSession {
     async fn send_user_message(&mut self, text: &str) -> Result<(), String> {
         ChatSession::send_user_message(self, text)
@@ -1165,6 +1233,7 @@ pub enum EitherSession<C, X, G> {
     Codex(X),
     Gemini(G),
     Local(ChatSession),
+    Plugin(Box<AcpSession>),
 }
 
 impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Launchers<C, X, G> {
@@ -1185,8 +1254,8 @@ impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Lau
             AgentKind::Claude => self.claude.models(agent).await,
             AgentKind::Codex => self.codex.models(agent).await,
             AgentKind::Gemini => self.gemini.models(agent).await,
-            // They have a list of their own; see `LocalModels`.
-            AgentKind::Local => Err(ModelsError::NoAnswer),
+            // They have lists of their own; see `LocalModels` and `Plugins`.
+            AgentKind::Local | AgentKind::Plugin => Err(ModelsError::NoAnswer),
         }
     }
 
@@ -1211,6 +1280,9 @@ impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Lau
             AgentKind::Local => open_chat(request)
                 .map(EitherSession::Local)
                 .ok_or(AgentState::CliMissing),
+            AgentKind::Plugin => open_plugin(request)
+                .map(Box::new)
+                .map(EitherSession::Plugin),
         }
     }
 
@@ -1219,7 +1291,7 @@ impl<C: AgentLauncher, X: AgentLauncher, G: AgentLauncher> AgentLauncher for Lau
             AgentKind::Claude => self.claude.answer(agent, model, question).await,
             AgentKind::Codex => self.codex.answer(agent, model, question).await,
             AgentKind::Gemini => self.gemini.answer(agent, model, question).await,
-            AgentKind::Local => None,
+            AgentKind::Local | AgentKind::Plugin => None,
         }
     }
 }
@@ -1231,6 +1303,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.send_user_message(text).await,
             Self::Gemini(session) => session.send_user_message(text).await,
             Self::Local(session) => AgentSession::send_user_message(session, text).await,
+            Self::Plugin(session) => AgentSession::send_user_message(&mut **session, text).await,
         }
     }
 
@@ -1240,6 +1313,9 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.send_with_pictures(text, pictures).await,
             Self::Gemini(session) => session.send_with_pictures(text, pictures).await,
             Self::Local(session) => AgentSession::send_with_pictures(session, text, pictures).await,
+            Self::Plugin(session) => {
+                AgentSession::send_with_pictures(&mut **session, text, pictures).await
+            }
         }
     }
 
@@ -1249,6 +1325,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.measure_context().await,
             Self::Gemini(session) => session.measure_context().await,
             Self::Local(session) => session.measure_context().await,
+            Self::Plugin(session) => AgentSession::measure_context(&mut **session).await,
         }
     }
 
@@ -1258,6 +1335,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.compact().await,
             Self::Gemini(session) => session.compact().await,
             Self::Local(session) => session.compact().await,
+            Self::Plugin(session) => AgentSession::compact(&mut **session).await,
         }
     }
 
@@ -1267,6 +1345,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.next_output().await,
             Self::Gemini(session) => session.next_output().await,
             Self::Local(session) => AgentSession::next_output(session).await,
+            Self::Plugin(session) => AgentSession::next_output(&mut **session).await,
         }
     }
 
@@ -1276,6 +1355,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.stop().await,
             Self::Gemini(session) => session.stop().await,
             Self::Local(session) => session.stop().await,
+            Self::Plugin(session) => AgentSession::stop(&mut **session).await,
         }
     }
 
@@ -1285,6 +1365,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.last_words(),
             Self::Gemini(session) => session.last_words(),
             Self::Local(session) => session.last_words(),
+            Self::Plugin(session) => AgentSession::last_words(&mut **session),
         }
     }
 
@@ -1294,6 +1375,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.process_id(),
             Self::Gemini(session) => session.process_id(),
             Self::Local(session) => session.process_id(),
+            Self::Plugin(session) => AgentSession::process_id(&**session),
         }
     }
 
@@ -1303,6 +1385,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.suspend(),
             Self::Gemini(session) => session.suspend(),
             Self::Local(session) => session.suspend(),
+            Self::Plugin(session) => AgentSession::suspend(&mut **session),
         }
     }
 
@@ -1312,6 +1395,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.resume(),
             Self::Gemini(session) => session.resume(),
             Self::Local(session) => session.resume(),
+            Self::Plugin(session) => AgentSession::resume(&mut **session),
         }
     }
 
@@ -1321,6 +1405,7 @@ impl<C: AgentSession, X: AgentSession, G: AgentSession> AgentSession for EitherS
             Self::Codex(session) => session.suspension_limit(),
             Self::Gemini(session) => session.suspension_limit(),
             Self::Local(session) => session.suspension_limit(),
+            Self::Plugin(session) => AgentSession::suspension_limit(&**session),
         }
     }
 }
@@ -1345,6 +1430,7 @@ mod tests {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,

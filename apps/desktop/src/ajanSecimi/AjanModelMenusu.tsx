@@ -193,6 +193,7 @@ export function AjanModelMenusu({
       ) : (
         <Modeller
           urun={urun}
+          hepsiAyri={bakilan === "plugin"}
           liste={liste}
           secimYok={!elle}
           secili={bakilan === secilenAjan ? secilenModel : null}
@@ -323,6 +324,8 @@ function Secili() {
 
 interface ModellerProps {
   urun: string;
+  /** Each is an agent of its own, so none stands for the others. */
+  hepsiAyri: boolean;
   liste: ModelListesi | undefined;
   /** The rules pick, so no row is marked. */
   secimYok: boolean;
@@ -334,7 +337,7 @@ interface ModellerProps {
 /** Widths, in percent, of the lines drawn while the list is on its way. */
 const ISKELET = [62, 48, 70, 54] as const;
 
-function Modeller({ urun, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
+function Modeller({ urun, hepsiAyri, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
   const m = useSecimMetinleri();
   const s = useSohbetMetinleri();
   const modeller = liste?.durum === "hazir" ? liste.modeller : [];
@@ -348,7 +351,7 @@ function Modeller({ urun, liste, secimYok, secili, onSec, onYeniden }: ModellerP
       data-sira="0"
       data-yon="dikey"
     >
-      {!varsayilanListede && (
+      {!varsayilanListede && !hepsiAyri && (
         <ModelSatiri
           ad={m.varsayilanModel}
           aciklama={m.kendisiSecer(urun)}

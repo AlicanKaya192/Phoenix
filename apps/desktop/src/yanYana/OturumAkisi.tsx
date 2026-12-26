@@ -24,7 +24,7 @@ import { devredilensiz } from "../durum/yanSozler";
 import { OturumHafizasi } from "../hafiza/HafizaSatiri";
 import type { HafizaSor } from "../hafiza/istek";
 import { KopmaBaglami } from "../kopma/baglam";
-import type { AjanTuru } from "../ortak/ajanlar";
+import { type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import { eskiPlanKimligi, PlanPaneliBaglami } from "../plan/acikPlan";
 import type { Plan } from "../plan/planDurumu";
 import { DosyaEkleBaglami } from "../projesiz/KlasorDisiKarti";
@@ -93,12 +93,12 @@ export interface OturumEylemleri {
   alinti: (oturum: string) => AlintiIslevleri;
 }
 
-/** Whether the session can have branches; a local model keeps no conversation of its own. */
+/** Whether the session can have branches; a local model and a plugin's agent know of none. */
 export function catallanabilirMi({
   yazilabilir,
   ajan,
 }: Pick<AcikOturum, "yazilabilir" | "ajan">): boolean {
-  return yazilabilir && ajan !== "local";
+  return yazilabilir && aracAlirMi(ajan);
 }
 
 const durumlar = new WeakMap<readonly Event[], { ajan: AjanTuru; durum: SohbetDurumu }>();

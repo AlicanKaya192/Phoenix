@@ -910,6 +910,10 @@ async fn restart<L: AgentLauncher>(
             turn.runs.model.as_deref(),
         )
         .map_err(|_| EndReason::Stopped)?;
+    let plugin = context
+        .shared
+        .plugin_agent(context.agent, turn.runs.model.as_deref())
+        .map_err(|_| EndReason::Stopped)?;
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
@@ -934,6 +938,7 @@ async fn restart<L: AgentLauncher>(
         instructions,
         codex: codex_access(context),
         local,
+        plugin,
         vault: if context.confined || !is_watched {
             None
         } else {
@@ -968,7 +973,7 @@ async fn restart<L: AgentLauncher>(
             shared.browser_key(context.agent, &context.session_id)
         }),
         suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
-        starts_threads: is_watched && context.agent != AgentKind::Local && !context.is_a_thread,
+        starts_threads: is_watched && context.agent.takes_tools() && !context.is_a_thread,
         unwatched: context.unwatched.clone().map(|run| Unwatched {
             spending_left_micro_usd: run
                 .spending_left_micro_usd

@@ -28,6 +28,8 @@ interface EklentilerSayfasiProps {
   cekirdek: Pick<Istemci, "istek">;
   onKlasorSec?: () => Promise<string | null>;
   onMcp?: () => void;
+  /** One was switched on or off, or is gone; it may have brought an agent. */
+  onDegisti?: () => void;
   /** The dialog the design's sample shows open, over its first plugin. */
   ilkPencere?: AcikPencere;
 }
@@ -39,6 +41,7 @@ export function EklentilerSayfasi({
   cekirdek,
   onKlasorSec,
   onMcp,
+  onDegisti,
   ilkPencere,
 }: EklentilerSayfasiProps) {
   const m = useEklentiMetinleri();
@@ -58,6 +61,9 @@ export function EklentilerSayfasi({
     if (cevap === null || cevap.kind === "refused") {
       setSorun(cevap === null ? m.olmadi : retMetni(m, politika.reddedildi, cevap.refusal));
       return null;
+    }
+    if (istek.kind !== "look_at") {
+      onDegisti?.();
     }
     return cevap;
   };

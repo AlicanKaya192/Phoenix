@@ -21,6 +21,7 @@ const MODEL: Record<AgentKind, string | null> = {
   claude: "claude-opus-5-5",
   codex: "gpt-5-codex",
   gemini: null,
+  plugin: null,
   local: null,
 };
 

@@ -1,10 +1,10 @@
 //! Lets the plugins the user switched on work: gives their tools to the
 //! agents, runs their listeners and brings what these write into the chats.
 
-use super::{Core, CoreError};
+use super::{Core, CoreError, SessionEntry};
 use crate::agent::AgentLauncher;
 use crate::plugin::{PluginRun, Plugins, Said, listen};
-use crate::session::Message;
+use crate::session::{Message, lock};
 use phoenix_protocol::{Delivery, PluginReply, PluginRequest, PluginState};
 use phoenix_store::StoreError;
 use std::collections::VecDeque;
@@ -40,12 +40,12 @@ impl Pace {
 
 impl<L: AgentLauncher> Core<L> {
     pub fn plugins(&self) -> &Plugins {
-        &self.plugins
+        &self.shared.plugins
     }
 
     /// Answers the window. It reads and copies files.
     pub fn answer_about_plugins(&self, request: PluginRequest) -> Result<PluginReply, StoreError> {
-        let reply = self.plugins.answer(request, &self.mcp().names())?;
+        let reply = self.shared.plugins.answer(request, &self.mcp().names())?;
         self.hand_over_tools();
         Ok(reply)
     }
@@ -53,25 +53,44 @@ impl<L: AgentLauncher> Core<L> {
     /// Looks over the plugins that are on, once Phoenix is open. Until then
     /// none of them runs.
     pub fn look_over_plugins(&self) {
-        self.plugins.look_over_all();
+        self.shared.plugins.look_over_all();
         self.hand_over_tools();
-        self.plugins.tidy();
+        self.shared.plugins.tidy();
+    }
+
+    /// Stops the chats whose agent came with a plugin that is off now.
+    pub async fn stop_agents_of_gone_plugins(&self) {
+        let is_gone = |entry: &SessionEntry| {
+            let shared = &self.shared;
+            shared
+                .plugin_agent(entry.agent, entry.model.as_deref())
+                .is_err()
+        };
+        let gone: Vec<String> = lock(&self.shared.sessions)
+            .iter()
+            .filter(|(_, entry)| is_gone(entry))
+            .map(|(session_id, _)| session_id.clone())
+            .collect();
+        for session_id in gone {
+            // It may have ended by itself meanwhile.
+            let _ = self.stop_session(&session_id).await;
+        }
     }
 
     /// Removes what plugins that are gone have left.
     pub fn tidy_plugins(&self) {
-        self.plugins.tidy();
+        self.shared.plugins.tidy();
     }
 
     fn hand_over_tools(&self) {
         self.mcp()
-            .take_of_plugins(self.plugins.names(), self.plugins.servers());
+            .take_of_plugins(self.shared.plugins.names(), self.shared.plugins.servers());
     }
 
     /// Runs a listener and tells it `lines` until it ends or they are over.
     pub async fn run_plugin(&self, run: &PluginRun, lines: mpsc::Receiver<String>) {
-        let Some((launch, folder)) = self.plugins.launch_of(run) else {
-            self.plugins.note(run, PluginState::NotStarted);
+        let Some((launch, folder)) = self.shared.plugins.launch_of(run) else {
+            self.shared.plugins.note(run, PluginState::NotStarted);
             return;
         };
         let (says, mut said) = mpsc::channel(16);
@@ -95,7 +114,7 @@ impl<L: AgentLauncher> Core<L> {
             state = listen(&launch, &folder, lines, says) => state,
             state = bring => state,
         };
-        self.plugins.note(run, state);
+        self.shared.plugins.note(run, state);
     }
 
     /// The chat shows who wrote it, and the agent is told that it was not

@@ -844,6 +844,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
 
 [[package]]
+name = "phoenix-adapter-acp"
+version = "0.1.0"
+dependencies = [
+ "phoenix-platform",
+ "phoenix-protocol",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "phoenix-adapter-claude"
 version = "0.1.0"
 dependencies = [
@@ -894,6 +905,7 @@ name = "phoenix-core"
 version = "0.1.0"
 dependencies = [
  "getrandom",
+ "phoenix-adapter-acp",
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
  "phoenix-adapter-gemini",
@@ -990,6 +1002,7 @@ name = "phoenix-security-tests"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "phoenix-adapter-acp",
  "phoenix-adapter-claude",
  "phoenix-adapter-gemini",
  "phoenix-broker",

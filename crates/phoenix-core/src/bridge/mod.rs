@@ -87,7 +87,7 @@ struct Bot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Person {
     pub id: String,
-    chat: i64,
+    pub chat: i64,
     pub name: String,
     pub is_user: bool,
     /// The chat of Phoenix they write in now.

@@ -80,7 +80,7 @@ impl AgentLauncher for RefusingLauncher {
         match agent {
             AgentKind::Claude => Ok(vec![opus()]),
             AgentKind::Codex => Err(ModelsError::NotReady(AgentState::LoginRequired)),
-            AgentKind::Gemini | AgentKind::Local => Err(ModelsError::NoAnswer),
+            AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin => Err(ModelsError::NoAnswer),
         }
     }
 

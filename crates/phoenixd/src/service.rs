@@ -778,15 +778,15 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
             Request::AddAgentSessions {
-                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin,
                 ..
             }
             | Request::RemoveAgentSession {
-                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin,
                 ..
             }
             | Request::ReadAgentHistory {
-                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local,
+                agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin,
                 ..
             } => Err(error(
                 ErrorCode::InvalidRequest,
@@ -1612,6 +1612,9 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::Internal,
             "the agent did not say which models it offers",
         ),
+        CoreError::PluginAgentUnavailable => {
+            error(ErrorCode::PluginAgentUnavailable, &failure.to_string())
+        }
         CoreError::LocalModelUnavailable => error(
             ErrorCode::LocalModelUnavailable,
             "this local model is not switched on",

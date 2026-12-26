@@ -34,6 +34,8 @@ struct Written {
     description: String,
     events: Option<Events>,
     mcp: Option<Run>,
+    /// A program that speaks the Agent Client Protocol.
+    agent: Option<Run>,
     #[serde(default)]
     sites: Vec<String>,
     #[serde(default)]
@@ -97,7 +99,7 @@ pub(super) fn read(text: &str) -> Result<Manifest, PluginRefusal> {
         return Err(not_understood("too many sites or secrets".to_owned()));
     }
     check_values(&written.secrets)?;
-    if written.events.is_none() && written.mcp.is_none() {
+    if written.events.is_none() && written.mcp.is_none() && written.agent.is_none() {
         return Err(PluginRefusal::AsksNothing);
     }
     let listener = written.events.map(|events| PluginListener {
@@ -109,10 +111,10 @@ pub(super) fn read(text: &str) -> Result<Manifest, PluginRefusal> {
         reads: events.text,
         writes: events.write,
     });
-    let tools = written.mcp.map(|run| PluginCommand {
+    let command = |run: Run| PluginCommand {
         command: run.command,
         args: run.args,
-    });
+    };
     Ok(Manifest {
         about: PluginAbout {
             id: written.id,
@@ -121,7 +123,8 @@ pub(super) fn read(text: &str) -> Result<Manifest, PluginRefusal> {
             publisher: written.publisher,
             description: written.description,
             listener,
-            tools,
+            tools: written.mcp.map(command),
+            agent: written.agent.map(command),
             sites: written.sites,
         },
         values: written.secrets,
@@ -210,6 +213,19 @@ mod tests {
         assert_eq!(manifest.about.tools, None);
         assert!(manifest.about.sites.is_empty() && manifest.values.is_empty());
         assert!(read(&format!("\u{feff}{}", whole())).is_ok());
+    }
+
+    #[test]
+    fn file_the_guide_shows_is_one_phoenix_takes() {
+        for guide in [
+            include_str!("../../../../docs/plugins.md"),
+            include_str!("../../../../docs/plugins.tr.md"),
+        ] {
+            let shown = guide.split("```json\n").nth(1).expect("an example");
+            let shown = shown.split("```").next().expect("its end");
+            let about = read(shown).expect("it is whole").about;
+            assert!(about.listener.is_some() && about.tools.is_some() && about.agent.is_some());
+        }
     }
 
     #[test]

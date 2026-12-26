@@ -11,6 +11,7 @@ const about = (degisen: Partial<PluginAbout> & Pick<PluginAbout, "id" | "name">)
   description: "",
   listener: null,
   tools: null,
+  agent: null,
   sites: [],
   ...degisen,
 });

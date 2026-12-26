@@ -25,7 +25,7 @@ function istekler(
   degerler: readonly string[],
   izinler: Izinler | null,
 ): Istek[] {
-  const { listener, tools, sites } = about;
+  const { listener, tools, agent, sites } = about;
   const sorulan = (anahtar: string, ad: string, verildi: boolean | undefined): Istek => ({
     anahtar,
     ad,
@@ -45,6 +45,9 @@ function istekler(
     ...(listener?.reads ? [sorulan("okur", m.istek.okur, izinler?.okur)] : []),
     ...(listener?.writes ? [sorulan("yazar", m.istek.yazar, izinler?.yazar)] : []),
     ...(tools ? [{ anahtar: "arac", ad: m.istek.arac, verildi: true }] : []),
+    ...(agent
+      ? [{ anahtar: "ajan", ad: m.istek.ajan, not: m.ajan.sormayabilir, kotu: true, verildi: true }]
+      : []),
     ...degerler.map((ad) => ({ anahtar: `deger ${ad}`, ad: m.istek.deger(ad), verildi: true })),
     ...sites.map((site) => ({
       anahtar: `site ${site}`,

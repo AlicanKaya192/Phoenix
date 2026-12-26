@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useModelListeleri } from "../../ajanSecimi/modelListeleri";
 import { AcilirSecim } from "../../ayarlar/AcilirSecim";
 import { TanimAvatari } from "../../ekip/TanimAvatari";
-import { AJAN_ADLARI, type AjanTuru } from "../../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../../ortak/ajanlar";
 import { SimgeDugmesi } from "../../ortak/Dugme";
 import { useIlkOdak } from "../../ortak/pencereOdagi";
 import { Simge } from "../../ortak/Simge";
@@ -65,8 +65,8 @@ export function BaslatPaneli({
   const [sorun, setSorun] = useState<string | null>(null);
   const [baslatiliyor, setBaslatiliyor] = useState(false);
 
-  // A local model has no tools to work in a worktree with.
-  const programlar = (ajanlar?.raporlar ?? []).filter((rapor) => rapor.agent !== "local");
+  // A local model has no tools to work in a worktree with; a plugin's agent is picked in a chat.
+  const programlar = (ajanlar?.raporlar ?? []).filter((rapor) => aracAlirMi(rapor.agent));
   const tanimlar = ajanlar?.tanimlar ?? [];
   const tanim = secilenTanim === undefined ? (tanimlar[0]?.id ?? null) : secilenTanim;
   // What the user gave their agent holds until something else is picked here.

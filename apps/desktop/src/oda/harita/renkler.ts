@@ -42,6 +42,7 @@ export function renkleriOku(oge: Element): Renkler {
       claude: oku("--claude"),
       codex: oku("--codex"),
       gemini: oku("--gemini"),
+      plugin: oku("--accent"),
       local: oku("--local"),
     },
   };

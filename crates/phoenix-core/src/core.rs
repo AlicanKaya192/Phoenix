@@ -73,6 +73,7 @@ use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use crate::watcher::{Watched, Watcher};
 use crate::weather::{self, WeatherAnswer};
 use crate::web_page::WebPage;
+use phoenix_adapter_acp::AcpProgram;
 use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
@@ -200,6 +201,8 @@ pub enum CoreError {
     FileChanged,
     #[error("this agent CLI cannot be held to the definition's permissions")]
     PermissionNotEnforceable,
+    #[error("no plugin that is on brings this agent")]
+    PluginAgentUnavailable,
     #[error("not a model id")]
     InvalidModel,
     #[error("not an effort")]
@@ -283,6 +286,12 @@ fn chosen_effort(events: &[Event]) -> Option<String> {
         _ => None,
     });
     last.flatten().cloned()
+}
+
+/// Whether a turn is to be held to more than its agent can be: a plugin's
+/// agent need not ask before it does something.
+fn is_held_in_vain(agent: AgentKind, message: &Message) -> bool {
+    agent == AgentKind::Plugin && message.limit.is_some()
 }
 
 /// What the user picked for an agent, as far as its form tells. A local
@@ -610,7 +619,6 @@ pub struct Core<L: AgentLauncher> {
     local_api: LocalApi,
     finish_notices: FinishNotices,
     watcher: Watcher,
-    plugins: Plugins,
     web_page: WebPage,
     bridge: Bridge,
     /// Held while the listed sessions are read and written back, so two
@@ -663,6 +671,7 @@ pub(crate) struct Shared {
     quota_reached: Mutex<HashMap<AgentKind, QuotaWait>>,
     quota_asked_ms: Mutex<u64>,
     local: LocalServers,
+    pub(crate) plugins: Plugins,
     pub(crate) mcp: McpServers,
     definitions: Mutex<Vec<AgentDefinition>>,
     roles: Mutex<Vec<AgentRole>>,
@@ -747,7 +756,6 @@ impl<L: AgentLauncher> Core<L> {
             local_api: LocalApi::new(Arc::clone(&recorder), Arc::clone(&policy)),
             finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
             watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
-            plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
             web_page: WebPage::new(Arc::clone(&recorder), Arc::clone(&policy)),
             bridge: Bridge::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
@@ -773,6 +781,7 @@ impl<L: AgentLauncher> Core<L> {
                     Arc::clone(&policy),
                 )),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
                 skills: None,
@@ -873,7 +882,7 @@ impl<L: AgentLauncher> Core<L> {
     /// allows no longer is stopped.
     pub async fn read_policy_again(&self) -> PolicyReport {
         self.shared.limits.read_again();
-        self.plugins.tell_changed();
+        self.shared.plugins.tell_changed();
         self.stop_closed_sessions().await;
         self.tell_all(|| Command::AccessChanged).await;
         self.shared.limits.report()
@@ -882,7 +891,7 @@ impl<L: AgentLauncher> Core<L> {
     /// Keeps the copies of the user's plugins in `folder`. Without it none is
     /// taken in.
     pub fn with_plugins(mut self, folder: PathBuf) -> Self {
-        self.plugins.keep_in(folder);
+        self.shared_before_start().plugins.keep_in(folder);
         self
     }
 
@@ -894,7 +903,9 @@ impl<L: AgentLauncher> Core<L> {
         let vault: Arc<dyn SecretVault> = Arc::new(vault);
         self.local_api.set_vault(Arc::clone(&vault));
         self.finish_notices.set_vault(Arc::clone(&vault));
-        self.plugins.set_vault(Arc::clone(&vault));
+        self.shared_before_start()
+            .plugins
+            .set_vault(Arc::clone(&vault));
         self.bridge.set_vault(Arc::clone(&vault));
         let shared = self.shared_before_start();
         shared.triggers.set_vault(Arc::clone(&vault));
@@ -1013,6 +1024,7 @@ impl<L: AgentLauncher> Core<L> {
     /// why.
     pub async fn agent_status(&self) -> Vec<AgentReport> {
         let mut reports = self.launcher.status().await;
+        reports.extend(self.shared.plugins.agents_report());
         for report in &mut reports {
             if !self.shared.allows(report.agent) {
                 report.state = AgentState::NotAllowed;
@@ -1265,6 +1277,11 @@ impl<L: AgentLauncher> Core<L> {
         check_choice(agent, model.as_deref(), effort.as_deref())?;
         if self.shared.is_closed_local(agent, model.as_deref()) {
             return Err(CoreError::LocalModelUnavailable);
+        }
+        // Its model names the plugin; another one's agent knows nothing of the
+        // conversation.
+        if agent == AgentKind::Plugin {
+            return Err(CoreError::InvalidModel);
         }
         let changed = EventKind::ModelChanged {
             model: model.clone(),
@@ -1568,6 +1585,9 @@ impl<L: AgentLauncher> Core<L> {
     /// The models `agent` offers now.
     pub async fn models(&self, agent: AgentKind) -> Result<Vec<AgentModel>, CoreError> {
         self.shared.check_provider(agent)?;
+        if agent == AgentKind::Plugin {
+            return Ok(self.shared.plugins.agents());
+        }
         let models = self
             .launcher
             .models(agent)
@@ -1738,6 +1758,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,
@@ -1833,7 +1854,11 @@ impl<L: AgentLauncher> Core<L> {
         // scratch folder, it is kept there.
         let scratch = scratch_folder_of(&request.cwd);
         let confined = scratch.is_some();
-        if !can_enforce(agent, permissions) || (confined && !can_confine(agent)) {
+        let opening = first.into();
+        if !can_enforce(agent, permissions)
+            || (confined && !can_confine(agent))
+            || is_held_in_vain(agent, &opening.message)
+        {
             return Err(CoreError::PermissionNotEnforceable);
         }
         if let Some(folder) = scratch {
@@ -1883,10 +1908,11 @@ impl<L: AgentLauncher> Core<L> {
             request.suggest_skills = self.shared.suggests_skills(agent);
         }
         request.starts_threads &=
-            is_watched && agent != AgentKind::Local && chat_threads::parent_of(&record).is_none();
+            is_watched && agent.takes_tools() && chat_threads::parent_of(&record).is_none();
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
+        request.plugin = self.shared.plugin_agent(agent, request.model.as_deref())?;
         // Without a project the agent is kept to its folder; the vault and the
         // user's servers would lead out of it.
         if !confined && is_watched {
@@ -1955,7 +1981,7 @@ impl<L: AgentLauncher> Core<L> {
         if self.shared.is_closed_local(agent, model.as_deref()) {
             return Err(CoreError::LocalModelUnavailable);
         }
-        let task = tokio::spawn(run_session(context, process, first.into(), receiver));
+        let task = tokio::spawn(run_session(context, process, opening, receiver));
         sessions.insert(
             session_id,
             SessionEntry {
@@ -2042,6 +2068,12 @@ impl<L: AgentLauncher> Core<L> {
         message: Message,
         delivery: Delivery,
     ) -> Result<Option<RoutingQuestion>, CoreError> {
+        if self
+            .agent_of(session_id)
+            .is_some_and(|agent| is_held_in_vain(agent, &message))
+        {
+            return Err(CoreError::PermissionNotEnforceable);
+        }
         self.change_removed(|removed| removed.remove(session_id))?;
         let message = match self.try_send(session_id, message, delivery).await {
             Ok(question) => return Ok(question),
@@ -2127,6 +2159,7 @@ impl<L: AgentLauncher> Core<L> {
                 instructions: None,
                 codex: CodexAccess::default(),
                 local: None,
+                plugin: None,
                 vault: None,
                 plan_key: None,
                 memory_key: None,
@@ -2169,6 +2202,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,
@@ -2466,6 +2500,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,
@@ -2545,6 +2580,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,
@@ -3170,7 +3206,7 @@ impl Shared {
 
     /// Whether an agent that starts now may show the user a skill.
     pub(crate) fn suggests_skills(&self, agent: AgentKind) -> bool {
-        agent != AgentKind::Local && self.skills.is_some() && self.wants_suggestions()
+        agent.takes_tools() && self.skills.is_some() && self.wants_suggestions()
     }
 
     fn wants_suggestions(&self) -> bool {
@@ -3249,6 +3285,20 @@ impl Shared {
             .ok_or(CoreError::LocalModelUnavailable)
     }
 
+    /// The program of the plugin's agent a session talks to; `None` for the
+    /// other agents. That of a plugin that is off is refused.
+    pub(crate) fn plugin_agent(
+        &self,
+        agent: AgentKind,
+        model: Option<&str>,
+    ) -> Result<Option<AcpProgram>, CoreError> {
+        if agent != AgentKind::Plugin {
+            return Ok(None);
+        }
+        let program = model.and_then(|id| self.plugins.agent_of(id));
+        program.map(Some).ok_or(CoreError::PluginAgentUnavailable)
+    }
+
     /// How far `agent` may go unasked when it runs as `definition_id`. One
     /// that is denied something is held to it only while it asks.
     /// So is one the user wants a plan from.
@@ -3285,7 +3335,7 @@ impl Shared {
         let permissions = self.permissions_of(definition_id);
         match agent {
             AgentKind::Claude | AgentKind::Gemini => self.vault.key_for(session_id, permissions),
-            AgentKind::Codex | AgentKind::Local => None,
+            AgentKind::Codex | AgentKind::Local | AgentKind::Plugin => None,
         }
     }
 
@@ -3299,7 +3349,7 @@ impl Shared {
         session_id: &str,
         confined: bool,
     ) -> Option<String> {
-        if confined || agent == AgentKind::Local {
+        if confined || !agent.takes_tools() {
             return None;
         }
         self.memory.key_for(session_id)

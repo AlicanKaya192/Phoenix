@@ -99,7 +99,7 @@ impl OwnSkills {
     /// What an agent is told when it starts; `None` without a skill, and for
     /// a local model, which has no tool to get one with.
     pub(crate) fn told(&self, agent: AgentKind) -> Option<String> {
-        if agent == AgentKind::Local {
+        if !agent.takes_tools() {
             return None;
         }
         let lines: Vec<String> = own_entries(&self.folder)

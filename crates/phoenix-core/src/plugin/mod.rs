@@ -17,9 +17,11 @@ use crate::session::{lock, new_id};
 use files::Listing;
 pub(crate) use listener::{Said, listen};
 use manifest::{Manifest, ready};
+use phoenix_adapter_acp::AcpProgram;
 use phoenix_protocol::{
-    McpEndpoint, McpLaunch, McpServer, McpVariableState, PLUGIN_FILE, Plugin, PluginAbout,
-    PluginCommand, PluginOffer, PluginRefusal, PluginReply, PluginRequest, PluginState, SecretText,
+    AgentKind, AgentModel, AgentReport, AgentState, McpEndpoint, McpLaunch, McpServer,
+    McpVariableState, PLUGIN_FILE, Plugin, PluginAbout, PluginCommand, PluginOffer, PluginRefusal,
+    PluginReply, PluginRequest, PluginState, SecretText,
 };
 use phoenix_store::{SecretVault, StoreError, VALUE_LIMIT, mask_secrets};
 use serde::{Deserialize, Serialize};
@@ -549,6 +551,53 @@ impl Plugins {
             .collect()
     }
 
+    /// The agents of the plugins that are on, as the models of
+    /// `AgentKind::Plugin`.
+    pub(crate) fn agents(&self) -> Vec<AgentModel> {
+        self.standing_now()
+            .into_iter()
+            .filter(|(kept, _)| kept.about.agent.is_some())
+            .map(|(kept, _)| AgentModel {
+                id: kept.about.id,
+                name: kept.about.name,
+                description: kept.about.description,
+                is_default: false,
+                efforts: None,
+            })
+            .collect()
+    }
+
+    /// `None` while no plugin that is on brings an agent.
+    pub(crate) fn agents_report(&self) -> Option<AgentReport> {
+        (!self.agents().is_empty()).then_some(AgentReport {
+            agent: AgentKind::Plugin,
+            state: AgentState::Ready,
+            version: None,
+            pays_by_use: None,
+        })
+    }
+
+    /// The agent of the plugin `id`; `None` while the plugin is off or its
+    /// files are not those that were taken in.
+    pub(crate) fn agent_of(&self, id: &str) -> Option<AcpProgram> {
+        let (kept, _) = self
+            .standing_now()
+            .into_iter()
+            .find(|(kept, _)| kept.about.id == id)?;
+        let folder = self.place.as_ref()?.join(&kept.copy);
+        let run = kept.about.agent.as_ref()?;
+        let endpoint = ready(run, &folder, |name| folder.join(name).is_file()).ok()?;
+        let McpEndpoint::Command { command, args } = endpoint else {
+            return None;
+        };
+        Some(AcpProgram {
+            environment: self.environment(&kept).ok()?,
+            plugin: kept.about.id,
+            command,
+            args,
+        })
+    }
+
     /// The names of the plugins, which no server of the user's can have.
     pub(crate) fn names(&self) -> Vec<String> {
         let kept = lock(&self.kept);
@@ -600,7 +649,7 @@ fn server_id(plugin: &str) -> String {
 
 fn commands_of(about: &PluginAbout) -> impl Iterator<Item = &PluginCommand> {
     let listener = about.listener.as_ref().map(|listener| &listener.run);
-    listener.into_iter().chain(&about.tools)
+    listener.into_iter().chain(&about.tools).chain(&about.agent)
 }
 
 fn text_of(file: &Path) -> Result<String, PluginRefusal> {

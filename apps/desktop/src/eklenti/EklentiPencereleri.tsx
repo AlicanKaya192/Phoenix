@@ -34,6 +34,7 @@ export function KurPenceresi({ klasor, teklif, onBaska, onKur, ...pencere }: Kur
     ...(about.publisher ? [[m.yayimci, about.publisher]] : []),
     ...(about.listener ? [[m.dinler, komutMetni(about.listener.run)]] : []),
     ...(about.tools ? [[m.arac, komutMetni(about.tools)]] : []),
+    ...(about.agent ? [[m.ajan.baslik, komutMetni(about.agent)]] : []),
     [m.dosyaSayisi, String(teklif.files)],
   ];
   return (
@@ -90,6 +91,7 @@ export function KurPenceresi({ klasor, teklif, onBaska, onKur, ...pencere }: Kur
             <span className="flbl">{m.istekler}</span>
             <EklentiIstekleri about={about} degerler={teklif.values} alt />
             {about.sites.length > 0 && <span className="help">{m.zorlanamazAciklama}</span>}
+            {about.agent && <span className="help">{m.ajan.aciklama}</span>}
           </section>
           {teklif.replaces !== null && <Risk>{m.kur.yerine(teklif.replaces)}</Risk>}
           <span className="help">{m.kur.kapaliGelir}</span>
@@ -137,6 +139,7 @@ export function AcPenceresi({ eklenti, onAc, ...pencere }: AcPenceresiProps) {
           alt
         />
         {about.sites.length > 0 && <span className="help">{m.zorlanamazAciklama}</span>}
+        {about.agent && <span className="help">{m.ajan.aciklama}</span>}
       </section>
       {sorulur && (
         <section aria-label={m.ac.izinler}>

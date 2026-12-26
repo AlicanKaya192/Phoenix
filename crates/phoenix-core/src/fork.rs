@@ -24,7 +24,8 @@ pub(crate) fn begun(
     let is_over = record[at..].iter().any(ends_a_turn);
     // A local model keeps no conversation Phoenix could branch, and one that
     // writes for minutes would read a copy of it all again.
-    if !is_over || agent == AgentKind::Local {
+    // A plugin's agent cannot branch one either.
+    if !is_over || !agent.takes_tools() {
         return Err(CoreError::InvalidFork);
     }
     let cwd = folder(record).ok_or(CoreError::UnknownSession)?;

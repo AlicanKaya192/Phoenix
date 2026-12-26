@@ -48,6 +48,9 @@ pub struct PluginAbout {
     pub listener: Option<PluginListener>,
     /// The MCP server that gives the agents its tools.
     pub tools: Option<PluginCommand>,
+    /// An agent of its own, which speaks the Agent Client Protocol.
+    #[serde(default)]
+    pub agent: Option<PluginCommand>,
     /// Where it says it goes on the internet. Nothing holds it to that.
     pub sites: Vec<String>,
 }

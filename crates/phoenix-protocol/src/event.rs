@@ -600,6 +600,17 @@ pub enum AgentKind {
     Gemini,
     /// A model on this computer. It only writes text; it has no tools.
     Local,
+    /// An agent a plugin brought; the model names the plugin. What it asks
+    /// about is up to its program.
+    Plugin,
+}
+
+impl AgentKind {
+    /// Whether it is given Phoenix's own tools and those of the user's
+    /// servers. A plugin's agent could call them without asking.
+    pub fn takes_tools(self) -> bool {
+        !matches!(self, Self::Local | Self::Plugin)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -28,12 +28,23 @@ export const id: EklentiMetinleri = {
   izinleriDegistir: "Ubah izin",
   degerleriGir: "Isi nilai",
   kaldir: "Hapus",
+  ajan: {
+    ad: "Agen plugin",
+    urun: "Agen milik plugin",
+    baslik: "Agen",
+    sormayabilir: "bisa bertindak tanpa izin",
+    aciklama:
+      "Agen yang dibawanya adalah program orang lain: ia bisa mengubah file dan menjalankan perintah tanpa bertanya. Phoenix hanya menanyakan yang ditanyakannya dan menampilkan di obrolan apa yang dilakukannya.",
+    kapali:
+      "Plugin yang membawa agen obrolan ini mati atau sudah dihapus. Nyalakan pluginnya dan obrolan berlanjut.",
+  },
   istekler: "Yang dimintanya",
   istek: {
     olay: (olaylar) => `Diberi tahu: ${olaylar}`,
     okur: "Membaca tulisan di obrolan",
     yazar: "Menulis pesan ke obrolan",
     arac: "Memberi agen alat",
+    ajan: "Membawa agennya sendiri",
     site: (site) => `Internet: ${site}`,
     deger: (ad) => `Nilai: ${ad}`,
   },
@@ -111,7 +122,7 @@ export const id: EklentiMetinleri = {
     id_invalid:
       "Pengenal plugin tidak sesuai: boleh huruf, angka, - dan _, dan tidak boleh diawali “phoenix”.",
     name_taken: "Kamu punya server MCP dengan nama yang sama. Ganti dulu namanya.",
-    asks_nothing: "Plugin ini tidak melakukan apa pun: tidak punya pendengar maupun alat.",
+    asks_nothing: "Plugin ini tidak melakukan apa pun: tidak punya pendengar, alat, maupun agen.",
     too_large: "Folder terlalu besar: paling banyak 500 MB dan 20.000 file yang bisa dipasang.",
     secret_in_text:
       "Ada kata sandi atau kunci yang terlihat di file deskripsi. Pembuatnya harus memindahkannya ke daftar “secrets”.",

@@ -162,6 +162,7 @@ impl<L: AgentLauncher> Core<L> {
             instructions: None,
             codex: CodexAccess::default(),
             local: None,
+            plugin: None,
             vault: None,
             plan_key: None,
             memory_key: None,

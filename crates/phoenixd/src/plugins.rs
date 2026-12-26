@@ -61,6 +61,7 @@ fn tell(running: &[Running], event: &Event) {
 
 /// Stops what is not to run any more and starts what is.
 async fn settle<L: AgentLauncher>(core: &Arc<Core<L>>, running: &mut Vec<Running>) {
+    core.stop_agents_of_gone_plugins().await;
     let wanted = core.plugins().to_run();
     let (stay, go): (Vec<Running>, Vec<Running>) = std::mem::take(running)
         .into_iter()

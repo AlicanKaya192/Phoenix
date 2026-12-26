@@ -28,12 +28,23 @@ export const en: EklentiMetinleri = {
   izinleriDegistir: "Change permissions",
   degerleriGir: "Enter values",
   kaldir: "Remove",
+  ajan: {
+    ad: "Plugin agent",
+    urun: "The plugins' agents",
+    baslik: "Agent",
+    sormayabilir: "may act unasked",
+    aciklama:
+      "The agent it brings is somebody else's program: it can change files and run commands without asking. Phoenix asks you only what it asks about, and shows what it does in the chat.",
+    kapali:
+      "The plugin that brings this chat's agent is off or gone. Switch the plugin on and the chat goes on.",
+  },
   istekler: "What it asks for",
   istek: {
     olay: (olaylar) => `Is told: ${olaylar}`,
     okur: "Read what is written in chats",
     yazar: "Write messages into chats",
     arac: "Give the agents tools",
+    ajan: "Bring an agent of its own",
     site: (site) => `Internet: ${site}`,
     deger: (ad) => `Value: ${ad}`,
   },
@@ -114,7 +125,7 @@ export const en: EklentiMetinleri = {
     id_invalid:
       "The plugin's id does not fit: it may have letters, digits, - and _, and cannot begin with “phoenix”.",
     name_taken: "You have an MCP server of the same name. Rename that one first.",
-    asks_nothing: "This plugin does nothing: it has neither a listener nor tools.",
+    asks_nothing: "This plugin does nothing: it has no listener, no tools and no agent.",
     too_large: "The folder is too large: at most 500 MB and 20,000 files can be installed.",
     secret_in_text:
       "There is a password or key in plain sight in the plugin file. Its author should move it to the “secrets” list.",

@@ -156,6 +156,8 @@ export function Ayarlar({
   const m = useAyarMetinleri();
   const { sekmede } = useSekme();
   const [sayfa, setSayfa] = useState<CanliSayfa>(ilkSayfa);
+  // A plugin's agent has no account here; it is set up with its plugin.
+  const hesapliAjanlar = ajanRaporlari?.filter(({ agent }) => agent !== "plugin") ?? null;
   const kendiCikisi = useRef<Cikis | null>(null);
   const cikisYeri = cikis ?? kendiCikisi;
   const adaVar = useContext(AdaBaglami) !== null;
@@ -355,7 +357,7 @@ export function Ayarlar({
       case "hesaplar":
         return (
           <HesaplarSayfasi
-            raporlar={ajanRaporlari}
+            raporlar={hesapliAjanlar}
             kotalar={kotalar}
             onYenidenTara={onYenidenTara}
             onGiris={onGiris}
@@ -387,7 +389,7 @@ export function Ayarlar({
             yonlendirme={
               <CanliYonlendirme
                 cekirdek={cekirdek}
-                raporlar={ajanRaporlari}
+                raporlar={hesapliAjanlar}
                 yerel={yerelDurum?.yerel ?? null}
               />
             }
@@ -418,6 +420,7 @@ export function Ayarlar({
             cekirdek={cekirdek}
             onKlasorSec={kabuk.klasorSec?.bind(kabuk)}
             onMcp={() => sec("mcp")}
+            onDegisti={onYenidenTara}
           />
         );
       case "ada":

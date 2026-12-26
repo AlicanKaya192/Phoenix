@@ -15,7 +15,7 @@ interface Isaret {
 /** The share of the disc's width the computer gets. */
 const BILGISAYAR_ORANI = 0.62;
 
-const ISARETLER: Record<Exclude<AjanTuru, "local">, Isaret> = {
+const ISARETLER: Record<Exclude<AjanTuru, "local" | "plugin">, Isaret> = {
   claude: {
     cizim: CLAUDE_YOLU,
     viewBox: "0 0 1200 1200",
@@ -45,7 +45,8 @@ interface AjanLogosuProps {
 }
 
 /**
- * The mark of the agent's company on a disc; a computer for the models on this one.
+ * The mark of the agent's company on a disc; a computer for the models on this one, a piece for
+ * the agent of a plugin.
  * Decorative, because the agent's name is always next to it.
  */
 export function AjanLogosu({ tur, boyut, halka }: AjanLogosuProps) {
@@ -57,6 +58,8 @@ export function AjanLogosu({ tur, boyut, halka }: AjanLogosuProps) {
     >
       {tur === "local" ? (
         <Simge ad="monitor" boyut={boyut * BILGISAYAR_ORANI} renk="var(--local)" />
+      ) : tur === "plugin" ? (
+        <Simge ad="parca" boyut={boyut * BILGISAYAR_ORANI} renk="var(--accent)" />
       ) : (
         <Cizim isaret={ISARETLER[tur]} boyut={boyut} />
       )}

@@ -27,12 +27,24 @@ export const tr = {
   izinleriDegistir: "İzinleri değiştir",
   degerleriGir: "Değerleri gir",
   kaldir: "Kaldır",
+  ajan: {
+    /** Stands where another agent's name would. */
+    ad: "Eklenti ajanı",
+    urun: "Eklentilerin ajanları",
+    baslik: "Ajan",
+    sormayabilir: "sormadan yapabilir",
+    aciklama:
+      "Getirdiği ajan başkasının programıdır: sormadan dosya değiştirebilir ve komut çalıştırabilir. Phoenix yalnızca onun sorduklarını sana sorar, yaptıklarını sohbette gösterir.",
+    kapali:
+      "Bu sohbetin ajanını getiren eklenti kapalı ya da kaldırılmış. Eklentiyi açınca sohbet sürer.",
+  },
   istekler: "İstedikleri",
   istek: {
     olay: (olaylar: string) => `Haber alır: ${olaylar}`,
     okur: "Sohbette yazılanları okumak",
     yazar: "Sohbetlere mesaj yazmak",
     arac: "Ajanlara araç vermek",
+    ajan: "Kendi ajanını getirmek",
     site: (site: string) => `İnternet: ${site}`,
     deger: (ad: string) => `Değer: ${ad}`,
   },
@@ -111,7 +123,7 @@ export const tr = {
     id_invalid:
       "Eklentinin kimliği uygun değil: harf, rakam, - ve _ olabilir, “phoenix” ile başlayamaz.",
     name_taken: "Aynı adda bir MCP sunucun var. Önce onun adını değiştir.",
-    asks_nothing: "Bu eklenti hiçbir şey yapmıyor: ne dinleyicisi ne aracı var.",
+    asks_nothing: "Bu eklenti hiçbir şey yapmıyor: ne dinleyicisi, ne aracı, ne ajanı var.",
     too_large: "Klasör çok büyük: en çok 500 MB ve 20.000 dosya kurulabilir.",
     secret_in_text:
       "Tanım dosyasında açıkta bir şifre ya da anahtar var. Yazanı onu “secrets” listesine almalı.",

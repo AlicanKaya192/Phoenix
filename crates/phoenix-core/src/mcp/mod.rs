@@ -657,7 +657,7 @@ fn can_be_given(server: &McpServer, agent: AgentKind) -> bool {
                 || server.account != McpAccount::None
                 || matches!(server.endpoint, McpEndpoint::Command { .. })
         }
-        AgentKind::Local => false,
+        AgentKind::Local | AgentKind::Plugin => false,
     }
 }
 

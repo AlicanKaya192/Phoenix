@@ -138,6 +138,18 @@ describe("the plugins' page", () => {
     ]);
   });
 
+  it("says of an agent it brings that it need not ask", async () => {
+    const m = ceviriler.tr;
+    const agent = { command: "node", args: ["{folder}/ajan.mjs"] };
+    const getiren = { ...INCELEYICI, about: { ...INCELEYICI.about, agent } };
+    await ac(new EklentiCekirdegi([getiren]));
+    await userEvent.click(anahtar(INCELEYICI.about.name));
+
+    expect(pencere().getByText(m.istek.ajan)).toBeTruthy();
+    expect(pencere().getByText(m.ajan.sormayabilir)).toBeTruthy();
+    expect(pencere().getByText(m.ajan.aciklama)).toBeTruthy();
+  });
+
   it("switches one off at once", async () => {
     const cekirdek = new EklentiCekirdegi([CI]);
     await ac(cekirdek);

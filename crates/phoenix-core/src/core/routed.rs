@@ -308,6 +308,10 @@ impl<L: AgentLauncher> Core<L> {
             let is_closed = self.shared.is_closed_local(to.agent, model);
             return is_closed.then_some(RoutingProblem::LocalModelOff);
         }
+        if to.agent == AgentKind::Plugin {
+            let is_there = model.is_some_and(|id| self.shared.plugins.agent_of(id).is_some());
+            return (!is_there).then_some(RoutingProblem::ModelGone);
+        }
         let model = model?;
         if self.shared.routing.is_listed(to.agent, model) {
             return None;

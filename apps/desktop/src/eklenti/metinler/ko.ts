@@ -28,12 +28,23 @@ export const ko: EklentiMetinleri = {
   izinleriDegistir: "권한 변경",
   degerleriGir: "값 입력",
   kaldir: "제거",
+  ajan: {
+    ad: "플러그인 에이전트",
+    urun: "플러그인의 에이전트",
+    baslik: "에이전트",
+    sormayabilir: "묻지 않고 할 수 있음",
+    aciklama:
+      "가져오는 에이전트는 다른 사람의 프로그램입니다. 묻지 않고 파일을 바꾸고 명령을 실행할 수 있습니다. Phoenix는 에이전트가 묻는 것만 묻고, 한 일은 채팅에 보여 줍니다.",
+    kapali:
+      "이 채팅의 에이전트를 가져온 플러그인이 꺼져 있거나 제거되었습니다. 플러그인을 켜면 채팅이 이어집니다.",
+  },
   istekler: "요청하는 것",
   istek: {
     olay: (olaylar) => `알림 받기: ${olaylar}`,
     okur: "채팅 내용 읽기",
     yazar: "채팅에 메시지 쓰기",
     arac: "에이전트에게 도구 주기",
+    ajan: "자체 에이전트 가져오기",
     site: (site) => `인터넷: ${site}`,
     deger: (ad) => `값: ${ad}`,
   },
@@ -112,7 +123,7 @@ export const ko: EklentiMetinleri = {
     id_invalid:
       "플러그인 ID가 맞지 않습니다. 영문자, 숫자, -, _를 쓸 수 있고 “phoenix”로 시작할 수 없습니다.",
     name_taken: "같은 이름의 MCP 서버가 있습니다. 먼저 그 이름을 바꾸세요.",
-    asks_nothing: "이 플러그인은 아무것도 하지 않습니다. 리스너도 도구도 없습니다.",
+    asks_nothing: "이 플러그인은 아무것도 하지 않습니다. 리스너도 도구도 에이전트도 없습니다.",
     too_large: "폴더가 너무 큽니다. 최대 500MB, 파일 20,000개까지 설치할 수 있습니다.",
     secret_in_text:
       "정의 파일에 비밀번호나 키가 그대로 적혀 있습니다. 만든 사람이 “secrets” 목록으로 옮겨야 합니다.",

@@ -189,5 +189,6 @@ pub(crate) fn agent_name(agent: AgentKind) -> &'static str {
         AgentKind::Codex => "Codex",
         AgentKind::Gemini => "Gemini",
         AgentKind::Local => "A local model",
+        AgentKind::Plugin => "The agent of a plugin",
     }
 }
