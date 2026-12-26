@@ -4,6 +4,7 @@ import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { AjanTarayicisi } from "../ajanTarayicisi/AjanTarayicisi";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
+import type { BildirimAyari } from "../bildirim/useBildirimler";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
@@ -106,6 +107,7 @@ interface AyarlarProps {
   onSayfaAc: (adres: string) => void;
   /** The models on this computer, which the composer's menu shows too. */
   yerelDurum?: YerelDurum;
+  bildirim?: BildirimAyari | null;
   discord?: DiscordAyari | null;
   tema: ThemeChoice;
   onTema: (secim: ThemeChoice) => void;
@@ -141,6 +143,7 @@ export function Ayarlar({
   onGiris,
   onSayfaAc,
   yerelDurum,
+  bildirim,
   discord,
   tema,
   onTema,
@@ -348,6 +351,7 @@ export function Ayarlar({
                 onDegistir: (acik) => void calismayiKaydet({ ...calisma, moving_chats_on: acik }),
               }
             }
+            bildirim={bildirim}
             discord={discord}
             bekliyor={bekliyor}
             hata={hataKarti}

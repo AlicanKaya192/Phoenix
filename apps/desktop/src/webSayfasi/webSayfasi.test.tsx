@@ -268,6 +268,7 @@ describe("the shell of a tab", () => {
     expect(kabuk.webSayfasi).toBeUndefined();
     expect(kabuk.onizleme).toBeUndefined();
     expect(kabuk.terminal).toBeUndefined();
+    expect(kabuk.bildirim).toBeUndefined();
   });
 });
 

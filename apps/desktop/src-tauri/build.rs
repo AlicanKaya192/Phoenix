@@ -55,6 +55,8 @@ const COMMANDS: &[&str] = &[
     "reload_preview",
     "close_preview",
     "pick_in_preview",
+    "show_notice",
+    "hear_notices",
     "open_terminal",
     "write_to_terminal",
     "resize_terminal",

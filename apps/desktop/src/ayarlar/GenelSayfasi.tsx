@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useBildirimMetinleri } from "../bildirim/metinler";
+import type { BildirimAyari } from "../bildirim/useBildirimler";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KayitAyari } from "../kayit/KayitAyari";
@@ -17,7 +19,8 @@ interface GenelSayfasiProps {
   worktree?: { acik: boolean; onDegistir: (acik: boolean) => void } | null;
   /** Whether a chat may be moved to another provider; the design has no row for it. */
   tasima?: { acik: boolean; onDegistir: (acik: boolean) => void; ilkSoru?: boolean } | null;
-  /** Asked for after the design, which has no row for it. */
+  /** Asked for after the design, which has no row for either. */
+  bildirim?: BildirimAyari | null;
   discord?: DiscordAyari | null;
   /** A change is being saved; the switch waits for the shell's answer. */
   bekliyor?: boolean;
@@ -34,6 +37,7 @@ export function GenelSayfasi({
   dilAcik,
   worktree,
   tasima,
+  bildirim,
   discord,
   bekliyor = false,
   hata,
@@ -41,6 +45,7 @@ export function GenelSayfasi({
 }: GenelSayfasiProps) {
   const m = useAyarMetinleri();
   const discordMetni = useDiscordMetinleri();
+  const bildirimMetni = useBildirimMetinleri();
   const izinKipleri = [
     { deger: "sor", ad: m.kabukKipleri.ask_always },
     { deger: "duzenle", ad: m.duzenlemeleriKabulEt },
@@ -60,6 +65,15 @@ export function GenelSayfasi({
               etiket={m.acilistaBaslat}
               onDegistir={onAcilistaBaslat}
               bekliyor={bekliyor}
+            />
+          </Satir>
+        )}
+        {bildirim && (
+          <Satir ad={bildirimMetni.goster} aciklama={bildirimMetni.aciklama}>
+            <Anahtar
+              acik={bildirim.acik}
+              etiket={bildirimMetni.goster}
+              onDegistir={bildirim.onDegistir}
             />
           </Satir>
         )}

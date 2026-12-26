@@ -15,6 +15,7 @@ import type {
   AdaSecenekleri,
   ArkaPlanDosyasi,
   ArkaPlanSecimi,
+  BildirimKabugu,
   DiscordDurumu,
   DosyaSecimi,
   EklenenDosyalar,
@@ -212,6 +213,12 @@ export const onizleme: OnizlemeKabugu = {
   yenile: () => cagir("reload_preview"),
   ogeSec: (on) => cagir("pick_in_preview", { on }),
   kapat: () => cagir("close_preview"),
+};
+
+/** See `BildirimKabugu`. */
+export const bildirim: BildirimKabugu = {
+  goster: (notice) => cagir("show_notice", { notice }),
+  tiklaninca: (haber) => dinle<string>("hear_notices", haber),
 };
 
 /** See `TerminalKabugu`; only the main window may call these. */

@@ -3,10 +3,11 @@
 //! app really quits.
 
 use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
 pub const MAIN_WINDOW: &str = "main";
+const ICON: &str = "phoenix";
 const SHOW: &str = "show";
 const QUIT: &str = "quit";
 
@@ -14,7 +15,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, SHOW, "Göster", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, QUIT, "Çık", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
-    let mut tray = TrayIconBuilder::new()
+    let mut tray = TrayIconBuilder::with_id(ICON)
         .tooltip("Phoenix")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -38,6 +39,11 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     }
     tray.build(app)?;
     Ok(())
+}
+
+/// Phoenix's icon beside the clock, once it is there.
+pub fn icon(app: &AppHandle) -> Option<TrayIcon> {
+    app.tray_by_id(ICON)
 }
 
 /// Brings the window back from the tray, from the taskbar or from behind

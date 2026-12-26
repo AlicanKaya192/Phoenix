@@ -39,6 +39,7 @@ import { BelgePaneli } from "../belge/BelgePaneli";
 import type { PanelAdi } from "../belge/panelGenisligi";
 import { BelgeBaglami, belgeyeDair, belgeyiBul } from "../belgeler/belgeler";
 import { useBelgelerMetinleri } from "../belgeler/metinler";
+import { useBildirimler } from "../bildirim/useBildirimler";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
@@ -1582,6 +1583,21 @@ function CanliEkranlar({
     }
   };
 
+  const bildirimAyari = useBildirimler(kabuk.bildirim, canliOlaylar, {
+    baslik: (kimlik) => {
+      const aday = oturumOzeti(kimlik);
+      return aday ? oturumBasligi(aday) : m.yeniOturum;
+    },
+    kolMu: (kimlik) => oturumOzeti(kimlik)?.thread_of !== undefined,
+    ac: (kimlik) =>
+      ekranDegistir(() => {
+        setAcikAyar(null);
+        setOdaAcik(false);
+        setVaultAcik(false);
+        oturumSec(kimlik);
+      }),
+  });
+
   /** Opens a session to write in it; its composer has to be drawn to take the focus. */
   const oturumaYaz = (kimlik: string) => {
     flushSync(() => oturumSec(kimlik));
@@ -2114,6 +2130,7 @@ function CanliEkranlar({
           onGiris={(ajan) => void girisYap(ajan)}
           onSayfaAc={(adres) => void kabuk.disaridaAc(adres)}
           yerelDurum={yerelDurum}
+          bildirim={bildirimAyari}
           discord={discord}
           tema={tema}
           onTema={temaSec}

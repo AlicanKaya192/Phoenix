@@ -16,6 +16,7 @@ mod island;
 mod kept_file;
 mod links;
 mod marks;
+mod notices;
 mod preview;
 mod ringtone;
 mod session_files;
@@ -357,9 +358,11 @@ fn main() {
         .manage(answer::Answers::default())
         .manage(preview::Preview::default())
         .manage(terminal::Terminals::default())
+        .manage(notices::Notices::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
+            notices::hear_clicks(app.handle());
             Ok(())
         })
         .on_page_load(|webview, page| {
@@ -436,6 +439,8 @@ fn main() {
             preview::reload_preview,
             preview::close_preview,
             preview::pick_in_preview,
+            notices::show_notice,
+            notices::hear_notices,
             terminal::open_terminal,
             terminal::write_to_terminal,
             terminal::resize_terminal,

@@ -44,6 +44,8 @@
     "allow-reload-preview",
     "allow-close-preview",
     "allow-pick-in-preview",
+    "allow-show-notice",
+    "allow-hear-notices",
     "allow-open-terminal",
     "allow-write-to-terminal",
     "allow-resize-terminal",

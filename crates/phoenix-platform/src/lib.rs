@@ -16,6 +16,8 @@ mod loudness;
 mod media;
 #[cfg(windows)]
 mod microphone;
+#[cfg(windows)]
+mod notice;
 mod output;
 #[cfg(windows)]
 mod overlay;
@@ -45,6 +47,8 @@ pub use loudness::{amplification, loudness, set_loudness, set_muted};
 pub use media::{Media, media};
 #[cfg(windows)]
 pub use microphone::{Loudspeaker, Microphone};
+#[cfg(windows)]
+pub use notice::{Notice, hear_notice_clicks, show_notice};
 pub use output::{OutputLines, answer_of, next_until_exit};
 #[cfg(windows)]
 pub use overlay::{

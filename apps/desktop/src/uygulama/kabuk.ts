@@ -59,6 +59,8 @@ export interface Kabuk extends PencereKabugu {
   anahtarDosyasiSec?(): Promise<string | null>;
   /** The page of the user's own server beside the chat; absent where no page can be laid over the window. */
   onizleme?: OnizlemeKabugu;
+  /** Notifications of the system's own; absent where none can be shown. */
+  bildirim?: BildirimKabugu;
   /** The user's own shell under the chat; absent in a tab of the browser. */
   terminal?: TerminalKabugu;
   /** The marks of the agents over other programs; absent where no window can lie over the screen. */
@@ -67,6 +69,21 @@ export interface Kabuk extends PencereKabugu {
   webSayfasi?: WebSayfasiKabugu;
   /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
   yenidenBaslat?(): Promise<void>;
+}
+
+/** A chat the user is told of while Phoenix is behind another window. */
+export interface Bildirim {
+  title: string;
+  text: string;
+  session_id: string;
+  silent: boolean;
+}
+
+export interface BildirimKabugu {
+  /** Resolves to whether it was shown: not while the window is in front of the user. */
+  goster(bildirim: Bildirim): Promise<boolean>;
+  /** Tells the chat of the one that was clicked, after the window came forward. */
+  tiklaninca(haber: (oturum: string) => void): Promise<void>;
 }
 
 /** What opening Phoenix in the user's browser needs from the desktop shell. */
