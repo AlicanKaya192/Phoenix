@@ -87,10 +87,9 @@ pub struct Recipes {
 
 impl Recipes {
     pub(crate) fn new(recorder: Arc<Recorder>) -> Self {
-        let saved = recorder.setting(RECIPES).ok().flatten();
-        let kept = saved
-            .and_then(|saved| serde_json::from_str(&saved).ok())
-            .unwrap_or_default();
+        let kept = recorder.setting_as(RECIPES, |saved| {
+            Kept::deserialize(saved).map_or_else(|_| (Kept::default(), false), |kept| (kept, true))
+        });
         Self {
             recorder,
             folder: None,

@@ -216,3 +216,22 @@ fn value_the_recipe_has_no_name_for_is_refused() {
         Err(NoPlan::NoSuchValue)
     );
 }
+
+#[test]
+fn approvals_that_cannot_be_read_are_none_and_are_kept_beside() {
+    let bench = bench("okunamayan");
+    bench.recipes.import(LEAF).expect("it is written");
+    bench.approve("denetim");
+    let saved = r#"{"approved":["of a newer Phoenix"]}"#;
+    let recorder = &bench.recipes.recorder;
+    recorder.set_setting(RECIPES, saved).expect("saved");
+    let Bench { recipes, dir } = bench;
+    drop(recipes);
+
+    let bench = opened(dir);
+
+    assert_eq!(bench.plan("denetim", &[]), Err(NoPlan::NotApproved));
+    bench.approve("denetim");
+    let beside = bench.recipes.recorder.kept_beside(RECIPES);
+    assert_eq!(beside.as_deref(), Some(saved));
+}

@@ -536,3 +536,35 @@ fn run_without_usage_does_not_go_on_where_the_policy_file_forbids_it() {
     ));
     assert_eq!(bench.outcomes()[0].1, RunOutcome::WaitsForQuota);
 }
+
+#[test]
+fn routine_that_cannot_be_read_does_not_take_the_others_with_it() {
+    let bench = bench("okunamayan");
+    bench.routines.add(draft()).expect("it is kept");
+    let second = RoutineDraft {
+        name: "Haftalık özet".to_owned(),
+        ..draft()
+    };
+    bench.routines.add(second).expect("it is kept");
+    let recorder = &bench.routines.recorder;
+    let saved = recorder.setting(ROUTINES).expect("the store reads");
+    let mut saved: Value = serde_json::from_str(&saved.expect("saved")).expect("JSON");
+    let lost = &mut saved[0]["draft"];
+    let lost_name = lost["name"].as_str().expect("a name").to_owned();
+    lost["agent"] = json!("an_agent_of_a_newer_phoenix");
+    let saved = saved.to_string();
+    recorder.set_setting(ROUTINES, &saved).expect("saved");
+
+    let bench = bench.reopened(at(20, 9, 0));
+
+    let names = |bench: &Bench| -> Vec<String> {
+        let routines = bench.routines.listing().routines;
+        routines.into_iter().map(|it| it.draft.name).collect()
+    };
+    let left = names(&bench);
+    assert_eq!(left.len(), 1);
+    assert_ne!(left[0], lost_name);
+    bench.routines.add(draft()).expect("it is kept");
+    let beside = bench.routines.recorder.kept_beside(ROUTINES);
+    assert_eq!(beside, Some(saved));
+}

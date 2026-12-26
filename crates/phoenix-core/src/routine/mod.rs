@@ -18,7 +18,7 @@ use crate::core::is_model_id;
 use crate::guidelines::is_one_line;
 use crate::limits::{Limits, Surface};
 use crate::merge::command::Halt;
-use crate::recorder::{Recorder, now_ms};
+use crate::recorder::{Recorder, each_readable, now_ms};
 use crate::session::{lock, new_id};
 use batch::KeptBatch;
 pub use batch::{BatchChore, ChoreKind};
@@ -35,6 +35,7 @@ use phoenix_protocol::{
 use phoenix_store::{StoreError, mask_secrets};
 use record::Standing;
 use schedule::{are_hours, is_within, last_until, next_after, opening_after, problem_of};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -215,7 +216,7 @@ struct State {
 
 impl State {
     fn load(recorder: &Recorder) -> Self {
-        let mut runs: Vec<Run> = read(recorder.setting(ROUTINE_RUNS));
+        let mut runs: Vec<Run> = recorder.setting_as(ROUTINE_RUNS, entries);
         for run in &mut runs {
             // Its agent ended with Phoenix.
             if matches!(run.outcome, RunOutcome::Running | RunOutcome::NeedsUser) {
@@ -224,9 +225,9 @@ impl State {
             run.question = None;
         }
         Self {
-            routines: read(recorder.setting(ROUTINES)),
+            routines: recorder.setting_as(ROUTINES, entries),
             runs,
-            batches: read(recorder.setting(BATCHES)),
+            batches: recorder.setting_as(BATCHES, entries),
         }
     }
 
@@ -255,13 +256,9 @@ impl State {
     }
 }
 
-/// What cannot be read back is empty: nothing runs then.
-fn read<T: for<'de> Deserialize<'de> + Default>(saved: Result<Option<String>, StoreError>) -> T {
-    saved
-        .ok()
-        .flatten()
-        .and_then(|saved| serde_json::from_str(&saved).ok())
-        .unwrap_or_default()
+/// What cannot be read back is left out: it does not run.
+fn entries<T: DeserializeOwned>(saved: &Value) -> (Vec<T>, bool) {
+    each_readable(Some(saved))
 }
 
 pub struct Routines {

@@ -183,6 +183,13 @@ impl Recorder {
         Ok(())
     }
 
+    /// The first of what could not be read of a setting.
+    #[cfg(test)]
+    pub(crate) fn kept_beside(&self, name: &str) -> Option<String> {
+        let beside = format!("{name}_unreadable_1");
+        self.setting(&beside).expect("the store reads")
+    }
+
     pub fn set_setting(&self, name: &str, value: &str) -> Result<(), StoreError> {
         if lock(&self.unread).contains(name) {
             return Err(StoreError::UnreadSetting(name.to_owned()));
