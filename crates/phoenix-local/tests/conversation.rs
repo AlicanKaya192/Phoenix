@@ -191,6 +191,45 @@ async fn reply_that_breaks_off_is_kept_as_far_as_it_came() {
     );
 }
 
+/// The clock runs ahead to whatever is waited for once nothing else happens.
+#[tokio::test]
+async fn server_that_falls_silent_is_not_waited_for_without_end() {
+    for (steps, kept) in [
+        (vec![stream_head(), stream_text("Yarım"), Step::Hold], true),
+        (vec![stream_head(), Step::Hold], false),
+        (vec![Step::Hold], false),
+    ] {
+        let server = ModelServer::chatting(&[MODEL], move |_| steps.clone());
+        let mut session = talk_to(server.port, Vec::new());
+        session.send_user_message("selam").expect("it is open");
+        if kept {
+            while !matches!(output(&mut session).await, ChatOutput::Typing(_)) {}
+        } else {
+            let asked = async {
+                while server.chats().is_empty() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            };
+            timeout(STEP_TIMEOUT, asked).await.expect("it is asked");
+        }
+        tokio::time::pause();
+        let mut events = Vec::new();
+        while !matches!(events.last(), Some(EventKind::TurnFinished { .. })) {
+            match session.next_output().await.expect("it is open") {
+                ChatOutput::Event(EventKind::SessionStarted { .. }) | ChatOutput::Typing(_) => {}
+                ChatOutput::Event(event) => events.push(event),
+            }
+        }
+        tokio::time::resume();
+
+        let mut expected = Vec::from([noticed(LocalNotice::CutShort), ended(true)]);
+        if kept {
+            expected.insert(0, said("Yarım"));
+        }
+        assert_eq!(events, expected);
+    }
+}
+
 #[tokio::test]
 async fn reply_without_a_word_is_told_as_empty() {
     for pieces in [&[][..], &["  \n"]] {

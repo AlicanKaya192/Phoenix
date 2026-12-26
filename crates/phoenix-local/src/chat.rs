@@ -2,9 +2,17 @@
 
 use crate::http::{HttpError, Response, post_json};
 use serde_json::{Value, json};
+use std::time::Duration;
+use tokio::time::timeout;
 
 const CHAT_PATH: &str = "/v1/chat/completions";
 const OK: u16 = 200;
+/// How long a server may say nothing before its first word: it loads the
+/// model and reads all that was said so far.
+const BEGINS_WITHIN: Duration = Duration::from_secs(10 * 60);
+/// How long it may say nothing once it writes. Slow computers take seconds
+/// for a word, not minutes.
+const GOES_ON_WITHIN: Duration = Duration::from_secs(2 * 60);
 /// One line of a stream holds a few words.
 const LINE_LIMIT: usize = 1024 * 1024;
 const ERROR_LIMIT: usize = 64 * 1024;
@@ -134,6 +142,8 @@ pub(crate) struct ReplyStream {
     /// The start of a line whose end has not arrived.
     pending: Vec<u8>,
     ready: std::vec::IntoIter<Said>,
+    /// The model wrote something, for the user or for itself.
+    has_begun: bool,
     finished: bool,
 }
 
@@ -146,7 +156,9 @@ pub(crate) async fn ask(
     messages: &[ChatMessage],
 ) -> Result<ReplyStream, ChatError> {
     let body = request(model, instructions, messages);
-    let response = post_json(port, CHAT_PATH, &body).await?;
+    let response = timeout(BEGINS_WITHIN, post_json(port, CHAT_PATH, &body))
+        .await
+        .map_err(|_| ChatError::CutShort)??;
     if response.status != OK {
         let told = response.whole(ERROR_LIMIT).await.unwrap_or_default();
         return Err(refusal(&String::from_utf8_lossy(&told)));
@@ -155,6 +167,7 @@ pub(crate) async fn ask(
         response,
         pending: Vec::new(),
         ready: Vec::new().into_iter(),
+        has_begun: false,
         finished: false,
     })
 }
@@ -164,6 +177,7 @@ impl ReplyStream {
     pub async fn next(&mut self) -> Result<Option<Said>, ChatError> {
         loop {
             if let Some(said) = self.ready.next() {
+                self.has_begun |= matches!(said, Said::Text(_) | Said::Thinking);
                 self.finished |= matches!(said, Said::Finished { .. });
                 return Ok(Some(said));
             }
@@ -197,7 +211,13 @@ impl ReplyStream {
             if self.pending.len() > LINE_LIMIT {
                 return Err(ChatError::Unreadable);
             }
-            match self.response.piece().await? {
+            let silence = if self.has_begun {
+                GOES_ON_WITHIN
+            } else {
+                BEGINS_WITHIN
+            };
+            let piece = timeout(silence, self.response.piece()).await;
+            match piece.map_err(|_| ChatError::CutShort)?? {
                 Some(piece) => self.pending.extend(piece),
                 None => return Ok(None),
             }

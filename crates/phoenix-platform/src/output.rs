@@ -1,12 +1,60 @@
 //! What a process says, up to the moment it ends.
 
+use std::process::{Output, Stdio};
 use std::time::Duration;
-use tokio::process::Child;
+use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
+use tokio::process::{Child, Command};
 use tokio::sync::mpsc::Receiver;
 use tokio::time::timeout;
 
 /// How long the last words of a process that has ended may take to arrive.
 const LAST_WORDS: Duration = Duration::from_millis(500);
+
+/// How long a program may take for a short answer about itself. The first
+/// start after an update is read through by the virus scanner.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(30);
+
+/// What a short command says; `None` when it cannot start or does not end in
+/// time. It is stopped then.
+pub async fn answer_of(command: &mut Command) -> Option<Output> {
+    answer_within(command, ANSWERS_WITHIN).await
+}
+
+async fn answer_within(command: &mut Command, limit: Duration) -> Option<Output> {
+    let answer = command.stdin(Stdio::null()).kill_on_drop(true).output();
+    timeout(limit, answer).await.ok()?.ok()
+}
+
+/// What a program writes, line by line. A letter it wrote wrongly is shown as
+/// one that cannot be read, and the lines after it come as well.
+pub struct OutputLines<R> {
+    output: BufReader<R>,
+}
+
+impl<R: AsyncRead + Unpin> OutputLines<R> {
+    pub fn of(output: R) -> Self {
+        Self {
+            output: BufReader::new(output),
+        }
+    }
+
+    /// The next line without its end; `None` once there is no more. What was
+    /// read is lost when this is dropped while it waits.
+    pub async fn next(&mut self) -> Option<String> {
+        let mut line = Vec::new();
+        let read = self.output.read_until(b'\n', &mut line).await.ok()?;
+        if read == 0 {
+            return None;
+        }
+        if line.last() == Some(&b'\n') {
+            line.pop();
+            if line.last() == Some(&b'\r') {
+                line.pop();
+            }
+        }
+        Some(String::from_utf8_lossy(&line).into_owned())
+    }
+}
 
 /// The next thing read from `child`; `None` once it has ended and all it said
 /// is told. The end of its output alone would not do: a program it started
@@ -25,7 +73,6 @@ pub async fn next_until_exit<T>(child: &mut Child, output: &mut Receiver<T>) -> 
 mod tests {
     use super::*;
     use std::env;
-    use tokio::process::Command;
     use tokio::sync::mpsc;
 
     /// This test program told to list its tests, which it does at once.
@@ -35,6 +82,41 @@ mod tests {
             .stdout(std::process::Stdio::null())
             .spawn()
             .expect("the program starts")
+    }
+
+    #[tokio::test]
+    async fn line_with_a_broken_letter_does_not_end_the_lines() {
+        let mut lines = OutputLines::of(&b"bir\r\nb\xffr\n\niki\r"[..]);
+        let mut read = Vec::new();
+        while let Some(line) = lines.next().await {
+            read.push(line);
+        }
+        assert_eq!(read, ["bir", "b\u{fffd}r", "", "iki\r"]);
+    }
+
+    /// Not a test of its own: the program that never answers.
+    #[test]
+    #[ignore = "it is started by the test below"]
+    fn never_answers() {
+        std::thread::sleep(Duration::from_secs(60));
+    }
+
+    #[tokio::test]
+    async fn program_that_does_not_answer_is_not_waited_for() {
+        let this = env::current_exe().expect("the test has a path");
+        let mut silent = Command::new(&this);
+        silent.args(["never_answers", "--ignored"]);
+        let since = std::time::Instant::now();
+        assert!(answer_within(&mut silent, LAST_WORDS).await.is_none());
+        assert!(since.elapsed() < Duration::from_secs(30));
+
+        let answer = answer_of(Command::new(&this).arg("--list")).await;
+        assert!(answer.is_some_and(|answer| answer.status.success()));
+        assert!(
+            answer_of(&mut Command::new("yok-boyle-program"))
+                .await
+                .is_none()
+        );
     }
 
     #[tokio::test]

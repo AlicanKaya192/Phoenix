@@ -1,12 +1,12 @@
 //! Finding the `claude` program and asking it which version it is.
 
 use crate::version::CliVersion;
+use phoenix_platform::answer_of;
 use phoenix_protocol::{AgentKind, AgentReport, AgentState};
 use serde_json::Value;
 use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use tokio::process::Command;
 
 const PROGRAM_NAME: &str = "claude";
@@ -89,14 +89,10 @@ impl ClaudeCli {
             .is_ok_and(|status| status["loggedIn"] == Value::Bool(false))
     }
 
-    /// Standard output of a short command, or `None` when it cannot start.
+    /// Standard output of a short command, or `None` when it cannot start or
+    /// does not answer.
     async fn run(&self, arguments: &[&str]) -> Option<String> {
-        let output = Command::new(&self.program)
-            .args(arguments)
-            .stdin(Stdio::null())
-            .output()
-            .await
-            .ok()?;
+        let output = answer_of(Command::new(&self.program).args(arguments)).await?;
         Some(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 }

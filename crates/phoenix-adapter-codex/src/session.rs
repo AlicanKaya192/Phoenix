@@ -8,14 +8,14 @@ use crate::protocol::{
     ToolRequest,
 };
 use crate::servers::GivenServer;
-use phoenix_platform::{ProcessGroup, next_until_exit};
+use phoenix_platform::{OutputLines, ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
 use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 
@@ -324,8 +324,8 @@ async fn read_messages(
     outgoing: mpsc::UnboundedSender<Value>,
     sender: mpsc::Sender<SessionOutput>,
 ) {
-    let mut lines = BufReader::new(stdout).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
+    let mut lines = OutputLines::of(stdout);
+    while let Some(line) = lines.next().await {
         let received = lock(&conversation).receive(&line);
         let step = match received {
             Ok(step) => step,
@@ -367,8 +367,8 @@ async fn read_messages(
 }
 
 async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
-    let mut lines = BufReader::new(stderr).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
+    let mut lines = OutputLines::of(stderr);
+    while let Some(line) = lines.next().await {
         if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
             return;
         }

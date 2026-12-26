@@ -8,14 +8,14 @@ use crate::models::DEFAULT_MODEL;
 use crate::servers::{ToolServer, mcp_config, shell_command};
 use crate::steps;
 use crate::translate::{StreamError, StreamTranslator};
-use phoenix_platform::{ProcessGroup, next_until_exit};
+use phoenix_platform::{OutputLines, ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentState, EventKind};
 use serde_json::{Value, json};
 use std::io;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncRead, AsyncWriteExt};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
 
@@ -339,8 +339,8 @@ fn in_dollars(micro_usd: u64) -> String {
 
 async fn forward_events(stdout: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
     let mut translator = StreamTranslator::new();
-    let mut lines = BufReader::new(stdout).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
+    let mut lines = OutputLines::of(stdout);
+    while let Some(line) = lines.next().await {
         let outputs = match translator.translate(&line) {
             Ok(events) => events.into_iter().map(SessionOutput::Event).collect(),
             // Not part of the event stream; worth a journal line, nothing more.
@@ -360,8 +360,8 @@ async fn forward_events(stdout: impl AsyncRead + Unpin, sender: mpsc::Sender<Ses
 }
 
 async fn forward_diagnostics(stderr: impl AsyncRead + Unpin, sender: mpsc::Sender<SessionOutput>) {
-    let mut lines = BufReader::new(stderr).lines();
-    while let Ok(Some(line)) = lines.next_line().await {
+    let mut lines = OutputLines::of(stderr);
+    while let Some(line) = lines.next().await {
         if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
             return;
         }

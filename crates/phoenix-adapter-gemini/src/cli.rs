@@ -2,11 +2,12 @@
 //! somebody is signed in.
 
 use crate::version::CliVersion;
+use phoenix_platform::answer_of;
 use phoenix_protocol::{AgentKind, AgentReport, AgentState};
 use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Output, Stdio};
+use std::process::Output;
 use tokio::process::Command;
 
 const PROGRAM_NAME: &str = if cfg!(windows) { "agy.exe" } else { "agy" };
@@ -85,15 +86,10 @@ impl GeminiCli {
             .is_some_and(|output| output.status.code() == Some(SIGNED_OUT_CODE))
     }
 
-    /// The output of a short command, or `None` when it cannot start.
+    /// The output of a short command, or `None` when it cannot start or does
+    /// not answer.
     pub(crate) async fn run(&self, arguments: &[&str]) -> Option<Output> {
-        Command::new(&self.program)
-            .args(arguments)
-            .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output()
-            .await
-            .ok()
+        answer_of(Command::new(&self.program).args(arguments)).await
     }
 }
 

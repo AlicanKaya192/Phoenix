@@ -44,7 +44,7 @@ pub use loudness::{amplification, loudness, set_loudness, set_muted};
 pub use media::{Media, media};
 #[cfg(windows)]
 pub use microphone::{Loudspeaker, Microphone};
-pub use output::next_until_exit;
+pub use output::{OutputLines, answer_of, next_until_exit};
 #[cfg(windows)]
 pub use overlay::{
     hide_window, in_front, is_in_front, let_clicks_through, let_take_focus, pointer, show_in_front,
