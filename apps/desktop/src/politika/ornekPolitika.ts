@@ -24,6 +24,7 @@ export const EN_SIKI: PolicyLimits = {
   routines: false,
   plugins: false,
   computer_use: false,
+  agent_browser: false,
   local_api: false,
   finish_notice: false,
   watcher: false,

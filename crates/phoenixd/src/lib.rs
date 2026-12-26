@@ -5,6 +5,7 @@ mod api;
 mod audit;
 mod batches;
 mod board;
+mod browser;
 mod computer;
 mod gate;
 mod hooks;
@@ -20,6 +21,7 @@ mod workspace;
 
 pub use api::API_PORTS;
 pub use audit::AuditSources;
+pub use browser::ThisBrowser;
 pub use gate::{Gate, Handshake, Rejection, Role};
 pub use hooks::tend_hooks;
 pub use memory::merge_memories;

@@ -64,6 +64,8 @@ pub struct PolicyLimits {
     pub plugins: bool,
     /// Whether agents may work in the windows of other programs.
     pub computer_use: bool,
+    /// Whether agents may have a web browser of their own.
+    pub agent_browser: bool,
     /// Whether scripts of this computer may ask Phoenix through its API.
     pub local_api: bool,
     /// Whether a message may go out after each turn.
@@ -101,6 +103,7 @@ impl PolicyLimits {
             routines: true,
             plugins: true,
             computer_use: true,
+            agent_browser: true,
             local_api: true,
             finish_notice: true,
             watcher: true,
@@ -131,6 +134,7 @@ impl PolicyLimits {
             routines: false,
             plugins: false,
             computer_use: false,
+            agent_browser: false,
             local_api: false,
             finish_notice: false,
             watcher: false,
@@ -228,6 +232,8 @@ struct PolicyFile {
     #[serde(default, deserialize_with = "written")]
     computer_use: Option<bool>,
     #[serde(default, deserialize_with = "written")]
+    agent_browser: Option<bool>,
+    #[serde(default, deserialize_with = "written")]
     local_api: Option<bool>,
     #[serde(default, deserialize_with = "written")]
     finish_notice: Option<bool>,
@@ -288,6 +294,7 @@ impl PolicyFile {
             routines: self.routines.unwrap_or(widest.routines),
             plugins: self.plugins.unwrap_or(widest.plugins),
             computer_use: self.computer_use.unwrap_or(widest.computer_use),
+            agent_browser: self.agent_browser.unwrap_or(widest.agent_browser),
             local_api: self.local_api.unwrap_or(widest.local_api),
             finish_notice: self.finish_notice.unwrap_or(widest.finish_notice),
             watcher: self.watcher.unwrap_or(widest.watcher),
@@ -489,6 +496,13 @@ mod tests {
                 r#""computer_use": false"#,
                 PolicyLimits {
                     computer_use: false,
+                    ..widest()
+                },
+            ),
+            (
+                r#""agent_browser": false"#,
+                PolicyLimits {
+                    agent_browser: false,
                     ..widest()
                 },
             ),

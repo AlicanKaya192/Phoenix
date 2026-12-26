@@ -5,8 +5,8 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
-    AgentKind, CommandRuleConfig, ErrorCode, PermissionConfig, Request, ResponseBody, RuleDecision,
-    ShellMode, WorkspaceSettings,
+    AgentKind, BrowserRefusal, BrowserReply, BrowserRequest, CommandRuleConfig, ErrorCode,
+    PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -543,4 +543,53 @@ async fn window_reads_what_the_computer_uses_and_the_helper_may_not() {
     }
     assert_eq!(usage.agents, []);
     assert_eq!(refusal.code, ErrorCode::Forbidden);
+}
+
+#[tokio::test]
+async fn only_the_window_sets_up_the_browser_and_only_the_helper_uses_it() {
+    let (service, _) = service("browser");
+    let set = |request| Request::Browser { request };
+    let answer = service
+        .call(
+            Role::Client,
+            set(BrowserRequest::AddSite {
+                site: "docs.ornek.example".to_owned(),
+            }),
+        )
+        .await
+        .expect("it is kept");
+    let ResponseBody::Browser {
+        reply: BrowserReply::Listing { listing },
+    } = answer
+    else {
+        panic!("unexpected answer: {answer:?}");
+    };
+    assert_eq!(listing.sites, ["docs.ornek.example"]);
+    assert!(!listing.on && listing.allowed && listing.program.is_none());
+    let refused = service
+        .call(Role::Client, set(BrowserRequest::Switch { on: true }))
+        .await
+        .expect("it is answered");
+    assert_eq!(
+        refused,
+        ResponseBody::Browser {
+            reply: BrowserReply::Refused {
+                refusal: BrowserRefusal::NoBrowser
+            }
+        }
+    );
+
+    let uses = Request::UseBrowser {
+        key: "tahmin".to_owned(),
+        input: serde_json::json!({ "action": "look" }),
+    };
+    let by_window = service.call(Role::Client, uses.clone()).await;
+    assert_eq!(by_window.expect_err("refused").code, ErrorCode::Forbidden);
+    let by_helper = service.call(Role::Broker, uses).await.expect("answered");
+    assert!(matches!(
+        by_helper,
+        ResponseBody::BrowserAnswer { done: false, .. }
+    ));
+    let sets = service.call(Role::Broker, set(BrowserRequest::Look)).await;
+    assert_eq!(sets.expect_err("refused").code, ErrorCode::Forbidden);
 }

@@ -468,6 +468,7 @@ async fn run_gets_no_way_around_its_rules() {
         launched.memory_key,
         launched.room_key,
         launched.computer_key,
+        launched.browser_key,
     ] {
         assert_eq!(key, None);
     }

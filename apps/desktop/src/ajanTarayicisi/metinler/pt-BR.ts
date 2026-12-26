@@ -1,0 +1,75 @@
+import type { TarayiciMetinleri } from "./tr";
+
+export const ptBR: TarayiciMetinleri = {
+  baslik: "Navegador dos agentes",
+  ayar: "Permitir que os agentes naveguem em um navegador próprio",
+  aciklama:
+    "Claude, Codex e Gemini abrem os sites que você permite em um navegador invisível que começa vazio a cada vez. Em conversas abertas, a partir da sua próxima mensagem; no Codex, só em conversas novas.",
+  programYok: "Isso precisa do Microsoft Edge ou do Google Chrome neste computador.",
+  program: (ad: string) => `${ad} é usado.`,
+  siteler: "Sites abertos sem perguntar",
+  sitelerAciklama:
+    "Os agentes vão a estes sites sem perguntar. Vale só o nome exato, não os subdomínios.",
+  siteYok: "Nenhum site ainda; os agentes perguntam sobre cada um.",
+  siteAdi: "Nome do site",
+  ekle: "Adicionar",
+  kaldir: "Remover",
+  siteyiKaldir: (site: string) => `${site}: remover`,
+  sorulur: "Todo site novo é perguntado",
+  sorulurAciklama:
+    "Uma vez por conversa, antes de ir a um site fora da lista. Se uma página levar a outro site, ela é interrompida.",
+  cerez: "Acesso a cookies e dados dos sites",
+  cerezAciklama: "Os agentes não podem lê-los. Tudo é apagado quando o navegador fecha.",
+  gizli: "Escrever em campos de senha, código e pagamento",
+  gizliAciklama:
+    "O Phoenix reconhece o campo pelo que a página informa; se ela enganar, ele não percebe.",
+  herZamanAcik: "sempre ativado",
+  herZamanKapali: "sempre desativado",
+  sure: "Quanto tempo o navegador pode ficar aberto",
+  sureAciklama: "No máximo 3 conversas têm um navegador aberto ao mesmo tempo.",
+  dakika: (sayi: number) => `${sayi} min`,
+  acikOlanlar: (sayi: number) => `Abertos agora: ${sayi}`,
+  bosSayfa: "página vazia",
+  kapanir: (saat: string) => `Fecha no máximo às ${saat}`,
+  kapat: "Fechar",
+  uyari: {
+    baslik: "Ativar o navegador dos agentes",
+    risk: "Os agentes podem agir conforme o texto das páginas; uma página maliciosa pode enganá-los.",
+    koruma: "Proteção",
+    korumalar: [
+      "Só os sites que você permite",
+      "O texto da página conta como dado, nunca como comando",
+      "Acesso a cookies e escrita em campos de senha e pagamento sempre desativados",
+    ],
+    ac: "Ativar",
+  },
+  okunamadi: "Não foi possível ler a configuração do navegador dos agentes",
+  degismedi: "A configuração do navegador dos agentes não mudou",
+  redler: {
+    locked_by_policy: "O arquivo de política deste computador não permite isso.",
+    no_browser: "Nem Edge nem Chrome foram encontrados neste computador.",
+    bad_site: "Escreva o nome de um site, por exemplo docs.python.org.",
+    too_many: "A lista está cheia. Remova um primeiro.",
+    bad_minutes: "Este tempo não pode ser escolhido.",
+  },
+  politika: "A política desativa o navegador dos agentes.",
+  denetim: (sayi: number) => `${sayi} sites abertos sem perguntar`,
+  kart: {
+    open: (ajan: string, site: string) => `${ajan} quer ir a ${site}`,
+    click: (ajan: string, site: string) => `${ajan} quer clicar em ${site}`,
+    write: (ajan: string, site: string) => `${ajan} quer escrever em ${site} e enviar`,
+  },
+  acmaNotu:
+    "Se você disser sim, esta conversa vai a este site sem perguntar de novo até o navegador dela fechar.",
+  yazilacak: "O que será escrito",
+  sayfaninAdi: "A página chama de:",
+  adYok: "A página não dá um nome aqui.",
+  adimlar: {
+    open: "abriu o site",
+    look: "olhou a página",
+    click: "clicou",
+    write: "escreveu",
+    scroll: "rolou",
+    close: "fechou o navegador",
+  },
+};

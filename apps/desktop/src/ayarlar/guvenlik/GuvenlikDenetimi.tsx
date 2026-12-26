@@ -1,4 +1,5 @@
 import { type ReactNode, useContext } from "react";
+import { useTarayiciMetinleri } from "../../ajanTarayicisi/metinler";
 import { useBitisMetinleri } from "../../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../../codexIzinleri/metinler";
 import { DilBaglami } from "../../dil/dil";
@@ -60,6 +61,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const yonlendirme = useYonlendirmeMetinleri();
   const yerelApi = useYerelApiMetinleri();
   const bitis = useBitisMetinleri();
+  const tarayici = useTarayiciMetinleri();
   const gozlemci = useGozlemciMetinleri();
   const politika = usePolitikaMetinleri();
   const { denetim } = politika;
@@ -148,6 +150,12 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${yerelApi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.read && yerelApi.denetimOkur),
           yer: "yerelApi",
+        };
+      case "agent_browser":
+        return {
+          metin: `${tarayici.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(ayarHali(state), bulgu.on && tarayici.denetim(bulgu.sites)),
+          yer: "ajanTarayicisi",
         };
       case "watcher":
         return {

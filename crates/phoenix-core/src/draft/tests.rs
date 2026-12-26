@@ -292,6 +292,7 @@ fn policy_file_locks_no_setting_a_draft_can_change() {
         routines: _,
         plugins: _,
         computer_use: _,
+        agent_browser: _,
         local_api: _,
         finish_notice: _,
         watcher: _,

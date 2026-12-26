@@ -10,6 +10,7 @@ mod asked;
 mod audit;
 mod backup;
 mod board;
+mod browser;
 mod computer;
 mod context;
 mod document;
@@ -58,6 +59,11 @@ pub use board::{
     BoardCard, BoardLane, BoardRefusal, BoardReply, BoardRequest, CardDraft, CardStartPlan,
     CommandAccess, FileAccess, LONGEST_CARD_DETAILS, LONGEST_CARD_LABEL, LONGEST_CARD_TITLE,
     MOST_CARDS, StartAccess,
+};
+pub use browser::{
+    BROWSER_MINUTES, BrowserAction, BrowserListing, BrowserRefusal, BrowserReply, BrowserRequest,
+    LONGEST_WRITTEN, MOST_BROWSERS, MOST_SITES, OpenBrowser, USE_BROWSER_TOOL,
+    USUAL_BROWSER_MINUTES, use_browser_description, use_browser_schema,
 };
 pub use computer::{
     COMPUTER_TOLD, ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED,
@@ -224,6 +230,10 @@ pub const ROOM_KEY_VARIABLE: &str = "PHOENIX_ROOM_KEY";
 /// Set to the session's key to the tool for other programs' windows, only
 /// while the user has it on.
 pub const COMPUTER_KEY_VARIABLE: &str = "PHOENIX_COMPUTER_KEY";
+
+/// Set to the session's key to the tool for its browser, only while the user
+/// has it on.
+pub const BROWSER_KEY_VARIABLE: &str = "PHOENIX_BROWSER_KEY";
 
 /// Set while the user speaks with the session.
 pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";

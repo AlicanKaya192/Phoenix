@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { version } from "../../package.json";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import { AjanTarayicisi } from "../ajanTarayicisi/AjanTarayicisi";
 import { CanliBeceriler } from "../beceriler/CanliBeceriler";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
@@ -470,6 +471,7 @@ export function Ayarlar({
                   onKip={(kip) => void kaydet({ ...ayar, computer: kip })}
                   bekliyor={bekliyor}
                 />
+                <AjanTarayicisi cekirdek={cekirdek} />
                 <ResimAyari />
                 <YerelApi cekirdek={cekirdek} />
                 <BitisBildirimi cekirdek={cekirdek} simdi={simdi} />

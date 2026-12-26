@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import { TARAYICI_ARACI, tarayiciAdimi } from "../ajanTarayicisi/adim";
 import { BILGISAYAR_ARACI } from "../bilgisayar/adim";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
@@ -58,6 +59,7 @@ const SIMGE: Record<string, SimgeAdi> = {
   [ODADA_SORMA]: "ekip",
   [ODADA_BEKLEME]: "ekip",
   [BILGISAYAR_ARACI]: "monitor",
+  [TARAYICI_ARACI]: "globe",
   [KOL_BASLATMA]: "branch",
   [KOLLARA_BAKMA]: "branch",
   [BELGE_YAZMA]: "file",
@@ -107,6 +109,11 @@ function degisenDosyalar(degisiklikler: JsonValue): string[] {
 export function aracHedefi(arac: string, girdi: JsonValue): string {
   if (typeof girdi !== "object" || girdi === null || Array.isArray(girdi)) {
     return arac;
+  }
+  const gezinme = tarayiciAdimi(arac, girdi);
+  if (gezinme !== null && gezinme.adres === null) {
+    const { site, oge, metin } = gezinme;
+    return [site, oge, metin].filter((parca) => parca !== null).join(" · ") || arac;
   }
   for (const alan of HEDEF_ALANLARI) {
     const deger = girdi[alan];

@@ -98,6 +98,8 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-komutlar",
   "ayarlar-komutlar-duzenle",
   "ayarlar-komutlar-phoenix",
+  "ayarlar-ajan-tarayicisi",
+  "ayarlar-ajan-tarayicisi-uyari",
   "ayarlar-yerel-api",
   "ayarlar-yerel-api-uyari",
   "ayarlar-bitis-bildirimi",

@@ -4,8 +4,9 @@
 use phoenix_core::{AgentLauncher, Backups, Core, CoreError, LocalApi, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, CodexAccess, FileMode,
-    MemorySettings, PermissionConfig, PolicyState, SecurityAudit, ShellMode, VaultSettings,
+    AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BrowserListing,
+    CodexAccess, FileMode, MemorySettings, PermissionConfig, PolicyState, SecurityAudit, ShellMode,
+    VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -56,6 +57,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(local_api(core.local_api()));
+    findings.push(agent_browser(&core.browsers().listing()));
     findings.push(finish_notice(core.finish_notices().is_on()));
     findings.push(watcher(core.watching().as_ref()));
     findings.push(merge_queues(core.merges().switched_on()));
@@ -224,6 +226,22 @@ fn local_api(api: &LocalApi) -> AuditFinding {
         check: AuditCheck::LocalApi {
             on,
             read: on && api.keys().contains(&ApiKey::Read),
+        },
+        state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// What a page says can mislead an agent that acts on it.
+fn agent_browser(browser: &BrowserListing) -> AuditFinding {
+    let on = browser.on && browser.allowed;
+    AuditFinding {
+        check: AuditCheck::AgentBrowser {
+            on,
+            sites: u32::try_from(browser.sites.len()).unwrap_or(u32::MAX),
         },
         state: if on {
             AuditState::Loosened

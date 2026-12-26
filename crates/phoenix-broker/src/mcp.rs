@@ -11,10 +11,11 @@
 use crate::Decision;
 use phoenix_protocol::{
     DocumentTool, MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    SUGGEST_SKILL_TOOL, ThreadTool, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool, WEATHER_TOOL,
-    propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_computer_description, use_computer_schema, use_skill_description,
-    use_skill_schema, weather_description, weather_schema,
+    SUGGEST_SKILL_TOOL, ThreadTool, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool,
+    WEATHER_TOOL, propose_settings_description, propose_settings_schema, suggest_skill_description,
+    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
+    use_computer_schema, use_skill_description, use_skill_schema, weather_description,
+    weather_schema,
 };
 use serde_json::{Value, json};
 
@@ -42,6 +43,7 @@ pub struct Session {
     /// The session's key to the tool for other programs' windows, while the
     /// user has that on.
     pub computer_key: Option<String>,
+    pub browser_key: Option<String>,
     pub suggests_skills: bool,
     /// The user speaks with the agent.
     pub is_spoken: bool,
@@ -91,6 +93,13 @@ fn tools(session: &Session) -> Vec<Value> {
     }
     if session.computer_key.is_some() {
         tools.push(computer_tool());
+    }
+    if session.browser_key.is_some() {
+        tools.push(json!({
+            "name": USE_BROWSER_TOOL,
+            "description": use_browser_description(),
+            "inputSchema": use_browser_schema(),
+        }));
     }
     if session.plan_key.is_some() {
         tools.extend([settings_tool(), skill_tool()]);
@@ -344,6 +353,9 @@ fn call_tool(
             if let (Some(USE_COMPUTER_TOOL), Some(key)) = (name, &session.computer_key) {
                 return use_computer(key, &params["arguments"], call);
             }
+            if let (Some(USE_BROWSER_TOOL), Some(key)) = (name, &session.browser_key) {
+                return use_browser(key, &params["arguments"], call);
+            }
             let tool = VaultTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -426,16 +438,37 @@ fn use_computer(
             done,
             text,
             picture,
-        }) => {
-            let mut result = tool_result(!done, &text);
-            if let (Some(png), Some(content)) = (picture, result["content"].as_array_mut()) {
-                content.push(json!({ "type": "image", "data": png, "mimeType": "image/png" }));
-            }
-            result
-        }
+        }) => with_picture(tool_result(!done, &text), picture),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }
+}
+
+fn use_browser(
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UseBrowser {
+        key: key.to_owned(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::BrowserAnswer {
+            done,
+            text,
+            picture,
+        }) => with_picture(tool_result(!done, &text), picture),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
+    }
+}
+
+fn with_picture(mut result: Value, picture: Option<String>) -> Value {
+    if let (Some(png), Some(content)) = (picture, result["content"].as_array_mut()) {
+        content.push(json!({ "type": "image", "data": png, "mimeType": "image/png" }));
+    }
+    result
 }
 
 fn use_plan(

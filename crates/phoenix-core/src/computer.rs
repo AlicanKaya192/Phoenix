@@ -1288,7 +1288,7 @@ fn is_risky(action: &ComputerAction, element: Option<&ShownElement>) -> bool {
 }
 
 /// Whether the name itself says that it sends, deletes, pays or the like.
-fn tells_of_harm(name: &str) -> bool {
+pub(crate) fn tells_of_harm(name: &str) -> bool {
     let name = plain(name);
     let begins = |word: &str, words: &[&str]| words.iter().any(|it| word.starts_with(&plain(it)));
     let mut words = name.split(|char: char| !char.is_alphanumeric());

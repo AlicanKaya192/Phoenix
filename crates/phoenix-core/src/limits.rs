@@ -37,6 +37,7 @@ pub enum Surface {
     LocalApi,
     FinishNotice,
     Watcher,
+    Browser,
 }
 
 /// Where the policy file is looked for.
@@ -92,6 +93,7 @@ impl Limits {
             Surface::RemoteAccess => limits.remote_access,
             Surface::Triggers => limits.triggers,
             Surface::Routines => limits.routines,
+            Surface::Browser => limits.agent_browser,
             Surface::Plugins => limits.plugins,
             Surface::LocalApi => limits.local_api,
             Surface::FinishNotice => limits.finish_notice,
@@ -518,6 +520,8 @@ mod tests {
         ("later_messages", Held::WhereUsed),
         // By `Triggers::is_allowed`, before each request, hook and turn.
         ("triggers", Held::WhereUsed),
+        // By `AgentBrowsers::is_on`, before each step.
+        ("browser", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

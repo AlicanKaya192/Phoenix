@@ -1,5 +1,6 @@
 import type { SimgeAdi } from "../ortak/Simge";
 import type { BoardRequest } from "../protokol/uretilen/BoardRequest";
+import type { BrowserRequest } from "../protokol/uretilen/BrowserRequest";
 import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
@@ -149,6 +150,9 @@ export const ISTEK_SINIFI = {
   // Only the page beside the chat says what the new text is.
   edit_document: "yerinde",
   use_computer: "onay",
+  use_browser: "onay",
+  // As the strictest of what it holds; `TARAYICI_ISTEK_SINIFI` tells them apart.
+  browser: "onay",
   // It says what agents may read and write there.
   set_vault_settings: "onay",
   // As the strictest of what it holds; `MCP_ISTEK_SINIFI` tells them apart.
@@ -297,6 +301,17 @@ export const RUTIN_ISTEK_SINIFI = {
 } as const satisfies Record<RoutineRequest["kind"], IstekSinifi>;
 
 /** The same for what one `recipes` request holds. */
+export const TARAYICI_ISTEK_SINIFI = {
+  look: "okur",
+  remove_site: "yerinde",
+  set_minutes: "yerinde",
+  close: "yerinde",
+  // These open more to agents.
+  switch: "onay",
+  add_site: "onay",
+} as const satisfies Record<BrowserRequest["kind"], IstekSinifi>;
+
+/** The same for what one `recipes` request holds. */
 export const TARIF_ISTEK_SINIFI = {
   look: "okur",
   preview: "okur",
@@ -357,6 +372,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return RUTIN_ISTEK_SINIFI[istek.params.request.kind];
     case "recipes":
       return TARIF_ISTEK_SINIFI[istek.params.request.kind];
+    case "browser":
+      return TARAYICI_ISTEK_SINIFI[istek.params.request.kind];
     case "triggers":
       return TETIK_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":

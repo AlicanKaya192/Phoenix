@@ -222,6 +222,14 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     picture: answer.picture,
                 })
             }
+            (Role::Broker, Request::UseBrowser { key, input }) => {
+                let answer = self.core.use_browser(&key, &input).await;
+                Ok(ResponseBody::BrowserAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                    picture: answer.picture,
+                })
+            }
             (Role::Broker, Request::UsePlan { key, tool, input }) => {
                 let reply = self.core.use_plan(&key, tool, &input).await;
                 Ok(ResponseBody::PlanAnswer {
@@ -1009,6 +1017,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
+            Request::Browser { request } => self.on_browser(request).await,
             Request::Recipes { request } => self.on_recipes(request).await,
             Request::LaterMessages { request } => {
                 let reply = self.core.later_messages(request).map_err(core_error)?;
@@ -1084,6 +1093,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseMemory { .. }
             | Request::UseRoom { .. }
             | Request::UseComputer { .. }
+            | Request::UseBrowser { .. }
             | Request::UsePlan { .. }
             | Request::ProposeSettings { .. }
             | Request::UseSkill { .. }

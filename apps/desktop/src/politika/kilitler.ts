@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useBitisMetinleri } from "../bitisBildirimi/metinler";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
@@ -34,6 +35,7 @@ export type Kilit =
   | "rutin"
   | "eklenti"
   | "bilgisayar"
+  | "ajanTarayicisi"
   | "yerelApi"
   | "bitisBildirimi"
   | "gozlemci"
@@ -62,6 +64,7 @@ export const SINIRSIZ: PolicyLimits = {
   routines: true,
   plugins: true,
   computer_use: true,
+  agent_browser: true,
   local_api: true,
   finish_notice: true,
   watcher: true,
@@ -82,6 +85,7 @@ export function useKilitler(): Kilitler {
   const yerelApi = useYerelApiMetinleri();
   const bitis = useBitisMetinleri();
   const gozlemci = useGozlemciMetinleri();
+  const tarayici = useTarayiciMetinleri();
   const limits = politika?.limits ?? SINIRSIZ;
   const bozuk = politika?.state.kind === "broken";
   const neden = (izinli: boolean, metin: string): string | null =>
@@ -113,6 +117,7 @@ export function useKilitler(): Kilitler {
     rutin: neden(limits.routines, m.kapatir.rutin),
     eklenti: neden(limits.plugins, m.kapatir.eklenti),
     bilgisayar: neden(limits.computer_use, m.kapatir.bilgisayar),
+    ajanTarayicisi: neden(limits.agent_browser, tarayici.politika),
     yerelApi: neden(limits.local_api, yerelApi.politika),
     bitisBildirimi: neden(limits.finish_notice, bitis.politika),
     gozlemci: neden(limits.watcher, gozlemci.politika),

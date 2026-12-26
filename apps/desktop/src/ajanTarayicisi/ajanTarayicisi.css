@@ -1,0 +1,45 @@
+/* The browser of the agents and its sites (v4f.py `tarayici_ekran`). */
+
+.atr-siteler {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+
+.atr-siteler > .help {
+  margin: 0;
+}
+
+.atr-siteler ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atr-siteler li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.atr-siteler li > :last-child {
+  flex: none;
+}
+
+.atr-siteler form {
+  display: flex;
+  gap: 8px;
+}
+
+.atr-siteler .inp {
+  flex: 1;
+  min-width: 0;
+  max-width: 340px;
+}

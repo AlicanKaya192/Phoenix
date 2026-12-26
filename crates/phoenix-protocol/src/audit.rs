@@ -53,6 +53,12 @@ pub enum AuditCheck {
         on: bool,
         read: bool,
     },
+    /// Whether agents have a web browser of their own, and to how many sites
+    /// they go without a question.
+    AgentBrowser {
+        on: bool,
+        sites: u32,
+    },
     /// Whether a second model looks at the agents' calls, and whether they
     /// leave this computer for it.
     Watcher {

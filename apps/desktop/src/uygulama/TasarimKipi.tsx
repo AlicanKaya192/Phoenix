@@ -664,6 +664,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <BelgeTasarimi secili />;
     case "ayarlar-bitis-bildirimi":
       return <AyarlarTasarimi ekran="bitis-bildirimi" />;
+    case "ayarlar-ajan-tarayicisi":
+      return <AyarlarTasarimi ekran="ajan-tarayicisi" />;
+    case "ayarlar-ajan-tarayicisi-uyari":
+      return <AyarlarTasarimi ekran="ajan-tarayicisi-uyari" />;
     case "ayarlar-yerel-api":
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":
