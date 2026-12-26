@@ -447,8 +447,35 @@ fn take_in(part: &Path, file: &Path) -> io::Result<()> {
         io::Seek::seek(&mut open, io::SeekFrom::Start(1))?;
         io::Write::write_all(&mut open, &[9])?;
     }
+    // Else a computer that loses its power now has the name without the words.
+    open.sync_all()?;
     drop(open);
     fs::rename(part, file)
+}
+
+/// Throws out what of a part is not what came, so that it is fetched again.
+/// Reading all of it takes a while, so this is asked for only once a program
+/// could not use it, and once while Phoenix runs: other things keep one from
+/// speaking as well, such as a missing loudspeaker.
+pub fn throw_out_broken(part: Part, data_dir: &Path) {
+    static LOOKED: Mutex<Vec<Part>> = Mutex::new(Vec::new());
+    let mut looked = LOOKED.lock().unwrap_or_else(PoisonError::into_inner);
+    if !looked.contains(&part) {
+        looked.push(part);
+        drop(looked);
+        let folder = part.place(data_dir);
+        for model in part.models(has_card()) {
+            throw_out_if_broken(model, &folder.join(model.name));
+        }
+    }
+}
+
+fn throw_out_if_broken(model: &Model, file: &Path) {
+    // One that cannot be read now may be read the next time.
+    if hash_as_it_came(model, file).is_ok_and(|hash| hash != model.sha256) {
+        // It stays where a program still has it open, and Phoenix as it was.
+        let _ = fs::remove_file(file);
+    }
 }
 
 /// Whether the program ended well.
@@ -475,13 +502,31 @@ fn wait_for(program: &mut Command, fetching: &Fetching, look: impl Fn()) -> io::
 }
 
 fn hash(file: &Path) -> io::Result<String> {
+    hash_of(file, |_| ())
+}
+
+/// The hash of the file before `take_in` changed its edition.
+fn hash_as_it_came(model: &Model, file: &Path) -> io::Result<String> {
+    hash_of(file, |start| {
+        if model.address == HEARING_ON_CARD && start.starts_with(&[8, 9]) {
+            start[1] = 10;
+        }
+    })
+}
+
+/// `undo` is given the first piece of the file before it is counted.
+fn hash_of(file: &Path, undo: impl FnOnce(&mut [u8])) -> io::Result<String> {
     let mut hasher = Sha256::new();
     let mut file = File::open(file)?;
     let mut block = vec![0; 1024 * 1024];
+    let mut undo = Some(undo);
     loop {
         let read = io::Read::read(&mut file, &mut block)?;
         if read == 0 {
             break;
+        }
+        if let Some(undo) = undo.take() {
+            undo(&mut block[..read]);
         }
         hasher.update(&block[..read]);
     }
@@ -553,6 +598,24 @@ mod tests {
             take_in(&part, &file).expect("it can be moved");
             assert_eq!(fs::read(&file).expect("it is there"), kept);
         }
+    }
+
+    #[test]
+    fn file_that_broke_later_is_thrown_out_and_a_whole_one_stays() {
+        let folder = folder("broken");
+        let file = folder.join("word");
+        for (there, stays) in [("hello", true), ("hallo", false)] {
+            fs::write(&file, there).expect("written");
+            throw_out_if_broken(&WORD, &file);
+            assert_eq!(file.exists(), stays, "{there}");
+        }
+        // Phoenix itself has changed the edition of one for the card.
+        let came = model(HEARING_ON_CARD, "model", 6, "");
+        fs::write(&file, b"\x08\x0arest").expect("written");
+        let hash_before = hash(&file).expect("it is read");
+        take_in(&file, &folder.join("model")).expect("it can be moved");
+        let after = hash_as_it_came(&came, &folder.join("model"));
+        assert_eq!(after.expect("it is read"), hash_before);
     }
 
     #[test]

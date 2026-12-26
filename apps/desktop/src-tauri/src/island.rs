@@ -180,7 +180,7 @@ impl From<phoenix_platform::Press> for AskKeyPress {
 #[derive(Default)]
 pub struct Asking {
     #[cfg(windows)]
-    key: Mutex<Option<phoenix_platform::GlobalKey>>,
+    key: Mutex<Option<(AskKey, phoenix_platform::GlobalKey)>>,
     tell: Mutex<Option<Channel<AskKeyPress>>>,
 }
 
@@ -188,7 +188,31 @@ fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     held.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Takes the key the user chose and lets go of the one before; `None` takes
+/// Takes what the user chose and only then lets go of the one before, which
+/// stays when another program has the new one.
+#[cfg(windows)]
+fn exchange<K: PartialEq + Copy, H>(
+    held: &mut Option<(K, H)>,
+    wanted: Option<K>,
+    take: impl FnOnce(K) -> Option<H>,
+) -> AskKeyState {
+    let Some(wanted) = wanted else {
+        *held = None;
+        return AskKeyState::Off;
+    };
+    if held.as_ref().is_some_and(|(key, _)| *key == wanted) {
+        return AskKeyState::Held;
+    }
+    match take(wanted) {
+        Some(taken) => {
+            *held = Some((wanted, taken));
+            AskKeyState::Held
+        }
+        None => AskKeyState::Taken,
+    }
+}
+
+/// Takes the key the user chose in place of the one before; `None` takes
 /// none. Called by the main window, as `set_island` is.
 #[tauri::command]
 pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
@@ -196,27 +220,19 @@ pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
     {
         use phoenix_platform::{Combination, GlobalKey};
         let asking = app.state::<Asking>();
-        let mut held = lock(&asking.key);
-        *held = None;
-        let Some(key) = key else {
-            return AskKeyState::Off;
-        };
-        let combination = match key {
-            AskKey::CtrlShift => Combination::CTRL_SHIFT_SPACE,
-            AskKey::Alt => Combination::ALT_SPACE,
-            AskKey::CtrlAlt => Combination::CTRL_ALT_SPACE,
-        };
         let handle = app.clone();
-        *held = GlobalKey::watch_presses(combination, move |press| {
-            if let Some(page) = &*lock(&handle.state::<Asking>().tell) {
-                let _ = page.send(press.into());
-            }
-        });
-        if held.is_some() {
-            AskKeyState::Held
-        } else {
-            AskKeyState::Taken
-        }
+        exchange(&mut lock(&asking.key), key, |key| {
+            let combination = match key {
+                AskKey::CtrlShift => Combination::CTRL_SHIFT_SPACE,
+                AskKey::Alt => Combination::ALT_SPACE,
+                AskKey::CtrlAlt => Combination::CTRL_ALT_SPACE,
+            };
+            GlobalKey::watch_presses(combination, move |press| {
+                if let Some(page) = &*lock(&handle.state::<Asking>().tell) {
+                    let _ = page.send(press.into());
+                }
+            })
+        })
     }
     #[cfg(not(windows))]
     {
@@ -642,6 +658,29 @@ pub fn is_main(label: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn key_that_cannot_be_had_leaves_the_one_before() {
+        let mut held = None;
+        let has = |held: &Option<(u8, &'static str)>| held.map(|(_, key)| key);
+        assert_eq!(
+            exchange(&mut held, Some(1), |_| Some("ilk")),
+            AskKeyState::Held
+        );
+        assert_eq!(exchange(&mut held, Some(2), |_| None), AskKeyState::Taken);
+        assert_eq!(has(&held), Some("ilk"));
+        // It is not taken a second time: it is held already.
+        let again = exchange(&mut held, Some(1), |_| panic!("it is held"));
+        assert_eq!(again, AskKeyState::Held);
+        assert_eq!(
+            exchange(&mut held, Some(2), |_| Some("yeni")),
+            AskKeyState::Held
+        );
+        assert_eq!(has(&held), Some("yeni"));
+        assert_eq!(exchange(&mut held, None, |_| None), AskKeyState::Off);
+        assert_eq!(has(&held), None);
+    }
 
     const SIZE: Size = Size {
         width: 290.0,

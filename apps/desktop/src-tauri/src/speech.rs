@@ -4,7 +4,7 @@
 //! asked for it, and to no other. See `phoenix-ear` and `phoenix-voice`.
 
 use crate::core_process::{beside_core, hide_console};
-use crate::speech_files::{ear_models, voice_models};
+use crate::speech_files::{Part, ear_models, throw_out_broken, voice_models};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -325,6 +325,12 @@ fn start_ear(
         if !speech.ear.is_turn(turn) {
             return;
         }
+        // The page looks for the files once it hears of it.
+        if line["why"] == "no_model"
+            && let Ok(data_dir) = crate::data_dir(&handle)
+        {
+            throw_out_broken(Part::Hearing, &data_dir);
+        }
         // Whoever speaks over Phoenix is not kept waiting for the page.
         if line["told"] == "over" {
             let _ = speech.order_voice("hold");
@@ -479,6 +485,11 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
             // only who speaks over them. Here, for the page would tell it too
             // late.
             if speech.voice.is_turn(turn) {
+                if line["told"] == "mute"
+                    && let Ok(data_dir) = crate::data_dir(&handle)
+                {
+                    throw_out_broken(Part::Speaking, &data_dir);
+                }
                 let is_speaking = line["told"] == "speaking";
                 let _ = speech.order_ear(if is_speaking { "pause" } else { "resume" });
             }

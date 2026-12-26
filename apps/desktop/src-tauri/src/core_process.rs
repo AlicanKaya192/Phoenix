@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
-use std::io::{self, BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -21,6 +21,10 @@ pub const READY_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a closing core may take to stop its agents before a restart.
 pub const CLOSING_TIMEOUT: Duration = Duration::from_secs(10);
 const CLOSING_PAUSE: Duration = Duration::from_millis(50);
+/// How long what a core said before it ended may take to be read.
+const LAST_WORDS: Duration = Duration::from_secs(1);
+/// The longest reason the window shows, in letters.
+const LONGEST_REASON: usize = 400;
 const CORE_NAME: &str = "phoenixd";
 
 /// What the window needs to open its connection to the core.
@@ -118,6 +122,28 @@ pub fn read_ready(
     }
 }
 
+/// Passes on what the core says of its failures; the last of it is told once
+/// it has ended.
+fn last_failure(errors: impl Read + Send + 'static) -> mpsc::Receiver<String> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut errors = BufReader::new(errors);
+        let mut last = String::new();
+        let mut line = Vec::new();
+        while matches!(errors.read_until(b'\n', &mut line), Ok(read) if read > 0) {
+            // Nobody may be there to read it.
+            let _ = io::stderr().write_all(&line);
+            let told = String::from_utf8_lossy(&line);
+            if !told.trim().is_empty() {
+                last = told.trim().chars().take(LONGEST_REASON).collect();
+            }
+            line.clear();
+        }
+        let _ = sender.send(last);
+    });
+    receiver
+}
+
 /// A core that reported ready.
 pub struct RunningCore {
     pub connection: CoreConnection,
@@ -138,7 +164,7 @@ pub fn start(
         .args(arguments)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::inherit());
+        .stderr(Stdio::piped());
     hide_console(&mut command);
     let mut process = command
         .spawn()
@@ -147,6 +173,7 @@ pub fn start(
         .stdout
         .take()
         .ok_or_else(|| "Çekirdeğin çıktısına bağlanılamadı.".to_owned())?;
+    let failure = process.stderr.take().map(last_failure);
     match read_ready(output, timeout) {
         Ok(connection) => Ok(RunningCore {
             connection,
@@ -156,7 +183,11 @@ pub fn start(
             // It may have exited already, in which case there is nothing to stop.
             let _ = process.kill();
             let _ = process.wait();
-            Err(error)
+            let reason = failure.and_then(|told| told.recv_timeout(LAST_WORDS).ok());
+            Err(match reason.filter(|reason| !reason.is_empty()) {
+                Some(reason) => format!("{error} Neden: {reason}"),
+                None => error,
+            })
         }
     }
 }
@@ -226,7 +257,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Cursor, Write};
+    use std::io::Cursor;
 
     const TOKEN: &str = "0a1b2c3d";
 
@@ -345,6 +376,25 @@ mod tests {
         link.settle(start(&missing, &[], Duration::from_secs(1)));
         let error = link.wait(Duration::from_secs(1)).unwrap_err();
         assert!(error.contains("başlatılamadı"), "{error}");
+    }
+
+    #[test]
+    fn window_hears_why_the_core_could_not_start() {
+        let said = "phoenixd: the folder is taken";
+        let (program, arguments) = if cfg!(windows) {
+            let script = format!("[Console]::Error.WriteLine('{said}'); exit 1");
+            let arguments = ["-NoProfile", "-NonInteractive", "-Command", &script];
+            ("powershell.exe", arguments.map(OsString::from).to_vec())
+        } else {
+            let script = format!("echo '{said}' >&2; exit 1");
+            ("sh", vec!["-c".into(), OsString::from(script)])
+        };
+        let started = start(Path::new(program), &arguments, READY_TIMEOUT);
+        let error = started.map(|_| ()).unwrap_err();
+        assert!(
+            error.contains("kapandı") && error.ends_with(&format!("Neden: {said}")),
+            "{error}"
+        );
     }
 
     #[test]

@@ -1,0 +1,30 @@
+/* The window after an error; the rest of the interface is gone then. */
+.hata-ekrani {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100vh;
+  padding: 24px;
+  text-align: center;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.hata-ekrani h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.hata-ekrani p {
+  max-width: 460px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.hata-ekrani code {
+  max-width: 460px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}

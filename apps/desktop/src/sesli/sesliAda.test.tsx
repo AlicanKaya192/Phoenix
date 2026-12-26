@@ -798,6 +798,17 @@ describe("the settings of speaking", () => {
     expect(screen.queryByRole("button", { name: "İndir" })).toBeNull();
   });
 
+  it("offers the models again when what is there cannot be used", async () => {
+    await ayarlar(ACIK);
+    expect(screen.queryByRole("button", { name: "İndir" })).toBeNull();
+
+    // The shell throws out what is broken before it tells of it.
+    dosyaVar.hearing = false;
+    await act(async () => duy({ told: "deaf", why: "no_model" }));
+
+    expect(screen.getByRole("button", { name: "İndir" })).toBeTruthy();
+  });
+
   it("lets the user hear a voice, or put the text back into the middle", async () => {
     await ayarlar(ACIK);
     await userEvent.click(screen.getByRole("button", { name: /Phoenix'in sesi/ }));

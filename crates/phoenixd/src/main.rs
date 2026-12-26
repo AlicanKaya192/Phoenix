@@ -30,13 +30,18 @@ use phoenixd::{
 use serde_json::json;
 use std::env;
 use std::error::Error;
+use std::fs::{File, TryLockError};
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 const DATABASE_FILE: &str = "phoenix.db";
+const LOCK_FILE: &str = "phoenix.lock";
+/// How long the core before may take to be gone after a restart. The window
+/// waits a little longer for the ready line.
+const LEAVES_WITHIN: Duration = Duration::from_secs(10);
 const CHECKPOINTS_FOLDER: &str = "checkpoints";
 /// Holds the files of branches while the merge queue tries them.
 const MERGE_TRIALS_FOLDER: &str = "merges";
@@ -135,6 +140,32 @@ fn open_store(options: &Options) -> Result<(Store, DatabaseKey), Box<dyn Error>>
     Ok((store, key))
 }
 
+/// Keeps every other core out for as long as the file is held: two with one
+/// record would each write over what the other one knows.
+fn hold_folder(data_dir: &Path, limit: Duration) -> Result<File, Box<dyn Error>> {
+    const BETWEEN_TRIES: Duration = Duration::from_millis(100);
+    std::fs::create_dir_all(data_dir)?;
+    let file = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(data_dir.join(LOCK_FILE))?;
+    let since = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(TryLockError::WouldBlock) if since.elapsed() < limit => {
+                std::thread::sleep(BETWEEN_TRIES);
+            }
+            Err(TryLockError::WouldBlock) => {
+                return Err("another Phoenix still works in this data folder".into());
+            }
+            // Some drives know no locks, and Phoenix opened there before.
+            Err(TryLockError::Error(_)) => return Ok(file),
+        }
+    }
+}
+
 /// The store to work with: the one a restore has prepared, if there is one.
 fn open_newest_store(options: &Options) -> Result<(Store, DatabaseKey), Box<dyn Error>> {
     let (store, key) = open_store(options)?;
@@ -181,6 +212,8 @@ fn home_dir() -> Result<PathBuf, String> {
 
 async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
+    // Let go only with the process, after the last agent has stopped.
+    let _folder = hold_folder(&options.data_dir, LEAVES_WITHIN)?;
     let (store, key) = open_newest_store(&options)?;
     let claude_history = ClaudeHistory::new(claude_projects_dir(&options)?);
     // Agents may never read or change Phoenix's own data, whatever the
@@ -317,4 +350,28 @@ fn wait_for_stdin_to_close() {
     let mut sink = [0u8; 256];
     let mut input = std::io::stdin().lock();
     while matches!(input.read(&mut sink), Ok(read) if read > 0) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folder_is_held_by_one_core_and_free_once_that_is_gone() {
+        let root = env::temp_dir();
+        let folder = phoenix_testkit::fresh_dir(&root.to_string_lossy(), "phoenixd-lock");
+        let first = hold_folder(&folder.join("veri"), Duration::ZERO).expect("nobody has it");
+
+        let refused = hold_folder(&folder.join("veri"), Duration::ZERO);
+        let why = refused.map(|_| ()).expect_err("it is held").to_string();
+        assert!(why.contains("another Phoenix"), "{why}");
+
+        let waiting = {
+            let folder = folder.join("veri");
+            std::thread::spawn(move || hold_folder(&folder, LEAVES_WITHIN).is_ok())
+        };
+        std::thread::sleep(Duration::from_millis(150));
+        drop(first);
+        assert!(waiting.join().expect("it does not panic"));
+    }
 }

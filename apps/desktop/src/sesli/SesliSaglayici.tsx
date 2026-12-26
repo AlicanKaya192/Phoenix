@@ -90,6 +90,10 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
         } else if (haber.told === "deaf") {
           setHazir(false);
           setNeden(haber.why);
+          if (haber.why === "no_model") {
+            // The shell has thrown out what was broken, so it can be fetched again.
+            void dosyalaraBak();
+          }
         }
       })
       .catch(bildir);

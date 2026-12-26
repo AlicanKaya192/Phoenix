@@ -11,6 +11,7 @@ import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
+import { HataSiniri } from "./hata/HataSiniri";
 import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
@@ -68,7 +69,9 @@ async function adayiAc(): Promise<void> {
   const cekirdek = new Istemci(() => kabuk.cekirdekBaglantisi());
   kok.render(
     <StrictMode>
-      <AdaUygulama cekirdek={cekirdek} kabuk={kabuk} />
+      <HataSiniri sessiz>
+        <AdaUygulama cekirdek={cekirdek} kabuk={kabuk} />
+      </HataSiniri>
     </StrictMode>,
   );
 }
@@ -78,7 +81,11 @@ async function isaretleriAc(): Promise<void> {
   document.documentElement.dataset.isaret = "";
   applyTheme("phoenix");
   const { isaret } = await kabuguYukle();
-  kok.render(<IsaretUygulama kabuk={isaret} />);
+  kok.render(
+    <HataSiniri sessiz>
+      <IsaretUygulama kabuk={isaret} />
+    </HataSiniri>,
+  );
 }
 
 /** The window of Phoenix's answer to what was said; it needs no core. */
@@ -86,7 +93,11 @@ async function cevabiAc(): Promise<void> {
   document.documentElement.dataset.cevap = "";
   applyTheme("phoenix");
   const { sesli } = await kabuguYukle();
-  kok.render(<CevapUygulama kabuk={sesli} />);
+  kok.render(
+    <HataSiniri sessiz>
+      <CevapUygulama kabuk={sesli} />
+    </HataSiniri>,
+  );
 }
 
 async function canliUygulamayiAc(): Promise<void> {
@@ -98,35 +109,37 @@ async function canliUygulamayiAc(): Promise<void> {
   const calar = webSesCalar();
   kok.render(
     <StrictMode>
-      <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
-        <GorunumSaglayici
-          ilkAyar={kayitliGorunum()}
-          kaydet={gorunumuKaydet}
-          yakinlastir={kabuk.yakinlastir}
-        >
-          <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
-            <AdaSaglayici kabuk={kabuk} ilkAyar={kayitliAda()} kaydet={adayiKaydet}>
-              <SesliSaglayici
-                kabuk={kabuk.sesli}
-                ilkAyar={kayitliSesli(baslangicDili(navigator.languages))}
-                kaydet={sesliyiKaydet}
-              >
-                <SesSaglayici
-                  cekirdek={cekirdek}
-                  kabuk={kabuk}
-                  calar={calar}
-                  ilkAyar={kayitliSesler()}
-                  kaydet={sesleriKaydet}
+      <HataSiniri>
+        <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
+          <GorunumSaglayici
+            ilkAyar={kayitliGorunum()}
+            kaydet={gorunumuKaydet}
+            yakinlastir={kabuk.yakinlastir}
+          >
+            <CamSaglayici kabuk={kabuk} ilkAyar={kayitliCamAyari()} kaydet={camAyariniKaydet}>
+              <AdaSaglayici kabuk={kabuk} ilkAyar={kayitliAda()} kaydet={adayiKaydet}>
+                <SesliSaglayici
+                  kabuk={kabuk.sesli}
+                  ilkAyar={kayitliSesli(baslangicDili(navigator.languages))}
+                  kaydet={sesliyiKaydet}
                 >
-                  <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
-                    <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
-                  </KayitSaglayici>
-                </SesSaglayici>
-              </SesliSaglayici>
-            </AdaSaglayici>
-          </CamSaglayici>
-        </GorunumSaglayici>
-      </DilSaglayici>
+                  <SesSaglayici
+                    cekirdek={cekirdek}
+                    kabuk={kabuk}
+                    calar={calar}
+                    ilkAyar={kayitliSesler()}
+                    kaydet={sesleriKaydet}
+                  >
+                    <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
+                      <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+                    </KayitSaglayici>
+                  </SesSaglayici>
+                </SesliSaglayici>
+              </AdaSaglayici>
+            </CamSaglayici>
+          </GorunumSaglayici>
+        </DilSaglayici>
+      </HataSiniri>
     </StrictMode>,
   );
 }
