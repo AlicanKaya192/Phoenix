@@ -169,13 +169,22 @@ fn is_frame(program: &Path) -> bool {
 
 fn own_program_of(window: isize) -> Option<PathBuf> {
     let mut process = 0;
+    // SAFETY: the place written to is valid; an old handle leaves it as it is.
+    #[allow(unsafe_code)]
+    unsafe {
+        GetWindowThreadProcessId(window as HWND, &raw mut process);
+    }
+    program_of_process(process)
+}
+
+/// The full path of what runs as `process`.
+pub(crate) fn program_of_process(process: u32) -> Option<PathBuf> {
     let mut path = vec![0_u16; LONGEST_PATH];
     let mut length = LONGEST_PATH as u32;
     // SAFETY: every place that is written is valid and as long as is said;
     // the handle that is opened is closed here.
     #[allow(unsafe_code)]
     let told = unsafe {
-        GetWindowThreadProcessId(window as HWND, &raw mut process);
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
         if process.is_null() {
             return None;

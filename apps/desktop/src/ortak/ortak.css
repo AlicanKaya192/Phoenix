@@ -291,3 +291,8 @@ svg {
 :where(button):is(.srow2, .bcr-satir, .vlt-bag) {
   border-radius: 0;
 }
+
+.ibtn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

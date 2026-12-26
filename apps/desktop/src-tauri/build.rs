@@ -55,6 +55,12 @@ const COMMANDS: &[&str] = &[
     "reload_preview",
     "close_preview",
     "pick_in_preview",
+    "open_terminal",
+    "write_to_terminal",
+    "resize_terminal",
+    "terminal_took",
+    "running_in_terminal",
+    "close_terminal",
 ];
 
 fn main() {

@@ -70,6 +70,12 @@ impl ProcessGroup {
         self.inner.end_with_us()
     }
 
+    /// The processes of the group.
+    #[cfg(windows)]
+    pub fn members(&self) -> io::Result<Vec<u32>> {
+        self.inner.processes()
+    }
+
     /// Whether no process is left in the group.
     pub fn is_empty(&self) -> io::Result<bool> {
         self.inner.is_empty()
@@ -294,7 +300,7 @@ mod platform {
             }
         }
 
-        fn processes(&self) -> io::Result<Vec<u32>> {
+        pub fn processes(&self) -> io::Result<Vec<u32>> {
             let mut buffer = vec![0usize; MAX_PROCESSES + 2];
             let size =
                 u32::try_from(buffer.len() * size_of::<usize>()).expect("the buffer is small");

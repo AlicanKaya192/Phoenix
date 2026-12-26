@@ -7,7 +7,7 @@ use phoenix_protocol::{AgentKind, EventKind, Request, ResponseBody};
 use phoenix_store::{DatabaseKey, Journal, KEY_LEN, MASK, SearchWords, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Key-shaped, not a real credential.
@@ -88,20 +88,7 @@ impl KeepAwake for NoSleepControl {
     fn set_active(&self, _active: bool) {}
 }
 
-#[tokio::test]
-async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
-    let dir = work_dir("history");
-    let projects = dir.join("projects");
-    fs::create_dir_all(projects.join("C--kod")).expect("folder is created");
-    let line = |text: &str| {
-        serde_json::json!({"type": "user", "cwd": "C:/kod", "message": {"content": text}})
-            .to_string()
-    };
-    fs::write(
-        projects.join("C--kod").join("aaaa-1111.jsonl"),
-        format!("{}\n", line(&format!("anahtar {SECRET} ile bağlan"))),
-    )
-    .expect("transcript is written");
+fn service(dir: &Path) -> CoreService<ClaudeLauncher> {
     let key = DatabaseKey::from_bytes(&[6; KEY_LEN]).expect("valid length");
     let store = Store::open(&dir.join("phoenix.db"), &key).expect("store opens");
     let launcher = ClaudeLauncher {
@@ -116,11 +103,28 @@ async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
         newer: phoenix_adapter_claude::NewerModels::default(),
     };
     let core = Arc::new(Core::new(launcher, Recorder::new(store), NoSleepControl));
-    let service = CoreService::new(
+    CoreService::new(
         core,
-        ClaudeHistory::new(projects),
+        ClaudeHistory::new(dir.join("projects")),
         Arc::new(Workspace::new(dir.join("checkpoints"))),
-    );
+    )
+}
+
+#[tokio::test]
+async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
+    let dir = work_dir("history");
+    let projects = dir.join("projects");
+    fs::create_dir_all(projects.join("C--kod")).expect("folder is created");
+    let line = |text: &str| {
+        serde_json::json!({"type": "user", "cwd": "C:/kod", "message": {"content": text}})
+            .to_string()
+    };
+    fs::write(
+        projects.join("C--kod").join("aaaa-1111.jsonl"),
+        format!("{}\n", line(&format!("anahtar {SECRET} ile bağlan"))),
+    )
+    .expect("transcript is written");
+    let service = service(&dir);
 
     let listed = service
         .call(Role::Client, Request::ListAgentHistory)
@@ -149,4 +153,35 @@ async fn secret_in_an_old_cli_session_is_masked_before_the_window_sees_it() {
             }]
         }
     );
+}
+
+/// What the user marks in their terminal goes this way before it is quoted.
+#[tokio::test]
+async fn secret_in_words_about_to_be_quoted_is_hidden_and_counted() {
+    let service = service(&work_dir("quote"));
+    let hide = async |text: String| {
+        service
+            .call(Role::Client, Request::HideSecrets { text })
+            .await
+    };
+
+    assert_eq!(
+        hide(format!("ortam: A={SECRET}\nB={SECRET}\n{MASK} önceden\n")).await,
+        Ok(ResponseBody::SecretsHidden {
+            text: format!("ortam: A={MASK}\nB={MASK}\n{MASK} önceden\n"),
+            count: 2,
+        })
+    );
+    assert_eq!(
+        hide("1 failed, 3 passed".to_owned()).await,
+        Ok(ResponseBody::SecretsHidden {
+            text: "1 failed, 3 passed".to_owned(),
+            count: 0,
+        })
+    );
+    // An agent's helper has nothing to ask here.
+    let asked = Request::HideSecrets {
+        text: SECRET.to_owned(),
+    };
+    assert!(service.call(Role::Broker, asked).await.is_err());
 }

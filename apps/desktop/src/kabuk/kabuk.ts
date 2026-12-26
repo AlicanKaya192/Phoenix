@@ -9,6 +9,7 @@ import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
 import type { DikteHaberi, EkranCevabi, KulakHaberi, SesHaberi, SesliKabuk } from "../sesli/kabuk";
+import type { TerminalHaberi, TerminalKabugu } from "../terminal/kabuk";
 import type {
   AdaDikkati,
   AdaSecenekleri,
@@ -211,6 +212,19 @@ export const onizleme: OnizlemeKabugu = {
   yenile: () => cagir("reload_preview"),
   ogeSec: (on) => cagir("pick_in_preview", { on }),
   kapat: () => cagir("close_preview"),
+};
+
+/** See `TerminalKabugu`; only the main window may call these. */
+export const terminal: TerminalKabugu = {
+  ac: async (folder, size, haber) => {
+    kabukGerekli();
+    return cagir("open_terminal", { folder, size, tell: new Channel<TerminalHaberi>(haber) });
+  },
+  yaz: (id, text) => cagir("write_to_terminal", { id, text }),
+  boyutla: (id, size) => cagir("resize_terminal", { id, size }),
+  cizildi: (id, bytes) => cagir("terminal_took", { id, bytes }),
+  calisanlar: (id) => cagir("running_in_terminal", { id }),
+  kapat: (id) => cagir("close_terminal", { id }),
 };
 
 /** Scales everything in the window; 1 is the design's size. */

@@ -25,6 +25,8 @@ export const TASARIM_EKRANLARI = [
   "sohbet-noktalar",
   "sohbet-onizleme",
   "sohbet-onizleme-dis",
+  "sohbet-terminal",
+  "sohbet-terminal-kapat",
   "pencere-menusu",
   "rutinler",
   "rutinler-uyari",

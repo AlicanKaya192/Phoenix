@@ -19,7 +19,7 @@ use phoenix_protocol::{
     PROTOCOL_VERSION, Request, ResponseBody, RoutingInput, RpcError, SearchResult, SessionChoices,
     VaultSettings, WebPageRequest, WorktreeRemoval,
 };
-use phoenix_store::{SearchWords, StoreError, mask_json, mask_secrets};
+use phoenix_store::{MASK, SearchWords, StoreError, mask_json, mask_secrets};
 use phoenix_vault::{CarryError, VaultError};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock, Weak};
@@ -442,6 +442,10 @@ impl<L: AgentLauncher> CoreService<L> {
                     None => ResponseBody::Accepted,
                     Some(held) => ResponseBody::RoutingHeld { held },
                 })
+            }
+            Request::HideSecrets { text } => {
+                let (text, count) = hide_secrets(&text);
+                Ok(ResponseBody::SecretsHidden { text, count })
             }
             Request::ListPictureWindows => {
                 let core = Arc::clone(&self.core);
@@ -1622,4 +1626,12 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         CoreError::LockedByPolicy => error(ErrorCode::LockedByPolicy, &failure.to_string()),
         CoreError::Store(_) => error(ErrorCode::Internal, "the event store failed"),
     }
+}
+
+/// The text without what looks like a secret in it, and how many were hidden.
+fn hide_secrets(text: &str) -> (String, u32) {
+    let marks = |text: &str| text.matches(MASK).count();
+    let hidden = mask_secrets(text).into_owned();
+    let count = marks(&hidden).saturating_sub(marks(text));
+    (hidden, u32::try_from(count).unwrap_or(u32::MAX))
 }

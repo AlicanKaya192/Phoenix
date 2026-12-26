@@ -138,6 +138,8 @@ import {
   saveThemeChoice,
   type ThemeChoice,
 } from "../tema/tema";
+import { type EklemeSonucu, TerminalPaneli } from "../terminal/TerminalPaneli";
+import { Terminaller } from "../terminal/terminaller";
 import { useTetikMetinleri } from "../tetik/metinler";
 import { useTetikler } from "../tetik/useTetikler";
 import { CanliVault } from "../vault/CanliVault";
@@ -469,6 +471,15 @@ function CanliEkranlar({
   const noktalarAcik = yanPanel === "noktalar";
   const agacAcik = yanPanel === "agac";
   const onizlemeAcik = yanPanel === "onizleme";
+  /** Kept for as long as the window is there: what runs in them goes on in between. */
+  const [terminaller] = useState(
+    () =>
+      kabuk.terminal &&
+      new Terminaller(kabuk.terminal, (adres) => void kabuk.disaridaAc(adres).catch(() => {})),
+  );
+  const [terminalAcik, setTerminalAcik] = useState(false);
+  const terminaliDegistir = () => setTerminalAcik((acikti) => !acikti);
+  const terminaliGizle = useCallback(() => setTerminalAcik(false), []);
   const onizlemeyiAc = (adres?: string) => {
     setOnizlenen(adres);
     setYanPanel("onizleme");
@@ -1080,6 +1091,19 @@ function CanliEkranlar({
     taslagiYaz(anahtar, { resimler: resimler.filter((resim) => resim.id !== cikan.id) });
     // The core lets go of it by itself in time; this is only sooner.
     void cekirdek.istek({ method: "forget_picture", params: { id: cikan.id } }).catch(() => {});
+  };
+  /** What the user marked in their terminal; the message goes when they send it. */
+  const terminaldenEkle = async (metin: string): Promise<EklemeSonucu> => {
+    const cevap = await cekirdek.istek({ method: "hide_secrets", params: { text: metin } });
+    if (cevap.type !== "secrets_hidden") {
+      throw new Error("the core did not look the text through");
+    }
+    if (taslak.alintilar.length >= EN_COK_ALINTI) {
+      return { durum: "dolu" };
+    }
+    taslagiYaz(taslakAnahtari(odak), { alintilar: alintiEkle(taslak.alintilar, cevap.text) });
+    yaziAlani.current?.focus();
+    return { durum: "eklendi", gizlenen: cevap.count };
   };
   const alintiyiCikar = (cikan: string) => {
     const alintilar = taslak.alintilar.filter((alinti) => alinti !== cikan);
@@ -2036,6 +2060,10 @@ function CanliEkranlar({
       calistir: () => onizlemeyiAc(),
       engel: kabuk.onizleme ? (oturumEngeli ?? (onizlemeAcik ? "zatenAcik" : undefined)) : "gizli",
     },
+    terminal: {
+      calistir: terminaliDegistir,
+      engel: !terminaller ? "gizli" : (ekranEngeli ?? (farkGorunur ? "sohbeteDon" : undefined)),
+    },
     devret: {
       calistir: () => acik && eylemler.devret(acik.kimlik),
       engel: ekranEngeli ?? (acik === null ? "oturumYok" : devirEngeli(acik)),
@@ -2430,6 +2458,11 @@ function CanliEkranlar({
       ajanlar={secili ? [seciliAjan] : []}
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
+      terminal={
+        terminaller && !farkGorunur
+          ? { acik: terminalAcik, onDegistir: terminaliDegistir }
+          : undefined
+      }
       onDevret={acik && devredilebilirMi(acik) ? () => eylemler.devret(acik.kimlik) : undefined}
       bas={cekmeceDugmesi}
       duzen={
@@ -2499,6 +2532,17 @@ function CanliEkranlar({
                   sondan={Boolean(acik)}
                   acilis={sohbetBaslar && onerilenler}
                   ust={ustSerit}
+                  alt={
+                    terminaller &&
+                    terminalAcik && (
+                      <TerminalPaneli
+                        terminaller={terminaller}
+                        klasor={klasor ?? proje}
+                        onMesajaEkle={yazilabilir ? terminaldenEkle : undefined}
+                        onGizle={terminaliGizle}
+                      />
+                    )
+                  }
                   ustAlt={
                     <>
                       <YeniModelBandi

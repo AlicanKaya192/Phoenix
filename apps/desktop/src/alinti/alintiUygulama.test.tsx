@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
@@ -8,6 +8,7 @@ import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { RoutingHeld } from "../protokol/uretilen/RoutingHeld";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import type { EkranOlaylari } from "../terminal/ekran";
 import { CanliUygulama, type Cekirdek } from "../uygulama/CanliUygulama";
 import type { Kabuk } from "../uygulama/kabuk";
 import { kutuyuKoy, sec } from "./secimTesti";
@@ -46,6 +47,12 @@ class SahteCekirdek implements Cekirdek {
         return { type: "agent_transcript", events: this.dokum };
       case "start_session":
         return { type: "session_started", session_id: "s-yeni" };
+      case "hide_secrets":
+        return {
+          type: "secrets_hidden",
+          text: istek.params.text.replace("sk-1", "••••••••"),
+          count: 1,
+        };
       case "send_message":
         return this.tutulan ? { type: "routing_held", held: this.tutulan } : { type: "accepted" };
       default:
@@ -93,6 +100,22 @@ const kabuk: Kabuk = {
   pencereyiKapla: async () => {},
   pencereyiKapat: async () => {},
 };
+
+/** What is marked in the terminal the page drew last. */
+let isaretle: EkranOlaylari["secildi"] = () => {};
+vi.mock("../terminal/ekran", () => ({
+  ekranAc: (_ad: string, olaylar: EkranOlaylari) => {
+    isaretle = olaylar.secildi;
+    return {
+      yerlestir: () => {},
+      sigdir: () => ({ columns: 80, rows: 24 }),
+      goster: () => {},
+      secimiBirak: () => olaylar.secildi(""),
+      odaklan: () => {},
+      kapat: () => {},
+    };
+  },
+}));
 
 let seq = 0;
 function olay(oturum: string, govde: Record<string, unknown>): Event {
@@ -309,4 +332,47 @@ it("quotes into the chat of the pane the words are in", async () => {
   expect(cekirdek.gonderilen("send_message")).toMatchObject([
     { params: { session_id: "s-1", text: "> Durum ne?\n\nneden?" } },
   ]);
+});
+
+describe("quoting from the user's terminal", () => {
+  const terminalAc = vi.fn(async () => ({ id: 1, shell: "PowerShell" }));
+  const terminal = {
+    ac: terminalAc,
+    yaz: async () => {},
+    boyutla: async () => {},
+    cizildi: async () => {},
+    calisanlar: async () => [],
+    kapat: async () => {},
+  };
+
+  it("hides the secrets first, and leaves sending to the user", async () => {
+    render(
+      <CanliUygulama cekirdek={cekirdek} kabuk={{ ...kabuk, terminal }} simdi={() => SIMDI} />,
+    );
+    await sohbetiAc("Testler", "Birinci sohbetin cevabı");
+    await userEvent.click(screen.getByRole("button", { name: "Terminal" }));
+    await screen.findByRole("button", { name: "PowerShell · odyssey" });
+    expect(terminalAc.mock.calls[0]?.slice(0, 1)).toEqual([PROJE]);
+
+    act(() => isaretle("FAILED\nTOKEN=sk-1"));
+    expect(cekirdek.gonderilen("hide_secrets")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Mesaja ekle" }));
+
+    await waitFor(() => expect(alintilar()).toEqual(["FAILED\nTOKEN=••••••••"]));
+    expect(document.activeElement).toBe(kutu());
+    expect(cekirdek.gonderilen("send_message")).toEqual([]);
+    // Nothing the core is told holds what was hidden, but for the question itself.
+    const oteki = cekirdek.istekler.filter((istek) => istek.method !== "hide_secrets");
+    expect(JSON.stringify(oteki)).not.toContain("sk-1");
+
+    await userEvent.type(kutu(), "neden?{Enter}");
+    expect(cekirdek.gonderilen("send_message")).toMatchObject([
+      { params: { text: "> FAILED\n> TOKEN=••••••••\n\nneden?" } },
+    ]);
+  });
+
+  it("is not offered where the shell opens no terminal", async () => {
+    await ac();
+    expect(screen.queryByRole("button", { name: "Terminal" })).toBeNull();
+  });
 });

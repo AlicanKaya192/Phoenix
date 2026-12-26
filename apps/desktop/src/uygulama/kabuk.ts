@@ -4,6 +4,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
 import type { CekirdekBaglantisi } from "../protokol/istemci";
 import type { SesliKabuk } from "../sesli/kabuk";
+import type { TerminalKabugu } from "../terminal/kabuk";
 
 export interface DiscordDurumu {
   client_id: string;
@@ -58,6 +59,8 @@ export interface Kabuk extends PencereKabugu {
   anahtarDosyasiSec?(): Promise<string | null>;
   /** The page of the user's own server beside the chat; absent where no page can be laid over the window. */
   onizleme?: OnizlemeKabugu;
+  /** The user's own shell under the chat; absent in a tab of the browser. */
+  terminal?: TerminalKabugu;
   /** The marks of the agents over other programs; absent where no window can lie over the screen. */
   isaret?: Pick<IsaretKabugu, "goster" | "sil">;
   /** Phoenix in the user's browser; absent in a tab there: only the window lets one in. */

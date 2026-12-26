@@ -116,6 +116,11 @@ pub enum Request {
         #[ts(optional)]
         spoken: Option<SpokenChat>,
     },
+    /// Hides what looks like a secret in words the user is about to quote from
+    /// elsewhere, as from their terminal. Nothing is kept of them.
+    HideSecrets {
+        text: String,
+    },
     /// The windows the user can take a picture of now.
     ListPictureWindows,
     /// Takes a picture of one window. It goes nowhere until a message names it.
@@ -969,6 +974,11 @@ pub enum ResponseBody {
         text: String,
     },
     /// `None` where Phoenix cannot take pictures.
+    SecretsHidden {
+        text: String,
+        /// How many there were.
+        count: u32,
+    },
     PictureWindows {
         windows: Option<Vec<PictureWindow>>,
     },

@@ -7,6 +7,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useSurukleme } from "../pencere/usePencere";
+import { useTerminalMetinleri } from "../terminal/metinler";
 import { useSohbetMetinleri } from "./metinler";
 import { OturumMenusu, type OturumMenusuIslevleri } from "./OturumMenusu";
 
@@ -23,6 +24,8 @@ interface UstSeritProps {
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
   onKontrolOdasi?: () => void;
+  /** Shows and hides the user's terminal; absent where the shell can open none. */
+  terminal?: { acik: boolean; onDegistir: () => void };
   /** Hands the session's work to another; absent where there is nothing to hand over. */
   onDevret?: () => void;
   /** Before the title: opens the sidebar where the panes took its place. */
@@ -46,6 +49,7 @@ export function UstSerit({
   ajanlar,
   ek,
   onKontrolOdasi,
+  terminal,
   onDevret,
   onSohbeteDon,
   bas,
@@ -56,6 +60,7 @@ export function UstSerit({
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
   const fark = useFarkMetinleri();
+  const terminalMetni = useTerminalMetinleri();
   const surukleme = useSurukleme();
   return (
     <header className="top" {...surukleme} data-calisiyor={calisiyor || undefined}>
@@ -81,6 +86,18 @@ export function UstSerit({
             <AjanAvatari key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
           ))}
         </span>
+      )}
+      {terminal && (
+        <button
+          type="button"
+          className={terminal.acik ? "ibtn on" : "ibtn"}
+          aria-label={terminalMetni.terminal}
+          aria-pressed={terminal.acik}
+          title={terminalMetni.terminal}
+          onClick={terminal.onDegistir}
+        >
+          <Simge ad="term" boyut={16} />
+        </button>
       )}
       {duzen}
       {onSohbeteDon ? (

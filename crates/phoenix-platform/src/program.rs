@@ -73,7 +73,7 @@ fn keep_own_variables_from(command: &mut Command, inherited: impl Iterator<Item 
     }
 }
 
-fn find(command: &str, search_path: &OsStr) -> Result<PathBuf, ProgramError> {
+pub(crate) fn find(command: &str, search_path: &OsStr) -> Result<PathBuf, ProgramError> {
     if !names_a_program(command) {
         return Err(ProgramError::NotAbsolute);
     }

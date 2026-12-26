@@ -91,6 +91,7 @@ import {
   UZUN_ONIZLEME,
 } from "../tasima/ornekTasima";
 import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
+import { TerminalTasarimi } from "../terminal/TerminalTasarimi";
 import { VaultTasarimi } from "../vault/VaultTasarimi";
 import { SekmeTasarimi } from "../webSayfasi/SekmeTasarimi";
 import { SekmeKapisi } from "../webSayfasi/SekmeUygulama";
@@ -819,6 +820,19 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
           </SohbetEkrani>
           <OnizlemeTasarimi dis={ekran === "sohbet-onizleme-dis"} />
+        </Cerceve>
+      );
+    case "sohbet-terminal":
+    case "sohbet-terminal-kapat":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+            alt={<TerminalTasarimi kapat={ekran === "sohbet-terminal-kapat"} />}
+          >
+            <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
         </Cerceve>
       );
     case "ilk-acilis":

@@ -267,6 +267,7 @@ describe("the shell of a tab", () => {
     expect(soyle.mock.calls).toEqual([["kabuk"], ["kabuk"]]);
     expect(kabuk.webSayfasi).toBeUndefined();
     expect(kabuk.onizleme).toBeUndefined();
+    expect(kabuk.terminal).toBeUndefined();
   });
 });
 

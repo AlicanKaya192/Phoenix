@@ -23,6 +23,7 @@ mod policy_place;
 mod program;
 mod scratch;
 mod sleep;
+mod terminal;
 
 #[cfg(windows)]
 pub use brightness::{battery, brightness, set_brightness};
@@ -56,3 +57,4 @@ pub use scratch::{
     scratch_folder_of,
 };
 pub use sleep::SleepInhibitor;
+pub use terminal::{Shell, Terminal, TerminalOutput, TerminalSize, users_shell};

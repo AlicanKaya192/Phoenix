@@ -22,6 +22,7 @@ mod session_files;
 mod sign_in;
 mod speech;
 mod speech_files;
+mod terminal;
 mod tray;
 mod web_page;
 
@@ -40,6 +41,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 use tauri::ipc::Response;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Config, Manager, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_dialog::DialogExt;
@@ -354,10 +356,17 @@ fn main() {
         .manage(speech_files::Fetching::default())
         .manage(answer::Answers::default())
         .manage(preview::Preview::default())
+        .manage(terminal::Terminals::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
             Ok(())
+        })
+        .on_page_load(|webview, page| {
+            // Whoever drew the terminals is gone, and nobody could close them.
+            if island::is_main(webview.label()) && page.event() == PageLoadEvent::Started {
+                webview.state::<terminal::Terminals>().close_all();
+            }
         })
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
@@ -426,7 +435,13 @@ fn main() {
             preview::place_preview,
             preview::reload_preview,
             preview::close_preview,
-            preview::pick_in_preview
+            preview::pick_in_preview,
+            terminal::open_terminal,
+            terminal::write_to_terminal,
+            terminal::resize_terminal,
+            terminal::terminal_took,
+            terminal::running_in_terminal,
+            terminal::close_terminal
         ])
         .run(context)
         .expect("the Phoenix window runs");

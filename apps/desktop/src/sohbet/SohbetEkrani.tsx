@@ -15,6 +15,8 @@ interface SohbetEkraniProps {
   sondan?: boolean;
   /** Under the composer of a chat that begins; with it the composer stands in the middle. */
   acilis?: ReactNode;
+  /** Under everything else, such as the terminal. */
+  alt?: ReactNode;
   /** The flow of the one session shown. */
   children?: ReactNode;
 }
@@ -28,6 +30,7 @@ export function SohbetEkrani({
   ortu,
   sondan = false,
   acilis,
+  alt,
   children,
 }: SohbetEkraniProps) {
   const m = useSohbetMetinleri();
@@ -49,6 +52,7 @@ export function SohbetEkrani({
           <div className="col">{acilis}</div>
         </div>
       )}
+      {alt}
     </main>
   );
 }
