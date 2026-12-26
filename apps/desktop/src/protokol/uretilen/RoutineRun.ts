@@ -19,4 +19,8 @@ spent_micro_usd: number | null, spending_limit_micro_usd: number, branch: string
 /**
  * Set while it waits for that.
  */
-quota: QuotaWait | null, };
+quota: QuotaWait | null, 
+/**
+ * The end of what the command said that failed.
+ */
+said: string | null, };

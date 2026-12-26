@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
+import { Secim } from "../ayarlar/parcalar";
 import { useTanimlar } from "../ekip/TanimSecimi";
 import { IkincilDugme } from "../ortak/Dugme";
 import { BaglantiKoptu, IstekHatasi, type Istemci } from "../protokol/istemci";
@@ -6,6 +7,9 @@ import type { Routine } from "../protokol/uretilen/Routine";
 import type { RoutineDraft } from "../protokol/uretilen/RoutineDraft";
 import type { RoutineReply } from "../protokol/uretilen/RoutineReply";
 import type { RoutineSchedule } from "../protokol/uretilen/RoutineSchedule";
+import { CanliTarifler } from "../tarif/CanliTarifler";
+import { useTarifMetinleri } from "../tarif/metinler";
+import { useTarifler } from "../tarif/useTarifler";
 import { useRutinMetinleri } from "./metinler";
 import { BOS_TASLAK, RutinFormu } from "./RutinFormu";
 import { RutinListesi, rutinAjani } from "./RutinListesi";
@@ -24,6 +28,8 @@ interface CanliRutinlerProps {
   onKapat: () => void;
 }
 
+const SEKMELER = ["gorevler", "tarifler", "yiginlar"] as const;
+type Sekme = (typeof SEKMELER)[number];
 type Yazilan = { kimlik: string | null; taslak: RoutineDraft };
 
 /** The page of the routines, kept by the core. */
@@ -40,6 +46,9 @@ export function CanliRutinler({
   const m = useRutinMetinleri();
   const { liste, okunamadi, iste, yenile } = rutinler;
   const { tanimlar } = useTanimlar(cekirdek, true);
+  const t = useTarifMetinleri();
+  const tarifler = useTarifler(cekirdek);
+  const [sekme, setSekme] = useState<Sekme>("gorevler");
   const [yazilan, setYazilan] = useState<Yazilan | null>(null);
   const [sorun, setSorun] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
@@ -64,6 +73,18 @@ export function CanliRutinler({
     [iste],
   );
 
+  const sekmeler = (
+    <Secim
+      etiket={t.sekme}
+      secenekler={SEKMELER.map((deger) => ({ deger, ad: t.sekmeler[deger] }))}
+      secili={sekme}
+      onSec={(secilen) => {
+        setSorun(null);
+        setSekme(secilen);
+      }}
+    />
+  );
+
   if (yazilan) {
     return (
       <RutinSayfasi
@@ -78,6 +99,7 @@ export function CanliRutinler({
           projeler={projeler}
           onKlasorSec={onKlasorSec}
           tanimlar={tanimlar}
+          tarifler={tarifler.liste?.recipes ?? []}
           ajanlar={liste?.agents ?? []}
           sonrakiler={sonrakiler}
           onKaydet={async (draft) => {
@@ -117,12 +139,35 @@ export function CanliRutinler({
     return null;
   };
 
+  if (sekme !== "gorevler") {
+    return (
+      <CanliTarifler
+        key={sekme}
+        bolum={sekme}
+        tarifler={tarifler}
+        rutinler={liste?.routines ?? []}
+        projeler={projeler}
+        proje={proje}
+        onKlasorSec={onKlasorSec}
+        onIzin={izinVer}
+        onSohbetiAc={onSohbetiAc}
+        baslik={m.baslik}
+        bas={bas}
+        sekmeler={sekmeler}
+        onKapat={onKapat}
+      />
+    );
+  }
+
   const ajanAdi = (rutin: Routine) =>
-    rutinAjani(rutin, tanimlar.find(({ id }) => id === rutin.draft.definition_id)?.name);
+    rutin.draft.recipe
+      ? t.gorev.tarifle(rutin.draft.recipe.name)
+      : rutinAjani(rutin, tanimlar.find(({ id }) => id === rutin.draft.definition_id)?.name);
   return (
     <RutinSayfasi
       baslik={m.baslik}
       bas={bas}
+      sekmeler={sekmeler}
       onYeni={
         liste
           ? () => {

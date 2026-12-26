@@ -48,6 +48,8 @@ const MERGE_TRIALS_FOLDER: &str = "merges";
 /// Holds the commands and skills the user wrote over.
 const LIBRARY_COPIES_FOLDER: &str = "library-copies";
 const SKILLS_FOLDER: &str = "skills";
+/// The files the user writes or takes in, one for each recipe.
+const RECIPES_FOLDER: &str = "recipes";
 const SKILLS_ON_THE_WAY_FOLDER: &str = "skills-on-the-way";
 const REMOVED_SKILLS_FOLDER: &str = "removed-skills";
 const VAULT_SERVICE: &str = "Phoenix";
@@ -275,6 +277,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         )
         .protecting(vec![data_dir.clone()])
         .with_skills(Arc::clone(&skills))
+        .with_recipes(data_dir.join(RECIPES_FOLDER))
         .held_to_policy(policy)
         .keeping_values_in(OsSecretVault::new(VAULT_SERVICE))
         // Read only when the user asks to import from them.

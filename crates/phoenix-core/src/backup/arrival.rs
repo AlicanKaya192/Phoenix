@@ -22,10 +22,11 @@ use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::notice::FINISH_NOTICE;
+use crate::recipe::RECIPES;
 use crate::recorder::now_ms;
 use crate::roles::{AGENT_ROLES, ask_only_who_is_there};
 use crate::room::ROOMS;
-use crate::routine::{ROUTINE_RUNS, ROUTINES, switched_off};
+use crate::routine::{BATCHES, ROUTINE_RUNS, ROUTINES, switched_off};
 use crate::routing::MODEL_ROUTING;
 use crate::saved_rules::SAVED_RULES;
 use crate::trigger::TRIGGERS;
@@ -151,6 +152,19 @@ const SETTINGS: &[Setting] = &[
         part: None,
         comes: Comes::HeldBack(|_, _, _| json!([])),
         unsaved: || json!([]),
+    },
+    // Their worktrees are not here, and nobody has approved the files here.
+    Setting {
+        name: BATCHES,
+        part: None,
+        comes: Comes::HeldBack(|_, _, _| json!([])),
+        unsaved: || json!([]),
+    },
+    Setting {
+        name: RECIPES,
+        part: None,
+        comes: Comes::HeldBack(|_, _, _| json!({})),
+        unsaved: || json!({}),
     },
     // Nobody has approved it here, and its key is not here either.
     Setting {
@@ -979,7 +993,8 @@ mod tests {
                 "missed": null, "price_lost": false,
                 "draft": {
                     "name": "Gece", "project": "C:/kod", "agent": "claude", "model": null,
-                    "definition_id": null, "task": "Dene.", "schedule": {"kind": "daily", "at": 1},
+                    "definition_id": null, "recipe": null,
+                    "task": "Dene.", "schedule": {"kind": "daily", "at": 1},
                     "hours": null, "outside_hours": "wait", "when_missed": "ask",
                     "rules": [{"kind": "read_files"}], "spending_limit_micro_usd": 10_000,
                 },

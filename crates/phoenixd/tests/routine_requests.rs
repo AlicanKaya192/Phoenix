@@ -156,6 +156,7 @@ impl Bench {
             model: None,
             definition_id: None,
             task: "Testleri çalıştır.".to_owned(),
+            recipe: None,
             schedule: RoutineSchedule::Every { minutes: 60 },
             hours: None,
             outside_hours: OutsideHours::Wait,

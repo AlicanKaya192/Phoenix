@@ -3,6 +3,7 @@
 
 mod api;
 mod audit;
+mod batches;
 mod board;
 mod computer;
 mod gate;

@@ -45,6 +45,7 @@ use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
+use crate::recipe::Recipes;
 use crate::recorder::{Recorder, each_readable, now_ms};
 use crate::roles;
 use crate::room::{self, Rooms};
@@ -177,6 +178,8 @@ pub enum CoreError {
     MissingFolder,
     #[error("every agent needs an id of its own and a name")]
     InvalidDefinition,
+    #[error("the recipe cannot run")]
+    RecipeNotReady,
     #[error("every role needs an id of its own and a name, and one an agent has must stay")]
     InvalidRole,
     #[error("every guideline needs an id of its own and one line of text")]
@@ -638,6 +641,7 @@ pub(crate) struct Shared {
     pub(crate) routines: Routines,
     later: LaterMessages,
     pub(crate) triggers: Triggers,
+    pub(crate) recipes: Recipes,
     hook_queues: Mutex<HookQueues>,
     /// The usage each agent ran out of last.
     quota_reached: Mutex<HashMap<AgentKind, QuotaWait>>,
@@ -735,6 +739,7 @@ impl<L: AgentLauncher> Core<L> {
                 routines: Routines::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 later: LaterMessages::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 triggers: Triggers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                recipes: Recipes::new(Arc::clone(&recorder)),
                 hook_queues: Mutex::default(),
                 quota_reached: Mutex::default(),
                 quota_asked_ms: Mutex::default(),
@@ -809,6 +814,12 @@ impl<L: AgentLauncher> Core<L> {
         Arc::get_mut(&mut self.shared)
             .expect("protected paths are set before any session starts")
             .protected_paths = paths;
+        self
+    }
+
+    /// Finds the recipes in `folder`. Called before any session starts.
+    pub fn with_recipes(mut self, folder: PathBuf) -> Self {
+        self.shared_before_start().recipes.keep_in(folder);
         self
     }
 
@@ -3015,6 +3026,10 @@ impl Shared {
             Some(process) => processes.insert(session_id.to_owned(), process),
             None => processes.remove(session_id),
         };
+    }
+
+    fn definitions(&self) -> Vec<AgentDefinition> {
+        lock(&self.definitions).clone()
     }
 
     fn definition(&self, id: &str) -> Option<AgentDefinition> {

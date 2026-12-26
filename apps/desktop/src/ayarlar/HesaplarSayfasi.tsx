@@ -127,13 +127,16 @@ const EN_AZ = 1;
 interface SayacProps {
   etiket: string;
   deger: number;
+  /** As far as it goes. */
+  enCok?: number;
   onDegistir?: (deger: number) => void;
 }
 
 /** The design's stepper; it does not go below one. */
-function Sayac({ etiket, deger, onDegistir }: SayacProps) {
+export function Sayac({ etiket, deger, enCok = Number.POSITIVE_INFINITY, onDegistir }: SayacProps) {
   const m = useAyarMetinleri();
   const enAzda = deger <= EN_AZ;
+  const enCokta = deger >= enCok;
   return (
     <fieldset className="stepper" aria-label={etiket}>
       <button
@@ -150,7 +153,16 @@ function Sayac({ etiket, deger, onDegistir }: SayacProps) {
         −
       </button>
       <b aria-live="polite">{deger}</b>
-      <button type="button" aria-label={m.artir} onClick={() => onDegistir?.(deger + 1)}>
+      <button
+        type="button"
+        aria-label={m.artir}
+        aria-disabled={enCokta || undefined}
+        onClick={() => {
+          if (!enCokta) {
+            onDegistir?.(deger + 1);
+          }
+        }}
+      >
         +
       </button>
     </fieldset>

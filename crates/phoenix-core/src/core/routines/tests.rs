@@ -2,6 +2,7 @@
 
 mod hooks;
 mod quota;
+mod recipes;
 
 use super::super::PermissionSettings;
 use super::*;
@@ -148,6 +149,7 @@ fn opened(dir: PathBuf) -> Rig {
     let launcher = Scripted(Arc::clone(&stage));
     let core = Core::new(launcher, Recorder::new(store), NoSleepControl)
         .protecting(vec![dir.join("veri")])
+        .with_recipes(dir.join("veri/recipes"))
         .held_to_policy(Some(policy(&dir)));
     let general = CommandRule::new("git *", RuleDecision::Allow).expect("valid");
     core.set_permission_settings(PermissionSettings {
@@ -217,6 +219,7 @@ impl Rig {
             model: None,
             definition_id: None,
             task: "Testleri çalıştır.".to_owned(),
+            recipe: None,
             schedule: RoutineSchedule::Every {
                 minutes: INTERVAL_MINS,
             },

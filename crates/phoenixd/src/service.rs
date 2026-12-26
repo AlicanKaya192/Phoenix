@@ -1009,6 +1009,7 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
+            Request::Recipes { request } => self.on_recipes(request).await,
             Request::LaterMessages { request } => {
                 let reply = self.core.later_messages(request).map_err(core_error)?;
                 Ok(ResponseBody::LaterMessages { reply })
@@ -1496,6 +1497,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
             ErrorCode::InvalidRequest,
             "work can be handed only to another session, with a note or a reply to carry",
         ),
+        CoreError::RecipeNotReady => error(ErrorCode::InvalidRequest, "the recipe cannot run"),
         CoreError::InvalidDefinition => error(
             ErrorCode::InvalidRequest,
             "every agent needs an id of its own and a name",

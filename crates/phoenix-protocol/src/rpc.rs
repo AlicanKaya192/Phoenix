@@ -21,6 +21,7 @@ use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
 use crate::policy::PolicyReport;
+use crate::recipe::{RecipeReply, RecipeRequest};
 use crate::room::{RoomReply, RoomRequest, RoomTool};
 use crate::routine::{RoutineReply, RoutineRequest};
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
@@ -534,6 +535,10 @@ pub enum Request {
     Triggers {
         request: TriggerRequest,
     },
+    /// Work in steps, and one such for many values. Only the window may ask.
+    Recipes {
+        request: RecipeRequest,
+    },
     /// The merge queue of a project. Only the window may ask: no agent puts
     /// a branch in it or hears its command.
     Merge {
@@ -999,6 +1004,9 @@ pub enum ResponseBody {
     },
     Triggers {
         reply: TriggerReply,
+    },
+    Recipes {
+        reply: RecipeReply,
     },
     Merge {
         reply: MergeReply,

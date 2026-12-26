@@ -383,7 +383,7 @@ interface CalistirmaProps {
 function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
-  const { outcome, question, quota, session_id, branch, spent_micro_usd } = calistirma;
+  const { outcome, question, quota, session_id, branch, spent_micro_usd, said } = calistirma;
   // One that never came to an agent has spent nothing there is to know of.
   const harcama = session_id === null && outcome !== "spending_unknown" ? "—" : m.bilinmiyor;
   return (
@@ -407,7 +407,9 @@ function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
         <td>
           <Sonuc sonuc={outcome} />
         </td>
-        <td className="rtn-soluk">{m.ayrintilar[outcome]}</td>
+        <td className="rtn-soluk" title={said ?? undefined}>
+          {m.ayrintilar[outcome]}
+        </td>
         <td className="mono rtn-sag">
           {spent_micro_usd === null ? harcama : tutarYaz(spent_micro_usd, dil)}
         </td>

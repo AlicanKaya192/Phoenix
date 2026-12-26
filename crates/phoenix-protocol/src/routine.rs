@@ -3,6 +3,7 @@
 
 use crate::event::AgentKind;
 use crate::later::QuotaWait;
+use crate::recipe::RecipeUse;
 use crate::settings::RuleDecision;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -118,7 +119,11 @@ pub struct RoutineDraft {
     /// One of the ids `ListModels` gave; the agent's own default without.
     pub model: Option<String>,
     pub definition_id: Option<String>,
+    /// Empty where a recipe says what to do.
     pub task: String,
+    /// Its steps are the task, and its agents do them.
+    #[serde(default)]
+    pub recipe: Option<RecipeUse>,
     pub schedule: RoutineSchedule,
     /// Any time without.
     pub hours: Option<WorkingHours>,
@@ -170,10 +175,14 @@ pub enum RunOutcome {
     OverLimit,
     /// It was stopped, as the agent told no price of what it did.
     SpendingLost,
+    /// The command of a step failed, or was not allowed to run.
+    CommandFailed,
     // Those below never started.
     /// The agent tells nobody what it spends, so no limit could hold.
     SpendingUnknown,
     AgentNotReady,
+    /// The recipe is gone, not approved as it is now, or cannot run.
+    RecipeNotReady,
     NoRepository,
     LockedByPolicy,
     OutsideHours,
@@ -224,6 +233,9 @@ pub struct RoutineRun {
     /// Set while it waits for that.
     #[serde(default)]
     pub quota: Option<QuotaWait>,
+    /// The end of what the command said that failed.
+    #[serde(default)]
+    pub said: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -317,6 +329,10 @@ pub enum RoutineRefusal {
     /// The user's agent it was to run as is gone.
     NoSuchAgent,
     SpendingUnknown,
+    /// There is no such recipe, or it has no name for a value.
+    NoSuchRecipe,
+    RecipeNotApproved,
+    RecipeHasProblem,
     NoRepository,
     NoCommit,
     LockedByPolicy,

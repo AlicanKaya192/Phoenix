@@ -72,7 +72,7 @@ impl Rig {
         );
     }
 
-    fn ask_about_everything(&self, rules: Vec<CommandRule>) {
+    pub(super) fn ask_about_everything(&self, rules: Vec<CommandRule>) {
         self.core.set_permission_settings(PermissionSettings {
             shell_mode: ShellMode::AskAlways,
             rules,
@@ -85,7 +85,7 @@ impl Rig {
         text.lines().map(str::to_owned).collect()
     }
 
-    fn heard(&self) -> Vec<String> {
+    pub(super) fn heard(&self) -> Vec<String> {
         self.stage.heard.lock().unwrap().clone()
     }
 }
