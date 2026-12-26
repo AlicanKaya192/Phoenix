@@ -6,7 +6,7 @@ export const en: KullanimMetinleri = {
   kullanildi: "used",
   doldu: "full",
   bilinmiyor: "unknown",
-  ilkMesajla: "with the first message",
+  ilkMesajla: "on first message",
   yenilendi: "renewed",
   bagliDegil: "not connected",
   bagli: "connected",

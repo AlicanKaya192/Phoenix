@@ -6,7 +6,7 @@ export const ru: KullanimMetinleri = {
   kullanildi: "израсходовано",
   doldu: "исчерпан",
   bilinmiyor: "неизвестно",
-  ilkMesajla: "после 1-го сообщения",
+  ilkMesajla: "с 1-го сообщения",
   yenilendi: "обновлён",
   bagliDegil: "не подключён",
   bagli: "подключён",

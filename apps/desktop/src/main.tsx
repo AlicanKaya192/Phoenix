@@ -8,7 +8,7 @@ import { CamSaglayici } from "./cam/CamSaglayici";
 import { camAyariniKaydet, kayitliCamAyari } from "./cam/camAyari";
 import { CevapUygulama } from "./cevap/CevapUygulama";
 import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
-import { DilBaglami, KAYNAK_DIL } from "./dil/dil";
+import { DilBaglami } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
 import { HataSiniri } from "./hata/HataSiniri";
@@ -187,10 +187,9 @@ async function canliUygulamayiAc(): Promise<void> {
 const kip = tasarimKipi(window.location.search);
 if (kip) {
   applyTheme(kip.tema);
-  // The design is written in Turkish, so its screens are compared in Turkish.
   kok.render(
     <StrictMode>
-      <DilBaglami value={KAYNAK_DIL}>
+      <DilBaglami value={kip.dil}>
         <TasarimKipi ekran={kip.ekran} />
       </DilBaglami>
     </StrictMode>,

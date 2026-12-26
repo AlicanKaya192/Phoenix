@@ -146,7 +146,9 @@ export function Kullanim({
               <div key={ajan} className="kul-satir kul-yok">
                 <AjanLogosu tur={ajan} boyut={ROZET_BOYUTU} halka="var(--side)" />
                 <b>{AJAN_ADLARI[ajan].ad}</b>
-                <span className="kul-alt">{m.bagliDegil}</span>
+                <span className="kul-alt">
+                  <span title={m.bagliDegil}>{m.bagliDegil}</span>
+                </span>
                 <button
                   type="button"
                   className="kul-bagla"
@@ -174,7 +176,9 @@ function YerelSatir({ model }: { model: number }) {
     <div className="kul-satir kul-yerel">
       <AjanLogosu tur="local" boyut={ROZET_BOYUTU} halka="var(--side)" />
       <b>{m.ad}</b>
-      <span className="kul-alt">{m.acikModel(model)}</span>
+      <span className="kul-alt">
+        <span title={m.acikModel(model)}>{m.acikModel(model)}</span>
+      </span>
       <span className="kul-deger kul-soz">{m.kotaYok}</span>
     </div>
   );
@@ -235,7 +239,7 @@ function KullanimSatiri({ ajan, durum, an }: SatirProps) {
         <b>{AJAN_ADLARI[ajan].ad}</b>
         <span className="kul-alt">
           {hal === "eski" && <Simge ad="saat" boyut={11} kalinlik={2} />}
-          {hal === "doldu" ? <span className="kul-rozet">{m.doldu}</span> : alt}
+          {hal === "doldu" ? <span className="kul-rozet">{m.doldu}</span> : <span>{alt}</span>}
         </span>
         <span className={ana && hal !== "yenilendi" ? "kul-deger mono" : "kul-deger kul-soz"}>
           {hal === "yenilendi" && <Simge ad="yenile" boyut={11} kalinlik={2.2} />}

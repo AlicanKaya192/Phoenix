@@ -161,6 +161,12 @@
   color: var(--muted);
 }
 
+/* A long language does not fit beside the number; the balloon says it in full. */
+.kul-alt > span:not(.kul-rozet) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .kul-deger {
   display: inline-flex;
   align-items: center;

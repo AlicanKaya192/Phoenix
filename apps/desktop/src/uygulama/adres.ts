@@ -1,3 +1,4 @@
+import { DILLER, type Dil, KAYNAK_DIL } from "../dil/dil";
 import { THEMES, type Theme } from "../tema/tema";
 
 export const TASARIM_EKRANLARI = [
@@ -188,6 +189,7 @@ export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 export interface TasarimKipi {
   ekran: TasarimEkrani;
   tema: Theme;
+  dil: Dil;
 }
 
 function birindenMi<T extends string>(liste: readonly T[], deger: string | null): deger is T {
@@ -211,7 +213,8 @@ export function adaSayfasiMi(arama: string): boolean {
 
 /**
  * `?tasarim=<screen>&tema=<theme>` draws a screen with the design's sample
- * data and no core, so it can be compared with the design side by side.
+ * data and no core, so it can be compared with the design side by side. The design is
+ * written in Turkish; `&dil=<language>` shows whether another one fits.
  */
 export function tasarimKipi(arama: string): TasarimKipi | null {
   const parametreler = new URLSearchParams(arama);
@@ -220,5 +223,10 @@ export function tasarimKipi(arama: string): TasarimKipi | null {
     return null;
   }
   const tema = parametreler.get("tema");
-  return { ekran, tema: birindenMi(THEMES, tema) ? tema : "phoenix" };
+  const dil = parametreler.get("dil");
+  return {
+    ekran,
+    tema: birindenMi(THEMES, tema) ? tema : "phoenix",
+    dil: birindenMi(DILLER, dil) ? dil : KAYNAK_DIL,
+  };
 }
