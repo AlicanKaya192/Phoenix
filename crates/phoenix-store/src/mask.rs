@@ -6,6 +6,9 @@ use serde_json::Value;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
+/// As in the pattern of an assigned one.
+const SHORTEST_SECRET: usize = 6;
+
 /// What a masked secret is replaced with. Language-neutral on purpose.
 pub const MASK: &str = "••••••••";
 
@@ -13,9 +16,12 @@ pub const MASK: &str = "••••••••";
 /// break written as `\n`, whose letter would count as part of the word.
 const WORD_START: &str = r"\\(?:[nrt]|u[0-9A-Fa-f]{4})|\b";
 
-/// Private key blocks, including the lines between the markers.
-const PRIVATE_KEY_PATTERN: &str =
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----";
+/// Private key blocks, including the lines between the markers,
+/// or those that follow where the rest was cut off.
+const PRIVATE_KEY_PATTERN: &str = concat!(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"(?:[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----|(?:(?:\s|\\[nr])*[A-Za-z0-9+/=]{16,})+)",
+);
 
 /// Token formats that are secrets wherever they appear.
 const TOKEN_PATTERNS: &[&str] = &[
@@ -32,6 +38,15 @@ const TOKEN_PATTERNS: &[&str] = &[
     r"AIza[0-9A-Za-z_-]{35}",
     // Keys of Phoenix's own local API.
     r"phx_[a-z]+_[A-Za-z0-9]{40,}",
+    // Stripe.
+    r"[rs]k_(?:live|test)_[A-Za-z0-9]{10,}",
+    // Hugging Face, Groq, xAI and NVIDIA.
+    r"hf_[A-Za-z0-9]{30,}",
+    r"gsk_[A-Za-z0-9]{40,}",
+    r"xai-[A-Za-z0-9]{40,}",
+    r"nvapi-[A-Za-z0-9_-]{40,}",
+    // Bots of Telegram, whose addresses hold the token right after "bot".
+    r"(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}",
     // JSON Web Tokens.
     r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
 ];
@@ -43,13 +58,34 @@ const BEARER_PATTERN: &str = r"bearer\s+)[A-Za-z0-9._~+/-]{20,}=*";
 /// header's name, as "basic" is also an ordinary word.
 const BASIC_PATTERN: &str = r#"authorization["']?\s*[:=]\s*["']?basic\s+)[A-Za-z0-9+/_-]{4,}=*"#;
 
+/// `scheme://name:password@host`; only the password goes.
+const ADDRESS_PATTERN: &str = r#"(?i)([a-z][a-z0-9+.-]*://[^\s/:@"'<>]*:)[^\s/"'<>]+(?P<after>@)"#;
+
+/// `Cookie: name=value; ...`, which may log anybody in; all of them go.
+const COOKIE_PATTERN: &str = r#"cookie\\*["']?\s*:\s*\\*["']?)[^\s=;:"'\\]+=[^"'\r\n\\]+"#;
+
+/// The ends of names whose value is a secret.
+const SECRET_NAME: &str = concat!(
+    r"(?:api[_-]?key|secret(?:[_-]?(?:access[_-]?)?key)?|token|password|passwd",
+    r"|parola|şifre|sifre)",
+);
+
 /// `name = value` where the name ends in a word that says the value is a
 /// secret (`API_KEY`, `client_secret`, `db_parola`). The name and the
 /// separator stay readable; only the value is hidden. Names that merely
-/// contain such a word (`max_tokens`, `tokenizer`) are left alone.
-const ASSIGNMENT_PATTERN: &str = concat!(
-    r"(?i)\b([A-Za-z0-9_-]*(?:api[_-]?key|secret(?:[_-]?key)?|token|password|passwd|parola|şifre|sifre)",
-    r#"["']?\s*[:=]\s*)("[^"\n]{6,}"|'[^'\n]{6,}'|[^\s"',;]{6,})"#,
+/// contain such a word (`max_tokens`, `tokenizer`) are left alone. JSON inside
+/// of other text has a backslash before each of its quotes.
+const ASSIGNED_VALUE: &str = concat!(
+    r#"\\*["']?\s*[:=]\s*)("#,
+    r#""(?:[^"\\\n]|\\.){6,}"|"[^"\n]{6,}"|'[^'\n]{6,}'"#,
+    r#"|\\+"[^"\n]{6,}\\"|[^\s"',;]{6,})"#,
+);
+
+/// Card numbers as they are written: together or in the groups of the card.
+/// Whether it is one is told by its digits.
+const CARD_PATTERN: &str = concat!(
+    r"\b(?:(?:[2-6][0-9]{3}|9792)(?:[0-9]{12}|(?: [0-9]{4}){3}|(?:-[0-9]{4}){3})",
+    r"|3[47][0-9]{2}(?:[0-9]{11}| [0-9]{6} [0-9]{5}|-[0-9]{6}-[0-9]{5}))\b",
 );
 
 static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
@@ -59,8 +95,61 @@ static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
 });
 static BEARER: LazyLock<Regex> = LazyLock::new(|| after_word_start(BEARER_PATTERN));
 static BASIC: LazyLock<Regex> = LazyLock::new(|| after_word_start(BASIC_PATTERN));
-static ASSIGNMENT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(ASSIGNMENT_PATTERN).expect("assignment pattern compiles"));
+static COOKIE: LazyLock<Regex> = LazyLock::new(|| after_word_start(COOKIE_PATTERN));
+static ADDRESS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(ADDRESS_PATTERN).expect("address pattern compiles"));
+static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
+    let assignment = format!(r"(?i)\b([A-Za-z0-9_-]*{SECRET_NAME}{ASSIGNED_VALUE}");
+    Regex::new(&assignment).expect("assignment pattern compiles")
+});
+static NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(r"(?i)^[A-Za-z0-9_-]*{SECRET_NAME}$")).expect("name pattern compiles")
+});
+static CARD: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(CARD_PATTERN).expect("card pattern compiles"));
+
+/// In the order they are applied.
+fn patterns() -> [&'static Regex; 7] {
+    [
+        &TOKENS,
+        &BEARER,
+        &BASIC,
+        &ADDRESS,
+        &COOKIE,
+        &ASSIGNMENT,
+        &CARD,
+    ]
+}
+
+/// Whether what a pattern found is a secret by more than its shape.
+fn is_meant(pattern: &Regex, found: &Captures, text: &str) -> bool {
+    let is_card_there = || {
+        let whole = found.get(0).expect("a match has a place");
+        is_card(text, whole.start(), whole.end())
+    };
+    !std::ptr::eq(pattern, &*CARD) || is_card_there()
+}
+
+/// Whether the digits there add up as those of a card do, and are no part of
+/// another number or name, nor a number of JSON, which would be none after.
+fn is_card(text: &str, start: usize, end: usize) -> bool {
+    if text[..start].ends_with(['.', ',', '-', ':', '[']) {
+        return false;
+    }
+    let digits = text[start..end]
+        .chars()
+        .rev()
+        .filter_map(|sign| sign.to_digit(10));
+    let sum: u32 = digits
+        .enumerate()
+        .map(|(at, digit)| match (at % 2, digit * 2) {
+            (0, _) => digit,
+            (_, doubled) if doubled > 9 => doubled - 9,
+            (_, doubled) => doubled,
+        })
+        .sum();
+    sum.is_multiple_of(10)
+}
 
 /// `rest` closes the group of what stays readable, which opens here.
 fn after_word_start(rest: &str) -> Regex {
@@ -69,25 +158,23 @@ fn after_word_start(rest: &str) -> Regex {
 
 /// Returns `text` with every secret-shaped part replaced by [`MASK`].
 pub fn mask_secrets(text: &str) -> Cow<'_, str> {
-    let keep_prefix = |captures: &Captures| {
-        let readable = captures.get(1).map_or("", |group| group.as_str());
-        format!("{readable}{MASK}")
-    };
-    let masked = TOKENS.replace_all(text, keep_prefix);
-    let masked = replace_owned(masked, &BEARER, keep_prefix);
-    let masked = replace_owned(masked, &BASIC, keep_prefix);
-    replace_owned(masked, &ASSIGNMENT, keep_prefix)
+    let mut masked = Cow::Borrowed(text);
+    for pattern in patterns() {
+        masked = replace_owned(masked, pattern);
+    }
+    masked
 }
 
 /// Where the first secret-shaped part of `text` begins, in bytes; `None`
 /// exactly when [`mask_secrets`] would leave the text as it is.
 pub fn first_secret(text: &str) -> Option<usize> {
     // Their first group is what stays readable before the secret; a private
-    // key block has nothing before it.
-    [&*TOKENS, &*BEARER, &*BASIC, &*ASSIGNMENT]
+    // key block and a card have nothing before them.
+    patterns()
         .into_iter()
         .filter_map(|pattern| {
-            let found = pattern.captures(text)?;
+            let mut all = pattern.captures_iter(text);
+            let found = all.find(|found| is_meant(pattern, found, text))?;
             let readable = found.get(1).map(|group| group.end());
             readable.or_else(|| found.get(0).map(|whole| whole.start()))
         })
@@ -98,15 +185,27 @@ pub fn first_secret(text: &str) -> Option<usize> {
 /// takes text that went through the mask for what it is: `password: ••••••••`
 /// looks like an assigned secret itself.
 pub fn holds_secret(text: &str) -> bool {
-    [&*TOKENS, &*BEARER, &*BASIC, &*ASSIGNMENT]
-        .into_iter()
-        .any(|pattern| {
-            pattern.captures_iter(text).any(|found| {
-                let readable = found.get(1).map_or(0, |group| group.len());
-                let secret = &found[0][readable..];
-                !secret.trim_start_matches(['"', '\'']).starts_with(MASK)
-            })
+    patterns().into_iter().any(|pattern| {
+        pattern.captures_iter(text).any(|found| {
+            let readable = found.get(1).map_or(0, |group| group.len());
+            is_meant(pattern, &found, text) && !is_masked(&found[0][readable..])
         })
+    })
+}
+
+fn is_masked(value: &str) -> bool {
+    value
+        .trim_start_matches(['\\', '"', '\''])
+        .starts_with(MASK)
+}
+
+/// Whether the name of a field alone says that its text is a secret. A short
+/// one is no more taken for one here than after `=`.
+fn is_named_secret(name: &str, value: &Value) -> bool {
+    value
+        .as_str()
+        .is_some_and(|text| text.chars().count() >= SHORTEST_SECRET && !is_masked(text))
+        && NAME.is_match(name)
 }
 
 /// The same for every string inside a JSON value, object keys included.
@@ -114,9 +213,9 @@ pub fn json_holds_secret(value: &Value) -> bool {
     match value {
         Value::String(text) => holds_secret(text),
         Value::Array(items) => items.iter().any(json_holds_secret),
-        Value::Object(fields) => fields
-            .iter()
-            .any(|(key, field)| holds_secret(key) || json_holds_secret(field)),
+        Value::Object(fields) => fields.iter().any(|(key, field)| {
+            holds_secret(key) || is_named_secret(key, field) || json_holds_secret(field)
+        }),
         Value::Null | Value::Bool(_) | Value::Number(_) => false,
     }
 }
@@ -134,7 +233,11 @@ pub fn mask_json(value: &mut Value) {
             let masked_fields = std::mem::take(fields)
                 .into_iter()
                 .map(|(key, mut field)| {
-                    mask_json(&mut field);
+                    if is_named_secret(&key, &field) {
+                        field = Value::String(MASK.to_owned());
+                    } else {
+                        mask_json(&mut field);
+                    }
                     (mask_secrets(&key).into_owned(), field)
                 })
                 .collect();
@@ -144,14 +247,20 @@ pub fn mask_json(value: &mut Value) {
     }
 }
 
-fn replace_owned<'t>(
-    text: Cow<'t, str>,
-    pattern: &Regex,
-    replacement: impl Fn(&Captures) -> String,
-) -> Cow<'t, str> {
-    match pattern.replace_all(&text, replacement) {
-        Cow::Borrowed(_) => text,
-        Cow::Owned(replaced) => Cow::Owned(replaced),
+fn replace_owned<'t>(text: Cow<'t, str>, pattern: &Regex) -> Cow<'t, str> {
+    let mut is_changed = false;
+    let masked = pattern.replace_all(&text, |found: &Captures| {
+        if !is_meant(pattern, found, &text) {
+            return found[0].to_owned();
+        }
+        is_changed = true;
+        let before = found.get(1).map_or("", |group| group.as_str());
+        let after = found.name("after").map_or("", |group| group.as_str());
+        format!("{before}{MASK}{after}")
+    });
+    match masked {
+        Cow::Owned(masked) if is_changed => Cow::Owned(masked),
+        _ => text,
     }
 }
 
@@ -171,6 +280,16 @@ mod tests {
         "AIzaSyA1234567890abcdefghijklmnopqrstuv",
         "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXBhcnQ",
         "phx_read_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "hf_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh",
+        "gsk_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGhIjKlMnOp",
+        "xai-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789AbCdEfGh",
+        "nvapi-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdEfGh",
+        "123456789:AAEhBOweik9ai2o01abcdefghijklmnopqr",
+        "bot123456789:AAEhBOweik9ai2o01abcdefghijklmnopqr",
+        // The numbers the card companies give for tests.
+        "4111111111111111",
+        "5555 5555 5555 4444",
+        "3782-822463-10005",
     ];
 
     #[test]
@@ -241,6 +360,97 @@ mod tests {
     }
 
     #[test]
+    fn private_key_whose_end_was_cut_off_is_masked_as_far_as_it_goes() {
+        let line = "b3BlbnNzaC1rZXktdjEAAAAA";
+        for between in ["\n", "\\n"] {
+            let text = format!("a -----BEGIN PRIVATE KEY-----{between}{line}{between}{line}");
+            assert_eq!(mask_secrets(&text), format!("a {MASK}"));
+        }
+        // Only named, as in a text about them.
+        let text = "It begins with -----BEGIN PRIVATE KEY----- and so on.";
+        assert_eq!(mask_secrets(text), text);
+    }
+
+    /// Put together here, so that no tool takes this file for one with a key.
+    #[test]
+    fn key_of_stripe_is_masked() {
+        for start in ["sk_live_", "sk_test_", "rk_live_"] {
+            let text = format!("önce {start}{} sonra", "a1B2".repeat(6));
+            assert_eq!(mask_secrets(&text), format!("önce {MASK} sonra"));
+        }
+    }
+
+    #[test]
+    fn password_in_an_address_is_masked_and_the_rest_stays() {
+        for (text, expected) in [
+            (
+                "postgres://ali:hunter2@localhost:5432/db",
+                format!("postgres://ali:{MASK}@localhost:5432/db"),
+            ),
+            (
+                "git clone https://x:a@b@example.com/a.git",
+                format!("git clone https://x:{MASK}@example.com/a.git"),
+            ),
+            ("redis://:gizli@redis", format!("redis://:{MASK}@redis")),
+        ] {
+            assert_eq!(mask_secrets(text), expected);
+            assert!(holds_secret(text) && !holds_secret(&expected), "{text}");
+            assert_eq!(mask_secrets(&expected), expected);
+        }
+        for text in [
+            "http://localhost:1420/@fs/a.ts",
+            "https://example.com:8080/@ali",
+            "https://www.npmjs.com/package/@types/node",
+        ] {
+            assert_eq!(mask_secrets(text), text);
+            assert_eq!(first_secret(text), None);
+        }
+    }
+
+    #[test]
+    fn cookies_are_masked_and_the_header_stays() {
+        for (text, expected) in [
+            (
+                "curl -H 'Cookie: oturum=abc; dil=tr' x",
+                format!("curl -H 'Cookie: {MASK}' x"),
+            ),
+            (
+                "Set-Cookie: sid=1; HttpOnly\nServer: a",
+                format!("Set-Cookie: {MASK}\nServer: a"),
+            ),
+            (
+                r#"{\"cookie\": \"sid=abc\"}"#,
+                format!(r#"{{\"cookie\": \"{MASK}\"}}"#),
+            ),
+        ] {
+            assert_eq!(mask_secrets(text), expected);
+        }
+        let text = "cookie: a small file, cookie = read(name)";
+        assert_eq!(mask_secrets(text), text);
+    }
+
+    #[test]
+    fn number_is_a_card_only_when_it_adds_up_and_stands_alone() {
+        for text in [
+            "4111111111111112",
+            "0.4111111111111111",
+            "41111111111111110000",
+            "1735200000000000",
+            "4111 1111-1111 1111",
+            "id-4111111111111111",
+            r#"{"a":4111111111111111,"b":[4111111111111111]}"#,
+        ] {
+            assert!(matches!(mask_secrets(text), Cow::Borrowed(_)), "{text}");
+            assert!(!holds_secret(text), "{text}");
+            assert_eq!(first_secret(text), None, "{text}");
+        }
+        // One that is none does not hide the one after it.
+        let text = "4111111111111112 4111111111111111";
+        assert_eq!(mask_secrets(text), format!("4111111111111112 {MASK}"));
+        assert_eq!(first_secret(text), Some(17));
+    }
+
+    #[test]
     fn bearer_token_is_masked_and_the_scheme_stays() {
         let masked = mask_secrets("Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345");
         assert_eq!(masked, format!("Authorization: Bearer {MASK}"));
@@ -280,9 +490,38 @@ mod tests {
                 "{\"client_secret\": \"abc123def\"}",
                 format!("{{\"client_secret\": {MASK}}}"),
             ),
+            // The backslash before the last quote goes with the value.
+            (
+                r#"{\"password\": \"hunter2hunter2\", \"a\": 1}"#,
+                format!(r#"{{\"password\": {MASK}, \"a\": 1}}"#),
+            ),
+            (
+                r#"password: "bir\"iki uc dort" b"#,
+                format!("password: {MASK} b"),
+            ),
+            (
+                "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG",
+                format!("AWS_SECRET_ACCESS_KEY={MASK}"),
+            ),
         ];
         for (text, expected) in cases {
             assert_eq!(mask_secrets(text), expected, "{text}");
+        }
+    }
+
+    /// The settings are masked as the text they are kept as.
+    #[test]
+    fn json_with_a_quoted_secret_in_a_string_is_still_json() {
+        for text in [
+            r#"token = "hunter2hunter2" son"#,
+            r#"token = "hunter2hunter2"#,
+            "Cookie: a=b; c=d",
+            "postgres://ali:hunter2@localhost",
+            "4111111111111111",
+        ] {
+            let saved = json!([{ "text": text }]).to_string();
+            let read: Result<Value, _> = serde_json::from_str(&mask_secrets(&saved));
+            assert!(read.is_ok(), "{}", mask_secrets(&saved));
         }
     }
 
@@ -330,14 +569,25 @@ mod tests {
     #[test]
     fn secret_is_seen_in_a_key_and_at_any_depth_of_json() {
         let secret = "TOKEN=abcdef123456";
-        for value in [json!([{ "env": secret }]), json!({ secret: 1 })] {
+        for value in [
+            json!([{ "env": secret }]),
+            json!({ secret: 1 }),
+            json!([{ "db_password": "hunter2" }]),
+        ] {
             assert!(json_holds_secret(&value), "{value}");
             let mut masked = value;
             mask_json(&mut masked);
             assert!(!json_holds_secret(&masked), "{masked}");
         }
-        // Masked by the name of the field only as text, never as JSON.
-        assert!(!json_holds_secret(&json!({ "password": "hunter2" })));
+        for value in [
+            json!({ "password": "kısa" }),
+            json!({ "password": null, "max_tokens": "hunter2" }),
+        ] {
+            assert!(!json_holds_secret(&value), "{value}");
+            let mut masked = value.clone();
+            mask_json(&mut masked);
+            assert_eq!(masked, value);
+        }
     }
 
     #[test]
@@ -345,6 +595,7 @@ mod tests {
         let mut value = json!({
             "command": "curl -H 'Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345'",
             "nested": [{"env": "TOKEN=abcdef123456"}, 7, null],
+            "api_key": "hunter2",
         });
         mask_json(&mut value);
         assert_eq!(
@@ -352,6 +603,7 @@ mod tests {
             json!({
                 "command": format!("curl -H 'Authorization: Bearer {MASK}'"),
                 "nested": [{"env": format!("TOKEN={MASK}")}, 7, null],
+                "api_key": MASK,
             })
         );
     }

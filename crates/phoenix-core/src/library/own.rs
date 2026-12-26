@@ -4,6 +4,7 @@
 //!
 //! Nothing of a skill is run by Phoenix.
 
+use super::hub::hides_text;
 use super::place::{Found, Place};
 use super::ready::READY;
 use super::scan::{FILE_LIMIT, SKILL_FILE, own_entries, skill_folders};
@@ -183,7 +184,19 @@ impl OwnSkills {
         let Some(name) = plain_name(&name) else {
             return refused(SkillProblem::BadName);
         };
-        answered(files_of(folder).and_then(|files| self.put(&name, &files)))
+        // Whoever wrote it may have hidden words for the agent in it.
+        let seen = |files: SkillFiles| {
+            let hides = |content: &[u8]| std::str::from_utf8(content).is_ok_and(hides_text);
+            if files.iter().any(|(_, content)| hides(content)) {
+                return Err(SkillProblem::HiddenText);
+            }
+            Ok(files)
+        };
+        answered(
+            files_of(folder)
+                .and_then(seen)
+                .and_then(|files| self.put(&name, &files)),
+        )
     }
 
     /// Takes a skill from the agents. Its folder is moved, not deleted.
@@ -432,6 +445,32 @@ mod tests {
         let left = fs::read_dir(folder.join("beceriler")).expect("listed");
         assert_eq!(left.count(), 0);
         assert!(!own.has("ozet"));
+    }
+
+    #[test]
+    fn a_skill_with_text_nobody_sees_is_not_copied() {
+        let folder = phoenix_testkit::fresh_dir(
+            &std::env::temp_dir().to_string_lossy(),
+            "phoenix-copied-skills",
+        );
+        let own = OwnSkills::new(folder.join("beceriler"), folder.join("eski"), None);
+        for (name, text, is_copied) in [
+            ("acik", "Tamam 👨‍👩‍👧 ❤️\n", true),
+            ("gizli", "Oku.\u{e0041}\u{202e}\n", false),
+        ] {
+            let skill = folder.join("claude").join(name);
+            fs::create_dir_all(&skill).expect("the folder is made");
+            fs::write(skill.join(SKILL_FILE), "---\nname: x\n---\n").expect("written");
+            fs::write(skill.join("ek.md"), text).expect("written");
+
+            let expected = if is_copied {
+                answered(Ok(name.to_owned()))
+            } else {
+                refused(SkillProblem::HiddenText)
+            };
+            assert_eq!(own.copy(&skill), expected);
+            assert_eq!(own.has(name), is_copied);
+        }
     }
 
     #[test]

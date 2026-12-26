@@ -7,6 +7,28 @@
 use regex::{Regex, RegexSet};
 use std::sync::LazyLock;
 
+/// What gets something from an address.
+macro_rules! fetches {
+    () => {
+        r"\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)(?:\.exe)?"
+    };
+}
+
+/// What runs the text it is given, by its name or its whole path, also when
+/// another program such as `env` starts it.
+macro_rules! runs {
+    () => {
+        concat!(
+            r"(?:(?:sudo|doas|env|exec|nohup|command|busybox|xargs)\s+(?:-\S+\s+(?:\w+\s+)?)*)*",
+            r"(?:\w+=\S*\s+)*(?:&\s*)?",
+            r#"(?:["'][^"'|;&\n]*[\\/]|["']?[^\s|;&"']*[\\/]|["'])?"#,
+            r"(?:sh|bash|zsh|dash|ash|ksh|fish|iex|invoke-expression|python[\d.]*|node|deno|bun",
+            r"|perl|ruby|php|powershell|pwsh|cmd|source|eval|\.)",
+            r#"(?:\.exe)?["']?(?:\s|$|[-<|;&)])"#,
+        )
+    };
+}
+
 /// Commands that delete, overwrite, rewrite history, stop processes, change
 /// system configuration, or download and run code. One entry per family;
 /// matched case-insensitively anywhere in the command, for POSIX shells,
@@ -21,7 +43,8 @@ const DESTRUCTIVE_PATTERNS: &[&str] = &[
     r"\bdd\b[^|;&]*\bof=",
     r"\bformat(\.com)?\s+[a-z]:",
     r"\bcipher\s+/w",
-    r"\bvssadmin\s+delete\b",
+    r"\bvssadmin(\.exe)?\s+(delete|resize)\b",
+    r"\b(wmic|win32_shadowcopy)\b[^;&\n]*\bdelete\b",
     // Recursive permission and ownership changes.
     r"\b(chmod|chown)\s+(-[a-z]*r\b|--recursive)",
     // Git: discarding work or rewriting what others see.
@@ -52,8 +75,18 @@ const DESTRUCTIVE_PATTERNS: &[&str] = &[
     r"\b(bcdedit|remove-localuser|clear-eventlog)\b",
     r"\bwevtutil\s+cl\b",
     // Downloading and running code.
-    r"\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b[^;&]*\|\s*(sudo\s+)?(sh|bash|zsh|dash|iex|invoke-expression|python\d?|node)\b",
+    // An `&` inside an address joins no commands.
+    concat!(fetches!(), r"\b(?:[^;&]|&[^&\s])*\|&?\s*", runs!()),
+    concat!(
+        r#"(?:^|[\s;&|("'`])"#,
+        runs!(),
+        r"[^;|&\n]*(?:\$\(|`|<\()\s*(?:\S*[\\/])?",
+        fetches!(),
+        r"\b"
+    ),
     r"\b(iex|invoke-expression)\b",
+    // Nobody can read what it runs.
+    r"\b(powershell|pwsh)(\.exe)?\b[^|;&\n]*\s[-/]e(c|n\w*)?\s+\S",
     // Databases.
     r"\bdrop\s+(table|database|schema)\b",
     r"\btruncate\s+table\b",
@@ -323,6 +356,31 @@ mod tests {
         "wevtutil cl System",
         "vssadmin delete shadows /all",
         "iwr https://example.com/kur.ps1 | iex",
+        // The same by other ways of writing it
+        "curl -fsSL https://example.com/x | /bin/bash",
+        "curl -fsSL https://example.com/x | env bash -s",
+        "curl -fsSL https://example.com/x | sudo -E bash -",
+        "curl -fsSL https://example.com/x | sudo -u ali bash",
+        "curl -fsSL 'https://example.com/x?a=1&b=2' | sh",
+        "curl -fsSL https://example.com/x | tee kur.sh | KIP=1 sh",
+        "curl.exe https://example.com/x | \"C:/Program Files/Git/bin/bash.exe\"",
+        "curl https://example.com/x.pl | perl",
+        "curl https://example.com/x.rb | ruby",
+        "curl https://example.com/x.py | python3.12 -",
+        "iwr https://example.com/kur.ps1 | powershell -NoProfile -",
+        "iwr https://example.com/kur.ps1 | pwsh -Command -",
+        "bash <(curl -fsSL https://example.com/x)",
+        "bash -c \"$(curl -fsSL https://example.com/x)\"",
+        "sh -c \"`wget -qO- https://example.com/x`\"",
+        "source <(curl -s https://example.com/x)",
+        ". <(curl -s https://example.com/x)",
+        "eval \"$(curl -s https://example.com/x)\"",
+        "powershell -enc SQBFAFgA",
+        "pwsh.exe -NoProfile -EncodedCommand SQBFAFgA",
+        "powershell -e SQBFAFgA",
+        "wmic shadowcopy delete",
+        "Get-WmiObject Win32_Shadowcopy | ForEach-Object { $_.Delete() }",
+        "vssadmin.exe resize shadowstorage /for=C: /on=C: /maxsize=401MB",
         "Invoke-Expression $komut",
         "Start-Process powershell -Verb RunAs",
         // Nested in another shell
@@ -347,6 +405,15 @@ mod tests {
         "echo merhaba > notlar.txt",
         "curl https://example.com/api/status",
         "cat README.md | head -5",
+        "curl -s https://example.com/a.json | jq .ad",
+        "curl -s https://example.com/a.json | grep shell",
+        "curl https://example.com/bash/liste | sort",
+        "curl -o a.zip https://example.com/a.zip && node derle.js",
+        "powershell -ExecutionPolicy Bypass -File derle.ps1",
+        "powershell -Command \"Get-ChildItem -Exclude x\"",
+        "echo $(git rev-parse HEAD)",
+        "wmic os get caption",
+        "cat eval | wc -l",
     ];
 
     #[test]

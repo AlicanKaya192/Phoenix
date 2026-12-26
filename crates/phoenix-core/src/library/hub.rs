@@ -442,7 +442,7 @@ fn found(
 
 /// Whether a reader would miss a part of the text that an agent reads. What
 /// joins and styles emoji and letters is no such part.
-fn hides_text(text: &str) -> bool {
+pub(super) fn hides_text(text: &str) -> bool {
     text.trim_start_matches('\u{feff}').chars().any(|sign| {
         is_invisible(sign)
             && !matches!(

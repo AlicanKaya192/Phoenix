@@ -83,7 +83,13 @@ async fn run_within(
             format!("the command was stopped after {} seconds", limit.as_secs())
         }
     };
-    mask(&cut(output), values)
+    shown(&output, values)
+}
+
+/// What the agent gets of the output. It is cut last: the cut may leave only
+/// a part of a secret, which nothing would know for one.
+fn shown(output: &str, values: &BTreeMap<String, String>) -> String {
+    cut(mask(output, values))
 }
 
 /// Hides each value, also where a tool has encoded it, then anything else
@@ -261,6 +267,17 @@ mod tests {
     fn every_given_value_is_masked() {
         let values = BTreeMap::from([("A".to_owned(), "deger-bir".to_owned())]);
         assert_eq!(mask("x deger-bir y", &values), format!("x {MASK} y"));
+    }
+
+    #[test]
+    fn a_value_the_cut_goes_through_is_masked_as_well() {
+        let values = BTreeMap::from([("A".to_owned(), "deger-bir".to_owned())]);
+        let output = format!("{}deger-bir", "a".repeat(OUTPUT_LIMIT - 5));
+
+        let shown = shown(&output, &values);
+
+        assert_eq!(shown.chars().count(), OUTPUT_LIMIT);
+        assert!(!shown.contains("deger"));
     }
 
     #[test]

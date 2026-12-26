@@ -5,23 +5,38 @@
 const PATTERNS: &[&str] = &[
     ".env",
     ".env.*",
+    "*.env",
     "*.pem",
     "*.key",
     "*.pfx",
     "*.p12",
+    "*.kdbx",
     "id_rsa*",
+    "id_dsa*",
+    "id_ecdsa*",
     "id_ed25519*",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    "_netrc",
+    ".pgpass",
+    ".git-credentials",
 ];
 
 /// Whether the file at `path` is one whose content is left out, judged by
 /// its name alone, in any letter case.
 pub fn is_secret(path: &str) -> bool {
     let separators: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
-    let name = path
-        .rsplit(separators)
-        .next()
-        .unwrap_or(path)
-        .to_lowercase();
+    let name = path.rsplit(separators).next().unwrap_or(path);
+    // Windows opens the same file by its name with dots, spaces or a stream
+    // after it.
+    let name = if cfg!(windows) {
+        let file = name.split(':').next().unwrap_or(name);
+        file.trim_end_matches(['.', ' '])
+    } else {
+        name
+    };
+    let name = name.to_lowercase();
     PATTERNS
         .iter()
         .any(|pattern| match pattern.split_once('*') {
@@ -62,6 +77,16 @@ mod tests {
             "x.p12",
             "id_rsa",
             "ssh/id_ed25519.pub",
+            "id_ecdsa",
+            "id_dsa",
+            "production.env",
+            ".npmrc",
+            "ev/.netrc",
+            "_netrc",
+            ".pypirc",
+            ".pgpass",
+            ".git-credentials",
+            "kasa.kdbx",
         ] {
             assert!(is_secret(path), "{path}");
         }
@@ -71,9 +96,19 @@ mod tests {
             "key.rs",
             "my_id_rsa",
             ".env/a.txt",
+            "npmrc.md",
+            "env",
             "",
         ] {
             assert!(!is_secret(path), "{path}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn name_that_opens_the_same_file_on_windows_is_known_too() {
+        for path in [".env.", ".env ", "a\\x.pem..", ".env::$DATA", "x.key:a"] {
+            assert!(is_secret(path), "{path}");
         }
     }
 }
