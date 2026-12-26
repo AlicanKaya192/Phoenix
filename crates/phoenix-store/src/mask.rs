@@ -45,11 +45,14 @@ const TOKEN_PATTERNS: &[&str] = &[
     r"gsk_[A-Za-z0-9]{40,}",
     r"xai-[A-Za-z0-9]{40,}",
     r"nvapi-[A-Za-z0-9_-]{40,}",
-    // Bots of Telegram, whose addresses hold the token right after "bot".
-    r"(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}",
     // JSON Web Tokens.
     r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",
 ];
+
+/// Bots of Telegram, whose addresses hold the token right after "bot". Not
+/// among the others: all of those begin with fixed letters, which are found
+/// many times faster than a digit.
+const BOT_PATTERN: &str = r"(?:bot)?[0-9]{8,10}:AA[A-Za-z0-9_-]{33}";
 
 /// `Authorization: Bearer <token>`; the scheme stays, the token goes.
 const BEARER_PATTERN: &str = r"bearer\s+)[A-Za-z0-9._~+/-]{20,}=*";
@@ -93,6 +96,9 @@ static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!("({WORD_START})(?:{tokens})|{PRIVATE_KEY_PATTERN}"))
         .expect("token patterns compile")
 });
+static BOT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!("({WORD_START}){BOT_PATTERN}")).expect("bot pattern compiles")
+});
 static BEARER: LazyLock<Regex> = LazyLock::new(|| after_word_start(BEARER_PATTERN));
 static BASIC: LazyLock<Regex> = LazyLock::new(|| after_word_start(BASIC_PATTERN));
 static COOKIE: LazyLock<Regex> = LazyLock::new(|| after_word_start(COOKIE_PATTERN));
@@ -109,9 +115,10 @@ static CARD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(CARD_PATTERN).expect("card pattern compiles"));
 
 /// In the order they are applied.
-fn patterns() -> [&'static Regex; 7] {
+fn patterns() -> [&'static Regex; 8] {
     [
         &TOKENS,
+        &BOT,
         &BEARER,
         &BASIC,
         &ADDRESS,
