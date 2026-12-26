@@ -45,17 +45,22 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
     [BELGEYE_BAKMA]: belge.bakti,
   };
   const odaEylemi = useOdaEylemi();
-  const { adimlar } = useBilgisayarMetinleri();
-  const { adimlar: gezinmeler } = useTarayiciMetinleri();
+  const bilgisayar = useBilgisayarMetinleri();
+  const tarayici = useTarayiciMetinleri();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
-  const bilgisayarSozu = ({ ad, girdi }: AracGrubuVerisi["araclar"][number]) => {
+  const bilgisayarSozu = ({ ad, girdi, izinsiz }: AracGrubuVerisi["araclar"][number]) => {
     const gezinme = tarayiciAdimi(ad, girdi);
     if (gezinme !== null) {
-      return [gezinme.adres, gezinmeler[gezinme.eylem]].filter(Boolean).join(" · ");
+      const yapilan = izinsiz ? null : tarayici.adimlar[gezinme.eylem];
+      return [gezinme.adres, yapilan].filter(Boolean).join(" · ") || tarayici.baslik;
     }
     const adim = bilgisayarAdimi(ad, girdi);
-    return adim && [adim.uygulama, adimlar[adim.eylem]].filter(Boolean).join(" · ");
+    if (adim === null) {
+      return null;
+    }
+    const yapilan = izinsiz ? null : bilgisayar.adimlar[adim.eylem];
+    return [adim.uygulama, yapilan].filter(Boolean).join(" · ") || bilgisayar.baslik;
   };
   const gizli = acik ? 0 : Math.max(0, grup.araclar.length - KAPALIYKEN_GORUNEN);
 

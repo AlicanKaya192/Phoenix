@@ -231,50 +231,51 @@ export function YazmaKutusu({
             />
           )}
           {cip}
-          <span className="sp" />
-          {!kapali && (
-            <button
-              ref={pencere.dugme}
-              type="button"
-              className="ctx"
-              title={m.baglamBaslik(ayrinti)}
-              aria-label={m.baglamBaslik(ayrinti)}
-              aria-haspopup="dialog"
-              aria-expanded={pencere.acik}
-              onClick={() => {
-                if (!pencere.acik) {
-                  baglamIsleri?.onBak?.();
-                }
-                pencere.degistir();
-              }}
-            >
-              <Halka yuzde={baglam?.yuzde ?? 0} />
-              {baglam && <span className="mono">{m.yuzde(baglam.yuzde)}</span>}
+          <div className="cbar-son">
+            {!kapali && (
+              <button
+                ref={pencere.dugme}
+                type="button"
+                className="ctx"
+                title={m.baglamBaslik(ayrinti)}
+                aria-label={m.baglamBaslik(ayrinti)}
+                aria-haspopup="dialog"
+                aria-expanded={pencere.acik}
+                onClick={() => {
+                  if (!pencere.acik) {
+                    baglamIsleri?.onBak?.();
+                  }
+                  pencere.degistir();
+                }}
+              >
+                <Halka yuzde={baglam?.yuzde ?? 0} />
+                {baglam && <span className="mono">{m.yuzde(baglam.yuzde)}</span>}
+              </button>
+            )}
+            {ajanSecici ? (
+              <button
+                ref={secici.dugme}
+                type="button"
+                className="model secici"
+                aria-label={`${secim.menu}: ${[ajanSecici.etiket, ajanSecici.caba].filter(Boolean).join(" · ")}`}
+                aria-haspopup="dialog"
+                aria-expanded={secici.acik}
+                onClick={secici.degistir}
+              >
+                <span>{ajanSecici.etiket}</span>
+                {ajanSecici.caba && <span className="secici-caba">· {ajanSecici.caba}</span>}
+                <Simge ad="chev" boyut={14} />
+              </button>
+            ) : (
+              <button type="button" className="model">
+                {model}
+                <Simge ad="chev" boyut={14} />
+              </button>
+            )}
+            <button type="submit" className="send" aria-label={m.gonder} disabled={!onGonder}>
+              <Simge ad="up" boyut={18} kalinlik={2.2} />
             </button>
-          )}
-          {ajanSecici ? (
-            <button
-              ref={secici.dugme}
-              type="button"
-              className="model secici"
-              aria-label={`${secim.menu}: ${[ajanSecici.etiket, ajanSecici.caba].filter(Boolean).join(" · ")}`}
-              aria-haspopup="dialog"
-              aria-expanded={secici.acik}
-              onClick={secici.degistir}
-            >
-              <span>{ajanSecici.etiket}</span>
-              {ajanSecici.caba && <span className="secici-caba">· {ajanSecici.caba}</span>}
-              <Simge ad="chev" boyut={14} />
-            </button>
-          ) : (
-            <button type="button" className="model">
-              {model}
-              <Simge ad="chev" boyut={14} />
-            </button>
-          )}
-          <button type="submit" className="send" aria-label={m.gonder} disabled={!onGonder}>
-            <Simge ad="up" boyut={18} kalinlik={2.2} />
-          </button>
+          </div>
         </div>
       </form>
       <div className="hint">{ipucu}</div>

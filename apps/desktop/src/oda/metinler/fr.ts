@@ -115,5 +115,5 @@ export const fr: OdaMetinleri = {
     not: "Tokens/s : la sortie du tour divisée par le temps de travail du modèle ; une réponse courte donne une valeur basse. « absent » : l’agent n’a pas communiqué la valeur. Phoenix n’estime pas ce qui manque.",
   },
   kullanimNotu:
-    "Seuls les tours exécutés dans Phoenix sont comptés. Les tokens relus depuis le cache ne comptent pas dans le total, mais dans le coût. Aucune donnée ne quitte cet ordinateur.",
+    "Seuls les tours exécutés dans Phoenix sont comptés. Les tokens relus depuis le cache ne comptent pas dans le total. Aucune donnée ne quitte cet ordinateur.",
 };

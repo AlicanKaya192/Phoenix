@@ -115,5 +115,5 @@ export const ptBR: OdaMetinleri = {
     not: 'Tokens/s é a saída do turno dividida pelo tempo em que o modelo trabalhou; respostas curtas dão um valor baixo. "sem dado": o agente não informou o valor. O Phoenix não estima o que falta.',
   },
   kullanimNotu:
-    "Só contam os turnos executados no Phoenix. Tokens relidos do cache não entram na contagem, mas entram no custo. Nenhum dado sai deste computador.",
+    "Só contam os turnos executados no Phoenix. Tokens relidos do cache não entram na contagem. Nenhum dado sai deste computador.",
 };

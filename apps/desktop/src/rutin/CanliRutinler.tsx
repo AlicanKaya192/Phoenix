@@ -28,6 +28,7 @@ interface CanliRutinlerProps {
   onKapat: () => void;
 }
 
+const CEVAP_ISLENIR_MS = 300;
 const SEKMELER = ["gorevler", "tarifler", "yiginlar"] as const;
 type Sekme = (typeof SEKMELER)[number];
 type Yazilan = { kimlik: string | null; taslak: RoutineDraft };
@@ -135,6 +136,8 @@ export function CanliRutinler({
       }
       throw hata;
     }
+    // The run goes on a moment after its answer is taken.
+    await new Promise((bitti) => setTimeout(bitti, CEVAP_ISLENIR_MS));
     await yenile();
     return null;
   };

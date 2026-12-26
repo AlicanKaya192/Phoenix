@@ -3,12 +3,13 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
+import { SeviyeSecimi, useOdemeli } from "../ortak/isSiniri";
 import type { BatchDraft } from "../protokol/uretilen/BatchDraft";
 import type { Recipe } from "../protokol/uretilen/Recipe";
 import type { RoutineRule } from "../protokol/uretilen/RoutineRule";
 import { useRutinMetinleri } from "../rutin/metinler";
 import { Kurallar } from "../rutin/RutinFormu";
-import { tutarAlani, tutarOku } from "../rutin/rutinDurumu";
+import { tutarAlani, tutarOku, YIGIN_SEVIYELERI } from "../rutin/rutinDurumu";
 import { ProjeSecimi } from "../tetik/ProjeSecimi";
 import { useTarifMetinleri } from "./metinler";
 
@@ -36,6 +37,7 @@ export function YiginFormu({
 }: YiginFormuProps) {
   const m = useTarifMetinleri();
   const f = m.form;
+  const odemeli = useOdemeli();
   const g = useRutinMetinleri().form;
   const dil = useContext(DilBaglami);
   const uygun = tarifler.filter(({ parameters }) => parameters.length > 0);
@@ -130,13 +132,22 @@ export function YiginFormu({
         </Satir>
       </Grup>
       <Grup baslik={g.harcama}>
-        <Satir ad={f.sinir} aciklama={f.sinirAciklama}>
-          <input
-            className="inp mono rtn-kisa"
-            aria-label={f.sinir}
-            value={sinir}
-            onChange={(olay) => setSinir(olay.target.value)}
-          />
+        <Satir ad={odemeli ? f.sinir : m.yigin.isSiniri} aciklama={f.sinirAciklama}>
+          {odemeli ? (
+            <input
+              className="inp mono rtn-kisa"
+              aria-label={f.sinir}
+              value={sinir}
+              onChange={(olay) => setSinir(olay.target.value)}
+            />
+          ) : (
+            <SeviyeSecimi
+              etiket={m.yigin.isSiniri}
+              seviyeler={YIGIN_SEVIYELERI}
+              secili={tutarOku(sinir)}
+              onSec={(mikro) => setSinir(tutarAlani(mikro, dil))}
+            />
+          )}
         </Satir>
       </Grup>
       {sorun && (

@@ -115,5 +115,5 @@ export const id: OdaMetinleri = {
     not: 'Token/dtk adalah keluaran giliran dibagi waktu kerja model; jawaban singkat menghasilkan nilai rendah. "tidak ada": agen tidak melaporkan nilainya. Phoenix tidak menebak nilai yang hilang.',
   },
   kullanimNotu:
-    "Hanya giliran yang berjalan di Phoenix yang dihitung. Token yang dibaca ulang dari cache tidak masuk hitungan, tetapi masuk biaya. Tidak ada data yang keluar dari komputer ini.",
+    "Hanya giliran yang berjalan di Phoenix yang dihitung. Token yang dibaca ulang dari cache tidak masuk hitungan. Tidak ada data yang keluar dari komputer ini.",
 };

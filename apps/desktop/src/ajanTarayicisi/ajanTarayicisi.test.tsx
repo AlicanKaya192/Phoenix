@@ -10,6 +10,8 @@ import type { BrowserRequest } from "../protokol/uretilen/BrowserRequest";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
+import { Akis } from "../sohbet/Akis";
+import { AracGrubu } from "../sohbet/AracGrubu";
 import { aracHedefi } from "../sohbet/arac";
 import { IzinKarti } from "../sohbet/IzinKarti";
 import { AjanTarayicisi, BAKMA_ARASI_MS } from "./AjanTarayicisi";
@@ -168,5 +170,48 @@ describe("the card of a step in it", () => {
     kart(izin(yazma));
     expect(screen.getByRole("region", { name: "Yazılacaklar" }).textContent).toBe("elma");
     expect(aracHedefi(TARAYICI_ARACI, yazma)).toBe("ornek.example · Hesabı sil · elma");
+  });
+});
+
+describe("the line of a step in it", () => {
+  const satir = (girdi: JsonValue, izinsiz?: boolean) => {
+    const arac = { kimlik: "t-1", ad: TARAYICI_ARACI, girdi, bitti: true, hatali: false };
+    const grup = {
+      tur: "araclar" as const,
+      araclar: [{ ...arac, ozet: null, izinsiz }],
+      sureMs: 1,
+    };
+    const { container } = render(<AracGrubu grup={grup} />);
+    return container.querySelector(".tools-hedef")?.textContent;
+  };
+
+  it("does not say that a step was done that was not permitted", () => {
+    const url = "http://ornek.example/";
+    expect(satir({ action: "open", url })).toBe(`${url} · siteyi açtı`);
+    expect(satir({ action: "open", url }, true)).toBe(url);
+    expect(satir({ action: "write", mark: 2, text: "gizli" })).toBe("yazdı");
+    expect(satir({ action: "write", mark: 2, text: "gizli" }, true)).toBe("Ajan tarayıcısı");
+  });
+
+  it("names the tool in the user's words when a rule refuses it, and keeps the text out", () => {
+    const shown = { site: "ornek.example", element: "Parola" };
+    const girdi = { action: "write", mark: 2, text: "gizli123", shown };
+    const { container } = render(
+      <Akis
+        ogeler={[
+          {
+            tur: "ajan",
+            kimlik: 1,
+            ajan: "claude",
+            alt: null,
+            parcalar: [{ tur: "kuralRed", arac: TARAYICI_ARACI, girdi }],
+          },
+        ]}
+      />,
+    );
+    const yazi = container.querySelector(".kural")?.textContent;
+    expect(yazi).toContain("Bir kural Ajan tarayıcısı çağrısını reddetti");
+    expect(yazi).toContain("ornek.example · Parola");
+    expect(yazi).not.toContain("gizli123");
   });
 });

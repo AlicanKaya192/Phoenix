@@ -515,7 +515,8 @@
   border-top: 1px solid var(--line);
 }
 
-.kul-gunler {
+.kul-gunler,
+.kul-genis {
   grid-column: span 2;
 }
 

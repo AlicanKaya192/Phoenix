@@ -78,6 +78,7 @@ impl CodexCli {
             agent: AgentKind::Codex,
             state,
             version: version.map(|version| version.to_string()),
+            pays_by_use: None,
         }
     }
 

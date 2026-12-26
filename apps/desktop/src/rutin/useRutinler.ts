@@ -6,6 +6,8 @@ import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
 
 /** A run goes on by itself; the core says so only when it is asked. */
 export const BAKMA_ARASI_MS = 10_000;
+/** While one goes on, so that no question stands there after its answer. */
+export const ACIKKEN_MS = 2_000;
 
 export interface Rutinler {
   /** `null` until the core has said. */
@@ -46,10 +48,11 @@ export function useRutinler(cekirdek: Pick<Istemci, "istek">): Rutinler {
       setOkunamadi(true);
     }
   }, [iste]);
+  const suren = liste?.runs.some(({ outcome }) => outcome === "running") ?? false;
+  useEffect(() => void yenile(), [yenile]);
   useEffect(() => {
-    void yenile();
-    const zaman = setInterval(() => void yenile(), BAKMA_ARASI_MS);
+    const zaman = setInterval(() => void yenile(), suren ? ACIKKEN_MS : BAKMA_ARASI_MS);
     return () => clearInterval(zaman);
-  }, [yenile]);
+  }, [yenile, suren]);
   return { liste, okunamadi, iste, yenile };
 }

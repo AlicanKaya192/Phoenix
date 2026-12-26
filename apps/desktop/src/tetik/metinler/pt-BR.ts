@@ -17,7 +17,7 @@ export const ptBR: TetikMetinleri = {
     portYok: "Nenhuma porta livre; outros programas estão usando todas.",
     kapaliyken: "Aparece depois de ativar.",
     gorev: "Tarefa a iniciar",
-    gorevAciklama: "A tarefa precisa estar ativada; valem as regras e o limite de gasto dela.",
+    gorevAciklama: "A tarefa precisa estar ativada; valem as regras e o limite dela.",
     gorevSec: "Escolher uma tarefa",
     gorevYok: "Adicione antes uma tarefa agendada.",
     anahtar: "Chave de assinatura",

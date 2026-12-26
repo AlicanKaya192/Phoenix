@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
+import { TARAYICI_ARACI, yazilaniCikar } from "../ajanTarayicisi/adim";
+import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
 import { AlintiliMetin } from "../alinti/AlintiliMetin";
 import { AyarTaslagiKarti } from "../ayarTaslagi/AyarTaslagiKarti";
 import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BeceriOnerisiKarti } from "../beceriOnerisi/BeceriOnerisiKarti";
 import { BelgeSatiri } from "../belgeler/BelgeSatiri";
+import { BILGISAYAR_ARACI } from "../bilgisayar/adim";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
 import type {
@@ -12,6 +16,7 @@ import type {
   Devir,
   Ilerleme,
   Izin,
+  KuralRed,
   Oge,
   Parca,
   Sir,
@@ -281,7 +286,6 @@ function ParcaGorunumu({
   planYanitla,
   oturumuDurdur,
 }: ParcaGorunumuProps) {
-  const m = useSohbetMetinleri();
   switch (parca.tur) {
     case "metin":
       return <AjanMesaji metin={parca.metin} seq={parca.seq} />;
@@ -329,13 +333,7 @@ function ParcaGorunumu({
         />
       );
     case "kuralRed":
-      return (
-        <div className="tline kural">
-          <Simge ad="shield" boyut={14} />
-          <span>{m.kuralReddetti(parca.arac)}</span>
-          <span className="mono">{aracHedefi(parca.arac, parca.girdi)}</span>
-        </div>
-      );
+      return <KuralRedSatiri red={parca} />;
     case "klasorDisi":
       return <KlasorDisiKarti engellenen={parca} />;
     case "plan":
@@ -384,6 +382,22 @@ function DevirSatiri({ devir }: { devir: Devir }) {
       </span>
       <span className="faint">{devir.saat}</span>
       <span className="hl" />
+    </div>
+  );
+}
+
+/** A call a rule turned down, in words the user knows where there are some. */
+function KuralRedSatiri({ red: { arac, girdi } }: { red: KuralRed }) {
+  const m = useSohbetMetinleri();
+  const adlar: Record<string, string> = {
+    [TARAYICI_ARACI]: useTarayiciMetinleri().baslik,
+    [BILGISAYAR_ARACI]: useBilgisayarMetinleri().baslik,
+  };
+  return (
+    <div className="tline kural">
+      <Simge ad="shield" boyut={14} />
+      <span>{m.kuralReddetti(adlar[arac] ?? arac)}</span>
+      <span className="mono">{aracHedefi(arac, yazilaniCikar(arac, girdi))}</span>
     </div>
   );
 }

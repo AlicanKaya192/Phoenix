@@ -17,7 +17,7 @@ export const en: TetikMetinleri = {
     portYok: "No free port was found; other programs are using them.",
     kapaliyken: "Shown once it is on.",
     gorev: "Task to start",
-    gorevAciklama: "The task has to be on; its own rules and spending limit hold.",
+    gorevAciklama: "The task has to be on; its own rules and limit hold.",
     gorevSec: "Choose a task",
     gorevYok: "Add a scheduled task first.",
     anahtar: "Signing key",

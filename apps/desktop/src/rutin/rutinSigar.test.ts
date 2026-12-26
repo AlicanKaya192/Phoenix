@@ -24,6 +24,6 @@ describe("the lists of the scheduled tasks stay inside a narrow window", () => {
   it("put the next time and the details on lines of their own", () => {
     expect(kural(".rtn-rutin > :nth-child(3)", DAR)).toContain("grid-area: 2 / 2");
     expect(kural(".rtn-calistirma > :nth-child(4)", DAR)).toContain("grid-area: 2 / 2");
-    expect(kural(".rtn-calistirma > :nth-child(6)", DAR)).toContain("grid-area: 3 / 2");
+    expect(kural(".rtn-calistirma > .rtn-dal", DAR)).toContain("grid-area: 3 / 2");
   });
 });

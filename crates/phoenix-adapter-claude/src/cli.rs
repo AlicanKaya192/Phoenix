@@ -16,6 +16,13 @@ const EXECUTABLE_SUFFIXES: &[&str] = &[".exe", ".cmd"];
 #[cfg(not(windows))]
 const EXECUTABLE_SUFFIXES: &[&str] = &[""];
 
+/// Whether a sign-in is billed for what it uses: it goes through a key, or
+/// through another company than the one that sells the memberships.
+fn pays(sign_in: &Value) -> Option<bool> {
+    let provider = sign_in["apiProvider"].as_str()?;
+    Some(provider != "firstParty" || sign_in["apiKeySource"].is_string())
+}
+
 /// The installed `claude` program.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClaudeCli {
@@ -61,32 +68,35 @@ impl ClaudeCli {
             Some(output) => CliVersion::parse(&output),
             None => None,
         };
-        let state = match version.map(CliVersion::gate) {
-            Some(AgentState::Ready | AgentState::VersionUntested { .. })
-                if self.signed_out().await =>
-            {
-                AgentState::LoginRequired
+        let mut state = version.map_or(AgentState::CliMissing, CliVersion::gate);
+        let mut pays_by_use = None;
+        if matches!(
+            state,
+            AgentState::Ready | AgentState::VersionUntested { .. }
+        ) {
+            let sign_in = self.sign_in().await;
+            if sign_in["loggedIn"] == Value::Bool(false) {
+                state = AgentState::LoginRequired;
+            } else {
+                pays_by_use = pays(&sign_in);
             }
-            Some(state) => state,
-            None => AgentState::CliMissing,
-        };
+        }
         AgentReport {
             agent: AgentKind::Claude,
             state,
             version: version.map(|version| version.to_string()),
+            pays_by_use,
         }
     }
 
-    /// Whether the CLI says plainly that nobody is signed in. Only that one
-    /// field is read; the answer also names the account, which Phoenix
-    /// neither needs nor keeps. An answer that cannot be read does not
-    /// block: the CLI then reports a sign-in problem itself.
-    async fn signed_out(&self) -> bool {
-        let Some(output) = self.run(&["auth", "status", "--json"]).await else {
-            return false;
-        };
-        serde_json::from_str::<Value>(&output)
-            .is_ok_and(|status| status["loggedIn"] == Value::Bool(false))
+    /// What the CLI says of the sign-in. It also names the account, which
+    /// Phoenix neither needs nor keeps. An answer that cannot be read is
+    /// null and does not block: the CLI then reports a problem itself.
+    async fn sign_in(&self) -> Value {
+        let output = self.run(&["auth", "status", "--json"]).await;
+        output
+            .and_then(|output| serde_json::from_str(&output).ok())
+            .unwrap_or_default()
     }
 
     /// Standard output of a short command, or `None` when it cannot start or

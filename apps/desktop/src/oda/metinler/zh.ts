@@ -111,5 +111,5 @@ export const zh: OdaMetinleri = {
     not: "token/秒 = 回合输出 ÷ 模型工作时间；回答很短时数值偏低。“无”表示代理没有报告该值。Phoenix 不会猜测缺失的数值。",
   },
   kullanimNotu:
-    "只统计在 Phoenix 中运行的回合。从缓存重复读取的 token 不计入数量，但计入费用。数据不会离开本机。",
+    "只统计在 Phoenix 中运行的回合。从缓存重复读取的 token 不计入数量。数据不会离开本机。",
 };

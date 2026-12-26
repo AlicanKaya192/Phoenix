@@ -18,6 +18,10 @@ export const GUNLER: readonly Weekday[] = [
 ];
 const SAAT = 60;
 const MIKRO = 1_000_000;
+/** What a member may let one run use, in millionths. */
+export const GOREV_SEVIYELERI = [MIKRO / 4, MIKRO, 5 * MIKRO] as const;
+/** The same for a whole batch. */
+export const YIGIN_SEVIYELERI = [MIKRO, 5 * MIKRO, 25 * MIKRO] as const;
 /** 5 January 1970 was the first Monday. */
 const ILK_PAZARTESI = 5;
 
@@ -83,6 +87,10 @@ export function tutarOku(metin: string): number | null {
 
 export function tutarYaz(mikro: number, dil: string): string {
   return new Intl.NumberFormat(dil, { style: "currency", currency: "USD" }).format(mikro / MIKRO);
+}
+
+export function yuzdeYaz(yuzde: number, dil: string): string {
+  return new Intl.NumberFormat(dil, { style: "percent" }).format(yuzde / 100);
 }
 
 /** What the field for the limit begins with. */

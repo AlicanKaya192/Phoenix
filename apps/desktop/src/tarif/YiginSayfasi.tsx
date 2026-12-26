@@ -1,12 +1,13 @@
 import { type ReactNode, useContext, useState } from "react";
 import { DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
+import { useOdemeli } from "../ortak/isSiniri";
 import { Simge } from "../ortak/Simge";
 import type { Batch } from "../protokol/uretilen/Batch";
 import type { BatchState } from "../protokol/uretilen/BatchState";
 import type { BatchTaskState } from "../protokol/uretilen/BatchTaskState";
 import type { RunQuestion } from "../protokol/uretilen/RunQuestion";
-import { tutarAlani, tutarOku, tutarYaz } from "../rutin/rutinDurumu";
+import { tutarAlani, tutarOku, tutarYaz, yuzdeYaz } from "../rutin/rutinDurumu";
 import { useTarifMetinleri } from "./metinler";
 
 const ACIK: ReadonlySet<BatchState> = new Set(["running", "needs_user", "waits_for_quota"]);
@@ -65,7 +66,7 @@ export function YiginSayfasi({ yiginlar, bekliyor, isler }: YiginSayfasiProps) {
                 {yigin.draft.recipe} · {y.biten(sayi(yigin, "done"), yigin.tasks.length)}
               </span>
             </span>
-            <YiginDurumu durum={yigin.state} />
+            <YiginDurumu yigin={yigin} />
           </button>
         ))}
       </section>
@@ -77,10 +78,13 @@ export function YiginSayfasi({ yiginlar, bekliyor, isler }: YiginSayfasiProps) {
 const sayi = ({ tasks }: Batch, durum: BatchTaskState) =>
   tasks.filter(({ state }) => state === durum).length;
 
-function YiginDurumu({ durum }: { durum: BatchState }) {
+function YiginDurumu({ yigin }: { yigin: Batch }) {
   const m = useTarifMetinleri();
+  const durum = yigin.state;
+  // One that left a task out has ended, but not well.
+  const eksikBitti = durum === "finished" && sayi(yigin, "skipped") > 0;
   return (
-    <span className={`st ${RENK[durum] ?? "rtn-hata"}`}>
+    <span className={`st ${eksikBitti ? "rtn-wait" : (RENK[durum] ?? "rtn-hata")}`}>
       <i />
       {m.yigin.durumlar[durum]}
     </span>
@@ -96,6 +100,8 @@ interface YiginAyrintisiProps {
 function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
   const m = useTarifMetinleri();
   const y = m.yigin;
+  const odemeli = useOdemeli();
+  const harcama = odemeli ? y.toplam : y.kullanilan;
   const dil = useContext(DilBaglami);
   const { draft, state, tasks, spent_micro_usd: harcanan, question, changes, branch } = yigin;
   const sinir = draft.spending_limit_micro_usd;
@@ -121,11 +127,11 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
         )}
       </div>
       <div className="trf-harcama">
-        <span className="faint">{y.toplam}</span>
+        <span className="faint">{harcama}</span>
         <span
           className="bar"
           role="progressbar"
-          aria-label={y.toplam}
+          aria-label={harcama}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={oran}
@@ -133,7 +139,7 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
           <i style={{ width: `${oran}%` }} />
         </span>
         <span className="mono">
-          {tutarYaz(harcanan, dil)} / {tutarYaz(sinir, dil)}
+          {odemeli ? `${tutarYaz(harcanan, dil)} / ${tutarYaz(sinir, dil)}` : yuzdeYaz(oran, dil)}
         </span>
       </div>
       <p className="help">{y.aciklama}</p>
@@ -210,18 +216,22 @@ function YiginAyrintisi({ yigin, bekliyor, isler }: YiginAyrintisiProps) {
       </section>
       {!acik && kalan > 0 && (
         <div className="trf-surdur">
-          <label>
-            <span className="faint">{y.yeniSinir}</span>
-            <input
-              className="inp mono rtn-kisa"
-              value={yeniSinir}
-              onChange={(olay) => setYeniSinir(olay.target.value)}
-            />
-          </label>
+          {odemeli && (
+            <label>
+              <span className="faint">{y.yeniSinir}</span>
+              <input
+                className="inp mono rtn-kisa"
+                value={yeniSinir}
+                onChange={(olay) => setYeniSinir(olay.target.value)}
+              />
+            </label>
+          )}
           <IkincilDugme
             cesit="birincil"
             devreDisi={bekliyor}
-            onClick={() => isler.onSurdur(yigin, tutarOku(yeniSinir) ?? 0)}
+            onClick={() =>
+              isler.onSurdur(yigin, odemeli ? (tutarOku(yeniSinir) ?? 0) : harcanan + sinir)
+            }
           >
             {y.surdur}
           </IkincilDugme>

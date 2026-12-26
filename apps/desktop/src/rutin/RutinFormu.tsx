@@ -5,6 +5,7 @@ import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
+import { SeviyeSecimi, useOdemeli } from "../ortak/isSiniri";
 import { klasorAdi } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { Istemci } from "../protokol/istemci";
@@ -21,7 +22,16 @@ import type { Weekday } from "../protokol/uretilen/Weekday";
 import type { WhenMissed } from "../protokol/uretilen/WhenMissed";
 import { useTarifMetinleri } from "../tarif/metinler";
 import { useRutinMetinleri } from "./metinler";
-import { anMetni, GUNLER, gunAdi, saatOku, saatYaz, tutarAlani, tutarOku } from "./rutinDurumu";
+import {
+  anMetni,
+  GOREV_SEVIYELERI,
+  GUNLER,
+  gunAdi,
+  saatOku,
+  saatYaz,
+  tutarAlani,
+  tutarOku,
+} from "./rutinDurumu";
 
 /** The core is asked for the next times once the typing has paused. */
 const YAZMA_ARASI_MS = 250;
@@ -94,6 +104,7 @@ export function RutinFormu({
 }: RutinFormuProps) {
   const m = useRutinMetinleri();
   const f = m.form;
+  const odemeli = useOdemeli();
   const t = useTarifMetinleri().gorev;
   const dil = useContext(DilBaglami);
   const [taslak, setTaslak] = useState(ilk);
@@ -392,8 +403,17 @@ export function RutinFormu({
       </Grup>
 
       <Grup baslik={f.harcama}>
-        <Satir ad={f.sinir} aciklama={f.sinirAciklama}>
-          <KisaAlan etiket={f.sinir} deger={sinir} onDegis={setSinir} />
+        <Satir ad={odemeli ? f.sinir : f.isSiniri} aciklama={f.sinirAciklama}>
+          {odemeli ? (
+            <KisaAlan etiket={f.sinir} deger={sinir} onDegis={setSinir} />
+          ) : (
+            <SeviyeSecimi
+              etiket={f.isSiniri}
+              seviyeler={GOREV_SEVIYELERI}
+              secili={tutarOku(sinir)}
+              onSec={(mikro) => setSinir(tutarAlani(mikro, dil))}
+            />
+          )}
         </Satir>
         <Satir ad={f.bilinmezse} aciklama={f.bilinmezseAciklama}>
           <span className="pill">{f.baslamaz}</span>

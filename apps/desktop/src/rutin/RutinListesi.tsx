@@ -4,6 +4,7 @@ import { DilBaglami } from "../dil/dil";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
+import { useOdemeli, useSeviyeAdi } from "../ortak/isSiniri";
 import { Simge } from "../ortak/Simge";
 import type { Routine } from "../protokol/uretilen/Routine";
 import type { RoutineListing } from "../protokol/uretilen/RoutineListing";
@@ -14,6 +15,7 @@ import { useRutinMetinleri } from "./metinler";
 import { RutinPenceresi } from "./RutinPenceresi";
 import {
   anMetni,
+  GOREV_SEVIYELERI,
   izinVerenVar,
   SONUC_RENGI,
   saatYaz,
@@ -330,6 +332,7 @@ interface GecmisProps {
 function Gecmis({ calistirmalar, isler, bekliyor }: GecmisProps) {
   const m = useRutinMetinleri();
   const [tumu, setTumu] = useState(false);
+  const odemeli = useOdemeli();
   const gorunen = tumu ? calistirmalar : calistirmalar.slice(0, ILK_CALISTIRMALAR);
   return (
     <section className="sgrp" aria-label={m.gecmis}>
@@ -346,17 +349,21 @@ function Gecmis({ calistirmalar, isler, bekliyor }: GecmisProps) {
         <p className="help">{m.gecmisBos}</p>
       ) : (
         <div className="rtn-kaydir">
-          <table className="sgbox rtn-tablo">
+          <table className={odemeli ? "sgbox rtn-tablo" : "sgbox rtn-tablo rtn-uyelik"}>
             <thead>
               <tr className="rtn-satir rtn-calistirma rtn-bas">
                 <th scope="col">{m.sutunlar.zaman}</th>
                 <th scope="col">{m.sutunlar.gorev}</th>
                 <th scope="col">{m.sutunlar.sonuc}</th>
                 <th scope="col">{m.sutunlar.ayrinti}</th>
-                <th scope="col" className="rtn-sag">
-                  {m.sutunlar.harcama}
+                {odemeli && (
+                  <th scope="col" className="rtn-sag">
+                    {m.sutunlar.harcama}
+                  </th>
+                )}
+                <th scope="col" className="rtn-dal">
+                  {m.sutunlar.dal}
                 </th>
-                <th scope="col">{m.sutunlar.dal}</th>
               </tr>
             </thead>
             {gorunen.map((calistirma) => (
@@ -384,6 +391,7 @@ function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
   const { outcome, question, quota, session_id, branch, spent_micro_usd, said } = calistirma;
+  const odemeli = useOdemeli();
   // One that never came to an agent has spent nothing there is to know of.
   const harcama = session_id === null && outcome !== "spending_unknown" ? "—" : m.bilinmiyor;
   return (
@@ -410,10 +418,12 @@ function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
         <td className="rtn-soluk" title={said ?? undefined}>
           {m.ayrintilar[outcome]}
         </td>
-        <td className="mono rtn-sag">
-          {spent_micro_usd === null ? harcama : tutarYaz(spent_micro_usd, dil)}
-        </td>
-        <td className="mono faint rtn-kesik" title={branch ?? undefined}>
+        {odemeli && (
+          <td className="mono rtn-sag">
+            {spent_micro_usd === null ? harcama : tutarYaz(spent_micro_usd, dil)}
+          </td>
+        )}
+        <td className="mono faint rtn-kesik rtn-dal" title={branch ?? undefined}>
           {branch ?? "—"}
         </td>
       </tr>
@@ -476,11 +486,15 @@ function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
   const { name, schedule, rules, spending_limit_micro_usd } = rutin.draft;
-  const tutar = tutarYaz(spending_limit_micro_usd, dil);
+  const odemeli = useOdemeli();
+  const seviyeAdi = useSeviyeAdi();
   // A crontab line is one word here, however many columns it has.
   const zaman = zamanMetni(schedule, m, dil).replaceAll(" ", "\u00a0");
   const riskler = [
-    izinVerenVar(rules) ? m.uyari.sinir(tutar) : m.uyari.kuralsiz(tutar),
+    izinVerenVar(rules) ? m.uyari.sinir : m.uyari.kuralsiz,
+    odemeli
+      ? m.uyari.enCok(tutarYaz(spending_limit_micro_usd, dil))
+      : m.uyari.enCokIs(seviyeAdi(spending_limit_micro_usd, GOREV_SEVIYELERI)),
     m.uyari.yalitimsiz,
   ];
   return (

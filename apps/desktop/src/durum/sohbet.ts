@@ -43,6 +43,8 @@ export interface Arac {
   ozet: string | null;
   /** The agent's process ended while it ran; nobody knows how far it got. */
   yarida?: boolean;
+  /** It waits for a yes, or was told no: it has done nothing. */
+  izinsiz?: boolean;
 }
 
 /** Tool calls that followed each other, shown as "N araç kullandı". */
@@ -596,6 +598,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   // Requests a rule settled carry no fingerprint and get no card; they are
   // remembered only to name the tool if the rule turns them down.
   const kuralBekleyenleri = new Map<string, Bekleyen>();
+  /** Which call each request for permission is about. */
+  const izinArayan = new Map<string, string>();
   // Cards on their way to the agent, by the delivery that is told later.
   const yoldakiKartlar = new Map<string, Pick<KartIsi, "baslik" | "metin">>();
   const koldakiIsler = new Map<string, Omit<KolIsi, "kimlik"> | Omit<KolCevabi, "kimlik">>();
@@ -1002,6 +1006,10 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         });
         break;
       case "permission_requested":
+        izinsizYap(durum, olay.tool_use_id, true);
+        if (olay.tool_use_id !== null) {
+          izinArayan.set(olay.request_id, olay.tool_use_id);
+        }
         if (olay.fingerprint === "") {
           kuralBekleyenleri.set(olay.request_id, {
             arac: olay.tool,
@@ -1026,6 +1034,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         });
         break;
       case "permission_resolved": {
+        if (olay.decision !== "deny") {
+          izinsizYap(durum, izinArayan.get(olay.request_id) ?? null, false);
+        }
         const kuralla = kuralBekleyenleri.get(olay.request_id);
         kuralBekleyenleri.delete(olay.request_id);
         if (kuralla && olay.decision === "deny") {
@@ -1204,6 +1215,16 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     }
   }
   return durum;
+}
+
+function izinsizYap(durum: SohbetDurumu, aracKimligi: string | null, izinsiz: boolean): void {
+  for (const parca of parcalar(durum)) {
+    const arac =
+      parca.tur === "araclar" && parca.araclar.find(({ kimlik }) => kimlik === aracKimligi);
+    if (arac) {
+      arac.izinsiz = izinsiz;
+    }
+  }
 }
 
 /** Marks the calls that were cut off, and gives them. */

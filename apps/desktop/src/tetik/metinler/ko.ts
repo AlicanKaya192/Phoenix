@@ -17,7 +17,7 @@ export const ko: TetikMetinleri = {
     portYok: "빈 포트가 없습니다. 다른 프로그램이 사용 중입니다.",
     kapaliyken: "켜면 표시됩니다.",
     gorev: "시작할 작업",
-    gorevAciklama: "작업이 켜져 있어야 합니다. 작업 자체의 규칙과 지출 한도가 적용됩니다.",
+    gorevAciklama: "작업이 켜져 있어야 합니다. 작업 자체의 규칙과 한도가 적용됩니다.",
     gorevSec: "작업 선택",
     gorevYok: "먼저 예약 작업을 추가하세요.",
     anahtar: "서명 키",

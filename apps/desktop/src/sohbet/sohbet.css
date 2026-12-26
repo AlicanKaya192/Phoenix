@@ -484,11 +484,18 @@
 }
 
 /* A long model name or language takes a second row; no button breaks its words. */
-.cbar {
+.cbar,
+.cbar-son {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+/* The send button never stands alone in that row: what is beside it comes along. */
+.cbar-son {
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .chip {

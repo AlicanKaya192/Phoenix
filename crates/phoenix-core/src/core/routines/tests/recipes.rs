@@ -5,7 +5,7 @@ use super::*;
 use crate::routine::{BatchPlace, ChoreKind};
 use phoenix_protocol::{
     AgentDefinition, AgentPermissions, AskedModel, Batch, BatchChanges, BatchDraft, BatchState,
-    BatchTaskState, RecipeUse, TRIES_OF_A_TASK,
+    BatchTaskState, RecipeProblem, RecipeRefusal, RecipeUse, TRIES_OF_A_TASK,
 };
 
 const TWO_STEPS: &str = "ad: iki\nparametreler:\n  dosya: a.py\nadimlar:\n  - ajan: Yazar\n    gorev: \"{dosya} yaz\"\n    komut: \"printf %s {dosya} > komut.txt\"\n  - ajan: Okur\n    gorev: Oku\n";
@@ -215,6 +215,43 @@ async fn recipe_that_is_not_as_approved_or_has_no_agent_starts_nothing() {
             "not even the first step starts"
         );
     }
+}
+
+#[tokio::test]
+async fn step_with_a_command_needs_an_agent_that_may_run_one() {
+    let rig = rig("tarif-komutsuz");
+    rig.recipe(TWO_STEPS).await;
+    let may = |yazar: bool, okur: bool| {
+        [("Yazar", yazar), ("Okur", okur)].map(|(name, run_commands)| AgentDefinition {
+            permissions: AgentPermissions {
+                run_commands,
+                ..AgentPermissions::ALL
+            },
+            ..an_agent(name)
+        })
+    };
+    let recipe = rig.core.recipes().all().remove(0);
+
+    // Only the first step has a command.
+    let kept = rig.core.save_agent_definitions(may(true, false).to_vec());
+    kept.await.expect("they are kept");
+    assert_eq!(rig.core.problem_with_agents_of(&recipe), None);
+
+    let kept = rig.core.save_agent_definitions(may(false, true).to_vec());
+    kept.await.expect("they are kept");
+    let name = "Yazar".to_owned();
+    assert_eq!(
+        rig.core.problem_with_agents_of(&recipe),
+        Some(RecipeProblem::MayNotRunCommands { name })
+    );
+    let wanted = RecipeUse {
+        name: "iki".to_owned(),
+        values: Default::default(),
+    };
+    let refusal = rig.core.problem_with_recipe(&wanted);
+    assert_eq!(refusal, Some(RecipeRefusal::HasProblem));
+    let started = rig.recipe_run(&[]).await;
+    assert!(matches!(started, Err(CoreError::RecipeNotReady)));
 }
 
 #[tokio::test]

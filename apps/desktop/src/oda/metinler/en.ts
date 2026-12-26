@@ -111,5 +111,5 @@ export const en: OdaMetinleri = {
     not: 'Tokens/s is the turn\'s output divided by the time the model worked; short answers come out low. "none": the agent did not report the value. Phoenix does not guess what is missing.',
   },
   kullanimNotu:
-    "Only turns that ran in Phoenix are counted. Tokens read again from the cache are not in the count, but are in the cost. No data leaves this computer.",
+    "Only turns that ran in Phoenix are counted. Tokens read again from the cache are not in the count. No data leaves this computer.",
 };

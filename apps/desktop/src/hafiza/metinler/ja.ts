@@ -63,9 +63,9 @@ export const ja: HafizaMetinleri = {
   ajan: "統合するモデル",
   ajanAciklama:
     "記憶はこのモデルに送られます。別のAIを選ぶと統合はオフになり、もう一度オンにする必要があります。",
-  sinir: "費用の上限",
+  sinir: "1 日の上限",
   sinirAciklama:
-    "上限に達すると統合は止まります。費用が不明な実行は、上限を使い切ったものと見なします。",
+    "上限に達すると統合は止まります。使用量が不明な実行は、上限を使い切ったものと見なします。",
   gundeEnCok: (tutar) => `1 日最大 ${tutar}`,
   asillari: "統合した記録の元の文章",
   asillariAciklama: "アーカイブに移り、記録は削除されません。",
@@ -104,20 +104,20 @@ export const ja: HafizaMetinleri = {
     arsivden: (sayi) => `記録 ${sayi} 件をアーカイブから復元`,
     bulgu: (sayi) => `提案 ${sayi} 件、記録の変更なし`,
     soruldu: "モデルに問い合わせ",
-    oneri: (sayi, tutar) => `提案 ${sayi} 件 · ${tutar}`,
+    oneri: (sayi) => `提案 ${sayi} 件`,
     tutarYok: "費用不明",
     cevapYok: "モデルから回答なし",
-    sinir: "1 日の費用の上限に達して停止",
+    sinir: "1 日の上限に達して停止",
     yenidenOnay: (sayi) => `記録 ${sayi} 件が再び承認待ち`,
   },
 
   acmaBasligi: "自動統合をオンにする",
   acmaRiski:
-    "オンにすると、モデルが記録を読み、似たものを 1 つにまとめる提案をします。費用の上限までトークンを使い、まとめた文章は元と異なることがあります。",
+    "オンにすると、モデルが記録を読み、似たものを 1 つにまとめる提案をします。1 日の上限までトークンを使い、まとめた文章は元と異なることがあります。",
   koruma: "保護",
   korumaOnay: "統合した記録は承認するまで書き込まれません",
   korumaArsiv: "元の記録はアーカイブに移り、削除されません",
-  korumaSinir: "費用の上限で止まります",
+  korumaSinir: "1 日の上限で止まります",
   korumaGunluk: "統合はすべて監査ログに残ります",
   ac: "オンにする",
 

@@ -66,9 +66,9 @@ export const ptBR: HafizaMetinleri = {
   ajan: "Modelo que une",
   ajanAciklama:
     "As memórias são enviadas a este modelo. Se você escolher outra IA, a união é desativada e precisa ser ativada de novo.",
-  sinir: "Limite de gasto",
+  sinir: "Limite diário",
   sinirAciklama:
-    "A junção para no limite. Uma execução de custo desconhecido conta como se o tivesse esgotado.",
+    "A junção para no limite. Uma execução de uso desconhecido conta como se o tivesse esgotado.",
   gundeEnCok: (tutar) => `No máximo ${tutar} por dia`,
   asillari: "Originais dos registros juntados",
   asillariAciklama: "Vão para o arquivo; nenhum registro é excluído.",
@@ -107,21 +107,21 @@ export const ptBR: HafizaMetinleri = {
     arsivden: (sayi) => `${registros(sayi)} de volta do arquivo`,
     bulgu: (sayi) => `${adet(sayi, "sugestão", "sugestões")}, nenhum registro mudou`,
     soruldu: "um modelo foi consultado",
-    oneri: (sayi, tutar) => `${adet(sayi, "proposta", "propostas")} · ${tutar}`,
+    oneri: (sayi) => `${adet(sayi, "proposta", "propostas")}`,
     tutarYok: "custo desconhecido",
     cevapYok: "o modelo não respondeu",
-    sinir: "parou no limite de gasto do dia",
+    sinir: "parou no limite do dia",
     yenidenOnay: (sayi) =>
       `${adet(sayi, "registro aguarda", "registros aguardam")} aprovação de novo`,
   },
 
   acmaBasligi: "Ativar a junção automática",
   acmaRiski:
-    "Com ela ativa, um modelo lê os registros e propõe juntar os parecidos em um só. Isso consome tokens até o limite de gasto, e o texto final pode ser diferente dos originais.",
+    "Com ela ativa, um modelo lê os registros e propõe juntar os parecidos em um só. Isso consome tokens até o limite diário, e o texto final pode ser diferente dos originais.",
   koruma: "Proteção",
   korumaOnay: "Um registro juntado não é gravado sem sua aprovação",
   korumaArsiv: "Os originais vão para o arquivo, não são excluídos",
-  korumaSinir: "Para no limite de gasto",
+  korumaSinir: "Para no limite diário",
   korumaGunluk: "Cada junção entra no registro de auditoria",
   ac: "Ativar",
 

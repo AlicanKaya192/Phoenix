@@ -71,9 +71,9 @@ export const fr: HafizaMetinleri = {
   ajan: "Modèle de fusion",
   ajanAciklama:
     "Les souvenirs sont envoyés à ce modèle. Si vous choisissez une autre IA, la fusion se désactive et vous devez la réactiver.",
-  sinir: "Limite de dépense",
+  sinir: "Limite quotidienne",
   sinirAciklama:
-    "La fusion s’arrête à la limite. Un passage au coût inconnu compte comme s’il l’avait épuisée.",
+    "La fusion s’arrête à la limite. Un passage à l’usage inconnu compte comme s’il l’avait épuisée.",
   gundeEnCok: (tutar) => `${tutar} par jour au plus`,
   asillari: "Originaux des souvenirs fusionnés",
   asillariAciklama: "Ils vont aux archives ; aucun souvenir n’est supprimé.",
@@ -112,21 +112,21 @@ export const fr: HafizaMetinleri = {
     arsivden: (sayi) => `${souvenirs(sayi)} de retour des archives`,
     bulgu: (sayi) => `${adet(sayi, "suggestion", "suggestions")}, aucun souvenir modifié`,
     soruldu: "un modèle a été interrogé",
-    oneri: (sayi, tutar) => `${adet(sayi, "proposition", "propositions")} · ${tutar}`,
+    oneri: (sayi) => `${adet(sayi, "proposition", "propositions")}`,
     tutarYok: "coût inconnu",
     cevapYok: "le modèle n’a pas répondu",
-    sinir: "arrêt à la limite de dépense du jour",
+    sinir: "arrêt à la limite du jour",
     yenidenOnay: (sayi) =>
       `${adet(sayi, "souvenir attend", "souvenirs attendent")} de nouveau ton accord`,
   },
 
   acmaBasligi: "Activer la fusion automatique",
   acmaRiski:
-    "Une fois activée, un modèle lit les souvenirs et propose de réunir les semblables en un seul. Cela consomme des tokens jusqu’à la limite de dépense, et le texte fusionné peut différer des originaux.",
+    "Une fois activée, un modèle lit les souvenirs et propose de réunir les semblables en un seul. Cela consomme des tokens jusqu’à la limite quotidienne, et le texte fusionné peut différer des originaux.",
   koruma: "Protections",
   korumaOnay: "Un souvenir fusionné n’est pas écrit sans ton accord",
   korumaArsiv: "Les originaux vont aux archives, ils ne sont pas supprimés",
-  korumaSinir: "Elle s’arrête à la limite de dépense",
+  korumaSinir: "Elle s’arrête à la limite quotidienne",
   korumaGunluk: "Chaque fusion est inscrite au journal d’audit",
   ac: "Activer",
 

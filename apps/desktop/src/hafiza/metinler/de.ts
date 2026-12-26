@@ -69,9 +69,9 @@ export const de: HafizaMetinleri = {
   ajan: "Zusammenführendes Modell",
   ajanAciklama:
     "Die Einträge werden an dieses Modell gesendet. Wählst du eine andere KI, geht das Zusammenführen aus und du musst es neu einschalten.",
-  sinir: "Ausgabenlimit",
+  sinir: "Tageslimit",
   sinirAciklama:
-    "Am Limit hört das Zusammenführen auf. Ein Lauf mit unbekannten Kosten zählt, als hätte er es aufgebraucht.",
+    "Am Limit hört das Zusammenführen auf. Ein Lauf mit unbekannter Nutzung zählt, als hätte er es aufgebraucht.",
   gundeEnCok: (tutar) => `Höchstens ${tutar} am Tag`,
   asillari: "Originale zusammengeführter Einträge",
   asillariAciklama: "Sie kommen ins Archiv; kein Eintrag wird gelöscht.",
@@ -110,21 +110,21 @@ export const de: HafizaMetinleri = {
     arsivden: (sayi) => `${eintraege(sayi)} aus dem Archiv zurück`,
     bulgu: (sayi) => `${adet(sayi, "Vorschlag", "Vorschläge")}, kein Eintrag geändert`,
     soruldu: "ein Modell wurde gefragt",
-    oneri: (sayi, tutar) => `${adet(sayi, "Vorschlag", "Vorschläge")} · ${tutar}`,
+    oneri: (sayi) => `${adet(sayi, "Vorschlag", "Vorschläge")}`,
     tutarYok: "Kosten unbekannt",
     cevapYok: "das Modell gab keine Antwort",
-    sinir: "am täglichen Ausgabenlimit angehalten",
+    sinir: "am Tageslimit angehalten",
     yenidenOnay: (sayi) =>
       `${adet(sayi, "Eintrag wartet", "Einträge warten")} erneut auf Zustimmung`,
   },
 
   acmaBasligi: "Automatisches Zusammenführen einschalten",
   acmaRiski:
-    "Danach liest ein Modell die Einträge und schlägt vor, ähnliche zu einem zusammenzufassen. Das verbraucht Token bis zum Ausgabenlimit, und der neue Text kann von den Originalen abweichen.",
+    "Danach liest ein Modell die Einträge und schlägt vor, ähnliche zu einem zusammenzufassen. Das verbraucht Token bis zum Tageslimit, und der neue Text kann von den Originalen abweichen.",
   koruma: "Schutz",
   korumaOnay: "Ein zusammengeführter Eintrag wird erst mit deiner Zustimmung geschrieben",
   korumaArsiv: "Die Originale kommen ins Archiv und werden nicht gelöscht",
-  korumaSinir: "Am Ausgabenlimit wird angehalten",
+  korumaSinir: "Am Tageslimit wird angehalten",
   korumaGunluk: "Jede Zusammenführung steht im Prüfprotokoll",
   ac: "Einschalten",
 

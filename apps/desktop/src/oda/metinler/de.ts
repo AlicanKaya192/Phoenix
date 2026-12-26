@@ -111,5 +111,5 @@ export const de: OdaMetinleri = {
     not: "Token/s ist die Ausgabe des Durchlaufs geteilt durch die Arbeitszeit des Modells; bei kurzen Antworten fällt der Wert niedrig aus. „fehlt“: Der Agent hat den Wert nicht gemeldet. Phoenix schätzt fehlende Werte nicht.",
   },
   kullanimNotu:
-    "Gezählt werden nur Durchläufe in Phoenix. Erneut aus dem Cache gelesene Token zählen nicht zur Menge, aber zu den Kosten. Keine Daten verlassen diesen Computer.",
+    "Gezählt werden nur Durchläufe in Phoenix. Erneut aus dem Cache gelesene Token zählen nicht mit. Keine Daten verlassen diesen Computer.",
 };

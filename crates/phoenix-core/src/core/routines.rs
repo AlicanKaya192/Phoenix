@@ -141,7 +141,19 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     fn agent_of_step(&self, work: &Work) -> Result<StepAgent, RecipeProblem> {
-        self.agent_named(&work.agent)
+        self.agent_for(&work.agent, work.command.is_some())
+    }
+
+    /// Who does a step, if they may do all of it. The command of a step is
+    /// held to what its agent may, so it would fail each time.
+    fn agent_for(&self, named: &str, has_command: bool) -> Result<StepAgent, RecipeProblem> {
+        let found = self.agent_named(named)?;
+        let (_, _, id) = &found;
+        if has_command && !self.shared.permissions_of(Some(id)).run_commands {
+            let name = named.to_owned();
+            return Err(RecipeProblem::MayNotRunCommands { name });
+        }
+        Ok(found)
     }
 
     /// Who does a step of a recipe: one of the user's agents, by its name.
@@ -182,7 +194,9 @@ impl<L: AgentLauncher> Core<L> {
     /// The first agent the recipe names itself that cannot do its step.
     pub fn problem_with_agents_of(&self, recipe: &Recipe) -> Option<RecipeProblem> {
         recipe.steps.iter().find_map(|step| match step {
-            RecipeStep::Work { agent, .. } => self.agent_named(agent).err(),
+            RecipeStep::Work { agent, command, .. } => {
+                self.agent_for(agent, command.is_some()).err()
+            }
             RecipeStep::Recipe { .. } => None,
         })
     }

@@ -10,6 +10,7 @@ export function sorunYaz(m: TarifMetinleri["sorunlar"], sorun: RecipeProblem): s
     case "unknown_value":
     case "no_such_agent":
     case "spending_unknown":
+    case "may_not_run_commands":
       return m[sorun.kind](sorun.name);
     default:
       return m[sorun.kind];

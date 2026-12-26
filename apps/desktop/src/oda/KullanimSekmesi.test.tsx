@@ -1,6 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { OdemeBaglami } from "../ortak/isSiniri";
 import type { Istemci } from "../protokol/istemci";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -8,10 +9,20 @@ import { KullanimSekmesi, useHarcama } from "./KullanimSekmesi";
 import odaStili from "./oda.css?raw";
 import { HARCAMA, HARCAMA_SIMDI, HIZ_HARCAMASI, harcayanAjan, hizinAjani } from "./ornekVeri";
 
-const ac = (harcama = HARCAMA) =>
-  render(<KullanimSekmesi harcama={harcama} oturumAjani={harcayanAjan} simdi={HARCAMA_SIMDI} />);
+const ac = (harcama = HARCAMA, odemeli = true) =>
+  render(
+    <OdemeBaglami value={odemeli}>
+      <KullanimSekmesi harcama={harcama} oturumAjani={harcayanAjan} simdi={HARCAMA_SIMDI} />
+    </OdemeBaglami>,
+  );
 
 describe("KullanimSekmesi", () => {
+  it("shows no money to somebody with a membership", () => {
+    ac(undefined, false);
+    expect(screen.queryByText("Tahmini tutar")).toBeNull();
+    expect(document.body.textContent).not.toContain("$");
+  });
+
   it("shows today first, against yesterday, and marks the cost as an estimate", () => {
     ac();
 
@@ -50,11 +61,13 @@ describe("KullanimSekmesi", () => {
       models: tur.models.map((model) => ({ ...model, cost_micro_usd: null })),
     }));
     render(
-      <KullanimSekmesi
-        harcama={{ turlar, kararlar: [] }}
-        oturumAjani={() => "local"}
-        simdi={HARCAMA_SIMDI}
-      />,
+      <OdemeBaglami value={true}>
+        <KullanimSekmesi
+          harcama={{ turlar, kararlar: [] }}
+          oturumAjani={() => "local"}
+          simdi={HARCAMA_SIMDI}
+        />
+      </OdemeBaglami>,
     );
 
     expect(screen.getByText("Yerel modeller ücretsizdir")).toBeTruthy();

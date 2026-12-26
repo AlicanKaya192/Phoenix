@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useContext, useEffect, useState } f
 import { DilBaglami } from "../dil/dil";
 import { AjanAvatari } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
+import { useOdemeli } from "../ortak/isSiniri";
 import { modelAdi } from "../ortak/modelAdi";
 import { kisaSayi } from "../ortak/sayi";
 import type { Istemci } from "../protokol/istemci";
@@ -74,6 +75,7 @@ export function KullanimSekmesi({
   ilkGorunum = "token",
 }: KullanimSekmesiProps) {
   const m = useOdaMetinleri();
+  const odemeli = useOdemeli();
   const dil = useContext(DilBaglami);
   const { yuzde } = useSohbetMetinleri();
   const yerel = useYerelMetinleri();
@@ -145,29 +147,31 @@ export function KullanimSekmesi({
                 : m.dahaCok(yuzde(degisim))}
         </span>
       </section>
-      <section className="card kul-kart">
-        <span className="faint">{m.tahminiTutar}</span>
-        <span className="kul-tutar">
-          <b className="kul-sayi">
+      {odemeli && (
+        <section className="card kul-kart">
+          <span className="faint">{m.tahminiTutar}</span>
+          <span className="kul-tutar">
+            <b className="kul-sayi">
+              {ozet.tutar === null
+                ? "—"
+                : new Intl.NumberFormat(dil, { style: "currency", currency: "USD" }).format(
+                    ozet.tutar,
+                  )}
+            </b>
+            {ozet.tutar !== null && <span className="pill">{m.tahmin}</span>}
+          </span>
+          <span className="faint">
             {ozet.tutar === null
-              ? "—"
-              : new Intl.NumberFormat(dil, { style: "currency", currency: "USD" }).format(
-                  ozet.tutar,
-                )}
-          </b>
-          {ozet.tutar !== null && <span className="pill">{m.tahmin}</span>}
-        </span>
-        <span className="faint">
-          {ozet.tutar === null
-            ? ozet.yalnizYerel
-              ? yerel.ucretsiz
-              : m.fiyatYok
-            : ozet.tutarEksik
-              ? m.fiyatEksik
-              : m.fiyatKaynagi(AJAN_ADLARI.claude.urun)}
-        </span>
-      </section>
-      <section className="card kul-kart">
+              ? ozet.yalnizYerel
+                ? yerel.ucretsiz
+                : m.fiyatYok
+              : ozet.tutarEksik
+                ? m.fiyatEksik
+                : m.fiyatKaynagi(AJAN_ADLARI.claude.urun)}
+          </span>
+        </section>
+      )}
+      <section className={odemeli ? "card kul-kart" : "card kul-kart kul-genis"}>
         <span className="faint">{m.oturum}</span>
         <b className="kul-sayi">{ozet.oturum}</b>
         <span className="faint">{m.onayRet(ozet.onay, ozet.ret)}</span>

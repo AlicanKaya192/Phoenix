@@ -3,4 +3,4 @@
 /**
  * Why a recipe cannot run as it is.
  */
-export type RecipeProblem = { "kind": "unreadable", line: number, } | { "kind": "no_steps" } | { "kind": "too_many_steps" } | { "kind": "too_deep" } | { "kind": "loops" } | { "kind": "missing_recipe", name: string, } | { "kind": "unknown_value", name: string, } | { "kind": "no_such_agent", name: string, } | { "kind": "spending_unknown", name: string, } | { "kind": "holds_secret" };
+export type RecipeProblem = { "kind": "unreadable", line: number, } | { "kind": "no_steps" } | { "kind": "too_many_steps" } | { "kind": "too_deep" } | { "kind": "loops" } | { "kind": "missing_recipe", name: string, } | { "kind": "unknown_value", name: string, } | { "kind": "no_such_agent", name: string, } | { "kind": "spending_unknown", name: string, } | { "kind": "may_not_run_commands", name: string, } | { "kind": "holds_secret" };

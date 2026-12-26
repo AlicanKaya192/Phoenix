@@ -56,6 +56,7 @@ impl AgentLauncher for Scripted {
                 agent,
                 state: AgentState::Ready,
                 version: None,
+                pays_by_use: None,
             })
             .into()
     }

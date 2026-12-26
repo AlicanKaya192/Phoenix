@@ -17,8 +17,7 @@ export const de: TetikMetinleri = {
     portYok: "Kein freier Port gefunden; andere Programme benutzen sie.",
     kapaliyken: "Erscheint nach dem Einschalten.",
     gorev: "Zu startende Aufgabe",
-    gorevAciklama:
-      "Die Aufgabe muss eingeschaltet sein; ihre eigenen Regeln und ihr Ausgabenlimit gelten.",
+    gorevAciklama: "Die Aufgabe muss eingeschaltet sein; ihre eigenen Regeln und ihr Limit gelten.",
     gorevSec: "Aufgabe wählen",
     gorevYok: "Füge zuerst eine geplante Aufgabe hinzu.",
     anahtar: "Signaturschlüssel",

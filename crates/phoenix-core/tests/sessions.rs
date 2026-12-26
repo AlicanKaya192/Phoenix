@@ -96,6 +96,7 @@ impl AgentLauncher for ScriptedLauncher {
             agent: self.1,
             state,
             version: None,
+            pays_by_use: None,
         }]
     }
 
@@ -2276,16 +2277,19 @@ async fn each_agent_is_started_by_its_own_launcher_and_all_are_reported() {
                 agent: AgentKind::Claude,
                 state: AgentState::Ready,
                 version: None,
+                pays_by_use: None,
             },
             AgentReport {
                 agent: AgentKind::Codex,
                 state: AgentState::LoginRequired,
                 version: None,
+                pays_by_use: None,
             },
             AgentReport {
                 agent: AgentKind::Gemini,
                 state: AgentState::Ready,
                 version: None,
+                pays_by_use: None,
             },
         ]
     );

@@ -17,7 +17,7 @@ export const zh: TetikMetinleri = {
     portYok: "没有空闲端口，都被其他程序占用。",
     kapaliyken: "开启后显示。",
     gorev: "要启动的任务",
-    gorevAciklama: "任务必须处于开启状态；适用它自己的规则和花费上限。",
+    gorevAciklama: "任务必须处于开启状态；适用它自己的规则和上限。",
     gorevSec: "选择任务",
     gorevYok: "请先添加定时任务。",
     anahtar: "签名密钥",

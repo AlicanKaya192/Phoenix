@@ -18,7 +18,7 @@ export const ja: TetikMetinleri = {
     kapaliyken: "オンにすると表示されます。",
     gorev: "開始するタスク",
     gorevAciklama:
-      "タスクはオンになっている必要があります。タスク自身のルールと支出上限が適用されます。",
+      "タスクはオンになっている必要があります。タスク自身のルールと上限が適用されます。",
     gorevSec: "タスクを選択",
     gorevYok: "先に予約タスクを追加してください。",
     anahtar: "署名キー",

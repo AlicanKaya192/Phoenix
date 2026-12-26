@@ -16,7 +16,7 @@ export const tr = {
     portYok: "Boş kapı bulunamadı; başka programlar kullanıyor.",
     kapaliyken: "Açınca görünür.",
     gorev: "Başlatılacak görev",
-    gorevAciklama: "Görev açık olmalı; kendi kuralları ve harcama sınırı geçerlidir.",
+    gorevAciklama: "Görev açık olmalı; kendi kuralları ve sınırı geçerlidir.",
     gorevSec: "Görev seç",
     gorevYok: "Önce zamanlanmış bir görev ekle.",
     anahtar: "İmza anahtarı",

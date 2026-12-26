@@ -28,6 +28,11 @@ function yazi(deger: JsonValue | undefined): string | null {
   return typeof deger === "string" && deger !== "" ? deger : null;
 }
 
+/** The call without what was to be written: a refused field may be one for a password. */
+export function yazilaniCikar(arac: string, girdi: JsonValue): JsonValue {
+  return arac === TARAYICI_ARACI ? { ...nesne(girdi), text: null } : girdi;
+}
+
 /** `null` for every other tool, and for a call that names no known action. */
 export function tarayiciAdimi(arac: string, girdi: JsonValue): TarayiciAdimi | null {
   const alanlar = nesne(girdi);

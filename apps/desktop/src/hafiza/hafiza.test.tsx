@@ -5,6 +5,7 @@ import { Ayarlar } from "../ayarlar/Ayarlar";
 import { DILLER, DilBaglami } from "../dil/dil";
 import { sohbetDurumu } from "../durum/sohbet";
 import { BASLIK, oturumuAc, uygulamayiAc } from "../komutlar/sahteUygulama";
+import { OdemeBaglami } from "../ortak/isSiniri";
 import { EN_SIKI, POLITIKA_YOK } from "../politika/ornekPolitika";
 import type { Event } from "../protokol/uretilen/Event";
 import type { MemoryAct } from "../protokol/uretilen/MemoryAct";
@@ -78,24 +79,26 @@ class SahteHafiza {
 let hafiza: SahteHafiza;
 const mesajaGit = vi.fn();
 
-async function sayfayiAc(liste: MemoryListing = LISTE): Promise<void> {
+async function sayfayiAc(liste: MemoryListing = LISTE, odemeli = false): Promise<void> {
   hafiza.liste = liste;
   render(
-    <Ayarlar
-      cekirdek={hafiza}
-      kabuk={{ acilistaBaslat: async () => false, acilistaBaslatAyarla: async () => {} }}
-      ajanRaporlari={null}
-      kotalar={new Map()}
-      onYenidenTara={() => {}}
-      onGiris={() => {}}
-      onSayfaAc={() => {}}
-      tema="phoenix"
-      onTema={() => {}}
-      ilkSayfa="hafiza"
-      onKapat={() => {}}
-      onMesajaGit={mesajaGit}
-      simdi={() => SIMDI}
-    />,
+    <OdemeBaglami value={odemeli}>
+      <Ayarlar
+        cekirdek={hafiza}
+        kabuk={{ acilistaBaslat: async () => false, acilistaBaslatAyarla: async () => {} }}
+        ajanRaporlari={null}
+        kotalar={new Map()}
+        onYenidenTara={() => {}}
+        onGiris={() => {}}
+        onSayfaAc={() => {}}
+        tema="phoenix"
+        onTema={() => {}}
+        ilkSayfa="hafiza"
+        onKapat={() => {}}
+        onMesajaGit={mesajaGit}
+        simdi={() => SIMDI}
+      />
+    </OdemeBaglami>,
   );
   await screen.findByRole("switch", { name: "Ajanlar hafızayı kullansın" });
 }
@@ -358,13 +361,25 @@ describe("merging", () => {
   });
 
   it("spends up to the limit that is chosen", async () => {
-    await sayfayiAc();
-    await bas(dugme(/^Harcama sınırı: Günde en çok .*0,50/));
+    await sayfayiAc(LISTE, true);
+    await bas(dugme(/^Günlük sınır: Günde en çok .*0,50/));
 
     await bas(screen.getByRole("option", { name: /0,25/ }));
 
     expect(hafiza.isler).toEqual([
       { ask: "set_settings", settings: { ...LISTE.settings, merge_limit_cents: 25 } },
+    ]);
+  });
+
+  it("names the limit without money to somebody with a membership", async () => {
+    await sayfayiAc();
+    const sinir = within(screen.getByRole("group", { name: "Günlük sınır" }));
+    expect(sinir.getByRole("button", { name: "Orta" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).not.toMatch(/\$|dolar|harcama/i);
+
+    await bas(sinir.getByRole("button", { name: "Küçük" }));
+    expect(hafiza.isler).toEqual([
+      { ask: "set_settings", settings: { ...LISTE.settings, merge_limit_cents: 10 } },
     ]);
   });
 
@@ -459,9 +474,12 @@ describe("the check and the log", () => {
     };
     const { CanliHafiza } = await import("./CanliHafiza");
     render(
-      <DilBaglami value={dil}>
-        <CanliHafiza cekirdek={hafiza} simdi={() => SIMDI} />
-      </DilBaglami>,
+      <OdemeBaglami value={true}>
+        {" "}
+        <DilBaglami value={dil}>
+          <CanliHafiza cekirdek={hafiza} simdi={() => SIMDI} />
+        </DilBaglami>
+      </OdemeBaglami>,
     );
     await waitFor(() => expect(satirlar()).toHaveLength(OLAYLAR.length));
 

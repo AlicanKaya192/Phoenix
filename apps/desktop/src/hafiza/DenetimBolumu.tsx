@@ -3,6 +3,7 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { gunFarki } from "../durum/oturumlar";
+import { SeviyeSecimi, useOdemeli } from "../ortak/isSiniri";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { Istemci } from "../protokol/istemci";
 import type { MemoryFinding } from "../protokol/uretilen/MemoryFinding";
@@ -16,6 +17,8 @@ import { onerenAdi } from "./oneren";
 
 /** The daily limits that can be chosen, in cents of a dollar. */
 const SINIRLAR = [10, 25, 50, 100, 200];
+/** What a member may let the merging use in a day. */
+const GUNLUK_SEVIYELER = [10, 50, 200] as const;
 const DOLAR_SENT = 100;
 const DOLAR_MIKRO = 1_000_000;
 
@@ -43,9 +46,15 @@ export function DenetimBolumu({
 }: DenetimBolumuProps) {
   const m = useHafizaMetinleri();
   const dolar = useDolar();
+  const odemeli = useOdemeli();
   const { settings: ayar, log: gunluk } = liste;
   const bugun = gunluk.filter(({ at_ms }) => gunFarki(new Date(at_ms), simdi) === 0).length;
   // A limit chosen some other way is still one of the choices.
+  const sinirla = (sent: number) => {
+    if (sent !== ayar.merge_limit_cents) {
+      eylemler.ayarla({ ...ayar, merge_limit_cents: sent });
+    }
+  };
   const sinirlar = [...new Set([...SINIRLAR, ayar.merge_limit_cents])].sort((a, b) => a - b);
   return (
     <>
@@ -91,18 +100,24 @@ export function DenetimBolumu({
           />
         </Satir>
         <Satir ad={m.sinir} aciklama={m.sinirAciklama}>
-          <AcilirSecim
-            etiket={m.sinir}
-            secenekler={sinirlar.map((sent) => ({
-              deger: String(sent),
-              ad: m.gundeEnCok(dolar(sent / DOLAR_SENT)),
-            }))}
-            secili={String(ayar.merge_limit_cents)}
-            onSec={(sent) =>
-              Number(sent) !== ayar.merge_limit_cents &&
-              eylemler.ayarla({ ...ayar, merge_limit_cents: Number(sent) })
-            }
-          />
+          {odemeli ? (
+            <AcilirSecim
+              etiket={m.sinir}
+              secenekler={sinirlar.map((sent) => ({
+                deger: String(sent),
+                ad: m.gundeEnCok(dolar(sent / DOLAR_SENT)),
+              }))}
+              secili={String(ayar.merge_limit_cents)}
+              onSec={(sent) => sinirla(Number(sent))}
+            />
+          ) : (
+            <SeviyeSecimi
+              etiket={m.sinir}
+              seviyeler={GUNLUK_SEVIYELER}
+              secili={ayar.merge_limit_cents}
+              onSec={sinirla}
+            />
+          )}
         </Satir>
         <Satir ad={m.asillari} aciklama={m.asillariAciklama}>
           <span className="pill">{m.herZamanAcik}</span>
@@ -207,6 +222,7 @@ function GunlukSatiri({ satir, liste, simdi }: GunlukSatiriProps) {
 
 function useOlay({ entries }: MemoryListing): (satir: MemoryLogEntry) => Olay {
   const m = useHafizaMetinleri();
+  const odemeli = useOdemeli();
   const dolar = useDolar();
   const { ne, ayrinti } = m;
   const metni = (kimlik: string) => entries.find(({ id }) => id === kimlik)?.text ?? "";
@@ -260,10 +276,12 @@ function useOlay({ entries }: MemoryListing): (satir: MemoryLogEntry) => Olay {
         return {
           simge: "hafiza",
           ne: ne.birlestirme,
-          ayrinti: ayrinti.oneri(
-            proposals,
-            tutar === null ? ayrinti.tutarYok : dolar(tutar / DOLAR_MIKRO),
-          ),
+          ayrinti: [
+            ayrinti.oneri(proposals),
+            odemeli && (tutar === null ? ayrinti.tutarYok : dolar(tutar / DOLAR_MIKRO)),
+          ]
+            .filter(Boolean)
+            .join(" · "),
         };
       }
       case "merge_failed":

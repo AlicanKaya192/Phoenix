@@ -64,9 +64,9 @@ export const en: HafizaMetinleri = {
   ajan: "Merging model",
   ajanAciklama:
     "The memories are sent to this model. If you choose another AI, merging goes off and you have to turn it on again.",
-  sinir: "Spending limit",
+  sinir: "Daily limit",
   sinirAciklama:
-    "Merging stops at the limit. A run whose cost is not known counts as having used it up.",
+    "Merging stops at the limit. A run whose usage is not known counts as having used it up.",
   gundeEnCok: (tutar) => `${tutar} a day at most`,
   asillari: "Originals of merged memories",
   asillariAciklama: "They go to the archive; no memory is deleted.",
@@ -105,20 +105,20 @@ export const en: HafizaMetinleri = {
     arsivden: (sayi) => `${adet(sayi, "memory", "memories")} back from the archive`,
     bulgu: (sayi) => `made ${adet(sayi, "suggestion", "suggestions")}, no memory changed`,
     soruldu: "a model was asked",
-    oneri: (sayi, tutar) => `made ${adet(sayi, "proposal", "proposals")} · ${tutar}`,
+    oneri: (sayi) => `made ${adet(sayi, "proposal", "proposals")}`,
     tutarYok: "cost not known",
     cevapYok: "the model gave no answer",
-    sinir: "stopped at the daily spending limit",
+    sinir: "stopped at the daily limit",
     yenidenOnay: (sayi) => `${adet(sayi, "memory waits", "memories wait")} for approval again`,
   },
 
   acmaBasligi: "Turn on automatic merging",
   acmaRiski:
-    "Once on, a model reads the memories and proposes to put similar ones together into one. This uses tokens up to the spending limit, and the merged text may differ from the originals.",
+    "Once on, a model reads the memories and proposes to put similar ones together into one. This uses tokens up to the daily limit, and the merged text may differ from the originals.",
   koruma: "Safeguards",
   korumaOnay: "A merged memory is not written until you agree",
   korumaArsiv: "The originals go to the archive and are not deleted",
-  korumaSinir: "It stops at the spending limit",
+  korumaSinir: "It stops at the daily limit",
   korumaGunluk: "Every merge is written to the audit log",
   ac: "Turn on",
 

@@ -343,6 +343,7 @@ async fn report_names_the_installed_version_and_the_sign_in() {
             agent: AgentKind::Codex,
             state: AgentState::Ready,
             version: Some("0.179.0".to_owned()),
+            pays_by_use: None,
         }
     );
     assert_eq!(
@@ -351,6 +352,7 @@ async fn report_names_the_installed_version_and_the_sign_in() {
             agent: AgentKind::Codex,
             state: AgentState::LoginRequired,
             version: Some("0.180.1".to_owned()),
+            pays_by_use: None,
         }
     );
     assert_eq!(
@@ -359,6 +361,7 @@ async fn report_names_the_installed_version_and_the_sign_in() {
             agent: AgentKind::Codex,
             state: AgentState::CliMissing,
             version: None,
+            pays_by_use: None,
         }
     );
 }

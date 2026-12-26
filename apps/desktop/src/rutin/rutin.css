@@ -111,6 +111,11 @@
   grid-template-columns: 130px 150px 130px minmax(0, 1fr) 96px 180px;
 }
 
+/* A member has no column of amounts. */
+.rtn-uyelik .rtn-calistirma {
+  grid-template-columns: 130px 150px 130px minmax(0, 1fr) 180px;
+}
+
 /* Beside less room a row takes two lines, so that its switch stays in sight. */
 @container (max-width: 860px) {
   .rtn-satir {
@@ -133,16 +138,20 @@
     grid-template-columns: 130px minmax(0, 1fr) 130px 96px;
   }
 
-  .rtn-calistirma > :nth-child(4) {
-    grid-area: 2 / 2 / auto / span 3;
+  .rtn-uyelik .rtn-calistirma {
+    grid-template-columns: 130px minmax(0, 1fr) 130px;
   }
 
-  .rtn-calistirma > :nth-child(6) {
-    grid-area: 3 / 2 / auto / span 3;
+  .rtn-calistirma > :nth-child(4) {
+    grid-area: 2 / 2 / auto / -1;
+  }
+
+  .rtn-calistirma > .rtn-dal {
+    grid-area: 3 / 2 / auto / -1;
   }
 
   /* What stands under the name needs no heading; a screen reader still has it. */
-  .rtn-calistirma.rtn-bas > :is(:nth-child(4), :nth-child(6)) {
+  .rtn-calistirma.rtn-bas > :is(:nth-child(4), .rtn-dal) {
     position: absolute;
     clip-path: inset(50%);
   }

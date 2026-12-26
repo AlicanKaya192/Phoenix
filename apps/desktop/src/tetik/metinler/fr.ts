@@ -17,8 +17,7 @@ export const fr: TetikMetinleri = {
     portYok: "Aucun port libre ; d’autres programmes les utilisent.",
     kapaliyken: "Affichée une fois activé.",
     gorev: "Tâche à lancer",
-    gorevAciklama:
-      "La tâche doit être activée ; ses propres règles et sa limite de dépense s’appliquent.",
+    gorevAciklama: "La tâche doit être activée ; ses propres règles et sa limite s’appliquent.",
     gorevSec: "Choisir une tâche",
     gorevYok: "Ajoutez d’abord une tâche planifiée.",
     anahtar: "Clé de signature",

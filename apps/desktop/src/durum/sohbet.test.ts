@@ -263,6 +263,32 @@ describe("sohbetDurumu", () => {
     ]);
   });
 
+  it("marks a call as not permitted until the answer is yes", () => {
+    const olaylar = [
+      olay({ type: "user_message", text: "aç" }),
+      olay({ type: "tool_started", tool_use_id: "t-1", tool: "X", input: {} }),
+      olay({
+        type: "permission_requested",
+        request_id: "p-1",
+        fingerprint: "iz",
+        tool_use_id: "t-1",
+        tool: "X",
+        input: {},
+        risk: "normal",
+      }),
+    ];
+    const izinsiz = (...sonrakiler: Event[]) => {
+      const grup = ajanBlogu([...olaylar, ...sonrakiler]).parcalar[0];
+      return grup?.tur === "araclar" && grup.araclar[0]?.izinsiz;
+    };
+    const cevap = (decision: "allow_once" | "deny") =>
+      olay({ type: "permission_resolved", request_id: "p-1", decision, source: "desktop" });
+
+    expect(izinsiz()).toBe(true);
+    expect(izinsiz(cevap("deny"))).toBe(true);
+    expect(izinsiz(cevap("allow_once"))).toBe(false);
+  });
+
   it("shows nothing for a call a rule allowed", () => {
     const durum = sohbetDurumu([
       olay({ type: "user_message", text: "oku" }),

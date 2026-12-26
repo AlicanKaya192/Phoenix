@@ -65,9 +65,9 @@ export const id: HafizaMetinleri = {
   ajan: "Model penggabung",
   ajanAciklama:
     "Catatan dikirim ke model ini. Jika Anda memilih AI lain, penggabungan mati dan harus diaktifkan lagi.",
-  sinir: "Batas pengeluaran",
+  sinir: "Batas harian",
   sinirAciklama:
-    "Penggabungan berhenti di batas ini. Proses yang biayanya tidak diketahui dianggap menghabiskannya.",
+    "Penggabungan berhenti di batas ini. Proses yang pemakaiannya tidak diketahui dianggap menghabiskannya.",
   gundeEnCok: (tutar) => `Paling banyak ${tutar} sehari`,
   asillari: "Asli dari catatan yang digabung",
   asillariAciklama: "Masuk arsip; tidak ada catatan yang dihapus.",
@@ -106,20 +106,20 @@ export const id: HafizaMetinleri = {
     arsivden: (sayi) => `${sayi} catatan kembali dari arsip`,
     bulgu: (sayi) => `memberi ${sayi} saran, tidak ada catatan yang berubah`,
     soruldu: "sebuah model ditanya",
-    oneri: (sayi, tutar) => `memberi ${sayi} usulan · ${tutar}`,
+    oneri: (sayi) => `memberi ${sayi} usulan`,
     tutarYok: "biaya tidak diketahui",
     cevapYok: "model tidak menjawab",
-    sinir: "berhenti di batas pengeluaran harian",
+    sinir: "berhenti di batas harian",
     yenidenOnay: (sayi) => `${sayi} catatan menunggu persetujuan lagi`,
   },
 
   acmaBasligi: "Aktifkan penggabungan otomatis",
   acmaRiski:
-    "Setelah aktif, sebuah model membaca catatan dan mengusulkan agar yang mirip digabung menjadi satu. Ini memakai token sampai batas pengeluaran, dan teks gabungan bisa berbeda dari aslinya.",
+    "Setelah aktif, sebuah model membaca catatan dan mengusulkan agar yang mirip digabung menjadi satu. Ini memakai token sampai batas harian, dan teks gabungan bisa berbeda dari aslinya.",
   koruma: "Perlindungan",
   korumaOnay: "Catatan gabungan tidak ditulis sebelum kamu setuju",
   korumaArsiv: "Catatan asli masuk arsip, tidak dihapus",
-  korumaSinir: "Berhenti di batas pengeluaran",
+  korumaSinir: "Berhenti di batas harian",
   korumaGunluk: "Setiap penggabungan ditulis ke log audit",
   ac: "Aktifkan",
 

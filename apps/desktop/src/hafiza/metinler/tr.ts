@@ -62,9 +62,9 @@ export const tr = {
   ajan: "Birleştiren model",
   ajanAciklama:
     "Kayıtlar bu modele gönderilir. Başka bir yapay zekâ seçersen birleştirme kapanır, yeniden açman gerekir.",
-  sinir: "Harcama sınırı",
+  sinir: "Günlük sınır",
   sinirAciklama:
-    "Sınıra gelince birleştirme durur. Harcaması bilinmeyen koşu sınırı doldurmuş sayılır.",
+    "Sınıra gelince birleştirme durur. Kullanımı bilinmeyen koşu sınırı doldurmuş sayılır.",
   gundeEnCok: (tutar: string) => `Günde en çok ${tutar}`,
   asillari: "Birleşen kayıtların asılları",
   asillariAciklama: "Arşive taşınır; hiçbir kayıt silinmez.",
@@ -103,20 +103,20 @@ export const tr = {
     arsivden: (sayi: number) => `${sayi} kayıt arşivden döndü`,
     bulgu: (sayi: number) => `${sayi} öneri üretti, hiçbir kayıt değişmedi`,
     soruldu: "bir modele soruldu",
-    oneri: (sayi: number, tutar: string) => `${sayi} öneri üretti · ${tutar}`,
+    oneri: (sayi: number) => `${sayi} öneri üretti`,
     tutarYok: "harcaması bilinmiyor",
     cevapYok: "model cevap vermedi",
-    sinir: "günlük harcama sınırına gelindi, durdu",
+    sinir: "günlük sınıra gelindi, durdu",
     yenidenOnay: (sayi: number) => `${sayi} kayıt yeniden onay bekliyor`,
   },
 
   acmaBasligi: "Otomatik birleştirmeyi aç",
   acmaRiski:
-    "Açınca bir model hafıza kayıtlarını okuyup benzerlerini tek kayıtta birleştirmeyi önerir. Bu iş harcama sınırına kadar token kullanır ve birleşen metin asıllarından farklı olabilir.",
+    "Açınca bir model hafıza kayıtlarını okuyup benzerlerini tek kayıtta birleştirmeyi önerir. Bu iş günlük sınıra kadar token kullanır ve birleşen metin asıllarından farklı olabilir.",
   koruma: "Koruma",
   korumaOnay: "Birleşen kayıt sen onaylamadan yazılmaz",
   korumaArsiv: "Asıl kayıtlar arşive taşınır, silinmez",
-  korumaSinir: "Harcama sınırına gelince durur",
+  korumaSinir: "Günlük sınıra gelince durur",
   korumaGunluk: "Her birleştirme denetim günlüğüne yazılır",
   ac: "Aç",
 

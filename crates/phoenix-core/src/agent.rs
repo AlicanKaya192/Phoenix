@@ -1121,6 +1121,7 @@ fn missing(agent: AgentKind) -> AgentReport {
         agent,
         state: AgentState::CliMissing,
         version: None,
+        pays_by_use: None,
     }
 }
 

@@ -17,7 +17,7 @@ export const id: TetikMetinleri = {
     portYok: "Tidak ada port kosong; semuanya dipakai program lain.",
     kapaliyken: "Tampil setelah diaktifkan.",
     gorev: "Tugas yang dimulai",
-    gorevAciklama: "Tugas harus aktif; aturan dan batas biayanya sendiri tetap berlaku.",
+    gorevAciklama: "Tugas harus aktif; aturan dan batasnya sendiri tetap berlaku.",
     gorevSec: "Pilih tugas",
     gorevYok: "Tambahkan tugas terjadwal dulu.",
     anahtar: "Kunci tanda tangan",

@@ -1323,6 +1323,11 @@ pub struct AgentReport {
     /// The version the CLI reported; `None` when it is missing or gave no
     /// version.
     pub version: Option<String>,
+    /// Whether the user pays for what it uses, as with a key, instead of
+    /// having a membership; `None` when the CLI does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pays_by_use: Option<bool>,
 }
 
 /// What an agent's CLI last said about its account's usage. The account is

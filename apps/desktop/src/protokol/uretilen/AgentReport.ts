@@ -11,4 +11,9 @@ export type AgentReport = { agent: AgentKind, state: AgentState,
  * The version the CLI reported; `None` when it is missing or gave no
  * version.
  */
-version: string | null, };
+version: string | null, 
+/**
+ * Whether the user pays for what it uses, as with a key, instead of
+ * having a membership; `None` when the CLI does not say.
+ */
+pays_by_use?: boolean, };

@@ -242,6 +242,27 @@ async fn signed_out_cli_is_refused_without_a_session() {
 }
 
 #[tokio::test]
+async fn report_tells_a_membership_from_a_sign_in_that_is_billed() {
+    let scenario = scenario("pays", "claude-2.1.332/izin-kabul.jsonl", None);
+    let member = r#"{"loggedIn": true, "authMethod": "claude.ai", "apiProvider": "firstParty"}"#;
+    let key =
+        r#"{"loggedIn": true, "apiProvider": "firstParty", "apiKeySource": "ANTHROPIC_API_KEY"}"#;
+    let other = r#"{"loggedIn": true, "authMethod": "third_party", "apiProvider": "bedrock"}"#;
+    let nobody = r#"{"loggedIn": false, "apiProvider": "bedrock"}"#;
+    for (answer, pays) in [
+        (member, Some(false)),
+        (key, Some(true)),
+        (other, Some(true)),
+        (nobody, None),
+        (r#"{"loggedIn": true}"#, None),
+        ("Logged in", None),
+    ] {
+        fs::write(scenario.work_dir.join(AUTH_FILE), answer).expect("auth answer is written");
+        assert_eq!(scenario.cli.report().await.pays_by_use, pays, "{answer}");
+    }
+}
+
+#[tokio::test]
 async fn unreadable_sign_in_answer_does_not_block_the_session() {
     let scenario = scenario("auth-unreadable", "claude-2.1.332/izin-kabul.jsonl", None);
     fs::write(scenario.work_dir.join(AUTH_FILE), "Logged in").expect("auth answer is written");
@@ -315,6 +336,7 @@ async fn report_names_the_installed_version() {
             agent: AgentKind::Claude,
             state: AgentState::Ready,
             version: Some("2.1.332".to_owned()),
+            pays_by_use: None,
         }
     );
 }

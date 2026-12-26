@@ -71,6 +71,10 @@ pub enum RecipeProblem {
     SpendingUnknown {
         name: String,
     },
+    /// The step ends with a command, and its agent is not allowed any.
+    MayNotRunCommands {
+        name: String,
+    },
     HoldsSecret,
 }
 

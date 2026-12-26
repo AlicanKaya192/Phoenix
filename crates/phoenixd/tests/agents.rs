@@ -65,11 +65,13 @@ impl AgentLauncher for RefusingLauncher {
                 agent: AgentKind::Claude,
                 state: AgentState::Ready,
                 version: Some("2.1.332".to_owned()),
+                pays_by_use: None,
             },
             AgentReport {
                 agent: AgentKind::Codex,
                 state: AgentState::LoginRequired,
                 version: Some("0.179.0".to_owned()),
+                pays_by_use: None,
             },
         ]
     }

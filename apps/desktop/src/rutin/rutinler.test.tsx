@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DilBaglami } from "../dil/dil";
+import { OdemeBaglami } from "../ortak/isSiniri";
 import { IstekHatasi } from "../protokol/istemci";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -12,7 +13,7 @@ import { ORNEK_BEKLEYEN } from "../sonra/ornekSonra";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { CanliRutinler } from "./CanliRutinler";
 import { KAPALI_RUTIN, ORNEK_LISTE, ORNEK_TANIMLAR, YAZILAN_RUTIN } from "./ornekRutinler";
-import { BAKMA_ARASI_MS, useRutinler } from "./useRutinler";
+import { ACIKKEN_MS, BAKMA_ARASI_MS, useRutinler } from "./useRutinler";
 
 const PROJE = "C:/projeler/odyssey";
 const HATA = new IstekHatasi({ code: "internal", message: "refused", agent_state: null });
@@ -72,10 +73,12 @@ interface Isler {
   onSohbetiAc?: (oturum: string) => void;
 }
 
-function ac(cekirdek = new RutinCekirdegi(), isler: Isler = {}) {
+function ac(cekirdek = new RutinCekirdegi(), isler: Isler = {}, odemeli = true) {
   render(
     <DilBaglami value="tr">
-      <Sayfa cekirdek={cekirdek} {...isler} />
+      <OdemeBaglami value={odemeli}>
+        <Sayfa cekirdek={cekirdek} {...isler} />
+      </OdemeBaglami>
     </DilBaglami>,
   );
   return cekirdek;
@@ -119,6 +122,23 @@ describe("the list of the scheduled tasks", () => {
     expect(await screen.findByText("Gece testleri", { selector: "b" })).toBeTruthy();
   });
 
+  it.each([
+    ["running", ACIKKEN_MS],
+    ["finished", BAKMA_ARASI_MS],
+  ] as const)("looks again sooner while a run is at work: %s", async (outcome, sonra) => {
+    vi.useFakeTimers();
+    const cekirdek = new RutinCekirdegi();
+    const runs = ORNEK_LISTE.runs.slice(0, 1).map((it) => ({ ...it, outcome }));
+    cekirdek.liste = { ...ORNEK_LISTE, runs };
+    ac(cekirdek);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    cekirdek.liste = { ...ORNEK_LISTE, runs: [] };
+    await act(() => vi.advanceTimersByTimeAsync(sonra - 10));
+    expect(screen.queryByText("Henüz çalıştırma yok.")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(screen.getByText("Henüz çalıştırma yok.")).toBeTruthy();
+  });
+
   it("looks again by itself, for a run goes on without the user", async () => {
     vi.useFakeTimers();
     const cekirdek = new RutinCekirdegi();
@@ -132,6 +152,35 @@ describe("the list of the scheduled tasks", () => {
     await act(() => vi.advanceTimersByTimeAsync(BAKMA_ARASI_MS));
 
     expect(screen.getByText("Henüz çalıştırma yok.")).toBeTruthy();
+  });
+});
+
+describe("somebody with a membership", () => {
+  it("sees no money: not in the history, not in the warning, not in the form", async () => {
+    const cekirdek = ac(undefined, undefined, false);
+    await screen.findByText("Gece testleri", { selector: "b" });
+    expect(screen.queryByRole("columnheader", { name: "Tahmini tutar" })).toBeNull();
+    expect(document.body.textContent).not.toContain("$");
+
+    await userEvent.click(await anahtar(KAPALI_RUTIN.draft.name));
+    const metin = screen.getByRole("dialog").textContent;
+    expect(metin).toContain("Bir çalıştırmanın iş sınırı: Orta.");
+    expect(metin).not.toMatch(/\$|harca|tutar/i);
+    await userEvent.click(pencere().getByRole("button", { name: "Vazgeç" }));
+
+    await tikla("Yeni görev");
+    const sinir = within(screen.getByRole("group", { name: "Bir çalıştırmanın iş sınırı" }));
+    expect(sinir.getByRole("button", { name: "Orta" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).not.toMatch(/\$|dolar|harca/i);
+    expect(cekirdek.istekler).toEqual([]);
+  });
+});
+
+describe("somebody who pays by use", () => {
+  it("sees what each run came to", async () => {
+    ac();
+    expect(await screen.findByRole("columnheader", { name: "Tahmini tutar" })).toBeTruthy();
+    expect(document.body.textContent).toContain("$");
   });
 });
 
@@ -221,6 +270,10 @@ describe("what waits for the user", () => {
     const cekirdek = ac();
     expect(await screen.findByText("git push origin rutin/gece-testleri-1217")).toBeTruthy();
     await tikla("Bir kez izin ver");
+    // The same request is not answered twice while the first answer is under way.
+    await tikla("Reddet");
+    expect(cekirdek.cevaplar).toHaveLength(1);
+    await waitFor(() => expect(dugme("Reddet").hasAttribute("disabled")).toBe(false));
     await tikla("Reddet");
 
     expect(cekirdek.cevaplar.map((istek) => "params" in istek && istek.params)).toEqual([
@@ -282,7 +335,7 @@ describe("the runs that were", () => {
 
   it("says that a cost is unknown rather than none", async () => {
     ac();
-    const satir = (await screen.findByText("Harcama bilgisi alınamıyor")).closest("tr");
+    const satir = (await screen.findByText("Kullanım bilgisi alınamıyor")).closest("tr");
 
     expect(satir?.textContent).toContain("bilinmiyor");
   });
@@ -416,7 +469,7 @@ describe("writing a task", () => {
 
   it("offers only agents whose spending is known, and says why", async () => {
     await yeniyiAc();
-    expect(screen.getByText(/Codex, Gemini ve yerel modeller harcamalarını/)).toBeTruthy();
+    expect(screen.getByText(/Codex, Gemini ve yerel modeller kullanımlarını/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /^Ajan/ }));
 
     expect(screen.queryByRole("option", { name: /Codex|Gemini/ })).toBeNull();

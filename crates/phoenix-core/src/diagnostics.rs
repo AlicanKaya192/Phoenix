@@ -387,6 +387,7 @@ mod tests {
                 minimum: MARK.to_owned(),
             },
             version: Some(format!("2.1.332 ({MARK})")),
+            pays_by_use: None,
         }];
 
         let package = packed(&samples, &settings, &agents);

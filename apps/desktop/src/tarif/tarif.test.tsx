@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { istekSinifi } from "../komutlar/komutlar";
+import { OdemeBaglami } from "../ortak/isSiniri";
 import { IstekHatasi } from "../protokol/istemci";
 import type { Batch } from "../protokol/uretilen/Batch";
 import type { RecipeListing } from "../protokol/uretilen/RecipeListing";
@@ -75,8 +76,13 @@ async function ac(
   bolum: "Tarifler" | "Yığınlar",
   cekirdek = new TarifCekirdegi(),
   onSohbetiAc?: () => void,
+  odemeli = true,
 ) {
-  render(<Sayfa cekirdek={cekirdek} onSohbetiAc={onSohbetiAc} />);
+  render(
+    <OdemeBaglami value={odemeli}>
+      <Sayfa cekirdek={cekirdek} onSohbetiAc={onSohbetiAc} />
+    </OdemeBaglami>,
+  );
   await userEvent.click(await screen.findByRole("button", { name: bolum }));
   return cekirdek;
 }
@@ -107,6 +113,14 @@ describe("the recipes", () => {
     };
     await ac("Tarifler", cekirdek);
     expect(await screen.findByText("Belgeci adlı ajan yok")).toBeTruthy();
+  });
+
+  it("say that an agent may not run the command of its step", async () => {
+    const cekirdek = new TarifCekirdegi();
+    const problem = { kind: "may_not_run_commands", name: "Belgeci" } as const;
+    cekirdek.liste = { ...ORNEK_TARIFLER, recipes: [{ ...SURUM_NOTU, problem }] };
+    await ac("Tarifler", cekirdek);
+    expect(await screen.findByText("Belgeci ajanının komut çalıştırma izni kapalı")).toBeTruthy();
   });
 
   it("show the whole text of a file from elsewhere before it is kept", async () => {
@@ -244,6 +258,41 @@ describe("the batches", () => {
       { kind: "go_on_with_batch", id: "docstring", spending_limit_micro_usd: 8_000_000 },
       { kind: "remove_batch", id: "docstring" },
     ]);
+  });
+
+  it("show a member how much of the limit is used, and no money", async () => {
+    const cekirdek = await ac("Yığınlar", undefined, undefined, false);
+    const ayrinti = within(await screen.findByRole("region", { name: "Tür ipuçları ekle" }));
+    expect(ayrinti.getByRole("progressbar", { name: "Sınırın kullanılan kısmı" })).toBeTruthy();
+    expect(ayrinti.getByText("%62")).toBeTruthy();
+    await bas(/^Docstring/);
+    expect(document.body.textContent).not.toMatch(/\$|dolar|harca|tutar/i);
+
+    const yigin = cekirdek.liste.batches.find(({ id }) => id === "docstring");
+    await bas("Kalanları sürdür");
+    // As much again as it was given before.
+    const yeni = (yigin?.spent_micro_usd ?? 0) + (yigin?.draft.spending_limit_micro_usd ?? 0);
+    expect(cekirdek.istekler).toEqual([
+      { kind: "go_on_with_batch", id: "docstring", spending_limit_micro_usd: yeni },
+    ]);
+
+    await bas("Yeni yığın");
+    const sinir = within(screen.getByRole("group", { name: "Toplam iş sınırı" }));
+    expect(sinir.getByRole("button", { name: "Orta" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).not.toMatch(/\$|dolar|harca/i);
+  });
+
+  it("are not shown as done well when a task was left out", async () => {
+    const cekirdek = new TarifCekirdegi();
+    const biten: Batch = {
+      ...SUREN_YIGIN,
+      state: "finished",
+      tasks: SUREN_YIGIN.tasks.slice(0, 1).map((it) => ({ ...it, state: "skipped" as const })),
+    };
+    cekirdek.liste = { ...ORNEK_TARIFLER, batches: [biten] };
+    await ac("Yığınlar", cekirdek);
+    const durum = await screen.findByText("Bitti");
+    expect(durum.className).toContain("rtn-wait");
   });
 
   it("let the user answer what no rule names", async () => {

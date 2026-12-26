@@ -109,7 +109,7 @@ export const tr = {
     not: 'Token/sn, turun çıktısının modelin çalıştığı süreye bölümüdür; kısa cevapta düşük çıkar. "yok": ajan bu değeri bildirmedi. Phoenix eksik değeri tahmin etmez.',
   },
   kullanimNotu:
-    "Yalnızca Phoenix'te çalışan turlar sayılır. Önbellekten yeniden okunan token sayıya girmez, tutara girer. Hiçbir veri dışarı gitmez.",
+    "Yalnızca Phoenix'te çalışan turlar sayılır. Önbellekten yeniden okunan token sayıya girmez. Hiçbir veri dışarı gitmez.",
 };
 
 export type OdaMetinleri = typeof tr;
