@@ -6,6 +6,7 @@
 //! only while they ask something on it, and gives them back after that; so a
 //! game or a film goes on undisturbed.
 
+use crate::screens;
 use crate::tray::MAIN_WINDOW;
 use serde::{Deserialize, Serialize};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -615,7 +616,7 @@ fn monitor(window: &WebviewWindow, screen: Screen) -> tauri::Result<Option<Monit
             return Ok(Some(monitor));
         }
     }
-    window.primary_monitor()
+    screens::usual(window.app_handle())
 }
 
 /// The place of a window `width` wide in the middle of a screen's top edge.

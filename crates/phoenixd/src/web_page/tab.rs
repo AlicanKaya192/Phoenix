@@ -72,5 +72,7 @@ pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
             | Request::Bridge { .. }
             | Request::LocalApi { .. }
             | Request::ExportBackupKey { .. }
+            // Nobody speaks to a tab.
+            | Request::AskNothing { .. }
     )
 }

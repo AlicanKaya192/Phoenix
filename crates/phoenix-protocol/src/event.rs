@@ -86,6 +86,10 @@ pub enum EventKind {
     SpokenTo {
         #[serde(default)]
         goes_ahead: bool,
+        /// The user said that they want no question from there on.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        asks_nothing: bool,
         /// What another chat was at when this one began beside it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]

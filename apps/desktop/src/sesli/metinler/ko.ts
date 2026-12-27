@@ -11,6 +11,11 @@ export const ko: SesliMetinleri = {
   tasi: "끌어서 옮기기",
   yaziyor: "쓰는 중",
   secenekler: "선택지:",
+  sormaz: {
+    baslik: "이 대화에서는 묻지 않고 진행해요",
+    alt: "음성으로 “모두 허용”이라고 말했어요. 되돌릴 수 없는 작업은 계속 물어봐요.",
+    geri: "다시 묻기",
+  },
   anlik: {
     ses: (yuzde) => `볼륨 ${yuzde}%`,
     sessiz: "음소거됨",

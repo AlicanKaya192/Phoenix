@@ -21,6 +21,9 @@ interface Karsiliklar {
   elinle: string;
   /** Said when the answer was neither a yes nor a no. */
   anlamadim: string;
+  /** Said once nothing more is asked, and once it is again. */
+  sormam: string;
+  sorarim: string;
   /** Said as a program opens. */
   aciyorum: string;
   /** Said once another chat is gone on with, by its first words. */
@@ -74,7 +77,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     kabulMu: "Kabul ediyor musun?",
     basayimMi: (oge) => `“${oge}”, buna basayım mı?`,
     elinle: "Geri alınamayabilir, bunu elinle onayla.",
-    anlamadim: "Kabul et ya da reddet de.",
+    anlamadim: "Evet mi, hayır mı?",
+    sormam: "Tamam, bundan sonra sormadan yapıyorum.",
+    sorarim: "Tamam, yine soracağım.",
     aciyorum: "Açıyorum.",
     devam: (baslik) => `Tamam, “${baslik}” sohbetinden devam ediyoruz.`,
     yeniSohbet: "Yeni sohbet, dinliyorum.",
@@ -115,7 +120,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     kabulMu: "Do you allow it?",
     basayimMi: (oge) => `“${oge}”, shall I press it?`,
     elinle: "It may not be undone, so please confirm it by hand.",
-    anlamadim: "Say allow or deny.",
+    anlamadim: "Is that a yes or a no?",
+    sormam: "All right, I won't ask from now on.",
+    sorarim: "All right, I'll ask again.",
     aciyorum: "Opening it.",
     devam: (baslik) => `All right, we go on with “${baslik}”.`,
     yeniSohbet: "A new chat, I'm listening.",
@@ -187,6 +194,9 @@ const CEKIL: readonly RegExp[] = [
   /^(good ?bye|bye|bye bye|see|see (later|tomorrow|soon)|good ?night|later|talk later|not)$/,
   /^(stop listening|don't listen|never ?mind|forget it|i'm done|we're done|i am done|all done)$/,
   /^(that's|that is|it's|it is) (all|it|enough|over)( (good ?)?bye)?$/,
+  // Whatever else is said with it: they talk to somebody else now, and the work goes on.
+  /(^| )(beni|bizi|sesimi|(benim )?(söylediklerimi|konuştuklarımı|dediklerimi)) (dinleme|duyma|algılama|alma)( |$)/,
+  /(^| )mikrofonu?( kısmını)? (kapat|kapa)( |$)|(^| )(mute|turn off) (the |your )?mic(rophone)?( |$)/,
 ];
 
 /**
@@ -399,17 +409,22 @@ function oz(metin: string): string {
 }
 
 const HAYIR =
-  /^(hayır|yok|değil|olmaz|olmasın|yapma|etme|verme|basma|çalıştırma|gönderme|silme|reddet|reddediyorum|(iste|et|ver|onayla|kabullen)m[iı]yor(um|uz)|istemem|onaylama|dur|durdur|vazgeç|vazgeçtim|iptal|no|not|nope|don't|deny|denied|reject|refuse|stop|cancel)$/;
+  /^(hayır|yok|yo|yoo|değil|olmaz|olmasın|asla|kalsın|bekle|beklesin|(yap|et|çalıştır|gönder|başla|kur|indir|bas|sil|ver)m[ae](sın|sin)?|reddet|reddediyorum|reddettim|(iste|et|ver|onayla|kabullen)m[iı]yor(um|uz)|istemem|istemez|onaylama|dur|dursun|durdur|vazgeç|vazgeçtim|iptal|no|not|nope|nah|never|don't|deny|denied|reject|rejected|refuse|stop|cancel|wait)$/;
 const EVET =
-  /^(evet|aynen|kabul|onayla|onaylıyor(um|uz)|onaylandı|izin|olur|uygun|uygundur|tamam|tamamdır|yap|yapabilirsin|bas|basabilirsin|devam|elbette|tabii|tabi|yes|yeah|yep|allow|allowed|accept|approve|approved|okay|ok|sure|press)$/;
+  /^(evet|he|hı|hı-hı|hıhı|aynen|kabul|kabulüm|kabulümdür|onay|onayla|onaylıyor(um|uz)|onayladım|onaylandı|onayımdır|izin|müsaade|olur|oldu|olabilir|uygun|uygundur|tamam|tamamdır|eyvallah|yap|yapsın|yapabilirsin|yapabilir|yaparsın|bas|bassın|basabilirsin|devam|başla|başlasın|çalışsın|kur|kursun|indir|indirsin|geç|elbette|tabii|tabi|tabiki|kesinlikle|mutlaka|buyur|doğru|yes|yeah|yep|yup|allow|allowed|accept|accepted|approve|approved|okay|ok|sure|agreed|granted|absolutely|definitely|certainly|proceed|continue|press)$/;
+/** What nobody says to a friend beside them by the way; without the name only this is a yes. */
+const KESIN_EVET =
+  /^(evet|kabul|onay|onayla|onaylıyor(um|uz)|izin|olur|tamam|tamamdır|yap|yapabilirsin|devam|elbette|tabii|tabi|yes|allow|accept|approve|approved|okay|ok|sure)$/;
+/** Alone these are a yes, and beside other words nothing. */
+const TEK_EVET = /^(tamam|tamamdır|peki|hadi|haydi|ok|okay)$/;
 /** What stands beside a yes and makes no other wish of it. */
 const EVETIN_YANINDA =
-  /^(ediyor(um|uz)|ettim|et|ver|veriyor(um|uz)|verdim|veririm|edebilirsin|ben|biz|bana|benden|benim|için|gerek|bunu|onu|buna|ona|ki|ve|bir|kere|kez|öyle|göre|çalıştır|çalıştırabilirsin|gönder|gönderebilirsin|değiştir|değiştirebilirsin|and|this|that|it|do|go|ahead|i|yes|once|run|send|me|by|fine|with)$/;
+  /^(ediyor(um|uz)|ettim|et|ver|veriyor(um|uz)|verdim|veririm|edebilirsin|ben|biz|bana|benden|benim|için|gerek|gerekirse|edebilir|verebilirsin|ediver|yani|güzel|iyi|hemen|bunu|onu|bunları|onları|buna|ona|ki|ve|bir|kere|kez|öyle|göre|çalıştır|çalıştırabilirsin|gönder|gönderebilirsin|değiştir|değiştirebilirsin|and|this|that|it|do|go|ahead|i|yes|once|run|send|me|by|fine|with)$/;
 /** They have a "no" in them, and are a yes. */
 const HAYIRLI_EVET =
   /(^| )(sorun|sıkıntı|problem|mahsuru|sakıncası) (yok|değil)(?= |$)|(^| )(neden|niye) olmasın(?= |$)|(^| )no (problem|objections?)(?= |$)/g;
 /** What stands beside a no. */
-const HAYIRIN_YANINDA = /^(ama|fakat|sakın|but)$/;
+const HAYIRIN_YANINDA = /^(ama|fakat|sakın|boş|hiç|gerek|iste|but|never|now)$/;
 /** Whoever begins so says no, whatever follows; up to so many words. */
 const HAYIRLA_BASLAR = /^(hayır|olmaz|no|nope)$/;
 const EN_UZUN_HAYIR = 6;
@@ -427,10 +442,68 @@ export function izinYaniti(metin: string, adsiz = false): "allow_once" | "deny" 
     (kelime) => yaninda.some((biri) => biri.test(kelime)) || YANINDA.has(kelime),
   );
   if (yanitMi) {
-    return hayirMi ? "deny" : soz.some((kelime) => EVET.test(kelime)) ? "allow_once" : null;
+    const evetMi = soz.some((kelime) =>
+      (adsiz ? [KESIN_EVET] : [EVET, TEK_EVET]).some((biri) => biri.test(kelime)),
+    );
+    return hayirMi ? "deny" : evetMi ? "allow_once" : null;
   }
   const basladi = !adsiz && HAYIRLA_BASLAR.test(soz[0] ?? "") && soz.length <= EN_UZUN_HAYIR;
   return basladi ? "deny" : null;
+}
+
+/** That nothing at all is to be asked, whatever stands beside it. */
+const SORMA =
+  /(^| )((bana |hiç |hiçbir şey |bir daha |tekrar |artık |izin |bana izin )*(sorma|sormayın|sormana gerek yok|sormanıza gerek yok|sormadan (devam et|kabul et|(yap|et|hallet|çalış|çalıştır)(?!m[ae])\S*))|(don't|do not|stop|without|no need to|never) ask(ing)?( me)?( again| anymore| any more)?)(?= |$)/;
+/** Of how much a yes is said there. */
+const HEPSI =
+  /(^| )(hepsi(ni|ne|nin)?|tümü(nü|ne)?|tamamı(nı|na)?|her ?şeyi?|her ?şeye|(tüm|bütün) \S+|hep|her zaman|sürekli|bundan (sonra|böyle)(ki\S*)?|all|everything|always|every time|from now on|whatever)(?= |$)/;
+const RIZA =
+  /(^| )(kabul|kabulüm|onay\S*|izin ver\S*|izinli\S*|evet|olur|yes|accept\S*|allow\S*|approv\S*|permit\S*|ok|okay)(?= |$)/;
+/** What such a yes is said of; none of it is a wish of its own. */
+const RIZANIN_YANINDA =
+  /^(kod|komut|izin|soru|istek|işlem|adım|şey|iş)(l[ae]r)?([ıiuü]|[ıiuü]n[ıiuü]|[ae]|ların|lerin|ini|ına|ine)?$|^(da|de|için|gelen|olan|istediğin|sorduğun|yaptığın|yapacağın|yapacakların|yaptıkların|sonra|sonrakileri|sonrakine|commands?|code|requests?|questions?|permissions?|of|them|to|from|on|the|your|for|everything|all|any)$/;
+/** Whoever says more than this tells a story. */
+const EN_UZUN_RIZA = 16;
+
+/**
+ * Whether the user wants no question from there on: "allow all of it", "don't ask me again".
+ * `ve_is`: something else is wished along with it. Without the name (`adsiz`) only the yes itself
+ * counts.
+ */
+export function topluOnay(metin: string, adsiz = false): "hepsi" | "ve_is" | null {
+  const soz = kelimeler(metin).join(" ");
+  if (SORU.test(soz.replace(SORMA, "")) || soz.split(" ").length > EN_UZUN_RIZA) {
+    return null;
+  }
+  const sormaz = SORMA.test(soz);
+  const kalan = soz.replace(SORMA, " ").split(" ").filter(Boolean);
+  if (kalan.some((kelime) => HAYIR.test(kelime))) {
+    return null;
+  }
+  if (!sormaz && !(HEPSI.test(soz) && RIZA.test(soz))) {
+    return null;
+  }
+  const fazlasi = kalan
+    .join(" ")
+    .replace(new RegExp(HEPSI, "g"), " ")
+    .replace(new RegExp(RIZA, "g"), " ")
+    .split(" ")
+    .filter(Boolean)
+    .some(
+      (kelime) =>
+        ![RIZANIN_YANINDA, EVET, EVETIN_YANINDA].some((biri) => biri.test(kelime)) &&
+        !YANINDA.has(kelime),
+    );
+  return fazlasi ? (adsiz ? null : "ve_is") : "hepsi";
+}
+
+/** Whether the user wants to be asked again. */
+export function yineSorMu(metin: string): boolean {
+  return /(^| )(sormadan (yapma|etme|çalıştırma|bir şey yapma|hiçbir şey yapma)|((yine|yeniden|tekrar|önce|artık|bundan sonra|hep) )+(bana )?sor|(bana )(sor|sorarak yap)|ask me( again| first| before)?)$/.test(
+    kelimeler(metin)
+      .filter((kelime) => !["phoenix", "lütfen", "please"].includes(kelime))
+      .join(" "),
+  );
 }
 
 /** The same where the question is whether to switch something on: "open" is a yes to that. */

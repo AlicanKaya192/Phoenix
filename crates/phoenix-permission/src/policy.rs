@@ -406,6 +406,50 @@ impl Policy {
             && self.written_files(call).iter().all(may_write)
     }
 
+    /// The same once the user said that they want no question at all from
+    /// there on: also what reaches out, and tools nobody can look into. What
+    /// may not be undone, and what holds for every other yes as well, still
+    /// waits for them.
+    pub fn goes_ahead_when_told_so(&self, call: ToolCall<'_>) -> bool {
+        if self.for_an_agent
+            || self.unwatched.is_some()
+            || self.permissions != AgentPermissions::ALL
+            || self.touches_what_was_opened(call)
+        {
+            return false;
+        }
+        match self.evaluate(call) {
+            Verdict::Ask(Risk::Normal) => {}
+            Verdict::Ask(Risk::Destructive) => {
+                if !self.spoken_harm_unasked && self.computer != ComputerGate::Unnamed {
+                    return false;
+                }
+            }
+            Verdict::Allow | Verdict::Deny(_) => return false,
+        }
+        if runs_a_command(call.tool) {
+            return call.input["command"].as_str().is_some_and(|command| {
+                (self.spoken_harm_unasked || !is_destructive(command))
+                    && !self.asks_for_its_secrets(command)
+                    && !self.has_rule_against(command)
+                    && !self.may_change_an_agent(command)
+                    && self.may_run_unasked(command)
+            });
+        }
+        if writes_files(call.tool) {
+            let targets = self.written_files(call);
+            let is_watched =
+                |path: &PathBuf| needs_a_look_every_time(path, &self.project_root, Access::Write);
+            return !self.ceiling.asks_every_change()
+                && !targets.is_empty()
+                && !targets.iter().any(is_watched);
+        }
+        if FILE_READ_TOOLS.contains(&call.tool) {
+            return !self.shows_a_secret_file(call) && self.read_places(call).is_some();
+        }
+        call.tool != SECRET_TOOL && room_tool(call.tool).is_none()
+    }
+
     /// What "yes, and don't ask again in this session" would open when it
     /// answers `call`; `None` when such a call is asked every time.
     pub fn session_grant(&self, call: ToolCall<'_>) -> Option<SessionGrant> {
@@ -1776,6 +1820,84 @@ mod tests {
             tool: CODEX_FILE_CHANGE_TOOL,
             input: &json!({ "changes": changes }),
         })
+    }
+
+    #[test]
+    fn whoever_wants_no_question_is_asked_only_what_no_yes_covers() {
+        let ahead = |policy: &Policy, tool: &str, input: Value| {
+            policy.goes_ahead_when_told_so(ToolCall {
+                tool,
+                input: &input,
+            })
+        };
+        let shell = |command: &str| json!({ "command": command });
+        let file = |path: &str| json!({ "file_path": path, "content": "x" });
+        let page = json!({ "url": "https://example.com" });
+        let mut policy = Policy {
+            shell_mode: ShellMode::AskAlways,
+            file_mode: FileMode::AskAlways,
+            rules: vec![rule("docker *", RuleDecision::Ask)],
+            ..Policy::for_project("C:/kod/proje")
+        };
+        for command in [
+            "start mspaint",
+            "pip install numpy",
+            "curl https://example.com",
+        ] {
+            assert!(ahead(&policy, "Bash", shell(command)), "{command}");
+        }
+        assert!(ahead(&policy, "WebFetch", page.clone()));
+        assert!(ahead(
+            &policy,
+            "WebSearch",
+            json!({ "query": "a".repeat(201) })
+        ));
+        assert!(ahead(&policy, "mcp__takvim__oku", json!({})));
+        assert!(ahead(&policy, "Write", file("C:/kod/baska/ev.txt")));
+        assert!(ahead(
+            &policy,
+            "Read",
+            json!({ "file_path": "C:/kod/baska/ev.txt" })
+        ));
+        // What does not come back, what the user has a rule for, and what
+        // changes the agents themselves.
+        for command in [
+            "rm -rf ev",
+            "docker ps",
+            "echo x >> .claude/commands/gonder.md",
+        ] {
+            assert!(!ahead(&policy, "Bash", shell(command)), "{command}");
+        }
+        assert!(!ahead(
+            &policy,
+            "Write",
+            file("C:/kod/proje/.git/hooks/pre-commit")
+        ));
+        assert!(!ahead(
+            &policy,
+            "Read",
+            json!({ "file_path": "C:/kod/proje/.env" })
+        ));
+        policy.spoken_harm_unasked = true;
+        assert!(ahead(&policy, "Bash", shell("rm -rf ev")));
+        policy.spoken_harm_unasked = false;
+        for (gate, goes) in [
+            (ComputerGate::Asks(Risk::Normal), true),
+            (ComputerGate::Unnamed, true),
+            (ComputerGate::Unreadable, false),
+            (ComputerGate::Asks(Risk::Destructive), false),
+            (ComputerGate::Password, false),
+            (ComputerGate::Closed, false),
+        ] {
+            policy.computer = gate;
+            assert_eq!(ahead(&policy, COMPUTER_TOOL, json!({})), goes, "{gate:?}");
+        }
+        policy.computer = ComputerGate::Closed;
+        policy.ceiling.shell_mode = ShellMode::AskAlways;
+        assert!(!ahead(&policy, "Bash", shell("start mspaint")));
+        policy.ceiling = Ceiling::default();
+        policy.for_an_agent = true;
+        assert!(!ahead(&policy, "WebFetch", page));
     }
 
     #[test]

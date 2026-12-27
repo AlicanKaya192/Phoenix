@@ -11,6 +11,11 @@ export const ptBR: SesliMetinleri = {
   tasi: "Arraste para mover",
   yaziyor: "Escrevendo",
   secenekler: "As opções:",
+  sormaz: {
+    baslik: "Trabalha sem perguntar nesta conversa",
+    alt: "Você disse “permitir tudo” em voz alta. O que não pode ser desfeito ainda é perguntado.",
+    geri: "Voltar a perguntar",
+  },
   anlik: {
     ses: (yuzde) => `Volume em ${yuzde}%`,
     sessiz: "Sem som",

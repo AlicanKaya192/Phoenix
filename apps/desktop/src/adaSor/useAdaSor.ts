@@ -165,6 +165,8 @@ interface AdaSorGirdisi {
   komut: boolean;
   /** What is asked for aloud is done without a question where it can be made good again. */
   sormadan?: boolean;
+  /** The user said that they want no question at all. */
+  sormaz?: boolean;
 }
 
 /** One question after another on the island: whom, where, and what came back. */
@@ -176,6 +178,7 @@ export function useAdaSor({
   simdiMs,
   komut,
   sormadan = false,
+  sormaz = false,
 }: AdaSorGirdisi) {
   const kayitMetni = useMetinler(kayitCevirileri);
   const [metin, setMetin] = useState("");
@@ -296,7 +299,12 @@ export function useAdaSor({
       beside: surenIs,
       ...(oturum && { beside_session: oturum.kimlik }),
     };
-    const spoken = { goes_ahead: sormadan, ...yaninda, ...(aside && { aside }) };
+    const spoken = {
+      goes_ahead: sormadan,
+      ...(sormaz && { asks_nothing: true }),
+      ...yaninda,
+      ...(aside && { aside }),
+    };
     return { choices: { note, ...(!yazildi && { spoken }) } };
   };
 

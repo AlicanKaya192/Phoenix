@@ -85,10 +85,12 @@ pub(crate) fn of(record: &[Event]) -> Option<SpokenChat> {
     record.iter().rev().find_map(|event| match &event.kind {
         EventKind::SpokenTo {
             goes_ahead,
+            asks_nothing,
             beside,
             beside_session,
         } => Some(SpokenChat {
             goes_ahead: *goes_ahead,
+            asks_nothing: *asks_nothing,
             beside: beside.clone(),
             beside_session: beside_session.clone(),
             aside: None,

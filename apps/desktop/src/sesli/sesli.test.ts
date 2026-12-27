@@ -18,6 +18,8 @@ import {
   kendiSozuMu,
   sonSozMu,
   susMu,
+  topluOnay,
+  yineSorMu,
 } from "./karsiliklar";
 import { kayitliSesli, type SesliAyari, sesliyiKaydet } from "./sesliAyari";
 import { soylenenCevap } from "./sorulan";
@@ -212,6 +214,7 @@ describe("speaking with Phoenix", () => {
     haberVer: false,
   };
   const onIzin = vi.fn();
+  const onSormadan = vi.fn();
   const onBilgisayarAc = vi.fn(async () => {});
   interface Girdi {
     sor: typeof SOR;
@@ -230,6 +233,7 @@ describe("speaking with Phoenix", () => {
           paylasimdaGizle: true,
           izin,
           onIzin,
+          onSormadan,
           onBilgisayarAc,
           simdi,
         }),
@@ -820,6 +824,68 @@ describe("speaking with Phoenix", () => {
     expect(emirler()).toEqual(["forget"]);
   });
 
+  it("takes a yes to all that comes, with or without a wish beside it", () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "not al" }));
+    const surer = { ...SOR, soru: "not al", suruyor: true };
+    rerender({ sor: surer, izin: { kimlik: "i-1", is: "komut", elle: false } });
+    act(() => duy({ told: "wants", text: "Hepsini kabul ediyorum, bir daha sorma." }));
+    expect(onSormadan.mock.calls).toEqual([[true]]);
+    expect(onIzin.mock.calls).toEqual([["allow_once"]]);
+    expect(soylenenler().at(-1)).toBe(KARSILIKLAR.tr.sormam);
+    expect(SOR.sor).toHaveBeenCalledOnce();
+
+    // What may not be undone still waits for the hand, and the user is told so.
+    rerender({ sor: surer, izin: { kimlik: "i-2", is: "komut", elle: true } });
+    act(() => duy({ told: "wants", text: "Tüm komutlara izin ver, raporu da yaz." }));
+    expect(onIzin).toHaveBeenCalledOnce();
+    expect(soylenenler().at(-1)).toContain(KARSILIKLAR.tr.elinle);
+    expect(YAN.sor.mock.lastCall?.[0] ?? SOR.sor.mock.lastCall?.[0]).toContain("raporu da yaz");
+  });
+
+  it("takes no answer without the name long after it asked", () => {
+    vi.useFakeTimers();
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "not al" }));
+    rerender({
+      sor: { ...SOR, soru: "not al", suruyor: true },
+      izin: { kimlik: "i-1", is: "komut", elle: false },
+    });
+    expect(emirler()).toEqual(["ask"]);
+    act(() => vi.advanceTimersByTime(25_000));
+    expect(emirler()).toEqual(["ask", "forget"]);
+    act(() => duy({ told: "wants", text: "Evet." }));
+    expect(onIzin.mock.calls).toEqual([["allow_once"]]);
+    vi.useRealTimers();
+  });
+
+  it("stays away once it is sent off, and hears no answer without the name until it is called", () => {
+    const { result, rerender } = kur();
+    act(() => duy({ told: "wants", text: "not al" }));
+    const surer = { ...SOR, soru: "not al", suruyor: true };
+    rerender({ sor: surer });
+    expect(result.current.cekildi).toBe(false);
+    act(() => duy({ told: "wants", text: "Beni dinleme, arkadaşımla konuşuyorum." }));
+    expect(result.current.cekildi).toBe(true);
+    expect(SOR.durdur).not.toHaveBeenCalled();
+    kabuk.kulagaSoyle.mockClear();
+    rerender({ sor: surer, izin: { kimlik: "i-1", is: "komut", elle: false } });
+    expect(emirler()).not.toContain("ask");
+    act(() => duy({ told: "called" }));
+    expect(result.current.cekildi).toBe(false);
+  });
+
+  it("shows what was added to the work for a moment, and not until the agent takes it", () => {
+    vi.useFakeTimers();
+    const { result, rerender } = kur();
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    rerender({ sor: { ...SOR, soru: "Çatısı mavi olsun.", yolda: true, suruyor: true } });
+    expect(result.current.hal).toEqual({ tur: "duydu", metin: "Çatısı mavi olsun." });
+    act(() => vi.advanceTimersByTime(3_000));
+    expect(result.current.hal.tur).toBe("yok");
+    vi.useRealTimers();
+  });
+
   it("takes a yes without the name while the card stands, and passes over talk to others", () => {
     const { result, rerender } = kur();
     act(() => duy({ told: "wants", text: "gönder" }));
@@ -1273,6 +1339,10 @@ describe("speaking with Phoenix", () => {
       "Go away",
       "Okay, that's all, goodbye.",
       "Stop listening.",
+      "Sen işine devam et, beni dinleme, arkadaşımla konuşuyorum.",
+      "Bu sırada benim sesimi algılama arkadaşımla konuşacağım.",
+      "Mikrofon kısmını kapat.",
+      "Mute the microphone",
     ]) {
       expect(cekilMi(git), git).toBe(true);
     }
@@ -1825,8 +1895,29 @@ describe("a yes to a permission", () => {
     "Hadi yap bunu.",
     "Yes, go ahead and allow it.",
     "Okay, do it.",
+    "Peki.",
+    "Hadi.",
+    "Müsaade ettim.",
+    "Yapsın.",
+    "Tabii ki, buyur.",
+    "Kesinlikle.",
+    "Eyvallah, devam.",
+    "Proceed.",
   ])("is one: %s", (soz) => {
     expect(izinYaniti(soz)).toBe("allow_once");
+  });
+
+  it.each(["Kalsın.", "Asla.", "Yapmasın.", "Yok, gerek yok.", "Şimdilik bekle.", "Never."])(
+    "is a no: %s",
+    (soz) => {
+      expect(izinYaniti(soz)).toBe("deny");
+    },
+  );
+
+  it("is not taken from what is said to a friend by the way", () => {
+    expect(izinYaniti("Oldu.", true)).toBeNull();
+    expect(izinYaniti("Geç, hadi.", true)).toBeNull();
+    expect(izinYaniti("Evet.", true)).toBe("allow_once");
   });
 
   it.each([
@@ -1839,6 +1930,61 @@ describe("a yes to a permission", () => {
   ])("is none: %s", (soz) => {
     expect(izinYaniti(soz)).not.toBe("allow_once");
   });
+});
+
+describe("a yes to all that comes", () => {
+  it.each([
+    "Hepsini kabul ediyorum.",
+    "Tüm kodları kabul et.",
+    "Bundan sonra kabul et.",
+    "Bundan sonrakilerin hepsine izin veriyorum.",
+    "Bütün komutları onaylıyorum, bir daha sorma.",
+    "Artık bana sorma.",
+    "Sormadan yap.",
+    "Hepsine evet.",
+    "Tamam, her şeye izin ver.",
+    "Bana sormana gerek yok.",
+    "Allow everything.",
+    "Yes to all of them.",
+    "Don't ask me again.",
+  ])("is one: %s", (soz) => {
+    expect(topluOnay(soz)).toBe("hepsi");
+    expect(topluOnay(soz, true)).toBe("hepsi");
+  });
+
+  it("may come with a wish of its own, but only to Phoenix itself", () => {
+    const soz = "Hepsini kabul ediyorum, ödevi de bitir.";
+    expect(topluOnay(soz)).toBe("ve_is");
+    expect(topluOnay(soz, true)).toBeNull();
+  });
+
+  it.each([
+    "Evet.",
+    "Kabul ediyorum.",
+    "Hepsini sil.",
+    "Hepsini kabul etmiyorum.",
+    "Hepsini kabul etme.",
+    "Bana sormadan yapma.",
+    "Hepsini kabul ettin mi?",
+    "Artık kabul et.",
+    "Her şeyi kapat.",
+  ])("is none: %s", (soz) => {
+    expect(topluOnay(soz)).toBeNull();
+  });
+
+  it.each(["Yine sor.", "Bundan sonra bana sor.", "Bana sormadan yapma.", "Ask me first."])(
+    "is taken back: %s",
+    (soz) => {
+      expect(yineSorMu(soz)).toBe(true);
+    },
+  );
+
+  it.each(["Ali'ye saati sor.", "Sormadan yap.", "Bunu Claude'a sor."])(
+    "is not taken back: %s",
+    (soz) => {
+      expect(yineSorMu(soz)).toBe(false);
+    },
+  );
 });
 
 describe("Phoenix's own words in what was heard", () => {

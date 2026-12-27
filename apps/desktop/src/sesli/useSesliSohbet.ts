@@ -50,7 +50,9 @@ import {
   kendiSozuMu,
   sonSozMu,
   susMu,
+  topluOnay,
   yeterMi,
+  yineSorMu,
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
 import type { SesliAyari } from "./sesliAyari";
@@ -95,6 +97,10 @@ const BILGISAYAR_SURER_MS = 30_000;
 const YAPILAN_SURER_MS = 5 * 60_000;
 /** A word that was begun before a card went is heard so long after it. */
 const SOZ_YOLDA_MS = 4_000;
+/** So long a card is answered without the name; a "yes" to a friend later on is none to it. */
+const ADSIZ_YANIT_MS = 25_000;
+/** What was added to work that goes on is shown so long; then what the work is at. */
+const EKLENEN_MS = 3_000;
 
 export type SesliHal =
   | { tur: "yok" }
@@ -162,6 +168,10 @@ interface SesliGirdisi {
   paylasimdaGizle: boolean;
   izin?: SesliIzin | null;
   onIzin?: (karar: "allow_once" | "deny") => void;
+  /** The user wants no question from now on, or wants to be asked again. */
+  onSormadan?: (sormadan: boolean) => void;
+  /** Whether that holds now. */
+  sormaz?: boolean;
   /** Lets agents work in the windows of other programs; rejects where that cannot be. */
   onBilgisayarAc?: () => Promise<void>;
   simdi: () => number;
@@ -240,10 +250,14 @@ export function useSesliSohbet({
   paylasimdaGizle,
   izin = null,
   onIzin,
+  onSormadan,
+  sormaz = false,
   onBilgisayarAc,
   simdi,
 }: SesliGirdisi): {
   hal: SesliHal;
+  /** It was sent away and not called since: the work goes on, and nobody wants to see it. */
+  cekildi: boolean;
   /** A yes or a no to the permission would be heard now. */
   izniDinler: boolean;
   /** The turn that began with the voice still runs. */
@@ -292,6 +306,8 @@ export function useSesliSohbet({
   const sonSoylenenler = useRef<readonly string[]>([]);
   /** It says goodbye, and that is nothing to look at. */
   const cekiliyor = useRef(false);
+  const [cekildi, setCekildi] = useState(false);
+  const uzakta = useRef(false);
   /** Its turn is not over, whatever it waits for. */
   const turVar = useRef(false);
   /** Whom the user heard last; what they say next goes on with that. */
@@ -314,6 +330,8 @@ export function useSesliSohbet({
   const seslendir = useRef(async (_metin: string): Promise<boolean> => false);
   const karsilikVer = useRef(async (_secenekler: readonly string[]) => false);
   const cekil = useRef((_isDurdu: boolean) => {});
+  /** Whether what the user wants from now on is to be done unasked. */
+  const sormadanYap = useRef((_sormadan: boolean) => {});
   const cevapVer = useRef((_metin: string) => {});
   const ajanaSor = useRef((_metin: string) => {});
   const iseSoyle = useRef((_metin: string) => {});
@@ -346,7 +364,7 @@ export function useSesliSohbet({
   const hatirlat = useRef((_emir: HatirlatmaEmri) => {});
   /** Shows what was done, and says it where that is of use; `sorar`: it is a question. */
   const yaptim = useRef((_gorunen: string, _soylenen: string | null, _sorar = false) => {});
-  const guncel = useRef({ sor, yan, ayar, izin, onIzin });
+  const guncel = useRef({ sor, yan, ayar, izin, onIzin, sormaz });
   const hatirlaticilar = useHatirlatici(simdi, ({ ne }: Hatirlatma) => {
     const metin = geldiSozu(ne, ayar.dil);
     // Whoever is not at the computer now finds it there later.
@@ -357,7 +375,7 @@ export function useSesliSohbet({
     }
   });
   useEffect(() => {
-    guncel.current = { sor, yan, ayar, izin, onIzin };
+    guncel.current = { sor, yan, ayar, izin, onIzin, sormaz };
     cevapBekle.current = (neyi) => {
       if (!ayar.acik) {
         return;
@@ -395,6 +413,8 @@ export function useSesliSohbet({
       yandan.current = { ...yandan.current, dilsiz: true, sordu: false };
       cevaplanan.current = null;
       cekiliyor.current = true;
+      uzakta.current = true;
+      setCekildi(true);
       clearTimeout(sessizlik.current);
       cevapBekleme.current();
       if (ayar.cevap === "sesli") {
@@ -403,6 +423,15 @@ export function useSesliSohbet({
           : karsilikVer.current(KARSILIKLAR[ayar.dil].cekilir);
         soylenir.catch(bildir);
       }
+    };
+    sormadanYap.current = (sormadan) => {
+      const { sormam, sorarim, elinle } = KARSILIKLAR[ayar.dil];
+      onSormadan?.(sormadan);
+      if (sormadan && izin && !izin.elle) {
+        onIzin?.("allow_once");
+      }
+      const soz = sormadan ? sormam : sorarim;
+      yaptim.current(soz, sormadan && izin?.elle ? `${soz} ${elinle}` : soz);
     };
     yaptim.current = (gorunen, soylenen, sorar = false) => {
       setYapilan(gorunen);
@@ -705,9 +734,17 @@ export function useSesliSohbet({
     if (!kabuk) {
       return;
     }
+    const geriGel = () => {
+      uzakta.current = false;
+      setCekildi(false);
+    };
     /** Takes it as the answer to the question that stands; `false` where it is none. */
     const yanitla = (metin: string, isimsiz = false): boolean => {
       const { izin, onIzin, ayar } = guncel.current;
+      if (sozluMu.current && izin && isimsiz && topluOnay(metin, true)) {
+        sormadanYap.current(true);
+        return true;
+      }
       const karar = sozluMu.current && izin ? izinYaniti(metin, isimsiz) : null;
       if (izin && karar) {
         if (izin.elle && karar === "allow_once") {
@@ -782,8 +819,12 @@ export function useSesliSohbet({
         setYapilan(null);
         cagrilanKart.current = izin?.kimlik ?? null;
         cekiliyor.current = false;
+        geriGel();
         setDinliyor(true);
         return;
+      }
+      if (haber.told === "waits" || haber.told === "wants") {
+        geriGel();
       }
       sozuKesildi.current = false;
       setYapilan(null);
@@ -816,6 +857,15 @@ export function useSesliSohbet({
       }
       if (haber.told !== "wants") {
         cagrilanKart.current = haber.told === "waits" ? (izin?.kimlik ?? null) : undefined;
+        return;
+      }
+      const toplu = topluOnay(haber.text);
+      if (toplu || (guncel.current.sormaz && yineSorMu(haber.text))) {
+        cagrilanKart.current = undefined;
+        sormadanYap.current(toplu !== null);
+        if (toplu === "ve_is") {
+          ajanaSor.current(haber.text);
+        }
         return;
       }
       // While a card stands, a no is said of the card; only a plain "stop" ends the work.
@@ -1165,10 +1215,12 @@ export function useSesliSohbet({
     }
     clearTimeout(sessizlik.current);
     const { izin: isler, riskli, kabulMu, basayimMi, elinle } = KARSILIKLAR[ayar.dil];
-    if (!izinElle) {
+    // Whoever sent it away talks to somebody else, and says the name to answer.
+    if (!izinElle && !uzakta.current) {
       // Before a word of the question is said: who sees the card may answer at once.
       cevapBekle.current("ask");
     }
+    const yeter = setTimeout(() => cevapBekleme.current(), ADSIZ_YANIT_MS);
     if (!yaziyla && !dilsiz.current) {
       const soru = izinElle ? [elinle] : izinRiskli ? [riskli, kabulMu] : [kabulMu];
       const sozu =
@@ -1178,15 +1230,30 @@ export function useSesliSohbet({
       seslendir.current(sozu).catch(bildir);
     }
     return () => {
+      clearTimeout(yeter);
       izinGitti.current = simdi();
       // Answered by hand meanwhile: nobody is asked any more.
       cevapBekleme.current();
     };
   }, [kabuk, izinKimligi, izinIsi, izinOgesi, izinElle, izinRiskli, yaziyla, ayar.dil, simdi]);
 
+  const duyulan = yan.yolda ?? (sozlu && yolda ? soru : null);
+  const eklenen = suruyor ? duyulan : null;
+  // The agent takes it between two steps, and one of those may last for minutes.
+  const [gorulen, setGorulen] = useState<string | null>(null);
+  useEffect(() => {
+    if (eklenen === null) {
+      setGorulen(null);
+      return;
+    }
+    const zaman = setTimeout(() => setGorulen(eklenen), EKLENEN_MS);
+    return () => clearTimeout(zaman);
+  }, [eklenen]);
+
   // The card itself says what is waited for.
-  const hal: SesliHal =
-    yapilan !== null
+  const hal: SesliHal = cekildi
+    ? { tur: "yok" }
+    : yapilan !== null
       ? { tur: "yapildi", metin: yapilan }
       : izinKimligi !== null
         ? { tur: "yok" }
@@ -1194,15 +1261,14 @@ export function useSesliSohbet({
           ? { tur: "dinliyor" }
           : gitmedi
             ? { tur: "gitmedi", neden: sorun }
-            : yan.yolda !== null
-              ? { tur: "duydu", metin: yan.yolda }
-              : sozlu && yolda && soru !== null
-                ? { tur: "duydu", metin: soru }
-                : konusuyor
-                  ? { tur: "konusuyor" }
-                  : { tur: "yok" };
+            : duyulan !== null && duyulan !== gorulen
+              ? { tur: "duydu", metin: duyulan }
+              : konusuyor
+                ? { tur: "konusuyor" }
+                : { tur: "yok" };
   return {
     hal,
+    cekildi,
     izniDinler: izinKimligi !== null && !izinElle && dinliyor,
     suruyor: surer,
     haberVer: (tur, baslik) => {
@@ -1220,6 +1286,8 @@ export function useSesliSohbet({
         return true;
       }
       const sozler: string[] = [];
+      uzakta.current = false;
+      setCekildi(false);
       cagrilanKart.current = guncel.current.izin?.kimlik ?? null;
       kabuk.sus().catch(bildir);
       const birak = () => setDinliyor(false);

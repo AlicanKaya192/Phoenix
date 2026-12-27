@@ -266,8 +266,13 @@ describe("when the island shows it", () => {
     expect(icerik([kayit("a", ...suren)])).toMatchObject({
       adim: { metin: "Çatı", sira: 2, toplam: 2 },
     });
+    // What the user adds meanwhile begins no other work.
+    expect(icerik([kayit("a", ...suren, [5000, MESAJ])])).toMatchObject({
+      adim: { metin: "Çatı" },
+    });
     // The list of the last wish says nothing of this one.
-    expect(icerik([kayit("a", ...suren, [5000, MESAJ])])).toMatchObject({ adim: null });
+    const biten = [6000, { type: "turn_finished", is_error: false }] as (typeof suren)[0];
+    expect(icerik([kayit("a", ...suren, biten, [5000, MESAJ])])).toMatchObject({ adim: null });
   });
 
   it("can be always", () => {

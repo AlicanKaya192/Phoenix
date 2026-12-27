@@ -119,12 +119,22 @@ function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
   return [...acik.values()];
 }
 
+const TUR_SONU = ["turn_finished", "agent_lost", "session_ended"] as const;
+
+/** What happened in the last turn; what the user added to it while it ran began no other. */
+function sonTur(olaylar: readonly Event[]): readonly Event[] {
+  const turler = olaylar.map(({ type }) => type);
+  const once = turler.slice(0, turler.lastIndexOf("user_message") + 1);
+  const oncekininSonu = Math.max(...TUR_SONU.map((tur) => once.lastIndexOf(tur)));
+  return olaylar.slice(turler.indexOf("user_message", oncekininSonu + 1) + 1);
+}
+
 /** The running turn's tools: how many it used, and the one at work. */
 function turunAraclari(olaylar: readonly Event[]): { sayi: number; calisan: Event | null } {
   const acik = new Map<string, Event>();
   let sayi = 0;
-  for (const olay of olaylar) {
-    if (olay.type === "user_message" || olay.type === "handoff_delivered") {
+  for (const olay of sonTur(olaylar)) {
+    if (olay.type === "handoff_delivered") {
       sayi = 0;
       acik.clear();
     } else if (olay.type === "tool_started") {
@@ -246,21 +256,17 @@ function acikProgramlar(olaylar: readonly Event[]): readonly string[] {
 
 /** Of the open programs those that were opened or worked in since the last message. */
 function turunProgramlari(olaylar: readonly Event[]): readonly string[] {
-  const basi = olaylar.map(({ type }) => type).lastIndexOf("user_message") + 1;
-  const once = acikProgramlar(olaylar.slice(0, basi));
-  const kullanilan = olaylar
-    .slice(basi)
-    .map((olay) =>
-      olay.type === "tool_started" ? bilgisayarAdimi(olay.tool, olay.input)?.uygulama : null,
-    );
+  const tur = sonTur(olaylar);
+  const once = acikProgramlar(olaylar.slice(0, olaylar.length - tur.length));
+  const kullanilan = tur.map((olay) =>
+    olay.type === "tool_started" ? bilgisayarAdimi(olay.tool, olay.input)?.uygulama : null,
+  );
   return acikProgramlar(olaylar).filter((ad) => !once.includes(ad) || kullanilan.includes(ad));
 }
 
 /** What the agent's own list says it is at, in the turn that runs. */
 function surenAdim(olaylar: readonly Event[]): Calisan["adim"] {
-  const basi = olaylar.map(({ type }) => type).lastIndexOf("user_message") + 1;
-  const liste = olaylar
-    .slice(basi)
+  const liste = sonTur(olaylar)
     .filter(({ type }) => type === "progress_updated")
     .at(-1);
   if (liste?.type !== "progress_updated") {

@@ -68,6 +68,10 @@ name: string,
  */
 is_held: boolean, } | { "type": "spoken_to", goes_ahead: boolean, 
 /**
+ * The user said that they want no question from there on.
+ */
+asks_nothing?: boolean, 
+/**
  * What another chat was at when this one began beside it.
  */
 beside?: string, 

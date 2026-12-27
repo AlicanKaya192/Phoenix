@@ -163,6 +163,7 @@ export const TASARIM_EKRANLARI = [
   "sohbet-baglam",
   "sohbet-kayit-sorusu",
   "sohbet-bilgisayar",
+  "sohbet-sormadan",
   "ayarlar-bilgisayar",
   "ayarlar-kapali-olanlar",
   "sohbet-ilerleme",

@@ -808,6 +808,123 @@ describe("the island when the user speaks to it", () => {
     });
   });
 
+  /** The chat the user speaks in, as the core lists it: its work is shown. */
+  const listele = () =>
+    istek.mockImplementation(async ({ method }) =>
+      method === "start_scratch_session"
+        ? ({ type: "session_started", session_id: "yeni" } as ResponseBody)
+        : method === "list_sessions"
+          ? ({
+              type: "sessions",
+              sessions: [
+                {
+                  session_id: "yeni",
+                  title: "",
+                  cwd: "C:/x",
+                  agent: "claude",
+                  spoken: true,
+                  running: true,
+                },
+              ],
+            } as unknown as ResponseBody)
+          : { type: "accepted" },
+    );
+
+  it("goes when it is sent off at work, and comes back with what is new", async () => {
+    listele();
+    const boyut = () => (kabuk.adaYerlestir.mock.lastCall as unknown as [unknown])[0];
+    const sorar = (request_id: string) =>
+      olay({
+        type: "permission_requested",
+        request_id,
+        fingerprint: "iz",
+        tool_use_id: null,
+        tool: "Bash",
+        input: { command: `npm run ${request_id}` },
+        risk: "normal",
+      });
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    await bekle();
+    olay({ type: "user_message", text: "ev çiz" });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(screen.getByText("ev çiz")).toBeTruthy();
+    sorar("eski");
+    expect(screen.getByText("npm run eski")).toBeTruthy();
+
+    act(() => duy({ told: "wants", text: "Geri çekil." }));
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect([boyut(), dikkat()]).toEqual([null, "none"]);
+    expect(istek.mock.calls.map(([{ method }]) => method)).not.toContain("stop_session");
+
+    olay({
+      type: "permission_resolved",
+      request_id: "eski",
+      decision: "allow_once",
+      source: "desktop",
+    });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(boyut()).toBeNull();
+    sorar("yeni");
+    await bekle();
+    expect(screen.getByText("npm run yeni")).toBeTruthy();
+    expect(boyut()).not.toBeNull();
+
+    olay({
+      type: "permission_resolved",
+      request_id: "yeni",
+      decision: "allow_once",
+      source: "desktop",
+    });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(boyut()).toBeNull();
+    act(() => duy({ told: "called" }));
+    expect(boyut()).not.toBeNull();
+  });
+
+  it("names the work by what was asked for, not by what was added to it", async () => {
+    listele();
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    await bekle();
+    olay({ type: "user_message", text: "ev çiz" });
+    act(() => duy({ told: "wants", text: "Çatısı kırmızı olsun." }));
+    await bekle();
+    olay({ type: "user_message", text: "Çatısı kırmızı olsun." });
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    expect(screen.getByText("ev çiz")).toBeTruthy();
+    expect(screen.queryByText("Çatısı kırmızı olsun.")).toBeNull();
+  });
+
+  it("tells the core once the user wants no question, and begins the next chat so", async () => {
+    listele();
+    act(() => duy({ told: "wants", text: "Bundan sonra hepsini kabul ediyorum." }));
+    await bekle();
+    act(() => duy({ told: "wants", text: "dolar nasıl" }));
+    await bekle();
+    const [baslat] = istek.mock.calls
+      .map(([biri]) => biri)
+      .filter(({ method }) => method === "start_scratch_session");
+    expect(baslat).toMatchObject({
+      params: { choices: { spoken: { goes_ahead: true, asks_nothing: true } } },
+    });
+    olay({ type: "user_message", text: "dolar nasıl" });
+    await bekle();
+    const soylenen = () =>
+      istek.mock.calls.flatMap(([biri]) => (biri.method === "ask_nothing" ? [biri.params] : []));
+    expect(soylenen()).toEqual([{ session_id: "yeni", on: true }]);
+    olay({ type: "spoken_to", goes_ahead: true, asks_nothing: true });
+    // Taken back in the chat, it can be said again.
+    olay({ type: "spoken_to", goes_ahead: true });
+    await bekle();
+    expect(soylenen().at(-1)).toEqual({ session_id: "yeni", on: false });
+    act(() => duy({ told: "wants", text: "Artık bana sorma." }));
+    await bekle();
+    expect(soylenen().at(-1)).toEqual({ session_id: "yeni", on: true });
+    act(() => duy({ told: "wants", text: "Yine bana sor." }));
+    await bekle();
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe("Tamam, yine soracağım.");
+    expect(soylenen().at(-1)).toEqual({ session_id: "yeni", on: false });
+  });
+
   it("gives no permission by voice for what may not be undone", async () => {
     const gidenler = await izinIste("rm -r eski", "destructive");
     expect(gidenler.map(({ method }) => method)).not.toContain("answer_permission");

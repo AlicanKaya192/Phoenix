@@ -11,6 +11,11 @@ export const zh: SesliMetinleri = {
   tasi: "拖动即可移动",
   yaziyor: "正在书写",
   secenekler: "选项：",
+  sormaz: {
+    baslik: "在此对话中直接执行，不再询问",
+    alt: "你用语音说了“全部允许”。无法撤销的操作仍会询问。",
+    geri: "恢复询问",
+  },
   anlik: {
     ses: (yuzde) => `音量 ${yuzde}%`,
     sessiz: "已静音",

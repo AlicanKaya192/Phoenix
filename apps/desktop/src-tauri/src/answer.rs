@@ -2,6 +2,7 @@
 //! It begins in the middle of the screen, the user puts it where they like,
 //! and it is there again the next time. It never takes the keys.
 
+use crate::screens;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -216,7 +217,7 @@ fn place(app: &AppHandle) -> tauri::Result<()> {
     };
     let (monitor, wanted) = match wanted.and_then(|it| Some((on_screen(it)?, it))) {
         Some((monitor, place)) => (Some(monitor), Some(place)),
-        None => (app.primary_monitor()?, None),
+        None => (screens::usual(app)?, None),
     };
     let Some(monitor) = monitor else {
         return Ok(());

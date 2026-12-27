@@ -118,7 +118,7 @@ fn go_to(window: isize, address: &str) -> io::Result<bool> {
     if !is_in_front(window) {
         return Ok(false);
     }
-    type_text(address)?;
+    type_text(window, address, &|_| Ok(()))?;
     // What the browser adds from other addresses it knows is not wanted.
     press(&[key("Delete")?])?;
     thread::sleep(TAKES);

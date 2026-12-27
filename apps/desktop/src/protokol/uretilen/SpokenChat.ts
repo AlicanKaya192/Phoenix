@@ -10,6 +10,10 @@ export type SpokenChat = {
  */
 goes_ahead: boolean, 
 /**
+ * The user said that they want no question from there on.
+ */
+asks_nothing?: boolean, 
+/**
  * What the user asked another chat for that is still at it. This one
  * answers what has nothing to do with that.
  */

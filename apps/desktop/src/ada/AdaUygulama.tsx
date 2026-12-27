@@ -73,6 +73,8 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
 
   const [soruluyor, setSoruluyor] = useState(false);
   const sormayiKapat = useCallback(() => setSoruluyor(false), []);
+  /** The user said aloud that nothing more is to be asked; until they take it back or close Phoenix. */
+  const [sormaz, setSormaz] = useState(false);
   const sor = useAdaSor({
     cekirdek,
     acik: soruluyor,
@@ -81,6 +83,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     simdiMs: an,
     komut: ayar.komut,
     sormadan: sesliAyari.sormadan,
+    sormaz,
   });
   const yan = useYanSoru({
     cekirdek,
@@ -128,9 +131,6 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     sorulanIzin && bekliyorMu(enAcil)
       ? { ...sorulanIzin, baskaBekleyen: enAcil.baskaBekleyen }
       : enAcil;
-  const { gorunen, kapaniyor } = useKapanis(icerik, azHareket);
-  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null, kapaniyor);
-  const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
   const sesli = useSesliSohbet({
     kabuk: kabuk.sesli,
     sor,
@@ -140,9 +140,30 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     paylasimdaGizle: ayar.paylasimdaGizle,
     izin: sorulanIzin ? sesliIzin(sorulanIzin.istek) : null,
     onIzin: (karar) => sorulanIzin && yanitla(sorulanIzin, karar),
+    onSormadan: setSormaz,
+    sormaz,
     onBilgisayarAc: sor.bilgisayarAc,
     simdi,
   });
+  useSormaz(cekirdek, sormaz, [sor.oturum, yan.oturum], oturumlar);
+  // Taken back in the chat itself, it holds for no other either.
+  const izinler = (olaylar.get(sor.oturum ?? "") ?? []).filter(({ type }) => type === "spoken_to");
+  const sonIzin = izinler.at(-1);
+  const geriAlindi =
+    sonIzin?.type === "spoken_to" &&
+    !sonIzin.asks_nothing &&
+    izinler.some((biri) => biri.type === "spoken_to" && biri.asks_nothing)
+      ? sonIzin.seq
+      : null;
+  useEffect(() => {
+    if (geriAlindi !== null) {
+      setSormaz(false);
+    }
+  }, [geriAlindi]);
+  const uzakta = useUzakta(sesli.cekildi, icerik);
+  const { gorunen, kapaniyor } = useKapanis(uzakta ? YOK : icerik, azHareket);
+  const uzerinde = useUzerinde(ayar.uzerineGelinceAc, gorunen !== null, kapaniyor);
+  const serit = useSerit(icerik.tur === "bosta" && !uzerinde.geldi);
   useEffect(() => {
     basilinca.current = (basis) => {
       if (basis === "short") {
@@ -170,7 +191,8 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       : sesli.hal,
     icerik.tur === "yok" || icerik.tur === "bosta",
   );
-  const dikkat = soruluyor ? "asking" : sesliHal || sesli.suruyor ? "called" : "none";
+  const suruyor = sesli.suruyor && !uzakta;
+  const dikkat = soruluyor ? "asking" : sesliHal || suruyor ? "called" : "none";
   const gorunur = soruluyor || sesliHal !== null || gorunen !== null;
   useYerlesim(alan, gorunur, dikkat, kabuk.adaYerlestir, azHareket);
 
@@ -230,10 +252,11 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       return null;
     }
     // A chat is named after its first question; who asked from here is waiting for the last.
+    // What was only added to the work meanwhile is not what it is at.
     const sonSoru =
       "baslik" in gorunen
         ? gorunen.oturum === sor.oturum
-          ? sor.soru
+          ? (sor.is?.soz ?? sor.soru)
           : gorunen.oturum === yan.oturum
             ? yan.soru
             : null
@@ -292,6 +315,75 @@ function useDuyduKalir(
     }
   }, [duyulan, kalan]);
   return simdiki ?? (bos && kalan !== null ? { tur: "duydu", metin: kalan } : null);
+}
+
+const YOK: AdaIcerigi = { tur: "yok" };
+
+/** What there is to tell besides that somebody works; the same one keeps its name. */
+function haberi(icerik: AdaIcerigi): string | null {
+  switch (icerik.tur) {
+    case "izin":
+      return `izin ${icerik.istek.kimlik}`;
+    case "cevap":
+      return `cevap ${icerik.oturum} ${icerik.anMs}`;
+    case "bitti":
+    case "hata":
+      return `${icerik.tur} ${icerik.oturum}`;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the island stays away: sent off, it shows no work that goes on, nor what stood there
+ * already. What is new since then brings it back.
+ */
+function useUzakta(cekildi: boolean, icerik: AdaIcerigi): boolean {
+  const haber = haberi(icerik);
+  const [once, setOnce] = useState<{ cekildi: boolean; haber: string | null }>({
+    cekildi: false,
+    haber: null,
+  });
+  if (once.cekildi !== cekildi) {
+    setOnce({ cekildi, haber });
+  }
+  const eski = once.cekildi === cekildi ? once.haber : haber;
+  return cekildi && icerik.tur !== "bosta" && (haber === null || haber === eski);
+}
+
+/** Tells the core in which chats nothing more is to be asked, and where it is again. */
+function useSormaz(
+  cekirdek: AdaCekirdegi,
+  sormaz: boolean,
+  konusulan: readonly (string | null)[],
+  oturumlar: readonly SessionSummary[],
+): void {
+  const soylenen = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const soyle = (session_id: string, on: boolean) => {
+      cekirdek.istek({ method: "ask_nothing", params: { session_id, on } }).catch((hata) => {
+        console.error("phoenix: the chat was not told what may be done unasked", hata);
+      });
+    };
+    if (!sormaz) {
+      for (const kimlik of soylenen.current) {
+        soyle(kimlik, false);
+      }
+      soylenen.current = new Set();
+      return;
+    }
+    // One that was only written in so far is told once the user speaks in it.
+    const yeniler = konusulan.filter(
+      (kimlik): kimlik is string =>
+        kimlik !== null &&
+        !soylenen.current.has(kimlik) &&
+        oturumlar.some(({ session_id, spoken }) => session_id === kimlik && spoken === true),
+    );
+    for (const kimlik of yeniler) {
+      soyle(kimlik, true);
+    }
+    soylenen.current = new Set([...soylenen.current, ...yeniler]);
+  });
 }
 
 /** What Phoenix says of a permission it needs. */

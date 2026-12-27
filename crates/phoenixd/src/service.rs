@@ -624,6 +624,10 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(core_error)?;
                 Ok(ResponseBody::Accepted)
             }
+            Request::AskNothing { session_id, on } => {
+                self.core.ask_nothing(&session_id, on).map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
             Request::StopSession { session_id } => {
                 self.core
                     .stop_session(&session_id)

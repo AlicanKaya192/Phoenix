@@ -21,6 +21,7 @@ mod notices;
 mod open_site;
 mod preview;
 mod ringtone;
+mod screens;
 mod session_files;
 mod sign_in;
 mod speech;

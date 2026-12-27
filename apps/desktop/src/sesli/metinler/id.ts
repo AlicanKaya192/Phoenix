@@ -11,6 +11,11 @@ export const id: SesliMetinleri = {
   tasi: "Seret untuk memindahkan",
   yaziyor: "Menulis",
   secenekler: "Pilihannya:",
+  sormaz: {
+    baslik: "Bekerja tanpa bertanya di obrolan ini",
+    alt: "Kamu mengucapkan “izinkan semuanya”. Hal yang tidak bisa dibatalkan tetap ditanyakan.",
+    geri: "Tanya lagi",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde}%`,
     sessiz: "Suara dimatikan",

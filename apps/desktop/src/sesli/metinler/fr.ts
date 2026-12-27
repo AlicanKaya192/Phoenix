@@ -11,6 +11,11 @@ export const fr: SesliMetinleri = {
   tasi: "Glisser pour déplacer",
   yaziyor: "Écrit",
   secenekler: "Les choix :",
+  sormaz: {
+    baslik: "Agit sans demander dans cette discussion",
+    alt: "Vous avez dit « tout autoriser » à voix haute. Ce qui est irréversible reste demandé.",
+    geri: "Redemander",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde} %`,
     sessiz: "Son coupé",

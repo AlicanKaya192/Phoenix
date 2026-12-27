@@ -60,6 +60,7 @@ describe("TasarimKipi: the agent's progress and its page", () => {
       "sohbet-bilgisayar",
       ["Gemini başka programlarda çalışabilir", "Cevabı gönder", "Riskli olabilir"],
     ],
+    ["sohbet-sormadan", ["Bu sohbette sormadan yapıyor", "Yine sor"]],
     [
       "ayarlar-bilgisayar",
       [

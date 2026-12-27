@@ -10,6 +10,12 @@ export const tr = {
   tasi: "Taşımak için sürükle",
   yaziyor: "Yazıyor",
   secenekler: "Seçenekler:",
+  /** Above the composer, once the user allowed all of it aloud. */
+  sormaz: {
+    baslik: "Bu sohbette sormadan yapıyor",
+    alt: "Sesle “hepsini kabul et” dedin. Geri alınamayan işler yine sorulur.",
+    geri: "Yine sor",
+  },
   anlik: {
     ses: (yuzde: number) => `Ses %${yuzde}`,
     sessiz: "Ses kapalı",

@@ -113,6 +113,7 @@ import { CanliRutinler } from "../rutin/CanliRutinler";
 import { useRutinMetinleri } from "../rutin/metinler";
 import { bekleyenSayisi } from "../rutin/rutinDurumu";
 import { useRutinler } from "../rutin/useRutinler";
+import { SormazSeridi } from "../sesli/SormazSeridi";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -2761,6 +2762,16 @@ function CanliEkranlar({
                                 void cekirdek.istek({
                                   method: "close_computer",
                                   params: { session_id: secili },
+                                })
+                              }
+                            />
+                          )}
+                          {durum?.sormaz && secili !== null && (
+                            <SormazSeridi
+                              onGeri={() =>
+                                void cekirdek.istek({
+                                  method: "ask_nothing",
+                                  params: { session_id: secili, on: false },
                                 })
                               }
                             />

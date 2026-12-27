@@ -1105,6 +1105,7 @@ async fn wish_that_is_spoken_is_done_without_a_question_for_each_step() {
         let choices = SessionChoices {
             spoken: Some(SpokenChat {
                 goes_ahead: true,
+                asks_nothing: false,
                 beside: None,
                 beside_session: None,
                 aside: None,
@@ -1186,6 +1187,7 @@ async fn user_may_want_no_question_for_what_they_said_aloud() {
     let choices = SessionChoices {
         spoken: Some(SpokenChat {
             goes_ahead: true,
+            asks_nothing: false,
             beside: None,
             beside_session: None,
             aside: None,

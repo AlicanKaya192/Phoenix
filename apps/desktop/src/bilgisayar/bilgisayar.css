@@ -59,6 +59,11 @@
   white-space: nowrap;
 }
 
+.blg-alt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .blg-tuslar {
   display: flex;
   flex: none;

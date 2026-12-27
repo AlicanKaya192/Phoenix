@@ -11,6 +11,11 @@ export const ja: SesliMetinleri = {
   tasi: "ドラッグして移動",
   yaziyor: "書いています",
   secenekler: "選択肢：",
+  sormaz: {
+    baslik: "このチャットでは確認せずに進めます",
+    alt: "音声で「すべて許可」と言いました。元に戻せない操作は引き続き確認します。",
+    geri: "また確認する",
+  },
   anlik: {
     ses: (yuzde) => `音量 ${yuzde}%`,
     sessiz: "ミュート中",

@@ -11,6 +11,11 @@ export const de: SesliMetinleri = {
   tasi: "Zum Verschieben ziehen",
   yaziyor: "Schreibt",
   secenekler: "Zur Wahl:",
+  sormaz: {
+    baslik: "Arbeitet in diesem Chat ohne Rückfrage",
+    alt: "Du hast laut „alles erlauben“ gesagt. Was sich nicht rückgängig machen lässt, wird weiter gefragt.",
+    geri: "Wieder fragen",
+  },
   anlik: {
     ses: (yuzde) => `Lautstärke ${yuzde} %`,
     sessiz: "Stumm",

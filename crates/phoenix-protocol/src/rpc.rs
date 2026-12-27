@@ -139,6 +139,13 @@ pub enum Request {
     StopSession {
         session_id: String,
     },
+    /// Whether what the agent of a chat the user speaks with does from now on
+    /// goes ahead without a question, as they said aloud. What may not be
+    /// undone is asked all the same.
+    AskNothing {
+        session_id: String,
+        on: bool,
+    },
     /// Takes a session off the list and stops its agent. Its record stays; a
     /// new message in it brings it back.
     RemoveSession {
@@ -1496,6 +1503,10 @@ pub struct SpokenChat {
     /// What stays on the computer and can be made good again is done without
     /// asking.
     pub goes_ahead: bool,
+    /// The user said that they want no question from there on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub asks_nothing: bool,
     /// What the user asked another chat for that is still at it. This one
     /// answers what has nothing to do with that.
     #[serde(default, skip_serializing_if = "Option::is_none")]

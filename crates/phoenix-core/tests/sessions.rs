@@ -4084,6 +4084,7 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
     let choices = SessionChoices {
         spoken: Some(SpokenChat {
             goes_ahead: true,
+            asks_nothing: false,
             beside: None,
             beside_session: None,
             aside: None,
@@ -4130,6 +4131,58 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
         let told = launch.instructions.as_deref().expect("it is told");
         assert!(told.contains("written down by a speech model"), "{told}");
     }
+}
+
+/// "Allow all of it from now on", said aloud: it holds for that chat, for the
+/// card that stands, and until the user takes it back.
+#[tokio::test]
+async fn whoever_says_so_is_asked_nothing_more_in_that_chat() {
+    let mut harness = harness("spoken-asks-nothing");
+    let choices = SessionChoices {
+        spoken: Some(SpokenChat {
+            goes_ahead: true,
+            ..SpokenChat::default()
+        }),
+        ..SessionChoices::default()
+    };
+    let new = new_session(AgentKind::Claude, &harness.cwd.clone(), "ödevi yap");
+    let start = Start::from(new).with_choices(choices);
+    let session = harness.core.start_session(start).await.expect("starts");
+    harness.stage.event(EventKind::SessionStarted {
+        agent: AgentKind::Claude,
+        agent_session_id: Some(AGENT_SESSION.to_owned()),
+        model: None,
+        cli_version: None,
+        cwd: harness.cwd.display().to_string(),
+    });
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionStarted { .. })
+        })
+        .await;
+    let says = |wanted: bool| move |kind: &EventKind| matches!(kind, EventKind::SpokenTo { asks_nothing, .. } if *asks_nothing == wanted);
+    let install = "pip install numpy";
+    let waiting = harness.ask(install);
+    harness.expect_request(Risk::Normal).await;
+
+    harness
+        .core
+        .ask_nothing(&session, true)
+        .expect("it is spoken");
+    assert!(waiting.await.expect("the card goes").allow);
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::PermissionResolved { .. })
+        })
+        .await;
+    assert!(harness.runs_unasked(install).await);
+    assert!(!harness.runs_unasked("rm -rf ev").await);
+
+    harness.core.ask_nothing(&session, false).expect("known");
+    harness.until(&session, says(false)).await;
+    assert!(!harness.runs_unasked(install).await);
+    let unknown = harness.core.ask_nothing("yok", true);
+    assert!(matches!(unknown, Err(CoreError::UnknownSession)));
 }
 
 /// The agent hears what Phoenix did itself, and the user does not see it said.
@@ -4235,6 +4288,7 @@ async fn chat_beside_other_work_knows_of_it_and_is_noted_only_once_it_answers() 
         note: Some(yes()),
         spoken: Some(SpokenChat {
             goes_ahead: true,
+            asks_nothing: false,
             beside: Some("market sistemi kodla".to_owned()),
             beside_session: None,
             aside: None,
@@ -4284,6 +4338,7 @@ async fn what_is_answered_beside_the_work_stands_in_the_chat_at_it() {
         note: Some(yes()),
         spoken: Some(SpokenChat {
             goes_ahead: true,
+            asks_nothing: false,
             beside: Some("market sistemi kodla".to_owned()),
             beside_session: Some(work.clone()),
             aside: None,

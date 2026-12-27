@@ -487,6 +487,8 @@ export interface SohbetDurumu {
   not: string | null;
   /** The programs whose windows are open to the chat's agent. */
   acikProgramlar: readonly string[];
+  /** The user said aloud that nothing more is to be asked here. */
+  sormaz: boolean;
   /** Those of them it may only look at and point in. */
   gosterilenler: readonly string[];
   /** Whether Ctrl+Alt+Esc closes them, whatever program the user is in. */
@@ -576,6 +578,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     baglam: null,
     not: null,
     acikProgramlar: [],
+    sormaz: false,
     gosterilenler: [],
     durdurmaTusu: false,
     turSuruyor: false,
@@ -1129,6 +1132,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
           ajan: durum.ajan,
           cevap: olay.text,
         });
+        break;
+      case "spoken_to":
+        durum.sormaz = olay.asks_nothing ?? false;
         break;
       case "computer_apps":
         durum.acikProgramlar = olay.apps;

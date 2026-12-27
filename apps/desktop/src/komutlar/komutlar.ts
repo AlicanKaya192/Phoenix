@@ -121,6 +121,7 @@ export const ISTEK_SINIFI = {
   take_picture: "yerinde",
   forget_picture: "yerinde",
   answer_permission: "onay",
+  ask_nothing: "onay",
   answer_secret: "onay",
   answer_question: "onay",
   answer_plan: "onay",

@@ -68,6 +68,7 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { RutinTasarimi } from "../rutin/RutinTasarimi";
 import { CevapTasarimi, SesliTasarimi } from "../sesli/SesliTasarimi";
+import { SormazSeridi } from "../sesli/SormazSeridi";
 import { Akis } from "../sohbet/Akis";
 import { EkListesi, HedefSatiri, UykuGostergesi } from "../sohbet/Ekler";
 import { GonderimSecici } from "../sohbet/GonderimSecici";
@@ -1177,6 +1178,22 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             }
           >
             <Akis ogeler={ornekBilgisayar("gemini")} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
+        </Cerceve>
+      );
+    case "sohbet-sormadan":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={
+              <SohbetYazmaKutusu
+                ipucu={m.ipucu(veri.PROJE.ad)}
+                ust={<SormazSeridi onGeri={hicbirSey} />}
+              />
+            }
+          >
+            <Akis ogeler={ornekBilgisayar("claude")} izinYanitla={hicbirSeyYapma} />
           </SohbetEkrani>
         </Cerceve>
       );

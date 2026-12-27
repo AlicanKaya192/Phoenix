@@ -150,6 +150,7 @@ impl<L: AgentLauncher> Core<L> {
             // work here.
             spoken: spoken::of(&record).map(|spoken| SpokenChat {
                 goes_ahead: spoken.goes_ahead,
+                asks_nothing: spoken.asks_nothing,
                 ..SpokenChat::default()
             }),
             agent,

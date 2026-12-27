@@ -11,6 +11,11 @@ export const en: SesliMetinleri = {
   tasi: "Drag to move",
   yaziyor: "Writing",
   secenekler: "The choices:",
+  sormaz: {
+    baslik: "Works without asking in this chat",
+    alt: "You said “allow everything” aloud. What cannot be undone is still asked.",
+    geri: "Ask again",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde}%`,
     sessiz: "Muted",

@@ -497,6 +497,10 @@ const WITHDRAWN: Resolution = Resolution {
     decision: Decision::Deny,
     source: DecisionSource::Error,
 };
+const ALLOWED_BY_RULE: Resolution = Resolution {
+    decision: Decision::AllowOnce,
+    source: DecisionSource::Rule,
+};
 const HELD_BY_PLAN: Resolution = Resolution {
     decision: Decision::Deny,
     source: DecisionSource::Plan,
@@ -558,6 +562,8 @@ struct SessionEntry {
     grants: Vec<SessionGrant>,
     /// The user speaks with it, and wants to be asked only what matters.
     goes_ahead: bool,
+    /// They said aloud that they want no question at all from there on.
+    asks_nothing: bool,
     /// The routine it is a run of.
     routine_id: Option<String>,
     /// The searches that went ahead because of that.
@@ -577,12 +583,14 @@ fn aside_of(spoken: Option<&SpokenChat>) -> Option<String> {
 fn spoken_to(spoken: SpokenChat) -> EventKind {
     let SpokenChat {
         goes_ahead,
+        asks_nothing,
         beside,
         beside_session,
         aside: _,
     } = spoken;
     EventKind::SpokenTo {
         goes_ahead,
+        asks_nothing,
         beside,
         beside_session,
     }
@@ -1944,10 +1952,9 @@ impl<L: AgentLauncher> Core<L> {
         let (commands, receiver) = mpsc::channel(COMMAND_BUFFER);
         let (session_id, cwd) = (request.session_id.clone(), request.cwd.clone());
         let model = request.model.clone();
-        let goes_ahead = request
-            .spoken
-            .as_ref()
-            .is_some_and(|spoken| spoken.goes_ahead);
+        let (goes_ahead, asks_nothing) = request.spoken.as_ref().map_or((false, false), |spoken| {
+            (spoken.goes_ahead, spoken.asks_nothing)
+        });
         let context = SessionContext {
             effort: request.effort,
             agent: request.agent,
@@ -1994,6 +2001,7 @@ impl<L: AgentLauncher> Core<L> {
                 confined,
                 grants: Vec::new(),
                 goes_ahead,
+                asks_nothing,
                 routine_id: request.unwatched.map(|run| run.routine_id),
                 searched: HashSet::new(),
                 turn_limit: room::limit_on_record(&record),
@@ -2057,6 +2065,27 @@ impl<L: AgentLauncher> Core<L> {
             // It may not run at all.
             let _ = self.stop_session(session_id).await;
         }
+        Ok(())
+    }
+
+    /// The user said aloud that nothing more is to be asked in a chat they
+    /// speak with, or that they want to be asked again. A card that stands
+    /// goes the same way.
+    pub fn ask_nothing(&self, session_id: &str, on: bool) -> Result<(), CoreError> {
+        let record = self.recorder.events_after(session_id, 0)?;
+        let before = spoken::of(&record).ok_or(CoreError::UnknownSession)?;
+        if before.asks_nothing == on {
+            return Ok(());
+        }
+        let now = SpokenChat {
+            asks_nothing: on,
+            ..before
+        };
+        self.recorder.record(session_id, &spoken_to(now))?;
+        if let Some(entry) = lock(&self.shared.sessions).get_mut(session_id) {
+            entry.asks_nothing = on;
+        }
+        self.shared.opened.send_replace(());
         Ok(())
     }
 
@@ -3611,14 +3640,9 @@ impl Shared {
         let verdict = policy
             .as_ref()
             .map_or(Verdict::Ask(Risk::Normal), |policy| policy.evaluate(call));
-        let goes_ahead = policy
-            .as_ref()
-            .is_some_and(|policy| policy.goes_ahead_when_spoken(call))
-            && lock(&self.sessions)
-                .get_mut(session_id)
-                .is_some_and(|entry| {
-                    entry.goes_ahead && entry.is_own_question(call, tool_use_id.as_deref())
-                });
+        let goes_ahead = policy.as_ref().is_some_and(|policy| {
+            self.goes_ahead_aloud(session_id, policy, call, tool_use_id.as_deref())
+        });
         let verdict = if goes_ahead { Verdict::Allow } else { verdict };
         // An allowed question still needs the user: without answers in its
         // input the tool never finishes.
@@ -3791,10 +3815,12 @@ impl Shared {
                     let settled = self
                         .policy_for_call(session_id, call)
                         .and_then(|policy| match policy.evaluate(call) {
-                            Verdict::Allow => Some(Resolution {
-                                decision: Decision::AllowOnce,
-                                source: DecisionSource::Rule,
-                            }),
+                            Verdict::Allow => Some(ALLOWED_BY_RULE),
+                            Verdict::Ask(_)
+                                if self.goes_ahead_aloud(session_id, &policy, call, None) =>
+                            {
+                                Some(ALLOWED_BY_RULE)
+                            }
                             Verdict::Deny(DenyReason::NoPlan | DenyReason::NotInPlan) => {
                                 Some(HELD_BY_PLAN)
                             }
@@ -3807,6 +3833,25 @@ impl Shared {
                 }
             }
         }
+    }
+
+    /// Whether what the user said aloud is the answer to a question about the
+    /// call.
+    fn goes_ahead_aloud(
+        &self,
+        session_id: &str,
+        policy: &Policy,
+        call: ToolCall<'_>,
+        tool_use_id: Option<&str>,
+    ) -> bool {
+        let is_reversible = policy.goes_ahead_when_spoken(call);
+        let is_told = policy.goes_ahead_when_told_so(call);
+        lock(&self.sessions)
+            .get_mut(session_id)
+            .is_some_and(|entry| {
+                (entry.goes_ahead && is_reversible || entry.asks_nothing && is_told)
+                    && entry.is_own_question(call, tool_use_id)
+            })
     }
 
     fn saved_rules_on(&self) -> bool {
