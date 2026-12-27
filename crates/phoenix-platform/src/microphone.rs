@@ -13,7 +13,7 @@ use windows_sys::Win32::Media::Audio::{
 };
 use windows_sys::Win32::System::Com::{
     CLSCTX_ALL, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
-    CoUninitialize,
+    CoTaskMemFree, CoUninitialize,
 };
 use windows_sys::core::{GUID, HRESULT};
 
@@ -31,6 +31,7 @@ const CAPTURE_INTERFACE: GUID = GUID::from_u128(0xc8adbd64_e71e_48a0_a4de_185c39
 // system never changes.
 const DEFAULT_DEVICE: usize = 4;
 const ACTIVATE: usize = 3;
+const GET_ID: usize = 5;
 const INITIALIZE: usize = 3;
 const START: usize = 10;
 const STOP: usize = 11;
@@ -55,7 +56,11 @@ struct Properties {
 
 /// It is given back when it is dropped. The system shows the user that it is
 /// in use meanwhile.
-pub struct Microphone(Stream);
+pub struct Microphone {
+    stream: Stream,
+    /// Which one it is, as the system names it.
+    id: Vec<u16>,
+}
 
 /// What all programs together play on the loudspeaker the user has set.
 pub struct Loudspeaker(Stream);
@@ -64,14 +69,27 @@ impl Microphone {
     /// The one the user has set as theirs. `PermissionDenied` when they do
     /// not let programs have it, `NotFound` when there is none.
     pub fn open() -> io::Result<Self> {
-        Stream::open(eCapture, 0).map(Self)
+        let _thread = ThreadInCom::enter();
+        // Asked for first: when the user sets another one in between, that is
+        // seen the next time they are compared.
+        let id = id_of(&users_device(eCapture)?)?;
+        let stream = Stream::open(eCapture, 0)?;
+        Ok(Self { stream, id })
+    }
+
+    /// Whether the user has set another one meanwhile. This one goes on
+    /// giving its sound, or its silence, all the same.
+    pub fn is_another_set(&self) -> bool {
+        users_device(eCapture)
+            .and_then(|device| id_of(&device))
+            .is_ok_and(|id| id != self.id)
     }
 
     /// Hands on what was heard since the last time, with the moment each
     /// part began in steps of 100 nanoseconds; does not wait. An error when
     /// it is gone, after which it is opened anew.
     pub fn read(&mut self, take: impl FnMut(u64, &[i16])) -> io::Result<()> {
-        self.0.read(take)
+        self.stream.read(take)
     }
 }
 
@@ -129,24 +147,15 @@ impl Drop for ThreadInCom {
     }
 }
 
-/// What the user's own microphone or loudspeaker, the one they have set, can
-/// do under that interface. The thread has entered COM.
-pub(crate) fn of_the_users_device(direction: i32, interface: &GUID) -> io::Result<Object> {
+/// The user's own microphone or loudspeaker, the one they have set. The thread
+/// has entered COM.
+fn users_device(direction: i32) -> io::Result<Object> {
     type DefaultDevice =
         unsafe extern "system" fn(*mut c_void, i32, i32, *mut *mut c_void) -> HRESULT;
-    type Activate = unsafe extern "system" fn(
-        *mut c_void,
-        *const GUID,
-        u32,
-        *const c_void,
-        *mut *mut c_void,
-    ) -> HRESULT;
     let mut devices = Object(ptr::null_mut());
     let mut device = Object(ptr::null_mut());
-    let mut wanted = Object(ptr::null_mut());
-    // SAFETY: the places in the tables are those of these functions, each
-    // object was made by the call before it, and every place that is written
-    // is valid.
+    // SAFETY: the place in the table is that of this function, the object was
+    // made by the call before it, and every place that is written is valid.
     #[allow(unsafe_code)]
     unsafe {
         told(CoCreateInstance(
@@ -163,6 +172,43 @@ pub(crate) fn of_the_users_device(direction: i32, interface: &GUID) -> io::Resul
             eConsole,
             &raw mut device.0,
         ))?;
+    }
+    Ok(device)
+}
+
+/// The system's name of a device, which no other one has.
+fn id_of(device: &Object) -> io::Result<Vec<u16>> {
+    type GetId = unsafe extern "system" fn(*mut c_void, *mut *mut u16) -> HRESULT;
+    let mut text = ptr::null_mut();
+    // SAFETY: as above; the text ends with a zero, and is ours to give back
+    // once it is read.
+    #[allow(unsafe_code)]
+    unsafe {
+        let get_id: GetId = function(device.0, GET_ID);
+        told(get_id(device.0, &raw mut text))?;
+        let length = (0..).take_while(|at| *text.add(*at) != 0).count();
+        let id = std::slice::from_raw_parts(text, length).to_vec();
+        CoTaskMemFree(text.cast());
+        Ok(id)
+    }
+}
+
+/// What the user's own microphone or loudspeaker can do under that interface.
+/// The thread has entered COM.
+pub(crate) fn of_the_users_device(direction: i32, interface: &GUID) -> io::Result<Object> {
+    type Activate = unsafe extern "system" fn(
+        *mut c_void,
+        *const GUID,
+        u32,
+        *const c_void,
+        *mut *mut c_void,
+    ) -> HRESULT;
+    let device = users_device(direction)?;
+    let mut wanted = Object(ptr::null_mut());
+    // SAFETY: the place in the table is that of this function, and what is
+    // written is valid.
+    #[allow(unsafe_code)]
+    unsafe {
         let activate: Activate = function(device.0, ACTIVATE);
         told(activate(
             device.0,
@@ -316,5 +362,22 @@ pub(crate) fn told(answer: HRESULT) -> io::Result<()> {
         E_ACCESSDENIED => Err(io::ErrorKind::PermissionDenied.into()),
         NOT_FOUND => Err(io::ErrorKind::NotFound.into()),
         other => Err(io::Error::other(format!("the system says {other:#x}"))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn microphone_knows_when_the_user_has_set_another_one() {
+        // A computer without one has nothing to compare.
+        let Ok(mut microphone) = Microphone::open() else {
+            return;
+        };
+        assert!(!microphone.id.is_empty());
+        assert!(!microphone.is_another_set());
+        microphone.id.push(0);
+        assert!(microphone.is_another_set());
     }
 }

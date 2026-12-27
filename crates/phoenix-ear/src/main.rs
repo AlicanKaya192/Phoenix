@@ -176,6 +176,8 @@ mod hearing {
     /// Whoever turns it up hears it at once.
     const LOOKS_HOW_LOUD_AFTER: Duration = Duration::from_millis(100);
     const TRIES_AGAIN_AFTER: Duration = Duration::from_secs(3);
+    /// The user may set another microphone while this one is there still.
+    const COMPARES_AFTER: Duration = Duration::from_secs(1);
     /// The large model fills most of a gigabyte; it goes when nobody called
     /// for so long.
     const KEEPS_LARGE_FOR: Duration = Duration::from_secs(300);
@@ -716,7 +718,7 @@ mod hearing {
         }
     }
 
-    /// Until the microphone is lost, or not wanted any more; `None` when
+    /// Until the microphone is lost, not the user's or not wanted any more; `None` when
     /// nobody listens to what comes of it.
     fn hand_on(
         mut microphone: Microphone,
@@ -726,6 +728,7 @@ mod hearing {
         let (mut both, mut echo) = (Played::default(), Echo::default());
         let mut own = Own::default();
         let mut tried = Tried::default();
+        let mut compared = Instant::now();
         while is_wanted.load(Ordering::Relaxed)
             && microphone
                 .read(|at, sound| {
@@ -741,6 +744,12 @@ mod hearing {
                     let (heard, played) = (heard.to_vec(), played.to_vec());
                     news.send(News::Block(Block { heard, played })).ok()?;
                 }
+            }
+            if compared.elapsed() > COMPARES_AFTER {
+                if microphone.is_another_set() {
+                    break;
+                }
+                compared = Instant::now();
             }
             thread::sleep(BETWEEN_READS);
         }
