@@ -494,6 +494,37 @@ async fn agent_that_hears_nothing_while_it_works_is_interrupted_for_a_message_wa
 }
 
 #[tokio::test]
+async fn message_wanted_now_goes_ahead_of_a_card_the_agent_waits_on() {
+    let mut harness = harness("send-now-card");
+    let session = harness.started_session().await;
+    let asked = harness.ask("curl http://127.0.0.1");
+    harness
+        .expect(|kind| matches!(kind, EventKind::PermissionRequested { .. }))
+        .await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    let second = harness.queued_as("iki").await;
+
+    harness.send_now(&session, &second).await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { message_id } if *message_id == second))
+        .await;
+    assert!(!asked.await.expect("the card is closed").allow);
+    // The card closes on its own time.
+    for _ in 0..2 {
+        harness
+            .expect(|kind| match kind {
+                EventKind::PermissionResolved { decision, .. } => *decision == Decision::Deny,
+                EventKind::UserMessage { text } => text == "iki",
+                _ => false,
+            })
+            .await;
+    }
+    assert_eq!(harness.stage.received(), ["ilk", "iki"]);
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
 async fn interjected_message_goes_to_the_agent_at_once() {
     let mut harness = harness("interject");
     let session = harness.started_session().await;

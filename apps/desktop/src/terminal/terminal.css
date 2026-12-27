@@ -139,6 +139,11 @@
   padding: 8px 4px 0 16px;
 }
 
+/* The page's letters stand closer; measured like that, a terminal's last one is cut. */
+.trm-ekran .xterm {
+  letter-spacing: 0;
+}
+
 .trm-ekran {
   height: 100%;
 }

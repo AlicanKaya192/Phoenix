@@ -1077,6 +1077,8 @@ async fn accept<L: AgentLauncher>(
         Delivery::Interrupt => {
             context.shared.hold_turn(&context.session_id, &message);
             let (_, routed) = take_route(context, turn, &message);
+            // Whoever asked is gone; an answer would reach nobody.
+            context.shared.withdraw_cards(&context.session_id);
             restart(context, agent, turn).await?;
             if let Some(routed) = routed {
                 record(context, &routed)?;
@@ -1111,7 +1113,9 @@ async fn send_now<L: AgentLauncher>(
         return Ok(());
     };
     record(context, &EventKind::MessageDequeued { message_id })?;
-    let delivery = if hears_while_it_works(context.agent) {
+    // With a card open it waits for the answer, and hears nothing before.
+    let (waits_on_a_card, _) = context.shared.cards_of(&context.session_id);
+    let delivery = if hears_while_it_works(context.agent) && !waits_on_a_card {
         // They go to the model that works on the turn.
         message.route = None;
         Delivery::Interject
