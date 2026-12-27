@@ -1,4 +1,4 @@
-import { Karakter, Kutu } from "../ada/Ada";
+import { Karakter, type KutuOlcusu } from "../ada/Ada";
 import type { KarakterHali } from "../ada/adaAyari";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { Simge } from "../ortak/Simge";
@@ -16,14 +16,20 @@ interface SesliKutuProps {
   onSustur: () => void;
 }
 
-/** The island while the user speaks with Phoenix: that it listens, and what it understood. */
-export function SesliKutu({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
+export const sesliKutusu = ({ tur }: SesliKutuProps["hal"]): KutuOlcusu => ({
+  acik: tur === "gitmedi",
+  genislik: GENISLIK[tur],
+  tur: "sesli",
+});
+
+/** On the island while the user speaks with Phoenix: that it listens, and what it understood. */
+export function SesliIci({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
   const m = useSesliMetinleri();
   const sorMetni = useAdaSorMetinleri();
   const alt = hal.tur === "dinliyor" ? m.soyle : hal.tur === "duydu" ? hal.metin : null;
   const gitmedi = hal.tur === "gitmedi";
   return (
-    <Kutu acik={gitmedi} genislik={GENISLIK[hal.tur]} tur="sesli">
+    <>
       <div className="ada-bas">
         <Karakter hal={karakter} boyut={30} />
         <div className="ada-yazi" role="status">
@@ -58,6 +64,6 @@ export function SesliKutu({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
           </span>
         </p>
       )}
-    </Kutu>
+    </>
   );
 }

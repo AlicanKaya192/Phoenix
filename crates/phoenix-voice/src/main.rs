@@ -94,9 +94,12 @@ impl Told {
 #[cfg(windows)]
 mod saying {
     use super::{Line, Order, Told, orders, tell};
+    use phoenix_voice::quiet::without_quiet_edges;
+    use phoenix_voice::reading::read_out;
     use phoenix_voice::text::{language_of, pieces, plain};
     use phoenix_voice::{RATE, Speaker, Voice, Wish};
     use std::collections::HashMap;
+    use std::io;
     use std::path::Path;
     use std::process;
     use std::sync::Arc;
@@ -111,6 +114,9 @@ mod saying {
     const STEPS: usize = 8;
     const SPEED: f32 = 1.05;
     const BREATH: usize = RATE * 18 / 100;
+    /// What stays of the model's own quiet before a sentence and after it.
+    const BEFORE: usize = RATE * 3 / 100;
+    const AFTER: usize = RATE * 6 / 100;
 
     /// The loudspeaker gives back a sound before the last of it was heard.
     const LINGERS: Duration = Duration::from_millis(200);
@@ -194,7 +200,7 @@ mod saying {
             };
             if text.is_learned {
                 if !learned.contains_key(&text.text)
-                    && let Ok(sound) = voice.say(&text.text, &text.language, STEPS, SPEED)
+                    && let Ok(sound) = said(&mut voice, &text.text, &text.language)
                 {
                     learned.insert(text.text, sound);
                 }
@@ -207,11 +213,15 @@ mod saying {
                 continue;
             }
             let language = language_of(&text.text, &text.language).to_owned();
-            for piece in pieces(&plain(&text.text)) {
+            for piece in pieces(&read_out(&plain(&text.text), &language)) {
                 if now.load(Ordering::SeqCst) != text.turn {
                     break;
                 }
-                let Ok(mut sound) = voice.say(&piece, &language, STEPS, SPEED) else {
+                // The card may have been taken for a moment; a sentence that is
+                // missing without a word is worse than one that comes late.
+                let made = said(&mut voice, &piece, &language)
+                    .or_else(|_| said(&mut voice, &piece, &language));
+                let Ok(mut sound) = made else {
                     continue;
                 };
                 sound.resize(sound.len() + BREATH, 0.0);
@@ -220,6 +230,11 @@ mod saying {
             made += 1;
             let _ = sounds.send(Sound::End(made));
         }
+    }
+
+    fn said(voice: &mut Voice, text: &str, language: &str) -> io::Result<Vec<f32>> {
+        let sound = voice.say(text, language, STEPS, SPEED)?;
+        Ok(without_quiet_edges(&sound, BEFORE, AFTER).to_vec())
     }
 
     /// What Phoenix wants of the voice by now.

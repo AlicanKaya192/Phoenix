@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kaldirildiginiBildir } from "../ada/sohbetteAc";
-import { ISE_AIT, ONA_DEGIL, PROJE } from "../durum/yanSozler";
+import { BILGISAYAR_GEREK, ISE_AIT, ONA_DEGIL, PROJE } from "../durum/yanSozler";
 import type { OturumOlaylari } from "../oda/odaDurumu";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
@@ -13,6 +13,8 @@ export type YanSonuc =
   | { tur: "ise"; soru: string }
   /** It is a project of its own, and gets a chat of its own. */
   | { tur: "proje"; soru: string }
+  /** It needs the windows of other programs, and that is switched off. */
+  | { tur: "bilgisayar"; soru: string }
   | { tur: "hic" };
 
 export function yanSonucu(soru: string, yanit: string): YanSonuc {
@@ -22,6 +24,9 @@ export function yanSonucu(soru: string, yanit: string): YanSonuc {
   }
   if (metin.startsWith(PROJE)) {
     return { tur: "proje", soru };
+  }
+  if (metin.startsWith(BILGISAYAR_GEREK)) {
+    return { tur: "bilgisayar", soru };
   }
   return metin === "" || metin.startsWith(ONA_DEGIL)
     ? { tur: "hic" }
@@ -40,13 +45,16 @@ interface YanSoruGirdisi {
   cekirdek: Pick<Istemci, "istek">;
   olaylar: OturumOlaylari;
   is: SurenIs | null;
-  baslat: (istem: string, surenIs: string) => Promise<SorulanOturum | null>;
+  /** `aside` is for the agent alone. */
+  baslat: (istem: string, surenIs: string, aside?: string) => Promise<SorulanOturum | null>;
+  /** What can be made good again is done there without asking. */
+  sormadan: boolean;
 }
 
 const YOK: readonly Event[] = [];
 
 /** Answers what has nothing to do with the work that goes on, in a chat of its own beside it. */
-export function useYanSoru({ cekirdek, olaylar, is, baslat }: YanSoruGirdisi) {
+export function useYanSoru({ cekirdek, olaylar, is, baslat, sormadan }: YanSoruGirdisi) {
   const [oturum, setOturum] = useState<(SorulanOturum & { is: number }) | null>(null);
   /** Said, and not yet with the agent. */
   const [yolda, setYolda] = useState<readonly string[]>([]);
@@ -56,25 +64,30 @@ export function useYanSoru({ cekirdek, olaylar, is, baslat }: YanSoruGirdisi) {
   const kuyruk = useRef(Promise.resolve());
   const simdiki = useRef(oturum);
 
-  const guncel = useRef({ is, baslat });
+  const guncel = useRef({ is, baslat, sormadan });
   useEffect(() => {
-    guncel.current = { is, baslat };
+    guncel.current = { is, baslat, sormadan };
   });
 
   const sor = useCallback(
-    (metin: string) => {
+    (metin: string, aside?: string) => {
       setYolda((onceki) => [...onceki, metin]);
       const gonder = async () => {
-        const { is, baslat } = guncel.current;
+        const { is, baslat, sormadan } = guncel.current;
         if (simdiki.current && simdiki.current.is === (is?.sira ?? 0)) {
           await cekirdek.istek({
             method: "send_message",
-            params: { session_id: simdiki.current.kimlik, text: metin, delivery: "queue" },
+            params: {
+              session_id: simdiki.current.kimlik,
+              text: metin,
+              delivery: "queue",
+              ...(aside && { spoken: { goes_ahead: sormadan, aside } }),
+            },
           });
           setVerilen((kac) => kac + 1);
           return;
         }
-        const yeni = await baslat(metin, is?.soz ?? "");
+        const yeni = await baslat(metin, is?.soz ?? "", aside);
         simdiki.current = yeni && { ...yeni, is: is?.sira ?? 0 };
         setOturum(simdiki.current);
         setVerilen(yeni ? 1 : 0);

@@ -1,7 +1,16 @@
 const KOD_CITI = /^\s*(```|~~~)/;
 const SONU = "[.!?…][\"')\\]*_]*";
+/** Written short: the point ends no sentence. `reading.rs` says them whole. */
+const KISALTMA =
+  "(?:[Dd]r|[Pp]rof|[Dd]oç|[Aa]v|[Ss]n|[Öö]rn|[Bb]kz|vb|vs|[Mm]rs?|etc|[Ee]\\.g|[Ii]\\.e)";
+/**
+ * Not after "Dr.", nor after "3." where it goes on with a small letter: that is "the third". As
+ * long as nothing follows a number, nobody can tell.
+ */
+const BITIRMEZ = `(?<!(?:^|[\\s("'])${KISALTMA}\\.)(?!(?<=\\d\\.)\\s+(?:\\p{Ll}|$))`;
 /** The end of a sentence or of a line, with the space after it. */
-const CUMLE_SONU = new RegExp(`${SONU}\\s+|\\n+`, "g");
+const CUMLE_SONU = new RegExp(`${SONU}${BITIRMEZ}\\s+|\\n+`, "gu");
+const CUMLE_ARASI = new RegExp(`(?<=${SONU})${BITIRMEZ}\\s+|\\n+`, "u");
 
 /**
  * What can be said by now of an answer that still grows, after its first `soylenen` letters: whole
@@ -26,15 +35,15 @@ export function soylenecek(
   return { metin: kalan.slice(0, son).trim(), sonra: soylenen + son };
 }
 
-/** Where the first words of a sentence end and it begins to go into detail. */
-const AYRINTI = /[:;]\s/;
+/** Where the first words of a sentence end and it begins to go into detail; no number is one. */
+const AYRINTI = /[:;]\s(?=[^\d]*$)/;
 
 /**
  * What is said of work that is done: that it is, or what is still asked. Whoever wanted it sees
  * the rest, and reads in the chat what the agent has to say of it.
  */
 export function isSonu(metin: string): string {
-  const cumleler = metin.trim().split(new RegExp(`(?<=${SONU})\\s+|\\n+`));
+  const cumleler = metin.trim().split(CUMLE_ARASI);
   const son = cumleler.at(-1) ?? "";
   if (son.endsWith("?")) {
     return son;

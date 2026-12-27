@@ -23,6 +23,20 @@ const SITELER: readonly [readonly string[], string][] = [
   [["figma"], "https://www.figma.com/"],
 ];
 
+/** Of these there is a program too, which is wanted where it is installed. */
+const PROGRAMI_DA_OLAN = new Set([
+  "https://web.whatsapp.com/",
+  "https://discord.com/app",
+  "https://open.spotify.com/",
+  "https://chatgpt.com/",
+  "https://claude.ai/",
+  "https://www.figma.com/",
+]);
+
+export function programiDaVarMi(adres: string): boolean {
+  return PROGRAMI_DA_OLAN.has(adres);
+}
+
 /** What Turkish puts to the end of a name that is opened or gone to. */
 const EK = /^(?:'?[yn]?[aeıiuü])?$/;
 

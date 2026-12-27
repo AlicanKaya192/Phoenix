@@ -44,6 +44,9 @@ pub enum Wish {
         /// Where it is on the web, if no such program is there.
         #[serde(default)]
         address: Option<String>,
+        /// For that address, as below.
+        #[serde(default)]
+        browser: Option<Browser>,
     },
     Browse {
         address: String,
@@ -73,8 +76,29 @@ pub enum Browser {
 
 #[cfg(windows)]
 impl Browser {
+    pub const ALL: [Self; 6] = [
+        Self::Brave,
+        Self::Chrome,
+        Self::Edge,
+        Self::Firefox,
+        Self::Opera,
+        Self::Vivaldi,
+    ];
+
+    /// What its windows have at the end of their titles.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Brave => "Brave",
+            Self::Chrome => "Chrome",
+            Self::Edge => "Edge",
+            Self::Firefox => "Firefox",
+            Self::Opera => "Opera",
+            Self::Vivaldi => "Vivaldi",
+        }
+    }
+
     /// The name the system knows it by, wherever it was installed.
-    fn program(self) -> &'static str {
+    pub fn program(self) -> &'static str {
         match self {
             Self::Brave => "brave.exe",
             Self::Chrome => "chrome.exe",
@@ -161,6 +185,7 @@ use on_this_system::done;
 #[cfg(windows)]
 mod on_this_system {
     use super::{Browser, Outcome, Wish, find, is_on_the_web};
+    use crate::open_site::went_on_there;
     use phoenix_platform::{
         InstalledProgram, Key, Media, battery, brightness, installed_programs, loudness, media,
         open_installed, press, set_brightness, set_loudness, set_muted, start, start_with,
@@ -201,7 +226,11 @@ mod on_this_system {
                 },
                 None => Outcome::Unknown,
             }),
-            Wish::Open { name, address } => open(name, address.as_deref()),
+            Wish::Open {
+                name,
+                address,
+                browser,
+            } => open(name, address.as_deref(), *browser),
             Wish::Browse { address, browser } => browse(address, *browser),
             keys => match keys_of(keys) {
                 Some(keys) => press(&keys).map(|()| Outcome::Done),
@@ -242,6 +271,9 @@ mod on_this_system {
         if !is_on_the_web(address) {
             return Ok(Outcome::Unknown);
         }
+        if went_on_there(address, browser) {
+            return Ok(Outcome::Done);
+        }
         match browser {
             None => start(address).map(|()| Outcome::Done),
             // It may not be there; an agent can say so.
@@ -273,14 +305,14 @@ mod on_this_system {
         (level * 100.0).round() as i16
     }
 
-    fn open(name: &str, address: Option<&str>) -> io::Result<Outcome> {
+    fn open(name: &str, address: Option<&str>, browser: Option<Browser>) -> io::Result<Outcome> {
         let mut programs = PROGRAMS.lock().unwrap_or_else(PoisonError::into_inner);
         if find(&programs, name).is_none() {
             // It may have been installed since.
             *programs = installed_programs()?;
         }
         let Some(program) = find(&programs, name) else {
-            return address.map_or(Ok(Outcome::Unknown), |address| browse(address, None));
+            return address.map_or(Ok(Outcome::Unknown), |address| browse(address, browser));
         };
         open_installed(program)?;
         Ok(Outcome::Opened {
@@ -407,15 +439,17 @@ mod tests {
             wish(json!({"do": "open", "name": name})),
             Some(Wish::Open {
                 name: name.clone(),
-                address: None
+                address: None,
+                browser: None
             })
         );
         let address = "https://www.youtube.com/".to_owned();
         assert_eq!(
-            wish(json!({"do": "open", "name": name, "address": address})),
+            wish(json!({"do": "open", "name": name, "address": address, "browser": "brave"})),
             Some(Wish::Open {
                 name,
-                address: Some(address)
+                address: Some(address),
+                browser: Some(Browser::Brave)
             })
         );
         let address = "https://www.youtube.com/".to_owned();

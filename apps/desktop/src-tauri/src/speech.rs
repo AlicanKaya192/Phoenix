@@ -408,10 +408,11 @@ pub fn hear_ear(page: Webview, speech: tauri::State<'_, Speech>, tell: Channel<V
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EarOrder {
-    /// Whatever comes next is meant, without the name.
+    /// The next thing said is meant, without the name.
     Open,
-    /// Everything said is meant, until it is told to forget.
-    Attend,
+    /// A question stands: what is said may be its answer, until it is told to
+    /// forget.
+    Ask,
     Forget,
     /// Nothing can follow what was said so far.
     Take,
@@ -421,7 +422,7 @@ pub enum EarOrder {
 pub async fn order_ear(speech: tauri::State<'_, Speech>, order: EarOrder) -> Result<(), String> {
     speech.order_ear(match order {
         EarOrder::Open => "open",
-        EarOrder::Attend => "attend",
+        EarOrder::Ask => "ask",
         EarOrder::Forget => "forget",
         EarOrder::Take => "take",
     })

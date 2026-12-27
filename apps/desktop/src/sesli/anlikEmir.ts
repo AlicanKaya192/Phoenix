@@ -11,7 +11,7 @@ export type HemenIstek =
   | { do: Yalin }
   | { do: "loudness" | "brightness"; percent: number }
   /** Where no such program is, the site at the address is opened. */
-  | { do: "open"; name: string; address?: string }
+  | { do: "open"; name: string; address?: string; browser?: Tarayici }
   /** Without a browser, in the one the system opens a link in. */
   | { do: "browse"; address: string; browser?: Tarayici }
   /** `date` is `null` for today, else year, month and day. */

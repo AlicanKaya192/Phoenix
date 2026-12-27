@@ -3,10 +3,11 @@
 //!
 //! `phoenix-ear <small model> <large model> <language> [<folder>]` tells one
 //! line of JSON for each thing on its output, and takes one word for each on
-//! its input: `open`, `attend`, `forget`, `take`, `pause`, `resume`. Between the
-//! last two Phoenix speaks itself, and only who speaks over it is heard. `take`
-//! ends the pause after which a wish is over. The folder holds the models of
-//! the graphics card; once they are loaded, they do it all.
+//! its input: `open`, `ask`, `forget`, `take`, `pause`, `resume`. Between the
+//! last two Phoenix speaks itself, and only who says its name over it is
+//! heard, or who answers what it asks. `take` ends the pause after which a
+//! wish is over. The folder holds the models of the graphics card; once they
+//! are loaded, they do it all.
 //!
 //! From `write <language>` to `written` it only writes down what is said, and
 //! nothing of that is a wish. With `-` for its own language it does nothing
@@ -28,12 +29,19 @@ enum Line {
     /// This was said so far; more may follow, and then this never was.
     SoFar {
         text: String,
+        #[serde(skip_serializing_if = "is_false")]
+        nameless: bool,
     },
+    /// `nameless`: it was said while a question stands, without the name.
+    /// Where it answers nothing, it was said to somebody else.
     Wants {
         text: String,
+        #[serde(skip_serializing_if = "is_false")]
+        nameless: bool,
     },
     Nothing,
-    /// Somebody speaks over Phoenix. What they say follows, or `nobody`.
+    /// Somebody calls Phoenix while it speaks, or answers it. What they say
+    /// follows, or `nobody`.
     Over,
     Nobody,
     /// Who was heard is not any more, and nothing came of it.
@@ -50,6 +58,11 @@ enum Line {
     Deaf {
         why: Why,
     },
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_false(it: &bool) -> bool {
+    !*it
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -74,7 +87,7 @@ fn tell(line: &Line) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Order {
     Open,
-    Attend,
+    Ask,
     Forget,
     Take,
     Pause,
@@ -91,7 +104,7 @@ impl Order {
         }
         match line {
             "open" => Some(Self::Open),
-            "attend" => Some(Self::Attend),
+            "ask" => Some(Self::Ask),
             "forget" => Some(Self::Forget),
             "take" => Some(Self::Take),
             "pause" => Some(Self::Pause),
@@ -420,6 +433,8 @@ mod hearing {
         // As the voice tells it. Where it goes on after nobody spoke over it
         // after all, it may not tell so again.
         let mut is_speaking = false;
+        // The voice holds its tongue for somebody.
+        let mut is_held = false;
         let mut is_paused = false;
         let mut over = Over::default();
         // Set once nobody wants the text that is being read any more.
@@ -466,8 +481,12 @@ mod hearing {
                 News::Block(block) if is_paused => {
                     if over.push(&block.heard, &block.played) {
                         is_paused = false;
-                        tell(&Line::Over);
-                        let _ = texts.send(Job::Load);
+                        // Anybody else has to say the name first.
+                        if ear.is_answered_over() {
+                            is_held = true;
+                            tell(&Line::Over);
+                            let _ = texts.send(Job::Load);
+                        }
                         ear.speaks_over(&over.take_before())
                     } else {
                         Vec::new()
@@ -477,9 +496,16 @@ mod hearing {
                 News::Name(said) => ear.name_read(&said),
                 News::Text(number, said) => {
                     let asks = ear.text_read(number, &said);
-                    if let Some(text) = ear.meant_so_far() {
-                        let text = text.to_owned();
-                        tell(&Line::SoFar { text });
+                    match ear.meant_so_far() {
+                        Some(Told::Wants(text)) => {
+                            let nameless = false;
+                            tell(&Line::SoFar { text, nameless });
+                        }
+                        Some(Told::Answers(text)) => {
+                            let nameless = true;
+                            tell(&Line::SoFar { text, nameless });
+                        }
+                        _ => {}
                     }
                     asks
                 }
@@ -488,9 +514,13 @@ mod hearing {
                     let begun = if is_paused { over.end() } else { None };
                     is_speaking = false;
                     is_paused = false;
+                    is_held = false;
+                    ear.phoenix_is_done();
                     begun.map_or_else(Vec::new, |begun| {
-                        tell(&Line::Over);
-                        let _ = texts.send(Job::Load);
+                        if ear.is_answered_over() {
+                            tell(&Line::Over);
+                            let _ = texts.send(Job::Load);
+                        }
                         ear.speaks_over(&begun)
                     })
                 }
@@ -511,17 +541,18 @@ mod hearing {
                             let _ = texts.send(Job::Load);
                             ear.open();
                         }
-                        Order::Attend => {
+                        Order::Ask => {
                             let _ = texts.send(Job::Load);
-                            ear.attend();
+                            ear.ask();
                         }
                         Order::Forget => ear.forget(),
                         Order::Take | Order::Resume | Order::Write(_) | Order::Written => {}
                         Order::Pause => {
                             is_speaking = true;
-                            is_paused = !ear.phoenix_speaks();
+                            is_held = ear.phoenix_speaks();
+                            is_paused = ear.is_idle();
                             over.begin();
-                            if !is_paused {
+                            if is_held {
                                 tell(&Line::Over);
                             }
                         }
@@ -532,6 +563,7 @@ mod hearing {
             };
             if is_speaking && !is_paused && ear.is_idle() {
                 is_paused = true;
+                is_held = false;
                 over.begin();
             }
             if let Some(piece) = piece {
@@ -553,10 +585,21 @@ mod hearing {
                     }
                     Ask::Tell(Told::Called) => {
                         let _ = texts.send(Job::Load);
+                        if is_speaking && !is_held {
+                            is_held = true;
+                            tell(&Line::Over);
+                        }
                         tell(&Line::Called);
                     }
                     Ask::Tell(Told::Waits) => tell(&Line::Waits),
-                    Ask::Tell(Told::Wants(text)) => tell(&Line::Wants { text }),
+                    Ask::Tell(Told::Wants(text)) => {
+                        let nameless = false;
+                        tell(&Line::Wants { text, nameless });
+                    }
+                    Ask::Tell(Told::Answers(text)) => {
+                        let nameless = true;
+                        tell(&Line::Wants { text, nameless });
+                    }
                     Ask::Tell(Told::Nothing) => tell(&Line::Nothing),
                     Ask::Tell(Told::Nobody) => tell(&Line::Nobody),
                 }
@@ -786,14 +829,23 @@ mod tests {
         assert_eq!(line(Line::Nobody), r#"{"told":"nobody"}"#);
         let wants = Line::Wants {
             text: "saat \"kaç\"?".to_owned(),
+            nameless: false,
         };
         assert_eq!(line(wants), r#"{"told":"wants","text":"saat \"kaç\"?"}"#);
+        let answer = Line::Wants {
+            text: "evet".to_owned(),
+            nameless: true,
+        };
+        assert_eq!(
+            line(answer),
+            r#"{"told":"wants","text":"evet","nameless":true}"#
+        );
         let deaf = Line::Deaf {
             why: Why::NotAllowed,
         };
         assert_eq!(line(deaf), r#"{"told":"deaf","why":"not_allowed"}"#);
         assert_eq!(Order::read("open\r\n"), Some(Order::Open));
-        assert_eq!(Order::read("attend"), Some(Order::Attend));
+        assert_eq!(Order::read("ask"), Some(Order::Ask));
         assert_eq!(Order::read("rm -rf"), None);
         assert_eq!(Order::read("write pt\r\n"), Some(Order::Write("pt")));
         assert_eq!(Order::read("write xx"), None);

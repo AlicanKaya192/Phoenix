@@ -1,6 +1,6 @@
+import { Kutu } from "../ada/Ada";
 import { CevapKarti } from "../cevap/CevapUygulama";
-import "../ada/ada.css";
-import { SesliKutu } from "./SesliKutu";
+import { SesliIci, sesliKutusu } from "./SesliKutu";
 import type { SesliSecimi } from "./SesliSaglayici";
 import type { SesliHal } from "./useSesliSohbet";
 
@@ -22,7 +22,9 @@ export function SesliTasarimi() {
         <figure key={ad}>
           <div className="ada-masa">
             <div className="ada-alan">
-              <SesliKutu hal={hal} karakter="sakin" ajan="Claude" onSustur={hicbirSey} />
+              <Kutu {...sesliKutusu(hal)}>
+                <SesliIci hal={hal} karakter="sakin" ajan="Claude" onSustur={hicbirSey} />
+              </Kutu>
             </div>
           </div>
           <figcaption>{ad}</figcaption>

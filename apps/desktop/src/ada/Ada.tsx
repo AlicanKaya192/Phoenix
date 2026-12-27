@@ -56,23 +56,37 @@ export interface AdaProps {
 
 /** The island (v3b.py `island`, `island_board`). */
 export function Ada(ozellikler: AdaProps) {
+  return (
+    <Kutu {...adaKutusu(ozellikler)}>
+      <AdaIci {...ozellikler} />
+    </Kutu>
+  );
+}
+
+/** How large the island is, by what it shows. */
+export function adaKutusu({ icerik, acik = false, serit = false }: AdaProps): KutuOlcusu {
+  if (serit) {
+    return { acik: false, genislik: SERIT.width, tur: "bosta", serit };
+  }
+  return icerik.tur === "izin"
+    ? { acik: true, genislik: GENISLIK.izin, tur: "izin" }
+    : { acik, genislik: acik ? ACIK_GENISLIK : kapaliGenislik(icerik), tur: icerik.tur };
+}
+
+/** What stands in it. */
+export function AdaIci(ozellikler: AdaProps) {
   const { icerik, acik = false, serit = false } = ozellikler;
   if (serit) {
-    return <div className="ada ada-serit" style={SERIT} />;
+    return null;
   }
   if (icerik.tur === "izin") {
-    return (
-      <Kutu acik genislik={GENISLIK.izin} tur="izin">
-        <IzinIstegi {...ozellikler} icerik={icerik} />
-      </Kutu>
-    );
+    return <IzinIstegi {...ozellikler} icerik={icerik} />;
   }
-  const buyuk = acik && icerik.tur !== "bosta";
   return (
-    <Kutu acik={acik} genislik={acik ? ACIK_GENISLIK : kapaliGenislik(icerik)} tur={icerik.tur}>
+    <>
       <Ozet {...ozellikler} acik={acik} />
-      {acik && <Eylemler {...ozellikler} oturum={buyuk ? icerik.oturum : null} />}
-    </Kutu>
+      {acik && <Eylemler {...ozellikler} oturum={icerik.tur === "bosta" ? null : icerik.oturum} />}
+    </>
   );
 }
 
@@ -82,28 +96,33 @@ function kapaliGenislik(icerik: AdaProps["icerik"]): number {
     : GENISLIK[icerik.tur];
 }
 
-interface KutuProps {
+export interface KutuOlcusu {
   acik: boolean;
   genislik: number;
   tur: AdaIcerigi["tur"] | "sor" | "sesli";
-  children: ReactNode;
+  serit?: boolean;
 }
+
+export const SORMA_KUTUSU: KutuOlcusu = { acik: true, genislik: SORMA_GENISLIK, tur: "sor" };
 
 /** The island around the box the user asks in. */
 export function SormaKutusu({ children }: { children: ReactNode }) {
-  return (
-    <Kutu acik genislik={SORMA_GENISLIK} tur="sor">
-      {children}
-    </Kutu>
-  );
+  return <Kutu {...SORMA_KUTUSU}>{children}</Kutu>;
 }
 
-export function Kutu({ acik, genislik, tur, children }: KutuProps) {
+export function Kutu({
+  acik,
+  genislik,
+  tur,
+  serit = false,
+  children,
+}: KutuOlcusu & { children?: ReactNode }) {
   const olcu: CSSProperties = acik
     ? { width: genislik }
-    : { width: genislik, height: KAPALI_YUKSEKLIK };
+    : { width: genislik, height: serit ? SERIT.height : KAPALI_YUKSEKLIK };
+  const sinif = serit ? "ada ada-serit" : acik ? "ada ada-acik" : "ada";
   return (
-    <div className={acik ? "ada ada-acik" : "ada"} style={olcu} data-tur={tur}>
+    <div className={sinif} style={olcu} data-tur={serit ? undefined : tur}>
       {children}
     </div>
   );
