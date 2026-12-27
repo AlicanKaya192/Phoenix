@@ -85,6 +85,7 @@ export const fr: SohbetMetinleri = {
   eylemAraya: "intervient",
   eylemKes: "arrête le tour et envoie",
   siradaMesaj: (sayi) => (sayi === 1 ? "1 message en attente" : `${sayi} messages en attente`),
+  simdiGonder: "Envoyer maintenant",
   siraNotu: "Ils partent dans l’ordre à la fin du tour",
   mesajiDuzenle: "Modifier le message",
   kuyruktanCikar: "Retirer de la file",

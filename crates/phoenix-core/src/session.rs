@@ -167,6 +167,10 @@ pub(crate) enum Command {
         delivery: Delivery,
         taken: Taken,
     },
+    /// The user wants a message heard that waits behind the running turn.
+    SendNow {
+        message_id: String,
+    },
     Stop,
     /// "Pause all": the agent is suspended until `Resume`.
     Suspend,
@@ -511,6 +515,9 @@ async fn drive<L: AgentLauncher>(
                 } else {
                     accept(context, agent, turn, message, delivery).await
                 }
+            }
+            Input::Command(Some(Command::SendNow { message_id })) => {
+                send_now(context, agent, turn, &message_id).await
             }
             Input::Command(Some(Command::Suspend)) => suspend(context, agent, turn),
             Input::Command(Some(Command::Resume)) => resume(context, agent, turn),
@@ -1076,6 +1083,50 @@ async fn accept<L: AgentLauncher>(
             }
             deliver(context, agent, turn, &message).await
         }
+    }
+}
+
+/// Takes a message out of the queue and has the agent hear it. Nothing happens
+/// to one that is no longer there, nor while the turn before it has yet to
+/// reach the agent.
+async fn send_now<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    agent: &mut L::Session,
+    turn: &mut Turn,
+    message_id: &str,
+) -> Result<(), EndReason> {
+    if !turn.running || turn.pending.is_some() {
+        return Ok(());
+    }
+    let place = turn
+        .waiting
+        .iter()
+        // Summing the conversation up is a turn of its own.
+        .position(|queued| queued.message_id == message_id && !queued.message.compacts);
+    let Some(Queued {
+        message_id,
+        mut message,
+    }) = place.and_then(|place| turn.waiting.remove(place))
+    else {
+        return Ok(());
+    };
+    record(context, &EventKind::MessageDequeued { message_id })?;
+    let delivery = if hears_while_it_works(context.agent) {
+        // They go to the model that works on the turn.
+        message.route = None;
+        Delivery::Interject
+    } else {
+        Delivery::Interrupt
+    };
+    accept(context, agent, turn, message, delivery).await
+}
+
+/// Whether words handed to the agent in the middle of a turn reach it there.
+/// The others keep them until the turn is over.
+fn hears_while_it_works(agent: AgentKind) -> bool {
+    match agent {
+        AgentKind::Claude | AgentKind::Codex => true,
+        AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin => false,
     }
 }
 

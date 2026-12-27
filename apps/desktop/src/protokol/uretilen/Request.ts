@@ -76,7 +76,7 @@ pictures?: Array<string>,
 /**
  * The user says it aloud, and may have written in the chat so far.
  */
-spoken?: SpokenChat, } } | { "method": "hide_secrets", "params": { text: string, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_nothing", "params": { session_id: string, on: boolean, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "delete_session", "params": { session_id: string, } } | { "method": "mark_session", "params": { session_id: string, 
+spoken?: SpokenChat, } } | { "method": "send_queued_now", "params": { session_id: string, message_id: string, } } | { "method": "hide_secrets", "params": { text: string, } } | { "method": "list_picture_windows" } | { "method": "take_picture", "params": { window: string, } } | { "method": "forget_picture", "params": { id: string, } } | { "method": "answer_permission", "params": { request_id: string, fingerprint: string, decision: Decision, } } | { "method": "stop_session", "params": { session_id: string, } } | { "method": "ask_nothing", "params": { session_id: string, on: boolean, } } | { "method": "remove_session", "params": { session_id: string, } } | { "method": "delete_session", "params": { session_id: string, } } | { "method": "mark_session", "params": { session_id: string, 
 /**
  * Its name on the list; an empty one gives back its own.
  */

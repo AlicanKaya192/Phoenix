@@ -275,8 +275,6 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Kısayollar",
       "Hakkında",
     ]);
-    expect(screen.queryByText("Ayarlarda ara")).toBeNull();
-    expect(screen.queryByPlaceholderText("Ayarlarda ara")).toBeNull();
   });
 
   it("leaves out every control the core does not support yet", async () => {

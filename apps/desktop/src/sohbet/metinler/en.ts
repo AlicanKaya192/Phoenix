@@ -84,6 +84,7 @@ export const en: SohbetMetinleri = {
   eylemAraya: "interjects",
   eylemKes: "stops the turn and sends",
   siradaMesaj: (sayi) => (sayi === 1 ? "1 message queued" : `${sayi} messages queued`),
+  simdiGonder: "Send now",
   siraNotu: "They go in order when the turn ends",
   mesajiDuzenle: "Edit message",
   kuyruktanCikar: "Remove from queue",

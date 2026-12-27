@@ -99,6 +99,7 @@ export const ru: SohbetMetinleri = {
   eylemAraya: "вставляет сейчас",
   eylemKes: "прерывает ход и отправляет",
   siradaMesaj: (sayi) => `В очереди: ${sayi}`,
+  simdiGonder: "Отправить сейчас",
   siraNotu: "Уйдут по порядку, когда ход закончится",
   mesajiDuzenle: "Изменить сообщение",
   kuyruktanCikar: "Убрать из очереди",

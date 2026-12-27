@@ -236,16 +236,16 @@
 
 /* No room for both: the preview takes the place of the chat. */
 @media (max-width: 1180px) {
-  .main:has(+ .yan-panel.onz) {
+  .main:has(+ .yan-panel:is(.onz, :has(> .onz))) {
     display: none;
   }
 
-  .yan-panel.onz {
+  .yan-panel:is(.onz, :has(> .onz)) {
     flex: 1;
     width: auto;
   }
 
-  .onz > .panel-kenari {
+  :is(.onz, .yan-sutun:has(> .onz)) > .panel-kenari {
     display: none;
   }
 }

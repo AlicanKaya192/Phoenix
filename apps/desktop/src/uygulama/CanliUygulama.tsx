@@ -1,4 +1,12 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
 import { acikSohbetiBildir, ondeBildir } from "../ada/sesliSohbetKaydi";
@@ -37,6 +45,7 @@ import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { BelgePaneli } from "../belge/BelgePaneli";
 import type { PanelAdi } from "../belge/panelGenisligi";
+import { YanSutun } from "../belge/YanSutun";
 import { BelgeBaglami, belgeyeDair, belgeyiBul } from "../belgeler/belgeler";
 import { useBelgelerMetinleri } from "../belgeler/metinler";
 import { useBildirimler } from "../bildirim/useBildirimler";
@@ -52,6 +61,7 @@ import { useEkipMetinleri } from "../ekip/metinler";
 import { baslarMi, TanimSecimi, useTanimlar } from "../ekip/TanimSecimi";
 import { useEklentiMetinleri } from "../eklenti/metinler";
 import { CanliFark } from "../fark/CanliFark";
+import { FarkPaneli } from "../fark/FarkPaneli";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
 import { hafizaSorucu } from "../hafiza/istek";
@@ -457,8 +467,8 @@ function CanliEkranlar({
   // Whether the user lets chats move between providers, and the one about to.
   const [tasimaAcik, setTasimaAcik] = useState(false);
   const [tasinan, setTasinan] = useState<{ oturum: string; hedef: AjanTuru } | null>(null);
-  // The session whose changes are drawn in place of its chat.
-  const [farkiAcik, setFarkiAcik] = useState<{ kimlik: string; dosya?: string } | null>(null);
+  /** The file the changes begin with; without one the first of them. */
+  const [farkDosyasi, setFarkDosyasi] = useState<string | undefined>(undefined);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
   // One of them at a time: both stand beside the chat.
   const [yanPanel, setYanPanel] = useState<PanelAdi | null>(null);
@@ -472,6 +482,11 @@ function CanliEkranlar({
   const belgeMetni = useBelgelerMetinleri();
   const noktalarAcik = yanPanel === "noktalar";
   const agacAcik = yanPanel === "agac";
+  const farkAcik = yanPanel === "fark";
+  const farkiAc = (dosya?: string) => {
+    setFarkDosyasi(dosya);
+    setYanPanel("fark");
+  };
   const onizlemeAcik = yanPanel === "onizleme";
   /** Kept for as long as the window is there: what runs in them goes on in between. */
   const [terminaller] = useState(
@@ -1138,6 +1153,15 @@ function CanliEkranlar({
     await mesajYolla(secili, { metin: gidenMetin(taslak), gonderim: taslak.gonderim });
   };
 
+  const siradakiniSimdiGonder = (message_id: string) => {
+    if (secili !== null) {
+      void cekirdek.istek({
+        method: "send_queued_now",
+        params: { session_id: secili, message_id },
+      });
+    }
+  };
+
   const mesajiZamanla = async (session_id: string, text: string, at_ms: number) => {
     const neden = zamanEngeli ?? (await sonrakiIste({ kind: "add", session_id, text, at_ms }));
     gitmeyeniYaz(session_id, neden);
@@ -1334,7 +1358,7 @@ function CanliEkranlar({
       void cekirdek.istek({ method: "stop_session", params: { session_id: kimlik } }),
     farkiAc: (kimlik) => {
       oturumSec(kimlik);
-      setFarkiAcik({ kimlik });
+      farkiAc();
     },
     devret: (kimlik) => {
       setDevreden(kimlik);
@@ -1942,7 +1966,6 @@ function CanliEkranlar({
       simdi={simdi()}
     />
   );
-  const farkGorunur = acik !== null && klasor !== null && farkiAcik?.kimlik === secili;
   const claudeOturumlariniAc = () => {
     void gecmisiYenile();
     setIceAktarmaAcik(true);
@@ -2032,9 +2055,8 @@ function CanliEkranlar({
           setAcikAyar(null);
           setOdaAcik(false);
           setVaultAcik(false);
-          setFarkiAcik(null);
         }),
-      engel: ekranEngeli || farkGorunur ? undefined : "zatenAcik",
+      engel: ekranEngeli ? undefined : "zatenAcik",
     },
     vault: {
       calistir: () => setVaultAcik(true),
@@ -2066,8 +2088,8 @@ function CanliEkranlar({
       engel: doluBolmeEngeli,
     },
     degisiklikler: {
-      calistir: () => acik && setFarkiAcik({ kimlik: acik.kimlik }),
-      engel: oturumEngeli ?? (farkGorunur ? "zatenAcik" : undefined),
+      calistir: () => farkiAc(),
+      engel: oturumEngeli ?? (farkAcik ? "zatenAcik" : undefined),
     },
     "kontrol-noktalari": {
       calistir: () => setYanPanel("noktalar"),
@@ -2079,7 +2101,7 @@ function CanliEkranlar({
     },
     terminal: {
       calistir: terminaliDegistir,
-      engel: !terminaller ? "gizli" : (ekranEngeli ?? (farkGorunur ? "sohbeteDon" : undefined)),
+      engel: !terminaller ? "gizli" : ekranEngeli,
     },
     devret: {
       calistir: () => acik && eylemler.devret(acik.kimlik),
@@ -2188,7 +2210,7 @@ function CanliEkranlar({
           acik && klasor
             ? (dosya) => {
                 setOdaAcik(false);
-                setFarkiAcik({ kimlik: acik.kimlik, dosya });
+                farkiAc(dosya);
               }
             : undefined
         }
@@ -2433,7 +2455,6 @@ function CanliEkranlar({
   const yorumlariGonder = async (kimlik: string, mesaj: string) => {
     await arkadanGonder(kimlik, mesaj);
     yorumlariYaz(kimlik, []);
-    setFarkiAcik(null);
   };
   const acikNot = acik?.durum.not ?? null;
   const ustSerit = (
@@ -2452,7 +2473,7 @@ function CanliEkranlar({
         acik && klasor
           ? {
               onAltSohbet: acik.yazilabilir ? () => altSohbetAc(acik.kimlik) : undefined,
-              onDegisiklikler: kodda ? () => setFarkiAcik({ kimlik: acik.kimlik }) : undefined,
+              onDegisiklikler: kodda ? () => farkiAc() : undefined,
               onNoktalar: kodda ? () => setYanPanel("noktalar") : undefined,
               onOnizleme: kodda && kabuk.onizleme ? () => onizlemeyiAc() : undefined,
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
@@ -2472,15 +2493,10 @@ function CanliEkranlar({
             }
           : undefined
       }
-      onSohbeteDon={farkGorunur ? () => setFarkiAcik(null) : undefined}
       ajanlar={secili ? [seciliAjan] : []}
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
-      terminal={
-        terminaller && !farkGorunur
-          ? { acik: terminalAcik, onDegistir: terminaliDegistir }
-          : undefined
-      }
+      terminal={terminaller ? { acik: terminalAcik, onDegistir: terminaliDegistir } : undefined}
       onDevret={acik && devredilebilirMi(acik) ? () => eylemler.devret(acik.kimlik) : undefined}
       bas={cekmeceDugmesi}
       duzen={
@@ -2488,6 +2504,178 @@ function CanliEkranlar({
         (yer.dar ? <DuzenMenusu {...duzenSecimi} /> : <DuzenSecici {...duzenSecimi} />)
       }
       dar={yer.dar && bolmeli}
+    />
+  );
+
+  /** The one panel beside the chat. */
+  const yandaki = (): { ad: PanelAdi; icerik: ReactNode } | null => {
+    if (gosterilenKol) {
+      return {
+        ad: "kol",
+        icerik: (
+          <KolPaneli
+            kollar={acikKollar.map((kol) => ({ kol, hal: kolunHali(kol) }))}
+            secili={gosterilenKol.kimlik}
+            onSec={setSecilenKol}
+            onKapat={() => setYanPanel(null)}
+            onDurdur={() => eylemler.durdur(gosterilenKol.kimlik)}
+            onGonder={(metin) => arkadanGonder(gosterilenKol.kimlik, metin)}
+          >
+            <OturumAkisi
+              oturum={acikOturum(gosterilenKol.kimlik)}
+              eylemler={eylemler}
+              devirler={devirler}
+            />
+          </KolPaneli>
+        ),
+      };
+    }
+    if (acikBelge && acik) {
+      return {
+        ad: "belge",
+        icerik: (
+          <BelgePaneli
+            key={acikBelge.kimlik}
+            ad="belge"
+            baslik={acikBelge.baslik}
+            kapatma={belgeMetni.kapat}
+            onKapat={() => setYanPanel(null)}
+            metin={acikBelge.metin}
+            yorum={
+              acik.yazilabilir
+                ? {
+                    ajan: acik.ajan,
+                    onGonder: (mesaj) =>
+                      arkadanGonder(acik.kimlik, belgeyeDair(acikBelge, mesaj), "interject"),
+                    secici: oturumSecici,
+                    calisiyor: turSuruyor,
+                  }
+                : undefined
+            }
+            duzenleme={
+              acik.yazilabilir
+                ? {
+                    secenekler: acikBelge.secenekler,
+                    onKaydet: async (metin) => {
+                      await cekirdek.istek({
+                        method: "edit_document",
+                        params: {
+                          session_id: acik.kimlik,
+                          document_id: acikBelge.kimlik,
+                          version: acikBelge.surum,
+                          text: metin,
+                        },
+                      });
+                    },
+                  }
+                : undefined
+            }
+          />
+        ),
+      };
+    }
+    if (acikPlan && acik) {
+      return {
+        ad: "plan",
+        icerik: (
+          <PlanPaneli
+            key={acik.kimlik}
+            plan={acikPlan}
+            onKapat={() => setYanPanel(null)}
+            yorum={
+              acik.yazilabilir
+                ? {
+                    ajan: acik.ajan,
+                    onGonder: (mesaj) => planaYorumYolla(acik.kimlik, acikPlan, mesaj),
+                    secici: oturumSecici,
+                    calisiyor: turSuruyor,
+                  }
+                : undefined
+            }
+          />
+        ),
+      };
+    }
+    if (noktalarAcik && acik && klasor) {
+      return {
+        ad: "noktalar",
+        icerik: (
+          <CanliNoktalar
+            key={klasor}
+            cekirdek={cekirdek}
+            klasor={klasor}
+            vesile={`${acik.olaylar.length}`}
+            onKapat={() => setYanPanel(null)}
+            onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
+            simdi={simdi}
+          />
+        ),
+      };
+    }
+    if (onizlemeAcik && kabuk.onizleme) {
+      return {
+        ad: "onizleme",
+        icerik: (
+          <CanliOnizleme
+            key={onizlenen}
+            kabuk={kabuk.onizleme}
+            ilkAdres={onizlenen}
+            ajan={acik?.yazilabilir ? acik.ajan : null}
+            onMesaj={async (mesaj) => {
+              if (acik) {
+                await arkadanGonder(acik.kimlik, mesaj);
+              }
+            }}
+            onKapat={() => setYanPanel(null)}
+          />
+        ),
+      };
+    }
+    if (agacAcik && acik?.yazilabilir) {
+      return {
+        ad: "agac",
+        icerik: (
+          <CanliAgac
+            cekirdek={cekirdek}
+            oturum={acik.kimlik}
+            vesile={`${oturumlar.length} ${acik.olaylar.length}`}
+            onAc={oturumSec}
+            onKapat={() => setYanPanel(null)}
+            simdi={simdi}
+          />
+        ),
+      };
+    }
+    if (farkAcik && acik && klasor) {
+      return {
+        ad: "fark",
+        icerik: (
+          <FarkPaneli onKapat={() => setYanPanel(null)}>
+            <CanliFark
+              key={`${acik.kimlik} ${farkDosyasi ?? ""}`}
+              cekirdek={cekirdek}
+              klasor={klasor}
+              ilkDosya={farkDosyasi}
+              degisiklikler={degisiklikler}
+              ajan={acik.ajan}
+              yorumlar={yorumlar.get(acik.kimlik) ?? YORUM_YOK}
+              onYorumlar={(yeni) => yorumlariYaz(acik.kimlik, yeni)}
+              onGonder={yazilabilir ? (mesaj) => yorumlariGonder(acik.kimlik, mesaj) : undefined}
+              simdi={simdi}
+            />
+          </FarkPaneli>
+        ),
+      };
+    }
+    return null;
+  };
+  const terminalPaneli = terminaller && terminalAcik && (
+    <TerminalPaneli
+      terminaller={terminaller}
+      klasor={klasor ?? proje}
+      dolu={yandaki() === null}
+      onMesajaEkle={yazilabilir ? terminaldenEkle : undefined}
+      onGizle={terminaliGizle}
     />
   );
 
@@ -2527,40 +2715,11 @@ function CanliEkranlar({
                   bas={cekmeceDugmesi}
                   onKapat={() => setRutinAcik(false)}
                 />
-              ) : farkGorunur && acik && klasor ? (
-                <main className="main">
-                  {ustSerit}
-                  <CanliFark
-                    key={acik.kimlik}
-                    cekirdek={cekirdek}
-                    klasor={klasor}
-                    ilkDosya={farkiAcik?.dosya}
-                    degisiklikler={degisiklikler}
-                    ajan={acik.ajan}
-                    yorumlar={yorumlar.get(acik.kimlik) ?? YORUM_YOK}
-                    onYorumlar={(yeni) => yorumlariYaz(acik.kimlik, yeni)}
-                    onGonder={
-                      yazilabilir ? (mesaj) => yorumlariGonder(acik.kimlik, mesaj) : undefined
-                    }
-                    simdi={simdi}
-                  />
-                </main>
               ) : (
                 <SohbetEkrani
                   sondan={Boolean(acik)}
                   acilis={sohbetBaslar && onerilenler}
                   ust={ustSerit}
-                  alt={
-                    terminaller &&
-                    terminalAcik && (
-                      <TerminalPaneli
-                        terminaller={terminaller}
-                        klasor={klasor ?? proje}
-                        onMesajaEkle={yazilabilir ? terminaldenEkle : undefined}
-                        onGizle={terminaliGizle}
-                      />
-                    )
-                  }
                   ustAlt={
                     <>
                       <YeniModelBandi
@@ -2743,7 +2902,9 @@ function CanliEkranlar({
                           {durum && durum.bekleyenDevirler.length > 0 && (
                             <BekleyenDevirler isler={durum.bekleyenDevirler} />
                           )}
-                          {durum && durum.kuyruk.length > 0 && <Kuyruk mesajlar={durum.kuyruk} />}
+                          {durum && durum.kuyruk.length > 0 && (
+                            <Kuyruk mesajlar={durum.kuyruk} onSimdi={siradakiniSimdiGonder} />
+                          )}
                           {sonrakiler.liste && (
                             <SonrakiMesajlar
                               key={secili}
@@ -2907,113 +3068,7 @@ function CanliEkranlar({
                   )}
                 </SohbetEkrani>
               )}
-              {!rutinAcik && gosterilenKol && (
-                <KolPaneli
-                  kollar={acikKollar.map((kol) => ({ kol, hal: kolunHali(kol) }))}
-                  secili={gosterilenKol.kimlik}
-                  onSec={setSecilenKol}
-                  onKapat={() => setYanPanel(null)}
-                  onDurdur={() => eylemler.durdur(gosterilenKol.kimlik)}
-                  onGonder={(metin) => arkadanGonder(gosterilenKol.kimlik, metin)}
-                >
-                  <OturumAkisi
-                    oturum={acikOturum(gosterilenKol.kimlik)}
-                    eylemler={eylemler}
-                    devirler={devirler}
-                  />
-                </KolPaneli>
-              )}
-              {!rutinAcik && acikBelge && acik && (
-                <BelgePaneli
-                  key={acikBelge.kimlik}
-                  ad="belge"
-                  baslik={acikBelge.baslik}
-                  kapatma={belgeMetni.kapat}
-                  onKapat={() => setYanPanel(null)}
-                  metin={acikBelge.metin}
-                  yorum={
-                    acik.yazilabilir
-                      ? {
-                          ajan: acik.ajan,
-                          onGonder: (mesaj) =>
-                            arkadanGonder(acik.kimlik, belgeyeDair(acikBelge, mesaj), "interject"),
-                          secici: oturumSecici,
-                          calisiyor: turSuruyor,
-                        }
-                      : undefined
-                  }
-                  duzenleme={
-                    acik.yazilabilir
-                      ? {
-                          secenekler: acikBelge.secenekler,
-                          onKaydet: async (metin) => {
-                            await cekirdek.istek({
-                              method: "edit_document",
-                              params: {
-                                session_id: acik.kimlik,
-                                document_id: acikBelge.kimlik,
-                                version: acikBelge.surum,
-                                text: metin,
-                              },
-                            });
-                          },
-                        }
-                      : undefined
-                  }
-                />
-              )}
-              {!rutinAcik && acikPlan && acik && (
-                <PlanPaneli
-                  key={acik.kimlik}
-                  plan={acikPlan}
-                  onKapat={() => setYanPanel(null)}
-                  yorum={
-                    acik.yazilabilir
-                      ? {
-                          ajan: acik.ajan,
-                          onGonder: (mesaj) => planaYorumYolla(acik.kimlik, acikPlan, mesaj),
-                          secici: oturumSecici,
-                          calisiyor: turSuruyor,
-                        }
-                      : undefined
-                  }
-                />
-              )}
-              {!rutinAcik && noktalarAcik && acik && klasor && (
-                <CanliNoktalar
-                  key={klasor}
-                  cekirdek={cekirdek}
-                  klasor={klasor}
-                  vesile={`${acik.olaylar.length}`}
-                  onKapat={() => setYanPanel(null)}
-                  onGeriYuklendi={() => setGeriYukleme((onceki) => onceki + 1)}
-                  simdi={simdi}
-                />
-              )}
-              {!rutinAcik && onizlemeAcik && kabuk.onizleme && (
-                <CanliOnizleme
-                  key={onizlenen}
-                  kabuk={kabuk.onizleme}
-                  ilkAdres={onizlenen}
-                  ajan={acik?.yazilabilir ? acik.ajan : null}
-                  onMesaj={async (mesaj) => {
-                    if (acik) {
-                      await arkadanGonder(acik.kimlik, mesaj);
-                    }
-                  }}
-                  onKapat={() => setYanPanel(null)}
-                />
-              )}
-              {!rutinAcik && agacAcik && acik?.yazilabilir && (
-                <CanliAgac
-                  cekirdek={cekirdek}
-                  oturum={acik.kimlik}
-                  vesile={`${oturumlar.length} ${acik.olaylar.length}`}
-                  onAc={oturumSec}
-                  onKapat={() => setYanPanel(null)}
-                  simdi={simdi}
-                />
-              )}
+              {!rutinAcik && <YanSutun panel={yandaki()} terminal={terminalPaneli} />}
             </Cerceve>
             {suruklenen && suruklenenOzet && (
               <TasinanOturum

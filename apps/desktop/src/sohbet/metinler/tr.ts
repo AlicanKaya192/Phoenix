@@ -92,6 +92,7 @@ export const tr = {
   eylemAraya: "araya sokar",
   eylemKes: "turu keser ve gönderir",
   siradaMesaj: (sayi: number) => `Sırada ${sayi} mesaj`,
+  simdiGonder: "Şimdi gönder",
   siraNotu: "Tur bitince sırayla gider",
   mesajiDuzenle: "Mesajı düzenle",
   kuyruktanCikar: "Kuyruktan çıkar",

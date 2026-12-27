@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const ko: FarkMetinleri = {
   degisiklikler: "변경 사항",
-  sohbeteDon: "채팅으로 돌아가기",
+  kapat: "변경 사항 닫기",
   farkiAc: "차이 열기",
   toplam: (dosya, satir) => `파일 ${dosya}개 · ${satir}`,
   tur: { added: "새 파일", modified: "변경됨", removed: "삭제됨", renamed: "이동됨" },

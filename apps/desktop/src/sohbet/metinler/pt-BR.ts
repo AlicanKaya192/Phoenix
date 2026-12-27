@@ -84,6 +84,7 @@ export const ptBR: SohbetMetinleri = {
   eylemAraya: "envia no meio",
   eylemKes: "para o turno e envia",
   siradaMesaj: (sayi) => (sayi === 1 ? "1 mensagem na fila" : `${sayi} mensagens na fila`),
+  simdiGonder: "Enviar agora",
   siraNotu: "Vão em ordem quando o turno terminar",
   mesajiDuzenle: "Editar mensagem",
   kuyruktanCikar: "Tirar da fila",

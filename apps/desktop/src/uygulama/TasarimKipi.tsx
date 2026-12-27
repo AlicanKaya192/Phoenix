@@ -17,6 +17,7 @@ import { SikistirmaSatiri } from "../baglam/SikistirmaSatiri";
 import { BaglantiKartlari } from "../baglanti/BaglantiKartlari";
 import { useBaglantiMetinleri } from "../baglanti/metinler";
 import { OneriTasarimi } from "../beceriOnerisi/OneriTasarimi";
+import { YanSutun } from "../belge/YanSutun";
 import { BelgeTasarimi } from "../belgeler/BelgeTasarimi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
@@ -27,6 +28,7 @@ import { DevirPenceresi } from "../devir/DevirPenceresi";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import type { Oge } from "../durum/sohbet";
 import { FarkGorunumu } from "../fark/FarkGorunumu";
+import { FarkPaneli } from "../fark/FarkPaneli";
 import {
   ORNEK_DOSYALAR,
   ORNEK_FARK,
@@ -155,6 +157,22 @@ interface SohbetYazmaKutusuProps {
   baglam?: Baglam;
   baglamAcik?: boolean;
   ust?: ReactNode;
+}
+
+/** The chat with what it changed beside it. */
+function FarkCercevesi({ ust, children }: { ust: ReactNode; children: ReactNode }) {
+  const m = useSohbetMetinleri();
+  return (
+    <Cerceve kenar={<SohbetKenari />}>
+      <SohbetEkrani ust={ust} yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}>
+        <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
+      </SohbetEkrani>
+      <YanSutun
+        panel={{ ad: "fark", icerik: <FarkPaneli onKapat={hicbirSey}>{children}</FarkPaneli> }}
+        terminal={null}
+      />
+    </Cerceve>
+  );
 }
 
 function SohbetYazmaKutusu({
@@ -549,6 +567,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <OdaTasarimi durduruldu={true} />;
     case "ayarlar-genel":
       return <AyarlarTasarimi ekran="genel" />;
+    case "ayarlar-arama":
+      return <AyarlarTasarimi ekran="arama" />;
     case "ayarlar-dil":
       return <AyarlarTasarimi ekran="dil" />;
     case "ayarlar-dil-almanca":
@@ -742,53 +762,35 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       );
     case "sohbet-fark":
       return (
-        <Cerceve kenar={<SohbetKenari />}>
-          <main className="main">
-            <UstSerit
-              baslik={veri.BASLIK}
-              menu={ETKISIZ_MENU}
-              dal={veri.DAL}
-              ajanlar={["claude", "codex"]}
-              onSohbeteDon={hicbirSey}
-            />
-            <FarkGorunumu
-              dosyalar={ORNEK_DOSYALAR}
-              secili={ORNEK_DOSYALAR[0].path}
-              onSec={hicbirSey}
-              fark={ORNEK_FARK}
-              ajan="codex"
-              yorumlar={ORNEK_YORUMLAR}
-              ilkYer={ORNEK_YAZILAN}
-              onYorum={hicbirSey}
-              onGonder={hicbirSey}
-              saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
-            />
-          </main>
-        </Cerceve>
+        <FarkCercevesi ust={ust}>
+          <FarkGorunumu
+            dosyalar={ORNEK_DOSYALAR}
+            secili={ORNEK_DOSYALAR[0].path}
+            onSec={hicbirSey}
+            fark={ORNEK_FARK}
+            ajan="codex"
+            yorumlar={ORNEK_YORUMLAR}
+            ilkYer={ORNEK_YAZILAN}
+            onYorum={hicbirSey}
+            onGonder={hicbirSey}
+            saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
+          />
+        </FarkCercevesi>
       );
     case "sohbet-fark-riskli":
       return (
-        <Cerceve kenar={<SohbetKenari />}>
-          <main className="main">
-            <UstSerit
-              baslik={veri.BASLIK}
-              menu={ETKISIZ_MENU}
-              dal={veri.DAL}
-              ajanlar={["claude", "codex"]}
-              onSohbeteDon={hicbirSey}
-            />
-            <FarkGorunumu
-              dosyalar={ORNEK_RISKLI_DOSYALAR}
-              secili={ORNEK_RISKLI_DOSYALAR[0].path}
-              onSec={hicbirSey}
-              fark={ORNEK_RISKLI_FARK}
-              ajan="codex"
-              yorumlar={[]}
-              ilkRisk={41}
-              saat={String}
-            />
-          </main>
-        </Cerceve>
+        <FarkCercevesi ust={ust}>
+          <FarkGorunumu
+            dosyalar={ORNEK_RISKLI_DOSYALAR}
+            secili={ORNEK_RISKLI_DOSYALAR[0].path}
+            onSec={hicbirSey}
+            fark={ORNEK_RISKLI_FARK}
+            ajan="codex"
+            yorumlar={[]}
+            ilkRisk={41}
+            saat={String}
+          />
+        </FarkCercevesi>
       );
     case "sohbet-noktalar":
       return (
@@ -830,10 +832,13 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           <SohbetEkrani
             ust={ust}
             yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
-            alt={<TerminalTasarimi kapat={ekran === "sohbet-terminal-kapat"} />}
           >
             <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
           </SohbetEkrani>
+          <YanSutun
+            panel={null}
+            terminal={<TerminalTasarimi kapat={ekran === "sohbet-terminal-kapat"} />}
+          />
         </Cerceve>
       );
     case "ilk-acilis":
@@ -952,6 +957,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
                 ust={
                   <Kuyruk
                     mesajlar={veri.KUYRUK}
+                    onSimdi={hicbirSey}
                     duzenleme={{ onDuzenle: hicbirSey, onKaldir: hicbirSey }}
                   />
                 }

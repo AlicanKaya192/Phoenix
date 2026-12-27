@@ -20,6 +20,7 @@ export function TerminalTasarimi({ kapat = false }: { kapat?: boolean }) {
   return (
     <>
       <TerminalCercevesi
+        dolu
         sekmeler={[
           { no: 1, ad: "npm run dev", klasor: "odyssey-web" },
           { no: 2, ad: "PowerShell", klasor: "odyssey" },

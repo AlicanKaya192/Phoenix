@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const zh: AyarMetinleri = {
   ayarlar: "设置",
   ayarlardaAra: "搜索设置",
+  ayarYok: "没有这个名称的设置",
   sohbeteDon: "返回对话",
   sayfalar: {
     genel: "通用",

@@ -78,6 +78,7 @@ export const zh: SohbetMetinleri = {
   eylemAraya: "插话",
   eylemKes: "中断本轮并发送",
   siradaMesaj: (sayi) => `队列中有 ${sayi} 条消息`,
+  simdiGonder: "立即发送",
   siraNotu: "本轮结束后按顺序发送",
   mesajiDuzenle: "编辑消息",
   kuyruktanCikar: "移出队列",

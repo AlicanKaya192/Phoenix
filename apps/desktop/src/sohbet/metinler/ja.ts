@@ -85,6 +85,7 @@ export const ja: SohbetMetinleri = {
   eylemAraya: "割り込み",
   eylemKes: "ターンを中断して送信",
   siradaMesaj: (sayi) => `待機中のメッセージ ${sayi} 件`,
+  simdiGonder: "今すぐ送信",
   siraNotu: "ターンが終わると順番に送られます",
   mesajiDuzenle: "メッセージを編集",
   kuyruktanCikar: "キューから外す",

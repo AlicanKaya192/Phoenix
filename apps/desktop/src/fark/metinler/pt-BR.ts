@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const ptBR: FarkMetinleri = {
   degisiklikler: "Alterações",
-  sohbeteDon: "Voltar à conversa",
+  kapat: "Fechar as alterações",
   farkiAc: "Abrir o diff",
   toplam: (dosya, satir) => `${dosya} ${dosya === 1 ? "arquivo" : "arquivos"} · ${satir}`,
   tur: { added: "novo", modified: "alterado", removed: "excluído", renamed: "movido" },

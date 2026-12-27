@@ -39,6 +39,19 @@
   color: var(--accent);
 }
 
+.yan-panel.fark-panel {
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+
+.fark-panel-bas {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px 0 20px;
+}
+
 .fark-sekmeler {
   flex: none;
   display: flex;

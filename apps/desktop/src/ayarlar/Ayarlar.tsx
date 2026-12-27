@@ -53,6 +53,8 @@ import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
 import { useAyarMetinleri } from "./metinler";
 import { neden } from "./neden";
+import { useAyaraGit } from "./useAyaraGit";
+import { type AyarYeri, useAyarDizini } from "./useAyarDizini";
 
 /** The part of the core client the settings use; tests pass a fake. */
 export type AyarlarCekirdegi = Pick<Istemci, "istek">;
@@ -66,7 +68,7 @@ export type AyarlarKabuk = Pick<
   Partial<Pick<Kabuk, "klasorSec" | "anahtarDosyasiSec" | "yenidenBaslat">>;
 
 /** The pages with something that works today, in the design's menu order. */
-const CANLI_SAYFALAR = [
+export const CANLI_SAYFALAR = [
   "genel",
   "ajanlar",
   "kurallar",
@@ -165,6 +167,9 @@ export function Ayarlar({
   const cikisYeri = cikis ?? kendiCikisi;
   const adaVar = useContext(AdaBaglami) !== null;
   const sayfalar = CANLI_SAYFALAR.filter((aday) => aday !== "ada" || adaVar);
+  const dizin = useAyarDizini(sayfalar);
+  const govdeRef = useRef<HTMLDivElement>(null);
+  const yerineGit = useAyaraGit(govdeRef);
   const [kurallarAcik, setKurallarAcik] = useState(false);
   const [acilis, setAcilis] = useState<boolean | null>(null);
   const [calisma, setCalisma] = useState<WorkspaceSettings | null>(null);
@@ -222,6 +227,12 @@ export function Ayarlar({
   useEffect(() => okumayiDene(acilisiOku), [okumayiDene, acilisiOku]);
   useEffect(() => okumayiDene(calismayiOku), [okumayiDene, calismayiOku]);
   useEffect(() => okumayiDene(() => politikayiSor("get_policy")), [okumayiDene, politikayiSor]);
+  // The palette opens the settings on this page too.
+  useEffect(() => {
+    if (ilkSayfa === "guvenlik") {
+      okumayiDene(ayariOku);
+    }
+  }, [ilkSayfa, okumayiDene, ayariOku]);
   // The accounts page can also be the one it opens on.
   useEffect(() => {
     if (sayfa === "hesaplar") {
@@ -307,6 +318,17 @@ export function Ayarlar({
       sayfayaGec(yeni);
     } else if (canliMi(yeni)) {
       cikarken(cikisYeri, () => sayfayaGec(yeni));
+    }
+  };
+  const ayariAc = (yer: AyarYeri) => {
+    const ac = () => {
+      sayfayaGec(yer.sayfa);
+      yerineGit(yer);
+    };
+    if (yer.sayfa === sayfa) {
+      ac();
+    } else {
+      cikarken(cikisYeri, ac);
     }
   };
   const sayfayaGec = (yeni: CanliSayfa) => {
@@ -557,6 +579,8 @@ export function Ayarlar({
       sayfalar={sayfalar}
       aktif={sayfa}
       tasarim={false}
+      arama={{ dizin, onAc: ayariAc }}
+      govdeRef={govdeRef}
       onSec={sec}
       onKapat={() => cikarken(cikisYeri, onKapat)}
     >

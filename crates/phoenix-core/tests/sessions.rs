@@ -333,6 +333,24 @@ impl Harness {
             .expect("session is running");
     }
 
+    async fn send_now(&self, session_id: &str, message_id: &str) {
+        self.core
+            .send_queued_now(session_id, message_id.to_owned())
+            .await
+            .expect("session is running");
+    }
+
+    /// The id the message `said` waits under.
+    async fn queued_as(&mut self, said: &str) -> String {
+        let queued = self
+            .expect(|kind| matches!(kind, EventKind::MessageQueued { text, .. } if text == said))
+            .await;
+        match queued {
+            EventKind::MessageQueued { message_id, .. } => message_id,
+            _ => unreachable!("just matched"),
+        }
+    }
+
     /// Asks for permission in the background, as the agent's helper would.
     fn ask(&self, command: &str) -> tokio::task::JoinHandle<phoenix_core::BrokerAnswer> {
         self.ask_about(None, "Bash", json!({ "command": command }))
@@ -421,6 +439,58 @@ async fn messages_written_during_a_turn_wait_and_go_out_in_order() {
             .count(),
         2
     );
+}
+
+#[tokio::test]
+async fn queued_message_the_user_wants_heard_now_goes_ahead_of_the_others() {
+    let mut harness = harness("send-now");
+    let session = harness.started_session().await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    harness.queued_as("iki").await;
+    harness.send(&session, "üç", Delivery::Queue).await;
+    let third = harness.queued_as("üç").await;
+
+    harness.send_now(&session, &third).await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { message_id } if *message_id == third))
+        .await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "üç"))
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk", "üç"]);
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 0);
+
+    // Asked for twice, it is told once; the other waits its turn as before.
+    harness.send_now(&session, &third).await;
+    harness.finish_turn();
+    harness.expect_turn_finished().await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { message_id } if *message_id != third))
+        .await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "iki"))
+        .await;
+    assert_eq!(harness.stage.received(), ["ilk", "üç", "iki"]);
+}
+
+#[tokio::test]
+async fn agent_that_hears_nothing_while_it_works_is_interrupted_for_a_message_wanted_now() {
+    let mut harness = harness("send-now-interrupts");
+    let session = harness.started_session_of(AgentKind::Gemini).await;
+    harness.send(&session, "iki", Delivery::Queue).await;
+    let second = harness.queued_as("iki").await;
+
+    harness.send_now(&session, &second).await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::MessageDequeued { message_id } if *message_id == second))
+        .await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "iki"))
+        .await;
+    assert_eq!(harness.stage.stops.load(Ordering::SeqCst), 1);
+    assert_eq!(harness.stage.received(), ["ilk", "iki"]);
 }
 
 #[tokio::test]

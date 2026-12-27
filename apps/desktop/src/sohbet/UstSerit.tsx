@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { useDevirMetinleri } from "../devir/metinler";
-import { useFarkMetinleri } from "../fark/metinler";
 import { VaultIsareti } from "../kayit/KayitSorusu";
 import { AjanAvatari } from "../ortak/Avatar";
 import type { AjanTuru } from "../ortak/ajanlar";
@@ -32,8 +31,6 @@ interface UstSeritProps {
   bas?: ReactNode;
   /** How many panes stand side by side; absent where there is nothing to put there. */
   duzen?: ReactNode;
-  /** Leaves the view drawn in place of the chat; stands where the control room's button does. */
-  onSohbeteDon?: () => void;
   /** No room for the agents and the control room's name. */
   dar?: boolean;
   /** The session's agent is at work; the ember line shows it. */
@@ -51,7 +48,6 @@ export function UstSerit({
   onKontrolOdasi,
   terminal,
   onDevret,
-  onSohbeteDon,
   bas,
   duzen,
   dar = false,
@@ -59,7 +55,6 @@ export function UstSerit({
 }: UstSeritProps) {
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
-  const fark = useFarkMetinleri();
   const terminalMetni = useTerminalMetinleri();
   const surukleme = useSurukleme();
   return (
@@ -100,11 +95,7 @@ export function UstSerit({
         </button>
       )}
       {duzen}
-      {onSohbeteDon ? (
-        <IkincilDugme simge="chat" cesit="birincil" onClick={onSohbeteDon}>
-          {fark.sohbeteDon}
-        </IkincilDugme>
-      ) : dar ? (
+      {dar ? (
         <SimgeDugmesi simge="grid" etiket={m.kontrolOdasi} onClick={onKontrolOdasi} />
       ) : (
         <IkincilDugme simge="grid" onClick={onKontrolOdasi}>

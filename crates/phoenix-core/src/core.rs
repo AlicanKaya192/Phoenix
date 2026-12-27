@@ -2801,6 +2801,16 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    /// Has the agent hear a message that waits behind its turn now.
+    pub async fn send_queued_now(
+        &self,
+        session_id: &str,
+        message_id: String,
+    ) -> Result<(), CoreError> {
+        self.command(session_id, Command::SendNow { message_id })
+            .await
+    }
+
     pub async fn stop_session(&self, session_id: &str) -> Result<(), CoreError> {
         self.command(session_id, Command::Stop).await
     }

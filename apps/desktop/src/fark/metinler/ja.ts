@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const ja: FarkMetinleri = {
   degisiklikler: "変更",
-  sohbeteDon: "チャットに戻る",
+  kapat: "変更を閉じる",
   farkiAc: "差分を開く",
   toplam: (dosya, satir) => `${dosya} ファイル · ${satir}`,
   tur: { added: "新規", modified: "変更", removed: "削除", renamed: "移動" },

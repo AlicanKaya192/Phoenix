@@ -85,6 +85,7 @@ export const id: SohbetMetinleri = {
   eylemAraya: "menyela",
   eylemKes: "menghentikan giliran lalu mengirim",
   siradaMesaj: (sayi) => `${sayi} pesan dalam antrean`,
+  simdiGonder: "Kirim sekarang",
   siraNotu: "Dikirim berurutan saat giliran selesai",
   mesajiDuzenle: "Ubah pesan",
   kuyruktanCikar: "Keluarkan dari antrean",

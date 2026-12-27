@@ -546,11 +546,35 @@
   }
 
   /* Beside it the chat would be too narrow to read; the preview takes its place instead. */
-  .yan-panel:not(.onz) {
+  .yan-panel:not(.onz, .yan-sutun:has(> .onz)) {
     --panel-kalan: var(--ustte-kalan);
     position: absolute;
     inset: 0 0 0 auto;
     z-index: 6;
     box-shadow: 0 22px 50px -14px var(--golge-koyu);
   }
+}
+
+/* The column has the width, the edge and the room under the window's buttons; what is in it fills it. */
+:root .yan-panel.yan-sutun {
+  padding: 0;
+}
+
+:root:not([data-cam]) .yan-panel.yan-sutun {
+  padding-top: var(--serit-yukseklik);
+}
+
+:root .yan-sutun > .yan-panel.yan-panel.yan-panel {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 1;
+  width: auto;
+  padding-top: 4px;
+  border-left: 0;
+  box-shadow: none;
+}
+
+:root .yan-sutun > .yan-panel.onz.onz.onz {
+  padding-top: 0;
 }

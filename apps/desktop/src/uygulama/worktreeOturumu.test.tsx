@@ -180,7 +180,7 @@ describe("a session that works in a worktree of its own", () => {
     await userEvent.click(screen.getByRole("button", { name: "Farkı aç" }));
 
     expect(await screen.findByText("yeni: app/geri.py")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sohbete dön" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Mesaj" })).toBeTruthy();
   });
 
   it("stands with the project's other sessions on the team map", async () => {

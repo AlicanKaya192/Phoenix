@@ -86,6 +86,7 @@ export const de: SohbetMetinleri = {
   eylemKes: "bricht die Runde ab und sendet",
   siradaMesaj: (sayi) =>
     sayi === 1 ? "1 Nachricht in der Warteschlange" : `${sayi} Nachrichten in der Warteschlange`,
+  simdiGonder: "Jetzt senden",
   siraNotu: "Sie gehen der Reihe nach, wenn die Runde endet",
   mesajiDuzenle: "Nachricht bearbeiten",
   kuyruktanCikar: "Aus der Warteschlange nehmen",

@@ -1,4 +1,4 @@
-/* The terminal under the chat (v5b.py `.x5b-term`). */
+/* The terminal beside the chat, under the panel that stands there (v5b.py `.x5b-term`). */
 .trm {
   position: relative;
   display: flex;
@@ -12,6 +12,14 @@
   );
   border-top: 1px solid var(--line);
   background: var(--side);
+}
+
+/* Alone in the column. */
+.trm.dolu {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border-top: 0;
 }
 
 .trm-kenar {
@@ -114,6 +122,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.trm.dolu .trm-not > span {
+  display: none;
 }
 
 .trm-govde {

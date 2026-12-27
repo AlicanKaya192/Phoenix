@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const de: AyarMetinleri = {
   ayarlar: "Einstellungen",
   ayarlardaAra: "Einstellungen durchsuchen",
+  ayarYok: "Keine Einstellung mit diesem Namen",
   sohbeteDon: "Zurück zum Chat",
   sayfalar: {
     genel: "Allgemein",

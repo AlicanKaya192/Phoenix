@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const id: AyarMetinleri = {
   ayarlar: "Pengaturan",
   ayarlardaAra: "Cari di pengaturan",
+  ayarYok: "Tidak ada pengaturan dengan nama itu",
   sohbeteDon: "Kembali ke obrolan",
   sayfalar: {
     genel: "Umum",

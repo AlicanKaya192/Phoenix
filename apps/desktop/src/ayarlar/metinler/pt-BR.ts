@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const ptBR: AyarMetinleri = {
   ayarlar: "Configurações",
   ayarlardaAra: "Pesquisar nas configurações",
+  ayarYok: "Nenhuma configuração com esse nome",
   sohbeteDon: "Voltar ao chat",
   sayfalar: {
     genel: "Geral",

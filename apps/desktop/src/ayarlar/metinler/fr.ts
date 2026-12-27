@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const fr: AyarMetinleri = {
   ayarlar: "Réglages",
   ayarlardaAra: "Rechercher dans les réglages",
+  ayarYok: "Aucun réglage à ce nom",
   sohbeteDon: "Retour à la discussion",
   sayfalar: {
     genel: "Général",

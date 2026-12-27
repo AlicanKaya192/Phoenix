@@ -35,13 +35,15 @@ interface TerminalCercevesiProps {
   onSekmeKapat: (no: number) => void;
   onYeni: () => void;
   onKapat: () => void;
+  /** It has the whole column; otherwise its upper edge can be drawn. */
+  dolu: boolean;
   /** Over the terminal: what to do with the words marked in it. */
   secim?: ReactNode;
   /** The terminal itself, or what stands there without one. */
   children: ReactNode;
 }
 
-/** The panel under the chat (v5b.py `terminal`). */
+/** The terminals' tabs and the one shown (v5b.py `terminal`), in the column beside the chat. */
 export function TerminalCercevesi({
   sekmeler,
   secili,
@@ -49,6 +51,7 @@ export function TerminalCercevesi({
   onSekmeKapat,
   onYeni,
   onKapat,
+  dolu,
   secim,
   children,
 }: TerminalCercevesiProps) {
@@ -60,8 +63,8 @@ export function TerminalCercevesi({
     "--trm-uste-kalan": `${USTE_KALAN}px`,
   } as CSSProperties;
   return (
-    <section className="trm" aria-label={m.terminal} style={stil}>
-      <UstKenar yukseklik={yukseklik} onYukseklik={setYukseklik} />
+    <section className={dolu ? "trm dolu" : "trm"} aria-label={m.terminal} style={stil}>
+      {!dolu && <UstKenar yukseklik={yukseklik} onYukseklik={setYukseklik} />}
       <div className="trm-bas">
         <div className="trm-sekmeler">
           {sekmeler.map(({ no, ad, klasor }) => (

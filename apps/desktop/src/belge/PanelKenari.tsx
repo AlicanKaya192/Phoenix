@@ -1,9 +1,11 @@
 import {
   type CSSProperties,
+  createContext,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -25,12 +27,20 @@ import {
 /** How far one press of an arrow key moves the edge. */
 const ADIM = 16;
 
+/** Whether a panel stands in the column beside the chat, which has the width and the edge. */
+export const SutunBaglami = createContext(false);
+
 /**
  * The width of a panel beside the chat: the style for its `aside`, and the edge that has to
  * stand in it. The stylesheet holds the width to the window, so that it fits at once.
  */
-export function usePanelGenisligi(panel: PanelAdi): { stil: CSSProperties; kenar: ReactNode } {
-  const [istenen, setIstenen] = useState(() => kayitliGenislik(panel));
+export function usePanelGenisligi(panel: PanelAdi): { stil?: CSSProperties; kenar: ReactNode } {
+  const sutunda = useContext(SutunBaglami);
+  const [istenenler, setIstenenler] = useState<Partial<Record<PanelAdi, number | null>>>({});
+  if (sutunda) {
+    return { kenar: null };
+  }
+  const { [panel]: istenen = kayitliGenislik(panel) } = istenenler;
   const genislik = istenen ?? ILK_GENISLIK[panel];
   const stil = {
     "--panel": `${genislik}px`,
@@ -43,7 +53,7 @@ export function usePanelGenisligi(panel: PanelAdi): { stil: CSSProperties; kenar
     kenar: (
       <PanelKenari
         genislik={genislik}
-        onGenislik={setIstenen}
+        onGenislik={(yeni) => setIstenenler((onceki) => ({ ...onceki, [panel]: yeni }))}
         onBirak={(son) => genisligiKaydet(panel, son)}
       />
     ),

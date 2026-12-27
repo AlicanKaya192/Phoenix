@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { Pencere } from "../pencere/Pencere";
+import { AyarAramasi } from "./AyarAramasi";
 import { useAyarMetinleri } from "./metinler";
+import type { AyarYeri } from "./useAyarDizini";
 import "../ortak/ortak.css";
 import "../sohbet/sohbet.css";
 import "./ayarlar.css";
@@ -72,15 +74,17 @@ const SIMGE: Record<AyarSayfasi, SimgeAdi> = {
   hakkinda: "info",
 };
 
+const ARAMASIZ = { dizin: [], onAc: () => {} };
+
 interface AyarlarKabuguProps {
   /** The menu's pages; the live app lists only the ones with something working. */
   sayfalar: readonly AyarSayfasi[];
   aktif: CizilenSayfa;
-  /**
-   * Drawn as the design's frame: with the search field, which searches nothing yet,
-   * and growing with its page instead of scrolling it.
-   */
+  /** Drawn as the design's frame: growing with its page instead of scrolling it. */
   tasarim: boolean;
+  /** What can be searched, and what is done with what the user picks of it. */
+  arama?: { dizin: readonly AyarYeri[]; onAc: (yer: AyarYeri) => void; ilkSorgu?: string };
+  govdeRef?: Ref<HTMLDivElement>;
   onSec?: (sayfa: AyarSayfasi) => void;
   onKapat?: () => void;
   children: ReactNode;
@@ -91,6 +95,8 @@ export function AyarlarKabugu({
   sayfalar,
   aktif,
   tasarim,
+  arama = ARAMASIZ,
+  govdeRef,
   onSec,
   onKapat,
   children,
@@ -104,27 +110,22 @@ export function AyarlarKabugu({
           <div className="brand">
             <span className="word">{m.ayarlar}</span>
           </div>
-          {tasarim && (
-            <label className="ssearch">
-              <Simge ad="search" boyut={15} />
-              <input type="search" placeholder={m.ayarlardaAra} />
-              {kisayol && <span className="kbd">{kisayol}</span>}
-            </label>
-          )}
-          <nav className="snavs">
-            {sayfalar.map((sayfa) => (
-              <button
-                key={sayfa}
-                type="button"
-                className={sayfa === aktif ? "snav on" : "snav"}
-                aria-current={sayfa === aktif ? "page" : undefined}
-                onClick={() => onSec?.(sayfa)}
-              >
-                <Simge ad={SIMGE[sayfa]} />
-                <span>{m.sayfalar[sayfa]}</span>
-              </button>
-            ))}
-          </nav>
+          <AyarAramasi {...arama} ek={tasarim && kisayol && <span className="kbd">{kisayol}</span>}>
+            <nav className="snavs">
+              {sayfalar.map((sayfa) => (
+                <button
+                  key={sayfa}
+                  type="button"
+                  className={sayfa === aktif ? "snav on" : "snav"}
+                  aria-current={sayfa === aktif ? "page" : undefined}
+                  onClick={() => onSec?.(sayfa)}
+                >
+                  <Simge ad={SIMGE[sayfa]} />
+                  <span>{m.sayfalar[sayfa]}</span>
+                </button>
+              ))}
+            </nav>
+          </AyarAramasi>
           <span className="sp" />
           <button type="button" className="back" onClick={onKapat}>
             <Simge ad="chat" boyut={15} />
@@ -138,7 +139,9 @@ export function AyarlarKabugu({
               <p>{m.aciklamalar[aktif]}</p>
             </div>
           </header>
-          <div className="sbody">{children}</div>
+          <div className="sbody" ref={govdeRef}>
+            {children}
+          </div>
         </main>
       </div>
     </Pencere>

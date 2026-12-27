@@ -116,6 +116,12 @@ pub enum Request {
         #[ts(optional)]
         spoken: Option<SpokenChat>,
     },
+    /// Has the agent hear a message that waits behind its turn now. One that
+    /// has gone to it meanwhile stays where it is.
+    SendQueuedNow {
+        session_id: String,
+        message_id: String,
+    },
     /// Hides what looks like a secret in words the user is about to quote from
     /// elsewhere, as from their terminal. Nothing is kept of them.
     HideSecrets {

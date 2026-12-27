@@ -8,6 +8,7 @@ import { BecerilerSayfasi } from "../beceriler/BecerilerSayfasi";
 import * as ornekBeceri from "../beceriler/ornekVeri";
 import { PhoenixBecerileri } from "../beceriler/PhoenixBecerileri";
 import { BilgisayarAyari } from "../bilgisayar/BilgisayarAyari";
+import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { BitisBildirimi } from "../bitisBildirimi/BitisBildirimi";
 import { CamOrnegi, type CamOrnekAdi } from "../cam/CamOrnegi";
 import { VARSAYILAN } from "../codexIzinleri/erisim";
@@ -36,6 +37,7 @@ import { YedekTasarimi } from "../yedek/YedekTasarimi";
 import { YerelModellerGrubu } from "../yerel/YerelModellerGrubu";
 import { YerelApi } from "../yerelApi/YerelApi";
 import { YonlendirmeSayfasiTasarimi } from "../yonlendirme/YonlendirmeTasarimi";
+import { CANLI_SAYFALAR } from "./Ayarlar";
 import { AYAR_SAYFALARI, AyarlarKabugu } from "./AyarlarKabugu";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
@@ -49,6 +51,7 @@ import { HakkindaSayfasi } from "./HakkindaSayfasi";
 import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
 import * as ornek from "./ornekVeri";
+import { useAyarDizini } from "./useAyarDizini";
 import { CopKutusu, VaultSayfasi } from "./VaultSayfasi";
 
 const ETKISIZ = () => {};
@@ -56,6 +59,7 @@ const ETKISIZ = () => {};
 export type AyarEkrani =
   | "genel"
   | "dil"
+  | "arama"
   | "dil-almanca"
   | "tasima"
   | "gorunum"
@@ -197,7 +201,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   ) {
     return "guvenlik";
   }
-  if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima") {
+  if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima" || ekran === "arama") {
     return "genel";
   }
   if (camMi(ekran)) {
@@ -247,9 +251,28 @@ export function AyarlarTasarimi({ ekran }: { ekran: AyarEkrani }) {
       </DilBaglami>
     );
   }
+  if (ekran === "arama") {
+    return <AramaTasarimi />;
+  }
   return (
     <AyarlarKabugu sayfalar={AYAR_SAYFALARI} aktif={menuSayfasi(ekran)} tasarim>
       <Govde ekran={ekran} />
+    </AyarlarKabugu>
+  );
+}
+
+/** The menu while something is searched, over the general page. */
+function AramaTasarimi() {
+  const { baslik } = useBilgisayarMetinleri();
+  const dizin = useAyarDizini(CANLI_SAYFALAR);
+  return (
+    <AyarlarKabugu
+      sayfalar={AYAR_SAYFALARI}
+      aktif="genel"
+      tasarim
+      arama={{ dizin, onAc: () => {}, ilkSorgu: baslik.split(" ")[0] }}
+    >
+      <Govde ekran="genel" />
     </AyarlarKabugu>
   );
 }
@@ -312,6 +335,7 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
   switch (ekran) {
     case "genel":
     case "dil-almanca":
+    case "arama":
       return <GenelSayfasi acilistaBaslat={false} tumu />;
     case "dil":
       return <GenelSayfasi acilistaBaslat={false} dilAcik tumu />;

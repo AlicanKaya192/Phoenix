@@ -66,6 +66,7 @@ function kur(onMesajaEkle?: (metin: string) => Promise<EklemeSonucu>) {
   const onGizle = vi.fn();
   const ciz = () => (
     <TerminalPaneli
+      dolu={false}
       terminaller={terminaller}
       klasor="C:\kod\odyssey"
       onMesajaEkle={onMesajaEkle}

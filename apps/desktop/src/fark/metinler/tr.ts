@@ -3,7 +3,7 @@ import { yonelmeEki } from "../../dil/turkce";
 /** The Turkish strings; every other language has the same keys. */
 export const tr = {
   degisiklikler: "Değişiklikler",
-  sohbeteDon: "Sohbete dön",
+  kapat: "Değişiklikleri kapat",
   farkiAc: "Farkı aç",
   toplam: (dosya: number, satir: string) => `${dosya} dosya · ${satir}`,
   tur: { added: "yeni", modified: "değişti", removed: "silindi", renamed: "taşındı" },

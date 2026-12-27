@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const ja: AyarMetinleri = {
   ayarlar: "設定",
   ayarlardaAra: "設定を検索",
+  ayarYok: "その名前の設定はありません",
   sohbeteDon: "チャットに戻る",
   sayfalar: {
     genel: "一般",

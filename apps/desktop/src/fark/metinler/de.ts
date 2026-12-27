@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const de: FarkMetinleri = {
   degisiklikler: "Änderungen",
-  sohbeteDon: "Zurück zum Chat",
+  kapat: "Änderungen schließen",
   farkiAc: "Diff öffnen",
   toplam: (dosya, satir) => `${dosya} ${dosya === 1 ? "Datei" : "Dateien"} · ${satir}`,
   tur: { added: "neu", modified: "geändert", removed: "gelöscht", renamed: "verschoben" },

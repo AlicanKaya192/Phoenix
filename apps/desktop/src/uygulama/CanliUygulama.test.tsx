@@ -1316,6 +1316,23 @@ describe("CanliUygulama: a message written while a turn runs", () => {
     cekirdek.yayinla(olay("s-yeni", { type: "message_dequeued", message_id: "m-1" }));
     expect(screen.queryByText("Sırada 1 mesaj")).toBeNull();
   });
+
+  it("has the agent hear the queued message the user picks now", async () => {
+    await turSuruyor();
+    cekirdek.yayinla(
+      olay("s-yeni", { type: "message_queued", message_id: "m-1", text: "birinci" }),
+      olay("s-yeni", { type: "message_queued", message_id: "m-2", text: "ikinci" }),
+      olay("s-yeni", { type: "message_queued", message_id: "m-3", text: "/compact" }),
+    );
+
+    const dugmeler = screen.getAllByRole("button", { name: "Şimdi gönder" });
+    expect(dugmeler).toHaveLength(2);
+    await userEvent.click(dugmeler[1] as HTMLElement);
+
+    expect(cekirdek.gonderilen("send_queued_now")).toEqual([
+      { method: "send_queued_now", params: { session_id: "s-yeni", message_id: "m-2" } },
+    ]);
+  });
 });
 
 describe("CanliUygulama: repeated calls", () => {
@@ -1439,17 +1456,19 @@ describe("CanliUygulama: the session's folder", () => {
     await waitFor(() => expect(cekirdek.gonderilen("project_changes")).toHaveLength(2));
   });
 
-  it("sends the comments on the changes behind the running turn and goes back to the chat", async () => {
+  const degisiklikler = () => within(screen.getByRole("complementary", { name: "Değişiklikler" }));
+
+  it("sends the comments on the changes behind the running turn, with the chat beside them", async () => {
     await oturumuAc(DEGISIKLIK);
     await menudenAc("Değişiklikler");
     await userEvent.click(await screen.findByRole("button", { name: "7. satıra yorum yaz" }));
-    await userEvent.type(screen.getByRole("textbox"), "test ekle");
+    await userEvent.type(degisiklikler().getByRole("textbox"), "test ekle");
     await userEvent.click(screen.getByRole("button", { name: "Yorumu ekle" }));
-    expect(screen.queryByRole("textbox", { name: "Mesaj" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Mesaj" })).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Yorumları Claude'a gönder" }));
 
-    expect(await screen.findByRole("textbox", { name: "Mesaj" })).toBeTruthy();
+    await waitFor(() => expect(degisiklikler().queryByText("test ekle")).toBeNull());
     expect(cekirdek.gonderilen("send_message")).toEqual([
       {
         method: "send_message",
@@ -1472,7 +1491,7 @@ describe("CanliUygulama: the session's folder", () => {
     await oturumuAc(DEGISIKLIK);
     await menudenAc("Değişiklikler");
     await userEvent.click(await screen.findByRole("button", { name: "7. satıra yorum yaz" }));
-    await userEvent.type(screen.getByRole("textbox"), "test ekle");
+    await userEvent.type(degisiklikler().getByRole("textbox"), "test ekle");
     await userEvent.click(screen.getByRole("button", { name: "Yorumu ekle" }));
     await userEvent.click(screen.getByRole("button", { name: "Yorumları Claude'a gönder" }));
 
@@ -1481,10 +1500,10 @@ describe("CanliUygulama: the session's folder", () => {
     expect(screen.getByRole("alert", { name: "Mesaj gönderilmedi" })).toBeTruthy();
   });
 
-  it("goes back to the chat with its button and opens the checkpoints beside it", async () => {
+  it("closes the changes and opens the checkpoints in their place", async () => {
     await oturumuAc(DEGISIKLIK);
     await menudenAc("Değişiklikler");
-    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+    await userEvent.click(screen.getByRole("button", { name: "Değişiklikleri kapat" }));
     await menudenAc("Kontrol noktaları");
 
     const panel = within(screen.getByRole("complementary", { name: "Kontrol noktaları" }));

@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const ko: AyarMetinleri = {
   ayarlar: "설정",
   ayarlardaAra: "설정 검색",
+  ayarYok: "그 이름의 설정이 없습니다",
   sohbeteDon: "채팅으로 돌아가기",
   sayfalar: {
     genel: "일반",

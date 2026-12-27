@@ -1,6 +1,7 @@
 export const tr = {
   ayarlar: "Ayarlar",
   ayarlardaAra: "Ayarlarda ara",
+  ayarYok: "Bu adla bir ayar yok",
   sohbeteDon: "Sohbete dön",
   sayfalar: {
     genel: "Genel",

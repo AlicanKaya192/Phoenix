@@ -118,6 +118,7 @@ export const ISTEK_SINIFI = {
   start_scratch_session: "yerinde",
   summarise_branch: "yerinde",
   send_message: "yerinde",
+  send_queued_now: "yerinde",
   take_picture: "yerinde",
   forget_picture: "yerinde",
   answer_permission: "onay",

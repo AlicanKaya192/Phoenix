@@ -477,6 +477,16 @@ export interface SiradakiMesaj {
   metin: string;
 }
 
+/**
+ * Whether the agent can be made to hear a waiting message now. It cannot
+ * before the turn ahead of it has reached the agent, and summing the
+ * conversation up is a turn of its own.
+ */
+export function simdiGider(kuyruk: readonly SiradakiMesaj[], mesaj: SiradakiMesaj): boolean {
+  const turBekliyor = kuyruk.some(({ kimlik }) => kimlik.startsWith(BEKLEYEN_TUR));
+  return !turBekliyor && mesaj.metin !== "/compact";
+}
+
 export interface SohbetDurumu {
   ogeler: Oge[];
   /** `null` until the agent first tells. */

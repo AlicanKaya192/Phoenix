@@ -16,6 +16,8 @@ interface TerminalPaneliProps {
   terminaller: Terminaller;
   /** The folder a new one opens in; `null` is the user's own. */
   klasor: string | null;
+  /** It has the column beside the chat to itself. */
+  dolu: boolean;
   /** Adds what the user marked to the message they are writing; absent where none is written. */
   onMesajaEkle?: (metin: string) => Promise<EklemeSonucu>;
   /** The panel goes; the terminals in it stay. */
@@ -25,6 +27,7 @@ interface TerminalPaneliProps {
 export function TerminalPaneli({
   terminaller,
   klasor,
+  dolu,
   onMesajaEkle,
   onGizle,
 }: TerminalPaneliProps) {
@@ -102,6 +105,7 @@ export function TerminalPaneli({
   return (
     <>
       <TerminalCercevesi
+        dolu={dolu}
         sekmeler={sekmeler}
         secili={secili}
         onSec={(no) => terminaller.sec(no)}

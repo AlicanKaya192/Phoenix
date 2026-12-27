@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const zh: FarkMetinleri = {
   degisiklikler: "更改",
-  sohbeteDon: "返回聊天",
+  kapat: "关闭更改",
   farkiAc: "打开差异",
   toplam: (dosya, satir) => `${dosya} 个文件 · ${satir}`,
   tur: { added: "新增", modified: "已更改", removed: "已删除", renamed: "已移动" },

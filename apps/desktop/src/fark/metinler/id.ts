@@ -2,7 +2,7 @@ import type { FarkMetinleri } from "./tr";
 
 export const id: FarkMetinleri = {
   degisiklikler: "Perubahan",
-  sohbeteDon: "Kembali ke obrolan",
+  kapat: "Tutup perubahan",
   farkiAc: "Buka diff",
   toplam: (dosya, satir) => `${dosya} berkas · ${satir}`,
   tur: { added: "baru", modified: "berubah", removed: "dihapus", renamed: "dipindah" },

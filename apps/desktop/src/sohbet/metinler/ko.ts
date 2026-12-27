@@ -85,6 +85,7 @@ export const ko: SohbetMetinleri = {
   eylemAraya: "끼어들기",
   eylemKes: "턴을 중단하고 보내기",
   siradaMesaj: (sayi) => `대기 중인 메시지 ${sayi}개`,
+  simdiGonder: "지금 보내기",
   siraNotu: "턴이 끝나면 순서대로 보냅니다",
   mesajiDuzenle: "메시지 편집",
   kuyruktanCikar: "대기열에서 빼기",

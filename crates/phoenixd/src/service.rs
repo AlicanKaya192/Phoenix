@@ -624,6 +624,16 @@ impl<L: AgentLauncher> CoreService<L> {
                     .map_err(core_error)?;
                 Ok(ResponseBody::Accepted)
             }
+            Request::SendQueuedNow {
+                session_id,
+                message_id,
+            } => {
+                self.core
+                    .send_queued_now(&session_id, message_id)
+                    .await
+                    .map_err(core_error)?;
+                Ok(ResponseBody::Accepted)
+            }
             Request::AskNothing { session_id, on } => {
                 self.core.ask_nothing(&session_id, on).map_err(core_error)?;
                 Ok(ResponseBody::Accepted)

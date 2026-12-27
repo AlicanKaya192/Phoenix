@@ -3,6 +3,7 @@ import type { AyarMetinleri } from "./tr";
 export const ru: AyarMetinleri = {
   ayarlar: "Настройки",
   ayarlardaAra: "Поиск в настройках",
+  ayarYok: "Настройки с таким названием нет",
   sohbeteDon: "Вернуться в чат",
   sayfalar: {
     genel: "Общие",
