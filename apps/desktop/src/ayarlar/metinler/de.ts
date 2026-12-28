@@ -38,12 +38,11 @@ export const de: AyarMetinleri = {
     mcp: "Werkzeugserver, die die Agenten nutzen: hinzufügen, importieren, testen.",
     eklentiler: "Aus einem lokalen Ordner installiert; jede ist ein eigenes Programm.",
     vault: "Ein Gedächtnis für deine Notizen, Entscheidungen und Agenten, wenn du es möchtest.",
-    hafiza:
-      "Was sich Agenten zu einem Projekt merken. Jeder neue Eintrag braucht deine Zustimmung.",
+    hafiza: "Was sich Agenten zu einem Projekt merken.",
     gorunum: "Design, Schrift und Bewegung.",
     guvenlik: "Du legst fest, wofür Agenten um Erlaubnis fragen müssen.",
     tetikleyiciler: "Was Phoenix außer der Uhr in Gang setzt. Alles ist anfangs aus.",
-    yedek: "Verschlüsselte Sicherung von Einstellungen, Regeln und Sitzungsverlauf.",
+    yedek: "Sicherung von Einstellungen, Regeln und Sitzungsverlauf.",
     kisayollar:
       "Zum Ändern auf den Stift in der Zeile klicken und die neuen Tasten drücken. Ein schon vergebenes Kürzel wird nicht gespeichert.",
     hakkinda: "Version, Updates und Lizenzinformationen.",
@@ -140,8 +139,6 @@ export const de: AyarMetinleri = {
   sor: "Fragen",
   acik: "An",
   telefondanSiki: "Vom Telefon gestartete Arbeit im strengen Modus ausführen",
-  kapatilamaz: "Kann nicht ausgeschaltet werden.",
-  herZamanAcik: "immer an",
   isDevri: "Übergaben zwischen Agenten bestätigen lassen",
   isDevriAciklama: "Bestätigung mit einem Klick bei Übergabe an einen Agenten mit Schreibrecht.",
   veri: "Daten",

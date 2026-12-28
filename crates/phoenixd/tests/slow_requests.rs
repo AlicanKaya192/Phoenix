@@ -129,6 +129,9 @@ fn routine() -> RoutineDraft {
         outside_hours: OutsideHours::Wait,
         when_missed: WhenMissed::Ask,
         rules: Vec::new(),
+        refuses_unnamed: false,
+        beyond_rules: false,
+        in_project: false,
         spending_limit_micro_usd: Some(1_000_000),
     }
 }

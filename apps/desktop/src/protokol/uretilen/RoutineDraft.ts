@@ -12,7 +12,8 @@ import type { WorkingHours } from "./WorkingHours";
  */
 export type RoutineDraft = { name: string, 
 /**
- * The root of a git repository: every run gets a worktree of its own.
+ * The root of a git repository, as every run gets a worktree of its own;
+ * any folder where the runs work in it.
  */
 project: string, agent: AgentKind, 
 /**
@@ -31,6 +32,21 @@ recipe: RecipeUse | null, schedule: RoutineSchedule,
  * Any time without.
  */
 hours: WorkingHours | null, outside_hours: OutsideHours, when_missed: WhenMissed, rules: Array<RoutineRule>, 
+/**
+ * What no rule names is refused, and the run goes on; else it waits for
+ * the user.
+ */
+refuses_unnamed: boolean, 
+/**
+ * What the user lets agents do unasked holds in a run as well, beside
+ * the rules.
+ */
+beyond_rules: boolean, 
+/**
+ * A run works in the project's folder itself, not in a copy on a branch
+ * of its own.
+ */
+in_project: boolean, 
 /**
  * Of one run, in millionths of a dollar; `null` where nothing holds it.
  * Whoever does not speak of it gets the usual one.

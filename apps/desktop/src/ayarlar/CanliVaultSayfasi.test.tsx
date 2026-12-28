@@ -35,6 +35,18 @@ describe("the vault's settings", () => {
     expect(screen.queryByText("Çöp kutusu")).toBeNull();
   });
 
+  it("look for secrets until the user wants it no more", async () => {
+    const vault = new SahteVault();
+    ac(vault);
+    expect(await acikMi("Sır tarayıcısı")).toBe(true);
+
+    await cevir("Sır tarayıcısı");
+
+    await waitFor(() => expect(vault.ayar).toEqual({ ...ACIK_AYAR, keeps_secrets: true }));
+    expect(await screen.findByText("Gevşetildi")).toBeTruthy();
+    expect(await acikMi("Sır tarayıcısı")).toBe(false);
+  });
+
   it("turn on one by one, each for itself", async () => {
     const vault = new SahteVault();
     vault.ayar = { ...ACIK_AYAR, on: false };
@@ -62,12 +74,10 @@ describe("the vault's settings", () => {
     await waitFor(() => expect(vault.ayar).toEqual(ACIK_AYAR));
   });
 
-  it("offer no way to switch the search for secrets off, and nothing about other devices", async () => {
+  it("offer nothing about other devices", async () => {
     ac(new SahteVault());
     await anahtar(KULLAN);
 
-    expect(screen.getByText("Sır tarayıcısı")).toBeTruthy();
-    expect(screen.queryByRole("switch", { name: "Sır tarayıcısı" })).toBeNull();
     expect(screen.queryByText("Aktarım ve eşitleme")).toBeNull();
   });
 

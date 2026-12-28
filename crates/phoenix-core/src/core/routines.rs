@@ -92,13 +92,14 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.definition(id).is_some()
     }
 
-    /// Starts the agent of a run in `folder`, its worktree on `branch`. That
+    /// Starts the agent of a run in `folder`: its worktree on `branch`, or the
+    /// project itself without one. That
     /// nobody watches it is on record before it hears anything.
     pub async fn start_run(
         &self,
         start: &RunStart,
         folder: PathBuf,
-        branch: &str,
+        branch: Option<&str>,
     ) -> Result<String, CoreError> {
         let steps = match &start.job {
             Job::Task {
@@ -114,7 +115,7 @@ impl<L: AgentLauncher> Core<L> {
                     words: with_data(task, start.data.as_deref()),
                 };
                 return self
-                    .launch_step(&start.run(), step, folder, Some(branch), None)
+                    .launch_step(&start.run(), step, folder, branch, None)
                     .await;
             }
             Job::Recipe(recipe) => self.recipes().plan(recipe).map_err(|why| {
@@ -138,7 +139,7 @@ impl<L: AgentLauncher> Core<L> {
             between: false,
             may_run: false,
         };
-        self.launch_step(&start.run(), step, folder, Some(branch), Some(progress))
+        self.launch_step(&start.run(), step, folder, branch, Some(progress))
             .await
     }
 

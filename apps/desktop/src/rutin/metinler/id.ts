@@ -107,7 +107,7 @@ export const id: RutinMetinleri = {
     missed: "Phoenix tidak berjalan saat itu",
     declined: "Anda melewati jadwal yang terlewat",
   },
-  siki: "Selama tugas berjalan, hanya aturannya sendiri yang berlaku: pengaturan izin umum dan izin tersimpan tidak diterapkan. Yang Anda larang bagi agen tetap dilarang. Setiap kali berjalan, tugas memakai worktree dan branch tersendiri.",
+  siki: "Kecuali Anda memilih lain di tugasnya, hanya aturannya sendiri yang berlaku saat berjalan: pengaturan izin umum dan izin tersimpan tidak diterapkan, dan setiap kali berjalan tugas memakai worktree dan branch tersendiri. Yang Anda larang bagi agen tetap dilarang.",
   uyari: {
     baslik: (ad) => `Aktifkan ${ad}?`,
     ne: (zaman, ajan) =>
@@ -115,6 +115,9 @@ export const id: RutinMetinleri = {
     sinir: "Hanya permintaan yang sesuai aturan tugas yang lolos.",
     kuralsiz:
       "Tugas tidak punya aturan yang mengizinkan: ia berhenti di permintaan pertama dan menunggu Anda.",
+    kuralsizRed: "Tugas tidak punya aturan yang mengizinkan: setiap permintaan ditolak.",
+    genelde: "Pengaturan izin umum dan izin tersimpan juga berlaku.",
+    yerinde: "Tugas bekerja di folder proyek itu sendiri dan mengubah filenya langsung.",
     enCok: (tutar) => `Sekali jalan memakai paling banyak ${tutar}.`,
     enCokIs: (seviye) => `Batas kerja sekali jalan: ${seviye}.`,
     sinirsiz: "Tugas ini tanpa batas dan dapat menghabiskan kuota Anda.",
@@ -124,6 +127,7 @@ export const id: RutinMetinleri = {
     dal: "Bekerja di worktree tersendiri tanpa menyentuh branch utama",
     bekler:
       "Permintaan di luar aturan menunggu Anda; jika pemberitahuan selesai aktif, Anda juga diberi tahu",
+    reddedilir: "Permintaan di luar aturan ditolak dan agen lanjut tanpanya",
     harcama: "Tidak dimulai jika pemakaiannya tidak diketahui",
     ac: "Aktifkan",
   },
@@ -193,12 +197,12 @@ export const id: RutinMetinleri = {
     kaldir: "Buang",
     kuraliKaldir: (kural) => `Buang aturan: ${kural}`,
     uymayan: "Permintaan di luar aturan",
-    uymayanAciklama: "Tidak disetujui dengan sendirinya; tugas menunggu jawaban Anda di sini.",
-    herZamanBekler: "selalu menunggu",
+    uymayanAciklama:
+      "Jika menunggu, tugas berhenti di sini sampai Anda menjawab; jika ditolak, agen lanjut tanpanya.",
+    uymayanSecenekleri: { bekle: "Menunggu", reddet: "Ditolak" },
     sikiKip: "Mode ketat",
     sikiKipAciklama:
       "Pengaturan umum “jangan tanya” tidak berlaku di sini; yang Anda larang bagi agen tetap dilarang.",
-    herZamanAcik: "selalu aktif",
     harcama: "Batas",
     sinir: "Batas atas sekali jalan (dolar AS)",
     isSiniri: "Batas kerja sekali jalan",
@@ -206,12 +210,11 @@ export const id: RutinMetinleri = {
     sinirsiz: "Tugas berjalan sampai selesai dan dapat menghabiskan kuota Anda.",
     sinirAciklama: "Di batas itu giliran berhenti dan tercatat di riwayat.",
     bilinmezse: "Jika pemakaian tidak dapat diketahui",
-    bilinmezseAciklama: "Pemakaian tidak ditebak.",
-    baslamaz: "tugas tidak dimulai",
+    bilinmezseAciklama: "Tugas tidak dimulai; pemakaian tidak ditebak.",
     yalitim: "Isolasi",
     kendiDali: "Bekerja di worktree tersendiri",
     kendiDaliAciklama:
-      "Setiap kali berjalan dibuka branch baru; file di proyek Anda tidak berubah.",
+      "Setiap kali berjalan dibuka branch baru. Jika nonaktif, file di proyek Anda diubah langsung.",
     altNot: "Tugas tersimpan dalam keadaan nonaktif; peringatan muncul saat Anda mengaktifkannya.",
     kaydet: "Simpan",
   },

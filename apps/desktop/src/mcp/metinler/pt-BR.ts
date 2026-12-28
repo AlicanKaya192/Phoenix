@@ -55,7 +55,6 @@ export const ptBR: McpMetinleri = {
     "No registro criptografado do Phoenix. Os arquivos de configuração das CLIs não são alterados.",
   sirlar: "Segredos em variáveis de ambiente",
   sirlarAciklama: "Ficam nas chaves do sistema; ocultos na tela, nunca no registro.",
-  herZamanAcik: "sempre ativado",
   not: "Toda chamada de ferramenta de um servidor passa pelas regras de permissão. Agentes não podem alterar a lista; se o comando, um parâmetro ou o nome de uma variável mudar, o servidor precisa de nova aprovação.",
   sonrakiOturum: "Mudanças na lista valem para novas sessões; as que estão rodando não mudam.",
   kimlereVerilir:

@@ -109,7 +109,7 @@ export const de: RutinMetinleri = {
     missed: "Phoenix lief zu dieser Zeit nicht",
     declined: "Du hast den verpassten Lauf übersprungen",
   },
-  siki: "Während eine Aufgabe läuft, gelten nur ihre eigenen Regeln: Deine allgemeinen Berechtigungen und gespeicherte Freigaben werden nicht angewendet. Was du dem Agenten verbietest, bleibt verboten. Jeder Lauf arbeitet in einem eigenen Worktree und einem eigenen Branch.",
+  siki: "Wenn du in der Aufgabe nichts anderes gewählt hast, gelten während des Laufs nur ihre eigenen Regeln: Deine allgemeinen Berechtigungen und gespeicherte Freigaben werden nicht angewendet, und jeder Lauf arbeitet in einem eigenen Worktree und Branch. Was du dem Agenten verbietest, bleibt verboten.",
   uyari: {
     baslik: (ad) => `${ad} einschalten?`,
     ne: (zaman, ajan) =>
@@ -117,6 +117,9 @@ export const de: RutinMetinleri = {
     sinir: "Nur Anfragen, die zu den Regeln der Aufgabe passen, gehen durch.",
     kuralsiz:
       "Keine Regel der Aufgabe erlaubt etwas: Sie hält bei der ersten Anfrage an und wartet auf dich.",
+    kuralsizRed: "Keine Regel der Aufgabe erlaubt etwas: Jede Anfrage wird abgelehnt.",
+    genelde: "Deine allgemeinen Berechtigungen und gespeicherten Freigaben gelten ebenfalls.",
+    yerinde: "Sie arbeitet im Projektordner selbst und ändert dessen Dateien direkt.",
     enCok: (tutar) => `Ein Lauf kostet höchstens ${tutar}.`,
     enCokIs: (seviye) => `Arbeitslimit eines Laufs: ${seviye}.`,
     sinirsiz: "Diese Aufgabe hat keine Grenze und kann dein Kontingent aufbrauchen.",
@@ -126,6 +129,7 @@ export const de: RutinMetinleri = {
     dal: "Arbeitet in einem eigenen Worktree und lässt den Haupt-Branch unberührt",
     bekler:
       "Eine Anfrage außerhalb der Regeln wartet auf dich; ist die Abschlussmeldung an, wirst du auch benachrichtigt",
+    reddedilir: "Eine Anfrage außerhalb der Regeln wird abgelehnt, der Agent macht ohne sie weiter",
     harcama: "Startet nicht, wenn die Nutzung unbekannt ist",
     ac: "Einschalten",
   },
@@ -196,12 +200,12 @@ export const de: RutinMetinleri = {
     kaldir: "Entfernen",
     kuraliKaldir: (kural) => `Regel entfernen: ${kural}`,
     uymayan: "Anfrage ohne passende Regel",
-    uymayanAciklama: "Wird nicht von selbst genehmigt; der Lauf wartet hier auf deine Antwort.",
-    herZamanBekler: "wartet immer",
+    uymayanAciklama:
+      "Wartet sie, hält der Lauf hier für deine Antwort an; wird sie abgelehnt, macht der Agent ohne sie weiter.",
+    uymayanSecenekleri: { bekle: "Wartet", reddet: "Abgelehnt" },
     sikiKip: "Strenger Modus",
     sikiKipAciklama:
       "Deine allgemeine Einstellung „nicht fragen“ gilt hier nicht; was du dem Agenten verbietest, bleibt verboten.",
-    herZamanAcik: "immer ein",
     harcama: "Grenze",
     sinir: "Obergrenze eines Laufs (US-Dollar)",
     isSiniri: "Arbeitslimit eines Laufs",
@@ -209,12 +213,11 @@ export const de: RutinMetinleri = {
     sinirsiz: "Die Aufgabe läuft, bis sie fertig ist, und kann dein Kontingent aufbrauchen.",
     sinirAciklama: "An der Grenze stoppt der Durchgang; das steht dann im Verlauf.",
     bilinmezse: "Wenn die Nutzung nicht feststellbar ist",
-    bilinmezseAciklama: "Die Nutzung wird nicht geschätzt.",
-    baslamaz: "die Aufgabe startet nicht",
+    bilinmezseAciklama: "Die Aufgabe startet nicht; die Nutzung wird nicht geschätzt.",
     yalitim: "Isolierung",
     kendiDali: "Arbeitet in einem eigenen Worktree",
     kendiDaliAciklama:
-      "Jeder Lauf öffnet einen neuen Branch; die Dateien in deinem Projekt ändern sich nicht.",
+      "Jeder Lauf öffnet einen neuen Branch. Ist das aus, ändert er die Dateien in deinem Projekt direkt.",
     altNot:
       "Eine gespeicherte Aufgabe ist ausgeschaltet; beim Einschalten in der Liste siehst du eine Warnung.",
     kaydet: "Speichern",

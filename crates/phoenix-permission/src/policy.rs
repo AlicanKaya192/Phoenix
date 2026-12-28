@@ -171,6 +171,8 @@ pub enum DenyReason {
     NoPlan,
     /// No unfinished step of the approved plan names the file.
     NotInPlan,
+    /// No rule of the routine names it, and the user wants no question then.
+    Unnamed,
 }
 
 /// What the plan of the session lets through. It only ever holds back: what
@@ -328,21 +330,26 @@ impl Policy {
         }
     }
 
-    /// The same for a run of a routine: nothing the user lets agents do beside
-    /// holds in it, and all they keep from them does.
+    /// The same for a run of a routine: all the user keeps from agents holds
+    /// in it. What they let them do does so only where they said so.
     pub fn for_an_unwatched_run(self, rules: UnwatchedRules) -> Self {
+        let beyond = rules.beyond_rules;
         let restricting = self
             .rules
             .into_iter()
-            .filter(|rule| rule.decision() != RuleDecision::Allow);
+            .filter(|rule| beyond || rule.decision() != RuleDecision::Allow);
         Self {
             shell_mode: if rules.any_command {
                 ShellMode::NeverAsk
+            } else if beyond {
+                self.shell_mode
             } else {
                 ShellMode::AskAlways
             },
             file_mode: if rules.change_files {
                 FileMode::FreeInProject
+            } else if beyond {
+                self.file_mode
             } else {
                 FileMode::AskAlways
             },
@@ -353,9 +360,9 @@ impl Policy {
             computer: ComputerGate::Closed,
             browser: BrowserGate::Closed,
             grants: Vec::new(),
-            saved: Vec::new(),
+            saved: if beyond { self.saved } else { Vec::new() },
             unwatched: Some(rules),
-            secret_files_unasked: false,
+            secret_files_unasked: beyond && self.secret_files_unasked,
             spoken_harm_unasked: false,
             opened: BTreeSet::new(),
             ..self
@@ -614,7 +621,7 @@ impl Policy {
             Some(rules) => self.evaluate_unwatched(rules, call),
             None => self.evaluate_permitted(call),
         };
-        match verdict {
+        let verdict = match verdict {
             // A command can read, write and reach the web too, so while any
             // of that is held back the user sees every command first.
             Verdict::Allow if self.restricted() && runs_a_command(call.tool) => {
@@ -624,7 +631,21 @@ impl Policy {
                 Verdict::Ask(Risk::Destructive)
             }
             verdict => verdict,
+        };
+        match verdict {
+            Verdict::Ask(_) if self.refuses_instead(call) => Verdict::Deny(DenyReason::Unnamed),
+            verdict => verdict,
         }
+    }
+
+    /// Whether the user wants no question of an unwatched run, and did not
+    /// write that they want to be asked about this very command.
+    fn refuses_instead(&self, call: ToolCall<'_>) -> bool {
+        let Some(rules) = self.unwatched.as_ref().filter(|it| it.refuses_unnamed) else {
+            return false;
+        };
+        let command = call.input["command"].as_str();
+        !(runs_a_command(call.tool) && command.is_some_and(|command| rules.ask_about(command)))
     }
 
     /// What would run unasked does so only where a rule of the routine names it.
@@ -643,7 +664,7 @@ impl Policy {
             LIST_TOOLS.contains(&call.tool) && !rules.open_nothing()
         };
         match self.evaluate_permitted(call) {
-            Verdict::Allow if !is_named => Verdict::Ask(Risk::Normal),
+            Verdict::Allow if !is_named && !rules.beyond_rules => Verdict::Ask(Risk::Normal),
             Verdict::Ask(_) if is_page && is_named => Verdict::Allow,
             verdict => verdict,
         }

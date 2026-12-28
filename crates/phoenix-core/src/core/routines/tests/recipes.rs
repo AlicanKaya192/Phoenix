@@ -42,7 +42,7 @@ impl Rig {
 
     async fn begin(&self, start: &RunStart) -> Result<String, CoreError> {
         let folder = self.dir.join("proje");
-        let started = self.core.start_run(start, folder, "rutin/iki").await;
+        let started = self.core.start_run(start, folder, Some("rutin/iki")).await;
         started.inspect(|session| self.announce(session))
     }
 
@@ -114,6 +114,7 @@ impl Rig {
             parameter: "dosya".to_owned(),
             values: values.iter().map(|value| (*value).to_owned()).collect(),
             rules: vec![RoutineRule::ReadFiles],
+            refuses_unnamed: false,
             spending_limit_micro_usd: Some(limit),
         };
         self.core.routines().start_batch(batch).expect("it is kept");

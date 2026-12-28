@@ -31,11 +31,9 @@ export const ptBR: TarifMetinleri = {
     derinlik: "Profundidade das sub-receitas",
     derinlikAciklama: "Até onde as receitas podem chamar umas às outras.",
     dongu: "Laço",
-    donguAciklama: "Uma receita que chama a si mesma, direta ou indiretamente",
-    herZamanReddedilir: "sempre recusada",
+    donguAciklama: "Uma receita que chama a si mesma, direta ou indiretamente, não roda.",
     degerler: "Valores dos parâmetros",
     degerlerAciklama: "O valor vai como dado, nunca como comando ou instrução.",
-    herZamanAcik: "sempre ativo",
   },
   sorunlar: {
     unreadable: (satir) => `A linha ${satir} não foi entendida`,

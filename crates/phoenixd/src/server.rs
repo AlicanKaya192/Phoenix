@@ -210,6 +210,7 @@ fn slow(request: &Request) -> Option<Slow> {
         } => Some(Slow::Long),
         Request::ListBackups
         | Request::SetBackupFolder { .. }
+        | Request::SetBackupCare { .. }
         | Request::MakeBackup { .. }
         | Request::PreviewBackup { .. }
         | Request::RestoreBackup { .. }

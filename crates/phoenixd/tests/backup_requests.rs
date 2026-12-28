@@ -8,11 +8,11 @@ use phoenix_core::{
 };
 use phoenix_protocol::{
     AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, AuditCheck, AuditState,
-    BackupClosed, BackupKeyExport, BackupListing, BackupOpening, BackupPart, BackupPlaceProblem,
-    BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState, BackupWrite, BoardCard,
-    BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig, ErrorCode, EventKind,
-    PermissionConfig, Request, ResponseBody, RoomReply, RoomRequest, RoomView, RuleDecision,
-    SessionChoices, ShellMode, VaultSettings, WorkspaceSettings,
+    BackupCare, BackupClosed, BackupKeyExport, BackupListing, BackupOpening, BackupPart,
+    BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState,
+    BackupWrite, BoardCard, BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig,
+    ErrorCode, EventKind, PermissionConfig, Request, ResponseBody, RoomReply, RoomRequest,
+    RoomView, RuleDecision, SessionChoices, ShellMode, VaultSettings, WorkspaceSettings,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredCard, StoredEvent,
@@ -282,12 +282,15 @@ fn refused(problem: BackupPlaceProblem) -> BackupWrite {
     }
 }
 
-fn about_backups() -> [Request; 6] {
+fn about_backups() -> [Request; 7] {
     let file = || "x.phoenix-backup".to_owned();
     [
         Request::ListBackups,
         Request::SetBackupFolder {
             folder: "C:/".to_owned(),
+        },
+        Request::SetBackupCare {
+            care: BackupCare::default(),
         },
         Request::MakeBackup { hide_secrets: true },
         Request::PreviewBackup {
@@ -1014,6 +1017,7 @@ async fn a_backup_of_another_make_or_a_broken_one_is_refused_and_says_why() {
             version: version.to_owned(),
             events: 0,
             sessions: 0,
+            scanned: true,
         };
         StoreWriter::begin(&path, &key(bytes))
             .and_then(|writer| writer.finish(Some(&about)))
@@ -1259,4 +1263,78 @@ async fn the_audit_tells_when_the_key_was_written_and_not_where() {
     );
     let told = serde_json::to_string(&after).expect("it serialises");
     assert!(!told.contains("kasa"), "{told}");
+}
+
+impl Bench {
+    async fn set_care(&self, care: BackupCare) {
+        let done = self.ask(Request::SetBackupCare { care }).await;
+        assert_eq!(done, ResponseBody::Accepted);
+    }
+}
+
+#[tokio::test]
+async fn backup_is_written_with_its_secrets_where_the_user_wants_it() {
+    let bench = with_a_secret("sirli");
+    bench.choose(&bench.backups_folder()).await;
+    assert_eq!(bench.list().await.care, BackupCare::default());
+    let care = BackupCare {
+        keeps_secrets: true,
+        unencrypted: false,
+    };
+    bench.set_care(care).await;
+
+    let BackupWrite::Written { file } = bench.make(false).await else {
+        panic!("nobody looks for one");
+    };
+
+    let listing = bench.list().await;
+    assert_eq!(listing.care, care);
+    assert!(!listing.backups[0].scanned && listing.backups[0].encrypted);
+    let bytes = fs::read(bench.backups_folder().join(&file)).expect("it is read");
+    assert!(!holds(&bytes, SECRET.as_bytes()), "it is still locked");
+    let reader = StoreReader::open(&bench.backups_folder().join(&file), &key(KEY_BYTES));
+    let events = reader.expect("it opens").events(0, 9, 9).expect("read");
+    assert!(events.iter().any(|event| event.payload.contains(SECRET)));
+}
+
+#[tokio::test]
+async fn backup_without_encryption_opens_and_is_restored_without_a_key() {
+    let bench = bench("sifresiz");
+    let care = BackupCare {
+        keeps_secrets: false,
+        unencrypted: true,
+    };
+    let told = async || match bench.ask(Request::AuditSecurity).await {
+        ResponseBody::SecurityAudit { audit } => audit
+            .findings
+            .into_iter()
+            .find(|finding| matches!(finding.check, AuditCheck::BackupsEncrypted { .. }))
+            .map(|finding| finding.state),
+        other => panic!("expected the audit, got {other:?}"),
+    };
+    assert_eq!(told().await, Some(AuditState::Passed));
+    bench.set_care(care).await;
+    assert_eq!(told().await, Some(AuditState::Loosened));
+    let file = bench.first_backup().await;
+    let bytes = fs::read(bench.backups_folder().join(&file)).expect("it is read");
+    assert!(holds(&bytes, b"Merhaba, ilk sohbet"), "anyone can read it");
+    let [listed] = &bench.list().await.backups[..] else {
+        panic!("there is one");
+    };
+    assert_eq!(listed.state, BackupState::Ready);
+    assert!(listed.scanned && !listed.encrypted);
+
+    say(&bench.dir, "s-2", "Sonraki sohbet");
+    assert_eq!(bench.titles().await.len(), 2);
+    assert!(matches!(
+        bench.restore(&file, None).await,
+        BackupRestore::Prepared { .. }
+    ));
+    let dir = bench.dir.clone();
+    drop(bench);
+    let again = start(&dir, KEY_BYTES);
+
+    assert_eq!(again.titles().await, ["Merhaba, ilk sohbet"]);
+    let store = fs::read(again.database()).expect("it is read");
+    assert!(!holds(&store, b"Merhaba"), "the record is locked as before");
 }

@@ -165,7 +165,6 @@ export const fr: VaultMetinleri = {
       "Dans les sessions en cours, les outils apparaissent après le redémarrage de la session.",
     sir: "Détecteur de secrets",
     sirAciklama: "Une note qui contient une clé ou un mot de passe n’est ni écrite ni transférée.",
-    herZamanAcik: "toujours actif",
     klasorOlmaz: "Ce dossier ne peut pas être utilisé",
     klasorOlmazNeden:
       "Ton dossier personnel lui-même, le dossier de données de Phoenix et un projet où travaille un agent ne peuvent pas être le vault. Choisis un dossier vide ou celui de tes notes.",

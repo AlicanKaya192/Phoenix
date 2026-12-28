@@ -56,7 +56,6 @@ export const fr: McpMetinleri = {
   sirlar: "Secrets dans les variables d'environnement",
   sirlarAciklama:
     "Gardés dans le trousseau du système ; masqués à l'écran, jamais dans l'historique.",
-  herZamanAcik: "toujours activé",
   not: "Chaque appel d'outil d'un serveur passe par les règles d'autorisation. Les agents ne peuvent pas modifier la liste ; si la commande, un paramètre ou un nom de variable change, le serveur doit être approuvé à nouveau.",
   sonrakiOturum:
     "Les changements de la liste valent pour les nouvelles sessions ; celles en cours ne changent pas.",

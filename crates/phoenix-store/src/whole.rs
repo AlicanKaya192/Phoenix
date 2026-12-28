@@ -31,7 +31,8 @@ const ABOUT_TABLE: &str = "CREATE TABLE about_copy (
      made_at_ms INTEGER NOT NULL,
      version TEXT NOT NULL,
      events INTEGER NOT NULL,
-     sessions INTEGER NOT NULL
+     sessions INTEGER NOT NULL,
+     scanned INTEGER NOT NULL
  ) STRICT;";
 
 /// An event as the file holds it.
@@ -67,23 +68,43 @@ pub struct AboutCopy {
     pub version: String,
     pub events: u32,
     pub sessions: u32,
+    /// Somebody looked for secrets in it before it was written.
+    pub scanned: bool,
 }
 
 /// Reads a store that is in use, or a copy; never writes to it.
 pub struct StoreReader {
     connection: Connection,
     schema: u32,
+    is_encrypted: bool,
 }
 
 impl StoreReader {
     /// A file with a newer schema is refused before anything in it is read.
     pub fn open(path: &Path, key: &DatabaseKey) -> Result<Self, StoreError> {
-        let connection = open_to_read(path, key)?;
+        Self::of(open_to_read(path, Some(key))?, true)
+    }
+
+    /// The same for a file that was written without a key.
+    pub fn open_unlocked(path: &Path) -> Result<Self, StoreError> {
+        Self::of(open_to_read(path, None)?, false)
+    }
+
+    /// Whether it took a key to open it.
+    pub fn is_encrypted(&self) -> bool {
+        self.is_encrypted
+    }
+
+    fn of(connection: Connection, is_encrypted: bool) -> Result<Self, StoreError> {
         let schema = schema_version(&connection)?;
         if schema == 0 {
             return Err(StoreError::NoStore);
         }
-        Ok(Self { connection, schema })
+        Ok(Self {
+            connection,
+            schema,
+            is_encrypted,
+        })
     }
 
     /// Whether every page still has the seal it was written with, and all
@@ -181,11 +202,18 @@ impl StoreReader {
             [],
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
         )?;
+        // Those of an older Phoenix do not say it, and all of them were.
+        let scanned = !self
+            .connection
+            .column_exists(None, "about_copy", "scanned")?
+            || (self.connection)
+                .query_row("SELECT scanned FROM about_copy", [], |row| row.get(0))?;
         Ok(Some(AboutCopy {
             made_at_ms: from_sql_integer(made_at_ms)?,
             version,
             events,
             sessions,
+            scanned,
         }))
     }
 }
@@ -199,7 +227,14 @@ impl StoreWriter {
     /// Begins a store in the empty file at `path`.
     pub fn begin(path: &Path, key: &DatabaseKey) -> Result<Self, StoreError> {
         Ok(Self {
-            connection: begin_new(path, key)?,
+            connection: begin_new(path, Some(key))?,
+        })
+    }
+
+    /// The same without a key: whoever has the file can read it.
+    pub fn begin_unlocked(path: &Path) -> Result<Self, StoreError> {
+        Ok(Self {
+            connection: begin_new(path, None)?,
         })
     }
 
@@ -251,12 +286,13 @@ impl StoreWriter {
         if let Some(about) = about {
             self.connection.execute_batch(ABOUT_TABLE)?;
             self.connection.execute(
-                "INSERT INTO about_copy VALUES (?1, ?2, ?3, ?4)",
+                "INSERT INTO about_copy VALUES (?1, ?2, ?3, ?4, ?5)",
                 params![
                     to_sql_integer(about.made_at_ms)?,
                     about.version,
                     about.events,
-                    about.sessions
+                    about.sessions,
+                    about.scanned
                 ],
             )?;
         }
@@ -404,8 +440,37 @@ mod tests {
             version: "1.2.3".to_owned(),
             events: 3,
             sessions: 1,
+            scanned: true,
         };
         writer.finish(Some(&about)).expect("the copy is finished");
+    }
+
+    #[test]
+    fn copy_of_an_older_phoenix_was_scanned_and_one_without_a_key_opens_without_it() {
+        let (path, _store) = filled("eski-kopya", 1);
+        let reader = StoreReader::open(&path, &key(1)).expect("the store opens");
+        assert!(reader.is_encrypted());
+        let target = path.with_file_name("acik.db");
+        let writer = StoreWriter::begin_unlocked(&target).expect("it begins");
+        let about = AboutCopy {
+            made_at_ms: 7,
+            version: "1.2.3".to_owned(),
+            events: 0,
+            sessions: 0,
+            scanned: false,
+        };
+        writer.finish(Some(&about)).expect("it is finished");
+        let read = || {
+            let copy = StoreReader::open_unlocked(&target).expect("it opens");
+            assert!(copy.is_whole() && !copy.is_encrypted());
+            copy.about().expect("it is read").expect("it is a copy")
+        };
+        assert_eq!(read(), about);
+
+        let older = "ALTER TABLE about_copy DROP COLUMN scanned";
+        let changed = Connection::open(&target).and_then(|file| file.execute_batch(older));
+        changed.expect("the file is made older");
+        assert!(read().scanned);
     }
 
     #[test]

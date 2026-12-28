@@ -695,3 +695,50 @@ fn what_was_filled_in_reaches_the_agent_in_no_way() {
     let recorded = bench.browsers.recorder.masked(CHAT, "x kanarya-parola y");
     assert!(!recorded.contains("kanarya"));
 }
+
+#[test]
+fn every_site_of_the_web_opens_unasked_where_the_user_wants_it_but_none_of_their_network() {
+    let bench = bench("sormadan");
+    let open = |url: &str| json!({ "action": "open", "url": url });
+    bench.browsers.visit_unasked(true).expect("it is kept");
+    assert!(bench.browsers.listing().visits_unasked);
+
+    assert_eq!(
+        bench.gate(open("https://ornek.example/")),
+        BrowserGate::Free
+    );
+    lock(&bench.scripted.leads_to).push_back("https://baska.example/x".to_owned());
+    assert!(bench.opens("https://ornek.example/").done, "it may lead on");
+
+    let modem = open("http://modem.local/");
+    assert_eq!(bench.gate(modem), BrowserGate::Asks(Risk::Normal));
+    lock(&bench.scripted.leads_to).push_back("http://modem.local/".to_owned());
+    assert!(!bench.opens("https://ornek.example/").done);
+
+    bench.browsers.visit_unasked(false).expect("it is kept");
+    assert_eq!(
+        bench.browsers.gate("s-2", &open("https://ornek.example/")),
+        BrowserGate::Asks(Risk::Normal)
+    );
+}
+
+#[test]
+fn field_for_a_password_is_written_in_only_after_a_yes_where_the_user_opened_it() {
+    let bench = bench("parola-acik");
+    bench.browsers.write_secrets(true).expect("it is kept");
+    *lock(&bench.scripted.things) = vec![PageThing {
+        is_hidden: true,
+        ..thing(1, "field", "Parola")
+    }];
+    let seen = bench.opens("https://ornek.example/");
+    assert!(!seen.text.contains("\"closed\""), "{}", seen.text);
+
+    let write = json!({ "action": "write", "mark": 1, "text": "x" });
+    assert_eq!(bench.gate(write.clone()), BrowserGate::Asks(Risk::Normal));
+    assert!(bench.does(write.clone()).done, "after a yes");
+
+    // Closed again between the yes and the step.
+    bench.browsers.write_secrets(false).expect("it is kept");
+    assert_eq!(bench.gate(write.clone()), BrowserGate::SecretField);
+    assert!(!bench.does(write).done);
+}

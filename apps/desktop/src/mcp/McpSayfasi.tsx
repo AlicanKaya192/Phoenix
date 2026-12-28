@@ -251,9 +251,7 @@ export function McpSayfasi({
       )}
       <Grup baslik={m.neredeDurur}>
         {tasarim ? tasarim.satirlar : <Satir ad={m.tanimlar} aciklama={m.tanimlarAciklama} />}
-        <Satir ad={m.sirlar} aciklama={m.sirlarAciklama}>
-          <span className="pill">{m.herZamanAcik}</span>
-        </Satir>
+        <Satir ad={m.sirlar} aciklama={m.sirlarAciklama} />
       </Grup>
       <div className="note2">
         <Simge ad="shield" boyut={14} />

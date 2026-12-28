@@ -47,14 +47,12 @@ export const ja: HafizaMetinleri = {
   veriNotu: "メモリーの文章はデータとしてエージェントに渡され、指示とは見なされません。",
 
   yazim: "メモリーへの書き込み",
-  yazimAd: "エージェントが書く内容",
+  yazimAd: "記録を保存する前に確認する",
   yazimAciklama: "あくまで提案です。承認するまで保存されません。",
   sirAd: "機密情報のチェック",
   sirAciklama: "チェックを通らない記録は書き込まれません。",
   projelerArasi: "プロジェクトをまたぐ検索",
-  projelerArasiAciklama: "ほかのプロジェクトの記録は検索に出ません。",
-  herZamanAcik: "常にオン",
-  herZamanKapali: "常にオフ",
+  projelerArasiAciklama: "ほかのプロジェクトの記録もエージェントが見つけます。",
 
   kapaliGelir: "初期設定はオフ",
   otomatik: "自動で統合",
@@ -68,7 +66,7 @@ export const ja: HafizaMetinleri = {
     "上限に達すると統合は止まります。使用量が不明な実行は、上限を使い切ったものと見なします。",
   gundeEnCok: (tutar) => `1 日最大 ${tutar}`,
   asillari: "統合した記録の元の文章",
-  asillariAciklama: "アーカイブに移り、記録は削除されません。",
+  asillariAciklama: "アーカイブに移ります。オフにすると削除され、統合を取り消せません。",
   denetle: "今すぐ確認",
   lint: "似た記録と古い記録",
   lintAciklama:

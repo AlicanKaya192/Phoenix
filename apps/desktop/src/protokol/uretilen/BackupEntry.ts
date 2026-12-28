@@ -12,6 +12,14 @@ file: string,
  */
 at_ms: number, size_bytes: number, sessions: number | null, state: BackupState, 
 /**
+ * Somebody looked for secrets in it before it was written.
+ */
+scanned: boolean, 
+/**
+ * It takes a key to read it.
+ */
+encrypted: boolean, 
+/**
  * Made by Phoenix itself, before a restore.
  */
 before_restore: boolean, };

@@ -48,7 +48,6 @@ export const tr = {
   tanimlarAciklama: "Phoenix'in şifreli kaydında. CLI'ların kendi ayar dosyalarına dokunulmaz.",
   sirlar: "Ortam değişkenindeki sırlar",
   sirlarAciklama: "Anahtarlıkta durur; ekranda maskeli, kayda yazılmaz.",
-  herZamanAcik: "her zaman açık",
   not: "Sunucuların bütün araç çağrıları izin kurallarından geçer. Ajanlar sunucu tanımlarına yazamaz; komut, parametre ya da değişken adı değişirse sunucu onaysız duruma düşer.",
   sonrakiOturum:
     "Listedeki değişiklik yeni başlayan oturumlarda geçerlidir; çalışan oturumlar etkilenmez.",

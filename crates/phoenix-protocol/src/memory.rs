@@ -33,6 +33,14 @@ pub struct MemorySettings {
     /// Agents may also look through what was said in the project's other
     /// sessions, whichever agent it was said to.
     pub past_sessions: bool,
+    /// What an agent proposes is remembered without the user's yes.
+    pub keeps_unasked: bool,
+    /// What looks like a key or a password may be remembered too.
+    pub keeps_secrets: bool,
+    /// An agent also finds the memories of the other projects.
+    pub across_projects: bool,
+    /// Memories a merge stands for are deleted, not kept in the archive.
+    pub deletes_merged: bool,
 }
 
 impl Default for MemorySettings {
@@ -44,6 +52,10 @@ impl Default for MemorySettings {
             merge_model: None,
             merge_limit_cents: 50,
             past_sessions: false,
+            keeps_unasked: false,
+            keeps_secrets: false,
+            across_projects: false,
+            deletes_merged: false,
         }
     }
 }

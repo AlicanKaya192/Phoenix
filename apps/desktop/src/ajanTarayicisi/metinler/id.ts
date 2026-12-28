@@ -10,21 +10,19 @@ export const id: TarayiciMetinleri = {
   siteler: "Situs yang dibuka tanpa bertanya",
   sitelerAciklama:
     "Agen membuka situs ini tanpa bertanya. Hanya nama persisnya yang berlaku, bukan subdomainnya.",
-  siteYok: "Belum ada situs; agen bertanya untuk setiap situs.",
+  siteYok: "Belum ada situs.",
   siteAdi: "Nama situs",
   ekle: "Tambah",
   kaldir: "Hapus",
   siteyiKaldir: (site: string) => `${site}: hapus`,
   sorulur: "Setiap situs baru ditanyakan",
   sorulurAciklama:
-    "Sekali per obrolan, sebelum membuka situs di luar daftar. Jika halaman mengarah ke situs lain, itu dihentikan.",
+    "Sekali per obrolan, sebelum membuka situs di luar daftar. Jika nonaktif, hanya alamat di komputer ini dan jaringannya yang ditanyakan.",
   cerez: "Akses ke cookie dan data situs",
   cerezAciklama: "Agen tidak bisa membacanya. Semuanya dihapus saat browser ditutup.",
   gizli: "Menulis di kolom kata sandi, kode, dan pembayaran",
   gizliAciklama:
-    "Phoenix mengenali kolom dari keterangan halaman; jika halaman menyesatkan, Phoenix tidak tahu.",
-  herZamanAcik: "selalu aktif",
-  herZamanKapali: "selalu nonaktif",
+    "Jika aktif, kamu ditanya setiap kali; yang ditulis agen terlihat di catatan obrolan.",
   sure: "Berapa lama browser boleh terbuka",
   sureAciklama: "Paling banyak 3 obrolan punya browser terbuka sekaligus.",
   dakika: (sayi: number) => `${sayi} mnt`,
@@ -39,7 +37,7 @@ export const id: TarayiciMetinleri = {
     korumalar: [
       "Hanya situs yang kamu izinkan",
       "Teks halaman dianggap data, bukan perintah",
-      "Akses cookie serta menulis di kolom kata sandi dan pembayaran selalu nonaktif",
+      "Cookie tidak pernah dibaca; kolom kata sandi dan pembayaran tertutup sampai kamu membukanya",
     ],
     ac: "Aktifkan",
   },

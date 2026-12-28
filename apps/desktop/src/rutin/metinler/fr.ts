@@ -109,7 +109,7 @@ export const fr: RutinMetinleri = {
     missed: "Phoenix ne tournait pas à ce moment-là",
     declined: "Vous avez ignoré l’exécution manquée",
   },
-  siki: "Pendant une tâche, seules ses propres règles comptent : vos autorisations générales et les autorisations enregistrées ne s’appliquent pas. Ce que vous interdisez à l’agent reste interdit. Chaque exécution a son propre worktree et sa propre branche.",
+  siki: "Sauf autre choix dans la tâche, seules ses propres règles comptent pendant qu’elle tourne : vos autorisations générales et enregistrées ne s’appliquent pas, et chaque exécution a son propre worktree et sa propre branche. Ce que vous interdisez à l’agent reste interdit.",
   uyari: {
     baslik: (ad) => `Activer ${ad} ?`,
     ne: (zaman, ajan) =>
@@ -117,6 +117,10 @@ export const fr: RutinMetinleri = {
     sinir: "Seules les demandes conformes aux règles de la tâche passent.",
     kuralsiz:
       "Aucune règle de la tâche n’autorise quoi que ce soit : elle s’arrête à la première demande et vous attend.",
+    kuralsizRed:
+      "Aucune règle de la tâche n’autorise quoi que ce soit : chaque demande est refusée.",
+    genelde: "Vos autorisations générales et enregistrées s’appliquent aussi.",
+    yerinde: "Elle travaille dans le dossier du projet et modifie directement ses fichiers.",
     enCok: (tutar) => `Une exécution dépense au plus ${tutar}.`,
     enCokIs: (seviye) => `Limite de travail d’une exécution : ${seviye}.`,
     sinirsiz: "Cette tâche n’a pas de limite et peut épuiser votre quota.",
@@ -126,6 +130,7 @@ export const fr: RutinMetinleri = {
     dal: "Travaille dans son propre worktree, sans toucher à la branche principale",
     bekler:
       "Une demande hors règles vous attend ; si l’avis de fin est activé, vous êtes aussi averti",
+    reddedilir: "Une demande hors règles est refusée et l’agent continue sans",
     harcama: "Ne démarre pas si l’usage est inconnu",
     ac: "Activer",
   },
@@ -202,12 +207,12 @@ export const fr: RutinMetinleri = {
     kaldir: "Retirer",
     kuraliKaldir: (kural) => `Retirer la règle : ${kural}`,
     uymayan: "Demande sans règle correspondante",
-    uymayanAciklama: "Pas approuvée d’elle-même ; l’exécution attend ici votre réponse.",
-    herZamanBekler: "attend toujours",
+    uymayanAciklama:
+      "Si elle attend, l’exécution s’arrête ici jusqu’à votre réponse ; si elle est refusée, l’agent continue sans.",
+    uymayanSecenekleri: { bekle: "Attend", reddet: "Refusée" },
     sikiKip: "Mode strict",
     sikiKipAciklama:
       "Votre réglage général « ne pas demander » ne s’applique pas ici ; ce que vous interdisez à l’agent reste interdit.",
-    herZamanAcik: "toujours actif",
     harcama: "Limite",
     sinir: "Plafond d’une exécution (dollars américains)",
     isSiniri: "Limite de travail d’une exécution",
@@ -215,12 +220,11 @@ export const fr: RutinMetinleri = {
     sinirsiz: "La tâche tourne jusqu’au bout et peut épuiser votre quota.",
     sinirAciklama: "Une fois la limite atteinte, le tour s’arrête et l’historique l’indique.",
     bilinmezse: "Si l’usage ne peut pas être connu",
-    bilinmezseAciklama: "L’usage n’est pas estimé.",
-    baslamaz: "la tâche ne démarre pas",
+    bilinmezseAciklama: "La tâche ne démarre pas ; l’usage n’est pas estimé.",
     yalitim: "Isolement",
     kendiDali: "Travaille dans son propre worktree",
     kendiDaliAciklama:
-      "Chaque exécution ouvre une nouvelle branche ; les fichiers de votre projet ne changent pas.",
+      "Chaque exécution ouvre une nouvelle branche. Si c’est désactivé, elle modifie directement les fichiers de votre projet.",
     altNot:
       "Une tâche enregistrée est désactivée ; un avertissement s’affiche quand vous l’activez dans la liste.",
     kaydet: "Enregistrer",

@@ -25,9 +25,9 @@ use crate::vault::VaultDoor;
 use arrival::{Arrival, BACKUP_SETTINGS, Settings, arrive, goes_into_backups};
 use memories::ArrivedMemories;
 use phoenix_protocol::{
-    BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
-    BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSettings,
-    BackupState, BackupWrite,
+    BackupCare, BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing,
+    BackupOpening, BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore,
+    BackupSettings, BackupState, BackupWrite,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, Moment, StoreError, StoreReader, StoreWriter, StoredEvent,
@@ -35,7 +35,7 @@ use phoenix_store::{
 use phoenix_vault::{Draft, read_within};
 use place::{Taken, lies_in};
 use restart::waiting_beside;
-use search::Search;
+use search::{Search, Secrets};
 use std::fs::{File, OpenOptions};
 use std::hash::{BuildHasher, RandomState};
 use std::io;
@@ -100,6 +100,11 @@ impl Backups {
         self.settings().key_exported_at_ms
     }
 
+    /// How much care backups are written with now.
+    pub fn care(&self) -> BackupCare {
+        self.settings().care
+    }
+
     pub fn list(&self) -> BackupListing {
         let settings = self.settings();
         let folder = settings.folder.as_deref().map(Path::new);
@@ -116,7 +121,17 @@ impl Backups {
             backups,
             restore_waits: waiting_beside(&self.database).is_file(),
             key_exported_at_ms: settings.key_exported_at_ms,
+            care: settings.care,
         }
+    }
+
+    /// Holds for the backups that are written from now on.
+    pub fn set_care(&self, care: BackupCare) -> Result<(), StoreError> {
+        let _alone = lock(&self.working);
+        self.save(&BackupSettings {
+            care,
+            ..self.settings()
+        })
     }
 
     /// Whether backups go to `folder` from now on, or why not. Those in the
@@ -267,8 +282,9 @@ impl Backups {
     fn entry(&self, file: &Path) -> Option<BackupEntry> {
         let metadata = file.metadata().ok()?;
         let name = file.file_name()?.to_str()?.to_owned();
-        let about = StoreReader::open(file, &self.key)
-            .and_then(|reader| reader.about()?.ok_or(StoreError::NoStore));
+        let reader = opened(file, &self.key);
+        let encrypted = reader.as_ref().is_ok_and(StoreReader::is_encrypted);
+        let about = reader.and_then(|reader| reader.about()?.ok_or(StoreError::NoStore));
         let written_at = metadata
             .modified()
             .ok()
@@ -280,6 +296,8 @@ impl Backups {
                 .map_or(written_at.unwrap_or_default(), |about| about.made_at_ms),
             size_bytes: metadata.len(),
             sessions: about.as_ref().ok().map(|about| about.sessions),
+            scanned: about.as_ref().is_ok_and(|about| about.scanned),
+            encrypted,
             state: match &about {
                 Ok(about) if is_newer(&about.version) => BackupState::Newer,
                 Ok(_) => BackupState::Ready,
@@ -306,7 +324,12 @@ impl Backups {
         if let Some(problem) = self.problem_of(&folder) {
             return refused(problem);
         }
-        match self.write_to(&folder, hide_secrets, before_restore) {
+        let secrets = match self.settings().care.keeps_secrets {
+            _ if hide_secrets => Secrets::Hidden,
+            true => Secrets::Kept,
+            false => Secrets::LookedFor,
+        };
+        match self.write_to(&folder, secrets, before_restore) {
             Ok(write) => Ok(write),
             Err(Fault::Reading(failure)) => Err(failure),
             Err(Fault::Writing(failure)) => {
@@ -325,16 +348,21 @@ impl Backups {
     fn write_to(
         &self,
         folder: &Path,
-        hide_secrets: bool,
+        secrets: Secrets,
         before_restore: bool,
     ) -> Result<BackupWrite, Fault> {
+        let key = (!self.settings().care.unencrypted).then_some(&self.key);
         let made_at_ms = now_ms();
         let draft =
             Draft::empty(&folder.join("backup")).map_err(|error| unwritten(folder, error))?;
         let reader = StoreReader::open(&self.database, &self.key).map_err(Fault::Reading)?;
-        let writer = StoreWriter::begin(draft.path(), &self.key).map_err(Fault::Writing)?;
+        let writer = match key {
+            Some(key) => StoreWriter::begin(draft.path(), key),
+            None => StoreWriter::begin_unlocked(draft.path()),
+        }
+        .map_err(Fault::Writing)?;
         let moment = reader.moment().map_err(Fault::Reading)?;
-        let mut search = Search::new(hide_secrets);
+        let mut search = Search::new(secrets);
         for (name, value) in &moment.settings {
             if goes_into_backups(name)
                 && let Some(value) = search.take_setting(name, value)
@@ -384,9 +412,10 @@ impl Backups {
             version: VERSION.to_owned(),
             events: search.events(),
             sessions: search.sessions(),
+            scanned: secrets != Secrets::Kept,
         };
         writer.finish(Some(&about)).map_err(Fault::Writing)?;
-        check(draft.path(), &self.key).map_err(Fault::Writing)?;
+        check(draft.path(), key).map_err(Fault::Writing)?;
         for name in place::backup_names(made_at_ms, before_restore) {
             let file = folder.join(&name);
             if draft.take(&file).map_err(|error| unwritten(&file, error))? {
@@ -407,7 +436,7 @@ impl Backups {
         }
         let other_key = key_file.map(read_key).transpose()?;
         let key = other_key.as_ref().unwrap_or(&self.key);
-        let reader = StoreReader::open(&path, key).map_err(|failure| problem_of(&failure))?;
+        let reader = opened(&path, key).map_err(|failure| problem_of(&failure))?;
         if !reader.is_whole() {
             return Err(BackupProblem::Damaged);
         }
@@ -530,7 +559,7 @@ impl Backups {
         })
         .map_err(|(Fault::Reading(failure) | Fault::Writing(failure))| failure)?;
         writer.finish(None)?;
-        check(draft.path(), &self.key)?;
+        check(draft.path(), Some(&self.key))?;
         draft.replace(&waiting).map_err(file_error)
     }
 
@@ -604,9 +633,21 @@ fn for_each_event(
     Ok(())
 }
 
+/// A backup with this key, or one that was written without any.
+fn opened(file: &Path, key: &DatabaseKey) -> Result<StoreReader, StoreError> {
+    match StoreReader::open(file, key) {
+        Err(StoreError::WrongKey) => StoreReader::open_unlocked(file),
+        opened => opened,
+    }
+}
+
 /// Reads back what was written.
-fn check(file: &Path, key: &DatabaseKey) -> Result<(), StoreError> {
-    if StoreReader::open(file, key)?.is_whole() {
+fn check(file: &Path, key: Option<&DatabaseKey>) -> Result<(), StoreError> {
+    let reader = match key {
+        Some(key) => StoreReader::open(file, key),
+        None => StoreReader::open_unlocked(file),
+    }?;
+    if reader.is_whole() {
         Ok(())
     } else {
         Err(StoreError::NoStore)

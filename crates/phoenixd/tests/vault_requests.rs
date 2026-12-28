@@ -198,6 +198,7 @@ async fn vault_is_off_and_closed_to_agents_in_a_new_installation() {
             agents_read: false,
             shell_agents_read: false,
             agents_write: false,
+            keeps_secrets: false,
         }
     );
     assert!(Path::new(&folder).ends_with("Phoenix/vault"), "{folder}");

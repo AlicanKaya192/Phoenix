@@ -146,6 +146,26 @@ describe("the memory's page", () => {
     ]);
   });
 
+  it.each([
+    ["Hafızaya yazmadan önce sana sorulsun", true, { keeps_unasked: true }],
+    ["Sır taraması", true, { keeps_secrets: true }],
+    ["Projeler arası arama", false, { across_projects: true }],
+    ["Birleşen kayıtların asılları", true, { deletes_merged: true }],
+  ])("%s is the user's to change, and says so once it is looser", async (ad, once, gevsek) => {
+    const settings = { ...LISTE.settings, ...gevsek };
+    const isaretli = () => anahtar(ad).closest(".srow2")?.textContent?.includes("Gevşetildi");
+    await sayfayiAc(LISTE);
+    expect(anahtar(ad).ariaChecked).toBe(String(once));
+    expect(isaretli()).toBe(false);
+
+    hafiza.liste = { ...LISTE, settings };
+    await bas(anahtar(ad));
+
+    expect(hafiza.isler).toEqual([{ ask: "set_settings", settings }]);
+    await waitFor(() => expect(isaretli()).toBe(true));
+    expect(anahtar(ad).ariaChecked).toBe(String(!once));
+  });
+
   it("does not offer them while the memory is off", async () => {
     await sayfayiAc({ ...LISTE, settings: { ...LISTE.settings, on: false } });
 

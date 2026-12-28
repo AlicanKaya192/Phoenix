@@ -10,21 +10,19 @@ export const en: TarayiciMetinleri = {
   siteler: "Sites opened without asking",
   sitelerAciklama:
     "Agents go to these without asking. Only the exact name counts, not names below it.",
-  siteYok: "No site yet; agents ask about each one.",
+  siteYok: "No site yet.",
   siteAdi: "Site name",
   ekle: "Add",
   kaldir: "Remove",
   siteyiKaldir: (site: string) => `${site}: remove`,
   sorulur: "Every new site is asked about",
   sorulurAciklama:
-    "Once per chat, before going to a site that isn't on the list. If a page leads to another site, it is stopped.",
+    "Once per chat, before going to a site that isn't on the list. When this is off, only addresses on this computer and its network are asked about.",
   cerez: "Access to cookies and what sites store",
   cerezAciklama: "Agents can't read these. All of it is deleted when the browser closes.",
   gizli: "Writing in password, code and payment fields",
   gizliAciklama:
-    "Phoenix recognizes the field by what the page says of it; if the page misleads, it can't tell.",
-  herZamanAcik: "always on",
-  herZamanKapali: "always off",
+    "When this is on you are asked each time; what the agent writes shows in the chat's record.",
   sure: "How long the browser may stay open",
   sureAciklama: "At most 3 chats have a browser open at once.",
   dakika: (sayi: number) => `${sayi} min`,
@@ -39,7 +37,7 @@ export const en: TarayiciMetinleri = {
     korumalar: [
       "Only sites you allow",
       "Page text counts as data, never as a command",
-      "Access to cookies and writing in password and payment fields are always off",
+      "Cookies are never read; password and payment fields stay closed unless you open them",
     ],
     ac: "Turn on",
   },

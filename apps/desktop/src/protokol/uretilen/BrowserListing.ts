@@ -13,4 +13,13 @@ program: string | null,
 /**
  * Agents go there without a question.
  */
-sites: Array<string>, minutes: number, open: Array<OpenBrowser>, };
+sites: Array<string>, minutes: number, 
+/**
+ * They go to every other one on the web without a question too.
+ */
+visits_unasked: boolean, 
+/**
+ * They may write in fields for passwords, codes and payment, each time
+ * with a yes.
+ */
+writes_secrets: boolean, open: Array<OpenBrowser>, };

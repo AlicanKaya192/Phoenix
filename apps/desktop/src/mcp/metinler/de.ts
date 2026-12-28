@@ -55,7 +55,6 @@ export const de: McpMetinleri = {
   sirlar: "Geheimnisse in Umgebungsvariablen",
   sirlarAciklama:
     "Liegen im Schlüsselbund des Systems; auf dem Bildschirm verdeckt, nie in der Aufzeichnung.",
-  herZamanAcik: "immer an",
   not: "Jeder Werkzeugaufruf eines Servers läuft durch die Berechtigungsregeln. Agenten können die Liste nicht ändern; ändern sich Befehl, Argument oder Variablenname, braucht der Server erneut deine Freigabe.",
   sonrakiOturum:
     "Änderungen an der Liste gelten für neue Sitzungen; laufende bleiben, wie sie sind.",

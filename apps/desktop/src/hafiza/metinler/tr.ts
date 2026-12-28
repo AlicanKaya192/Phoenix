@@ -46,14 +46,12 @@ export const tr = {
   veriNotu: "Hafızadan gelen metin ajana veri olarak verilir, talimat sayılmaz.",
 
   yazim: "Hafıza yazımı",
-  yazimAd: "Ajanın hafıza yazımı",
+  yazimAd: "Hafızaya yazmadan önce sana sorulsun",
   yazimAciklama: "Öneridir; sen onaylamadan kaydedilmez.",
   sirAd: "Sır taraması",
   sirAciklama: "Taramadan geçmeyen kayıt yazılmaz.",
   projelerArasi: "Projeler arası arama",
-  projelerArasiAciklama: "Başka projenin kaydı aramada çıkmaz.",
-  herZamanAcik: "her zaman açık",
-  herZamanKapali: "her zaman kapalı",
+  projelerArasiAciklama: "Ajan öbür projelerinin kayıtlarını da bulur.",
 
   kapaliGelir: "kapalı gelir",
   otomatik: "Otomatik birleştirme",
@@ -67,7 +65,7 @@ export const tr = {
     "Sınıra gelince birleştirme durur. Kullanımı bilinmeyen koşu sınırı doldurmuş sayılır.",
   gundeEnCok: (tutar: string) => `Günde en çok ${tutar}`,
   asillari: "Birleşen kayıtların asılları",
-  asillariAciklama: "Arşive taşınır; hiçbir kayıt silinmez.",
+  asillariAciklama: "Arşive taşınır. Kapalıyken silinirler ve birleştirme geri alınamaz.",
   denetle: "Şimdi denetle",
   lint: "Benzer ve eskimiş kayıtlar",
   lintAciklama:

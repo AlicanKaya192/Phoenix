@@ -45,6 +45,8 @@ pub struct Vault {
     root: Root,
     trash: Trash,
     index: Index,
+    /// Nobody looks for secrets in the notes: the user wants it so.
+    keeps_secrets: bool,
     /// Held while a file is changed, so two changes at once do not both
     /// take the same version for the last one.
     changing: Mutex<()>,
@@ -58,8 +60,31 @@ impl Vault {
             trash: Trash::of(&root),
             root,
             index: Index::default(),
+            keeps_secrets: false,
             changing: Mutex::new(()),
         })
+    }
+
+    /// The same vault, whose notes may hold secrets when `on`.
+    #[must_use]
+    pub fn keeping_secrets(self, on: bool) -> Self {
+        Self {
+            keeps_secrets: on,
+            ..self
+        }
+    }
+
+    /// Where a secret stands that must not be there.
+    fn secret_line(&self, text: &str) -> Option<u32> {
+        (!self.keeps_secrets).then(|| secret_line(text)).flatten()
+    }
+
+    fn as_shown(&self, text: &str) -> String {
+        if self.keeps_secrets {
+            text.to_owned()
+        } else {
+            mask_secrets(text).into_owned()
+        }
     }
 
     /// By its true path.
@@ -116,7 +141,7 @@ impl Vault {
             .into_iter()
             .map(|target| VaultLink {
                 path: names.resolve(&target, &path).map(str::to_owned),
-                target: mask_secrets(&target).into_owned(),
+                target: self.as_shown(&target),
             })
             .collect();
         let linked_from = listing
@@ -132,7 +157,7 @@ impl Vault {
             })
             .map(|note| note.path.clone())
             .collect();
-        let masked = mask_secrets(&text).into_owned();
+        let masked = self.as_shown(&text);
         Ok(Some(VaultNote {
             version: version_of(&bytes),
             modified_at_ms: in_ms(modified),
@@ -140,7 +165,7 @@ impl Vault {
             author: author(&masked),
             links,
             linked_from,
-            secret_line: secret_line(&text),
+            secret_line: self.secret_line(&text),
             text: masked,
             path,
         }))
@@ -202,7 +227,7 @@ impl Vault {
         text: &str,
         mut meanwhile: impl FnMut(),
     ) -> Result<Appended, VaultError> {
-        if secret_line(text).is_some() {
+        if self.secret_line(text).is_some() {
             return Ok(Appended::Refused);
         }
         let _changing = self.change();
@@ -247,7 +272,7 @@ impl Vault {
         based_on: Option<&str>,
         meanwhile: impl FnOnce(),
     ) -> Result<VaultWrite, VaultError> {
-        if let Some(line) = secret_line(text) {
+        if let Some(line) = self.secret_line(text) {
             return Ok(VaultWrite::HoldsSecret { line });
         }
         let _changing = self.change();
@@ -267,7 +292,7 @@ impl Vault {
         let hidden = before
             .as_deref()
             .filter(|before| based_on == Some(version_of(before).as_str()))
-            .and_then(|before| secret_line(&decoded(before)?));
+            .and_then(|before| self.secret_line(&decoded(before)?));
         if let Some(line) = hidden {
             return Ok(VaultWrite::HoldsSecret { line });
         }

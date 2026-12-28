@@ -161,7 +161,6 @@ export const id: VaultMetinleri = {
     yeniOturumda: "Di sesi yang sedang berjalan, alat muncul setelah sesi dimulai ulang.",
     sir: "Pemindai rahasia",
     sirAciklama: "Catatan yang berisi kunci atau kata sandi tidak ditulis dan tidak ditransfer.",
-    herZamanAcik: "selalu nyala",
     klasorOlmaz: "Folder ini tidak bisa dipakai",
     klasorOlmazNeden:
       "Folder pribadimu sendiri, folder data Phoenix, dan proyek tempat agen bekerja tidak bisa menjadi vault. Pilih folder kosong atau folder tempat catatanmu berada.",

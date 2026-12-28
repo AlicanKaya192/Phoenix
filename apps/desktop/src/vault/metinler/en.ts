@@ -159,7 +159,6 @@ export const en: VaultMetinleri = {
     yeniOturumda: "In running sessions the tools appear after the session is restarted.",
     sir: "Secret scanner",
     sirAciklama: "A note with a key or password in it is neither written nor transferred.",
-    herZamanAcik: "always on",
     klasorOlmaz: "This folder cannot be used",
     klasorOlmazNeden:
       "Your home folder itself, Phoenix's data folder and a project an agent works in cannot be the vault. Pick an empty folder or the one your notes are in.",

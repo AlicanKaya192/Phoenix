@@ -154,7 +154,6 @@ export const ko: VaultMetinleri = {
     yeniOturumda: "실행 중인 세션에서는 세션을 다시 시작하면 도구가 나타납니다.",
     sir: "비밀 정보 검사",
     sirAciklama: "키나 비밀번호가 든 노트는 쓰지도 전송하지도 않습니다.",
-    herZamanAcik: "항상 켜짐",
     klasorOlmaz: "이 폴더는 쓸 수 없습니다",
     klasorOlmazNeden:
       "홈 폴더 자체, Phoenix 데이터 폴더, 에이전트가 작업 중인 프로젝트는 Vault가 될 수 없습니다. 빈 폴더나 노트가 있는 폴더를 고르세요.",

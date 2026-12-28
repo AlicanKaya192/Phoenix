@@ -3,4 +3,4 @@
 /**
  * What the window asks about the browser of the agents.
  */
-export type BrowserRequest = { "kind": "look" } | { "kind": "switch", on: boolean, } | { "kind": "add_site", site: string, } | { "kind": "remove_site", site: string, } | { "kind": "set_minutes", minutes: number, } | { "kind": "close", session_id: string, } | { "kind": "watch", session_id: string, };
+export type BrowserRequest = { "kind": "look" } | { "kind": "switch", on: boolean, } | { "kind": "add_site", site: string, } | { "kind": "remove_site", site: string, } | { "kind": "set_minutes", minutes: number, } | { "kind": "visit_unasked", on: boolean, } | { "kind": "write_secrets", on: boolean, } | { "kind": "close", session_id: string, } | { "kind": "watch", session_id: string, };

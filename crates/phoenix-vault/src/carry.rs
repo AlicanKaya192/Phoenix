@@ -33,17 +33,38 @@ pub enum CarryError {
     Io(#[from] io::Error),
 }
 
+/// What becomes of a note with something in it that looks like a key or a
+/// password.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotesWithSecrets {
+    StayBehind,
+    ComeAlong,
+}
+
 /// What [`carry`] would do now. Changes nothing.
-pub fn look_over(from: &Path, to: &Path) -> Result<VaultCarry, CarryError> {
-    walk(from, to, Doing::Looking)
+pub fn look_over(
+    from: &Path,
+    to: &Path,
+    with_secrets: NotesWithSecrets,
+) -> Result<VaultCarry, CarryError> {
+    walk(from, to, Doing::Looking, with_secrets)
 }
 
 /// Copies what is in `from` into `to`; both must be there.
-pub fn carry(from: &Path, to: &Path) -> Result<VaultCarry, CarryError> {
-    walk(from, to, Doing::Copying)
+pub fn carry(
+    from: &Path,
+    to: &Path,
+    with_secrets: NotesWithSecrets,
+) -> Result<VaultCarry, CarryError> {
+    walk(from, to, Doing::Copying, with_secrets)
 }
 
-fn walk(from: &Path, to: &Path, doing: Doing) -> Result<VaultCarry, CarryError> {
+fn walk(
+    from: &Path,
+    to: &Path,
+    doing: Doing,
+    with_secrets: NotesWithSecrets,
+) -> Result<VaultCarry, CarryError> {
     let (from, to) = (true_path(from)?, true_path(to)?);
     if from.starts_with(&to) || to.starts_with(&from) {
         return Err(CarryError::SameFolder);
@@ -53,6 +74,7 @@ fn walk(from: &Path, to: &Path, doing: Doing) -> Result<VaultCarry, CarryError> 
     }
     let mut walk = Walk {
         doing,
+        with_secrets,
         looked_at: 0,
         done: VaultCarry::default(),
     };
@@ -68,6 +90,7 @@ enum Doing {
 
 struct Walk {
     doing: Doing,
+    with_secrets: NotesWithSecrets,
     looked_at: u32,
     done: VaultCarry,
 }
@@ -112,7 +135,8 @@ impl Walk {
             file: entry.path(),
             found,
         };
-        if is_note(&name) && file.holds_a_secret() {
+        let stays_behind = self.with_secrets == NotesWithSecrets::StayBehind;
+        if stays_behind && is_note(&name) && file.holds_a_secret() {
             skip(&mut self.done.with_secret, &path);
             return Ok(());
         }

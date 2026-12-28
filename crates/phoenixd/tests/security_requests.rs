@@ -224,6 +224,13 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 merging: false,
                 past_sessions: false,
+                keeps_unasked: false,
+                across_projects: false,
+            },
+            AuditCheck::SecretScans {
+                memory: true,
+                vault: true,
+                backups: true,
             },
             AuditCheck::Rooms { count: 0 },
             AuditCheck::McpServers { count: 0 },
@@ -244,6 +251,8 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
             AuditCheck::AgentBrowser {
                 on: false,
                 sites: 0,
+                asks: true,
+                writes_secrets: false,
             },
             AuditCheck::FinishNotice { on: false },
             AuditCheck::Watcher {

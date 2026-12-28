@@ -21,6 +21,9 @@ pub struct VaultSettings {
     pub shell_agents_read: bool,
     /// Agents that may read may also write, each time the user agrees.
     pub agents_write: bool,
+    /// A note may hold what looks like a key or a password, and is shown as
+    /// it is.
+    pub keeps_secrets: bool,
 }
 
 /// What the user said when asked whether a chat gets a note in the vault.

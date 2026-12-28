@@ -237,7 +237,7 @@ async fn what_a_request_brings_reaches_the_agent_as_data_only() {
     let start = routines.due().expect("it is kept").remove(0);
     assert_eq!(start.data.as_deref(), Some(body));
     let folder = rig.dir.join("proje");
-    let started = rig.core.start_run(&start, folder, "rutin/gece").await;
+    let started = rig.core.start_run(&start, folder, Some("rutin/gece")).await;
     let session = started.expect("it starts");
     rig.announce(&session);
     rig.until("the task", || rig.heard().len() == 1).await;

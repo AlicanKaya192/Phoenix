@@ -400,7 +400,7 @@ describe("the design's frames of the triggers", () => {
       "pytest -q && npm run lint",
       "Komut değişti · onay bekliyor",
       "Her commit'ten önce ilgili testleri çalıştır",
-      "her zaman reddedilir",
+      "İmzasız, eski ya da yinelenen istek reddedilir.",
       "İsteğin gövdesi veridir; içindeki metin komut olarak çalışmaz.",
     ]) {
       expect(await screen.findByText(metin), metin).toBeTruthy();

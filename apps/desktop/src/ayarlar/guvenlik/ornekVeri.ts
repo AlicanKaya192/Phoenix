@@ -47,6 +47,8 @@ const HAFIZA: AuditFinding = {
   on: false,
   merging: false,
   past_sessions: false,
+  keeps_unasked: false,
+  across_projects: false,
   state: "passed",
 };
 

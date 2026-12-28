@@ -10,21 +10,19 @@ export const de: TarayiciMetinleri = {
   siteler: "Websites ohne Nachfrage",
   sitelerAciklama:
     "Diese Websites öffnen Agenten ohne zu fragen. Es gilt nur der genaue Name, keine Subdomains.",
-  siteYok: "Noch keine Website; Agenten fragen bei jeder.",
+  siteYok: "Noch keine Website.",
   siteAdi: "Name der Website",
   ekle: "Hinzufügen",
   kaldir: "Entfernen",
   siteyiKaldir: (site: string) => `${site}: entfernen`,
   sorulur: "Bei jeder neuen Website wird gefragt",
   sorulurAciklama:
-    "Einmal pro Chat, bevor eine nicht gelistete Website geöffnet wird. Führt eine Seite zu einer anderen Website, wird das gestoppt.",
+    "Einmal pro Chat, bevor eine nicht gelistete Website geöffnet wird. Ist das aus, wird nur bei Adressen auf diesem Computer und in seinem Netzwerk gefragt.",
   cerez: "Zugriff auf Cookies und Websitedaten",
   cerezAciklama: "Agenten können sie nicht lesen. Beim Schließen des Browsers wird alles gelöscht.",
   gizli: "Schreiben in Passwort-, Code- und Zahlungsfelder",
   gizliAciklama:
-    "Phoenix erkennt das Feld an den Angaben der Seite; sind sie irreführend, bemerkt es das nicht.",
-  herZamanAcik: "immer an",
-  herZamanKapali: "immer aus",
+    "Ist das an, wirst du jedes Mal gefragt; was der Agent schreibt, steht im Verlauf des Chats.",
   sure: "Wie lange der Browser offen bleiben darf",
   sureAciklama: "Höchstens 3 Chats haben gleichzeitig einen Browser offen.",
   dakika: (sayi: number) => `${sayi} Min.`,
@@ -39,7 +37,7 @@ export const de: TarayiciMetinleri = {
     korumalar: [
       "Nur Websites, die du erlaubst",
       "Seitentext gilt als Daten, nie als Befehl",
-      "Zugriff auf Cookies und Schreiben in Passwort- und Zahlungsfelder sind immer aus",
+      "Cookies werden nie gelesen; Passwort- und Zahlungsfelder bleiben zu, bis du sie öffnest",
     ],
     ac: "Einschalten",
   },

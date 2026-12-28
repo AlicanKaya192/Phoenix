@@ -10,20 +10,19 @@ export const ja: TarayiciMetinleri = {
   siteler: "確認なしで開くサイト",
   sitelerAciklama:
     "エージェントはこれらのサイトを確認なしで開きます。入力した名前だけが対象で、サブドメインは含みません。",
-  siteYok: "サイトはまだありません。エージェントは毎回確認します。",
+  siteYok: "サイトはまだありません。",
   siteAdi: "サイト名",
   ekle: "追加",
   kaldir: "削除",
   siteyiKaldir: (site: string) => `${site}：削除`,
   sorulur: "新しいサイトは毎回確認",
   sorulurAciklama:
-    "リストにないサイトを開く前に、チャットごとに1回確認します。ページが別のサイトへ移動しようとすると止めます。",
+    "リストにないサイトを開く前に、チャットごとに1回確認します。オフにすると、このパソコンとそのネットワークのアドレスだけを確認します。",
   cerez: "Cookieとサイトのデータへのアクセス",
   cerezAciklama: "エージェントは読めません。ブラウザーを閉じるとすべて削除されます。",
   gizli: "パスワード、コード、支払い欄への入力",
-  gizliAciklama: "Phoenixはページの情報から欄を見分けます。ページが偽っている場合は気づけません。",
-  herZamanAcik: "常にオン",
-  herZamanKapali: "常にオフ",
+  gizliAciklama:
+    "オンにすると毎回確認します。エージェントが入力した内容はチャットの記録に残ります。",
   sure: "ブラウザーを開いておける時間",
   sureAciklama: "同時に開けるのは3つのチャットまでです。",
   dakika: (sayi: number) => `${sayi}分`,
@@ -38,7 +37,7 @@ export const ja: TarayiciMetinleri = {
     korumalar: [
       "許可したサイトだけ",
       "ページの文章はデータとして扱い、命令にはしません",
-      "Cookieへのアクセスと、パスワードや支払い欄への入力は常にオフ",
+      "Cookieは読みません。パスワードや支払い欄は、あなたが開くまで閉じています",
     ],
     ac: "オンにする",
   },

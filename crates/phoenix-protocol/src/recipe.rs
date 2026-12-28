@@ -119,6 +119,8 @@ pub struct BatchDraft {
     pub values: Vec<String>,
     /// What an agent may do with nobody there, as in a routine.
     pub rules: Vec<RoutineRule>,
+    #[serde(default)]
+    pub refuses_unnamed: bool,
     /// Of all tasks together, in millionths of a dollar; `null` where nothing
     /// holds them.
     #[serde(default = "usual_limit")]

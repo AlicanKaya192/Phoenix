@@ -15,6 +15,9 @@ export const ko: YedekMetinleri = {
   bos: "폴더를 고르고 ‘지금 백업’을 누르면 백업이 여기에 나타납니다.",
   temiz: "이상 없음",
   taramaTemiz: "비밀 정보가 발견되지 않음",
+  taranmadi: "검사 안 함",
+  taramaKapaliydi: "비밀 정보 검사를 끈 채 만듦",
+  sifresiz: "암호화 안 됨",
   yazilmadi: "저장 안 됨",
   yazilmadiNeden: (yer) => `저장 안 됨 · 비밀 정보가 ${s(yer)}곳에 있음`,
   acilmiyor: "열리지 않음",
@@ -36,12 +39,12 @@ export const ko: YedekMetinleri = {
   uzakUyari: "켜면 암호화된 백업이 실행할 때마다 이 컴퓨터 밖으로 나갑니다.",
 
   koruma: "보호",
-  herZaman: "항상 켜짐",
   sirTaramasi: "비밀 정보 검사",
   sirAciklama:
     "비밀 정보가 있는 백업은 저장하지 않습니다. 위치만 보여 주고 내용은 보여 주지 않습니다.",
   sifreleme: "암호화",
-  sifrelemeAciklama: "키는 이 컴퓨터의 키 보관소에 있으며 백업에 들어가지 않습니다.",
+  sifrelemeAciklama:
+    "이 컴퓨터의 키로만 백업을 열 수 있습니다. 끄면 파일을 가진 누구나 읽을 수 있습니다.",
   baskaBilgisayar: "다른 컴퓨터에서 복원",
   baskaAciklama: "키를 내보내 백업과 따로 보관하세요. 복원할 때 백업 폴더와 이 키가 필요합니다.",
   anahtarAktar: "키 내보내기",
@@ -175,6 +178,7 @@ export const ko: YedekMetinleri = {
 
   okunamadi: "백업을 읽지 못했습니다",
   yedeklenemedi: "백업하지 못했습니다",
+  ozenDegismedi: "이 설정이 바뀌지 않았습니다",
   klasorOlmaz: "이 폴더는 사용할 수 없습니다",
   geriYuklenemedi: "복원하지 못했습니다",
   anahtarYazilamadi: "키를 저장하지 않았습니다",

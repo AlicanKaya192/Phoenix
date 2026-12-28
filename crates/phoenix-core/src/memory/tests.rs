@@ -536,3 +536,106 @@ fn merging_goes_off_when_the_memories_would_go_to_somebody_else() {
     assert!(!now.merge_on);
     assert_eq!(now.merge_agent, AgentKind::Codex);
 }
+
+fn user(rig: &Rig) -> MemoryUser {
+    MemoryUser {
+        session_id: "oturum".to_owned(),
+        project: rig.project(),
+        agent: AgentKind::Claude,
+        name: None,
+    }
+}
+
+const PASSWORD: &str = "API_KEY=hunter2hunter2";
+
+#[test]
+fn proposal_is_kept_at_once_only_where_the_user_wants_no_question() {
+    for keeps_unasked in [false, true] {
+        let settings = MemorySettings {
+            on: true,
+            keeps_unasked,
+            ..MemorySettings::default()
+        };
+        let rig = rig(&format!("sormadan-{keeps_unasked}"), settings);
+        let fact = json!({ "text": "Testler pytest ile." });
+        let answer = rig.memories.serve(MemoryTool::Propose, &fact, &user(&rig));
+
+        let state = if keeps_unasked {
+            MemoryState::Kept
+        } else {
+            MemoryState::Waiting
+        };
+        assert!(answer.done);
+        assert_eq!(answer.text.contains("until they agree"), !keeps_unasked);
+        let stored = rig.stored(&rig.project()).remove(0);
+        assert_eq!(stored.state, state);
+        assert_eq!(stored.kept_at_ms.is_some(), keeps_unasked);
+        let saved = (rig.log(&rig.project()).iter())
+            .any(|line| matches!(line.act, MemoryAct::Saved { .. }));
+        assert_eq!(saved, keeps_unasked, "the log tells it");
+    }
+}
+
+#[test]
+fn what_looks_like_a_secret_is_remembered_only_where_the_user_wants_it() {
+    for keeps_secrets in [false, true] {
+        let settings = MemorySettings {
+            on: true,
+            keeps_secrets,
+            ..MemorySettings::default()
+        };
+        let rig = rig(&format!("sirli-{keeps_secrets}"), settings);
+        let answer = (rig.memories).serve(
+            MemoryTool::Propose,
+            &json!({ "text": PASSWORD }),
+            &user(&rig),
+        );
+
+        assert_eq!(answer.done, keeps_secrets);
+        assert_eq!(rig.stored(&rig.project()).len(), usize::from(keeps_secrets));
+    }
+}
+
+#[test]
+fn memory_of_another_project_is_found_only_where_the_user_opened_them_to_each_other() {
+    for across_projects in [false, true] {
+        let settings = MemorySettings {
+            on: true,
+            across_projects,
+            ..MemorySettings::default()
+        };
+        let rig = rig(&format!("arasi-{across_projects}"), settings);
+        rig.keep(&rig.project(), "a", "Testler burada pytest ile.", START);
+        rig.keep("C:/kod/baska", "b", "Testler orada vitest ile.", START);
+
+        let words = json!({ "query": "testler" });
+        let answer = (rig.memories).serve(MemoryTool::Search, &words, &user(&rig));
+
+        assert!(answer.text.contains("Testler burada pytest ile.\n") || !across_projects);
+        let other = "Testler orada vitest ile. (another project: baska)";
+        assert_eq!(answer.text.contains(other), across_projects);
+        assert_eq!(answer.text.contains("orada"), across_projects);
+    }
+}
+
+#[test]
+fn memories_a_merge_stands_for_are_deleted_where_the_user_wants_no_archive() {
+    let settings = MemorySettings {
+        deletes_merged: true,
+        ..merging(50)
+    };
+    let rig = rig("asilsiz", settings);
+    let project = rig.project();
+    rig.keep_two(&project);
+    rig.run(START + HOUR, || answer(BOTH, Some(1)));
+
+    let proposal = rig.waiting();
+    let print = rig.memories.fingerprint(&proposal);
+    let settled = rig.memories.settle(&proposal.id, &print, true);
+    assert_eq!(settled.expect("written"), MemoryReply::Done);
+
+    let left = rig.stored(&project);
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert_eq!(left[0].state, MemoryState::Kept);
+    assert_eq!(left[0].text, "Testler pytest -q ile çalışır.");
+}

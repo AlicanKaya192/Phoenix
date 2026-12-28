@@ -31,11 +31,9 @@ export const id: TarifMetinleri = {
     derinlik: "Kedalaman subresep",
     derinlikAciklama: "Sedalam apa resep boleh saling memanggil.",
     dongu: "Putaran",
-    donguAciklama: "Resep yang memanggil dirinya sendiri, langsung atau tidak",
-    herZamanReddedilir: "selalu ditolak",
+    donguAciklama: "Resep yang memanggil dirinya sendiri, langsung atau tidak, tidak dijalankan.",
     degerler: "Nilai parameter",
     degerlerAciklama: "Nilai dikirim sebagai data, bukan sebagai perintah atau instruksi.",
-    herZamanAcik: "selalu aktif",
   },
   sorunlar: {
     unreadable: (satir) => `Baris ${satir} tidak dipahami`,

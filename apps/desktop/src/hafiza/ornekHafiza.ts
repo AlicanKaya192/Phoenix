@@ -83,6 +83,10 @@ export const LISTE: MemoryListing = {
     merge_model: "sonnet",
     merge_limit_cents: 50,
     past_sessions: false,
+    keeps_unasked: false,
+    keeps_secrets: false,
+    across_projects: false,
+    deletes_merged: false,
   },
   projects: [
     { folder: PROJE, waiting: 1, kept: 4 },

@@ -162,6 +162,9 @@ impl Bench {
             outside_hours: OutsideHours::Wait,
             when_missed: WhenMissed::Ask,
             rules: vec![RoutineRule::ReadFiles],
+            refuses_unnamed: false,
+            beyond_rules: false,
+            in_project: false,
             spending_limit_micro_usd: Some(1_000_000),
         }
     }
@@ -352,4 +355,40 @@ async fn run_missed_while_phoenix_was_closed_starts_only_at_the_users_word() {
         .until(|listing| listing.runs.iter().any(|run| run.session_id.is_some()))
         .await;
     assert_eq!(bench.agents.launches.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn run_works_in_the_project_itself_where_the_user_wants_it() {
+    let first = bench("yerinde");
+    let draft = RoutineDraft {
+        in_project: true,
+        ..first.draft("Gece testleri")
+    };
+    first.listing_after(RoutineRequest::Add { draft }).await;
+    let bench = first.reopened_due(1_000, QuietAgents::default());
+
+    let started = |listing: &RoutineListing| listing.runs.iter().any(|it| it.session_id.is_some());
+    let listing = bench.until(started).await;
+
+    let launch = bench.agents.launches.lock().unwrap()[0].clone();
+    assert_eq!(launch.cwd, bench.project);
+    assert!(launch.unwatched.is_some());
+    assert_eq!(listing.runs[0].branch, None);
+    assert_eq!(bench.branches(), ["main"]);
+}
+
+#[tokio::test]
+async fn folder_without_a_repository_has_a_routine_that_works_in_it() {
+    let bench = bench("deposuz");
+    let folder = bench.dir.join("klasor");
+    fs::create_dir(&folder).expect("made");
+    let draft = RoutineDraft {
+        in_project: true,
+        project: path(&folder),
+        ..bench.draft("Düzenle")
+    };
+
+    let listing = bench.listing_after(RoutineRequest::Add { draft }).await;
+
+    assert_eq!(listing.routines.len(), 1);
 }

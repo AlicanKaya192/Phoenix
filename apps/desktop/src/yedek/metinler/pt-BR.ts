@@ -16,6 +16,9 @@ export const ptBR: YedekMetinleri = {
   bos: "Escolha uma pasta e clique em “Fazer backup agora”; os backups aparecem aqui.",
   temiz: "limpo",
   taramaTemiz: "Nenhum segredo encontrado",
+  taranmadi: "não verificado",
+  taramaKapaliydi: "Feito com a busca de segredos desativada",
+  sifresiz: "sem criptografia",
   yazilmadi: "não gravado",
   yazilmadiNeden: (yer) => `Não gravado · segredos em ${adet(yer, "lugar", "lugares")}`,
   acilmiyor: "não abre",
@@ -37,11 +40,11 @@ export const ptBR: YedekMetinleri = {
   uzakUyari: "Se ligado, o backup criptografado sai deste computador a cada execução.",
 
   koruma: "Proteção",
-  herZaman: "sempre ligado",
   sirTaramasi: "Busca de segredos",
   sirAciklama: "Um backup com segredo não é gravado; você vê onde ele está, não o que ele diz.",
   sifreleme: "Criptografia",
-  sifrelemeAciklama: "A chave fica no chaveiro deste computador e não entra no backup.",
+  sifrelemeAciklama:
+    "Só a chave deste computador abre o backup. Desativado, quem tiver o arquivo pode lê-lo.",
   baskaBilgisayar: "Restaurar em outro computador",
   baskaAciklama:
     "Exporte a chave e guarde-a separada do backup. A restauração pede a pasta do backup e esta chave.",
@@ -190,6 +193,7 @@ export const ptBR: YedekMetinleri = {
 
   okunamadi: "Não foi possível ler os backups",
   yedeklenemedi: "Nenhum backup foi feito",
+  ozenDegismedi: "Esta configuração não mudou",
   klasorOlmaz: "Esta pasta não serve",
   geriYuklenemedi: "Não foi restaurado",
   anahtarYazilamadi: "A chave não foi gravada",

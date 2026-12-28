@@ -10,21 +10,18 @@ export const ko: TarayiciMetinleri = {
   siteler: "묻지 않고 여는 사이트",
   sitelerAciklama:
     "에이전트가 묻지 않고 여는 사이트입니다. 입력한 이름만 해당하고 하위 도메인은 포함되지 않습니다.",
-  siteYok: "아직 사이트가 없습니다. 에이전트가 매번 묻습니다.",
+  siteYok: "아직 사이트가 없습니다.",
   siteAdi: "사이트 이름",
   ekle: "추가",
   kaldir: "제거",
   siteyiKaldir: (site: string) => `${site}: 제거`,
   sorulur: "새 사이트는 항상 묻기",
   sorulurAciklama:
-    "목록에 없는 사이트로 가기 전에 채팅마다 한 번 묻습니다. 페이지가 다른 사이트로 이동하려 하면 멈춥니다.",
+    "목록에 없는 사이트로 가기 전에 채팅마다 한 번 묻습니다. 끄면 이 컴퓨터와 네트워크의 주소만 묻습니다.",
   cerez: "쿠키와 사이트 데이터 접근",
   cerezAciklama: "에이전트는 읽을 수 없습니다. 브라우저를 닫으면 모두 삭제됩니다.",
   gizli: "비밀번호, 코드, 결제 칸에 입력",
-  gizliAciklama:
-    "Phoenix는 페이지가 알려 준 정보로 칸을 구분합니다. 페이지가 속이면 알아챌 수 없습니다.",
-  herZamanAcik: "항상 켜짐",
-  herZamanKapali: "항상 꺼짐",
+  gizliAciklama: "켜면 매번 묻습니다. 에이전트가 쓴 내용은 채팅 기록에 남습니다.",
   sure: "브라우저를 열어 둘 수 있는 시간",
   sureAciklama: "동시에 최대 3개 채팅만 브라우저를 열 수 있습니다.",
   dakika: (sayi: number) => `${sayi}분`,
@@ -39,7 +36,7 @@ export const ko: TarayiciMetinleri = {
     korumalar: [
       "허용한 사이트만",
       "페이지 글은 데이터일 뿐 명령이 아님",
-      "쿠키 접근과 비밀번호·결제 칸 입력은 항상 꺼짐",
+      "쿠키는 읽지 않으며, 비밀번호·결제 칸은 직접 열기 전까지 닫혀 있음",
     ],
     ac: "켜기",
   },

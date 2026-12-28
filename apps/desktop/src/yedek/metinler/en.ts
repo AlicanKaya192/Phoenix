@@ -16,6 +16,9 @@ export const en: YedekMetinleri = {
   bos: "Choose a folder and press “Back up now”; the backups will show here.",
   temiz: "clean",
   taramaTemiz: "Secret scan clean",
+  taranmadi: "not scanned",
+  taramaKapaliydi: "Made with the secret scan off",
+  sifresiz: "not encrypted",
   yazilmadi: "not written",
   yazilmadiNeden: (yer) => `Not written · secret scan: found in ${adet(yer, "place", "places")}`,
   acilmiyor: "won't open",
@@ -37,12 +40,12 @@ export const en: YedekMetinleri = {
   uzakUyari: "When on, the encrypted backup leaves this computer every time one is made.",
 
   koruma: "Protection",
-  herZaman: "always on",
   sirTaramasi: "Secret scan",
   sirAciklama:
     "A backup with a secret in it is not written; you see where it was found, not what it says.",
   sifreleme: "Encryption",
-  sifrelemeAciklama: "The key stays in this computer's key store and is not in the backup.",
+  sifrelemeAciklama:
+    "Only this computer's key opens the backup. When this is off, anyone who has the file can read it.",
   baskaBilgisayar: "Restoring on another computer",
   baskaAciklama:
     "Export the key and keep it apart from the backup. Restoring asks for the backup folder and this key.",
@@ -188,6 +191,7 @@ export const en: YedekMetinleri = {
 
   okunamadi: "The backups could not be read",
   yedeklenemedi: "No backup was made",
+  ozenDegismedi: "This setting did not change",
   klasorOlmaz: "This folder cannot be used",
   geriYuklenemedi: "It was not restored",
   anahtarYazilamadi: "The key was not written",

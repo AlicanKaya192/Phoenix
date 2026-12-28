@@ -153,7 +153,6 @@ export const tr = {
     yeniOturumda: "Çalışan oturumlarda araçlar oturum yeniden başlayınca görünür.",
     sir: "Sır tarayıcısı",
     sirAciklama: "Anahtar ya da parola içeren not yazılmaz ve aktarılmaz.",
-    herZamanAcik: "her zaman açık",
     klasorOlmaz: "Bu klasör kullanılamaz",
     klasorOlmazNeden:
       "Ana klasörün kendisi, Phoenix'in veri klasörü ve bir ajanın çalıştığı proje vault olamaz. Boş bir klasör ya da notlarının durduğu klasörü seç.",

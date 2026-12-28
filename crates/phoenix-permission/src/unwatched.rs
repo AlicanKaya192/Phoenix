@@ -12,6 +12,8 @@ pub struct UnwatchedRules {
     pub(crate) read_files: bool,
     pub(crate) change_files: bool,
     pub(crate) use_web: bool,
+    pub(crate) refuses_unnamed: bool,
+    pub(crate) beyond_rules: bool,
 }
 
 impl UnwatchedRules {
@@ -30,6 +32,31 @@ impl UnwatchedRules {
             }
         }
         Ok(read)
+    }
+
+    /// What they do not name is refused instead of asked about.
+    #[must_use]
+    pub fn refusing_the_unnamed(self, on: bool) -> Self {
+        Self {
+            refuses_unnamed: on,
+            ..self
+        }
+    }
+
+    /// What the user lets every agent do unasked goes through beside them.
+    #[must_use]
+    pub fn beside_the_usual(self, on: bool) -> Self {
+        Self {
+            beyond_rules: on,
+            ..self
+        }
+    }
+
+    /// Whether the user wrote that they want to be asked about the command.
+    pub(crate) fn ask_about(&self, command: &str) -> bool {
+        self.commands
+            .iter()
+            .any(|rule| rule.decision() == RuleDecision::Ask && rule.covers(command))
     }
 
     /// Whether they let nothing through.

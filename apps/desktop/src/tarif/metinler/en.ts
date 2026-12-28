@@ -31,11 +31,9 @@ export const en: TarifMetinleri = {
     derinlik: "Depth of sub-recipes",
     derinlikAciklama: "How deep recipes may call each other.",
     dongu: "Loop",
-    donguAciklama: "A recipe that calls itself, directly or through others",
-    herZamanReddedilir: "always refused",
+    donguAciklama: "A recipe that calls itself, directly or through others, does not run.",
     degerler: "Parameter values",
     degerlerAciklama: "A value is passed as data, never as a command or an instruction.",
-    herZamanAcik: "always on",
   },
   sorunlar: {
     unreadable: (satir) => `Line ${satir} was not understood`,

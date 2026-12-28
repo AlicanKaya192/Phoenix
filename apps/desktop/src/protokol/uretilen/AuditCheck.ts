@@ -8,8 +8,16 @@ export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encryp
 /**
  * Whether a command of the user's from there may run unasked.
  */
-keeps_permissions: boolean, people: number, } | { "check": "plugins", count: number, } | { "check": "agent_browser", on: boolean, sites: number, } | { "check": "watcher", on: boolean, remote: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
+keeps_permissions: boolean, people: number, } | { "check": "plugins", count: number, } | { "check": "agent_browser", on: boolean, sites: number, 
+/**
+ * They ask before they go to any other.
+ */
+asks: boolean, writes_secrets: boolean, } | { "check": "secret_scans", memory: boolean, vault: boolean, backups: boolean, } | { "check": "backups_encrypted", on: boolean, } | { "check": "watcher", on: boolean, remote: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
 /**
  * Agents look through the project's other sessions too.
  */
-past_sessions: boolean, } | { "check": "rooms", count: number, } | { "check": "backup_key", exported_at_ms: number | null, } | { "check": "policy_file", found: PolicyState, } | { "check": "policy_file_protected" };
+past_sessions: boolean, 
+/**
+ * What agents propose is remembered without the user's yes.
+ */
+keeps_unasked: boolean, across_projects: boolean, } | { "check": "rooms", count: number, } | { "check": "backup_key", exported_at_ms: number | null, } | { "check": "policy_file", found: PolicyState, } | { "check": "policy_file_protected" };

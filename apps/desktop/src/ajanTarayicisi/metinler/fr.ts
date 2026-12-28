@@ -10,22 +10,20 @@ export const fr: TarayiciMetinleri = {
   siteler: "Sites ouverts sans demander",
   sitelerAciklama:
     "Les agents vont sur ces sites sans demander. Seul le nom exact compte, pas les sous-domaines.",
-  siteYok: "Aucun site ; les agents demandent pour chacun.",
+  siteYok: "Aucun site.",
   siteAdi: "Nom du site",
   ekle: "Ajouter",
   kaldir: "Retirer",
   siteyiKaldir: (site: string) => `${site} : retirer`,
   sorulur: "Chaque nouveau site est demandé",
   sorulurAciklama:
-    "Une fois par discussion, avant d'aller sur un site hors de la liste. Si une page mène à un autre site, elle est arrêtée.",
+    "Une fois par discussion, avant d'aller sur un site hors de la liste. Si c'est désactivé, seules les adresses de cet ordinateur et de son réseau sont demandées.",
   cerez: "Accès aux cookies et aux données des sites",
   cerezAciklama:
     "Les agents ne peuvent pas les lire. Tout est supprimé à la fermeture du navigateur.",
   gizli: "Écriture dans les champs de mot de passe, de code et de paiement",
   gizliAciklama:
-    "Phoenix reconnaît le champ d'après ce qu'en dit la page ; si elle trompe, il ne peut pas le voir.",
-  herZamanAcik: "toujours activé",
-  herZamanKapali: "toujours désactivé",
+    "Si c'est activé, on te demande à chaque fois ; ce que l'agent écrit apparaît dans l'historique de la discussion.",
   sure: "Durée maximale du navigateur",
   sureAciklama: "Au plus 3 discussions ont un navigateur ouvert en même temps.",
   dakika: (sayi: number) => `${sayi} min`,
@@ -40,7 +38,7 @@ export const fr: TarayiciMetinleri = {
     korumalar: [
       "Seulement les sites que tu autorises",
       "Le texte des pages est une donnée, jamais une commande",
-      "L'accès aux cookies et l'écriture dans les champs de mot de passe et de paiement sont toujours désactivés",
+      "Les cookies ne sont jamais lus ; les champs de mot de passe et de paiement restent fermés tant que tu ne les ouvres pas",
     ],
     ac: "Activer",
   },

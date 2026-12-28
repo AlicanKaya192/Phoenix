@@ -156,7 +156,10 @@ pub(crate) fn open_current(
 }
 
 /// Opens a database that is only looked at: it is neither made nor upgraded.
-pub(crate) fn open_to_read(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
+pub(crate) fn open_to_read(
+    path: &Path,
+    key: Option<&DatabaseKey>,
+) -> Result<Connection, StoreError> {
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let connection = unlock(Connection::open_with_flags(path, flags)?, key)?;
     supported_version(&connection, MIGRATIONS)?;
@@ -166,8 +169,8 @@ pub(crate) fn open_to_read(path: &Path, key: &DatabaseKey) -> Result<Connection,
 /// Makes the current schema in the empty file at `path` and begins the
 /// transaction that fills it. Nothing else reads the file meanwhile, so what
 /// would undo a half-done write is kept in memory, not in a file beside it.
-pub(crate) fn begin_new(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
-    let connection = open_keyed(path, key)?;
+pub(crate) fn begin_new(path: &Path, key: Option<&DatabaseKey>) -> Result<Connection, StoreError> {
+    let connection = unlock(Connection::open(path)?, key)?;
     connection.pragma_update(None, "journal_mode", "MEMORY")?;
     connection.execute_batch("BEGIN")?;
     for migration in MIGRATIONS {
@@ -178,11 +181,14 @@ pub(crate) fn begin_new(path: &Path, key: &DatabaseKey) -> Result<Connection, St
 }
 
 fn open_keyed(path: &Path, key: &DatabaseKey) -> Result<Connection, StoreError> {
-    unlock(Connection::open(path)?, key)
+    unlock(Connection::open(path)?, Some(key))
 }
 
-fn unlock(connection: Connection, key: &DatabaseKey) -> Result<Connection, StoreError> {
-    connection.pragma_update(None, "key", key.to_sqlcipher_literal().as_str())?;
+/// Without a key the file is one everybody can read.
+fn unlock(connection: Connection, key: Option<&DatabaseKey>) -> Result<Connection, StoreError> {
+    if let Some(key) = key {
+        connection.pragma_update(None, "key", key.to_sqlcipher_literal().as_str())?;
+    }
     // SQLCipher only notices a wrong key on the first read of the file.
     match connection.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())) {
         Ok(()) => {

@@ -32,4 +32,20 @@ merge_limit_cents: number,
  * Agents may also look through what was said in the project's other
  * sessions, whichever agent it was said to.
  */
-past_sessions: boolean, };
+past_sessions: boolean, 
+/**
+ * What an agent proposes is remembered without the user's yes.
+ */
+keeps_unasked: boolean, 
+/**
+ * What looks like a key or a password may be remembered too.
+ */
+keeps_secrets: boolean, 
+/**
+ * An agent also finds the memories of the other projects.
+ */
+across_projects: boolean, 
+/**
+ * Memories a merge stands for are deleted, not kept in the archive.
+ */
+deletes_merged: boolean, };

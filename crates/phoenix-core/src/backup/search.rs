@@ -22,9 +22,19 @@ enum Place {
     Setting(BackupPart),
 }
 
-pub(super) struct Search {
+/// What becomes of a secret on its way into a backup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Secrets {
+    /// The backup is not written, and the user is told where it is.
+    LookedFor,
     /// The user has seen the places and wants the backup without them.
-    hide: bool,
+    Hidden,
+    /// Nobody looks for any: the user wants it so.
+    Kept,
+}
+
+pub(super) struct Search {
+    secrets: Secrets,
     /// How many events of each session went by.
     seen: HashMap<String, u32>,
     places: Vec<Place>,
@@ -32,13 +42,22 @@ pub(super) struct Search {
 }
 
 impl Search {
-    pub fn new(hide: bool) -> Self {
+    pub fn new(secrets: Secrets) -> Self {
         Self {
-            hide,
+            secrets,
             seen: HashMap::new(),
             places: Vec::new(),
             total: 0,
         }
+    }
+
+    fn hides(&self) -> bool {
+        self.secrets == Secrets::Hidden
+    }
+
+    /// Whether the text must not go into the backup as it is.
+    fn is_kept_out(&self, text: &str) -> bool {
+        self.secrets != Secrets::Kept && holds_secret(text)
     }
 
     /// The value as it goes into the backup; `None` when it must not.
@@ -47,10 +66,10 @@ impl Search {
     }
 
     fn take_text(&mut self, part: BackupPart, mut text: String) -> Option<String> {
-        if self.hide && holds_secret(&text) {
+        if self.hides() && holds_secret(&text) {
             text = mask_secrets(&text).into_owned();
         }
-        if holds_secret(&text) {
+        if self.is_kept_out(&text) {
             self.found(Place::Setting(part));
             return None;
         }
@@ -75,10 +94,10 @@ impl Search {
         let texts = [&mut card.title, &mut card.details, &mut card.label];
         let mut is_open = false;
         for text in texts {
-            if self.hide && holds_secret(text) {
+            if self.hides() && holds_secret(text) {
                 *text = mask_secrets(text).into_owned();
             }
-            is_open |= holds_secret(text);
+            is_open |= self.is_kept_out(text);
         }
         if is_open {
             self.found(Place::Setting(BackupPart::TaskBoards));
@@ -100,7 +119,10 @@ impl Search {
             at_ms: u64::try_from(event.at_ms).unwrap_or_default(),
         };
         let mut payload: Value = serde_json::from_str(&event.payload)?;
-        if self.hide && json_holds_secret(&payload) {
+        if self.secrets == Secrets::Kept {
+            return Ok(Some(event));
+        }
+        if self.hides() && json_holds_secret(&payload) {
             mask_json(&mut payload);
             event.payload = payload.to_string();
         }

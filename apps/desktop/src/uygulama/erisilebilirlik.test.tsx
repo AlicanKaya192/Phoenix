@@ -201,6 +201,7 @@ describe("the live settings", () => {
               agents_read: true,
               shell_agents_read: false,
               agents_write: false,
+              keeps_secrets: false,
             },
             folder: "C:/kod/vault",
           };

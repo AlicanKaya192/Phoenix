@@ -21,4 +21,9 @@ shell_agents_read: boolean,
 /**
  * Agents that may read may also write, each time the user agrees.
  */
-agents_write: boolean, };
+agents_write: boolean, 
+/**
+ * A note may hold what looks like a key or a password, and is shown as
+ * it is.
+ */
+keeps_secrets: boolean, };

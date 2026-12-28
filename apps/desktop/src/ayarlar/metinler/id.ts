@@ -36,12 +36,11 @@ export const id: AyarMetinleri = {
     mcp: "Server alat yang dipakai agen: tambah, impor, coba.",
     eklentiler: "Plugin yang dipasang dari folder lokal; masing-masing program terpisah.",
     vault: "Ingatan untuk catatan, keputusan, dan agenmu, kalau kamu mau memakainya.",
-    hafiza:
-      "Yang diingat agen tentang sebuah proyek. Setiap catatan baru ditulis hanya kalau kamu setuju.",
+    hafiza: "Yang diingat agen tentang sebuah proyek.",
     gorunum: "Tema, teks, dan gerakan.",
     guvenlik: "Kamu yang menentukan untuk apa agen harus meminta izin.",
     tetikleyiciler: "Hal yang membuat Phoenix bekerja selain jadwal. Semuanya awalnya nonaktif.",
-    yedek: "Cadangan terenkripsi untuk pengaturan, aturan, dan riwayat sesi Phoenix.",
+    yedek: "Cadangan untuk pengaturan, aturan, dan riwayat sesi Phoenix.",
     kisayollar:
       "Untuk mengubah, klik pensil di barisnya lalu tekan tombol baru. Pintasan yang sudah dipakai tidak disimpan.",
     hakkinda: "Versi, pembaruan, dan informasi lisensi.",
@@ -138,8 +137,6 @@ export const id: AyarMetinleri = {
   sor: "Tanya",
   acik: "Nyala",
   telefondanSiki: "Jalankan pekerjaan yang dimulai dari ponsel dalam mode ketat",
-  kapatilamaz: "Tidak bisa dimatikan.",
-  herZamanAcik: "selalu nyala",
   isDevri: "Minta persetujuan untuk serah terima antar-agen",
   isDevriAciklama: "Persetujuan sekali klik saat menyerahkan ke agen yang bisa menulis.",
   veri: "Data",

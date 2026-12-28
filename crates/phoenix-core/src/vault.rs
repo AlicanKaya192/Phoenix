@@ -15,7 +15,7 @@ use phoenix_protocol::{
     VaultTool, VaultWay, VaultWrite,
 };
 use phoenix_store::{MASK, StoreError};
-use phoenix_vault::{CarryError, Vault, VaultError, stamped, true_folder};
+use phoenix_vault::{CarryError, NotesWithSecrets, Vault, VaultError, stamped, true_folder};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::env;
@@ -165,7 +165,7 @@ impl VaultDoor {
         }
         let vault = if settings.on {
             fs::create_dir_all(&folder).map_err(VaultError::from)?;
-            let vault = Vault::open(&folder)?;
+            let vault = Vault::open(&folder)?.keeping_secrets(settings.keeps_secrets);
             // A link may have led somewhere its name does not tell.
             if !may_hold_notes(vault.folder(), kept) {
                 return Err(DoorError::UnusableFolder);
@@ -197,7 +197,8 @@ impl VaultDoor {
         if let Some(vault) = &state.vault {
             return Ok(Arc::clone(vault));
         }
-        let vault = Arc::new(Vault::open(&chosen_folder(&settings))?);
+        let vault = Vault::open(&chosen_folder(&settings))?;
+        let vault = Arc::new(vault.keeping_secrets(settings.keeps_secrets));
         state.vault = Some(Arc::clone(&vault));
         Ok(vault)
     }
@@ -210,7 +211,7 @@ impl VaultDoor {
         kept: &[PathBuf],
     ) -> Result<VaultCarry, DoorError> {
         let (from, to) = self.ends(way, folder, kept)?;
-        Ok(phoenix_vault::look_over(&from, &to)?)
+        Ok(phoenix_vault::look_over(&from, &to, self.with_secrets())?)
     }
 
     /// Copies the whole vault into `folder` or the other way round. The
@@ -222,7 +223,15 @@ impl VaultDoor {
         kept: &[PathBuf],
     ) -> Result<VaultCarry, DoorError> {
         let (from, to) = self.ends(way, folder, kept)?;
-        Ok(phoenix_vault::carry(&from, &to)?)
+        Ok(phoenix_vault::carry(&from, &to, self.with_secrets())?)
+    }
+
+    fn with_secrets(&self) -> NotesWithSecrets {
+        if self.settings().keeps_secrets {
+            NotesWithSecrets::ComeAlong
+        } else {
+            NotesWithSecrets::StayBehind
+        }
     }
 
     fn ends(

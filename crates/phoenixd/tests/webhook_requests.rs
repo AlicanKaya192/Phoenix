@@ -130,6 +130,9 @@ impl Bench {
                 outside_hours: OutsideHours::Skip,
                 when_missed: WhenMissed::Skip,
                 rules: Vec::new(),
+                refuses_unnamed: false,
+                beyond_rules: false,
+                in_project: false,
                 spending_limit_micro_usd: Some(1_000_000),
             })
             .expect("it is kept");

@@ -199,6 +199,12 @@ export function CanliYedek({ cekirdek, kabuk, simdi = () => new Date() }: CanliY
         onBulgu={() => yazilmayan && setPencere({ tur: "bulgu", bulgular: yazilmayan.bulgular })}
         onKlasorSec={kabuk.klasorSec && (() => void klasorSec())}
         onAnahtar={() => setPencere({ tur: "anahtar" })}
+        onOzen={(care) =>
+          void dene(m.ozenDegismedi, async () => {
+            await cekirdek.istek({ method: "set_backup_care", params: { care } });
+            await oku();
+          })
+        }
         onYenidenBaslat={yenidenBaslat && (() => void baslat())}
         bekliyor={is !== null}
         yedekleniyor={is === "yedek"}

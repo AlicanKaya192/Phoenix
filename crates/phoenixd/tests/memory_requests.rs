@@ -232,6 +232,8 @@ async fn audit_tells_that_the_memory_is_on() {
             on: true,
             merging: true,
             past_sessions: false,
+            keeps_unasked: false,
+            across_projects: false,
         }
     );
 }

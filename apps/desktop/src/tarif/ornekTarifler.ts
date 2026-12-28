@@ -75,6 +75,7 @@ const yigin = (degisen: Partial<Batch> & Pick<Batch, "id" | "tasks">): Batch => 
     parameter: "dosya",
     values: degisen.tasks.map(({ value }) => value),
     rules: [{ kind: "read_files" }, { kind: "change_files" }],
+    refuses_unnamed: false,
     spending_limit_micro_usd: 5_000_000,
   },
   at_ms: 0,

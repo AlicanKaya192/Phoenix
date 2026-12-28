@@ -15,6 +15,9 @@ export const id: YedekMetinleri = {
   bos: "Pilih folder lalu tekan “Cadangkan sekarang”; cadangan akan muncul di sini.",
   temiz: "bersih",
   taramaTemiz: "Tidak ada rahasia ditemukan",
+  taranmadi: "tidak dipindai",
+  taramaKapaliydi: "Dibuat saat pemindaian rahasia nonaktif",
+  sifresiz: "tidak terenkripsi",
   yazilmadi: "tidak ditulis",
   yazilmadiNeden: (yer) => `Tidak ditulis · rahasia ditemukan di ${s(yer)} tempat`,
   acilmiyor: "tidak terbuka",
@@ -36,11 +39,11 @@ export const id: YedekMetinleri = {
   uzakUyari: "Jika aktif, cadangan terenkripsi keluar dari komputer ini setiap kali dijalankan.",
 
   koruma: "Perlindungan",
-  herZaman: "selalu aktif",
   sirTaramasi: "Pemindaian rahasia",
   sirAciklama: "Cadangan yang berisi rahasia tidak ditulis; kamu melihat tempatnya, bukan isinya.",
   sifreleme: "Enkripsi",
-  sifrelemeAciklama: "Kunci tetap di penyimpanan kunci komputer ini dan tidak masuk ke cadangan.",
+  sifrelemeAciklama:
+    "Hanya kunci komputer ini yang membuka cadangan. Jika nonaktif, siapa pun yang punya filenya bisa membacanya.",
   baskaBilgisayar: "Memulihkan di komputer lain",
   baskaAciklama:
     "Ekspor kunci dan simpan terpisah dari cadangan. Saat memulihkan, folder cadangan dan kunci ini diminta.",
@@ -183,6 +186,7 @@ export const id: YedekMetinleri = {
 
   okunamadi: "Cadangan tidak bisa dibaca",
   yedeklenemedi: "Tidak ada cadangan yang dibuat",
+  ozenDegismedi: "Pengaturan ini tidak berubah",
   klasorOlmaz: "Folder ini tidak bisa dipakai",
   geriYuklenemedi: "Tidak dipulihkan",
   anahtarYazilamadi: "Kunci tidak ditulis",

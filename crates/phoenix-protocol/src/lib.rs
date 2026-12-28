@@ -55,9 +55,9 @@ pub use app::{AppPage, AppPart};
 pub use asked::AskedModel;
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use backup::{
-    BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing, BackupOpening,
-    BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret,
-    BackupSecrets, BackupSettings, BackupState, BackupWrite,
+    BackupCare, BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing,
+    BackupOpening, BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore,
+    BackupSecret, BackupSecrets, BackupSettings, BackupState, BackupWrite,
 };
 pub use board::{
     BoardCard, BoardLane, BoardRefusal, BoardReply, BoardRequest, CardDraft, CardStartPlan,

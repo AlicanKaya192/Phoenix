@@ -16,6 +16,9 @@ export const fr: YedekMetinleri = {
   bos: "Choisis un dossier puis « Sauvegarder maintenant » ; les sauvegardes apparaîtront ici.",
   temiz: "propre",
   taramaTemiz: "Aucun secret trouvé",
+  taranmadi: "non vérifiée",
+  taramaKapaliydi: "Faite sans recherche de secrets",
+  sifresiz: "non chiffrée",
   yazilmadi: "non écrite",
   yazilmadiNeden: (yer) => `Non écrite · secrets trouvés à ${adet(yer, "endroit", "endroits")}`,
   acilmiyor: "ne s’ouvre pas",
@@ -38,13 +41,12 @@ export const fr: YedekMetinleri = {
   uzakUyari: "Si c’est activé, la sauvegarde chiffrée quitte cet ordinateur à chaque exécution.",
 
   koruma: "Protection",
-  herZaman: "toujours actif",
   sirTaramasi: "Recherche de secrets",
   sirAciklama:
     "Une sauvegarde contenant un secret n’est pas écrite ; tu vois où il se trouve, pas ce qu’il dit.",
   sifreleme: "Chiffrement",
   sifrelemeAciklama:
-    "La clé reste dans le trousseau de cet ordinateur et n’entre pas dans la sauvegarde.",
+    "Seule la clé de cet ordinateur ouvre la sauvegarde. Si c’est désactivé, toute personne qui a le fichier peut le lire.",
   baskaBilgisayar: "Restaurer sur un autre ordinateur",
   baskaAciklama:
     "Exporte la clé et garde-la à part. La restauration demande le dossier de sauvegarde et cette clé.",
@@ -195,6 +197,7 @@ export const fr: YedekMetinleri = {
 
   okunamadi: "Impossible de lire les sauvegardes",
   yedeklenemedi: "Aucune sauvegarde faite",
+  ozenDegismedi: "Ce réglage n’a pas changé",
   klasorOlmaz: "Ce dossier ne convient pas",
   geriYuklenemedi: "Restauration non faite",
   anahtarYazilamadi: "Clé non écrite",

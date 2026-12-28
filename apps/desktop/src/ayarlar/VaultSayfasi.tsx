@@ -7,6 +7,7 @@ import type { VaultWay } from "../protokol/uretilen/VaultWay";
 import { useTarihMetni } from "../uygulama/tarihMetni";
 import { klasoru, notAdi } from "../vault/agac";
 import { useVaultMetinleri } from "../vault/metinler";
+import { GevsetildiIsareti } from "./GevsetildiIsareti";
 import { ObsidianBaglama, type ObsidianBaglantisi } from "./ObsidianBaglama";
 import { Acilir, Anahtar, GecisSatiri, Grup, Satir, Secim } from "./parcalar";
 
@@ -161,8 +162,17 @@ export function VaultSayfasi({
             onDegistir={(agents_write) => degistir({ agents_write })}
           />
         </Satir>
-        <Satir ad={a.sir} aciklama={a.sirAciklama}>
-          <span className="pill">{a.herZamanAcik}</span>
+        <Satir
+          ad={a.sir}
+          aciklama={a.sirAciklama}
+          isaret={ayar.keeps_secrets && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            acik={!ayar.keeps_secrets}
+            etiket={a.sir}
+            bekliyor={bekliyor}
+            onDegistir={(taransin) => degistir({ keeps_secrets: !taransin })}
+          />
         </Satir>
       </Grup>
       {tumu ? (
@@ -171,7 +181,7 @@ export function VaultSayfasi({
             <Anahtar acik={false} etiket={a.esitleme} />
           </Satir>
           <Satir ad={a.eslesmis} aciklama={a.eslesmisAciklama}>
-            <span className="pill">{a.herZamanAcik}</span>
+            <Anahtar acik etiket={a.eslesmis} />
           </Satir>
           <Satir ad={a.toplu} aciklama={a.topluAciklama}>
             <Anahtar acik etiket={a.toplu} />

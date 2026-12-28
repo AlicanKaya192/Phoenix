@@ -149,7 +149,6 @@ export const zh: VaultMetinleri = {
     yeniOturumda: "正在运行的会话需要重新启动后才会出现这些工具。",
     sir: "机密扫描",
     sirAciklama: "包含密钥或密码的笔记不会写入，也不会传输。",
-    herZamanAcik: "始终开启",
     klasorOlmaz: "不能使用这个文件夹",
     klasorOlmazNeden:
       "主目录本身、Phoenix 的数据文件夹以及智能体正在工作的项目都不能作为 Vault。请选择空文件夹或存放笔记的文件夹。",

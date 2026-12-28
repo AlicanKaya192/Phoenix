@@ -69,6 +69,7 @@ export const AYAR: VaultSettings = {
   agents_read: true,
   shell_agents_read: false,
   agents_write: true,
+  keeps_secrets: false,
 };
 
 export const SURUMLER: VaultVersion[] = [

@@ -15,6 +15,9 @@ export const ja: YedekMetinleri = {
   bos: "フォルダーを選んで「今すぐバックアップ」を押すと、ここに表示されます。",
   temiz: "問題なし",
   taramaTemiz: "秘密情報は見つかりませんでした",
+  taranmadi: "未検査",
+  taramaKapaliydi: "秘密情報の検査をオフにして作成",
+  sifresiz: "暗号化なし",
   yazilmadi: "未作成",
   yazilmadiNeden: (yer) => `作成しませんでした · 秘密情報が ${s(yer)} か所にあります`,
   acilmiyor: "開けません",
@@ -37,12 +40,12 @@ export const ja: YedekMetinleri = {
   uzakUyari: "オンにすると、暗号化したバックアップが毎回このパソコンの外に出ます。",
 
   koruma: "保護",
-  herZaman: "常にオン",
   sirTaramasi: "秘密情報の検査",
   sirAciklama:
     "秘密情報が見つかったバックアップは書き込みません。場所は表示しますが、内容は表示しません。",
   sifreleme: "暗号化",
-  sifrelemeAciklama: "鍵はこのパソコンの鍵の保管場所にあり、バックアップには入りません。",
+  sifrelemeAciklama:
+    "バックアップを開けるのはこのパソコンの鍵だけです。オフにすると、ファイルを持つ人は誰でも読めます。",
   baskaBilgisayar: "別のパソコンでの復元",
   baskaAciklama:
     "鍵を書き出して、バックアップとは別に保管してください。復元にはバックアップのフォルダーとこの鍵が必要です。",
@@ -189,6 +192,7 @@ export const ja: YedekMetinleri = {
 
   okunamadi: "バックアップを読み込めませんでした",
   yedeklenemedi: "バックアップできませんでした",
+  ozenDegismedi: "この設定は変更されませんでした",
   klasorOlmaz: "このフォルダーは使えません",
   geriYuklenemedi: "復元できませんでした",
   anahtarYazilamadi: "鍵を書き込みませんでした",

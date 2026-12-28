@@ -48,14 +48,12 @@ export const id: HafizaMetinleri = {
   veriNotu: "Teks dari memori diberikan ke agen sebagai data, bukan sebagai perintah.",
 
   yazim: "Penulisan ke memori",
-  yazimAd: "Yang ditulis agen",
+  yazimAd: "Tanyakan sebelum catatan disimpan",
   yazimAciklama: "Itu usulan; tidak disimpan sebelum kamu setuju.",
   sirAd: "Pemeriksaan rahasia",
   sirAciklama: "Catatan yang tidak lolos pemeriksaan tidak ditulis.",
   projelerArasi: "Pencarian lintas proyek",
-  projelerArasiAciklama: "Pencarian tidak pernah menemukan catatan proyek lain.",
-  herZamanAcik: "selalu aktif",
-  herZamanKapali: "selalu nonaktif",
+  projelerArasiAciklama: "Agen juga menemukan catatan dari proyekmu yang lain.",
 
   kapaliGelir: "awalnya nonaktif",
   otomatik: "Penggabungan otomatis",
@@ -70,7 +68,8 @@ export const id: HafizaMetinleri = {
     "Penggabungan berhenti di batas ini. Proses yang pemakaiannya tidak diketahui dianggap menghabiskannya.",
   gundeEnCok: (tutar) => `Paling banyak ${tutar} sehari`,
   asillari: "Asli dari catatan yang digabung",
-  asillariAciklama: "Masuk arsip; tidak ada catatan yang dihapus.",
+  asillariAciklama:
+    "Masuk arsip. Jika nonaktif, semuanya dihapus dan penggabungan tidak bisa dibatalkan.",
   denetle: "Periksa sekarang",
   lint: "Catatan yang mirip dan usang",
   lintAciklama:

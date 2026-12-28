@@ -50,14 +50,12 @@ export const ptBR: HafizaMetinleri = {
   veriNotu: "O texto da memória é entregue ao agente como dado e nunca vale como instrução.",
 
   yazim: "Escrita na memória",
-  yazimAd: "O que os agentes escrevem",
+  yazimAd: "Perguntar antes de salvar um registro",
   yazimAciklama: "É uma proposta; nada é salvo sem sua aprovação.",
   sirAd: "Verificação de segredos",
   sirAciklama: "Um registro que não passa na verificação não é gravado.",
   projelerArasi: "Pesquisa entre projetos",
-  projelerArasiAciklama: "A pesquisa nunca encontra registros de outro projeto.",
-  herZamanAcik: "sempre ativado",
-  herZamanKapali: "sempre desativado",
+  projelerArasiAciklama: "Os agentes também encontram registros dos seus outros projetos.",
 
   kapaliGelir: "vem desativada",
   otomatik: "Junção automática",
@@ -71,7 +69,8 @@ export const ptBR: HafizaMetinleri = {
     "A junção para no limite. Uma execução de uso desconhecido conta como se o tivesse esgotado.",
   gundeEnCok: (tutar) => `No máximo ${tutar} por dia`,
   asillari: "Originais dos registros juntados",
-  asillariAciklama: "Vão para o arquivo; nenhum registro é excluído.",
+  asillariAciklama:
+    "Vão para o arquivo. Desativado, são excluídos e a junção não pode ser desfeita.",
   denetle: "Verificar agora",
   lint: "Registros parecidos ou desatualizados",
   lintAciklama:

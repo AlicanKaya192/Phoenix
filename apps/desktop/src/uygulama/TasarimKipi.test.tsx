@@ -701,8 +701,6 @@ describe("TasarimKipi", () => {
       "Ağ erişimi",
       "Ajanların internete çıkması.",
       "Telefondan başlayan işler sıkı modda çalışsın",
-      "Kapatılamaz.",
-      "her zaman açık",
       "Ajanlar arası iş devri onay istesin",
       "Veri",
       "Sırları maskele",

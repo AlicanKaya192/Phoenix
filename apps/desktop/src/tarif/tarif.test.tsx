@@ -332,6 +332,7 @@ describe("the batches", () => {
     ]);
     await userEvent.click(screen.getByRole("option", { name: "tur-ipucu" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Değerler" }), "a.py{Enter}b.py");
+    await bas("Reddedilir");
     await bas("Yığını başlat");
     expect(cekirdek.istekler).toEqual([
       {
@@ -343,6 +344,7 @@ describe("the batches", () => {
           parameter: "dosya",
           values: ["a.py", "b.py"],
           rules: [],
+          refuses_unnamed: true,
           spending_limit_micro_usd: 5_000_000,
         },
       },

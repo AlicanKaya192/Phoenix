@@ -395,6 +395,7 @@ impl Limited for VaultSettings {
             agents_read,
             shell_agents_read,
             agents_write,
+            keeps_secrets,
         } = self;
         let is_allowed = limits.vault_for_agents;
         Self {
@@ -404,6 +405,7 @@ impl Limited for VaultSettings {
             agents_read: agents_read && is_allowed,
             shell_agents_read: shell_agents_read && is_allowed,
             agents_write: agents_write && is_allowed,
+            keeps_secrets,
         }
     }
 
@@ -435,6 +437,11 @@ impl Limited for MemorySettings {
             merge_model,
             merge_limit_cents,
             past_sessions,
+            // Without the memory none of these does anything.
+            keeps_unasked,
+            keeps_secrets,
+            across_projects,
+            deletes_merged,
         } = self;
         Self {
             on: on && limits.memory_for_agents,
@@ -443,6 +450,10 @@ impl Limited for MemorySettings {
             merge_model,
             merge_limit_cents,
             past_sessions: past_sessions && limits.memory_for_agents,
+            keeps_unasked,
+            keeps_secrets,
+            across_projects,
+            deletes_merged,
         }
     }
 
@@ -810,6 +821,7 @@ mod tests {
             agents_read: true,
             shell_agents_read: true,
             agents_write: true,
+            keeps_secrets: true,
         };
         let left = vault.clone().within(&strictest);
         assert_eq!(

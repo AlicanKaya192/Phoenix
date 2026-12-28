@@ -2,7 +2,8 @@ use crate::api::{LocalApiReply, LocalApiRequest};
 use crate::asked::AskedModel;
 use crate::audit::SecurityAudit;
 use crate::backup::{
-    BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore, BackupWrite,
+    BackupCare, BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore,
+    BackupWrite,
 };
 use crate::board::{BoardReply, BoardRequest};
 use crate::bridge::{BridgeReply, BridgeRequest};
@@ -825,6 +826,10 @@ pub enum Request {
     /// Where backups go from now on; those that are there are not moved.
     SetBackupFolder {
         folder: String,
+    },
+    /// How much care the next backups are written with.
+    SetBackupCare {
+        care: BackupCare,
     },
     MakeBackup {
         /// Hides what is shaped like a secret in the backup, now that the

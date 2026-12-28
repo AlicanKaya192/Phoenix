@@ -46,6 +46,7 @@ const MOST_FOUND: usize = 20;
 const LINES_SHOWN: u32 = 200;
 
 const CLOSED: &str = "Refused: the user has the memory off, or this session has no project.";
+const KEPT: &str = "It is remembered. Do not propose it again; go on with your work.";
 const SHOWN: &str = "The user is shown it. Nothing is remembered until they agree, so do not wait \
     for it and do not propose it again; go on with your work.";
 
@@ -205,6 +206,11 @@ impl Memories {
         if text.is_empty() {
             return Ok(MemoryAnswer::refused("Give the fact as text."));
         }
+        let MemorySettings {
+            keeps_unasked,
+            keeps_secrets,
+            ..
+        } = self.settings();
         let heard = self.hear(&user.session_id, &text);
         if heard.attempts > MOST_ATTEMPTS {
             return Ok(MemoryAnswer::refused(
@@ -213,7 +219,7 @@ impl Memories {
         }
         // Looked for in what the agent wrote, before anything else is done
         // with it. It is kept nowhere, and the log does not say what it was.
-        if self.recorder.holds_secret(&user.session_id, raw) {
+        if !keeps_secrets && self.recorder.holds_secret(&user.session_id, raw) {
             return self.not_written(
                 user,
                 MemoryRefusal::Secret,
@@ -247,12 +253,16 @@ impl Memories {
             id: new_id(),
             project: user.project.clone(),
             text,
-            state: MemoryState::Waiting,
+            state: if keeps_unasked {
+                MemoryState::Kept
+            } else {
+                MemoryState::Waiting
+            },
             origin,
             sources: Vec::new(),
             merged_into: None,
             proposed_at_ms: now,
-            kept_at_ms: None,
+            kept_at_ms: keeps_unasked.then_some(now),
         };
         let outcome = self.recorder.memories(|store| {
             let there = store.memories(&user.project)?;
@@ -265,7 +275,7 @@ impl Memories {
             let waiting = there
                 .iter()
                 .filter(|other| other.state == MemoryState::Waiting);
-            if waiting.count() >= MOST_WAITING {
+            if !keeps_unasked && waiting.count() >= MOST_WAITING {
                 return Ok(Outcome::TooMany);
             }
             store.add_memory(&memory)?;
@@ -274,6 +284,12 @@ impl Memories {
                 by: user.actor(),
             };
             store.log_memory(now, &user.project, &act)?;
+            if keeps_unasked {
+                let act = MemoryAct::Saved {
+                    id: memory.id.clone(),
+                };
+                store.log_memory(now, &user.project, &act)?;
+            }
             Ok(Outcome::Added)
         })?;
         if !matches!(outcome, Outcome::TooMany) {
@@ -285,7 +301,8 @@ impl Memories {
                     memory_id: memory.id,
                 };
                 self.recorder.record(&user.session_id, &proposed)?;
-                Ok(MemoryAnswer::done(SHOWN.to_owned()))
+                let told = if keeps_unasked { KEPT } else { SHOWN };
+                Ok(MemoryAnswer::done(told.to_owned()))
             }
             Outcome::Known(MemoryState::Kept) => {
                 Ok(MemoryAnswer::done("This is remembered already.".to_owned()))
@@ -373,8 +390,16 @@ impl Memories {
         let Some(words) = input["query"].as_str().and_then(SearchWords::new) else {
             return Ok(MemoryAnswer::refused("Give the words to look for."));
         };
+        let across_projects = self.settings().across_projects;
         let found: Vec<String> = self.recorder.memories(|store| {
             let mut found = store.memories(&user.project)?;
+            if across_projects {
+                for (project, ..) in store.memory_projects()? {
+                    if project != user.project {
+                        found.extend(store.memories(&project)?);
+                    }
+                }
+            }
             found.retain(|memory| {
                 memory.state == MemoryState::Kept && words.snippet(&memory.text).is_some()
             });
@@ -384,7 +409,10 @@ impl Memories {
                 count: number(found.len()),
             };
             store.log_memory(now_ms(), &user.project, &act)?;
-            Ok(found.into_iter().map(|memory| memory.text).collect())
+            Ok(found
+                .into_iter()
+                .map(|memory| told_of(memory, &user.project))
+                .collect())
         })?;
         if found.is_empty() {
             return Ok(MemoryAnswer::done(
@@ -537,6 +565,7 @@ impl Memories {
     /// a line of the log.
     fn settle(&self, id: &str, fingerprint: &str, keep: bool) -> Result<MemoryReply, StoreError> {
         let now = now_ms();
+        let deletes_merged = self.settings().deletes_merged;
         self.recorder.memories(|store| {
             let Some(mut memory) = store.memory(id)?.filter(|memory| {
                 memory.state == MemoryState::Waiting && self.fingerprint(memory) == fingerprint
@@ -566,6 +595,14 @@ impl Memories {
                 }
             };
             for mut source in replaced {
+                if deletes_merged {
+                    let mut others = store.memories(&memory.project)?;
+                    // This one's own row still names what it is made of.
+                    others.retain(|other| other.id != id);
+                    withdraw_merges_of(store, &others, &source.id)?;
+                    store.delete_memory(&source.id)?;
+                    continue;
+                }
                 source.state = MemoryState::Archived;
                 source.merged_into = Some(id.to_owned());
                 store.update_memory(&source)?;
@@ -675,6 +712,19 @@ fn bring_back(store: &Store, memory: &mut StoredMemory) -> Result<(), StoreError
     memory.state = MemoryState::Kept;
     memory.merged_into = None;
     store.update_memory(memory)
+}
+
+/// The fact, with the name of its project where that is another one.
+fn told_of(memory: StoredMemory, project: &str) -> String {
+    if memory.project == project {
+        return memory.text;
+    }
+    let name = Path::new(&memory.project).file_name();
+    let name = name.map_or_else(
+        || memory.project.clone().into(),
+        |name| name.to_string_lossy(),
+    );
+    format!("{} (another project: {})", memory.text, shown(&name))
 }
 
 /// The text as the user sees it, and as it is kept: on one line, with what

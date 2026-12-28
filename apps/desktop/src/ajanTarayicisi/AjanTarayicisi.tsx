@@ -155,14 +155,29 @@ export function AjanTarayicisi({ cekirdek, ilkListe, ilkUyari = false }: AjanTar
                 </button>
               </form>
             </section>
-            <Satir ad={m.sorulur} aciklama={m.sorulurAciklama}>
-              <span className="pill">{m.herZamanAcik}</span>
+            <Satir
+              ad={m.sorulur}
+              aciklama={m.sorulurAciklama}
+              isaret={liste.visits_unasked && <GevsetildiIsareti />}
+            >
+              <Anahtar
+                etiket={m.sorulur}
+                acik={!liste.visits_unasked}
+                bekliyor={bekliyor}
+                onDegistir={(sor) => void yap({ kind: "visit_unasked", on: !sor })}
+              />
             </Satir>
-            <Satir ad={m.cerez} aciklama={m.cerezAciklama}>
-              <span className="pill">{m.herZamanKapali}</span>
-            </Satir>
-            <Satir ad={m.gizli} aciklama={m.gizliAciklama}>
-              <span className="pill">{m.herZamanKapali}</span>
+            <Satir
+              ad={m.gizli}
+              aciklama={m.gizliAciklama}
+              isaret={liste.writes_secrets && <GevsetildiIsareti />}
+            >
+              <Anahtar
+                etiket={m.gizli}
+                acik={liste.writes_secrets}
+                bekliyor={bekliyor}
+                onDegistir={(on) => void yap({ kind: "write_secrets", on })}
+              />
             </Satir>
             <Satir ad={m.sure} aciklama={m.sureAciklama}>
               <Secim
@@ -173,6 +188,7 @@ export function AjanTarayicisi({ cekirdek, ilkListe, ilkUyari = false }: AjanTar
                 bekliyor={bekliyor}
               />
             </Satir>
+            <Satir ad={m.cerez} aciklama={m.cerezAciklama} />
             {liste.open.length > 0 && (
               <section className="atr-siteler" aria-label={m.acikOlanlar(liste.open.length)}>
                 <b>{m.acikOlanlar(liste.open.length)}</b>

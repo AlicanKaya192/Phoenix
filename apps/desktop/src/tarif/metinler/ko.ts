@@ -31,11 +31,9 @@ export const ko: TarifMetinleri = {
     derinlik: "하위 레시피 깊이",
     derinlikAciklama: "레시피가 서로를 부를 수 있는 깊이입니다.",
     dongu: "순환",
-    donguAciklama: "직접 또는 간접으로 자신을 부르는 레시피",
-    herZamanReddedilir: "항상 거부",
+    donguAciklama: "직접 또는 간접으로 자신을 부르는 레시피는 실행되지 않습니다.",
     degerler: "매개변수 값",
     degerlerAciklama: "값은 데이터로 전달되며 명령이나 지시가 되지 않습니다.",
-    herZamanAcik: "항상 켜짐",
   },
   sorunlar: {
     unreadable: (satir) => `${satir}번째 줄을 이해하지 못했습니다`,

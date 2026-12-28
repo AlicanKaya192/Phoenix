@@ -172,6 +172,7 @@ impl Memories {
         } else {
             Vec::new()
         };
+        let keeps_secrets = self.settings().keeps_secrets;
         self.recorder.memories(|store| {
             let kept: HashSet<String> = store
                 .memories(project)?
@@ -184,7 +185,7 @@ impl Memories {
                 let sources: Vec<String> =
                     merge.from.iter().map(|place| ids[*place].clone()).collect();
                 let is_sound = sources.iter().all(|id| kept.contains(id))
-                    && !self.recorder.holds_secret("", &merge.text);
+                    && (keeps_secrets || !self.recorder.holds_secret("", &merge.text));
                 if !is_sound {
                     continue;
                 }

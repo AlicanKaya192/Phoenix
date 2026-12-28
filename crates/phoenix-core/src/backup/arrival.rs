@@ -587,10 +587,12 @@ fn vault(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) ->
         agents_read,
         shell_agents_read,
         agents_write,
+        keeps_secrets,
     } = read(was).unwrap_or_default();
     if agents_read
         || shell_agents_read
         || agents_write
+        || keeps_secrets
         || structure == VaultStructure::AgentsPropose
     {
         closed.push(BackupClosed::VaultForAgents);
@@ -605,6 +607,7 @@ fn vault(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) ->
         agents_read: false,
         shell_agents_read: false,
         agents_write: false,
+        keeps_secrets: false,
     })
 }
 
@@ -621,8 +624,13 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         merge_model,
         merge_limit_cents,
         past_sessions,
+        keeps_unasked,
+        keeps_secrets,
+        across_projects,
+        deletes_merged,
     } = read(was);
-    if on || merge_on || past_sessions {
+    let is_loose = keeps_unasked || keeps_secrets || across_projects || deletes_merged;
+    if on || merge_on || past_sessions || is_loose {
         closed.push(BackupClosed::MemoryForAgents);
     }
     json!(MemorySettings {
@@ -633,6 +641,10 @@ fn memory(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) -
         // What may be spent here now is not raised by a backup.
         merge_limit_cents: merge_limit_cents.min(read(is).merge_limit_cents),
         past_sessions: false,
+        keeps_unasked: false,
+        keeps_secrets: false,
+        across_projects: false,
+        deletes_merged: false,
     })
 }
 
@@ -851,11 +863,14 @@ mod tests {
             ),
             (
                 VAULT_SETTINGS,
-                json!({"on": true, "folder": "D:/notlar", "structure": "agents_propose", "agents_read": true, "shell_agents_read": true, "agents_write": true}),
+                json!({"on": true, "folder": "D:/notlar", "structure": "agents_propose", "agents_read": true, "shell_agents_read": true, "agents_write": true, "keeps_secrets": true}),
             ),
             (
                 MEMORY_SETTINGS,
-                json!({"on": true, "merge_on": true, "past_sessions": true, "merge_limit_cents": 900}),
+                json!({
+                    "on": true, "merge_on": true, "past_sessions": true, "merge_limit_cents": 900,
+                    "keeps_unasked": true, "keeps_secrets": true, "across_projects": true, "deletes_merged": true,
+                }),
             ),
             (
                 ROOMS,
@@ -1049,6 +1064,7 @@ mod tests {
                     "task": "Dene.", "schedule": {"kind": "daily", "at": 1},
                     "hours": null, "outside_hours": "wait", "when_missed": "ask",
                     "rules": [{"kind": "read_files"}], "spending_limit_micro_usd": 10_000,
+                    "refuses_unnamed": true, "beyond_rules": false, "in_project": false,
                 },
             })
         };

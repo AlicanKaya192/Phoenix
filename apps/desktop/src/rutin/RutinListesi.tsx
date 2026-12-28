@@ -485,13 +485,16 @@ interface AcmaUyarisiProps {
 function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
-  const { name, schedule, rules, spending_limit_micro_usd } = rutin.draft;
+  const { name, schedule, rules, refuses_unnamed, beyond_rules, in_project } = rutin.draft;
+  const { spending_limit_micro_usd } = rutin.draft;
+  const kuralsiz = refuses_unnamed ? m.uyari.kuralsizRed : m.uyari.kuralsiz;
   const odemeli = useOdemeli();
   const seviyeAdi = useSeviyeAdi();
   // A crontab line is one word here, however many columns it has.
   const zaman = zamanMetni(schedule, m, dil).replaceAll(" ", "\u00a0");
   const riskler = [
-    izinVerenVar(rules) ? m.uyari.sinir : m.uyari.kuralsiz,
+    beyond_rules ? m.uyari.genelde : izinVerenVar(rules) ? m.uyari.sinir : kuralsiz,
+    ...(in_project ? [m.uyari.yerinde] : []),
     ...(rules.some(({ kind }) => kind === "any_command")
       ? [`${m.form.turAdlari.any_command}.`]
       : []),
@@ -521,8 +524,8 @@ function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
       <div className="rtn-koruma">
         <span className="flbl">{m.uyari.koruma}</span>
         {[
-          m.uyari.dal,
-          m.uyari.bekler,
+          ...(in_project ? [] : [m.uyari.dal]),
+          refuses_unnamed ? m.uyari.reddedilir : m.uyari.bekler,
           ...(spending_limit_micro_usd === null ? [] : [m.uyari.harcama]),
         ].map((koruma) => (
           <div key={koruma}>

@@ -31,11 +31,9 @@ export const de: TarifMetinleri = {
     derinlik: "Tiefe der Unterrezepte",
     derinlikAciklama: "So tief dürfen Rezepte einander aufrufen.",
     dongu: "Schleife",
-    donguAciklama: "Ein Rezept, das sich direkt oder über andere selbst aufruft",
-    herZamanReddedilir: "immer abgelehnt",
+    donguAciklama: "Ein Rezept, das sich direkt oder über andere selbst aufruft, läuft nicht.",
     degerler: "Parameterwerte",
     degerlerAciklama: "Ein Wert wird als Daten übergeben, nie als Befehl oder Anweisung.",
-    herZamanAcik: "immer an",
   },
   sorunlar: {
     unreadable: (satir) => `Zeile ${satir} wurde nicht verstanden`,

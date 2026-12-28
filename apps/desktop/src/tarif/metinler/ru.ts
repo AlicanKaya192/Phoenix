@@ -43,11 +43,9 @@ export const ru: TarifMetinleri = {
     derinlik: "Глубина вложенных рецептов",
     derinlikAciklama: "Насколько глубоко рецепты могут вызывать друг друга.",
     dongu: "Цикл",
-    donguAciklama: "Рецепт, который вызывает сам себя, прямо или через другие",
-    herZamanReddedilir: "всегда отклоняется",
+    donguAciklama: "Рецепт, который вызывает сам себя, прямо или через другие, не запускается.",
     degerler: "Значения параметров",
     degerlerAciklama: "Значение передаётся как данные, а не как команда или указание.",
-    herZamanAcik: "всегда включено",
   },
   sorunlar: {
     unreadable: (satir) => `Строка ${satir} непонятна`,

@@ -29,7 +29,15 @@ const SAGLAM: AuditFinding[] = [
   { check: "saved_rules", on: false, count: 0, state: "passed" },
   { check: "moving_chats", on: false, state: "passed" },
   { check: "vault_for_agents", read: false, commands: false, write: false, state: "passed" },
-  { check: "memory", on: false, merging: false, past_sessions: false, state: "passed" },
+  {
+    check: "memory",
+    on: false,
+    merging: false,
+    past_sessions: false,
+    keeps_unasked: false,
+    across_projects: false,
+    state: "passed",
+  },
 ];
 
 function izin(pattern: string, kalanMs: number, ek: Partial<SavedRule> = {}): SavedRule {
@@ -329,7 +337,15 @@ describe("Güvenlik denetimi", () => {
       { check: "saved_rules", on: true, count: 2, state: "loosened" },
       { check: "moving_chats", on: true, state: "loosened" },
       { check: "vault_for_agents", read: true, commands: false, write: true, state: "loosened" },
-      { check: "memory", on: true, merging: true, past_sessions: true, state: "loosened" },
+      {
+        check: "memory",
+        on: true,
+        merging: true,
+        past_sessions: true,
+        keeps_unasked: false,
+        across_projects: false,
+        state: "loosened",
+      },
       { check: "mcp_servers", count: 2, state: "loosened" },
       { check: "merge_queues", count: 1, state: "loosened" },
     ];
@@ -352,6 +368,42 @@ describe("Güvenlik denetimi", () => {
       "2 MCP sunucusu açıkgevşetildi · MCP sunucuları",
       "Birleştirme kuyruğu 1 projede açıkgevşetildi",
     ]);
+  });
+
+  it("names each search for secrets, question and lock the user turned off", async () => {
+    cekirdek.bulgular = [
+      {
+        check: "agent_browser",
+        on: true,
+        sites: 1,
+        asks: false,
+        writes_secrets: true,
+        state: "loosened",
+      },
+      {
+        check: "memory",
+        on: true,
+        merging: false,
+        past_sessions: false,
+        keeps_unasked: true,
+        across_projects: true,
+        state: "loosened",
+      },
+      { check: "secret_scans", memory: false, vault: true, backups: false, state: "loosened" },
+      { check: "backups_encrypted", on: false, state: "loosened" },
+    ];
+    await guvenligiAc();
+
+    await userEvent.click(dugme("Şimdi denetle"));
+
+    await waitFor(() =>
+      expect(maddeler()).toEqual([
+        "Ajan tarayıcısı: açıkgevşetildi · Her yeni site sorulur: kapalı · Parola, kod ve ödeme alanlarına yazmaAyara git",
+        "Ajan hafızası: açıkgevşetildi · Hafızaya yazmadan önce sana sorulsun: kapalı · Projeler arası arama",
+        "Sır taraması: kapalıgevşetildi · Hafıza · Yedek ve anlık görüntü",
+        "Yedek ve anlık görüntü, şifreleme: kapalıgevşetildi",
+      ]),
+    );
   });
 
   it("tells when the key to the backups was exported, which is no loosened setting", async () => {

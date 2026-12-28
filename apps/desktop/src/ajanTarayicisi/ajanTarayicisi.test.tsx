@@ -91,6 +91,30 @@ describe("the browser of the agents", () => {
     ]);
   });
 
+  it("goes anywhere unasked and writes in closed fields only where the user says so", async () => {
+    const cekirdek = new TarayiciCekirdegi();
+    render(<AjanTarayicisi cekirdek={cekirdek} />);
+    const secenek = (name: string) => screen.findByRole("switch", { name });
+    const gizli = "Parola, kod ve ödeme alanlarına yazma";
+    expect((await secenek("Her yeni site sorulur")).ariaChecked).toBe("true");
+    expect((await secenek(gizli)).ariaChecked).toBe("false");
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(1);
+
+    cekirdek.liste = { ...ORNEK_TARAYICI, visits_unasked: true, writes_secrets: true };
+    await userEvent.click(await secenek("Her yeni site sorulur"));
+    await waitFor(() => expect(screen.getAllByText("Gevşetildi")).toHaveLength(3));
+    await userEvent.click(await secenek(gizli));
+
+    expect(cekirdek.istekler).toEqual([
+      { kind: "visit_unasked", on: true },
+      { kind: "write_secrets", on: false },
+    ]);
+    const sinif = (request: BrowserRequest) =>
+      istekSinifi({ method: "browser", params: { request } });
+    expect(sinif({ kind: "visit_unasked", on: true })).toBe("onay");
+    expect(sinif({ kind: "write_secrets", on: true })).toBe("onay");
+  });
+
   it("shows which chats have one open, looks again by itself and closes one", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const cekirdek = new TarayiciCekirdegi();

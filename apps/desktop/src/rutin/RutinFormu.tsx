@@ -1,6 +1,7 @@
 import { type ReactNode, useContext, useEffect, useId, useState } from "react";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
+import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
@@ -71,8 +72,35 @@ export const BOS_TASLAK: RoutineDraft = {
   outside_hours: "skip",
   when_missed: "ask",
   rules: [],
+  refuses_unnamed: false,
+  beyond_rules: false,
+  in_project: false,
   spending_limit_micro_usd: DOLAR,
 };
+
+/** What becomes of a request no rule names, in a routine or a batch. */
+export function UymayanSatiri({
+  reddedilir,
+  onDegis,
+}: {
+  reddedilir: boolean;
+  onDegis: (reddedilir: boolean) => void;
+}) {
+  const f = useRutinMetinleri().form;
+  return (
+    <Satir ad={f.uymayan} aciklama={f.uymayanAciklama}>
+      <Secim
+        etiket={f.uymayan}
+        secenekler={(["bekle", "reddet"] as const).map((deger) => ({
+          deger,
+          ad: f.uymayanSecenekleri[deger],
+        }))}
+        secili={reddedilir ? "reddet" : "bekle"}
+        onSec={(secilen) => onDegis(secilen === "reddet")}
+      />
+    </Satir>
+  );
+}
 
 interface RutinFormuProps {
   cekirdek: Pick<Istemci, "istek">;
@@ -426,11 +454,20 @@ export function RutinFormu({
 
       <Grup baslik={f.kurallar} ek={<span className="rtn-ek">{f.kurallarAciklama}</span>}>
         <Kurallar kurallar={taslak.rules} onDegis={(rules) => degistir({ rules })} />
-        <Satir ad={f.uymayan} aciklama={f.uymayanAciklama}>
-          <span className="pill">{f.herZamanBekler}</span>
-        </Satir>
-        <Satir ad={f.sikiKip} aciklama={f.sikiKipAciklama}>
-          <span className="pill">{f.herZamanAcik}</span>
+        <UymayanSatiri
+          reddedilir={taslak.refuses_unnamed}
+          onDegis={(refuses_unnamed) => degistir({ refuses_unnamed })}
+        />
+        <Satir
+          ad={f.sikiKip}
+          aciklama={f.sikiKipAciklama}
+          isaret={taslak.beyond_rules && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            etiket={f.sikiKip}
+            acik={!taslak.beyond_rules}
+            onDegistir={(siki) => degistir({ beyond_rules: !siki })}
+          />
         </Satir>
       </Grup>
 
@@ -445,16 +482,20 @@ export function RutinFormu({
           aciklama={f.sinirAciklama}
           seviyeler={GOREV_SEVIYELERI}
         />
-        {sinirli && (
-          <Satir ad={f.bilinmezse} aciklama={f.bilinmezseAciklama}>
-            <span className="pill">{f.baslamaz}</span>
-          </Satir>
-        )}
+        {sinirli && <Satir ad={f.bilinmezse} aciklama={f.bilinmezseAciklama} />}
       </Grup>
 
       <Grup baslik={f.yalitim}>
-        <Satir ad={f.kendiDali} aciklama={f.kendiDaliAciklama}>
-          <span className="pill">{f.herZamanAcik}</span>
+        <Satir
+          ad={f.kendiDali}
+          aciklama={f.kendiDaliAciklama}
+          isaret={taslak.in_project && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            etiket={f.kendiDali}
+            acik={!taslak.in_project}
+            onDegistir={(ayri) => degistir({ in_project: !ayri })}
+          />
         </Satir>
         <div className="rtn-uyari">
           <Simge ad="alert" boyut={15} />

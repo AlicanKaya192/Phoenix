@@ -2,9 +2,9 @@
 //! would do, and doing it. `phoenixd` drives the browser itself.
 //!
 //! Each chat has one of its own that begins empty and is gone with the chat.
-//! No action reads a cookie or what a site stores, and an agent writes nothing
-//! into fields that hide what is typed or take a payment, whatever anyone
-//! answers. A login the user keeps for the very place of a page is filled in
+//! No action reads a cookie or what a site stores. An agent writes nothing
+//! into fields that hide what is typed or take a payment, unless the user has
+//! opened these to it; then each time is asked about. A login the user keeps for the very place of a page is filled in
 //! by Phoenix, after a yes to that one time, and stays hidden from the agent.
 //! What a page says decides only whether the user is asked, never what an
 //! agent may do.
@@ -212,6 +212,16 @@ struct Kept {
     on: bool,
     sites: BTreeSet<String>,
     minutes: u32,
+    visits_unasked: bool,
+    writes_secrets: bool,
+}
+
+impl Kept {
+    /// Whether a page of the site opens to every chat. One of this computer
+    /// or its network does so only by its name on the list.
+    fn opens(&self, site: &str) -> bool {
+        self.sites.contains(site) || (self.visits_unasked && !is_local(site))
+    }
 }
 
 impl Default for Kept {
@@ -220,6 +230,8 @@ impl Default for Kept {
             on: false,
             sites: BTreeSet::new(),
             minutes: USUAL_BROWSER_MINUTES,
+            visits_unasked: false,
+            writes_secrets: false,
         }
     }
 }
@@ -356,6 +368,8 @@ impl AgentBrowsers {
             program: self.program(),
             sites: kept.sites.into_iter().collect(),
             minutes: kept.minutes,
+            visits_unasked: kept.visits_unasked,
+            writes_secrets: kept.writes_secrets,
             open,
         }
     }
@@ -408,6 +422,19 @@ impl AgentBrowsers {
         }
         self.keep(|kept| kept.minutes = minutes)?;
         Ok(())
+    }
+
+    pub fn visit_unasked(&self, on: bool) -> Result<(), BrowserFault> {
+        Ok(self.keep(|kept| kept.visits_unasked = on)?)
+    }
+
+    pub fn write_secrets(&self, on: bool) -> Result<(), BrowserFault> {
+        Ok(self.keep(|kept| kept.writes_secrets = on)?)
+    }
+
+    /// Whether the agent is kept from writing there.
+    fn is_closed(&self, thing: &PageThing) -> bool {
+        is_secret(thing) && !lock(&self.kept).writes_secrets
     }
 
     /// Ends the browser of the chat, and with it every site the user opened
@@ -477,7 +504,8 @@ impl AgentBrowsers {
                 _ => BrowserGate::Free,
             },
             BrowserAction::Write { mark, send, .. } => match self.told(session_id, mark) {
-                Some(thing) if is_closed(&thing) => BrowserGate::SecretField,
+                Some(thing) if self.is_closed(&thing) => BrowserGate::SecretField,
+                Some(thing) if is_secret(&thing) => BrowserGate::Asks(Risk::Normal),
                 Some(thing) if send && !thing.searches => BrowserGate::Asks(Risk::Normal),
                 _ => BrowserGate::Free,
             },
@@ -585,7 +613,7 @@ impl AgentBrowsers {
 
     /// Whether a page of the site opens to the chat without a question.
     fn is_open(&self, session_id: &str, site: &str) -> bool {
-        if lock(&self.kept).sites.contains(site) {
+        if lock(&self.kept).opens(site) {
             return true;
         }
         let chats = lock(&self.chats);
@@ -711,7 +739,7 @@ impl AgentBrowsers {
                 }
                 let hold = self.hold(session_id)?;
                 let thing = self.is_as_told(session_id, &hold, *mark)?;
-                if is_closed(&thing) {
+                if self.is_closed(&thing) {
                     return Err(CLOSED_FIELD.to_owned());
                 }
                 lock(&hold.page).write(*mark, text, *send)?;
@@ -820,7 +848,7 @@ impl AgentBrowsers {
                 return !visit.is_page && is_inline(visit.address);
             };
             let mut ways = lock(&ways);
-            if ways.open.contains(&site) || lock(&kept).sites.contains(&site) {
+            if ways.open.contains(&site) || lock(&kept).opens(&site) {
                 return true;
             }
             if visit.is_page {
@@ -861,7 +889,11 @@ impl AgentBrowsers {
             .map(|place| self.logins.of(&place))
             .unwrap_or_default();
         let note = self.turned_away(hold).map(|note| filled.masked(&note));
-        let text = told_of(&seen, &logins, done, note.as_deref());
+        let closed: Vec<u32> = (seen.things.iter())
+            .filter(|thing| self.is_closed(thing))
+            .map(|thing| thing.mark)
+            .collect();
+        let text = told_of(&seen, &closed, &logins, done, note.as_deref());
         if let Some(chat) = lock(&self.chats).get_mut(session_id)
             && chat.id == hold.id
         {
@@ -935,9 +967,9 @@ fn read(input: &Value) -> Result<BrowserAction, serde_json::Error> {
     serde_json::from_value(input.clone())
 }
 
-/// Whether only the user may write there: what is typed is hidden, or the
-/// field asks for a card, an account or a code.
-fn is_closed(thing: &PageThing) -> bool {
+/// Whether what is typed there is hidden, or the field asks for a card, an
+/// account or a code.
+fn is_secret(thing: &PageThing) -> bool {
     let is_named_so = |said: &str| {
         let said = without_marks(said);
         let mut words = said.split(|char: char| !char.is_alphanumeric());
@@ -967,13 +999,19 @@ fn without_marks(text: &str) -> String {
 }
 
 /// The page as the agent gets it, marked with a word no page can know.
-fn told_of(seen: &SeenPage, logins: &[KeptLogin], done: &str, note: Option<&str>) -> String {
+fn told_of(
+    seen: &SeenPage,
+    closed: &[u32],
+    logins: &[KeptLogin],
+    done: &str,
+    note: Option<&str>,
+) -> String {
     let things: Vec<Value> = seen
         .things
         .iter()
         .map(|thing| {
             let mut told = json!({ "mark": thing.mark, "kind": thing.kind, "name": thing.name });
-            if is_closed(thing) {
+            if closed.contains(&thing.mark) {
                 told["closed"] = json!(true);
             }
             told

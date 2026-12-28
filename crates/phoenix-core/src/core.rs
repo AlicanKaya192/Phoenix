@@ -489,6 +489,10 @@ fn refusal(reason: DenyReason) -> &'static str {
         DenyReason::Browser => "Refused: the user has the browser of the agents off.",
         DenyReason::SecretField => CLOSED_FIELD,
         DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
+        DenyReason::Unnamed => {
+            "Refused: no rule of this routine names it, and nobody is there to ask. Go on without \
+                         it and say at the end what you left out."
+        }
     }
 }
 

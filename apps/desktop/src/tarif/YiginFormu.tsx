@@ -7,7 +7,7 @@ import type { BatchDraft } from "../protokol/uretilen/BatchDraft";
 import type { Recipe } from "../protokol/uretilen/Recipe";
 import type { RoutineRule } from "../protokol/uretilen/RoutineRule";
 import { useRutinMetinleri } from "../rutin/metinler";
-import { Kurallar } from "../rutin/RutinFormu";
+import { Kurallar, UymayanSatiri } from "../rutin/RutinFormu";
 import { tutarAlani, YIGIN_SEVIYELERI } from "../rutin/rutinDurumu";
 import { SinirAlani, sinirOku } from "../rutin/SinirAlani";
 import { ProjeSecimi } from "../tetik/ProjeSecimi";
@@ -46,6 +46,7 @@ export function YiginFormu({
   const [parametre, setParametre] = useState<string | null>(null);
   const [degerler, setDegerler] = useState("");
   const [kurallar, setKurallar] = useState<readonly RoutineRule[]>([]);
+  const [reddedilir, setReddedilir] = useState(false);
   const [sinirli, setSinirli] = useState(true);
   const [sinir, setSinir] = useState(tutarAlani(BES_DOLAR, dil));
   const [sorun, setSorun] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function YiginFormu({
       parameter: secili,
       values: degerler.split("\n"),
       rules: [...kurallar],
+      refuses_unnamed: reddedilir,
       spending_limit_micro_usd: sinirOku(sinirli, sinir),
     });
     if (neden !== null) {
@@ -127,9 +129,7 @@ export function YiginFormu({
       </Grup>
       <Grup baslik={g.kurallar} ek={<span className="rtn-ek">{g.kurallarAciklama}</span>}>
         <Kurallar kurallar={kurallar} onDegis={setKurallar} />
-        <Satir ad={g.uymayan} aciklama={g.uymayanAciklama}>
-          <span className="pill">{g.herZamanBekler}</span>
-        </Satir>
+        <UymayanSatiri reddedilir={reddedilir} onDegis={setReddedilir} />
       </Grup>
       <Grup baslik={g.harcama}>
         <SinirAlani

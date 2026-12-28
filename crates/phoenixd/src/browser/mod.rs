@@ -136,6 +136,8 @@ impl<L: AgentLauncher> CoreService<L> {
             BrowserRequest::AddSite { site } => browsers.add_site(&site),
             BrowserRequest::RemoveSite { site } => browsers.remove_site(&site),
             BrowserRequest::SetMinutes { minutes } => browsers.set_minutes(minutes),
+            BrowserRequest::VisitUnasked { on } => browsers.visit_unasked(on),
+            BrowserRequest::WriteSecrets { on } => browsers.write_secrets(on),
             BrowserRequest::Close { session_id } => {
                 browsers.close(&session_id);
                 Ok(())

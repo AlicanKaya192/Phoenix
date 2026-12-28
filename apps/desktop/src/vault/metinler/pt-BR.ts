@@ -164,7 +164,6 @@ export const ptBR: VaultMetinleri = {
     yeniOturumda: "Em sessões em andamento, as ferramentas aparecem depois de reiniciar a sessão.",
     sir: "Verificador de segredos",
     sirAciklama: "Uma nota com chave ou senha não é gravada nem transferida.",
-    herZamanAcik: "sempre ligado",
     klasorOlmaz: "Esta pasta não pode ser usada",
     klasorOlmazNeden:
       "Sua pasta pessoal em si, a pasta de dados do Phoenix e um projeto em que um agente trabalha não podem ser o vault. Escolha uma pasta vazia ou aquela em que estão suas notas.",

@@ -16,6 +16,7 @@ export const ACIK_AYAR: VaultSettings = {
   agents_read: false,
   shell_agents_read: false,
   agents_write: false,
+  keeps_secrets: false,
 };
 
 export const BOS_AKTARIM: VaultCarry = {

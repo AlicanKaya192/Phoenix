@@ -121,7 +121,8 @@ pub(crate) fn usual_limit() -> Option<u64> {
 #[ts(export)]
 pub struct RoutineDraft {
     pub name: String,
-    /// The root of a git repository: every run gets a worktree of its own.
+    /// The root of a git repository, as every run gets a worktree of its own;
+    /// any folder where the runs work in it.
     pub project: String,
     pub agent: AgentKind,
     /// One of the ids `ListModels` gave; the agent's own default without.
@@ -138,6 +139,18 @@ pub struct RoutineDraft {
     pub outside_hours: OutsideHours,
     pub when_missed: WhenMissed,
     pub rules: Vec<RoutineRule>,
+    /// What no rule names is refused, and the run goes on; else it waits for
+    /// the user.
+    #[serde(default)]
+    pub refuses_unnamed: bool,
+    /// What the user lets agents do unasked holds in a run as well, beside
+    /// the rules.
+    #[serde(default)]
+    pub beyond_rules: bool,
+    /// A run works in the project's folder itself, not in a copy on a branch
+    /// of its own.
+    #[serde(default)]
+    pub in_project: bool,
     /// Of one run, in millionths of a dollar; `null` where nothing holds it.
     /// Whoever does not speak of it gets the usual one.
     #[serde(default = "usual_limit")]

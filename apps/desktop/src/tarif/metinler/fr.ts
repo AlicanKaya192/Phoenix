@@ -31,12 +31,10 @@ export const fr: TarifMetinleri = {
     derinlik: "Profondeur des sous-recettes",
     derinlikAciklama: "Jusqu’où les recettes peuvent s’appeler entre elles.",
     dongu: "Boucle",
-    donguAciklama: "Une recette qui s’appelle elle-même, directement ou non",
-    herZamanReddedilir: "toujours refusée",
+    donguAciklama: "Une recette qui s’appelle elle-même, directement ou non, ne s’exécute pas.",
     degerler: "Valeurs des paramètres",
     degerlerAciklama:
       "Une valeur est transmise comme donnée, jamais comme commande ni comme consigne.",
-    herZamanAcik: "toujours actif",
   },
   sorunlar: {
     unreadable: (satir) => `La ligne ${satir} n’a pas été comprise`,

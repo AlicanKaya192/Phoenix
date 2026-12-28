@@ -93,12 +93,8 @@ export function TarifListesi({ liste, rutinler, onOnayla, onSil, onDerinlik }: T
         <Satir ad={t.derinlik} aciklama={t.derinlikAciklama}>
           <Sayac etiket={t.derinlik} deger={liste.depth} enCok={EN_DERIN} onDegistir={onDerinlik} />
         </Satir>
-        <Satir ad={t.dongu} aciklama={t.donguAciklama}>
-          <span className="pill">{t.herZamanReddedilir}</span>
-        </Satir>
-        <Satir ad={t.degerler} aciklama={t.degerlerAciklama}>
-          <span className="pill">{t.herZamanAcik}</span>
-        </Satir>
+        <Satir ad={t.dongu} aciklama={t.donguAciklama} />
+        <Satir ad={t.degerler} aciklama={t.degerlerAciklama} />
       </Grup>
       {silinen && (
         <RutinPenceresi

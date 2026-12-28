@@ -14,6 +14,8 @@ const yedek = (at_ms: number, megabayt: number): BackupEntry => ({
   size_bytes: megabayt * MEGABAYT,
   sessions: null,
   state: "ready",
+  scanned: true,
+  encrypted: true,
   before_restore: false,
 });
 
@@ -23,6 +25,7 @@ export const LISTE: BackupListing = {
   backups: [yedek(an(22, 9), 42), yedek(an(17, 9), 41)],
   restore_waits: false,
   key_exported_at_ms: null,
+  care: { keeps_secrets: false, unencrypted: false },
 };
 
 export const YAZILMAYAN = { at: an(22, 14, 40), yer: 1 };

@@ -143,10 +143,9 @@ export function GuvenlikSayfasi({
           <>
             <Satir
               ad={m.telefondanSiki}
-              aciklama={m.kapatilamaz}
               yardim={<YardimBalonu ad={yardim.sikiModAdi} {...yardim.sikiMod} />}
             >
-              <span className="pill">{m.herZamanAcik}</span>
+              <Anahtar acik etiket={m.telefondanSiki} />
             </Satir>
             <Satir ad={m.isDevri} aciklama={m.isDevriAciklama}>
               <Anahtar acik etiket={m.isDevri} />

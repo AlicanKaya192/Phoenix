@@ -7,7 +7,7 @@
 //! and the report says so.
 
 use super::steps::Run;
-use super::{BatchPlace, Job, Routines, RunStart, State, TaskStart};
+use super::{BatchPlace, Job, Routines, RunRules, RunStart, State, TaskStart};
 use crate::guidelines::is_one_line;
 use crate::recorder::now_ms;
 use crate::routine::calendar::shown_at;
@@ -16,8 +16,7 @@ use phoenix_permission::UnwatchedRules;
 use phoenix_protocol::{
     Batch, BatchChanges, BatchDraft, BatchState, BatchTask, BatchTaskState, LEAST_SPENDING_LIMIT,
     LONGEST_RECIPE_VALUE, LONGEST_ROUTINE_NAME, MOST_BATCH_TASKS, MOST_BATCHES, MOST_ROUTINE_RULES,
-    MOST_SPENDING_LIMIT, RecipeRefusal, RecipeUse, RoutineRule, RoutineRun, RunOutcome,
-    TRIES_OF_A_TASK,
+    MOST_SPENDING_LIMIT, RecipeRefusal, RecipeUse, RoutineRun, RunOutcome, TRIES_OF_A_TASK,
 };
 use phoenix_store::{StoreError, mask_secrets};
 use serde::{Deserialize, Serialize};
@@ -86,9 +85,14 @@ impl State {
             .collect()
     }
 
-    pub(super) fn rules_of_batch(&self, id: &str) -> Option<&[RoutineRule]> {
+    pub(super) fn rules_of_batch(&self, id: &str) -> Option<RunRules<'_>> {
         let batch = self.batches.iter().find(|batch| batch.shown.id == id)?;
-        Some(&batch.shown.draft.rules)
+        let draft = &batch.shown.draft;
+        Some(RunRules {
+            named: &draft.rules,
+            refuses_unnamed: draft.refuses_unnamed,
+            beyond_rules: false,
+        })
     }
 
     fn shown_batch(&self, batch: &KeptBatch) -> Batch {
@@ -368,6 +372,7 @@ impl Routines {
             routine_id: batch.shown.id.clone(),
             name: draft.name.clone(),
             project: draft.project.clone(),
+            in_project: false,
             limit_micro_usd: left_micro_usd,
             job: Job::Recipe(RecipeUse {
                 name: draft.recipe.clone(),

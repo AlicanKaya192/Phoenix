@@ -130,6 +130,14 @@ async fn begin<L: AgentLauncher>(
     opening: &Mutex<()>,
     start: RunStart,
 ) {
+    if start.in_project {
+        let folder = PathBuf::from(&start.project);
+        if let Err(failure) = core.start_run(&start, folder, None).await {
+            eprintln!("phoenixd: a run did not start: {failure}");
+            note_unstarted(&core, &start, Core::<L>::outcome_of(&failure));
+        }
+        return;
+    }
     let one_at_a_time = opening.lock().await;
     let place = start.task.as_ref().and_then(|task| task.place.clone());
     let opened = match place {
@@ -148,7 +156,7 @@ async fn begin<L: AgentLauncher>(
         Err(outcome) => outcome,
         Ok(worktree) => {
             let folder = worktree.path.clone();
-            match core.start_run(&start, folder, &worktree.branch).await {
+            match core.start_run(&start, folder, Some(&worktree.branch)).await {
                 Ok(_) => return,
                 Err(failure) => {
                     eprintln!("phoenixd: a run did not start: {failure}");
@@ -163,7 +171,11 @@ async fn begin<L: AgentLauncher>(
             }
         }
     };
-    if let Err(failure) = core.routines().did_not_start(&start.run_id, failed) {
+    note_unstarted(&core, &start, failed);
+}
+
+fn note_unstarted<L: AgentLauncher>(core: &Core<L>, start: &RunStart, outcome: RunOutcome) {
+    if let Err(failure) = core.routines().did_not_start(&start.run_id, outcome) {
         eprintln!("phoenixd: a run that did not start was not noted: {failure}");
     }
 }
@@ -252,6 +264,9 @@ impl<L: AgentLauncher> CoreService<L> {
         let project = PathBuf::from(&draft.project);
         if !project.is_absolute() || !project.is_dir() {
             return Ok(Some(RoutineRefusal::NoRepository));
+        }
+        if draft.in_project {
+            return Ok(None);
         }
         let look = move |_: &Workspace| Ok(CardProject::of(&project)?.err());
         Ok(self.in_workspace(look).await?.map(|refusal| match refusal {

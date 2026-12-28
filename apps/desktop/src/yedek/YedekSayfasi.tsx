@@ -1,7 +1,9 @@
 import { type ReactNode, useContext } from "react";
+import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { Simge } from "../ortak/Simge";
+import type { BackupCare } from "../protokol/uretilen/BackupCare";
 import type { BackupEntry } from "../protokol/uretilen/BackupEntry";
 import type { BackupListing } from "../protokol/uretilen/BackupListing";
 import { boyutMetni } from "../yerel/modeller";
@@ -18,6 +20,7 @@ interface YedekSayfasiProps {
   onBulgu?: () => void;
   onKlasorSec?: () => void;
   onAnahtar?: () => void;
+  onOzen?: (ozen: BackupCare) => void;
   onYenidenBaslat?: () => void;
   /** Something is being done; the buttons wait. */
   bekliyor?: boolean;
@@ -39,6 +42,7 @@ export function YedekSayfasi({
   onBulgu,
   onKlasorSec,
   onAnahtar,
+  onOzen,
   onYenidenBaslat,
   bekliyor = false,
   yedekleniyor = false,
@@ -50,7 +54,7 @@ export function YedekSayfasi({
   const dil = useContext(DilBaglami);
   const zaman = useYedekZamani(simdi);
   const kucukZaman = useKucukZaman(simdi);
-  const { backups: yedekler, folder: klasor, problem } = liste;
+  const { backups: yedekler, folder: klasor, problem, care: ozen } = liste;
   const [sonuncu] = yedekler;
   const boyut = yedekler.reduce((toplam, yedek) => toplam + yedek.size_bytes, 0);
   return (
@@ -170,11 +174,29 @@ export function YedekSayfasi({
         )}
       </Grup>
       <Grup baslik={m.koruma}>
-        <Satir ad={m.sirTaramasi} aciklama={m.sirAciklama}>
-          <span className="pill">{m.herZaman}</span>
+        <Satir
+          ad={m.sirTaramasi}
+          aciklama={m.sirAciklama}
+          isaret={ozen.keeps_secrets && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            etiket={m.sirTaramasi}
+            acik={!ozen.keeps_secrets}
+            bekliyor={bekliyor}
+            onDegistir={(taransin) => onOzen?.({ ...ozen, keeps_secrets: !taransin })}
+          />
         </Satir>
-        <Satir ad={m.sifreleme} aciklama={m.sifrelemeAciklama}>
-          <span className="pill">{m.herZaman}</span>
+        <Satir
+          ad={m.sifreleme}
+          aciklama={m.sifrelemeAciklama}
+          isaret={ozen.unencrypted && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            etiket={m.sifreleme}
+            acik={!ozen.unencrypted}
+            bekliyor={bekliyor}
+            onDegistir={(sifrelensin) => onOzen?.({ ...ozen, unencrypted: !sifrelensin })}
+          />
         </Satir>
         <Satir ad={m.baskaBilgisayar} aciklama={anahtarAciklamasi(m, liste, kucukZaman)}>
           <button type="button" className="btn2" disabled={bekliyor} onClick={onAnahtar}>
@@ -217,7 +239,12 @@ function YedekSatiri({ yedek, zaman, boyut, bekliyor, onGeriYukle }: YedekSatiri
   const m = useYedekMetinleri();
   const acilir = yedek.state === "ready";
   const anlati = [
-    yedek.state === "ready" ? m.taramaTemiz : m.sorun[yedek.state],
+    yedek.state !== "ready"
+      ? m.sorun[yedek.state]
+      : yedek.scanned
+        ? m.taramaTemiz
+        : m.taramaKapaliydi,
+    acilir && !yedek.encrypted && m.sifresiz,
     yedek.sessions !== null && m.oturum(yedek.sessions),
     yedek.before_restore && m.oncekiDurum,
   ];
@@ -225,8 +252,8 @@ function YedekSatiri({ yedek, zaman, boyut, bekliyor, onGeriYukle }: YedekSatiri
     <>
       <b>{zaman}</b>
       <span className="mono faint">{boyut}</span>
-      <span className={acilir ? "pill yed-iyi" : "pill yed-uyarili"}>
-        {acilir ? m.temiz : m.acilmiyor}
+      <span className={acilir && yedek.scanned ? "pill yed-iyi" : "pill yed-uyarili"}>
+        {!acilir ? m.acilmiyor : yedek.scanned ? m.temiz : m.taranmadi}
       </span>
       <span className="yed-anlati">{anlati.filter(Boolean).join(" · ")}</span>
       {(acilir || yedek.state === "other_key") && (

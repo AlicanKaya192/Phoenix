@@ -209,6 +209,7 @@ impl Bench {
             parameter: "dosya".to_owned(),
             values: values.iter().map(|value| (*value).to_owned()).collect(),
             rules: Vec::new(),
+            refuses_unnamed: false,
             spending_limit_micro_usd: Some(1_000_000),
         }
     }

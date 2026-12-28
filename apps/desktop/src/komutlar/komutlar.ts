@@ -223,6 +223,8 @@ export const ISTEK_SINIFI = {
   delete_session: "yerinde",
   // What the file says may be looser than what held until then.
   read_policy_again: "yerinde",
+  // It loosens how the next ones are kept.
+  set_backup_care: "onay",
   // Whoever has the key can read every backup.
   export_backup_key: "onay",
 } as const satisfies Record<Request["method"], IstekSinifi>;
@@ -324,6 +326,8 @@ export const TARAYICI_ISTEK_SINIFI = {
   // These open more to agents.
   switch: "onay",
   add_site: "onay",
+  visit_unasked: "onay",
+  write_secrets: "onay",
 } as const satisfies Record<BrowserRequest["kind"], IstekSinifi>;
 
 /** The same for what one `logins` request holds. */

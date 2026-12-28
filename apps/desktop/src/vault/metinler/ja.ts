@@ -160,7 +160,6 @@ export const ja: VaultMetinleri = {
     yeniOturumda: "実行中のセッションでは、セッションを再起動するとツールが使えます。",
     sir: "秘密情報の検査",
     sirAciklama: "キーやパスワードを含むノートは、書き込みも転送もされません。",
-    herZamanAcik: "常にオン",
     klasorOlmaz: "このフォルダーは使えません",
     klasorOlmazNeden:
       "ホームフォルダーそのもの、Phoenix のデータフォルダー、エージェントが作業中のプロジェクトは Vault にできません。空のフォルダーか、ノートのあるフォルダーを選んでください。",

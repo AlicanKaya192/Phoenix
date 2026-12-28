@@ -30,11 +30,9 @@ export const tr = {
     derinlik: "Alt tarif derinliği",
     derinlikAciklama: "Tarifler en çok bu kadar iç içe çağrılabilir.",
     dongu: "Döngü",
-    donguAciklama: "Kendini doğrudan ya da dolaylı çağıran tarif",
-    herZamanReddedilir: "her zaman reddedilir",
+    donguAciklama: "Kendini doğrudan ya da dolaylı çağıran tarif çalışmaz.",
     degerler: "Parametre değerleri",
     degerlerAciklama: "Değer veri olarak geçer; komut ya da talimat sayılmaz.",
-    herZamanAcik: "her zaman açık",
   },
   sorunlar: {
     unreadable: (satir: number) => `${satir}. satır anlaşılmadı`,

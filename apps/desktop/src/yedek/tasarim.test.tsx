@@ -8,7 +8,7 @@ describe("the design's frames of the backups", () => {
     render(<TasarimKipi ekran="ayarlar-yedek" />);
 
     for (const metin of [
-      "Phoenix ayarlarının, kurallarının ve oturum geçmişinin şifreli yedeği.",
+      "Phoenix ayarlarının, kurallarının ve oturum geçmişinin yedeği.",
       "Son yedek: bugün 09:00",
       "Bugün 14:40",
       "17 Aralık 09:00",
@@ -18,12 +18,14 @@ describe("the design's frames of the backups", () => {
       "Yedek seçtiğin uzak depoya da gönderilir.",
       "Açılırsa şifreli yedek her çalıştırmada bilgisayarın dışına çıkar.",
       "Sır bulunan yedek yazılmaz; bulgunun yeri gösterilir, içeriği gösterilmez.",
-      "Anahtar bu bilgisayarın anahtarlığında durur, yedeğe girmez.",
+      "Yedeği yalnızca bu bilgisayarın anahtarı açar. Kapalıyken dosyayı eline geçiren herkes okuyabilir.",
       "Anahtarı dışa aktar",
     ]) {
       expect(screen.getByText(metin), metin).toBeTruthy();
     }
-    expect(screen.getAllByText("her zaman açık")).toHaveLength(2);
+    for (const ad of ["Sır taraması", "Şifreleme"]) {
+      expect(screen.getByRole("switch", { name: ad }).ariaChecked).toBe("true");
+    }
     expect(screen.getAllByText("Sır taraması temiz")).toHaveLength(2);
     expect(screen.getByRole("switch", { name: "Uzak depoya gönder" }).ariaChecked).toBe("false");
   });

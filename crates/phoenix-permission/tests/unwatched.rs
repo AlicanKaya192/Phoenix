@@ -292,3 +292,44 @@ fn rule_for_every_command_is_no_rule() {
         Some(RuleError::Empty)
     );
 }
+
+#[test]
+fn what_no_rule_names_is_refused_where_the_user_wants_no_question() {
+    let rules = [allow("npm test"), command("git push *", RuleDecision::Ask)];
+    let read = UnwatchedRules::new(&rules).expect("valid");
+    let policy = loose().for_an_unwatched_run(read.refusing_the_unnamed(true));
+
+    assert_eq!(shell(&policy, "npm test"), Verdict::Allow);
+    for unnamed in ["ls -la", "rm -rf ."] {
+        let verdict = shell(&policy, unnamed);
+        assert_eq!(verdict, Verdict::Deny(DenyReason::Unnamed), "{unnamed}");
+    }
+    assert!(
+        matches!(shell(&policy, "git push origin main"), Verdict::Ask(_)),
+        "the user wrote that they want to be asked"
+    );
+    assert_eq!(
+        shell(&policy, "cargo publish x"),
+        Verdict::Deny(DenyReason::UserRule)
+    );
+}
+
+#[test]
+fn general_settings_let_things_through_only_where_the_user_said_so() {
+    let read = UnwatchedRules::new(&[]).expect("valid");
+    let policy = loose().for_an_unwatched_run(read.beside_the_usual(true));
+
+    assert_eq!(shell(&policy, "git status"), Verdict::Allow);
+    assert_eq!(shell(&policy, "npm test"), Verdict::Allow);
+    let file = json!({ "file_path": root().join("ders.py").display().to_string() });
+    assert_eq!(ask(&policy, "Read", &file), Verdict::Allow);
+    assert_eq!(
+        shell(&policy, "cargo publish x"),
+        Verdict::Deny(DenyReason::UserRule)
+    );
+
+    let careful = Policy::for_project(root());
+    let read = UnwatchedRules::new(&[]).expect("valid");
+    let policy = careful.for_an_unwatched_run(read.beside_the_usual(true));
+    assert_eq!(shell(&policy, "npm test"), ASKED, "no more than in a chat");
+}

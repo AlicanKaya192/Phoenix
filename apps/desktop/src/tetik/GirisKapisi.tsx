@@ -120,9 +120,7 @@ export function GirisKapisi({
             </>
           )}
         </Satir>
-        <Satir ad={m.kapi.red}>
-          <span className="pill">{m.kapi.herZamanReddedilir}</span>
-        </Satir>
+        <p className="help">{m.kapi.red}</p>
         {kapi.address && (
           <div className="tet-nasil">
             <b>{m.kapi.nasil}</b>

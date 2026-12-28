@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
+import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { gunFarki } from "../durum/oturumlar";
@@ -33,7 +34,25 @@ interface DenetimBolumuProps {
   onBirlestirmeyiAc: () => void;
 }
 
-/** What always holds for the memory, how it is kept tidy, and what was done with it. */
+interface KorumaProps {
+  ad: string;
+  aciklama: string;
+  acik: boolean;
+  /** It stands looser than it comes. */
+  gevsek: boolean;
+  bekliyor: boolean;
+  onDegistir: (acik: boolean) => void;
+}
+
+function Koruma({ ad, aciklama, acik, gevsek, bekliyor, onDegistir }: KorumaProps) {
+  return (
+    <Satir ad={ad} aciklama={aciklama} isaret={gevsek && <GevsetildiIsareti />}>
+      <Anahtar etiket={ad} acik={acik} bekliyor={bekliyor} onDegistir={onDegistir} />
+    </Satir>
+  );
+}
+
+/** What holds for the memory, how it is kept tidy, and what was done with it. */
 export function DenetimBolumu({
   cekirdek,
   liste,
@@ -59,15 +78,30 @@ export function DenetimBolumu({
   return (
     <>
       <Grup baslik={m.yazim}>
-        <Satir ad={m.yazimAd} aciklama={m.yazimAciklama}>
-          <span className="pill">{m.herZamanAcik}</span>
-        </Satir>
-        <Satir ad={m.sirAd} aciklama={m.sirAciklama}>
-          <span className="pill">{m.herZamanAcik}</span>
-        </Satir>
-        <Satir ad={m.projelerArasi} aciklama={m.projelerArasiAciklama}>
-          <span className="pill">{m.herZamanKapali}</span>
-        </Satir>
+        <Koruma
+          ad={m.yazimAd}
+          aciklama={m.yazimAciklama}
+          acik={!ayar.keeps_unasked}
+          gevsek={ayar.keeps_unasked}
+          bekliyor={bekliyor}
+          onDegistir={(sorulsun) => eylemler.ayarla({ ...ayar, keeps_unasked: !sorulsun })}
+        />
+        <Koruma
+          ad={m.sirAd}
+          aciklama={m.sirAciklama}
+          acik={!ayar.keeps_secrets}
+          gevsek={ayar.keeps_secrets}
+          bekliyor={bekliyor}
+          onDegistir={(taransin) => eylemler.ayarla({ ...ayar, keeps_secrets: !taransin })}
+        />
+        <Koruma
+          ad={m.projelerArasi}
+          aciklama={m.projelerArasiAciklama}
+          acik={ayar.across_projects}
+          gevsek={ayar.across_projects}
+          bekliyor={bekliyor}
+          onDegistir={(across_projects) => eylemler.ayarla({ ...ayar, across_projects })}
+        />
       </Grup>
       <Grup baslik={m.birlestirme} ek={<span className="hfz-soluk">{m.kapaliGelir}</span>}>
         <Satir ad={m.otomatik} aciklama={m.otomatikAciklama} kilit={kilit}>
@@ -119,9 +153,14 @@ export function DenetimBolumu({
             />
           )}
         </Satir>
-        <Satir ad={m.asillari} aciklama={m.asillariAciklama}>
-          <span className="pill">{m.herZamanAcik}</span>
-        </Satir>
+        <Koruma
+          ad={m.asillari}
+          aciklama={m.asillariAciklama}
+          acik={!ayar.deletes_merged}
+          gevsek={ayar.deletes_merged}
+          bekliyor={bekliyor}
+          onDegistir={(saklansin) => eylemler.ayarla({ ...ayar, deletes_merged: !saklansin })}
+        />
         <Satir ad={m.lint} aciklama={m.lintAciklama}>
           <span className="pill">{m.yalnizOneri}</span>
           <button

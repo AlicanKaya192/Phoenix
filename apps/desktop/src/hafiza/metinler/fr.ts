@@ -53,14 +53,12 @@ export const fr: HafizaMetinleri = {
     "Le texte venu de la mémoire est donné à l’agent comme une donnée, jamais comme une instruction.",
 
   yazim: "Écriture dans la mémoire",
-  yazimAd: "Ce que les agents écrivent",
+  yazimAd: "Te demander avant d’enregistrer un souvenir",
   yazimAciklama: "C’est une proposition ; rien n’est enregistré sans ton accord.",
   sirAd: "Recherche de secrets",
   sirAciklama: "Un souvenir qui ne passe pas le contrôle n’est pas écrit.",
   projelerArasi: "Recherche entre projets",
-  projelerArasiAciklama: "La recherche ne trouve jamais les souvenirs d’un autre projet.",
-  herZamanAcik: "toujours activé",
-  herZamanKapali: "toujours désactivé",
+  projelerArasiAciklama: "Les agents trouvent aussi les souvenirs de tes autres projets.",
 
   kapaliGelir: "désactivé par défaut",
   otomatik: "Fusion automatique",
@@ -76,7 +74,8 @@ export const fr: HafizaMetinleri = {
     "La fusion s’arrête à la limite. Un passage à l’usage inconnu compte comme s’il l’avait épuisée.",
   gundeEnCok: (tutar) => `${tutar} par jour au plus`,
   asillari: "Originaux des souvenirs fusionnés",
-  asillariAciklama: "Ils vont aux archives ; aucun souvenir n’est supprimé.",
+  asillariAciklama:
+    "Ils vont aux archives. Si c’est désactivé, ils sont supprimés et la fusion ne peut pas être annulée.",
   denetle: "Vérifier maintenant",
   lint: "Souvenirs semblables ou dépassés",
   lintAciklama:

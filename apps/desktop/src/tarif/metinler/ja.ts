@@ -31,11 +31,9 @@ export const ja: TarifMetinleri = {
     derinlik: "子レシピの深さ",
     derinlikAciklama: "レシピが互いを呼び出せる深さの上限です。",
     dongu: "ループ",
-    donguAciklama: "直接または間接に自分を呼び出すレシピ",
-    herZamanReddedilir: "常に拒否",
+    donguAciklama: "直接または間接に自分を呼び出すレシピは実行されません。",
     degerler: "パラメーターの値",
     degerlerAciklama: "値はデータとして渡され、コマンドや指示にはなりません。",
-    herZamanAcik: "常にオン",
   },
   sorunlar: {
     unreadable: (satir) => `${satir} 行目を読み取れません`,

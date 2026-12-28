@@ -146,6 +146,8 @@ pub struct RunStart {
     pub routine_id: String,
     pub name: String,
     pub project: String,
+    /// It works in the project itself, not in a worktree.
+    pub in_project: bool,
     pub limit_micro_usd: Option<u64>,
     pub job: Job,
     /// What came with the request that set it off.
@@ -154,6 +156,14 @@ pub struct RunStart {
     pub day: String,
     /// Set for a task of a batch.
     pub task: Option<TaskStart>,
+}
+
+/// What the agents of a run may do.
+#[derive(Clone, Copy)]
+struct RunRules<'a> {
+    named: &'a [RoutineRule],
+    refuses_unnamed: bool,
+    beyond_rules: bool,
 }
 
 /// How a task of a batch begins.
@@ -250,10 +260,14 @@ impl State {
     }
 
     /// What a run may do, of a routine or of a batch.
-    fn rules_of(&self, owner_id: &str) -> Option<&[RoutineRule]> {
+    fn rules_of(&self, owner_id: &str) -> Option<RunRules<'_>> {
         let routine = self.routines.iter().find(|it| it.id == owner_id);
         routine
-            .map(|routine| routine.draft.rules.as_slice())
+            .map(|routine| RunRules {
+                named: &routine.draft.rules,
+                refuses_unnamed: routine.draft.refuses_unnamed,
+                beyond_rules: routine.draft.beyond_rules,
+            })
             .or_else(|| self.rules_of_batch(owner_id))
     }
 
@@ -483,6 +497,7 @@ impl Routines {
             routine_id: routine.id.clone(),
             name: routine.draft.name.clone(),
             project: routine.draft.project.clone(),
+            in_project: routine.draft.in_project,
             limit_micro_usd: routine.draft.spending_limit_micro_usd,
             job: job_of(&routine.draft),
             data: None,
@@ -805,15 +820,33 @@ impl Routines {
         let state = lock(&self.state);
         let rules = state.rules_of(routine_id);
         rules
-            .and_then(|rules| UnwatchedRules::new(rules).ok())
+            .and_then(|rules| {
+                let read = UnwatchedRules::new(rules.named).ok()?;
+                Some(
+                    read.refusing_the_unnamed(rules.refuses_unnamed)
+                        .beside_the_usual(rules.beyond_rules),
+                )
+            })
             .unwrap_or_default()
     }
 
     /// What the agent of such a run is told beside its task.
     pub(crate) fn told(&self, routine_id: &str) -> String {
         let state = lock(&self.state);
-        let rules = state.rules_of(routine_id).unwrap_or_default();
-        let named: Vec<String> = rules.iter().map(rule_told).collect();
+        let rules = state.rules_of(routine_id);
+        let is = |flag: fn(RunRules<'_>) -> bool| rules.is_some_and(flag);
+        let mut named: Vec<String> = (rules.iter())
+            .flat_map(|rules| rules.named)
+            .map(rule_told)
+            .collect();
+        if is(|rules| rules.beyond_rules) {
+            named.push("- do what the user lets every agent do without a question".to_owned());
+        }
+        let other = if is(|rules| rules.refuses_unnamed) {
+            "is refused, and you go on without it"
+        } else {
+            "waits until the user comes back, which can take hours, and everything waits with it"
+        };
         let named = if named.is_empty() {
             "- nothing".to_owned()
         } else {
@@ -821,9 +854,8 @@ impl Routines {
         };
         format!(
             "Phoenix started you by itself, as the user has set up, and nobody is watching. Without a \
-             question you may only:\n{named}\nAny other call waits until the user comes back, \
-             which can take hours, and everything waits with it. Do what the task needs with what \
-             you may do, and say at the end what you left out."
+             question you may only:\n{named}\nAny other call {other}. Do what the task needs with \
+             what you may do, and say at the end what you left out."
         )
     }
 

@@ -30,11 +30,9 @@ export const zh: TarifMetinleri = {
     derinlik: "子配方深度",
     derinlikAciklama: "配方之间最多可以嵌套调用这么深。",
     dongu: "循环",
-    donguAciklama: "直接或间接调用自己的配方",
-    herZamanReddedilir: "始终拒绝",
+    donguAciklama: "直接或间接调用自己的配方不会运行。",
     degerler: "参数值",
     degerlerAciklama: "值作为数据传递，不会当作命令或指示。",
-    herZamanAcik: "始终开启",
   },
   sorunlar: {
     unreadable: (satir) => `第 ${satir} 行无法识别`,

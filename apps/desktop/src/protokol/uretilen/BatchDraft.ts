@@ -16,7 +16,7 @@ parameter: string, values: Array<string>,
 /**
  * What an agent may do with nobody there, as in a routine.
  */
-rules: Array<RoutineRule>, 
+rules: Array<RoutineRule>, refuses_unnamed: boolean, 
 /**
  * Of all tasks together, in millionths of a dollar; `null` where nothing
  * holds them.

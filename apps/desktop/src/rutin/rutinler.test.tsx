@@ -379,12 +379,36 @@ describe("writing a task", () => {
       project: PROJE,
       agent: "claude",
       rules: [],
+      refuses_unnamed: false,
+      beyond_rules: false,
+      in_project: false,
       hours: null,
       when_missed: "ask",
       spending_limit_micro_usd: 1_000_000,
     });
     // Back in the list.
     expect(await screen.findByRole("button", { name: "Yeni görev" })).toBeTruthy();
+  });
+
+  it("is as strict as it comes until the user loosens it", async () => {
+    const cekirdek = await yeniyiAc();
+    await userEvent.type(alan("Ad"), "Gece");
+    await userEvent.type(alan("Görev"), "Testleri çalıştır");
+    const secenek = (name: string) => screen.getByRole("switch", { name });
+    for (const ad of ["Sıkı kip", "Ayrı bir çalışma kopyasında çalışır"]) {
+      expect(secenek(ad).ariaChecked).toBe("true");
+      await userEvent.click(secenek(ad));
+      expect(secenek(ad).ariaChecked).toBe("false");
+    }
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
+    await tikla("Reddedilir");
+    await tikla("Kaydet");
+
+    expect(eklenen(cekirdek)).toMatchObject({
+      refuses_unnamed: true,
+      beyond_rules: true,
+      in_project: true,
+    });
   });
 
   it("keeps the day, the hours and the limit as they are written", async () => {

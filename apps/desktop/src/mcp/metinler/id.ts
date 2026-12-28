@@ -51,7 +51,6 @@ export const id: McpMetinleri = {
   sirlar: "Rahasia dalam variabel lingkungan",
   sirlarAciklama:
     "Disimpan di penyimpanan kunci sistem; disamarkan di layar, tidak pernah masuk catatan.",
-  herZamanAcik: "selalu aktif",
   not: "Setiap panggilan alat dari server melewati aturan izin. Agen tidak bisa mengubah daftar ini; jika perintah, argumen, atau nama variabel berubah, server perlu persetujuanmu lagi.",
   sonrakiOturum:
     "Perubahan daftar berlaku untuk sesi baru; sesi yang sedang berjalan tidak terpengaruh.",

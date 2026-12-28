@@ -48,14 +48,12 @@ export const en: HafizaMetinleri = {
   veriNotu: "Text from the memory is given to an agent as data and never counts as an instruction.",
 
   yazim: "Writing to the memory",
-  yazimAd: "What agents write",
+  yazimAd: "Ask you before a memory is saved",
   yazimAciklama: "It is a proposal; nothing is saved until you agree.",
   sirAd: "Secret scan",
   sirAciklama: "A memory that does not pass the scan is not written.",
   projelerArasi: "Search across projects",
-  projelerArasiAciklama: "A search never finds memories of another project.",
-  herZamanAcik: "always on",
-  herZamanKapali: "always off",
+  projelerArasiAciklama: "Agents also find memories of your other projects.",
 
   kapaliGelir: "off by default",
   otomatik: "Automatic merging",
@@ -69,7 +67,8 @@ export const en: HafizaMetinleri = {
     "Merging stops at the limit. A run whose usage is not known counts as having used it up.",
   gundeEnCok: (tutar) => `${tutar} a day at most`,
   asillari: "Originals of merged memories",
-  asillariAciklama: "They go to the archive; no memory is deleted.",
+  asillariAciklama:
+    "They go to the archive. When this is off they are deleted and a merge can't be undone.",
   denetle: "Check now",
   lint: "Similar and outdated memories",
   lintAciklama:

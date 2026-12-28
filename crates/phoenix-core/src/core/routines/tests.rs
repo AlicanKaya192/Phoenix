@@ -227,6 +227,9 @@ impl Rig {
             outside_hours: OutsideHours::Wait,
             when_missed: WhenMissed::Ask,
             rules,
+            refuses_unnamed: false,
+            beyond_rules: false,
+            in_project: false,
             spending_limit_micro_usd: Some(LIMIT),
         }
     }
@@ -242,7 +245,10 @@ impl Rig {
             .expect("it is turned on");
         let start = routines.due().expect("it is kept").remove(0);
         let folder = self.dir.join("proje");
-        let started = self.core.start_run(&start, folder, "rutin/gece").await;
+        let started = self
+            .core
+            .start_run(&start, folder, Some("rutin/gece"))
+            .await;
         let session = started.expect("it starts");
         self.announce(&session);
         session

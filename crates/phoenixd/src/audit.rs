@@ -4,9 +4,9 @@
 use phoenix_core::{AgentLauncher, Backups, Bridge, Core, CoreError, LocalApi, WebPage, now_ms};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
-    AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BrowserListing,
-    CodexAccess, FileMode, KeptClosed, MemorySettings, PermissionConfig, PolicyState,
-    SecurityAudit, ShellMode, VaultSettings,
+    AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BackupCare,
+    BrowserListing, CodexAccess, FileMode, KeptClosed, MemorySettings, PermissionConfig,
+    PolicyState, SecurityAudit, ShellMode, VaultSettings,
 };
 use std::fs::File;
 use std::io::{self, Read};
@@ -62,6 +62,13 @@ pub(crate) fn audit<L: AgentLauncher>(
     findings.push(model_routing(core.routing().on));
     findings.push(vault_for_agents(&core.vault().settings()));
     findings.push(memory(&core.memory_settings()));
+    let care = backups.map(Backups::care).unwrap_or_default();
+    findings.push(secret_scans(
+        &core.memory_settings(),
+        &core.vault().settings(),
+        care,
+    ));
+    findings.extend(backups.map(|_| backups_encrypted(!care.unencrypted)));
     findings.push(rooms(core.open_rooms()));
     findings.push(mcp_servers(core.mcp().switched_on()));
     findings.push(plugins(
@@ -167,11 +174,45 @@ fn memory(settings: &MemorySettings) -> AuditFinding {
             on: settings.on,
             merging: settings.on && settings.merge_on,
             past_sessions: settings.on && settings.past_sessions,
+            keeps_unasked: settings.on && settings.keeps_unasked,
+            across_projects: settings.on && settings.across_projects,
         },
         state: if settings.on {
             AuditState::Loosened
         } else {
             AuditState::Passed
+        },
+    }
+}
+
+fn secret_scans(memory: &MemorySettings, vault: &VaultSettings, care: BackupCare) -> AuditFinding {
+    let (memory, vault, backups) = (
+        !memory.keeps_secrets,
+        !vault.keeps_secrets,
+        !care.keeps_secrets,
+    );
+    AuditFinding {
+        check: AuditCheck::SecretScans {
+            memory,
+            vault,
+            backups,
+        },
+        state: if memory && vault && backups {
+            AuditState::Passed
+        } else {
+            AuditState::Loosened
+        },
+    }
+}
+
+/// Whoever has the file of one that is not can read all of the record.
+fn backups_encrypted(on: bool) -> AuditFinding {
+    AuditFinding {
+        check: AuditCheck::BackupsEncrypted { on },
+        state: if on {
+            AuditState::Passed
+        } else {
+            AuditState::Loosened
         },
     }
 }
@@ -302,6 +343,8 @@ fn agent_browser(browser: &BrowserListing) -> AuditFinding {
         check: AuditCheck::AgentBrowser {
             on,
             sites: u32::try_from(browser.sites.len()).unwrap_or(u32::MAX),
+            asks: !browser.visits_unasked,
+            writes_secrets: on && browser.writes_secrets,
         },
         state: if on {
             AuditState::Loosened
@@ -434,6 +477,8 @@ mod tests {
                 on: true,
                 merging: true,
                 past_sessions: true,
+                keeps_unasked: false,
+                across_projects: false,
             }
         );
     }

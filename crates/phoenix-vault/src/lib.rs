@@ -13,7 +13,7 @@ mod name;
 mod trash;
 mod vault;
 
-pub use carry::{CarryError, carry, look_over};
+pub use carry::{CarryError, NotesWithSecrets, carry, look_over};
 pub use files::{Draft, read_within};
 pub use markdown::{ForgedAuthor, stamped};
 pub use name::NotePath;

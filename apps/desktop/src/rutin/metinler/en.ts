@@ -109,7 +109,7 @@ export const en: RutinMetinleri = {
     missed: "Phoenix was not running at that time",
     declined: "You skipped the missed run",
   },
-  siki: "While a task runs, only its own rules hold: your general permission settings and saved permissions do not apply. What you forbid the agent stays forbidden. Every run works in a worktree and a branch of its own.",
+  siki: "Unless you chose otherwise in the task, only its own rules hold while it runs: your general permission settings and saved permissions do not apply, and every run works in a worktree and a branch of its own. What you forbid the agent stays forbidden.",
   uyari: {
     baslik: (ad) => `Switch on ${ad}?`,
     ne: (zaman, ajan) =>
@@ -117,6 +117,9 @@ export const en: RutinMetinleri = {
     sinir: "Only requests that match the task's rules go through.",
     kuralsiz:
       "No rule of the task allows anything: it stops at the first request and waits for you.",
+    kuralsizRed: "No rule of the task allows anything: every request is refused.",
+    genelde: "Your general permission settings and saved permissions hold too.",
+    yerinde: "It works in the project's own folder and changes its files directly.",
     enCok: (tutar) => `One run spends at most ${tutar}.`,
     enCokIs: (seviye) => `Work limit of one run: ${seviye}.`,
     sinirsiz: "This task has no limit and may use up your quota.",
@@ -126,6 +129,7 @@ export const en: RutinMetinleri = {
     dal: "Works in a worktree of its own and leaves the main branch alone",
     bekler:
       "A request outside the rules waits for you; you are also told if the finish notice is on",
+    reddedilir: "A request outside the rules is refused and the agent goes on without it",
     harcama: "Does not start when its usage is unknown",
     ac: "Switch on",
   },
@@ -195,12 +199,12 @@ export const en: RutinMetinleri = {
     kaldir: "Remove",
     kuraliKaldir: (kural) => `Remove the rule: ${kural}`,
     uymayan: "A request that fits no rule",
-    uymayanAciklama: "Not approved by itself; the run waits here for your answer.",
-    herZamanBekler: "always waits",
+    uymayanAciklama:
+      "If it waits, the run stops here for your answer; if it is refused, the agent goes on without it.",
+    uymayanSecenekleri: { bekle: "Waits", reddet: "Refused" },
     sikiKip: "Strict mode",
     sikiKipAciklama:
       "Your general “don't ask” setting does not apply here; what you forbid the agent stays forbidden.",
-    herZamanAcik: "always on",
     harcama: "Limit",
     sinir: "Upper limit of one run (US dollars)",
     isSiniri: "Work limit of one run",
@@ -208,11 +212,11 @@ export const en: RutinMetinleri = {
     sinirsiz: "The task runs until it is done and may use up your quota.",
     sinirAciklama: "At the limit the turn stops, and the history says so.",
     bilinmezse: "If its usage cannot be known",
-    bilinmezseAciklama: "Usage is never guessed.",
-    baslamaz: "the task does not start",
+    bilinmezseAciklama: "The task does not start; usage is never guessed.",
     yalitim: "Isolation",
     kendiDali: "Works in a worktree of its own",
-    kendiDaliAciklama: "Every run opens a new branch; the files in your project do not change.",
+    kendiDaliAciklama:
+      "Every run opens a new branch. When this is off, it changes the files in your project directly.",
     altNot: "A saved task is switched off; you see a warning when you switch it on in the list.",
     kaydet: "Save",
   },

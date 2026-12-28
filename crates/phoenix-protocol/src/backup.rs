@@ -14,6 +14,19 @@ pub struct BackupSettings {
     pub folder: Option<String>,
     /// When the key was last written to a file.
     pub key_exported_at_ms: Option<u64>,
+    #[serde(flatten)]
+    pub care: BackupCare,
+}
+
+/// What the user wants less of than there is at first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct BackupCare {
+    /// Nobody looks for secrets before a backup is written.
+    pub keeps_secrets: bool,
+    /// Whoever has the file can read it.
+    pub unencrypted: bool,
 }
 
 /// What the page shows.
@@ -28,6 +41,7 @@ pub struct BackupListing {
     /// A restore is prepared and takes effect when Phoenix starts again.
     pub restore_waits: bool,
     pub key_exported_at_ms: Option<u64>,
+    pub care: BackupCare,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -41,6 +55,10 @@ pub struct BackupEntry {
     pub size_bytes: u64,
     pub sessions: Option<u32>,
     pub state: BackupState,
+    /// Somebody looked for secrets in it before it was written.
+    pub scanned: bool,
+    /// It takes a key to read it.
+    pub encrypted: bool,
     /// Made by Phoenix itself, before a restore.
     pub before_restore: bool,
 }

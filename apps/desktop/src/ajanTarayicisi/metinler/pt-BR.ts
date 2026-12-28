@@ -10,21 +10,19 @@ export const ptBR: TarayiciMetinleri = {
   siteler: "Sites abertos sem perguntar",
   sitelerAciklama:
     "Os agentes vão a estes sites sem perguntar. Vale só o nome exato, não os subdomínios.",
-  siteYok: "Nenhum site ainda; os agentes perguntam sobre cada um.",
+  siteYok: "Nenhum site ainda.",
   siteAdi: "Nome do site",
   ekle: "Adicionar",
   kaldir: "Remover",
   siteyiKaldir: (site: string) => `${site}: remover`,
   sorulur: "Todo site novo é perguntado",
   sorulurAciklama:
-    "Uma vez por conversa, antes de ir a um site fora da lista. Se uma página levar a outro site, ela é interrompida.",
+    "Uma vez por conversa, antes de ir a um site fora da lista. Desativado, só se pergunta sobre endereços deste computador e da rede dele.",
   cerez: "Acesso a cookies e dados dos sites",
   cerezAciklama: "Os agentes não podem lê-los. Tudo é apagado quando o navegador fecha.",
   gizli: "Escrever em campos de senha, código e pagamento",
   gizliAciklama:
-    "O Phoenix reconhece o campo pelo que a página informa; se ela enganar, ele não percebe.",
-  herZamanAcik: "sempre ativado",
-  herZamanKapali: "sempre desativado",
+    "Ativado, você é consultado a cada vez; o que o agente escreve aparece no registro da conversa.",
   sure: "Quanto tempo o navegador pode ficar aberto",
   sureAciklama: "No máximo 3 conversas têm um navegador aberto ao mesmo tempo.",
   dakika: (sayi: number) => `${sayi} min`,
@@ -39,7 +37,7 @@ export const ptBR: TarayiciMetinleri = {
     korumalar: [
       "Só os sites que você permite",
       "O texto da página conta como dado, nunca como comando",
-      "Acesso a cookies e escrita em campos de senha e pagamento sempre desativados",
+      "Cookies nunca são lidos; campos de senha e pagamento ficam fechados até você abri-los",
     ],
     ac: "Ativar",
   },

@@ -413,6 +413,24 @@ fn key_another_program_wrote_is_hidden_wherever_the_note_is_shown() {
 }
 
 #[test]
+fn vault_that_keeps_secrets_shows_and_writes_them_as_they_are() {
+    let Bench { vault, .. } = bench("sir-kalsin");
+    let vault = vault.keeping_secrets(true);
+    let text = format!("ilk satır\nparola: {KEY}\n");
+
+    let written = vault.write("a.md", &text, None).expect("written");
+    let VaultWrite::Saved { version, .. } = written else {
+        panic!("nobody looks for one: {written:?}");
+    };
+    let note = vault.read("a.md").expect("read").expect("it is there");
+    assert_eq!((note.text, note.secret_line), (text.clone(), None));
+
+    let more = format!("{text}üç\n");
+    let again = vault.write("a.md", &more, Some(&version)).expect("written");
+    assert!(matches!(again, VaultWrite::Saved { .. }), "{again:?}");
+}
+
+#[test]
 fn search_finds_turkish_words_in_text_and_names() {
     let bench = bench("arama");
     bench.put("a.md", "Isparta'da ölçüm yapıldı");

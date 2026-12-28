@@ -49,7 +49,6 @@ export const ko: McpMetinleri = {
   tanimlarAciklama: "Phoenix의 암호화된 기록에 있습니다. CLI 자체 설정 파일은 건드리지 않습니다.",
   sirlar: "환경 변수의 비밀 값",
   sirlarAciklama: "시스템 키체인에 보관하며, 화면에서는 가리고 기록에는 남기지 않습니다.",
-  herZamanAcik: "항상 켜짐",
   not: "서버의 모든 도구 호출은 권한 규칙을 거칩니다. 에이전트는 이 목록을 바꿀 수 없으며, 명령이나 인수, 변수 이름이 바뀌면 서버를 다시 승인해야 합니다.",
   sonrakiOturum: "목록 변경은 새 세션부터 적용됩니다. 실행 중인 세션은 영향을 받지 않습니다.",
   kimlereVerilir:

@@ -1,5 +1,4 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
 import { KayitHatasi } from "../ayarlar/GuvenlikSayfasi";
 import { neden } from "../ayarlar/neden";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
@@ -29,7 +28,6 @@ interface GirisKasasiProps {
 /** The logins an agent may have filled in without seeing them (v5f.py `kasa`). */
 export function GirisKasasi({ cekirdek, ilkListe, ilkUyari = false }: GirisKasasiProps) {
   const m = useKasaMetinleri();
-  const { herZamanAcik } = useTarayiciMetinleri();
   const dil = useContext(DilBaglami);
   const [liste, setListe] = useState<LoginListing | null>(ilkListe ?? null);
   const [soruyor, setSoruyor] = useState(ilkUyari);
@@ -183,12 +181,7 @@ export function GirisKasasi({ cekirdek, ilkListe, ilkUyari = false }: GirisKasas
             </ul>
           </section>
         )}
-        {acik &&
-          m.koruma.map(({ ad, aciklama }) => (
-            <Satir key={ad} ad={ad} aciklama={aciklama}>
-              <span className="pill">{herZamanAcik}</span>
-            </Satir>
-          ))}
+        {acik && m.koruma.map(({ ad, aciklama }) => <Satir key={ad} ad={ad} aciklama={aciklama} />)}
       </Grup>
       {soruyor && (
         <RutinPenceresi

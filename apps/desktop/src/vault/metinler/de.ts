@@ -165,7 +165,6 @@ export const de: VaultMetinleri = {
     sir: "Geheimnis-Scanner",
     sirAciklama:
       "Eine Notiz mit einem Schlüssel oder Passwort wird weder geschrieben noch übertragen.",
-    herZamanAcik: "immer an",
     klasorOlmaz: "Dieser Ordner geht nicht",
     klasorOlmazNeden:
       "Dein Benutzerordner selbst, der Datenordner von Phoenix und ein Projekt, in dem ein Agent arbeitet, können nicht der Vault sein. Wähle einen leeren Ordner oder den mit deinen Notizen.",

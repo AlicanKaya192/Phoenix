@@ -63,6 +63,9 @@ fn draft() -> RoutineDraft {
         outside_hours: OutsideHours::Wait,
         when_missed: WhenMissed::Ask,
         rules: Vec::new(),
+        refuses_unnamed: false,
+        beyond_rules: false,
+        in_project: false,
         spending_limit_micro_usd: Some(2_000_000),
     }
 }
@@ -130,6 +133,29 @@ fn new_routine_is_off_and_never_due() {
     assert_eq!(kept.next_ms, None);
     assert_eq!(bench.due(at(30, 2, 0)), []);
     assert_eq!(bench.outcomes(), []);
+}
+
+#[test]
+fn agent_of_a_run_is_told_what_becomes_of_a_call_no_rule_names() {
+    let bench = bench("soylenen");
+    let waits = bench.on(draft());
+    let told = bench.routines.told(&waits);
+    assert!(told.contains("waits until the user comes back"), "{told}");
+    assert!(!told.contains("every agent"), "{told}");
+
+    let goes_on = RoutineDraft {
+        refuses_unnamed: true,
+        beyond_rules: true,
+        ..draft()
+    };
+    let edited = bench.routines.edit(&waits, goes_on);
+    edited.expect("it is kept");
+    let told = bench.routines.told(&waits);
+    assert!(told.contains("is refused, and you go on"), "{told}");
+    assert!(
+        told.contains("- do what the user lets every agent do"),
+        "{told}"
+    );
 }
 
 #[test]

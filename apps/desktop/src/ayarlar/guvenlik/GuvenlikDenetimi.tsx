@@ -22,6 +22,7 @@ import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
 import { useWebSayfasiMetinleri } from "../../webSayfasi/metinler";
+import { useYedekMetinleri } from "../../yedek/metinler";
 import { useKucukZaman } from "../../yedek/zaman";
 import { useYerelApiMetinleri } from "../../yerelApi/metinler";
 import { useYonlendirmeMetinleri } from "../../yonlendirme/metinler";
@@ -74,6 +75,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const { ayar: vault } = useVaultMetinleri();
   const hafiza = useHafizaMetinleri();
   const onceki = useOncekiMetinleri();
+  const yedek = useYedekMetinleri();
   const kucuk = useKucukBaslat();
   const zaman = useKucukZaman(simdi);
   const ayarHali = (state: AuditState): string => {
@@ -181,7 +183,12 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
       case "agent_browser":
         return {
           metin: `${tarayici.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
-          ayrinti: birlesik(ayarHali(state), bulgu.on && tarayici.denetim(bulgu.sites)),
+          ayrinti: birlesik(
+            ayarHali(state),
+            bulgu.on &&
+              (bulgu.asks ? tarayici.denetim(bulgu.sites) : `${tarayici.sorulur}: ${m.kapali}`),
+            bulgu.writes_secrets && tarayici.gizli,
+          ),
           yer: "ajanTarayicisi",
         };
       case "watcher":
@@ -224,7 +231,26 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
             ayarHali(state),
             bulgu.merging && hafiza.otomatik,
             bulgu.past_sessions && onceki.denetim,
+            bulgu.keeps_unasked && `${hafiza.yazimAd}: ${m.kapali}`,
+            bulgu.across_projects && hafiza.projelerArasi,
           ),
+        };
+      case "secret_scans": {
+        const { memory, vault: notlar, backups } = bulgu;
+        return {
+          metin: `${yedek.sirTaramasi}: ${memory && notlar && backups ? m.acik : m.kapali}`,
+          ayrinti: birlesik(
+            ayarHali(state),
+            !memory && ayar.sayfalar.hafiza,
+            !notlar && ayar.sayfalar.vault,
+            !backups && ayar.sayfalar.yedek,
+          ),
+        };
+      }
+      case "backups_encrypted":
+        return {
+          metin: `${ayar.sayfalar.yedek}, ${kucuk(yedek.sifreleme)}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: ayarHali(state),
         };
       case "rooms":
         return { metin: odalar.denetim(bulgu.count), ayrinti: ayarHali(state) };

@@ -52,7 +52,6 @@ export const en: McpMetinleri = {
   tanimlarAciklama: "In Phoenix's encrypted record. The CLIs' own settings files are left alone.",
   sirlar: "Secrets in environment variables",
   sirlarAciklama: "Kept in the system keychain; masked on screen, never in the record.",
-  herZamanAcik: "always on",
   not: "Every tool call of a server goes through the permission rules. Agents cannot write to the list; if a command, an argument or a variable name changes, the server needs your approval again.",
   sonrakiOturum: "Changes to the list apply to new sessions; running ones are not affected.",
   kimlereVerilir:

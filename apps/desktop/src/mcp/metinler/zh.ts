@@ -48,7 +48,6 @@ export const zh: McpMetinleri = {
   tanimlarAciklama: "保存在 Phoenix 的加密记录中，不会改动 CLI 自己的设置文件。",
   sirlar: "环境变量中的机密",
   sirlarAciklama: "保存在系统钥匙串中；屏幕上隐藏，绝不写入记录。",
-  herZamanAcik: "始终开启",
   not: "服务器的每次工具调用都要经过许可规则。智能体不能修改这个列表；命令、参数或变量名一旦更改，服务器就需要你重新批准。",
   sonrakiOturum: "对列表的更改只对新会话生效；正在运行的会话不受影响。",
   kimlereVerilir:

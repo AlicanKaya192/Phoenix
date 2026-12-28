@@ -13,6 +13,9 @@ export const tr = {
   bos: "Bir klasör seçip “Şimdi yedekle”ye basınca yedekler burada görünür.",
   temiz: "temiz",
   taramaTemiz: "Sır taraması temiz",
+  taranmadi: "taranmadı",
+  taramaKapaliydi: "Sır taraması kapalıyken alındı",
+  sifresiz: "şifresiz",
   yazilmadi: "yazılmadı",
   yazilmadiNeden: (yer: number) => `Yazılmadı · sır taraması: ${s(yer)} yerde bulgu`,
   acilmiyor: "açılmıyor",
@@ -34,11 +37,11 @@ export const tr = {
   uzakUyari: "Açılırsa şifreli yedek her çalıştırmada bilgisayarın dışına çıkar.",
 
   koruma: "Koruma",
-  herZaman: "her zaman açık",
   sirTaramasi: "Sır taraması",
   sirAciklama: "Sır bulunan yedek yazılmaz; bulgunun yeri gösterilir, içeriği gösterilmez.",
   sifreleme: "Şifreleme",
-  sifrelemeAciklama: "Anahtar bu bilgisayarın anahtarlığında durur, yedeğe girmez.",
+  sifrelemeAciklama:
+    "Yedeği yalnızca bu bilgisayarın anahtarı açar. Kapalıyken dosyayı eline geçiren herkes okuyabilir.",
   baskaBilgisayar: "Başka bilgisayarda geri yükleme",
   baskaAciklama:
     "Anahtarı dışa aktar ve yedekten ayrı sakla. Geri yüklerken yedek klasörü ve bu anahtar istenir.",
@@ -179,6 +182,7 @@ export const tr = {
 
   okunamadi: "Yedekler okunamadı",
   yedeklenemedi: "Yedek alınamadı",
+  ozenDegismedi: "Bu ayar değişmedi",
   klasorOlmaz: "Bu klasör kullanılamaz",
   geriYuklenemedi: "Geri yüklenemedi",
   anahtarYazilamadi: "Anahtar yazılmadı",

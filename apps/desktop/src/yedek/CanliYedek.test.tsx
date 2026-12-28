@@ -26,6 +26,8 @@ const yedek = (ek: Partial<BackupEntry> = {}): BackupEntry => ({
   size_bytes: 42e6,
   sessions: 12,
   state: "ready",
+  scanned: true,
+  encrypted: true,
   before_restore: false,
   ...ek,
 });
@@ -62,6 +64,7 @@ class SahteCekirdek {
     backups: [yedek()],
     restore_waits: false,
     key_exported_at_ms: null,
+    care: { keeps_secrets: false, unencrypted: false },
   };
   klasorSorunu: BackupPlaceProblem | null = null;
   /** What each answers in turn; the last one stays. */
@@ -93,6 +96,9 @@ class SahteCekirdek {
           this.liste = { ...this.liste, folder: istek.params.folder, problem: null };
         }
         return { type: "backup_folder", problem: this.klasorSorunu };
+      case "set_backup_care":
+        this.liste = { ...this.liste, care: istek.params.care };
+        return { type: "accepted" };
       case "make_backup":
         return { type: "backup_write", write: siradaki(this.yazimlar) };
       case "preview_backup":
@@ -594,6 +600,38 @@ const KAPANANLAR: BackupClosed[] = [
   { kind: "mcp_servers", count: 2 },
   { kind: "unknown", count: 3 },
 ];
+
+it("does not call a backup clean that nobody looked through", async () => {
+  const cekirdek = new SahteCekirdek();
+  cekirdek.liste = {
+    ...cekirdek.liste,
+    backups: [yedek({ scanned: false, encrypted: false })],
+  };
+  await ac(cekirdek);
+
+  expect(screen.getByText("taranmadı").className).toContain("yed-uyarili");
+  expect(screen.getByText(/^Sır taraması kapalıyken alındı · şifresiz/)).toBeTruthy();
+  expect(screen.queryByText("temiz")).toBeNull();
+});
+
+it("scans and locks the backups until the user turns that off, each for itself", async () => {
+  const cekirdek = new SahteCekirdek();
+  await ac(cekirdek);
+  const secenek = (name: string) => screen.getByRole("switch", { name });
+  expect(secenek("Sır taraması").ariaChecked).toBe("true");
+  expect(secenek("Şifreleme").ariaChecked).toBe("true");
+  expect(screen.queryByText("Gevşetildi")).toBeNull();
+
+  await userEvent.click(secenek("Şifreleme"));
+  await waitFor(() => expect(secenek("Şifreleme").ariaChecked).toBe("false"));
+  await userEvent.click(secenek("Sır taraması"));
+  await waitFor(() => expect(screen.getAllByText("Gevşetildi")).toHaveLength(2));
+
+  expect(cekirdek.gonderilen("set_backup_care").map(({ params }) => params.care)).toEqual([
+    { keeps_secrets: false, unencrypted: true },
+    { keeps_secrets: true, unencrypted: true },
+  ]);
+});
 
 it.each(DILLER)("has a line for each thing that comes back closed in %s", async (dil) => {
   const cekirdek = new SahteCekirdek();

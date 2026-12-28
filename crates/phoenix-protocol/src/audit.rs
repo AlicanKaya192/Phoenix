@@ -75,6 +75,19 @@ pub enum AuditCheck {
     AgentBrowser {
         on: bool,
         sites: u32,
+        /// They ask before they go to any other.
+        asks: bool,
+        writes_secrets: bool,
+    },
+    /// Whether what looks like a key or a password is kept out of what
+    /// Phoenix writes down for good.
+    SecretScans {
+        memory: bool,
+        vault: bool,
+        backups: bool,
+    },
+    BackupsEncrypted {
+        on: bool,
     },
     /// Whether a second model looks at the agents' calls, and whether they
     /// leave this computer for it.
@@ -118,6 +131,9 @@ pub enum AuditCheck {
         merging: bool,
         /// Agents look through the project's other sessions too.
         past_sessions: bool,
+        /// What agents propose is remembered without the user's yes.
+        keeps_unasked: bool,
+        across_projects: bool,
     },
     /// In how many projects the room is open, where agents may give each
     /// other work.

@@ -52,14 +52,12 @@ export const de: HafizaMetinleri = {
   veriNotu: "Text aus dem Gedächtnis erhält ein Agent als Daten; er gilt nicht als Anweisung.",
 
   yazim: "Schreiben ins Gedächtnis",
-  yazimAd: "Was Agenten schreiben",
+  yazimAd: "Vor dem Speichern eines Eintrags fragen",
   yazimAciklama: "Es ist ein Vorschlag; ohne deine Zustimmung wird nichts gespeichert.",
   sirAd: "Suche nach Geheimnissen",
   sirAciklama: "Ein Eintrag, der die Prüfung nicht besteht, wird nicht geschrieben.",
   projelerArasi: "Suche über Projekte hinweg",
-  projelerArasiAciklama: "Die Suche findet nie Einträge eines anderen Projekts.",
-  herZamanAcik: "immer an",
-  herZamanKapali: "immer aus",
+  projelerArasiAciklama: "Agenten finden auch Einträge deiner anderen Projekte.",
 
   kapaliGelir: "anfangs aus",
   otomatik: "Automatisch zusammenführen",
@@ -74,7 +72,8 @@ export const de: HafizaMetinleri = {
     "Am Limit hört das Zusammenführen auf. Ein Lauf mit unbekannter Nutzung zählt, als hätte er es aufgebraucht.",
   gundeEnCok: (tutar) => `Höchstens ${tutar} am Tag`,
   asillari: "Originale zusammengeführter Einträge",
-  asillariAciklama: "Sie kommen ins Archiv; kein Eintrag wird gelöscht.",
+  asillariAciklama:
+    "Sie kommen ins Archiv. Ist das aus, werden sie gelöscht und das Zusammenführen lässt sich nicht rückgängig machen.",
   denetle: "Jetzt prüfen",
   lint: "Ähnliche und veraltete Einträge",
   lintAciklama:

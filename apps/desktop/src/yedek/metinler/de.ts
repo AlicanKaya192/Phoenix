@@ -16,6 +16,9 @@ export const de: YedekMetinleri = {
   bos: "Wähle einen Ordner und klicke auf „Jetzt sichern“; die Sicherungen erscheinen hier.",
   temiz: "sauber",
   taramaTemiz: "Suche nach Geheimnissen ohne Fund",
+  taranmadi: "nicht geprüft",
+  taramaKapaliydi: "Ohne Suche nach Geheimnissen erstellt",
+  sifresiz: "unverschlüsselt",
   yazilmadi: "nicht geschrieben",
   yazilmadiNeden: (yer) =>
     `Nicht geschrieben · Geheimnisse an ${adet(yer, "Stelle", "Stellen")} gefunden`,
@@ -38,13 +41,12 @@ export const de: YedekMetinleri = {
   uzakUyari: "Ist das an, verlässt die verschlüsselte Sicherung bei jedem Lauf diesen Computer.",
 
   koruma: "Schutz",
-  herZaman: "immer an",
   sirTaramasi: "Suche nach Geheimnissen",
   sirAciklama:
     "Eine Sicherung mit einem Geheimnis wird nicht geschrieben; du siehst, wo es steht, nicht was.",
   sifreleme: "Verschlüsselung",
   sifrelemeAciklama:
-    "Der Schlüssel bleibt im Schlüsselbund dieses Computers und kommt nicht in die Sicherung.",
+    "Nur der Schlüssel dieses Computers öffnet die Sicherung. Ist das aus, kann jeder die Datei lesen, der sie hat.",
   baskaBilgisayar: "Auf einem anderen Computer wiederherstellen",
   baskaAciklama:
     "Exportiere den Schlüssel und bewahre ihn getrennt auf. Zum Wiederherstellen brauchst du den Ordner und diesen Schlüssel.",
@@ -206,6 +208,7 @@ export const de: YedekMetinleri = {
 
   okunamadi: "Sicherungen konnten nicht gelesen werden",
   yedeklenemedi: "Keine Sicherung erstellt",
+  ozenDegismedi: "Diese Einstellung wurde nicht geändert",
   klasorOlmaz: "Dieser Ordner geht nicht",
   geriYuklenemedi: "Nicht wiederhergestellt",
   anahtarYazilamadi: "Schlüssel nicht geschrieben",

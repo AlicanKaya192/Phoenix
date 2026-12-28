@@ -1135,6 +1135,10 @@ impl<L: AgentLauncher> CoreService<L> {
                 .in_backups(move |backups| backups.set_folder(&folder))
                 .await
                 .map(|problem| ResponseBody::BackupFolder { problem }),
+            Request::SetBackupCare { care } => self
+                .in_backups(move |backups| backups.set_care(care))
+                .await
+                .map(|()| ResponseBody::Accepted),
             Request::MakeBackup { hide_secrets } => self
                 .in_backups(move |backups| backups.make(hide_secrets))
                 .await
