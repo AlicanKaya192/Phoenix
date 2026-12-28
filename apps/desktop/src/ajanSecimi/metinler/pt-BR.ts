@@ -20,7 +20,22 @@ export const ptBR: SecimMetinleri = {
   yenileniyor: "atualizando a lista",
   yenilenemedi: "a lista não foi atualizada",
   caba: "Esforço",
+  cabaAciklama:
+    "Mais esforço traz respostas mais completas, mas demora mais e consome seu limite mais rápido.",
+  cokHarcar: "consome muito",
+  dahaFazla: "Mais modelos",
+  geri: "Voltar",
   degistirilemedi: "Não foi possível trocar o modelo; a conversa continua como antes.",
+  baska: {
+    baslik: (ad) => `Esta conversa continua com ${ad}`,
+    tasinir: (ad) => `A conversa vai para ${ad}; antes você vê o que seria enviado.`,
+    kapali: (ad) =>
+      `Para continuar com ${ad}, é preciso permitir mover conversas; agora está desligado.`,
+    tasinmaz: (ad) => `Uma conversa sem projeto não pode ir para ${ad}.`,
+    tasi: (ad) => `Continuar com ${ad}`,
+    ayar: "Abrir a configuração",
+    yeni: (ad) => `Nova conversa com ${ad}`,
+  },
   yeniModel: {
     cikti: (model) => `Novo modelo: ${model}`,
     degisti: (model) => `O modelo padrão mudou: ${model}`,

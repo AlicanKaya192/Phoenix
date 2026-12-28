@@ -74,13 +74,13 @@ describe("what the island shows", () => {
       tur: "calisiyor",
       oturum: "a",
       kim: { ajan: "codex", ad: null },
-      hedef: "pytest -q",
+      adimlar: [{ tur: "test", ne: null, kod: "pytest -q", biter: false }],
       baslik: "iş a",
       calisan: 1,
     });
   });
 
-  it("is that it thinks while no tool runs, with how many it used in this turn", () => {
+  it("is that it thinks while no tool runs, with what it did in this turn", () => {
     const a = kayit(
       "a",
       [99_000, BASLADI],
@@ -95,7 +95,14 @@ describe("what the island shows", () => {
       [5000, aracBitti("t2")],
     );
 
-    expect(icerik([a])).toMatchObject({ tur: "dusunuyor", arac: 2, calisan: 1 });
+    expect(icerik([a])).toMatchObject({
+      tur: "dusunuyor",
+      adimlar: [
+        { kimlik: "t1", biter: true },
+        { kimlik: "t2", biter: true },
+      ],
+      calisan: 1,
+    });
   });
 
   it("is the permission that waits longest, before any work", () => {
@@ -291,17 +298,20 @@ describe("when the island shows it", () => {
 
     expect(simdi("mcp__phoenix__use_computer", { action: "apps" })).toMatchObject({
       tur: "calisiyor",
-      hedef: null,
+      adimlar: [{ tur: "bilgisayar", ne: null }],
     });
     expect(simdi("mcp__phoenix__vault_read", { path: "notlar/a.md" })).toMatchObject({
-      hedef: "notlar/a.md",
+      adimlar: [{ tur: "oku", ne: "notlar/a.md" }],
     });
   });
 
   it("names no command when the user does not want it there", () => {
     const araclar = kayit("a", [9000, BASLADI], [8000, MESAJ], [5000, arac("t1", "pytest -q")]);
 
-    expect(icerik([araclar], { komut: false })).toMatchObject({ tur: "calisiyor", hedef: null });
+    expect(icerik([araclar], { komut: false })).toMatchObject({
+      tur: "calisiyor",
+      adimlar: [{ tur: "test", ne: null, kod: null }],
+    });
     expect(icerik([bekleyen], { komut: false })).toMatchObject({ istek: { hedef: null } });
   });
 });

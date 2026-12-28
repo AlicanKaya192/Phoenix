@@ -4,8 +4,9 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { aracHedefi, goreliYol } from "../sohbet/arac";
+import { aracHedefi } from "../sohbet/arac";
 import type { AdaAyari } from "./adaAyari";
+import { type AdaAdimi, type SurenAdim, sonAdimlar, sonTur, surenAdim } from "./adimlar";
 
 interface Kim {
   ajan: AjanTuru;
@@ -44,7 +45,9 @@ interface Calisan extends Kimden {
   baslik: string;
   calisan: number;
   /** The step it is at, where it keeps a list of them. */
-  adim?: { metin: string; sira: number; toplam: number } | null;
+  adim?: SurenAdim | null;
+  /** What it did for this wish, the newest at the end. */
+  adimlar: readonly AdaAdimi[];
   /** The programs it works in for what was asked last; those of earlier wishes stay open to it. */
   programlar: readonly string[];
 }
@@ -58,8 +61,8 @@ export type AdaIcerigi =
   | ({ tur: "cevap" } & Bekleyen)
   | ({ tur: "hata"; neden: "tur" | "kapandi" } & Kimden)
   | ({ tur: "bitti"; baslik: string } & Kimden)
-  | ({ tur: "calisiyor"; hedef: string | null } & Calisan)
-  | ({ tur: "dusunuyor"; arac: number } & Calisan);
+  | ({ tur: "calisiyor" } & Calisan)
+  | ({ tur: "dusunuyor" } & Calisan);
 
 /** How long a turn's end stays; a failure is given longer to be read. */
 const BITTI_MS = 6_000;
@@ -117,36 +120,6 @@ function acikKartlar(olaylar: readonly Event[]): AcikKart[] {
     }
   }
   return [...acik.values()];
-}
-
-const TUR_SONU = ["turn_finished", "agent_lost", "session_ended"] as const;
-
-/** What happened in the last turn; what the user added to it while it ran began no other. */
-function sonTur(olaylar: readonly Event[]): readonly Event[] {
-  const turler = olaylar.map(({ type }) => type);
-  const once = turler.slice(0, turler.lastIndexOf("user_message") + 1);
-  const oncekininSonu = Math.max(...TUR_SONU.map((tur) => once.lastIndexOf(tur)));
-  return olaylar.slice(turler.indexOf("user_message", oncekininSonu + 1) + 1);
-}
-
-/** The running turn's tools: how many it used, and the one at work. */
-function turunAraclari(olaylar: readonly Event[]): { sayi: number; calisan: Event | null } {
-  const acik = new Map<string, Event>();
-  let sayi = 0;
-  for (const olay of sonTur(olaylar)) {
-    if (olay.type === "handoff_delivered") {
-      sayi = 0;
-      acik.clear();
-    } else if (olay.type === "tool_started") {
-      sayi += 1;
-      acik.set(olay.tool_use_id, olay);
-    } else if (olay.type === "tool_finished") {
-      acik.delete(olay.tool_use_id);
-    } else if (olay.type === "agent_lost") {
-      acik.clear();
-    }
-  }
-  return { sayi, calisan: [...acik.values()].at(-1) ?? null };
 }
 
 /** The island's content at `simdiMs`, by what the user wants to see there. */
@@ -264,22 +237,6 @@ function turunProgramlari(olaylar: readonly Event[]): readonly string[] {
   return acikProgramlar(olaylar).filter((ad) => !once.includes(ad) || kullanilan.includes(ad));
 }
 
-/** What the agent's own list says it is at, in the turn that runs. */
-function surenAdim(olaylar: readonly Event[]): Calisan["adim"] {
-  const liste = sonTur(olaylar)
-    .filter(({ type }) => type === "progress_updated")
-    .at(-1);
-  if (liste?.type !== "progress_updated") {
-    return null;
-  }
-  const yer = liste.steps.findIndex(({ state }) => state === "running");
-  const adim = liste.steps[yer];
-  return adim ? { metin: adim.text, sira: yer + 1, toplam: liste.total } : null;
-}
-
-/** How the tools Phoenix gives an agent are named; the user knows them by what they do. */
-const KENDI_ARACLARI = "mcp__phoenix__";
-
 function calisan(
   oturumlar: readonly SessionSummary[],
   olaylar: OturumOlaylari,
@@ -298,23 +255,15 @@ function calisan(
   if (!son || (ayar.neZaman === "olay" && son.programlar.length === 0)) {
     return null;
   }
-  const { sayi, calisan: arac } = turunAraclari(olaylar.get(son.kimlik) ?? []);
-  const ortak = {
+  const adimlar = sonAdimlar(olaylar.get(son.kimlik) ?? [], son.klasor);
+  return {
+    tur: adimlar.some(({ biter }) => !biter) ? "calisiyor" : "dusunuyor",
     oturum: son.kimlik,
     kim: { ajan: son.ajan, ad: son.ad },
     baslik: basligi(oturumlar, son.kimlik),
     calisan: calisanlar.length,
     adim: surenAdim(olaylar.get(son.kimlik) ?? []),
+    adimlar: adimlar.map((adim) => (ayar.komut ? adim : { ...adim, ne: null, kod: null })),
     programlar: turunProgramlari(olaylar.get(son.kimlik) ?? []),
-  };
-  if (arac?.type !== "tool_started") {
-    return { tur: "dusunuyor", arac: sayi, ...ortak };
-  }
-  const hedef = aracHedefi(arac.tool, arac.input);
-  const gosterilir = ayar.komut && !hedef.startsWith(KENDI_ARACLARI);
-  return {
-    tur: "calisiyor",
-    hedef: gosterilir ? goreliYol(hedef, son.klasor) : null,
-    ...ortak,
   };
 }

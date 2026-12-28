@@ -1,5 +1,6 @@
 import { Karakter, type KutuOlcusu } from "../ada/Ada";
 import type { KarakterHali } from "../ada/adaAyari";
+import { MikrofonDugmesi } from "../ada/MikrofonDugmesi";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { Simge } from "../ortak/Simge";
 import { useSesliMetinleri } from "./metinler";
@@ -56,6 +57,7 @@ export function SesliIci({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
             )}
           </span>
         )}
+        <MikrofonDugmesi />
       </div>
       {gitmedi && (
         <p className="ada-not">

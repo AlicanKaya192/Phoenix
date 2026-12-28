@@ -405,7 +405,22 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         .shared
         .pass_on_questions_of(&context.session_id, true);
     context.shared.is_gone(&context.session_id);
+    let has_begun = turn.agent_session_id.is_some() || context.resume.is_some();
     record_undelivered_handoffs(&context, turn);
+    if !has_begun && reason == EndReason::Stopped {
+        // Where it was to work and with whom is on record nowhere else, and
+        // the user may go on in it.
+        let _ = context.recorder.record(
+            &context.session_id,
+            &EventKind::SessionStarted {
+                agent: context.agent,
+                agent_session_id: None,
+                model: None,
+                cli_version: None,
+                cwd: context.cwd.display().to_string(),
+            },
+        );
+    }
     // The session is over either way; a store that cannot take this last
     // event has already ended it.
     let _ = context
@@ -904,6 +919,7 @@ async fn restart<L: AgentLauncher>(
         Some(run) => context.shared.with_routine_told(instructions, run),
         None => context.shared.with_skills_told(instructions, context.agent),
     };
+    let instructions = progress::with_told(instructions, context.agent);
     let is_watched = context.unwatched.is_none();
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
     let is_computer_off = context.shared.computer_is_off(context.agent);

@@ -104,6 +104,11 @@ export function klasoruAc(klasor: string, yer: KlasorYeri): Promise<void> {
   return cagir("open_folder", { folder: klasor, place: yer });
 }
 
+/** See `Kabuk`; the shell decides what may be opened and what is only shown. */
+export function dosyayiAc(yol: string): Promise<void> {
+  return cagir("open_file", { path: yol });
+}
+
 export function acilistaBaslat(): Promise<boolean> {
   return cagir("autostart_enabled");
 }
@@ -176,6 +181,10 @@ function dinle<T>(komut: string, haber: (olan: T) => void): Promise<void> {
 export const sesli: SesliKabuk = {
   kulakAyarla: (language) => cagir("set_ear", { language }),
   kulagiDinle: (haber) => dinle<KulakHaberi>("hear_ear", haber),
+  mikrofonTusu: async (key, basildi) => {
+    kabukGerekli();
+    return cagir("set_microphone_key", { key, tell: new Channel<null>(basildi) });
+  },
   kulagaSoyle: (order) => cagir("order_ear", { order }),
   dikteBaslat: async (language, haber) => {
     kabukGerekli();

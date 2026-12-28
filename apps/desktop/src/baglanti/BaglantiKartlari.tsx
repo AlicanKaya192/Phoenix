@@ -1,12 +1,6 @@
 import type { CSSProperties } from "react";
-import { Avatar } from "../ortak/Avatar";
-import {
-  AJAN_ADLARI,
-  type AjanTuru,
-  AVATAR_HARFI,
-  AVATAR_RENGI,
-  KURULUM_SAYFASI,
-} from "../ortak/ajanlar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
@@ -34,9 +28,7 @@ const HAL_SIMGESI: Record<Hal, SimgeAdi> = {
 
 /** What one card shows; its button is the only thing to do about that state, if there is one. */
 export interface Kart {
-  harf: string;
-  /** A colour token, such as `var(--claude)`. */
-  renk: string;
+  ajan: AjanTuru;
   ad: string;
   surum: string;
   hal: Hal;
@@ -68,7 +60,7 @@ function ajanKarti(
   { onGiris, onSayfaAc, onBasla }: Eylemler,
 ): Kart {
   const { ad, urun } = AJAN_ADLARI[agent];
-  const ortak = { harf: AVATAR_HARFI[agent], renk: AVATAR_RENGI[agent], ad: urun };
+  const ortak = { ajan: agent, ad: urun };
   const sayfa = KURULUM_SAYFASI[agent];
   switch (state.status) {
     case "ready":
@@ -210,23 +202,21 @@ export function BaglantiKartlari({
 const AVATAR_BOYUTU = 40;
 
 function BaglantiKarti({ kart }: { kart: Kart }) {
-  const { harf, renk, ad, surum, hal, durumMetni, metin, dugme } = kart;
+  const { ajan, ad, surum, hal, durumMetni, metin, dugme } = kart;
   const yanik = hal === "hazir";
   return (
     <article
       className={yanik ? "bag-kart bag-yanik" : "bag-kart"}
-      style={yanik ? ({ "--c": renk } as CSSProperties) : undefined}
+      style={yanik ? ({ "--c": AVATAR_RENGI[ajan] } as CSSProperties) : undefined}
       aria-label={ad}
     >
       <div className="bag-kim">
         {yanik ? (
           <span className="bag-kor">
-            <Avatar harf={harf} renk={renk} boyut={AVATAR_BOYUTU} halka="transparent" />
+            <AjanLogosu tur={ajan} boyut={AVATAR_BOYUTU} halka="transparent" />
           </span>
         ) : (
-          <span className="av bag-hol" aria-hidden="true">
-            {harf}
-          </span>
+          <AjanLogosu tur={ajan} boyut={AVATAR_BOYUTU} halka="transparent" bagsiz />
         )}
         <div className="pcol">
           <b>{ad}</b>

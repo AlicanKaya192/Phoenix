@@ -34,19 +34,25 @@ pub fn places() -> Vec<Place> {
     places
 }
 
-fn vs_code() -> Option<PathBuf> {
+pub(crate) fn vs_code() -> Option<PathBuf> {
     VS_CODE
         .iter()
         .filter_map(|(root, program)| Some(Path::new(&env::var_os(root)?).join(program)))
         .find(|program| program.is_file())
 }
 
+/// Whether it is the full name of a place on this computer: another one would
+/// be told who the user is.
+pub(crate) fn is_named_here(path: &str) -> bool {
+    let is_elsewhere = path.starts_with(r"\\") || path.starts_with("//");
+    Path::new(path).is_absolute() && !is_elsewhere
+}
+
 /// `folder` if it is one of this computer. A file would be run by what opens
-/// it, and another computer would be told who the user is.
+/// it.
 pub fn local_folder(folder: &str) -> Result<&Path, String> {
     let path = Path::new(folder);
-    let is_elsewhere = folder.starts_with(r"\\") || folder.starts_with("//");
-    if path.is_absolute() && !is_elsewhere && path.is_dir() {
+    if is_named_here(folder) && path.is_dir() {
         Ok(path)
     } else {
         Err(format!("Klasör bulunamadı: {folder}"))

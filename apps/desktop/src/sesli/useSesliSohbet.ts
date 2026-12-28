@@ -3,6 +3,7 @@ import type { HaberTuru } from "../ada/useSesliHaber";
 import type { AdaSorDurumu, SorSorunu, YeniYer } from "../adaSor/useAdaSor";
 import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
+import { yollariKisalt } from "../dosyalar/dosyaYolu";
 import { BILGISAYAR_GEREK, ONA_DEGIL } from "../durum/yanSozler";
 import {
   type AnlikEmir,
@@ -48,9 +49,11 @@ import {
   KARSILIKLAR,
   kendiSozsuz,
   kendiSozuMu,
+  mikrofonKapatMi,
   sonSozMu,
   susMu,
   topluOnay,
+  vazgecMi,
   yeterMi,
   yineSorMu,
 } from "./karsiliklar";
@@ -59,12 +62,13 @@ import type { SesliAyari } from "./sesliAyari";
 import { programiDaVarMi } from "./siteler";
 import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
 import { soylenenCevap } from "./sorulan";
-import { isSonu, soylenecek } from "./soylenecek";
+import { ilkCumle, isSonu, soylenecek } from "./soylenecek";
 import { kayitliTarayici, TARAYICI_ADI, tarayiciyiKaydet } from "./tarayici";
+import { tepki } from "./tepki";
 
 /** Said again within this time, it goes on in the same chat. */
 const SURER_MS = 10 * 60_000;
-/** Silence longer than this after a question makes one ask whether it was heard at all. */
+/** Silence longer than this after a wish makes one ask whether it was heard at all. */
 const SESSIZ_MS = 1_200;
 /** So much at once is an answer, and no longer a remark between two steps. */
 const CEVAP_HARFI = 160;
@@ -159,6 +163,7 @@ interface SesliGirdisi {
     | "sorulan"
     | "cevapla"
     | "ajan"
+    | "isDurumu"
   >;
   /** Answers beside the work what has nothing to do with it. */
   yan: Pick<YanSoru, "sor" | "durdur" | "kaldir" | "yolda" | "suruyor" | "sonuclar">;
@@ -172,6 +177,8 @@ interface SesliGirdisi {
   onSormadan?: (sormadan: boolean) => void;
   /** Whether that holds now. */
   sormaz?: boolean;
+  /** The user wants the microphone off, and said so. */
+  onMikrofonKapat?: () => void;
   /** Lets agents work in the windows of other programs; rejects where that cannot be. */
   onBilgisayarAc?: () => Promise<void>;
   simdi: () => number;
@@ -179,8 +186,8 @@ interface SesliGirdisi {
 
 /** What is said again and again, and at once. */
 const hazirSozler = (dil: SesliAyari["dil"]) => {
-  const { buyur, bekle, cekilir, durdu, aciyorum } = KARSILIKLAR[dil];
-  return [...buyur, ...bekle.bak, ...bekle.yap, ...cekilir, durdu, aciyorum];
+  const { buyur, cekilir, durdu, aciyorum } = KARSILIKLAR[dil];
+  return [...buyur, ...cekilir, durdu, aciyorum];
 };
 
 /** What the island shows of something that was done. */
@@ -217,11 +224,13 @@ const neYapildi = (istek: HemenIstek, sonuc: HemenSonuc): string | null => {
 };
 
 /** What the agent is told beside the user's words; it knows nothing of what Phoenix does alone. */
-const ajanaYanina = (yapilanlar: readonly string[]): string | null => {
+const ajanaYanina = (yapilanlar: readonly string[], arkada: boolean): string | null => {
   const tarayici = kayitliTarayici();
   const sozler = [
     yapilanlar.length > 0 &&
       `A moment ago the user said this and Phoenix did it itself: ${yapilanlar.join("; ")}. It is open now: go on there, a site in that same tab, and do not open it again.`,
+    arkada &&
+      "They do not want their computer used for this. Do it behind, with files, commands and the web, as far as that goes. Answer [[computer]] again only where nothing of it can be done so.",
     tarayici && `The user wants websites in ${TARAYICI_ADI[tarayici]}, in no other browser.`,
   ].filter(Boolean);
   return sozler.length > 0 ? sozler.join(" ") : null;
@@ -252,6 +261,7 @@ export function useSesliSohbet({
   onIzin,
   onSormadan,
   sormaz = false,
+  onMikrofonKapat,
   onBilgisayarAc,
   simdi,
 }: SesliGirdisi): {
@@ -280,6 +290,8 @@ export function useSesliSohbet({
   const [sozlu, setSozlu] = useState(false);
   const sozluMu = useRef(false);
   const verilen = useRef({ harf: 0, bitti: true });
+  /** The first the agent says to that is still to come: it is said while it goes on working. */
+  const ilkSoz = useRef(false);
   const dilsiz = useRef(false);
   /** The agent's question the user hears now: its request, and the answers so far. */
   const cevaplanan = useRef<{ kimlik: string; cevaplar: Record<string, string> } | null>(null);
@@ -354,8 +366,12 @@ export function useSesliSohbet({
   const yaninaAl = useRef((_metin: string): string | null => null);
   /** The wish for which Phoenix asked whether to switch the computer on. */
   const bilgisayarIster = useRef<{ metin: string; anMs: number; yandan: boolean } | null>(null);
-  /** The wish it was switched on for: where that was of no use, it is not tried again and again. */
-  const acildi = useRef<string | null>(null);
+  /**
+   * The wish it was switched on for, or that is to be done without: where that was of no use, it is
+   * not tried again and again.
+   */
+  const denendi = useRef<{ metin: string; arkada: boolean } | null>(null);
+  const arkadaKalsin = useRef<string | null>(null);
   /** What the user wants needs the windows of other programs, and that is switched off. */
   const bilgisayarGerek = useRef((_soru: string, _yandan: boolean) => {});
   const bilgisayariAc = useRef((_soru: string, _yandan: boolean, _soyle: boolean) => {});
@@ -365,6 +381,7 @@ export function useSesliSohbet({
   /** Shows what was done, and says it where that is of use; `sorar`: it is a question. */
   const yaptim = useRef((_gorunen: string, _soylenen: string | null, _sorar = false) => {});
   const guncel = useRef({ sor, yan, ayar, izin, onIzin, sormaz });
+  const onMikrofon = useRef(onMikrofonKapat);
   const hatirlaticilar = useHatirlatici(simdi, ({ ne }: Hatirlatma) => {
     const metin = geldiSozu(ne, ayar.dil);
     // Whoever is not at the computer now finds it there later.
@@ -376,8 +393,9 @@ export function useSesliSohbet({
   });
   useEffect(() => {
     guncel.current = { sor, yan, ayar, izin, onIzin, sormaz };
+    onMikrofon.current = onMikrofonKapat;
     cevapBekle.current = (neyi) => {
-      if (!ayar.acik) {
+      if (!ayar.acik || ayar.mikrofonKapali) {
         return;
       }
       adsiz.current = neyi;
@@ -581,10 +599,10 @@ export function useSesliSohbet({
     };
     bekletme.current = (metin) => {
       clearTimeout(sessizlik.current);
-      const bekleme = beklemeTuru(metin);
-      if (ayar.cevap === "sesli" && bekleme) {
+      const soz = tepki(metin, ayar.dil);
+      if (ayar.cevap === "sesli" && soz !== null) {
         sessizlik.current = setTimeout(() => {
-          karsilikVer.current(KARSILIKLAR[ayar.dil].bekle[bekleme]).catch(bildir);
+          seslendir.current(soz).catch(bildir);
         }, SESSIZ_MS);
       }
     };
@@ -616,10 +634,13 @@ export function useSesliSohbet({
       const yapilanlar = [...onceki, ...yeniler];
       kendiYaptigi.current = [];
       verilenNot.current = { metin, yapilanlar };
-      return ajanaYanina(yapilanlar);
+      const arkada = arkadaKalsin.current === metin;
+      arkadaKalsin.current = null;
+      return ajanaYanina(yapilanlar, arkada);
     };
     yanaSoyle.current = (metin) => {
-      const yanina = yaninaAl.current(metin);
+      const durumu = sor.suruyor ? sor.isDurumu() : null;
+      const yanina = [yaninaAl.current(metin), durumu].filter(Boolean).join(" ") || null;
       if (yanina === null) {
         yan.sor(metin);
       } else {
@@ -636,6 +657,7 @@ export function useSesliSohbet({
       }
       yeniIstendi.current = false;
       verilen.current = { harf: 0, bitti: false };
+      ilkSoz.current = true;
       dilsiz.current = false;
       sonKonusan.current = "is";
       sonMs.current = simdi();
@@ -649,7 +671,7 @@ export function useSesliSohbet({
     };
     bilgisayariAc.current = (metin, yandan, soyle) => {
       const { bilgisayarAcildi, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
-      acildi.current = metin;
+      denendi.current = { metin, arkada: false };
       (onBilgisayarAc?.() ?? Promise.reject(new Error("the setting cannot be changed here")))
         .then(() => {
           // Codex takes tools only as a chat begins.
@@ -671,11 +693,12 @@ export function useSesliSohbet({
         });
     };
     bilgisayarGerek.current = (metin, yandan) => {
-      const { bilgisayarAcayimMi, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
+      const { bilgisayarAcayimMi, bilgisayarAcilmadi, arkadaOlmaz } = KARSILIKLAR[ayar.dil];
       clearTimeout(sessizlik.current);
-      if (acildi.current === metin) {
-        acildi.current = null;
-        yaptim.current(bilgisayarAcilmadi, bilgisayarAcilmadi);
+      if (denendi.current?.metin === metin) {
+        const soz = denendi.current.arkada ? arkadaOlmaz : bilgisayarAcilmadi;
+        denendi.current = null;
+        yaptim.current(soz, soz);
         return;
       }
       if (ayar.sormadan) {
@@ -759,16 +782,23 @@ export function useSesliSohbet({
         return true;
       }
       const istenen = bilgisayarIster.current;
+      const vazgecti = istenen !== null && vazgecMi(metin);
       const acilsin =
         istenen && simdi() - istenen.anMs < BILGISAYAR_SURER_MS ? acYaniti(metin, isimsiz) : null;
-      if (!istenen || !acilsin) {
+      if (!istenen || !(acilsin || vazgecti)) {
         return false;
       }
       bilgisayarIster.current = null;
       cevapBekleme.current();
-      const { bilgisayarKapali } = KARSILIKLAR[ayar.dil];
-      if (acilsin === "deny") {
-        yaptim.current(bilgisayarKapali, bilgisayarKapali);
+      const { arkadaYapiyorum, vazgecildi } = KARSILIKLAR[ayar.dil];
+      if (vazgecti) {
+        yaptim.current(vazgecildi, vazgecildi);
+      } else if (acilsin === "deny") {
+        denendi.current = { metin: istenen.metin, arkada: true };
+        arkadaKalsin.current = istenen.metin;
+        (istenen.yandan ? yanaSoyle : iseSoyle).current(istenen.metin);
+        clearTimeout(sessizlik.current);
+        yaptim.current(arkadaYapiyorum, arkadaYapiyorum);
       } else {
         bilgisayariAc.current(istenen.metin, istenen.yandan, false);
       }
@@ -855,6 +885,12 @@ export function useSesliSohbet({
           karsilikVer.current(KARSILIKLAR[ayar.dil].buyur).catch(bildir);
         }
       }
+      if (haber.told === "wants" && mikrofonKapatMi(haber.text)) {
+        const { mikrofonKapandi } = KARSILIKLAR[ayar.dil];
+        yaptim.current(mikrofonKapandi, mikrofonKapandi);
+        onMikrofon.current?.();
+        return;
+      }
       if (haber.told !== "wants") {
         cagrilanKart.current = haber.told === "waits" ? (izin?.kimlik ?? null) : undefined;
         return;
@@ -897,6 +933,9 @@ export function useSesliSohbet({
         // It is said in the chat; the work goes on.
         verilen.current = { ...verilen.current, bitti: true };
         dilsiz.current = true;
+        return;
+      }
+      if (bilgisayarIster.current && yanitla(haber.text)) {
         return;
       }
       if (cekilMi(haber.text) || (!soruldu && durMu(haber.text))) {
@@ -1022,6 +1061,24 @@ export function useSesliSohbet({
     }
   }, [kabuk, ayar.acik, ayar.cevap, ayar.ses, ayar.dil]);
 
+  const { mikrofonKapali } = ayar;
+  const oncekiMikrofon = useRef(mikrofonKapali);
+  useEffect(() => {
+    if (oncekiMikrofon.current === mikrofonKapali) {
+      return;
+    }
+    oncekiMikrofon.current = mikrofonKapali;
+    const { kapandi, acildi } = ceviriler[arayuzDili].mikrofon;
+    setYapilan(mikrofonKapali ? kapandi : acildi);
+    yapildi.current = simdi();
+    if (mikrofonKapali) {
+      // Nobody is heard, so nobody is waited for.
+      adsiz.current = null;
+      cagrildi.current = false;
+      setDinliyor(false);
+    }
+  }, [mikrofonKapali, arayuzDili, simdi]);
+
   const { soru, yanit: yazilan, sonuc, isYapti, suruyor, yaziliyor, yolda, sorun, sorulan } = sor;
   const siradaki = sozlu ? sorulan?.questions[soruSirasi] : undefined;
   const sorusu = siradaki
@@ -1131,13 +1188,23 @@ export function useSesliSohbet({
     if (bitti || sorusu !== null) {
       clearTimeout(sessizlik.current);
     }
-    if (bitti && !dilsiz.current && sonSozu.trim().endsWith("?")) {
+    if (bitti && !dilsiz.current && yollariKisalt(sonSozu).trim().endsWith("?")) {
       cevapBekle.current("open");
     }
     if (yaziyla || dilsiz.current) {
       verilen.current = { harf: yazilan.length, bitti };
       yaz();
       return;
+    }
+    if (ilkSoz.current && !bitti && sorusu === null && !isYapti) {
+      // What it is about to do, or what it says to a word put in: the user waits for that now.
+      const ilk = ilkCumle(yazilan, !yaziliyor);
+      if (ilk !== null) {
+        ilkSoz.current = false;
+        verilen.current = { harf: ilk.length, bitti };
+        seslendir.current(yollariKisalt(ilk.trim())).catch(bildir);
+        return;
+      }
     }
     // What it says between two steps is of no use to whoever sees them done.
     if (!bitti && sorusu === null && (isYapti || sonSozu.length < CEVAP_HARFI)) {

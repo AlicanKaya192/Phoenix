@@ -12,13 +12,14 @@ import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { SesliIci, sesliKutusu } from "../sesli/SesliKutu";
-import { kayitliSesli, type SesliAyari } from "../sesli/sesliAyari";
+import { kayitliSesli, type SesliAyari, sesliyiKaydet } from "../sesli/sesliAyari";
 import { type SesliHal, type SesliIzin, useSesliSohbet } from "../sesli/useSesliSohbet";
 import { dosyaYazarMi, komutMu } from "../sohbet/arac";
 import type { AdaDikkati, AdaKabugu, SorTusuBasisi } from "../uygulama/kabuk";
 import { AdaIci, adaKutusu, IzinIstegi, Kutu, Ozet, SORMA_KUTUSU, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
+import { MIKROFON_YERI, MikrofonBaglami } from "./MikrofonDugmesi";
 import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
 import { useSesliHaber } from "./useSesliHaber";
@@ -50,7 +51,7 @@ interface AdaUygulamaProps {
 
 /** The island's own window: what the core tells, in the space it needs. */
 export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaProps) {
-  const { ayar, sesli: sesliAyari, dil, azHareket } = useSecimler();
+  const { ayar, sesli: sesliAyari, dil, azHareket, yenile } = useSecimler();
   const { oturumlar, olaylar } = useOturumlar(cekirdek);
   const [simdiMs, setSimdiMs] = useState(simdi);
   // An event may have come since the last tick.
@@ -126,11 +127,32 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   const sorulanIzin = [sor.durum, yandaki]
     .flatMap((biri) => (biri.tur === "izin" ? [biri] : []))
     .sort((bir, iki) => bir.anMs - iki.anMs)[0];
+  // What is asked beside the work is answered aloud; the island goes on with the work itself.
+  const isinYaninda = sor.suruyor && yan.oturum !== null && !bekliyorMu(yandaki);
   // A yes is for the card the user sees: what is asked aloud stands there, also where another waits.
   const icerik: AdaIcerigi =
     sorulanIzin && bekliyorMu(enAcil)
       ? { ...sorulanIzin, baskaBekleyen: enAcil.baskaBekleyen }
-      : enAcil;
+      : isinYaninda
+        ? adaIcerigi(
+            oturumlar,
+            new Map([...olaylar].filter(([kimlik]) => kimlik !== yan.oturum)),
+            an,
+            ayar,
+          )
+        : enAcil;
+  const mikrofonuAyarla = (mikrofonKapali: boolean) => {
+    // The main window hears of it, and it alone has the microphone.
+    sesliyiKaydet({ ...kayitliSesli(dil), mikrofonKapali });
+    yenile();
+  };
+  const mikrofon =
+    kabuk.sesli && sesliAyari.acik
+      ? {
+          kapali: sesliAyari.mikrofonKapali,
+          onDegis: () => mikrofonuAyarla(!sesliAyari.mikrofonKapali),
+        }
+      : null;
   const sesli = useSesliSohbet({
     kabuk: kabuk.sesli,
     sor,
@@ -142,6 +164,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     onIzin: (karar) => sorulanIzin && yanitla(sorulanIzin, karar),
     onSormadan: setSormaz,
     sormaz,
+    onMikrofonKapat: () => mikrofonuAyarla(true),
     onBilgisayarAc: sor.bilgisayarAc,
     simdi,
   });
@@ -275,6 +298,11 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   if (!cizilen) {
     return null;
   }
+  const { olcu, ici } = cizilen;
+  const mikrofonluOlcu =
+    mikrofon && !olcu.acik && !olcu.serit
+      ? { ...olcu, genislik: olcu.genislik + MIKROFON_YERI }
+      : olcu;
   const kendisi = !soruluyor && sesliHal === null;
   return (
     <DilBaglami value={dil}>
@@ -289,7 +317,9 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
           olay.currentTarget.style.setProperty("--ada-bakis", `${yan * EN_COK_BAKIS}deg`);
         }}
       >
-        <Kutu {...cizilen.olcu}>{cizilen.ici}</Kutu>
+        <MikrofonBaglami value={mikrofon}>
+          <Kutu {...mikrofonluOlcu}>{ici}</Kutu>
+        </MikrofonBaglami>
       </div>
     </DilBaglami>
   );
@@ -400,8 +430,8 @@ interface Secimler {
   azHareket: boolean;
 }
 
-/** The user's choices, read again whenever the main window saves one. */
-function useSecimler(): Secimler {
+/** The user's choices, read again whenever the main window saves one or this one asks for it. */
+function useSecimler(): Secimler & { yenile: () => void } {
   const oku = (dil = baslangicDili(navigator.languages)) => ({
     ayar: kayitliAda(),
     sesli: kayitliSesli(dil),
@@ -410,12 +440,12 @@ function useSecimler(): Secimler {
   });
   const [secimler, setSecimler] = useState(oku);
   const sistemAz = useSistemAzHareket();
+  const yenile = () => setSecimler(oku());
   useEffect(() => {
-    const yenile = () => setSecimler(oku());
     window.addEventListener("storage", yenile);
     return () => window.removeEventListener("storage", yenile);
   });
-  return { ...secimler, azHareket: secimler.secilenAz ?? sistemAz };
+  return { ...secimler, azHareket: secimler.secilenAz ?? sistemAz, yenile };
 }
 
 /** The sessions and what happened in those that run. */

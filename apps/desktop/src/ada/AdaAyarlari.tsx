@@ -21,7 +21,7 @@ const ORNEK = {
   tur: "calisiyor",
   oturum: "",
   kim: { ajan: "claude", ad: null },
-  hedef: "pytest -q",
+  adimlar: [{ kimlik: "ornek", tur: "komut", ne: "pytest -q", kod: null, biter: false }],
   programlar: [],
   baslik: "",
   calisan: 1,

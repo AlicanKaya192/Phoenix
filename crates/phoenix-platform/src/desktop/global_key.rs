@@ -1,5 +1,6 @@
 //! Keys that belong to Phoenix whatever program the user is in: the one that
-//! stops agents, and the one the user asks on the island with.
+//! stops agents, the one the user asks on the island with, and the one that
+//! switches the microphone.
 
 use std::ptr;
 use std::sync::mpsc;
@@ -8,7 +9,7 @@ use std::time::Duration;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
-    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_SPACE,
+    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_F9, VK_SPACE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_HOTKEY, WM_QUIT,
@@ -44,6 +45,18 @@ impl Combination {
     pub const ALT_SPACE: Self = Self {
         modifiers: MOD_ALT,
         key: VK_SPACE,
+    };
+    pub const CTRL_SHIFT_F9: Self = Self {
+        modifiers: MOD_CONTROL | MOD_SHIFT,
+        key: VK_F9,
+    };
+    pub const CTRL_ALT_F9: Self = Self {
+        modifiers: MOD_CONTROL | MOD_ALT,
+        key: VK_F9,
+    };
+    pub const ALT_F9: Self = Self {
+        modifiers: MOD_ALT,
+        key: VK_F9,
     };
 }
 

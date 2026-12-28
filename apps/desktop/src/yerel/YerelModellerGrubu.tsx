@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { useKilitler } from "../politika/kilitler";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -58,7 +58,7 @@ export function YerelModellerGrubu({
       </Satir>
       {yerel.models.map((model) => (
         <div className="acc" key={model.id}>
-          <AjanAvatari tur="local" boyut={34} halka="var(--surface)" />
+          <AjanLogosu tur="local" boyut={34} halka="var(--surface)" />
           <div className="pcol">
             <b className="mono" title={model.name}>
               {model.name}

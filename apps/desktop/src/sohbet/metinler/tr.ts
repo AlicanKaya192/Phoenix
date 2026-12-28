@@ -12,7 +12,6 @@ export const tr = {
   ipucuSaltOkunur: (proje: string) => `${proje} · salt okunur`,
   projeSecilmedi: "Proje seçilmedi",
   ekle: "Ekle",
-  secenekler: "Seçenekler",
   /** The composer's agent picker, for screen readers. */
   ajan: "Ajan",
   gonder: "Gönder",
@@ -80,6 +79,7 @@ export const tr = {
   projeKlasoru: "Proje klasörü",
   projeAciklama: "Ajanlar işe seçtiğin klasörde başlar.",
   klasorSec: "Klasör seç",
+  turuDurdur: "Durdur",
   gonderimBicimi: "Gönderim biçimi",
   kuyrugaAl: "Kuyruğa al",
   arayaSok: "Araya sok",

@@ -1,7 +1,8 @@
 import { useContext } from "react";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari, Avatar } from "../ortak/Avatar";
-import { AJAN_ADLARI, type AjanTuru, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { Avatar } from "../ortak/Avatar";
+import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import type { AjanHali } from "./odaDurumu";
 
 export const YUZEY = "var(--surface)";
@@ -19,22 +20,18 @@ export function ajanAdi(ajan: AjanTuru, ad: string | null): string {
   return ad ?? AJAN_ADLARI[ajan].ad;
 }
 
-/** A user's own agent shows its name's first letter in its CLI's colour. */
-export function avatarHarfi(ajan: AjanTuru, ad: string | null): string {
-  return ad?.charAt(0) ?? AVATAR_HARFI[ajan];
-}
-
 interface OdaAvatariProps {
   ajan: AjanTuru;
   ad: string | null;
   boyut: number;
 }
 
+/** A user's own agent shows its name's first letter in its CLI's colour. */
 export function OdaAvatari({ ajan, ad, boyut }: OdaAvatariProps) {
   return ad === null ? (
-    <AjanAvatari tur={ajan} boyut={boyut} halka={YUZEY} />
+    <AjanLogosu tur={ajan} boyut={boyut} halka={YUZEY} />
   ) : (
-    <Avatar harf={avatarHarfi(ajan, ad)} renk={AVATAR_RENGI[ajan]} boyut={boyut} halka={YUZEY} />
+    <Avatar harf={ad.charAt(0)} renk={AVATAR_RENGI[ajan]} boyut={boyut} halka={YUZEY} />
   );
 }
 

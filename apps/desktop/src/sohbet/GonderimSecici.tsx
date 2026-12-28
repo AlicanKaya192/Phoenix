@@ -1,3 +1,4 @@
+import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import type { Delivery } from "../protokol/uretilen/Delivery";
 import { useSohbetMetinleri } from "./metinler";
 
@@ -8,7 +9,7 @@ interface GonderimSeciciProps {
   onSec: (gonderim: Delivery) => void;
 }
 
-/** How a message written while a turn runs is delivered; shown in the composer's bar. */
+/** How a message written while a turn runs is delivered; one of the composer's small buttons. */
 export function GonderimSecici({ secili, onSec }: GonderimSeciciProps) {
   const m = useSohbetMetinleri();
   const ad: Record<Delivery, string> = {
@@ -17,18 +18,13 @@ export function GonderimSecici({ secili, onSec }: GonderimSeciciProps) {
     interrupt: m.kesVeBaslat,
   };
   return (
-    <fieldset className="seg" aria-label={m.gonderimBicimi}>
-      {SIRA.map((gonderim) => (
-        <button
-          key={gonderim}
-          type="button"
-          className={gonderim === secili ? "on" : undefined}
-          aria-pressed={gonderim === secili}
-          onClick={() => onSec(gonderim)}
-        >
-          {ad[gonderim]}
-        </button>
-      ))}
-    </fieldset>
+    <span className="cbar-secim">
+      <AcilirSecim
+        etiket={m.gonderimBicimi}
+        secenekler={SIRA.map((deger) => ({ deger, ad: ad[deger] }))}
+        secili={secili}
+        onSec={onSec}
+      />
+    </span>
   );
 }

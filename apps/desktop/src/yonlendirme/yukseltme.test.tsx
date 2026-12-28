@@ -182,6 +182,10 @@ describe("a new session", () => {
     const kurallar = () => screen.getByRole("button", { name: "Kurallar seçsin" });
     expect(kurallar().getAttribute("aria-pressed")).toBe("true");
     await userEvent.click(screen.getByRole("button", { name: /^Codex CLI/ }));
+    expect(kurallar().getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Codex CLI" })).getAllByRole("button")[0] as Element,
+    );
     expect(kurallar().getAttribute("aria-pressed")).toBe("false");
     await userEvent.keyboard("{Escape}");
     await yolla("merhaba");

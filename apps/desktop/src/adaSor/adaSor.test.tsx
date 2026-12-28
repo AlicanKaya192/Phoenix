@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdaUygulama } from "../ada/AdaUygulama";
 import { IstekHatasi } from "../protokol/istemci";
@@ -311,7 +311,8 @@ describe("asking on the island", () => {
     await bekle();
     fireEvent.click(screen.getByRole("button", { name: /^Gemini/ }));
     await bekle();
-    fireEvent.click(screen.getByRole("button", { name: /Opus 5\.6/ }));
+    const gemini = within(screen.getByRole("group", { name: /^Gemini/ }));
+    fireEvent.click(gemini.getByRole("button", { name: /^Opus 5\.6/ }));
     await bekle();
 
     const kayit = JSON.parse(localStorage.getItem("phoenix.sonSecim") ?? "{}");

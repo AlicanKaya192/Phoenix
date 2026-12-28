@@ -99,24 +99,11 @@ b {
   outline-offset: 2px;
 }
 
-/* The scrollbar everywhere: a thin thumb on nothing, without the system's arrows. */
+/* No bar is drawn anywhere; the wheel, the touchpad and the keys scroll all the same. */
+* {
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  /* The clear border leaves a four-pixel thumb that is still easy to catch. */
-  border: 3px solid transparent;
-  border-radius: 5px;
-  background: var(--kaydirma, var(--line)) content-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--faint);
+  display: none;
 }

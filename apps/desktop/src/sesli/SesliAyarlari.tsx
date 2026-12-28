@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
@@ -6,7 +7,7 @@ import { IkincilDugme } from "../ortak/Dugme";
 import type { SesParcasi } from "./kabuk";
 import { type SesliMetinleri, useSesliMetinleri } from "./metinler";
 import { SesliBaglami, type SesliSecimi } from "./SesliSaglayici";
-import { CEVAP_YOLLARI, SESLER, SESLI_DILLER, type SesAdi } from "./sesliAyari";
+import { CEVAP_YOLLARI, MIKROFON_TUSLARI, SESLER, SESLI_DILLER, type SesAdi } from "./sesliAyari";
 
 const MEGABAYT = 1_000_000;
 
@@ -18,6 +19,8 @@ export function sesAdi(m: SesliMetinleri["ayar"], ses: SesAdi): string {
 /** Speaking with Phoenix, on the island's settings page; nothing where it cannot be done. */
 export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
   const { ayar: m } = useSesliMetinleri();
+  // The keys for the microphone are like those to ask with, and may be taken as those may.
+  const { ayar: tusMetni } = useAdaSorMetinleri();
   const sesli = useContext(SesliBaglami);
   const dil = useContext(DilBaglami);
   if (!sesli) {
@@ -56,7 +59,8 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
         aciklama={
           adaAcik
             ? ayar.acik
-              ? (dosyaYazisi("hearing", m.dinlemeDosyasi) ?? kulakYazisi(m, sesli.kulak))
+              ? (dosyaYazisi("hearing", m.dinlemeDosyasi) ??
+                (ayar.mikrofonKapali ? m.mikrofonSimdiKapali : kulakYazisi(m, sesli.kulak)))
               : m.dinleAciklama
             : m.adaKapali
         }
@@ -66,6 +70,33 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
       </Satir>
       {ayar.acik && (
         <>
+          <Satir ad={m.mikrofon} aciklama={m.mikrofonAciklama}>
+            <Anahtar
+              acik={!ayar.mikrofonKapali}
+              etiket={m.mikrofon}
+              onDegistir={(acik) => onDegistir({ mikrofonKapali: !acik })}
+            />
+          </Satir>
+          <Satir
+            ad={m.mikrofonTusu}
+            aciklama={
+              sesli.tusDurumu === "taken"
+                ? tusMetni.baskasinda
+                : sesli.tusDurumu === "unsupported"
+                  ? tusMetni.yok
+                  : m.mikrofonTusuAciklama
+            }
+          >
+            <AcilirSecim
+              etiket={m.mikrofonTusu}
+              secenekler={MIKROFON_TUSLARI.map((deger) => ({
+                deger,
+                ad: deger === "kapali" ? tusMetni.tuslar.kapali : m.mikrofonTuslari[deger],
+              }))}
+              secili={ayar.mikrofonTusu}
+              onSec={(mikrofonTusu) => onDegistir({ mikrofonTusu })}
+            />
+          </Satir>
           <Satir ad={m.dil}>
             <Secim
               etiket={m.dil}

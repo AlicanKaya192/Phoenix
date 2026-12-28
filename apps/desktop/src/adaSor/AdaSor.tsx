@@ -6,7 +6,7 @@ import { ajaninModeli, modelVeCaba } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { KIPLER } from "../bilgisayar/BilgisayarAyari";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
@@ -173,7 +173,6 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
           secilenModel={sor.model}
           secilenCaba={sor.caba}
           listeler={sor.listeler}
-          onAjan={sor.ajanSec}
           onModel={sor.modelSec}
           onCaba={sor.cabaSec}
           onBak={sor.bak}
@@ -258,7 +257,7 @@ function Secimler({ sor, liste, onListe }: SecimlerProps) {
         aria-expanded={liste === "model"}
         onClick={degistir("model")}
       >
-        <AjanAvatari tur={ajan} boyut={16} halka="var(--ada-dugme)" />
+        <AjanLogosu tur={ajan} boyut={16} halka="var(--ada-dugme)" />
         <span>{secili}</span>
         <Simge ad="chev" boyut={13} />
       </button>

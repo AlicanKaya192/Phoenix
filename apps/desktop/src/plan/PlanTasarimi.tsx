@@ -145,7 +145,6 @@ const SECICI: AjanSecici = {
       secilenModel={null}
       secilenCaba={null}
       listeler={veri.MODEL_LISTELERI}
-      onAjan={hicbirSey}
       onModel={hicbirSey}
       onCaba={hicbirSey}
       onBak={hicbirSey}

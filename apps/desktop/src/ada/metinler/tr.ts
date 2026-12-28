@@ -10,7 +10,24 @@ export const tr = {
   bosta: "Phoenix",
   calisanYok: "Çalışan ajan yok",
   nedenler: { tur: "Tur hatayla bitti", kapandi: "Ajan beklenmedik biçimde kapandı" },
-  aracKullandi: (sayi: number) => `${sayi} araç kullandı`,
+  /** What a step is, before what it is done with. */
+  adimlar: {
+    yaz: "Dosya yazma",
+    komut: "Komut",
+    oku: "Okuma",
+    ara: "Arama",
+    web: "İnternet",
+    bilgisayar: "Program",
+    baska: "Araç",
+    test: "Testleri çalıştırma",
+    kur: "Paket kurma",
+    surum: "Değişiklikleri kaydetme",
+    derle: "Derleme",
+    betik: "Program çalıştırma",
+    bak: "Dosyalara bakma",
+  },
+  /** Where nobody knows how many there will be. */
+  kacinci: (sira: number) => `${sira}. adım`,
   baskaBekleyen: (sayi: number) => `${sayi} istek daha bekliyor`,
   /** `null` stands for a shell command. */
   izinTuru: (arac: string | null) =>

@@ -16,6 +16,12 @@ export const ptBR: SesliMetinleri = {
     alt: "Você disse “permitir tudo” em voz alta. O que não pode ser desfeito ainda é perguntado.",
     geri: "Voltar a perguntar",
   },
+  mikrofon: {
+    kapat: "Desligar o microfone",
+    ac: "Ligar o microfone",
+    kapandi: "Microfone desligado",
+    acildi: "Microfone ligado",
+  },
   anlik: {
     ses: (yuzde) => `Volume em ${yuzde}%`,
     sessiz: "Sem som",
@@ -66,6 +72,17 @@ export const ptBR: SesliMetinleri = {
     sormadan: "Fazer o que eu falar sem perguntar",
     sormadanAciklama:
       "Abrir programas, desenhar, gravar arquivos ou pesquisar na web não espera permissão. Apagar, enviar, baixar e instalar continua sendo perguntado.",
+    mikrofon: "Microfone",
+    mikrofonAciklama:
+      "Desligado, o Phoenix não ouve você; o resto continua funcionando. O botão de microfone na ilha faz o mesmo.",
+    mikrofonSimdiKapali: "O microfone está desligado. O Phoenix não ouve você.",
+    mikrofonTusu: "Atalho do microfone",
+    mikrofonTusuAciklama: "Desliga e liga o microfone em qualquer programa.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "Avisar também sobre outras conversas",
     haberVerAciklama:
       "Diz o nome da conversa quando ela termina, pergunta algo ou pede permissão. Fica em silêncio se essa conversa estiver aberta na sua frente.",

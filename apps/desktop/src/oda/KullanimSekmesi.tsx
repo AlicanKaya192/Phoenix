@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useContext, useEffect, useState } from "react";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import { useOdemeli } from "../ortak/isSiniri";
 import { modelAdi } from "../ortak/modelAdi";
@@ -186,7 +186,7 @@ export function KullanimSekmesi({
         {ozet.modeller.map((pay) => (
           <div key={pay.model} className="kul-model">
             <span className="acell">
-              {pay.ajan && <AjanAvatari tur={pay.ajan} boyut={24} halka={YUZEY} />}
+              {pay.ajan && <AjanLogosu tur={pay.ajan} boyut={24} halka={YUZEY} />}
               <span className="pcol">
                 <b title={pay.model}>{modelAdi(pay.model)}</b>
                 {pay.ajan && <span>{AJAN_ADLARI[pay.ajan].ad}</span>}

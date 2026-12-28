@@ -103,13 +103,13 @@ describe("the speed", () => {
   it("writes that a value was not told instead of a number", async () => {
     await hiziAc();
     expect(satirlar("Modellere göre")).toContainEqual([
-      "Cxgpt-5-codexCodex",
+      "gpt-5-codexCodex",
       "yok",
       "yok",
       "%60",
       "2",
     ]);
-    expect(satirlar("Son turlar")[1]).toEqual(["14:54:05", "CxCodex", "yok", "yok", "%62", "3.2k"]);
+    expect(satirlar("Son turlar")[1]).toEqual(["14:54:05", "Codex", "yok", "yok", "%62", "3.2k"]);
     expect(satirlar("Son turlar")).toHaveLength(8);
   });
 

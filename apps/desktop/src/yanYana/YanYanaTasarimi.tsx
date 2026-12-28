@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Kullanim } from "../kullanim/Kullanim";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { Simge } from "../ortak/Simge";
 import { Akis } from "../sohbet/Akis";
 import { useSohbetMetinleri } from "../sohbet/metinler";
@@ -219,7 +219,7 @@ function BolmeliEkran({ bolmeler, odak, genislik, menusuAcik = null }: BolmeliEk
           cip={
             yer.dar ? null : (
               <span className="chip">
-                <AjanAvatari tur="claude" boyut={16} halka="var(--surface)" />
+                <AjanLogosu tur="claude" boyut={16} halka="var(--surface)" />
                 @claude
               </span>
             )
@@ -266,7 +266,7 @@ function GecisTasarimi() {
             model={veri.MODEL}
             cip={
               <span className="chip">
-                <AjanAvatari tur="codex" boyut={16} halka="var(--surface)" />
+                <AjanLogosu tur="codex" boyut={16} halka="var(--surface)" />
                 {veri.CIP}
               </span>
             }

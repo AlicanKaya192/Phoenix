@@ -14,7 +14,22 @@ export const de: AdaMetinleri = {
     tur: "Der Durchgang endete mit einem Fehler",
     kapandi: "Der Agent wurde unerwartet beendet",
   },
-  aracKullandi: (sayi) => (sayi === 1 ? "1 Werkzeug benutzt" : `${sayi} Werkzeuge benutzt`),
+  adimlar: {
+    yaz: "Schreiben",
+    komut: "Befehl",
+    oku: "Lesen",
+    ara: "Suche",
+    web: "Web",
+    bilgisayar: "Programm",
+    baska: "Werkzeug",
+    test: "Tests ausführen",
+    kur: "Paket installieren",
+    surum: "Änderungen sichern",
+    derle: "Bauen",
+    betik: "Programm ausführen",
+    bak: "Dateien ansehen",
+  },
+  kacinci: (sira) => `Schritt ${sira}`,
   baskaBekleyen: (sayi) =>
     sayi === 1 ? "1 weitere Anfrage wartet" : `${sayi} weitere Anfragen warten`,
   izinTuru: (arac) =>

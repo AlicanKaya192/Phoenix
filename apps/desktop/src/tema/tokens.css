@@ -4,6 +4,8 @@
  */
 
 :root {
+  /* How wide a chat is written and read. */
+  --sohbet-en: 860px;
   /* The brand's own colours; the same in every theme. */
   --marka-kor: #8f1724;
   --marka-alev: #ce3624;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Anahtar } from "../ayarlar/parcalar";
 import { KuralListesi } from "../kurallar/KuralListesi";
 import { useKuralMetinleri } from "../kurallar/metinler";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -191,7 +191,7 @@ export function AjanDuzenleyici({
             const baslar = durum.agents.includes(tur);
             return (
               <li key={tur}>
-                <AjanAvatari tur={tur} boyut={22} halka="var(--surface)" />
+                <AjanLogosu tur={tur} boyut={22} halka="var(--surface)" />
                 <span>{AJAN_ADLARI[tur].ad}</span>
                 <span className={baslar ? "st st-ok" : "st ekp-olmaz"}>
                   <i />

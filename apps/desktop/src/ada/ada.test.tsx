@@ -107,7 +107,7 @@ describe("the island's window", () => {
     await ac();
     olay({ type: "user_message", text: "başla" });
     expect(screen.getByText("Claude düşünüyor")).toBeTruthy();
-    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 280 + 48, height: 28 }, "none");
+    expect(kabuk.adaYerlestir).toHaveBeenLastCalledWith({ width: 340 + 48, height: 28 }, "none");
 
     olay({ type: "turn_finished", is_error: false, context: null });
     expect(screen.getByText("Bitti")).toBeTruthy();
@@ -136,6 +136,62 @@ describe("the island's window", () => {
     expect(screen.getByText("mspaint · 2/2 Çatı")).toBeTruthy();
   });
 
+  it("says each step in plain words, and shows the last ones once it is opened", async () => {
+    await ac();
+    olay({ type: "user_message", text: "ödevimi yap" });
+    const adim = (tool_use_id: string, tool: string, input: object) =>
+      olay({ type: "tool_started", tool_use_id, tool, input });
+    adim("a", "Read", { file_path: "odev.docx" });
+    expect(screen.getByText("Okuma: odev.docx")).toBeTruthy();
+    olay({ type: "tool_finished", tool_use_id: "a", is_error: false, output: "" });
+    adim("b", "Bash", { command: "py say.py", description: "Kelimeleri say" });
+    // The code is seen as it is written, and what it is for stands there after it.
+    expect(document.querySelector(".ada-kod")?.textContent).toBe("py say.py");
+    await gecir(1600);
+    expect(document.querySelector(".ada-kod")).toBeNull();
+    expect(screen.getByText("Kelimeleri say")).toBeTruthy();
+    expect(screen.queryByText("Okuma: odev.docx")).toBeNull();
+
+    fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
+    await gecir(200);
+    expect(screen.getByText("2. adım")).toBeTruthy();
+    const adimlar = [...document.querySelectorAll(".ada-adimlar li")];
+    expect(adimlar.map((biri) => [biri.textContent, biri.className])).toEqual([
+      ["Okuma: odev.docx", "bitti"],
+      ["Kelimeleri say", "simdi"],
+    ]);
+  });
+
+  it("shows three steps of a list at a time, and the next three once it reaches them", async () => {
+    await ac();
+    olay({ type: "user_message", text: "ödevimi yap" });
+    fireEvent.pointerEnter(document.querySelector(".ada-alan") as Element);
+    await gecir(200);
+    const adimda = (kacinci: number) =>
+      olay({
+        type: "progress_updated",
+        steps: Array.from({ length: 10 }, (_, sira) => ({
+          text: `Adım ${sira + 1}`,
+          state: sira + 1 < kacinci ? "done" : sira + 1 === kacinci ? "running" : "pending",
+        })),
+        done: kacinci - 1,
+        total: 10,
+      });
+    const gorunen = () => [
+      document.querySelector(".ada-kacinci")?.textContent,
+      ...[...document.querySelectorAll(".ada-adimlar li:not([aria-hidden])")].map(
+        (biri) => biri.textContent,
+      ),
+    ];
+    adimda(2);
+    expect(gorunen()).toEqual(["2/10", "Adım 1", "Adım 2", "Adım 3"]);
+    expect(document.querySelectorAll(".ada-adimlar .bitti")).toHaveLength(1);
+    adimda(4);
+    expect(gorunen()).toEqual(["4/10", "Adım 4", "Adım 5", "Adım 6"]);
+    adimda(10);
+    expect(gorunen()).toEqual(["10/10", "Adım 8", "Adım 9", "Adım 10"]);
+  });
+
   it("grows its window before it grows and shrinks it after it has shrunk", async () => {
     await ac();
     olay({ type: "user_message", text: "başla" });
@@ -147,7 +203,7 @@ describe("the island's window", () => {
     olay({ type: "permission_resolved", request_id: "i-9", decision: "deny", source: "desktop" });
     expect(kabuk.adaYerlestir.mock.lastCall?.[0]?.width).toBe(568);
     await gecir(700);
-    expect(kabuk.adaYerlestir.mock.lastCall?.[0]?.width).toBe(280 + 48);
+    expect(kabuk.adaYerlestir.mock.lastCall?.[0]?.width).toBe(340 + 48);
   });
 
   it("opens when the pointer rests on it, and leads to the chat", async () => {

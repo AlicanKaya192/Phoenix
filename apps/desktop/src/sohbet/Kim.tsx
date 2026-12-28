@@ -1,5 +1,6 @@
 import type { Rol, SecilenKural } from "../durum/sohbet";
-import { AjanAvatari, Avatar } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { Avatar } from "../ortak/Avatar";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import { KuralRozeti } from "../yonlendirme/KuralRozeti";
 
@@ -19,7 +20,7 @@ export function Kim({ ajan, alt, rol, kural }: KimProps) {
       {rol ? (
         <Avatar harf={rol.harf} renk={AVATAR_RENGI[ajan]} boyut={22} halka="var(--bg)" />
       ) : (
-        <AjanAvatari tur={ajan} boyut={22} halka="var(--bg)" />
+        <AjanLogosu tur={ajan} boyut={22} halka="var(--bg)" />
       )}
       <b>{rol?.ad ?? AJAN_ADLARI[ajan].ad}</b>
       {alt && <span>{alt}</span>}

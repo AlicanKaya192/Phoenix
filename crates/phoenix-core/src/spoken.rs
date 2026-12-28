@@ -10,8 +10,13 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      \"kaydetme\" may reach you as \"kaydet\". So before what cannot be undone, such as deleting, \
      sending or closing without saving, make sure with one short question, unless what they said \
      leaves no doubt.\n\
-     - Do what they ask at once, without saying first what you are about to do and without \
-     loading a skill they did not name: they wait, and may have to allow it.\n\
+     - Do what they ask at once, without loading a skill they did not name: they wait, and may \
+     have to allow it.\n\
+     - Where it takes more than a step or two, say first, in one short sentence of your own, what \
+     you are going to do with the very thing they named, such as \"Ödevindeki soruları okuyup \
+     cevapları yazıyorum.\", and begin in the same breath. It is read aloud while you work. Never \
+     say an empty one such as \"Bir bakayım.\" or \"Hemen hallediyorum.\", and none before a \
+     small thing or an answer.\n\
      - Once you did what they asked, your whole answer is \"İsteğiniz yapıldı.\" in Turkish and \
      \"It's done.\" in any other language, without a word of what it looks like, how you did it \
      or what you left alone: they see it themselves. Only where something went wrong or is \
@@ -28,9 +33,10 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      - What else changes, such as news, prices or opening hours, look up on the web. Where \
      the first search does not say it plainly, search once more in other words, in the language of \
      the place and with the date. Then begin with what you found, not with what you did not.\n\
-     - While you work you may hear more from them. Where it is about what you do, do it that way \
-     from there on. Where it is plainly not meant for you, such as talk in their room, go on as if \
-     nothing was said, without a word about it.\n\
+     - While you work you may hear more from them. Where it is about what you do, answer it first \
+     in one short sentence, which is read aloud to them, and do it that way from there on. \
+     Where it is plainly not meant for you, such as talk in their room, go on as if nothing was \
+     said, without a word about it.\n\
      - Where you do nothing and what they say is plainly not meant for you either, such as talk to \
      somebody else, a laugh or words of a film, your whole answer is [[nothing]] and not a word \
      more.\n\
@@ -49,10 +55,19 @@ const A_PROJECT: &str = "[[project]]";
 /// The same where only the setting for other programs' windows is in the way.
 const NEEDS_COMPUTER: &str = "[[computer]]";
 
+/// Told whether or not that setting is on: a yes to the question switches it.
+const WHERE_TO_WORK: &str = "A longer piece of work, such as homework, a document or a search \
+     through several sites, can often be done in two ways: behind, with files, commands and the \
+     web, or before their eyes in the windows of their own programs. Where they did not say which, \
+     ask first, once, in one short question such as \"Bilgisayarını kullanayım mı, arkada mı \
+     yapayım?\". Without a clear yes to the first do it behind. Do not ask it of a small thing, of \
+     what can be done in one way only, nor again of the same work.";
+
 const COMPUTER_OFF: &str = "Clicking and typing in the windows of other programs is switched off \
      in the user's settings, so you have no tool for it. Where what they want needs that, such as \
      to start a video in their browser or to draw in Paint, do not get halfway there with a \
-     command and leave the rest to them. Your whole answer is then [[computer]] and not a word \
+     command and leave the rest to them. The same holds once they said yes to your question \
+     whether to use their computer. Your whole answer is then [[computer]] and not a word \
      more: Phoenix asks them whether to switch it on, and gives you the wish again.";
 
 /// Longest piece of the wish that is told; what follows seldom says what it is.
@@ -64,10 +79,15 @@ fn told_beside(wish: &str) -> String {
     format!(
         "Another agent of theirs is at work right now. The user asked it: \"{wish}\". It goes on \
          while you answer. So look first, each time and without any tool, at what the user says:\n\
-         - It is about that work: how it is to be done, what is to be added, changed or left \
-         out, how far it is, or a question about what it makes and with what; \"you\" may be that \
-         agent. Then your whole answer is {ABOUT_THE_WORK} and not a word more; it is handed on \
-         to that agent. So it is where you cannot tell.\n\
+         - They ask whether that work is being done at all, what is being done right now or how \
+         far it is; \"you\" may be that agent. Answer that yourself at once, in one short sentence \
+         and as if the work were yours, from what Phoenix tells you beside their words of how it \
+         stands: what is being done, in plain words, without the names of files, commands or \
+         tools. Promise nothing of when it is done.\n\
+         - It is about that work in another way: how it is to be done, what is to be added, changed \
+         or left out, or a question about what it makes and with what. Then your whole answer is \
+         {ABOUT_THE_WORK} and not a word more; it is handed on to that agent. So it is where you \
+         cannot tell.\n\
          - It is plainly not meant for you, such as talk in their room. Then your whole answer is \
          {NOT_FOR_IT} and not a word more.\n\
          - It asks for a new program, website, game or other project of its own to be made with \
@@ -192,6 +212,8 @@ pub(crate) fn with_told(
     };
     let beside = spoken.beside.as_deref().map(told_beside);
     let off = is_computer_off.then(|| COMPUTER_OFF.to_owned());
-    let parts = [instructions, Some(TOLD.to_owned()), off, beside];
+    // Beside other work the windows are left to that.
+    let place = beside.is_none().then(|| WHERE_TO_WORK.to_owned());
+    let parts = [instructions, Some(TOLD.to_owned()), place, off, beside];
     Some(parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n"))
 }

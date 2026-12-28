@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DILLER } from "../dil/dil";
@@ -38,7 +38,6 @@ interface Ek {
 
 function ac(ek: Ek = {}) {
   const cagrilar = {
-    onAjan: vi.fn(),
     onModel: vi.fn(),
     onCaba: vi.fn(),
     onBak: vi.fn(),
@@ -60,19 +59,47 @@ function ac(ek: Ek = {}) {
   return cagrilar;
 }
 
+const BOS = {
+  raporlar: [CLAUDE],
+  secilenAjan: "claude",
+  secilenModel: null,
+  secilenCaba: null,
+  listeler: new Map(),
+  onModel: vi.fn(),
+  onCaba: vi.fn(),
+  onBak: vi.fn(),
+  onListele: vi.fn(),
+  onYenidenTara: vi.fn(),
+  onHesaplar: vi.fn(),
+} as const;
 const HAZIR: [AjanTuru, ModelListesi] = [
   "claude",
   { durum: "hazir", modeller: [OPUS, HAIKU, LUNA] },
 ];
 const dugme = (ad: RegExp | string) => screen.getByRole("button", { name: ad });
-const modeller = () => within(screen.getByRole("group", { name: "Claude Code" }));
-const caba = () => within(screen.getByRole("group", { name: "Çaba" }));
-const adlar = (ogeler: HTMLElement[]) => ogeler.map((oge) => oge.textContent);
+const grup = (ad: string) => within(screen.getByRole("group", { name: ad }));
+const modeller = () => grup("Claude Code");
+const cabayiAc = async () => {
+  await userEvent.click(dugme(/^Çaba/));
+  return grup("Çaba");
+};
+const adlar = (ogeler: HTMLElement[]) =>
+  ogeler.map((oge) => oge.querySelector("span")?.textContent);
 const basili = (bolum: ReturnType<typeof within>) =>
   adlar(bolum.getAllByRole("button", { pressed: true }));
+const bas = async (tuslar: string) => {
+  await userEvent.keyboard(tuslar);
+  return document.activeElement;
+};
+const model = (ad: string): AgentModel => ({
+  id: ad.toLowerCase(),
+  name: ad,
+  description: "",
+  is_default: false,
+});
 
-describe("the agent and model menu", () => {
-  it("has the list of the agent it opens on looked at, and of no other", () => {
+describe("the model menu", () => {
+  it("has the list of the agent that works looked at, and of no other", () => {
     const { onBak, onListele } = ac();
 
     expect(onBak.mock.calls).toEqual([["claude"]]);
@@ -83,7 +110,7 @@ describe("the agent and model menu", () => {
     ac({ listeler: [["claude", { durum: "yukleniyor" }]] });
 
     expect(screen.getByRole("status").textContent).toBe("Claude Code model listesini veriyor");
-    expect(basili(modeller())).toEqual(["Varsayılan modelClaude Code kendi seçer"]);
+    expect(basili(modeller())).toEqual(["Varsayılan model"]);
   });
 
   it("keeps the models in use while a new list is asked for, and says so", () => {
@@ -96,15 +123,26 @@ describe("the agent and model menu", () => {
   it("marks the CLI's default until another model is chosen", () => {
     ac({ listeler: [HAZIR] });
 
-    expect(screen.getByRole("status").textContent).toBe("3 model");
-    expect(basili(modeller())).toEqual(["OpusMost capablevarsayılan"]);
+    expect(basili(modeller())).toEqual(["Opus"]);
+    expect(dugme(/^Opus/).textContent).toBe("Opusvarsayılan");
     expect(screen.queryByText("Varsayılan model")).toBeNull();
+  });
+
+  it("names the model behind Claude's own word for its default", () => {
+    const kendi = {
+      ...OPUS,
+      name: "Default (recommended)",
+      description: "Opus 5.6 · Best for complex tasks",
+    };
+    ac({ listeler: [["claude", { durum: "hazir", modeller: [kendi, HAIKU] }]] });
+
+    expect(modeller().getAllByRole("button")[0]?.textContent).toBe("VarsayılanOpus 5.6");
   });
 
   it("marks the chosen model instead of the default", () => {
     ac({ listeler: [HAZIR], secilenModel: HAIKU });
 
-    expect(basili(modeller())).toEqual(["HaikuFastest"]);
+    expect(basili(modeller())).toEqual(["Haiku"]);
   });
 
   it("leaves the choice to the agent when its default is picked", async () => {
@@ -119,8 +157,124 @@ describe("the agent and model menu", () => {
     ]);
   });
 
+  it("keeps a long list short, with the chosen model in sight and the others beside it", async () => {
+    const hepsi = [OPUS, ...["Bir", "İki", "Üç", "Dört", "Beş", "Altı", "Yedi"].map(model)];
+    const { onModel } = ac({
+      listeler: [["claude", { durum: "hazir", modeller: hepsi }]],
+      secilenModel: hepsi[7],
+    });
+    expect(adlar(modeller().getAllByRole("button"))).toEqual([
+      "Opus",
+      "Bir",
+      "İki",
+      "Üç",
+      "Dört",
+      "Yedi",
+    ]);
+
+    await userEvent.click(dugme("Daha fazla model"));
+    expect(adlar(grup("Daha fazla model").getAllByRole("button"))).toEqual(["Beş", "Altı"]);
+    await userEvent.click(dugme("Altı"));
+
+    expect(onModel).toHaveBeenCalledExactlyOnceWith("claude", hepsi[6]);
+    expect(screen.queryByRole("group", { name: "Daha fazla model" })).toBeNull();
+  });
+
+  it("shows another agent's models beside it, and picks the agent with the model", async () => {
+    const { onBak, onModel } = ac({
+      listeler: [HAZIR, ["codex", { durum: "hazir", modeller: [{ ...OPUS, name: "GPT" }, LUNA] }]],
+    });
+
+    await userEvent.click(dugme("Codex CLI · hazır"));
+
+    expect(onBak.mock.calls).toEqual([["claude"], ["codex"]]);
+    expect(onModel).not.toHaveBeenCalled();
+    expect(grup("Codex CLI").queryByRole("button", { pressed: true })).toBeNull();
+    await userEvent.click(grup("Codex CLI").getByRole("button", { name: /^Luna/ }));
+    expect(onModel).toHaveBeenCalledExactlyOnceWith("codex", LUNA);
+    expect(screen.queryByRole("group", { name: "Codex CLI" })).toBeNull();
+  });
+
+  it("opens what the pointer rests on, and closes it over a row that opens nothing", async () => {
+    ac({ listeler: [HAZIR] });
+
+    await userEvent.hover(dugme(/^Çaba/));
+    expect(await screen.findByRole("group", { name: "Çaba" })).toBeTruthy();
+    await userEvent.hover(dugme(/^Haiku/));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull());
+  });
+
+  it("stays open when the pointer goes over to what it opened", async () => {
+    ac({ listeler: [HAZIR] });
+    const caba = await cabayiAc();
+
+    await userEvent.hover(dugme(/^Haiku/));
+    await userEvent.hover(caba.getByRole("button", { name: /^Yüksek/ }));
+    await new Promise((bitti) => setTimeout(bitti, 250));
+
+    expect(screen.getByRole("group", { name: "Çaba" })).toBeTruthy();
+  });
+
+  it("opens in its own place where there is no room beside it, with a way back", async () => {
+    const en = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(420);
+    ac({ listeler: [HAZIR] });
+
+    await cabayiAc();
+    expect(screen.queryByRole("group", { name: "Claude Code" })).toBeNull();
+    await userEvent.click(dugme("Geri"));
+
+    expect(modeller().getByRole("button", { name: /^Opus/ })).toBeTruthy();
+    expect(document.activeElement).toBe(dugme(/^Çaba/));
+    en.mockRestore();
+  });
+
+  it.each([
+    ["over the composer at the foot of the page", 640, null],
+    ["under one that stands in the middle, where it would be cut off above", 300, "98px"],
+    ["over a part of one that leaves too little room on both sides", 330, "80px"],
+  ])("stands %s", (_yer, ust, tepe) => {
+    const olcu = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, ust, 800, this.className === "comp" ? 90 : 0);
+      });
+    const { container } = render(
+      <div className="compwrap">
+        <div className="sec-yer">
+          <AjanModelMenusu {...BOS} />
+        </div>
+        <div className="comp" />
+      </div>,
+    );
+    const menu = container.querySelector<HTMLElement>(".sec-menu");
+
+    expect(menu?.classList.contains("altta")).toBe(tepe !== null);
+    expect(menu?.style.top).toBe(tepe ?? "");
+    olcu.mockRestore();
+  });
+
+  it("is drawn smaller where not all of it would fit, and never below what can be read", () => {
+    const boy = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400);
+    const olcegi = (yer: string) => {
+      const { container, unmount } = render(
+        <div>
+          <style>{`.sec-kutu { max-height: ${yer} }`}</style>
+          <AjanModelMenusu {...BOS} />
+        </div>,
+      );
+      const { zoom, maxHeight } = (container.querySelector(".sec-kutu") as HTMLElement).style;
+      unmount();
+      return [zoom, maxHeight];
+    };
+
+    expect(olcegi("420px")).toEqual(["", ""]);
+    expect(olcegi("320px")).toEqual(["0.8", "400px"]);
+    expect(olcegi("100px")[0]).toBe("0.72");
+    boy.mockRestore();
+  });
+
   it("shows why an agent cannot start without choosing it or asking it anything", async () => {
-    const { onAjan, onBak, onYenidenTara } = ac({
+    const { onModel, onBak, onYenidenTara } = ac({
       raporlar: [CLAUDE, { ...CODEX, state: { status: "login_required" } }],
       listeler: [HAZIR],
     });
@@ -128,48 +282,43 @@ describe("the agent and model menu", () => {
     await userEvent.click(dugme("Codex CLI · giriş gerekiyor"));
 
     expect(screen.getByText(/^Codex CLI.* giriş yapılmamış$/)).toBeTruthy();
-    expect(onAjan).not.toHaveBeenCalled();
+    expect(onModel).not.toHaveBeenCalled();
     expect(onBak.mock.calls).toEqual([["claude"]]);
-    expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull();
     await userEvent.click(dugme("Yeniden dene"));
     expect(onYenidenTara).toHaveBeenCalledOnce();
   });
 
-  it("is walked with the arrow keys: agents and models side by side, the efforts below", async () => {
-    ac({ listeler: [HAZIR], secilenCaba: "xhigh" });
-    const bas = async (tuslar: string) => {
-      await userEvent.keyboard(tuslar);
-      return document.activeElement;
-    };
-    expect(document.activeElement).toBe(dugme(/^Claude Code/));
+  it("is walked with the arrow keys, into what a row opens and out of it", async () => {
+    const { onCaba } = ac({ listeler: [HAZIR], secilenCaba: "xhigh" });
+    await waitFor(() => expect(document.activeElement).toBe(dugme(/^Opus/)));
 
-    expect(await bas("{ArrowDown}")).toBe(dugme(/^Codex CLI/));
-    expect(await bas("{ArrowRight}")).toBe(dugme(/^Opus/));
-    expect(await bas("{ArrowUp}")).toBe(dugme(/^Opus/));
-    expect(await bas("{ArrowDown}{ArrowDown}")).toBe(dugme(/^Luna/));
-    expect(await bas("{ArrowRight}")).toBe(dugme(/^Luna/));
-    expect(await bas("{ArrowDown}")).toBe(dugme("Ekstra"));
-    expect(await bas("{ArrowRight}")).toBe(dugme("Maksimum"));
-    expect(await bas("{ArrowRight}")).toBe(dugme("Maksimum"));
-    expect(await bas("{ArrowDown}")).toBe(dugme("Hesaplar ve modeller"));
-    expect(await bas("{ArrowUp}{ArrowUp}")).toBe(dugme(/^Opus/));
-    expect(await bas("{ArrowLeft}")).toBe(dugme(/^Claude Code/));
+    expect(await bas("{ArrowDown}")).toBe(dugme(/^Haiku/));
+    expect(await bas("{ArrowRight}")).toBe(dugme(/^Haiku/));
+    expect(await bas("{ArrowDown}{ArrowDown}")).toBe(dugme(/^Çaba/));
+    await bas("{ArrowRight}");
+    await waitFor(() => expect(document.activeElement).toBe(dugme(/^Ekstra/)));
+    expect(await bas("{ArrowUp}")).toBe(dugme(/^Yüksek/));
+    await bas("{ArrowLeft}");
+    await waitFor(() => expect(document.activeElement).toBe(dugme(/^Çaba/)));
+    expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull();
+    expect(onCaba).not.toHaveBeenCalled();
   });
 
-  it("marks the rules' row while they pick, until an agent that cannot start is looked at", async () => {
-    const isaretli = () =>
-      [...document.querySelectorAll(".sec-ajan.on")].map((oge) => oge.textContent);
-    ac({
-      raporlar: [CLAUDE, { ...CODEX, state: { status: "cli_missing" } }],
-      listeler: [HAZIR],
-      kurallarSecili: true,
-    });
-    expect(isaretli()).toEqual(["Kurallar seçsin"]);
+  it("picks a model by its digit", async () => {
+    const { onModel } = ac({ listeler: [HAZIR] });
+    await waitFor(() => expect(document.activeElement).toBe(dugme(/^Opus/)));
+
+    await bas("3");
+    await bas("9");
+
+    expect(onModel.mock.calls).toEqual([["claude", LUNA]]);
+  });
+
+  it("marks the rules' row and no model while they pick", () => {
+    ac({ listeler: [HAZIR], kurallarSecili: true });
+
+    expect(dugme("Kurallar seçsin").getAttribute("aria-pressed")).toBe("true");
     expect(modeller().queryByRole("button", { pressed: true })).toBeNull();
-
-    await userEvent.click(dugme("Codex CLI · kurulu değil"));
-
-    expect(isaretli()).toEqual(["CxCodex"]);
   });
 
   it("keeps the focus in the menu when the list is asked for again", async () => {
@@ -178,39 +327,42 @@ describe("the agent and model menu", () => {
     await userEvent.click(dugme("Yeniden dene"));
 
     expect(onListele).toHaveBeenCalledExactlyOnceWith("claude");
-    expect(document.activeElement).toBe(dugme(/^Claude Code/));
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(dugme("Yeniden dene"));
   });
 });
 
 describe("the effort in the menu", () => {
   it("is offered as the CLI lists it for the model that would run", async () => {
     const { onCaba } = ac({ listeler: [HAZIR] });
+    expect(dugme(/^Çaba/).textContent).toBe("ÇabaVarsayılan");
 
-    expect(adlar(caba().getAllByRole("button"))).toEqual([
+    const caba = await cabayiAc();
+
+    expect(adlar(caba.getAllByRole("button"))).toEqual([
       "Varsayılan",
       "Düşük",
       "Yüksek",
       "Ekstra",
       "Maksimum",
     ]);
-    expect(basili(caba())).toEqual(["Varsayılan"]);
-    await userEvent.click(caba().getByRole("button", { name: "Maksimum" }));
+    expect(basili(caba)).toEqual(["Varsayılan"]);
+    await userEvent.click(caba.getByRole("button", { name: /^Maksimum/ }));
     expect(onCaba).toHaveBeenCalledExactlyOnceWith("max");
+    expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull();
   });
 
-  it("goes with the chosen model, and keeps a word Phoenix does not know as it is", () => {
+  it("goes with the chosen model, and keeps a word Phoenix does not know as it is", async () => {
     ac({ listeler: [HAZIR], secilenModel: LUNA, secilenCaba: "turbo" });
+    expect(dugme(/^Çaba/).textContent).toBe("Çabaturbo");
 
-    expect(adlar(caba().getAllByRole("button"))).toEqual([
-      "Varsayılan",
-      "minimal",
-      "Orta",
-      "turbo",
-    ]);
-    expect(basili(caba())).toEqual(["turbo"]);
+    const caba = await cabayiAc();
+
+    expect(adlar(caba.getAllByRole("button"))).toEqual(["Varsayılan", "minimal", "Orta", "turbo"]);
+    expect(basili(caba)).toEqual(["turbo"]);
   });
 
-  it("has the names of the agent that is picked", () => {
+  it("has the names of the agent that is picked", async () => {
     render(
       <AjanModelMenusu
         raporlar={[CLAUDE, CODEX]}
@@ -218,7 +370,6 @@ describe("the effort in the menu", () => {
         secilenModel={null}
         secilenCaba="low"
         listeler={new Map([["codex", { durum: "hazir", modeller: [{ ...OPUS, name: "GPT" }] }]])}
-        onAjan={vi.fn()}
         onModel={vi.fn()}
         onCaba={vi.fn()}
         onBak={vi.fn()}
@@ -228,8 +379,10 @@ describe("the effort in the menu", () => {
       />,
     );
 
-    expect(basili(caba())).toEqual(["Hafif"]);
-    expect(adlar(caba().getAllByRole("button")).slice(2)).toEqual([
+    const caba = await cabayiAc();
+
+    expect(basili(caba)).toEqual(["Hafif"]);
+    expect(adlar(caba.getAllByRole("button")).slice(2)).toEqual([
       "Yüksek",
       "Ekstra yüksek",
       "Maksimum",
@@ -239,16 +392,16 @@ describe("the effort in the menu", () => {
   it("can be left to the agent again", async () => {
     const { onCaba } = ac({ listeler: [HAZIR], secilenCaba: "high" });
 
-    await userEvent.click(caba().getByRole("button", { name: "Varsayılan" }));
+    await userEvent.click((await cabayiAc()).getByRole("button", { name: "Varsayılan" }));
 
     expect(onCaba).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it("is not there for a model without one, nor while the rules pick", () => {
     ac({ listeler: [HAZIR], secilenModel: HAIKU });
-    expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Çaba/ })).toBeNull();
     ac({ listeler: [HAZIR], kurallarSecili: true });
-    expect(screen.queryByRole("group", { name: "Çaba" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Çaba/ })).toBeNull();
   });
 });
 

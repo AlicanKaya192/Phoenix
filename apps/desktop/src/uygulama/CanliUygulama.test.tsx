@@ -1250,11 +1250,12 @@ describe("CanliUygulama: a message written while a turn runs", () => {
   it("offers the three deliveries while the turn runs, queueing by default", async () => {
     await turSuruyor();
 
-    const secici = screen.getByRole("group", { name: "Gönderim biçimi" });
+    await userEvent.click(screen.getByRole("button", { name: "Gönderim biçimi: Kuyruğa al" }));
+    const secici = screen.getByRole("listbox", { name: "Gönderim biçimi" });
     expect(
       within(secici)
-        .getAllByRole("button")
-        .map((dugme) => [dugme.textContent, dugme.getAttribute("aria-pressed")]),
+        .getAllByRole("option")
+        .map((dugme) => [dugme.textContent, dugme.getAttribute("aria-selected")]),
     ).toEqual([
       ["Kuyruğa al", "true"],
       ["Araya sok", "false"],
@@ -1270,7 +1271,8 @@ describe("CanliUygulama: a message written while a turn runs", () => {
   ])("sends with %s as %s, then goes back to queueing", async (secenek, teslim) => {
     await turSuruyor();
 
-    await userEvent.click(screen.getByRole("button", { name: secenek }));
+    await userEvent.click(screen.getByRole("button", { name: /^Gönderim biçimi/ }));
+    await userEvent.click(screen.getByRole("option", { name: secenek }));
     await yazVeGonder("şimdi bunu yap");
 
     await waitFor(() =>
@@ -1281,9 +1283,38 @@ describe("CanliUygulama: a message written while a turn runs", () => {
         },
       ]),
     );
-    expect(screen.getByRole("button", { name: "Kuyruğa al" }).getAttribute("aria-pressed")).toBe(
-      "true",
+    expect(screen.getByRole("button", { name: "Gönderim biçimi: Kuyruğa al" })).toBeTruthy();
+  });
+
+  it("shows beside the chat what is written right now, and hides it again", async () => {
+    await turSuruyor();
+    const dugme = () => screen.getByRole("button", { name: "Canlı kod ve sonuç" });
+    await userEvent.click(dugme());
+    cekirdek.yayinla(
+      olay("s-yeni", {
+        type: "tool_started",
+        tool_use_id: "y",
+        tool: "Write",
+        input: { file_path: "a.py", content: "x = 1" },
+      }),
     );
+    expect(screen.getByRole("region", { name: "a.py" }).textContent).toContain("x = 1");
+    await userEvent.click(dugme());
+    expect(screen.queryByRole("region", { name: "a.py" })).toBeNull();
+  });
+
+  it("stops the turn where there is nothing to send, and sends where there is", async () => {
+    await turSuruyor();
+
+    await userEvent.type(yazmaKutusu(), "bir de");
+    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Gönder" })).toBeTruthy();
+    await userEvent.clear(yazmaKutusu());
+    await userEvent.click(screen.getByRole("button", { name: "Durdur" }));
+
+    expect(cekirdek.gonderilen("stop_session")).toEqual([
+      { method: "stop_session", params: { session_id: "s-yeni" } },
+    ]);
   });
 
   it("marks the header while the agent works, so its ember line can glow", async () => {
@@ -1349,7 +1380,9 @@ describe("CanliUygulama: repeated calls", () => {
     );
 
     expect(screen.getByText("Claude aynı komutu 5 kez çalıştırdı")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Durdur" }));
+    // The composer has one too, for the turn itself.
+    const [karttaki] = screen.getAllByRole("button", { name: "Durdur" });
+    await userEvent.click(karttaki as HTMLElement);
 
     await waitFor(() =>
       expect(cekirdek.gonderilen("stop_session")).toEqual([
@@ -1365,7 +1398,7 @@ describe("CanliUygulama: repeated calls", () => {
     );
 
     expect(screen.getByText("Claude aynı komutu 3 kez çalıştırdı")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Durdur" })).toHaveLength(1);
   });
 
   it("hides the stop suggestion when the user lets the agent continue", async () => {
@@ -1376,7 +1409,7 @@ describe("CanliUygulama: repeated calls", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Devam etsin" }));
 
-    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Durdur" })).toHaveLength(1);
     expect(cekirdek.gonderilen("stop_session")).toEqual([]);
   });
 });
@@ -2004,9 +2037,19 @@ describe("CanliUygulama: choosing the agent", () => {
   const cip = () => screen.findByRole("button", { name: /^Ajan ve model: / });
   const menu = () => within(screen.getByRole("dialog", { name: "Ajan ve model" }));
 
+  const cabaSec = async (ad: string) => {
+    await userEvent.click(menu().getByRole("button", { name: /^Çaba/ }));
+    await userEvent.click(menu().getByRole("button", { name: ad }));
+  };
+
   async function codexSec(): Promise<void> {
     await userEvent.click(await cip());
     await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
+    await userEvent.click(
+      within(await menu().findByRole("group", { name: "Codex CLI" })).getByRole("button", {
+        name: /^Varsayılan/,
+      }),
+    );
     await userEvent.keyboard("{Escape}");
   }
 
@@ -2110,10 +2153,10 @@ describe("CanliUygulama: choosing the agent", () => {
     await projeSec();
     await userEvent.click(await cip());
     await userEvent.click(await menu().findByRole("button", { name: /^Opus/ }));
-    await userEvent.click(menu().getByRole("button", { name: "Ekstra" }));
+    await cabaSec("Ekstra");
     expect((await cip()).textContent).toBe("Opus· Ekstra");
 
-    await userEvent.click(menu().getByRole("button", { name: /^Default/ }));
+    await userEvent.click(menu().getByRole("button", { name: /^Varsayılan/ }));
     expect((await cip()).textContent).toBe("Claude · varsayılan model");
     await userEvent.click(menu().getByRole("button", { name: /^Opus/ }));
     expect((await cip()).textContent).toBe("Opus· Ekstra");
@@ -2137,7 +2180,7 @@ describe("CanliUygulama: choosing the agent", () => {
       await userEvent.click(await cip());
       await userEvent.click(menu().getByRole("button", { name: /^Codex CLI/ }));
       await userEvent.click(await menu().findByRole("button", { name: /^gpt-5-mini/ }));
-      await userEvent.click(menu().getByRole("button", { name: "Ekstra yüksek" }));
+      await cabaSec("Ekstra yüksek");
       cleanup();
     };
 
@@ -2230,7 +2273,6 @@ describe("CanliUygulama: choosing the agent", () => {
     it("picks another model and effort, and the next chat starts with them", async () => {
       await acikSohbet();
       await userEvent.click(await cip());
-      expect(menu().queryByRole("button", { name: /^Codex CLI/ })).toBeNull();
       await userEvent.click(await menu().findByRole("button", { name: /^Opus 5.6/ }));
       expect(cekirdek.gonderilen("change_model").at(-1)).toMatchObject({
         params: { session_id: "s-yeni", model: "opus", effort: null },
@@ -2238,7 +2280,7 @@ describe("CanliUygulama: choosing the agent", () => {
       cekirdek.yayinla(olay("s-yeni", { type: "model_changed", model: "opus", effort: null }));
 
       expect((await cip()).textContent).toBe("Opus 5.6");
-      await userEvent.click(menu().getByRole("button", { name: "Ekstra" }));
+      await cabaSec("Ekstra");
 
       expect(cekirdek.gonderilen("change_model").at(-1)).toMatchObject({
         params: { session_id: "s-yeni", model: "opus", effort: "xhigh" },
@@ -2437,7 +2479,7 @@ describe("CanliUygulama: choosing the agent", () => {
     ac();
 
     const satir = (await kenar().findByText("Codex işi")).closest("button") as HTMLElement;
-    expect(within(satir).getByText("Cx")).toBeTruthy();
+    expect(satir.querySelector("[data-ajan=codex]")).not.toBeNull();
     await userEvent.click(satir);
 
     expect(await screen.findByText("Selam.")).toBeTruthy();
@@ -2653,7 +2695,8 @@ describe("CanliUygulama: handing work over", () => {
       { name: /^Yeni oturum/ },
     );
     // The core learns the agent's name later; the window already knows it.
-    expect(yeni.textContent).toBe("Yeni oturumCx");
+    expect(yeni.textContent).toBe("Yeni oturum");
+    expect(yeni.querySelector("[data-ajan=codex]")).not.toBeNull();
   });
 
   it("keeps the dialog and says so when nothing was sent", async () => {

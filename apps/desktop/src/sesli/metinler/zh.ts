@@ -16,6 +16,12 @@ export const zh: SesliMetinleri = {
     alt: "你用语音说了“全部允许”。无法撤销的操作仍会询问。",
     geri: "恢复询问",
   },
+  mikrofon: {
+    kapat: "关闭麦克风",
+    ac: "打开麦克风",
+    kapandi: "麦克风已关闭",
+    acildi: "麦克风已打开",
+  },
   anlik: {
     ses: (yuzde) => `音量 ${yuzde}%`,
     sessiz: "已静音",
@@ -65,6 +71,16 @@ export const zh: SesliMetinleri = {
     sormadan: "我说的事直接做，不再询问",
     sormadanAciklama:
       "打开程序、绘图、写文件、上网搜索不等待许可。删除、发送、下载和安装仍会询问。",
+    mikrofon: "麦克风",
+    mikrofonAciklama: "关闭后，Phoenix 完全听不到你，其他功能照常。岛上的麦克风按钮作用相同。",
+    mikrofonSimdiKapali: "麦克风已关闭。Phoenix 听不到你。",
+    mikrofonTusu: "麦克风快捷键",
+    mikrofonTusuAciklama: "无论在哪个程序里，都能关闭或打开麦克风。",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "也播报其他会话",
     haberVerAciklama: "会话完成、提问或需要许可时说出它的名称。如果你正打开着该会话，则保持安静。",
     yollar: { sesli: "语音", yazi: "屏幕文字" },

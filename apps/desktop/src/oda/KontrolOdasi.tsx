@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useState } from "react";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
@@ -319,10 +319,10 @@ function MesajSatiri({ mesaj }: { mesaj: OdaMesaji }) {
   return (
     <div className="mrow">
       <div className="mh">
-        <AjanAvatari tur={mesaj.kimden} boyut={18} halka={YUZEY} />
+        <AjanLogosu tur={mesaj.kimden} boyut={18} halka={YUZEY} />
         <b>{AJAN_ADLARI[mesaj.kimden].ad}</b>
         <Simge ad="arrow" boyut={12} />
-        <AjanAvatari tur={mesaj.kime} boyut={18} halka={YUZEY} />
+        <AjanLogosu tur={mesaj.kime} boyut={18} halka={YUZEY} />
         <b>{AJAN_ADLARI[mesaj.kime].ad}</b>
         <span className="tag">{m.devir}</span>
         <span className="sp" />

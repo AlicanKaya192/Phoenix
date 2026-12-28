@@ -441,7 +441,8 @@ describe("side by side: writing", () => {
       olay("s-a", { type: "user_message", text: "çalış" }),
       olay("s-b", { type: "user_message", text: "çalış" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Kes ve yeniden başlat" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Gönderim biçimi/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Kes ve yeniden başlat" }));
     await userEvent.click(bolme(1).getByText("yanıt s-a"));
     await userEvent.type(yazmaKutusu(), "devam");
     await gonder();

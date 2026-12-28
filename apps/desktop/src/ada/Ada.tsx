@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import type { BilgisayarAdimi } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
@@ -6,9 +6,12 @@ import { ajanAdi } from "../oda/parcalar";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { komutMu } from "../sohbet/arac";
+import { AdimListesi, type AdimSatiri } from "./AdimListesi";
 import type { KarakterHali } from "./adaAyari";
 import type { AdaIcerigi } from "./adaIcerigi";
+import { type AdaAdimi, sayilanAdimlar } from "./adimlar";
 import { BasiliTut } from "./BasiliTut";
+import { MikrofonDugmesi } from "./MikrofonDugmesi";
 import { useAdaMetinleri } from "./metinler";
 import type { AdaMetinleri } from "./metinler/tr";
 import "./ada.css";
@@ -16,8 +19,8 @@ import "./ada.css";
 /** The design's widths of the closed island, by what it shows. */
 const GENISLIK: Record<Exclude<AdaIcerigi["tur"], "yok">, number> = {
   bosta: 84,
-  calisiyor: 290,
-  dusunuyor: 280,
+  calisiyor: 340,
+  dusunuyor: 340,
   cevap: 296,
   bitti: 240,
   hata: 296,
@@ -25,8 +28,6 @@ const GENISLIK: Record<Exclude<AdaIcerigi["tur"], "yok">, number> = {
 };
 /** While the user asks something on it. */
 const SORMA_GENISLIK = 580;
-/** The closed island while an agent has the user's programs open. */
-const BILGISAYARDA_GENISLIK = 330;
 const ACIK_GENISLIK = 420;
 const SERIT = { width: 240, height: 6 };
 const KAPALI_YUKSEKLIK = 50;
@@ -70,11 +71,12 @@ export function adaKutusu({ icerik, acik = false, serit = false }: AdaProps): Ku
   }
   return icerik.tur === "izin"
     ? { acik: true, genislik: GENISLIK.izin, tur: "izin" }
-    : { acik, genislik: acik ? ACIK_GENISLIK : kapaliGenislik(icerik), tur: icerik.tur };
+    : { acik, genislik: acik ? ACIK_GENISLIK : GENISLIK[icerik.tur], tur: icerik.tur };
 }
 
 /** What stands in it. */
 export function AdaIci(ozellikler: AdaProps) {
+  const m = useAdaMetinleri();
   const { icerik, acik = false, serit = false } = ozellikler;
   if (serit) {
     return null;
@@ -85,15 +87,12 @@ export function AdaIci(ozellikler: AdaProps) {
   return (
     <>
       <Ozet {...ozellikler} acik={acik} />
+      {acik && "adimlar" in icerik && (
+        <AdimListesi satirlar={satirlari(m, icerik)} adim={icerik.adim} />
+      )}
       {acik && <Eylemler {...ozellikler} oturum={icerik.tur === "bosta" ? null : icerik.oturum} />}
     </>
   );
-}
-
-function kapaliGenislik(icerik: AdaProps["icerik"]): number {
-  return "programlar" in icerik && icerik.programlar.length > 0
-    ? BILGISAYARDA_GENISLIK
-    : GENISLIK[icerik.tur];
 }
 
 export interface KutuOlcusu {
@@ -136,20 +135,45 @@ export function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
   );
 }
 
+/** Long enough to see that code is written, and too short to have to understand it. */
+const KOD_MS = 1_500;
+
+/** The code of a step that has just begun, for a moment; then what it does stands there again. */
+function useYazilanKod(son: AdaAdimi | undefined): string | null {
+  const kimlik = son?.kod ? son.kimlik : null;
+  const [gecen, setGecen] = useState<string | null>(null);
+  useEffect(() => {
+    if (kimlik !== null) {
+      const zaman = setTimeout(() => setGecen(kimlik), KOD_MS);
+      return () => clearTimeout(zaman);
+    }
+  }, [kimlik]);
+  return kimlik !== null && kimlik !== gecen ? (son?.kod ?? null) : null;
+}
+
 /** One line on the agent and one on what it does. */
 export function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
   const m = useAdaMetinleri();
   const { baslik, alt } = yazilar(m, icerik);
+  const kod = useYazilanKod("adimlar" in icerik ? icerik.adimlar.at(-1) : undefined);
   return (
     <div className="ada-bas">
       <Karakter hal={karakter} boyut={30} />
       {(icerik.tur !== "bosta" || acik) && (
         <div className="ada-yazi" role="status">
           <b>{baslik}</b>
-          <span title={alt}>{alt}</span>
+          {kod !== null && (
+            <span className="ada-kod mono" aria-hidden="true">
+              {kod}
+            </span>
+          )}
+          <span title={alt} className={kod === null ? undefined : "gizli"}>
+            {alt}
+          </span>
         </div>
       )}
       <Isaret icerik={icerik} simdiMs={simdiMs} />
+      <MikrofonDugmesi />
     </div>
   );
 }
@@ -167,14 +191,14 @@ export function yazilar(
       return (
         bilgisayarda(m, icerik, kim) ?? {
           baslik: m.calisiyor(kim),
-          alt: adimi(icerik) ?? icerik.hedef ?? icerik.baslik,
+          alt: neYapiyor(m, icerik),
         }
       );
     case "dusunuyor":
       return (
         bilgisayarda(m, icerik, kim) ?? {
           baslik: m.dusunuyor(kim),
-          alt: adimi(icerik) ?? (icerik.arac > 0 ? m.aracKullandi(icerik.arac) : icerik.baslik),
+          alt: neYapiyor(m, icerik),
         }
       );
     case "bitti":
@@ -191,21 +215,53 @@ export function yazilar(
   }
 }
 
+type Suren = Extract<AdaIcerigi, { tur: "calisiyor" | "dusunuyor" }>;
+
+/** Where it is on its own list, else what it does in plain words, else what it was asked for. */
+function neYapiyor(m: AdaMetinleri, icerik: Suren): string {
+  const son = icerik.adimlar.at(-1);
+  return adimi(icerik) ?? (son && adimSozu(m, son)) ?? icerik.baslik;
+}
+
+/** The steps of its own list where it keeps one, else what it did one after the other. */
+function satirlari(m: AdaMetinleri, { adim, adimlar }: Suren): AdimSatiri[] {
+  return adim
+    ? adim.hepsi.map(({ metin, biter }, sira) => ({ kimlik: `${sira}`, metin, biter }))
+    : sayilanAdimlar(adimlar).map((biri) => ({
+        kimlik: biri.kimlik,
+        metin: adimSozu(m, biri),
+        biter: biri.biter,
+      }));
+}
+
+/** Such as "Writing: essay.docx". */
+function adimSozu(m: AdaMetinleri, { tur, ne }: AdaAdimi): string {
+  if (ne === null) {
+    return m.adimlar[tur];
+  }
+  // What the agent says of a command says all of it.
+  return tur === "komut" ? ne : `${m.adimlar[tur]}: ${ne}`;
+}
+
 /** Such as "2/5 Paint the roof". */
-function adimi({ adim }: Extract<AdaIcerigi, { tur: "calisiyor" | "dusunuyor" }>): string | null {
+function adimi({ adim }: Suren): string | null {
   return adim ? `${adim.sira}/${adim.toplam} ${adim.metin}` : null;
 }
 
 function bilgisayarda(
   m: AdaMetinleri,
-  icerik: Extract<AdaIcerigi, { tur: "calisiyor" | "dusunuyor" }>,
+  icerik: Suren,
   kim: string,
 ): { baslik: string; alt: string } | null {
-  const { programlar, baslik } = icerik;
+  const { programlar } = icerik;
+  // A step in a window names its program itself.
+  const adinda = icerik.adimlar.at(-1)?.tur === "bilgisayar";
   return programlar.length > 0
     ? {
         baslik: m.bilgisayarda(kim),
-        alt: [programlar.join(", "), adimi(icerik) ?? baslik].filter(Boolean).join(" · "),
+        alt: [adinda ? "" : programlar.join(", "), neYapiyor(m, icerik)]
+          .filter(Boolean)
+          .join(" · "),
       }
     : null;
 }

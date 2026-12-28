@@ -50,6 +50,7 @@ use crate::page::{self, AppAnswer, AppDraft, PagesShown};
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
 use crate::plugin::Plugins;
+use crate::progress;
 use crate::question::{self, Answers, QUESTION_TOOL, questions};
 use crate::recipe::Recipes;
 use crate::recorder::{Recorder, each_readable, now_ms};
@@ -69,6 +70,7 @@ use crate::threads::{self as chat_threads, ThreadCall};
 use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::trigger::Triggers;
+use crate::unheard;
 use crate::vault::{VaultAnswer, VaultDoor, VaultKey, VaultUser};
 use crate::watcher::{Watched, Watcher};
 use crate::weather::{self, WeatherAnswer};
@@ -1891,6 +1893,7 @@ impl<L: AgentLauncher> Core<L> {
                     .with_computer_told(told, agent, request.resume.is_some())
             }
         };
+        request.instructions = progress::with_told(request.instructions, agent);
         request.compact_at = self.shared.compact_at();
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
@@ -2205,18 +2208,20 @@ impl<L: AgentLauncher> Core<L> {
             return Ok(None);
         }
         let effort = chosen_effort(&events);
-        let opening = Opening {
-            message,
-            preface: None,
-            cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
-        };
-        let started = events.into_iter().rev().find_map(|event| match event.kind {
+        let agent_session_id = events.iter().rev().find_map(|event| match &event.kind {
             EventKind::SessionStarted {
                 agent_session_id, ..
-            } => agent_session_id,
+            } => agent_session_id.clone(),
             _ => None,
         });
-        let agent_session_id = started.ok_or(CoreError::UnknownSession)?;
+        let opening = Opening {
+            message,
+            preface: match agent_session_id {
+                Some(_) => None,
+                None => unheard::preface(&events),
+            },
+            cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
+        };
         let request = LaunchRequest {
             compact_at: None,
             note: None,
@@ -2224,7 +2229,7 @@ impl<L: AgentLauncher> Core<L> {
             agent,
             session_id: session_id.to_owned(),
             cwd,
-            resume: Some(agent_session_id),
+            resume: agent_session_id,
             fork: None,
             model,
             effort,

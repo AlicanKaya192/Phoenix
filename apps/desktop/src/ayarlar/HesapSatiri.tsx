@@ -1,8 +1,8 @@
 import { ajanRengi, Olcer, PencereOlcer, yasi } from "../kullanim/Kullanim";
 import { type Kota, type KullanimDurumu, kullanimDurumu } from "../kullanim/kota";
 import { useKullanimMetinleri } from "../kullanim/metinler";
-import { AjanAvatari } from "../ortak/Avatar";
-import { AJAN_ADLARI, type AjanTuru, AVATAR_HARFI, KURULUM_SAYFASI } from "../ortak/ajanlar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { AJAN_ADLARI, type AjanTuru, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
@@ -42,19 +42,14 @@ export function HesapSatiri({ rapor, kota, an, ornekHesap, onGiris, onSayfaAc }:
 
   if (rapor.state.status === "not_allowed") {
     return (
-      <BagliOlmayan
-        harf={AVATAR_HARFI[ajan]}
-        ad={urun}
-        alt={hesapMetni(rapor, s, politika)}
-        baglanabilir={false}
-      >
+      <BagliOlmayan ajan={ajan} ad={urun} alt={hesapMetni(rapor, s, politika)} baglanabilir={false}>
         <Simge ad="lock" boyut={14} renk="var(--muted)" />
       </BagliOlmayan>
     );
   }
   if (eksik) {
     return (
-      <BagliOlmayan harf={AVATAR_HARFI[ajan]} ad={urun} alt={hesapMetni(rapor, s, politika)}>
+      <BagliOlmayan ajan={ajan} ad={urun} alt={hesapMetni(rapor, s, politika)}>
         <IkincilDugme etiket={`${urun}: ${eksik.metin}`} onClick={eksik.onClick}>
           {eksik.metin}
         </IkincilDugme>
@@ -64,7 +59,7 @@ export function HesapSatiri({ rapor, kota, an, ornekHesap, onGiris, onSayfaAc }:
   return (
     <fieldset className="hes" aria-label={urun} style={ajanRengi(ajan)}>
       <div className="hes-kim">
-        <AjanAvatari tur={ajan} boyut={AVATAR_BOYUTU} halka="var(--surface)" />
+        <AjanLogosu tur={ajan} boyut={AVATAR_BOYUTU} halka="var(--surface)" />
         <div className="pcol">
           <b>{urun}</b>
           <span>{ornekHesap ?? hesapMetni(rapor, s, politika)}</span>
@@ -119,7 +114,7 @@ function Pencereler({ durum, an }: { durum: KullanimDurumu; an: Date }) {
 }
 
 interface BagliOlmayanProps {
-  harf: string;
+  ajan: AjanTuru;
   ad: string;
   alt: string;
   /** Whether the user can connect it, and so see its usage here. */
@@ -128,14 +123,12 @@ interface BagliOlmayanProps {
 }
 
 /** An agent without an account to show; the button is what it needs. */
-export function BagliOlmayan({ harf, ad, alt, baglanabilir = true, children }: BagliOlmayanProps) {
+export function BagliOlmayan({ ajan, ad, alt, baglanabilir = true, children }: BagliOlmayanProps) {
   const m = useAyarMetinleri();
   return (
     <fieldset className="hes hes-soluk" aria-label={ad}>
       <div className="hes-kim">
-        <span className="av hes-hol" aria-hidden="true">
-          {harf}
-        </span>
+        <AjanLogosu tur={ajan} boyut={AVATAR_BOYUTU} halka="var(--surface)" bagsiz />
         <div className="pcol">
           <b>{ad}</b>
           <span>{alt}</span>

@@ -143,7 +143,10 @@
 .as .sec-menu {
   position: static;
   width: 100%;
-  height: 300px;
+}
+
+.as .sec-kutu {
+  max-height: 350px;
   border-color: var(--ada-cizgi);
   box-shadow: none;
 }

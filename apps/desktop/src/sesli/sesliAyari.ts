@@ -2,6 +2,10 @@
 export const SESLI_DILLER = ["tr", "en"] as const;
 export type SesliDil = (typeof SESLI_DILLER)[number];
 
+/** What is pressed with F9 to switch the microphone off and on, in whatever program one is. */
+export const MIKROFON_TUSLARI = ["kapali", "ctrl_shift", "alt", "ctrl_alt"] as const;
+export type MikrofonTusu = (typeof MIKROFON_TUSLARI)[number];
+
 /** How Phoenix answers what was said to it: aloud, or in writing over the screen. */
 export const CEVAP_YOLLARI = ["sesli", "yazi"] as const;
 export type CevapYolu = (typeof CEVAP_YOLLARI)[number];
@@ -18,6 +22,9 @@ export interface SesliAyari {
   ses: SesAdi;
   /** What was asked for aloud is done without a question where it can be made good again. */
   sormadan: boolean;
+  /** Phoenix hears nothing for now: the microphone itself is off, and everything else stays. */
+  mikrofonKapali: boolean;
+  mikrofonTusu: MikrofonTusu;
   /** Phoenix says when any chat is done or waits for the user, not only those they spoke in. */
   haberVer: boolean;
 }
@@ -43,6 +50,8 @@ export function kayitliSesli(
     cevap: CEVAP_YOLLARI.find((ad) => ad === ham?.cevap) ?? "sesli",
     ses: SESLER.find((ad) => ad === ham?.ses) ?? "F1",
     sormadan: ham?.sormadan !== false,
+    mikrofonKapali: ham?.mikrofonKapali === true,
+    mikrofonTusu: MIKROFON_TUSLARI.find((ad) => ad === ham?.mikrofonTusu) ?? "kapali",
     haberVer: ham?.haberVer === true,
   };
 }

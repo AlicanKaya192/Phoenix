@@ -129,8 +129,11 @@ describe("CanliUygulama: the agent a plugin brings", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Klasör seç" }));
     const secenekler = await menu();
     await userEvent.click(secenekler.getByRole("button", { name: new RegExp(m.urun) }));
-    await secenekler.findByRole("button", { name: /Örnek ajan/ });
-    expect(secenekler.queryByText("Varsayılan model")).toBeNull();
+    const ornek = await secenekler.findByRole("button", { name: /Örnek ajan/ });
+    expect(
+      within(secenekler.getByRole("group", { name: m.urun })).queryByText("Varsayılan model"),
+    ).toBeNull();
+    await userEvent.click(ornek);
     await waitFor(async () => expect((await secici()).textContent).toContain("Örnek ajan"));
     await userEvent.keyboard("{Escape}");
     await userEvent.type(kutu(), "merhaba{Enter}");
@@ -162,7 +165,7 @@ describe("CanliUygulama: the agent a plugin brings", () => {
     ac();
     const secenekler = await menu();
 
-    expect(secenekler.getByRole("button", { name: "Claude Code · hazır" })).toBeTruthy();
+    expect(secenekler.getByRole("group", { name: "Claude Code" })).toBeTruthy();
     expect(secenekler.queryByRole("button", { name: new RegExp(m.urun) })).toBeNull();
   });
 });

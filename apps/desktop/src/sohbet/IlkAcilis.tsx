@@ -1,5 +1,5 @@
-import { Avatar } from "../ortak/Avatar";
-import { AJAN_ADLARI, AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
@@ -10,8 +10,7 @@ import type { SohbetMetinleri } from "./metinler/tr";
 
 /** One row of the design's agent list. */
 export interface AjanSatiri {
-  harf: string;
-  renk: string;
+  ajan: AjanTuru;
   ad: string;
   surum: string;
   durum: "ok" | "wait" | "idle";
@@ -30,8 +29,7 @@ export function ajanSatiri(
   politika: PolitikaMetinleri,
 ): AjanSatiri {
   const ortak = {
-    harf: AVATAR_HARFI[rapor.agent],
-    renk: AVATAR_RENGI[rapor.agent],
+    ajan: rapor.agent,
     ad: AJAN_ADLARI[rapor.agent].urun,
     terminalDugmesi: null,
   };
@@ -88,7 +86,7 @@ export function IlkAcilis({ ajanlar, onKlasorSec, onYenidenTara }: IlkAcilisProp
           <div className="sgbox">
             {ajanlar.map((ajan) => (
               <div className="acc" key={ajan.ad}>
-                <Avatar harf={ajan.harf} renk={ajan.renk} boyut={34} halka="var(--surface)" />
+                <AjanLogosu tur={ajan.ajan} boyut={34} halka="var(--surface)" />
                 <div className="pcol">
                   <b>{ajan.ad}</b>
                   <span>{ajan.surum}</span>

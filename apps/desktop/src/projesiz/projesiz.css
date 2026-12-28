@@ -70,7 +70,7 @@
 }
 
 .prj-eklenen {
-  width: min(740px, 100% - 40px);
+  width: min(var(--sohbet-en), 100% - 40px);
   margin: 0 auto 8px;
   overflow-wrap: anywhere;
 }

@@ -22,6 +22,8 @@ import { BelgeTasarimi } from "../belgeler/BelgeTasarimi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
 import { CamOrnegi } from "../cam/CamOrnegi";
+import { CanliPanel } from "../canli/CanliPanel";
+import { ORNEK_CANLI } from "../canli/ornekCanli";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { DevirPenceresi } from "../devir/DevirPenceresi";
@@ -59,7 +61,7 @@ import * as oda from "../oda/ornekVeri";
 import { PanoTasarimi } from "../oda/pano/PanoTasarimi";
 import { ORNEK_ONCEKI, ORNEK_TIRMANIS } from "../onceki/ornekOnceki";
 import { OnizlemeTasarimi } from "../onizleme/OnizlemeTasarimi";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { ORNEK_PENCERE, PencereBaglami } from "../pencere/usePencere";
 import { PlanTasarimi } from "../plan/PlanTasarimi";
@@ -201,7 +203,7 @@ function SohbetYazmaKutusu({
       model={veri.MODEL}
       cip={
         <span className="chip">
-          <AjanAvatari tur="codex" boyut={16} halka="var(--surface)" />
+          <AjanLogosu tur="codex" boyut={16} halka="var(--surface)" />
           {veri.CIP}
         </span>
       }
@@ -363,11 +365,6 @@ function AjanMenusuTasarimi() {
                   secilenModel={model}
                   secilenCaba={caba}
                   listeler={veri.MODEL_LISTELERI}
-                  onAjan={(secilen) => {
-                    setAjan(secilen);
-                    setModel(null);
-                    setCaba(null);
-                  }}
                   onModel={(secilen, secilenModel) => {
                     setAjan(secilen);
                     setModel(secilenModel);
@@ -777,6 +774,24 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           />
         </FarkCercevesi>
       );
+    case "sohbet-canli":
+      return (
+        <Cerceve kenar={<SohbetKenari />}>
+          <SohbetEkrani
+            ust={ust}
+            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
+          >
+            <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
+          </SohbetEkrani>
+          <YanSutun
+            panel={{
+              ad: "canli",
+              icerik: <CanliPanel olaylar={ORNEK_CANLI} klasor={null} onKapat={hicbirSey} />,
+            }}
+            terminal={null}
+          />
+        </Cerceve>
+      );
     case "sohbet-fark-riskli":
       return (
         <FarkCercevesi ust={ust}>
@@ -954,6 +969,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
                 baglam={veri.BAGLAM}
                 model={veri.MODEL}
                 cip={<GonderimSecici secili="queue" onSec={hicbirSey} />}
+                onDurdur={hicbirSey}
                 ust={
                   <Kuyruk
                     mesajlar={veri.KUYRUK}

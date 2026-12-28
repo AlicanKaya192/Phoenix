@@ -21,7 +21,22 @@ export const de: SecimMetinleri = {
   yenileniyor: "Liste wird aktualisiert",
   yenilenemedi: "Liste nicht aktualisiert",
   caba: "Denkaufwand",
+  cabaAciklama:
+    "Mehr Denkaufwand liefert gründlichere Antworten, dauert aber länger und verbraucht dein Limit schneller.",
+  cokHarcar: "hoher Verbrauch",
+  dahaFazla: "Weitere Modelle",
+  geri: "Zurück",
   degistirilemedi: "Das Modell konnte nicht geändert werden; der Chat läuft wie bisher weiter.",
+  baska: {
+    baslik: (ad) => `Dieser Chat läuft mit ${ad}`,
+    tasinir: (ad) => `Das Gespräch zieht zu ${ad} um; du siehst vorher, was gesendet wird.`,
+    kapali: (ad) =>
+      `Um mit ${ad} weiterzumachen, muss das Verschieben von Chats erlaubt sein; es ist gerade aus.`,
+    tasinmaz: (ad) => `Ein Chat ohne Projekt kann nicht zu ${ad} umziehen.`,
+    tasi: (ad) => `Mit ${ad} fortfahren`,
+    ayar: "Einstellung öffnen",
+    yeni: (ad) => `Neuer Chat mit ${ad}`,
+  },
   yeniModel: {
     cikti: (model) => `Neues Modell: ${model}`,
     degisti: (model) => `Das Standardmodell hat sich geändert: ${model}`,

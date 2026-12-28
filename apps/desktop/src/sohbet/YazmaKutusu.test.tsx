@@ -55,6 +55,28 @@ describe("YazmaKutusu", () => {
     expect(kutu.value).toBe("merhaba\ndünya");
   });
 
+  it("does not stop a turn with the second press of the double one that sent the message", async () => {
+    const onDurdur = vi.fn();
+    render(
+      <YazmaKutusu
+        metin=""
+        onMetin={vi.fn()}
+        onGonder={vi.fn()}
+        onDurdur={onDurdur}
+        ipucu="ipucu"
+        baglam={null}
+        model="Claude"
+        cip={null}
+      />,
+    );
+    const durdur = screen.getByRole("button", { name: "Durdur" });
+
+    fireEvent.click(durdur, { detail: 2 });
+    expect(onDurdur).not.toHaveBeenCalled();
+    fireEvent.click(durdur, { detail: 1 });
+    expect(onDurdur).toHaveBeenCalledOnce();
+  });
+
   it("does not send while Enter only accepts a composed word", () => {
     const onGonder = vi.fn();
     render(<Kutu baglam={null} onGonder={onGonder} />);

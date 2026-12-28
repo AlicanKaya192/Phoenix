@@ -16,6 +16,12 @@ export const de: SesliMetinleri = {
     alt: "Du hast laut „alles erlauben“ gesagt. Was sich nicht rückgängig machen lässt, wird weiter gefragt.",
     geri: "Wieder fragen",
   },
+  mikrofon: {
+    kapat: "Mikrofon ausschalten",
+    ac: "Mikrofon einschalten",
+    kapandi: "Mikrofon aus",
+    acildi: "Mikrofon an",
+  },
   anlik: {
     ses: (yuzde) => `Lautstärke ${yuzde} %`,
     sessiz: "Stumm",
@@ -68,6 +74,17 @@ export const de: SesliMetinleri = {
     sormadan: "Gesprochenes ohne Rückfrage erledigen",
     sormadanAciklama:
       "Programme öffnen, zeichnen, Dateien schreiben oder im Web suchen wartet auf keine Erlaubnis. Löschen, Senden, Herunterladen und Installieren wird weiter gefragt.",
+    mikrofon: "Mikrofon",
+    mikrofonAciklama:
+      "Ist es aus, hört Phoenix dich gar nicht; alles andere läuft weiter. Die Mikrofontaste auf der Insel tut dasselbe.",
+    mikrofonSimdiKapali: "Das Mikrofon ist aus. Phoenix hört dich nicht.",
+    mikrofonTusu: "Tasten für das Mikrofon",
+    mikrofonTusuAciklama: "Schaltet das Mikrofon aus und ein, egal in welchem Programm du bist.",
+    mikrofonTuslari: {
+      ctrl_shift: "Strg + Umschalt + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Strg + Alt + F9",
+    },
     haberVer: "Auch von anderen Chats berichten",
     haberVerAciklama:
       "Nennt den Chat, wenn er fertig ist, etwas fragt oder eine Erlaubnis braucht. Bleibt still, wenn du diesen Chat gerade vor dir hast.",

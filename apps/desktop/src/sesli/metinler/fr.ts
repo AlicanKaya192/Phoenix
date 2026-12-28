@@ -16,6 +16,12 @@ export const fr: SesliMetinleri = {
     alt: "Vous avez dit « tout autoriser » à voix haute. Ce qui est irréversible reste demandé.",
     geri: "Redemander",
   },
+  mikrofon: {
+    kapat: "Couper le micro",
+    ac: "Activer le micro",
+    kapandi: "Micro coupé",
+    acildi: "Micro activé",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde} %`,
     sessiz: "Son coupé",
@@ -68,6 +74,17 @@ export const fr: SesliMetinleri = {
     sormadan: "Faire ce que je dis sans demander",
     sormadanAciklama:
       "Ouvrir un programme, dessiner, écrire un fichier ou chercher sur le web n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
+    mikrofon: "Microphone",
+    mikrofonAciklama:
+      "Quand il est coupé, Phoenix ne t’entend pas du tout ; le reste continue. Le bouton du micro sur l’île fait la même chose.",
+    mikrofonSimdiKapali: "Le micro est coupé. Phoenix ne t’entend pas.",
+    mikrofonTusu: "Raccourci du micro",
+    mikrofonTusuAciklama: "Coupe et active le micro, quel que soit le programme.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Maj + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "Prévenir aussi pour les autres chats",
     haberVerAciklama:
       "Dit le nom d’un chat quand il a fini, pose une question ou demande une autorisation. Reste silencieux si ce chat est ouvert devant toi.",

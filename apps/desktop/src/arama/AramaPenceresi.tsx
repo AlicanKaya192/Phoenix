@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useId, useRef } from "react";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -174,7 +174,7 @@ export function AramaPenceresi({
               onClick={() => onAc(sonuc)}
             >
               <div className="ara-ust">
-                <AjanAvatari tur={sonuc.ajan} boyut={18} halka="var(--surface)" />
+                <AjanLogosu tur={sonuc.ajan} boyut={18} halka="var(--surface)" />
                 <b>{sonuc.baslik}</b>
                 <span className="sp" />
                 <span className="faint">{tarih(sonuc.anMs)}</span>

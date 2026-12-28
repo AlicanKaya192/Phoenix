@@ -1,7 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { usePanelGenisligi } from "../belge/PanelKenari";
 import { DilBaglami } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -85,7 +85,7 @@ export function KontrolNoktalari({
                   <b>{m.neden[nokta.reason]}</b>
                   <span className="nok-kim">
                     {nokta.agent && (
-                      <AjanAvatari
+                      <AjanLogosu
                         tur={nokta.agent}
                         boyut={18}
                         halka={acik ? "var(--raised)" : "var(--side)"}

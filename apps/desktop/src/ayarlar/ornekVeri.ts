@@ -32,7 +32,11 @@ export const HESAPLAR: Partial<Record<AjanTuru, string>> = {
   claude: "2.1.332 · CLI girişi · Max",
   codex: "0.179.0 · ChatGPT girişi",
 };
-export const GEMINI = { harf: "G", ad: "Gemini CLI", alt: "kurulu değil · ACP ile bağlanır" };
+export const GEMINI = {
+  ajan: "gemini",
+  ad: "Gemini CLI",
+  alt: "kurulu değil · ACP ile bağlanır",
+} as const;
 
 export const HESAP_RAPORLARI: AgentReport[] = [
   { agent: "claude", state: { status: "ready" }, version: "2.1.332" },

@@ -1,4 +1,4 @@
-import { AjanAvatari } from "../../ortak/Avatar";
+import { AjanLogosu } from "../../ortak/AjanLogosu";
 import { Simge } from "../../ortak/Simge";
 import type { RoomAuthor } from "../../protokol/uretilen/RoomAuthor";
 import type { RoomEvent } from "../../protokol/uretilen/RoomEvent";
@@ -14,7 +14,7 @@ const MESAJ_AVATARI = 18;
 export function UyeAvatari({ uye, boyut }: { uye: RoomMember; boyut: number }) {
   const ad = ozelAd(uye);
   return ad === null ? (
-    <AjanAvatari tur={uye.agent} boyut={boyut} halka={YUZEY} />
+    <AjanLogosu tur={uye.agent} boyut={boyut} halka={YUZEY} />
   ) : (
     <OdaAvatari ajan={uye.agent} ad={ad} boyut={boyut} />
   );

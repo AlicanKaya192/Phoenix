@@ -38,6 +38,11 @@ export interface Kabuk extends PencereKabugu {
   klasorYerleri?(): Promise<KlasorYeri[]>;
   klasoruAc?(klasor: string, yer: KlasorYeri): Promise<void>;
   /**
+   * Opens a file of this computer in the program for it, or shows it in its folder where opening
+   * it would run it; rejects when it is gone. Absent where no file can be opened.
+   */
+  dosyayiAc?(yol: string): Promise<void>;
+  /**
    * Opens the agent CLI's own sign-in in a terminal window. Resolves when that
    * window closes, or at once where the system does not tell.
    */

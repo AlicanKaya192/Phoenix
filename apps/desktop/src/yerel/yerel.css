@@ -3,33 +3,26 @@
 
 /* A model's name can be as long as its server likes: in the menu it goes on to a second
  * line, on the accounts page it ends in an ellipsis. */
-.sec-model.yer-model {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 8px;
-  height: auto;
-  min-height: 32px;
-  padding-block: 6px;
-  line-height: 17px;
-}
-
-.sec-model.yer-model > b {
-  grid-area: 1 / 1;
-  max-width: none;
-  white-space: normal;
+.yer-ad {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.yer-model > .sec-aciklama {
-  grid-area: 2 / 1;
+/* The name takes the room, so the sizes stand under one another. */
+.yer-ad ~ .sp {
+  flex: none;
 }
 
-.yer-model > .sec-aciklama:empty {
+.yer-ad > small {
+  display: block;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--muted);
+}
+
+.yer-ad > small:empty {
   display: none;
-}
-
-.yer-model > svg {
-  grid-area: 1 / 3 / 3;
 }
 
 .acc > .pcol:has(+ .sp + .hes-yok),
@@ -99,7 +92,7 @@
 }
 
 .yer-boyut {
-  grid-area: 1 / 2 / 3;
+  flex: none;
   font-size: 12px;
   white-space: nowrap;
   color: var(--muted);

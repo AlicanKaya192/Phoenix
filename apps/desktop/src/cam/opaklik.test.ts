@@ -89,7 +89,7 @@ describe("with the glass on", () => {
     ["the queue over it", ".x4a-queue"],
     ["a user's message", ".umsg"],
     ["an open menu", ".acilir-kutu"],
-    ["the agent and model menu", ".sec-menu"],
+    ["the agent and model menu", ".sec-kutu"],
     ["the usage balloon", ".kul-balon"],
     ["the help balloon", ".yardim-balon"],
     ["the import dialog", ".x4a-modal"],

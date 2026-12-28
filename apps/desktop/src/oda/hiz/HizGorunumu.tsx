@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { DilBaglami } from "../../dil/dil";
-import { AjanAvatari } from "../../ortak/Avatar";
+import { AjanLogosu } from "../../ortak/AjanLogosu";
 import { AJAN_ADLARI } from "../../ortak/ajanlar";
 import { modelAdi } from "../../ortak/modelAdi";
 import { kisaSayiOndalikli } from "../../ortak/sayi";
@@ -83,7 +83,7 @@ export function HizGorunumu({ ozet, donem }: HizGorunumuProps) {
                 {ozet.modeller.map((satir) => (
                   <tr key={satir.model} className="hiz-model">
                     <td className="acell">
-                      {satir.ajan && <AjanAvatari tur={satir.ajan} boyut={24} halka={YUZEY} />}
+                      {satir.ajan && <AjanLogosu tur={satir.ajan} boyut={24} halka={YUZEY} />}
                       <span className="pcol">
                         <b title={satir.model}>{modelAdi(satir.model)}</b>
                         {satir.ajan && <span>{AJAN_ADLARI[satir.ajan].ad}</span>}
@@ -125,7 +125,7 @@ export function HizGorunumu({ ozet, donem }: HizGorunumuProps) {
                   >
                     <td className="mono faint">{saat.format(tur.anMs)}</td>
                     <td className="acell" title={modelAdi(tur.model)}>
-                      {tur.ajan && <AjanAvatari tur={tur.ajan} boyut={18} halka={YUZEY} />}
+                      {tur.ajan && <AjanLogosu tur={tur.ajan} boyut={18} halka={YUZEY} />}
                       <span className="hiz-ad">
                         {tur.ajan ? AJAN_ADLARI[tur.ajan].ad : modelAdi(tur.model)}
                       </span>

@@ -306,6 +306,11 @@
   bottom: auto;
 }
 
+.belge-yorum .sec-yan {
+  top: 0;
+  bottom: auto;
+}
+
 @container (min-width: 760px) {
   .belge-metin {
     max-width: 660px;

@@ -54,6 +54,8 @@ interface YazmaKutusuProps {
   alan?: Ref<HTMLTextAreaElement>;
   /** Beside the button that adds files: the one that adds a picture of a window. */
   resimEkle?: ReactNode;
+  /** Stops the turn that runs; the send button does it while there is nothing to send. */
+  onDurdur?: () => void;
   /** Adds files to the session; only one without a project takes them so far. */
   onEkle?: () => void;
   /** The draft that is written here, for whoever dictates it. */
@@ -96,6 +98,7 @@ export function YazmaKutusu({
   hedef,
   alan,
   resimEkle,
+  onDurdur,
   onEkle,
   dikte: dikteYeri,
 }: YazmaKutusuProps) {
@@ -163,6 +166,10 @@ export function YazmaKutusu({
     }
   };
 
+  // Whoever dictates may send before the words are there.
+  const bos = metin.trim() === "" && dikte.hal === "kapali";
+  const durdurulur = onDurdur !== undefined && bos;
+
   const ayrinti = baglam
     ? `${kisaSayi(baglam.kullanilan)} / ${kisaSayi(baglam.pencere)}`
     : b.olculmedi;
@@ -212,15 +219,16 @@ export function YazmaKutusu({
         />
         {sesli && dikteYeri && <DikteSeridi dikte={dikte} sesli={sesli} />}
         <div className="cbar">
-          <SimgeDugmesi
-            simge="plus"
-            boyut={18}
-            cesit="cerceveli"
-            etiket={m.ekle}
-            onClick={onEkle}
-          />
+          {onEkle && (
+            <SimgeDugmesi
+              simge="plus"
+              boyut={18}
+              cesit="cerceveli"
+              etiket={m.ekle}
+              onClick={onEkle}
+            />
+          )}
           {resimEkle}
-          <SimgeDugmesi simge="sliders" boyut={17} cesit="cerceveli" etiket={m.secenekler} />
           {sesli && dikteYeri && (
             <DikteDugmesi
               hal={dikte.hal}
@@ -272,9 +280,28 @@ export function YazmaKutusu({
                 <Simge ad="chev" boyut={14} />
               </button>
             )}
-            <button type="submit" className="send" aria-label={m.gonder} disabled={!onGonder}>
-              <Simge ad="up" boyut={18} kalinlik={2.2} />
-            </button>
+            {durdurulur ? (
+              <button
+                type="button"
+                className="send dur"
+                aria-label={m.turuDurdur}
+                title={m.turuDurdur}
+                // The second press of a double one that sent the message is no wish to stop it.
+                onClick={(olay) => olay.detail < 2 && onDurdur?.()}
+              >
+                <Simge ad="stop" boyut={18} kalinlik={2.2} />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="send"
+                aria-label={m.gonder}
+                title={m.gonder}
+                disabled={!onGonder || bos}
+              >
+                <Simge ad="up" boyut={18} kalinlik={2.2} />
+              </button>
+            )}
           </div>
         </div>
       </form>

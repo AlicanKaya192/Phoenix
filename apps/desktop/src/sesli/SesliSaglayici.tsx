@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { AdaBaglami } from "../ada/AdaSaglayici";
+import type { SorTusuDurumu } from "../uygulama/kabuk";
 import type {
   IndirmeSonu,
   KulakDurumu,
@@ -16,12 +17,13 @@ import type {
   SesliKabuk,
   SesParcasi,
 } from "./kabuk";
-import type { SesliAyari } from "./sesliAyari";
+import { kayitliSesli, SESLI_KAYDI, type SesliAyari } from "./sesliAyari";
 
 type Kabuk = Pick<
   SesliKabuk,
   | "kulakAyarla"
   | "kulagiDinle"
+  | "mikrofonTusu"
   | "dikteBaslat"
   | "dikteBitir"
   | "soyle"
@@ -37,6 +39,8 @@ export interface SesliSecimi {
   onDegistir: (degisen: Partial<SesliAyari>) => void;
   /** Whether the ear hears; why not, where it said so. */
   kulak: { durum: KulakDurumu; hazir: boolean; neden: SagirlikNedeni | null };
+  /** What became of the keys for the microphone. */
+  tusDurumu: SorTusuDurumu;
   dosyalar: SesDosyalari | null;
   inen: { parca: SesParcasi; bayt: number } | null;
   indirmeSorunu: { parca: SesParcasi; neden: Exclude<IndirmeSonu, "done" | "stopped"> } | null;
@@ -99,7 +103,43 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
       .catch(bildir);
   }, [kabuk, dosyalaraBak]);
 
-  const dil = ayar.acik && adaAcik ? ayar.dil : null;
+  const guncelAyar = useRef(ayar);
+  useEffect(() => {
+    guncelAyar.current = ayar;
+  });
+  const degistir = useCallback(
+    (degisen: Partial<SesliAyari>) => {
+      const yeni = { ...guncelAyar.current, ...degisen };
+      guncelAyar.current = yeni;
+      setAyar(yeni);
+      kaydet(yeni);
+    },
+    [kaydet],
+  );
+  useEffect(() => {
+    // The island has a button for the microphone, and keeps it as this page does.
+    const oku = ({ key }: StorageEvent) => {
+      if (key === SESLI_KAYDI) {
+        setAyar((onceki) => kayitliSesli(onceki.dil));
+      }
+    };
+    window.addEventListener("storage", oku);
+    return () => window.removeEventListener("storage", oku);
+  }, []);
+  const [tusDurumu, setTusDurumu] = useState<SorTusuDurumu>("off");
+  const tus = ayar.acik && adaAcik && ayar.mikrofonTusu !== "kapali" ? ayar.mikrofonTusu : null;
+  useEffect(() => {
+    let gecerli = true;
+    kabuk
+      .mikrofonTusu(tus, () => degistir({ mikrofonKapali: !guncelAyar.current.mikrofonKapali }))
+      .then((yeni) => gecerli && setTusDurumu(yeni))
+      .catch(bildir);
+    return () => {
+      gecerli = false;
+    };
+  }, [kabuk, tus, degistir]);
+
+  const dil = ayar.acik && !ayar.mikrofonKapali && adaAcik ? ayar.dil : null;
   const dinlemeHazir = dosyalar?.hearing.is_there ?? false;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once its files are there, the ear is started anew
   useEffect(() => {
@@ -139,12 +179,9 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
 
   const deger: SesliSecimi = {
     ayar,
-    onDegistir: (degisen) => {
-      const yeni = { ...ayar, ...degisen };
-      setAyar(yeni);
-      kaydet(yeni);
-    },
+    onDegistir: degistir,
     kulak: { durum, hazir, neden },
+    tusDurumu,
     dosyalar,
     inen,
     indirmeSorunu,

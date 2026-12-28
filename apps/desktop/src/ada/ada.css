@@ -219,6 +219,132 @@ html[data-ada] body {
   flex: 1;
 }
 
+/* Quiet in its corner while it listens; plain to see once nobody is heard. */
+.ada-mikrofon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ada-soluk);
+}
+
+.ada-mikrofon:hover {
+  background: var(--ada-dugme);
+  color: var(--ada-yazi);
+}
+
+.ada-mikrofon.kapali {
+  background: var(--ada-hata);
+  color: var(--ada-isaret);
+}
+
+/* Code as it is written, for a moment only. */
+.ada-yazi > .ada-kod {
+  color: var(--ada-soluk);
+  font-size: 12px;
+}
+
+.ada-yazi > .gizli {
+  position: absolute;
+  opacity: 0;
+}
+
+[data-hareket="tam"] .ada-kod {
+  animation: ada-kod 1.5s ease-in-out both;
+}
+
+@keyframes ada-kod {
+  from,
+  to {
+    opacity: 0;
+  }
+
+  15%,
+  80% {
+    opacity: 1;
+  }
+}
+
+/* Three of its steps; those before and after stand out of sight, above and below. */
+.ada-adimlar {
+  padding-left: 42px;
+  font-size: 12.5px;
+}
+
+.ada-kacinci {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ada-soluk);
+}
+
+.ada-adimlar ol {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.ada-adimlar li {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  color: var(--ada-soluk);
+}
+
+[data-hareket="tam"] .ada-adimlar li {
+  transition:
+    translate 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
+    color 0.2s ease-out;
+}
+
+@starting-style {
+  [data-hareket="tam"] .ada-adimlar li {
+    translate: 0 78px;
+  }
+}
+
+.ada-adimlar .bitti {
+  color: var(--ada-ikincil);
+}
+
+.ada-adimlar .simdi {
+  color: var(--ada-yazi);
+}
+
+.ada-adimlar .bitti svg {
+  flex: none;
+  color: var(--ada-tamam);
+}
+
+.ada-adim-soz {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ada-adim-nokta {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border-radius: 50%;
+  background: var(--ada-dugme-cizgi);
+}
+
+.simdi > .ada-adim-nokta {
+  background: var(--marka-turuncu);
+}
+
 .ada-dugme {
   position: relative;
   height: 40px;

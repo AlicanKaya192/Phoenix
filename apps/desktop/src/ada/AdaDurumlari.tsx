@@ -4,6 +4,32 @@ import "./ada.css";
 /** The design's sample states (v3b.py `island_board`), for the design-data mode only. */
 const KIMDEN = { oturum: "ornek", calisan: 1 };
 const SIMDI = 42_000;
+const ACIK: AdaProps["icerik"] = {
+  tur: "calisiyor",
+  kim: { ajan: "claude", ad: null },
+  adim: {
+    metin: "Cevapları yaz",
+    sira: 2,
+    toplam: 7,
+    hepsi: [
+      "Ödevi oku",
+      "Cevapları yaz",
+      "Kaynakları ekle",
+      "Yazımı denetle",
+      "Kapağı hazırla",
+      "PDF yap",
+      "Klasöre koy",
+    ].map((metin, sira) => ({ metin, biter: sira < 1 })),
+  },
+  adimlar: [
+    { kimlik: "1", tur: "oku", ne: "odev.docx", kod: null, biter: true },
+    { kimlik: "2", tur: "web", ne: "medeni hukuk ehliyet türleri", kod: null, biter: true },
+    { kimlik: "3", tur: "yaz", ne: "cevaplar.md", kod: null, biter: false },
+  ],
+  baslik: "",
+  programlar: [],
+  ...KIMDEN,
+};
 const DURUMLAR: [ad: string, icerik: AdaProps["icerik"], serit?: boolean][] = [
   ["Gizli (uyandırma şeridi)", { tur: "bosta" }, true],
   ["Boşta", { tur: "bosta" }],
@@ -12,7 +38,7 @@ const DURUMLAR: [ad: string, icerik: AdaProps["icerik"], serit?: boolean][] = [
     {
       tur: "calisiyor",
       kim: { ajan: "claude", ad: "Uygulayıcı" },
-      hedef: "pytest · 7 / 12 test",
+      adimlar: [{ kimlik: "1", tur: "komut", ne: "12 testi çalıştır", kod: null, biter: false }],
       baslik: "",
       programlar: [],
       ...KIMDEN,
@@ -23,7 +49,7 @@ const DURUMLAR: [ad: string, icerik: AdaProps["icerik"], serit?: boolean][] = [
     {
       tur: "dusunuyor",
       kim: { ajan: "claude", ad: "Planlayıcı" },
-      arac: 3,
+      adimlar: [{ kimlik: "1", tur: "oku", ne: "odev.docx", kod: null, biter: true }],
       baslik: "",
       programlar: [],
       ...KIMDEN,
@@ -34,7 +60,7 @@ const DURUMLAR: [ad: string, icerik: AdaProps["icerik"], serit?: boolean][] = [
     {
       tur: "dusunuyor",
       kim: { ajan: "gemini", ad: null },
-      arac: 3,
+      adimlar: [{ kimlik: "1", tur: "bilgisayar", ne: "chrome · Ara", kod: null, biter: true }],
       baslik: "",
       programlar: ["chrome"],
       ...KIMDEN,
@@ -67,10 +93,11 @@ const IZIN: AdaProps["icerik"] = {
 const hicbirSey = () => {};
 
 export function AdaDurumlari() {
-  const ada = (icerik: AdaProps["icerik"], serit = false) => (
+  const ada = (icerik: AdaProps["icerik"], serit = false, acik = false) => (
     <div className="ada-alan">
       <Ada
         icerik={icerik}
+        acik={acik}
         serit={serit}
         onayVerilebilir
         karakter="sakin"
@@ -85,6 +112,10 @@ export function AdaDurumlari() {
       <figure className="genis">
         <div className="ada-masa">{ada(IZIN)}</div>
         <figcaption>Onay bekliyor (açık hâl)</figcaption>
+      </figure>
+      <figure className="genis">
+        <div className="ada-masa">{ada(ACIK, false, true)}</div>
+        <figcaption>Çalışıyor (üzerine gelince)</figcaption>
       </figure>
       {DURUMLAR.map(([ad, icerik, serit]) => (
         <figure key={ad}>

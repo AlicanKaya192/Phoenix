@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -258,7 +258,7 @@ export function FarkGorunumu({
             devreDisi={yorumlar.length === 0 || gonderiliyor}
             onClick={onGonder}
           >
-            <AjanAvatari tur={ajan} boyut={16} halka="var(--accent)" />
+            <AjanLogosu tur={ajan} boyut={16} halka="var(--accent)" />
             {m.gonder(AJAN_ADLARI[ajan].ad)}
           </IkincilDugme>
         </div>

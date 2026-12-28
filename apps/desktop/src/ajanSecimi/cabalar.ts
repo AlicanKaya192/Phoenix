@@ -53,3 +53,6 @@ export function ajaninModeli(m: SecimMetinleri, ajan: AjanTuru, caba: string | n
   const { ad } = AJAN_ADLARI[ajan];
   return caba === null ? m.cipVarsayilan(ad) : ad;
 }
+
+/** Whether it is a level that uses up what the account may use the soonest. */
+export const enCokMu = (caba: string): boolean => caba === "max" || caba === "ultra";

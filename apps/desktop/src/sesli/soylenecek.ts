@@ -1,3 +1,5 @@
+import { yollariKisalt } from "../dosyalar/dosyaYolu";
+
 const KOD_CITI = /^\s*(```|~~~)/;
 const SONU = "[.!?…][\"')\\]*_]*";
 /** Written short: the point ends no sentence. `reading.rs` says them whole. */
@@ -23,7 +25,7 @@ export function soylenecek(
 ): { metin: string; sonra: number } {
   const kalan = yanit.slice(soylenen);
   if (butun) {
-    return { metin: kalan.trim(), sonra: yanit.length };
+    return { metin: yollariKisalt(kalan.trim()), sonra: yanit.length };
   }
   let son = 0;
   for (const { 0: bitis, index } of kalan.matchAll(CUMLE_SONU)) {
@@ -32,7 +34,17 @@ export function soylenecek(
       son = yer;
     }
   }
-  return { metin: kalan.slice(0, son).trim(), sonra: soylenen + son };
+  return { metin: yollariKisalt(kalan.slice(0, son).trim()), sonra: soylenen + son };
+}
+
+/**
+ * The first sentence of what an agent says, with the space after it; `null` while it is not whole,
+ * or is none anybody would want to hear.
+ */
+export function ilkCumle(yanit: string, butun: boolean): string | null {
+  const ilk = [...yanit.matchAll(CUMLE_SONU)][0];
+  const metin = ilk ? yanit.slice(0, ilk.index + ilk[0].length) : butun ? yanit : "";
+  return metin.trim() === "" || KOD_CITI.test(metin) ? null : metin;
 }
 
 /** Where the first words of a sentence end and it begins to go into detail; no number is one. */

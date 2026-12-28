@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { usePanelGenisligi } from "../belge/PanelKenari";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -154,7 +154,7 @@ function Secim({
           className="btn2 pri"
           disabled={ajan === null || istek.trim() === "" || gonderiliyor}
         >
-          {ajan && <AjanAvatari tur={ajan} boyut={16} halka="var(--accent)" />}
+          {ajan && <AjanLogosu tur={ajan} boyut={16} halka="var(--accent)" />}
           {m.anlat(ajan ? AJAN_ADLARI[ajan].ad : null)}
         </button>
       </div>

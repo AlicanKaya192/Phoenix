@@ -202,6 +202,42 @@ describe("the way to move a chat", () => {
     });
   });
 
+  describe("from the menu of agents and models", () => {
+    const secici = () => within(screen.getByRole("dialog", { name: "Ajan ve model" }));
+    const codexeBak = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: /^Ajan ve model: / }));
+      await userEvent.click(secici().getByRole("button", { name: /^Codex CLI/ }));
+    };
+
+    it("shows what would go before anything does", async () => {
+      await sohbetiAc();
+      await codexeBak();
+      expect(secici().getByText("Bu sohbet Claude ile sürüyor")).toBeTruthy();
+      await userEvent.click(secici().getByRole("button", { name: "Codex ile sürdür" }));
+      expect(await screen.findByRole("dialog", { name: TASI })).toBeTruthy();
+      expect(cekirdek.istekler.map(({ method }) => method)).not.toContain("move_session");
+    });
+
+    it("leads to the setting while that is off, or to a new chat", async () => {
+      cekirdek.tasimaAcik = false;
+      await sohbetiAc();
+      await codexeBak();
+      expect(secici().queryByRole("button", { name: "Codex ile sürdür" })).toBeNull();
+      await userEvent.click(secici().getByRole("button", { name: "Ayarı aç" }));
+      expect(
+        await screen.findByRole("switch", { name: "Sohbeti başka sağlayıcıya taşıma" }),
+      ).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
+
+      await codexeBak();
+      await userEvent.click(secici().getByRole("button", { name: "Codex ile yeni sohbet" }));
+      expect(
+        (await screen.findByRole("button", { name: /^Ajan ve model: / })).textContent,
+      ).toContain("Codex");
+      expect(screen.queryByRole("dialog", { name: "Ajan ve model" })).toBeNull();
+    });
+  });
+
   it("leads only to another provider's agent that can be started", async () => {
     cekirdek.codex = { status: "cli_missing" };
     await sohbetiAc();

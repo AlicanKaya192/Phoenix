@@ -8,6 +8,7 @@ interface SimgeDugmesiProps {
   boyut?: number;
   kalinlik?: number;
   cesit?: "duz" | "cerceveli";
+  devreDisi?: boolean;
   onClick?: () => void;
   ref?: Ref<HTMLButtonElement>;
   children?: ReactNode;
@@ -20,6 +21,7 @@ export function SimgeDugmesi({
   boyut = 16,
   kalinlik,
   cesit = "duz",
+  devreDisi = false,
   onClick,
   ref,
   children,
@@ -31,6 +33,7 @@ export function SimgeDugmesi({
       className={cesit === "cerceveli" ? "ibtn b" : "ibtn"}
       aria-label={etiket}
       title={etiket}
+      disabled={devreDisi}
       onClick={onClick}
     >
       <Simge ad={simge} boyut={boyut} kalinlik={kalinlik} />

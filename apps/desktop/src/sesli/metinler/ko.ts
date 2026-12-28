@@ -16,6 +16,12 @@ export const ko: SesliMetinleri = {
     alt: "음성으로 “모두 허용”이라고 말했어요. 되돌릴 수 없는 작업은 계속 물어봐요.",
     geri: "다시 묻기",
   },
+  mikrofon: {
+    kapat: "마이크 끄기",
+    ac: "마이크 켜기",
+    kapandi: "마이크 꺼짐",
+    acildi: "마이크 켜짐",
+  },
   anlik: {
     ses: (yuzde) => `볼륨 ${yuzde}%`,
     sessiz: "음소거됨",
@@ -66,6 +72,17 @@ export const ko: SesliMetinleri = {
     sormadan: "말한 일은 묻지 않고 하기",
     sormadanAciklama:
       "프로그램 열기, 그리기, 파일 쓰기, 웹 검색은 허락을 기다리지 않습니다. 삭제, 전송, 내려받기, 설치는 계속 묻습니다.",
+    mikrofon: "마이크",
+    mikrofonAciklama:
+      "꺼져 있으면 Phoenix가 전혀 듣지 않으며, 나머지는 그대로 작동합니다. 아일랜드의 마이크 버튼도 똑같이 작동합니다.",
+    mikrofonSimdiKapali: "마이크가 꺼져 있습니다. Phoenix가 듣지 않습니다.",
+    mikrofonTusu: "마이크 단축키",
+    mikrofonTusuAciklama: "어떤 프로그램에서든 마이크를 끄고 켭니다.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "다른 채팅도 알려 주기",
     haberVerAciklama:
       "채팅이 끝나거나 질문하거나 허락을 구할 때 그 이름을 말합니다. 그 채팅을 앞에 열어 두고 있으면 조용히 있습니다.",

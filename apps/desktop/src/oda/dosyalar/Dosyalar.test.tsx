@@ -196,7 +196,7 @@ describe("the files tab", () => {
     await sekmeyiAc();
 
     const satir = await dosyaDugmesi(/^app\/ana\.py, değiştirildi, Codex$/);
-    expect(satir.querySelector(".av")?.textContent).toBe("Cx");
+    expect(satir.querySelector("[data-ajan=codex]")).not.toBeNull();
     expect(cekirdek.sorulan("file_difference")).toEqual([]);
     await userEvent.click(satir);
 
@@ -436,7 +436,7 @@ describe("the project's worktrees", () => {
     ]);
     expect(satirlar.map((satir) => satir?.textContent)).toEqual([
       "Proje klasörü—…/kod/odyssey",
-      "phoenix/konumCxCodex…/odyssey/.wt/konumoturum açık",
+      "phoenix/konumCodex…/odyssey/.wt/konumoturum açık",
       "phoenix/belgeBBelgeci…/odyssey/.wt/belgeaçık oturum yok",
     ]);
   });

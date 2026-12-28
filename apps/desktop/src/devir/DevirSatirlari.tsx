@@ -2,7 +2,7 @@ import { type ReactNode, useContext, useState } from "react";
 import { birlestir } from "../dil/dil";
 import type { DevirSonucu } from "../durum/devir";
 import type { DevredilenIs, GelenDevir, GidenDevir } from "../durum/sohbet";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { AjanMesaji } from "../sohbet/AjanMesaji";
@@ -24,9 +24,9 @@ interface IkiAvatarProps {
 export function IkiAvatar({ kimden, kime, halka }: IkiAvatarProps) {
   return (
     <>
-      <AjanAvatari tur={kimden} boyut={20} halka={halka} />
+      <AjanLogosu tur={kimden} boyut={20} halka={halka} />
       <Simge ad="arrow" boyut={14} />
-      <AjanAvatari tur={kime} boyut={20} halka={halka} />
+      <AjanLogosu tur={kime} boyut={20} halka={halka} />
     </>
   );
 }

@@ -24,6 +24,7 @@ const BOS: AdaSorDurumu = {
   gonder: hicbirSey,
   yeniSoru: hicbirSey,
   is: null,
+  isDurumu: () => null,
   baslatYanda: async () => null,
   ajan: "claude",
   model: OPUS,
@@ -37,7 +38,6 @@ const BOS: AdaSorDurumu = {
   listele: hicbirSey,
   yenidenTara: hicbirSey,
   yerel: null,
-  ajanSec: hicbirSey,
   modelSec: hicbirSey,
   cabaSec: hicbirSey,
   projeler: ["C:\\kod\\odyssey", "C:\\kod\\atlas"],
@@ -80,7 +80,7 @@ const KIMDEN = {
 } as const;
 const CALISIYOR = {
   tur: "calisiyor",
-  hedef: "git status",
+  adimlar: [{ kimlik: "ornek", tur: "komut", ne: "git status", kod: null, biter: false }],
   ...KIMDEN,
 } satisfies AdaIcerigi;
 const IZIN = {

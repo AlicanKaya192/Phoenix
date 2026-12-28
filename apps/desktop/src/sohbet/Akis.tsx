@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { CatalBaslangici } from "../agac/CatalBaslangici";
 import { TARAYICI_ARACI, yazilaniCikar } from "../ajanTarayicisi/adim";
 import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
@@ -11,6 +11,8 @@ import { BILGISAYAR_ARACI } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { GelenDevirKarti, GidenDevirSatiri } from "../devir/DevirSatirlari";
 import { birlestir } from "../dil/dil";
+import { YazilanDosyalar } from "../dosyalar/YazilanDosyalar";
+import { yazilanlar } from "../dosyalar/yazilanlar";
 import type {
   AjanBlogu,
   Devir,
@@ -36,7 +38,7 @@ import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
 import { OncekiOturum } from "../onceki/OncekiOturum";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { PlanKarti } from "../plan/PlanKarti";
@@ -52,7 +54,7 @@ import { YerelBildirim } from "../yerel/YerelBildirim";
 import { AjanDurumuKarti, hazirDegilMi } from "./AjanDurumuKarti";
 import { AjanMesaji } from "./AjanMesaji";
 import { AracGrubu } from "./AracGrubu";
-import { aracHedefi } from "./arac";
+import { aracHedefi, KlasorBaglami } from "./arac";
 import { YanSoru } from "./Ekler";
 import { Fark } from "./Fark";
 import { IzinKarti } from "./IzinKarti";
@@ -241,6 +243,7 @@ function AjanBlok({
   oturumuDurdur,
   altinda,
 }: AjanBlokProps) {
+  const klasor = useContext(KlasorBaglami);
   return (
     <div className="amsg">
       <Kim ajan={blok.ajan} alt={blok.alt} rol={blok.rol} kural={blok.kural} />
@@ -260,6 +263,7 @@ function AjanBlok({
           oturumuDurdur={oturumuDurdur}
         />
       ))}
+      <YazilanDosyalar dosyalar={yazilanlar(blok.parcalar, klasor)} />
       {altinda}
     </div>
   );
@@ -394,9 +398,9 @@ function DevirSatiri({ devir }: { devir: Devir }) {
   return (
     <div className="handoff">
       <span className="hl" />
-      <AjanAvatari tur={devir.kimden} boyut={20} halka="var(--bg)" />
+      <AjanLogosu tur={devir.kimden} boyut={20} halka="var(--bg)" />
       <Simge ad="arrow" boyut={14} />
-      <AjanAvatari tur={devir.kime} boyut={20} halka="var(--bg)" />
+      <AjanLogosu tur={devir.kime} boyut={20} halka="var(--bg)" />
       <span>
         {birlestir(
           m.devir(AJAN_ADLARI[devir.kimden].ad, AJAN_ADLARI[devir.kime].ad, (ad) => <b>{ad}</b>),

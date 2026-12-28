@@ -11,7 +11,22 @@ export const ptBR: AdaMetinleri = {
   bosta: "Phoenix",
   calisanYok: "Nenhum agente trabalhando",
   nedenler: { tur: "O turno terminou com erro", kapandi: "O agente fechou inesperadamente" },
-  aracKullandi: (sayi) => (sayi === 1 ? "Usou 1 ferramenta" : `Usou ${sayi} ferramentas`),
+  adimlar: {
+    yaz: "Escrita",
+    komut: "Comando",
+    oku: "Leitura",
+    ara: "Busca",
+    web: "Web",
+    bilgisayar: "Programa",
+    baska: "Ferramenta",
+    test: "Executando os testes",
+    kur: "Instalando um pacote",
+    surum: "Salvando as mudanças",
+    derle: "Compilando",
+    betik: "Executando um programa",
+    bak: "Olhando os arquivos",
+  },
+  kacinci: (sira) => `Etapa ${sira}`,
   baskaBekleyen: (sayi) =>
     sayi === 1 ? "Mais 1 pedido esperando" : `Mais ${sayi} pedidos esperando`,
   izinTuru: (arac) =>

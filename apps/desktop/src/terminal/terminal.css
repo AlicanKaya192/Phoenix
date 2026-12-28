@@ -163,14 +163,9 @@
   background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
-/* The bar at the side of what was shown, as everywhere else in the window. */
-.trm-ekran .xterm .xterm-scrollable-element > .scrollbar > .slider {
-  border-radius: 5px;
-  background: var(--kaydirma, var(--line));
-}
-
-.trm-ekran .xterm .xterm-scrollable-element > .scrollbar > .slider:hover {
-  background: var(--faint);
+/* No bar here either, as everywhere else in the window. */
+.trm-ekran .xterm .xterm-scrollable-element > .scrollbar {
+  display: none;
 }
 
 .trm-bos {

@@ -16,6 +16,12 @@ export const tr = {
     alt: "Sesle “hepsini kabul et” dedin. Geri alınamayan işler yine sorulur.",
     geri: "Yine sor",
   },
+  mikrofon: {
+    kapat: "Mikrofonu kapat",
+    ac: "Mikrofonu aç",
+    kapandi: "Mikrofon kapalı",
+    acildi: "Mikrofon açık",
+  },
   anlik: {
     ses: (yuzde: number) => `Ses %${yuzde}`,
     sessiz: "Ses kapalı",
@@ -66,6 +72,17 @@ export const tr = {
     sormadan: "Sesle istediğini sormadan yap",
     sormadanAciklama:
       "Program açma, çizme, dosya yazma, internette arama gibi işler izin beklemez. Silme, gönderme, internetten indirme ve kurma yine sorulur.",
+    mikrofon: "Mikrofon",
+    mikrofonAciklama:
+      "Kapalıyken Phoenix seni hiç duymaz; geri kalanı çalışmaya devam eder. Ada'daki mikrofon düğmesi de aynısını yapar.",
+    mikrofonSimdiKapali: "Mikrofon kapalı. Phoenix seni duymuyor.",
+    mikrofonTusu: "Mikrofon kısayolu",
+    mikrofonTusuAciklama: "Hangi programda olursan ol mikrofonu kapatıp açar.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "Öteki sohbetleri de haber ver",
     haberVerAciklama:
       "Bir sohbet bitince, soru sorunca ya da izin isteyince adını söyler. O sohbet önünde açıksa sessiz kalır.",

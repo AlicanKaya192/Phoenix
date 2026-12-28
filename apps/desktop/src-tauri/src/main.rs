@@ -11,6 +11,7 @@ mod background;
 mod core_process;
 mod diagnostics;
 mod discord;
+mod files;
 mod folders;
 mod island;
 mod kept_file;
@@ -233,6 +234,21 @@ async fn open_folder(app: AppHandle, folder: String, place: folders::Place) -> R
         .map_err(|error| format!("Klasör açılamadı: {error}"))
 }
 
+/// Opens what an agent wrote or names, when the user presses it.
+#[tauri::command]
+async fn open_file(app: AppHandle, path: String) -> Result<(), String> {
+    let file = files::local_file(&path)?;
+    let way = files::way(file);
+    if way == files::Way::Text && files::edit(file)? {
+        return Ok(());
+    }
+    let opened = match way {
+        files::Way::Program => app.opener().open_path(&path, None::<&str>),
+        files::Way::Text | files::Way::Folder => app.opener().reveal_item_in_dir(file),
+    };
+    opened.map_err(|error| format!("Dosya açılamadı: {error}"))
+}
+
 /// Waits as long as the user takes to sign in, so it runs off the main thread.
 #[tauri::command]
 async fn open_sign_in_terminal(agent: sign_in::Agent) -> Result<(), String> {
@@ -355,6 +371,7 @@ fn main() {
         .manage(discord::Presence::default())
         .manage(island::Island::default())
         .manage(island::Asking::default())
+        .manage(island::MicrophoneKey::default())
         .manage(marks::Marks::default())
         .manage(speech::Speech::default())
         .manage(speech_files::Fetching::default())
@@ -404,6 +421,7 @@ fn main() {
             open_sign_in_terminal,
             folder_places,
             open_folder,
+            open_file,
             autostart_enabled,
             set_autostart,
             set_discord_status,
@@ -411,6 +429,7 @@ fn main() {
             island::set_island,
             island::place_island,
             island::set_ask_key,
+            island::set_microphone_key,
             island::hear_ask_key,
             island::show_main_window,
             marks::show_mark,

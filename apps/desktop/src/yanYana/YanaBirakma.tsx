@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { birlestir } from "../dil/dil";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { useYanYanaMetinleri } from "./metinler";
@@ -66,7 +66,7 @@ export function TasinanOturum({ baslik, hal, ajanlar, x, y }: TasinanOturumProps
       <span className="stitle">{baslik}</span>
       <span className="stack">
         {ajanlar.map((ajan) => (
-          <AjanAvatari key={ajan} tur={ajan} boyut={18} halka="var(--surface)" />
+          <AjanLogosu key={ajan} tur={ajan} boyut={18} halka="var(--surface)" />
         ))}
       </span>
     </div>

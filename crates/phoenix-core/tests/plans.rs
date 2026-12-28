@@ -4,7 +4,7 @@
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, BrokerAnswer, Core, CoreError,
     KeepAwake, LaunchRequest, ModelsError, NewSession, OwnSkills, OwnToolCall, PermissionSettings,
-    PlanReply, Recorder, Start, WARN_AT,
+    PlanReply, Recorder, Start, WARN_AT, WHAT_THE_USER_SEES,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
@@ -1410,7 +1410,7 @@ impl Harness {
 async fn every_agent_is_told_of_phoenixs_skills_and_only_of_those() {
     let mut harness = harness("beceri-duyuru");
     harness.session(AgentKind::Claude).await;
-    assert_eq!(harness.told(), "", "there is none yet");
+    assert_eq!(harness.told(), WHAT_THE_USER_SEES, "there is none yet");
     harness.put_skill("beceriler", "ozet", "Bizden.");
     harness.put_skill("ev/.claude/skills", "kendinin", "Programdan.");
 

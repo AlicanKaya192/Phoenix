@@ -1,5 +1,5 @@
 import { useZamanYazisi } from "../devir/baglam";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -39,7 +39,7 @@ export function OnerilenOturumlar({ oneriler, onSurdur, simdi }: OnerilenOturuml
       <div className="sgbox">
         {oneriler.map((oneri) => (
           <div className="acc" key={oneri.kimlik}>
-            <AjanAvatari tur={oneri.ajan} boyut={30} halka="var(--surface)" />
+            <AjanLogosu tur={oneri.ajan} boyut={30} halka="var(--surface)" />
             <div className="pcol">
               <b className="prj-baslik">{oneri.baslik}</b>
               <span>{m.neden[oneri.neden]}</span>

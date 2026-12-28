@@ -233,7 +233,8 @@ describe("quoting in a chat", () => {
     cekirdek.kayitlar["s-1"]?.pop();
     await ac();
     await cubuktan("Durum ne?", "Alıntıla");
-    await userEvent.click(screen.getByRole("button", { name: dugme }));
+    await userEvent.click(screen.getByRole("button", { name: /^Gönderim biçimi/ }));
+    await userEvent.click(screen.getByRole("option", { name: dugme }));
     await userEvent.type(kutu(), "neden?{Enter}");
     expect(cekirdek.gonderilen("send_message")).toMatchObject([
       { params: { text: "> Durum ne?\n\nneden?", delivery } },

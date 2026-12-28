@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import type { Arac, FarkSatiri, Oge, Parca } from "../durum/sohbet";
-import { Avatar } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import type { OturumHali } from "./oturumHali";
@@ -293,7 +293,7 @@ export function YerelCevap() {
   return (
     <div className="amsg">
       <div className="who">
-        <Avatar harf="Q" renk="var(--local)" boyut={20} halka="var(--bg)" />
+        <AjanLogosu tur="local" boyut={20} halka="var(--bg)" />
         <b>Yerel</b>
         <span>qwen3-coder:30b</span>
       </div>

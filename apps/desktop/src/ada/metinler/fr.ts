@@ -14,7 +14,22 @@ export const fr: AdaMetinleri = {
     tur: "Le tour s’est terminé par une erreur",
     kapandi: "L’agent s’est fermé de façon inattendue",
   },
-  aracKullandi: (sayi) => (sayi === 1 ? "1 outil utilisé" : `${sayi} outils utilisés`),
+  adimlar: {
+    yaz: "Écriture",
+    komut: "Commande",
+    oku: "Lecture",
+    ara: "Recherche",
+    web: "Web",
+    bilgisayar: "Programme",
+    baska: "Outil",
+    test: "Lancement des tests",
+    kur: "Installation d’un paquet",
+    surum: "Enregistrement des modifications",
+    derle: "Compilation",
+    betik: "Lancement d’un programme",
+    bak: "Consultation des fichiers",
+  },
+  kacinci: (sira) => `Étape ${sira}`,
   baskaBekleyen: (sayi) =>
     sayi === 1 ? "1 autre demande en attente" : `${sayi} autres demandes en attente`,
   izinTuru: (arac) =>

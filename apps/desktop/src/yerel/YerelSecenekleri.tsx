@@ -1,9 +1,9 @@
 import { useContext } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { Secenek } from "../ajanSecimi/satirlar";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
-import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { LocalModel } from "../protokol/uretilen/LocalModel";
@@ -119,11 +119,8 @@ export function YerelPaneli({
   const panel = neden && paneller[neden];
   if (panel) {
     return (
-      <div className="sec-panel" data-sira="0" data-yon="dikey">
-        <b>
-          <Simge ad="cpu" boyut={16} renk="var(--muted)" />
-          {panel.baslik}
-        </b>
+      <div className="sec-panel">
+        <b>{panel.baslik}</b>
         <p>{panel.aciklama}</p>
         {panel.dugme && (
           <IkincilDugme cesit="birincil" simge={panel.dugme.simge} onClick={panel.dugme.onClick}>
@@ -134,13 +131,7 @@ export function YerelPaneli({
     );
   }
   return (
-    <fieldset
-      className="sec-modeller"
-      aria-label={m.urun}
-      aria-busy={araniyor}
-      data-sira="0"
-      data-yon="dikey"
-    >
+    <fieldset className="sec-liste" aria-label={m.urun} aria-busy={araniyor}>
       {sunucuyaGore(acik).map(({ sunucu, adres, modeller }) => (
         <div key={sunucu} className="yer-sunucu">
           <div className="yer-grup">
@@ -148,23 +139,20 @@ export function YerelPaneli({
             <span className="mono">{adres}</span>
           </div>
           {modeller.map((model) => (
-            <button
+            <Secenek
               key={model.id}
-              type="button"
-              className={model.id === secili ? "sec-model yer-model on" : "sec-model yer-model"}
-              aria-pressed={model.id === secili}
+              secili={model.id === secili}
               title={model.name}
-              onClick={() => onSec(model)}
+              onBas={() => onSec(model)}
             >
-              <b className="mono">{model.name}</b>
-              <span className="sec-aciklama">{ayrinti(model)}</span>
+              <span className="yer-ad">
+                {model.name}
+                <small>{ayrinti(model)}</small>
+              </span>
               {model.size_bytes !== null && (
                 <span className="yer-boyut">{boyutMetni(model.size_bytes, dil)}</span>
               )}
-              {model.id === secili && (
-                <Simge ad="check" boyut={14} kalinlik={2.4} renk="var(--accent)" />
-              )}
-            </button>
+            </Secenek>
           ))}
         </div>
       ))}

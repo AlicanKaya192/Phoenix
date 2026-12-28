@@ -24,6 +24,7 @@ import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { adiyla } from "../sesli/sohbetEmri";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
+import { isinDurumu } from "./isDurumu";
 import { useBilgisayarIzni } from "./useBilgisayarIzni";
 import type { SurenIs } from "./useYanSoru";
 
@@ -520,7 +521,6 @@ export function useAdaSor({
       onAra: () => void aramayiAyarla(true),
       onTara: () => void tara(),
     },
-    ajanSec: (yeni: AjanTuru) => sec({ ...secim, ajan: yeni }),
     modelSec: (kimin: AjanTuru, yeni: AgentModel | null) => {
       const modeller = new Map(secim.modeller);
       if (yeni) {
@@ -564,6 +564,8 @@ export function useAdaSor({
     yolda: yoldaki !== null,
     /** The agent still works on its answer. */
     suruyor: turSuruyorMu(kayitlar),
+    /** How the work stands, for whoever is asked about it beside. */
+    isDurumu: () => isinDurumu(kayitlar, simdiMs),
     /** What it was asked for was work, not an answer. */
     isYapti: isYaptiMi(kayitlar),
     sorulan: bekleyenSoru(kayitlar),

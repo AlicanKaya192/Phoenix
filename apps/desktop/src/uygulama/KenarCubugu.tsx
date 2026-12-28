@@ -6,7 +6,7 @@ import type { AnaKip } from "../anaMenu/kip";
 import { useAnaMenuMetinleri } from "../anaMenu/metinler";
 import { kapaliAltlar, kapaliAltlariKaydet } from "../durum/kapaliAltlar";
 import type { TarihGrubu } from "../durum/oturumlar";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -343,7 +343,7 @@ function Satir({
         )}
         <span className="stack">
           {satir.ajanlar.map((ajan) => (
-            <AjanAvatari
+            <AjanLogosu
               key={ajan}
               tur={ajan}
               boyut={18}

@@ -1,10 +1,17 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useAyarMetinleri } from "../ayarlar/metinler";
-import { birlestir } from "../dil/dil";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
-import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
+import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
-import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
@@ -15,18 +22,35 @@ import { useSohbetMetinleri } from "../sohbet/metinler";
 import { secimModeli } from "../yerel/modeller";
 import { useYerelDurumu, YerelPaneli } from "../yerel/YerelSecenekleri";
 import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
-import { type AjanIsareti, AjanSatiri } from "./AjanSatiri";
 import "./ajanSecimi.css";
+import { BaskaAjan, type BaskaAjanIsleri } from "./BaskaAjan";
 import { CabaSecimi } from "./CabaSecimi";
+import { cabaAdi } from "./cabalar";
+import { HazirDegil, kullanilabilirMi } from "./HazirDegil";
+import { Modeller, ModelSatirlari, modelleriBol } from "./Modeller";
 import { useSecimMetinleri } from "./metinler";
 import type { SecimMetinleri } from "./metinler/tr";
 import type { ModelListesi } from "./modelListeleri";
+import { Acan, Secenek } from "./satirlar";
 
-type HazirDurum = Extract<AgentState, { status: "ready" | "version_untested" }>;
+/** Room for the menu and what opens beside it; with less, that opens in its place. */
+const YAN_YANA_EN = 640;
+/** The pointer crosses other rows on its way to what is open. */
+const DURMA_MS = 140;
+/** Smaller than this nobody could read it. */
+const EN_KUCUK = 0.72;
+/** The whole menu fits into this height. */
+const RAHAT_BOY = 440;
+/** In this height all its rows are still easy to read, drawn a little smaller. */
+const AZ_BOY = 350;
+/** Between the menu and the composer, as in the style sheet. */
+const ARALIK = 8;
+/** The window's title bar, which the menu is not to cover. */
+const BASLIK_BOYU = 52;
+const SECILI = '.sec-satir[aria-pressed="true"]';
 
-function kullanilabilirMi(durum: AgentState): durum is HazirDurum {
-  return durum.status === "ready" || durum.status === "version_untested";
-}
+/** What is open beside the menu: the efforts, more models, or another agent. */
+type Yanda = "caba" | "daha" | AjanTuru;
 
 interface AjanModelMenusuProps {
   raporlar: readonly AgentReport[];
@@ -36,7 +60,7 @@ interface AjanModelMenusuProps {
   /** How hard that model is to work; `null` leaves it to the agent. */
   secilenCaba: string | null;
   listeler: ReadonlyMap<AjanTuru, ModelListesi>;
-  onAjan: (ajan: AjanTuru) => void;
+  /** The model, and with it the agent. */
   onModel: (ajan: AjanTuru, model: AgentModel | null) => void;
   onCaba: (caba: string | null) => void;
   /** An agent's list is on the screen. */
@@ -47,6 +71,8 @@ interface AjanModelMenusuProps {
   onHesaplar: () => void;
   /** The models on this computer; without it the menu has no place for them. */
   yerel?: YerelSecimi;
+  /** For a chat that goes on: what can be done about the other agents. */
+  baska?: BaskaAjanIsleri;
   /** The way back to the routing rules, while they are on. */
   kurallar?: { secili: boolean; onSec: () => void };
 }
@@ -59,14 +85,16 @@ interface YerelSecimi {
   onTara: () => void;
 }
 
-/** The agent, the model and the effort a new session starts with, as the CLIs list them. */
+/**
+ * The models of the agent that works, and beside them how hard they work and the other agents:
+ * a menu of plain rows, as the CLIs list them.
+ */
 export function AjanModelMenusu({
   raporlar,
   secilenAjan,
   secilenModel,
   secilenCaba,
   listeler,
-  onAjan,
   onModel,
   onCaba,
   onBak,
@@ -74,6 +102,7 @@ export function AjanModelMenusu({
   onYenidenTara,
   onHesaplar,
   yerel,
+  baska,
   kurallar,
 }: AjanModelMenusuProps) {
   const m = useSecimMetinleri();
@@ -85,211 +114,377 @@ export function AjanModelMenusu({
   // While the rules pick, no agent is the chosen one.
   const elle = !kurallar?.secili;
   const kok = useRef<HTMLDivElement>(null);
-  // An agent that cannot start can still be looked at, to see why.
-  const [bakilan, setBakilan] = useState(secilenAjan);
-  const kurallaraBakilir = !elle && bakilan === secilenAjan;
-  const yereleBakilir = yerel !== undefined && bakilan === "local";
-  const rapor = raporlar.find((aday) => aday.agent === bakilan);
-  const liste = listeler.get(bakilan);
-  const hazir = rapor !== undefined && kullanilabilirMi(rapor.state);
-  const { urun } = AJAN_ADLARI[bakilan];
+  const { yanda, dar, yer, ac, kapat, geriDon, dur, birak } = useYanda(kok);
 
+  const raporu = (ajan: AjanTuru) => raporlar.find((aday) => aday.agent === ajan);
+  const hazirMi = (ajan: AjanTuru) => {
+    const rapor = raporu(ajan);
+    return rapor !== undefined && kullanilabilirMi(rapor.state);
+  };
+  const liste = listeler.get(secilenAjan);
   const modeller = liste?.durum === "hazir" ? liste.modeller : [];
-  const secili = elle && bakilan === secilenAjan;
+  const { gorunen, kalan } = modelleriBol(modeller, elle ? secilenModel : null);
   const calisan = secilenModel ?? modeller.find((model) => model.is_default);
-  const cabalar = secili && hazir ? calisan?.efforts : undefined;
+  const cabalar = elle && hazirMi(secilenAjan) ? calisan?.efforts : undefined;
+  const bakilan = yanda === null || yanda === "caba" || yanda === "daha" ? secilenAjan : yanda;
+  const bakilanHazir = hazirMi(bakilan);
 
   useEffect(() => {
-    kok.current?.querySelector<HTMLElement>(".sec-ajan.on")?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (hazir) {
+    if (bakilanHazir) {
       onBak(bakilan);
     }
-  }, [hazir, bakilan, onBak]);
+  }, [bakilanHazir, bakilan, onBak]);
 
-  // The chosen model may stand further down a long list.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another agent has another list
-  useEffect(() => {
-    kok.current?.querySelector(".sec-model.on")?.scrollIntoView?.({ block: "nearest" });
-  }, [bakilan, liste?.durum]);
-
-  const ajanaBas = (secilen: AgentReport) => {
-    setBakilan(secilen.agent);
-    if (kullanilabilirMi(secilen.state)) {
-      onAjan(secilen.agent);
+  const yaninaAc = (hedef: Yanda) => {
+    // Servers come and go outside this window.
+    if (hedef === "local" && yanda !== "local" && yerel?.modeller.find) {
+      yerel.onTara();
     }
+    ac(hedef);
   };
-
+  const acan = (hedef: Yanda) => ({
+    yanda: hedef,
+    acik: yanda === hedef,
+    onAc: () => {
+      yaninaAc(hedef);
+      odakla(kok.current, ".sec-yan");
+    },
+    onUzerinde: () => dur(() => yaninaAc(hedef)),
+  });
+  // What was open has been answered; the choice is seen in the menu itself.
+  const secipDon = (sec: () => void) => {
+    sec();
+    kapat();
+  };
   // The button that asked goes away while the answer is on its way; the focus must not go with it.
-  const odaklanipYap = (yap: () => void) => () => {
-    kok.current?.querySelector<HTMLElement>(".sec-ajan.on")?.focus();
+  const kutudaKal = (yap: () => void) => () => {
+    (document.activeElement?.closest(".sec-kutu") as HTMLElement | null)?.focus();
     yap();
   };
-  const yenidenListele = odaklanipYap(() => onListele(bakilan));
+
+  /** One agent: its name, and its models or why there are none. */
+  const saglayici = (ajan: AjanTuru, yanMi: boolean) => {
+    const rapor = raporu(ajan);
+    const listesi = listeler.get(ajan);
+    const hazir = hazirMi(ajan);
+    const yereldir = yerel !== undefined && ajan === "local";
+    const { ad, urun } = AJAN_ADLARI[ajan];
+    const sec = (model: AgentModel | null) => secipDon(() => onModel(ajan, model));
+    const yenile = kutudaKal(() => onListele(ajan));
+    const baskasidir = baska && ajan !== secilenAjan && (yereldir ? yerelDurumu.modelVar : hazir);
+    const suruyor = yereldir ? yerel.araniyor : hazir && listeSuruyorMu(listesi);
+    const govde = () => {
+      if (baskasidir) {
+        return <BaskaAjan ajan={ajan} simdiki={secilenAjan} isler={baska} />;
+      }
+      if (yereldir) {
+        return (
+          <YerelPaneli
+            yerel={yerel.modeller}
+            araniyor={yerel.araniyor}
+            secili={elle && secilenAjan === "local" ? (secilenModel?.id ?? null) : null}
+            onSec={(model) => sec(secimModeli(model))}
+            onAra={kutudaKal(yerel.onAra)}
+            onTara={kutudaKal(yerel.onTara)}
+            onHesaplar={onHesaplar}
+          />
+        );
+      }
+      if (rapor && !kullanilabilirMi(rapor.state)) {
+        return <HazirDegil ajan={ajan} durum={rapor.state} onYeniden={onYenidenTara} />;
+      }
+      return (
+        <Modeller
+          urun={urun}
+          hepsiAyri={ajan === "plugin"}
+          liste={listesi}
+          gorunen={yanMi ? (listesi?.durum === "hazir" ? listesi.modeller : []) : gorunen}
+          secimYok={!elle || yanMi}
+          secili={yanMi ? null : secilenModel}
+          rakamli={!yanMi}
+          onSec={sec}
+          onYeniden={yenile}
+        />
+      );
+    };
+    return (
+      <>
+        <div className="sec-bas">
+          <AjanLogosu tur={ajan} boyut={14} halka="var(--surface)" />
+          <span>{ad}</span>
+          <span className="sec-durum" role="status">
+            {suruyor && <Halka yuzde={28} boyut={11} kalinlik={2} />}
+            {yereldir ? yerel.araniyor && yerelDurumu.bilgi : hazir && listeMetni(listesi, urun, m)}
+          </span>
+          <span className="sp" />
+          {!baskasidir && (yereldir ? yerelDurumu.modelVar : listesi?.durum === "hazir") && (
+            <SimgeDugmesi
+              simge="yenile"
+              boyut={13}
+              etiket={yereldir ? s.yenidenTara : m.yenile}
+              onClick={yereldir ? yerel.onTara : yenile}
+            />
+          )}
+          {!yanMi && (
+            <SimgeDugmesi
+              simge="key"
+              boyut={13}
+              etiket={a.sayfalar.hesaplar}
+              onClick={onHesaplar}
+            />
+          )}
+        </div>
+        {govde()}
+      </>
+    );
+  };
+
+  const otekiler: readonly { ajan: AjanTuru; durum: string; hazir: boolean }[] = [
+    ...raporlar
+      .filter(({ agent }) => agent !== secilenAjan)
+      .map(({ agent, state }) => ({
+        ajan: agent,
+        durum: durumMetni(state, m, politika),
+        hazir: kullanilabilirMi(state),
+      })),
+    ...(yerel && secilenAjan !== "local"
+      ? [{ ajan: "local" as const, durum: yerelDurumu.kisa, hazir: yerelDurumu.modelVar }]
+      : []),
+  ];
 
   return (
     <div
       ref={kok}
-      className="sec-menu"
+      className={["sec-menu", dar && "dar", yer?.altta && "altta"].filter(Boolean).join(" ")}
+      style={yer?.stil}
       role="dialog"
       aria-label={m.menu}
-      onKeyDown={(olay) => okTusu(olay, kok.current)}
+      onKeyDown={(olay) => tusla(olay, geriDon)}
     >
-      <fieldset className="sec-ajanlar" aria-label={s.ajan} data-sira="0" data-yon="dikey">
+      <div
+        className="sec-kutu sec-ana"
+        tabIndex={-1}
+        hidden={dar && yanda !== null}
+        onPointerOver={(olay) => {
+          // Over a row that opens nothing, what is open goes.
+          if (!(olay.target as Element).closest(".sec-acan")) {
+            dur(kapat);
+          }
+        }}
+      >
         {kurallar && (
-          <button
-            type="button"
-            className={kurallaraBakilir ? "sec-ajan on" : "sec-ajan"}
-            aria-pressed={kurallar.secili}
-            title={yonlendirme.kurallarSecsin}
-            onClick={kurallar.onSec}
-          >
-            <Simge ad="sliders" boyut={16} />
-            <span>{yonlendirme.kurallarSecsin}</span>
-          </button>
-        )}
-        {raporlar.map((aday) => (
-          <AjanSatiri
-            key={aday.agent}
-            ajan={aday.agent}
-            durum={durumMetni(aday.state, m, politika)}
-            isaret={ISARETLER[aday.state.status]}
-            bakilan={!kurallaraBakilir && aday.agent === bakilan}
-            secili={elle && aday.agent === secilenAjan}
-            onBas={() => ajanaBas(aday)}
-          />
-        ))}
-        {yerel && (
-          <AjanSatiri
-            ajan="local"
-            durum={yerelDurumu.kisa}
-            isaret={yerelDurumu.modelVar ? null : "yok"}
-            bakilan={yereleBakilir}
-            secili={elle && secilenAjan === "local"}
-            onBas={() => {
-              setBakilan("local");
-              // Servers come and go outside this window.
-              if (yerel.modeller.find) {
-                yerel.onTara();
-              }
-            }}
-          />
-        )}
-      </fieldset>
-      {yereleBakilir ? (
-        <YerelPaneli
-          yerel={yerel.modeller}
-          araniyor={yerel.araniyor}
-          secili={secilenAjan === "local" ? (secilenModel?.id ?? null) : null}
-          onSec={(model) => onModel("local", secimModeli(model))}
-          onAra={odaklanipYap(yerel.onAra)}
-          onTara={odaklanipYap(yerel.onTara)}
-          onHesaplar={onHesaplar}
-        />
-      ) : rapor && !kullanilabilirMi(rapor.state) ? (
-        <HazirDegil ajan={bakilan} durum={rapor.state} onYeniden={onYenidenTara} />
-      ) : (
-        <Modeller
-          urun={urun}
-          hepsiAyri={bakilan === "plugin"}
-          liste={liste}
-          secimYok={!elle}
-          secili={bakilan === secilenAjan ? secilenModel : null}
-          onSec={(model) => onModel(bakilan, model)}
-          onYeniden={yenidenListele}
-        />
-      )}
-      {cabalar && (
-        <CabaSecimi ajan={bakilan} duzeyler={cabalar} secili={secilenCaba} onSec={onCaba} />
-      )}
-      <div className="sec-alt" data-sira="2" data-yon="yatay">
-        <button type="button" onClick={onHesaplar}>
-          <Simge ad="key" boyut={13} />
-          <span>{a.sayfalar.hesaplar}</span>
-        </button>
-        <span className="sp" />
-        {yereleBakilir ? (
           <>
-            <span className="sec-bilgi" role="status">
-              {yerelDurumu.bilgi}
-            </span>
-            {yerelDurumu.modelVar && (
-              <SimgeDugmesi
-                simge="yenile"
-                boyut={14}
-                etiket={s.yenidenTara}
-                onClick={yerel.onTara}
-              />
-            )}
+            <Secenek secili={kurallar.secili} onBas={kurallar.onSec}>
+              <Simge ad="sliders" boyut={15} />
+              <span className="sec-ad">{yonlendirme.kurallarSecsin}</span>
+            </Secenek>
+            <hr />
           </>
-        ) : (
-          hazir && (
-            <>
-              {(!liste || liste.durum === "yukleniyor") && (
-                <Halka yuzde={28} boyut={13} kalinlik={2} />
-              )}
-              <span className="sec-bilgi" role="status">
-                {listeMetni(liste, urun, m)}
-              </span>
-              {liste?.durum === "hazir" && (
-                <SimgeDugmesi
-                  simge="yenile"
-                  boyut={14}
-                  etiket={m.yenile}
-                  onClick={yenidenListele}
-                />
-              )}
-            </>
-          )
         )}
+        {saglayici(secilenAjan, false)}
+        {kalan.length > 0 && (
+          <Acan {...acan("daha")}>
+            <span>{m.dahaFazla}</span>
+            <span className="sp" />
+          </Acan>
+        )}
+        {cabalar && (
+          <>
+            <hr />
+            <Acan {...acan("caba")}>
+              <span>{m.caba}</span>
+              <span className="sp" />
+              <span className="sec-deger">
+                {secilenCaba === null ? m.cabaVarsayilan : cabaAdi(m, secilenAjan, secilenCaba)}
+              </span>
+            </Acan>
+          </>
+        )}
+        {otekiler.length > 0 && <hr />}
+        {otekiler.map(({ ajan, durum, hazir }) => (
+          <Acan key={ajan} etiket={`${AJAN_ADLARI[ajan].urun} · ${durum}`} {...acan(ajan)}>
+            <AjanLogosu tur={ajan} boyut={16} halka="var(--surface)" />
+            <span className={hazir ? undefined : "sec-soluk"}>{AJAN_ADLARI[ajan].ad}</span>
+            <span className="sp" />
+            {!hazir && <span className="sec-deger">{durum}</span>}
+          </Acan>
+        ))}
       </div>
+      {yanda !== null && (
+        <div className="sec-kutu sec-yan" tabIndex={-1} onPointerEnter={birak}>
+          {dar && (
+            <button type="button" className="sec-satir sec-geri" onClick={geriDon}>
+              <Simge ad="chevr" boyut={15} />
+              <span>{m.geri}</span>
+            </button>
+          )}
+          {yanda === "caba" ? (
+            cabalar && (
+              <CabaSecimi
+                ajan={secilenAjan}
+                duzeyler={cabalar}
+                secili={secilenCaba}
+                onSec={(caba) => {
+                  onCaba(caba);
+                  geriDon();
+                }}
+              />
+            )
+          ) : yanda === "daha" ? (
+            <fieldset className="sec-liste" aria-label={m.dahaFazla}>
+              <ModelSatirlari
+                modeller={kalan}
+                secimYok={!elle}
+                secili={secilenModel}
+                onSec={(model) => secipDon(() => onModel(secilenAjan, model))}
+              />
+            </fieldset>
+          ) : (
+            saglayici(yanda, true)
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-const ISARETLER: Record<AgentState["status"], AjanIsareti> = {
-  ready: null,
-  version_untested: null,
-  login_required: "uyari",
-  version_unsupported: "hata",
-  cli_missing: "yok",
-  not_allowed: "yok",
-};
+/** What is open beside the menu, and the pointer that rests on a row or leaves it. */
+function useYanda(kok: React.RefObject<HTMLDivElement | null>) {
+  const [yanda, setYanda] = useState<Yanda | null>(null);
+  const [dar, setDar] = useState(false);
+  const [yer, setYer] = useState<MenuYeri | null>(null);
+  const zaman = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Where the focus goes once it is closed. */
+  const donus = useRef<string | null>(null);
+  const birak = () => clearTimeout(zaman.current);
+
+  useLayoutEffect(() => {
+    const en = kok.current?.parentElement?.clientWidth ?? 0;
+    setDar(en > 0 && en < YAN_YANA_EN);
+    setYer(menuYeri(kok.current));
+    odakla(kok.current, ".sec-ana");
+    return () => clearTimeout(zaman.current);
+  }, [kok]);
+  // Every time it is drawn: a list may have come, or another part been opened.
+  useLayoutEffect(() => sigdir(kok.current));
+  // Only once it is drawn again can the menu's own row have the focus.
+  useLayoutEffect(() => {
+    if (yanda === null && donus.current) {
+      odakla(kok.current, ".sec-ana", donus.current);
+      donus.current = null;
+    }
+  }, [kok, yanda]);
+
+  const kapatip = (odak: string) => {
+    birak();
+    donus.current = document.activeElement?.closest(".sec-yan") ? odak : null;
+    setYanda(null);
+  };
+  return {
+    yanda,
+    dar,
+    yer,
+    ac: (hedef: Yanda) => {
+      birak();
+      setYanda(hedef);
+    },
+    /** What was chosen is seen in the menu itself. */
+    kapat: () => kapatip(SECILI),
+    /** Back to the row that opened it. */
+    geriDon: () => kapatip(`[data-yanda="${yanda}"]`),
+    /** Does it once the pointer has rested; where one covers the other, only a press opens. */
+    dur: (yap: () => void) => {
+      birak();
+      if (!dar) {
+        zaman.current = setTimeout(yap, DURMA_MS);
+      }
+    },
+    birak,
+  };
+}
+
+interface MenuYeri {
+  altta: boolean;
+  stil: CSSProperties;
+}
 
 /**
- * The arrows go along a part of the menu, as its `data-yon` says, and across it
- * to the next one: beside it in the same `data-sira`, or in the one above or below.
+ * Over the composer, or under it where that is in the middle of the page and there is more room.
+ * With too little on both sides it lies over a part of the composer: every row is to be seen.
  */
-function okTusu(olay: KeyboardEvent, kok: HTMLElement | null): void {
-  const adim = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[olay.key];
-  const bolumler = [...(kok?.querySelectorAll<HTMLElement>("[data-sira]") ?? [])]
-    .map((bolum) => ({
-      sira: Number(bolum.dataset.sira),
-      dikey: bolum.dataset.yon === "dikey",
-      dugmeler: [...bolum.querySelectorAll<HTMLElement>("button:enabled")],
-    }))
-    .filter(({ dugmeler }) => dugmeler.length > 0);
+function menuYeri(kok: HTMLElement | null): MenuYeri | null {
+  const kutu = kok?.closest(".compwrap")?.querySelector(".comp")?.getBoundingClientRect();
+  const cizgi = kok?.parentElement?.getBoundingClientRect().top;
+  if (!kutu || cizgi === undefined) {
+    return null;
+  }
+  const ustunde = cizgi - ARALIK - BASLIK_BOYU;
+  const altinda = window.innerHeight - kutu.bottom - 2 * ARALIK;
+  const altta = ustunde < RAHAT_BOY && altinda > ustunde;
+  const yer = altta ? altinda : ustunde;
+  const boy = Math.max(yer, Math.min(AZ_BOY, window.innerHeight - BASLIK_BOYU - ARALIK));
+  const tasan = boy - yer;
+  const yeri: CSSProperties = altta
+    ? { top: kutu.bottom - cizgi + ARALIK - tasan }
+    : tasan > 0
+      ? { bottom: ARALIK - tasan }
+      : {};
+  return { altta, stil: { "--sec-boy": `${boy}px`, ...yeri } as CSSProperties };
+}
+
+/** Draws the menu smaller where it has less room than it needs, so that all its rows are seen. */
+function sigdir(kok: HTMLElement | null): void {
+  for (const kutu of kok?.querySelectorAll<HTMLElement>(".sec-kutu") ?? []) {
+    kutu.style.zoom = "";
+    kutu.style.maxHeight = "";
+    const yer = Number.parseFloat(getComputedStyle(kutu).maxHeight);
+    const boy = kutu.scrollHeight + kutu.offsetHeight - kutu.clientHeight;
+    if (boy > yer) {
+      const olcek = Math.max(EN_KUCUK, Math.floor((yer / boy) * 1000) / 1000);
+      kutu.style.zoom = `${olcek}`;
+      // The room is measured in the menu's own, smaller, pixels.
+      kutu.style.maxHeight = `${yer / olcek}px`;
+    }
+  }
+}
+
+/** Moves the focus into a part of the menu once it is drawn, to what is chosen there. */
+function odakla(kok: HTMLElement | null, kutu: string, once = SECILI): void {
+  queueMicrotask(() => {
+    const yer = kok?.querySelector<HTMLElement>(kutu);
+    (
+      yer?.querySelector<HTMLElement>(once) ??
+      yer?.querySelector<HTMLElement>(".sec-satir, .btn") ??
+      yer
+    )?.focus();
+  });
+}
+
+/** Up and down along the rows, right into what a row opens and left out of it; digits pick. */
+function tusla(olay: KeyboardEvent, geriDon: () => void): void {
   const odak = document.activeElement as HTMLElement;
-  const yer = bolumler.findIndex(({ dugmeler }) => dugmeler.includes(odak));
-  const bolum = bolumler[yer];
-  if (!bolum || !adim) {
+  const kutu = odak.closest<HTMLElement>(".sec-kutu");
+  if (!kutu || olay.ctrlKey || olay.altKey || olay.metaKey) {
     return;
   }
-  olay.preventDefault();
-  const dikeyTus = olay.key === "ArrowUp" || olay.key === "ArrowDown";
-  const siradaki = bolum.dugmeler[bolum.dugmeler.indexOf(odak) + adim];
-  if (bolum.dikey === dikeyTus && siradaki) {
-    siradaki.focus();
-    return;
+  const adim = { ArrowUp: -1, ArrowDown: 1 }[olay.key];
+  if (adim) {
+    olay.preventDefault();
+    const satirlar = [...kutu.querySelectorAll<HTMLElement>("button:enabled")];
+    satirlar[satirlar.indexOf(odak) + adim]?.focus();
+  } else if (olay.key === "ArrowRight" && odak.matches(".sec-acan")) {
+    olay.preventDefault();
+    odak.click();
+  } else if (olay.key === "ArrowLeft" && kutu.matches(".sec-yan")) {
+    olay.preventDefault();
+    geriDon();
+  } else if (/^[1-9]$/.test(olay.key)) {
+    const satir = kutu.querySelector<HTMLElement>(`[aria-keyshortcuts="${olay.key}"]`);
+    if (satir) {
+      olay.preventDefault();
+      satir.click();
+    }
   }
-  const uygun = ({ sira }: { sira: number }) =>
-    dikeyTus ? (sira - bolum.sira) * adim > 0 : sira === bolum.sira;
-  const yonde = adim > 0 ? bolumler.slice(yer + 1) : bolumler.slice(0, yer).reverse();
-  const oteki = yonde.find(uygun);
-  const basili = oteki?.dugmeler.find((dugme) => dugme.getAttribute("aria-pressed") === "true");
-  (basili ?? oteki?.dugmeler[0])?.focus();
 }
 
 function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMetinleri): string {
@@ -303,172 +498,23 @@ function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMeti
   }[durum.status];
 }
 
-function listeMetni(liste: ModelListesi | undefined, urun: string, m: SecimMetinleri): string {
+const listeSuruyorMu = (liste: ModelListesi | undefined): boolean =>
+  liste === undefined ||
+  liste.durum === "yukleniyor" ||
+  (liste.durum === "hazir" && liste.yenileme === "suruyor");
+
+/** What is worth saying of the list; one that is there says it by itself. */
+function listeMetni(
+  liste: ModelListesi | undefined,
+  urun: string,
+  m: SecimMetinleri,
+): string | null {
   switch (liste?.durum) {
     case "hazir":
-      return {
-        suruyor: m.yenileniyor,
-        olmadi: m.yenilenemedi,
-        yok: m.model(liste.modeller.length),
-      }[liste.yenileme ?? "yok"];
+      return { suruyor: m.yenileniyor, olmadi: m.yenilenemedi, yok: null }[liste.yenileme ?? "yok"];
     case "alinamadi":
       return m.listeYok;
     default:
       return m.yukleniyor(urun);
   }
-}
-
-function Secili() {
-  return <Simge ad="check" boyut={14} kalinlik={2.4} renk="var(--accent)" />;
-}
-
-interface ModellerProps {
-  urun: string;
-  /** Each is an agent of its own, so none stands for the others. */
-  hepsiAyri: boolean;
-  liste: ModelListesi | undefined;
-  /** The rules pick, so no row is marked. */
-  secimYok: boolean;
-  secili: AgentModel | null;
-  onSec: (model: AgentModel | null) => void;
-  onYeniden: () => void;
-}
-
-/** Widths, in percent, of the lines drawn while the list is on its way. */
-const ISKELET = [62, 48, 70, 54] as const;
-
-function Modeller({ urun, hepsiAyri, liste, secimYok, secili, onSec, onYeniden }: ModellerProps) {
-  const m = useSecimMetinleri();
-  const s = useSohbetMetinleri();
-  const modeller = liste?.durum === "hazir" ? liste.modeller : [];
-  const yukleniyor = liste === undefined || liste.durum === "yukleniyor";
-  const varsayilanListede = modeller.some((model) => model.is_default);
-  return (
-    <fieldset
-      className="sec-modeller"
-      aria-label={urun}
-      aria-busy={yukleniyor}
-      data-sira="0"
-      data-yon="dikey"
-    >
-      {!varsayilanListede && !hepsiAyri && (
-        <ModelSatiri
-          ad={m.varsayilanModel}
-          aciklama={m.kendisiSecer(urun)}
-          secili={!secimYok && secili === null}
-          onBas={() => onSec(null)}
-        />
-      )}
-      {modeller.map((model) => (
-        <ModelSatiri
-          key={model.id}
-          ad={model.name}
-          aciklama={model.description}
-          kod={model.name === model.id}
-          rozet={model.is_default ? m.varsayilan : null}
-          secili={!secimYok && (secili ? secili.id === model.id : model.is_default)}
-          onBas={() => onSec(model.is_default ? null : model)}
-        />
-      ))}
-      {yukleniyor &&
-        ISKELET.map((en) => (
-          <div key={en} className="sec-iskelet" aria-hidden="true">
-            <i style={{ width: `${en}%` }} />
-          </div>
-        ))}
-      {liste?.durum === "alinamadi" && (
-        <div className="sec-hata" role="alert">
-          <Simge ad="alert" boyut={16} renk="var(--err)" />
-          <div>
-            <b>{m.alinamadi}</b>
-            <p>{m.alinamadiAciklama(urun)}</p>
-            <IkincilDugme simge="yenile" simgeBoyutu={14} onClick={onYeniden}>
-              {s.yenidenDene}
-            </IkincilDugme>
-          </div>
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
-interface ModelSatiriProps {
-  ad: string;
-  aciklama: string;
-  /** The CLI gave only an id, so it is drawn as one. */
-  kod?: boolean;
-  rozet?: string | null;
-  secili: boolean;
-  onBas: () => void;
-}
-
-function ModelSatiri({ ad, aciklama, kod = false, rozet, secili, onBas }: ModelSatiriProps) {
-  return (
-    <button
-      type="button"
-      className={secili ? "sec-model on" : "sec-model"}
-      aria-pressed={secili}
-      title={[ad, aciklama].filter(Boolean).join(" · ")}
-      onClick={onBas}
-    >
-      <b className={kod ? "mono" : undefined}>{ad}</b>
-      <span className="sec-aciklama">{aciklama}</span>
-      {rozet && <span className="sec-rozet">{rozet}</span>}
-      {secili && <Secili />}
-    </button>
-  );
-}
-
-interface HazirDegilProps {
-  ajan: AjanTuru;
-  durum: Exclude<AgentState, HazirDurum>;
-  onYeniden: () => void;
-}
-
-/**
- * Why the agent has no models to offer. No terminal or install button: the
- * shell cannot open them yet, and a button that does nothing is not drawn.
- */
-function HazirDegil({ ajan, durum, onYeniden }: HazirDegilProps) {
-  const s = useSohbetMetinleri();
-  const politika = usePolitikaMetinleri();
-  const { urun, komut } = AJAN_ADLARI[ajan];
-  const icerik = (): { simge: SimgeAdi; baslik: string; aciklama: ReactNode } => {
-    switch (durum.status) {
-      case "not_allowed":
-        return {
-          simge: "lock",
-          baslik: politika.ajanBaslik(urun),
-          aciklama: politika.ajanAciklama,
-        };
-      case "login_required":
-        return { simge: "key", baslik: s.girisYok(urun), aciklama: s.girisAciklama(urun) };
-      case "cli_missing":
-        return {
-          simge: "search",
-          baslik: s.cliYok(urun),
-          aciklama: birlestir(s.cliYokAciklama(komut, (metin) => <code>{metin}</code>)),
-        };
-      case "version_unsupported":
-        return {
-          simge: "alert",
-          baslik: s.surumDesteklenmiyor(urun),
-          aciklama: `${s.kurulu}: ${durum.installed} · ${s.ilkSurum}: ${durum.minimum}`,
-        };
-    }
-  };
-  const { simge, baslik, aciklama } = icerik();
-  return (
-    <div className="sec-panel" data-sira="0" data-yon="dikey">
-      <b>
-        <Simge ad={simge} boyut={16} renk="var(--warn)" />
-        {baslik}
-      </b>
-      <p>{aciklama}</p>
-      {/* Trying again changes nothing while the policy file says no. */}
-      {durum.status !== "not_allowed" && (
-        <IkincilDugme onClick={onYeniden}>{s.yenidenDene}</IkincilDugme>
-      )}
-    </div>
-  );
 }

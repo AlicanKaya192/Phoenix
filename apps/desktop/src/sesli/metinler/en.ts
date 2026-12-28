@@ -16,6 +16,12 @@ export const en: SesliMetinleri = {
     alt: "You said “allow everything” aloud. What cannot be undone is still asked.",
     geri: "Ask again",
   },
+  mikrofon: {
+    kapat: "Turn the microphone off",
+    ac: "Turn the microphone on",
+    kapandi: "Microphone off",
+    acildi: "Microphone on",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde}%`,
     sessiz: "Muted",
@@ -67,6 +73,17 @@ export const en: SesliMetinleri = {
     sormadan: "Do what I say without asking",
     sormadanAciklama:
       "Opening programs, drawing, writing files or searching the web waits for no permission. Deleting, sending, downloading and installing is still asked.",
+    mikrofon: "Microphone",
+    mikrofonAciklama:
+      "While it is off, Phoenix does not hear you at all; everything else goes on. The microphone button on the island does the same.",
+    mikrofonSimdiKapali: "The microphone is off. Phoenix does not hear you.",
+    mikrofonTusu: "Microphone shortcut",
+    mikrofonTusuAciklama: "Turns the microphone off and on, whatever program you are in.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "Tell me about other chats too",
     haberVerAciklama:
       "Says a chat's name when it is done, asks something or needs a permission. It stays quiet while you have that chat open in front of you.",

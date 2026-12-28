@@ -21,7 +21,22 @@ export const id: SecimMetinleri = {
   yenileniyor: "menyegarkan daftar",
   yenilenemedi: "daftar gagal disegarkan",
   caba: "Upaya",
+  cabaAciklama:
+    "Upaya lebih tinggi memberi jawaban lebih lengkap, tetapi lebih lama dan lebih cepat menghabiskan batas pemakaian.",
+  cokHarcar: "boros pemakaian",
+  dahaFazla: "Model lainnya",
+  geri: "Kembali",
   degistirilemedi: "Model tidak dapat diganti; obrolan berlanjut seperti sebelumnya.",
+  baska: {
+    baslik: (ad) => `Obrolan ini berjalan dengan ${ad}`,
+    tasinir: (ad) => `Percakapan pindah ke ${ad}; kamu melihat dulu apa yang akan dikirim.`,
+    kapali: (ad) =>
+      `Untuk melanjutkan dengan ${ad}, pemindahan obrolan harus diizinkan; sekarang mati.`,
+    tasinmaz: (ad) => `Obrolan tanpa proyek tidak bisa pindah ke ${ad}.`,
+    tasi: (ad) => `Lanjutkan dengan ${ad}`,
+    ayar: "Buka pengaturan",
+    yeni: (ad) => `Obrolan baru dengan ${ad}`,
+  },
   yeniModel: {
     cikti: (model) => `Model baru: ${model}`,
     degisti: (model) => `Model bawaan berubah: ${model}`,

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { usePanelGenisligi } from "../belge/PanelKenari";
 import { useZamanYazisi } from "../devir/baglam";
-import { AjanAvatari, Avatar } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
+import { Avatar } from "../ortak/Avatar";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { modelAdi } from "../ortak/modelAdi";
@@ -209,7 +210,7 @@ function Soyagaci({ girdiler, simdi }: { girdiler: readonly LineageEntry[]; simd
         return (
           <li key={girdi.session_id} className="aga-kisi" style={girinti(derinlik)}>
             {derinlik > 0 && <Simge ad="chevr" boyut={12} renk="var(--faint)" />}
-            <AjanAvatari tur={girdi.agent} boyut={18} halka="var(--side)" />
+            <AjanLogosu tur={girdi.agent} boyut={18} halka="var(--side)" />
             <b className="aga-ad">{girdi.name === null ? ad : `${ad} · ${girdi.name}`}</b>
             <span className="aga-nasil">{baslatan(m, girdi.started_by)}</span>
             <span className="mono faint">{zaman(new Date(girdi.at_ms))}</span>

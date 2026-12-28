@@ -16,6 +16,12 @@ export const ja: SesliMetinleri = {
     alt: "音声で「すべて許可」と言いました。元に戻せない操作は引き続き確認します。",
     geri: "また確認する",
   },
+  mikrofon: {
+    kapat: "マイクをオフにする",
+    ac: "マイクをオンにする",
+    kapandi: "マイクはオフです",
+    acildi: "マイクはオンです",
+  },
   anlik: {
     ses: (yuzde) => `音量 ${yuzde}%`,
     sessiz: "ミュート中",
@@ -67,6 +73,17 @@ export const ja: SesliMetinleri = {
     sormadan: "話したことを確認なしで行う",
     sormadanAciklama:
       "プログラムを開く、描く、ファイルを書く、ウェブで検索するなどは許可を待ちません。削除、送信、ダウンロード、インストールは今までどおり確認します。",
+    mikrofon: "マイク",
+    mikrofonAciklama:
+      "オフの間、Phoenix には何も聞こえません。ほかの機能はそのまま動きます。アイランドのマイクボタンでも切り替えられます。",
+    mikrofonSimdiKapali: "マイクはオフです。Phoenix には聞こえていません。",
+    mikrofonTusu: "マイクのショートカット",
+    mikrofonTusuAciklama: "どのプログラムを使っていても、マイクのオンとオフを切り替えます。",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "ほかのチャットも知らせる",
     haberVerAciklama:
       "チャットが終わったとき、質問や許可を求めているときに名前を読み上げます。そのチャットを目の前で開いている間は話しません。",

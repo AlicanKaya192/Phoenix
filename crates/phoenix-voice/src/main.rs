@@ -98,13 +98,13 @@ mod saying {
     use phoenix_voice::reading::read_out;
     use phoenix_voice::text::{language_of, pieces, plain};
     use phoenix_voice::{RATE, Speaker, Voice, Wish};
-    use std::collections::HashMap;
+    use std::collections::{HashMap, VecDeque};
     use std::io;
     use std::path::Path;
     use std::process;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-    use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+    use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
     use std::thread;
     use std::time::Duration;
 
@@ -190,9 +190,10 @@ mod saying {
     fn make(mut voice: Voice, texts: &Receiver<Text>, sounds: &Sender<Sound>, now: &AtomicU64) {
         let mut made = 0;
         let mut learned: HashMap<String, Vec<f32>> = HashMap::new();
+        let mut later = VecDeque::new();
         voice.warm();
         loop {
-            let text = match texts.recv_timeout(GOES_AFTER) {
+            let text = match next(texts, &mut later) {
                 Ok(text) => text,
                 Err(RecvTimeoutError::Timeout) if learned.is_empty() => process::exit(0),
                 Err(RecvTimeoutError::Timeout) => continue,
@@ -229,6 +230,25 @@ mod saying {
             }
             made += 1;
             let _ = sounds.send(Sound::End(made));
+        }
+    }
+
+    /// What is to be heard goes ahead of what is only learned for later: the
+    /// user may call while Phoenix still starts.
+    fn next(texts: &Receiver<Text>, later: &mut VecDeque<Text>) -> Result<Text, RecvTimeoutError> {
+        loop {
+            let text = match texts.try_recv() {
+                Ok(text) => text,
+                Err(TryRecvError::Disconnected) => return Err(RecvTimeoutError::Disconnected),
+                Err(TryRecvError::Empty) => match later.pop_front() {
+                    Some(text) => return Ok(text),
+                    None => texts.recv_timeout(GOES_AFTER)?,
+                },
+            };
+            if !text.is_learned {
+                return Ok(text);
+            }
+            later.push_back(text);
         }
     }
 
@@ -308,6 +328,36 @@ mod saying {
                     }
                 }
             }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn what_is_to_be_heard_goes_ahead_of_what_is_only_learned() {
+            let (give, texts) = mpsc::channel();
+            let hand = |text: &str, is_learned| {
+                let text = Text {
+                    turn: 0,
+                    text: text.to_owned(),
+                    language: "tr".to_owned(),
+                    is_learned,
+                };
+                give.send(text).expect("it is taken");
+            };
+            hand("Efendim?", true);
+            hand("Tamam.", true);
+            hand("Buyurun?", false);
+
+            let mut later = VecDeque::new();
+            let mut next = || next(&texts, &mut later).map(|text| text.text).ok();
+            assert_eq!(next().as_deref(), Some("Buyurun?"));
+            assert_eq!(next().as_deref(), Some("Efendim?"));
+            hand("Saat üç.", false);
+            assert_eq!(next().as_deref(), Some("Saat üç."));
+            assert_eq!(next().as_deref(), Some("Tamam."));
         }
     }
 }

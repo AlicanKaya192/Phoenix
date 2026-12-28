@@ -246,6 +246,52 @@ pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
     }
 }
 
+/// The key that switches the microphone off and on.
+#[derive(Default)]
+pub struct MicrophoneKey(
+    #[cfg(windows)] Mutex<Option<(AskKey, phoenix_platform::GlobalKey)>>,
+    Mutex<Option<Channel<()>>>,
+);
+
+/// Takes the key the user chose for the microphone, pressed with F9 instead
+/// of the space bar; `tell` hears of each press. Called by the main window,
+/// which keeps whether the microphone is on.
+#[tauri::command]
+pub async fn set_microphone_key(
+    app: AppHandle,
+    key: Option<AskKey>,
+    tell: Channel<()>,
+) -> AskKeyState {
+    #[cfg(windows)]
+    {
+        use phoenix_platform::{Combination, GlobalKey};
+        let kept = app.state::<MicrophoneKey>();
+        *lock(&kept.1) = Some(tell);
+        let handle = app.clone();
+        exchange(&mut lock(&kept.0), key, |key| {
+            let combination = match key {
+                AskKey::CtrlShift => Combination::CTRL_SHIFT_F9,
+                AskKey::Alt => Combination::ALT_F9,
+                AskKey::CtrlAlt => Combination::CTRL_ALT_F9,
+            };
+            GlobalKey::watch(combination, move || {
+                if let Some(page) = &*lock(&handle.state::<MicrophoneKey>().1) {
+                    let _ = page.send(());
+                }
+            })
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        *lock(&app.state::<MicrophoneKey>().0) = Some(tell);
+        if key.is_some() {
+            AskKeyState::Unsupported
+        } else {
+            AskKeyState::Off
+        }
+    }
+}
+
 /// The island's page is told on `tell` how the user presses the key.
 #[tauri::command]
 pub fn hear_ask_key(asking: tauri::State<'_, Asking>, tell: Channel<AskKeyPress>) {

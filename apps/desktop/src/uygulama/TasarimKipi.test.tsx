@@ -280,7 +280,8 @@ describe("TasarimKipi", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model: / }));
     await userEvent.click(screen.getByRole("button", { name: /^Codex CLI/ }));
     await userEvent.click(screen.getByRole("button", { name: /^GPT-5\.6-Luna/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Maksimum" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Çaba/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Maksimum/ }));
 
     const cip = screen.getByRole("button", { name: "Ajan ve model: GPT-5.6-Luna · Maksimum" });
     expect(cip.textContent).toBe("GPT-5.6-Luna· Maksimum");
@@ -336,8 +337,6 @@ describe("TasarimKipi", () => {
       "CHANGELOG.md'ye 2.1.1 için tek satır ekle",
       "Tur bitince sırayla gider",
       "Kuyruğa al",
-      "Araya sok",
-      "Kes ve yeniden başlat",
       "Odyssey · tur sürüyor · Enter kuyruğa alır",
     );
     expect(screen.getByRole("textbox", { name: "Mesaj" }).getAttribute("placeholder")).toBe(

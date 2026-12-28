@@ -308,17 +308,6 @@
   color: var(--muted);
 }
 
-/* Not connected: a hollow disc and a mark without its colours. */
-.kul-yok > .av.av-logo {
-  background: none;
-  border-color: var(--faint);
-}
-
-.kul-yok > .av-logo > svg {
-  filter: grayscale(1);
-  opacity: 0.7;
-}
-
 .kul-bagla {
   display: inline-flex;
   align-items: center;

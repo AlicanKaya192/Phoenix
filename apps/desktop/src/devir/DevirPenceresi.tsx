@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
@@ -177,7 +177,7 @@ export function DevirPenceresi({
               disabled={!notVar && cevap === null}
               onClick={() => onDevret(hedef, not)}
             >
-              <AjanAvatari tur={hedef.ajan} boyut={16} halka="var(--accent)" />
+              <AjanLogosu tur={hedef.ajan} boyut={16} halka="var(--accent)" />
               {m.ajanaDevret(AJAN_ADLARI[hedef.ajan].ad)}
             </button>
           )}
@@ -225,7 +225,7 @@ function AliciSatiri({ alici, secili, onSec }: AliciSatiriProps) {
   const durum = { calisiyor: m.calisiyor, bosta: m.bosta, durmus: m.durmus }[hal];
   return (
     <Secenek ad={`${baslik}, ${ad}, ${durum}`} secili={secili} onSec={onSec}>
-      <AjanAvatari tur={ajan} boyut={24} halka={secili ? "var(--raised)" : "var(--bg)"} />
+      <AjanLogosu tur={ajan} boyut={24} halka={secili ? "var(--raised)" : "var(--bg)"} />
       <span className="dev-ad">
         <b>{baslik}</b>
         <span>{model ? `${ad} · ${model}` : ad}</span>
@@ -272,7 +272,7 @@ function AjanSecici({ ajan, ajanlar, onSec }: AjanSeciciProps) {
                 kapat();
               }}
             >
-              <AjanAvatari tur={aday} boyut={18} halka="var(--surface)" />
+              <AjanLogosu tur={aday} boyut={18} halka="var(--surface)" />
               {AJAN_ADLARI[aday].ad}
             </button>
           ))}

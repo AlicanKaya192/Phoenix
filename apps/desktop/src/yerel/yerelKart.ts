@@ -1,6 +1,5 @@
 import { izinsizKart, type Kart } from "../baglanti/BaglantiKartlari";
 import type { BaglantiMetinleri } from "../baglanti/metinler/tr";
-import { AVATAR_HARFI, AVATAR_RENGI } from "../ortak/ajanlar";
 import type { PolitikaMetinleri } from "../politika/metinler/tr";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
 import type { SohbetMetinleri } from "../sohbet/metinler/tr";
@@ -33,8 +32,7 @@ export function yerelKart(
   { onAra, onTara, onModelSec, onBasla }: KartEylemleri,
 ): Kart {
   const ortak = {
-    harf: AVATAR_HARFI.local,
-    renk: AVATAR_RENGI.local,
+    ajan: "local" as const,
     ad: m.urun,
     surum: ADRES,
   };

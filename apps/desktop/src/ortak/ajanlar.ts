@@ -22,14 +22,6 @@ export const AVATAR_RENGI: Record<AjanTuru, string> = {
   plugin: "var(--accent)",
 };
 
-export const AVATAR_HARFI: Record<AjanTuru, string> = {
-  claude: "C",
-  codex: "Cx",
-  gemini: "G",
-  local: "Q",
-  plugin: "E",
-};
-
 export interface AjanAdlari {
   /** As in "Claude başlatılamadı". */
   ad: string;

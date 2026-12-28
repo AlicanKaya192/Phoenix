@@ -535,7 +535,6 @@
   background: var(--raised);
   box-shadow: 0 18px 40px -20px var(--golge-koyu);
   overflow-y: auto;
-  --kaydirma: var(--harita-cizgi);
 }
 
 .oda .harita-panel > * {

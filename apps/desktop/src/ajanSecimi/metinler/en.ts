@@ -20,7 +20,21 @@ export const en: SecimMetinleri = {
   yenileniyor: "refreshing the list",
   yenilenemedi: "the list was not refreshed",
   caba: "Effort",
+  cabaAciklama:
+    "More effort gives more thorough answers, but takes longer and uses up your limits faster.",
+  cokHarcar: "uses the most",
+  dahaFazla: "More models",
+  geri: "Back",
   degistirilemedi: "The model could not be changed; the chat goes on as before.",
+  baska: {
+    baslik: (ad) => `This chat goes on with ${ad}`,
+    tasinir: (ad) => `The conversation moves to ${ad}; you see first what would be sent.`,
+    kapali: (ad) => `To go on with ${ad}, moving chats has to be allowed; it is off now.`,
+    tasinmaz: (ad) => `A chat without a project cannot move to ${ad}.`,
+    tasi: (ad) => `Continue with ${ad}`,
+    ayar: "Open the setting",
+    yeni: (ad) => `New chat with ${ad}`,
+  },
   yeniModel: {
     cikti: (model) => `New model: ${model}`,
     degisti: (model) => `The default model has changed: ${model}`,

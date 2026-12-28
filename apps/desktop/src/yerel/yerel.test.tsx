@@ -42,7 +42,6 @@ const dugme = (ad: RegExp | string) => screen.getByRole("button", { name: ad });
 describe("the local models in the agent and model menu", () => {
   function ac(modeller: LocalModels, secili = false) {
     const cagrilar = {
-      onAjan: vi.fn(),
       onModel: vi.fn(),
       onCaba: vi.fn(),
       onBak: vi.fn(),
@@ -87,7 +86,7 @@ describe("the local models in the agent and model menu", () => {
       is_default: false,
     });
     // The core has no list of models to give for them.
-    expect(onBak.mock.calls).toEqual([["claude"]]);
+    expect(onBak.mock.calls.flat()).not.toContain("local");
   });
 
   it("offer only what the user switched on, and mark the chosen one", async () => {
@@ -96,7 +95,8 @@ describe("the local models in the agent and model menu", () => {
     const satirlar = bolum().getAllByRole("button");
     expect(satirlar.map((satir) => satir.title)).toEqual([QWEN?.name]);
     expect(satirlar[0]?.getAttribute("aria-pressed")).toBe("true");
-    expect(dugme(YEREL).getAttribute("aria-pressed")).toBe("true");
+    // They are the menu itself now, not one of the others beside it.
+    expect(screen.queryByRole("button", { name: YEREL })).toBeNull();
   });
 
   it("are looked for again when the section opens, but only while the search is on", async () => {
@@ -113,7 +113,7 @@ describe("the local models in the agent and model menu", () => {
     expect(screen.getByText(/^Henüz hiçbir sunucuya bakılmadı/)).toBeTruthy();
     await userEvent.click(dugme("Yerel modelleri ara"));
     expect(onAra).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(dugme(YEREL));
+    expect(document.activeElement?.contains(dugme("Yerel modelleri ara"))).toBe(true);
   });
 
   it("say that the policy file keeps them out, and offer nothing to press", async () => {
@@ -292,7 +292,7 @@ describe("the name of a local model's session", () => {
 it("a long model name moves nothing sideways", () => {
   const kural = (secici: string) => css.slice(css.indexOf(`\n${secici} {`)).split("}", 1)[0];
 
-  expect(kural(".sec-model.yer-model > b")).toContain("overflow-wrap: anywhere");
+  expect(kural(".yer-ad")).toContain("overflow-wrap: anywhere");
   expect(kural(".yer-bildirim > span")).toContain("overflow-wrap: anywhere");
   expect(kural(".acc > .pcol:has(+ .sp + .tg) b")).toContain("text-overflow: ellipsis");
 });

@@ -31,6 +31,8 @@ const ACIK: SesliAyari = {
   cevap: "sesli",
   ses: "F1",
   sormadan: true,
+  mikrofonKapali: false,
+  mikrofonTusu: "kapali",
   haberVer: false,
 };
 
@@ -46,6 +48,9 @@ const sesli = {
   kulagiDinle: vi.fn(async (haber: typeof duy) => {
     duy = haber;
   }),
+  mikrofonTusu: vi.fn(async (tus: string | null, _basildi: () => void) =>
+    tus ? ("held" as const) : ("off" as const),
+  ),
   kulagaSoyle: vi.fn(async () => {}),
   dikteBaslat: vi.fn<SesliKabuk["dikteBaslat"]>(async () => "started"),
   dikteBitir: vi.fn(async () => {}),
@@ -294,6 +299,16 @@ describe("the island when the user speaks to it", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("has a button in its corner that takes the microphone away and gives it back", () => {
+    act(() => duy({ told: "called" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mikrofonu kapat" }));
+    expect(kayitliSesli("tr").mikrofonKapali).toBe(true);
+    expect(screen.getByText("Mikrofon kapalı")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mikrofonu aç" }));
+    expect(kayitliSesli("tr").mikrofonKapali).toBe(false);
+    expect(screen.getByText("Mikrofon açık")).toBeTruthy();
+  });
+
   it("says what became of a chat that nobody hears or sees, if the user wants that", async () => {
     const biten = (session_id: string) =>
       act(() => {
@@ -418,7 +433,10 @@ describe("the island when the user speaks to it", () => {
     olay({ type: "tool_finished", tool_use_id: "a", is_error: false, output: "17:00" });
     olay({ type: "assistant_text", text: "Saat beş." });
     olay({ type: "turn_finished", is_error: false, context: null });
-    expect(sesli.soyle.mock.calls).toEqual([["Saat beş.", "F1", "tr"]]);
+    expect(sesli.soyle.mock.calls).toEqual([
+      ["Saate bakıyorum.", "F1", "tr"],
+      ["Saat beş.", "F1", "tr"],
+    ]);
     act(() => ses({ told: "speaking" }));
 
     expect(screen.getByText("Cevabı söylüyorum")).toBeTruthy();
@@ -624,6 +642,42 @@ describe("the island when the user speaks to it", () => {
       olay({ type: "assistant_text", text: "Market hazır." });
       olay({ type: "turn_finished", is_error: false, context: null });
       expect(sesli.soyle.mock.lastCall?.[0]).toBe("Market hazır.");
+    });
+
+    it("goes on showing the work, and the other chat only where that waits", async () => {
+      const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
+      const calisir = (session_id: string) => ({
+        session_id,
+        title: "İş",
+        cwd: "C:/x",
+        agent: "claude",
+        running: true,
+      });
+      istek.mockImplementation(async (gelen) =>
+        gelen.method === "list_sessions"
+          ? ({
+              type: "sessions",
+              sessions: ["yeni", "yan"].map(calisir),
+            } as unknown as ResponseBody)
+          : once(gelen),
+      );
+      olay({ type: "session_started", agent: "claude", cwd: "C:/x" });
+      const steps = [{ text: "Sepeti yaz", state: "running" }];
+      olay({ type: "progress_updated", steps, done: 0, total: 1 });
+      await act(() => vi.advanceTimersByTimeAsync(4_000));
+      const ada = () => document.querySelector(".ada")?.textContent;
+      expect(ada()).toContain("1/1 Sepeti yaz");
+      olay({ type: "assistant_text", session_id: "yan", text: "İki haber var." });
+      olay({ type: "turn_finished", session_id: "yan", is_error: false, context: null });
+      expect(ada()).toContain("1/1 Sepeti yaz");
+      olay({
+        type: "question_asked",
+        session_id: "yan",
+        request_id: "s",
+        fingerprint: "f",
+        questions: [],
+      });
+      expect(ada()).toContain("senden cevap bekliyor");
     });
 
     it("hands over what turns out to be about the work, and keeps no chat of it", async () => {
@@ -974,6 +1028,29 @@ describe("the settings of speaking", () => {
 
     await userEvent.click(dinle());
     expect(sesli.kulakAyarla.mock.lastCall).toEqual([null]);
+  });
+
+  it("lets go of the microphone and takes it again, by its keys or from the island", async () => {
+    await ayarlar(ACIK);
+    expect(sesli.mikrofonTusu).toHaveBeenLastCalledWith(null, expect.any(Function));
+    await userEvent.click(screen.getByRole("button", { name: /Mikrofon kısayolu/ }));
+    await userEvent.click(screen.getByRole("option", { name: "Ctrl + Shift + F9" }));
+    const [tus, bas] = sesli.mikrofonTusu.mock.lastCall ?? [];
+    expect(tus).toBe("ctrl_shift");
+
+    act(() => bas?.());
+    expect(sesli.kulakAyarla.mock.lastCall).toEqual([null]);
+    expect(kayitliSesli("tr")).toMatchObject({ acik: true, mikrofonKapali: true });
+    expect(screen.getByText(/Phoenix seni duymuyor/)).toBeTruthy();
+    act(() => bas?.());
+    expect(sesli.kulakAyarla.mock.lastCall).toEqual(["tr"]);
+
+    sesliyiKaydet({ ...kayitliSesli("tr"), mikrofonKapali: true });
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "phoenix.sesli" })));
+    expect(sesli.kulakAyarla.mock.lastCall).toEqual([null]);
+    // What the page changes afterwards takes nothing of that back.
+    await userEvent.click(screen.getByRole("switch", { name: "Sesle istediğini sormadan yap" }));
+    expect(kayitliSesli("tr")).toMatchObject({ mikrofonKapali: true, sormadan: false });
   });
 
   it("does not listen without the island", async () => {

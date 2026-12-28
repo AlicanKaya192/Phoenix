@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { useCanliMetinleri } from "../canli/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
 import { VaultIsareti } from "../kayit/KayitSorusu";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
@@ -25,6 +26,8 @@ interface UstSeritProps {
   onKontrolOdasi?: () => void;
   /** Shows and hides the user's terminal; absent where the shell can open none. */
   terminal?: { acik: boolean; onDegistir: () => void };
+  /** Shows and hides what the agent writes and runs right now; absent without a chat. */
+  canli?: { acik: boolean; onDegistir: () => void };
   /** Hands the session's work to another; absent where there is nothing to hand over. */
   onDevret?: () => void;
   /** Before the title: opens the sidebar where the panes took its place. */
@@ -47,6 +50,7 @@ export function UstSerit({
   ek,
   onKontrolOdasi,
   terminal,
+  canli,
   onDevret,
   bas,
   duzen,
@@ -56,6 +60,7 @@ export function UstSerit({
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
   const terminalMetni = useTerminalMetinleri();
+  const canliMetni = useCanliMetinleri();
   const surukleme = useSurukleme();
   return (
     <header className="top" {...surukleme} data-calisiyor={calisiyor || undefined}>
@@ -78,9 +83,21 @@ export function UstSerit({
       {ajanlar.length > 0 && !dar && (
         <span className="stack big">
           {ajanlar.map((ajan) => (
-            <AjanAvatari key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
+            <AjanLogosu key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
           ))}
         </span>
+      )}
+      {canli && (
+        <button
+          type="button"
+          className={canli.acik ? "ibtn on" : "ibtn"}
+          aria-label={canliMetni.ad}
+          aria-pressed={canli.acik}
+          title={canliMetni.ad}
+          onClick={canli.onDegistir}
+        >
+          <Simge ad="kod" boyut={16} />
+        </button>
       )}
       {terminal && (
         <button

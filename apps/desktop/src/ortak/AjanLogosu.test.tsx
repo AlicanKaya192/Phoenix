@@ -25,6 +25,13 @@ describe("AjanLogosu", () => {
     expect(ciz("claude")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("loses its colours while the agent is not connected", () => {
+    const rozet = render(<AjanLogosu tur="claude" boyut={34} halka="var(--surface)" bagsiz />);
+
+    expect(rozet.container.querySelector(".av-bagsiz path")).not.toBeNull();
+    expect(ciz("claude")?.classList.contains("av-bagsiz")).toBe(false);
+  });
+
   it("draws a computer for the models on this one", () => {
     const rozet = ciz("local");
 

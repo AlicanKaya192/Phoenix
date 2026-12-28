@@ -3,7 +3,7 @@ import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Grup } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { gunFarki } from "../durum/oturumlar";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { klasorAdi } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { MemoryEntry } from "../protokol/uretilen/MemoryEntry";
@@ -172,7 +172,7 @@ function Oneri({ kayit, eylemler, simdi, bekliyor, metni }: KayitProps) {
   return (
     <fieldset className="hfz-oneri" aria-label={baslik} aria-describedby={metinKimligi}>
       <div className="hfz-oneri-bas">
-        <AjanAvatari tur={origin.agent} boyut={20} halka="var(--bg)" />
+        <AjanLogosu tur={origin.agent} boyut={20} halka="var(--bg)" />
         <b>{baslik}</b>
         <span className="faint">{modelVeAn(origin, zaman(kayit.proposed_at_ms))}</span>
       </div>
@@ -309,7 +309,7 @@ function KayitSatiri({
           </button>
         </td>
         <td className="hfz-kim">
-          <AjanAvatari tur={origin.agent} boyut={18} halka="var(--surface)" />
+          <AjanLogosu tur={origin.agent} boyut={18} halka="var(--surface)" />
           <span>{birlesme ? m.birlestirme : onerenAdi(origin)}</span>
         </td>
         <td className="faint">{tarih(kept_at_ms ?? kayit.proposed_at_ms)}</td>

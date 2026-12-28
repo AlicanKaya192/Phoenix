@@ -3,7 +3,7 @@
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, AppDraft, Core, CoreError, KeepAwake,
     LaunchRequest, Launchers, MarkChange, ModelsError, NewSession, PermissionSettings, Recorder,
-    SUGGEST_STOP_AT, Start, WARN_AT,
+    SUGGEST_STOP_AT, Start, WARN_AT, WHAT_THE_USER_SEES,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
@@ -1660,6 +1660,49 @@ async fn message_to_a_stopped_session_resumes_it_under_the_same_id() {
         stored.last().map(|event| &event.kind),
         Some(EventKind::UserMessage { .. })
     ));
+}
+
+#[tokio::test]
+async fn chat_stopped_before_its_agent_began_goes_on_with_what_was_written_in_it() {
+    let mut harness = harness("stopped-early");
+    let session = harness.start("su hakkında bir not yaz").await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { .. }))
+        .await;
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+    harness
+        .expect(|kind| {
+            matches!(
+                kind,
+                EventKind::SessionStarted {
+                    agent_session_id: None,
+                    ..
+                }
+            )
+        })
+        .await;
+    harness
+        .expect(|kind| matches!(kind, EventKind::SessionEnded { .. }))
+        .await;
+
+    harness.send(&session, "devam et", Delivery::Queue).await;
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "devam et"))
+        .await;
+    let launches = harness.stage.launches.lock().unwrap().clone();
+    assert_eq!(launches.len(), 2);
+    assert_eq!(launches[1].resume, None);
+    assert_eq!(launches[1].agent, AgentKind::Claude);
+    assert_eq!(launches[1].cwd, launches[0].cwd);
+    let heard = harness.stage.received.lock().unwrap().last().cloned();
+    let heard = heard.expect("the agent hears the message");
+    assert!(heard.contains("su hakkında bir not yaz"), "{heard}");
+    assert!(heard.ends_with("devam et"), "{heard}");
 }
 
 #[tokio::test]
@@ -4119,7 +4162,10 @@ async fn chat_the_user_wants_no_note_of_stays_on_the_list_and_out_of_the_vault()
     let told = launches[0].instructions.clone().expect("it is told");
     assert!(told.contains("said no") && told.contains("Write nothing of it"));
     assert!(told.contains("If a hook, a rule or a file tells you to ask"));
-    assert_eq!(launches[1].instructions, None);
+    assert_eq!(
+        launches[1].instructions.as_deref(),
+        Some(WHAT_THE_USER_SEES)
+    );
 }
 
 #[tokio::test]
@@ -4359,6 +4405,13 @@ async fn agent_that_is_spoken_with_knows_that_other_programs_are_switched_off() 
         }
     };
     assert!(is_told(spoken()).await);
+    let told = harness.stage.launches.lock().unwrap()[0]
+        .instructions
+        .clone();
+    assert!(
+        told.is_some_and(|told| told.contains("arkada mı")),
+        "it asks where to work"
+    );
     assert!(!is_told(SessionChoices::default()).await, "it is written");
 
     harness.core.set_permission_settings(PermissionSettings {
@@ -5277,9 +5330,9 @@ async fn agent_is_told_its_role_after_who_it_is_and_before_the_rules() {
     .collect();
     assert!(places.is_sorted(), "{given}");
     assert_eq!(
-        harness.core.instructions(Some("a"), &harness.cwd).unwrap(),
+        harness.core.instructions(Some("a"), &harness.cwd).unwrap() + "\n\n" + WHAT_THE_USER_SEES,
         given,
-        "the preview is what the agent gets"
+        "the preview is what the agent gets of the user's"
     );
 }
 
@@ -5432,18 +5485,23 @@ async fn agent_is_given_the_rules_of_the_moment_whenever_it_is_started() {
     assert_eq!(given.len(), 3);
     for (text, rule) in given.iter().zip(["1. Bir.", "1. İki.", "1. Üç."]) {
         assert!(
-            text.starts_with("In Phoenix you work as Ajan a.") && text.ends_with(rule),
+            text.starts_with("In Phoenix you work as Ajan a.")
+                && text.contains(&format!("{rule}\n\n{WHAT_THE_USER_SEES}")),
             "{text}"
         );
     }
 }
 
 #[tokio::test]
-async fn agent_without_rules_is_given_nothing() {
+async fn agent_without_rules_is_told_only_to_keep_its_list_of_steps() {
     let mut harness = harness("no-instructions");
     harness.started_session().await;
 
-    assert_eq!(harness.stage.launches.lock().unwrap()[0].instructions, None);
+    let launches = harness.stage.launches.lock().unwrap();
+    assert_eq!(
+        launches[0].instructions.as_deref(),
+        Some(WHAT_THE_USER_SEES)
+    );
 }
 
 impl Harness {

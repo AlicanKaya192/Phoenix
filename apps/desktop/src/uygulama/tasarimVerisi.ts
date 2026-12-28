@@ -265,24 +265,21 @@ export const SOHBET: Oge[] = [
 
 export const ILK_ACILIS_AJANLARI: Omit<AjanSatiri, "terminalDugmesi">[] = [
   {
-    harf: "C",
-    renk: "var(--claude)",
+    ajan: "claude",
     ad: "Claude Code",
     surum: "2.1.x · bulundu",
     durum: "ok",
     durumMetni: "Giriş yapıldı",
   },
   {
-    harf: "Cx",
-    renk: "var(--codex)",
+    ajan: "codex",
     ad: "Codex CLI",
     surum: "0.13x · bulundu",
     durum: "wait",
     durumMetni: "Giriş gerekiyor",
   },
   {
-    harf: "G",
-    renk: "var(--muted)",
+    ajan: "gemini",
     ad: "Gemini CLI",
     surum: "kurulu değil",
     durum: "idle",

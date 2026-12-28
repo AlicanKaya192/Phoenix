@@ -16,6 +16,12 @@ export const id: SesliMetinleri = {
     alt: "Kamu mengucapkan “izinkan semuanya”. Hal yang tidak bisa dibatalkan tetap ditanyakan.",
     geri: "Tanya lagi",
   },
+  mikrofon: {
+    kapat: "Matikan mikrofon",
+    ac: "Nyalakan mikrofon",
+    kapandi: "Mikrofon mati",
+    acildi: "Mikrofon menyala",
+  },
   anlik: {
     ses: (yuzde) => `Volume ${yuzde}%`,
     sessiz: "Suara dimatikan",
@@ -67,6 +73,17 @@ export const id: SesliMetinleri = {
     sormadan: "Kerjakan ucapanku tanpa bertanya",
     sormadanAciklama:
       "Membuka program, menggambar, menulis berkas, atau mencari di web tidak menunggu izin. Menghapus, mengirim, mengunduh, dan memasang tetap ditanyakan.",
+    mikrofon: "Mikrofon",
+    mikrofonAciklama:
+      "Saat mati, Phoenix sama sekali tidak mendengarmu; yang lain tetap berjalan. Tombol mikrofon di pulau melakukan hal yang sama.",
+    mikrofonSimdiKapali: "Mikrofon mati. Phoenix tidak mendengarmu.",
+    mikrofonTusu: "Pintasan mikrofon",
+    mikrofonTusuAciklama: "Mematikan dan menyalakan mikrofon, di program apa pun kamu berada.",
+    mikrofonTuslari: {
+      ctrl_shift: "Ctrl + Shift + F9",
+      alt: "Alt + F9",
+      ctrl_alt: "Ctrl + Alt + F9",
+    },
     haberVer: "Kabari juga obrolan lain",
     haberVerAciklama:
       "Menyebut nama obrolan saat selesai, bertanya, atau meminta izin. Diam jika obrolan itu sedang terbuka di depanmu.",

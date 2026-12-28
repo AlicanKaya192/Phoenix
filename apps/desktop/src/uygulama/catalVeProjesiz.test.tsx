@@ -509,8 +509,8 @@ describe("the session tree", () => {
     const soy = panel.getAllByRole("listitem").map((satir) => satir.textContent);
     expect(soy).toEqual([
       "SSenoturumu açtı14:50",
-      "CClaude · Planlayıcısenin isteğinle14:50",
-      "CxCodex← Claude14:53",
+      "Claude · Planlayıcısenin isteğinle14:50",
+      "Codex← Claude14:53",
     ]);
     await userEvent.click(
       panel.getByRole("button", { name: /Çatal: son değer.*14:52 mesajından ayrıldı · 6 mesaj/ }),
@@ -585,8 +585,10 @@ describe("a session without a project", () => {
     await projesizeGec();
     await waitFor(() => expect(mesaj().disabled).toBe(false));
     await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model/ }));
+    const menu = within(screen.getByRole("dialog"));
+    await userEvent.click(menu.getByRole("button", { name: /^Codex/ }));
     await userEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: /^Codex/, pressed: false }),
+      within(menu.getByRole("group", { name: "Codex CLI" })).getAllByRole("button")[0] as Element,
     );
 
     expect((await screen.findByRole("alert")).textContent).toContain(
@@ -701,8 +703,7 @@ describe("a session without a project", () => {
     await userEvent.click(kenar().getByRole("button", { name: /Projeli/ }));
     await userEvent.click(screen.getByRole("button", { name: "Projeli", expanded: false }));
     expect(screen.getByRole("menuitem", { name: /Codex'e taşı/ })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Ekle" }));
-    expect(dosyaEkle).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Ekle" })).toBeNull();
   });
 });
 

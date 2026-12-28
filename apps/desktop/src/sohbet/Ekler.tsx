@@ -1,5 +1,5 @@
 import type { YanSoru as YanSoruVerisi } from "../durum/sohbet";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { AjanMesaji } from "./AjanMesaji";
@@ -32,7 +32,7 @@ export function YanSoru({ yanSoru }: { yanSoru: YanSoruVerisi }) {
       </div>
       <div className="x4a-sq">{yanSoru.soru}</div>
       <div className="x4a-sa">
-        <AjanAvatari tur={yanSoru.ajan} boyut={18} halka="var(--bg)" />
+        <AjanLogosu tur={yanSoru.ajan} boyut={18} halka="var(--bg)" />
         <AjanMesaji metin={yanSoru.cevap} />
       </div>
     </div>

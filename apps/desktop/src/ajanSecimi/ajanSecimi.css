@@ -1,185 +1,189 @@
-/* The agent, model and effort menu above the composer. It keeps its height while the
- * agent changes, so nothing moves under the pointer; only the list of models scrolls. */
+/* The model menu over the composer: plain rows, with what a row opens beside it. */
 
 .sec-yer {
   position: relative;
-  width: min(740px, 100% - 40px);
+  width: min(var(--sohbet-en), 100% - 40px);
   height: 0;
   margin: 0 auto;
 }
 
 .sec-menu {
-  --sec-sol: 132px;
   position: absolute;
   z-index: 15;
   right: 0;
   bottom: 8px;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  grid-template-columns: var(--sec-sol) minmax(0, 1fr);
-  width: min(472px, 100%);
-  height: min(318px, calc(100vh - 226px));
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--fg) 14%, var(--line));
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 20px 48px -16px var(--golge-koyu);
-  font-size: 13px;
+  width: min(300px, 100%);
+  font-size: 14px;
 }
 
-.sec-menu fieldset {
+.sec-menu.dar {
+  width: min(320px, 100%);
+}
+
+.sec-kutu {
+  max-height: var(--sec-boy, calc(100vh - 226px));
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, var(--line));
+  border-radius: 14px;
+  outline: none;
+  background: var(--surface);
+  box-shadow: 0 16px 40px -14px var(--golge-koyu);
+}
+
+/* Its end is level with the menu's, as the composer is under both. */
+.sec-yan {
+  position: absolute;
+  right: calc(100% + 6px);
+  bottom: 0;
+  width: 300px;
+}
+
+.sec-menu.altta {
+  bottom: auto;
+}
+
+.sec-menu.altta > .sec-yan {
+  top: 0;
+  bottom: auto;
+}
+
+.sec-menu.dar > .sec-yan {
+  position: static;
+  width: auto;
+}
+
+.sec-kutu hr {
+  height: 1px;
+  margin: 6px 10px;
+  border: 0;
+  background: var(--line);
+}
+
+.sec-liste {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   margin: 0;
+  padding: 0;
   border: 0;
 }
 
-/* ----- agents ----- */
+/* ----- a row ----- */
 
-.sec-menu .sec-ajanlar {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 0;
-  padding: 6px;
-  overflow-y: auto;
-  border-right: 1px solid var(--line);
-  background: var(--side);
-}
-
-.sec-ajan {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
-  font-weight: 500;
-  text-align: left;
-  color: var(--muted);
-}
-
-.sec-ajan:hover {
-  color: var(--fg);
-}
-
-.sec-ajan.on {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--fg);
-}
-
-.sec-ajan > .av,
-.sec-ajan > svg {
-  flex: none;
-}
-
-/* As wide as an avatar, so the names stand under one another. */
-.sec-ajan > svg {
-  margin: 0 2px;
-}
-
-.sec-ajan > span:not(.av) {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sec-hata > .av,
-.sec-yok > .av {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.sec-isaret {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--warn);
-}
-
-.sec-hata > .sec-isaret {
-  background: var(--err);
-}
-
-.sec-yok > .sec-isaret {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--faint);
-}
-
-/* ----- models ----- */
-
-.sec-model {
+.sec-satir {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
   border-radius: 8px;
-  text-align: left;
+  line-height: 20px;
+  text-align: start;
 }
 
-.sec-model:hover {
-  background: var(--raised);
+.sec-satir:is(:hover, [aria-expanded="true"]) {
+  background: var(--uzerinde);
 }
 
-.sec-model.on {
-  background: var(--accent-soft);
+.sec-menu button:focus-visible {
+  outline-offset: -2px;
 }
 
-.sec-menu .sec-modeller {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 0;
-  padding: 6px;
-  overflow-y: auto;
-}
-
-.sec-model > b {
-  flex: 0 0 auto;
-  max-width: 70%;
-  overflow: hidden;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sec-model > b.mono {
-  font-size: 12.5px;
-}
-
-.sec-model > svg,
-.sec-alt > svg {
+.sec-satir > svg,
+.sec-satir > .av {
   flex: none;
 }
 
-.sec-aciklama {
-  flex: 1;
+.sec-geri > svg {
+  color: var(--muted);
+  transform: scaleX(-1);
+}
+
+.sec-acan > svg:last-child {
+  color: var(--muted);
+}
+
+.sec-ad {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12px;
+}
+
+.sec-rakam,
+.sec-deger {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sec-rakam {
+  min-width: 16px;
+  text-align: center;
+}
+
+.sec-soluk {
   color: var(--muted);
 }
 
 .sec-rozet {
   flex: none;
+  max-width: 140px;
+  padding: 1px 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--uzerinde);
   font-size: 11.5px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--muted);
 }
 
+.sec-rozet.uyari {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+
+/* ----- whose models they are ----- */
+
+.sec-bas {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.sec-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--faint);
+}
+
+.sec-bas > .ibtn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+/* ----- instead of a list ----- */
+
 .sec-iskelet {
   display: flex;
-  flex: none;
   align-items: center;
-  height: 32px;
+  height: 34px;
   padding: 0 10px;
 }
 
@@ -189,155 +193,35 @@
   background: var(--raised);
 }
 
-/* A list that did not come, in the place of the list. */
-.sec-modeller > .sec-hata {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 6px 2px 0;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--err) 40%, var(--line));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--err) 7%, transparent);
-}
-
-.sec-hata > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-}
-
-.sec-hata p,
-.sec-panel p {
-  margin: 0 0 6px;
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--muted);
-}
-
-/* Why the agent has no models to offer. */
+.sec-olmadi,
 .sec-panel {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
   gap: 6px;
-  min-height: 0;
-  padding: 12px 18px;
-  overflow-y: auto;
+  padding: 6px 10px 10px;
 }
 
+.sec-olmadi > b,
 .sec-panel > b {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-}
-
-.sec-panel > b > svg {
-  flex: none;
-}
-
-/* ----- effort ----- */
-
-/* The word stands under the agents, the levels under the models. */
-.sec-menu .sec-caba {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: var(--sec-sol) minmax(0, 1fr);
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-
-.sec-caba > b {
-  padding: 15px 14px 0;
-  border-right: 1px solid var(--line);
-  background: var(--side);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 18px;
-}
-
-.sec-caba > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 4px;
-  padding: 8px;
-}
-
-.sec-caba button {
-  height: 28px;
-  padding: 0 4px;
-  overflow: hidden;
-  border-radius: 7px;
-  background: var(--raised);
-  font-size: 12.5px;
-  text-align: center;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--muted);
-}
-
-.sec-caba button:hover {
-  color: var(--fg);
-}
-
-.sec-caba button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--fg);
-}
-
-.sec-menu button:focus-visible {
-  outline-offset: -2px;
-}
-
-/* ----- below ----- */
-
-.sec-alt {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 5px;
-  border-top: 1px solid var(--line);
-  background: var(--side);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.sec-alt > button:first-child {
-  display: inline-flex;
-  align-items: center;
   gap: 7px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
-.sec-alt > button:first-child:hover {
-  background: var(--raised);
-  color: var(--fg);
+.sec-olmadi > p,
+.sec-panel > p,
+.sec-not {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
 }
 
-.sec-alt > .ibtn {
-  width: 26px;
-  height: 26px;
-}
-
-.sec-bilgi {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sec-bilgi:last-child {
-  padding-right: 8px;
+.sec-not {
+  padding: 6px 10px 2px;
 }
 
 /* Under the header: an agent goes on with a newer model. */

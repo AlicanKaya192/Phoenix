@@ -1,6 +1,6 @@
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import type { Baglam } from "../baglam/dokum";
-import { AjanAvatari } from "../ortak/Avatar";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
@@ -150,7 +150,7 @@ export function OturumBolmesi({
       <footer className="yy-alt">
         <span className="stack">
           {ajanlar.map((ajan) => (
-            <AjanAvatari key={ajan} tur={ajan} boyut={16} halka="var(--surface)" />
+            <AjanLogosu key={ajan} tur={ajan} boyut={16} halka="var(--surface)" />
           ))}
         </span>
         <span className="yy-ajan">{ajanMetni}</span>

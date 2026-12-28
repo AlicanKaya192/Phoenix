@@ -4,8 +4,6 @@ import type { SesliDil } from "./sesliAyari";
 interface Karsiliklar {
   /** Said when the user said only the name; one after the other, so that it is not always the same. */
   buyur: readonly string[];
-  /** Said while the answer takes its time, as it fits what the user said. */
-  bekle: Record<BeklemeTuru, readonly string[]>;
   /** Said when it is sent away. */
   cekilir: readonly string[];
   /** Said when its work was stopped. */
@@ -41,10 +39,16 @@ interface Karsiliklar {
   bilgisayarAcayimMi: string;
   /** Said where it is switched on without a question, as the user wants it for what they say. */
   bilgisayarAcildi: string;
-  bilgisayarKapali: string;
+  /** Said after a no: the same is done without those windows. */
+  arkadaYapiyorum: string;
+  /** Said where that cannot be done so. */
+  arkadaOlmaz: string;
+  vazgecildi: string;
   bilgisayarAcilmadi: string;
   /** Said once the user named their browser. */
   tarayicida: (ad: string) => string;
+  /** Said as the microphone goes off, for nothing said is heard from there on. */
+  mikrofonKapandi: string;
   /** Whether there was any to be taken back. */
   hatirlatmaz: (varMiydi: boolean) => string;
   /** What became of a chat the user does not see, by its first words. */
@@ -61,10 +65,6 @@ export type IzinIsi = "komut" | "dosya" | "program" | "baska";
 export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
   tr: {
     buyur: ["Evet efendim?", "Buyurun?", "Sizi dinliyorum.", "Efendim?"],
-    bekle: {
-      bak: ["Hemen bakıyorum.", "Bir bakayım."],
-      yap: ["Tamam, yapıyorum.", "Hemen hallediyorum."],
-    },
     cekilir: ["Tamam efendim.", "Buradayım, çağırman yeter."],
     durdu: "Durdurdum.",
     izin: {
@@ -91,11 +91,14 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     hangiSehir: "Hangi şehir için?",
     neZaman: "Ne zaman hatırlatayım?",
     bilgisayarAcayimMi:
-      "Bunun için programların içinde tıklamam gerekiyor ama bilgisayarı kullanma ayarı kapalı. Açayım mı?",
+      "Bunun için bilgisayarını kullanmam gerekiyor ama o ayar kapalı. Açayım mı, yoksa arkada mı yapayım?",
     bilgisayarAcildi: "Bilgisayarı kullanmayı açtım, yapıyorum.",
-    bilgisayarKapali: "Tamam, kapalı kalsın.",
+    arkadaYapiyorum: "Tamam, arkada yapıyorum.",
+    arkadaOlmaz: "Bunu programlarına dokunmadan yapamıyorum.",
+    vazgecildi: "Tamam, vazgeçtim.",
     bilgisayarAcilmadi: "Ayarı açamadım, ayarlardan bakman gerekiyor.",
     tarayicida: (ad) => `Tamam, siteleri ${ad} ile açarım.`,
+    mikrofonKapandi: "Mikrofonu kapattım. Ada'daki düğmeyle açarsın.",
     hatirlatmaz: (varMiydi) =>
       varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
     haber: {
@@ -107,7 +110,6 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
-    bekle: { bak: ["Let me see.", "Let me check."], yap: ["All right, on it.", "Doing it now."] },
     cekilir: ["All right.", "I'm here when you need me."],
     durdu: "Stopped.",
     izin: {
@@ -134,11 +136,14 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     hangiSehir: "For which city?",
     neZaman: "When shall I remind you?",
     bilgisayarAcayimMi:
-      "For that I have to click inside programs, but using the computer is switched off. Shall I switch it on?",
+      "For that I have to use your computer, but that is switched off. Shall I switch it on, or do it behind the scenes?",
     bilgisayarAcildi: "I switched on using the computer, doing it now.",
-    bilgisayarKapali: "All right, it stays off.",
+    arkadaYapiyorum: "All right, I'll do it behind the scenes.",
+    arkadaOlmaz: "I can't do that without your programs.",
+    vazgecildi: "All right, never mind.",
     bilgisayarAcilmadi: "I couldn't switch it on; please look in the settings.",
     tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,
+    mikrofonKapandi: "The microphone is off. The button on the island switches it on.",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
     haber: {
       bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} is done.`,
@@ -196,8 +201,21 @@ const CEKIL: readonly RegExp[] = [
   /^(that's|that is|it's|it is) (all|it|enough|over)( (good ?)?bye)?$/,
   // Whatever else is said with it: they talk to somebody else now, and the work goes on.
   /(^| )(beni|bizi|sesimi|(benim )?(söylediklerimi|konuştuklarımı|dediklerimi)) (dinleme|duyma|algılama|alma)( |$)/,
-  /(^| )mikrofonu?( kısmını)? (kapat|kapa)( |$)|(^| )(mute|turn off) (the |your )?mic(rophone)?( |$)/,
 ];
+
+/** Whether the microphone itself is to go off, so that nothing at all is heard any more. */
+export function mikrofonKapatMi(metin: string): boolean {
+  return /(^| )mikrofonu?(nu)?( kısmını)? (kapat|kapa)$|^(mute|turn off|switch off) (the |your )?mic(rophone)?$/.test(
+    yalin(metin),
+  );
+}
+
+/** Whether what was asked for is not wanted any more, in whatever way. */
+export function vazgecMi(metin: string): boolean {
+  return /^(vazgeç|vazgeçtim|iptal|iptal et|boş ?ver|bırak|cancel|cancel it|forget it|never ?mind)$/.test(
+    oz(metin),
+  );
+}
 
 /**
  * Whether it is sent away. That is for Phoenix itself, not for the agent: to close a program, one
@@ -362,9 +380,10 @@ export function beklemeTuru(metin: string): BeklemeTuru | null {
   return YAP.test(soz) ? "yap" : null;
 }
 
-/** Said of the work that goes on: how far it is, and how it is to be done. */
+/** Asked of the work that goes on: whether it is being done, and how far it is. */
 const IS_NE_DURUMDA =
-  /(^|\s)(bitti mi|bitiyor mu|biter|ne durumda|nasıl gidiyor|ne kadar (kaldı|sürer)|hazır mı|ne yapıyorsun|nerede kaldın|oldu mu|are you done|how far|how is it going|how's it going|is it (done|ready|finished)|what are you doing)(\s|$)/;
+  /(^|\s)(bitti mi|bitiyor mu|biter|ne durumda|nasıl gidiyor|ne kadar (kaldı|sürer)|hazır mı|ne yapıyorsun|ne yaptın|neredesin|nerede kaldın|oldu mu|(yapıyor|bakıyor|çalışıyor|devam ediyor|hallediyor) mus(un|unuz)|(başladın|yaptın|bitirdin|hallettin) mı|are you (done|doing it|working|still|at it)|how far|how is it going|how's it going|is it (done|ready|finished)|what are you doing)(\s|$)/;
+/** What is to be done with the work that goes on. */
 const ISE_EK =
   /^(hayır|yok|öyle değil|onun yerine|bir de|ayrıca|ek olarak|ama|ve|daha|biraz|aynı|no|instead|also|and|but|more|make it)(\s|$)|(^|\s)(olsun|olmasın)$|(^|\s)(yerine|unutma|instead)(\s|$)/;
 const ISTEKI = /(^|\s)(bunu|şunu|onu|buna|şuna|ona|bunun|onun|onları|it|them|its)(\s|$)/;
@@ -377,8 +396,9 @@ const EK_KELIME = 2;
  */
 export function iseEkMi(metin: string): boolean {
   const soz = oz(metin);
+  // Whoever is at work may have no moment to answer that for minutes.
   if (IS_NE_DURUMDA.test(soz)) {
-    return true;
+    return false;
   }
   const istek = beklemeTuru(metin);
   return (
@@ -508,13 +528,17 @@ export function yineSorMu(metin: string): boolean {
 
 /** The same where the question is whether to switch something on: "open" is a yes to that. */
 export function acYaniti(metin: string, adsiz = false): "allow_once" | "deny" | null {
-  const soz = kelimeler(metin).map((kelime) =>
-    /^açma(yın)?$/.test(kelime)
-      ? "no"
-      : /^(aç|açın|açabilirsin|switch|turn|on)$/.test(kelime)
-        ? "yes"
-        : kelime,
-  );
+  const soz = kelimeler(metin)
+    .filter(
+      (kelime) => !/^(bilgisayar|ayar|arka plan|plan)|^(computer|my|scenes|the)$/.test(kelime),
+    )
+    .map((kelime) =>
+      /^(açma|kullanma)(yın)?$|^(arkada|arkadan|behind|background)$/.test(kelime)
+        ? "no"
+        : /^(aç|açın|açabilirsin|kullan|kullanın|kullanabilirsin|switch|turn|on|use)$/.test(kelime)
+          ? "yes"
+          : kelime,
+    );
   return izinYaniti(soz.join(" "), adsiz);
 }
 

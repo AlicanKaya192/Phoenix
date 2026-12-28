@@ -42,6 +42,8 @@ interface AjanLogosuProps {
   boyut: number;
   /** The ring that separates the disc from what it lies on; the colour behind it. */
   halka: string;
+  /** The agent is not connected: the mark without its colours. */
+  bagsiz?: boolean;
 }
 
 /**
@@ -49,10 +51,11 @@ interface AjanLogosuProps {
  * the agent of a plugin.
  * Decorative, because the agent's name is always next to it.
  */
-export function AjanLogosu({ tur, boyut, halka }: AjanLogosuProps) {
+export function AjanLogosu({ tur, boyut, halka, bagsiz = false }: AjanLogosuProps) {
   return (
     <span
-      className="av av-logo"
+      className={bagsiz ? "av av-logo av-bagsiz" : "av av-logo"}
+      data-ajan={tur}
       aria-hidden="true"
       style={{ width: boyut, height: boyut, boxShadow: `0 0 0 2px ${halka}` }}
     >
