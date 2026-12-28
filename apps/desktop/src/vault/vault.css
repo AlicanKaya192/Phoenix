@@ -257,9 +257,10 @@
   margin-inline: auto;
 }
 
+/* As wide as its words, but it starts where the list does. */
 .vlt-cop > .ay-geri {
   width: auto;
-  margin-inline: 0;
+  margin-inline: max(0px, (100% - 860px) / 2) 0;
 }
 
 /* Asked before anything is gone for good. */
