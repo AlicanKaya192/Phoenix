@@ -1,0 +1,67 @@
+import type { EkMetinleri } from "./tr";
+
+export const en: EkMetinleri = {
+  hazir: "Ready commands",
+  komutlar: {
+    goruntu: "Take a screenshot",
+    masaustu: "Show the desktop",
+    indirilenler: "Open Downloads",
+    belgeler: "Open Documents",
+    sessiz: "Mute the sound",
+    duraklat: "Pause the music",
+    kilitle: "Lock the computer",
+  },
+  ipucu: "You can write or say them too: “volume to 30”, “open Paint”, “what time is it”.",
+  olmadi: "That could not be done.",
+  pano: "Clipboard history",
+  panoBos: "You have not copied anything yet.",
+  maskeli: "•••• hidden",
+  kopyala: "Copy again",
+  unut: "Take off the list",
+  hepsiniUnut: "Clear the history",
+  yapilacaklar: "To-do list",
+  listeBos: "Your list is empty.",
+  yeniSatir: "New item",
+  ekle: "Add",
+  sil: "Delete",
+  listeDolu: "The list holds 50 items at most. Delete one first.",
+  gizli: "text hidden",
+  ayar: {
+    grup: "More on the island",
+    bildirimler: "Notifications of other apps",
+    bildirimlerAciklama: "When an app you picked has a notification, it shows on the island.",
+    programYok: "No app has a notification right now. Once one does, it appears here.",
+    izinYok:
+      "Windows does not let notifications be read. You can allow it in Windows Settings, Privacy, Notifications.",
+    yenile: "Refresh",
+    metniGizle: "Hide what a notification says",
+    metniGizleAciklama:
+      "The island shows only the app's name and how many there are. Sign-in codes stay hidden even when this is off.",
+    pano: "Clipboard history",
+    panoAciklama: "Copy your last copies again from the island.",
+    yapilacaklar: "To-do list",
+    yapilacaklarAciklama: "Your short list stands on the island and never leaves this computer.",
+    uyari: {
+      panoBaslik: "Turn on clipboard history?",
+      panoNe: "What you copy, passwords included, can stay in the history while Phoenix is open.",
+      bildirimBaslik: "Show notifications on the island?",
+      bildirimNe: "Phoenix reads the Windows notifications of the apps you pick.",
+      ac: "Turn on",
+      panoKoruma: [
+        "Copies marked as private are left out",
+        "Text that looks like a key is not kept and shows hidden",
+        "The history is never written to a file and goes when Phoenix closes",
+      ],
+      bildirimKoruma: [
+        "Only the apps you pick",
+        "Notifications are not kept and not given to agents",
+        "The text is hidden at first",
+      ],
+    },
+  },
+  sonKopya: (sayi) => (sayi === 1 ? "last copy" : `last ${sayi} copies`),
+  bittiSayisi: (biten, hepsi) => `${biten} of ${hepsi} done`,
+  eklendi: (metin) => `Added to your list: ${metin}`,
+  yeniBildirim: (program, sayi) =>
+    `${program} · ${sayi} new ${sayi === 1 ? "notification" : "notifications"}`,
+};

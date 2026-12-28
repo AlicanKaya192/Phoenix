@@ -205,6 +205,7 @@ fn loose_permissions() -> PermissionConfig {
         computer: ComputerUse::AskRiskyOnly,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        spoken_search_unasked: false,
         opened: BTreeSet::new(),
     }
 }
@@ -629,6 +630,7 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
             computer: ComputerUse::Off,
             secret_files_unasked: false,
             spoken_harm_unasked: false,
+            spoken_search_unasked: false,
             opened: BTreeSet::new(),
         }
     );

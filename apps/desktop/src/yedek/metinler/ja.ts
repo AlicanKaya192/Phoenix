@@ -117,6 +117,7 @@ export const ja: YedekMetinleri = {
     secret_files: () => "鍵やパスワードのファイルを確認なしで読むこと",
     kept_closed: (sayi) => `エージェントに開いた禁止事項${s(sayi)}件`,
     spoken_harm: () => "声で頼まれた元に戻せない操作を確認なしで行うこと",
+    spoken_search: () => "音声チャットのウェブ検索で自分のフックを飛ばすこと",
     kept_answers: (sayi) => `保存された許可 ${s(sayi)} 件`,
     agent_permissions: (sayi) => `今より広いエージェントの許可 ${s(sayi)} 件`,
     role_limits: (sayi) => `今より広いロールの上限 ${s(sayi)} 件`,

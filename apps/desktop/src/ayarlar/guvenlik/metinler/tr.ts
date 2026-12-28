@@ -55,6 +55,9 @@ export const tr = {
   sesleZarar: "Sesle istenen silme, ödeme ve gönderme",
   sesleZararAciklama:
     "Kapatırsan bilgisayarda sesle istediğin geri alınamayan işler de sormadan yapılır.",
+  sesleArama: "Sesli sohbette web araması",
+  sesleAramaAciklama:
+    "Phoenix aramayı kendisi sormaz. Ajan programına eklediğin bir kanca (hook) soruyorsa kapatınca o da sormadan geçer.",
   kayitliIzinler: "Kayıtlı izinler",
   kapaliGelir: "Kayıtlı izinler · kapalı gelir",
   kaydetmeyeIzinVer: "İzin kartından kural kaydetmeye izin ver",

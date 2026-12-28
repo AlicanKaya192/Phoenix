@@ -43,6 +43,8 @@ export const zh: GuvenlikMetinleri = {
     "例如 .env、.npmrc、*.pem。关闭后，智能体会不经询问直接读取，其中的内容会发送给模型。",
   sesleZarar: "执行你用语音要求的删除、付款或发送之前",
   sesleZararAciklama: "关闭后，你用语音要求的操作会不经询问直接在电脑上执行，即使无法撤销。",
+  sesleArama: "语音聊天中的网页搜索",
+  sesleAramaAciklama: "Phoenix 本身不会询问。关闭后，你在智能体程序中添加的钩子也不再询问。",
   kayitliIzinler: "已保存的权限",
   kapaliGelir: "已保存的权限 · 默认关闭",
   kaydetmeyeIzinVer: "允许从权限卡片保存规则",

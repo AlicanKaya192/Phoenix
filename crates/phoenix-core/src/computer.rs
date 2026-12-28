@@ -89,10 +89,7 @@ const CLOSED_PROGRAMS: &[(KeptClosed, &[&str])] = &[
         KeptClosed::Phoenix,
         &["phoenix-desktop", "phoenixd", "phoenix-broker"],
     ),
-    (
-        KeptClosed::OtherAgents,
-        &["claude", "chatgpt", "codex", "antigravity"],
-    ),
+    (KeptClosed::OtherAgents, &["claude", "chatgpt", "codex"]),
     // No rule for commands holds there.
     (
         KeptClosed::Terminals,

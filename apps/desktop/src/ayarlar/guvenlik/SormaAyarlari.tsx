@@ -3,7 +3,10 @@ import { GevsetildiIsareti } from "../GevsetildiIsareti";
 import { Anahtar, Grup, Satir } from "../parcalar";
 import { useGuvenlikMetinleri } from "./metinler";
 
-type Sormadan = Pick<PermissionConfig, "secret_files_unasked" | "spoken_harm_unasked">;
+type Sormadan = Pick<
+  PermissionConfig,
+  "secret_files_unasked" | "spoken_harm_unasked" | "spoken_search_unasked"
+>;
 
 interface SormaAyarlariProps {
   ayar: Sormadan;
@@ -29,6 +32,7 @@ export function SormaAyarlari({ ayar, onDegistir, bekliyor }: SormaAyarlariProps
     <Grup baslik={m.yineDeSor}>
       {satir("secret_files_unasked", m.sirDosyasi, m.sirDosyasiAciklama)}
       {satir("spoken_harm_unasked", m.sesleZarar, m.sesleZararAciklama)}
+      {satir("spoken_search_unasked", m.sesleArama, m.sesleAramaAciklama)}
     </Grup>
   );
 }

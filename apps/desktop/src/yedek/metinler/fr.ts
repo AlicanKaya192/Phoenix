@@ -121,6 +121,7 @@ export const fr: YedekMetinleri = {
       adet(sayi, "interdiction levée pour les agents", "interdictions levées pour les agents"),
     spoken_harm: () =>
       "Faire sans demander ce qui est demandé à voix haute, même si c'est irréversible",
+    spoken_search: () => "Ignorer ton propre hook pour les recherches web d'un chat vocal",
     kept_answers: (sayi) => adet(sayi, "autorisation enregistrée", "autorisations enregistrées"),
     agent_permissions: (sayi) =>
       `Autorisations plus larges qu’aujourd’hui pour ${adet(sayi, "agent", "agents")}`,

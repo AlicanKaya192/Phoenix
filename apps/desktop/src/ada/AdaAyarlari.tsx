@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { EkAyarlari } from "../adaEk/EkAyarlari";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { useAyarMetinleri } from "../ayarlar/metinler";
@@ -62,7 +63,7 @@ export function AdaAyarlari() {
   if (!ada) {
     return null;
   }
-  const { ayar, onDegistir, sorDurumu } = ada;
+  const { ayar, onDegistir, sorDurumu, ekler } = ada;
   const sorAciklamasi = !ayar.goster
     ? sorMetni.adaKapali
     : sorDurumu === "taken"
@@ -111,6 +112,7 @@ export function AdaAyarlari() {
         {anahtar("tamEkrandaGizle", m.tamEkran, m.tamEkranAciklama)}
       </Grup>
       <SesliAyarlari adaAcik={ayar.goster} />
+      {ekler && ayar.goster && <EkAyarlari kabuk={ekler} />}
       <Grup baslik={m.karakterGrubu}>
         <Satir ad={m.karakter} aciklama={m.karakterAciklama}>
           <Secim

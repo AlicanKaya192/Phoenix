@@ -240,6 +240,8 @@ pub enum BackupClosed {
     SecretFiles,
     /// What was said aloud went ahead also where it cannot be undone.
     SpokenHarm,
+    /// A hook of the user is not asked about a search said aloud.
+    SpokenSearch,
     /// Things agents are else kept from in every mode.
     KeptClosed {
         count: u32,

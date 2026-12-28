@@ -129,6 +129,7 @@ class SahteCekirdek implements Cekirdek {
             saved_rules_on: false,
             secret_files_unasked: false,
             spoken_harm_unasked: false,
+            spoken_search_unasked: false,
             opened: [],
             computer: "off",
           },

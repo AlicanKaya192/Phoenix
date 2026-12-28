@@ -56,6 +56,8 @@ export interface AdaProps {
   onYanit: (karar: "allow_once" | "deny") => void;
   /** Lets the user ask here; without it the button is not drawn. */
   onSor?: () => void;
+  /** What else stands on the island, each with a button of its own. */
+  ekler?: readonly { ad: string; onAc: () => void }[];
 }
 
 /** The island (v3b.py `island`, `island_board`). */
@@ -101,7 +103,7 @@ export function AdaIci(ozellikler: AdaProps) {
 export interface KutuOlcusu {
   acik: boolean;
   genislik: number;
-  tur: AdaIcerigi["tur"] | "sor" | "sesli";
+  tur: AdaIcerigi["tur"] | "sor" | "sesli" | "bildirim";
   serit?: boolean;
 }
 
@@ -323,7 +325,7 @@ function sure(ms: number): string {
   return `${Math.floor(saniye / 60)}:${String(saniye % 60).padStart(2, "0")}`;
 }
 
-function Eylemler({ oturum, onSohbet, onSor }: AdaProps & { oturum: string | null }) {
+function Eylemler({ oturum, onSohbet, onSor, ekler = [] }: AdaProps & { oturum: string | null }) {
   const m = useAdaMetinleri();
   const sorMetni = useAdaSorMetinleri();
   return (
@@ -336,6 +338,11 @@ function Eylemler({ oturum, onSohbet, onSor }: AdaProps & { oturum: string | nul
           {sorMetni.yeni}
         </button>
       )}
+      {ekler.map(({ ad, onAc }) => (
+        <button key={ad} type="button" className="ada-dugme" onClick={onAc}>
+          {ad}
+        </button>
+      ))}
     </div>
   );
 }

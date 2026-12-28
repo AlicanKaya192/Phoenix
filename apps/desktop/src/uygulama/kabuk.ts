@@ -1,4 +1,5 @@
 import type { SorTusu } from "../ada/adaAyari";
+import type { EkKabugu } from "../adaEk/kabuk";
 import type { OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
@@ -131,6 +132,8 @@ export interface AdaKabugu {
   anaPencereyiGoster(): Promise<void>;
   /** Speaking with Phoenix; absent where it cannot be done. */
   sesli?: SesliKabuk;
+  /** What the island shows beside the agents; absent where it cannot. */
+  ekler?: EkKabugu;
 }
 
 /**

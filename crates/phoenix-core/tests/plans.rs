@@ -355,6 +355,7 @@ fn loosest(shell_mode: ShellMode, approval: CodexApproval) -> PermissionSettings
         computer: ComputerUse::Off,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        spoken_search_unasked: false,
         opened: BTreeSet::new(),
     }
 }

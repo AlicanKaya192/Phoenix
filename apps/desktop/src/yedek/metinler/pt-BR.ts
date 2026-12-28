@@ -116,6 +116,7 @@ export const ptBR: YedekMetinleri = {
     kept_closed: (sayi) =>
       adet(sayi, "proibição aberta aos agentes", "proibições abertas aos agentes"),
     spoken_harm: () => "Fazer sem perguntar o que foi pedido por voz, mesmo sem volta",
+    spoken_search: () => "Pular o seu próprio hook nas pesquisas na web por voz",
     kept_answers: (sayi) => adet(sayi, "permissão salva", "permissões salvas"),
     agent_permissions: (sayi) =>
       `Permissões maiores que as de hoje para ${adet(sayi, "agente", "agentes")}`,

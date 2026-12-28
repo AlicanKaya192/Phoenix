@@ -1,4 +1,5 @@
 import { useAdaMetinleri } from "../ada/metinler";
+import { useEkMetinleri } from "../adaEk/metinler";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { useTarayiciMetinleri } from "../ajanTarayicisi/metinler";
 import { useBeceriMetinleri } from "../beceriler/metinler";
@@ -67,6 +68,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const eklenti = useEklentiMetinleri();
   const { ayar: ada } = useAdaMetinleri();
   const { ayar: adaSor } = useAdaSorMetinleri();
+  const { ayar: ek } = useEkMetinleri();
   const { ayar: sesli } = useSesliMetinleri();
   const ses = useSesMetinleri();
   const vault = useVaultMetinleri();
@@ -152,6 +154,12 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         [sesli.haberVer, sesli.haberVerAciklama],
         [sesli.ses, sesli.sesAciklama],
         [sesli.yer, sesli.yerAciklama],
+      ],
+      [
+        ek.grup,
+        [ek.bildirimler, ek.bildirimlerAciklama],
+        [ek.pano, ek.panoAciklama],
+        [ek.yapilacaklar, ek.yapilacaklarAciklama],
       ],
       [
         ada.karakterGrubu,

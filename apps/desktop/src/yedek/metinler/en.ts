@@ -116,6 +116,7 @@ export const en: YedekMetinleri = {
     secret_files: () => "Reading files of keys and passwords without asking",
     kept_closed: (sayi) => adet(sayi, "thing opened to agents", "things opened to agents"),
     spoken_harm: () => "Doing what was asked for aloud without asking, even if it cannot be undone",
+    spoken_search: () => "Skipping your own hook for web searches in a spoken chat",
     kept_answers: (sayi) => adet(sayi, "saved permission", "saved permissions"),
     agent_permissions: (sayi) =>
       `Wider permissions than today's for ${adet(sayi, "agent", "agents")}`,

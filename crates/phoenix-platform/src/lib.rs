@@ -2,6 +2,8 @@
 
 #[cfg(windows)]
 mod brightness;
+#[cfg(windows)]
+mod clipboard;
 mod curl;
 #[cfg(windows)]
 mod desktop;
@@ -10,6 +12,8 @@ mod group;
 #[cfg(windows)]
 mod installed;
 mod local_time;
+#[cfg(windows)]
+mod lock;
 #[cfg(windows)]
 mod loudness;
 #[cfg(windows)]
@@ -29,6 +33,8 @@ mod terminal;
 
 #[cfg(windows)]
 pub use brightness::{battery, brightness, set_brightness};
+#[cfg(windows)]
+pub use clipboard::{copied_text, copies_so_far, copy_text};
 pub use curl::{curl, curl_over};
 #[cfg(windows)]
 pub use desktop::{
@@ -42,6 +48,8 @@ pub use group::ProcessGroup;
 #[cfg(windows)]
 pub use installed::{InstalledProgram, installed_programs, open_installed};
 pub use local_time::utc_offset_secs;
+#[cfg(windows)]
+pub use lock::lock_screen;
 #[cfg(windows)]
 pub use loudness::{amplification, loudness, set_loudness, set_muted};
 #[cfg(windows)]

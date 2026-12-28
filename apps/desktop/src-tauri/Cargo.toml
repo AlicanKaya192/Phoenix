@@ -26,6 +26,14 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
+# The notifications of other programs; Tauri brings the same version along.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "ApplicationModel",
+    "Foundation_Collections",
+    "UI_Notifications_Management",
+] }
+
 # Small, as in the other workspace.
 [profile.dev]
 debug = false

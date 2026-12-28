@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
-import { IzinIstegi, Ozet, SormaKutusu } from "../ada/Ada";
+import { IzinIstegi, Kutu, Ozet, SormaKutusu } from "../ada/Ada";
 import type { AdaIcerigi } from "../ada/adaIcerigi";
-import { AdaSor } from "./AdaSor";
+import {
+  BILDIRIM_GENISLIK,
+  BildirimKarti,
+  HazirListesi,
+  PanoListesi,
+  YapilacakListesi,
+} from "../adaEk/EkKartlar";
+import { AdaSor, type AdaSorEkleri } from "./AdaSor";
 import type { AdaSorDurumu } from "./useAdaSor";
 
 const hicbirSey = () => undefined;
@@ -107,6 +114,52 @@ const ORTAK = {
 } as const;
 const SORULMUS = { ...BOS, oturum: "ornek", soru: "Bu değişikliği ayrı bir dala nasıl alırım?" };
 
+const YAPILACAKLAR = {
+  liste: [
+    { kimlik: "1", metin: "CHANGELOG 2.1.1 taslağı", bitti: true },
+    { kimlik: "2", metin: "Codex'in farkını incele", bitti: false },
+    { kimlik: "3", metin: "2.1.1 etiketini at", bitti: false },
+  ],
+  ekle: () => true,
+  isaretle: hicbirSey,
+  sil: hicbirSey,
+};
+const PANO = {
+  kopyalar: [
+    { kimlik: 3, metin: "git push origin fix/derse-don-konumu", anMs: 1_798_469_580_000 },
+    { kimlik: 2, metin: null, anMs: 1_798_469_460_000 },
+    { kimlik: 1, metin: "tests/test_geri_tusu.py", anMs: 1_798_469_400_000 },
+  ],
+  kopyala: async () => {},
+  unut: hicbirSey,
+  hepsiniUnut: hicbirSey,
+};
+const EKLER = {
+  listeler: [
+    {
+      ad: "hazir",
+      etiket: "Hazır komutlar",
+      simge: "simsek",
+      icerik: <HazirListesi hazir={{ yap: async () => true }} onYapildi={hicbirSey} />,
+    },
+    {
+      ad: "pano",
+      etiket: "Pano geçmişi",
+      simge: "copy",
+      icerik: <PanoListesi ekler={PANO} dil="tr" onKopyalandi={hicbirSey} />,
+    },
+    {
+      ad: "yapilacaklar",
+      etiket: "Yapılacaklar",
+      simge: "liste",
+      icerik: <YapilacakListesi yapilacaklar={YAPILACAKLAR} />,
+    },
+  ],
+  anla: () => null,
+  yapilan: null,
+  temizle: hicbirSey,
+} satisfies AdaSorEkleri;
+
 /** The states of the box, for the design-data mode only. */
 export function AdaSorTasarimi() {
   const kutular: [string, AdaSorDurumu, ReactNode, string | null][] = [
@@ -126,6 +179,9 @@ export function AdaSorTasarimi() {
       null,
       null,
     ],
+    ["Hazır komutlar", { ...BOS, liste: "hazir" }, null, null],
+    ["Pano geçmişi", { ...BOS, liste: "pano" }, null, null],
+    ["Yapılacaklar", { ...BOS, liste: "yapilacaklar" }, null, null],
   ];
   return (
     <main className="ada-pano as-pano">
@@ -137,6 +193,7 @@ export function AdaSorTasarimi() {
                 <AdaSor
                   sor={sor}
                   hal={hal}
+                  ekler={EKLER}
                   baskasi={baskasi}
                   onSohbet={hicbirSey}
                   onKapat={hicbirSey}
@@ -147,6 +204,19 @@ export function AdaSorTasarimi() {
           <figcaption>{ad}</figcaption>
         </figure>
       ))}
+      <figure>
+        <div className="ada-masa">
+          <div className="ada-alan">
+            <Kutu acik={false} genislik={BILDIRIM_GENISLIK} tur="bildirim">
+              <BildirimKarti
+                bildirim={{ program: "Telegram", sayi: 1, metin: null }}
+                onKapat={hicbirSey}
+              />
+            </Kutu>
+          </div>
+        </div>
+        <figcaption>Başka uygulamadan bildirim</figcaption>
+      </figure>
     </main>
   );
 }

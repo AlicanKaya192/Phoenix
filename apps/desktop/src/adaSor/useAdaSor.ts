@@ -29,7 +29,10 @@ import { useBilgisayarIzni } from "./useBilgisayarIzni";
 import type { SurenIs } from "./useYanSoru";
 
 /** What is open below the box to pick from. */
-export type Liste = "model" | "yer" | "bilgisayar" | null;
+export type Liste = "model" | "yer" | "bilgisayar" | EkListesi | null;
+/** What else stands on the island; to look at, not to pick for the question. */
+export type EkListesi = "hazir" | "pano" | "yapilacaklar";
+export const EK_LISTELERI: readonly EkListesi[] = ["hazir", "pano", "yapilacaklar"];
 
 const TUR_BASI = ["user_message", "handoff_delivered", "turn_continued"] as const;
 const TUR_SONU = ["turn_finished", "agent_lost", "session_ended"] as const;
@@ -441,7 +444,7 @@ export function useAdaSor({
     yaz: setMetin,
     liste,
     listeyiAc,
-    gonder: () => void gonder(metin.trim()),
+    gonder: (yazilan = metin) => void gonder(yazilan.trim()),
     /**
      * The same for what the user said aloud; `yeni` begins another chat with it, in a project where
      * it names one. What comes while the one before is still on its way follows it.

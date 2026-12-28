@@ -124,6 +124,7 @@ export const de: YedekMetinleri = {
       adet(sayi, "für Agenten aufgehobene Sperre", "für Agenten aufgehobene Sperren"),
     spoken_harm: () =>
       "Per Sprache Verlangtes ohne Rückfrage ausführen, auch wenn es sich nicht rückgängig machen lässt",
+    spoken_search: () => "Deinen eigenen Hook bei Websuchen im gesprochenen Chat überspringen",
     kept_answers: (sayi) => adet(sayi, "gespeicherte Freigabe", "gespeicherte Freigaben"),
     agent_permissions: (sayi) =>
       `Weitere Berechtigungen als heute für ${adet(sayi, "Agenten", "Agenten")}`,

@@ -104,6 +104,7 @@ export const zh: YedekMetinleri = {
     secret_files: () => "不经询问读取密钥和密码文件",
     kept_closed: (sayi) => `对智能体开放的 ${s(sayi)} 项禁令`,
     spoken_harm: () => "不经询问执行语音要求的不可撤销操作",
+    spoken_search: () => "在语音聊天的网页搜索中跳过你自己的钩子",
     kept_answers: (sayi) => `${s(sayi)} 条已保存的权限`,
     agent_permissions: (sayi) => `${s(sayi)} 个智能体比现在更宽的权限`,
     role_limits: (sayi) => `${s(sayi)} 个角色比现在更宽的上限`,

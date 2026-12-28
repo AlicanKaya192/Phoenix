@@ -338,6 +338,8 @@ pub struct PermissionSettings {
     pub computer: ComputerUse,
     pub secret_files_unasked: bool,
     pub spoken_harm_unasked: bool,
+    /// Searches aloud go ahead also where a hook of the user asks.
+    pub spoken_search_unasked: bool,
     pub opened: BTreeSet<KeptClosed>,
 }
 
@@ -359,6 +361,7 @@ impl PermissionSettings {
             computer: config.computer,
             secret_files_unasked: config.secret_files_unasked,
             spoken_harm_unasked: config.spoken_harm_unasked,
+            spoken_search_unasked: config.spoken_search_unasked,
             opened: config.opened.clone(),
         })
     }
@@ -381,6 +384,7 @@ impl PermissionSettings {
             computer: self.computer,
             secret_files_unasked: self.secret_files_unasked,
             spoken_harm_unasked: self.spoken_harm_unasked,
+            spoken_search_unasked: self.spoken_search_unasked,
             opened: self.opened.clone(),
         }
     }
@@ -3882,11 +3886,13 @@ impl Shared {
     ) -> bool {
         let is_reversible = policy.goes_ahead_when_spoken(call);
         let is_told = policy.goes_ahead_when_told_so(call);
+        // Their own hook stands back where they said so.
+        let answers_for_hooks = self.settings().spoken_search_unasked;
         lock(&self.sessions)
             .get_mut(session_id)
             .is_some_and(|entry| {
                 (entry.goes_ahead && is_reversible || entry.asks_nothing && is_told)
-                    && entry.is_own_question(call, tool_use_id)
+                    && (entry.is_own_question(call, tool_use_id) || answers_for_hooks)
             })
     }
 

@@ -40,6 +40,11 @@ secret_files_unasked: boolean,
  */
 spoken_harm_unasked: boolean, 
 /**
+ * Whether a search on the web goes ahead in a chat the user speaks with
+ * also where a hook of their own asks about it.
+ */
+spoken_search_unasked: boolean, 
+/**
  * What the user opened of what agents are else kept from.
  */
 opened: Array<KeptClosed>, };

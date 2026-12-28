@@ -37,6 +37,8 @@ pub enum Wish {
     Reload,
     FullScreen,
     ShowDesktop,
+    /// The system asks for the password again, as when the user walks away.
+    Lock,
     /// The system keeps it in the user's pictures.
     Screenshot,
     Open {
@@ -47,6 +49,10 @@ pub enum Wish {
         /// For that address, as below.
         #[serde(default)]
         browser: Option<Browser>,
+    },
+    /// One of the user's own folders.
+    Folder {
+        which: Folder,
     },
     Browse {
         address: String,
@@ -60,6 +66,32 @@ pub enum Wish {
         /// Today where it is `None`.
         date: Option<String>,
     },
+}
+
+/// Wherever the user moved them to, the system knows them by these names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Folder {
+    Desktop,
+    Documents,
+    Downloads,
+    Music,
+    Pictures,
+    Videos,
+}
+
+#[cfg(windows)]
+impl Folder {
+    fn place(self) -> &'static str {
+        match self {
+            Self::Desktop => "shell:Desktop",
+            Self::Documents => "shell:Personal",
+            Self::Downloads => "shell:Downloads",
+            Self::Music => "shell:My Music",
+            Self::Pictures => "shell:My Pictures",
+            Self::Videos => "shell:My Video",
+        }
+    }
 }
 
 /// A browser the user can name.
@@ -187,8 +219,9 @@ mod on_this_system {
     use super::{Browser, Outcome, Wish, find, is_on_the_web};
     use crate::open_site::went_on_there;
     use phoenix_platform::{
-        InstalledProgram, Key, Media, battery, brightness, installed_programs, loudness, media,
-        open_installed, press, set_brightness, set_loudness, set_muted, start, start_with,
+        InstalledProgram, Key, Media, battery, brightness, installed_programs, lock_screen,
+        loudness, media, open_installed, press, set_brightness, set_loudness, set_muted, start,
+        start_with,
     };
     use std::io;
     use std::sync::{Mutex, PoisonError};
@@ -219,6 +252,7 @@ mod on_this_system {
             Wish::Brighter => light(brightness()?.saturating_add(BRIGHTER_BY)),
             Wish::Dimmer => light(brightness()?.saturating_sub(BRIGHTER_BY)),
             Wish::Brightness { percent } => light(*percent),
+            Wish::Lock => lock_screen().map(|()| Outcome::Done),
             Wish::Battery => Ok(match battery()? {
                 Some((percent, is_charging)) => Outcome::Battery {
                     percent,
@@ -231,6 +265,7 @@ mod on_this_system {
                 address,
                 browser,
             } => open(name, address.as_deref(), *browser),
+            Wish::Folder { which } => start(which.place()).map(|()| Outcome::Done),
             Wish::Browse { address, browser } => browse(address, *browser),
             keys => match keys_of(keys) {
                 Some(keys) => press(&keys).map(|()| Outcome::Done),
@@ -430,6 +465,13 @@ mod tests {
     fn wish_and_outcome_are_what_the_page_writes_and_reads() {
         let wish = |it| serde_json::from_value::<Wish>(it).ok();
         assert_eq!(wish(json!({"do": "louder"})), Some(Wish::Louder));
+        assert_eq!(wish(json!({"do": "lock"})), Some(Wish::Lock));
+        assert_eq!(
+            wish(json!({"do": "folder", "which": "downloads"})),
+            Some(Wish::Folder {
+                which: Folder::Downloads
+            })
+        );
         assert_eq!(
             wish(json!({"do": "loudness", "percent": 40})),
             Some(Wish::Loudness { percent: 40 })

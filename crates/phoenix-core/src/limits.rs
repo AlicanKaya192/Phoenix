@@ -287,6 +287,7 @@ impl Limited for PermissionSettings {
             // No limit of the policy file is about these.
             secret_files_unasked,
             spoken_harm_unasked,
+            spoken_search_unasked,
             opened,
         } = self;
         rules.retain(|rule| limits.allow_rules || rule.decision() != RuleDecision::Allow);
@@ -304,6 +305,7 @@ impl Limited for PermissionSettings {
             },
             secret_files_unasked,
             spoken_harm_unasked,
+            spoken_search_unasked,
             opened,
         }
     }
@@ -342,6 +344,7 @@ impl Limited for PermissionSettings {
             computer: field(self.computer, &before.computer, &shown.computer),
             secret_files_unasked: self.secret_files_unasked,
             spoken_harm_unasked: self.spoken_harm_unasked,
+            spoken_search_unasked: self.spoken_search_unasked,
             opened: self.opened,
         }
     }
@@ -780,6 +783,7 @@ mod tests {
             computer: ComputerUse::AskRiskyOnly,
             secret_files_unasked: true,
             spoken_harm_unasked: true,
+            spoken_search_unasked: true,
             opened: [KeptClosed::Terminals].into(),
         }
     }
@@ -805,6 +809,7 @@ mod tests {
                 computer: ComputerUse::Off,
                 secret_files_unasked: true,
                 spoken_harm_unasked: true,
+                spoken_search_unasked: true,
                 opened: [KeptClosed::Terminals].into(),
             }
         );

@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useEffect, useState } from "react";
+import type { EkKabugu } from "../adaEk/kabuk";
 import type { AdaKabugu, SorTusuDurumu } from "../uygulama/kabuk";
 import type { AdaAyari } from "./adaAyari";
 
@@ -7,13 +8,15 @@ export interface AdaSecimi {
   onDegistir: (degisen: Partial<AdaAyari>) => void;
   /** What became of the keys to ask with. */
   sorDurumu: SorTusuDurumu;
+  /** What else the island can show; absent where it cannot. */
+  ekler?: EkKabugu;
 }
 
 /** `null` where there is no island; its settings are then not shown either. */
 export const AdaBaglami = createContext<AdaSecimi | null>(null);
 
 interface AdaSaglayiciProps {
-  kabuk: Pick<AdaKabugu, "adaAyarla" | "adaSorTusu">;
+  kabuk: Pick<AdaKabugu, "adaAyarla" | "adaSorTusu" | "ekler">;
   ilkAyar: AdaAyari;
   /** Keeps a changed choice, where the island's own page reads it too. */
   kaydet: (ayar: AdaAyari) => void;
@@ -54,5 +57,9 @@ export function AdaSaglayici({ kabuk, ilkAyar, kaydet, children }: AdaSaglayiciP
     setAyar(yeni);
     kaydet(yeni);
   };
-  return <AdaBaglami value={{ ayar, onDegistir: degistir, sorDurumu }}>{children}</AdaBaglami>;
+  return (
+    <AdaBaglami value={{ ayar, onDegistir: degistir, sorDurumu, ekler: kabuk.ekler }}>
+      {children}
+    </AdaBaglami>
+  );
 }

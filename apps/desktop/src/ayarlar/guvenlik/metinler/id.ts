@@ -58,6 +58,9 @@ export const id: GuvenlikMetinleri = {
   sesleZarar: "Sebelum menghapus, membayar, atau mengirim yang Anda minta lewat suara",
   sesleZararAciklama:
     "Jika dimatikan, yang Anda minta lewat suara dikerjakan di komputer ini tanpa bertanya, meskipun tidak bisa dibatalkan.",
+  sesleArama: "Pencarian web dalam obrolan suara",
+  sesleAramaAciklama:
+    "Phoenix sendiri tidak menanyakannya. Jika dimatikan, hook yang Anda tambahkan ke program agen juga tidak bertanya.",
   kayitliIzinler: "Izin tersimpan",
   kapaliGelir: "Izin tersimpan · mati secara bawaan",
   kaydetmeyeIzinVer: "Izinkan menyimpan aturan dari kartu izin",

@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AdaSor, bekliyorMu } from "../adaSor/AdaSor";
-import { useAdaSor } from "../adaSor/useAdaSor";
+import {
+  BILDIRIM_GENISLIK,
+  BildirimKarti,
+  HazirListesi,
+  PanoListesi,
+  YapilacakListesi,
+} from "../adaEk/EkKartlar";
+import { useKayitliEk } from "../adaEk/ekAyar";
+import { useHazirKomutlar } from "../adaEk/hazirKomutlar";
+import { ceviriler as ekCevirileri } from "../adaEk/metinler";
+import { useEkler } from "../adaEk/useEkler";
+import { useYapilacaklar } from "../adaEk/yapilacaklar";
+import { AdaSor, type AdaSorEkleri, bekliyorMu } from "../adaSor/AdaSor";
+import { type EkListesi, useAdaSor } from "../adaSor/useAdaSor";
 import { useYanSoru } from "../adaSor/useYanSoru";
 import { baslangicDili } from "../dil/DilSaglayici";
 import { type Dil, DilBaglami } from "../dil/dil";
@@ -45,7 +57,10 @@ type Gorunen = Exclude<AdaIcerigi, { tur: "yok" }>;
 
 interface AdaUygulamaProps {
   cekirdek: AdaCekirdegi;
-  kabuk: Pick<AdaKabugu, "adaYerlestir" | "adaSorulunca" | "anaPencereyiGoster" | "sesli">;
+  kabuk: Pick<
+    AdaKabugu,
+    "adaYerlestir" | "adaSorulunca" | "anaPencereyiGoster" | "sesli" | "ekler"
+  >;
   simdi?: () => number;
 }
 
@@ -93,6 +108,64 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     baslat: sor.baslatYanda,
     sormadan: sesliAyari.sormadan,
   });
+  const ekMetni = ekCevirileri[dil];
+  const [ekAyar] = useKayitliEk();
+  const ekler = useEkler({ kabuk: kabuk.ekler, cekirdek, ayar: ekAyar, simdi });
+  const yapilacaklar = useYapilacaklar();
+  const hazir = useHazirKomutlar({
+    hemenYap: kabuk.sesli?.hemenYap,
+    yapilacaklar: ekAyar.yapilacaklar ? yapilacaklar : null,
+    dil,
+    m: ekMetni,
+    simdi,
+  });
+  const { listeyiAc } = sor;
+  const { temizle } = hazir;
+  useEffect(() => {
+    if (soruluyor) {
+      temizle();
+    }
+  }, [soruluyor, temizle]);
+  /** The list the user opened the box for; the box itself opens without one. */
+  const [istenenListe, setIstenenListe] = useState<EkListesi | null>(null);
+  useEffect(() => {
+    if (soruluyor && istenenListe !== null) {
+      listeyiAc(istenenListe);
+      setIstenenListe(null);
+    }
+  }, [soruluyor, istenenListe, listeyiAc]);
+  const ekListeleri: AdaSorEkleri["listeler"] = [
+    ...(hazir.var
+      ? [
+          {
+            ad: "hazir" as const,
+            etiket: ekMetni.hazir,
+            simge: "simsek" as const,
+            icerik: <HazirListesi hazir={hazir} onYapildi={sormayiKapat} />,
+          },
+        ]
+      : []),
+    ...(ekAyar.pano
+      ? [
+          {
+            ad: "pano" as const,
+            etiket: ekMetni.pano,
+            simge: "copy" as const,
+            icerik: <PanoListesi ekler={ekler} dil={dil} onKopyalandi={sormayiKapat} />,
+          },
+        ]
+      : []),
+    ...(ekAyar.yapilacaklar
+      ? [
+          {
+            ad: "yapilacaklar" as const,
+            etiket: ekMetni.yapilacaklar,
+            simge: "liste" as const,
+            icerik: <YapilacakListesi yapilacaklar={yapilacaklar} />,
+          },
+        ]
+      : []),
+  ];
   const basilinca = useRef((_basis: SorTusuBasisi) => {});
   useEffect(() => {
     kabuk
@@ -215,8 +288,10 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     (sesli.hal.tur === "mikrofon" && !bosta && !uzakta);
   const sesliHal = useDuyduKalir(sesli.hal.tur === "yok" || ortulmez ? null : sesli.hal, bosta);
   const suruyor = sesli.suruyor && !uzakta;
+  // What waits for the user, and what they told to go away, is not covered by another program.
+  const bildirim = bekliyorMu(icerik) || sesli.cekildi ? null : ekler.bildirim;
   const dikkat = soruluyor ? "asking" : sesliHal || suruyor ? "called" : "none";
-  const gorunur = soruluyor || sesliHal !== null || gorunen !== null;
+  const gorunur = soruluyor || sesliHal !== null || bildirim !== null || gorunen !== null;
   useYerlesim(alan, gorunur, dikkat, kabuk.adaYerlestir, azHareket);
 
   const sohbeteGit = (oturum: string | null) => {
@@ -253,6 +328,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         <AdaSor
           sor={sor}
           hal={hal}
+          ekler={{ ...hazir, listeler: ekListeleri }}
           baskasi={baskasi && yazilar(ceviriler[dil], baskasi).baslik}
           onSohbet={sohbeteGit}
           onKapat={sormayiKapat}
@@ -270,6 +346,12 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         />
       );
       return { olcu: sesliKutusu(sesliHal), ici };
+    }
+    if (bildirim) {
+      return {
+        olcu: { acik: false, genislik: BILDIRIM_GENISLIK, tur: "bildirim" as const },
+        ici: <BildirimKarti bildirim={bildirim} onKapat={ekler.bildirimiKapat} />,
+      };
     }
     if (!gorunen) {
       return null;
@@ -291,6 +373,15 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
       serit,
       onYanit: (karar: "allow_once" | "deny") => yanitla(gorunen, karar),
       onSor: () => setSoruluyor(true),
+      ekler: ekListeleri
+        .filter(({ ad }) => ad !== "hazir")
+        .map(({ ad, etiket }) => ({
+          ad: etiket,
+          onAc: () => {
+            setIstenenListe(ad);
+            setSoruluyor(true);
+          },
+        })),
     };
     return { olcu: adaKutusu(ozellikler), ici: <AdaIci {...ozellikler} /> };
   };
@@ -300,10 +391,10 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   }
   const { olcu, ici } = cizilen;
   const mikrofonluOlcu =
-    mikrofon && !olcu.acik && !olcu.serit
+    mikrofon && !olcu.acik && !("serit" in olcu && olcu.serit) && olcu.tur !== "bildirim"
       ? { ...olcu, genislik: olcu.genislik + mikrofonYeri(mikrofon) }
       : olcu;
-  const kendisi = !soruluyor && sesliHal === null;
+  const kendisi = !soruluyor && sesliHal === null && bildirim === null;
   return (
     <DilBaglami value={dil}>
       <div

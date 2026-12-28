@@ -1192,6 +1192,7 @@ async fn user_may_want_no_question_for_what_they_said_aloud() {
     rig.core.set_permission_settings(PermissionSettings {
         computer: ComputerUse::AskRiskyOnly,
         spoken_harm_unasked: true,
+        spoken_search_unasked: false,
         ..PermissionSettings::default()
     });
     let choices = SessionChoices {

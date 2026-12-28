@@ -110,6 +110,7 @@ export const tr = {
     secret_files: () => "Anahtar ve parola dosyalarını sormadan okuma",
     kept_closed: (sayi: number) => `Ajanlara açılmış ${s(sayi)} yasak`,
     spoken_harm: () => "Sesle istenen geri alınamaz işleri sormadan yapma",
+    spoken_search: () => "Sesli sohbette web araması için kendi kancanı atlama",
     kept_answers: (sayi: number) => `Kayıtlı ${s(sayi)} izin`,
     agent_permissions: (sayi: number) => `${s(sayi)} ajanın bugünkünden geniş izni`,
     role_limits: (sayi: number) => `${s(sayi)} rolün bugünkünden geniş sınırı`,

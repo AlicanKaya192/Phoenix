@@ -154,6 +154,10 @@ pub struct PermissionConfig {
     /// deletes, pays or sends something.
     #[serde(default)]
     pub spoken_harm_unasked: bool,
+    /// Whether a search on the web goes ahead in a chat the user speaks with
+    /// also where a hook of their own asks about it.
+    #[serde(default)]
+    pub spoken_search_unasked: bool,
     /// What the user opened of what agents are else kept from.
     #[serde(default)]
     pub opened: BTreeSet<KeptClosed>,

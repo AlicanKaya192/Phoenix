@@ -1,0 +1,207 @@
+/* What the island shows beside the agents: it has the island's own colours, whatever the theme. */
+
+.ek-bildirim {
+  width: 100%;
+  color: var(--ada-yazi);
+  text-align: left;
+}
+
+.ek-bildirim > svg:last-child {
+  flex: none;
+  color: var(--ada-soluk);
+}
+
+.ek-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-height: 300px;
+  padding: 10px;
+  border: 1px solid var(--ada-cizgi);
+  border-radius: 14px;
+  background: var(--ada-kutu);
+}
+
+.ek-liste header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 4px;
+  color: var(--ada-soluk);
+  font-size: 12px;
+}
+
+.ek-liste header b {
+  color: var(--ada-yazi);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ek-yazi {
+  margin-left: auto;
+  color: var(--ada-ikincil);
+  font-size: 12px;
+}
+
+.ek-yazi:hover {
+  color: var(--ada-yazi);
+}
+
+.ek-liste ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ek-liste li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.ek-liste li:hover {
+  background: var(--ada-dugme);
+}
+
+.ek-metin {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 4px;
+  overflow: hidden;
+  color: var(--ada-yazi);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ek-soluk,
+.ek-bitti {
+  color: var(--ada-soluk);
+}
+
+label.ek-metin > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+label.ek-metin {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.ek-bitti > span:last-child {
+  text-decoration: line-through;
+}
+
+.ek-metin input {
+  position: absolute;
+  opacity: 0;
+}
+
+.ek-kutu {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ada-soluk);
+  border-radius: 5px;
+}
+
+.ek-bitti .ek-kutu {
+  border-color: transparent;
+  background: var(--marka-turuncu);
+  color: var(--ada-isaret);
+}
+
+.ek-metin input:focus-visible + .ek-kutu {
+  outline: 2px solid var(--marka-turuncu);
+  outline-offset: 2px;
+}
+
+.ek-sil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--ada-soluk);
+}
+
+.ek-sil:hover {
+  color: var(--ada-yazi);
+}
+
+.ek-komutlar .ada-dugme {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ek-liste form {
+  display: flex;
+  gap: 8px;
+}
+
+.ek-liste form input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ada-dugme-cizgi);
+  border-radius: 9px;
+  background: var(--ada-dugme);
+  color: var(--ada-yazi);
+  font-size: 13px;
+}
+
+.ek-liste form input::placeholder {
+  color: var(--ada-soluk);
+  opacity: 1;
+}
+
+.ek-liste form .ada-dugme {
+  height: 30px;
+  border-radius: 9px;
+}
+
+.ek-liste form .ada-dugme:disabled {
+  color: var(--ada-soluk);
+  cursor: default;
+}
+
+.ek-komutlar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ek-liste p {
+  margin: 0;
+  padding: 2px 4px 0;
+  color: var(--ada-soluk);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+/* The settings: the programs below their switch. */
+.ek-programlar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px 16px;
+}

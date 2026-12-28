@@ -63,6 +63,9 @@ export const fr: GuvenlikMetinleri = {
   sesleZarar: "Avant de supprimer, payer ou envoyer ce que tu as demandé à voix haute",
   sesleZararAciklama:
     "Si c'est désactivé, ce que tu demandes à voix haute est fait sur cet ordinateur sans question, même si on ne peut pas l'annuler.",
+  sesleArama: "Les recherches web dans un chat vocal",
+  sesleAramaAciklama:
+    "Phoenix ne pose pas la question lui-même. Si c'est désactivé, un hook que tu as ajouté au programme de l'agent ne la pose pas non plus.",
   kayitliIzinler: "Autorisations enregistrées",
   kapaliGelir: "Autorisations enregistrées · désactivées par défaut",
   kaydetmeyeIzinVer: "Permettre d’enregistrer une règle depuis la carte d’autorisation",

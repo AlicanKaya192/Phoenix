@@ -11,6 +11,7 @@ mod background;
 mod core_process;
 mod diagnostics;
 mod discord;
+mod extras;
 mod files;
 mod folders;
 mod island;
@@ -379,6 +380,7 @@ fn main() {
         .manage(preview::Preview::default())
         .manage(terminal::Terminals::default())
         .manage(notices::Notices::default())
+        .manage(extras::Extras::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
@@ -445,6 +447,9 @@ fn main() {
             speech::be_quiet,
             speech::speak_on,
             at_once::do_at_once,
+            extras::watch_extras,
+            extras::copy_again,
+            extras::notifying_programs,
             speech::hear_voice,
             speech_files::speech_files,
             speech_files::fetch_speech_files,

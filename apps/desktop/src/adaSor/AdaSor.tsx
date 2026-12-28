@@ -11,13 +11,13 @@ import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { klasorAdi } from "../ortak/projeKlasoru";
-import { Simge } from "../ortak/Simge";
+import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { useProjesizMetinleri } from "../projesiz/metinler";
 import { disariOkurMu } from "../projesiz/useProjesiz";
 import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import { AjanMesaji, BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { useAdaSorMetinleri } from "./metinler";
-import type { AdaSorDurumu, Liste } from "./useAdaSor";
+import { type AdaSorDurumu, EK_LISTELERI, type EkListesi, type Liste } from "./useAdaSor";
 import "./adaSor.css";
 
 /** While the window gets the keys, the page loses them for a moment and has them again. */
@@ -27,19 +27,31 @@ interface AdaSorProps {
   sor: AdaSorDurumu;
   /** What the agent does now, or the permission it waits for. */
   hal: ReactNode;
+  /** What else the island has; the lists the user turned on, each with what it shows. */
+  ekler?: AdaSorEkleri;
   /** Another agent that waits for the user, in words. */
   baskasi: string | null;
   onSohbet: (oturum: string | null) => void;
   onKapat: () => void;
 }
 
+export interface AdaSorEkleri {
+  listeler: readonly { ad: EkListesi; etiket: string; simge: SimgeAdi; icerik: ReactNode }[];
+  /** Where that is something Phoenix may do itself: does it, and tells whether it could. */
+  anla: (metin: string) => (() => Promise<boolean>) | null;
+  /** What Phoenix did last, in words. */
+  yapilan: string | null;
+  temizle: () => void;
+}
+
 /** The box the user asks in, on the island. */
-export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
+export function AdaSor({ sor, hal, ekler, baskasi, onSohbet, onKapat }: AdaSorProps) {
   const m = useAdaSorMetinleri();
   const ada = useAdaMetinleri();
   const alan = useRef<HTMLTextAreaElement>(null);
   const { liste, listeyiAc } = sor;
   const sohbette = sor.oturum !== null;
+  const ekListesi = ekler?.listeler.find(({ ad }) => ad === liste);
 
   useEffect(() => {
     if (liste === null) {
@@ -48,7 +60,8 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
   }, [liste]);
 
   // Turning to another window ends it, unless something would be lost from sight.
-  const bos = !sohbette && sor.metin === "" && sor.soru === null && liste === null;
+  const bakilan = liste === null || EK_LISTELERI.some((ad) => ad === liste);
+  const bos = !sohbette && sor.metin === "" && sor.soru === null && bakilan;
   useEffect(() => {
     if (!bos) {
       return;
@@ -81,7 +94,15 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
   };
   const gonder = () => {
     listeyiAc(null);
-    sor.gonder();
+    const { metin } = sor;
+    // In a chat the words are for its agent, whatever they are.
+    const kendisi = sohbette ? null : ekler?.anla(metin);
+    if (kendisi) {
+      sor.yaz("");
+      void kendisi().then((oldu) => oldu || sor.gonder(metin));
+    } else {
+      sor.gonder();
+    }
   };
 
   return (
@@ -96,6 +117,11 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
         </BaglantiAcBaglami>
       )}
       {liste === null && hal}
+      {ekler?.yapilan && (
+        <p className="as-soru" role="status">
+          {ekler.yapilan}
+        </p>
+      )}
       {sor.sorun && (
         <p className="as-sorun" role="alert">
           <Simge ad="alert" boyut={14} />
@@ -116,7 +142,10 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
           aria-label={m.yerTutucu}
           placeholder={sohbette ? m.devam : m.yerTutucu}
           value={sor.metin}
-          onChange={(olay) => sor.yaz(olay.target.value)}
+          onChange={(olay) => {
+            ekler?.temizle();
+            sor.yaz(olay.target.value);
+          }}
           onKeyDown={(olay) => {
             // While a word is being composed, as in Japanese, Enter only accepts it.
             if (olay.key === "Enter" && !olay.shiftKey && !olay.nativeEvent.isComposing) {
@@ -159,6 +188,19 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
             <Simge ad="chev" boyut={13} />
           </button>
         )}
+        {ekler?.listeler.map(({ ad, etiket, simge }) => (
+          <button
+            key={ad}
+            type="button"
+            className="as-cip"
+            aria-label={etiket}
+            title={etiket}
+            aria-expanded={liste === ad}
+            onClick={() => listeyiAc(liste === ad ? null : ad)}
+          >
+            <Simge ad={simge} boyut={14} />
+          </button>
+        ))}
         {baskasi && (
           <button type="button" className="as-cip as-bekleyen" onClick={onKapat}>
             {baskasi}
@@ -168,6 +210,7 @@ export function AdaSor({ sor, hal, baskasi, onSohbet, onKapat }: AdaSorProps) {
         {sohbette && <SimgeDugmesi simge="plus" etiket={m.yeni} onClick={sor.yeniSoru} />}
         <SimgeDugmesi simge="x" etiket={m.kapat} onClick={onKapat} />
       </div>
+      {ekListesi?.icerik}
       {!sohbette && liste === "model" && (
         <AjanModelMenusu
           raporlar={sor.raporlar}

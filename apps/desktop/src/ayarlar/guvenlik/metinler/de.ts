@@ -63,6 +63,9 @@ export const de: GuvenlikMetinleri = {
   sesleZarar: "Bevor gelöscht, bezahlt oder gesendet wird, was du per Sprache verlangst",
   sesleZararAciklama:
     "Ist dies aus, wird auf diesem Computer ohne Rückfrage ausgeführt, was du per Sprache verlangst, auch wenn es sich nicht rückgängig machen lässt.",
+  sesleArama: "Websuchen in einem gesprochenen Chat",
+  sesleAramaAciklama:
+    "Phoenix selbst fragt dabei nicht. Ist dies aus, fragt auch ein Hook nicht, den du im Programm des Agenten eingerichtet hast.",
   kayitliIzinler: "Gespeicherte Freigaben",
   kapaliGelir: "Gespeicherte Freigaben · standardmäßig aus",
   kaydetmeyeIzinVer: "Speichern von Regeln über die Berechtigungskarte erlauben",

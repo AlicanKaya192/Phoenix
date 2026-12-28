@@ -12,8 +12,10 @@ import {
   type HemenIstek,
   type HemenSonuc,
   saatSozu,
+  saatYazisi,
   tarihSozu,
 } from "./anlikEmir";
+import { anlikSesi, anlikYazisi } from "./anlikSonuc";
 import {
   aniBul,
   geldiSozu,
@@ -190,14 +192,6 @@ const hazirSozler = (dil: SesliAyari["dil"]) => {
   const { buyur, cekilir, durdu, aciyorum } = KARSILIKLAR[dil];
   return [...buyur, ...cekilir, durdu, aciyorum, ...hazirTepkiler(dil)];
 };
-
-/** What the island shows of something that was done. */
-const gorunen = (istek: string, m: (typeof ceviriler)[Dil]["anlik"]): string =>
-  istek === "play" || istek === "pause" || istek === "next" || istek === "previous"
-    ? m[istek]
-    : istek === "screenshot"
-      ? m.goruntu
-      : m.tamam;
 
 /** Where the user named a browser for all sites, a site is opened in that one. */
 const secilenTarayicida = (istek: HemenIstek): HemenIstek => {
@@ -543,10 +537,8 @@ export function useSesliSohbet({
       }
       if (emir.tur !== "kabuk") {
         const an = new Date(simdi());
-        const gorunen: Intl.DateTimeFormatOptions =
-          emir.tur === "saat" ? { timeStyle: "short" } : { dateStyle: "full" };
         yaptim.current(
-          new Intl.DateTimeFormat(arayuzDili, gorunen).format(an),
+          saatYazisi(emir.tur, an, arayuzDili),
           (emir.tur === "saat" ? saatSozu : tarihSozu)(an, ayar.dil),
         );
         return;
@@ -562,25 +554,9 @@ export function useSesliSohbet({
             const yeni = { ne: `“${metin}”: ${ne}`, anMs: simdi() };
             kendiYaptigi.current = [...kendiYaptigi.current, yeni].slice(-HATIRLANAN);
           }
-          if (sonuc.told === "loudness") {
-            yaptim.current(m.ses(sonuc.percent), soz.sesDuzeyi(sonuc.percent));
-          } else if (sonuc.told === "brightness") {
-            yaptim.current(m.parlaklik(sonuc.percent), soz.parlaklik(sonuc.percent));
-          } else if (sonuc.told === "battery") {
-            const { percent, is_charging } = sonuc;
-            yaptim.current(m.pil(percent, is_charging), soz.pil(percent, is_charging));
-          } else if (sonuc.told === "done" && "address" in istek && istek.address) {
-            const site = new URL(istek.address).hostname.replace(/^www\./, "");
-            yaptim.current(m.aciliyor(site), soz.aciyorum);
-          } else if (sonuc.told === "opened") {
-            yaptim.current(m.aciliyor(sonuc.name), soz.aciyorum);
-          } else if (sonuc.told === "muted") {
-            yaptim.current(m.sessiz, null);
-          } else if (sonuc.told === "nothing_plays" && istek.do !== "play") {
-            yaptim.current(m.calanYok, soz.calanYok);
-          } else if (sonuc.told === "done") {
-            // The user hears or sees it.
-            yaptim.current(gorunen(istek.do, m), null);
+          const yazi = anlikYazisi(istek, sonuc, m);
+          if (yazi !== null) {
+            yaptim.current(yazi, anlikSesi(istek, sonuc, soz));
           } else {
             ajanaSor.current(metin);
           }

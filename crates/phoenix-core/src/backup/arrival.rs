@@ -415,6 +415,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         computer,
         secret_files_unasked,
         spoken_harm_unasked,
+        spoken_search_unasked,
         opened,
     } = read(was);
 
@@ -465,6 +466,9 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
     if spoken_harm_unasked {
         closed.push(BackupClosed::SpokenHarm);
     }
+    if spoken_search_unasked {
+        closed.push(BackupClosed::SpokenSearch);
+    }
     if !opened.is_empty() {
         closed.push(BackupClosed::KeptClosed {
             count: number(opened.len()),
@@ -480,6 +484,7 @@ fn permissions(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClose
         computer: ComputerUse::Off,
         secret_files_unasked: false,
         spoken_harm_unasked: false,
+        spoken_search_unasked: false,
         opened: BTreeSet::new(),
     })
 }
@@ -847,6 +852,7 @@ mod tests {
                     computer: ComputerUse::AskRiskyOnly,
                     secret_files_unasked: true,
                     spoken_harm_unasked: true,
+                    spoken_search_unasked: true,
                     opened: [KeptClosed::Terminals, KeptClosed::SignInFiles].into(),
                 }),
             ),
@@ -960,6 +966,7 @@ mod tests {
                 BackupClosed::Computer,
                 BackupClosed::SecretFiles,
                 BackupClosed::SpokenHarm,
+                BackupClosed::SpokenSearch,
                 BackupClosed::KeptClosed { count: 2 },
                 BackupClosed::KeptAnswers { count: 1 },
                 BackupClosed::MovingChats,

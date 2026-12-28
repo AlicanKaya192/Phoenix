@@ -62,6 +62,9 @@ export const en: GuvenlikMetinleri = {
   sesleZarar: "Before deleting, paying or sending what you asked for aloud",
   sesleZararAciklama:
     "When this is off, what you ask for aloud is done on this computer without a question, even if it cannot be undone.",
+  sesleArama: "Web searches in a spoken chat",
+  sesleAramaAciklama:
+    "Phoenix itself does not ask about them. When this is off, a hook you added to the agent's program does not ask either.",
   kayitliIzinler: "Saved permissions",
   kapaliGelir: "Saved permissions · off by default",
   kaydetmeyeIzinVer: "Allow saving a rule from the permission card",

@@ -67,6 +67,7 @@ class SahteCekirdek implements AyarlarCekirdegi {
     saved_rules_on: false,
     secret_files_unasked: false,
     spoken_harm_unasked: false,
+    spoken_search_unasked: false,
     opened: [],
     computer: "off",
   };
@@ -218,6 +219,7 @@ describe("Kayıtlı izinler", () => {
     for (const [ad, alan] of [
       ["Anahtar ve parola dosyaları okunmadan önce", "secret_files_unasked"],
       ["Sesle istenen silme, ödeme ve gönderme", "spoken_harm_unasked"],
+      ["Sesli sohbette web araması", "spoken_search_unasked"],
     ] as const) {
       const dugme = () => screen.getByRole("switch", { name: ad });
       expect(dugme().getAttribute("aria-checked")).toBe("true");

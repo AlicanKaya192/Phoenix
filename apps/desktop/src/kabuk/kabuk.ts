@@ -1,10 +1,12 @@
 // The only module that talks to the desktop shell; the rest of the UI calls
 // these typed functions instead of naming Rust commands itself. When the shell
 // answers with an error, the promise rejects with the shell's message text.
+
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { SorTusu } from "../ada/adaAyari";
+import type { EkHaberi, EkKabugu } from "../adaEk/kabuk";
 import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
@@ -209,6 +211,16 @@ export const sesli: SesliKabuk = {
   cevabiYerlestir: (width, height) => cagir("place_answer", { width, height }),
   cevabiTasi: () => cagir("drag_answer"),
   cevabiKapat: () => cagir("close_answer"),
+};
+
+/** See `EkKabugu`; each window may call only its own part. */
+export const ekler: EkKabugu = {
+  izle: async (wanted, haber) => {
+    kabukGerekli();
+    return cagir("watch_extras", { wanted, tell: new Channel<EkHaberi>(haber) });
+  },
+  kopyala: (text) => cagir("copy_again", { text }),
+  programlar: () => cagir("notifying_programs"),
 };
 
 function base64(veri: ArrayBuffer): Promise<string> {

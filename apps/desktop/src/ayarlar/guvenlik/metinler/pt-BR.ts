@@ -61,6 +61,9 @@ export const ptBR: GuvenlikMetinleri = {
   sesleZarar: "Antes de excluir, pagar ou enviar o que você pediu por voz",
   sesleZararAciklama:
     "Com isto desligado, o que você pede por voz é feito neste computador sem perguntar, mesmo que não possa ser desfeito.",
+  sesleArama: "Pesquisas na web em um chat por voz",
+  sesleAramaAciklama:
+    "O próprio Phoenix não pergunta. Com isto desligado, um hook que você adicionou ao programa do agente também não pergunta.",
   kayitliIzinler: "Permissões salvas",
   kapaliGelir: "Permissões salvas · desativadas por padrão",
   kaydetmeyeIzinVer: "Permitir salvar uma regra pelo cartão de permissão",

@@ -11,6 +11,7 @@ export type HemenIstek =
   | { do: Yalin }
   | { do: "loudness" | "brightness"; percent: number }
   /** Where no such program is, the site at the address is opened. */
+  | { do: "folder"; which: Klasor }
   | { do: "open"; name: string; address?: string; browser?: Tarayici }
   /** Without a browser, in the one the system opens a link in. */
   | { do: "browse"; address: string; browser?: Tarayici }
@@ -20,12 +21,18 @@ export type HemenIstek =
 /** What is wished with nothing to be said beside it. */
 type Yalin =
   | ("louder" | "quieter" | "mute" | "play" | "pause" | "next" | "previous")
-  | ("brighter" | "dimmer" | "battery" | "show_desktop" | "screenshot")
+  | ("brighter" | "dimmer" | "battery" | "show_desktop" | "lock" | "screenshot")
   | SayfaIstegi;
 /** For the window that is in front. */
 type SayfaIstegi =
   | ("page_down" | "page_up" | "to_top" | "to_end" | "back" | "forward" | "reload")
   | ("next_tab" | "previous_tab" | "new_tab" | "full_screen");
+export const SAYFA_ISTEKLERI: ReadonlySet<HemenIstek["do"]> = new Set<SayfaIstegi>([
+  ...(["page_down", "page_up", "to_top", "to_end", "back", "forward", "reload"] as const),
+  ...(["next_tab", "previous_tab", "new_tab", "full_screen"] as const),
+]);
+/** One of the user's own folders, wherever it is. */
+export type Klasor = "desktop" | "documents" | "downloads" | "music" | "pictures" | "videos";
 
 /** What came of it. `unknown`: an agent may know better. */
 export type HemenSonuc =
@@ -142,6 +149,13 @@ const YALIN: readonly [Yalin, RegExp][] = [
     ),
   ],
   [
+    "lock",
+    kalip(
+      "(?:bilgisayarı|bilgisayarımı|ekranı|ekranımı|pc'yi|pcyi) (?:kilitle|kitle)",
+      "lock (?:(?:the |my |this )?(?:computer|screen|pc)|it)",
+    ),
+  ],
+  [
     "screenshot",
     kalip(
       "(?:bir )?ekran(?:ın)? (?:görüntüsü|görüntüsünü|resmi|resmini|fotoğrafını) (?:al|çek|kaydet)",
@@ -217,6 +231,23 @@ const YALIN: readonly [Yalin, RegExp][] = [
     ),
   ],
 ];
+
+const KLASORLER: readonly [Klasor, string, string][] = [
+  ["downloads", "indirilen(?:ler|leri|lerimi|ler klasörünü)|indirdiklerimi", "downloads"],
+  ["documents", "belge(?:leri|lerimi|ler klasörünü|lerim klasörünü)", "documents"],
+  [
+    "pictures",
+    "resim(?:leri|lerimi|ler klasörünü)|fotoğraf(?:ları|larımı|lar klasörünü)",
+    "pictures|photos",
+  ],
+  ["videos", "video(?:ları|larımı|lar klasörünü)", "videos"],
+  ["music", "müzik(?:ler)? klasörünü", "music(?= folder)"],
+  ["desktop", "masaüstü klasörünü", "desktop(?= folder)"],
+];
+const KLASOR_AC: readonly [Klasor, RegExp][] = KLASORLER.map(([klasor, adi, name]) => [
+  klasor,
+  kalip(`(?:${adi}) aç`, `open (?:up )?(?:my |the )?(?:${name})(?: folder)?`),
+]);
 
 /** The last word is the one most often misheard: "yap" comes as "yaptı", "yağı" or "yavrum". */
 const YUZDESI =
@@ -317,6 +348,10 @@ function istegi(soz: string): HemenIstek | null {
   if (yalin) {
     return { do: yalin[0] };
   }
+  const klasor = KLASOR_AC.find(([, biri]) => biri.test(soz));
+  if (klasor) {
+    return { do: "folder", which: klasor[0] };
+  }
   const derece = DERECELER.find(([, biri]) => biri.test(soz));
   if (derece) {
     return { do: "loudness", percent: derece[0] };
@@ -359,6 +394,13 @@ function yakalanan(kaliplar: readonly RegExp[], soz: string): string | null {
     }
   }
   return null;
+}
+
+/** The time or the day, as the user's language writes it. */
+export function saatYazisi(tur: "saat" | "tarih", an: Date, dil: string): string {
+  const gorunen: Intl.DateTimeFormatOptions =
+    tur === "saat" ? { timeStyle: "short" } : { dateStyle: "full" };
+  return new Intl.DateTimeFormat(dil, gorunen).format(an);
 }
 
 export function saatSozu(an: Date, dil: SesliDil): string {

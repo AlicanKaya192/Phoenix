@@ -57,6 +57,9 @@ export const ko: GuvenlikMetinleri = {
   sesleZarar: "음성으로 요청한 삭제, 결제, 전송 전에",
   sesleZararAciklama:
     "끄면 음성으로 요청한 작업이 되돌릴 수 없더라도 묻지 않고 컴퓨터에서 실행됩니다.",
+  sesleArama: "음성 채팅의 웹 검색",
+  sesleAramaAciklama:
+    "Phoenix 자체는 묻지 않습니다. 끄면 에이전트 프로그램에 추가한 훅도 묻지 않습니다.",
   kayitliIzinler: "저장된 허용",
   kapaliGelir: "저장된 허용 · 기본값은 꺼짐",
   kaydetmeyeIzinVer: "권한 카드에서 규칙을 저장하도록 허용",

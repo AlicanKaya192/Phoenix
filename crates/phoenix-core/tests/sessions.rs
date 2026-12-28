@@ -4328,6 +4328,13 @@ async fn chat_that_is_spoken_with_is_told_so_and_again_when_it_goes_on() {
         let asking = harness.ask_about(Some(id), "WebSearch", weather.clone());
         assert_eq!(harness.is_unasked(asking).await, is_unasked, "{id}");
     }
+    // Unless they said that their hook is not to ask there.
+    harness.core.set_permission_settings(PermissionSettings {
+        spoken_search_unasked: true,
+        ..PermissionSettings::default()
+    });
+    let asking = harness.ask_about(Some("b"), "WebSearch", weather.clone());
+    assert!(harness.is_unasked(asking).await);
     harness.reply(&session, "Açtım.", false).await;
     harness.core.stop_session(&session).await.expect("it runs");
     harness
