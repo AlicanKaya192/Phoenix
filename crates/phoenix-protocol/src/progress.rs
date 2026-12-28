@@ -5,6 +5,11 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 impl EventKind {
+    /// What is still being written: shown to those who look on, never stored.
+    pub fn is_being_written(&self) -> bool {
+        matches!(self, Self::AssistantTyping { .. } | Self::ToolTyping { .. })
+    }
+
     /// The whole list as it is now; `None` when there is nothing on it.
     pub fn progress(steps: Vec<ProgressStep>) -> Option<Self> {
         let count = |number: usize| u32::try_from(number).unwrap_or(u32::MAX);

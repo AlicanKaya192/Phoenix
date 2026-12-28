@@ -108,7 +108,10 @@ fn replay(name: &str) -> Replay {
 fn summary(inbound: &[Inbound]) -> Vec<String> {
     inbound
         .iter()
-        .filter(|item| !matches!(item, Inbound::Event(EventKind::AgentTurn { .. })))
+        .filter(|item| {
+            !matches!(item, Inbound::Event(event)
+                if event.is_being_written() || matches!(event, EventKind::AgentTurn { .. }))
+        })
         .map(|item| match item {
             Inbound::Event(EventKind::SessionStarted { .. }) => "started".to_owned(),
             Inbound::Event(EventKind::AssistantText { .. }) => "text".to_owned(),
@@ -574,6 +577,50 @@ fn every_message_in_the_cassettes_is_recognised() {
             .collect();
         assert!(diagnostics.is_empty(), "{name}: {diagnostics:#?}");
     }
+}
+
+#[test]
+fn reply_is_shown_as_it_grows_until_the_whole_of_it_comes() {
+    let events: Vec<EventKind> = replay("onay-ret.jsonl")
+        .inbound
+        .into_iter()
+        .filter_map(|item| match item {
+            Inbound::Event(event) => Some(event),
+            _ => None,
+        })
+        .collect();
+    let whole = events
+        .iter()
+        .position(|event| matches!(event, EventKind::AssistantText { .. }))
+        .expect("the cassette has a reply");
+    let EventKind::AssistantText { text } = &events[whole] else {
+        unreachable!("it was just found");
+    };
+    let shown: Vec<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            EventKind::AssistantTyping { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+
+    assert!(shown.len() > 1);
+    assert!(shown.is_sorted_by_key(|shown| shown.len()));
+    assert!(shown.iter().all(|shown| text.starts_with(shown)));
+    assert!(
+        !events[whole..].iter().any(EventKind::is_being_written),
+        "nothing is written after the last reply"
+    );
+}
+
+#[test]
+fn reply_of_another_thread_is_not_shown() {
+    let mut conversation = Conversation::new(cwd(), recorded_settings("onay-ret.jsonl"));
+    let line = json!({ "method": "item/agentMessage/delta", "params": {
+        "threadId": "baska", "turnId": "1", "itemId": "m1", "delta": "iç söz",
+    } });
+    let step = conversation.receive(&line.to_string()).expect("JSON");
+    assert!(step.inbound.is_empty());
 }
 
 #[test]

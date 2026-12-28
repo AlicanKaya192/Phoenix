@@ -50,7 +50,7 @@ pub use media::{Media, media};
 pub use microphone::{Loudspeaker, Microphone};
 #[cfg(windows)]
 pub use notice::{Notice, hear_notice_clicks, show_notice};
-pub use output::{OutputLines, answer_of, next_until_exit};
+pub use output::{GrowingText, OutputLines, answer_of, next_until_exit};
 #[cfg(windows)]
 pub use overlay::{
     hide_window, in_front, is_in_front, let_clicks_through, let_take_focus, pointer, show_in_front,

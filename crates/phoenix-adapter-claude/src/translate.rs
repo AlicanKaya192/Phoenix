@@ -2,6 +2,7 @@
 
 use crate::context;
 use crate::steps::Steps;
+use crate::writing::Writing;
 use phoenix_protocol::{AgentKind, ContextUsage, EventKind, ModelSpend, QuotaWindow, TurnTiming};
 use serde_json::Value;
 
@@ -37,6 +38,7 @@ pub struct StreamTranslator {
     /// What the CLI counted until the last turn's end.
     model_ms_before: u64,
     steps: Steps,
+    writing: Writing,
     /// The CLI last said that the account has no usage left, and until when.
     refused_until: Option<Option<u64>>,
 }
@@ -58,6 +60,7 @@ impl StreamTranslator {
                 .chain(self.servers_failed(&message["mcp_servers"]))
                 .collect(),
             ("assistant" | "user", _) => self.blocks(&message),
+            ("stream_event", _) => self.writing.take(&message).into_iter().collect(),
             ("control_response", _) => context::measured(&message).into_iter().collect(),
             ("system", "compact_boundary") => vec![compacted(&message["compact_metadata"])],
             ("rate_limit_event", _) => {

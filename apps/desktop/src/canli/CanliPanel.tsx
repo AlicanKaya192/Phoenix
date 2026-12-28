@@ -112,6 +112,14 @@ function Gezgin({ sira, toplam, git }: GezginProps) {
 function Kod({ dosyalar }: { dosyalar: readonly YazilanDosya[] }) {
   const m = useCanliMetinleri();
   const { gosterilen, sira, git } = useGosterilen(dosyalar);
+  const alan = useRef<HTMLElement>(null);
+  const suruyor = gosterilen?.biter === false;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: every new piece is read at the end
+  useLayoutEffect(() => {
+    if (alan.current && suruyor) {
+      alan.current.scrollTop = alan.current.scrollHeight;
+    }
+  }, [gosterilen?.satirlar, suruyor]);
   if (!gosterilen) {
     return <Bos simge="kod" metin={m.kodYok} />;
   }
@@ -125,7 +133,7 @@ function Kod({ dosyalar }: { dosyalar: readonly YazilanDosya[] }) {
         </span>
         <Gezgin sira={sira} toplam={dosyalar.length} git={git} />
       </div>
-      <section className="cnl-kod mono" aria-label={dosya} key={gosterilen.kimlik}>
+      <section ref={alan} className="cnl-kod mono" aria-label={dosya} key={gosterilen.kimlik}>
         <div className="cnl-satirlar">
           {satirlar.map(({ isaret, metin }, no) => (
             <div

@@ -14,6 +14,7 @@ mod steps;
 mod translate;
 mod usage;
 mod version;
+mod writing;
 
 pub use answer::{Answer, AnswerError};
 pub use cli::ClaudeCli;

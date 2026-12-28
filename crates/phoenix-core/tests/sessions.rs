@@ -655,6 +655,74 @@ async fn stopping_a_session_stops_the_agent_and_lifts_the_sleep_inhibition() {
     assert_eq!(*harness.awake.0.lock().unwrap(), [true, false]);
 }
 
+fn typing(text: &str) -> EventKind {
+    EventKind::AssistantTyping {
+        text: text.to_owned(),
+    }
+}
+
+fn said(text: &str) -> EventKind {
+    EventKind::AssistantText {
+        text: text.to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn what_is_being_written_is_shown_masked_and_only_the_whole_is_kept() {
+    let mut harness = harness("typing");
+    let session = harness.started_session().await;
+    let key = format!("sk-ant-api03-{}", "a1B2".repeat(12));
+
+    harness.stage.event(typing("[[noth"));
+    harness.stage.event(typing("Mer"));
+    let shown = harness.next_event().await;
+    assert_eq!((shown.seq, shown.kind), (0, typing("Mer")));
+    harness.stage.event(EventKind::ToolTyping {
+        tool_use_id: "t1".to_owned(),
+        tool: "Write".to_owned(),
+        input: json!({ "file_path": "a.py", "content": key }),
+    });
+    let EventKind::ToolTyping { input, .. } = harness.next().await else {
+        panic!("the file being written is shown");
+    };
+    assert!(!input.to_string().contains(&key), "{input}");
+    harness.stage.event(said("Merhaba"));
+    assert_eq!(harness.next().await, said("Merhaba"));
+
+    let stored = harness.stored(&session);
+    assert!(!stored.iter().any(EventKind::is_being_written));
+    assert!(stored.contains(&said("Merhaba")));
+}
+
+#[tokio::test]
+async fn half_a_reply_is_kept_when_the_agent_is_stopped() {
+    let mut harness = harness("half-said");
+    let session = harness.started_session().await;
+    harness.stage.event(said("Bitti."));
+    harness.stage.event(typing("Yarım kal"));
+    harness
+        .until(&session, |kind| *kind == typing("Yarım kal"))
+        .await;
+
+    harness
+        .core
+        .stop_session(&session)
+        .await
+        .expect("session is running");
+    harness
+        .until(&session, |kind| {
+            matches!(kind, EventKind::SessionEnded { .. })
+        })
+        .await;
+
+    let replies: Vec<EventKind> = harness
+        .stored(&session)
+        .into_iter()
+        .filter(|kind| matches!(kind, EventKind::AssistantText { .. }))
+        .collect();
+    assert_eq!(replies, [said("Bitti."), said("Yarım kal")]);
+}
+
 #[tokio::test]
 async fn session_list_says_which_sessions_run_now() {
     let mut harness = harness("list-running");

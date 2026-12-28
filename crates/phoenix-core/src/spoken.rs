@@ -130,12 +130,19 @@ pub(crate) fn only_handed_over(record: &[Event]) -> bool {
         })
 }
 
+/// What an agent says to Phoenix and not to the user.
+const MARKERS: &[&str] = &[ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT, NEEDS_COMPUTER];
+
 fn is_no_answer(text: &str) -> bool {
     let text = text.trim();
-    text.is_empty()
-        || [ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT, NEEDS_COMPUTER]
-            .iter()
-            .any(|marker| text.starts_with(marker))
+    text.is_empty() || MARKERS.iter().any(|marker| text.starts_with(marker))
+}
+
+/// Whether a reply that begins like this is no answer, or may yet turn out
+/// to be none.
+pub(crate) fn may_be_no_answer(begun: &str) -> bool {
+    let begun = begun.trim();
+    is_no_answer(begun) || MARKERS.iter().any(|marker| marker.starts_with(begun))
 }
 
 /// Whether an agent beside other work took what was said for its own: it

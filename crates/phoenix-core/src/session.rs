@@ -277,6 +277,8 @@ struct Turn {
     quiet_reported: bool,
     /// Tools started and not finished, oldest first.
     open_tools: Vec<(String, String)>,
+    /// The reply as far as it was shown while it is being written.
+    half_said: String,
     /// The agent was started again in this turn already; one that dies once
     /// more would only go on dying.
     was_lost: bool,
@@ -314,6 +316,7 @@ impl Turn {
             last_activity: None,
             quiet_reported: false,
             open_tools: Vec::new(),
+            half_said: String::new(),
             suspended_since: None,
             was_lost: false,
             cut_off: Vec::new(),
@@ -385,7 +388,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     note_process(&context, None);
     // Like the last event below: a store that cannot take it has already
     // ended the session.
-    let _ = stop_agent(&context, &mut agent).await;
+    let _ = stop_agent(&context, &mut agent, &mut turn).await;
     if turn.running {
         context.awake.turn_finished();
     }
@@ -487,12 +490,42 @@ async fn keep_note<L: AgentLauncher>(context: &SessionContext<L>) {
 async fn stop_agent<L: AgentLauncher>(
     context: &SessionContext<L>,
     agent: &mut L::Session,
+    turn: &mut Turn,
 ) -> Result<(), EndReason> {
     agent.stop().await;
     for event in agent.last_words() {
+        if matches!(event, EventKind::AssistantText { .. }) {
+            turn.half_said.clear();
+        }
         record(context, &event)?;
     }
-    Ok(())
+    keep_half_said(context, turn)
+}
+
+/// The user read it as it was written; it does not vanish with the agent.
+fn keep_half_said<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+) -> Result<(), EndReason> {
+    let text = std::mem::take(&mut turn.half_said);
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    record(context, &EventKind::AssistantText { text })
+}
+
+fn show_writing<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &mut Turn,
+    written: EventKind,
+) {
+    if let EventKind::AssistantTyping { text } = &written {
+        if spoken::may_be_no_answer(text) {
+            return;
+        }
+        turn.half_said.clone_from(text);
+    }
+    context.recorder.show_writing(&context.session_id, written);
 }
 
 async fn drive<L: AgentLauncher>(
@@ -565,7 +598,11 @@ async fn drive<L: AgentLauncher>(
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
             Input::Output(Some(AgentOutput::Typing(text))) => {
-                context.recorder.show_typing(&context.session_id, &text);
+                show_writing(context, turn, EventKind::AssistantTyping { text });
+                Ok(())
+            }
+            Input::Output(Some(AgentOutput::Event(event))) if event.is_being_written() => {
+                show_writing(context, turn, event);
                 Ok(())
             }
             Input::Output(Some(AgentOutput::Approval(approval))) => {
@@ -607,6 +644,7 @@ async fn take_up_again<L: AgentLauncher>(
     if !turn.running {
         return Err(EndReason::AgentExited);
     }
+    keep_half_said(context, turn)?;
     let interrupted = turn.open_tools.iter().map(|(id, _)| id.clone()).collect();
     record(context, &EventKind::AgentLost { interrupted })?;
     context.shared.withdraw_cards(&context.session_id);
@@ -910,7 +948,7 @@ async fn restart<L: AgentLauncher>(
     turn: &mut Turn,
 ) -> Result<(), EndReason> {
     note_process(context, None);
-    stop_agent(context, agent).await?;
+    stop_agent(context, agent, turn).await?;
     check_provider(context)?;
     let instructions = context
         .shared
@@ -1337,6 +1375,7 @@ async fn on_event<L: AgentLauncher>(
         keep_note(context).await;
     }
     match event {
+        EventKind::AssistantText { .. } => turn.half_said.clear(),
         EventKind::SessionStarted {
             agent_session_id: Some(agent_session_id),
             ..

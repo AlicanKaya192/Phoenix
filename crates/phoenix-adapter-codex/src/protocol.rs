@@ -9,6 +9,7 @@
 //! conversations; nothing else is assumed.
 
 use crate::servers::{self, GivenServer, ReportedCall, Servers};
+use phoenix_platform::GrowingText;
 use phoenix_protocol::{
     AgentKind, ContextUsage, EventKind, ModelSpend, OWN_TOOL_PREFIX, ProgressStep, QuotaWindow,
     StepState, TurnTiming,
@@ -26,13 +27,14 @@ const FILE_CHANGE_APPROVAL: &str = "item/fileChange/requestApproval";
 /// Codex's own list of what it is doing, whole. No recording holds one: its
 /// fields are those of the schema `codex-cli` 0.179.0 writes of itself.
 const PLAN_UPDATED: &str = "turn/plan/updated";
+/// The next piece of a reply that is being written.
+const REPLY_GROWS: &str = "item/agentMessage/delta";
 /// The model calls a tool Phoenix gave it, and the item that shows the call.
 const TOOL_CALL: &str = "item/tool/call";
 const DYNAMIC_TOOL_ITEM: &str = "dynamicToolCall";
 /// Messages that carry nothing a client shows.
 const QUIET_METHODS: &[&str] = &[
     "account/updated",
-    "item/agentMessage/delta",
     "item/commandExecution/outputDelta",
     "remoteControl/status/changed",
     "serverRequest/resolved",
@@ -283,6 +285,8 @@ pub struct Conversation {
     /// What the thread is told of them.
     servers_told: Map<String, Value>,
     context: Option<ContextUsage>,
+    /// The reply being written, by its item.
+    writing: Option<(String, GrowingText)>,
     /// The model the thread runs, as the server named it.
     running_model: Option<String>,
     /// What the model calls of the running turn used.
@@ -310,6 +314,7 @@ impl Conversation {
             servers: Servers::default(),
             servers_told: Map::new(),
             context: None,
+            writing: None,
             running_model: None,
             spent: None,
             full_until: None,
@@ -699,7 +704,12 @@ impl Conversation {
                 self.full_until = full_until(&params["rateLimits"]);
                 Some(quota_updated(&params["rateLimits"]))
             }
-            PLAN_UPDATED if params["threadId"].as_str() != self.thread_id.as_deref() => None,
+            PLAN_UPDATED | REPLY_GROWS
+                if params["threadId"].as_str() != self.thread_id.as_deref() =>
+            {
+                None
+            }
+            REPLY_GROWS => self.reply_grows(params),
             PLAN_UPDATED => match plan_steps(&params["plan"]) {
                 Some(steps) => EventKind::progress(steps),
                 None => {
@@ -746,6 +756,16 @@ impl Conversation {
             }
         };
         step.inbound.extend(event.map(Inbound::Event));
+    }
+
+    fn reply_grows(&mut self, params: &Value) -> Option<EventKind> {
+        let item_id = params["itemId"].as_str()?;
+        if self.writing.as_ref().is_none_or(|(id, _)| id != item_id) {
+            self.writing = Some((item_id.to_owned(), GrowingText::default()));
+        }
+        let (_, reply) = self.writing.as_mut()?;
+        let text = reply.add(params["delta"].as_str()?)?.to_owned();
+        Some(EventKind::AssistantTyping { text })
     }
 
     /// Adds one model call. The thread's own total also counts what was used

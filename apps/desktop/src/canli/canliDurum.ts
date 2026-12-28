@@ -113,7 +113,7 @@ export function yazilanDosyalar(olaylar: readonly Event[], klasor: string | null
   const sonlar = sonlari(olaylar);
   return olaylar
     .flatMap((olay) =>
-      olay.type === "tool_started"
+      olay.type === "tool_started" || olay.type === "tool_typing"
         ? yazdiklari(olay.input).map(({ dosya, satirlar }) => ({
             kimlik: `${olay.tool_use_id} ${dosya}`,
             dosya: goreliYol(dosya, klasor),

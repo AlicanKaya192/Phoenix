@@ -49,6 +49,25 @@ describe("what the agent writes", () => {
     ]);
   });
 
+  it("is the file being written, as far as it is", () => {
+    const olaylar = kayit({
+      type: "tool_typing",
+      tool_use_id: "1",
+      tool: "Write",
+      input: { file_path: "C:\\is\\a.py", content: "x = 1\ny" },
+    });
+    expect(yazilanDosyalar(olaylar, "C:\\is")).toEqual([
+      expect.objectContaining({
+        dosya: "a.py",
+        satirlar: [
+          { isaret: "+", metin: "x = 1" },
+          { isaret: "+", metin: "y" },
+        ],
+        biter: false,
+      }),
+    ]);
+  });
+
   it("is each file of a change of Codex's", () => {
     const changes = [
       { path: "yeni.py", kind: { type: "add" }, diff: "a = 1\n" },

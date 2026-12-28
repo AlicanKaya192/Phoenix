@@ -266,6 +266,7 @@ mod tests {
             {"type": "message_dequeued", "message_id": MARK},
             {"type": "assistant_text", "text": MARK},
             {"type": "assistant_typing", "text": MARK},
+            {"type": "tool_typing", "tool_use_id": MARK, "tool": MARK, "input": {"file_path": MARK}},
             {"type": "local_reply_notice", "notice": "cut_short"},
             {"type": "mcp_servers_failed", "names": [MARK]},
             {"type": "tool_started", "tool_use_id": MARK, "tool": MARK, "input": {"command": MARK, MARK: [MARK]}},

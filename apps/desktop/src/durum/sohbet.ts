@@ -1153,6 +1153,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       // It stands on the screen, not in the chat; the tool's call is told of there.
       case "computer_pointed":
+      // The panel beside the chat shows the code; here the call comes once it is whole.
+      case "tool_typing":
         break;
       case "context_measured":
         durum.baglam = olcumden(olay.context, durum.baglam);

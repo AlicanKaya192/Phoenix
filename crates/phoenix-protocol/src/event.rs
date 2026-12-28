@@ -182,6 +182,14 @@ pub enum EventKind {
     AssistantTyping {
         text: String,
     },
+    /// A call that writes a file, with as much of its input as the model has
+    /// written. It only passes by, and the `ToolStarted` of the same call
+    /// takes its place.
+    ToolTyping {
+        tool_use_id: String,
+        tool: String,
+        input: Value,
+    },
     LocalReplyNotice {
         notice: LocalNotice,
     },

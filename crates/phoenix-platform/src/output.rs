@@ -56,6 +56,30 @@ impl<R: AsyncRead + Unpin> OutputLines<R> {
     }
 }
 
+/// A longer text is shown again only once it has grown by this share.
+const SHOWN_SHARE: usize = 64;
+
+/// A text that comes in pieces and is shown whole each time. What is sent for
+/// a long one stays in proportion to its length.
+#[derive(Debug, Default)]
+pub struct GrowingText {
+    text: String,
+    shown: usize,
+}
+
+impl GrowingText {
+    /// All of it with `piece`, when it is time to show it again.
+    pub fn add(&mut self, piece: &str) -> Option<&str> {
+        self.text.push_str(piece);
+        let grown = self.text.len() - self.shown;
+        if grown == 0 || grown < self.text.len() / SHOWN_SHARE {
+            return None;
+        }
+        self.shown = self.text.len();
+        Some(&self.text)
+    }
+}
+
 /// The next thing read from `child`; `None` once it has ended and all it said
 /// is told. The end of its output alone would not do: a program it started
 /// may live on and hold that open. Safe to drop while it waits.
@@ -92,6 +116,20 @@ mod tests {
             read.push(line);
         }
         assert_eq!(read, ["bir", "b\u{fffd}r", "", "iki\r"]);
+    }
+
+    #[test]
+    fn growing_text_is_shown_with_every_piece_while_short_and_seldom_once_long() {
+        let mut short = GrowingText::default();
+        assert_eq!(short.add("Mer"), Some("Mer"));
+        assert_eq!(short.add(""), None);
+        assert_eq!(short.add("haba"), Some("Merhaba"));
+
+        let mut long = GrowingText::default();
+        let shown: usize = (0..20_000)
+            .filter_map(|_| long.add("ş").map(str::len))
+            .sum();
+        assert!(shown < 100 * 40_000, "{shown} bytes were shown");
     }
 
     /// Not a test of its own: the program that never answers.

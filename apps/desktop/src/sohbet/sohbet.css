@@ -159,6 +159,20 @@
   line-height: 22px;
 }
 
+.sessiz-satir {
+  color: var(--faint);
+}
+
+[data-hareket="tam"] .sessiz-satir {
+  animation: sessiz-nefes 1.8s ease-in-out infinite;
+}
+
+@keyframes sessiz-nefes {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* An answer's paragraphs keep the block's spacing between them. */
 .mdmetin {
   display: flex;

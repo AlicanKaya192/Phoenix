@@ -9,6 +9,7 @@ import { type BeceriOnerisi, BeceriOnerisiBaglami } from "../beceriOnerisi/oneri
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { sonBitenCevap } from "../durum/devir";
+import { sessizCalisma } from "../durum/sessizCalisma";
 import {
   type AjanBlogu,
   bitenMetin,
@@ -34,6 +35,7 @@ import type { Event } from "../protokol/uretilen/Event";
 import type { SkillProblem } from "../protokol/uretilen/SkillProblem";
 import { Akis } from "../sohbet/Akis";
 import { dosyaYazarMi, KlasorBaglami } from "../sohbet/arac";
+import { SessizSatir } from "../sohbet/SessizSatir";
 import type { SirDegerleri } from "../sohbet/SirKarti";
 import type { SoruYanitlari } from "../sohbet/SoruKarti";
 import { type Hatirlat, HatirlatBaglami } from "../tetik/HatirlatDugmesi";
@@ -166,6 +168,7 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
       : [],
   );
 
+  const sessiz = yazilabilir && durum.turSuruyor ? sessizCalisma(oturum.olaylar) : null;
   const sonCevap = devredilecekCevap(oturum);
   const kopyala = (metin: string) => void navigator.clipboard.writeText(metin);
   const catallama = (yer: { seq: number } | null) =>
@@ -250,6 +253,14 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
                           }
                           blokEylemleri={eskiCevapEylemleri}
                         />
+                        {sessiz && (
+                          <SessizSatir
+                            ajan={durum.ajan}
+                            model={durum.model}
+                            ne={sessiz}
+                            ilk={durum.ogeler.at(-1)?.tur !== "ajan"}
+                          />
+                        )}
                       </PlanPaneliBaglami>
                     </AlintiAlani>
                   </KopmaBaglami>

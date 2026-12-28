@@ -296,6 +296,7 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
             "stream-json",
             "--output-format",
             "stream-json",
+            "--include-partial-messages",
         ])
         .args(["--permission-mode", config.permission_mode.as_flag()])
         .args(["--mcp-config", &mcp_config.to_string()])
