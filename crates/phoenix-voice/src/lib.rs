@@ -3,6 +3,8 @@
 //! part of Windows.
 
 #[cfg_attr(not(windows), allow(dead_code))]
+mod english;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod names;
 #[cfg(windows)]
 mod noise;

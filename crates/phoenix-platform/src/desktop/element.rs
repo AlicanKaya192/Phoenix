@@ -18,6 +18,7 @@ const AUTOMATION_INTERFACE: GUID = GUID::from_u128(0x30cbe57d_d9d0_452a_ab13_7ac
 
 // The places of the functions in the tables of their interfaces, which the
 // system never changes.
+const KEEP: usize = 1;
 const RELEASE: usize = 2;
 const ELEMENT_FROM_HANDLE: usize = 6;
 const ELEMENT_FROM_POINT: usize = 7;
@@ -25,7 +26,6 @@ const GET_FOCUSED_ELEMENT: usize = 8;
 const CONTROL_VIEW_WALKER: usize = 14;
 const CREATE_CACHE_REQUEST: usize = 20;
 const CREATE_TRUE_CONDITION: usize = 21;
-const CREATE_PROPERTY_CONDITION: usize = 23;
 const FIND_ALL: usize = 6;
 const FIND_ALL_BUILD_CACHE: usize = 8;
 const ADD_PROPERTY: usize = 3;
@@ -37,6 +37,7 @@ const CURRENT_BOUNDING_RECTANGLE: usize = 43;
 const CACHED_CONTROL_TYPE: usize = 53;
 const CACHED_NAME: usize = 55;
 const CACHED_IS_PASSWORD: usize = 67;
+const CACHED_IS_OFFSCREEN: usize = 70;
 const CACHED_BOUNDING_RECTANGLE: usize = 75;
 const ARRAY_LENGTH: usize = 3;
 const ARRAY_ELEMENT: usize = 4;
@@ -45,14 +46,18 @@ const ARRAY_ELEMENT: usize = 4;
 const IS_PASSWORD: i32 = 30_019;
 /// `UIA_IsOffscreenPropertyId`.
 const IS_OFFSCREEN: i32 = 30_022;
-/// What is told of each part at once: where it is, its kind, its name, and
-/// whether it hides what is typed.
-const TOLD: [i32; 4] = [30_001, 30_003, 30_005, IS_PASSWORD];
+/// What is told of each part at once: where it is, its kind, its name,
+/// whether it hides what is typed, and whether it is out of sight.
+const TOLD: [i32; 5] = [30_001, 30_003, 30_005, IS_PASSWORD, IS_OFFSCREEN];
+/// `TreeScope_Children`.
+const CHILDREN: i32 = 2;
 /// `TreeScope_Subtree`.
 const WHOLE_TREE: i32 = 7;
 /// A program with a very large page may take long to tell of all of it.
 const TELLS_WITHIN: Duration = Duration::from_secs(4);
-const MOST_FIELDS: i32 = 64;
+/// For what lies outside the window, from the beginning.
+const OUTSIDE_WITHIN: Duration = Duration::from_millis(250);
+const MOST_NAMED: usize = 1_500;
 /// The most parts of a window that are asked for the one at a point, and how
 /// long they are asked.
 const MOST_PARTS: i32 = 1_500;
@@ -66,30 +71,6 @@ const MOST_STEPS_UP: usize = 3;
 const IMAGE: i32 = 50_006;
 const TEXT: i32 = 50_020;
 const ADORNS: [i32; 2] = [IMAGE, TEXT];
-
-/// The system's value of any kind (`VARIANT`), here only yes or no.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct Truth {
-    kind: u16,
-    reserved: [u16; 3],
-    value: i16,
-    rest: [u16; 7],
-}
-
-impl Truth {
-    const YES: Self = Self {
-        // `VT_BOOL` and `VARIANT_TRUE`.
-        kind: 11,
-        reserved: [0; 3],
-        value: -1,
-        rest: [0; 7],
-    };
-    const NO: Self = Self {
-        value: 0,
-        ..Self::YES
-    };
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Element {
@@ -112,12 +93,29 @@ impl Element {
     }
 }
 
+/// So often a point is asked about until two answers are the same.
+const MOST_ASKED: usize = 4;
+
 /// `None` when nothing there tells of itself.
 ///
+/// Browsers, and programs made with one, answer the first time with what they
+/// guess stands there, and with what does from the second time on.
+pub fn element_at(x: i32, y: i32) -> Option<Element> {
+    let mut last = answer_at(x, y);
+    for _ in 1..MOST_ASKED {
+        let now = answer_at(x, y);
+        if now == last {
+            break;
+        }
+        last = now;
+    }
+    last
+}
+
 /// Newer programs answer with the nameless frame all their parts are in;
 /// then the parts themselves are asked. Or with the nameless picture on a
 /// button; then the button is.
-pub fn element_at(x: i32, y: i32) -> Option<Element> {
+fn answer_at(x: i32, y: i32) -> Option<Element> {
     type FromPoint = unsafe extern "system" fn(*mut c_void, POINT, *mut *mut c_void) -> HRESULT;
     let _pixels = TruePixels::on_this_thread();
     with_automation(|automation| {
@@ -342,88 +340,46 @@ pub fn focused_element() -> Option<Element> {
     })
 }
 
-/// Where the window hides what is typed, on the screen. `None` when its
-/// program does not tell in time; it is asked from a thread of its own, for
-/// a program that hangs would hold up the caller as well.
-pub fn hidden_fields(window: isize) -> Option<Vec<Area>> {
+/// What of a window is to be seen.
+#[derive(Debug, Default)]
+pub struct Inside {
+    /// The parts with a name, in the order the program has them in, with
+    /// their places on the screen.
+    pub named: Vec<(Element, Area)>,
+    /// Where what is typed is hidden.
+    pub hidden: Vec<Area>,
+}
+
+/// `None` when the program does not tell in time; it is asked from a thread
+/// of its own, for a program that hangs would hold up the caller as well.
+pub fn inside(window: isize) -> Option<Inside> {
     let (tell, told) = mpsc::channel();
     thread::spawn(move || {
         let _pixels = TruePixels::on_this_thread();
-        let _ = tell.send(ask_for_hidden_fields(window));
+        let _ = tell.send(ask_inside(window));
     });
     told.recv_timeout(TELLS_WITHIN).ok().flatten()
 }
 
-fn ask_for_hidden_fields(window: isize) -> Option<Vec<Area>> {
+fn ask_inside(window: isize) -> Option<Inside> {
     type FromHandle = unsafe extern "system" fn(*mut c_void, HWND, *mut *mut c_void) -> HRESULT;
-    type Condition =
-        unsafe extern "system" fn(*mut c_void, i32, Truth, *mut *mut c_void) -> HRESULT;
+    type Make = unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT;
+    type Add = unsafe extern "system" fn(*mut c_void, i32) -> HRESULT;
+    let whole = super::area_of(window)?;
     with_automation(|automation| {
         let mut root = ptr::null_mut();
-        let mut condition = ptr::null_mut();
-        let mut areas = Vec::new();
+        let (mut condition, mut request) = (ptr::null_mut(), ptr::null_mut());
         // SAFETY: see `with_automation`; the places in the tables are those
-        // of these functions, and each object is released once.
+        // of these functions, and each object is released once, the root by
+        // the walk.
         #[allow(unsafe_code)]
         unsafe {
             let from_handle: FromHandle = function(automation, ELEMENT_FROM_HANDLE);
-            let make: Condition = function(automation, CREATE_PROPERTY_CONDITION);
+            let make: Make = function(automation, CREATE_TRUE_CONDITION);
+            let new_request: Make = function(automation, CREATE_CACHE_REQUEST);
             let ready = from_handle(automation, window as HWND, &raw mut root) >= 0
                 && !root.is_null()
-                && make(automation, IS_PASSWORD, Truth::YES, &raw mut condition) >= 0
-                && !condition.is_null();
-            let told = ready
-                && each_below(root, condition, MOST_FIELDS, |field| {
-                    areas.extend(area_of(field));
-                    true
-                });
-            release(condition);
-            release(root);
-            told.then_some(areas)
-        }
-    })
-}
-
-/// The named parts of a window that are to be seen, in the order the program
-/// has them in, with their places on the screen. All of it comes in one
-/// answer: a page asked part by part takes seconds. `None` when the program
-/// does not tell in time.
-pub fn parts_of(window: isize) -> Option<Vec<(Element, Area)>> {
-    let (tell, told) = mpsc::channel();
-    thread::spawn(move || {
-        let _pixels = TruePixels::on_this_thread();
-        let _ = tell.send(ask_for_parts(window));
-    });
-    told.recv_timeout(TELLS_WITHIN).ok().flatten()
-}
-
-fn ask_for_parts(window: isize) -> Option<Vec<(Element, Area)>> {
-    type FromHandle = unsafe extern "system" fn(*mut c_void, HWND, *mut *mut c_void) -> HRESULT;
-    type Condition =
-        unsafe extern "system" fn(*mut c_void, i32, Truth, *mut *mut c_void) -> HRESULT;
-    type NewRequest = unsafe extern "system" fn(*mut c_void, *mut *mut c_void) -> HRESULT;
-    type Add = unsafe extern "system" fn(*mut c_void, i32) -> HRESULT;
-    type Find = unsafe extern "system" fn(
-        *mut c_void,
-        i32,
-        *mut c_void,
-        *mut c_void,
-        *mut *mut c_void,
-    ) -> HRESULT;
-    with_automation(|automation| {
-        let (mut root, mut condition) = (ptr::null_mut(), ptr::null_mut());
-        let (mut request, mut found) = (ptr::null_mut(), ptr::null_mut());
-        let mut parts = Vec::new();
-        // SAFETY: see `with_automation`; the places in the tables are those
-        // of these functions, and each object is released once.
-        #[allow(unsafe_code)]
-        unsafe {
-            let from_handle: FromHandle = function(automation, ELEMENT_FROM_HANDLE);
-            let make: Condition = function(automation, CREATE_PROPERTY_CONDITION);
-            let new_request: NewRequest = function(automation, CREATE_CACHE_REQUEST);
-            let ready = from_handle(automation, window as HWND, &raw mut root) >= 0
-                && !root.is_null()
-                && make(automation, IS_OFFSCREEN, Truth::NO, &raw mut condition) >= 0
+                && make(automation, &raw mut condition) >= 0
                 && !condition.is_null()
                 && new_request(automation, &raw mut request) >= 0
                 && !request.is_null()
@@ -431,28 +387,137 @@ fn ask_for_parts(window: isize) -> Option<Vec<(Element, Area)>> {
                     let add: Add = function(request, ADD_PROPERTY);
                     add(request, *it) >= 0
                 });
-            let told = ready && {
-                let find: Find = function(root, FIND_ALL_BUILD_CACHE);
-                find(root, WHOLE_TREE, condition, request, &raw mut found) >= 0 && !found.is_null()
+            let seen = if ready {
+                walk(root, condition, request, &whole)
+            } else {
+                release(root);
+                None
             };
-            if told {
-                each_in(found, MOST_PARTS, |part| {
-                    if let (Some(element), Some(area)) = (
-                        read_by(part, CACHED),
-                        area_by(part, CACHED_BOUNDING_RECTANGLE),
-                    ) && !element.name.trim().is_empty()
-                    {
-                        parts.push((element, area));
-                    }
-                    true
-                });
-            }
-            for object in [found, request, condition, root] {
-                release(object);
-            }
-            told.then_some(parts)
+            release(request);
+            release(condition);
+            seen
         }
     })
+}
+
+/// Goes down from `root`, step by step, and leaves for the end whatever lies
+/// outside the window: a long chat keeps twenty thousand parts of which two
+/// hundred are to be seen, and to be told of all takes four seconds. What
+/// lies outside may still hold something that does not, so it is gone through
+/// as long as that takes no time.
+///
+/// # Safety
+/// The three are the interfaces of those names; `root` is released here.
+#[allow(unsafe_code)]
+unsafe fn walk(
+    root: *mut c_void,
+    condition: *mut c_void,
+    request: *mut c_void,
+    window: &Area,
+) -> Option<Inside> {
+    let began = Instant::now();
+    let mut seen = Inside::default();
+    let mut within = vec![root];
+    let mut outside = Vec::new();
+    let mut is_told = true;
+    // SAFETY: each part comes from the list of its parent, is asked once, and
+    // is released once.
+    unsafe {
+        // A window may be nothing but one field.
+        if read(root).is_some_and(|it| it.is_password) {
+            seen.hidden.push(*window);
+        }
+        while let Some(part) = within.pop().or_else(|| {
+            (began.elapsed() < OUTSIDE_WITHIN)
+                .then(|| outside.pop())
+                .flatten()
+        }) {
+            if began.elapsed() > TELLS_WITHIN {
+                release(part);
+                is_told = false;
+                break;
+            }
+            if part != root {
+                note(part, window, &mut seen);
+            }
+            let mut below = children(part, condition, request);
+            release(part);
+            // The first of them comes off the end first.
+            below.reverse();
+            for child in below {
+                match area_by(child, CACHED_BOUNDING_RECTANGLE) {
+                    Some(area) if !area.touches(window) => outside.push(child),
+                    _ => within.push(child),
+                }
+            }
+        }
+        for part in within.into_iter().chain(outside) {
+            release(part);
+        }
+    }
+    is_told.then_some(seen)
+}
+
+/// # Safety
+/// `part` was found with a request for all of `TOLD`.
+#[allow(unsafe_code)]
+unsafe fn note(part: *mut c_void, window: &Area, seen: &mut Inside) {
+    type GetTruth = unsafe extern "system" fn(*mut c_void, *mut BOOL) -> HRESULT;
+    let mut is_offscreen: BOOL = 0;
+    // SAFETY: the places in the table are those of these functions.
+    unsafe {
+        let area = area_by(part, CACHED_BOUNDING_RECTANGLE).filter(|area| area.touches(window));
+        let Some(area) = area else { return };
+        let Some(element) = read_by(part, CACHED) else {
+            return;
+        };
+        if element.is_password {
+            seen.hidden.push(area);
+        }
+        let get: GetTruth = function(part, CACHED_IS_OFFSCREEN);
+        let is_seen = get(part, &raw mut is_offscreen) >= 0 && is_offscreen == 0;
+        if is_seen && !element.name.trim().is_empty() && seen.named.len() < MOST_NAMED {
+            seen.named.push((element, area));
+        }
+    }
+}
+
+/// What lies directly in `part`, in its order.
+///
+/// # Safety
+/// The three are the interfaces of those names; the caller releases what it
+/// is given.
+#[allow(unsafe_code)]
+unsafe fn children(
+    part: *mut c_void,
+    condition: *mut c_void,
+    request: *mut c_void,
+) -> Vec<*mut c_void> {
+    type Find = unsafe extern "system" fn(
+        *mut c_void,
+        i32,
+        *mut c_void,
+        *mut c_void,
+        *mut *mut c_void,
+    ) -> HRESULT;
+    type Keep = unsafe extern "system" fn(*mut c_void) -> u32;
+    let mut found = ptr::null_mut();
+    let mut children = Vec::new();
+    // SAFETY: the places in the tables are those of these functions; each
+    // child is kept beyond the call that shows it.
+    unsafe {
+        let find: Find = function(part, FIND_ALL_BUILD_CACHE);
+        if find(part, CHILDREN, condition, request, &raw mut found) >= 0 && !found.is_null() {
+            each_in(found, i32::MAX, |child| {
+                let keep: Keep = function(child, KEEP);
+                keep(child);
+                children.push(child);
+                true
+            });
+        }
+        release(found);
+    }
+    children
 }
 
 fn ask(find: impl FnOnce(*mut c_void, *mut *mut c_void) -> HRESULT) -> Option<Element> {

@@ -4,7 +4,7 @@
 #![allow(unsafe_code)]
 
 use phoenix_platform::{
-    Area, Combination, GlobalKey, area_of, element_at, hidden_fields, open_windows, picture_of,
+    Area, Combination, GlobalKey, area_of, element_at, inside, open_windows, picture_of,
     picture_of_part, window_at,
 };
 use std::ptr;
@@ -40,13 +40,22 @@ fn while_answering<T>(asked: thread::JoinHandle<T>) -> T {
 
 /// A box in `window` that hides what is typed when it has that `style`.
 fn text_box(window: isize, left: i32, style: i32) {
-    let class: Vec<u16> = "EDIT\0".encode_utf16().collect();
+    put_into(window, left, "EDIT", "", style);
+}
+
+fn button(window: isize, left: i32, name: &str) {
+    put_into(window, left, "BUTTON", name, 0);
+}
+
+fn put_into(window: isize, left: i32, class: &str, name: &str, style: i32) {
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
+    let (class, name) = (wide(class), wide(name));
     // SAFETY: the box goes with the window, which is this thread's own.
     let made = unsafe {
         CreateWindowExW(
             0,
             class.as_ptr(),
-            ptr::null(),
+            name.as_ptr(),
             WS_CHILD | WS_VISIBLE | style.cast_unsigned(),
             left,
             20,
@@ -216,10 +225,36 @@ fn only_the_box_that_hides_what_is_typed_is_told_of() {
         };
         // More than one chat may ask at once.
         let asked: Vec<_> = (0..4)
-            .map(|_| thread::spawn(move || hidden_fields(window)))
+            .map(|_| thread::spawn(move || inside(window).map(|it| it.hidden)))
             .collect();
         for told in asked {
             assert_eq!(while_answering(told), Some(vec![hidden]));
+        }
+    });
+}
+
+/// Whoever asks a long chat for all of it waits for seconds.
+#[test]
+fn only_what_is_to_be_seen_of_a_window_is_named() {
+    with_window(|window| {
+        let area = area_of(window).expect("it is there");
+        button(window, 10, "Gönder");
+        button(window, 5_000, "Çok uzakta");
+        button(window, 200, "Vazgeç");
+
+        let asked = thread::spawn(move || inside(window));
+        let seen = while_answering(asked).expect("it tells");
+
+        let names: Vec<&str> = seen.named.iter().map(|(it, _)| it.name.as_str()).collect();
+        let at = |name| names.iter().position(|it| *it == name);
+        assert!(
+            at("Gönder").is_some() && at("Vazgeç").is_some(),
+            "{names:?}"
+        );
+        assert_eq!(at("Çok uzakta"), None);
+        assert!(seen.hidden.is_empty());
+        for (_, place) in &seen.named {
+            assert!(place.left >= area.left && place.top >= area.top);
         }
     });
 }
@@ -254,9 +289,9 @@ fn covered_part_is_not_in_the_picture() {
 fn programs_tell_in_time() {
     for open in open_windows() {
         let since = Instant::now();
-        let fields = hidden_fields(open.handle).map(|fields| fields.len());
+        let seen = inside(open.handle).map(|it| (it.named.len(), it.hidden.len()));
         println!(
-            "{:?}: {fields:?} in {} ms",
+            "{:?}: {seen:?} in {} ms",
             open.program.file_stem().unwrap_or_default(),
             since.elapsed().as_millis()
         );

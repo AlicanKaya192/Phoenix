@@ -15,7 +15,7 @@
 //! its life to standard input means it cannot outlive the window that
 //! started it.
 
-use phoenix_adapter_claude::{BrokerLink, ClaudeHistory, NewerModels};
+use phoenix_adapter_claude::{BrokerLink, ClaudeHistory, NewerModels, clear_pictures};
 use phoenix_broker::{ADDRESS_VARIABLE, TOKEN_VARIABLE};
 use phoenix_core::{
     ClaudeLauncher, CodexLauncher, Core, GeminiLauncher, KeepAwake, Launchers, Library, OwnSkills,
@@ -63,6 +63,9 @@ const USAGE_COMMAND: &str = "usage";
 const DEFAULT_USAGE_DAYS: u64 = 14;
 /// Origins of the packaged window on Windows and on macOS and Linux.
 const WINDOW_ORIGINS: &[&str] = &["http://tauri.localhost", "tauri://localhost"];
+
+/// An agent may be told to read a picture again in the same piece of work.
+const PICTURES_LAST: Duration = Duration::from_secs(10 * 60);
 
 struct Options {
     data_dir: PathBuf,
@@ -222,7 +225,8 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     // Let go only with the process, after the last agent has stopped.
     let _folder = hold_folder(&options.data_dir, LEAVES_WITHIN)?;
     let (store, key) = open_newest_store(&options)?;
-    let claude_history = ClaudeHistory::new(claude_projects_dir(&options)?);
+    let projects_dir = claude_projects_dir(&options)?;
+    let claude_history = ClaudeHistory::new(projects_dir.clone());
     // Agents may never read or change Phoenix's own data, whatever the
     // settings say.
     let data_dir = std::path::absolute(&options.data_dir)?;
@@ -318,6 +322,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     tokio::spawn(tell_finishes(Arc::clone(&core), core.subscribe()));
     tokio::spawn(watch_agents(Arc::clone(&core), core.subscribe()));
     tokio::spawn(merge_memories(Arc::clone(&core)));
+    tokio::spawn(tend_pictures(projects_dir));
     let routines = tokio::spawn(tend_routines(
         Arc::clone(&core),
         Arc::clone(&workspace),
@@ -364,6 +369,17 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     core.merges().close().await;
     core.stop_all_sessions().await;
     Ok(())
+}
+
+/// Clears away the pictures of windows that agents have looked at.
+async fn tend_pictures(projects_dir: PathBuf) {
+    loop {
+        let projects_dir = projects_dir.clone();
+        // What fails now is tried again the next time.
+        let _ =
+            tokio::task::spawn_blocking(move || clear_pictures(&projects_dir, PICTURES_LAST)).await;
+        tokio::time::sleep(PICTURES_LAST).await;
+    }
 }
 
 fn wait_for_stdin_to_close() {

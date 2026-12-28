@@ -25,7 +25,7 @@ import {
 import { kayitliSesli, type SesliAyari, sesliyiKaydet } from "./sesliAyari";
 import { soylenenCevap } from "./sorulan";
 import { isSonu, soylenecek } from "./soylenecek";
-import { tepki } from "./tepki";
+import { hazirTepkiler, tepkiler } from "./tepki";
 import { type SesliIzin, useSesliSohbet } from "./useSesliSohbet";
 
 describe("what is kept of the choices", () => {
@@ -515,8 +515,8 @@ describe("speaking with Phoenix", () => {
 
   it("says what it is about to do and what came of it, and nothing in between", () => {
     const { rerender } = kur();
-    act(() => duy({ told: "wants", text: "sayfamı aç ve oku" }));
-    const surer = { ...SOR, soru: "sayfamı aç ve oku", suruyor: true };
+    act(() => duy({ told: "wants", text: "sayfamda ne yazdığına bakarsan" }));
+    const surer = { ...SOR, soru: "sayfamda ne yazdığına bakarsan", suruyor: true };
     rerender({ sor: { ...surer, yanit: "Sayfayı buldum." } });
     rerender({ sor: { ...surer, yanit: "Sayfayı buldum.\n\nŞimdi açıyorum.", sonuc: 17 } });
     rerender({
@@ -533,6 +533,38 @@ describe("speaking with Phoenix", () => {
       },
     });
     expect(soylenenler()).toEqual(["Sayfayı buldum.", "Açtım."]);
+  });
+
+  it("says in a word that it begins, another each time, and never the wish again", () => {
+    vi.useFakeTimers();
+    const { rerender } = kur();
+    for (const [sira, soru] of ["grubu bul ve selam yaz", "dosyayı ona gönder"].entries()) {
+      act(() => duy({ told: "wants", text: soru }));
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(soylenenler()).toHaveLength(2 * sira + 1);
+      const surer = { ...SOR, soru, suruyor: true };
+      rerender({ sor: { ...surer, yanit: "Grubu bulup selam yazıyorum. " } });
+      const sonuc = 30;
+      rerender({ sor: { ...surer, isYapti: true, yanit: "Grubu bulup selam yazıyorum. ", sonuc } });
+      expect(soylenenler()).toHaveLength(2 * sira + 1);
+      const yanit = "Grubu bulup selam yazıyorum. \n\nİsteğiniz yapıldı.";
+      rerender({ sor: { ...SOR, soru, isYapti: true, yanit, sonuc } });
+      expect(soylenenler().at(-1)).toBe("İsteğiniz yapıldı.");
+    }
+    const [ilk, , ikinci] = soylenenler();
+    expect(tepkiler("selam yaz", "tr")).toContain(ilk);
+    expect(tepkiler("dosyayı gönder", "tr")).toContain(ikinci);
+    expect(ilk).not.toBe(ikinci);
+    vi.useRealTimers();
+  });
+
+  it("still says all of an answer that needs no work", () => {
+    const { rerender } = kur();
+    act(() => duy({ told: "wants", text: "on ikiyi beşle çarpıp hesapla" }));
+    const surer = { ...SOR, soru: "on ikiyi beşle çarpıp hesapla" };
+    rerender({ sor: { ...surer, suruyor: true, yaziliyor: true, yanit: "Altmış ediyor. Baş" } });
+    rerender({ sor: { ...surer, yanit: "Altmış ediyor. Başka?" } });
+    expect(soylenenler()).toEqual(["Altmış ediyor. Başka?"]);
   });
 
   it("says what the agent answers to a word put in while it works", () => {
@@ -799,7 +831,7 @@ describe("speaking with Phoenix", () => {
     act(() => duy({ told: "ready" }));
     const { buyur, cekilir, durdu, aciyorum } = KARSILIKLAR.tr;
     expect(kabuk.hazirla.mock.lastCall).toEqual([
-      [...buyur, ...cekilir, durdu, aciyorum],
+      [...buyur, ...cekilir, durdu, aciyorum, ...hazirTepkiler("tr")],
       "M4",
       "tr",
     ]);
@@ -889,7 +921,7 @@ describe("speaking with Phoenix", () => {
     rerender({ sor: { ...SOR, soru: "ev çiz", yolda: true } });
     act(() => vi.advanceTimersByTime(5_000));
     expect(soylenenler()).toHaveLength(2);
-    expect(soylenenler()[1]).toBe("Çiziyorum.");
+    expect(tepkiler("ev çiz", "tr")).toContain(soylenenler()[1]);
     vi.useRealTimers();
   });
 
@@ -2122,18 +2154,26 @@ describe("Phoenix's own words in what was heard", () => {
 
 describe("what Phoenix says at once to a wish", () => {
   it.each([
-    ["Paint'te bir ev çiz.", "tr", "Çiziyorum."],
-    ["Bana bir şiir yazar mısın?", "tr", "Yazıyorum."],
-    ["Medeni hukuk ödevimi yap.", "tr", "Başlıyorum."],
-    ["Şunu düzeltsene.", "tr", "Düzeltiyorum."],
-    ["Write a poem about rain.", "en", "Writing it."],
+    ["Paint'te bir ev çiz.", "tr", "Hemen çiziyorum."],
+    ["Bana bir şiir yazar mısın?", "tr", "Tamam, yazıyorum."],
+    ["Medeni hukuk ödevimi yap.", "tr", "Peki efendim."],
+    ["Şunu düzeltsene.", "tr", "Hemen düzeltiyorum."],
+    ["Grubu bul, selam yaz ve gönder.", "tr", "Hemen gönderiyorum."],
+    ["Şunu indir.", "tr", "Hemen indiriyorum."],
+    ["Write a poem about rain.", "en", "Okay, writing it."],
     // Nothing fits what is asked or told: the answer itself is waited for.
     ["Sana ödevimi yap dedim.", "tr", null],
     ["Türkiye'nin başkenti neresi?", "tr", null],
     ["Çatısı kırmızı olsun.", "tr", null],
     ["Do you know who won?", "en", null],
   ] as const)("%s", (soz, dil, cevap) => {
-    expect(tepki(soz, dil)).toBe(cevap);
+    const sozler = tepkiler(soz, dil);
+    if (cevap === null) {
+      expect(sozler).toBeNull();
+    } else {
+      expect(sozler).toContain(cevap);
+      expect(new Set(sozler).size).toBe(sozler?.length);
+    }
   });
 });
 

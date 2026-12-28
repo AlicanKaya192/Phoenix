@@ -58,6 +58,16 @@ impl Area {
         inside(x, self.left, self.width) && inside(y, self.top, self.height)
     }
 
+    /// Whether they have a part of the screen in common.
+    pub(super) fn touches(&self, other: &Self) -> bool {
+        let meet = |a: i32, long: u32, b: i32, wide: u32| {
+            let (a, b) = (i64::from(a), i64::from(b));
+            a < b + i64::from(wide) && b < a + i64::from(long)
+        };
+        meet(self.left, self.width, other.left, other.width)
+            && meet(self.top, self.height, other.top, other.height)
+    }
+
     /// `None` when it holds nothing.
     pub(super) fn of(place: &RECT) -> Option<Self> {
         let length = |from: i32, to: i32| {

@@ -32,10 +32,10 @@ pub use brightness::{battery, brightness, set_brightness};
 pub use curl::{curl, curl_over};
 #[cfg(windows)]
 pub use desktop::{
-    Area, Button, Combination, Element, GlobalKey, Key, OpenWindow, Picture, Press, area_of,
-    bring_to_front, click, drag, element_at, focused_element, hand_keys_to, hidden_fields,
-    open_windows, parts_of, picture_of, picture_of_part, press, scroll, start, start_with,
-    type_text, window_at,
+    Area, Button, Combination, Element, GlobalKey, Inside, Key, OpenWindow, Picture, Press,
+    area_of, bring_to_front, click, drag, element_at, focused_element, hand_keys_to, inside,
+    open_windows, picture_of, picture_of_part, press, scroll, start, start_with, type_text,
+    window_at,
 };
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;

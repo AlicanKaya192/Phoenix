@@ -40,6 +40,10 @@ const BETWEEN_PICTURES: Duration = Duration::from_millis(100);
 /// How long a program is given to go to the next field after a new line or a
 /// tab, before it is asked which one that is.
 const GOES_ON: Duration = Duration::from_millis(60);
+/// An agent asks for several steps at once, and does not know yet that one of
+/// them was refused when the next comes. Nobody reads the refusal and answers
+/// it sooner.
+const UNREAD: Duration = Duration::from_millis(700);
 /// How long the yes to a step waits for the step itself.
 const PASS_LIFETIME: Duration = Duration::from_secs(60);
 /// How long a program that was started has for its first window.
@@ -66,6 +70,9 @@ const STARTED: &[(&[&str], &str, &str)] = &[
 const NOTHING_CHANGED: &str = "Nothing in the window changed. The step may not have worked, or \
      the program may need a moment. Look again before you go on, and if it is still the same, try \
      another way, not the same step.";
+
+const STEP_BEFORE: &str = "the step before this one was not done, so this one was not either. \
+     Look at what came of that one first.";
 
 /// So many named things of a window are told of; a long page has more.
 const MOST_THINGS: usize = 160;
@@ -323,6 +330,8 @@ pub struct WindowPicture {
     pub width: u32,
     pub height: u32,
     pub place: Place,
+    /// What of the window is to be seen in it.
+    pub things: Vec<ShownThing>,
 }
 
 /// What a program says stands somewhere in its window.
@@ -346,6 +355,7 @@ pub trait Desktop: Send + Sync + 'static {
     /// Front to back.
     fn windows(&self) -> Vec<ShownWindow>;
     /// What of the window is to be seen now, as its program has it in order.
+    /// `picture` tells of it as well.
     fn things(&self, window: isize) -> Vec<ShownThing>;
     fn place_of(&self, window: isize) -> Option<Place>;
     fn picture(&self, window: isize, longest: u32) -> io::Result<WindowPicture>;
@@ -508,6 +518,8 @@ struct Chat {
     judged: Vec<Judged>,
     /// Each yes that was given before the call came, and when.
     passes: Vec<(Value, Instant)>,
+    /// When a step was not done.
+    refused: Option<Instant>,
 }
 
 pub(crate) struct Computers {
@@ -578,9 +590,21 @@ impl Computers {
         lock(&self.keys).get(key).cloned()
     }
 
+    /// It was decided that the step is not to be done.
+    pub fn refuse_step(&self, session_id: &str, input: &Value) {
+        self.forget_step(session_id, input);
+        self.note_whether_done(session_id, false);
+    }
+
+    fn note_whether_done(&self, session_id: &str, done: bool) {
+        if let Some(chat) = lock(&self.chats).get_mut(session_id) {
+            chat.refused = (!done).then(Instant::now);
+        }
+    }
+
     /// The step was done or refused: the next one like it is decided on by
     /// what stands on the screen then.
-    pub fn forget_step(&self, session_id: &str, input: &Value) {
+    fn forget_step(&self, session_id: &str, input: &Value) {
         if let Some(chat) = lock(&self.chats).get_mut(session_id) {
             chat.judged.retain(|judged| judged.input != *input);
         }
@@ -802,9 +826,25 @@ impl Computers {
             }
         };
         let _hands = lock(&self.hands);
-        let answer = self.serve_action(desktop, session_id, input, &action);
+        let answer = if changes_something(&action) && self.was_just_refused(session_id) {
+            Err(STEP_BEFORE.to_owned())
+        } else {
+            self.serve_action(desktop, session_id, input, &action)
+        };
         self.forget_step(session_id, input);
-        answer.unwrap_or_else(|refused| ComputerAnswer::refused(format!("Refused: {refused}")))
+        let answer =
+            answer.unwrap_or_else(|refused| ComputerAnswer::refused(format!("Refused: {refused}")));
+        self.note_whether_done(session_id, answer.done);
+        answer
+    }
+
+    /// What comes right after a step that was not done was asked for with it:
+    /// the words would go into another field, and Enter would send them.
+    fn was_just_refused(&self, session_id: &str) -> bool {
+        lock(&self.chats)
+            .get(session_id)
+            .and_then(|chat| chat.refused)
+            .is_some_and(|since| since.elapsed() < UNREAD)
     }
 
     fn serve_action(
@@ -1069,7 +1109,7 @@ impl Computers {
             height: picture.height,
             place: picture.place,
         };
-        let stands = desktop.things(window.handle);
+        let stands = picture.things;
         let things = told_of(&stands, &seen);
         let mut about = json!({
             "title": cut(&window.title),
@@ -1366,6 +1406,18 @@ fn lies_on_top(desktop: &dyn Desktop, window: isize, (x, y): (i32, i32)) -> bool
     }
 }
 
+/// Whether it is more than a look.
+fn changes_something(action: &ComputerAction) -> bool {
+    matches!(
+        action,
+        ComputerAction::Click { .. }
+            | ComputerAction::Drag { .. }
+            | ComputerAction::Type { .. }
+            | ComputerAction::Press { .. }
+            | ComputerAction::Scroll { .. }
+    )
+}
+
 fn read(input: &Value) -> serde_json::Result<ComputerAction> {
     serde_json::from_value(input.clone())
 }
@@ -1653,6 +1705,18 @@ mod windows {
         }
     }
 
+    fn things(named: Vec<(Element, Area)>) -> Vec<ShownThing> {
+        named
+            .into_iter()
+            .filter(|(element, _)| !element.is_window())
+            .map(|(element, area)| ShownThing {
+                is_holder: element.is_holder(),
+                name: element.name,
+                place: place(area),
+            })
+            .collect()
+    }
+
     impl Desktop for ThisComputer {
         fn windows(&self) -> Vec<ShownWindow> {
             platform::open_windows()
@@ -1666,16 +1730,9 @@ mod windows {
         }
 
         fn things(&self, window: isize) -> Vec<ShownThing> {
-            let parts = platform::parts_of(window).unwrap_or_default();
-            parts
-                .into_iter()
-                .filter(|(element, _)| !element.is_window())
-                .map(|(element, area)| ShownThing {
-                    is_holder: element.is_holder(),
-                    name: element.name,
-                    place: place(area),
-                })
-                .collect()
+            platform::inside(window)
+                .map(|inside| things(inside.named))
+                .unwrap_or_default()
         }
 
         fn place_of(&self, window: isize) -> Option<Place> {
@@ -1684,17 +1741,18 @@ mod windows {
 
         fn picture(&self, window: isize, longest: u32) -> io::Result<WindowPicture> {
             // What might be a password is not shown as if it were none.
-            let hidden = platform::hidden_fields(window).ok_or_else(|| {
+            let inside = platform::inside(window).ok_or_else(|| {
                 io::Error::other(
                     "the program does not say now where it hides what is typed; try once more",
                 )
             })?;
-            let picture = platform::picture_of(window, longest, &hidden)?;
+            let picture = platform::picture_of(window, longest, &inside.hidden)?;
             Ok(WindowPicture {
                 place: place(picture.area),
                 png: picture.png,
                 width: picture.width,
                 height: picture.height,
+                things: things(inside.named),
             })
         }
 

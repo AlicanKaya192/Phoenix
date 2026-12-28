@@ -8,6 +8,7 @@ mod history;
 mod instructions;
 mod models;
 mod newer;
+mod pictures;
 mod servers;
 mod session;
 mod steps;
@@ -20,6 +21,7 @@ pub use answer::{Answer, AnswerError};
 pub use cli::ClaudeCli;
 pub use history::{ClaudeHistory, HistoryError, is_session_id};
 pub use newer::NewerModels;
+pub use pictures::clear_pictures;
 pub use servers::{ServerReach, ToolServer};
 pub use session::{
     APPROVE_TOOL, AdapterError, BROKER_SERVER, BrokerLink, ClaudeSession, HOOK_TIMEOUT,

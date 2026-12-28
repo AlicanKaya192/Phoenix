@@ -64,12 +64,12 @@ import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
 import { soylenenCevap } from "./sorulan";
 import { ilkCumle, isSonu, soylenecek } from "./soylenecek";
 import { kayitliTarayici, TARAYICI_ADI, tarayiciyiKaydet } from "./tarayici";
-import { tepki } from "./tepki";
+import { hazirTepkiler, tepkiler } from "./tepki";
 
 /** Said again within this time, it goes on in the same chat. */
 const SURER_MS = 10 * 60_000;
 /** Silence longer than this after a wish makes one ask whether it was heard at all. */
-const SESSIZ_MS = 1_200;
+const SESSIZ_MS = 400;
 /** So much at once is an answer, and no longer a remark between two steps. */
 const CEVAP_HARFI = 160;
 /** Long enough to read why it did not go. */
@@ -187,7 +187,7 @@ interface SesliGirdisi {
 /** What is said again and again, and at once. */
 const hazirSozler = (dil: SesliAyari["dil"]) => {
   const { buyur, cekilir, durdu, aciyorum } = KARSILIKLAR[dil];
-  return [...buyur, ...cekilir, durdu, aciyorum];
+  return [...buyur, ...cekilir, durdu, aciyorum, ...hazirTepkiler(dil)];
 };
 
 /** What the island shows of something that was done. */
@@ -292,6 +292,9 @@ export function useSesliSohbet({
   const verilen = useRef({ harf: 0, bitti: true });
   /** The first the agent says to that is still to come: it is said while it goes on working. */
   const ilkSoz = useRef(false);
+  /** Phoenix said itself that it begins: what the agent says of that is not said again. */
+  const basladiDendi = useRef(false);
+  const tepkiSirasi = useRef<number | null>(null);
   const dilsiz = useRef(false);
   /** The agent's question the user hears now: its request, and the answers so far. */
   const cevaplanan = useRef<{ kimlik: string; cevaplar: Record<string, string> } | null>(null);
@@ -350,7 +353,8 @@ export function useSesliSohbet({
   const yanaSoyle = useRef((_metin: string) => {});
   /** The same for the work of a project, which begins a chat of its own. */
   const projeyeSoyle = useRef((_metin: string, _yer: true | YeniYer) => {});
-  const bekletme = useRef((_metin: string) => {});
+  /** Whether there is something to say to it. */
+  const bekletme = useRef((_metin: string): boolean => false);
   /** Does it, or hands on to the agent what was said. */
   const hemenYap = useRef(async (_emir: AnlikEmir, _soz: string) => {});
   /** Tells the weather, or asks for the place; what nobody there knows is for the agent. */
@@ -599,12 +603,17 @@ export function useSesliSohbet({
     };
     bekletme.current = (metin) => {
       clearTimeout(sessizlik.current);
-      const soz = tepki(metin, ayar.dil);
-      if (ayar.cevap === "sesli" && soz !== null) {
-        sessizlik.current = setTimeout(() => {
-          seslendir.current(soz).catch(bildir);
-        }, SESSIZ_MS);
+      const secenekler = tepkiler(metin, ayar.dil);
+      if (ayar.cevap !== "sesli" || secenekler === null) {
+        return false;
       }
+      // Not the same first one each time Phoenix is started.
+      const sira = tepkiSirasi.current ?? simdi();
+      tepkiSirasi.current = sira + 1;
+      sessizlik.current = setTimeout(() => {
+        seslendir.current(secenekler[sira % secenekler.length] ?? "").catch(bildir);
+      }, SESSIZ_MS);
+      return true;
     };
     ajanaSor.current = (metin) => {
       if (surecek.current) {
@@ -665,9 +674,7 @@ export function useSesliSohbet({
       setSozlu(true);
       clearTimeout(sessizlik.current);
       // Whoever adds something to work that goes on knows that it goes on.
-      if (!arayaSoyledi) {
-        bekletme.current(metin);
-      }
+      basladiDendi.current = !arayaSoyledi && bekletme.current(metin);
     };
     bilgisayariAc.current = (metin, yandan, soyle) => {
       const { bilgisayarAcildi, bilgisayarAcilmadi } = KARSILIKLAR[ayar.dil];
@@ -1196,7 +1203,7 @@ export function useSesliSohbet({
       yaz();
       return;
     }
-    if (ilkSoz.current && !bitti && sorusu === null && !isYapti) {
+    if (ilkSoz.current && !basladiDendi.current && !bitti && sorusu === null && !isYapti) {
       // What it is about to do, or what it says to a word put in: the user waits for that now.
       const ilk = ilkCumle(yazilan, !yaziliyor);
       if (ilk !== null) {

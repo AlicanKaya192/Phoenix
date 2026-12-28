@@ -10,7 +10,7 @@ mod input;
 mod open;
 mod picture;
 
-pub use element::{Element, element_at, focused_element, hidden_fields, parts_of};
+pub use element::{Element, Inside, element_at, focused_element, inside};
 pub(crate) use element::{function, release};
 pub use global_key::{Combination, GlobalKey, Press};
 pub use input::{Button, Key, click, drag, press, scroll, type_text};

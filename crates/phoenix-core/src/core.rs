@@ -3628,7 +3628,7 @@ impl Shared {
             if answer.allow {
                 self.computers.leave_pass(session_id, input);
             } else {
-                self.computers.forget_step(session_id, input);
+                self.computers.refuse_step(session_id, input);
             }
         }
         if tool == BROWSER_TOOL && answer.allow {

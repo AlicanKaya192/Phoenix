@@ -3,7 +3,7 @@
 #![cfg(windows)]
 #![allow(unsafe_code)]
 
-use phoenix_platform::hidden_fields;
+use phoenix_platform::inside;
 use std::ptr;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -34,7 +34,7 @@ fn window_that_does_not_answer_is_not_waited_for_long() {
     let since = Instant::now();
 
     // Nobody does what the system asks of the window meanwhile.
-    let _ = hidden_fields(window as isize);
+    let _ = inside(window as isize);
 
     assert!(since.elapsed() < Duration::from_secs(6));
     // SAFETY: as above.

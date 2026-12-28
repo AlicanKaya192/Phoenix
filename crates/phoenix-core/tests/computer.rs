@@ -22,6 +22,8 @@ use std::time::Duration;
 use tokio::sync::{broadcast, mpsc, oneshot};
 
 const STEP_TIMEOUT: Duration = Duration::from_secs(10);
+/// Longer than what comes right after a refusal is refused as well.
+const READS_WITHIN: Duration = Duration::from_millis(800);
 const EDITOR: isize = 1;
 const BROWSER: isize = 2;
 const PAINTER: isize = 9;
@@ -173,11 +175,13 @@ impl Desktop for MadeUp {
         if self.0.lock().unwrap().has_no_picture {
             return Err(io::Error::other("nothing to see"));
         }
+        let things = self.things(window);
         Ok(WindowPicture {
             png: format!("resim {window}{}", self.0.lock().unwrap().drawn).into_bytes(),
             width: 400,
             height: 200,
             place: self.0.lock().unwrap().place,
+            things,
         })
     }
 
@@ -428,12 +432,18 @@ impl Rig {
         self.core.start_session(start).await.expect("it starts")
     }
 
-    /// The agent calls the tool; `answer` is the user's to a card.
+    /// The agent calls the tool; `answer` is the user's to a card. A refusal
+    /// is read before the agent goes on, which takes it a moment.
     async fn step(&mut self, input: Value, answer: Decision) -> Outcome {
-        self.step_while(input, answer, |_| {}).await
+        let outcome = self.step_while(input, answer, |_| {}).await;
+        if !outcome.done {
+            tokio::time::sleep(READS_WITHIN).await;
+        }
+        outcome
     }
 
-    /// The same; `meanwhile` happens while the card is open.
+    /// The same, with nobody reading; `meanwhile` happens while the card is
+    /// open.
     async fn step_while(
         &mut self,
         input: Value,
@@ -1320,6 +1330,30 @@ async fn steps_that_are_asked_for_together_are_each_done() {
         assert!(outcome.done && outcome.card.is_none(), "{}", outcome.text);
     }
     assert_eq!(rig.screen.done(), ["yaz bir", "yaz iki"]);
+}
+
+/// The words would go to where the click did not lead, and Enter would send
+/// them to somebody.
+#[tokio::test]
+async fn step_asked_for_together_with_one_that_was_refused_is_not_done() {
+    let mut rig = rig("birlikte-ret", ComputerUse::AskRiskyOnly).await;
+    rig.at_the_editor().await;
+    let yes = Decision::AllowOnce;
+    let outside = json!({"action": "click", "app": "editor", "x": 4_000, "y": 10});
+    assert!(!rig.step_while(outside, yes, |_| {}).await.done);
+
+    for step in [typed("yaşasın"), press("Enter")] {
+        let outcome = rig.step_while(step, yes, |_| {}).await;
+        assert!(
+            !outcome.done && outcome.text.contains("the step before this one"),
+            "{}",
+            outcome.text
+        );
+    }
+    assert_eq!(rig.screen.done(), Vec::<String>::new());
+
+    assert!(rig.step(on("look"), yes).await.done);
+    assert!(rig.step(typed("yaşasın"), yes).await.done);
 }
 
 #[tokio::test]
