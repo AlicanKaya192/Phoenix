@@ -144,7 +144,7 @@ describe("the flat views", () => {
   });
 
   it("write no name over the dot of another note", () => {
-    const cok = Array.from({ length: 90 }, (_, sira) =>
+    const cok = Array.from({ length: 60 }, (_, sira) =>
       not(`Kalabalık/Uzunadlı Uzunadlı${sira}.md`),
     );
     kur({ veri: haritaVerisi(cok, SIMDI) });

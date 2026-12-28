@@ -40,8 +40,10 @@ const BOSLUK = { yan: 28, ust: 40, alt: 54 };
 const EN_BUYUK = { kume: 130, duzlem: 1.7 };
 const YAKINLIK_SINIRI = { az: 0.5, cok: 24 };
 const EN_COK_NOT_ADI = 220;
-/** From this scale on a balloon has room for the names of its notes. */
-const ADLI_OLCEK = 24;
+/** From this scale on the dots grow more slowly than the room between them. */
+const YAVASLAMA_OLCEGI = 24;
+/** Between these scales the names of the notes come: nearer, most of them have room. */
+const ADLI_OLCEK = { bas: 40, tam: 52 };
 const AD_BOYU = 11.5;
 const AD_SATIRI = 14;
 /** A name is at least so wide before it is broken, and in the graph at most. */
@@ -351,7 +353,7 @@ export class DuzSahne implements HaritaSahnesi {
     const { veri } = this.#girdi;
     const { olcek } = this.#bakis;
     if (!this.#duzlem) {
-      const buyume = Math.min(olcek, ADLI_OLCEK * (olcek / ADLI_OLCEK) ** 0.5);
+      const buyume = Math.min(olcek, YAVASLAMA_OLCEGI * (olcek / YAVASLAMA_OLCEGI) ** 0.5);
       return sinirla(noktaBoyu(veri, not) * buyume, 1.4, 24);
     }
     const bag = Math.min(1, (veri.baglar[not]?.length ?? 0) / veri.enCokBag);
@@ -632,7 +634,8 @@ export class DuzSahne implements HaritaSahnesi {
 
   /** From 0 to 1, how much the names of the notes in the balloons are there. */
   get #adPayi(): number {
-    return sinirla(this.#bakis.olcek / ADLI_OLCEK - 0.6, 0, 1);
+    const { bas, tam } = ADLI_OLCEK;
+    return sinirla((this.#bakis.olcek - bas) / (tam - bas), 0, 1);
   }
 
   /** Neighbours turn against each other; it stops where one reads or points. */

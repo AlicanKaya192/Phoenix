@@ -190,8 +190,8 @@ export class DuzRessam {
 
   bulut(kume: number, orta: Nokta, genislik: number, dalgin: boolean): void {
     const parlama = this.#an.durur ? 0.5 : nabiz(this.#an.zaman * 0.5, kume);
-    const alfa = (this.#renkler.acik ? 0.12 : 0.17 + 0.08 * parlama) * (dalgin ? 0.4 : 1);
-    this.#isiklar.hale(this.#ctx, this.ton(kume), orta, 50 + 2.3 * genislik, alfa);
+    const alfa = (this.#renkler.acik ? 0.1 : 0.08 + 0.05 * parlama) * (dalgin ? 0.4 : 1);
+    this.#isiklar.hale(this.#ctx, this.ton(kume), orta, 50 + 1.9 * genislik, alfa);
   }
 
   /** A current on its way between two notes, with the tail it draws behind it. */
