@@ -223,7 +223,7 @@ describe("a command that cannot run now", () => {
 describe("in the vault", () => {
   const alani = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Not metni" });
   async function notuDuzenle(): Promise<void> {
-    await userEvent.click(await ogesi("Diğer", "Vault"));
+    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: `${VAULT_NOTU}.md` }));
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
     await userEvent.type(alani(), "yarım");
@@ -286,7 +286,7 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   "claude-oturumlari": () => ogesi("Menü", "Claude Code oturumlarını listele"),
   "kontrol-odasi": () => screen.getByRole("button", { name: "Kontrol odası" }),
   "sohbete-don": () => screen.getByRole("button", { name: "Sohbete dön" }),
-  vault: () => ogesi("Diğer", "Vault"),
+  vault: () => kenar().getByRole("button", { name: "Vault" }),
   "duzen-1": () => screen.getByRole("button", { name: "1 bölme" }),
   "duzen-2": () => screen.getByRole("button", { name: "2 bölme" }),
   "duzen-4": () => screen.getByRole("button", { name: "4 bölme" }),

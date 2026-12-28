@@ -2954,13 +2954,13 @@ describe("the vault", () => {
     ac();
     await screen.findByRole("button", { name: "Klasör seç" });
 
-    expect((await digerleri()).queryByRole("menuitem", { name: "Vault" })).toBeNull();
+    expect(kenar().queryByRole("button", { name: "Vault" })).toBeNull();
   });
 
   it("opens from the sidebar and leads back to the chat", async () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "# İlk not\n" });
     ac();
-    await userEvent.click(await (await digerleri()).findByRole("menuitem", { name: "Vault" }));
+    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     expect(await screen.findByRole("heading", { name: "İlk not" })).toBeTruthy();
 
@@ -2980,13 +2980,13 @@ describe("the vault", () => {
 
     expect(await screen.findByRole("heading", { name: "Vault boş" })).toBeTruthy();
     await userEvent.click(screen.getAllByRole("button", { name: "Sohbete dön" })[0] as Element);
-    expect(await (await digerleri()).findByRole("menuitem", { name: "Vault" })).toBeTruthy();
+    expect(await kenar().findByRole("button", { name: "Vault" })).toBeTruthy();
   });
 
   it("does not open the settings over a text that is not saved", async () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "metin" });
     ac();
-    await userEvent.click(await (await digerleri()).findByRole("menuitem", { name: "Vault" }));
+    await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Not metni" }), "yeni");

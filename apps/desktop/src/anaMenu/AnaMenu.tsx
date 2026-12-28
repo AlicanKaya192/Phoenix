@@ -100,6 +100,7 @@ export function AnaMenu({
     { simge: "search", ad: ara, kisayol: kisayollar.ara, is: isler.onAra },
     ...(kip === "kod" ? [projeler] : []),
     { simge: "kitaplik", ad: m.kitaplik, kisayol: kisayollar.kitaplik, is: isler.onKitaplik },
+    ...(isler.onVault ? [kasa] : []),
     {
       simge: "saat",
       ad: rutin.baslik,
@@ -118,7 +119,6 @@ export function AnaMenu({
   const digerleri: MenuOgesi[] = [
     oda,
     { simge: "key", ad: hesaplar, kisayol: kisayollar.hesaplar, is: isler.onHesaplar },
-    ...(isler.onVault ? [kasa] : []),
   ];
   return (
     <nav className="nav" aria-label={m.menu}>

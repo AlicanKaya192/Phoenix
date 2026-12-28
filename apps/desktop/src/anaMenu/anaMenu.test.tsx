@@ -423,6 +423,7 @@ describe("the main menu", () => {
       "Ara",
       "Projeler",
       "Kitaplık",
+      "Vault",
       "Zamanlanmış görevler",
       "Eklentiler",
       "Diğer",
@@ -434,6 +435,7 @@ describe("the main menu", () => {
       "Yeni",
       "Ara",
       "Kitaplık",
+      "Vault",
       "Zamanlanmış görevler",
       "Eklentiler",
       "Diğer",
@@ -459,9 +461,9 @@ describe("the main menu", () => {
 
   it("keeps the rest of the sidebar's rows under the last one", async () => {
     await ac();
-    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller", "Vault"]);
+    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller"]);
     await kipiSec("Sohbet");
-    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller", "Vault"]);
+    expect(await digerleri()).toEqual(["AjanlarCtrl Shift K", "Hesaplar ve modeller"]);
   });
 
   it("is used with the keyboard, and gives the focus back", async () => {
