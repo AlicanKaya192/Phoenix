@@ -554,6 +554,9 @@ mod tests {
         ("browser", Held::WhereUsed),
         // They are filled in only in a step of that browser.
         ("logins", Held::WhereUsed),
+        // By the ceiling, call by call as for any agent: a container only takes
+        // away what one could reach.
+        ("containers", Held::WhereUsed),
         // By `LocalApi::is_on`, for every request.
         ("local_api", Held::WhereUsed),
         // By `WebPage::is_on` and, for each request, by `WebPage::decides`.
