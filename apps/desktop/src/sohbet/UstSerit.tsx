@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useCanliMetinleri } from "../canli/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
 import { IlerlemeCubugu } from "../ilerleme/IlerlemeCubugu";
 import type { Oran } from "../ilerleme/oran";
@@ -31,8 +30,6 @@ interface UstSeritProps {
   onKontrolOdasi?: () => void;
   /** Shows and hides the user's terminal; absent where the shell can open none. */
   terminal?: { acik: boolean; onDegistir: () => void };
-  /** Shows and hides what the agent writes and runs right now; absent without a chat. */
-  canli?: { acik: boolean; onDegistir: () => void };
   /** Shows and hides the page the agent works on; absent where there is none to show. */
   web?: { acik: boolean; onDegistir: () => void };
   /** Hands the session's work to another; absent where there is nothing to hand over. */
@@ -58,7 +55,6 @@ export function UstSerit({
   ek,
   onKontrolOdasi,
   terminal,
-  canli,
   web,
   onDevret,
   bas,
@@ -69,7 +65,6 @@ export function UstSerit({
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
   const terminalMetni = useTerminalMetinleri();
-  const canliMetni = useCanliMetinleri();
   const { onizleme } = useOnizlemeMetinleri();
   const surukleme = useSurukleme();
   return (
@@ -97,18 +92,6 @@ export function UstSerit({
             <AjanLogosu key={ajan} tur={ajan} boyut={24} halka="var(--bg)" />
           ))}
         </span>
-      )}
-      {canli && (
-        <button
-          type="button"
-          className={canli.acik ? "ibtn on" : "ibtn"}
-          aria-label={canliMetni.ad}
-          aria-pressed={canli.acik}
-          title={canliMetni.ad}
-          onClick={canli.onDegistir}
-        >
-          <Simge ad="kod" boyut={16} />
-        </button>
       )}
       {web && (
         <button

@@ -24,7 +24,6 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   user_message: true,
   assistant_text: true,
   assistant_typing: true,
-  tool_typing: true,
   local_reply_notice: true,
   mcp_servers_failed: true,
   tool_started: true,

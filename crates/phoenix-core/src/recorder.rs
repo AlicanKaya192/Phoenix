@@ -67,16 +67,11 @@ impl Recorder {
         Ok(event)
     }
 
-    /// Shows what is still being written, masked as a whole like what is
-    /// stored. Nothing of it is kept.
-    pub fn show_writing(&self, session_id: &str, mut written: EventKind) {
-        let mask = |text: &mut String| *text = self.masked(session_id, text);
-        match &mut written {
-            EventKind::AssistantTyping { text } => mask(text),
-            EventKind::ToolTyping { input, .. } => each_text(input, &mask),
-            _ => {}
-        }
-        self.pass_by(session_id, written);
+    /// Shows a reply that is still being written, masked as a whole like a
+    /// stored one. Nothing of it is kept.
+    pub fn show_typing(&self, session_id: &str, text: &str) {
+        let text = self.masked(session_id, text);
+        self.pass_by(session_id, EventKind::AssistantTyping { text });
     }
 
     /// Tells those who listen now of what is worth nothing afterwards.

@@ -10,24 +10,13 @@ export function olayEkle(
   return sonraki;
 }
 
-const CEVAP = ["assistant_typing"] as const;
-const CAGRI = ["tool_typing"] as const;
-const HEPSI = [...CEVAP, ...CAGRI] as const;
-
-/** What is being written passes by whole each time; these take its place. */
-const YERINE_GECER: { [tur in Event["type"]]?: readonly Event["type"][] } = {
-  assistant_typing: HEPSI,
-  tool_typing: HEPSI,
-  assistant_text: CEVAP,
-  tool_started: CAGRI,
-  turn_finished: HEPSI,
-  agent_lost: HEPSI,
-  session_ended: HEPSI,
-};
-
+/** A reply being written passes by whole each time; the next one, or its end, takes its place. */
 function yazilaniBirak(olaylar: readonly Event[], yeni: Event): readonly Event[] {
-  const gidenler = YERINE_GECER[yeni.type];
-  return gidenler?.some((tur) => olaylar.some(({ type }) => type === tur))
-    ? olaylar.filter(({ type }) => !gidenler.includes(type))
-    : olaylar;
+  const yerineGecer =
+    yeni.type === "assistant_typing" ||
+    yeni.type === "assistant_text" ||
+    yeni.type === "turn_finished" ||
+    yeni.type === "agent_lost" ||
+    yeni.type === "session_ended";
+  return yerineGecer ? olaylar.filter((olay) => olay.type !== "assistant_typing") : olaylar;
 }

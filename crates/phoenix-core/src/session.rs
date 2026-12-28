@@ -514,18 +514,12 @@ fn keep_half_said<L: AgentLauncher>(
     record(context, &EventKind::AssistantText { text })
 }
 
-fn show_writing<L: AgentLauncher>(
-    context: &SessionContext<L>,
-    turn: &mut Turn,
-    written: EventKind,
-) {
-    if let EventKind::AssistantTyping { text } = &written {
-        if spoken::may_be_no_answer(text) {
-            return;
-        }
-        turn.half_said.clone_from(text);
+fn show_typing<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn, text: String) {
+    if spoken::may_be_no_answer(&text) {
+        return;
     }
-    context.recorder.show_writing(&context.session_id, written);
+    context.recorder.show_typing(&context.session_id, &text);
+    turn.half_said = text;
 }
 
 async fn drive<L: AgentLauncher>(
@@ -597,12 +591,10 @@ async fn drive<L: AgentLauncher>(
             Input::Output(None) => take_up_again(context, agent, turn).await,
             Input::Output(Some(AgentOutput::Halted(_))) => Err(EndReason::Halted),
             Input::Output(Some(AgentOutput::Diagnostic(_))) => Ok(()),
-            Input::Output(Some(AgentOutput::Typing(text))) => {
-                show_writing(context, turn, EventKind::AssistantTyping { text });
-                Ok(())
-            }
-            Input::Output(Some(AgentOutput::Event(event))) if event.is_being_written() => {
-                show_writing(context, turn, event);
+            Input::Output(Some(
+                AgentOutput::Typing(text) | AgentOutput::Event(EventKind::AssistantTyping { text }),
+            )) => {
+                show_typing(context, turn, text);
                 Ok(())
             }
             Input::Output(Some(AgentOutput::Approval(approval))) => {

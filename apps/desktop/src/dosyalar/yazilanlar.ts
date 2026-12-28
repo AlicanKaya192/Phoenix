@@ -1,6 +1,6 @@
-import { yazdiklari } from "../canli/canliDurum";
 import type { Parca } from "../durum/sohbet";
 import { dosyaYolu } from "./dosyaYolu";
+import { yazdiklari } from "./yazdiklari";
 
 export interface Yazilan {
   yol: string;

@@ -1,15 +1,6 @@
 /** The panels beside the chat; each keeps a width of its own. */
 export type PanelAdi =
-  | "plan"
-  | "belge"
-  | "kol"
-  | "noktalar"
-  | "agac"
-  | "onizleme"
-  | "tarayici"
-  | "fark"
-  | "canli"
-  | "terminal";
+  "plan" | "belge" | "kol" | "noktalar" | "agac" | "onizleme" | "tarayici" | "fark" | "terminal";
 
 /** How wide each panel is until the user draws its edge. */
 export const ILK_GENISLIK: Record<PanelAdi, number> = {
@@ -21,7 +12,6 @@ export const ILK_GENISLIK: Record<PanelAdi, number> = {
   onizleme: 600,
   tarayici: 600,
   fark: 680,
-  canli: 560,
   terminal: 560,
 };
 

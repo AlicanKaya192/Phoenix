@@ -5,12 +5,13 @@ import type { Event } from "../protokol/uretilen/Event";
 export type SessizCalisma = "dusunuyor" | "calisiyor";
 
 /**
- * What to say of the turn in `olaylar` that runs; `null` while the chat shows it itself: its words, a
- * call that runs or waits for the user, or agents that are paused.
+ * What to say of the turn in `olaylar` that runs; `null` while the chat shows it itself: words that
+ * grow, a call that runs or waits for the user, or agents that are paused.
  */
 export function sessizCalisma(olaylar: readonly Event[]): SessizCalisma | null {
   const surenler = new Set<string>();
-  let yaziyor: "cevap" | "dosya" | null = null;
+  let yaziyor = false;
+  let soyledi = false;
   let askida = false;
   for (const olay of sonTur(olaylar)) {
     switch (olay.type) {
@@ -19,15 +20,13 @@ export function sessizCalisma(olaylar: readonly Event[]): SessizCalisma | null {
         break;
       case "tool_finished":
         surenler.delete(olay.tool_use_id);
-        yaziyor = null;
+        soyledi = false;
         break;
-      // After its last word the turn only comes to its end.
-      case "assistant_text":
       case "assistant_typing":
-        yaziyor = "cevap";
+        yaziyor = true;
         break;
-      case "tool_typing":
-        yaziyor = "dosya";
+      case "assistant_text":
+        soyledi = true;
         break;
       case "agent_suspended":
         askida = true;
@@ -37,8 +36,9 @@ export function sessizCalisma(olaylar: readonly Event[]): SessizCalisma | null {
         break;
     }
   }
-  if (askida || surenler.size > 0 || yaziyor === "cevap") {
+  if (askida || surenler.size > 0 || yaziyor) {
     return null;
   }
-  return yaziyor === "dosya" ? "calisiyor" : "dusunuyor";
+  // After its words it prepares its next step, such as a long file, or comes to its end.
+  return soyledi ? "calisiyor" : "dusunuyor";
 }

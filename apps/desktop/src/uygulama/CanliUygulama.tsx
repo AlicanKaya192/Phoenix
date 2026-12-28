@@ -51,7 +51,6 @@ import { BelgeBaglami, belgeyeDair, belgeyiBul } from "../belgeler/belgeler";
 import { useBelgelerMetinleri } from "../belgeler/metinler";
 import { useBildirimler } from "../bildirim/useBildirimler";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
-import { CanliPanel } from "../canli/CanliPanel";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
@@ -2557,14 +2556,6 @@ function CanliEkranlar({
       oran={acik && surenOran(acik.durum)}
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
-      canli={
-        acik
-          ? {
-              acik: yanPanel === "canli",
-              onDegistir: () => setYanPanel((onceki) => (onceki === "canli" ? null : "canli")),
-            }
-          : undefined
-      }
       web={
         acik && (kabuk.onizleme || webGorunen)
           ? {
@@ -2754,19 +2745,6 @@ function CanliEkranlar({
             key={acik.kimlik}
             cekirdek={cekirdek}
             oturum={acik.kimlik}
-            onKapat={() => setYanPanel(null)}
-          />
-        ),
-      };
-    }
-    if (yanPanel === "canli" && acik) {
-      return {
-        ad: "canli",
-        icerik: (
-          <CanliPanel
-            key={acik.kimlik}
-            olaylar={acik.olaylar}
-            klasor={klasor}
             onKapat={() => setYanPanel(null)}
           />
         ),

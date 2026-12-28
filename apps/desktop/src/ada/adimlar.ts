@@ -1,5 +1,5 @@
 import { bilgisayarAdimi } from "../bilgisayar/adim";
-import { yazdiklari } from "../canli/canliDurum";
+import { yazdiklari } from "../dosyalar/yazdiklari";
 import { type Oran, oranVarsa } from "../ilerleme/oran";
 import type { Event } from "../protokol/uretilen/Event";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";

@@ -22,8 +22,6 @@ import { BelgeTasarimi } from "../belgeler/BelgeTasarimi";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { ornekBilgisayar } from "../bilgisayar/ornekBilgisayar";
 import { CamOrnegi } from "../cam/CamOrnegi";
-import { CanliPanel } from "../canli/CanliPanel";
-import { ORNEK_CANLI } from "../canli/ornekCanli";
 import { DevirBaglami, type DevirIslevleri } from "../devir/baglam";
 import { CevapEylemleri } from "../devir/CevapEylemleri";
 import { DevirPenceresi } from "../devir/DevirPenceresi";
@@ -774,24 +772,6 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
             saat={(ms) => new Date(ms).toLocaleTimeString("tr", { timeStyle: "short" })}
           />
         </FarkCercevesi>
-      );
-    case "sohbet-canli":
-      return (
-        <Cerceve kenar={<SohbetKenari />}>
-          <SohbetEkrani
-            ust={ust}
-            yazmaKutusu={<SohbetYazmaKutusu ipucu={m.ipucu(veri.PROJE.ad)} />}
-          >
-            <Akis ogeler={veri.SOHBET} izinYanitla={hicbirSeyYapma} />
-          </SohbetEkrani>
-          <YanSutun
-            panel={{
-              ad: "canli",
-              icerik: <CanliPanel olaylar={ORNEK_CANLI} klasor={null} onKapat={hicbirSey} />,
-            }}
-            terminal={null}
-          />
-        </Cerceve>
       );
     case "sohbet-fark-riskli":
       return (

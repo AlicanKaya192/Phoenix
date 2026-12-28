@@ -109,8 +109,10 @@ fn summary(inbound: &[Inbound]) -> Vec<String> {
     inbound
         .iter()
         .filter(|item| {
-            !matches!(item, Inbound::Event(event)
-                if event.is_being_written() || matches!(event, EventKind::AgentTurn { .. }))
+            !matches!(
+                item,
+                Inbound::Event(EventKind::AssistantTyping { .. } | EventKind::AgentTurn { .. })
+            )
         })
         .map(|item| match item {
             Inbound::Event(EventKind::SessionStarted { .. }) => "started".to_owned(),
@@ -608,7 +610,9 @@ fn reply_is_shown_as_it_grows_until_the_whole_of_it_comes() {
     assert!(shown.is_sorted_by_key(|shown| shown.len()));
     assert!(shown.iter().all(|shown| text.starts_with(shown)));
     assert!(
-        !events[whole..].iter().any(EventKind::is_being_written),
+        !events[whole..]
+            .iter()
+            .any(|event| matches!(event, EventKind::AssistantTyping { .. })),
         "nothing is written after the last reply"
     );
 }

@@ -17,14 +17,12 @@ describe("what is said of an agent that is silent", () => {
     expect(sessizCalisma(tur(soz, basladi, bitti))).toBe("dusunuyor");
   });
 
-  it("is that it works while it writes a file", () => {
-    const yaziyor = { type: "tool_typing", tool_use_id: "1", tool: "Write", input: {} };
-    expect(sessizCalisma(tur(yaziyor))).toBe("calisiyor");
+  it("is that it works, after it said what it is about to do", () => {
+    expect(sessizCalisma(tur({ type: "assistant_text", text: "Yazıyorum." }))).toBe("calisiyor");
   });
 
   it("is nothing while the chat shows it itself, and while the agent is paused", () => {
     expect(sessizCalisma(tur({ type: "assistant_typing", text: "Mer" }))).toBeNull();
-    expect(sessizCalisma(tur({ type: "assistant_text", text: "Bitti." }))).toBeNull();
     expect(sessizCalisma(tur(basladi))).toBeNull();
     expect(sessizCalisma(tur({ type: "agent_suspended" }))).toBeNull();
     expect(sessizCalisma(tur({ type: "agent_suspended" }, { type: "agent_resumed" }))).toBe(

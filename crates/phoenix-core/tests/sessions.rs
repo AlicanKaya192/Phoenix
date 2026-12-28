@@ -677,20 +677,17 @@ async fn what_is_being_written_is_shown_masked_and_only_the_whole_is_kept() {
     harness.stage.event(typing("Mer"));
     let shown = harness.next_event().await;
     assert_eq!((shown.seq, shown.kind), (0, typing("Mer")));
-    harness.stage.event(EventKind::ToolTyping {
-        tool_use_id: "t1".to_owned(),
-        tool: "Write".to_owned(),
-        input: json!({ "file_path": "a.py", "content": key }),
-    });
-    let EventKind::ToolTyping { input, .. } = harness.next().await else {
-        panic!("the file being written is shown");
+    harness.stage.event(typing(&format!("Anahtar: {key}")));
+    let EventKind::AssistantTyping { text } = harness.next().await else {
+        panic!("the reply being written is shown");
     };
-    assert!(!input.to_string().contains(&key), "{input}");
+    assert!(!text.contains(&key), "{text}");
     harness.stage.event(said("Merhaba"));
     assert_eq!(harness.next().await, said("Merhaba"));
 
     let stored = harness.stored(&session);
-    assert!(!stored.iter().any(EventKind::is_being_written));
+    let is_typing = |kind: &EventKind| matches!(kind, EventKind::AssistantTyping { .. });
+    assert!(!stored.iter().any(is_typing));
     assert!(stored.contains(&said("Merhaba")));
 }
 

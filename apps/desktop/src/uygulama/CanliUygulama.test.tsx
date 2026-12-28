@@ -1286,23 +1286,6 @@ describe("CanliUygulama: a message written while a turn runs", () => {
     expect(screen.getByRole("button", { name: "Gönderim biçimi: Kuyruğa al" })).toBeTruthy();
   });
 
-  it("shows beside the chat what is written right now, and hides it again", async () => {
-    await turSuruyor();
-    const dugme = () => screen.getByRole("button", { name: "Canlı kod ve sonuç" });
-    await userEvent.click(dugme());
-    cekirdek.yayinla(
-      olay("s-yeni", {
-        type: "tool_started",
-        tool_use_id: "y",
-        tool: "Write",
-        input: { file_path: "a.py", content: "x = 1" },
-      }),
-    );
-    expect(screen.getByRole("region", { name: "a.py" }).textContent).toContain("x = 1");
-    await userEvent.click(dugme());
-    expect(screen.queryByRole("region", { name: "a.py" })).toBeNull();
-  });
-
   it("stops the turn where there is nothing to send, and sends where there is", async () => {
     await turSuruyor();
 

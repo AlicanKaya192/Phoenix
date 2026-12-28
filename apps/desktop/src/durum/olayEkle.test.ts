@@ -11,26 +11,19 @@ const turler = (...olaylar: Event[]) =>
     ?.map(({ type }) => type);
 
 const cevap = olay({ type: "assistant_typing", text: "Mer" });
-const cagri = olay({ type: "tool_typing", tool_use_id: "1", tool: "Write", input: {} });
 
-describe("what is still being written", () => {
-  it("gives way to the next piece and to the whole of it", () => {
+describe("a reply that is still being written", () => {
+  it("gives way to the next piece, to the whole of it and to the turn's end", () => {
     expect(turler(cevap, cevap)).toEqual(["assistant_typing"]);
-    expect(turler(cevap, olay({ type: "assistant_text", text: "Merhaba" }))).toEqual([
-      "assistant_text",
-    ]);
-    expect(turler(cagri, cagri, olay({ type: "tool_started", tool_use_id: "1" }))).toEqual([
-      "tool_started",
-    ]);
+    for (const type of ["assistant_text", "turn_finished", "agent_lost", "session_ended"]) {
+      expect(turler(cevap, olay({ type }))).toEqual([type]);
+    }
   });
 
-  it("goes with the turn it was written in, and stays for what has nothing to do with it", () => {
-    expect(turler(cagri, olay({ type: "quota_updated" }))).toEqual([
-      "tool_typing",
+  it("stays for what has nothing to do with it", () => {
+    expect(turler(cevap, olay({ type: "quota_updated" }))).toEqual([
+      "assistant_typing",
       "quota_updated",
     ]);
-    for (const type of ["turn_finished", "agent_lost", "session_ended"]) {
-      expect(turler(cevap, cagri, olay({ type }))).toEqual([type]);
-    }
   });
 });
