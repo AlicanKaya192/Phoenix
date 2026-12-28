@@ -18,13 +18,21 @@ const VERI = haritaVerisi(
 /** Remembers what was written on the canvas, and does nothing else. */
 function sahteTuval() {
   const yazilan: string[] = [];
+  const yerleri: { metin: string; x: number; y: number }[] = [];
+  const daireler: { x: number; y: number; r: number }[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (hedef, ad: string) => {
       if (ad === "measureText") {
         return (metin: string) => ({ width: metin.length * 6 });
       }
       if (ad === "fillText") {
-        return (metin: string) => yazilan.push(metin);
+        return (metin: string, x: number, y: number) => {
+          yazilan.push(metin);
+          yerleri.push({ metin, x, y });
+        };
+      }
+      if (ad === "arc") {
+        return (x: number, y: number, r: number) => daireler.push({ x, y, r });
       }
       return hedef[ad] ?? (() => {});
     },
@@ -33,12 +41,12 @@ function sahteTuval() {
       return true;
     },
   });
-  return { ctx, yazilan };
+  return { ctx, yazilan, yerleri, daireler };
 }
 
 describe("the flat views", () => {
   const olaylar = { onSec: vi.fn(), onAc: vi.fn(), onKume: vi.fn(), onSigmayan: vi.fn() };
-  const { ctx, yazilan } = sahteTuval();
+  const { ctx, yazilan, yerleri, daireler } = sahteTuval();
   let ogeler: SahneOgeleri;
   let sahne: DuzSahne | null = null;
   const girdi = (ek: Partial<SahneGirdisi> = {}): SahneGirdisi => ({
@@ -91,6 +99,8 @@ describe("the flat views", () => {
       olay.mockClear();
     }
     yazilan.length = 0;
+    yerleri.length = 0;
+    daireler.length = 0;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
       ctx as unknown as ReturnType<HTMLCanvasElement["getContext"]>,
     );
@@ -116,6 +126,25 @@ describe("the flat views", () => {
     kur();
     for (const ad of ["A", "A/alt", "B", "1", "2", "3", "4"]) {
       expect(yazilan).toContain(ad);
+    }
+  });
+
+  it("write no name over the dot of another note", () => {
+    const cok = Array.from({ length: 90 }, (_, sira) =>
+      not(`Kalabalık/Uzunadlı Uzunadlı${sira}.md`),
+    );
+    kur({ veri: haritaVerisi(cok, SIMDI) });
+    const adlar = yerleri.filter(({ metin }) => metin.startsWith("Uzunadl"));
+    const noktalar = daireler.slice(-cok.length);
+    expect(adlar.length).toBeGreaterThan(5);
+    for (const { metin, x, y } of adlar) {
+      const ustunde = noktalar.filter(
+        (nokta) =>
+          Math.abs(nokta.x - x) < metin.length * 3 + nokta.r &&
+          nokta.y + nokta.r > y &&
+          nokta.y - nokta.r < y + 10,
+      );
+      expect(ustunde).toEqual([]);
     }
   });
 

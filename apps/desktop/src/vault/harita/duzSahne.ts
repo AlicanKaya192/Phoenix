@@ -37,6 +37,8 @@ const BOSLUK = { yan: 28, ust: 40, alt: 54 };
 const EN_BUYUK = { kume: 130, duzlem: 1.7 };
 const YAKINLIK_SINIRI = { az: 0.5, cok: 24 };
 const EN_COK_NOT_ADI = 220;
+/** From this scale on a balloon has room for the names of its notes. */
+const ADLI_OLCEK = 24;
 const AD_BOYU = 11.5;
 const AD_SATIRI = 14;
 /** A name is at least so wide before it is broken, and in the graph at most. */
@@ -279,15 +281,18 @@ export class DuzSahne implements HaritaSahnesi {
     return { x: (x - w / 2) / b.olcek + b.x, y: (y - h / 2) / b.olcek + b.y };
   }
 
-  /** How large a note's dot is, in pixels. */
+  /**
+   * How large a note's dot is, in pixels. Nearer, the dots grow more slowly than
+   * the room between them, where the names go.
+   */
   #boy(not: number): number {
     const { veri } = this.#girdi;
     const { olcek } = this.#bakis;
     if (!this.#duzlem) {
-      return sinirla(noktaBoyu(veri, not) * olcek, 1.4, 24);
+      const buyume = Math.min(olcek, ADLI_OLCEK * (olcek / ADLI_OLCEK) ** 0.5);
+      return sinirla(noktaBoyu(veri, not) * buyume, 1.4, 24);
     }
     const bag = Math.min(1, (veri.baglar[not]?.length ?? 0) / veri.enCokBag);
-    // Nearer, the dots grow more slowly than the room between them.
     return Math.max(1.8, (3.4 + 9 * bag ** 0.8) * olcek ** 0.7);
   }
 
@@ -592,7 +597,7 @@ export class DuzSahne implements HaritaSahnesi {
       this.#secilininBaglari(ctx, yerler);
     }
     this.#noktalariCiz(ctx, yerler, bakilanlar);
-    const dolu = this.#duzlem ? [] : this.#klasorAdlari(ctx);
+    const dolu = this.#duzlem ? [] : [...this.#klasorAdlari(ctx), ...this.#noktaKutulari(yerler)];
     this.#notAdlari(ctx, yerler, bakilanlar, dolu);
     const ustunde = this.#basilan ? null : this.#ustunde;
     const yer = ustunde === null ? undefined : yerler[ustunde];
@@ -785,6 +790,16 @@ export class DuzSahne implements HaritaSahnesi {
     return kutular;
   }
 
+  /** The room of the dots on the page, so that no name lies on the dot of another note. */
+  #noktaKutulari(yerler: readonly Nokta[]): Kutu[] {
+    const { w, h } = this.#boyut;
+    return yerler.flatMap(({ x, y }, not) => {
+      const boy = this.#boy(not);
+      const gorunur = x > -boy && y > -boy && x < w + boy && y < h + boy;
+      return gorunur ? [{ x, y, w: boy * 2, h: boy * 2 }] : [];
+    });
+  }
+
   /** Under their dots, the important ones first, as many as fit without covering each other. */
   #notAdlari(
     ctx: CanvasRenderingContext2D,
@@ -799,7 +814,7 @@ export class DuzSahne implements HaritaSahnesi {
     // Far away only what is looked at has a name; nearer, more and more of them.
     const yakin = this.#duzlem
       ? sinirla((olcek - 0.6) / 0.5, 0, 1)
-      : sinirla(olcek / 24 - 0.6, 0, 1);
+      : sinirla(olcek / ADLI_OLCEK - 0.6, 0, 1);
     const bag = (not: number) => veri.baglar[not]?.length ?? 0;
     const onem = (not: number) =>
       (not === bakilan ? 1e6 : bakilanlar?.has(not) ? 1e3 : 0) + bag(not);
