@@ -94,6 +94,7 @@ html[data-ada] body {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
+  gap: 3px;
   flex: none;
   font-size: 10px;
   line-height: 11px;

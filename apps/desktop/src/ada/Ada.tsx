@@ -144,8 +144,8 @@ function IlerleyenKarakter({ hal, oran }: { hal: KarakterHali; oran: Oran }) {
   return (
     <span className="ada-ilerleme" {...oznitelikler}>
       <span className="ada-halka">
-        <Halka yuzde={sayi} boyut={30} kalinlik={2.4} iz="var(--ada-cizgi)" />
-        <Karakter hal={hal} boyut={18} />
+        <Halka yuzde={sayi} boyut={28} kalinlik={2.4} iz="var(--ada-cizgi)" />
+        <Karakter hal={hal} boyut={17} />
       </span>
       <span className="mono">{yazi}</span>
     </span>

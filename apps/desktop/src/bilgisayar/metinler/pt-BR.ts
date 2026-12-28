@@ -12,9 +12,9 @@ export const ptBR: BilgisayarMetinleri = {
   },
   sinirlar: [
     "O programa é perguntado em cada conversa.",
-    "Phoenix, terminais, configurações do sistema e gerenciadores de senhas nunca podem ser abertos.",
-    "Um agente não pode digitar em um campo de senha nem ver o que há nele: ele fica coberto na imagem. O Phoenix reconhece o campo pelo que o programa informa.",
-    "Botões que parecem enviar, excluir ou comprar são sempre perguntados. O Phoenix reconhece um botão pelo nome dado pelo programa; um nome enganoso passa despercebido.",
+    "Phoenix, terminais, configurações do sistema e gerenciadores de senhas ficam fechados até você liberá-los abaixo.",
+    "Um agente não pode digitar em um campo de senha até você permitir isso abaixo. Também não vê o que há nele: ele fica coberto na imagem. O Phoenix reconhece o campo pelo que o programa informa.",
+    "Botões que parecem enviar, excluir ou comprar são perguntados antes. O Phoenix reconhece um botão pelo nome dado pelo programa; um nome enganoso passa despercebido.",
     "A imagem da janela vai para o modelo do agente; o programa dele pode guardá-la no próprio registro.",
     "Ctrl+Alt+Esc fecha todos na hora, em qualquer programa em que você esteja.",
   ],

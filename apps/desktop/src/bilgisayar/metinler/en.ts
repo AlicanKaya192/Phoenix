@@ -12,9 +12,9 @@ export const en: BilgisayarMetinleri = {
   },
   sinirlar: [
     "Which program is asked for in each chat.",
-    "Phoenix, terminals, system settings and password managers can never be opened.",
-    "Agents cannot type into a password field, nor see what stands there: it is covered in the picture. Phoenix knows the field by what the program says of it.",
-    "Buttons that seem to send, delete or buy are always asked about. Phoenix knows a button by the name its program gives; a misleading name goes unnoticed.",
+    "Phoenix, terminals, system settings and password managers stay closed until you open them below.",
+    "Agents cannot type into a password field until you open that below. They do not see what stands there either: it is covered in the picture. Phoenix knows the field by what the program says of it.",
+    "Buttons that seem to send, delete or buy are asked about first. Phoenix knows a button by the name its program gives; a misleading name goes unnoticed.",
     "The picture of the window goes to the agent's model; the agent's program may keep it in its own record.",
     "Ctrl+Alt+Esc closes them all at once, whichever program you are in.",
   ],

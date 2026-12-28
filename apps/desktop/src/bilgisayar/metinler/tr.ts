@@ -11,9 +11,9 @@ export const tr = {
   },
   sinirlar: [
     "Hangi programa girileceği her sohbette ayrıca sorulur.",
-    "Phoenix, terminaller, sistem ayarları ve parola yöneticileri hiç açılamaz.",
-    "Parola alanına ajan yazamaz ve orada yazanı görmez: görüntüde üstü kapatılır. Phoenix alanı programın verdiği bilgiden tanır.",
-    "Göndermek, silmek ya da satın almak gibi görünen düğmeler her zaman sorulur. Phoenix düğmeyi programın verdiği addan tanır; ad yanıltıcıysa fark edemez.",
+    "Phoenix, terminaller, sistem ayarları ve parola yöneticileri sen aşağıdan açmadıkça kapalıdır.",
+    "Parola alanına ajan, sen aşağıdan açmadıkça yazamaz. Orada yazanı da görmez: görüntüde üstü kapatılır. Phoenix alanı programın verdiği bilgiden tanır.",
+    "Göndermek, silmek ya da satın almak gibi görünen düğmeler önce sorulur. Phoenix düğmeyi programın verdiği addan tanır; ad yanıltıcıysa fark edemez.",
     "Pencerenin görüntüsü ajanın modeline gider; ajanın programı onu kendi kaydında saklayabilir.",
     "Ctrl+Alt+Esc, sen hangi programda olursan ol, hepsini hemen kapatır.",
   ],

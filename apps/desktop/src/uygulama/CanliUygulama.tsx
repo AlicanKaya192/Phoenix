@@ -906,7 +906,7 @@ function CanliEkranlar({
   useWebAcilisi({
     oturum: secili,
     olaylar: acik?.durum.turSuruyor ? acik.olaylar : null,
-    yerBos: yanPanel === null,
+    yan: yanPanel === null ? "bos" : webGorunen ? "web" : "baska",
     onAc: (is) => {
       if (is.tur === "tarayici" || kabuk.onizleme) {
         webeBak(is);

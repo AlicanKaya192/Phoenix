@@ -12,9 +12,9 @@ export const de: BilgisayarMetinleri = {
   },
   sinirlar: [
     "Welches Programm es ist, wird in jedem Chat gefragt.",
-    "Phoenix, Terminals, Systemeinstellungen und Passwortmanager lassen sich nie öffnen.",
-    "In ein Passwortfeld kann ein Agent nicht schreiben und auch nicht sehen, was dort steht: Im Bild ist es abgedeckt. Phoenix erkennt das Feld an dem, was das Programm darüber sagt.",
-    "Bei Schaltflächen, die nach Senden, Löschen oder Kaufen aussehen, wird immer gefragt. Phoenix erkennt sie am Namen, den das Programm angibt; ein irreführender Name fällt nicht auf.",
+    "Phoenix, Terminals, Systemeinstellungen und Passwortmanager bleiben zu, bis du sie unten freigibst.",
+    "In ein Passwortfeld kann ein Agent erst schreiben, wenn du es unten freigibst. Was dort steht, sieht er auch nicht: Im Bild ist es abgedeckt. Phoenix erkennt das Feld an dem, was das Programm darüber sagt.",
+    "Bei Schaltflächen, die nach Senden, Löschen oder Kaufen aussehen, wird vorher gefragt. Phoenix erkennt sie am Namen, den das Programm angibt; ein irreführender Name fällt nicht auf.",
     "Das Bild des Fensters geht an das Modell des Agenten; sein Programm kann es in eigenen Aufzeichnungen behalten.",
     "Strg+Alt+Esc schließt alle sofort, in welchem Programm du auch bist.",
   ],

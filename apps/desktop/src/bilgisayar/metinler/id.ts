@@ -12,9 +12,9 @@ export const id: BilgisayarMetinleri = {
   },
   sinirlar: [
     "Program mana yang dibuka ditanyakan di setiap obrolan.",
-    "Phoenix, terminal, pengaturan sistem, dan pengelola kata sandi tidak pernah bisa dibuka.",
-    "Agen tidak bisa mengetik di kolom kata sandi dan tidak melihat isinya: di gambar kolom itu ditutup. Phoenix mengenali kolom dari keterangan program.",
-    "Tombol yang tampak mengirim, menghapus, atau membeli selalu ditanyakan. Phoenix mengenali tombol dari nama yang diberikan programnya; nama yang menyesatkan tidak akan terdeteksi.",
+    "Phoenix, terminal, pengaturan sistem, dan pengelola kata sandi tetap tertutup sampai kamu membukanya di bawah.",
+    "Agen tidak bisa mengetik di kolom kata sandi sampai kamu mengizinkannya di bawah. Isinya juga tidak terlihat olehnya: di gambar kolom itu ditutup. Phoenix mengenali kolom dari keterangan program.",
+    "Tombol yang tampak mengirim, menghapus, atau membeli ditanyakan dulu. Phoenix mengenali tombol dari nama yang diberikan programnya; nama yang menyesatkan tidak akan terdeteksi.",
     "Gambar jendela dikirim ke model agen; program agen bisa menyimpannya di catatannya sendiri.",
     "Ctrl+Alt+Esc langsung menutup semuanya, di program mana pun kamu berada.",
   ],

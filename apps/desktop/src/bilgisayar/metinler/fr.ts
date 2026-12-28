@@ -12,9 +12,9 @@ export const fr: BilgisayarMetinleri = {
   },
   sinirlar: [
     "Le programme est demandé dans chaque discussion.",
-    "Phoenix, les terminaux, les réglages du système et les gestionnaires de mots de passe ne peuvent jamais être ouverts.",
-    "Un agent ne peut pas écrire dans un champ de mot de passe ni voir ce qui s’y trouve : il est masqué sur l’image. Phoenix reconnaît le champ à ce que le programme en dit.",
-    "Les boutons qui semblent envoyer, supprimer ou acheter sont toujours demandés. Phoenix reconnaît un bouton au nom donné par le programme ; un nom trompeur passe inaperçu.",
+    "Phoenix, les terminaux, les réglages du système et les gestionnaires de mots de passe restent fermés tant que vous ne les ouvrez pas ci-dessous.",
+    "Un agent ne peut pas écrire dans un champ de mot de passe tant que vous ne l’autorisez pas ci-dessous. Il ne voit pas non plus ce qui s’y trouve : il est masqué sur l’image. Phoenix reconnaît le champ à ce que le programme en dit.",
+    "Les boutons qui semblent envoyer, supprimer ou acheter sont d’abord demandés. Phoenix reconnaît un bouton au nom donné par le programme ; un nom trompeur passe inaperçu.",
     "L’image de la fenêtre est envoyée au modèle de l’agent ; son programme peut la garder dans ses propres traces.",
     "Ctrl+Alt+Échap les ferme tous aussitôt, quel que soit le programme où vous êtes.",
   ],
