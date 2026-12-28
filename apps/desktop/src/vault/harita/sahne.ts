@@ -81,7 +81,12 @@ export interface HaritaSahnesi {
 
 const YEDEK_SAHNE = { w: 860, h: 640 };
 const EN_COK_DPR = 1.5;
-const NOT_ETIKETI = 12;
+/** Names on the ring while nothing is chosen; nearer, there is room for more. */
+const AD_SAYISI = { bas: 16, enCok: 40 };
+/** With more notes than this only the named ones have a ring of their own. */
+const HALKALI_NOT = 150;
+/** The room a dot needs from the names of others; those of the first notes only, for speed. */
+const NOKTA_KUTUSU = { boy: 6, enCok: 80 };
 const KOMSU_ADI = 6;
 const ESLESEN_ADI = 8;
 const SALINIM_SN = 36;
@@ -102,7 +107,16 @@ interface Surukleme {
   donus: number;
   egim: number;
   yol: number;
+  /** What was pressed, if it is a button of its own: a group's name, or a note's. */
   kume: number | null;
+  not: number | null;
+}
+
+/** The name of a note on the page: a button that opens it. */
+interface NotAdi {
+  oge: HTMLElement;
+  w: number;
+  h: number;
 }
 
 interface AdEtiketi {
@@ -146,9 +160,15 @@ export class VaultSahnesi implements HaritaSahnesi {
 
   #kamera: Kamera | null = null;
   #ustunde: number | null = null;
+  /** The pointer is on the note's name, which needs no other label. */
+  #adinda = false;
   #surukleme: Surukleme | null = null;
   #kumeOgeleri: { oge: HTMLElement; w: number; h: number }[] = [];
-  #adOgeleri: HTMLElement[] = [];
+  readonly #adlar = new Map<number, NotAdi>();
+  /** All notes, the newest first and then the best linked. */
+  #sira: number[] = [];
+  /** The names of the bands, and the brain. */
+  #ortadakiler: Kutu[] = [];
   #ipucuOgesi: HTMLElement;
   #kumeYuvalari: ReadonlyMap<string, number> = new Map();
   #adYuvalari: ReadonlyMap<string, number> = new Map();
@@ -164,7 +184,7 @@ export class VaultSahnesi implements HaritaSahnesi {
     this.#ust = ogeler.ustTuval.getContext("2d");
     this.#ciziciyiKur();
     this.#ipucuOgesi = ogeYap("vh-ipucu", ogeler.etiketler);
-    this.#adOgeleri = Array.from({ length: NOT_ETIKETI }, () => ogeYap("vh-ad", ogeler.etiketler));
+    this.#sirala();
     this.#dongu = new KareDongusu({
       ciz: (gecenSn) => this.#kare(gecenSn),
       hareketKapali: () => this.#girdi.hareketKapali,
@@ -238,9 +258,8 @@ export class VaultSahnesi implements HaritaSahnesi {
     for (const birak of this.#birak) {
       birak();
     }
-    for (const oge of [this.#ipucuOgesi, ...this.#adOgeleri]) {
-      oge.remove();
-    }
+    this.#ipucuOgesi.remove();
+    this.#adlariBirak(new Set());
     this.#ust?.setTransform(1, 0, 0, 1, 0, 0);
     this.#ust?.clearRect(0, 0, this.#ogeler.ustTuval.width, this.#ogeler.ustTuval.height);
   }
@@ -284,7 +303,21 @@ export class VaultSahnesi implements HaritaSahnesi {
     this.#tanelerDegisti = true;
   }
 
+  #sirala(): void {
+    const { yollar, gun, baglar } = this.#girdi.veri;
+    this.#sira = yollar
+      .map((_, not) => not)
+      .sort(
+        (a, b) =>
+          (gun[a] ?? 0) - (gun[b] ?? 0) ||
+          (baglar[b]?.length ?? 0) - (baglar[a]?.length ?? 0) ||
+          a - b,
+      );
+  }
+
   #yenidenKur(): void {
+    this.#sirala();
+    this.#adlariBirak(new Set());
     this.#taneler = new Taneler(this.#girdi.veri, this.#renkler);
     this.#ustunde = null;
     this.#ciziciyiKur();
@@ -501,11 +534,8 @@ export class VaultSahnesi implements HaritaSahnesi {
 
   #kumeAdlariniKoy(kamera: Kamera, gorunur: boolean): Map<string, KonanEtiket> {
     const { veri, odak, secili } = this.#girdi;
-    const engeller = [
-      ...this.#engeller,
-      ...this.#bantlariKoy(kamera, gorunur),
-      this.#beyinKutusu(kamera),
-    ];
+    this.#ortadakiler = [...this.#bantlariKoy(kamera, gorunur), this.#beyinKutusu(kamera)];
+    const engeller = [...this.#engeller, ...this.#ortadakiler];
     const konanlar = gorunur
       ? etiketleriKoy(
           this.#kumeOgeleri.map(({ w, h }, sira) => ({
@@ -543,7 +573,7 @@ export class VaultSahnesi implements HaritaSahnesi {
 
   /** The notes that carry their name now, the most important first. */
   #adlilar(kamera: Kamera): { not: number; yon?: readonly [number, number] }[] {
-    const { veri, secili, eslesenler } = this.#girdi;
+    const { veri, secili, eslesenler, odak } = this.#girdi;
     const enBagli = (notlar: readonly number[]) =>
       [...notlar].sort(
         (a, b) => (veri.baglar[b]?.length ?? 0) - (veri.baglar[a]?.length ?? 0) || a - b,
@@ -564,39 +594,88 @@ export class VaultSahnesi implements HaritaSahnesi {
     if (eslesenler) {
       return eslesenler.slice(0, ESLESEN_ADI).map((not) => ({ not }));
     }
-    return [];
+    const { bas, enCok } = AD_SAYISI;
+    const sayi = Math.min(enCok, Math.round(bas * this.#bakis.yakinlik ** 1.5));
+    const { sol, sag, ust, alt } = this.#alan;
+    return this.#sira
+      .filter((not) => {
+        const { x, y } = this.#taneler.ekranda(not, kamera);
+        return (
+          x > sol && x < sag && y > ust && y < alt && (odak === null || veri.kume[not] === odak)
+        );
+      })
+      .slice(0, sayi)
+      .map((not) => ({ not }));
+  }
+
+  /** The button with a note's name and its folder; it is measured once. */
+  #adi(not: number): NotAdi {
+    const bilinen = this.#adlar.get(not);
+    if (bilinen) {
+      return bilinen;
+    }
+    const { veri, klasorAdi } = this.#girdi;
+    const kume = veri.kume[not] ?? 0;
+    const oge = document.createElement("button");
+    oge.type = "button";
+    // The list beside the map has the same for the keyboard and for screen readers.
+    oge.tabIndex = -1;
+    oge.setAttribute("aria-hidden", "true");
+    oge.className = "vh-ad yok";
+    oge.dataset.not = String(not);
+    oge.style.setProperty("--ton", yazili(this.#taneler.ton(not), 1));
+    const [ad, klasor] = [document.createElement("b"), document.createElement("i")];
+    ad.textContent = veri.adlar[not] ?? "";
+    klasor.textContent = klasorAdi(kume, veri.kumeler[kume]?.klasor ?? null, 0);
+    oge.append(ad, klasor);
+    this.#ogeler.etiketler.append(oge);
+    const yeni = { oge, ...boyut(oge) };
+    this.#adlar.set(not, yeni);
+    return yeni;
+  }
+
+  #adlariBirak(kalanlar: ReadonlySet<number>): void {
+    for (const [not, { oge }] of this.#adlar) {
+      if (!kalanlar.has(not)) {
+        oge.remove();
+        this.#adlar.delete(not);
+      }
+    }
   }
 
   #notAdlariniKoy(kamera: Kamera, gorunur: boolean, dolu: readonly Kutu[]): AdEtiketi[] {
-    const { veri, secili } = this.#girdi;
+    const { secili } = this.#girdi;
     const adlilar = gorunur ? this.#adlilar(kamera) : [];
+    this.#adlariBirak(new Set(adlilar.map(({ not }) => not)));
     const yerler = adlilar.map(({ not }) => this.#taneler.ekranda(not, kamera));
     const istekler = adlilar.map(({ not, yon }, sira): EtiketIstegi => {
-      const oge = this.#adOgeleri[sira];
-      const ad = veri.adlar[not] ?? "";
-      if (oge && oge.textContent !== ad) {
-        oge.textContent = ad;
-      }
+      const { w, h } = this.#adi(not);
       const { x = 0, y = 0 } = yerler[sira] ?? {};
       const yonler = yon ? [yon, ...YONLER] : YONLER;
       return {
         kimlik: String(not),
-        ...(oge ? boyut(oge) : { w: 0, h: 0 }),
+        w,
+        h,
         oncelik: adlilar.length - sira,
         adaylar: yonler.map(([yonX, yonY]) => ({ x, y, yonX, yonY })),
       };
     });
-    const engeller = [...this.#engeller, ...dolu];
+    const noktalar = this.#sira.slice(0, NOKTA_KUTUSU.enCok).map((not): Kutu => {
+      const { x, y } = this.#taneler.ekranda(not, kamera);
+      return { x, y, w: NOKTA_KUTUSU.boy, h: NOKTA_KUTUSU.boy };
+    });
+    const engeller = [...this.#engeller, ...this.#ortadakiler, ...dolu, ...noktalar];
     const konanlar = etiketleriKoy(istekler, this.#alan, engeller, this.#adYuvalari);
     this.#adYuvalari = new Map([...konanlar].map(([kimlik, { yuva }]) => [kimlik, yuva]));
     const adlar: AdEtiketi[] = [];
-    this.#adOgeleri.forEach((oge, sira) => {
-      const not = adlilar[sira]?.not;
+    adlilar.forEach(({ not }, sira) => {
+      const { oge } = this.#adi(not);
       const kutu = konanlar.get(String(not));
       const yer = yerler[sira];
       oge.classList.toggle("yok", !kutu);
       oge.classList.toggle("sec", not === secili);
-      if (kutu && yer && not !== undefined) {
+      oge.classList.toggle("ust", not === this.#ustunde);
+      if (kutu && yer) {
         koy(oge, kutu.x - kutu.w / 2, kutu.y - kutu.h / 2);
         adlar.push({ not, yer, kutu });
       }
@@ -606,7 +685,8 @@ export class VaultSahnesi implements HaritaSahnesi {
   }
 
   #ipucunuKoy(kamera: Kamera, gorunur: boolean): void {
-    const not = gorunur && this.#ustunde !== this.#girdi.secili ? this.#ustunde : null;
+    const gizli = !gorunur || this.#adinda || this.#ustunde === this.#girdi.secili;
+    const not = gizli ? null : this.#ustunde;
     ipucunuKoy(
       this.#ipucuOgesi,
       not === null ? null : this.#girdi.ipucu(not),
@@ -641,9 +721,11 @@ export class VaultSahnesi implements HaritaSahnesi {
       daire(ctx, cipa, 1.5);
       ctx.fill();
     }
-    for (const { yer, kutu } of adlar) {
+    for (const { not, yer, kutu } of adlar) {
+      ctx.strokeStyle = yazili(this.#taneler.ton(not), 0.7);
       dogru(ctx, yer, kenari(kutu, yer));
     }
+    this.#halkalariCiz(ctx, kamera, adlar);
     const { secili } = this.#girdi;
     const bakilan = secili ?? this.#ustunde;
     if (bakilan !== null) {
@@ -654,6 +736,18 @@ export class VaultSahnesi implements HaritaSahnesi {
       ctx.strokeStyle = yazili(this.#renkler.isin, 0.95);
       ctx.lineWidth = 1.3;
       daire(ctx, yer, 6);
+      ctx.stroke();
+    }
+  }
+
+  /** Around each note, so that it is seen to be one that can be pressed and not dust. */
+  #halkalariCiz(ctx: CanvasRenderingContext2D, kamera: Kamera, adlar: readonly AdEtiketi[]): void {
+    const hepsi = this.#sira.length <= HALKALI_NOT;
+    ctx.lineWidth = 1.2;
+    for (const not of hepsi ? this.#sira : adlar.map((ad) => ad.not)) {
+      const guc = this.#taneler.gucu(not) < 0.5 ? 0.2 : 0.75;
+      ctx.strokeStyle = yazili(this.#taneler.ton(not), guc);
+      daire(ctx, this.#taneler.ekranda(not, kamera), Math.max(6, this.#taneler.boy(not) * 0.9 + 3));
       ctx.stroke();
     }
   }
@@ -777,17 +871,19 @@ export class VaultSahnesi implements HaritaSahnesi {
     if (olay.button !== 0 || denetimde(olay)) {
       return;
     }
-    const kume = olay.target instanceof Element ? olay.target.closest("[data-kume]") : null;
+    const kume = ustundeki(olay, "kume");
+    const not = ustundeki(olay, "not");
     const { donus, egim } = this.#hedefBakis;
     this.#surukleme = {
       ...this.#yerel(olay),
       donus,
       egim,
       yol: 0,
-      kume: kume instanceof HTMLElement ? Number(kume.dataset.kume) : null,
+      kume,
+      not,
     };
-    // A group's name is a button of its own; taking the pointer would take its click.
-    if (!kume) {
+    // A name is a button of its own; taking the pointer would take its click.
+    if (kume === null && not === null) {
       this.#ogeler.sahne.setPointerCapture?.(olay.pointerId);
     }
     this.#dongu.dokun();
@@ -808,7 +904,9 @@ export class VaultSahnesi implements HaritaSahnesi {
         this.#ogeler.sahne.classList.add("tutuyor");
       }
     } else {
-      this.#ustundeAyarla(denetimde(olay) ? null : this.#enYakin(nokta));
+      const ad = ustundeki(olay, "not");
+      this.#adinda = ad !== null;
+      this.#ustundeAyarla(denetimde(olay) ? null : (ad ?? this.#enYakin(nokta)));
     }
     this.#dongu.dokun();
   };
@@ -816,8 +914,13 @@ export class VaultSahnesi implements HaritaSahnesi {
   #birakildi = (olay: PointerEvent) => {
     const surukleme = this.#surukleme;
     this.#suruklemeyiBirak();
-    if (surukleme && surukleme.yol <= TIK_KAYMASI && surukleme.kume === null) {
+    if (!surukleme || surukleme.yol > TIK_KAYMASI || surukleme.kume !== null) {
+      return;
+    }
+    if (surukleme.not === null) {
       this.#olaylar.onSec(this.#enYakin(this.#yerel(olay)));
+    } else {
+      this.#olaylar.onAc(surukleme.not);
     }
   };
 
@@ -852,6 +955,12 @@ export class VaultSahnesi implements HaritaSahnesi {
     }
     return en;
   }
+}
+
+/** Which group's or note's name the pointer is on. */
+function ustundeki(olay: MouseEvent, tur: "kume" | "not"): number | null {
+  const oge = olay.target instanceof Element ? olay.target.closest(`[data-${tur}]`) : null;
+  return oge instanceof HTMLElement ? Number(oge.dataset[tur]) : null;
 }
 
 /** Where a line to a name ends: at its edge. */

@@ -90,10 +90,11 @@ export const tr = {
   eslesmeYok: "eşleşme yok",
   haritaGorunumu: "Harita görünümü",
   gorunum: { kume: "Küme", halka: "Halka", duzlem: "Düzlem" },
+  notIpucu: "Tıkla: bağlarını gör · Çift tıkla: aç",
   gorunumAciklama: {
     kume: "Her balon bir klasör, içindeki noktalar notların. Balona tıklayınca içine girersin, bir daha tıklayınca çıkarsın.",
     halka:
-      "Ortadaki beynin çevresinde notların durur: yeni değişenler içte, eskiler dışta. Her dilim bir klasör.",
+      "Ortadaki beynin çevresinde notların durur: yeni değişenler içte, eskiler dışta. Her dilim bir klasör. Ada tıklayınca not açılır.",
     duzlem: "Her nokta bir not, her çizgi iki not arasındaki bağ. Noktayı tutup çekebilirsin.",
   },
   gorunumDuyurusu: (ad: string) => `${ad} görünümü`,

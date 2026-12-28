@@ -95,10 +95,11 @@ export const en: VaultMetinleri = {
   eslesmeYok: "no match",
   haritaGorunumu: "Map view",
   gorunum: { kume: "Groups", halka: "Ring", duzlem: "Plane" },
+  notIpucu: "Click: see its links · Double-click: open",
   gorunumAciklama: {
     kume: "Each balloon is a folder, and the dots in it are your notes. Click a balloon to go in, click again to go back out.",
     halka:
-      "Your notes stand around the brain: what changed lately is near it, older notes are farther out. Each slice is a folder.",
+      "Your notes stand around the brain: what changed lately is near it, older notes are farther out. Each slice is a folder. Click a name to open the note.",
     duzlem:
       "Each dot is a note, and each line a link between two notes. You can take a dot and pull it.",
   },

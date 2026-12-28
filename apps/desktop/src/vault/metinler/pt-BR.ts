@@ -97,10 +97,11 @@ export const ptBR: VaultMetinleri = {
   eslesmeYok: "nada encontrado",
   haritaGorunumu: "Visão do mapa",
   gorunum: { kume: "Grupos", halka: "Anel", duzlem: "Plano" },
+  notIpucu: "Clique: ver os links · Clique duplo: abrir",
   gorunumAciklama: {
     kume: "Cada balão é uma pasta, e os pontos nele são suas notas. Clique em um balão para entrar e de novo para sair.",
     halka:
-      "Suas notas ficam em volta do cérebro: as que mudaram há pouco por dentro, as antigas por fora. Cada fatia é uma pasta.",
+      "Suas notas ficam em volta do cérebro: as que mudaram há pouco por dentro, as antigas por fora. Cada fatia é uma pasta. Clique em um nome para abrir a nota.",
     duzlem:
       "Cada ponto é uma nota, e cada linha, um link entre duas notas. Você pode pegar um ponto e puxar.",
   },

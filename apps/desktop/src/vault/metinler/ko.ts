@@ -91,10 +91,11 @@ export const ko: VaultMetinleri = {
   eslesmeYok: "일치 없음",
   haritaGorunumu: "지도 보기",
   gorunum: { kume: "그룹", halka: "고리", duzlem: "평면" },
+  notIpucu: "클릭: 링크 보기 · 두 번 클릭: 열기",
   gorunumAciklama: {
     kume: "풍선은 폴더이고 그 안의 점은 노트입니다. 풍선을 클릭하면 안으로 들어가고 다시 클릭하면 나옵니다.",
     halka:
-      "노트가 뇌 주위에 놓입니다. 최근에 바뀐 노트는 안쪽, 오래된 노트는 바깥쪽입니다. 조각 하나가 폴더 하나입니다.",
+      "노트가 뇌 주위에 놓입니다. 최근에 바뀐 노트는 안쪽, 오래된 노트는 바깥쪽입니다. 조각 하나가 폴더 하나입니다. 이름을 클릭하면 노트가 열립니다.",
     duzlem: "점은 노트이고 선은 두 노트 사이의 링크입니다. 점을 잡아당길 수 있습니다.",
   },
   gorunumDuyurusu: (ad) => `${ad} 보기`,

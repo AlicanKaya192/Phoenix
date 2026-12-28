@@ -137,7 +137,7 @@ export function yerlestir(veri: HaritaVerisi): Yerlesim {
   }
   cizgiler.push(...cemberCizgisi(R * IC, 0.3, 96, koni(R, R * IC)));
   // It hangs in the very middle, as high as the band around it.
-  const beyin = { y: koni(R, R * IC), yaricap: R * 0.33 };
+  const beyin = { y: koni(R, R * IC), yaricap: R * 0.23 };
   const sinir: Uclu[] = [...cember(0, 0, R * 1.1, 16), [0, beyin.y + 0.76 * beyin.yaricap, 0]];
   return {
     yerler,

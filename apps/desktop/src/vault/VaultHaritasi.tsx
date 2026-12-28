@@ -127,7 +127,7 @@ export function VaultHaritasi({
       eslesenler,
       hareketKapali,
       ipucu: (not) =>
-        `${veri.adlar[not]}\n${notKumesi(not)} · ${gunYazisi(veri.gun[not] ?? 0, dil)} · ${bagYazisi(not)}`,
+        `${veri.adlar[not]}\n${notKumesi(not)} · ${gunYazisi(veri.gun[not] ?? 0, dil)} · ${bagYazisi(not)}\n${m.notIpucu}`,
       klasorAdi,
     },
     { onSec: sec, onAc: notuAc, onKume: kumeyeBak, onSigmayan: setSigmayan },

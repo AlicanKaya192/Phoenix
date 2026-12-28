@@ -98,10 +98,11 @@ export const de: VaultMetinleri = {
   eslesmeYok: "kein Treffer",
   haritaGorunumu: "Kartenansicht",
   gorunum: { kume: "Gruppen", halka: "Ring", duzlem: "Ebene" },
+  notIpucu: "Klick: Verknüpfungen zeigen · Doppelklick: öffnen",
   gorunumAciklama: {
     kume: "Jeder Ballon ist ein Ordner, die Punkte darin sind deine Notizen. Ein Klick führt hinein, ein weiterer wieder heraus.",
     halka:
-      "Deine Notizen stehen um das Gehirn: zuletzt geänderte innen, ältere außen. Jedes Segment ist ein Ordner.",
+      "Deine Notizen stehen um das Gehirn: zuletzt geänderte innen, ältere außen. Jedes Segment ist ein Ordner. Ein Klick auf den Namen öffnet die Notiz.",
     duzlem:
       "Jeder Punkt ist eine Notiz, jede Linie eine Verknüpfung zweier Notizen. Du kannst einen Punkt greifen und ziehen.",
   },

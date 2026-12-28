@@ -88,9 +88,11 @@ export const zh: VaultMetinleri = {
   eslesmeYok: "无匹配",
   haritaGorunumu: "地图视图",
   gorunum: { kume: "分组", halka: "环形", duzlem: "平面" },
+  notIpucu: "单击：查看链接 · 双击：打开",
   gorunumAciklama: {
     kume: "每个气泡是一个文件夹，里面的点是你的笔记。点击气泡进入，再点一次退出。",
-    halka: "笔记围绕着大脑：最近更改的在内圈，较早的在外圈。每个扇形是一个文件夹。",
+    halka:
+      "笔记围绕着大脑：最近更改的在内圈，较早的在外圈。每个扇形是一个文件夹。点击名称即可打开笔记。",
     duzlem: "每个点是一篇笔记，每条线是两篇笔记之间的链接。你可以抓住一个点拖动它。",
   },
   gorunumDuyurusu: (ad) => `${ad}视图`,

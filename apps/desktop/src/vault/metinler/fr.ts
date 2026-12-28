@@ -97,10 +97,11 @@ export const fr: VaultMetinleri = {
   eslesmeYok: "aucune correspondance",
   haritaGorunumu: "Vue de la carte",
   gorunum: { kume: "Groupes", halka: "Anneau", duzlem: "Plan" },
+  notIpucu: "Clic : voir ses liens · Double-clic : ouvrir",
   gorunumAciklama: {
     kume: "Chaque bulle est un dossier, et ses points sont tes notes. Clique sur une bulle pour y entrer, une seconde fois pour en sortir.",
     halka:
-      "Tes notes entourent le cerveau : les plus récentes à l’intérieur, les plus anciennes à l’extérieur. Chaque tranche est un dossier.",
+      "Tes notes entourent le cerveau : les plus récentes à l’intérieur, les plus anciennes à l’extérieur. Chaque tranche est un dossier. Un clic sur un nom ouvre la note.",
     duzlem:
       "Chaque point est une note, chaque trait un lien entre deux notes. Tu peux saisir un point et le tirer.",
   },

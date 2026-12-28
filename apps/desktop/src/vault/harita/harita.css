@@ -144,7 +144,6 @@
   border-color: var(--accent);
 }
 
-.vh-ad,
 .vh-bant {
   height: 16px;
   padding: 0 5px;
@@ -154,9 +153,63 @@
   line-height: 16px;
 }
 
-.vh-ad.sec {
-  font-weight: 650;
-  box-shadow: inset 0 0 0 1px var(--accent);
+/* A note's name: its colour, what it is called, and the folder it is in. */
+.vh-ad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--ton) 45%, var(--line));
+  border-radius: 11px;
+  background: var(--raised);
+  color: var(--fg);
+  font-size: 11.5px;
+  line-height: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s,
+    border-color 0.12s;
+}
+
+.vh-ad::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ton);
+}
+
+.vh-ad.yok {
+  opacity: 0;
+}
+
+.vh-ad b {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.vh-ad i {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
+.vh-ad:is(.sec, .ust, :hover) {
+  border-color: var(--accent);
+}
+
+.vh-ad:is(.ust, :hover) {
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent) 16%, var(--raised));
 }
 
 .vh-bant {
