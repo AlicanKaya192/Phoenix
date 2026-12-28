@@ -7,13 +7,15 @@ interface YazmaHedefiProps {
   no: number;
   /** The session's title; `null` in an empty pane. */
   baslik: string | null;
+  /** The empty pane is waiting for a new session's first message. */
+  yeni?: boolean;
   yazilabilir: boolean;
   /** How many panes the shortcut reaches; absent where there is no room to say it. */
   kisayol?: number;
 }
 
 /** On top of the composer: which pane the text goes to (v6e.py `yazma`). */
-export function YazmaHedefi({ no, baslik, yazilabilir, kisayol }: YazmaHedefiProps) {
+export function YazmaHedefi({ no, baslik, yeni = false, yazilabilir, kisayol }: YazmaHedefiProps) {
   const m = useYanYanaMetinleri();
   const { kisayollar } = useContext(KisayolBaglami);
   const yaz = useKisayolYazimi();
@@ -22,7 +24,7 @@ export function YazmaHedefi({ no, baslik, yazilabilir, kisayol }: YazmaHedefiPro
     <div className="yy-hedef-satiri">
       <span className="yy-hedef">
         <BolmeNo no={no} odakta etiket={m.bolmeNo(no)} />
-        <b>{baslik ?? m.bosBolme}</b>
+        <b>{baslik ?? (yeni ? m.yeniOturum : m.bosBolme)}</b>
         <span className="yy-hedef-not">{aciklama}</span>
       </span>
       {kisayol !== undefined && kisayollar["bolmeye-gec"] && (

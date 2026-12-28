@@ -25,6 +25,8 @@ export const en: YanYanaMetinleri = {
   sonucYok: "No matching session",
   baskaOturumYok: "No other session to open",
   yeniOturum: "New session",
+  yeniNotu: "Write the first message below; the session starts in this pane.",
+  baskaOturumAc: "Open another session",
   surukleNotu: "You can also drag a session here from the sidebar.",
   hedef: "is the pane you're writing to",
   hedefBos: "write to start a new session",

@@ -1317,6 +1317,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <YanYanaTasarimi ekran="6" />;
     case "yan-yana-ekle":
       return <YanYanaTasarimi ekran="ekle" />;
+    case "yan-yana-yeni":
+      return <YanYanaTasarimi ekran="yeni" />;
     case "yan-yana-dar":
       return <YanYanaTasarimi ekran="dar" />;
     case "yan-yana-cam":

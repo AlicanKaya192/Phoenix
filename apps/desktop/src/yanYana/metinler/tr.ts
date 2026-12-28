@@ -27,6 +27,8 @@ export const tr = {
   sonucYok: "Eşleşen oturum yok",
   baskaOturumYok: "Açılacak başka oturum yok",
   yeniOturum: "Yeni oturum",
+  yeniNotu: "İlk mesajını aşağıya yaz; oturum bu bölmede başlar.",
+  baskaOturumAc: "Başka oturum aç",
   surukleNotu: "Kenar çubuğundan bir oturumu buraya da sürükleyebilirsin.",
   /** Follows the name of the session in the focused pane. */
   hedef: "bölmesine yazıyorsun",

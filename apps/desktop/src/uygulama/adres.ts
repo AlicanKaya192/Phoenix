@@ -70,6 +70,7 @@ export const TASARIM_EKRANLARI = [
   "yan-yana-4",
   "yan-yana-6",
   "yan-yana-ekle",
+  "yan-yana-yeni",
   "yan-yana-dar",
   "yan-yana-cam",
   "oda-harita-cark",

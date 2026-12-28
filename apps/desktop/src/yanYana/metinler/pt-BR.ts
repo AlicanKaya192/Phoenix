@@ -25,6 +25,8 @@ export const ptBR: YanYanaMetinleri = {
   sonucYok: "Nenhuma sessão encontrada",
   baskaOturumYok: "Nenhuma outra sessão para abrir",
   yeniOturum: "Nova sessão",
+  yeniNotu: "Escreva a primeira mensagem abaixo; a sessão começa neste painel.",
+  baskaOturumAc: "Abrir outra sessão",
   surukleNotu: "Você também pode arrastar uma sessão da barra lateral para cá.",
   hedef: "é o painel em que você está escrevendo",
   hedefBos: "escreva para iniciar uma nova sessão",

@@ -25,6 +25,8 @@ export const fr: YanYanaMetinleri = {
   sonucYok: "Aucune session correspondante",
   baskaOturumYok: "Aucune autre session à ouvrir",
   yeniOturum: "Nouvelle session",
+  yeniNotu: "Écrivez le premier message ci-dessous ; la session démarre dans ce volet.",
+  baskaOturumAc: "Ouvrir une autre session",
   surukleNotu: "Vous pouvez aussi faire glisser une session ici depuis la barre latérale.",
   hedef: "vous écrivez dans ce volet",
   hedefBos: "écrivez pour démarrer une nouvelle session",

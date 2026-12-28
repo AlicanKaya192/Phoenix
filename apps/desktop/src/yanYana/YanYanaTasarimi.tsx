@@ -29,10 +29,11 @@ import {
 } from "./ornekVeri";
 import { TasinanOturum, YanaBirakma } from "./YanaBirakma";
 import { YazmaHedefi } from "./YazmaHedefi";
+import { YeniOturumBolmesi } from "./YeniOturumBolmesi";
 import { usePencereGenisligi, yerlesim } from "./yerlesim";
 import "./ornek.css";
 
-export type YanYanaEkrani = "gecis" | "2" | "4" | "6" | "ekle" | "dar";
+export type YanYanaEkrani = "gecis" | "2" | "4" | "6" | "ekle" | "yeni" | "dar";
 
 // The sample panes answer nothing; their controls look live but do nothing.
 const hicbirSey = () => {};
@@ -41,11 +42,12 @@ const hicbirSeyYapma = async () => {};
 /** `null` is an empty pane. */
 type Bolmeler = (OrnekOturum | null)[];
 
-const EKRANLAR: Record<"2" | "4" | "6" | "ekle", { bolmeler: Bolmeler; odak: number }> = {
+const EKRANLAR: Record<"2" | "4" | "6" | "ekle" | "yeni", { bolmeler: Bolmeler; odak: number }> = {
   "2": { bolmeler: [GERI, SEMA], odak: 1 },
   "4": { bolmeler: [GERI, SEMA, MAC, SURUM], odak: 1 },
   "6": { bolmeler: [GERI, SEMA, NOTLAR, MAC, SURUM, SORU], odak: 1 },
   ekle: { bolmeler: [GERI, SEMA, MAC, null], odak: 3 },
+  yeni: { bolmeler: [GERI, null], odak: 1 },
 };
 const EKLENEBILIRLER = [NOTLAR, SURUM, SORU];
 
@@ -73,6 +75,7 @@ export function YanYanaTasarimi({ ekran }: { ekran: YanYanaEkrani }) {
         odak={odak}
         genislik={genislik}
         menusuAcik={ekran === "ekle" ? 1 : null}
+        yeni={ekran === "yeni"}
       />
     </Cerceve>
   );
@@ -116,9 +119,17 @@ interface BolmeliEkranProps {
   genislik: number;
   /** The pane whose menu is drawn open. */
   menusuAcik?: number | null;
+  /** The empty pane has turned to a new session. */
+  yeni?: boolean;
 }
 
-function BolmeliEkran({ bolmeler, odak, genislik, menusuAcik = null }: BolmeliEkranProps) {
+function BolmeliEkran({
+  bolmeler,
+  odak,
+  genislik,
+  menusuAcik = null,
+  yeni = false,
+}: BolmeliEkranProps) {
   const m = useYanYanaMetinleri();
   const sohbet = useSohbetMetinleri();
   const yer = yerlesim(bolmeler.length, odak, genislik);
@@ -136,6 +147,17 @@ function BolmeliEkran({ bolmeler, odak, genislik, menusuAcik = null }: BolmeliEk
     if (ortak.pay === null) {
       // The application keeps what is typed in a tab's pane; the sample has nothing to keep.
       return null;
+    }
+    if (!oturum && yeni) {
+      return (
+        <BosBolmeCercevesi key="bos" {...ortak} yeni>
+          <YeniOturumBolmesi
+            klasor={{ ad: veri.PROJE.ad, onSec: hicbirSey }}
+            onYaz={hicbirSey}
+            onListe={hicbirSey}
+          />
+        </BosBolmeCercevesi>
+      );
     }
     if (!oturum) {
       return (
@@ -205,13 +227,14 @@ function BolmeliEkran({ bolmeler, odak, genislik, menusuAcik = null }: BolmeliEk
           onMetin={hicbirSey}
           onGonder={hicbirSey}
           ipucu={sohbet.ipucu(veri.PROJE.ad)}
-          yerTutucu={odaktaki ? m.yerTutucu : m.yerTutucuBos}
+          yerTutucu={odaktaki ? m.yerTutucu : yeni ? undefined : m.yerTutucuBos}
           baglam={veri.BAGLAM}
           model={veri.MODEL}
           hedef={
             <YazmaHedefi
               no={odak + 1}
               baslik={odaktaki?.baslik ?? null}
+              yeni={yeni}
               yazilabilir
               kisayol={yer.dar ? undefined : bolmeler.length}
             />

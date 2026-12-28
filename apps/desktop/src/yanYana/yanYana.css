@@ -560,6 +560,58 @@
   color: var(--muted);
 }
 
+.yy-yeni {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.yy-yeni-yaz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  color: var(--muted);
+  cursor: text;
+}
+
+.yy-yeni-yaz b {
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--fg);
+}
+
+.yy-yeni-simge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--accent);
+}
+
+.yy-yeni-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .yy-bos-alt {
   flex: none;
   display: flex;

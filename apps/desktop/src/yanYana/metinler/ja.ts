@@ -25,6 +25,8 @@ export const ja: YanYanaMetinleri = {
   sonucYok: "一致するセッションはありません",
   baskaOturumYok: "ほかに開けるセッションはありません",
   yeniOturum: "新しいセッション",
+  yeniNotu: "最初のメッセージを下に入力すると、このペインでセッションが始まります。",
+  baskaOturumAc: "ほかのセッションを開く",
   surukleNotu: "サイドバーからセッションをここにドラッグすることもできます。",
   hedef: "のペインに入力中",
   hedefBos: "入力すると新しいセッションが始まります",

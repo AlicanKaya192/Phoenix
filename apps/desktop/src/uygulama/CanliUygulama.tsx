@@ -182,6 +182,7 @@ import {
   tekBasina,
   yanaAc,
   yeniOturumBolmesi,
+  yeniyeAyir,
 } from "../yanYana/duzen";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import {
@@ -198,6 +199,7 @@ import { type OturumHali, oturumHali } from "../yanYana/oturumHali";
 import { type BirakmaYeri, useSurukleme } from "../yanYana/useSurukleme";
 import { TasinanOturum, YanaBirakma } from "../yanYana/YanaBirakma";
 import { YazmaHedefi } from "../yanYana/YazmaHedefi";
+import { YeniOturumBolmesi } from "../yanYana/YeniOturumBolmesi";
 import { usePencereGenisligi, yerlesim } from "../yanYana/yerlesim";
 import { useYerelMetinleri } from "../yerel/metinler";
 import { acikModeller, secimModeli } from "../yerel/modeller";
@@ -1478,7 +1480,7 @@ function CanliEkranlar({
     const anahtar = taslakAnahtari(odaktaki(sonraki));
     metniTasi(anahtar);
     taslagiYaz(anahtar, { ust: null, alintilar: [] });
-    setDuzen(sonraki);
+    setDuzen(yeniyeAyir(sonraki, sonraki.odak));
     sorunuYaz(sonraki.odak, null);
     setKartlarAcik(false);
     if (yer.kenarGizli) {
@@ -1795,9 +1797,11 @@ function CanliEkranlar({
           : (planIpucu(planMetni, durum?.plan ?? "yok", turSuruyor, projeAdi) ?? ajanIpucu);
   const bolmeYerTutucusu = !yazilabilir
     ? bolmeMetni.yerTutucuSaltOkunur
-    : secili === null
-      ? bolmeMetni.yerTutucuBos
-      : bolmeMetni.yerTutucu;
+    : secili !== null
+      ? bolmeMetni.yerTutucu
+      : odak.yeni
+        ? undefined
+        : bolmeMetni.yerTutucuBos;
   const yerTutucu = yazmaKapali
     ? baglantiMetni.yerTutucu
     : turSuruyor
@@ -2291,8 +2295,10 @@ function CanliEkranlar({
     />
   );
 
-  /** The new session's composer, once there is a folder for it to start in. */
-  const yeniOturumaYaz = async () => {
+  /** The pane turns to its new session, whose composer waits for a folder to start in. */
+  const yeniOturumaYaz = async (kimlik: number) => {
+    // Drawn at once: the list that goes must not take the focus with it.
+    flushSync(() => setDuzen((onceki) => yeniyeAyir(onceki, kimlik)));
     if (!proje && !projesiz.acik) {
       await klasorSec();
     }
@@ -2316,11 +2322,17 @@ function CanliEkranlar({
       const sorun = baslatmaSorunlari.get(kimlik);
       const kart = sorun ? baslatmaKarti(bolme, sorun) : tutulanKarti(bolme);
       return (
-        <BosBolmeCercevesi key={kimlik} {...ortak}>
+        <BosBolmeCercevesi key={kimlik} {...ortak} yeni={bolme.yeni}>
           {kart ? (
             <div className="yy-kaydir">
               <div className="yy-akis">{kart}</div>
             </div>
+          ) : bolme.yeni ? (
+            <YeniOturumBolmesi
+              klasor={projesiz.acik ? undefined : { ad: projeAdi, onSec: () => void klasorSec() }}
+              onYaz={() => void yeniOturumaYaz(kimlik)}
+              onListe={() => setDuzen((onceki) => bosalt(onceki, kimlik))}
+            />
           ) : (
             <OturumListesi
               oturumlar={acilabilirler}
@@ -2329,7 +2341,7 @@ function CanliEkranlar({
                 bolmeleriDegistir(oturumAc(duzen, secilen, kimlik));
                 kaydiniOku(secilen);
               }}
-              onYeniOturum={() => void yeniOturumaYaz()}
+              onYeniOturum={() => void yeniOturumaYaz(kimlik)}
             />
           )}
         </BosBolmeCercevesi>
@@ -2389,10 +2401,15 @@ function CanliEkranlar({
   /** The page a chat begins on, with nothing else to show in its place. */
   const sohbetBaslar = !kodda && yeniOturumGorunur && !baslatmaSorunu && !yeniTutulan;
   const sekmeler = duzen.bolmeler
-    .map(({ kimlik, oturum: acikOlan }, sira) => ({
+    .map(({ kimlik, oturum: acikOlan, yeni }, sira) => ({
       kimlik,
       no: sira + 1,
-      baslik: acikOlan === null ? bolmeMetni.bosBolme : acikOturum(acikOlan).baslik,
+      baslik:
+        acikOlan !== null
+          ? acikOturum(acikOlan).baslik
+          : yeni
+            ? bolmeMetni.yeniOturum
+            : bolmeMetni.bosBolme,
       hal: acikOlan === null ? null : hali(acikOlan),
     }))
     .filter((_, sira) => !yer.gorunenler.includes(sira));
@@ -2863,6 +2880,7 @@ function CanliEkranlar({
                             <YazmaHedefi
                               no={odakSirasi + 1}
                               baslik={acik?.baslik ?? null}
+                              yeni={odak.yeni}
                               yazilabilir={yazilabilir}
                               kisayol={yer.dar ? undefined : duzen.bolmeler.length}
                             />

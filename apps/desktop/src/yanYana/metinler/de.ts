@@ -25,6 +25,8 @@ export const de: YanYanaMetinleri = {
   sonucYok: "Keine passende Sitzung",
   baskaOturumYok: "Keine weitere Sitzung zum Öffnen",
   yeniOturum: "Neue Sitzung",
+  yeniNotu: "Schreib unten die erste Nachricht; die Sitzung startet in diesem Bereich.",
+  baskaOturumAc: "Andere Sitzung öffnen",
   surukleNotu: "Du kannst auch eine Sitzung aus der Seitenleiste hierher ziehen.",
   hedef: "hierhin schreibst du",
   hedefBos: "schreib, um eine neue Sitzung zu starten",

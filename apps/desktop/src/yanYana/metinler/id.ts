@@ -25,6 +25,8 @@ export const id: YanYanaMetinleri = {
   sonucYok: "Tidak ada sesi yang cocok",
   baskaOturumYok: "Tidak ada sesi lain untuk dibuka",
   yeniOturum: "Sesi baru",
+  yeniNotu: "Tulis pesan pertama di bawah; sesi dimulai di panel ini.",
+  baskaOturumAc: "Buka sesi lain",
   surukleNotu: "Kamu juga bisa menyeret sesi ke sini dari bilah samping.",
   hedef: "adalah panel yang kamu tulisi",
   hedefBos: "tulis untuk memulai sesi baru",

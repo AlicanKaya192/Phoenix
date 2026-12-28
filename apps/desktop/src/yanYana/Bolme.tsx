@@ -173,14 +173,21 @@ export function OturumBolmesi({
 }
 
 interface BosBolmeCercevesiProps extends BolmeYeri {
+  /** A new session is about to be written here. */
+  yeni?: boolean;
   children: ReactNode;
 }
 
 /** A pane without a session. */
-export function BosBolmeCercevesi({ children, ...yer }: BosBolmeCercevesiProps) {
+export function BosBolmeCercevesi({ yeni = false, children, ...yer }: BosBolmeCercevesiProps) {
   const m = useYanYanaMetinleri();
   return (
-    <BolmeCercevesi {...yer} ad={m.bos} baslik={m.bosBolme} hal={null}>
+    <BolmeCercevesi
+      {...yer}
+      ad={yeni ? m.yeniOturum : m.bos}
+      baslik={yeni ? m.yeniOturum : m.bosBolme}
+      hal={null}
+    >
       {children}
     </BolmeCercevesi>
   );

@@ -25,6 +25,8 @@ export const zh: YanYanaMetinleri = {
   sonucYok: "没有匹配的会话",
   baskaOturumYok: "没有其他可打开的会话",
   yeniOturum: "新会话",
+  yeniNotu: "在下方输入第一条消息，会话将在此窗格中开始。",
+  baskaOturumAc: "打开其他会话",
   surukleNotu: "也可以从侧边栏把会话拖到这里。",
   hedef: "你正在写给这个窗格",
   hedefBos: "输入内容即可开始新会话",

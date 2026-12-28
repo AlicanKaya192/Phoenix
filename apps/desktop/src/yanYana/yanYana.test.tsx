@@ -475,6 +475,35 @@ describe("side by side: writing", () => {
     expect(gonderilenler()).toEqual([]);
   });
 
+  it("turns the pane from the list to the new session, and back", async () => {
+    await ac();
+    await userEvent.click(kenar().getByRole("button", { name: /Klasör seç/ }));
+    await userEvent.click(satir("Alfa işi"));
+    await duzenSec(2);
+    await userEvent.click(bolme(2).getByRole("button", { name: "Yeni oturum" }));
+
+    expect(bolmeAdlari()[1]).toBe("2. bölme: Yeni oturum");
+    expect(bolme(2).getByText(/^İlk mesajını aşağıya yaz/)).toBeTruthy();
+    expect(bolme(2).queryByRole("textbox", { name: "Oturum ara" })).toBeNull();
+    expect(document.activeElement).toBe(yazmaKutusu());
+
+    await userEvent.click(bolme(2).getByRole("button", { name: "Başka oturum aç" }));
+    expect(bolmeAdlari()[1]).toBe("2. bölme: boş");
+    expect(bolme(2).getByRole("button", { name: /Beta işi/ })).toBeTruthy();
+  });
+
+  it("offers the sessions again once the one started there is taken out", async () => {
+    await ac();
+    await userEvent.click(satir("Alfa işi"));
+    await duzenSec(2);
+    await userEvent.click(bolme(2).getByRole("button", { name: "Yeni oturum" }));
+    await userEvent.click(satir("Beta işi"));
+    await userEvent.click(bolme(2).getByRole("button", { name: "Bölme menüsü" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Başka oturumla değiştir" }));
+
+    expect(bolme(2).getByRole("textbox", { name: "Oturum ara" })).toBeTruthy();
+  });
+
   it("says in the pane that its session could not start, and keeps the text", async () => {
     cekirdek.baslatilamaz = true;
     await ac();

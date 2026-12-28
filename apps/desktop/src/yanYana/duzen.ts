@@ -9,6 +9,8 @@ export interface Bolme {
   readonly kimlik: number;
   /** The session it shows; `null` for an empty pane. */
   readonly oturum: string | null;
+  /** An empty pane where a new session is about to be written, rather than one picked. */
+  readonly yeni?: true;
 }
 
 /** The panes side by side and the one the user writes in. */
@@ -44,10 +46,21 @@ export function bolmeyeOdaklan(duzen: Duzen, kimlik: number): Duzen {
 function oturumuDegistir(duzen: Duzen, kimlik: number, oturum: string | null): Duzen {
   return {
     ...duzen,
-    bolmeler: duzen.bolmeler.map((bolme) =>
-      bolme.kimlik === kimlik ? { ...bolme, oturum } : bolme,
-    ),
+    bolmeler: duzen.bolmeler.map((bolme) => (bolme.kimlik === kimlik ? { kimlik, oturum } : bolme)),
   };
+}
+
+/** Turns an empty pane from the list of sessions to a new one, and focuses it. */
+export function yeniyeAyir(duzen: Duzen, kimlik: number): Duzen {
+  return bolmeyeOdaklan(
+    {
+      ...duzen,
+      bolmeler: duzen.bolmeler.map((bolme) =>
+        bolme.kimlik === kimlik && bolme.oturum === null ? { ...bolme, yeni: true } : bolme,
+      ),
+    },
+    kimlik,
+  );
 }
 
 function acikBolme(duzen: Duzen, oturum: string): Bolme | undefined {

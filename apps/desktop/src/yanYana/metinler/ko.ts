@@ -25,6 +25,8 @@ export const ko: YanYanaMetinleri = {
   sonucYok: "일치하는 세션이 없습니다",
   baskaOturumYok: "열 수 있는 다른 세션이 없습니다",
   yeniOturum: "새 세션",
+  yeniNotu: "아래에 첫 메시지를 쓰면 이 창에서 세션이 시작됩니다.",
+  baskaOturumAc: "다른 세션 열기",
   surukleNotu: "사이드바에서 세션을 여기로 끌어다 놓아도 됩니다.",
   hedef: "창에 쓰는 중",
   hedefBos: "메시지를 쓰면 새 세션이 시작됩니다",
