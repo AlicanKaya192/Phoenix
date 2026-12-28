@@ -82,10 +82,8 @@ export const en: VaultMetinleri = {
   copKutusu: "Trash",
   copAciklama:
     "Deleted and overwritten versions are kept here; none of them goes unless you delete it.",
-  copuBosalt: "Empty the trash",
+  hepsiniSil: "Delete all",
   kaliciSil: "Delete for good",
-  copBosaltSoru: (sayi) =>
-    `Delete everything in the trash (${s(sayi)}) for good? It cannot be brought back.`,
   copSilSoru: (ad) => `Delete “${ad}” for good? It cannot be brought back.`,
   kaliciSilindi: (sayi) => `Deleted for good: ${s(sayi)}.`,
   copBos: "The trash is empty.",

@@ -78,10 +78,8 @@ export const tr = {
   copKutusu: "Çöp kutusu",
   copAciklama:
     "Silinen ve üzerine yazılan sürümler burada saklanır; sen silmedikçe hiçbiri gitmez.",
-  copuBosalt: "Çöp kutusunu boşalt",
+  hepsiniSil: "Hepsini sil",
   kaliciSil: "Kalıcı olarak sil",
-  copBosaltSoru: (sayi: number) =>
-    `Çöp kutusundaki ${s(sayi)} sürümün hepsi kalıcı olarak silinsin mi? Geri getirilemez.`,
   copSilSoru: (ad: string) => `“${ad}” kalıcı olarak silinsin mi? Geri getirilemez.`,
   kaliciSilindi: (sayi: number) => `Kalıcı olarak silindi: ${s(sayi)}.`,
   copBos: "Çöp kutusu boş.",

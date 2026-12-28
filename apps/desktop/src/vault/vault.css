@@ -263,7 +263,12 @@
   margin-inline: max(0px, (100% - 860px) / 2) 0;
 }
 
-/* Asked before anything is gone for good. */
+.cop-hepsi {
+  margin-left: auto;
+  gap: 7px;
+}
+
+/* Asked before one of them is gone for good. */
 .cop-soru {
   display: flex;
   flex-wrap: wrap;

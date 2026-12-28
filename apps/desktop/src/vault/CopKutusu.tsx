@@ -13,7 +13,7 @@ import type { VaultCekirdegi } from "./useVault";
 interface CopKutusuProps {
   surumler: readonly VaultVersion[];
   onGeriGetir?: (surum: VaultVersion) => void;
-  /** Deletes them for good; the user has been asked by then. */
+  /** Deletes them for good. */
   onSil?: (surumler: readonly VaultVersion[]) => void;
   onGeri?: () => void;
   bekliyor?: boolean;
@@ -36,9 +36,9 @@ export function CopKutusu({
 }: CopKutusuProps) {
   const m = useVaultMetinleri();
   const tarih = useTarihMetni(simdi);
-  /** The one to be deleted, or all of them; it waits for a second press. */
-  const [sorulan, setSorulan] = useState<VaultVersion | "hepsi" | null>(null);
-  const sor = (soru: string, silinecek: readonly VaultVersion[]) => (
+  /** The one to be deleted; it waits for a second press. */
+  const [sorulan, setSorulan] = useState<VaultVersion | null>(null);
+  const sor = (soru: string, surum: VaultVersion) => (
     <div className="cop-soru" role="alertdialog" aria-label={soru}>
       <p>{soru}</p>
       <button
@@ -55,7 +55,7 @@ export function CopKutusu({
         className="btn2 danger"
         onClick={() => {
           setSorulan(null);
-          onSil?.(silinecek);
+          onSil?.([surum]);
         }}
       >
         {m.kaliciSil}
@@ -78,19 +78,22 @@ export function CopKutusu({
         baslik={m.copKutusu}
         ek={
           surumler.length > 0 && (
+            // At once, as the user asked for it: what is here was removed once already.
             <button
               type="button"
-              className="lnk ay-ek"
+              className="btn2 danger cop-hepsi"
               disabled={bekliyor}
-              onClick={() => setSorulan("hepsi")}
+              onClick={() => {
+                setSorulan(null);
+                onSil?.(surumler);
+              }}
             >
-              <Simge ad="cop" boyut={13} />
-              {m.copuBosalt}
+              <Simge ad="cop" boyut={14} />
+              {m.hepsiniSil}
             </button>
           )
         }
       >
-        {sorulan === "hepsi" && sor(m.copBosaltSoru(surumler.length), surumler)}
         {surumler.length === 0 && <p className="ay-bos">{m.copBos}</p>}
         {surumler.map((surum) => {
           const ad = notAdi(surum.path);
@@ -102,7 +105,7 @@ export function CopKutusu({
             .filter(Boolean)
             .join(" · ");
           return sorulan === surum ? (
-            <div key={surum.id}>{sor(m.copSilSoru(ad), [surum])}</div>
+            <div key={surum.id}>{sor(m.copSilSoru(ad), surum)}</div>
           ) : (
             <Satir key={surum.id} ad={ad} aciklama={ne}>
               <button

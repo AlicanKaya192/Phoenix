@@ -220,8 +220,9 @@ export const ISTEK_SINIFI = {
   set_backup_folder: "yerinde",
   make_backup: "yerinde",
   restore_backup: "yerinde",
-  // These cannot be undone, so only where the user is asked first.
+  // Cannot be undone, so only where the user is asked first.
   delete_session: "yerinde",
+  // Neither can this: only where what is in the trash is in sight.
   delete_vault_versions: "yerinde",
   // What the file says may be looser than what held until then.
   read_policy_again: "yerinde",

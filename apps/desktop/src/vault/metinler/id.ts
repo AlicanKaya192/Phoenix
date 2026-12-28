@@ -83,10 +83,8 @@ export const id: VaultMetinleri = {
 
   copKutusu: "Tempat sampah",
   copAciklama: "Versi yang dihapus dan ditimpa disimpan di sini sampai kamu menghapusnya.",
-  copuBosalt: "Kosongkan tempat sampah",
+  hepsiniSil: "Hapus semua",
   kaliciSil: "Hapus permanen",
-  copBosaltSoru: (sayi) =>
-    `Hapus permanen semua isi tempat sampah (${s(sayi)})? Tidak bisa dikembalikan.`,
   copSilSoru: (ad) => `Hapus “${ad}” secara permanen? Tidak bisa dikembalikan.`,
   kaliciSilindi: (sayi) => `Dihapus permanen: ${s(sayi)}.`,
   copBos: "Tempat sampah kosong.",

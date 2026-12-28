@@ -140,7 +140,7 @@ describe("the vault's settings", () => {
     expect(await anahtar(KULLAN)).toBeTruthy();
   });
 
-  it("empty the trash for good, one version or all of them, and only when asked twice", async () => {
+  it("delete one version for good when asked twice, and all of them with one press", async () => {
     const vault = new SahteVault();
     for (const id of ["3", "2", "1"]) {
       vault.cop.push({ id, path: `not ${id}.md`, at_ms: Date.now(), reason: "removed" });
@@ -160,12 +160,10 @@ describe("the vault's settings", () => {
     expect(await screen.findByText("Kalıcı olarak silindi: 1.")).toBeTruthy();
     expect(screen.queryByText("not 2")).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Çöp kutusunu boşalt" }));
-    expect(screen.getByRole("alertdialog").textContent).toContain("2 sürümün");
-    await userEvent.click(screen.getByRole("button", { name: "Kalıcı olarak sil" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hepsini sil" }));
     expect(await screen.findByText("Çöp kutusu boş.")).toBeTruthy();
     expect(silinen()).toEqual([["2"], ["3", "1"]]);
-    expect(screen.queryByRole("button", { name: "Çöp kutusunu boşalt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hepsini sil" })).toBeNull();
   });
 
   it("make a vault of Obsidian's their own, closed to agents, and let go of it again", async () => {

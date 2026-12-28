@@ -89,9 +89,8 @@ export const ru: VaultMetinleri = {
 
   copKutusu: "Корзина",
   copAciklama: "Удалённые и перезаписанные версии хранятся здесь, пока ты их не удалишь.",
-  copuBosalt: "Очистить корзину",
+  hepsiniSil: "Удалить всё",
   kaliciSil: "Удалить навсегда",
-  copBosaltSoru: (sayi) => `Удалить навсегда всё из корзины (${s(sayi)})? Вернуть будет нельзя.`,
   copSilSoru: (ad) => `Удалить «${ad}» навсегда? Вернуть будет нельзя.`,
   kaliciSilindi: (sayi) => `Удалено навсегда: ${s(sayi)}.`,
   copBos: "Корзина пуста.",

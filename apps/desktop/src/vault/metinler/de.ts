@@ -84,10 +84,8 @@ export const de: VaultMetinleri = {
 
   copKutusu: "Papierkorb",
   copAciklama: "Gelöschte und überschriebene Fassungen bleiben hier, bis du sie löschst.",
-  copuBosalt: "Papierkorb leeren",
+  hepsiniSil: "Alle löschen",
   kaliciSil: "Endgültig löschen",
-  copBosaltSoru: (sayi) =>
-    `Alles im Papierkorb (${s(sayi)}) endgültig löschen? Es lässt sich nicht zurückholen.`,
   copSilSoru: (ad) => `„${ad}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`,
   kaliciSilindi: (sayi) => `Endgültig gelöscht: ${s(sayi)}.`,
   copBos: "Der Papierkorb ist leer.",
