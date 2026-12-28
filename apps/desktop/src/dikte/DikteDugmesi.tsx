@@ -1,7 +1,5 @@
 import { useContext } from "react";
-import { AcilirSecim } from "../ayarlar/AcilirSecim";
-import { dilSecenekleri } from "../ayarlar/DilSecici";
-import { type Dil, DilBaglami } from "../dil/dil";
+import { DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useSesliMetinleri } from "../sesli/metinler";
@@ -17,36 +15,24 @@ interface DikteDugmesiProps {
   hal: Dikte["hal"];
   /** Nothing can be written here. */
   devreDisi: boolean;
-  dil: Dil;
-  onDil: (dil: Dil) => void;
   onBas: () => void;
 }
 
-/** The microphone beside the message, and the language it is spoken to in. */
-export function DikteDugmesi({ hal, devreDisi, dil, onDil, onBas }: DikteDugmesiProps) {
+/** The microphone beside the message. */
+export function DikteDugmesi({ hal, devreDisi, onBas }: DikteDugmesiProps) {
   const m = useDikteMetinleri();
-  const arayuzDili = useContext(DilBaglami);
   return (
-    <span className="dkt">
-      <button
-        type="button"
-        className="ibtn b dkt-dugme"
-        aria-label={m.sesleYaz}
-        title={m.sesleYaz}
-        aria-pressed={hal === "aciliyor" || hal === "dinliyor"}
-        disabled={devreDisi || hal === "bitiyor"}
-        onClick={onBas}
-      >
-        <Simge ad="mic" boyut={17} />
-      </button>
-      <AcilirSecim
-        etiket={m.dil}
-        secenekler={dilSecenekleri(arayuzDili)}
-        secili={dil}
-        onSec={onDil}
-        alanYazisi={dil.slice(0, 2).toUpperCase()}
-      />
-    </span>
+    <button
+      type="button"
+      className="ibtn b dkt-dugme"
+      aria-label={m.sesleYaz}
+      title={m.sesleYaz}
+      aria-pressed={hal === "aciliyor" || hal === "dinliyor"}
+      disabled={devreDisi || hal === "bitiyor"}
+      onClick={onBas}
+    >
+      <Simge ad="mic" boyut={17} />
+    </button>
   );
 }
 

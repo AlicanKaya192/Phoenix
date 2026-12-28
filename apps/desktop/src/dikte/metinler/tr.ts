@@ -1,7 +1,8 @@
 /** Dictating into the message field. */
 export const tr = {
   sesleYaz: "Sesle yaz",
-  dil: "Konuşma dili",
+  dil: "Sesle yazma dili",
+  dilAciklama: "Yazma kutusundaki mikrofona hangi dilde konuştuğun.",
   aciliyor: "Mikrofon açılıyor…",
   /** The models are still being loaded; what is said meanwhile is not lost. */
   ilkYazi: "Dinliyorum. İlk yazı birkaç saniye sürebilir; sen konuşmaya devam et.",

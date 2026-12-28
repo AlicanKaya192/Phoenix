@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const en: DikteMetinleri = {
   sesleYaz: "Dictate",
-  dil: "Language you speak",
+  dil: "Dictation language",
+  dilAciklama: "The language you speak to the microphone in the message box.",
   aciliyor: "Opening the microphone…",
   ilkYazi: "Listening. The first words may take a few seconds; keep talking.",
   dinliyor: "Listening. It writes whenever you pause; press Esc or the microphone to finish.",

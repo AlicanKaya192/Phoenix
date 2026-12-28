@@ -16,8 +16,6 @@ interface AcilirSecimProps<T extends string> {
   secenekler: readonly AcilirSecenek<T>[];
   secili: T;
   onSec: (deger: T) => void;
-  /** What the field shows in place of the chosen name, where there is little room. */
-  alanYazisi?: string;
   /** Drawn at the start of the field. */
   simge?: ReactNode;
   mono?: boolean;
@@ -30,7 +28,6 @@ export function AcilirSecim<T extends string>({
   secenekler,
   secili,
   onSec,
-  alanYazisi,
   simge,
   mono = false,
   ilkAcik,
@@ -62,7 +59,7 @@ export function AcilirSecim<T extends string>({
         }}
       >
         {simge}
-        <span>{alanYazisi ?? seciliAd}</span>
+        <span>{seciliAd}</span>
         <span className="sp" />
         <Simge ad="chev" boyut={14} />
       </button>

@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const de: DikteMetinleri = {
   sesleYaz: "Diktieren",
-  dil: "Sprache, die du sprichst",
+  dil: "Diktiersprache",
+  dilAciklama: "Die Sprache, in der du ins Mikrofon im Nachrichtenfeld sprichst.",
   aciliyor: "Das Mikrofon wird geöffnet…",
   ilkYazi: "Ich höre zu. Die ersten Wörter können ein paar Sekunden dauern; sprich ruhig weiter.",
   dinliyor: "Ich höre zu. Bei jeder Pause wird geschrieben; Esc oder das Mikrofon beendet es.",

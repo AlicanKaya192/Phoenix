@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useBildirimMetinleri } from "../bildirim/metinler";
 import type { BildirimAyari } from "../bildirim/useBildirimler";
+import { DikteAyari } from "../dikte/DikteAyari";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KayitAyari } from "../kayit/KayitAyari";
@@ -59,6 +60,7 @@ export function GenelSayfasi({
         <Satir ad={m.dil} aciklama={m.arayuzDili}>
           <DilSecici ilkAcik={dilAcik} />
         </Satir>
+        <DikteAyari key={m.dil} />
         {acilistaBaslat !== null && (
           <Satir ad={m.acilistaBaslat}>
             <Anahtar

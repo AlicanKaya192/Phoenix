@@ -7,16 +7,15 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { BaglamPenceresi, type EsikSecimi } from "../baglam/BaglamPenceresi";
 import type { Baglam } from "../baglam/dokum";
 import { useBaglamMetinleri } from "../baglam/metinler";
 import { DikteDugmesi, DikteSeridi } from "../dikte/DikteDugmesi";
-import { dikteDiliniKaydet, kayitliDikteDili } from "../dikte/dikteDili";
+import { kayitliDikteDili } from "../dikte/dikteDili";
 import { type DikteYeri, useDikte } from "../dikte/useDikte";
-import { type Dil, DilBaglami } from "../dil/dil";
+import { DilBaglami } from "../dil/dil";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
@@ -117,8 +116,7 @@ export function YazmaKutusu({
 
   const sesli = useContext(SesliBaglami);
   const arayuzDili = useContext(DilBaglami);
-  const [secilenDil, setSecilenDil] = useState<Dil | null>(null);
-  const dikteDili = secilenDil ?? kayitliDikteDili(arayuzDili);
+  const dikteDili = kayitliDikteDili(arayuzDili);
   const dikte = useDikte({
     kabuk: sesli?.dikte,
     yer: dikteYeri,
@@ -136,18 +134,11 @@ export function YazmaKutusu({
     } else if (sesli?.dosyalar?.hearing.is_there === false) {
       dikte.sorunuYaz("no_files");
     } else {
-      dikte.basla(dikteDili);
+      // It may have been changed in the settings since this was drawn.
+      dikte.basla(kayitliDikteDili(arayuzDili));
     }
     // The words come where the cursor stands, and Enter sends them.
     kutu.current?.focus();
-  };
-
-  const dikteDiliSec = (dil: Dil) => {
-    dikteDiliniKaydet(dil);
-    setSecilenDil(dil);
-    if (dinler) {
-      dikte.basla(dil);
-    }
   };
 
   const gonder = (olay?: FormEvent) => {
@@ -230,13 +221,7 @@ export function YazmaKutusu({
           )}
           {resimEkle}
           {sesli && dikteYeri && (
-            <DikteDugmesi
-              hal={dikte.hal}
-              devreDisi={!onGonder}
-              dil={dikteDili}
-              onDil={dikteDiliSec}
-              onBas={mikrofonaBas}
-            />
+            <DikteDugmesi hal={dikte.hal} devreDisi={!onGonder} onBas={mikrofonaBas} />
           )}
           {cip}
           <div className="cbar-son">

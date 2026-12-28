@@ -9,6 +9,7 @@ import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
 import { useBitisMetinleri } from "../bitisBildirimi/metinler";
 import { useCamMetinleri } from "../cam/metinler";
 import { useCodexIzinMetinleri } from "../codexIzinleri/metinler";
+import { useDikteMetinleri } from "../dikte/metinler";
 import { useDiscordMetinleri } from "../discord/metinler";
 import { useEklentiMetinleri } from "../eklenti/metinler";
 import { useKasaMetinleri } from "../girisKasasi/metinler";
@@ -55,6 +56,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const g = useGuvenlikMetinleri();
   const bildirim = useBildirimMetinleri();
   const discord = useDiscordMetinleri();
+  const dikte = useDikteMetinleri();
   const kayit = useKayitMetinleri();
   const tasima = useTasimaMetinleri();
   const beceri = useBeceriMetinleri();
@@ -93,6 +95,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         [m.dil, m.arayuzDili],
         m.acilistaBaslat,
         [bildirim.goster, bildirim.aciklama],
+        [dikte.dil, dikte.dilAciklama],
         [discord.goster, discord.gosterAciklama],
       ],
       [

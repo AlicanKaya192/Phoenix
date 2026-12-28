@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const ko: DikteMetinleri = {
   sesleYaz: "음성으로 입력",
-  dil: "말하는 언어",
+  dil: "받아쓰기 언어",
+  dilAciklama: "메시지 입력란의 마이크에 말하는 언어입니다.",
   aciliyor: "마이크를 여는 중…",
   ilkYazi: "듣고 있습니다. 첫 글자가 나오기까지 몇 초 걸릴 수 있으니 계속 말씀하세요.",
   dinliyor: "듣고 있습니다. 잠시 멈출 때마다 입력됩니다. 끝내려면 Esc나 마이크를 누르세요.",

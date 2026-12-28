@@ -7,6 +7,7 @@ import type { DikteHaberi, KulakDurumu } from "../sesli/kabuk";
 import { SesliBaglami, type SesliSecimi } from "../sesli/SesliSaglayici";
 import { ORNEK_SESLI } from "../sesli/SesliTasarimi";
 import { YazmaKutusu } from "../sohbet/YazmaKutusu";
+import { DikteAyari } from "./DikteAyari";
 import { ceviriler } from "./metinler";
 
 let duy: (haber: DikteHaberi) => void;
@@ -239,11 +240,6 @@ describe("dictation and the chats", () => {
 });
 
 describe("the language of dictation", () => {
-  const dilSec = async (ad: RegExp) => {
-    await userEvent.click(screen.getByRole("button", { name: /^Konuşma dili/ }));
-    await userEvent.click(screen.getByRole("option", { name: ad }));
-  };
-
   it("is the interface's, in every language of it", async () => {
     for (const dil of DILLER) {
       const { unmount } = render(
@@ -257,27 +253,31 @@ describe("the language of dictation", () => {
     }
   });
 
-  it("is another one when chosen, also the next time, and puts no space in Japanese", async () => {
-    const { unmount } = ac();
-    await dilSec(/日本語/);
+  it("is another one when chosen in the settings, and puts no space in Japanese", async () => {
+    ac();
+    expect(screen.queryByRole("button", { name: /^Sesle yazma dili/ })).toBeNull();
+    cleanup();
+    render(
+      <SesliBaglami value={SESLI}>
+        <DikteAyari />
+      </SesliBaglami>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sesle yazma dili: Türkçe" }));
+    await userEvent.click(screen.getByRole("option", { name: /日本語/ }));
+    expect(screen.getByRole("button", { name: "Sesle yazma dili: 日本語" })).toBeTruthy();
+    cleanup();
+
+    ac();
     await basla();
     expect(kabuk.dikteBaslat.mock.lastCall?.[0]).toBe("ja");
     await yazildi("今日は。");
     await yazildi("元気ですか。");
     expect(kutu().value).toBe("今日は。元気ですか。");
-    unmount();
-    ac();
-    await userEvent.click(mikrofon());
-    expect(kabuk.dikteBaslat.mock.lastCall?.[0]).toBe("ja");
   });
 
-  it("goes on in the other language when it is changed while dictating", async () => {
-    ac();
-    await basla();
-    await dilSec(/Deutsch/);
-    expect(kabuk.dikteBaslat.mock.calls.map(([dil]) => dil)).toEqual(["tr", "de"]);
-    expect(kabuk.dikteBitir).not.toHaveBeenCalled();
-    expect(basili()).toBe("true");
+  it("has no setting where Phoenix cannot hear", () => {
+    const { container } = render(<DikteAyari />);
+    expect(container.textContent).toBe("");
   });
 });
 

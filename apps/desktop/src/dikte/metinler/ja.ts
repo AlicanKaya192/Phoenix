@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const ja: DikteMetinleri = {
   sesleYaz: "音声で入力",
-  dil: "話す言語",
+  dil: "音声入力の言語",
+  dilAciklama: "メッセージ欄のマイクに話す言語です。",
   aciliyor: "マイクを開いています…",
   ilkYazi:
     "聞いています。最初の文字が出るまで数秒かかることがあります。そのまま話し続けてください。",

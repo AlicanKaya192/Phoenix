@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const zh: DikteMetinleri = {
   sesleYaz: "语音输入",
-  dil: "说话的语言",
+  dil: "听写语言",
+  dilAciklama: "你对消息框里的麦克风说话时使用的语言。",
   aciliyor: "正在打开麦克风…",
   ilkYazi: "正在聆听。最初的文字可能需要几秒钟，请继续说。",
   dinliyor: "正在聆听。每次停顿时写下文字；按 Esc 或麦克风结束。",

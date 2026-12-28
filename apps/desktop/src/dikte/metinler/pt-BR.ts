@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const ptBR: DikteMetinleri = {
   sesleYaz: "Ditar",
-  dil: "Idioma falado",
+  dil: "Idioma do ditado",
+  dilAciklama: "O idioma em que você fala ao microfone da caixa de mensagem.",
   aciliyor: "Abrindo o microfone…",
   ilkYazi: "Ouvindo. As primeiras palavras podem levar alguns segundos; continue falando.",
   dinliyor: "Ouvindo. O texto é escrito a cada pausa; pressione Esc ou o microfone para terminar.",

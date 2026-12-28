@@ -2,7 +2,8 @@ import type { DikteMetinleri } from "./tr";
 
 export const id: DikteMetinleri = {
   sesleYaz: "Dikte",
-  dil: "Bahasa yang diucapkan",
+  dil: "Bahasa dikte",
+  dilAciklama: "Bahasa yang kamu ucapkan ke mikrofon di kotak pesan.",
   aciliyor: "Membuka mikrofon…",
   ilkYazi: "Mendengarkan. Kata-kata pertama mungkin perlu beberapa detik; teruslah berbicara.",
   dinliyor:
