@@ -100,7 +100,6 @@ export function AnaMenu({
     { simge: "search", ad: ara, kisayol: kisayollar.ara, is: isler.onAra },
     ...(kip === "kod" ? [projeler] : []),
     { simge: "kitaplik", ad: m.kitaplik, kisayol: kisayollar.kitaplik, is: isler.onKitaplik },
-    ...(isler.onVault ? [kasa] : []),
     {
       simge: "saat",
       ad: rutin.baslik,
@@ -109,6 +108,7 @@ export function AnaMenu({
       bekleyen:
         rutinBekleyen > 0 ? { sayi: rutinBekleyen, ad: rutin.bekleyen(rutinBekleyen) } : null,
     },
+    ...(isler.onVault ? [kasa] : []),
     {
       simge: "fis",
       ad: sayfalar.eklentiler,

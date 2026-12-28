@@ -425,8 +425,8 @@ describe("the main menu", () => {
       "Ara",
       "Projeler",
       "Kitaplık",
-      "Vault",
       "Zamanlanmış görevler",
+      "Vault",
       "Eklentiler",
       "Diğer",
     ]);
@@ -437,8 +437,8 @@ describe("the main menu", () => {
       "Yeni",
       "Ara",
       "Kitaplık",
-      "Vault",
       "Zamanlanmış görevler",
+      "Vault",
       "Eklentiler",
       "Diğer",
     ]);
