@@ -528,8 +528,8 @@ export class VaultSahnesi implements HaritaSahnesi {
   #beyinKutusu(kamera: Kamera): Kutu {
     const { y, yaricap } = this.#taneler.yerlesim.beyin;
     const orta = kamera.gor(0, y, 0);
-    const boy = 1.7 * yaricap * orta.olcek;
-    return { x: orta.x, y: orta.y, w: boy, h: boy * 0.8 };
+    const boy = 2 * yaricap * orta.olcek;
+    return { x: orta.x, y: orta.y, w: boy, h: boy * 0.86 };
   }
 
   #kumeAdlariniKoy(kamera: Kamera, gorunur: boolean): Map<string, KonanEtiket> {

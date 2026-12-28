@@ -223,6 +223,8 @@
 }
 
 .vh-ipucu {
+  /* Over the names, also the one that is pointed at. */
+  z-index: 2;
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
