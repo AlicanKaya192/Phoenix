@@ -418,6 +418,8 @@ describe("the main menu", () => {
 
   it("has a row for each screen there is, and tells its shortcut only when pointed at", async () => {
     await ac();
+    // It comes once the core has said that the vault is on.
+    await kenar().findByRole("button", { name: "Vault" });
     expect(satirlar()).toEqual([
       "Yeni",
       "Ara",
